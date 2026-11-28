@@ -204,28 +204,30 @@
                     </div>
 
                     <div class="mayhen_slideshow_studio_section" data-mobile-section="text">
-                        <div class="mayhen_slideshow_studio_field">
-                            <label class="mayhen_slideshow_studio_label">Dòng chữ phụ phía trên</label>
+                        <p class="mayhen_slideshow_studio_empty_note" data-ms-no-text-note hidden>Cảnh này chỉ hiển thị ảnh cưới, không có khung chữ.</p>
+
+                        <div class="mayhen_slideshow_studio_field" data-scene-field-wrap="eyebrow">
+                            <label class="mayhen_slideshow_studio_label" data-scene-field-label="eyebrow">Dòng chữ phụ phía trên</label>
                             <input type="text" class="mayhen_slideshow_studio_input" data-scene-field="eyebrow">
                         </div>
 
-                        <div class="mayhen_slideshow_studio_field">
-                            <label class="mayhen_slideshow_studio_label">Tiêu đề chính / Tên</label>
+                        <div class="mayhen_slideshow_studio_field" data-scene-field-wrap="title">
+                            <label class="mayhen_slideshow_studio_label" data-scene-field-label="title">Tiêu đề chính / Tên</label>
                             <textarea class="mayhen_slideshow_studio_textarea" style="min-height:44px;" data-scene-field="title"></textarea>
                         </div>
 
-                        <div class="mayhen_slideshow_studio_field">
-                            <label class="mayhen_slideshow_studio_label">Tiêu đề phụ</label>
+                        <div class="mayhen_slideshow_studio_field" data-scene-field-wrap="subtitle">
+                            <label class="mayhen_slideshow_studio_label" data-scene-field-label="subtitle">Tiêu đề phụ</label>
                             <input type="text" class="mayhen_slideshow_studio_input" data-scene-field="subtitle">
                         </div>
 
-                        <div class="mayhen_slideshow_studio_field">
-                            <label class="mayhen_slideshow_studio_label">Nội dung lời nhắn</label>
+                        <div class="mayhen_slideshow_studio_field" data-scene-field-wrap="body">
+                            <label class="mayhen_slideshow_studio_label" data-scene-field-label="body">Nội dung lời nhắn</label>
                             <textarea class="mayhen_slideshow_studio_textarea" data-scene-field="body"></textarea>
                         </div>
 
-                        <div class="mayhen_slideshow_studio_field">
-                            <label class="mayhen_slideshow_studio_label">Ngày cưới / Nhãn thời gian</label>
+                        <div class="mayhen_slideshow_studio_field" data-scene-field-wrap="date_text">
+                            <label class="mayhen_slideshow_studio_label" data-scene-field-label="date_text">Ngày cưới / Nhãn thời gian</label>
                             <input type="text" class="mayhen_slideshow_studio_input" data-scene-field="date_text">
                         </div>
                     </div>

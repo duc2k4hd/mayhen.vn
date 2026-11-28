@@ -104,10 +104,10 @@ function buildSceneInner(s) {
                 <div class="ms_s01_left">
                     <div class="mayhen_slideshow_rose mayhen_slideshow_rose--tl">${SVG_ROSE}</div>
                     <div class="mayhen_slideshow_rose mayhen_slideshow_rose--br">${SVG_ROSE}</div>
-                    ${s.eyebrow ? `<p class="ms_s01_eyebrow mayhen_slideshow_fade_up" style="--ms-delay:0.8s;">${esc(s.eyebrow)}</p>` : ''}
+                    <p class="ms_s01_eyebrow mayhen_slideshow_fade_up" data-edit-field="eyebrow" style="--ms-delay:0.8s;">${esc(s.eyebrow)}</p>
                     <div class="ms_s01_songhy mayhen_slideshow_fade_up" style="--ms-delay:1.0s;">${SVG_SONG_HY}</div>
-                    <h1 class="ms_s01_names mayhen_slideshow_fade_up" style="--ms-delay:1.25s;">${esc(s.title)}<br>${esc(s.subtitle)}</h1>
-                    ${s.date_text ? `<div class="ms_s01_date_pill mayhen_slideshow_fade_up" style="--ms-delay:1.6s;">${esc(s.date_text)}</div>` : ''}
+                    <h1 class="ms_s01_names mayhen_slideshow_fade_up" style="--ms-delay:1.25s;"><span data-edit-field="title">${esc(s.title)}</span><br><span data-edit-field="subtitle">${esc(s.subtitle)}</span></h1>
+                    <div class="ms_s01_date_pill mayhen_slideshow_fade_up" data-edit-field="date_text" style="--ms-delay:1.6s;">${esc(s.date_text)}</div>
                 </div>
                 <div class="ms_s01_right">
                     ${photoBox(p1, 1, fx1, fy1, '', '0.3s')}
@@ -128,8 +128,8 @@ function buildSceneInner(s) {
                 <div class="ms_split_panel">
                     <div class="mayhen_slideshow_rose mayhen_slideshow_rose--tr">${SVG_ROSE}</div>
                     <div class="mayhen_slideshow_rose mayhen_slideshow_rose--bl">${SVG_ROSE}</div>
-                    ${s.title ? `<h2 class="mayhen_slideshow_script mayhen_slideshow_ink" style="--ms-delay:0.65s;">${esc(s.title)}</h2>` : ''}
-                    ${s.body ? `<p class="mayhen_slideshow_copy mayhen_slideshow_fade_up" style="--ms-delay:1.4s;">${esc(s.body)}</p>` : ''}
+                    <h2 class="mayhen_slideshow_script mayhen_slideshow_ink" data-edit-field="title" style="--ms-delay:0.65s;">${esc(s.title)}</h2>
+                    <p class="mayhen_slideshow_copy mayhen_slideshow_fade_up" data-edit-field="body" style="--ms-delay:1.4s;">${esc(s.body)}</p>
                 </div>
             </div>
         `;
@@ -141,8 +141,8 @@ function buildSceneInner(s) {
                 <div class="ms_split_panel">
                     <div class="mayhen_slideshow_rose mayhen_slideshow_rose--tl">${SVG_ROSE}</div>
                     <div class="mayhen_slideshow_rose mayhen_slideshow_rose--br">${SVG_ROSE}</div>
-                    ${s.title ? `<h2 class="mayhen_slideshow_script mayhen_slideshow_ink" style="--ms-delay:0.6s;">${esc(s.title)}</h2>` : ''}
-                    ${s.body ? `<p class="mayhen_slideshow_copy mayhen_slideshow_fade_up" style="--ms-delay:1.35s;">${esc(s.body)}</p>` : ''}
+                    <h2 class="mayhen_slideshow_script mayhen_slideshow_ink" data-edit-field="title" style="--ms-delay:0.6s;">${esc(s.title)}</h2>
+                    <p class="mayhen_slideshow_copy mayhen_slideshow_fade_up" data-edit-field="body" style="--ms-delay:1.35s;">${esc(s.body)}</p>
                 </div>
                 <div class="ms_split_photo">
                     ${photoBox(p1, 1, fx1, fy1, 'mayhen_slideshow_photo_reveal', '0.2s', true)}
@@ -157,8 +157,8 @@ function buildSceneInner(s) {
             <div class="ms_s05">
                 ${photoBox(p1, 1, fx1, fy1, 'mayhen_slideshow_photo_reveal', '0.15s')}
                 <div class="ms_s05_card mayhen_slideshow_fade_up" style="--ms-delay:0.65s;">
-                    ${s.title ? `<h2 class="mayhen_slideshow_script mayhen_slideshow_ink" style="--ms-delay:1.0s;">${esc(s.title)}</h2>` : ''}
-                    ${s.body ? `<p class="mayhen_slideshow_copy mayhen_slideshow_fade_up" style="--ms-delay:1.65s;">${esc(s.body)}</p>` : ''}
+                    <h2 class="mayhen_slideshow_script mayhen_slideshow_ink" data-edit-field="title" style="--ms-delay:1.0s;">${esc(s.title)}</h2>
+                    <p class="mayhen_slideshow_copy mayhen_slideshow_fade_up" data-edit-field="body" style="--ms-delay:1.65s;">${esc(s.body)}</p>
                 </div>
             </div>
         `;
@@ -174,7 +174,7 @@ function buildSceneInner(s) {
                         ${photoBox(p2, 2, fx2, fy2, 'mayhen_slideshow_photo_reveal', '0.75s', true)}
                     </div>
                     <div class="ms_s06_bottom_box">
-                        ${s.title ? `<h2 class="mayhen_slideshow_script mayhen_slideshow_ink" style="--ms-delay:1.25s;">${esc(s.title)}</h2>` : ''}
+                        <h2 class="mayhen_slideshow_script mayhen_slideshow_ink" data-edit-field="title" style="--ms-delay:1.25s;">${esc(s.title)}</h2>
                     </div>
                 </div>
                 <div class="ms_split_photo">
@@ -194,11 +194,11 @@ function buildSceneInner(s) {
                 <div class="mayhen_slideshow_rose mayhen_slideshow_rose--tl">${SVG_ROSE}</div>
                 <div class="mayhen_slideshow_rose mayhen_slideshow_rose--bl">${SVG_ROSE}</div>
                 <div class="ms_s07_left">
-                    ${s.title ? `<h2 class="mayhen_slideshow_script mayhen_slideshow_ink" style="--ms-delay:0.65s;">${esc(s.title)}</h2>` : ''}
+                    <h2 class="mayhen_slideshow_script mayhen_slideshow_ink" data-edit-field="title" style="--ms-delay:0.65s;">${esc(s.title)}</h2>
                     <div class="ms_s07_wave mayhen_slideshow_fade_up" style="--ms-delay:1.1s;" aria-hidden="true">${waveBars}</div>
                 </div>
                 <div class="ms_s07_stage">
-                    <div class="ms_s07_vinyl" aria-hidden="true">
+                    <div class="ms_s07_vinyl" data-edit-field="eyebrow" aria-hidden="true">
                         <svg class="ms_s07_vinyl_svg" viewBox="0 0 200 200">
                             <defs>
                                 <path id="msVinylArc" d="M 100,100 m -66,0 a 66,66 0 1,1 132,0 a 66,66 0 1,1 -132,0"/>
@@ -222,7 +222,7 @@ function buildSceneInner(s) {
                 <div class="ms_s09_left">
                     ${photoBox(p1, 1, fx1, fy1, 'ms_s09_top_photo mayhen_slideshow_photo_reveal', '0.25s')}
                     <div class="ms_s09_caption">
-                        ${s.title ? `<h2 class="mayhen_slideshow_script mayhen_slideshow_ink" style="--ms-delay:1.1s;">${esc(s.title)}</h2>` : ''}
+                        <h2 class="mayhen_slideshow_script mayhen_slideshow_ink" data-edit-field="title" style="--ms-delay:1.1s;">${esc(s.title)}</h2>
                         <div class="ms_s09_rings mayhen_slideshow_fade_up" style="--ms-delay:1.6s;">${SVG_RINGS}</div>
                     </div>
                 </div>
@@ -234,7 +234,7 @@ function buildSceneInner(s) {
     if (type === 'triptych_row') {
         return `
             <div class="ms_s10">
-                ${s.title ? `<h2 class="mayhen_slideshow_script mayhen_slideshow_ink" style="--ms-delay:0.85s;">${esc(s.title)}</h2>` : ''}
+                <h2 class="mayhen_slideshow_script mayhen_slideshow_ink" data-edit-field="title" style="--ms-delay:0.85s;">${esc(s.title)}</h2>
                 <div class="ms_s10_grid">
                     ${photoBox(p1, 1, fx1, fy1, 'mayhen_slideshow_photo_reveal', '0.75s')}
                     ${photoBox(p2, 2, fx2, fy2, 'mayhen_slideshow_photo_reveal', '0.2s', true)}
@@ -250,7 +250,7 @@ function buildSceneInner(s) {
                 <div class="ms_s11_col ms_s11_col--left">
                     ${photoBox(p1, 1, fx1, fy1, 'mayhen_slideshow_photo_reveal', '0.7s')}
                     <div class="ms_s11_label">
-                        ${s.title ? `<h2 class="mayhen_slideshow_script mayhen_slideshow_ink" style="--ms-delay:1.35s;">${esc(s.title)}</h2>` : ''}
+                        <h2 class="mayhen_slideshow_script mayhen_slideshow_ink" data-edit-field="title" style="--ms-delay:1.35s;">${esc(s.title)}</h2>
                     </div>
                 </div>
                 <div class="ms_s11_col ms_s11_col--center">
@@ -258,7 +258,7 @@ function buildSceneInner(s) {
                 </div>
                 <div class="ms_s11_col ms_s11_col--right">
                     <div class="ms_s11_label">
-                        ${s.subtitle ? `<h2 class="mayhen_slideshow_script mayhen_slideshow_ink" style="--ms-delay:1.75s;">${esc(s.subtitle)}</h2>` : ''}
+                        <h2 class="mayhen_slideshow_script mayhen_slideshow_ink" data-edit-field="subtitle" style="--ms-delay:1.75s;">${esc(s.subtitle)}</h2>
                     </div>
                     ${photoBox(p3, 3, fx3, fy3, 'mayhen_slideshow_photo_reveal', '1.15s')}
                 </div>
@@ -274,7 +274,7 @@ function buildSceneInner(s) {
                     <div class="ms_s12_white_top" style="color:#466248;">${SVG_HEART_BADGE}</div>
                     ${photoBox(p2, 2, fx2, fy2, 'ms_s12_float_photo mayhen_slideshow_photo_reveal', '0.55s', true)}
                     <div class="ms_s12_sage_bottom">
-                        ${s.body ? `<p class="mayhen_slideshow_copy mayhen_slideshow_fade_up" style="--ms-delay:1.35s;">${esc(s.body)}</p>` : ''}
+                        <p class="mayhen_slideshow_copy mayhen_slideshow_fade_up" data-edit-field="body" style="--ms-delay:1.35s;">${esc(s.body)}</p>
                     </div>
                 </div>
             </div>
@@ -286,7 +286,7 @@ function buildSceneInner(s) {
             <div class="ms_s13">
                 <div class="ms_s13_header">
                     <span>${SVG_HEART_BADGE}</span>
-                    <span>${esc(s.eyebrow || 'Wedding')}${s.date_text ? ' &nbsp;&nbsp;&bull;&nbsp;&nbsp; ' + esc(s.date_text) : ''}</span>
+                    <span><span data-edit-field="eyebrow">${esc(s.eyebrow || 'Wedding')}</span>${s.date_text ? ' &nbsp;&nbsp;&bull;&nbsp;&nbsp; ' : ''}<span data-edit-field="date_text">${esc(s.date_text)}</span></span>
                 </div>
                 <div class="ms_s13_card mayhen_slideshow_fade_up" style="--ms-delay:0.25s;">
                     <div class="ms_s13_photos">
@@ -294,7 +294,7 @@ function buildSceneInner(s) {
                         ${photoBox(p2, 2, fx2, fy2, 'mayhen_slideshow_photo_reveal', '0.8s', true)}
                         ${photoBox(p3, 3, fx3, fy3, 'mayhen_slideshow_photo_reveal', '1.15s')}
                     </div>
-                    ${s.body ? `<p class="ms_s13_caption mayhen_slideshow_fade_up" style="--ms-delay:1.55s;">${esc(s.body)}</p>` : ''}
+                    <p class="ms_s13_caption mayhen_slideshow_fade_up" data-edit-field="body" style="--ms-delay:1.55s;">${esc(s.body)}</p>
                 </div>
             </div>
         `;
@@ -306,8 +306,8 @@ function buildSceneInner(s) {
                 <div class="mayhen_slideshow_rose mayhen_slideshow_rose--tl">${SVG_ROSE}</div>
                 <div class="mayhen_slideshow_rose mayhen_slideshow_rose--bl">${SVG_ROSE}</div>
                 <div class="ms_s14_left">
-                    ${s.title ? `<h2 class="mayhen_slideshow_script mayhen_slideshow_ink" style="--ms-delay:0.65s;">${esc(s.title)}</h2>` : ''}
-                    ${s.body ? `<p class="mayhen_slideshow_copy mayhen_slideshow_fade_up" style="--ms-delay:1.35s;">${esc(s.body)}</p>` : ''}
+                    <h2 class="mayhen_slideshow_script mayhen_slideshow_ink" data-edit-field="title" style="--ms-delay:0.65s;">${esc(s.title)}</h2>
+                    <p class="mayhen_slideshow_copy mayhen_slideshow_fade_up" data-edit-field="body" style="--ms-delay:1.35s;">${esc(s.body)}</p>
                 </div>
                 <div class="ms_s14_mosaic">
                     ${photoBox(p1, 1, fx1, fy1, 'mayhen_slideshow_photo_reveal', '0.25s')}
@@ -327,9 +327,9 @@ function buildSceneInner(s) {
             <div class="ms_s15_frame"></div>
             <div class="ms_s15_watermark">${SVG_SONG_HY}</div>
             <div class="ms_s15_left">
-                ${s.title ? `<h2 class="mayhen_slideshow_script ms_s15_line1 mayhen_slideshow_ink" style="--ms-delay:0.6s;">${esc(s.title)}</h2>` : ''}
-                ${s.subtitle ? `<h2 class="mayhen_slideshow_script ms_s15_line2 mayhen_slideshow_ink" style="--ms-delay:1.35s;">${esc(s.subtitle)}</h2>` : ''}
-                ${s.body ? `<p class="ms_s15_couple mayhen_slideshow_fade_up" style="--ms-delay:2.0s;">${esc(s.body)}${s.date_text ? ' &nbsp;&bull;&nbsp; ' + esc(s.date_text) : ''}</p>` : ''}
+                <h2 class="mayhen_slideshow_script ms_s15_line1 mayhen_slideshow_ink" data-edit-field="title" style="--ms-delay:0.6s;">${esc(s.title)}</h2>
+                <h2 class="mayhen_slideshow_script ms_s15_line2 mayhen_slideshow_ink" data-edit-field="subtitle" style="--ms-delay:1.35s;">${esc(s.subtitle)}</h2>
+                <p class="ms_s15_couple mayhen_slideshow_fade_up" style="--ms-delay:2.0s;"><span data-edit-field="body">${esc(s.body)}</span>${s.date_text ? ' &nbsp;&bull;&nbsp; ' : ''}<span data-edit-field="date_text">${esc(s.date_text)}</span></p>
             </div>
             ${photoBox(p1, 1, fx1, fy1, 'ms_s15_portrait mayhen_slideshow_photo_reveal', '0.3s')}
         </div>

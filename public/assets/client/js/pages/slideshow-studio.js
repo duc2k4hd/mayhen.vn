@@ -38,9 +38,34 @@ document.addEventListener('DOMContentLoaded', () => {
         slides: Array.isArray(data.slideshow?.slides_json) ? data.slideshow.slides_json : [],
         selectedSlideIdx: 0,
         activePhotoSlot: 1,
+        selectedTarget: { type: 'photo', value: 1 },
         previewMode: false,
         photos: Array.isArray(data.invitation_photos) ? data.invitation_photos : [],
     };
+
+    const FIELD_DEFAULT_LABELS = {
+        eyebrow: 'Dòng chữ phụ phía trên',
+        title: 'Tiêu đề chính / Tên',
+        subtitle: 'Tiêu đề phụ',
+        body: 'Nội dung lời nhắn',
+        date_text: 'Ngày cưới / Nhãn thời gian',
+    };
+
+    const SCENE_FIELD_LABELS = {
+        intro_split: { title: 'Tên Chú Rể', subtitle: 'Tên Cô Dâu' },
+        dkbd_01_happy_wedding: { eyebrow: 'Dòng tiêu đề trên cùng', title: 'Tên bên trái', subtitle: 'Tên bên phải' },
+        dkbd_05_wedding_date: { eyebrow: 'Tên Chú Rể', title: 'Ngày cưới nổi bật', subtitle: 'Tên Cô Dâu' },
+        dkbd_16_three_digits: { eyebrow: 'Số cột 1 (Ngày)', title: 'Số cột 2 (Tháng)', subtitle: 'Số cột 3 (Năm)' },
+        dkbd_20_story_grid: { eyebrow: 'Năm bắt đầu (trái)', title: 'Tiêu đề chính giữa', subtitle: 'Năm kết thúc (phải)' },
+        sg_01_song_hy: { eyebrow: 'Nhãn nhỏ', title: 'Tên Cô Dâu', subtitle: 'Tên Chú Rể', date_text: 'Ngày cưới' },
+        sg_06_album_date: { eyebrow: '3 số ngày cưới (VD: 14|02|26)', title: 'Tiêu đề giữa album' },
+        sg_16_ending_gradient: { eyebrow: 'Nhãn nhỏ', title: 'Tên Cô Dâu', subtitle: 'Tên Chú Rể', date_text: 'Ngày cưới' },
+        vinyl_record: { eyebrow: 'Chữ chạy vòng quanh đĩa than', title: 'Tiêu đề bên trái' },
+    };
+
+    function getFieldLabel(sceneType, field) {
+        return SCENE_FIELD_LABELS[sceneType]?.[field] || FIELD_DEFAULT_LABELS[field] || field;
+    }
 
     const stageBoxEl = root.querySelector('[data-ms-stage-box]');
     const stageEl = root.querySelector('[data-ms-preview-stage]');
@@ -219,6 +244,69 @@ document.addEventListener('DOMContentLoaded', () => {
             const activeIdx = s ? enabledSlides.findIndex((item) => item.id === s.id) : 0;
             player.goTo(Math.max(0, activeIdx), false);
         }
+
+        syncEditableFieldsAndHighlight();
+    }
+
+    function applyStageHighlight() {
+        stageEl.querySelectorAll('.is-edit-selected').forEach((el) => {
+            el.classList.remove('is-edit-selected');
+            el.removeAttribute('data-edit-badge');
+        });
+        root.querySelectorAll('[data-scene-field-wrap]').forEach((w) => w.classList.remove('is-field-active'));
+
+        if (state.previewMode) return;
+        const activeSceneEl = stageEl.querySelector('.mayhen_slideshow_scene.is-active');
+        if (!activeSceneEl) return;
+
+        const s = currentSlide();
+        const sceneType = s?.scene_type || '';
+        const target = state.selectedTarget;
+        if (!target) return;
+
+        if (target.type === 'photo') {
+            const photoEl = activeSceneEl.querySelector(`.mayhen_slideshow_photo_box[data-photo-slot="${target.value}"]`);
+            if (photoEl) {
+                photoEl.classList.add('is-edit-selected');
+                photoEl.setAttribute('data-edit-badge', `Ảnh ${target.value}`);
+            }
+        } else if (target.type === 'field') {
+            const fieldEls = activeSceneEl.querySelectorAll(`[data-edit-field="${target.value}"]`);
+            const badgeText = getFieldLabel(sceneType, target.value);
+            fieldEls.forEach((el) => {
+                el.classList.add('is-edit-selected');
+                el.setAttribute('data-edit-badge', badgeText);
+            });
+            const wrap = root.querySelector(`[data-scene-field-wrap="${target.value}"]`);
+            if (wrap && !wrap.hidden) {
+                wrap.classList.add('is-field-active');
+            }
+        }
+    }
+
+    function syncEditableFieldsAndHighlight() {
+        const activeSceneEl = stageEl.querySelector('.mayhen_slideshow_scene.is-active');
+        const s = currentSlide();
+        const sceneType = s?.scene_type || '';
+        const presentFields = new Set();
+
+        if (activeSceneEl) {
+            activeSceneEl.querySelectorAll('[data-edit-field]').forEach((el) => {
+                if (el.dataset.editField) presentFields.add(el.dataset.editField);
+            });
+        }
+
+        ['eyebrow', 'title', 'subtitle', 'body', 'date_text'].forEach((field) => {
+            const wrap = root.querySelector(`[data-scene-field-wrap="${field}"]`);
+            const labelEl = root.querySelector(`[data-scene-field-label="${field}"]`);
+            if (wrap) wrap.hidden = !presentFields.has(field);
+            if (labelEl) labelEl.textContent = getFieldLabel(sceneType, field);
+        });
+
+        const emptyNote = root.querySelector('[data-ms-no-text-note]');
+        if (emptyNote) emptyNote.hidden = presentFields.size > 0;
+
+        applyStageHighlight();
     }
 
     function renderSlideList() {
@@ -313,12 +401,36 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // =========================================================================
-    // DIRECT PHOTO PANNING INSIDE ANY PHOTO FRAME ON THE 16:9 STAGE
+    // DIRECT PHOTO PANNING & 2-WAY ELEMENT SELECTION ON THE 16:9 STAGE
     // =========================================================================
     let panOp = null;
 
+    // Click directly on any text element inside the 16:9 slide -> highlight & focus matching input!
+    stageEl.addEventListener('click', (e) => {
+        if (state.previewMode) return;
+        const textEl = e.target.closest('[data-edit-field]');
+        if (!textEl) return;
+        const field = textEl.dataset.editField;
+        if (!field) return;
+
+        e.stopPropagation();
+        state.selectedTarget = { type: 'field', value: field };
+        setInspectorTab('scene');
+        if (window.innerWidth <= 1024) {
+            setMobilePanel('text');
+        }
+        applyStageHighlight();
+
+        const input = root.querySelector(`[data-scene-field="${field}"]`);
+        if (input) {
+            input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            input.focus({ preventScroll: true });
+        }
+    });
+
     stageEl.addEventListener('pointerdown', (e) => {
         if (state.previewMode) return;
+        if (e.target.closest('[data-edit-field]')) return;
         const box = e.target.closest('.mayhen_slideshow_photo_box[data-photo-slot]');
         if (!box) return;
         const slot = Number(box.dataset.photoSlot || 1);
@@ -327,7 +439,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!s || !img) return;
 
         state.activePhotoSlot = slot;
+        state.selectedTarget = { type: 'photo', value: slot };
+        setInspectorTab('scene');
         renderInspector();
+        applyStageHighlight();
 
         const keys = slotKeys(slot);
         const rect = box.getBoundingClientRect();
@@ -474,6 +589,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (item) {
             state.selectedSlideIdx = Number(item.dataset.slideIdx);
             state.activePhotoSlot = 1;
+            state.selectedTarget = { type: 'photo', value: 1 };
             renderAll();
         }
     });
@@ -483,7 +599,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const btn = e.target.closest('[data-pick-slot]');
         if (!btn) return;
         state.activePhotoSlot = Number(btn.dataset.pickSlot);
+        state.selectedTarget = { type: 'photo', value: state.activePhotoSlot };
         renderInspector();
+        applyStageHighlight();
     });
 
     photoGridEl?.addEventListener('click', (e) => {
@@ -493,6 +611,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!s) return;
         const keys = slotKeys(state.activePhotoSlot);
         s[keys.url] = btn.dataset.pickPhoto;
+        state.selectedTarget = { type: 'photo', value: state.activePhotoSlot };
         renderAll();
         markDirtyAndAutoSave(200);
     });
@@ -572,11 +691,16 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // Scene text & duration fields
+    // Scene text & duration fields (focus highlights element on slide!)
     root.querySelectorAll('[data-scene-field]').forEach((input) => {
+        input.addEventListener('focus', () => {
+            state.selectedTarget = { type: 'field', value: input.dataset.sceneField };
+            applyStageHighlight();
+        });
         input.addEventListener('input', () => {
             const s = currentSlide();
             if (!s) return;
+            state.selectedTarget = { type: 'field', value: input.dataset.sceneField };
             s[input.dataset.sceneField] = input.value;
             syncPlayer(true);
             markDirtyAndAutoSave(850);

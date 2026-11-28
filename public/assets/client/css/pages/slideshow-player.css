@@ -267,17 +267,69 @@ body.mayhen_slideshow_body {
     100% { transform: scale(1.02) translate3d(-1.4%, 0.8%, 0); }
 }
 
-/* Interactive Photo Pan in Studio */
+/* Hide empty editable text nodes cleanly during playback (keep DOM hook for Studio) */
+.mayhen_slideshow_scene [data-edit-field]:empty {
+    display: none;
+}
+
+/* Interactive Photo Pan & 2-Way Element Selection Highlight in Studio */
 .mayhen_slideshow_stage.is-interactive .mayhen_slideshow_photo_box[data-photo-slot] {
     cursor: grab;
 }
 .mayhen_slideshow_stage.is-interactive .mayhen_slideshow_photo_box[data-photo-slot]:hover {
-    outline: 2px dashed rgba(215, 194, 141, 0.9);
+    outline: 2px dashed rgba(244, 196, 101, 0.92);
     outline-offset: -2px;
 }
 .mayhen_slideshow_stage.is-interactive .mayhen_slideshow_photo_box.is-panning {
     cursor: grabbing !important;
-    outline: 2px solid #F4DC9A;
+    outline: 3px solid #F4C465 !important;
+    outline-offset: -3px;
+}
+
+.mayhen_slideshow_stage.is-interactive [data-edit-field] {
+    cursor: pointer;
+    border-radius: 0.35cqw;
+    transition: outline-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+.mayhen_slideshow_stage.is-interactive [data-edit-field]:hover {
+    outline: 2px dashed rgba(244, 196, 101, 0.92);
+    outline-offset: 0.35cqw;
+    background-color: rgba(244, 196, 101, 0.08);
+}
+
+/* Active Selected Element Khoanh Vùng (Canva/Figma Style) */
+.mayhen_slideshow_stage.is-interactive .is-edit-selected {
+    outline: 3px solid #F4C465 !important;
+    outline-offset: -3px;
+    box-shadow: 0 0 0 4px rgba(244, 196, 101, 0.28), inset 0 0 0 2px rgba(255, 255, 255, 0.55) !important;
+    z-index: 8;
+}
+.mayhen_slideshow_stage.is-interactive [data-edit-field].is-edit-selected {
+    outline-offset: 0.45cqw;
+    background-color: rgba(244, 196, 101, 0.14);
+}
+.mayhen_slideshow_stage.is-interactive .is-edit-selected[data-edit-badge]::after {
+    content: attr(data-edit-badge);
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    z-index: 15;
+    padding: 3px 8px;
+    border-radius: 5px;
+    background: #1F1D1A;
+    color: #F4DC9A;
+    border: 1px solid rgba(244, 196, 101, 0.75);
+    font-family: 'Be Vietnam Pro', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    line-height: 1.25;
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32);
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
 }
 
 /* Botanical Line-Art Roses (SVG corner ornaments from ocdmupze8bs) */
