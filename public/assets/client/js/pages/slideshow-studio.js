@@ -48,7 +48,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const slotButtonsEl = root.querySelector('[data-ms-slot-buttons]');
     const photoGridEl = root.querySelector('[data-ms-photo-grid]');
     const sceneBadgeEl = root.querySelector('[data-ms-scene-badge]');
-    const previewToggleBtn = root.querySelector('[data-ms-toggle-preview]');
+    const previewToggleBtns = root.querySelectorAll('[data-ms-toggle-preview]');
     const toastEl = document.querySelector('[data-ms-toast]');
 
     let toastTimer = null;
@@ -252,28 +252,88 @@ document.addEventListener('DOMContentLoaded', () => {
         panOp = null;
     });
 
-    // Tabs
+    // Tabs (Desktop right panel)
+    function setInspectorTab(target) {
+        root.querySelectorAll('[data-studio-tab]').forEach((b) => b.classList.toggle('is-active', b.dataset.studioTab === target));
+        root.querySelectorAll('[data-studio-pane]').forEach((p) => { p.hidden = p.dataset.studioPane !== target; });
+    }
+
     root.querySelectorAll('[data-studio-tab]').forEach((tabBtn) => {
         tabBtn.addEventListener('click', () => {
-            const target = tabBtn.dataset.studioTab;
-            root.querySelectorAll('[data-studio-tab]').forEach((b) => b.classList.toggle('is-active', b === tabBtn));
-            root.querySelectorAll('[data-studio-pane]').forEach((p) => { p.hidden = p.dataset.studioPane !== target; });
+            setInspectorTab(tabBtn.dataset.studioTab);
         });
     });
 
-    // Preview animation mode toggle
-    previewToggleBtn?.addEventListener('click', () => {
+    // Mobile Bottom Tool Dock (CapCut / Canva Mobile Style)
+    const mobileDockBtns = root.querySelectorAll('[data-mobile-dock]');
+    function setMobilePanel(panelKey) {
+        const next = panelKey || 'scenes';
+        root.dataset.mobilePanel = next;
+        mobileDockBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.mobileDock === next));
+        if (next === 'music') {
+            setInspectorTab('settings');
+        } else if (next === 'photos' || next === 'text') {
+            setInspectorTab('scene');
+        }
+    }
+
+    mobileDockBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const key = btn.dataset.mobileDock;
+            setMobilePanel(key);
+        });
+    });
+
+    // Mobile Topbar "⋯" Overflow Actions Menu
+    const mobileMenuToggle = root.querySelector('[data-ms-mobile-menu-toggle]');
+    const mobileMenu = root.querySelector('[data-ms-mobile-menu]');
+    function closeMobileMenu() {
+        if (!mobileMenu || !mobileMenuToggle) return;
+        mobileMenu.hidden = true;
+        mobileMenuToggle.setAttribute('aria-expanded', 'false');
+    }
+
+    mobileMenuToggle?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!mobileMenu) return;
+        const nextHidden = !mobileMenu.hidden;
+        mobileMenu.hidden = nextHidden;
+        mobileMenuToggle.setAttribute('aria-expanded', String(!nextHidden));
+    });
+
+    mobileMenu?.addEventListener('click', () => {
+        closeMobileMenu();
+    });
+
+    document.addEventListener('click', (e) => {
+        if (mobileMenu && !mobileMenu.hidden && !e.target.closest('.mayhen_slideshow_mobile_more_wrap')) {
+            closeMobileMenu();
+        }
+    });
+
+    // Preview animation mode toggle (synced across Desktop topbar & Mobile menu)
+    function togglePreviewMode() {
         state.previewMode = !state.previewMode;
         player.setInteractive(!state.previewMode);
         if (state.previewMode) {
             syncPlayer(true);
             player.play();
-            previewToggleBtn.textContent = '✎ Quay lại chỉnh ảnh & chữ';
         } else {
             player.pause();
             syncPlayer(true);
-            previewToggleBtn.textContent = '▶ Xem thử chuyển động phim';
         }
+        previewToggleBtns.forEach((btn) => {
+            const labelEl = btn.querySelector('[data-ms-preview-label]');
+            if (labelEl) {
+                labelEl.textContent = state.previewMode ? 'Quay lại chỉnh ảnh & chữ' : 'Xem thử chuyển động';
+            } else {
+                btn.textContent = state.previewMode ? '✎ Sửa ảnh & chữ' : '▶ Xem thử';
+            }
+        });
+    }
+
+    previewToggleBtns.forEach((btn) => {
+        btn.addEventListener('click', togglePreviewMode);
     });
 
     // Scene list clicks

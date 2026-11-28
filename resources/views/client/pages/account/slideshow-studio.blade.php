@@ -20,26 +20,27 @@
 @endpush
 
 @section('content')
-<div class="mayhen_slideshow_studio_app" @if($hasPlusAccess) data-ms-studio @endif>
-    {{-- Compact 56px Pro App Header --}}
+<div class="mayhen_slideshow_studio_app" @if($hasPlusAccess) data-ms-studio data-mobile-panel="scenes" @endif>
+    {{-- Compact 56px Pro App Header (Desktop) / 48px Clean Mobile Bar --}}
     <header class="mayhen_slideshow_studio_topbar">
         <div class="mayhen_slideshow_studio_top_left">
-            <a href="{{ route('account.invitations') }}" class="mayhen_slideshow_studio_back">
-                ← Thiệp Của Tôi
+            <a href="{{ route('account.invitations') }}" class="mayhen_slideshow_studio_back" title="Quay lại Thiệp Của Tôi">
+                <span aria-hidden="true">←</span>
+                <span class="mayhen_slideshow_studio_back_text">Thiệp Của Tôi</span>
             </a>
             <div class="mayhen_slideshow_studio_brand">
                 <h1 class="mayhen_slideshow_studio_heading">Slide Trình Chiếu Tiệc Cưới 16:9</h1>
                 <p class="mayhen_slideshow_studio_sub">
                     {{ $groomName }} &amp; {{ $brideName }} &bull; {{ $effectivePlanLabel }}
                     @if($invitation->expires_at)
-                        &bull; Hạn link: {{ $invitation->expires_at->format('d/m/Y') }}
+                        <span class="mayhen_slideshow_studio_sub_exp"> &bull; Hạn link: {{ $invitation->expires_at->format('d/m/Y') }}</span>
                     @endif
                 </p>
             </div>
         </div>
 
         @if($hasPlusAccess)
-            {{-- Center Template Switcher --}}
+            {{-- Center Template Switcher (Desktop) --}}
             <div class="mayhen_slideshow_studio_tpl_pills" role="group" aria-label="Chọn mẫu phim slide 16:9">
                 @foreach($templates as $tpl)
                     <button type="button" class="mayhen_slideshow_studio_tpl_pill" data-template-pick="{{ $tpl['key'] }}">
@@ -51,10 +52,37 @@
 
             {{-- Right Primary Actions --}}
             <div class="mayhen_slideshow_studio_top_actions">
-                <button type="button" class="mayhen_slideshow_studio_btn" data-ms-toggle-preview>▶ Xem thử</button>
-                <button type="button" class="mayhen_slideshow_studio_btn" data-ms-copy-link>Chép Link</button>
-                <a href="{{ $publicUrl }}" target="_blank" rel="noopener" class="mayhen_slideshow_studio_btn">Chiếu 16:9 ↗</a>
+                <button type="button" class="mayhen_slideshow_studio_btn mayhen_slideshow_desktop_only" data-ms-toggle-preview>▶ Xem thử</button>
+                <button type="button" class="mayhen_slideshow_studio_btn mayhen_slideshow_desktop_only" data-ms-copy-link>Chép Link</button>
+                <a href="{{ $publicUrl }}" target="_blank" rel="noopener" class="mayhen_slideshow_studio_btn mayhen_slideshow_desktop_only">Chiếu 16:9 ↗</a>
                 <button type="button" class="mayhen_slideshow_studio_btn mayhen_slideshow_studio_btn--gold" data-ms-save>Lưu Slide</button>
+
+                {{-- Mobile Compact "⋯" Overflow Actions Menu --}}
+                <div class="mayhen_slideshow_mobile_more_wrap">
+                    <button type="button" class="mayhen_slideshow_studio_btn mayhen_slideshow_mobile_more_btn" data-ms-mobile-menu-toggle aria-expanded="false" aria-label="Thao tác khác">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/>
+                        </svg>
+                    </button>
+                    <div class="mayhen_slideshow_mobile_menu" data-ms-mobile-menu hidden>
+                        <button type="button" class="mayhen_slideshow_mobile_menu_item" data-ms-toggle-preview>
+                            <span>▶</span>
+                            <span data-ms-preview-label>Xem thử chuyển động</span>
+                        </button>
+                        <button type="button" class="mayhen_slideshow_mobile_menu_item" data-ms-copy-link>
+                            <span>⧉</span>
+                            <span>Sao chép link chiếu 16:9</span>
+                        </button>
+                        <a href="{{ $publicUrl }}" target="_blank" rel="noopener" class="mayhen_slideshow_mobile_menu_item">
+                            <span>↗</span>
+                            <span>Mở trình chiếu Fullscreen</span>
+                        </a>
+                        <button type="button" class="mayhen_slideshow_mobile_menu_item" data-ms-reset-slides>
+                            <span>↻</span>
+                            <span>Đồng bộ lại từ thiệp cưới</span>
+                        </button>
+                    </div>
+                </div>
             </div>
         @endif
     </header>
@@ -124,6 +152,25 @@
                 </div>
             </section>
 
+            {{-- MOBILE-ONLY TEMPLATE PICKER PANEL --}}
+            <aside class="mayhen_slideshow_studio_panel mayhen_slideshow_mobile_tpl_panel">
+                <div class="mayhen_slideshow_studio_panel_head">
+                    <h2 class="mayhen_slideshow_studio_panel_title">Chọn Mẫu Phim 16:9</h2>
+                </div>
+                <div class="mayhen_slideshow_mobile_tpl_list">
+                    @foreach($templates as $tpl)
+                        <button type="button" class="mayhen_slideshow_mobile_tpl_card" data-template-pick="{{ $tpl['key'] }}">
+                            <span class="mayhen_slideshow_mobile_tpl_swatch" style="background: {{ $tpl['preview_bg'] }}; border-color: {{ $tpl['accent'] ?? '#C5A880' }};"></span>
+                            <span class="mayhen_slideshow_mobile_tpl_info">
+                                <span class="mayhen_slideshow_mobile_tpl_name">{{ $tpl['name'] }}</span>
+                                <span class="mayhen_slideshow_mobile_tpl_desc">{{ $tpl['scene_count'] ?? '' }} phân cảnh &bull; {{ $tpl['subtitle'] ?? 'Mẫu điện ảnh 16:9' }}</span>
+                            </span>
+                            <span class="mayhen_slideshow_mobile_tpl_check" aria-hidden="true">✓</span>
+                        </button>
+                    @endforeach
+                </div>
+            </aside>
+
             {{-- RIGHT PANE: CLEAN INSPECTOR --}}
             <aside class="mayhen_slideshow_studio_panel mayhen_slideshow_studio_panel--right">
                 <div class="mayhen_slideshow_studio_tabs" role="tablist">
@@ -133,7 +180,7 @@
 
                 {{-- TAB 1: SCENE EDITOR --}}
                 <div class="mayhen_slideshow_studio_tab_body" data-studio-pane="scene">
-                    <div class="mayhen_slideshow_studio_section">
+                    <div class="mayhen_slideshow_studio_section" data-mobile-section="photos">
                         <div class="mayhen_slideshow_studio_field">
                             <label class="mayhen_slideshow_studio_label">
                                 <span>Chọn ảnh trong cảnh</span>
@@ -153,7 +200,7 @@
                         </div>
                     </div>
 
-                    <div class="mayhen_slideshow_studio_section">
+                    <div class="mayhen_slideshow_studio_section" data-mobile-section="text">
                         <div class="mayhen_slideshow_studio_field">
                             <label class="mayhen_slideshow_studio_label">Dòng chữ phụ phía trên</label>
                             <input type="text" class="mayhen_slideshow_studio_input" data-scene-field="eyebrow">
@@ -180,7 +227,7 @@
                         </div>
                     </div>
 
-                    <div class="mayhen_slideshow_studio_section">
+                    <div class="mayhen_slideshow_studio_section" data-mobile-section="text">
                         <div class="mayhen_slideshow_studio_field">
                             <label class="mayhen_slideshow_studio_label">Thời lượng chiếu cảnh này</label>
                             <div class="mayhen_slideshow_studio_presets">
@@ -243,6 +290,40 @@
                 </div>
             </aside>
         </div>
+
+        {{-- MOBILE BOTTOM TOOL DOCK (CapCut / Canva Mobile Style) --}}
+        <nav class="mayhen_slideshow_mobile_dock" aria-label="Công cụ chỉnh sửa slide">
+            <button type="button" class="mayhen_slideshow_mobile_dock_btn is-active" data-mobile-dock="scenes">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="4" x2="7" y2="20"/><line x1="17" y1="4" x2="17" y2="20"/><line x1="3" y1="12" x2="21" y2="12"/>
+                </svg>
+                <span>Cảnh</span>
+            </button>
+            <button type="button" class="mayhen_slideshow_mobile_dock_btn" data-mobile-dock="templates">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
+                </svg>
+                <span>Mẫu</span>
+            </button>
+            <button type="button" class="mayhen_slideshow_mobile_dock_btn" data-mobile-dock="photos">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 15l-5-5L5 19"/>
+                </svg>
+                <span>Ảnh</span>
+            </button>
+            <button type="button" class="mayhen_slideshow_mobile_dock_btn" data-mobile-dock="text">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/>
+                </svg>
+                <span>Chữ</span>
+            </button>
+            <button type="button" class="mayhen_slideshow_mobile_dock_btn" data-mobile-dock="music">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+                </svg>
+                <span>Nhạc</span>
+            </button>
+        </nav>
 
         <div class="mayhen_slideshow_studio_toast" data-ms-toast role="status" aria-live="polite"></div>
 

@@ -17,11 +17,20 @@ body.mayhen_slideshow_app_body {
 }
 
 /* 100vh App Shell */
+.mayhen_slideshow_studio_app,
+.mayhen_slideshow_studio_app *,
+.mayhen_slideshow_studio_app *::before,
+.mayhen_slideshow_studio_app *::after {
+    box-sizing: border-box;
+}
+
 .mayhen_slideshow_studio_app {
     display: flex;
     flex-direction: column;
-    width: 100vw;
+    width: 100%;
+    max-width: 100%;
     height: 100vh;
+    height: 100dvh;
     background: #F3EFEA;
     overflow: hidden;
     font-family: 'Be Vietnam Pro', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -599,34 +608,397 @@ body.mayhen_slideshow_app_body {
     color: #5C544C;
 }
 
-@media (max-width: 1120px) {
+/* Desktop hides mobile-only controls */
+.mayhen_slideshow_mobile_more_wrap,
+.mayhen_slideshow_mobile_dock,
+.mayhen_slideshow_mobile_tpl_panel {
+    display: none;
+}
+
+/* Mobile Compact Overflow Menu */
+.mayhen_slideshow_mobile_more_wrap {
+    position: relative;
+}
+
+.mayhen_slideshow_mobile_more_btn {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border-radius: 8px;
+}
+
+.mayhen_slideshow_mobile_menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    min-width: 220px;
+    background: #FFFFFF;
+    border: 1px solid #E4DACD;
+    border-radius: 12px;
+    padding: 6px;
+    box-shadow: 0 16px 38px rgba(31, 29, 26, 0.18);
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.mayhen_slideshow_mobile_menu[hidden] {
+    display: none;
+}
+
+.mayhen_slideshow_mobile_menu_item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 11px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #2D2722;
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
+    text-align: left;
+    cursor: pointer;
+}
+.mayhen_slideshow_mobile_menu_item:hover,
+.mayhen_slideshow_mobile_menu_item:active {
+    background: #FAF5EE;
+}
+
+/* Mobile Template Picker Cards */
+.mayhen_slideshow_mobile_tpl_list {
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+    flex: 1;
+    min-height: 0;
+}
+
+.mayhen_slideshow_mobile_tpl_card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 11px 12px;
+    border-radius: 11px;
+    border: 1.5px solid #E8DFD3;
+    background: #FCFBF9;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.16s ease, background 0.16s ease;
+}
+.mayhen_slideshow_mobile_tpl_card.is-active {
+    border-color: #B49263;
+    background: #FAF3E8;
+}
+
+.mayhen_slideshow_mobile_tpl_swatch {
+    width: 40px;
+    height: 28px;
+    border-radius: 6px;
+    border: 1.5px solid rgba(0, 0, 0, 0.15);
+    flex-shrink: 0;
+}
+
+.mayhen_slideshow_mobile_tpl_info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.mayhen_slideshow_mobile_tpl_name {
+    font-size: 13px;
+    font-weight: 700;
+    color: #1F1D1A;
+}
+
+.mayhen_slideshow_mobile_tpl_desc {
+    font-size: 11px;
+    color: #7A726A;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mayhen_slideshow_mobile_tpl_check {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #B49263;
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    flex-shrink: 0;
+}
+.mayhen_slideshow_mobile_tpl_card.is-active .mayhen_slideshow_mobile_tpl_check {
+    opacity: 1;
+}
+
+/* ==========================================================================
+   MOBILE & TABLET WEB APP LAYOUT (<= 1024px) — CapCut / Canva Style
+   Zero horizontal overflow, sticky 16:9 stage, 1 focused drawer at a time
+   ========================================================================== */
+@media (max-width: 1024px) {
+    html,
     body.mayhen_slideshow_app_body {
-        overflow: auto;
+        width: 100%;
+        max-width: 100%;
+        overflow: hidden;
     }
+
     .mayhen_slideshow_studio_app {
-        height: auto;
-        min-height: 100vh;
-        overflow: visible;
+        width: 100%;
+        max-width: 100%;
+        height: 100vh;
+        height: 100dvh;
+        overflow: hidden;
     }
+
+    /* Compact 48px Single-Row Header */
     .mayhen_slideshow_studio_topbar {
-        height: auto;
-        padding: 10px 14px;
-        flex-wrap: wrap;
+        flex: 0 0 48px;
+        height: 48px;
+        padding: 0 10px;
+        gap: 8px;
+        flex-wrap: nowrap;
     }
+
+    .mayhen_slideshow_studio_top_left {
+        gap: 8px;
+        flex: 1;
+        min-width: 0;
+    }
+
+    .mayhen_slideshow_studio_back {
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .mayhen_slideshow_studio_back_text,
+    .mayhen_slideshow_studio_sub_exp,
+    .mayhen_slideshow_studio_tpl_pills,
+    .mayhen_slideshow_desktop_only {
+        display: none !important;
+    }
+
+    .mayhen_slideshow_studio_heading {
+        font-size: 13px;
+    }
+
+    .mayhen_slideshow_studio_sub {
+        font-size: 10.5px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .mayhen_slideshow_studio_top_actions {
+        gap: 6px;
+    }
+
+    .mayhen_slideshow_studio_btn--gold {
+        height: 34px;
+        padding: 0 12px;
+        font-size: 12px;
+    }
+
+    .mayhen_slideshow_mobile_more_wrap {
+        display: block;
+    }
+
+    /* Vertical App Workspace: Sticky 16:9 Stage (Top) + Single Active Drawer (Bottom) */
     .mayhen_slideshow_studio_grid {
-        grid-template-columns: 1fr;
-        grid-template-rows: auto;
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        width: 100%;
+    }
+
+    /* Always-Visible 16:9 Preview Stage at Top */
+    .mayhen_slideshow_studio_center {
+        order: 1;
+        flex: 0 0 auto;
+        height: auto;
+        width: 100%;
+        padding: 8px 10px 10px;
+        gap: 6px;
         overflow: visible;
     }
-    .mayhen_slideshow_studio_panel {
+
+    .mayhen_slideshow_studio_stage_box {
+        width: 100%;
+        max-width: 560px;
+        margin: 0 auto;
+        gap: 6px;
+    }
+
+    .mayhen_slideshow_studio_status_row {
+        font-size: 11px;
+        gap: 8px;
+    }
+    .mayhen_slideshow_studio_status_row > span:last-child {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        text-align: right;
+    }
+
+    .mayhen_slideshow_studio_ctx_badge {
+        padding: 3px 8px;
+        font-size: 10.5px;
+        max-width: 52%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .mayhen_slideshow_studio_stage_frame {
+        padding: 5px;
+        border-radius: 10px;
+        box-shadow: 0 8px 24px rgba(31, 29, 26, 0.16);
+    }
+
+    /* Compact Docked HUD — Zero Overflow on 320px-430px Phones */
+    .mayhen_slideshow_studio_stage_frame .mayhen_slideshow_hud--docked {
+        margin-top: 6px;
+        padding: 6px 8px;
+        gap: 6px;
+        border-radius: 8px;
+    }
+
+    .mayhen_slideshow_studio_stage_frame .mayhen_slideshow_hud_group {
+        gap: 4px;
+    }
+
+    .mayhen_slideshow_studio_stage_frame .mayhen_slideshow_hud_btn {
+        width: 28px;
+        height: 28px;
+        font-size: 13px;
+    }
+
+    .mayhen_slideshow_studio_stage_frame .mayhen_slideshow_progress_track {
+        min-width: 20px;
+    }
+
+    .mayhen_slideshow_studio_stage_frame .mayhen_slideshow_hud_counter {
+        min-width: 38px;
+        font-size: 11px;
+        letter-spacing: 0.03em;
+    }
+
+    /* Hide ALL tool panels by default on mobile; show ONLY the 1 active dock panel! */
+    .mayhen_slideshow_studio_panel--left,
+    .mayhen_slideshow_mobile_tpl_panel,
+    .mayhen_slideshow_studio_panel--right {
+        display: none;
+        order: 2;
+        flex: 1;
+        min-height: 0;
         height: auto;
+        width: 100%;
         border: 0;
         border-top: 1px solid #E6DDD1;
+        border-radius: 14px 14px 0 0;
+        box-shadow: 0 -4px 18px rgba(31, 29, 26, 0.06);
+    }
+
+    /* Active Panel Routing via data-mobile-panel */
+    .mayhen_slideshow_studio_app[data-mobile-panel="scenes"] .mayhen_slideshow_studio_panel--left {
+        display: flex;
+    }
+
+    .mayhen_slideshow_studio_app[data-mobile-panel="templates"] .mayhen_slideshow_mobile_tpl_panel {
+        display: flex;
+    }
+
+    .mayhen_slideshow_studio_app[data-mobile-panel="photos"] .mayhen_slideshow_studio_panel--right,
+    .mayhen_slideshow_studio_app[data-mobile-panel="text"] .mayhen_slideshow_studio_panel--right,
+    .mayhen_slideshow_studio_app[data-mobile-panel="music"] .mayhen_slideshow_studio_panel--right {
+        display: flex;
+    }
+
+    /* Hide desktop 2-tab bar inside right panel on mobile (Bottom Dock replaces it!) */
+    .mayhen_slideshow_studio_tabs {
+        display: none;
+    }
+
+    /* Filter sections inside Scene Editor so Ảnh & Chữ never dump together on mobile */
+    .mayhen_slideshow_studio_app[data-mobile-panel="photos"] [data-studio-pane="scene"] [data-mobile-section]:not([data-mobile-section="photos"]) {
+        display: none;
+    }
+    .mayhen_slideshow_studio_app[data-mobile-panel="text"] [data-studio-pane="scene"] [data-mobile-section]:not([data-mobile-section="text"]) {
+        display: none;
+    }
+
+    /* Compact spacing inside mobile drawers */
+    .mayhen_slideshow_studio_panel_head {
+        padding: 9px 12px;
     }
     .mayhen_slideshow_studio_slide_list {
-        max-height: 260px;
+        max-height: none;
+        padding: 8px 10px 14px;
     }
-    .mayhen_slideshow_studio_stage_box {
-        max-width: 100%;
+    .mayhen_slideshow_studio_tab_body {
+        padding: 10px 12px 16px;
+        gap: 10px;
+    }
+    .mayhen_slideshow_studio_photo_grid {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+    }
+
+    /* Bottom App Tool Dock (5 Clean Tabs) */
+    .mayhen_slideshow_mobile_dock {
+        flex: 0 0 auto;
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        background: #FFFFFF;
+        border-top: 1px solid #E6DDD1;
+        padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px));
+        z-index: 30;
+    }
+
+    .mayhen_slideshow_mobile_dock_btn {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        padding: 6px 2px;
+        border: 0;
+        border-radius: 9px;
+        background: transparent;
+        color: #7A726A;
+        font-family: inherit;
+        font-size: 10.5px;
+        font-weight: 600;
+        cursor: pointer;
+        position: relative;
+        transition: color 0.15s ease, background 0.15s ease;
+    }
+
+    .mayhen_slideshow_mobile_dock_btn.is-active {
+        color: #8E6A38;
+        background: #FAF3E8;
+    }
+
+    .mayhen_slideshow_studio_toast {
+        bottom: 68px;
+        max-width: calc(100vw - 24px);
+        text-align: center;
     }
 }
