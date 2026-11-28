@@ -2930,6 +2930,7 @@ php artisan serve
   - Cập nhật & bổ sung ảnh cho [`ADM-AI-001.md`](resources/docs/admin/11-ai-chatbot-operations/ADM-AI-001.md)..[`ADM-AI-003.md`](resources/docs/admin/11-ai-chatbot-operations/ADM-AI-003.md) (chuẩn hóa `/admin/ai-chatbot` & `admin.ai_chatbot.index`, `/admin/ai-observatory`, `/admin/intelligence/radar`), [`ADM-CMS-001.md`](resources/docs/admin/12-content-seo-growth/ADM-CMS-001.md)..[`ADM-CMS-003.md`](resources/docs/admin/12-content-seo-growth/ADM-CMS-003.md) (10 công cụ gồm `/admin/personality`, `admin.tools_hub.index`), cùng 16 bài SOP vận hành (`ADM-DASH-001/002/004`, `ADM-INVT-001/004`, `ADM-TMPL-003`, `ADM-ORDR-002/004/006`, `ADM-SUPP-003/004`, `ADM-PART-001`, `ADM-SYS-001..006`) — chuẩn hóa tên gói hiện hành (`Free`, `Premium`, `Plus`, `Pro VIP`) và route `/doi-tac/dang-ky`.
 - **Tổng Hợp Kiểm Chứng Tài Liệu & Ảnh Chụp (`public/assets/client/docs/images/`)**:
   - Tổng cộng **136** bài tài liệu Markdown (302 lượt nhúng ảnh; **198** PNG Client + **103** PNG Admin trong kho ảnh; **0** bài thiếu ảnh, **0** link ảnh hỏng); đã làm sạch cache `DocumentationService`.
+- **Cập nhật SEO `<title>` trang `/bang-gia`** ([`pricing.blade.php`](resources/views/client/pages/pricing.blade.php)): Đổi thành `'Bảng Giá Thiệp Cưới Online, Xem Bảng Giá Chi Tiết ' . date('Y')`.
 
 
 
