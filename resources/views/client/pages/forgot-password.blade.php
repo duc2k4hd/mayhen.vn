@@ -13,6 +13,7 @@
   <meta name="description" content="Quên mật khẩu {{ $fpBrandName }}? Khôi phục tài khoản an toàn để tiếp tục chuẩn bị cho ngày chung đôi.">
   <meta name="robots" content="noindex, nofollow">
   <title>Quên mật khẩu | {{ $fpBrandName }}</title>
+  @include('client.components.favicon')
   
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

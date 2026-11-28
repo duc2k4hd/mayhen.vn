@@ -8,6 +8,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="application-name" content="{{ $liveWallBrandName }}">
     <title>{{ $wedding->groom_name }} & {{ $wedding->bride_name }} — Màn Chiếu Lễ Cưới Trực Tiếp | {{ $liveWallBrandName }}</title>
+    @include('client.components.favicon')
     
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Bảng Kê Suất Ăn & Bàn Tiệc Cưới — Bếp Trưởng — {{ $wedding->groom_name }} & {{ $wedding->bride_name }}</title>
+    @include('client.components.favicon')
     <style>
         @page {
             size: A4 portrait;

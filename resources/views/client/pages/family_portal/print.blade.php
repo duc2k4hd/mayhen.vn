@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Bản In Sổ Khách Mời — {{ $sideConfig['manager_name'] }}</title>
+    @include('client.components.favicon')
     <style>
         body {
             font-family: Arial, Helvetica, sans-serif;

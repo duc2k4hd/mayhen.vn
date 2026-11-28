@@ -12,6 +12,7 @@
   <meta name="description" content="Thiết lập mật khẩu mới cho tài khoản {{ $resetBrandName }} để tiếp tục hành trình chuẩn bị ngày chung đôi.">
   <meta name="robots" content="noindex, nofollow">
   <title>Đặt lại mật khẩu | {{ $resetBrandName }}</title>
+  @include('client.components.favicon')
   
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

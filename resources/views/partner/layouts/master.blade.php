@@ -15,7 +15,7 @@
     <title>@yield('title', 'Cổng Đối Tác Studio & Wedding Planner | ' . $partnerBrandName)</title>
     
     <!-- Favicon -->
-    <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
+    @include('client.components.favicon')
 
     <!-- Google Fonts: Cormorant Garamond & Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
