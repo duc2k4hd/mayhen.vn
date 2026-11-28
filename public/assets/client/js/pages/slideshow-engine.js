@@ -552,14 +552,57 @@ export class WeddingSlideshowPlayer {
         this.controlsRoot.querySelector('[data-ms-action="next"]')?.addEventListener('click', () => this.next());
         this.controlsRoot.querySelector('[data-ms-action="restart"]')?.addEventListener('click', () => this.restart());
         this.controlsRoot.querySelector('[data-ms-action="fullscreen"]')?.addEventListener('click', () => this.toggleFullscreen());
+        this.controlsRoot.querySelector('[data-ms-action="exit-theater"]')?.addEventListener('click', () => this.exitFullscreen());
         this.muteBtn?.addEventListener('click', () => this.toggleMute());
         this.audioPrompt?.addEventListener('click', () => this.tryStartAudio(true));
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && this.isTheaterOpen) {
+                this.exitFullscreen();
+            }
+        });
+        document.addEventListener('fullscreenchange', () => {
+            if (!document.fullscreenElement && this.isTheaterOpen && window.innerWidth > 1024) {
+                this.exitFullscreen();
+            }
+            this.initSubtleDust();
+        });
     }
 
     toggleFullscreen() {
-        const target = this.embedded ? this.stageEl : document.documentElement;
-        if (!document.fullscreenElement) target.requestFullscreen?.().catch(() => {});
+        const frame = this.controlsRoot.querySelector('[data-ms-stage-frame]') || this.stageEl.closest('[data-ms-stage-frame]');
+        const isMobile = window.innerWidth <= 1024 || window.matchMedia('(pointer: coarse)').matches;
+
+        if (this.embedded && frame) {
+            if (this.isTheaterOpen || document.fullscreenElement) {
+                this.exitFullscreen();
+            } else {
+                this.isTheaterOpen = true;
+                frame.classList.add('is-theater-open');
+                // Trên mobile: giữ khung 16:9 chuẩn + nút "✕ Thoát" dễ bấm, KHÔNG ép fullscreen dọc làm méo tỷ lệ
+                if (!isMobile && frame.requestFullscreen) {
+                    frame.requestFullscreen().catch(() => {});
+                }
+                requestAnimationFrame(() => this.initSubtleDust());
+            }
+            return;
+        }
+
+        if (isMobile) {
+            return;
+        }
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
         else document.exitFullscreen?.().catch(() => {});
+    }
+
+    exitFullscreen() {
+        const frame = this.controlsRoot.querySelector('[data-ms-stage-frame]') || this.stageEl.closest('[data-ms-stage-frame]');
+        this.isTheaterOpen = false;
+        frame?.classList.remove('is-theater-open');
+        if (document.fullscreenElement) {
+            document.exitFullscreen?.().catch(() => {});
+        }
+        requestAnimationFrame(() => this.initSubtleDust());
     }
 
     initAudio() {

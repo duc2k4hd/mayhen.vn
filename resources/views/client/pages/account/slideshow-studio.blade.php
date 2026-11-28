@@ -127,7 +127,10 @@
                         <span>Giữ chuột kéo trực tiếp ảnh trong khung để căn khuôn mặt</span>
                     </div>
 
-                    <div class="mayhen_slideshow_studio_stage_frame">
+                    <div class="mayhen_slideshow_studio_stage_frame" data-ms-stage-frame>
+                        <button type="button" class="mayhen_slideshow_theater_close" data-ms-action="exit-theater" aria-label="Thoát xem toàn màn hình">
+                            ✕ Thoát
+                        </button>
                         <div class="mayhen_slideshow_stage mayhen_slideshow_stage--embedded is-interactive" data-ms-preview-stage>
                             <div class="mayhen_slideshow_slides" data-ms-slides></div>
                             <canvas class="mayhen_slideshow_particles" data-ms-particles aria-hidden="true"></canvas>
