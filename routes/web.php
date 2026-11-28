@@ -94,6 +94,7 @@ use App\Http\Controllers\Client\WeddingMediaController;
 use App\Http\Controllers\Client\WeddingMusicController;
 use App\Http\Controllers\Client\WeddingPlannerController;
 use App\Http\Controllers\Client\WeddingRescheduleController;
+use App\Http\Controllers\Client\WeddingSlideshowController;
 use App\Http\Controllers\Client\WeddingTimelineController;
 use App\Http\Controllers\Client\WeddingWaxSealController;
 use App\Http\Controllers\Client\WishManagementController;
@@ -472,6 +473,7 @@ Route::get('/api/thiep/{id}/events', [WeddingEventController::class, 'apiEvents'
 Route::get('/api/vietqr/banks', [VietQrController::class, 'banks'])->name('api.vietqr.banks');
 Route::get('/api/vietqr/{bank}/{account}', [VietQrController::class, 'generate'])->name('api.vietqr.generate');
 Route::get('/thiep/{slug}/share-card.svg', [ZaloShareController::class, 'shareCardSvg'])->name('invitation.share_card');
+Route::get('/thiep/{slug}/slide-trinh-chieu', [WeddingSlideshowController::class, 'play'])->name('invitation.slideshow.play');
 Route::get('/thiep/{slug}', [InvitationEditorController::class, 'show'])->name('invitation.show');
 Route::post('/thiep/{slug}/mo-khoa', [InvitationEditorController::class, 'unlockPassword'])->middleware('throttle:20,1')->name('invitation.unlock');
 Route::post('/thiep/{slug}/rsvp', [GuestController::class, 'submitRsvp'])->middleware('throttle:guest_interactions')->name('rsvp.submit');
@@ -517,6 +519,17 @@ Route::post('/dat-lai-mat-khau', [ResetPasswordController::class, 'reset'])->mid
 Route::get('/thanh-toan/phien/{orderCode}/{token}', [CheckoutController::class, 'showSession'])->name('checkout.session');
 Route::get('/thanh-toan/{planSlug}', [CheckoutController::class, 'show'])->name('checkout.show');
 Route::middleware('auth')->group(function () {
+    Route::get('/tai-khoan/thiep-cuoi/{invitationId}/slide-trinh-chieu', [WeddingSlideshowController::class, 'studio'])
+        ->whereNumber('invitationId')
+        ->name('account.slideshow.studio');
+    Route::post('/tai-khoan/thiep-cuoi/{invitationId}/slide-trinh-chieu/luu', [WeddingSlideshowController::class, 'save'])
+        ->whereNumber('invitationId')
+        ->middleware('throttle:editor_actions')
+        ->name('account.slideshow.save');
+    Route::post('/tai-khoan/thiep-cuoi/{invitationId}/slide-trinh-chieu/khoi-phuc', [WeddingSlideshowController::class, 'resetFromInvitation'])
+        ->whereNumber('invitationId')
+        ->middleware('throttle:editor_actions')
+        ->name('account.slideshow.reset');
     Route::get('/thanh-toan/thanh-cong/{orderCode}', [CheckoutController::class, 'firstSuccess'])->name('checkout.first_success');
     Route::post('/api/checkout/apply-coupon', [CheckoutController::class, 'applyCoupon'])->middleware('throttle:30,1')->name('checkout.apply_coupon');
     Route::post('/api/checkout/process', [CheckoutController::class, 'process'])->middleware('throttle:20,1')->name('checkout.process');

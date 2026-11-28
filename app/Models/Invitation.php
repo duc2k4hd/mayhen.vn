@@ -111,6 +111,11 @@ class Invitation extends Model
         return $this->hasOne(WeddingDomain::class);
     }
 
+    public function slideshow(): HasOne
+    {
+        return $this->hasOne(WeddingSlideshow::class);
+    }
+
     public function timeCapsules(): HasMany
     {
         return $this->hasMany(WeddingTimeCapsule::class)->orderBy('unlock_date');

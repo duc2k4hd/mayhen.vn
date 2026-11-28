@@ -1,0 +1,731 @@
+/* ==========================================================================
+   MÂY HẸN — WEDDING 16:9 CINEMATIC SLIDESHOW ENGINE (Pure Vanilla CSS)
+   Prefix: mayhen_slideshow_*
+   Aspect ratio locked strictly to 16:9 with container-query (cqw) scaling.
+   ========================================================================== */
+
+:root {
+    --ms-font-serif: 'Cormorant Garamond', 'Playfair Display', Georgia, 'Times New Roman', serif;
+    --ms-font-sans: 'Be Vietnam Pro', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --ms-font-script: 'Dancing Script', 'Cormorant Garamond', Georgia, serif;
+}
+
+.mayhen_slideshow_body {
+    margin: 0;
+    padding: 0;
+    background: #070709;
+    color: #FAF6F0;
+    font-family: var(--ms-font-sans);
+    overflow: hidden;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+    -webkit-font-smoothing: antialiased;
+}
+
+.mayhen_slideshow_viewport {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at center, #141216 0%, #060608 100%);
+    overflow: hidden;
+}
+
+/* Strict 16:9 Cinema Stage — never stretches or distorts on any LED/TV/Phone */
+.mayhen_slideshow_stage {
+    position: relative;
+    width: min(100vw, calc(100vh * 16 / 9));
+    height: min(100vh, calc(100vw * 9 / 16));
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: var(--ms-bg, #181310);
+    color: var(--ms-text, #FAF6F0);
+    container-type: size;
+    container-name: slideshow-stage;
+    box-shadow: 0 30px 90px rgba(0, 0, 0, 0.72);
+    --ms-accent: #D8B98A;
+    --ms-bg: #1E1813;
+    --ms-text: #FAF6F0;
+    --ms-muted: rgba(250, 246, 240, 0.78);
+    --ms-frame-border: rgba(216, 185, 138, 0.42);
+    --ms-card-bg: rgba(20, 15, 12, 0.56);
+}
+
+/* Embedded inside Studio Preview */
+.mayhen_slideshow_stage--embedded {
+    width: 100%;
+    height: auto;
+    border-radius: 12px;
+    box-shadow: 0 18px 48px rgba(31, 29, 26, 0.18);
+}
+
+/* ==========================================================================
+   5 THEMES (Inspired by 5 VK Wedding 16:9 LED Styles)
+   ========================================================================== */
+.mayhen_slideshow_stage[data-template="dinh-menh-co-em"] {
+    --ms-bg: #1E1712;
+    --ms-text: #FDF9F3;
+    --ms-muted: rgba(253, 249, 243, 0.82);
+    --ms-accent: #DFBE8B;
+    --ms-frame-border: rgba(223, 190, 139, 0.48);
+    --ms-card-bg: rgba(30, 22, 16, 0.58);
+}
+
+.mayhen_slideshow_stage[data-template="den-khi-bac-dau"] {
+    --ms-bg: #0F1115;
+    --ms-text: #F5F2EA;
+    --ms-muted: rgba(245, 242, 234, 0.78);
+    --ms-accent: #E2C99E;
+    --ms-frame-border: rgba(226, 201, 158, 0.36);
+    --ms-card-bg: rgba(14, 16, 21, 0.64);
+}
+
+.mayhen_slideshow_stage[data-template="ve-nha-cung-anh"] {
+    --ms-bg: #F6F1E9;
+    --ms-text: #27211C;
+    --ms-muted: rgba(39, 33, 28, 0.74);
+    --ms-accent: #8C6D46;
+    --ms-frame-border: rgba(140, 109, 70, 0.36);
+    --ms-card-bg: rgba(251, 248, 243, 0.84);
+}
+
+.mayhen_slideshow_stage[data-template="dem-tiec-anh-sao"] {
+    --ms-bg: #08090E;
+    --ms-text: #FFFBF0;
+    --ms-muted: rgba(255, 251, 240, 0.8);
+    --ms-accent: #E8C57B;
+    --ms-frame-border: rgba(232, 197, 123, 0.56);
+    --ms-card-bg: rgba(10, 11, 18, 0.66);
+}
+
+.mayhen_slideshow_stage[data-template="le-vu-quy"] {
+    --ms-bg: #4A0D14;
+    --ms-text: #FFF7EA;
+    --ms-muted: rgba(255, 247, 234, 0.86);
+    --ms-accent: #E6C17A;
+    --ms-frame-border: rgba(230, 193, 122, 0.58);
+    --ms-card-bg: rgba(74, 13, 20, 0.68);
+}
+
+/* Slides Container */
+.mayhen_slideshow_slides {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+}
+
+.mayhen_slideshow_slide {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: scale(1.03);
+    transition: opacity 1.15s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 1.35s cubic-bezier(0.22, 1, 0.36, 1),
+                visibility 0s linear 1.15s;
+    overflow: hidden;
+    background: var(--ms-bg);
+}
+
+.mayhen_slideshow_slide.is-active {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: scale(1);
+    z-index: 3;
+    transition: opacity 1.15s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 1.35s cubic-bezier(0.22, 1, 0.36, 1),
+                visibility 0s linear 0s;
+}
+
+.mayhen_slideshow_slide.is-leaving {
+    opacity: 0;
+    visibility: visible;
+    z-index: 2;
+    transform: scale(0.985);
+}
+
+/* Transition variants */
+.mayhen_slideshow_stage[data-transition="slide_soft"] .mayhen_slideshow_slide {
+    transform: translateX(4%);
+}
+.mayhen_slideshow_stage[data-transition="slide_soft"] .mayhen_slideshow_slide.is-active {
+    transform: translateX(0);
+}
+.mayhen_slideshow_stage[data-transition="slide_soft"] .mayhen_slideshow_slide.is-leaving {
+    transform: translateX(-3%);
+}
+
+.mayhen_slideshow_stage[data-transition="curtain"] .mayhen_slideshow_slide {
+    clip-path: inset(0 8% 0 8%);
+    transform: scale(1.02);
+}
+.mayhen_slideshow_stage[data-transition="curtain"] .mayhen_slideshow_slide.is-active {
+    clip-path: inset(0 0 0 0);
+    transform: scale(1);
+    transition: opacity 1.1s ease, clip-path 1.2s cubic-bezier(0.22, 1, 0.36, 1), transform 1.2s ease, visibility 0s;
+}
+
+.mayhen_slideshow_stage[data-transition="spotlight"] .mayhen_slideshow_slide {
+    filter: brightness(0.45);
+    transform: scale(1.05);
+}
+.mayhen_slideshow_stage[data-transition="spotlight"] .mayhen_slideshow_slide.is-active {
+    filter: brightness(1);
+    transform: scale(1);
+    transition: opacity 1.1s ease, filter 1.25s ease, transform 1.4s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
+}
+
+/* Background Photo + Ken Burns Motion */
+.mayhen_slideshow_bg_wrap {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+}
+
+.mayhen_slideshow_bg_img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    will-change: transform;
+    transform-origin: center center;
+}
+
+.mayhen_slideshow_slide.is-active .mayhen_slideshow_bg_img[data-anim="ken_burns_in"] {
+    animation: msKenBurnsIn var(--ms-dur, 7s) ease-out forwards;
+}
+.mayhen_slideshow_slide.is-active .mayhen_slideshow_bg_img[data-anim="ken_burns_out"] {
+    animation: msKenBurnsOut var(--ms-dur, 7s) ease-out forwards;
+}
+.mayhen_slideshow_slide.is-active .mayhen_slideshow_bg_img[data-anim="pan_left"] {
+    animation: msPanLeft var(--ms-dur, 7s) ease-in-out forwards;
+}
+.mayhen_slideshow_slide.is-active .mayhen_slideshow_bg_img[data-anim="pan_right"] {
+    animation: msPanRight var(--ms-dur, 7s) ease-in-out forwards;
+}
+
+@keyframes msKenBurnsIn {
+    0% { transform: scale(var(--ms-zoom-start, 1.02)); }
+    100% { transform: scale(var(--ms-zoom-end, 1.14)); }
+}
+
+@keyframes msKenBurnsOut {
+    0% { transform: scale(var(--ms-zoom-end, 1.15)); }
+    100% { transform: scale(var(--ms-zoom-start, 1.02)); }
+}
+
+@keyframes msPanLeft {
+    0% { transform: scale(1.12) translateX(2.5%); }
+    100% { transform: scale(1.12) translateX(-2.5%); }
+}
+
+@keyframes msPanRight {
+    0% { transform: scale(1.12) translateX(-2.5%); }
+    100% { transform: scale(1.12) translateX(2.5%); }
+}
+
+.mayhen_slideshow_overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        180deg,
+        rgba(8, 7, 6, calc(var(--ms-overlay, 0.45) * 0.85)) 0%,
+        rgba(8, 7, 6, calc(var(--ms-overlay, 0.45) * 0.65)) 45%,
+        rgba(8, 7, 6, calc(var(--ms-overlay, 0.45) * 1.15)) 100%
+    );
+    pointer-events: none;
+}
+
+.mayhen_slideshow_stage[data-template="ve-nha-cung-anh"] .mayhen_slideshow_overlay {
+    background: linear-gradient(
+        180deg,
+        rgba(246, 241, 233, calc(var(--ms-overlay, 0.45) * 0.92)) 0%,
+        rgba(246, 241, 233, calc(var(--ms-overlay, 0.45) * 0.72)) 50%,
+        rgba(246, 241, 233, calc(var(--ms-overlay, 0.45) * 1.08)) 100%
+    );
+}
+
+.mayhen_slideshow_stage[data-template="le-vu-quy"] .mayhen_slideshow_overlay {
+    background: radial-gradient(
+        circle at center,
+        rgba(74, 13, 20, calc(var(--ms-overlay, 0.5) * 0.68)) 0%,
+        rgba(56, 8, 14, calc(var(--ms-overlay, 0.5) * 1.25)) 100%
+    );
+}
+
+/* Decorative Luxury Border Frame & Theme Accents */
+.mayhen_slideshow_frame_deco {
+    position: absolute;
+    inset: 2.2cqw;
+    border: 1px solid var(--ms-frame-border);
+    pointer-events: none;
+    z-index: 6;
+}
+
+.mayhen_slideshow_frame_deco::before {
+    content: '';
+    position: absolute;
+    inset: 0.45cqw;
+    border: 1px solid color-mix(in srgb, var(--ms-accent) 22%, transparent);
+}
+
+/* Song Hỷ subtle watermark for Lễ Vu Quy */
+.mayhen_slideshow_songhy {
+    display: none;
+    position: absolute;
+    top: 3.4cqw;
+    right: 4cqw;
+    width: 5.2cqw;
+    height: 5.2cqw;
+    border-radius: 50%;
+    border: 1px solid var(--ms-accent);
+    align-items: center;
+    justify-content: center;
+    font-family: var(--ms-font-serif);
+    font-size: 2.4cqw;
+    color: var(--ms-accent);
+    background: rgba(74, 13, 20, 0.55);
+    z-index: 7;
+    pointer-events: none;
+    box-shadow: 0 0 24px rgba(230, 193, 122, 0.22);
+}
+
+.mayhen_slideshow_stage[data-template="le-vu-quy"] .mayhen_slideshow_songhy {
+    display: flex;
+}
+
+/* Cinema Letterbox Bars */
+.mayhen_slideshow_letterbox {
+    display: none;
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 6.2%;
+    background: #050507;
+    z-index: 8;
+    pointer-events: none;
+}
+.mayhen_slideshow_letterbox--top { top: 0; }
+.mayhen_slideshow_letterbox--bottom { bottom: 0; }
+
+.mayhen_slideshow_stage[data-letterbox="1"] .mayhen_slideshow_letterbox {
+    display: block;
+}
+
+/* Subtle Film Grain */
+.mayhen_slideshow_grain {
+    display: none;
+    position: absolute;
+    inset: 0;
+    z-index: 7;
+    pointer-events: none;
+    opacity: 0.05;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.65) 1px, transparent 0);
+    background-size: 4px 4px;
+}
+
+.mayhen_slideshow_stage[data-grain="1"] .mayhen_slideshow_grain {
+    display: block;
+}
+
+/* Particle Canvas Layer */
+.mayhen_slideshow_particles {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 5;
+    pointer-events: none;
+}
+
+/* ==========================================================================
+   SLIDE CONTENT & 7 CINEMATIC LAYOUTS
+   ========================================================================== */
+.mayhen_slideshow_content {
+    position: relative;
+    z-index: 4;
+    width: 100%;
+    height: 100%;
+    padding: 5.5cqw 7cqw;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+}
+
+.mayhen_slideshow_content[data-align="left"] {
+    align-items: flex-start;
+    text-align: left;
+}
+.mayhen_slideshow_content[data-align="right"] {
+    align-items: flex-end;
+    text-align: right;
+}
+.mayhen_slideshow_content[data-valign="top"] {
+    justify-content: flex-start;
+    padding-top: 6.5cqw;
+}
+.mayhen_slideshow_content[data-valign="bottom"] {
+    justify-content: flex-end;
+    padding-bottom: 6.5cqw;
+}
+
+/* Staggered Kinetic Typography Animations */
+.mayhen_slideshow_anim_item {
+    opacity: 0;
+    transform: translateY(1.8cqw);
+    transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mayhen_slideshow_slide.is-active .mayhen_slideshow_anim_item {
+    opacity: 1;
+    transform: translateY(0);
+}
+.mayhen_slideshow_slide.is-active .mayhen_slideshow_anim_item:nth-child(1) { transition-delay: 0.25s; }
+.mayhen_slideshow_slide.is-active .mayhen_slideshow_anim_item:nth-child(2) { transition-delay: 0.48s; }
+.mayhen_slideshow_slide.is-active .mayhen_slideshow_anim_item:nth-child(3) { transition-delay: 0.72s; }
+.mayhen_slideshow_slide.is-active .mayhen_slideshow_anim_item:nth-child(4) { transition-delay: 0.95s; }
+.mayhen_slideshow_slide.is-active .mayhen_slideshow_anim_item:nth-child(5) { transition-delay: 1.15s; }
+
+.mayhen_slideshow_eyebrow {
+    font-family: var(--ms-font-sans);
+    font-size: 1.15cqw;
+    font-weight: 600;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+    color: var(--ms-accent);
+    margin: 0 0 1.2cqw;
+}
+
+.mayhen_slideshow_divider {
+    width: 6.5cqw;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--ms-accent), transparent);
+    margin: 0 0 1.5cqw;
+}
+
+.mayhen_slideshow_title {
+    font-family: var(--ms-font-serif);
+    font-size: calc(5.2cqw * var(--ms-title-scale, 1));
+    font-weight: 600;
+    line-height: 1.12;
+    letter-spacing: 0.02em;
+    color: var(--ms-text);
+    margin: 0 0 1.2cqw;
+    white-space: pre-line;
+    text-shadow: 0 0.3cqw 1.6cqw rgba(0, 0, 0, 0.28);
+}
+
+.mayhen_slideshow_stage[data-template="ve-nha-cung-anh"] .mayhen_slideshow_title {
+    text-shadow: none;
+}
+
+.mayhen_slideshow_subtitle {
+    font-family: var(--ms-font-serif);
+    font-size: 2.2cqw;
+    font-style: italic;
+    font-weight: 500;
+    color: var(--ms-accent);
+    letter-spacing: 0.08em;
+    margin: 0 0 1.2cqw;
+}
+
+.mayhen_slideshow_body {
+    font-family: var(--ms-font-sans);
+    font-size: 1.42cqw;
+    line-height: 1.68;
+    color: var(--ms-muted);
+    max-width: 58cqw;
+    margin: 0 0 1.2cqw;
+}
+
+.mayhen_slideshow_meta_pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 1.2cqw;
+    padding: 0.7cqw 1.8cqw;
+    border: 1px solid var(--ms-frame-border);
+    border-radius: 999px;
+    background: var(--ms-card-bg);
+    backdrop-filter: blur(8px);
+    font-size: 1.22cqw;
+    letter-spacing: 0.06em;
+    color: var(--ms-text);
+}
+
+/* Layout 2: Split Editorial (Photo Left/Right + Text) */
+.mayhen_slideshow_split {
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    gap: 4cqw;
+    width: 100%;
+    height: 100%;
+    align-items: center;
+}
+
+.mayhen_slideshow_split_photos {
+    position: relative;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mayhen_slideshow_portrait_card {
+    position: relative;
+    width: 62%;
+    aspect-ratio: 3 / 4;
+    border-radius: 0.8cqw;
+    overflow: hidden;
+    border: 1px solid var(--ms-frame-border);
+    box-shadow: 0 1.8cqw 4.2cqw rgba(0, 0, 0, 0.36);
+    transform: translateY(2cqw) scale(0.95);
+    opacity: 0;
+    transition: transform 1.2s cubic-bezier(0.22, 1, 0.36, 1) 0.2s, opacity 1s ease 0.2s;
+}
+
+.mayhen_slideshow_portrait_card--secondary {
+    position: absolute;
+    width: 44%;
+    right: 2%;
+    bottom: 6%;
+    transform: translateY(3cqw) scale(0.92);
+    transition-delay: 0.45s;
+}
+
+.mayhen_slideshow_slide.is-active .mayhen_slideshow_portrait_card {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+}
+
+.mayhen_slideshow_portrait_card img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.mayhen_slideshow_split_text {
+    display: flex;
+    flex-direction: column;
+}
+
+/* Layout 3: Story Quote Card */
+.mayhen_slideshow_story_box {
+    max-width: 52cqw;
+    padding: 3.4cqw 4cqw;
+    border-radius: 1cqw;
+    background: var(--ms-card-bg);
+    border: 1px solid var(--ms-frame-border);
+    backdrop-filter: blur(12px);
+}
+
+/* Layout 4: Gallery Duo (2 Cinematic Framed Photos) */
+.mayhen_slideshow_duo_grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2.6cqw;
+    width: 100%;
+    max-width: 82cqw;
+    margin-bottom: 2.2cqw;
+}
+
+.mayhen_slideshow_duo_frame {
+    aspect-ratio: 4 / 3;
+    border-radius: 0.8cqw;
+    overflow: hidden;
+    border: 1px solid var(--ms-frame-border);
+    box-shadow: 0 1.4cqw 3.4cqw rgba(0, 0, 0, 0.32);
+    transform: translateY(2.2cqw) scale(0.96);
+    opacity: 0;
+    transition: transform 1.1s cubic-bezier(0.22, 1, 0.36, 1), opacity 1s ease;
+}
+
+.mayhen_slideshow_duo_frame:nth-child(2) {
+    transition-delay: 0.28s;
+}
+
+.mayhen_slideshow_slide.is-active .mayhen_slideshow_duo_frame {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+}
+
+.mayhen_slideshow_duo_frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+/* Layout 5: Gallery Triptych (3 Editorial Photos) */
+.mayhen_slideshow_triptych_grid {
+    display: grid;
+    grid-template-columns: 1fr 1.18fr 1fr;
+    gap: 2cqw;
+    width: 100%;
+    max-width: 84cqw;
+    align-items: center;
+    margin-top: 1.6cqw;
+}
+
+.mayhen_slideshow_triptych_frame {
+    aspect-ratio: 3 / 4;
+    border-radius: 0.8cqw;
+    overflow: hidden;
+    border: 1px solid var(--ms-frame-border);
+    box-shadow: 0 1.6cqw 3.8cqw rgba(0, 0, 0, 0.36);
+    transform: translateY(2.5cqw) scale(0.95);
+    opacity: 0;
+    transition: transform 1.15s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.95s ease;
+}
+
+.mayhen_slideshow_triptych_frame:nth-child(2) {
+    aspect-ratio: 4 / 5;
+    transition-delay: 0.2s;
+}
+.mayhen_slideshow_triptych_frame:nth-child(3) {
+    transition-delay: 0.4s;
+}
+
+.mayhen_slideshow_slide.is-active .mayhen_slideshow_triptych_frame {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+}
+
+.mayhen_slideshow_triptych_frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+/* Layout 6: Ceremony Card */
+.mayhen_slideshow_ceremony_card {
+    max-width: 68cqw;
+    padding: 3.6cqw 4.8cqw;
+    border-radius: 1.1cqw;
+    background: var(--ms-card-bg);
+    border: 1px solid var(--ms-frame-border);
+    backdrop-filter: blur(12px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+}
+
+/* ==========================================================================
+   FLOATING CINEMA HUD (Auto-hides after 3s idle for clean LED display)
+   ========================================================================== */
+.mayhen_slideshow_hud {
+    position: absolute;
+    left: 2.4cqw;
+    right: 2.4cqw;
+    bottom: 2.2cqw;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.4cqw;
+    padding: 0.85cqw 1.4cqw;
+    border-radius: 999px;
+    background: rgba(12, 11, 14, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(12px);
+    color: #FAF6F0;
+    transition: opacity 0.45s ease, transform 0.45s ease;
+}
+
+.mayhen_slideshow_stage.is-hud-hidden .mayhen_slideshow_hud {
+    opacity: 0;
+    transform: translateY(12px);
+    pointer-events: none;
+}
+
+.mayhen_slideshow_hud_group {
+    display: flex;
+    align-items: center;
+    gap: 0.7cqw;
+}
+
+.mayhen_slideshow_hud_btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.08);
+    color: #FAF6F0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease;
+    padding: 0;
+}
+
+.mayhen_slideshow_hud_btn:hover {
+    background: rgba(216, 185, 138, 0.28);
+    border-color: rgba(216, 185, 138, 0.65);
+}
+
+.mayhen_slideshow_progress_track {
+    flex: 1;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.18);
+    overflow: hidden;
+    min-width: 80px;
+}
+
+.mayhen_slideshow_progress_fill {
+    width: 0%;
+    height: 100%;
+    background: linear-gradient(90deg, var(--ms-accent), #FFF2D6);
+    border-radius: 999px;
+    transition: width 0.12s linear;
+}
+
+.mayhen_slideshow_hud_counter {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: rgba(250, 246, 240, 0.88);
+    min-width: 44px;
+    text-align: center;
+}
+
+.mayhen_slideshow_audio_prompt {
+    position: absolute;
+    top: 2.4cqw;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 22;
+    padding: 8px 18px;
+    border-radius: 999px;
+    border: 1px solid rgba(223, 190, 139, 0.55);
+    background: rgba(16, 14, 12, 0.82);
+    backdrop-filter: blur(10px);
+    color: #FAF6F0;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: opacity 0.3s ease;
+}
+
+.mayhen_slideshow_audio_prompt.is-hidden {
+    opacity: 0;
+    pointer-events: none;
+}

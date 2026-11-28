@@ -2898,6 +2898,21 @@ php artisan serve
   - Đổi prefix nhóm route `personality.*` tại [`routes/web.php`](routes/web.php) từ `/trac-nghiem-tinh-cach` sang `/mbti` (bao gồm toàn bộ trang con `/mbti/bat-dau`, `/mbti/16-nhom`, `/mbti/tinh-duyen`, `/mbti/{intj..esfp}`, ...), kèm chuyển hướng vĩnh viễn **301** từ `/trac-nghiem-tinh-cach` và `/trac-nghiem-tinh-cach/{any}` sang `/mbti` và `/mbti/{any}` để bảo toàn SEO.
   - Cập nhật đồng bộ [`ToolsGovernanceService.php`](app/Services/Admin/ToolsGovernanceService.php) (`public_url => '/mbti'`, nhận diện prefix `mbti` & giữ alias `trac-nghiem-tinh-cach`), [`SocialBannerService.php`](app/Services/SocialBannerService.php) (`path_hint => '/mbti'`, `prefixes => ['mbti', 'trac-nghiem-tinh-cach']`), watermark Share Card PNG trong [`personality.js`](public/assets/client/js/pages/personality.js) (`mayhen.vn/mbti`) và tài liệu [`CLI-SVC-015.md`](resources/docs/client/11-services-and-ai/CLI-SVC-015.md).
 
+### Đề án #171: Slide Trình Chiếu Tiệc Cưới 16:9 (Màn Hình LED / Máy Chiếu Chạy Vòng Lặp Như Video) (2026-11-28)
+- **Database & Model**:
+  - Migration [`2026_11_28_100000_create_wedding_slideshows_table.php`](database/migrations/2026_11_28_100000_create_wedding_slideshows_table.php) (`wedding_slideshows`, khóa ngoại duy nhất `invitation_id` cascade delete) + Model [`WeddingSlideshow`](app/Models/WeddingSlideshow.php) + quan hệ `Invitation::slideshow()`.
+- **5 Mẫu Trình Chiếu 16:9 Chuẩn Màn Hình LED (`WeddingSlideshowService`)**:
+  - [`WeddingSlideshowService`](app/Services/WeddingSlideshowService.php): Biên đạo 5 mẫu 16:9 lấy cảm hứng từ 5 phong cách video chiếu đám cưới (`dinh-menh-co-em` — Định Mệnh Có Em, `den-khi-bac-dau` — Đến Khi Bạc Đầu, `ve-nha-cung-anh` — Về Nhà Cùng Anh, `dem-tiec-anh-sao` — Đêm Tiệc Ánh Sao LED, `le-vu-quy` — Lễ Vu Quy Hoàng Gia Đỏ Son Vàng Kim), tự động trích xuất thông tin & album ảnh từ thiệp cưới đã tạo thành 7 slide điện ảnh kèm 8 bản nhạc nền cục bộ.
+- **Phân Quyền Gói Plus+ & Vòng Đời Gắn Chặt Link Thiệp Cưới (`WeddingSlideshowController`)**:
+  - [`WeddingSlideshowController`](app/Http/Controllers/Client/WeddingSlideshowController.php):
+    - Studio biên tập `GET /tai-khoan/thiep-cuoi/{invitationId}/slide-trinh-chieu` (`account.slideshow.studio`), lưu `POST .../luu` (`account.slideshow.save`), đồng bộ lại `POST .../khoi-phuc` (`account.slideshow.reset`): yêu cầu sở hữu thiệp + tài khoản/thiệp từ **Gói Plus trở lên** (`PlanAccessService::getEffectivePlanSlug >= plus`), dưới Plus hiển thị màn hình giới thiệu & nâng cấp và chặn API `403`.
+    - Link phát công khai `GET /thiep/{slug}/slide-trinh-chieu` (`invitation.slideshow.play`): gắn chặt 100% với vòng đời link thiệp cưới — thiệp hết hạn / dọn media trả `410` (tất cả không xem được), thiệp khóa trả `423`, thiệp xóa trả `404`.
+- **Frontend 100% HTML/CSS/JS Thuần + Khóa Tỷ Lệ 16:9**:
+  - Player công khai [`slideshow-player.blade.php`](resources/views/client/pages/slideshow-player.blade.php), [`slideshow-player.css`](public/assets/client/css/pages/slideshow-player.css) (`mayhen_slideshow_*`, khóa cứng `aspect-ratio: 16 / 9` với `container-type: size` / `cqw` để sắc nét đồng nhất trên mọi màn hình LED/TV/Projector), [`slideshow-engine.js`](public/assets/client/js/pages/slideshow-engine.js) (Ken Burns, chuyển cảnh mượt, Canvas 60fps hạt bụi vàng/bokeh/cánh hoa/ánh sao/lá vàng, tự lặp vô hạn, phím tắt `Space`/`←`/`→`/`F`/`M`, HUD tự ẩn sau 3.2s).
+  - Studio chỉnh sửa trực quan [`slideshow-studio.blade.php`](resources/views/client/pages/account/slideshow-studio.blade.php), [`slideshow-studio.css`](public/assets/client/css/pages/slideshow-studio.css), [`slideshow-studio.js`](public/assets/client/js/pages/slideshow-studio.js): chỉnh chữ, căn ngang/dọc, cỡ chữ, độ phủ tối, thay/upload ảnh & focus X/Y/zoom, thêm/xóa/đảo thứ tự slide, chọn 5 mẫu & nhạc nền, xem trước 16:9 thời gian thực.
+  - Gắn nút truy cập **Slide Trình Chiếu 16:9 (LED Tiệc Cưới)** trực tiếp trên từng thẻ thiệp tại [`invitations.blade.php`](resources/views/client/pages/account/invitations.blade.php).
+- **Kiểm Chứng**: [`WeddingSlideshowFeatureTest.php`](tests/Feature/WeddingSlideshowFeatureTest.php) **3/3 PASS (23 assertions)**, Pint **passed**, `node --check` 2 tệp JS **passed**.
+
 
 
 

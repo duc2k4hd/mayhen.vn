@@ -276,6 +276,16 @@
                                 </svg>
                                 <span>Cài Đặt</span>
                             </a>
+
+                            <a href="{{ route('account.slideshow.studio', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_gold mayhen_account_btn_sm" style="grid-column: 1 / -1;" title="Tạo Slide Trình Chiếu 16:9 màn hình LED tiệc cưới (Gói Plus trở lên)">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                                    <polygon points="10 7.5 15 10 10 12.5 10 7.5"></polygon>
+                                    <line x1="8" y1="21" x2="16" y2="21"></line>
+                                    <line x1="12" y1="17" x2="12" y2="21"></line>
+                                </svg>
+                                <span>Slide Trình Chiếu 16:9 (LED Tiệc Cưới)</span>
+                            </a>
                         </div>
 
                         <!-- 3. Ngăn công cụ mở rộng & hậu sự kiện (Progressive Disclosure) -->
