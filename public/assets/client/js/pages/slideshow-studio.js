@@ -26,8 +26,37 @@ document.addEventListener('DOMContentLoaded', () => {
     const data = JSON.parse(payloadEl.textContent || '{}');
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || data.csrf || '';
 
+    const slidePosStorageKey = `mayhen_slideshow_studio_pos_${data.invitation_id || '0'}`;
+    const initialTemplateKey = data.slideshow?.template_key || 'dinh-menh-co-em';
+    const initialSlides = Array.isArray(data.slideshow?.slides_json) ? data.slideshow.slides_json : [];
+
+    let restoredSlideIdx = 0;
+    try {
+        const rawPos = sessionStorage.getItem(slidePosStorageKey);
+        if (rawPos) {
+            const parsedPos = JSON.parse(rawPos);
+            const idx = Number(parsedPos?.idx);
+            if (parsedPos?.templateKey === initialTemplateKey && Number.isInteger(idx) && idx >= 0 && idx < initialSlides.length) {
+                restoredSlideIdx = idx;
+            }
+        }
+    } catch {
+        restoredSlideIdx = 0;
+    }
+
+    function persistCurrentSlidePos() {
+        try {
+            sessionStorage.setItem(slidePosStorageKey, JSON.stringify({
+                templateKey: state.templateKey,
+                idx: state.selectedSlideIdx,
+            }));
+        } catch {
+            // Ignore storage quota errors
+        }
+    }
+
     const state = {
-        templateKey: data.slideshow?.template_key || 'dinh-menh-co-em',
+        templateKey: initialTemplateKey,
         title: data.slideshow?.title || '',
         isPublished: data.slideshow?.is_published !== false,
         musicUrl: data.slideshow?.music_url || '',
@@ -35,8 +64,8 @@ document.addEventListener('DOMContentLoaded', () => {
         loopMode: data.slideshow?.loop_mode !== false,
         slideDurationMs: Number(data.slideshow?.slide_duration_ms || 11000),
         themeConfig: Object.assign({ particle_style: 'subtle_dust' }, data.slideshow?.theme_config || {}),
-        slides: Array.isArray(data.slideshow?.slides_json) ? data.slideshow.slides_json : [],
-        selectedSlideIdx: 0,
+        slides: initialSlides,
+        selectedSlideIdx: restoredSlideIdx,
         activePhotoSlot: 1,
         selectedTarget: { type: 'photo', value: 1 },
         previewMode: false,
@@ -222,6 +251,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     state.selectedSlideIdx = realIdx;
                     state.activePhotoSlot = 1;
                     state.selectedTarget = { type: 'photo', value: 1 };
+                    persistCurrentSlidePos();
                     renderSlideList();
                     renderInspector();
                 }
@@ -247,6 +277,10 @@ document.addEventListener('DOMContentLoaded', () => {
             player.goTo(Math.max(0, activeIdx), false);
         }
 
+        if (!state.previewMode) {
+            player.pause();
+        }
+        persistCurrentSlidePos();
         syncEditableFieldsAndHighlight();
     }
 
@@ -830,4 +864,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     window.addEventListener('resize', () => applyStageHighlight());
     renderAll();
+    // Cuộn danh sách cảnh bên trái tới đúng cảnh vừa khôi phục
+    slideListEl?.querySelector('.mayhen_slideshow_studio_slide_item.is-selected')?.scrollIntoView({ block: 'nearest' });
 });

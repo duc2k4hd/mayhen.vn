@@ -499,7 +499,9 @@ export class WeddingSlideshowPlayer {
         if (this.audioEl && this.state.musicUrl) {
             this.audioEl.currentTime = 0;
         }
-        this.play();
+        if (!this.interactive) {
+            this.play();
+        }
     }
 
     play() {
