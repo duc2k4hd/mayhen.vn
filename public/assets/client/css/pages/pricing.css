@@ -248,11 +248,36 @@
 .mayhen_pricing_price_wrap {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
-    margin-bottom: 18px;
-    padding-bottom: 18px;
+    align-items: stretch;
+    gap: 6px;
+    margin-bottom: 16px;
+    padding-bottom: 16px;
     border-bottom: 1px solid #EFE9DF;
+}
+
+.mayhen_pricing_price_row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.mayhen_pricing_quota_pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 6px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    background: #F6F1E9;
+    color: #7D5E33;
+    white-space: nowrap;
+}
+
+.mayhen_pricing_card_pro .mayhen_pricing_quota_pill {
+    background: rgba(226, 195, 142, 0.16);
+    color: #E8CA96;
 }
 
 .mayhen_pricing_card_featured .mayhen_pricing_price_wrap {
@@ -326,7 +351,27 @@
 
 .mayhen_pricing_card_footer {
     margin-top: auto;
-    padding-top: 4px;
+    padding-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.mayhen_pricing_card_more_link {
+    display: block;
+    text-align: center;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #8C6A3D;
+    text-decoration: none;
+}
+
+.mayhen_pricing_card_more_link:hover {
+    text-decoration: underline;
+}
+
+.mayhen_pricing_card_pro .mayhen_pricing_card_more_link {
+    color: #E2C38E;
 }
 
 .mayhen_pricing_cta {
@@ -335,13 +380,29 @@
     justify-content: center;
     width: 100%;
     min-height: 44px;
-    padding: 11px 16px;
-    border-radius: 999px;
-    font-size: 0.875rem;
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-size: 0.84rem;
     font-weight: 600;
     text-decoration: none;
     text-align: center;
-    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+    white-space: nowrap;
+    box-sizing: border-box;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.mayhen_pricing_cta--status {
+    background: #F7F3EC;
+    color: #6B6258;
+    border: 1px solid #E5DDD0;
+    cursor: default;
+    pointer-events: none;
+}
+
+.mayhen_pricing_card_pro .mayhen_pricing_cta--status {
+    background: rgba(255, 255, 255, 0.08);
+    color: #E8CA96;
+    border-color: rgba(226, 195, 142, 0.35);
 }
 
 .mayhen_pricing_cta--outline {

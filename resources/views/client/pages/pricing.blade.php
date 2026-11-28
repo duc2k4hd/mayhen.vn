@@ -238,6 +238,52 @@
                         'pro' => 'Thanh toán 1 lần · Lưu trữ 1 năm',
                         default => trim((string) ($plan->period ?? ''), '/ '),
                     };
+                    $quotaPill = match ($plan->slug) {
+                        'free' => '1 thiệp · Lưu 3 tháng',
+                        'premium' => '3 thiệp · Lưu 3 tháng',
+                        'plus' => '10 thiệp · Lưu 6 tháng',
+                        'pro' => '30 thiệp · Lưu 1 năm',
+                        default => '',
+                    };
+                    $canonicalCardFeatures = match ($plan->slug) {
+                        'free' => [
+                            'Tạo tối đa 1 thiệp cưới, link tồn tại 3 tháng',
+                            'Đủ 10 Section chuẩn: Bìa, Đếm ngược, Bản đồ, Album, VietQR, Ký tên, RSVP',
+                            'Studio Tạo Thiệp V2 kéo sửa realtime, xem trước không giới hạn',
+                            'Mở kho mẫu thiệp Free & kho nhạc nền cưới có sẵn',
+                            'Dùng thử Thiệp Sự Kiện & tạo thử Gia Phả Online',
+                            'Tra cứu Vạn Niên Lịch, Xem Ngày Cưới Đẹp & Nghi Lễ 3 Miền',
+                            'Trải nghiệm cơ bản Tử Vi, Bát Tự, Thần Số Học, Tarot, Kinh Dịch, MBTI',
+                        ],
+                        'premium' => [
+                            'Bao gồm toàn bộ gói Free + tạo tối đa 3 thiệp, lưu 3 tháng',
+                            'Mở khóa kho mẫu Premium & Căn tiêu điểm ảnh thông minh',
+                            'Quản lý Danh sách khách mời, RSVP, Sổ lưu bút & Sổ mừng cưới',
+                            'Chia sẻ Zalo cá nhân hóa tên khách & Bác sĩ chất lượng thiệp',
+                            'Bảo vệ mật khẩu thiệp, quản lý Album, Hành trình yêu & Dresscode',
+                            'Xuất bản Gia Phả Online (tối đa 3 cây) & Lưu Lịch Gia Đình (.ics)',
+                            '2 hồ sơ Kế hoạch cưới & 5 lượt AI/ngày cho toàn bộ công cụ',
+                        ],
+                        'plus' => [
+                            'Bao gồm toàn bộ gói Premium + tạo tối đa 10 thiệp, lưu 6 tháng',
+                            'Tạo Thiệp Tự Động AI Curated & Quét thiệp giấy sang thiệp online',
+                            'Slide Trình Chiếu 16:9 (Màn LED) — 3 mẫu điện ảnh, chỉnh kiểu Canva',
+                            'Sơ đồ xếp bàn tiệc 2D, Khách tra cứu bàn & Cổng Gia Đình 2 bên',
+                            'Tách lễ tiệc Nhà Trai/Nhà Gái, Đa sự kiện & Lời ngỏ theo nhóm khách',
+                            'Tem sáp hoàng gia, tải MP3 riêng, Nhắc hẹn RSVP & Khảo sát bếp/xe',
+                            'Két Kỷ Niệm, Sách kỷ yếu, Bộ ấn phẩm QR & 10 gia phả · 10 AI/ngày',
+                        ],
+                        'pro' => [
+                            'Bao gồm toàn bộ gói Plus + tạo tối đa 30 thiệp, lưu 1 năm',
+                            'Mở khóa toàn bộ mẫu Hoàng Gia Pro & Tên miền riêng (Custom Domain)',
+                            'Thiệp cưới Đa ngôn ngữ quốc tế (Việt – Anh – Nhật – Hàn...)',
+                            'Cổng QR Check-in Lễ Tân, Điều phối Realtime, Usher Tablet & Kiosk Sảnh',
+                            'Màn hình Live Wall, Photo Drop QR & Tranh Ký Tên Vàng toàn màn hình',
+                            'Hộp Thời Gian (Time Capsule), Gói dự phòng mất mạng & Xuất .ZIP trọn đời',
+                            'Xuất bản link thật Thiệp Sự Kiện, 30 gia phả · 30 lượt AI/ngày',
+                        ],
+                        default => ($plan->features ?? []),
+                    };
                     $cardModifiers = [];
                     if ($plan->is_featured) {
                         $cardModifiers[] = 'mayhen_pricing_card_featured';
@@ -256,12 +302,17 @@
                     </div>
 
                     <div class="mayhen_pricing_price_wrap">
-                        <span class="mayhen_pricing_amount">{{ $plan->formatted_price }}</span>
+                        <div class="mayhen_pricing_price_row">
+                            <span class="mayhen_pricing_amount">{{ $plan->formatted_price }}</span>
+                            @if ($quotaPill)
+                                <span class="mayhen_pricing_quota_pill">{{ $quotaPill }}</span>
+                            @endif
+                        </div>
                         <span class="mayhen_pricing_period">{{ $periodLabel }}</span>
                     </div>
 
                     <ul class="mayhen_pricing_feature_list">
-                        @foreach (($plan->features ?? []) as $feature)
+                        @foreach ($canonicalCardFeatures as $feature)
                             <li class="mayhen_pricing_feature_item">
                                 <svg class="mayhen_pricing_feature_check" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                                     <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
@@ -272,6 +323,9 @@
                     </ul>
 
                     <div class="mayhen_pricing_card_footer">
+                        <a href="#chi-tiet-tinh-nang-theo-goi" class="mayhen_pricing_card_more_link">
+                            Xem bảng chi tiết &amp; hướng dẫn &darr;
+                        </a>
                         @php
                             $uIsAdmin = is_array($pricingUserState) && ($pricingUserState['is_admin'] ?? false);
                             $uPlanSlug = is_array($pricingUserState) ? ($pricingUserState['active_plan_slug'] ?? null) : null;
@@ -287,16 +341,16 @@
                                 {{ $plan->cta }}
                             </a>
                         @elseif ($uIsAdmin)
-                            <span class="mayhen_pricing_cta mayhen_pricing_cta--outline" aria-disabled="true" style="opacity: 0.72; cursor: default; pointer-events: none;">
-                                Đặc Quyền Admin (Pro Vĩnh Viễn)
+                            <span class="mayhen_pricing_cta mayhen_pricing_cta--status" aria-disabled="true">
+                                Đặc Quyền Admin · Pro
                             </span>
                         @elseif ($uPlanSlug === 'pro')
-                            <span class="mayhen_pricing_cta mayhen_pricing_cta--outline" aria-disabled="true" style="opacity: 0.75; cursor: default; pointer-events: none;">
-                                {{ $plan->slug === 'pro' ? ('Đang Sử Dụng'.($uPlanExpiry ? ' (đến '.$uPlanExpiry->format('d/m/Y').')' : '')) : 'Tài Khoản Đang Ở Gói Pro' }}
+                            <span class="mayhen_pricing_cta mayhen_pricing_cta--status" aria-disabled="true">
+                                {{ $plan->slug === 'pro' ? ('Đang Sử Dụng'.($uPlanExpiry ? ' · '.$uPlanExpiry->format('d/m/Y') : '')) : 'Đang Ở Gói Pro VIP' }}
                             </span>
                         @elseif ($uPlanSlug === 'plus' && $plan->slug === 'plus')
-                            <span class="mayhen_pricing_cta mayhen_pricing_cta--outline" aria-disabled="true" style="opacity: 0.75; cursor: default; pointer-events: none;">
-                                Đang Sử Dụng{{ $uPlanExpiry ? ' (đến '.$uPlanExpiry->format('d/m/Y').')' : '' }}
+                            <span class="mayhen_pricing_cta mayhen_pricing_cta--status" aria-disabled="true">
+                                Đang Sử Dụng{{ $uPlanExpiry ? ' · '.$uPlanExpiry->format('d/m/Y') : '' }}
                             </span>
                         @elseif ($pricingPendingOrder)
                             <a href="{{ route('checkout.session', ['orderCode' => $pricingPendingOrder->order_code, 'token' => $pricingPendingOrder->checkout_token]) }}" class="mayhen_pricing_cta {{ $plan->slug === 'pro' ? 'mayhen_pricing_cta--gold' : 'mayhen_pricing_cta--primary' }}">
