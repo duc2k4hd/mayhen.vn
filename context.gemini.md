@@ -2931,6 +2931,7 @@ php artisan serve
 - **Tổng Hợp Kiểm Chứng Tài Liệu & Ảnh Chụp (`public/assets/client/docs/images/`)**:
   - Tổng cộng **136** bài tài liệu Markdown (302 lượt nhúng ảnh; **198** PNG Client + **103** PNG Admin trong kho ảnh; **0** bài thiếu ảnh, **0** link ảnh hỏng); đã làm sạch cache `DocumentationService`.
 - **Cập nhật SEO `<title>` trang `/bang-gia`** ([`pricing.blade.php`](resources/views/client/pages/pricing.blade.php)): Đổi thành `'Bảng Giá Thiệp Cưới Online, Xem Bảng Giá Chi Tiết ' . date('Y')`.
+- **Sửa lỗi `errno: 150` khi migrate `wedding_slideshows` trên MySQL Production** ([`2026_11_28_100000_create_wedding_slideshows_table.php`](database/migrations/2026_11_28_100000_create_wedding_slideshows_table.php)): Tự động dọn bảng rỗng tạo dở nếu lần migrate trước bị ngắt giữa chừng, đọc chính xác `ENGINE` (`InnoDB`/`MyISAM`) và kiểu `INT`/`BIGINT` (`UNSIGNED`/`SIGNED`) của `invitations.id` và `users.id` từ `information_schema` trước khi tạo bảng và gắn khóa ngoại an toàn.
 
 
 
