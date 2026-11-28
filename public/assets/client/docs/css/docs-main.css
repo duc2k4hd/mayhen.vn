@@ -7477,6 +7477,56 @@ body[data-theme="dark"] .mayhen_docs_detail_bookmark_row.mayhen_docs_detail_book
     .mayhen_docs_app {
         overflow-x: hidden;
     }
+    .mayhen_docs_header {
+        width: 100%;
+        max-width: 100%;
+        overflow: hidden;
+    }
+    .mayhen_docs_header_inner {
+        padding: 0 10px;
+        gap: 6px;
+        width: 100%;
+        max-width: 100%;
+    }
+    .mayhen_docs_brand {
+        flex: 1 1 auto;
+        min-width: 0;
+        gap: 7px;
+    }
+    .mayhen_docs_brand_mark {
+        width: 30px;
+        height: 30px;
+        flex-shrink: 0;
+    }
+    .mayhen_docs_brand_mark svg {
+        width: 21px;
+        height: 21px;
+    }
+    .mayhen_docs_brand_text strong {
+        font-size: 14.5px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .mayhen_docs_brand_text small {
+        font-size: 7px;
+        letter-spacing: 0.9px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        margin-top: 2px;
+    }
+    .mayhen_docs_header_links {
+        flex-shrink: 0;
+        gap: 6px;
+        margin-left: auto;
+    }
+    .mayhen_docs_header_signup {
+        padding: 7px 10px;
+        font-size: 11px;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
     .mayhen_docs_main {
         padding: 0 14px 28px;
         overflow-x: hidden;
