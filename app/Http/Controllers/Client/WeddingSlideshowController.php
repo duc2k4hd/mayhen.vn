@@ -112,7 +112,7 @@ class WeddingSlideshowController extends Controller
 
         $tpl = $templates[$validated['template_key']];
         $themeInput = is_array($validated['theme_config'] ?? null) ? $validated['theme_config'] : [];
-        $allowedParticles = ['subtle_dust', 'none'];
+        $allowedParticles = ['celebration', 'subtle_dust', 'none'];
         $particleStyle = in_array($themeInput['particle_style'] ?? '', $allowedParticles, true)
             ? $themeInput['particle_style']
             : $tpl['particle_style'];
@@ -121,6 +121,7 @@ class WeddingSlideshowController extends Controller
             'accent_color' => $tpl['accent_color'],
             'bg_color' => $tpl['bg_color'],
             'particle_style' => $particleStyle,
+            'user_disabled_particles' => $particleStyle === 'none',
             'show_letterbox' => false,
             'film_grain' => false,
         ];
@@ -235,6 +236,14 @@ class WeddingSlideshowController extends Controller
         $slideshow = $invitation->slideshow;
         if (! $slideshow || (! $slideshow->is_published && ! $isOwner)) {
             abort(404, 'Thiệp cưới này chưa kích hoạt Slide Trình Chiếu.');
+        }
+
+        // Tự động bật hiệu ứng cho các bản lưu cũ của Đến Khi Bạc Đầu & Xanh Rừng (trừ khi chủ thiệp chủ động tắt)
+        $cfg = is_array($slideshow->theme_config) ? $slideshow->theme_config : [];
+        if (($cfg['particle_style'] ?? '') === 'none' && empty($cfg['user_disabled_particles'])) {
+            $cfg['particle_style'] = 'celebration';
+            $slideshow->update(['theme_config' => $cfg]);
+            $slideshow->refresh();
         }
 
         if (! $isOwner) {

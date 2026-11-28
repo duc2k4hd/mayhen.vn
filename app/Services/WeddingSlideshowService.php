@@ -31,14 +31,14 @@ class WeddingSlideshowService
                 'accent_color' => '#D7C28D',
                 'bg_color' => '#183726',
                 'text_color' => '#F4EFE4',
-                'particle_style' => 'subtle_dust',
+                'particle_style' => 'celebration',
                 'transition_style' => 'editorial',
                 'default_music' => '/assets/client/audio/beautiful-in-white.mp3',
                 'default_duration_ms' => 11000,
                 'theme_config' => [
                     'accent_color' => '#D7C28D',
                     'bg_color' => '#183726',
-                    'particle_style' => 'subtle_dust',
+                    'particle_style' => 'celebration',
                     'show_letterbox' => false,
                     'film_grain' => false,
                 ],
@@ -52,14 +52,14 @@ class WeddingSlideshowService
                 'accent_color' => '#D3B280',
                 'bg_color' => '#641419',
                 'text_color' => '#FAE9DF',
-                'particle_style' => 'none',
+                'particle_style' => 'celebration',
                 'transition_style' => 'editorial',
                 'default_music' => '/assets/client/audio/a-thousand-years.mp3',
                 'default_duration_ms' => 9500,
                 'theme_config' => [
                     'accent_color' => '#D3B280',
                     'bg_color' => '#641419',
-                    'particle_style' => 'none',
+                    'particle_style' => 'celebration',
                     'show_letterbox' => false,
                     'film_grain' => false,
                 ],
@@ -73,14 +73,14 @@ class WeddingSlideshowService
                 'accent_color' => '#3D5341',
                 'bg_color' => '#3D5341',
                 'text_color' => '#F5F5EC',
-                'particle_style' => 'none',
+                'particle_style' => 'celebration',
                 'transition_style' => 'editorial',
                 'default_music' => '/assets/client/audio/until-i-found-you.mp3',
                 'default_duration_ms' => 12500,
                 'theme_config' => [
                     'accent_color' => '#3D5341',
                     'bg_color' => '#3D5341',
-                    'particle_style' => 'none',
+                    'particle_style' => 'celebration',
                     'show_letterbox' => false,
                     'film_grain' => false,
                 ],
@@ -136,6 +136,15 @@ class WeddingSlideshowService
                     'theme_config' => $templates[$targetKey]['theme_config'],
                     'slides_json' => $this->buildDefaultSlidesForInvitation($invitation, $targetKey),
                 ]);
+
+                return $existing->fresh();
+            }
+
+            // Tự động bật hiệu ứng cánh hoa / bokeh / ánh sao cho các bản lưu cũ của Đến Khi Bạc Đầu & Xanh Rừng
+            $cfg = is_array($existing->theme_config) ? $existing->theme_config : [];
+            if (($cfg['particle_style'] ?? '') === 'none' && empty($cfg['user_disabled_particles'])) {
+                $cfg['particle_style'] = 'celebration';
+                $existing->update(['theme_config' => $cfg]);
 
                 return $existing->fresh();
             }

@@ -488,7 +488,8 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     root.querySelector('[data-theme="subtle_dust"]')?.addEventListener('change', (e) => {
-        state.themeConfig.particle_style = e.target.checked ? 'subtle_dust' : 'none';
+        state.themeConfig.particle_style = e.target.checked ? 'celebration' : 'none';
+        state.themeConfig.user_disabled_particles = !e.target.checked;
         syncPlayer(true);
     });
 
