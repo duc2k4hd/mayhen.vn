@@ -235,7 +235,7 @@
                         'free' => 'Miễn phí · Không cần đăng nhập',
                         'premium' => 'Miễn phí · Khi đăng nhập tài khoản',
                         'plus' => 'Thanh toán 1 lần · Lưu trữ 6 tháng',
-                        'pro' => 'Thanh toán 1 lần · Lưu trữ 2 năm',
+                        'pro' => 'Thanh toán 1 lần · Lưu trữ 1 năm',
                         default => trim((string) ($plan->period ?? ''), '/ '),
                     };
                     $cardModifiers = [];
@@ -315,6 +315,215 @@
                 </article>
             @endforeach
         </div>
+
+        <!-- ==========================================
+             2.5. BẢNG ĐỐI CHIẾU CHI TIẾT TOÀN BỘ TÍNH NĂNG THEO GÓI (CÓ LINK & HƯỚNG DẪN)
+             ========================================== -->
+        @php
+            $accountInvUrl = auth()->check() ? route('account.invitations') : route('login', ['redirect' => route('account.invitations')]);
+            $featureMatrixGroups = [
+                [
+                    'id' => 'nhom-thiet-ke-ai',
+                    'label' => '1. Tạo Thiệp & AI',
+                    'title' => '1. Tạo & Thiết Kế Thiệp Cưới (Studio & AI)',
+                    'docs_url' => route('docs.show', ['category' => '02-studio-editor', 'slug' => 'CLI-EDIT-001']),
+                    'docs_label' => 'Hướng dẫn Studio V2',
+                    'rows' => [
+                        ['name' => 'Hạn mức số lượng thiệp & Thời hạn lưu trữ link', 'url' => route('invitation.create'), 'free' => '1 thiệp · 3 tháng', 'premium' => '3 thiệp · 3 tháng', 'plus' => '10 thiệp · 6 tháng', 'pro' => '30 thiệp · 1 năm'],
+                        ['name' => 'Kho mẫu thiệp cưới & Xem thử tương tác', 'url' => route('templates.index'), 'free' => 'Mẫu Free', 'premium' => 'Free + Premium', 'plus' => 'Đến hạng Plus', 'pro' => 'Toàn bộ mẫu VIP'],
+                        ['name' => 'Studio Tạo Thiệp V2 (kéo sửa realtime, upload ảnh, tự động lưu)', 'url' => route('invitation.create'), 'free' => true, 'premium' => true, 'plus' => true, 'pro' => true],
+                        ['name' => 'Căn tiêu điểm ảnh thông minh (Smart Focal Point) & Soi đa thiết bị', 'url' => $accountInvUrl, 'free' => false, 'premium' => true, 'plus' => true, 'pro' => true],
+                        ['name' => 'Tạo Thiệp Tự Động AI Curated (tự viết lời ngỏ + tự phối 7/10 mục + Remix)', 'url' => route('curated.create'), 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
+                        ['name' => 'AI Copywriting Suite (viết chuyện tình yêu, lời mời, cảm ơn, dịch thuật)', 'url' => route('invitation.create'), 'free' => false, 'premium' => 'Giới hạn', 'plus' => true, 'pro' => 'Ưu tiên cao'],
+                        ['name' => 'Quét & bóc tách thiệp cưới giấy sang thiệp online bằng AI', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
+                        ['name' => 'Nhân bản thiệp & Tách lễ tiệc riêng (Nhà Trai / Nhà Gái / Báo Hỷ)', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
+                    ],
+                ],
+                [
+                    'id' => 'nhom-tuy-bien',
+                    'label' => '2. Tùy Biến Thiệp',
+                    'title' => '2. Tùy Biến Nội Dung & Trải Nghiệm Trong Thiệp',
+                    'docs_url' => route('docs.show', ['category' => '03-public-invitation', 'slug' => 'CLI-INVT-001']),
+                    'docs_label' => 'Hướng dẫn Tùy biến',
+                    'rows' => [
+                        ['name' => 'Đủ 10 Section chuẩn: Bìa, Gia đình, Đếm ngược, Bản đồ, Album, VietQR, Ký tên, RSVP', 'url' => route('templates.index'), 'free' => true, 'premium' => true, 'plus' => true, 'pro' => true],
+                        ['name' => 'Quản lý Hành trình yêu, Album ảnh, Dresscode, Lịch trình (.ics), Bản đồ & Thời tiết', 'url' => $accountInvUrl, 'free' => false, 'premium' => true, 'plus' => true, 'pro' => true],
+                        ['name' => 'Hộp mừng cưới VietQR (0% phí) & Danh sách quà tân hôn (Gift Registry)', 'url' => $accountInvUrl, 'free' => 'Cơ bản', 'premium' => true, 'plus' => true, 'pro' => true],
+                        ['name' => 'Nhạc nền cưới lãng mạn (kho nhạc sẵn & tự tải file MP3 riêng)', 'url' => $accountInvUrl, 'free' => 'Kho nhạc sẵn', 'premium' => 'Kho nhạc sẵn', 'plus' => 'Tải MP3 riêng', 'pro' => 'Tải MP3 riêng'],
+                        ['name' => 'Mật khẩu bảo vệ thiệp & Trung tâm minh bạch quyền riêng tư', 'url' => $accountInvUrl, 'free' => false, 'premium' => true, 'plus' => true, 'pro' => true],
+                        ['name' => 'Tem sáp hoàng gia (Wax Seal) tùy chỉnh màu & monogram', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
+                        ['name' => 'Quản lý Đa sự kiện (Dạm ngõ, Ăn hỏi, Thành hôn, Báo hỷ trong 1 thiệp)', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
+                        ['name' => 'Cá nhân hóa lời ngỏ & nội dung riêng theo nhóm khách (Persona / Smart Groups)', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
+                        ['name' => 'Thiệp cưới Đa ngôn ngữ quốc tế (Việt – Anh – Nhật – Hàn...)', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => false, 'pro' => true],
+                    ],
+                ],
+                [
+                    'id' => 'nhom-khach-rsvp',
+                    'label' => '3. Khách Mời & RSVP',
+                    'title' => '3. Quản Lý Khách Mời, RSVP & Phân Phối Thiệp',
+                    'docs_url' => route('docs.show', ['category' => '04-guest-rsvp', 'slug' => 'CLI-GUEST-001']),
+                    'docs_label' => 'Hướng dẫn Khách mời',
+                    'rows' => [
+                        ['name' => 'Quản lý danh sách khách mời, Nhập/Xuất CSV, In sổ & Link cá nhân hóa từng khách', 'url' => $accountInvUrl, 'free' => false, 'premium' => true, 'plus' => true, 'pro' => true],
+                        ['name' => 'Sổ lưu bút, Kiểm duyệt lời chúc & Sổ mừng cưới (theo dõi tiền mừng, đánh dấu cảm ơn)', 'url' => $accountInvUrl, 'free' => false, 'premium' => true, 'plus' => true, 'pro' => true],
+                        ['name' => 'Bộ công cụ chia sẻ Zalo, Thẻ chia sẻ SVG & Phân phối thiệp hàng loạt', 'url' => $accountInvUrl, 'free' => false, 'premium' => true, 'plus' => true, 'pro' => true],
+                        ['name' => 'Nhắc hẹn tinh tế (Gentle Reminder) cho khách chưa xác nhận RSVP', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
+                        ['name' => 'Hạn chót RSVP, Khảo sát suất ăn chay/dị ứng & Xe đưa đón (Xuất file Bếp/Xe)', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
+                        ['name' => 'Lọc trùng khách mời, Gộp bản ghi thông minh & Sổ kiểm toán lịch sử RSVP', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
+                        ['name' => 'Cổng Gia Đình Hai Bên (Phụ huynh tự nhập khách bằng mã PIN) & Duyệt thiệp 2 nhà', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
+                        ['name' => 'Thông báo khẩn cấp trên thiệp & Dời lịch cưới kèm tái xác nhận RSVP', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
+                    ],
+                ],
+                [
+                    'id' => 'nhom-van-hanh',
+                    'label' => '4. Vận Hành Ngày Cưới',
+                    'title' => '4. Vận Hành Sảnh Tiệc & Trình Chiếu Ngày Cưới',
+                    'docs_url' => route('docs.show', ['category' => '06-checkin-livewall', 'slug' => 'CLI-CKIN-001']),
+                    'docs_label' => 'Hướng dẫn Vận hành',
+                    'rows' => [
+                        ['name' => 'Slide Trình Chiếu Tiệc Cưới 16:9 (Màn LED — 3 mẫu điện ảnh, chỉnh sửa kiểu Canva)', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
+                        ['name' => 'Sơ đồ xếp bàn tiệc trực quan 2D & In bản đồ chỗ ngồi cho nhà hàng', 'url' => route('premium.preview', 'seating'), 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
+                        ['name' => 'Khách tự tra cứu vị trí bàn tiệc & Thẻ Concierge cá nhân', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
+                        ['name' => 'Bảng điều phối ngày cưới Realtime & Radar sẵn sàng Tuần lễ cưới', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => false, 'pro' => true],
+                        ['name' => 'Cổng lễ tân quét QR Check-in, xử lý khách phát sinh & Bàn giao ca trực', 'url' => route('premium.preview', 'checkin'), 'free' => false, 'premium' => false, 'plus' => false, 'pro' => true],
+                        ['name' => 'Màn hình Kiosk chào mừng sảnh cưới (Welcome Kiosk)', 'url' => route('premium.preview', 'welcome-kiosk'), 'free' => false, 'premium' => false, 'plus' => false, 'pro' => true],
+                        ['name' => 'Bức tường chiếu trực tiếp (Live Wall) & Album ảnh khách chụp tại tiệc (Photo Drop QR)', 'url' => route('premium.preview', 'live-wall'), 'free' => false, 'premium' => false, 'plus' => false, 'pro' => true],
+                        ['name' => 'Bức tranh Ký Tên Vàng trình chiếu toàn màn hình (Signature Mosaic Wall)', 'url' => route('premium.preview', 'signature-mosaic'), 'free' => false, 'premium' => false, 'plus' => false, 'pro' => true],
+                        ['name' => 'Tablet điều phối chỗ ngồi cơ động (Usher Tablet) & Nhật ký phát sinh giờ chót', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => false, 'pro' => true],
+                        ['name' => 'Gói dự phòng mất mạng ngày cưới (Offline Pack HTML/JSON) & Vendor Brief', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => false, 'pro' => true],
+                    ],
+                ],
+                [
+                    'id' => 'nhom-ke-hoach-ky-niem',
+                    'label' => '5. Kế Hoạch & Kỷ Niệm',
+                    'title' => '5. Kế Hoạch Cưới & Lưu Giữ Kỷ Niệm Hậu Sự Kiện',
+                    'docs_url' => route('docs.show', ['category' => '09-time-capsule', 'slug' => 'CLI-TIME-001']),
+                    'docs_label' => 'Hướng dẫn Kỷ niệm',
+                    'rows' => [
+                        ['name' => 'Xem ngày cưới hỏi đẹp & Cẩm nang Nghi lễ 3 miền', 'url' => route('wedding.dates.index'), 'free' => true, 'premium' => true, 'plus' => true, 'pro' => true],
+                        ['name' => 'Lập kế hoạch cưới, Checklist 3 miền, Ngân sách VND & Quản lý nhà cung cấp', 'url' => route('wedding.planner.index'), 'free' => 'Tính nhanh', 'premium' => true, 'plus' => 'Mở rộng AI', 'pro' => 'Không giới hạn'],
+                        ['name' => 'Bộ ấn phẩm đồng bộ & Thẻ kẹp thiệp giấy / QR để bàn in ấn (SVG/PDF)', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
+                        ['name' => 'Két kỷ niệm số (Memory Vault) & Sách kỷ yếu in ấn lưu giữ lời chúc', 'url' => route('premium.preview', 'memory-vault'), 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
+                        ['name' => 'Hộp Thời Gian Kỷ Niệm Tương Lai (Time Capsule) & Nhắc hẹn kỷ niệm 1 năm', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => false, 'pro' => true],
+                    ],
+                ],
+                [
+                    'id' => 'nhom-ky-thuat-ten-mien',
+                    'label' => '6. Kỹ Thuật & Tên Miền',
+                    'title' => '6. Kỹ Thuật, Kiểm Định Chất Lượng & Tên Miền Riêng',
+                    'docs_url' => route('docs.show', ['category' => '10-partner-privacy', 'slug' => 'CLI-PART-001']),
+                    'docs_label' => 'Hướng dẫn Kỹ thuật',
+                    'rows' => [
+                        ['name' => 'Bác Sĩ Chất Lượng Thiệp & Kho tệp Media quản lý dung lượng', 'url' => $accountInvUrl, 'free' => false, 'premium' => true, 'plus' => true, 'pro' => true],
+                        ['name' => 'So sánh bản nháp vs bản xuất bản & Khôi phục phiên bản cũ (Rollback)', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
+                        ['name' => 'Báo cáo thống kê lượt xem, tương tác chi tiết & Xuất CSV', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
+                        ['name' => 'Tên miền riêng (Custom Domain) & Subdomain đẹp (tenban.mayhen.vn)', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => false, 'pro' => true],
+                        ['name' => 'Tự động hóa Outbound Webhooks & Tải trọn gói lưu trữ ngoại tuyến (.ZIP)', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => false, 'pro' => true],
+                    ],
+                ],
+                [
+                    'id' => 'nhom-he-sinh-thai',
+                    'label' => '7. Hệ Sinh Thái & Công Cụ',
+                    'title' => '7. Hệ Sinh Thái Thiệp Sự Kiện & Công Cụ Văn Hóa – Tâm Lý',
+                    'docs_url' => route('docs.show', ['category' => '11-services-and-ai', 'slug' => 'CLI-SVC-001']),
+                    'docs_label' => 'Hướng dẫn Hệ sinh thái',
+                    'rows' => [
+                        ['name' => 'Hệ sinh thái Thiệp Sự Kiện (Sinh nhật, Tân gia, Thôi nôi, Khai trương, Mừng thọ)', 'url' => route('event_invitations.index'), 'free' => 'Dùng thử', 'premium' => 'Dùng thử', 'plus' => 'Dùng thử', 'pro' => 'Xuất bản link thật'],
+                        ['name' => 'Gia Phả Online 2D/3D (kéo thả, 4 mẫu di sản, khóa mật khẩu)', 'url' => route('family_tree.index'), 'free' => 'Tạo thử', 'premium' => 'Xuất bản link', 'plus' => 'Nhiều cây', 'pro' => 'Không giới hạn'],
+                        ['name' => 'Vạn Niên Lịch & Lịch Gia Đình Âm Lịch (đổi ngày, 24 tiết khí, ngày giỗ, xuất .ics)', 'url' => route('calendar.index'), 'free' => 'Tra cứu', 'premium' => 'Lưu & Xuất .ics', 'plus' => true, 'pro' => true],
+                        ['name' => 'Tử Vi Đẩu Số, Bát Tự (Tứ Trụ), Thần Số Học, Tarot, Kinh Dịch, Xem Tuổi Vợ Chồng, MBTI & Big Five', 'url' => route('tuvi.index'), 'free' => 'Cơ bản', 'premium' => '5 lượt AI/ngày', 'plus' => '10 lượt AI/ngày', 'pro' => '30 lượt AI/ngày'],
+                        ['name' => 'Trung tâm Hướng dẫn (/docs), Cẩm nang cưới, FAQ & Hỗ trợ kỹ thuật Ticket', 'url' => route('docs.index'), 'free' => 'Docs & FAQ', 'premium' => 'Ticket Hỗ trợ', 'plus' => 'Ưu tiên nhanh', 'pro' => 'Ưu tiên VIP'],
+                    ],
+                ],
+            ];
+        @endphp
+
+        <section class="mayhen_pricing_section mayhen_pricing_matrix_section" id="chi-tiet-tinh-nang-theo-goi" aria-labelledby="matrix-heading">
+            <div class="mayhen_pricing_section_header">
+                <span class="mayhen_pricing_section_kicker">Minh Bạch 100% Quyền Lợi</span>
+                <h2 id="matrix-heading" class="mayhen_pricing_section_title">
+                    Toàn Bộ Tính Năng Theo Từng Gói — Kèm Link &amp; Hướng Dẫn
+                </h2>
+                <p class="mayhen_pricing_section_desc">
+                    Quyền lợi áp dụng theo nguyên tắc lũy tiến: gói cao hơn tự động bao gồm toàn bộ tính năng của gói thấp hơn. Bấm trực tiếp vào tên tính năng để trải nghiệm hoặc mở tài liệu hướng dẫn chi tiết.
+                </p>
+            </div>
+
+            <nav class="mayhen_pricing_matrix_nav" aria-label="Nhảy nhanh tới nhóm tính năng">
+                @foreach ($featureMatrixGroups as $grp)
+                    <a href="#{{ $grp['id'] }}" class="mayhen_pricing_matrix_nav_pill">{{ $grp['label'] }}</a>
+                @endforeach
+            </nav>
+
+            <div class="mayhen_pricing_matrix_groups">
+                @foreach ($featureMatrixGroups as $grp)
+                    <div class="mayhen_pricing_matrix_group" id="{{ $grp['id'] }}">
+                        <div class="mayhen_pricing_matrix_group_head">
+                            <h3 class="mayhen_pricing_matrix_group_title">{{ $grp['title'] }}</h3>
+                            <a href="{{ $grp['docs_url'] }}" class="mayhen_pricing_matrix_docs_link">
+                                {{ $grp['docs_label'] }} &rarr;
+                            </a>
+                        </div>
+
+                        <div class="mayhen_pricing_matrix_table_wrap">
+                            <table class="mayhen_pricing_matrix_table">
+                                <thead>
+                                    <tr>
+                                        <th class="mayhen_pricing_matrix_col_feat">Tính Năng</th>
+                                        <th>Free<small>0đ</small></th>
+                                        <th>Premium<small>0đ</small></th>
+                                        <th class="is-highlight">Plus<small>99.000đ</small></th>
+                                        <th class="is-pro">Pro VIP<small>199.000đ</small></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach ($grp['rows'] as $row)
+                                        <tr>
+                                            <td class="mayhen_pricing_matrix_col_feat">
+                                                <a href="{{ $row['url'] }}" class="mayhen_pricing_matrix_feat_link">
+                                                    {{ $row['name'] }}
+                                                </a>
+                                            </td>
+                                            @foreach (['free', 'premium', 'plus', 'pro'] as $colKey)
+                                                @php
+                                                    $val = $row[$colKey];
+                                                    $colClass = $colKey === 'plus' ? 'is-highlight' : ($colKey === 'pro' ? 'is-pro' : '');
+                                                @endphp
+                                                <td class="mayhen_pricing_matrix_cell {{ $colClass }}">
+                                                    @if ($val === true)
+                                                        <span class="mayhen_pricing_matrix_yes" aria-label="Có">✓</span>
+                                                    @elseif ($val === false)
+                                                        <span class="mayhen_pricing_matrix_no" aria-label="Không">—</span>
+                                                    @else
+                                                        <span class="mayhen_pricing_matrix_note">{{ $val }}</span>
+                                                    @endif
+                                                </td>
+                                            @endforeach
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+
+            {{-- Cầu nối Chương trình Đối tác Studio & Hệ sinh thái Công cụ --}}
+            <div class="mayhen_pricing_matrix_footer_bar">
+                <div>
+                    <strong>Bạn là Studio Áo Cưới, Ảnh Viện hay Wedding Planner?</strong>
+                    <p>Khởi tạo thiệp không giới hạn cho khách hàng, gắn logo thương hiệu Co-Branding độc quyền, bàn giao 1-chạm và nhận chiết khấu 20% – 30%.</p>
+                </div>
+                <div class="mayhen_pricing_matrix_footer_actions">
+                    <a href="{{ route('partner.register') }}" class="mayhen_client_button_base mayhen_client_button_primary mayhen_client_button_sm">
+                        Đăng Ký Đối Tác Studio &rarr;
+                    </a>
+                    <a href="{{ route('docs.index') }}" class="mayhen_client_button_base mayhen_client_button_secondary mayhen_client_button_sm">
+                        Mở Trung Tâm Hướng Dẫn (/docs)
+                    </a>
+                </div>
+            </div>
+        </section>
 
         {{-- TASK-VAL-27 & TICKET-GATE-E1: Interactive Sandbox Value Preview Booster --}}
         <section class="mayhen_pricing_sandbox_section" aria-labelledby="sandbox-preview-heading">
