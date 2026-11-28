@@ -15,6 +15,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Dancing+Script:wght@500;600;700&family=Oswald:wght@600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('assets/client/css/pages/slideshow-player.css') }}?v={{ file_exists(public_path('assets/client/css/pages/slideshow-player.css')) ? filemtime(public_path('assets/client/css/pages/slideshow-player.css')) : '2.0' }}">
     <link rel="stylesheet" href="{{ asset('assets/client/css/pages/slideshow-dkbd.css') }}?v={{ file_exists(public_path('assets/client/css/pages/slideshow-dkbd.css')) ? filemtime(public_path('assets/client/css/pages/slideshow-dkbd.css')) : '1.0' }}">
+    <link rel="stylesheet" href="{{ asset('assets/client/css/pages/slideshow-sage.css') }}?v={{ file_exists(public_path('assets/client/css/pages/slideshow-sage.css')) ? filemtime(public_path('assets/client/css/pages/slideshow-sage.css')) : '1.0' }}">
     <link rel="stylesheet" href="{{ asset('assets/client/css/pages/slideshow-studio.css') }}?v={{ file_exists(public_path('assets/client/css/pages/slideshow-studio.css')) ? filemtime(public_path('assets/client/css/pages/slideshow-studio.css')) : '3.0' }}">
 @endpush
 

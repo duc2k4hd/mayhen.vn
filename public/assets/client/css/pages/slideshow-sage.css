@@ -1,0 +1,727 @@
+/* ==========================================================================
+   MÂY HẸN — "XANH RỪNG • ĐỊNH MỆNH" 16-SCENE SAGE GREEN WEDDING EDITORIAL
+   Palette: Forest #3D5341 • Vintage Olive #3F5038 • Deep Forest #344838
+            Ivory #F9F3E5 • Sage #929D8C • Pure White #FCFCFC
+   ========================================================================== */
+
+:root {
+    --sg-forest: #3D5341;
+    --sg-olive: #3F5038;
+    --sg-deep: #344838;
+    --sg-dark: #33462D;
+    --sg-ivory: #F9F3E5;
+    --sg-warm: #F5F0E8;
+    --sg-grey: #D3D1D3;
+    --sg-sage: #929D8C;
+    --sg-white: #FCFCFC;
+    --sg-soft-white: #F5F5EC;
+}
+
+.sg_scene {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+}
+
+/* Backgrounds */
+.sg_bg_forest {
+    background: linear-gradient(180deg, var(--sg-deep) 0%, var(--sg-forest) 14%, var(--sg-forest) 86%, var(--sg-deep) 100%);
+    color: var(--sg-soft-white);
+}
+
+.sg_bg_olive_tex {
+    background:
+        radial-gradient(circle at 50% 48%, rgba(255, 252, 240, 0.06) 0%, transparent 56%, rgba(18, 28, 17, 0.34) 100%),
+        repeating-radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.018) 0 1px, transparent 1px 4px),
+        var(--sg-olive);
+    color: var(--sg-soft-white);
+}
+
+.sg_bg_ivory {
+    background: var(--sg-ivory);
+    color: var(--sg-forest);
+}
+
+.sg_bg_white {
+    background: linear-gradient(180deg, rgba(160, 162, 158, 0.14) 0%, var(--sg-white) 9%, var(--sg-white) 91%, rgba(160, 162, 158, 0.14) 100%);
+    color: var(--sg-forest);
+}
+
+/* Typography */
+.sg_hand {
+    font-family: var(--ms-font-script);
+    font-weight: 500;
+    line-height: 1.1;
+    margin: 0;
+    white-space: pre-line;
+}
+
+.sg_callig {
+    font-family: var(--ms-font-script);
+    font-weight: 600;
+    line-height: 1.16;
+    margin: 0;
+    white-space: pre-line;
+}
+
+.sg_sans {
+    font-family: var(--ms-font-sans);
+    font-size: 1.18cqw;
+    font-weight: 300;
+    line-height: 1.82;
+    margin: 0;
+    white-space: pre-line;
+}
+
+.sg_serif {
+    font-family: var(--ms-font-serif);
+    font-size: 1.24cqw;
+    line-height: 1.76;
+    margin: 0;
+    white-space: pre-line;
+}
+
+/* Photo Wash Transitions (Green/White Wash -> Natural Photo, NO heavy zoom) */
+.sg_scene .mayhen_slideshow_photo_img {
+    animation: none !important;
+}
+.mayhen_slideshow_scene.is-active:not(.is-static) .sg_wash_green::after,
+.mayhen_slideshow_scene.is-active:not(.is-static) .sg_wash_white::after,
+.mayhen_slideshow_scene.is-active:not(.is-static) .sg_wash_ivory::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    animation: sgWashOut 1.8s cubic-bezier(0.22, 1, 0.36, 1) var(--ms-delay, 0.3s) forwards;
+}
+.mayhen_slideshow_scene.is-active:not(.is-static) .sg_wash_green::after { background: var(--sg-forest); }
+.mayhen_slideshow_scene.is-active:not(.is-static) .sg_wash_white::after { background: var(--sg-white); }
+.mayhen_slideshow_scene.is-active:not(.is-static) .sg_wash_ivory::after { background: var(--sg-ivory); }
+
+@keyframes sgWashOut {
+    0% { opacity: 0.9; }
+    100% { opacity: 0; }
+}
+
+/* Scene 01 Soft Vertical Black-Curtain Opening (0:00-0:03) */
+.sg_curtain_top,
+.sg_curtain_bot {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 54%;
+    z-index: 12;
+    pointer-events: none;
+    opacity: 0;
+}
+.sg_curtain_top {
+    top: 0;
+    background: linear-gradient(180deg, #000 0%, #000 72%, transparent 100%);
+}
+.sg_curtain_bot {
+    bottom: 0;
+    background: linear-gradient(0deg, #000 0%, #000 72%, transparent 100%);
+}
+.mayhen_slideshow_scene.is-active:not(.is-static) .sg_curtain_top {
+    opacity: 1;
+    animation: sgCurtainUp 2.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.mayhen_slideshow_scene.is-active:not(.is-static) .sg_curtain_bot {
+    opacity: 1;
+    animation: sgCurtainDown 2.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes sgCurtainUp {
+    0% { transform: translateY(0); opacity: 1; }
+    100% { transform: translateY(-108%); opacity: 0; }
+}
+@keyframes sgCurtainDown {
+    0% { transform: translateY(0); opacity: 1; }
+    100% { transform: translateY(108%); opacity: 0; }
+}
+
+/* ==========================================================================
+   SCENE 01 — SONG HỶ XANH & NGÀY CHUNG ĐÔI
+   ========================================================================== */
+.sg_s01_bar_top { position: absolute; top: 0; left: 0; right: 0; height: 6%; background: var(--sg-forest); z-index: 6; }
+.sg_s01_bar_bot { position: absolute; bottom: 0; left: 0; right: 0; height: 3%; background: var(--sg-forest); z-index: 6; }
+
+.sg_s01_peony {
+    position: absolute;
+    inset: 6% 0 3% 0;
+    color: rgba(154, 146, 132, 0.22);
+    pointer-events: none;
+    z-index: 1;
+}
+
+.sg_s01_songhy {
+    position: absolute;
+    left: 4%;
+    top: 10.5%;
+    width: 43.5%;
+    height: 79%;
+    color: var(--sg-forest);
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.sg_s01_portrait {
+    position: absolute;
+    left: 6%;
+    bottom: 3%;
+    width: 40%;
+    height: 88%;
+    z-index: 4;
+    border-radius: 20cqw 20cqw 0 0;
+    border: 1.5px solid rgba(249, 243, 229, 0.65);
+    border-bottom: 0;
+    box-shadow: 0 -0.6cqw 2.4cqw rgba(30, 42, 32, 0.18);
+}
+
+.sg_s01_bride {
+    position: absolute;
+    left: 50%;
+    top: 22%;
+    font-size: 6.2cqw;
+    color: var(--sg-forest);
+    z-index: 5;
+}
+.sg_s01_amp {
+    position: absolute;
+    left: 59%;
+    top: 40%;
+    font-family: var(--ms-font-serif);
+    font-style: italic;
+    font-size: 3.1cqw;
+    color: var(--sg-sage);
+    z-index: 5;
+}
+.sg_s01_groom {
+    position: absolute;
+    left: 62%;
+    top: 50%;
+    font-size: 6.2cqw;
+    color: var(--sg-forest);
+    z-index: 5;
+}
+.sg_s01_meta {
+    position: absolute;
+    left: 51%;
+    right: 5%;
+    bottom: 11%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--ms-font-serif);
+    font-size: 1.25cqw;
+    letter-spacing: 0.16em;
+    color: var(--sg-forest);
+    z-index: 5;
+}
+
+/* ==========================================================================
+   SCENE 02 — CHÚNG TA CÙNG NHAU GIÀ ĐI (Outdoor + Large Ivory Polaroid)
+   ========================================================================== */
+.sg_s02_frame_top { position: absolute; top: 0; left: 0; right: 0; height: 2.6%; background: var(--sg-forest); z-index: 6; }
+.sg_s02_frame_bot { position: absolute; bottom: 0; left: 0; right: 0; height: 2.6%; background: var(--sg-forest); z-index: 6; }
+
+.sg_s02_polaroid {
+    position: absolute;
+    top: 6%;
+    right: 2.4%;
+    width: 36%;
+    height: 76%;
+    background: var(--sg-warm);
+    padding: 1.5cqw 1.5cqw 0;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 1.4cqw 3.4cqw rgba(24, 34, 26, 0.34);
+    z-index: 5;
+}
+.sg_s02_polaroid_img {
+    height: 83%;
+}
+.sg_s02_polaroid_cap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.2cqw;
+    color: var(--sg-forest);
+}
+
+/* ==========================================================================
+   SCENE 03 — THƯƠNG NHAU TRỌN MỘT ĐỜI (Full Screen Walk + Minimal Top Type)
+   ========================================================================== */
+.sg_s03_top {
+    position: absolute;
+    top: 4.5%;
+    left: 4.5%;
+    right: 4.5%;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    z-index: 5;
+    color: var(--sg-white);
+    text-shadow: 0 0.2cqw 1cqw rgba(0, 0, 0, 0.28);
+}
+.sg_s03_left_words {
+    display: flex;
+    gap: 5.5cqw;
+    font-family: var(--ms-font-serif);
+    font-size: 1.5cqw;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+}
+.sg_s03_wedding {
+    font-size: 3.4cqw;
+    font-weight: 500;
+}
+
+/* ==========================================================================
+   SCENE 04 — KHOẢNH KHẮC CỦA CHÚNG TA (25% White / 75% Forest + 3 Verticals)
+   ========================================================================== */
+.sg_s04_bg_top { position: absolute; top: 0; left: 0; right: 0; height: 25%; background: var(--sg-white); }
+.sg_s04_bg_bot { position: absolute; bottom: 0; left: 0; right: 0; height: 75%; background: var(--sg-forest); }
+.sg_s04_photos {
+    position: absolute;
+    top: 7.5%;
+    left: 4.5%;
+    right: 4.5%;
+    height: 71.5%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: 100%;
+    gap: 2.2cqw;
+    z-index: 4;
+}
+.sg_s04_title {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 4.5%;
+    text-align: center;
+    font-size: 4.1cqw;
+    color: var(--sg-soft-white);
+    letter-spacing: 0.04em;
+    z-index: 5;
+}
+
+/* ==========================================================================
+   SCENE 05 — NHỮNG NGÀY CÓ NHAU (Olive Tex: Left 65% 2x2 | Right 30% Copy)
+   ========================================================================== */
+.sg_s05 {
+    display: grid;
+    grid-template-columns: 65% 31%;
+    grid-template-rows: 100%;
+    gap: 4%;
+    padding: 7.5cqw 4cqw;
+}
+.sg_s05_grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 1.2cqw;
+    height: 100%;
+}
+.sg_s05_right {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2cqw;
+}
+
+/* ==========================================================================
+   SCENE 06 — NGÀY MÌNH THÀNH ĐÔI (White Album Frame + Shorter Center + 3 Digits)
+   ========================================================================== */
+.sg_s06 {
+    padding: 4.8cqw 2cqw 3.8cqw;
+}
+.sg_s06_album {
+    width: 100%;
+    height: 100%;
+    background: var(--sg-white);
+    border-radius: 0.7cqw;
+    padding: 2.4cqw 2.6cqw;
+    display: grid;
+    grid-template-columns: 32.5% 27% 32.5%;
+    grid-template-rows: 100%;
+    justify-content: space-between;
+    gap: 2cqw;
+}
+.sg_s06_col {
+    position: relative;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+.sg_s06_col .mayhen_slideshow_photo_box {
+    border-radius: 0.35cqw;
+}
+.sg_s06_center_title {
+    height: 29%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: 3.1cqw;
+    color: var(--sg-forest);
+}
+.sg_s06_digit {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 1cqw;
+    text-align: center;
+    font-family: var(--ms-font-serif);
+    font-size: 7.6cqw;
+    font-weight: 500;
+    line-height: 0.9;
+    color: var(--sg-white);
+    text-shadow: 0 0.4cqw 1.6cqw rgba(20, 30, 22, 0.45);
+    z-index: 5;
+    pointer-events: none;
+}
+
+/* ==========================================================================
+   SCENE 07 — ĐỊNH MỆNH CÓ EM (Forest + Left Couple + Right Script & 6-Line Copy)
+   ========================================================================== */
+.sg_s07_portrait {
+    position: absolute;
+    left: 10%;
+    bottom: 0;
+    width: 47%;
+    height: 90%;
+    z-index: 3;
+    border-radius: 24cqw 24cqw 0 0;
+    box-shadow: 0 -0.8cqw 3cqw rgba(15, 25, 17, 0.28);
+}
+.sg_s07_right {
+    position: absolute;
+    left: 62%;
+    right: 5%;
+    top: 20%;
+    display: flex;
+    flex-direction: column;
+    gap: 2cqw;
+    z-index: 5;
+}
+
+/* ==========================================================================
+   SCENE 08 — DÙ TƯƠNG LAI CÓ RA SAO (Left 51% Full | Right White/Olive + Square)
+   ========================================================================== */
+.sg_s08 {
+    display: grid;
+    grid-template-columns: 51% 49%;
+    grid-template-rows: 100%;
+}
+.sg_s08_right {
+    position: relative;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+.sg_s08_top_w { height: 25%; background: var(--sg-white); }
+.sg_s08_bot_g {
+    flex: 1;
+    background: var(--sg-olive);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0 3.5cqw 3cqw;
+    text-align: center;
+}
+.sg_s08_square {
+    position: absolute;
+    top: 15%;
+    left: 10%;
+    right: 8%;
+    height: 62%;
+    z-index: 4;
+    box-shadow: 0 1.2cqw 3cqw rgba(0, 0, 0, 0.22);
+}
+
+/* ==========================================================================
+   SCENE 09 — HOA NỞ CHO MỘT LỜI HẸN ƯỚC (Olive + Centered White 3-Photo Album)
+   ========================================================================== */
+.sg_s09 {
+    padding: 4.8cqw 4cqw 3.8cqw;
+}
+.sg_s09_card {
+    width: 100%;
+    height: 100%;
+    background: var(--sg-white);
+    border-radius: 0.7cqw;
+    padding: 2.4cqw 2.6cqw 2cqw;
+    display: flex;
+    flex-direction: column;
+    gap: 1.8cqw;
+}
+.sg_s09_photos {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: 100%;
+    gap: 1.8cqw;
+}
+.sg_s09_photos .mayhen_slideshow_photo_box {
+    border-radius: 0.4cqw;
+}
+.sg_s09_cap {
+    text-align: center;
+    color: var(--sg-forest);
+    font-size: 1.15cqw;
+    line-height: 1.62;
+    margin: 0;
+    white-space: pre-line;
+}
+
+/* ==========================================================================
+   SCENE 10 — NGÀY CHÚNG MÌNH (Left 53% Forest Copy | Right 47% Full Studio)
+   ========================================================================== */
+.sg_s10 {
+    display: grid;
+    grid-template-columns: 53% 47%;
+    grid-template-rows: 100%;
+}
+.sg_s10_left {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 4cqw 6.5cqw;
+    gap: 2cqw;
+}
+
+/* ==========================================================================
+   SCENE 11 — NGÀY HÔM NAY (Ivory -> Sage Horizontal Gradient + Large Couple)
+   ========================================================================== */
+.sg_s11 {
+    background:
+        linear-gradient(180deg, rgba(120, 125, 118, 0.16) 0%, transparent 10%, transparent 90%, rgba(120, 125, 118, 0.18) 100%),
+        linear-gradient(90deg, var(--sg-ivory) 0%, #DFDFD4 46%, var(--sg-sage) 100%);
+    color: var(--sg-white);
+}
+.sg_s11_couple {
+    position: absolute;
+    left: 10%;
+    bottom: 0;
+    width: 52%;
+    height: 92%;
+    z-index: 3;
+    border-radius: 26cqw 26cqw 0 0;
+    box-shadow: 0 -0.8cqw 2.8cqw rgba(40, 50, 42, 0.18);
+}
+.sg_s11_right {
+    position: absolute;
+    left: 66%;
+    right: 4.5%;
+    top: 28%;
+    display: flex;
+    flex-direction: column;
+    gap: 1.8cqw;
+    z-index: 5;
+    text-shadow: 0 0.15cqw 0.8cqw rgba(30, 42, 32, 0.25);
+}
+
+/* ==========================================================================
+   SCENE 12 — MỘT ĐỜI BÊN NHAU (Top 29% Title+Copy | Bottom 2 Large Studio)
+   ========================================================================== */
+.sg_s12 {
+    display: grid;
+    grid-template-rows: 29% 71%;
+    padding: 2.2cqw 2.8cqw 2cqw;
+    gap: 1.4cqw;
+}
+.sg_s12_top {
+    display: grid;
+    grid-template-columns: 44% 54%;
+    gap: 2%;
+    align-items: center;
+}
+.sg_s12_photos {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 100%;
+    gap: 1.4cqw;
+    height: 100%;
+}
+
+/* ==========================================================================
+   SCENE 13 — NGÀY HẠNH PHÚC (Left 40% Copy | Right 59% 2 Verticals Flush Right)
+   ========================================================================== */
+.sg_s13 {
+    display: grid;
+    grid-template-columns: 41% 59%;
+    grid-template-rows: 100%;
+}
+.sg_s13_left {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 4cqw 4.5cqw 4cqw 5.5cqw;
+    gap: 2cqw;
+}
+.sg_s13_right {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 100%;
+    gap: 0.9cqw;
+    padding: 5.4cqw 0;
+    height: 100%;
+}
+
+/* ==========================================================================
+   SCENE 14 — LỜI CẢM ƠN BA MẸ (Left 55% Forest + Layered Polaroid w/ Paperclip)
+   ========================================================================== */
+.sg_s14 {
+    display: grid;
+    grid-template-columns: 55% 45%;
+    grid-template-rows: 100%;
+}
+.sg_s14_left {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 3.4cqw 4.5cqw;
+    height: 100%;
+}
+.sg_s14_polaroid_stack {
+    position: relative;
+    width: 21cqw;
+    height: 24cqw;
+}
+.sg_s14_card_back {
+    position: absolute;
+    inset: 0.8cqw -1cqw -0.8cqw 1.2cqw;
+    background: #EAE4D8;
+    transform: rotate(5deg);
+    box-shadow: 0 0.8cqw 2cqw rgba(0, 0, 0, 0.25);
+    z-index: 1;
+}
+.sg_s14_card_front {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    background: var(--sg-warm);
+    padding: 0.9cqw 0.9cqw 3.2cqw;
+    box-shadow: 0 1cqw 2.4cqw rgba(0, 0, 0, 0.32);
+    z-index: 3;
+}
+.sg_s14_clip {
+    position: absolute;
+    top: -1.4cqw;
+    right: 1.2cqw;
+    width: 2.2cqw;
+    height: 4.4cqw;
+    color: #DCE0E2;
+    z-index: 5;
+    pointer-events: none;
+    filter: drop-shadow(0 0.2cqw 0.4cqw rgba(0, 0, 0, 0.35));
+}
+
+/* ==========================================================================
+   SCENE 15 — LỜI CẢM ƠN KHÁCH MỜI (White Editorial + Kissing Doves + Rounded Block)
+   ========================================================================== */
+.sg_s15 {
+    position: relative;
+}
+.sg_s15_doves_box {
+    position: absolute;
+    top: 0;
+    left: 5.5%;
+    width: 28.5%;
+    height: 29%;
+    background: var(--sg-forest);
+    border-radius: 0 0 2.6cqw 2.6cqw;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--sg-white);
+    z-index: 4;
+}
+.sg_s15_left_photo {
+    position: absolute;
+    left: 5.5%;
+    top: 31%;
+    bottom: 0;
+    width: 28.5%;
+    height: 69%;
+}
+.sg_s15_right_photo {
+    position: absolute;
+    left: 47%;
+    right: 0;
+    top: 0;
+    width: 53%;
+    height: 52%;
+}
+.sg_s15_thanks_box {
+    position: absolute;
+    left: 47%;
+    right: 0;
+    bottom: 0;
+    height: 48%;
+    background: var(--sg-forest);
+    border-radius: 4.8cqw 0 0 0;
+    padding: 3.4cqw 4.5cqw;
+    display: flex;
+    align-items: center;
+    color: var(--sg-soft-white);
+    z-index: 4;
+}
+
+/* ==========================================================================
+   SCENE 16 — CẢM ƠN VÌ ĐÃ ĐẾN BÊN NHAU (Full Photo + Right-to-Left Forest Gradient)
+   ========================================================================== */
+.sg_s16_grad {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    background: linear-gradient(270deg,
+        rgba(52, 72, 56, 0.92) 0%,
+        rgba(61, 83, 65, 0.78) 32%,
+        rgba(61, 83, 65, 0.22) 56%,
+        transparent 74%);
+}
+.sg_s16_right {
+    position: absolute;
+    top: 8%;
+    right: 4.5%;
+    bottom: 10%;
+    width: 44%;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    color: var(--sg-white);
+    text-shadow: 0 0.2cqw 1cqw rgba(18, 28, 20, 0.35);
+}
+.sg_s16_meta {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--ms-font-serif);
+    font-size: 1.25cqw;
+    letter-spacing: 0.16em;
+}
+.sg_s16_names {
+    position: relative;
+    height: 22cqw;
+}
+.sg_s16_bride { position: absolute; left: 4%; top: 0; font-size: 5.6cqw; }
+.sg_s16_amp   { position: absolute; left: 42%; top: 36%; font-family: var(--ms-font-serif); font-style: italic; font-size: 2.8cqw; opacity: 0.9; }
+.sg_s16_groom { position: absolute; right: 4%; bottom: 0; font-size: 5.6cqw; }
+.sg_s16_thanks {
+    text-align: center;
+    font-family: var(--ms-font-sans);
+    font-size: 1.85cqw;
+    font-weight: 400;
+    line-height: 1.5;
+    margin: 0;
+    white-space: pre-line;
+}

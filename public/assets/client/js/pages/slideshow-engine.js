@@ -5,6 +5,7 @@
  */
 
 import { buildDkbdSceneInner } from './slideshow-dkbd-scenes.js';
+import { buildSageSceneInner } from './slideshow-sage-scenes.js';
 
 const FALLBACK_PHOTO = '/assets/client/images/hero-default.webp';
 
@@ -79,6 +80,9 @@ function buildSceneInner(s) {
     const type = s.scene_type || 'intro_split';
     if (String(type).startsWith('dkbd_')) {
         return buildDkbdSceneInner(s);
+    }
+    if (String(type).startsWith('sg_')) {
+        return buildSageSceneInner(s);
     }
     const p1 = s.photo_url;
     const p2 = s.photo_url_2 || s.photo_url;

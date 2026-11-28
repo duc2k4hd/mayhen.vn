@@ -64,6 +64,27 @@ class WeddingSlideshowService
                     'film_grain' => false,
                 ],
             ],
+            'sage-dinh-menh' => [
+                'key' => 'sage-dinh-menh',
+                'name' => 'Xanh Rừng • Định Mệnh',
+                'badge' => '16 Cảnh • Sage Green Editorial & Hàn Quốc',
+                'description' => '16 phân cảnh (3:20) mang phong cách Xanh Rừng Trầm (#3D5341) & Kem Ngà (#F9F3E5): mở màn đen dọc, Song Hỷ xanh tròn, khung Polaroid, album ngày cưới 3 chữ số, cụm Polaroid kẹp giấy, khối chim bồ câu nét trắng và màn kết gradient xanh.',
+                'preview_bg' => 'linear-gradient(135deg, #344838 0%, #3F5038 55%, #F9F3E5 100%)',
+                'accent_color' => '#3D5341',
+                'bg_color' => '#3D5341',
+                'text_color' => '#F5F5EC',
+                'particle_style' => 'none',
+                'transition_style' => 'editorial',
+                'default_music' => '/assets/client/audio/until-i-found-you.mp3',
+                'default_duration_ms' => 12500,
+                'theme_config' => [
+                    'accent_color' => '#3D5341',
+                    'bg_color' => '#3D5341',
+                    'particle_style' => 'none',
+                    'show_letterbox' => false,
+                    'film_grain' => false,
+                ],
+            ],
         ];
     }
 
@@ -359,6 +380,9 @@ class WeddingSlideshowService
     {
         if ($templateKey === 'den-khi-bac-dau') {
             return $this->buildDenKhiBacDauSlides($invitation);
+        }
+        if ($templateKey === 'sage-dinh-menh') {
+            return $this->buildSageDinhMenhSlides($invitation);
         }
 
         $wedding = $invitation->wedding;
@@ -725,6 +749,96 @@ class WeddingSlideshowService
     }
 
     /**
+     * 16 phân cảnh mẫu Sage Green Wedding Editorial — "Xanh Rừng • Định Mệnh" (3:20).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    protected function buildSageDinhMenhSlides(Invitation $invitation): array
+    {
+        $wedding = $invitation->wedding;
+        $groomName = trim((string) ($wedding?->groom_name ?: 'Minh Quân'));
+        $brideName = trim((string) ($wedding?->bride_name ?: 'Ngọc Anh'));
+        $story = trim((string) ($wedding?->story ?? ''));
+
+        $carbon = $wedding?->wedding_date ? Carbon::parse($wedding->wedding_date) : now()->addMonths(2);
+        $day = $carbon->format('d');
+        $month = $carbon->format('m');
+        $yearFull = $carbon->format('Y');
+        $yearShort = $carbon->format('y');
+        $dateSpaced = "{$day} . {$month} . {$yearFull}";
+
+        $photos = $this->extractInvitationPhotos($invitation);
+        $p = fn (int $idx): string => $photos[$idx % count($photos)];
+
+        $mk = fn (
+            string $id,
+            string $sceneType,
+            string $label,
+            int $durationMs,
+            string $eyebrow,
+            string $title,
+            string $subtitle,
+            string $body,
+            string $dateText,
+            array $scenePhotos,
+            int $photoCount = 1
+        ): array => [
+            'id' => $id,
+            'scene_type' => $sceneType,
+            'label' => $label,
+            'enabled' => true,
+            'duration_ms' => $durationMs,
+            'eyebrow' => $eyebrow,
+            'title' => $title,
+            'subtitle' => $subtitle,
+            'body' => $body,
+            'date_text' => $dateText,
+            'photo_count' => $photoCount,
+            'photo_url' => $scenePhotos[0] ?? $p(0),
+            'photo_url_2' => $scenePhotos[1] ?? '',
+            'photo_url_3' => $scenePhotos[2] ?? '',
+            'photo_url_4' => $scenePhotos[3] ?? '',
+            'photo_url_5' => '',
+            'photo_url_6' => '',
+            'photo_focus_x' => 50,
+            'photo_focus_y' => 45,
+            'photo2_focus_x' => 50,
+            'photo2_focus_y' => 45,
+            'photo3_focus_x' => 50,
+            'photo3_focus_y' => 45,
+            'photo4_focus_x' => 50,
+            'photo4_focus_y' => 45,
+            'photo5_focus_x' => 50,
+            'photo5_focus_y' => 45,
+            'photo6_focus_x' => 50,
+            'photo6_focus_y' => 45,
+        ];
+
+        $destinyBody = $story !== ''
+            ? Str::limit($story, 210)
+            : 'Anh từng nghĩ những cuộc gặp gỡ đều là tình cờ, cho đến ngày gặp em. Khi ấy anh mới hiểu, có những người xuất hiện trong đời là để ở lại.';
+
+        return [
+            $mk('sg-01', 'sg_01_song_hy', '01. Song Hỷ xanh & Ngày chung đôi', 13000, 'Ngày chung đôi', $brideName, $groomName, '', $dateSpaced, [$p(0)], 1),
+            $mk('sg-02', 'sg_02_polaroid', '02. Chúng ta cùng nhau già đi (Polaroid)', 12000, '', 'Chúng ta cùng nhau già đi', '', '', '', [$p(1), $p(2)], 2),
+            $mk('sg-03', 'sg_03_full_walk', '03. Thương nhau trọn một đời', 12000, 'THƯƠNG NHAU', 'TRỌN MỘT ĐỜI', 'Wedding', '', '', [$p(3)], 1),
+            $mk('sg-04', 'sg_04_split_triptych', '04. Khoảnh khắc của chúng ta (3 ảnh dọc)', 13000, '', 'Khoảnh khắc của chúng ta', '', '', '', [$p(4), $p(5), $p(6)], 3),
+            $mk('sg-05', 'sg_05_grid_4', '05. Những ngày có nhau (Lưới 2×2)', 12500, '', "Những ngày\ncó nhau", '', 'Những điều tuyệt vời nhất thường không thể chạm tới, ngoại trừ trái tim anh chạm vào em. Hãy giữ chặt tay anh, chúng ta sẽ cùng nhau vượt qua mọi thử thách.', '', [$p(7), $p(8), $p(9), $p(10)], 4),
+            $mk('sg-06', 'sg_06_album_date', '06. Ngày mình thành đôi (Album 3 chữ số)', 12500, "{$day}|{$month}|{$yearShort}", "Ngày mình\nthành đôi", '', '', $dateSpaced, [$p(0), $p(1), $p(2)], 3),
+            $mk('sg-07', 'sg_07_destiny', '07. Định mệnh có em', 12500, '', "Định mệnh\ncó em", '', $destinyBody, '', [$p(3)], 1),
+            $mk('sg-08', 'sg_08_future', '08. Dù tương lai có ra sao', 12500, '', '', '', "Dù tương lai có ra sao, anh vẫn tự hào vì\nđã từng có em trong đời", '', [$p(4), $p(5)], 2),
+            $mk('sg-09', 'sg_09_bloom_album', '09. Hoa nở cho một lời hẹn ước (Khung trắng)', 12500, '', '', '', "Ngày hôm nay, hoa nở cho một lời hẹn ước,\nvà chúng ta bước về phía nhau để bắt đầu câu chuyện của một đời.", '', [$p(6), $p(7), $p(8)], 3),
+            $mk('sg-10', 'sg_10_our_day', '10. Ngày chúng mình', 12500, '', 'Ngày chúng mình', '', 'Ngày hôm nay trở nên trọn vẹn, không chỉ vì chúng con có nhau, mà còn vì có những người thương yêu cùng hiện diện và chúc phúc.', '', [$p(9)], 1),
+            $mk('sg-11', 'sg_11_today_gradient', '11. Ngày hôm nay (Gradient Kem – Sage)', 12500, '', 'Ngày hôm nay', '', 'Từ hai cuộc đời riêng, hôm nay chúng ta cùng chung một mái nhà, một hành trình và một tương lai.', '', [$p(10)], 1),
+            $mk('sg-12', 'sg_12_lifetime', '12. Một đời bên nhau (2 ảnh studio lớn)', 12500, '', 'Một đời bên nhau', '', 'Từ hôm nay, mình cùng chung một mái nhà, chung những tháng năm và chung cả những ước mơ. Chỉ mong sau tất cả, chúng ta vẫn là người nắm tay nhau đến cuối con đường.', '', [$p(0), $p(1)], 2),
+            $mk('sg-13', 'sg_13_happy_day', '13. Ngày hạnh phúc (2 ảnh dọc sát mép)', 13000, '', 'Ngày hạnh phúc', '', 'Ngày hôm nay sẽ trở thành một trong những ký ức đẹp nhất của chúng ta. Ngày hai người cùng nắm tay, cùng chung một mái nhà và bắt đầu những tháng năm có nhau.', '', [$p(2), $p(3)], 2),
+            $mk('sg-14', 'sg_14_parents_polaroid', '14. Lời cảm ơn ba mẹ (Polaroid kẹp giấy)', 12000, '', 'Lời cảm ơn ba mẹ', '', 'Cảm ơn ba mẹ đã yêu thương, chở che và nuôi chúng con khôn lớn. Hôm nay chúng con có thể nắm tay nhau bước vào một hành trình mới, là bởi phía sau luôn có tình yêu và sự hy sinh của ba mẹ.', '', [$p(4), $p(5)], 2),
+            $mk('sg-15', 'sg_15_guests_doves', '15. Lời cảm ơn khách mời (Chim bồ câu)', 12500, '', '', '', 'Chúng con xin chân thành cảm ơn ông bà, cô dì, chú bác, anh chị em, bạn bè và những người thân yêu đã dành thời gian đến chung vui và chúc phúc. Sự hiện diện của mọi người chính là món quà quý giá, giúp ngày vui của chúng con thêm trọn vẹn và đáng nhớ.', '', [$p(6), $p(7)], 2),
+            $mk('sg-16', 'sg_16_ending_gradient', '16. Cảm ơn vì đã đến bên nhau', 12500, 'Ngày chung đôi', $brideName, $groomName, "Cảm ơn vì đã đến\nbên nhau", $dateSpaced, [$p(8)], 1),
+        ];
+    }
+
+    /**
      * Lọc an toàn dữ liệu 15 phân cảnh khi người dùng chỉnh sửa nội dung / ảnh / căn ảnh.
      *
      * @param  array<int, mixed>  $rawSlides
@@ -772,6 +886,22 @@ class WeddingSlideshowService
             'dkbd_22_love_laughter',
             'dkbd_23_filmstrip',
             'dkbd_24_thank_you',
+            'sg_01_song_hy',
+            'sg_02_polaroid',
+            'sg_03_full_walk',
+            'sg_04_split_triptych',
+            'sg_05_grid_4',
+            'sg_06_album_date',
+            'sg_07_destiny',
+            'sg_08_future',
+            'sg_09_bloom_album',
+            'sg_10_our_day',
+            'sg_11_today_gradient',
+            'sg_12_lifetime',
+            'sg_13_happy_day',
+            'sg_14_parents_polaroid',
+            'sg_15_guests_doves',
+            'sg_16_ending_gradient',
         ];
 
         $sanitized = [];
