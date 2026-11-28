@@ -73,16 +73,16 @@
 @endpush
 
 @section('content')
-<div class="mayhen_tuvi_page">
-    <section class="mayhen_tuvi_celestial_hero" style="padding: 40px 0 48px;">
+<div class="mayhen_tuvi_page mayhen_tuvi_page--wiki">
+    <section class="mayhen_tuvi_celestial_hero mayhen_tuvi_wiki_hero">
         <canvas class="mayhen_tuvi_starfield_canvas" aria-hidden="true"></canvas>
         <div class="mayhen_tuvi_container">
             <div class="mayhen_tuvi_hero_head">
                 <span class="mayhen_tuvi_kicker">✦ Bách Khoa Tử Vi Mây Hẹn • {{ $manifest['school_name'] ?? 'Nam Phái Việt Nam' }}</span>
-                <h1 class="mayhen_tuvi_hero_h1" style="font-size: clamp(26px, 3.5vw, 40px);">{{ $activeMeta['h1'] }}</h1>
+                <h1 class="mayhen_tuvi_hero_h1">{{ $activeMeta['h1'] }}</h1>
                 <p class="mayhen_tuvi_hero_lead">{{ $activeMeta['desc'] }}</p>
 
-                <div class="mayhen_tuvi_btn_row" style="justify-content: center;">
+                <div class="mayhen_tuvi_wiki_nav">
                     <a href="{{ route('tuvi.palaces') }}" class="{{ $section === '12-cung' ? 'mayhen_tuvi_btn_gold' : 'mayhen_tuvi_btn_outline' }} mayhen_tuvi_btn_sm">12 Cung</a>
                     <a href="{{ route('tuvi.stars') }}" class="{{ $section === 'tinh-dieu' ? 'mayhen_tuvi_btn_gold' : 'mayhen_tuvi_btn_outline' }} mayhen_tuvi_btn_sm">14 Chính Tinh &amp; Phụ Tinh</a>
                     <a href="{{ route('tuvi.patterns') }}" class="{{ $section === 'cach-cuc' ? 'mayhen_tuvi_btn_gold' : 'mayhen_tuvi_btn_outline' }} mayhen_tuvi_btn_sm">Cách Cục</a>
@@ -138,8 +138,8 @@
                     @endforeach
                 </div>
 
-                <h2 style="font-family: 'MayhenV3EditorialSerif', Georgia, serif; margin: 0 0 16px;">Phụ Tinh, Lục Cát, Lục Sát, Tứ Hóa &amp; Tuần Triệt</h2>
-                <div class="mayhen_tuvi_wiki_grid">
+                <h2 class="mayhen_tuvi_wiki_subhead">Phụ Tinh, Lục Cát, Lục Sát, Tứ Hóa &amp; Tuần Triệt</h2>
+                <div class="mayhen_tuvi_wiki_grid mayhen_tuvi_wiki_grid--compact">
                     @foreach($auxStarsMeta as $code => $a)
                         <article class="mayhen_tuvi_card" data-tuvi-wiki-item="{{ ($a['name'] ?? '') . ' ' . ($a['hanzi'] ?? '') . ' ' . ($a['group'] ?? '') . ' ' . ($a['meaning'] ?? '') }}">
                             <span class="mayhen_tuvi_badge">{{ $a['hanzi'] ?? '' }} • Hành {{ $a['element'] ?? '' }}</span>
