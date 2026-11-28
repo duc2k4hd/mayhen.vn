@@ -533,7 +533,61 @@
                         <strong>Level {{ $brainStatus['coverage']['current_unlocked_level'] ?? 0 }} / 4 •
                             {{ $brainStatus['storage']['tables']['knowledge_gaps_open'] ?? 0 }} khoảng trống</strong>
                     </div>
+                    <div class="mayhen_admin_ai_monitor_item">
+                        <span>Kiểm soát AI trả lời chậm</span>
+                        <strong>
+                            @if (!empty($brainStatus['in_flight']))
+                                Đang chờ {{ $brainStatus['in_flight']['model'] }} ({{ $brainStatus['in_flight']['elapsed_seconds'] ?? 0 }}s / {{ $brainStatus['in_flight']['timeout_seconds'] ?? 150 }}s)
+                            @else
+                                Rảnh • Timeout {{ $brainStatus['request_timeout_seconds'] ?? ($policy['learning_request_timeout'] ?? 150) }}s
+                                @if (($brainStatus['ai_calls_avg_latency_ms'] ?? 0) > 0)
+                                    • TB {{ number_format(($brainStatus['ai_calls_avg_latency_ms'] ?? 0) / 1000, 1) }}s
+                                @endif
+                            @endif
+                        </strong>
+                    </div>
                 </div>
+
+                @if (!empty($brainStatus['recent_ai_calls']))
+                    <details class="mayhen_admin_ai_advanced_box" style="margin-bottom: 10px;">
+                        <summary>
+                            Nhật ký kiểm tra phản hồi AI gần nhất ({{ count($brainStatus['recent_ai_calls']) }} lượt
+                            • Chậm &gt;30s: {{ $brainStatus['ai_calls_slow_count'] ?? 0 }}
+                            • Hết giờ/Cụt JSON: {{ $brainStatus['ai_calls_timeout_count'] ?? 0 }})
+                        </summary>
+                        <div class="mayhen_admin_ai_advanced_inner">
+                            <div class="mayhen_admin_ai_table_wrap">
+                                <table class="mayhen_admin_ai_table">
+                                    <thead>
+                                        <tr>
+                                            <th>Thời điểm</th>
+                                            <th>Model AI</th>
+                                            <th>Tác vụ</th>
+                                            <th>Độ trễ</th>
+                                            <th>Kiểm tra phản hồi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (array_slice($brainStatus['recent_ai_calls'], 0, 10) as $rc)
+                                            <tr>
+                                                <td class="mayhen_admin_ai_nowrap">{{ $rc['at'] ?? '-' }}</td>
+                                                <td><code>{{ $rc['model'] ?? '-' }}</code></td>
+                                                <td>{{ $rc['purpose'] ?? '-' }}</td>
+                                                <td class="mayhen_admin_ai_nowrap">{{ number_format(((int) ($rc['latency_ms'] ?? 0)) / 1000, 1) }}s / {{ $rc['timeout_seconds'] ?? '-' }}s</td>
+                                                <td>
+                                                    <span class="mayhen_admin_ai_tag {{ !empty($rc['ok']) ? 'mayhen_admin_ai_tag_ok' : 'mayhen_admin_ai_tag_danger' }}">
+                                                        {{ !empty($rc['ok']) ? 'Đạt chuẩn' : ($rc['status'] ?? 'Lỗi') }}
+                                                    </span>
+                                                    <small class="mayhen_admin_ai_meta">{{ $rc['reason'] ?? '' }}</small>
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </details>
+                @endif
 
                 @if (!empty($brainStatus['storage']['warnings']))
                     <div class="mayhen_admin_ai_alert mayhen_admin_ai_alert_danger">
@@ -927,6 +981,7 @@
                 data-pause-url-template="{{ route('admin.ai_chatbot.learning.pause', ['run' => '__RUN_ID__']) }}"
                 data-resume-url-template="{{ route('admin.ai_chatbot.learning.resume', ['run' => '__RUN_ID__']) }}"
                 data-cancel-url-template="{{ route('admin.ai_chatbot.learning.cancel', ['run' => '__RUN_ID__']) }}"
+                data-request-timeout="{{ (int) ($policy['learning_request_timeout'] ?? 150) }}"
                 data-active-run='@json($activeChunkedRun)'>
                 <div class="mayhen_admin_ai_card_head">
                     <div>
@@ -1612,8 +1667,8 @@
                                     value="{{ $policy['learning_max_memory_mb'] }}">
                             </label>
                             <label class="mayhen_admin_ai_field">
-                                <span>Timeout mỗi yêu cầu AI học nền (giây)</span>
-                                <input type="number" name="learning_request_timeout" min="5" max="90"
+                                <span>Timeout mỗi yêu cầu AI học nền (60 – 600 giây — tăng lên nếu dùng model suy luận chậm)</span>
+                                <input type="number" name="learning_request_timeout" min="60" max="600"
                                     value="{{ $policy['learning_request_timeout'] }}">
                             </label>
                             <label class="mayhen_admin_ai_field">

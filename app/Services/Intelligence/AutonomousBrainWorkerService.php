@@ -80,15 +80,26 @@ class AutonomousBrainWorkerService
         $workerId = $workerId ?: 'brain-'.gethostname().'-'.getmypid().'-'.substr(bin2hex(random_bytes(3)), 0, 6);
 
         $profile = $this->resources->getActiveProfile();
+        $policy = $this->governance->getPolicy();
+        $requestTimeout = max(15, min(600, (int) ($policy['learning_request_timeout'] ?? config('ai_brain.request_timeout_seconds', 150))));
         $budget = $budgetSeconds !== null && $budgetSeconds > 0
-            ? min(120, $budgetSeconds)
-            : max(5, (int) ($profile['cycle_budget_seconds'] ?? config('ai_brain.cycle_budget_seconds', 20)));
+            ? min(600, $budgetSeconds)
+            : max(30, min(600, (int) ($profile['cycle_budget_seconds'] ?? config('ai_brain.cycle_budget_seconds', 180))));
         $taskLimit = $maxTasks !== null && $maxTasks > 0
             ? min(10, $maxTasks)
             : max(1, (int) ($profile['max_tasks_per_cycle'] ?? config('ai_brain.max_tasks_per_cycle', 2)));
 
         if (! Schema::hasTable('ai_learning_tasks')) {
             return $this->cycleResult(false, 'schema_missing', 0, 0, 0, 0, $startedAt, 'Chưa chạy migration bảng ai_learning_tasks.');
+        }
+
+        // 0. Kiểm tra xem có cuộc gọi AI nào khác đang chờ phản hồi không — TUYỆT ĐỐI không gọi đè khi AI cũ chưa trả về
+        $inFlight = $this->callGuard()->getActiveInFlightCall();
+        if ($inFlight !== null) {
+            $waitMsg = "Đang chờ AI [{$inFlight['model']}] phản hồi cho [{$inFlight['purpose']}] ({$inFlight['elapsed_seconds']}s / {$inFlight['timeout_seconds']}s) — hoãn chu kỳ mới.";
+            $this->resources->recordWorkerHeartbeat($workerId, 'waiting_ai_response', ['last_message' => $waitMsg]);
+
+            return $this->cycleResult(true, 'ai_call_in_flight', 0, 0, 0, 0, $startedAt, $waitMsg);
         }
 
         // 1. Kiểm tra Governance & Tài nguyên trước khi xin lock
@@ -99,10 +110,15 @@ class AutonomousBrainWorkerService
             return $this->cycleResult(true, $perm['code'], 0, 0, 0, 0, $startedAt, $perm['reason']);
         }
 
-        // 2. Non-overlapping Distributed Lock (phòng vệ cho hosting không hỗ trợ flock)
-        $lock = Cache::lock(self::WORKER_LOCK_KEY, max(35, $budget + 15));
+        // 2. Non-overlapping Distributed Lock đồng bộ với $requestTimeout để không hết hạn khi AI trả lời lâu
+        $lockTtl = max(180, $budget + $requestTimeout + 60);
+        $lock = Cache::lock(self::WORKER_LOCK_KEY, $lockTtl);
         if (! $lock->get()) {
             return $this->cycleResult(true, 'locked_overlap', 0, 0, 0, 0, $startedAt, 'Một tiến trình AI Brain khác đang giữ khóa thực thi — bỏ qua để chống chạy trùng.');
+        }
+
+        if (function_exists('set_time_limit')) {
+            @set_time_limit(max(180, $budget + $requestTimeout + 90));
         }
 
         $tasksProcessed = 0;
@@ -140,6 +156,15 @@ class AutonomousBrainWorkerService
             $lastPhaseStatus = null;
 
             for ($i = 0; $i < $taskLimit; $i++) {
+                // Nếu vẫn đang có AI khác chưa trả về xong, dừng vòng lặp ngay để chống gọi đè
+                $activeAi = $this->callGuard()->getActiveInFlightCall();
+                if ($activeAi !== null) {
+                    $waitReason = "Đang chờ AI [{$activeAi['model']}] phản hồi ({$activeAi['elapsed_seconds']}s / {$activeAi['timeout_seconds']}s) — dừng nhận thêm tác vụ.";
+                    $this->resources->recordWorkerHeartbeat($workerId, 'waiting_ai_response', ['last_message' => $waitReason]);
+
+                    return $this->cycleResult(true, 'ai_call_in_flight', $tasksProcessed, $candidatesCreated, $tasksDiscovered, $recoveredStale, $startedAt, $waitReason, $telemetryEvents);
+                }
+
                 $stepPerm = $this->resources->evaluateStepPermission($budget, $startedAt, false, $overrideMetrics);
                 if (! $stepPerm['allowed']) {
                     $this->resources->recordWorkerHeartbeat($workerId, $stepPerm['action'], ['last_message' => $stepPerm['reason']]);
@@ -184,14 +209,15 @@ class AutonomousBrainWorkerService
                     $lastPhaseStatus = (string) $exec['phase'];
                 }
 
-                if ($exec['status'] === 'budget_blocked') {
+                if ($exec['status'] === 'budget_blocked' || $exec['status'] === 'ai_call_in_flight') {
                     // Trả lại hàng đợi an toàn (không tính là lỗi failure)
                     $this->releaseTaskBackToQueue($task, $exec['message']);
-                    $this->resources->recordWorkerHeartbeat($workerId, 'throttled', ['last_message' => $exec['message']]);
+                    $hbState = $exec['status'] === 'ai_call_in_flight' ? 'waiting_ai_response' : 'throttled';
+                    $this->resources->recordWorkerHeartbeat($workerId, $hbState, ['last_message' => $exec['message']]);
 
                     return $this->cycleResult(
                         true,
-                        'waiting_for_budget',
+                        $exec['status'] === 'ai_call_in_flight' ? 'ai_call_in_flight' : 'waiting_for_budget',
                         $tasksProcessed,
                         $candidatesCreated,
                         $tasksDiscovered,
@@ -293,7 +319,10 @@ class AutonomousBrainWorkerService
             return 0;
         }
 
-        $staleSeconds = $timeoutSeconds ?? (int) config('ai_brain.storage_quotas.stale_lock_timeout_seconds', 120);
+        $policyTimeout = max(15, min(600, (int) ($this->governance->getPolicy()['learning_request_timeout'] ?? 150)));
+        $configuredStale = (int) config('ai_brain.storage_quotas.stale_lock_timeout_seconds', 660);
+        // Luôn lớn hơn gấp đôi timeout tối đa để tác vụ có AI suy luận lâu KHÔNG bị thu hồi nhầm khi vẫn đang chờ kết quả
+        $staleSeconds = $timeoutSeconds ?? max($configuredStale, ($policyTimeout * 2) + 120);
         $cutoff = now()->subSeconds(max(1, $staleSeconds));
 
         $staleTasks = AiLearningTask::query()
@@ -445,6 +474,9 @@ class AutonomousBrainWorkerService
 
             $res = $this->runVerifiedTeacherCriticPipeline($task);
             if (! $res['ok']) {
+                if (! empty($res['in_flight'])) {
+                    return ['status' => 'ai_call_in_flight', 'candidates_created' => 0, 'message' => $res['message']];
+                }
                 $this->failTaskWithRetry($task, $fencingToken, $res['message']);
                 $this->resources->recordFailure();
 
@@ -500,12 +532,12 @@ class AutonomousBrainWorkerService
             default => $this->researchService->runExpandStep($topic),
         };
 
-        if (($res['status'] ?? '') === 'budget_blocked') {
+        if (($res['status'] ?? '') === 'budget_blocked' || ($res['status'] ?? '') === 'ai_call_in_flight') {
             return [
-                'status' => 'budget_blocked',
-                'phase' => 'waiting_for_budget',
+                'status' => (string) $res['status'],
+                'phase' => $res['status'] === 'ai_call_in_flight' ? 'ai_call_in_flight' : 'waiting_for_budget',
                 'candidates_created' => 0,
-                'message' => (string) ($res['message'] ?? 'Chờ ngân sách học nền.'),
+                'message' => (string) ($res['message'] ?? 'Chờ AI phản hồi / ngân sách học nền.'),
                 'telemetry' => $res,
             ];
         }
@@ -544,7 +576,7 @@ class AutonomousBrainWorkerService
     protected function runVerifiedTeacherCriticPipeline(AiLearningTask $task): array
     {
         $policy = $this->governance->getPolicy();
-        $timeout = max(25, (int) $policy['learning_request_timeout']);
+        $timeout = max(30, min(600, (int) $policy['learning_request_timeout']));
         $topic = array_key_exists((string) $task->topic, AiKnowledgeEntry::CATEGORIES) ? (string) $task->topic : 'general';
         $domainLevel = max(0, min(4, (int) $task->domain_level));
         $payload = is_array($task->payload) ? $task->payload : [];
@@ -575,20 +607,36 @@ class AutonomousBrainWorkerService
             ."<verified_internal_ground_truth>\n{$topicCorpus}\n</verified_internal_ground_truth>\n\n"
             ."<existing_titles>\n".implode("\n", array_map(fn (string $t) => '- '.$t, $existingTitles))."\n</existing_titles>";
 
-        $teacherRes = $this->providerClient->callJson(
+        $teacherRes = $this->callGuard()->executeGuardedJsonCall(
+            providerClient: $this->providerClient,
+            callerId: 'brain_worker_task_'.$task->id,
+            purpose: 'teacher_propose',
             systemPrompt: $teacherSys,
             userPrompt: $teacherUser,
             model: $policy['draft_model'] ?: null,
             temperature: 0.25,
             maxTokens: 1400,
-            timeoutSeconds: $timeout
+            timeoutSeconds: $timeout,
+            requiredJsonKeys: ['candidates'],
+            context: ['task_id' => (int) $task->id, 'topic' => $topic]
         );
 
         $tokensUsed = (int) $teacherRes['prompt_tokens'] + (int) $teacherRes['completion_tokens'];
         $this->recordLearningTokensAndCost($teacherRes['model'], (int) $teacherRes['prompt_tokens'], (int) $teacherRes['completion_tokens']);
 
         if (! $teacherRes['ok']) {
-            return ['ok' => false, 'proposed' => 0, 'passed' => 0, 'rejected' => 0, 'created_ids' => [], 'tokens_used' => $tokensUsed, 'message' => "Teacher AI lỗi: {$teacherRes['status']}"];
+            $detail = (string) ($teacherRes['guard']['reason'] ?? $teacherRes['status']);
+
+            return [
+                'ok' => false,
+                'in_flight' => ! empty($teacherRes['in_flight']),
+                'proposed' => 0,
+                'passed' => 0,
+                'rejected' => 0,
+                'created_ids' => [],
+                'tokens_used' => $tokensUsed,
+                'message' => "Teacher AI lỗi ({$teacherRes['status']}): {$detail}",
+            ];
         }
 
         $candidates = array_values(array_filter((array) ($teacherRes['data']['candidates'] ?? []), 'is_array'));
@@ -614,13 +662,18 @@ class AutonomousBrainWorkerService
             ."<verified_internal_ground_truth>\n{$topicCorpus}\n</verified_internal_ground_truth>\n\n"
             ."<candidates>\n".json_encode($indexed, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT)."\n</candidates>";
 
-        $criticRes = $this->providerClient->callJson(
+        $criticRes = $this->callGuard()->executeGuardedJsonCall(
+            providerClient: $this->providerClient,
+            callerId: 'brain_worker_task_'.$task->id,
+            purpose: 'critic_verify',
             systemPrompt: $criticSys,
             userPrompt: $criticUser,
             model: $policy['reviewer_model'] ?: ($policy['draft_model'] ?: null),
             temperature: 0.1,
             maxTokens: 1000,
-            timeoutSeconds: $timeout
+            timeoutSeconds: $timeout,
+            requiredJsonKeys: ['reviews'],
+            context: ['task_id' => (int) $task->id, 'topic' => $topic]
         );
 
         $tokensUsed += (int) $criticRes['prompt_tokens'] + (int) $criticRes['completion_tokens'];
@@ -984,10 +1037,19 @@ class AutonomousBrainWorkerService
                 : null,
         ];
 
+        $guardSnapshot = $this->callGuard()->getMonitoringSnapshot();
+
         return [
             'operational' => $op,
             'budget' => $budget,
             'mode' => $policy['learning_mode'],
+            'request_timeout_seconds' => (int) $policy['learning_request_timeout'],
+            'stale_timeout_seconds' => max((int) config('ai_brain.storage_quotas.stale_lock_timeout_seconds', 660), ((int) $policy['learning_request_timeout'] * 2) + 120),
+            'in_flight' => $guardSnapshot['in_flight'],
+            'recent_ai_calls' => $guardSnapshot['recent_calls'],
+            'ai_calls_avg_latency_ms' => $guardSnapshot['avg_latency_ms'],
+            'ai_calls_slow_count' => $guardSnapshot['slow_count'],
+            'ai_calls_timeout_count' => $guardSnapshot['timeout_count'],
             'learning_enabled' => $policy['learning_enabled'],
             'learning_paused' => $policy['learning_paused'],
             'learning_pause_reason' => $policy['learning_pause_reason'],
@@ -1221,5 +1283,10 @@ class AutonomousBrainWorkerService
             'message' => $message,
             'telemetry' => $telemetry,
         ];
+    }
+
+    protected function callGuard(): AiLearningCallGuardService
+    {
+        return app(AiLearningCallGuardService::class);
     }
 }

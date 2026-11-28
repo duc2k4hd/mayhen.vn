@@ -21,11 +21,11 @@ return [
 
     'max_tasks_per_cycle' => max(1, min(10, (int) env('AI_LEARNING_MAX_TASKS_PER_CYCLE', 2))),
 
-    'cycle_budget_seconds' => max(5, min(120, (int) env('AI_LEARNING_CYCLE_BUDGET_SECONDS', 20))),
+    'cycle_budget_seconds' => max(60, min(600, (int) env('AI_LEARNING_CYCLE_BUDGET_SECONDS', 180) > 45 ? (int) env('AI_LEARNING_CYCLE_BUDGET_SECONDS', 180) : 180)),
 
     'max_memory_mb' => max(64, min(1024, (int) env('AI_LEARNING_MAX_MEMORY_MB', 128))),
 
-    'request_timeout_seconds' => max(5, min(90, (int) env('AI_LEARNING_REQUEST_TIMEOUT_SECONDS', 45))),
+    'request_timeout_seconds' => max(60, min(600, (int) env('AI_LEARNING_REQUEST_TIMEOUT_SECONDS', 150) >= 60 ? (int) env('AI_LEARNING_REQUEST_TIMEOUT_SECONDS', 150) : 150)),
 
     // Giá trị 0 = CHẶN sử dụng LLM tự học cho đến khi Admin cấu hình ngân sách thực tế
     'daily_token_budget' => max(0, (int) env('AI_LEARNING_DAILY_TOKEN_BUDGET', 0)),
@@ -76,7 +76,7 @@ return [
         'conservative' => [
             'label' => 'Bảo thủ (Shared Hosting yếu)',
             'max_tasks_per_cycle' => 2,
-            'cycle_budget_seconds' => 20,
+            'cycle_budget_seconds' => 180,
             'sleep_between_tasks_ms' => 2500,
             'max_memory_mb' => 128,
             'max_db_latency_ms' => 120,
@@ -86,7 +86,7 @@ return [
         'balanced' => [
             'label' => 'Cân bằng (VPS nhỏ)',
             'max_tasks_per_cycle' => 4,
-            'cycle_budget_seconds' => 35,
+            'cycle_budget_seconds' => 240,
             'sleep_between_tasks_ms' => 1500,
             'max_memory_mb' => 256,
             'max_db_latency_ms' => 200,
@@ -96,7 +96,7 @@ return [
         'performance' => [
             'label' => 'Hiệu năng cao (Server riêng)',
             'max_tasks_per_cycle' => 6,
-            'cycle_budget_seconds' => 50,
+            'cycle_budget_seconds' => 300,
             'sleep_between_tasks_ms' => 800,
             'max_memory_mb' => 512,
             'max_db_latency_ms' => 300,
@@ -161,7 +161,7 @@ return [
         'max_pending_candidates' => 250,
         'candidate_expiry_days' => 30,
         'completed_task_retention_days' => 14,
-        'stale_lock_timeout_seconds' => 120,
+        'stale_lock_timeout_seconds' => 660,
         'max_consecutive_worker_failures' => 5,
         'max_knowledge_rows_warning' => 5000,
         'max_log_rows_warning' => 100000,

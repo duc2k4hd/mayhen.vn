@@ -15,6 +15,7 @@ use App\Services\Chatbot\ChatbotKnowledgeService;
 use App\Services\Chatbot\ChatbotProviderClient;
 use App\Services\Chatbot\ChatbotSecurityGuard;
 use App\Services\Intelligence\AiGovernanceService;
+use App\Services\Intelligence\AiLearningCallGuardService;
 use App\Services\Intelligence\SecurityPolicyGate;
 use App\Services\Intelligence\V4\OntologyAndClassificationService;
 use App\Services\Intelligence\V4\QualityEvaluationGateService;
@@ -160,7 +161,7 @@ class MultiAgentResearchService
         $totalTokens = 0;
         $totalCost = 0.0;
         $discoveredConcepts = (array) ($topic->unknown_concepts ?? []);
-        $timeout = max(55, min(90, (int) $policy['learning_request_timeout']));
+        $timeout = max(30, min(600, (int) $policy['learning_request_timeout']));
 
         foreach ($sources as $source) {
             // Nếu nguồn đã fetched sạch từ lượt trước (do LLM timeout) -> tái sử dụng excerpt, không tải lại HTTP!
@@ -203,13 +204,18 @@ class MultiAgentResearchService
                 ."Nguồn: {$source->domain} — {$crawl['title']}\n\n"
                 ."<untrusted_web_source>\n".Str::limit($crawl['text'], 3800, '')."\n</untrusted_web_source>";
 
-            $res = $this->providerClient->callJson(
+            $res = $this->callGuard()->executeGuardedJsonCall(
+                providerClient: $this->providerClient,
+                callerId: 'research_extract_t'.$topic->id,
+                purpose: 'research_extract',
                 systemPrompt: $extractSys,
                 userPrompt: $extractUser,
                 model: $policy['draft_model'] ?: null,
                 temperature: 0.2,
                 maxTokens: 1200,
-                timeoutSeconds: $timeout
+                timeoutSeconds: $timeout,
+                requiredJsonKeys: ['claims'],
+                context: ['topic_id' => (int) $topic->id, 'source_id' => (int) $source->id]
             );
 
             $tokens = (int) $res['prompt_tokens'] + (int) $res['completion_tokens'];
@@ -217,6 +223,22 @@ class MultiAgentResearchService
             $totalTokens += $tokens;
             $totalCost += $cost;
             $this->governance->recordLearningUsage($tokens, $cost);
+
+            if (! empty($res['in_flight'])) {
+                return [
+                    'ok' => true,
+                    'status' => 'ai_call_in_flight',
+                    'phase' => 'ai_call_in_flight',
+                    'domain' => (string) $topic->domain,
+                    'topic' => (string) $topic->title,
+                    'documents_processed' => $docsProcessed,
+                    'claims_extracted' => $claimsCreated,
+                    'rejected' => $sourcesRejected,
+                    'tokens_used' => $totalTokens,
+                    'cost_vnd' => $totalCost,
+                    'message' => (string) ($res['guard']['reason'] ?? 'Đang chờ AI phản hồi xong cho nguồn trước — chưa gọi nguồn mới.'),
+                ];
+            }
 
             if (! $res['ok']) {
                 continue;
@@ -466,24 +488,42 @@ class MultiAgentResearchService
         $criticUser = "Chủ đề: {$topic->title} (Domain: {$topic->domain})\n\n"
             ."<research_claims>\n".json_encode($payloadForCritic, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT)."\n</research_claims>";
 
-        $timeout = max(55, min(90, (int) $policy['learning_request_timeout']));
-        $res = $this->providerClient->callJson(
+        $timeout = max(30, min(600, (int) $policy['learning_request_timeout']));
+        $res = $this->callGuard()->executeGuardedJsonCall(
+            providerClient: $this->providerClient,
+            callerId: 'research_verify_t'.$topic->id,
+            purpose: 'research_verify',
             systemPrompt: $criticSys,
             userPrompt: $criticUser,
             model: $policy['reviewer_model'] ?: ($policy['draft_model'] ?: null),
             temperature: 0.1,
             maxTokens: 1200,
-            timeoutSeconds: $timeout
+            timeoutSeconds: $timeout,
+            requiredJsonKeys: ['claim_reviews'],
+            context: ['topic_id' => (int) $topic->id]
         );
 
         $tokens = (int) $res['prompt_tokens'] + (int) $res['completion_tokens'];
         $cost = (float) AiQualityAndCostObservatoryService::calculateTokenCost($res['model'] ?: 'gemini-1.5-flash', (int) $res['prompt_tokens'], (int) $res['completion_tokens']);
         $this->governance->recordLearningUsage($tokens, $cost);
 
+        if (! empty($res['in_flight'])) {
+            return [
+                'ok' => true,
+                'status' => 'ai_call_in_flight',
+                'phase' => 'ai_call_in_flight',
+                'domain' => (string) $topic->domain,
+                'topic' => (string) $topic->title,
+                'tokens_used' => 0,
+                'cost_vnd' => 0.0,
+                'message' => (string) ($res['guard']['reason'] ?? 'Đang chờ Critic AI phản hồi xong — hoãn bước kiểm chứng để tránh gọi đè.'),
+            ];
+        }
+
         $criticUnavailableFallback = false;
         if (! $res['ok']) {
             // Nếu provider chỉ bị chậm/timeout/quá tải nhất thời -> chạy 8-Gate Deterministic Evaluation ở chế độ bảo thủ (không tự xuất bản, chờ Admin duyệt) để pipeline KHÔNG BAO GIỜ bị nghẽn chết!
-            if (in_array((string) $res['status'], ['request_timeout', 'circuit_open', 'invalid_json', 'empty_response'], true)
+            if (in_array((string) $res['status'], ['request_timeout', 'circuit_open', 'invalid_json', 'truncated_response', 'incomplete_schema', 'empty_response'], true)
                 || str_starts_with((string) $res['status'], 'http_429_')
                 || str_starts_with((string) $res['status'], 'http_5')) {
                 $criticUnavailableFallback = true;
@@ -862,14 +902,19 @@ class MultiAgentResearchService
             ]);
             $usr = "Chủ đề: {$topic->title}\n<claims>\n".json_encode($claimsBrief, JSON_UNESCAPED_UNICODE)."\n</claims>";
 
-            $timeout = max(25, min(60, (int) $policy['learning_request_timeout']));
-            $res = $this->providerClient->callJson(
+            $timeout = max(30, min(600, (int) $policy['learning_request_timeout']));
+            $res = $this->callGuard()->executeGuardedJsonCall(
+                providerClient: $this->providerClient,
+                callerId: 'research_synthesize_t'.$topic->id,
+                purpose: 'research_synthesize',
                 systemPrompt: $sys,
                 userPrompt: $usr,
                 model: $policy['draft_model'] ?: ($policy['reviewer_model'] ?: null),
                 temperature: 0.2,
                 maxTokens: 700,
-                timeoutSeconds: $timeout
+                timeoutSeconds: $timeout,
+                requiredJsonKeys: ['title', 'answer'],
+                context: ['topic_id' => (int) $topic->id]
             );
             $tokensUsed = (int) ($res['prompt_tokens'] ?? 0) + (int) ($res['completion_tokens'] ?? 0);
             if ($tokensUsed > 0) {
@@ -1081,5 +1126,10 @@ class MultiAgentResearchService
 
         // Nếu nguồn ngoài đề cập "Mây Hẹn" kèm giá tiền/cam kết/tính năng khẳng định -> chặn để không trộn với Official Mây Hẹn Knowledge
         return preg_match('/(mây\s*hẹn|mayhen).{0,55}(có\s+giá|miễn\s+phí\s+vĩnh\s+viễn|hoàn\s+tiền|cam\s+kết|hỗ\s+trợ\s+in|gói\s+vip|khuyến\s+mãi|\d{2,3}[.,]\d{3}|\d{2,3}k)/iu', $lowerText) === 1;
+    }
+
+    protected function callGuard(): AiLearningCallGuardService
+    {
+        return app(AiLearningCallGuardService::class);
     }
 }

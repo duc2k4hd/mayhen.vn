@@ -76,7 +76,7 @@ class NineRouterProviderAdapter implements LlmProviderInterface
         $baseUrl = $this->resolveBaseUrl();
         $resolvedModel = trim((string) ($model ?: $policy['draft_model'] ?: config('services.ninerouter.model', '')));
         $apiKey = $this->resolveApiKey();
-        $timeout = max(5, min(300, (int) ($timeoutSeconds ?? config('services.ninerouter.timeout', 20))));
+        $timeout = max(5, min(600, (int) ($timeoutSeconds ?? config('services.ninerouter.timeout', 45))));
         $startedAt = microtime(true);
 
         if (! (bool) config('services.ninerouter.enabled', false) || $baseUrl === '' || $resolvedModel === '') {
@@ -96,17 +96,18 @@ class NineRouterProviderAdapter implements LlmProviderInterface
         ], fn (string $m): bool => $m !== '')));
 
         $lastFailure = null;
+        $fallbackFloor = $timeout >= 30 ? min(45, max(15, (int) ceil($timeout * 0.4))) : 5;
 
         foreach ($candidateModels as $idx => $activeModel) {
             $elapsed = (int) floor(microtime(true) - $startedAt);
             $remainingTimeout = $timeout - $elapsed;
-            if ($idx > 0 && $remainingTimeout < 5) {
-                break;
-            }
-            $attemptTimeout = max(5, $remainingTimeout);
+            $attemptTimeout = $idx === 0
+                ? max(5, $remainingTimeout)
+                : max($fallbackFloor, $remainingTimeout);
+            $attemptStartedAt = microtime(true);
 
             try {
-                $http = Http::timeout($attemptTimeout)->acceptJson();
+                $http = Http::connectTimeout(min(20, $attemptTimeout))->timeout($attemptTimeout)->acceptJson();
                 if ($apiKey !== '') {
                     $http = $http->withToken($apiKey);
                 }
@@ -146,8 +147,10 @@ class NineRouterProviderAdapter implements LlmProviderInterface
 
                 $json = $response->json();
                 $text = $this->extractText(is_array($json) ? $json : []);
+                $finishReason = strtolower(trim((string) ($json['choices'][0]['finish_reason'] ?? '')));
                 $promptTokens = (int) ($json['usage']['prompt_tokens'] ?? $json['usage']['input_tokens'] ?? 0);
                 $completionTokens = (int) ($json['usage']['completion_tokens'] ?? $json['usage']['output_tokens'] ?? 0);
+                $latencyMs = (int) round((microtime(true) - $attemptStartedAt) * 1000);
 
                 $this->governance->recordDailyTokens($promptTokens + $completionTokens);
 
@@ -157,6 +160,8 @@ class NineRouterProviderAdapter implements LlmProviderInterface
                         'text' => '',
                         'model' => $activeModel,
                         'status' => 'empty_response',
+                        'finish_reason' => $finishReason,
+                        'latency_ms' => $latencyMs,
                         'prompt_tokens' => $promptTokens,
                         'completion_tokens' => $completionTokens,
                     ];
@@ -173,6 +178,8 @@ class NineRouterProviderAdapter implements LlmProviderInterface
                     'text' => $text,
                     'model' => $activeModel,
                     'status' => 'ok',
+                    'finish_reason' => $finishReason,
+                    'latency_ms' => $latencyMs,
                     'prompt_tokens' => $promptTokens,
                     'completion_tokens' => $completionTokens,
                 ];
@@ -180,6 +187,7 @@ class NineRouterProviderAdapter implements LlmProviderInterface
                 $errMsg = strtolower($e->getMessage());
                 $isTimeout = str_contains($errMsg, 'timed out') || str_contains($errMsg, 'curl error 28') || str_contains($errMsg, 'timeout');
                 $lastFailure = $this->failChat($activeModel, $isTimeout ? 'request_timeout' : 'connection_error');
+                $lastFailure['latency_ms'] = (int) round((microtime(true) - $attemptStartedAt) * 1000);
 
                 if (isset($candidateModels[$idx + 1])) {
                     continue;
@@ -197,7 +205,7 @@ class NineRouterProviderAdapter implements LlmProviderInterface
     }
 
     /**
-     * @return array{ok: bool, data: array<string, mixed>, raw: string, model: string, status: string, prompt_tokens: int, completion_tokens: int}
+     * @return array{ok: bool, data: array<string, mixed>, raw: string, model: string, status: string, finish_reason?: string, latency_ms?: int, prompt_tokens: int, completion_tokens: int}
      */
     public function completeJson(
         string $systemPrompt,
@@ -207,7 +215,10 @@ class NineRouterProviderAdapter implements LlmProviderInterface
         int $maxTokens = 1600,
         ?int $timeoutSeconds = null
     ): array {
-        $timeout = $timeoutSeconds ?? max(20, min(90, (int) config('services.ninerouter.timeout', 20) * 2));
+        $policyTimeout = (int) ($this->governance->getPolicy()['learning_request_timeout'] ?? config('ai_brain.request_timeout_seconds', 150));
+        $timeout = $timeoutSeconds !== null
+            ? max(15, min(600, $timeoutSeconds))
+            : max(60, min(600, $policyTimeout));
         $result = $this->completeChat(
             messages: [
                 ['role' => 'system', 'content' => $systemPrompt],
@@ -219,6 +230,9 @@ class NineRouterProviderAdapter implements LlmProviderInterface
             timeoutSeconds: $timeout
         );
 
+        $finishReason = (string) ($result['finish_reason'] ?? '');
+        $latencyMs = (int) ($result['latency_ms'] ?? 0);
+
         if (! $result['ok']) {
             return [
                 'ok' => false,
@@ -226,6 +240,8 @@ class NineRouterProviderAdapter implements LlmProviderInterface
                 'raw' => '',
                 'model' => $result['model'],
                 'status' => $result['status'],
+                'finish_reason' => $finishReason,
+                'latency_ms' => $latencyMs,
                 'prompt_tokens' => $result['prompt_tokens'],
                 'completion_tokens' => $result['completion_tokens'],
             ];
@@ -238,7 +254,9 @@ class NineRouterProviderAdapter implements LlmProviderInterface
                 'data' => [],
                 'raw' => $result['text'],
                 'model' => $result['model'],
-                'status' => 'invalid_json',
+                'status' => $finishReason === 'length' ? 'truncated_response' : 'invalid_json',
+                'finish_reason' => $finishReason,
+                'latency_ms' => $latencyMs,
                 'prompt_tokens' => $result['prompt_tokens'],
                 'completion_tokens' => $result['completion_tokens'],
             ];
@@ -250,6 +268,8 @@ class NineRouterProviderAdapter implements LlmProviderInterface
             'raw' => $result['text'],
             'model' => $result['model'],
             'status' => 'ok',
+            'finish_reason' => $finishReason,
+            'latency_ms' => $latencyMs,
             'prompt_tokens' => $result['prompt_tokens'],
             'completion_tokens' => $result['completion_tokens'],
         ];

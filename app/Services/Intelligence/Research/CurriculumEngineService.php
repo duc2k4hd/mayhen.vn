@@ -11,6 +11,7 @@ use App\Models\AiResearchTopic;
 use App\Services\AuditLogger;
 use App\Services\Chatbot\ChatbotProviderClient;
 use App\Services\Intelligence\AiGovernanceService;
+use App\Services\Intelligence\AiLearningCallGuardService;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
@@ -524,7 +525,20 @@ class CurriculumEngineService
             $sys = 'Bạn là Curriculum Planner AI. Hãy phân rã mục tiêu học thành 4 chủ đề con nghiên cứu từ nền tảng đến ứng dụng bằng tiếng Việt. CHỈ TRẢ VỀ JSON: {"topics":[{"title":"...","objectives":["..."],"queries":["truy vấn tiếng Việt 1","truy vấn 2"],"unknown_concepts":["khái niệm mở rộng"]}]}';
             $user = "Mục tiêu: {$goal->title}\nLĩnh vực: {$goal->domain}\nMô tả: {$goal->description}\nQuốc gia: {$goal->country}, Ngôn ngữ: {$goal->language}";
 
-            $res = $this->providerClient->callJson($sys, $user, $policy['draft_model'], 0.25, 900, 10);
+            $plannerTimeout = max(30, min(600, (int) ($policy['learning_request_timeout'] ?? 150)));
+            $res = app(AiLearningCallGuardService::class)->executeGuardedJsonCall(
+                providerClient: $this->providerClient,
+                callerId: 'curriculum_planner_g'.$goal->id,
+                purpose: 'curriculum_decompose',
+                systemPrompt: $sys,
+                userPrompt: $user,
+                model: $policy['draft_model'],
+                temperature: 0.25,
+                maxTokens: 900,
+                timeoutSeconds: $plannerTimeout,
+                requiredJsonKeys: ['topics'],
+                context: ['goal_id' => (int) $goal->id]
+            );
             if ($res['ok'] && ! empty($res['data']['topics']) && is_array($res['data']['topics'])) {
                 $valid = array_values(array_filter($res['data']['topics'], fn ($x) => is_array($x) && ! empty($x['title'])));
                 if ($valid !== []) {

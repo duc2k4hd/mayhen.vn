@@ -435,12 +435,21 @@ class MultiAgentLearningService
             ."<customer_demand_signals_untrusted>\n{$demandSignalsText}\n</customer_demand_signals_untrusted>\n\n"
             ."<existing_knowledge_titles>\n{$existingList}\n</existing_knowledge_titles>";
 
-        return $this->providerClient->callJson(
+        $policy = $this->governance->getPolicy();
+        $requestTimeout = max(15, min(600, (int) ($policy['learning_request_timeout'] ?? config('ai_brain.request_timeout_seconds', 150))));
+
+        return $this->callGuard()->executeGuardedJsonCall(
+            providerClient: $this->providerClient,
+            callerId: 'multi_agent_learning',
+            purpose: 'proposal_agent',
             systemPrompt: $systemPrompt,
             userPrompt: $userPrompt,
             model: $model,
             temperature: 0.3,
-            maxTokens: 1600
+            maxTokens: 1600,
+            timeoutSeconds: $requestTimeout,
+            requiredJsonKeys: ['candidates'],
+            context: ['topic' => $topic]
         );
     }
 
@@ -477,12 +486,21 @@ class MultiAgentLearningService
             ."<verified_ground_truth>\n{$topicCorpus}\n</verified_ground_truth>\n\n"
             ."<proposed_candidates>\n".json_encode($indexedCandidates, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT)."\n</proposed_candidates>";
 
-        return $this->providerClient->callJson(
+        $policy = $this->governance->getPolicy();
+        $requestTimeout = max(15, min(600, (int) ($policy['learning_request_timeout'] ?? config('ai_brain.request_timeout_seconds', 150))));
+
+        return $this->callGuard()->executeGuardedJsonCall(
+            providerClient: $this->providerClient,
+            callerId: 'multi_agent_learning',
+            purpose: 'critic_reviewer',
             systemPrompt: $systemPrompt,
             userPrompt: $userPrompt,
             model: $reviewerModel,
             temperature: 0.1,
-            maxTokens: 1200
+            maxTokens: 1200,
+            timeoutSeconds: $requestTimeout,
+            requiredJsonKeys: ['reviews'],
+            context: ['topic' => $topic]
         );
     }
 
@@ -837,17 +855,36 @@ class MultiAgentLearningService
             ];
         }
 
-        // 4. Single-Concurrency Lock: chỉ cho phép 1 micro-step chạy tại cùng 1 thời điểm trên toàn server
-        $lock = Cache::lock('mayhen_ai_learning_step_lock', 45);
+        // 3b. Kiểm tra In-Flight Guard: nếu vẫn đang có yêu cầu AI khác chưa trả về xong, tuyệt đối KHÔNG gọi đè!
+        $inFlight = $this->callGuard()->getActiveInFlightCall();
+        if ($inFlight !== null) {
+            return [
+                'ok' => true,
+                'done' => false,
+                'throttled' => true,
+                'in_flight' => true,
+                'retry_after_ms' => 5000,
+                'message' => "Đang chờ AI [{$inFlight['model']}] phản hồi cho [{$inFlight['purpose']}] ({$inFlight['elapsed_seconds']}s / {$inFlight['timeout_seconds']}s)...",
+                'run' => $this->formatRunSnapshot($run),
+            ];
+        }
+
+        // 4. Single-Concurrency Lock đồng bộ theo timeout AI thực tế (tránh lock hết hạn khi AI trả lời lâu)
+        $requestTimeout = max(15, min(600, (int) ($policy['learning_request_timeout'] ?? config('ai_brain.request_timeout_seconds', 150))));
+        $lock = Cache::lock('mayhen_ai_learning_step_lock', max(180, ($requestTimeout * 2) + 60));
         if (! $lock->get()) {
             return [
                 'ok' => true,
                 'done' => false,
                 'throttled' => true,
-                'retry_after_ms' => 2500,
-                'message' => 'Một vi-bước khác đang xử lý — chờ 2.5 giây để tránh trùng tải.',
+                'retry_after_ms' => 4000,
+                'message' => 'Một vi-bước khác đang chờ AI xử lý — hoãn 4 giây để tránh trùng tải.',
                 'run' => $this->formatRunSnapshot($run),
             ];
+        }
+
+        if (function_exists('set_time_limit')) {
+            @set_time_limit(max(120, $requestTimeout + 90));
         }
 
         try {
@@ -907,10 +944,24 @@ class MultiAgentLearningService
                 );
 
                 if (! $proposalRes['ok']) {
+                    if (! empty($proposalRes['in_flight'])) {
+                        return [
+                            'ok' => true,
+                            'done' => false,
+                            'throttled' => true,
+                            'in_flight' => true,
+                            'retry_after_ms' => 5000,
+                            'message' => (string) ($proposalRes['guard']['reason'] ?? 'Đang chờ AI phản hồi xong...'),
+                            'run' => $this->formatRunSnapshot($run->fresh()),
+                        ];
+                    }
+
+                    $errDetail = (string) ($proposalRes['guard']['reason'] ?? $proposalRes['status']);
+
                     return $this->handleTransientStepError(
                         $run,
                         $metrics,
-                        "Vòng {$round} [{$topicLabel}] Proposal AI lỗi ({$proposalRes['status']})",
+                        "Vòng {$round} [{$topicLabel}] Proposal AI lỗi ({$proposalRes['status']} — {$errDetail})",
                         $cooldownMs
                     );
                 }
@@ -987,10 +1038,24 @@ class MultiAgentLearningService
             );
 
             if (! $criticRes['ok']) {
+                if (! empty($criticRes['in_flight'])) {
+                    return [
+                        'ok' => true,
+                        'done' => false,
+                        'throttled' => true,
+                        'in_flight' => true,
+                        'retry_after_ms' => 5000,
+                        'message' => (string) ($criticRes['guard']['reason'] ?? 'Đang chờ Critic AI phản hồi xong...'),
+                        'run' => $this->formatRunSnapshot($run->fresh()),
+                    ];
+                }
+
+                $errDetail = (string) ($criticRes['guard']['reason'] ?? $criticRes['status']);
+
                 return $this->handleTransientStepError(
                     $run,
                     $metrics,
-                    "Vòng {$round} [{$topicLabel}] Critic Reviewer lỗi ({$criticRes['status']})",
+                    "Vòng {$round} [{$topicLabel}] Critic Reviewer lỗi ({$criticRes['status']} — {$errDetail})",
                     $cooldownMs
                 );
             }
@@ -1272,5 +1337,10 @@ class MultiAgentLearningService
             'text' => $text,
         ];
         $metrics['recent_events'] = array_slice($events, -25);
+    }
+
+    protected function callGuard(): AiLearningCallGuardService
+    {
+        return app(AiLearningCallGuardService::class);
     }
 }

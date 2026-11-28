@@ -96,6 +96,7 @@ const initChunkedLearningRunner = () => {
     const pauseTpl = container.dataset.pauseUrlTemplate || '';
     const resumeTpl = container.dataset.resumeUrlTemplate || '';
     const cancelTpl = container.dataset.cancelUrlTemplate || '';
+    const requestTimeoutSec = Math.max(30, Math.min(600, Number(container.dataset.requestTimeout || 150)));
 
     const statusBadge = document.getElementById('mayhenRunnerStatusBadge');
     const perTopicEl = document.getElementById('mayhenRunnerPerTopic');
@@ -298,15 +299,23 @@ const initChunkedLearningRunner = () => {
         }
 
         try {
-            const res = await fetch(resolveRunUrl(stepTpl, currentRun.id), {
-                method: 'POST',
-                headers: {
-                    Accept: 'application/json',
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': getCsrfToken(),
-                },
-                body: JSON.stringify({}),
-            });
+            const abortCtrl = new AbortController();
+            const fetchTimer = window.setTimeout(() => abortCtrl.abort(), (requestTimeoutSec + 30) * 1000);
+            let res;
+            try {
+                res = await fetch(resolveRunUrl(stepTpl, currentRun.id), {
+                    method: 'POST',
+                    headers: {
+                        Accept: 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': getCsrfToken(),
+                    },
+                    body: JSON.stringify({}),
+                    signal: abortCtrl.signal,
+                });
+            } finally {
+                window.clearTimeout(fetchTimer);
+            }
 
             const json = await res.json().catch(() => null);
             if (!res.ok || !json) {
@@ -328,7 +337,9 @@ const initChunkedLearningRunner = () => {
             const delay = Number(json.retry_after_ms || json.run.cooldown_ms || 3500);
             if (liveMsg) {
                 const restSec = (delay / 1000).toFixed(1);
-                liveMsg.textContent = `${json.message || 'Xong 1 vi-bước.'} Nghỉ ${restSec}s nhường tải server trước bước tiếp...`;
+                liveMsg.textContent = json.in_flight
+                    ? `${json.message || 'Đang chờ AI trước trả về xong...'} Thử kiểm tra lại sau ${restSec}s.`
+                    : `${json.message || 'Xong 1 vi-bước.'} Nghỉ ${restSec}s nhường tải server trước bước tiếp...`;
             }
             scheduleNextStep(delay);
         } catch (err) {

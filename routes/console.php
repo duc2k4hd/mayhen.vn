@@ -29,15 +29,15 @@ Schedule::command('mayhen:purge-expired-invitations --limit=100')
     ->hourly()
     ->withoutOverlapping();
 
-// Chạy nền từng vi-bước AI Learning siêu nhẹ mỗi phút (nếu có phiên đang running, thoát ngay sau 1 bước để không quá tải hosting yếu)
+// Chạy nền từng vi-bước AI Learning siêu nhẹ mỗi phút (khóa chống chạy đè tối đa 15 phút để luôn chờ AI chậm trả về xong)
 Schedule::command('mayhen:ai-self-train-step')
     ->everyMinute()
-    ->withoutOverlapping();
+    ->withoutOverlapping(15);
 
-// Autonomous Intelligence Engine V4 (tự học liên tục mỗi phút, nhịp đều đặn 3 tác vụ/phút cho đến khi hết hạn mức token/tiền ngày đã cài trong Admin)
-Schedule::command('ai:brain:work --once --budget-seconds=40 --max-tasks=3')
+// Autonomous Intelligence Engine V4 (khung chu kỳ dài 240s + withoutOverlapping 15 phút để luôn chờ các model AI suy luận lâu trả về trọn vẹn)
+Schedule::command('ai:brain:work --once --budget-seconds=240 --max-tasks=2')
     ->everyMinute()
-    ->withoutOverlapping(2);
+    ->withoutOverlapping(15);
 
 // Tự động xử lý hàng đợi gửi mail trên Hosting (dừng khi hết việc để tiết kiệm RAM & CPU, không bị CloudLinux kill)
 Schedule::command('queue:work --stop-when-empty --tries=3 --timeout=25')
