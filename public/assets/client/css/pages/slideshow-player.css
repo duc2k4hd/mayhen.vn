@@ -233,16 +233,16 @@ body.mayhen_slideshow_body {
     100% { opacity: 1; transform: translateY(0); filter: blur(0); }
 }
 
-/* Sequential Photo Reveal */
+/* Sequential Photo Reveal — uses individual `scale` property so it NEVER overwrites `transform` */
 .mayhen_slideshow_scene.is-active:not(.is-static) .mayhen_slideshow_photo_reveal {
     opacity: 0;
-    transform: scale(0.965);
+    scale: 0.965;
     animation: msPhotoReveal 1.35s cubic-bezier(0.22, 1, 0.36, 1) var(--ms-delay, 0.2s) forwards;
 }
 
 @keyframes msPhotoReveal {
-    0% { opacity: 0; transform: scale(0.965); }
-    100% { opacity: 1; transform: scale(1); }
+    0% { opacity: 0; scale: 0.965; }
+    100% { opacity: 1; scale: 1; }
 }
 
 /* Notched Antique Gold Frame */

@@ -166,8 +166,9 @@
 .dk_s01_portrait {
     position: absolute;
     bottom: 0;
-    left: 50%;
-    transform: translateX(-50%);
+    left: 0;
+    right: 0;
+    margin: 0 auto;
     width: 42cqw;
     height: 82%;
     z-index: 3;
@@ -552,8 +553,9 @@
 .dk_s11_fg_couple {
     position: absolute;
     bottom: 0;
-    left: 50%;
-    transform: translateX(-50%);
+    left: 0;
+    right: 0;
+    margin: 0 auto;
     width: 34cqw;
     height: 76%;
     z-index: 4;
