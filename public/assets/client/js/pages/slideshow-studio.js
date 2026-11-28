@@ -221,10 +221,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (realIdx >= 0 && realIdx !== state.selectedSlideIdx) {
                     state.selectedSlideIdx = realIdx;
                     state.activePhotoSlot = 1;
+                    state.selectedTarget = { type: 'photo', value: 1 };
                     renderSlideList();
                     renderInspector();
                 }
             }
+            syncEditableFieldsAndHighlight();
         },
     });
 
@@ -248,12 +250,39 @@ document.addEventListener('DOMContentLoaded', () => {
         syncEditableFieldsAndHighlight();
     }
 
+    let editBadgeEl = stageEl.querySelector('.mayhen_slideshow_edit_badge');
+    if (!editBadgeEl) {
+        editBadgeEl = document.createElement('div');
+        editBadgeEl.className = 'mayhen_slideshow_edit_badge';
+        stageEl.appendChild(editBadgeEl);
+    }
+
+    function positionEditBadge(targetEl, labelText) {
+        if (!editBadgeEl || !targetEl || !labelText || state.previewMode) {
+            editBadgeEl?.classList.remove('is-visible');
+            return;
+        }
+        const stageRect = stageEl.getBoundingClientRect();
+        const elRect = targetEl.getBoundingClientRect();
+        if (!stageRect.width || !elRect.width) {
+            editBadgeEl.classList.remove('is-visible');
+            return;
+        }
+        editBadgeEl.textContent = labelText;
+        editBadgeEl.classList.add('is-visible');
+        const left = Math.max(6, Math.min(stageRect.width - 140, elRect.left - stageRect.left + 4));
+        const topAbove = elRect.top - stageRect.top - 26;
+        const top = topAbove >= 6 ? topAbove : Math.min(stageRect.height - 28, Math.max(6, elRect.top - stageRect.top + 6));
+        editBadgeEl.style.left = `${Math.round(left)}px`;
+        editBadgeEl.style.top = `${Math.round(top)}px`;
+    }
+
     function applyStageHighlight() {
         stageEl.querySelectorAll('.is-edit-selected').forEach((el) => {
             el.classList.remove('is-edit-selected');
-            el.removeAttribute('data-edit-badge');
         });
         root.querySelectorAll('[data-scene-field-wrap]').forEach((w) => w.classList.remove('is-field-active'));
+        editBadgeEl?.classList.remove('is-visible');
 
         if (state.previewMode) return;
         const activeSceneEl = stageEl.querySelector('.mayhen_slideshow_scene.is-active');
@@ -268,15 +297,17 @@ document.addEventListener('DOMContentLoaded', () => {
             const photoEl = activeSceneEl.querySelector(`.mayhen_slideshow_photo_box[data-photo-slot="${target.value}"]`);
             if (photoEl) {
                 photoEl.classList.add('is-edit-selected');
-                photoEl.setAttribute('data-edit-badge', `Ảnh ${target.value}`);
+                positionEditBadge(photoEl, `Ảnh ${target.value}`);
             }
         } else if (target.type === 'field') {
             const fieldEls = activeSceneEl.querySelectorAll(`[data-edit-field="${target.value}"]`);
             const badgeText = getFieldLabel(sceneType, target.value);
             fieldEls.forEach((el) => {
                 el.classList.add('is-edit-selected');
-                el.setAttribute('data-edit-badge', badgeText);
             });
+            if (fieldEls[0]) {
+                positionEditBadge(fieldEls[0], badgeText);
+            }
             const wrap = root.querySelector(`[data-scene-field-wrap="${target.value}"]`);
             if (wrap && !wrap.hidden) {
                 wrap.classList.add('is-field-active');
@@ -419,7 +450,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (window.innerWidth <= 1024) {
             setMobilePanel('text');
         }
-        applyStageHighlight();
+        syncEditableFieldsAndHighlight();
 
         const input = root.querySelector(`[data-scene-field="${field}"]`);
         if (input) {
@@ -797,5 +828,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    window.addEventListener('resize', () => applyStageHighlight());
     renderAll();
 });
