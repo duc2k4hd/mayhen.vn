@@ -857,16 +857,181 @@
 }
 
 /* Mobile Polish */
-@media (max-width: 600px) {
+@media (max-width: 680px) {
+    .mayhen_curated_wizard_page {
+        padding: 18px 12px 64px;
+        background: var(--mayhen-color-bg-base, #FCFBF9);
+        overflow-x: hidden;
+    }
+    .mayhen_curated_wizard_header {
+        text-align: left;
+        margin-bottom: 18px;
+    }
+    .mayhen_curated_kicker {
+        background: transparent;
+        border: none;
+        padding: 0;
+        border-radius: 0;
+        letter-spacing: 1.6px;
+        margin-bottom: 8px;
+    }
+    .mayhen_curated_title {
+        font-size: 25px;
+        line-height: 1.24;
+        margin-bottom: 8px;
+    }
+    .mayhen_curated_subtitle {
+        font-size: 13.5px;
+        margin: 0;
+    }
+    .mayhen_curated_step_pills {
+        justify-content: flex-start;
+        margin-top: 14px;
+        padding: 2px 0 4px;
+        gap: 6px;
+    }
+    .step_pill {
+        padding: 5px 11px;
+        font-size: 12px;
+    }
+    .mayhen_curated_upgrade_gate {
+        padding: 16px 14px;
+        border-radius: 14px;
+        margin-bottom: 16px;
+        gap: 12px;
+    }
+    .mayhen_curated_upgrade_gate_copy {
+        flex: 0 0 auto;
+        width: 100%;
+    }
+    .mayhen_curated_upgrade_gate_title {
+        font-size: 18px;
+    }
+    .mayhen_curated_upgrade_gate_desc {
+        font-size: 13px;
+    }
+    .mayhen_curated_upgrade_gate_actions {
+        width: 100%;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+    }
+    .mayhen_curated_upgrade_btn_primary,
+    .mayhen_curated_upgrade_btn_secondary {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 10px 14px;
+        font-size: 13.5px;
+    }
+    .mayhen_curated_form_layout {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+    }
+    .mayhen_curated_form_layout > * {
+        min-width: 0;
+        max-width: 100%;
+    }
+    .mayhen_curated_form_main {
+        gap: 14px;
+    }
     .mayhen_curated_step_card {
-        padding: 18px 15px;
-        border-radius: 16px;
+        padding: 16px 13px;
+        border-radius: 14px;
+        box-shadow: none;
+    }
+    .mayhen_curated_step_head {
+        gap: 10px;
+        margin-bottom: 14px;
+    }
+    .mayhen_curated_step_num {
+        width: 28px;
+        height: 28px;
+        font-size: 15px;
     }
     .mayhen_curated_step_heading {
-        font-size: 18.5px;
+        font-size: 18px;
+    }
+    .mayhen_curated_step_desc {
+        font-size: 12.5px;
+    }
+    .mayhen_curated_inputs_grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+    .mayhen_curated_field {
+        min-width: 0;
+    }
+    .mayhen_curated_field label {
+        font-size: 12px;
+        margin-bottom: 4px;
+    }
+    .mayhen_curated_field input[type="text"],
+    .mayhen_curated_field input[type="date"],
+    .mayhen_curated_field input[type="time"] {
+        min-height: 40px;
+        padding: 8px 10px;
+        font-size: 13.5px;
+    }
+    .mayhen_curated_chip_group {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+    .mayhen_curated_chip span {
+        width: 100%;
+        box-sizing: border-box;
+        justify-content: center;
+        padding: 8px 10px;
+        font-size: 12.5px;
+    }
+    .mayhen_curated_styles_grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 9px;
+    }
+    .mayhen_curated_style_box {
+        padding: 12px 11px;
+        border-radius: 12px;
+    }
+    .mayhen_curated_style_name {
+        font-size: 16px;
+    }
+    .mayhen_curated_style_desc {
+        font-size: 11.5px;
+        line-height: 1.42;
+    }
+    .mayhen_curated_palettes_grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+    .mayhen_curated_palette_box {
+        padding: 11px 10px;
+    }
+    .mayhen_curated_palette_name {
+        font-size: 12.5px;
+    }
+    .mayhen_curated_mini_card,
+    .mayhen_curated_summary_card {
+        padding: 15px 13px;
+        border-radius: 14px;
+        box-shadow: none;
+    }
+    .mini_card_frame {
+        padding: 20px 14px;
+    }
+    .mini_card_names {
+        font-size: 24px;
     }
     .summary_grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px 10px;
+        padding: 12px;
+    }
+    .mayhen_curated_btn_generate {
+        box-shadow: none;
+        padding: 13px 16px;
+    }
+    .mayhen_curated_btn_generate .btn_text {
+        font-size: 17px;
     }
     .time_input_row {
         flex-direction: column;
@@ -875,6 +1040,9 @@
     .time_quick_btns {
         display: grid;
         grid-template-columns: 1fr 1fr;
+    }
+    .time_quick_btn {
+        height: 36px;
     }
 }
 
