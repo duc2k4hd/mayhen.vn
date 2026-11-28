@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Partner;
 use App\Models\PlatformSetting;
 use Closure;
 use Illuminate\Http\Request;
@@ -20,8 +21,14 @@ class EnsureUserIsPartner
 
         $user = auth()->user();
 
-        // Quản trị viên hệ thống có thể truy cập cổng đối tác để hỗ trợ
+        // Quản trị viên hệ thống có thể truy cập cổng đối tác khi đã có ít nhất 1 hồ sơ đối tác
         if ($user->isAdmin()) {
+            if (! $user->partner && ! Partner::exists()) {
+                return redirect()
+                    ->route('partner.register')
+                    ->with('info', 'Chưa có hồ sơ Đối tác Studio nào trong hệ thống. Hãy hoàn tất biểu mẫu bên dưới để khởi tạo hồ sơ Đối tác đầu tiên và mở khóa toàn bộ Cổng Đối Tác.');
+            }
+
             return $next($request);
         }
 

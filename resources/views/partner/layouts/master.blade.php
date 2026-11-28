@@ -6,6 +6,10 @@
     @php
         $partnerBrandName = \App\Models\PlatformSetting::getBrandName();
         $partnerBrandNameUpper = \App\Models\PlatformSetting::getBrandNameUpper();
+        $hasPartnerPortalAccess = auth()->check() && (
+            auth()->user()->partner !== null
+            || (auth()->user()->isAdmin() && \App\Models\Partner::exists())
+        );
     @endphp
     <meta name="application-name" content="{{ $partnerBrandName }}">
     <title>@yield('title', 'Cổng Đối Tác Studio & Wedding Planner | ' . $partnerBrandName)</title>
@@ -27,12 +31,12 @@
     <!-- Top Navigation Bar -->
     <nav class="mayhen_partner_navbar" aria-label="Partner Navigation">
         <div class="mayhen_partner_nav_container">
-            <a href="{{ route('partner.dashboard') }}" class="mayhen_partner_brand_wrap">
+            <a href="{{ $hasPartnerPortalAccess ? route('partner.dashboard') : route('partner.register') }}" class="mayhen_partner_brand_wrap">
                 <span class="mayhen_partner_brand_title">{{ $partnerBrandNameUpper }}</span>
                 <span class="mayhen_partner_portal_pill">STUDIO PARTNER</span>
             </a>
 
-            @if(auth()->check() && (auth()->user()->isPartner() || auth()->user()->isAdmin()))
+            @if($hasPartnerPortalAccess)
                 <div class="mayhen_partner_nav_links">
                     <a href="{{ route('partner.dashboard') }}" class="mayhen_partner_nav_item {{ request()->routeIs('partner.dashboard') ? 'is-active' : '' }}">
                         Tổng Quan
@@ -51,9 +55,11 @@
 
             <div class="mayhen_partner_nav_actions">
                 @if(auth()->check())
-                    <a href="{{ route('partner.weddings.create') }}" class="mayhen_partner_btn mayhen_partner_btn--sm mayhen_partner_btn--gold">
-                        + Tạo Thiệp
-                    </a>
+                    @if($hasPartnerPortalAccess)
+                        <a href="{{ route('partner.weddings.create') }}" class="mayhen_partner_btn mayhen_partner_btn--sm mayhen_partner_btn--gold">
+                            + Tạo Thiệp
+                        </a>
+                    @endif
                     <a href="{{ route('account.invitations') }}" class="mayhen_partner_btn mayhen_partner_btn--sm mayhen_partner_btn--outline">
                         Về Cá Nhân
                     </a>
@@ -66,7 +72,7 @@
         </div>
 
         <!-- Mobile Subnav Bar -->
-        @if(auth()->check() && (auth()->user()->isPartner() || auth()->user()->isAdmin()))
+        @if($hasPartnerPortalAccess)
             <div class="mayhen_partner_mobile_subnav">
                 <a href="{{ route('partner.dashboard') }}" class="mayhen_partner_nav_item {{ request()->routeIs('partner.dashboard') ? 'is-active' : '' }}">
                     Tổng Quan

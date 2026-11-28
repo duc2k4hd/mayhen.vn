@@ -19,6 +19,11 @@
         </p>
     </div>
 
+    @if(session('info'))
+        <div class="mayhen_partner_alert mayhen_partner_alert--info">
+            {{ session('info') }}
+        </div>
+    @endif
     @if(session('warning'))
         <div class="mayhen_partner_alert mayhen_partner_alert--error">
             {{ session('warning') }}
