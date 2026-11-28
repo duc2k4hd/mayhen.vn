@@ -2949,10 +2949,10 @@ body.mayhen_tuvi_chat_locked {
     }
 
     .mayhen_tuvi_fan_stage {
-        height: 315px;
-        margin: 14px auto 8px;
-        padding-top: 12px;
-        overflow: hidden;
+        height: 390px;
+        margin: 18px auto 10px;
+        padding-top: 24px;
+        overflow: visible;
     }
 
     /* Clean Balanced Horizontal Duet Row: NHẬT MỆNH · 緣 · NGUYỆT MỆNH */
