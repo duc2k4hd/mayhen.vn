@@ -22,6 +22,12 @@ required_role: "manager"
 ![Trung tâm Quản trị Trợ lý AI Mây Hẹn](/assets/client/docs/images/admin/11-ai-chatbot-operations/adm-ai-001-step-1.png)
 *Trung tâm Quản trị Trợ lý AI (/admin/ai-chatbot): Quản lý kho tri thức xác thực, tự học có kiểm duyệt, lịch sử hội thoại và bảng mở khóa thiết bị 24h.*
 
+![Tab Lịch sử Chat và Kiểm soát Chất lượng Hội thoại AI](/assets/client/docs/images/admin/11-ai-chatbot-operations/adm-ai-001-step-2.png)
+*Tab Chất lượng (`/admin/ai-chatbot?tab=quality`): Theo dõi toàn bộ log hỏi đáp, phân loại ý định, độ trễ phản hồi và tiêu thụ token.*
+
+![Tab Kiểm soát Lạm dụng và Mở khóa thiết bị 24 giờ](/assets/client/docs/images/admin/11-ai-chatbot-operations/adm-ai-001-step-3.png)
+*Tab Quản trị & Lạm dụng (`/admin/ai-chatbot?tab=governance`): Mở khóa thiết bị bị tạm cấm 24h theo IP + Machine ID và quản lý quy tắc bảo mật.*
+
 ---
 
 ## 1. Cấu trúc các Tab vận hành trên `/admin/ai-chatbot`

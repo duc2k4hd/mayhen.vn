@@ -21,6 +21,9 @@ required_role: "finance"
 ![Giao diện quản lý Đối soát đơn hàng chuyển khoản thủ công](/assets/client/docs/images/admin/06-orders-refunds/adm-ordr-002-step-1.png)
 *Bảng điều khiển quản trị: Trực quan hóa quy trình vận hành tiêu chuẩn và quản lý dữ liệu an toàn.*
 
+![Sổ Đối Soát Giao Dịch Ngân Hàng & Webhook Tài Chính trên Admin](/assets/client/docs/images/admin/06-orders-refunds/adm-ordr-002-step-2.png)
+*Sổ Đối Soát Giao Dịch (`/admin/reconciliations`): Tra cứu mã giao dịch VietQR, kiểm tra webhook SePay khớp lệnh hay sai lệch số tiền.*
+
 ## Tra cứu và đối chiếu
 
 1. Mở **Đơn Hàng & Doanh Thu** tại `/admin/orders`. Tìm theo mã đơn, tên, email hoặc số điện thoại khách hàng; mở đơn cần kiểm tra.

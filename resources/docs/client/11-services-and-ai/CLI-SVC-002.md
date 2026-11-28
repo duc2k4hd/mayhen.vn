@@ -5,7 +5,7 @@ category: "Dịch vụ Mở rộng & Trợ lý AI"
 summary: "Hướng dẫn sử dụng kho 138 mẫu Thiệp Sự Kiện 1 trang chuẩn Paperless Post (Tết, Trung Thu, Giáng Sinh, Đầy Tháng/Thôi Nôi, Sinh Nhật, Tân Gia, Tất Niên, Tốt Nghiệp, Lễ Kỷ Niệm), Studio 6 Tab độc lập và xuất bản đặc quyền Gói Pro VIP."
 reader: "PER-CLI-01 (Gia đình & Thành viên Gói Pro VIP)"
 order: 2
-updated_at: "2026-11-25"
+updated_at: "2026-11-28"
 tags: [mayhen, thiep-su-kien, studio-su-kien, day-thang, thoi-noi, tan-gia, sinh-nhat, tet, giang-sinh, pro-vip]
 mapped_page: "CLI-EVENT-PAGE"
 mapped_route: "event_invitations.index"
@@ -23,6 +23,9 @@ Phân hệ **Thiệp Sự Kiện Mây Hẹn** tách biệt hoàn toàn với Thi
 
 ![Kho mẫu Thiệp Sự Kiện Gia Đình & Lễ Hội với bộ lọc cột trái](/assets/client/docs/images/client/11-services-and-ai/cli-svc-002-step-1.png)
 *Trang Kho Thiệp Sự Kiện (/thiep-su-kien): Lọc nhanh theo 10 danh mục, chế độ thiệp mời/thiệp chúc, 8 màu phong bì và 8 kiểu viền mặt thiệp.*
+
+![Giao diện Kho Thiệp Sự Kiện tối ưu sạch sẽ trên Mobile](/assets/client/docs/images/client/11-services-and-ai/cli-svc-002-step-3.png)
+*Phiên bản Mobile `/thiep-su-kien`: Dễ dàng lướt chọn nhanh 10 danh mục và xem trước thiệp sự kiện trên điện thoại.*
 
 ---
 
@@ -55,6 +58,9 @@ Studio Thiệp Sự Kiện chạy trên giao diện độc lập (không bị ch
 6. **Khách Mời**: Nhập danh sách khách để tạo link cá nhân hóa hàng loạt và xem trước tên từng người trên thiệp.
 
 Trên thanh Topbar, bạn có thể bấm **▷ Rút Thiệp** để xem lại hiệu ứng mở nắp phong bì 3D và bấm **Phối Màu Ngẫu Nhiên (Magic Shuffle)** để lấy cảm hứng tức thì.
+
+![Màn hình thiết kế thực tế Studio Thiệp Sự Kiện Mây Hẹn](/assets/client/docs/images/client/11-services-and-ai/cli-svc-002-step-4.png)
+*Trải nghiệm trực tiếp Studio Tạo Thiệp Sự Kiện (`/thiep-su-kien/tao-thu/{templateSlug}`): Sửa nội dung tại chỗ, xem phong bì 3D và lưu nháp miễn phí.*
 
 ---
 

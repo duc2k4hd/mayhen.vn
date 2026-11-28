@@ -89,7 +89,7 @@ Mỗi thiệp cưới trong danh sách được hiển thị dưới dạng th�
 ```
 +---------------------------------------------------------------------------------------------------+
 | [Ảnh Bìa]  Vũ Phong & Thảo Linh (Ngày cưới: 15/11/2026 - Còn 3 ngày)            [ĐÃ XUẤT BẢN]     |
-|            Mẫu thiệp: Celestial Love | Gói: Kim Cương (Diamond trọn đời)                           |
+|            Mẫu thiệp: Celestial Love | Gói: Trọn Vẹn (Wedding Pro VIP)                           |
 |            Chủ tài khoản: Nguyễn Vũ Phong | SĐT: 0988.123.456 | Email: phong.nv@gmail.com          |
 |            Link: mayhen.vn/thiep/vu-phong-thao-linh (Lượt xem: 1.420 | 250 khách | 185 RSVP)      |
 |                                                                                                   |

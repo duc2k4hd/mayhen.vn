@@ -26,6 +26,9 @@ required_role: "manager"
 ![Giao diện quản lý Xét duyệt hồ sơ đăng ký đối tác Studio cưới mới và kích hoạt tài khoản](/assets/client/docs/images/admin/09-partners-commissions/adm-part-001-step-1.png)
 *Bảng điều khiển quản trị: Trực quan hóa quy trình vận hành tiêu chuẩn và quản lý dữ liệu an toàn.*
 
+![Danh sách Mạng Lưới Đối Tác và Studio trên Admin](/assets/client/docs/images/admin/09-partners-commissions/adm-part-001-step-2.png)
+*Màn hình Mạng Lưới Đối Tác (`/admin/partners`): Quản lý trạng thái duyệt, cấp độ Silver/Gold/Platinum và tổng hợp doanh số từng Studio.*
+
 ---
 
 ## 1. Mục đích & Bối cảnh nghiệp vụ
@@ -35,7 +38,7 @@ Mạng lưới Đối tác Mây Hẹn (May Hen Partner Network) quy tụ các **
 2. Gắn thương hiệu độc quyền của Studio (Co-branding Watermark) vào chân thiệp cưới.
 3. Hưởng chiết khấu hoa hồng định kỳ (15% – 30%) trên mọi giao dịch nâng cấp gói dịch vụ phát sinh từ khách hàng.
 
-Để bảo đảm uy tín thương hiệu Mây Hẹn và chất lượng dịch vụ đồng đều, mọi hồ sơ đăng ký đối tác gửi về từ trang `/dang-ky-doi-tac` đều phải trải qua quy trình thẩm định trước khi được cấp mã định danh `partner_code`.
+Để bảo đảm uy tín thương hiệu Mây Hẹn và chất lượng dịch vụ đồng đều, mọi hồ sơ đăng ký đối tác gửi về từ trang `/doi-tac/dang-ky` đều phải trải qua quy trình thẩm định trước khi được cấp mã định danh `partner_code`.
 
 ---
 

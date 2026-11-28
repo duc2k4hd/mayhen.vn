@@ -24,6 +24,9 @@ required_role: "manager"
 ![Giao diện quản lý Hướng dẫn đọc Dashboard doanh thu thực tế, biểu đồ tăng trưởng và tỷ lệ chuyển đổi](/assets/client/docs/images/admin/02-dashboard-analytics/adm-dash-001-step-1.png)
 *Bảng điều khiển quản trị: Trực quan hóa quy trình vận hành tiêu chuẩn và quản lý dữ liệu an toàn.*
 
+![Biểu đồ doanh thu 7 ngày và cảnh báo vận hành ngay trên Dashboard Admin](/assets/client/docs/images/admin/02-dashboard-analytics/adm-dash-001-step-2.png)
+*Chi tiết Dashboard Admin (`/admin/dashboard`): Theo dõi dòng tiền VietQR, đơn hàng mới và cảnh báo thiệp cưới sắp diễn ra.*
+
 ---
 
 ## 1. Giới thiệu Tổng quan về Admin KPI Dashboard
@@ -31,7 +34,7 @@ required_role: "manager"
 **Admin KPI Dashboard** (`/admin/dashboard`) là trung tâm chỉ huy số liệu cấp cao nhất của nền tảng Mây Hẹn, được xây dựng theo chuẩn mực *Quiet Luxury UI* — tối giản, sang trọng, tập trung vào bản chất dữ liệu mà không gây rối mắt bởi các biểu đồ rườm rà.
 
 Dashboard giải quyết 3 câu hỏi sống còn của Ban Lãnh đạo mỗi ngày:
-1. **Dòng tiền thực thu (Net Cash Flow):** Hôm nay và 7 ngày qua nền tảng thu về bao nhiêu tiền từ các gói dịch vụ cưới (Silver, Gold, Diamond)?
+1. **Dòng tiền thực thu (Net Cash Flow):** Hôm nay và 7 ngày qua nền tảng thu về bao nhiêu tiền từ các gói dịch vụ cưới (Plus, Pro VIP)?
 2. **Quy mô & Tốc độ Tăng trưởng:** Có bao nhiêu cặp đôi đăng ký mới, bao nhiêu thiệp cưới đã hoàn thiện xuất bản và bao nhiêu quan khách được tạo trên hệ thống?
 3. **Cảnh báo Tác nghiệp Cần Giải cứu:** Có đơn hàng nào bị treo thanh toán, lời chúc nào chờ duyệt hoặc đám cưới nào sắp diễn ra mà chưa kịp hoàn thiện thiệp?
 
@@ -70,7 +73,7 @@ Các thẻ chỉ số KPI trên hàng đầu tiên phản ánh sức khỏe tài
 | Chỉ số | Cách tính toán trong Hệ thống | Ý nghĩa Chiến lược |
 | :--- | :--- | :--- |
 | **Tổng doanh thu thực** | `Order::where('status', 'paid')->sum('amount')` | Doanh thu thực nhận sau khi tiền đã vào tài khoản ngân hàng qua cổng SePay. Không tính đơn hàng đang chờ hoặc đơn hủy. |
-| **Đơn hàng thành công** | `Order::where('status', 'paid')->count()` | Số lượng giao dịch nâng cấp gói trả phí thành công (Free -> Silver/Gold/Diamond). |
+| **Đơn hàng thành công** | `Order::where('status', 'paid')->count()` | Số lượng giao dịch nâng cấp gói trả phí thành công (Free/Premium -> Plus/Pro VIP). |
 | **Thiệp đã xuất bản** | `Invitation::where('is_published', true)->count()` | Số thiệp cưới đã mở liên kết công khai cho khách xem. Tỷ lệ `Xuất bản / Tổng thiệp` phản ánh mức độ hài lòng với Studio Tạo Thiệp. |
 | **Tổng quan khách** | `Guest::count()` | Quy mô tiếp cận thực tế của Mây Hẹn (Mỗi khách mời nhận thiệp là một khách hàng tiềm năng tương lai). |
 

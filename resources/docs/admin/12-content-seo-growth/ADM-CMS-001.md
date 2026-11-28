@@ -24,6 +24,12 @@ required_role: "editor"
 ![Giao diện Quản lý Cẩm Nang Cưới trên Admin](/assets/client/docs/images/admin/12-content-seo-growth/adm-cms-001-step-2.png)
 *Quản lý Cẩm Nang Cưới (/admin/blog): Soạn thảo bài viết chuẩn SEO, quản lý chuyên mục và ảnh đại diện.*
 
+![Giao diện Quản lý Thanh Thông Báo Toàn Site trên Admin](/assets/client/docs/images/admin/12-content-seo-growth/adm-cms-001-step-3.png)
+*Quản lý Thông báo (`/admin/announcements`): Lên lịch bật/tắt banner ưu đãi mùa cưới hoặc thông báo bảo trì toàn website.*
+
+![Giao diện Quản lý Mẫu Email Giao Dịch và Thông Báo](/assets/client/docs/images/admin/12-content-seo-growth/adm-cms-001-step-4.png)
+*Quản lý Mẫu Email (`/admin/email-templates`): Tùy biến nội dung email xác nhận thanh toán, bàn giao đối tác và bản tin dự án.*
+
 ---
 
 ## 1. Quản lý Tin Tức Dự Án & Gửi Email Thông Báo Hàng Loạt (`/admin/news`)

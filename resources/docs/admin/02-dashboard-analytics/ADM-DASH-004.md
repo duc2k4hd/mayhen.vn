@@ -30,7 +30,7 @@ required_role: "manager"
 
 Báo cáo kinh doanh định kỳ là căn cứ tối thượng để Ban Giám Đốc Mây Hẹn:
 1. **Đối soát Dòng tiền Thực nhận (Cash Reconciliation):** Khớp nối giữa tổng tiền ghi nhận trên hệ thống và sao kê ngân hàng số của cổng thanh toán VietQR SePay.
-2. **Đánh giá Hiệu quả Chiến dịch Tiếp thị (Marketing ROI):** Đo lường chi phí thu hút khách hàng so với doanh thu tạo ra từ các gói nâng cấp (Silver, Gold, Diamond).
+2. **Đánh giá Hiệu quả Chiến dịch Tiếp thị (Marketing ROI):** Đo lường chi phí thu hút khách hàng so với doanh thu tạo ra từ các gói nâng cấp (Plus 99.000đ, Pro VIP 199.000đ).
 3. **Phân tích Xu hướng Thị trường Cưới:** Nhận diện các mẫu thiệp cưới đang thịnh hành, tỷ lệ khách tham dự thực tế và phân bổ địa lý của các cặp đôi.
 4. **Phục vụ Kiểm toán Tài chính & Báo cáo Thuế:** Xuất dữ liệu giao dịch chuẩn chỉ, minh bạch và có đầy đủ nhật ký kiểm toán.
 

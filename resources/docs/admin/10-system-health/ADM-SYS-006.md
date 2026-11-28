@@ -24,6 +24,12 @@ required_role: "admin.super"
 ![Giao diện quản lý Quản lý tên miền tùy chỉnh (Custom Domains) và kiểm tra bản ghi DNS SSL tự động](/assets/client/docs/images/admin/10-system-health/adm-sys-006-step-1.png)
 *Bảng điều khiển quản trị: Trực quan hóa quy trình vận hành tiêu chuẩn và quản lý dữ liệu an toàn.*
 
+![Quản trị Tên Miền Riêng và Định Tuyến Liên Kết trên Admin](/assets/client/docs/images/admin/10-system-health/adm-sys-006-step-3.png)
+*Màn hình Tên miền (`/admin/settings/domains`): Kiểm tra bản ghi CNAME DNS, kích hoạt hoặc tạm tắt tên miền tùy chỉnh của khách.*
+
+![Trung tâm Quản trị Quyền riêng tư và Yêu cầu Xóa dữ liệu DSAR](/assets/client/docs/images/admin/10-system-health/adm-sys-006-step-2.png)
+*Vận hành Quyền riêng tư (`/admin/privacy`): Xử lý yêu cầu xuất/xóa dữ liệu cá nhân theo Luật 91/2025/QH15.*
+
 ---
 
 ## 1. Tổng Quan Kiến Trúc Đa Tên Miền (Custom Domain Architecture)

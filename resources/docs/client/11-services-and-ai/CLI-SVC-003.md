@@ -5,7 +5,7 @@ category: "Dịch vụ Mở rộng & Trợ lý AI"
 summary: "Thông tin chi tiết dịch vụ in thiệp cưới giấy cao cấp tại /dich-vu: 3 gói in (Tối giản 3.500đ, Ép kim 5.200đ, Hoàng gia tem sáp 8.500đ), chất liệu giấy mỹ thuật Ý 300–450gsm, quy trình 5 bước duyệt mẫu và ưu đãi tặng kèm thiệp online Pro VIP."
 reader: "PER-CLI-01 (Cô dâu chú rể có nhu cầu in thiệp giấy)"
 order: 3
-updated_at: "2026-11-25"
+updated_at: "2026-11-28"
 tags: [mayhen, in-thiep-cuoi, thiep-giay, ep-kim, tem-sap, dich-vu-in]
 mapped_page: "CLI-SERVICE-PAGE"
 mapped_route: "services"
@@ -22,6 +22,12 @@ Bên cạnh nền tảng thiệp cưới điện tử, Mây Hẹn cung cấp d�
 
 ![Trang Dịch Vụ In Thiệp Cưới Cao Cấp Mây Hẹn](/assets/client/docs/images/client/11-services-and-ai/cli-svc-003-step-1.png)
 *Trang Dịch Vụ In Thiệp (/dich-vu): Chi tiết chất liệu giấy mỹ thuật Ý, bảng giá 3 gói in và quy trình duyệt mẫu 5 bước.*
+
+![Chi tiết 3 gói in thiệp mỹ thuật và quy chuẩn gia công ép kim tem sáp](/assets/client/docs/images/client/11-services-and-ai/cli-svc-003-step-2.png)
+*Bảng đối chiếu chất liệu giấy 300–450gsm, ép kim nhũ vàng và đóng tem sáp thủ công trên `/dich-vu`.*
+
+![Trang Dịch Vụ In Thiệp trên Điện thoại Di động](/assets/client/docs/images/client/11-services-and-ai/cli-svc-003-step-3.png)
+*Phiên bản Mobile `/dich-vu`: Xem nhanh bảng giá in thiệp giấy và liên hệ đặt in mọi lúc.*
 
 ---
 

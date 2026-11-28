@@ -26,6 +26,9 @@ required_role: "support"
 ![Giao diện quản lý Tính năng Đóng vai hỗ trợ (Impersonation): Đăng nhập hỗ trợ khách an toàn, có ghi log](/assets/client/docs/images/admin/08-support-messaging/adm-supp-003-step-1.png)
 *Bảng điều khiển quản trị: Trực quan hóa quy trình vận hành tiêu chuẩn và quản lý dữ liệu an toàn.*
 
+![Trung tâm Gửi tin và Giao tiếp khách hàng trên Admin](/assets/client/docs/images/admin/08-support-messaging/adm-supp-003-step-2.png)
+*Trung tâm Tin nhắn & Phản hồi (`/admin/messaging`): Phối hợp giữa Ticket hỗ trợ, thông báo Zalo và quy trình đóng vai CSKH.*
+
 ---
 
 ## 1. Mục đích & Bối cảnh nghiệp vụ

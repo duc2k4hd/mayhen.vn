@@ -5,7 +5,7 @@ category: "Dịch vụ Mở rộng & Trợ lý AI"
 summary: "Hướng dẫn sử dụng tính năng Tạo Thiệp Cưới Tự Động Bằng AI tại /tao-thiep-tu-dong: nhập thông tin cốt lõi, theo dõi sân khấu dựng thiệp 2 pha thời gian thực, phối lại phong cách (Remix) và chuyển tiếp sang Studio chỉnh sửa."
 reader: "PER-CLI-01 (Cô dâu chú rể mới)"
 order: 1
-updated_at: "2026-11-25"
+updated_at: "2026-11-28"
 tags: [mayhen, tao-thiep-tu-dong, ai-atelier, remix, tu-dong-hoa]
 mapped_page: "CLI-CURATED-PAGE"
 mapped_route: "curated.create"
@@ -32,6 +32,12 @@ Tính năng **Tạo Thiệp Cưới Tự Động Bằng AI** kết hợp kho m�
 1. Truy cập **[/tao-thiep-tu-dong](/tao-thiep-tu-dong)**.
 2. Điền tên chú rể, tên cô dâu, ngày tổ chức lễ cưới và địa điểm tiệc (có thể để AI gợi ý câu chuyện tình yêu).
 3. Chọn phong cách mỹ thuật mong muốn (Tối giản, Hoàng gia tem sáp, Hoa cỏ lãng mạn, Á Đông...) rồi bấm **[Tạo Thiệp Của Chúng Mình]**.
+
+![Tùy chọn bảng màu, phong cách nghệ thuật và thông tin lễ cưới trên Tạo Thiệp Tự Động](/assets/client/docs/images/client/11-services-and-ai/cli-svc-001-step-2.png)
+*Chọn phong cách mỹ thuật và bảng màu chủ đạo để AI tự động phối đủ 7–10 section cho thiệp.*
+
+![Giao diện Tạo Thiệp Cưới Tự Động trên Điện thoại](/assets/client/docs/images/client/11-services-and-ai/cli-svc-001-step-3.png)
+*Trải nghiệm Tạo Thiệp Tự Động trên Mobile: Dễ dàng khởi tạo thiệp cưới chỉ trong 1 phút ngay trên điện thoại.*
 
 ### Bước 2: Quan sát sân khấu AI Atelier dựng thiệp 2 pha
 Sau lớp khởi tạo 4 bước **AI Atelier Stage Overlay**, hệ thống mở sân khấu xem trước `/tao-thiep-tu-dong/xem-thu/{slug}` và dựng lần lượt từng phần:

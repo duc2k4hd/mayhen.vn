@@ -24,6 +24,9 @@ required_role: "admin.super"
 ![Giao diện quản lý Bảng điều khiển Nghiệm thu Thương mại (Admin Acceptance Audit Cockpit): Chấm điểm tuân thủ](/assets/client/docs/images/admin/10-system-health/adm-sys-004-step-1.png)
 *Bảng điều khiển quản trị: Trực quan hóa quy trình vận hành tiêu chuẩn và quản lý dữ liệu an toàn.*
 
+![Bảng Quản trị An ninh Mạng, Chặn IP và Giới hạn Tốc độ Rate Limit](/assets/client/docs/images/admin/10-system-health/adm-sys-004-step-2.png)
+*Cấu hình An ninh (`/admin/settings/security`): Thiết lập Rate Limit API, quy tắc chặn IP và xả cache hệ thống khi cần.*
+
 ---
 
 ## 1. Mục đích Nghiệp vụ & Ý nghĩa Trạm Chỉ Huy Kiểm Định

@@ -24,6 +24,9 @@ required_role: "manager"
 ![Giao diện quản lý Bảng chỉ số sức khỏe ngày cưới (Wedding Readiness Radar) và cảnh báo trễ hạn](/assets/client/docs/images/admin/02-dashboard-analytics/adm-dash-002-step-1.png)
 *Bảng điều khiển quản trị: Trực quan hóa quy trình vận hành tiêu chuẩn và quản lý dữ liệu an toàn.*
 
+![Trung tâm Phân tích & Báo cáo Toàn diện trên Admin](/assets/client/docs/images/admin/02-dashboard-analytics/adm-dash-002-step-2.png)
+*Màn hình Phân tích (`/admin/analytics`): Đối chiếu hiệu suất thiệp cưới, phễu chuyển đổi và độ sẵn sàng các đám cưới trong 14–30 ngày tới.*
+
 ---
 
 ## 1. Giới thiệu về Radar Sức khỏe Ngày cưới (Wedding Readiness Radar)

@@ -23,6 +23,12 @@ required_role: "super_admin"
 ![Giao diện Cấu Hình Ngân Hàng & SePay API v2 trên Admin](/assets/client/docs/images/admin/06-orders-refunds/adm-ordr-006-step-1.png)
 *Trang Cấu Hình Ngân Hàng (/admin/settings/banking): Tách rõ Webhook API Key, SePay User API Token (v2/v1) và nút Kiểm Tra Kết Nối SePay API.*
 
+![Chi tiết màn hình Cấu hình Tài khoản Thụ hưởng & Kiểm tra SePay API](/assets/client/docs/images/admin/06-orders-refunds/adm-ordr-006-step-3.png)
+*Cài đặt Ngân hàng (`/admin/settings/banking`): Kiểm tra kết nối trực tiếp tới SePay API v2 trước khi đưa vào vận hành.*
+
+![Quản lý Gia hạn Gói Cước & Vòng đời Thiệp Cưới trên Admin](/assets/client/docs/images/admin/06-orders-refunds/adm-ordr-006-step-2.png)
+*Trung tâm Gia hạn & Vòng đời (`/admin/renewals`): Giám sát các tài khoản/thiệp sắp hết hạn 6 tháng – 1 năm và tình trạng đồng bộ gói cước.*
+
 ---
 
 ## 1. Phân biệt 2 khóa bảo mật SePay (Tuyệt đối không điền nhầm)

@@ -387,9 +387,11 @@ test('sitemap-docs.xml hợp lệ chứa đầy đủ /docs và toàn bộ docs 
     expect($content)->not->toContain('ADM-ORDR-003');
     expect($content)->not->toContain('ADM-USER-001');
 
-    // 4. Đếm số lượng thẻ <loc>: đúng 59 URL (1 trang index /docs + 58 bài client)
+    // 4. Đếm số lượng thẻ <loc>: 1 trang index /docs + toàn bộ bài client đang phát hành
+    $expectedClientArticles = collect(app(DocumentationService::class)->getCategories('client'))
+        ->sum(fn (array $cat): int => count($cat['articles']));
     $docsCount = substr_count($content, '<loc>');
-    expect($docsCount)->toBe(59);
+    expect($docsCount)->toBe(1 + $expectedClientArticles);
 
     // 5. Cấu trúc XML hợp lệ
     expect($content)->toContain('<?xml version="1.0" encoding="UTF-8"?>');

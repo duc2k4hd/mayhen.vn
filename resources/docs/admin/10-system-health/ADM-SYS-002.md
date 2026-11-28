@@ -24,6 +24,9 @@ required_role: "admin.super"
 ![Giao diện quản lý Giám sát hàng đợi tác vụ (Job Center): Xử lý failed jobs, thử lại tác vụ an toàn](/assets/client/docs/images/admin/10-system-health/adm-sys-002-step-1.png)
 *Bảng điều khiển quản trị: Trực quan hóa quy trình vận hành tiêu chuẩn và quản lý dữ liệu an toàn.*
 
+![Trung tâm Điều hành Hàng đợi Tác vụ Nền Job Center trên Admin](/assets/client/docs/images/admin/10-system-health/adm-sys-002-step-2.png)
+*Màn hình Job Center (`/admin/system/jobs`): Theo dõi tiến độ các lô xử lý (Job Batches) và thử lại các failed jobs an toàn.*
+
 ---
 
 ## 1. Mục đích Nghiệp vụ & Kiến trúc Hàng đợi

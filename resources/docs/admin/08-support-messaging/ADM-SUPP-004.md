@@ -26,6 +26,9 @@ required_role: "manager"
 ![Giao diện quản lý Tạo và phát thông báo hệ thống (Site Announcements) trên giao diện Client](/assets/client/docs/images/admin/08-support-messaging/adm-supp-004-step-1.png)
 *Bảng điều khiển quản trị: Trực quan hóa quy trình vận hành tiêu chuẩn và quản lý dữ liệu an toàn.*
 
+![Cấu hình Cổng Thông Báo Zalo ZNS và Email trên Admin](/assets/client/docs/images/admin/08-support-messaging/adm-supp-004-step-2.png)
+*Trung tâm Cấu hình Cổng Thông Báo (`/admin/settings/notifications`): Thiết lập kênh gửi tin nhắn Zalo ZNS, email và kiểm tra kết nối cổng.*
+
 ---
 
 ## 1. Mục đích & Bối cảnh nghiệp vụ

@@ -24,6 +24,9 @@ required_role: "admin.super"
 ![Giao diện quản lý Kiểm tra bảng sức khỏe hệ thống (System Health Check): CPU, RAM, Disk, DB Connection](/assets/client/docs/images/admin/10-system-health/adm-sys-001-step-1.png)
 *Bảng điều khiển quản trị: Trực quan hóa quy trình vận hành tiêu chuẩn và quản lý dữ liệu an toàn.*
 
+![Chi tiết Trạng thái Dịch vụ, DB Ping, Cache và Log Lỗi Hệ thống](/assets/client/docs/images/admin/10-system-health/adm-sys-001-step-2.png)
+*Màn hình `/admin/system/health`: Giám sát thời gian phản hồi Database, bộ nhớ Cache, quyền ghi Disk và Nhật ký lỗi gần nhất.*
+
 ---
 
 ## 1. Mục đích Nghiệp vụ & Phạm vi Giám sát

@@ -5,7 +5,7 @@ category: "Bắt đầu với Mây Hẹn"
 summary: "Giới thiệu tổng quan về Mây Hẹn: Nền tảng thiệp cưới nghệ thuật số Quiet Luxury, hành trình 5 bước từ khám phá mẫu thiệp, cá nhân hóa trong Studio V2 đến gửi thiệp và điều phối khách mời trong ngày trọng đại."
 reader: "PER-CLI-01 (Cô dâu chú rể mới)"
 order: 1
-updated_at: "2026-11-16"
+updated_at: "2026-11-28"
 tags: [mayhen, bắt-đầu-với-mây-hẹn, tong-quan, hanh-trinh-cuoi]
 mapped_page: "CLI-START-PAGE"
 mapped_route: "onboarding.index"
@@ -80,8 +80,21 @@ Studio V2 cho phép bạn chỉnh sửa trực tiếp mọi thông tin trên thi
 
 ---
 
+## 3. Trung tâm Tài liệu Hướng dẫn (`/docs`) trên Máy tính & Điện thoại
+
+Bất cứ lúc nào trong quá trình tạo thiệp, bạn đều có thể mở **[Trung tâm Hướng dẫn Mây Hẹn (`/docs`)](/docs)** để tra cứu nhanh theo 11 chuyên mục (hơn 85 bài viết kèm ảnh chụp thực tế). Giao diện đọc tài liệu hỗ trợ tìm kiếm không dấu, chế độ sáng/tối và hiển thị gọn gàng trên mọi thiết bị:
+
+![Trung tâm Tài liệu Hướng dẫn Mây Hẹn trên Desktop](/assets/client/docs/images/client/01-getting-started/cli-start-001-step-3.png)
+*Trung tâm Hướng dẫn (`/docs`) trên Desktop: Tìm kiếm tức thì, phân nhóm rõ ràng theo hành trình cưới.*
+
+![Trung tâm Tài liệu Hướng dẫn Mây Hẹn trên Mobile](/assets/client/docs/images/client/01-getting-started/cli-start-001-step-4.png)
+*Trung tâm Hướng dẫn (`/docs`) trên Điện thoại: Thanh điều hướng sạch sẽ, dễ tra cứu ngay cả khi đang ở sảnh tiệc.*
+
+---
+
 Xem tiếp bài viết:
 - [Hướng dẫn đăng ký tài khoản & khảo sát Onboarding 4 bước](/docs/getting-started/CLI-START-002)
 - [Cách xem thử mẫu thiệp và trải nghiệm tính năng tương tác](/docs/getting-started/CLI-START-003)
 - [Bảng giá và các gói dịch vụ Mây Hẹn](/docs/getting-started/CLI-START-005)
+- [Quản lý Tài khoản, Danh sách Thiệp & Hỗ trợ](/docs/getting-started/CLI-START-006)
 

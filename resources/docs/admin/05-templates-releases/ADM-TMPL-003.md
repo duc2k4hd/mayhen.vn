@@ -24,6 +24,9 @@ required_role: "manager"
 ![Giao diện quản lý Thao tác Localize & Batch-repair: Đưa 100% tài nguyên về thư mục cục bộ tự chứa](/assets/client/docs/images/admin/05-templates-releases/adm-tmpl-003-step-1.png)
 *Bảng điều khiển quản trị: Trực quan hóa quy trình vận hành tiêu chuẩn và quản lý dữ liệu an toàn.*
 
+![Trạm Chẩn Đoán Lỗi Ảnh Thiệp và Phục Hồi Tài Nguyên trên Admin](/assets/client/docs/images/admin/05-templates-releases/adm-tmpl-003-step-2.png)
+*Màn hình `/admin/assets/diagnostics`: Quét link CDN ngoại vi, kiểm tra ảnh lỗi 404 và sửa hàng loạt trong 1 chạm.*
+
 ---
 
 ## 1. Hai Cơ Chế Phục Hồi Tài Nguyên Cốt Lõi

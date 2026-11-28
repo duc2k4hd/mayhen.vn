@@ -24,6 +24,9 @@ required_role: "admin.super"
 ![Giao diện quản lý Quy trình sao lưu toàn diện (System Backup) và diễn tập khôi phục thảm họa (Disaster Recovery)](/assets/client/docs/images/admin/10-system-health/adm-sys-003-step-1.png)
 *Bảng điều khiển quản trị: Trực quan hóa quy trình vận hành tiêu chuẩn và quản lý dữ liệu an toàn.*
 
+![Màn hình Quản trị Sao lưu Dữ liệu và Kiểm tra SHA-256 trên Admin](/assets/client/docs/images/admin/10-system-health/adm-sys-003-step-2.png)
+*Trang Quản lý Backups (`/admin/settings/backups`): Tạo nhanh bản sao lưu mới, kiểm tra tính toàn vẹn SHA-256 và tải xuống an toàn.*
+
 ---
 
 ## 1. Mục đích Nghiệp vụ & Tiêu chuẩn RPO / RTO

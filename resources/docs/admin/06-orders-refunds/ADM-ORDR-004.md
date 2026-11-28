@@ -27,11 +27,14 @@ required_role: "finance"
 ![Giao diện quản lý Xuất hóa đơn VAT điện tử và lưu trữ chứng từ thanh toán kế toán](/assets/client/docs/images/admin/06-orders-refunds/adm-ordr-004-step-1.png)
 *Bảng điều khiển quản trị: Trực quan hóa quy trình vận hành tiêu chuẩn và quản lý dữ liệu an toàn.*
 
+![Màn hình Quản lý Hóa đơn VAT Điện tử trên Admin](/assets/client/docs/images/admin/06-orders-refunds/adm-ordr-004-step-2.png)
+*Trang Quản lý Hóa đơn (`/admin/invoices`): Lập chứng từ VAT `MH-INV-YYYYMM-XXXX`, in khổ A4 và xuất bảng kê CSV kế toán.*
+
 ---
 
 ## 1. Mục đích & Bối cảnh nghiệp vụ
 
-Nhiều cặp đôi (hoặc các đơn vị tài trợ tiệc cưới, công ty tổ chức sự kiện, Studio áo cưới) khi thanh toán các gói dịch vụ cao cấp trên Mây Hẹn (Gold, Diamond, Màn chiếu Live Wall) có nhu cầu **xuất hóa đơn giá trị gia tăng (VAT) hợp lệ** để quyết toán chi phí doanh nghiệp.
+Nhiều cặp đôi (hoặc các đơn vị tài trợ tiệc cưới, công ty tổ chức sự kiện, Studio áo cưới) khi thanh toán các gói dịch vụ cao cấp trên Mây Hẹn (Plus, Pro VIP, Gói In Thiệp Mỹ Thuật) có nhu cầu **xuất hóa đơn giá trị gia tăng (VAT) hợp lệ** để quyết toán chi phí doanh nghiệp.
 
 Quy trình này hướng dẫn nhân viên Kế toán:
 1. Tiếp nhận và kiểm tra thông tin xuất hóa đơn (Tên công ty, Mã số thuế, Địa chỉ trụ sở, Email nhận hóa đơn).

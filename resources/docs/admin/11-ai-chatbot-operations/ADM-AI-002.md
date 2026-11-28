@@ -22,6 +22,9 @@ required_role: "manager"
 ![Giao diện Phòng Kiểm Thử Mô Phỏng Luồng AI 7 Bước trong Admin](/assets/client/docs/images/admin/11-ai-chatbot-operations/adm-ai-002-step-1.png)
 *AI Pipeline Simulator: Chạy thật từng câu hỏi qua 7 tầng xử lý, hiển thị trực quan bước nào PASS/FAIL/Bỏ qua và điểm BM25/Critic thực tế.*
 
+![Danh sách Kịch bản Test tự lưu và chạy Run Suite trên AI Simulator](/assets/client/docs/images/admin/11-ai-chatbot-operations/adm-ai-002-step-2.png)
+*Chạy hàng loạt kịch bản test (`Run Suite`) ngay trong Simulator: đối chiếu tự động `expected_mode`, `must_contain` và điểm Critic trước khi phát hành.*
+
 ---
 
 ## 1. Ý nghĩa 7 bước xử lý thực tế trên bản đồ trực quan

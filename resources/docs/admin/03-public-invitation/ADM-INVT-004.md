@@ -86,7 +86,7 @@ Trước khi thực hiện gia hạn hoặc đổi gói cho khách hàng trên A
    * **+ 90 ngày (3 tháng)**: Gói phổ biến để thu thập đủ ảnh ngày cưới từ bạn bè.
    * **+ 180 ngày (6 tháng)**: Gói nửa năm cho các cặp đôi đi trăng mật dài ngày.
    * **+ 365 ngày (1 năm)**: Gói kỷ niệm tròn 1 năm ngày cưới (Paper Anniversary).
-   * **Lưu trữ trọn đời (Vĩnh viễn)**: Đặt `expires_at = null`, dành cho gói Diamond/VIP.
+   * **Lưu trữ dài hạn 1 năm / tùy chỉnh đặc biệt**: Đặt `expires_at` 365 ngày (hoặc `null` nếu đặc quyền Admin), dành cho gói Pro VIP.
 3. Nhập **Lý do gia hạn**: Bắt buộc nhập mã đơn hàng thanh toán (ví dụ: `Đơn hàng ORD-2026-8899 qua SePay`) hoặc lý do phê duyệt đặc biệt.
 
 ### Bước 4: Xác nhận và lưu vết kiểm toán

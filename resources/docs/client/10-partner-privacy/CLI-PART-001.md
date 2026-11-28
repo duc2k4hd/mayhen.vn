@@ -5,7 +5,7 @@ category: "Đối tác Studio & Bảo mật"
 summary: "Hướng dẫn chi tiết dành cho ảnh viện, studio nhiếp ảnh cưới và wedding planner đăng ký tài khoản đối tác B2B, hoàn thiện hồ sơ thẩm định và nhận mức chiết khấu hoa hồng độc quyền."
 reader: "PER-CLI-04 (Studio Cưới & Đối tác)"
 order: 1
-updated_at: "2026-11-15"
+updated_at: "2026-11-28"
 tags: [partner, studio, registration, b2b, commission, wedding-planner]
 mapped_page: "CLI-PART-REGISTER"
 mapped_route: "partner.register"
@@ -31,7 +31,10 @@ Chương trình **Mây Hẹn Partner Network** được thiết kế riêng cho 
 - **Đóng dấu thương hiệu Studio (Co-branding):** Tùy chỉnh hiển thị logo và tên studio ở chân thiệp cưới để quảng bá thương hiệu tự nhiên đến hàng ngàn khách mời tham dự tiệc.
 
 ![Đăng ký đối tác studio cưới Mây Hẹn](/assets/client/docs/images/client/10-partner-privacy/cli-part-001-step-1.png)
-*Trang Đăng Ký Đối Tác: Gia nhập mạng lưới Mây Hẹn Partner Network nhận hoa hồng chiết khấu hấp dẫn.*
+*Trang Đăng Ký Đối Tác (`/doi-tac/dang-ky`) trên Desktop: Thiết kế sáng sạch, 3 thẻ quyền lợi rõ ràng và biểu mẫu điền thông tin Studio.*
+
+![Giao diện Đăng ký Đối tác Studio Mây Hẹn trên Mobile](/assets/client/docs/images/client/10-partner-privacy/cli-part-001-step-2.png)
+*Bản Mobile `/doi-tac/dang-ky`: Thẻ thông tin xếp gọn 1 cột dễ đọc và điền hồ sơ nhanh trên điện thoại.*
 
 ---
 

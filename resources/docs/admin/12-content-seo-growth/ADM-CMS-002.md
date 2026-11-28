@@ -21,6 +21,9 @@ required_role: "manager"
 ![Giao diện Quản trị SEO & Sitemap XML trên Admin](/assets/client/docs/images/admin/12-content-seo-growth/adm-cms-002-step-1.png)
 *Trang Quản trị SEO & Sitemap (/admin/settings/seo): Kiểm soát cấu hình Open Graph, thẻ meta chuẩn Google và xuất lại từng nhóm Sitemap XML.*
 
+![Bảng cấu hình Redirect 301 và Sitemap XML từng nhóm](/assets/client/docs/images/admin/12-content-seo-growth/adm-cms-002-step-3.png)
+*Cài đặt SEO nâng cao (`/admin/settings/seo`): Quản lý Sitemap từng phân hệ và bảng chuyển hướng URL chuẩn Google.*
+
 ![Giao diện Trình Quản Lý Tài Liệu Docs Manager trên Admin](/assets/client/docs/images/admin/12-content-seo-growth/adm-cms-002-step-2.png)
 *Trình Quản Lý Tài Liệu (/admin/docs-manager): Tra cứu, rà soát và cập nhật nội dung hướng dẫn Client & Admin tập trung.*
 

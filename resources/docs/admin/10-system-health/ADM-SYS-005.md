@@ -24,6 +24,12 @@ required_role: "admin.super"
 ![Giao diện quản lý Cấu hình nền tảng (Platform Settings), Bật/Tắt Cờ tính năng (Feature Flags) cô lập](/assets/client/docs/images/admin/10-system-health/adm-sys-005-step-1.png)
 *Bảng điều khiển quản trị: Trực quan hóa quy trình vận hành tiêu chuẩn và quản lý dữ liệu an toàn.*
 
+![Cổng Kiểm Soát Phát Hành Release Control và Preflight Checklist](/assets/client/docs/images/admin/10-system-health/adm-sys-005-step-2.png)
+*Release Control (`/admin/release-control`): Rà soát danh mục kiểm tra sẵn sàng trước khi mở khóa rộng rãi tính năng mới.*
+
+![Bảng Cấu hình Thương hiệu và Tham số Nền tảng Toàn site](/assets/client/docs/images/admin/10-system-health/adm-sys-005-step-3.png)
+*Platform Settings (`/admin/settings/platform`): Cập nhật thông tin thương hiệu, kiểm thử email, VietQR và khôi phục lịch sử cấu hình (`Rollback`).*
+
 ---
 
 ## 1. Mục đích Nghiệp vụ & Triết lý Phát hành An toàn
