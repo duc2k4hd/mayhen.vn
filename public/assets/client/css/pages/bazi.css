@@ -780,7 +780,7 @@
     .mayhen_bazi_three_col,
     .mayhen_bazi_report_grid,
     .mayhen_bazi_evidence_list {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
     .mayhen_bazi_luck_strip {
         grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -788,17 +788,191 @@
 }
 
 @media (max-width: 680px) {
-    .mayhen_bazi_pillars_3d {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+    .mayhen_bazi_page {
+        overflow-x: hidden;
+        padding-bottom: 56px;
+    }
+    .mayhen_bazi_container {
+        padding: 0 12px;
+    }
+    .mayhen_bazi_hero {
+        padding: 18px 0 22px;
+        background: var(--mayhen-bazi-ivory);
+    }
+    .mayhen_bazi_eyebrow {
+        font-size: 10.5px;
+        letter-spacing: 0.12em;
+    }
+    .mayhen_bazi_h1 {
+        font-size: 26px;
+        margin-bottom: 8px;
+    }
+    .mayhen_bazi_lead {
+        font-size: 13.5px;
+        line-height: 1.55;
+        margin-bottom: 14px;
+    }
+    .mayhen_bazi_quick_nav {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        gap: 6px;
+        margin-bottom: 16px;
+        padding-bottom: 2px;
+    }
+    .mayhen_bazi_quick_nav::-webkit-scrollbar {
+        display: none;
+    }
+    .mayhen_bazi_pill {
+        flex: 0 0 auto;
+        white-space: nowrap;
+        padding: 6px 12px;
+        font-size: 12px;
+    }
+    .mayhen_bazi_hero_grid,
+    .mayhen_bazi_two_col,
+    .mayhen_bazi_three_col,
+    .mayhen_bazi_report_grid,
+    .mayhen_bazi_evidence_list {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+    }
+    .mayhen_bazi_hero_grid > *,
+    .mayhen_bazi_two_col > *,
+    .mayhen_bazi_three_col > *,
+    .mayhen_bazi_report_grid > *,
+    .mayhen_bazi_evidence_list > * {
+        min-width: 0;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+    .mayhen_bazi_section {
+        padding-top: 20px;
+    }
+    .mayhen_bazi_card {
+        padding: 16px 13px;
+        border-radius: 14px;
+        box-shadow: none;
+    }
+    .mayhen_bazi_card_title {
+        font-size: 19px;
+        line-height: 1.25;
+    }
+    .mayhen_bazi_card_sub {
+        font-size: 12.5px;
+        margin-bottom: 12px;
+    }
+    .mayhen_bazi_plan_bar {
+        padding: 9px 11px;
+        margin-bottom: 12px;
+        font-size: 12px;
     }
     .mayhen_bazi_form_grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+    .mayhen_bazi_form_grid:not(.mayhen_bazi_form_grid--2) > .mayhen_bazi_field:first-child {
+        grid-column: 1 / -1;
+    }
+    .mayhen_bazi_field {
+        min-width: 0;
+        margin-bottom: 6px;
+    }
+    .mayhen_bazi_field label {
+        font-size: 11.5px;
+    }
+    .mayhen_bazi_input,
+    .mayhen_bazi_select {
+        padding: 8px 10px;
+        font-size: 13px;
+        min-width: 0;
+    }
+    .mayhen_bazi_check_row {
+        gap: 8px 12px;
+        margin: 6px 0 12px;
+        font-size: 12.5px;
+    }
+    #mayhenBaziForm > div:last-child {
+        flex-direction: column;
+        gap: 8px !important;
+    }
+    #mayhenBaziForm > div:last-child .mayhen_bazi_btn {
+        width: 100%;
+        flex: none !important;
+        padding: 11px 14px;
+        font-size: 13.5px;
+    }
+    .mayhen_bazi_stage_card {
+        padding: 15px 12px;
+        border-radius: 14px;
+        box-shadow: none;
+    }
+    .mayhen_bazi_stage_top {
+        margin-bottom: 10px;
+    }
+    .mayhen_bazi_stage_controls {
+        width: 100%;
+        justify-content: space-between;
+        gap: 6px;
+    }
+    .mayhen_bazi_pillars_viewport {
+        padding: 6px 0 8px;
+    }
+    .mayhen_bazi_pillars_3d {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+    .mayhen_bazi_pillar_col {
+        padding: 10px 8px;
+        border-radius: 11px;
+    }
+    .mayhen_bazi_hanzi {
+        font-size: 26px;
+    }
+    .mayhen_bazi_tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        gap: 6px;
+        margin-bottom: 12px;
+        padding-bottom: 2px;
+    }
+    .mayhen_bazi_tabs::-webkit-scrollbar {
+        display: none;
+    }
+    .mayhen_bazi_tab_btn {
+        flex: 0 0 auto;
+        white-space: nowrap;
+        padding: 6px 12px;
+        font-size: 12px;
+    }
+    .mayhen_bazi_svg_box {
+        min-height: 210px;
     }
     .mayhen_bazi_luck_strip {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 6px;
     }
-    .mayhen_bazi_card {
-        padding: 16px;
+    .mayhen_bazi_luck_item {
+        padding: 8px 4px;
+        border-radius: 9px;
+        font-size: 11.5px;
+    }
+    .mayhen_bazi_evidence_node {
+        padding: 11px 12px;
+        font-size: 12.5px;
+    }
+    .mayhen_bazi_report_block {
+        padding: 13px 13px;
+    }
+    .mayhen_bazi_report_block h4 {
+        font-size: 17px;
+    }
+    .mayhen_bazi_report_block p {
+        font-size: 13px;
+        line-height: 1.6;
     }
 }
 
