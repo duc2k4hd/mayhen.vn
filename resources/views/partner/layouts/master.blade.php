@@ -35,16 +35,16 @@
             @if(auth()->check() && (auth()->user()->isPartner() || auth()->user()->isAdmin()))
                 <div class="mayhen_partner_nav_links">
                     <a href="{{ route('partner.dashboard') }}" class="mayhen_partner_nav_item {{ request()->routeIs('partner.dashboard') ? 'is-active' : '' }}">
-                        📊 Tổng Quan
+                        Tổng Quan
                     </a>
                     <a href="{{ route('partner.weddings.index') }}" class="mayhen_partner_nav_item {{ request()->routeIs('partner.weddings.*') ? 'is-active' : '' }}">
-                        💌 Thiệp Khách Hàng
+                        Thiệp Khách Hàng
                     </a>
                     <a href="{{ route('partner.commissions.index') }}" class="mayhen_partner_nav_item {{ request()->routeIs('partner.commissions.*') ? 'is-active' : '' }}">
-                        💰 Hoa Hồng & Chiết Khấu
+                        Hoa Hồng
                     </a>
                     <a href="{{ route('partner.profile') }}" class="mayhen_partner_nav_item {{ request()->routeIs('partner.profile') ? 'is-active' : '' }}">
-                        ⚜️ Hồ Sơ Thương Hiệu
+                        Hồ Sơ Thương Hiệu
                     </a>
                 </div>
             @endif
@@ -52,7 +52,7 @@
             <div class="mayhen_partner_nav_actions">
                 @if(auth()->check())
                     <a href="{{ route('partner.weddings.create') }}" class="mayhen_partner_btn mayhen_partner_btn--sm mayhen_partner_btn--gold">
-                        + Tạo Thiệp Cho Khách
+                        + Tạo Thiệp
                     </a>
                     <a href="{{ route('account.invitations') }}" class="mayhen_partner_btn mayhen_partner_btn--sm mayhen_partner_btn--outline">
                         Về Cá Nhân
