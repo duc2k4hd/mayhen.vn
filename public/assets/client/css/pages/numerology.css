@@ -3271,4 +3271,161 @@ body.mayhen_numerology_chat_locked {
         top: auto !important;
         width: auto;
     }
+
+    /* Clean Quiet Luxury Editorial Mobile Polish for /than-so-hoc */
+    .mayhen_numerology_page,
+    .mayhen_numerology_hero,
+    .mayhen_numerology_section {
+        overflow-x: hidden;
+    }
+
+    .mayhen_numerology_container {
+        padding: 0 12px;
+        box-sizing: border-box;
+    }
+
+    .mayhen_numerology_hero {
+        padding: 16px 0 26px;
+    }
+
+    .mayhen_numerology_hero_title,
+    .mayhen_numerology_hero h1 {
+        font-size: 23px;
+        line-height: 1.25;
+        margin-bottom: 8px;
+    }
+
+    .mayhen_numerology_hero_desc,
+    .mayhen_numerology_hero p {
+        font-size: 13px;
+        line-height: 1.55;
+    }
+
+    /* 3-Step Bar: Clean 1 Horizontal Row (Circle Above Compact Label) */
+    .mayhen_numerology_stepper {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        background: #F6F0E6;
+        border-bottom: 1px solid #E5D9C6;
+    }
+
+    .mayhen_numerology_step_btn {
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        padding: 10px 6px !important;
+        text-align: center;
+        font-size: 11px;
+        line-height: 1.25;
+        border-top: 0 !important;
+        border-left: 0 !important;
+        border-bottom: 2px solid transparent;
+    }
+
+    .mayhen_numerology_step_btn.is-active {
+        background: #FFFFFF;
+        color: #85182A;
+        border-bottom-color: #85182A;
+    }
+
+    .mayhen_numerology_step_num {
+        width: 24px;
+        height: 24px;
+        font-size: 11.5px;
+        background: #FFFFFF;
+        border: 1.5px solid #CBB99B;
+        color: #4A4038;
+        flex-shrink: 0;
+    }
+
+    .mayhen_numerology_step_btn.is-active .mayhen_numerology_step_num {
+        background: #85182A;
+        border-color: #85182A;
+        color: #FFFFFF;
+    }
+
+    .mayhen_numerology_wizard_body,
+    .mayhen_numerology_card {
+        padding: 14px 12px;
+    }
+
+    /* Compact 3-Column Date Row (Ngày / Tháng / Năm) */
+    .mayhen_numerology_grid_3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+    }
+
+    .mayhen_numerology_input,
+    .mayhen_numerology_select {
+        padding: 9px 10px;
+        font-size: 13.5px;
+        border-radius: 9px;
+    }
+
+    /* Balanced 1-Row Couple Compatibility Duet */
+    .mayhen_numerology_love_banner {
+        padding: 20px 14px;
+        border-radius: 16px;
+    }
+
+    .mayhen_numerology_love_duet {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+        align-items: center;
+        gap: 8px;
+        margin: 14px 0 16px;
+    }
+
+    .mayhen_numerology_love_emblem {
+        width: 100%;
+        min-width: 0;
+        padding: 12px 8px;
+        border-radius: 12px;
+    }
+
+    .mayhen_numerology_love_bridge {
+        width: 32px;
+        min-width: 32px;
+    }
+
+    .mayhen_numerology_love_banner .mayhen_numerology_btn_primary,
+    .mayhen_numerology_love_banner a.mayhen_numerology_btn_primary {
+        width: 100%;
+        justify-content: center;
+        font-size: 13px;
+        padding: 11px 12px;
+    }
+
+    /* Crisp Pythagoras 9-Column Table on Mobile */
+    .mayhen_numerology_table th,
+    .mayhen_numerology_table td {
+        padding: 6px 3px;
+        font-size: 11.5px;
+        text-align: center;
+    }
+
+    /* Clean Fan Shell on Mobile */
+    .mayhen_numerology_fan_shell {
+        border-radius: 16px;
+        padding: 18px 8px 14px;
+    }
+
+    .mayhen_numerology_fan_controls {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        width: 100%;
+    }
+
+    .mayhen_numerology_fan_controls button {
+        width: 100%;
+        justify-content: center;
+        font-size: 12px;
+        padding: 8px 8px;
+    }
+
+    .mayhen_numerology_section {
+        padding: 24px 0;
+    }
 }
