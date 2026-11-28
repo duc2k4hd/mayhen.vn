@@ -1283,11 +1283,24 @@
     .mayhen_personality_seo_aside {
         position: static;
         gap: 12px;
+        min-width: 0;
+        max-width: 100%;
+        width: 100%;
+    }
+
+    .mayhen_personality_seo_aside > *,
+    .mayhen_personality_seo_layout > * {
+        min-width: 0;
+        max-width: 100%;
+        box-sizing: border-box;
     }
 
     .mayhen_personality_editorial_body {
         padding: 16px 14px;
         border-radius: 14px;
+        min-width: 0;
+        max-width: 100%;
+        box-sizing: border-box;
     }
 
     .mayhen_personality_editorial_block {
