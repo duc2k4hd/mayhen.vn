@@ -454,19 +454,149 @@
 
 @media (max-width: 960px) {
     .mayhen_marriage_two_col,
-    .mayhen_marriage_three_col,
+    .mayhen_marriage_three_col {
+        grid-template-columns: minmax(0, 1fr);
+    }
     .mayhen_cao_ly_medals_grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
     }
 }
 
 @media (max-width: 640px) {
-    .mayhen_marriage_form_row,
-    .mayhen_marriage_form_row--3 {
-        grid-template-columns: 1fr;
+    .mayhen_marriage_page {
+        overflow-x: hidden;
+        padding-bottom: 56px;
+    }
+    .mayhen_marriage_container {
+        padding: 0 12px;
+    }
+    .mayhen_marriage_hero {
+        padding: 18px 0 22px;
+        background: var(--mayhen-cao-ly-ivory);
+    }
+    .mayhen_marriage_eyebrow {
+        font-size: 10.5px;
+        letter-spacing: 0.12em;
+    }
+    .mayhen_marriage_h1 {
+        font-size: 25px;
+        line-height: 1.22;
+        margin-bottom: 8px;
+    }
+    .mayhen_marriage_lead {
+        font-size: 13.5px;
+        line-height: 1.55;
+        margin-bottom: 14px;
+    }
+    .mayhen_marriage_nav {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        gap: 6px;
+        margin-bottom: 16px;
+        padding-bottom: 2px;
+    }
+    .mayhen_marriage_nav::-webkit-scrollbar {
+        display: none;
+    }
+    .mayhen_marriage_pill {
+        flex: 0 0 auto;
+        white-space: nowrap;
+        padding: 6px 12px;
+        font-size: 12px;
+    }
+    .mayhen_marriage_section {
+        padding-top: 18px;
+    }
+    .mayhen_marriage_two_col,
+    .mayhen_marriage_three_col {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+    }
+    .mayhen_marriage_two_col > *,
+    .mayhen_marriage_three_col > *,
+    .mayhen_cao_ly_medals_grid > * {
+        min-width: 0;
+        max-width: 100%;
+        box-sizing: border-box;
     }
     .mayhen_marriage_card {
-        padding: 16px;
+        padding: 16px 13px;
+        border-radius: 14px;
+        box-shadow: none;
+    }
+    .mayhen_marriage_card_title {
+        font-size: 20px;
+        line-height: 1.25;
+    }
+    .mayhen_marriage_card_sub {
+        font-size: 12.5px;
+        margin-bottom: 12px;
+    }
+    .mayhen_marriage_plan_bar {
+        padding: 9px 11px;
+        font-size: 12px;
+        margin-bottom: 12px;
+    }
+    .mayhen_marriage_form_row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        margin-bottom: 10px;
+    }
+    .mayhen_marriage_form_row--3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+    }
+    .mayhen_marriage_field {
+        min-width: 0;
+    }
+    .mayhen_marriage_field label {
+        font-size: 11.5px;
+    }
+    .mayhen_marriage_input,
+    .mayhen_marriage_select {
+        padding: 8px 9px;
+        font-size: 13px;
+        min-width: 0;
+    }
+    .mayhen_marriage_card form .mayhen_marriage_btn {
+        width: 100%;
+    }
+    .mayhen_cao_ly_medal_card {
+        padding: 13px 10px;
+        border-radius: 12px;
+    }
+    .mayhen_marriage_quick_row {
+        font-size: 13px;
+        gap: 8px;
+    }
+    .mayhen_marriage_seo_article {
+        font-size: 14px;
+        line-height: 1.68;
+    }
+    .mayhen_marriage_seo_article h2 {
+        font-size: 20px;
+        margin: 18px 0 8px;
+        padding-top: 12px;
+    }
+    .mayhen_marriage_seo_article h3 {
+        font-size: 15.5px;
+    }
+    .mayhen_marriage_seo_table {
+        font-size: 12.5px;
+        min-width: 480px;
+    }
+    .mayhen_marriage_seo_table th,
+    .mayhen_marriage_seo_table td {
+        padding: 8px 10px;
+    }
+    .mayhen_marriage_faq_item {
+        padding: 10px 12px;
+    }
+    .mayhen_marriage_faq_item summary {
+        font-size: 13.5px;
     }
 }
 
