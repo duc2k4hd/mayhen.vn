@@ -82,9 +82,42 @@
     white-space: pre-line;
 }
 
-/* Photo Wash Transitions (Green/White Wash -> Natural Photo, NO heavy zoom) */
+/* Photo Wash Transitions + Smooth Living Ken Burns Drift */
 .sg_scene .mayhen_slideshow_photo_img {
-    animation: none !important;
+    will-change: transform;
+}
+.mayhen_slideshow_scene.is-active:not(.is-static) .sg_scene .mayhen_slideshow_photo_img {
+    animation: sgCameraBreathe var(--ms-dur, 11s) ease-in-out forwards;
+}
+.mayhen_slideshow_scene.is-active:not(.is-static) .sg_scene .mayhen_slideshow_photo_img--alt {
+    animation: sgCameraPull var(--ms-dur, 11s) ease-in-out forwards;
+}
+@keyframes sgCameraBreathe {
+    0% { transform: scale(1.015) translate3d(-0.9%, 0.4%, 0); }
+    100% { transform: scale(1.095) translate3d(1.0%, -0.7%, 0); }
+}
+@keyframes sgCameraPull {
+    0% { transform: scale(1.1) translate3d(0.9%, -0.5%, 0); }
+    100% { transform: scale(1.02) translate3d(-0.9%, 0.5%, 0); }
+}
+
+/* Living Float on Sage Polaroids, Badges & Doves */
+.mayhen_slideshow_scene.is-active:not(.is-static) .sg_polaroid,
+.mayhen_slideshow_scene.is-active:not(.is-static) .sg_s10_card_a,
+.mayhen_slideshow_scene.is-active:not(.is-static) .sg_s10_card_b {
+    animation: sgFloatCard 4.8s ease-in-out infinite alternate;
+}
+.mayhen_slideshow_scene.is-active:not(.is-static) .sg_s10_card_b {
+    animation-delay: 1.1s;
+}
+@keyframes sgFloatCard {
+    0% { translate: 0 0; }
+    100% { translate: 0 -0.65cqw; }
+}
+
+.mayhen_slideshow_scene.is-active:not(.is-static) .sg_songhy_badge,
+.mayhen_slideshow_scene.is-active:not(.is-static) .sg_doves_box {
+    animation: msEmblemBreathe 4.2s ease-in-out infinite alternate;
 }
 .mayhen_slideshow_scene.is-active:not(.is-static) .sg_wash_green::after,
 .mayhen_slideshow_scene.is-active:not(.is-static) .sg_wash_white::after,

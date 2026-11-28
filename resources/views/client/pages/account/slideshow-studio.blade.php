@@ -277,7 +277,7 @@
                                 <input type="checkbox" data-global="is_published"> Cho phép xem qua link trình chiếu công khai
                             </label>
                             <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-                                <input type="checkbox" data-theme="subtle_dust"> Ánh bụi vàng dịu nhẹ (mẫu Định Mệnh Có Em)
+                                <input type="checkbox" data-theme="subtle_dust"> Hiệu ứng cánh hoa, bokeh &amp; ánh sao lấp lánh (60fps)
                             </label>
                         </div>
                     </div>

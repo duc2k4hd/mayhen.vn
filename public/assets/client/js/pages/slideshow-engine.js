@@ -425,12 +425,15 @@ export class WeddingSlideshowPlayer {
         if (!this.slidesHost) return;
         const slides = this.getActiveSlides();
         const staticCls = this.interactive ? 'is-static' : '';
+        const transitions = ['bloom', 'wipe', 'zoom', 'curtain', 'pan'];
         this.slidesHost.innerHTML = slides.map((s, idx) => {
             const durSec = `${Math.max(5, (Number(s.duration_ms) || this.state.defaultDurationMs) / 1000)}s`;
+            const trans = idx === 0 ? 'bloom' : transitions[idx % transitions.length];
             return `
                 <section class="mayhen_slideshow_scene ${staticCls}"
                          data-slide-index="${idx}"
                          data-scene-type="${esc(s.scene_type || 'intro_split')}"
+                         data-transition="${trans}"
                          style="--ms-dur:${durSec};">
                     ${buildSceneInner(s)}
                 </section>
@@ -632,41 +635,138 @@ export class WeddingSlideshowPlayer {
         if (!ctx) return;
 
         const rect = this.stageEl.getBoundingClientRect();
-        this.canvas.width = Math.max(320, Math.round(rect.width));
-        this.canvas.height = Math.max(180, Math.round(rect.height));
+        this.canvas.width = Math.max(480, Math.round(rect.width));
+        this.canvas.height = Math.max(270, Math.round(rect.height));
 
         if (this.state.themeConfig?.particle_style === 'none') {
             ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
             return;
         }
 
-        // Ultra-subtle golden light motes matching ocdmupze8bs (never distracting)
-        this.particles = Array.from({ length: 18 }, () => ({
-            x: Math.random() * this.canvas.width,
-            y: Math.random() * this.canvas.height,
-            r: 0.9 + Math.random() * 1.8,
-            vx: (Math.random() - 0.5) * 0.2,
-            vy: -(0.12 + Math.random() * 0.26),
-            alpha: 0.12 + Math.random() * 0.28,
+        // Detect active template atmosphere from first slide's scene_type
+        const firstType = String(this.state.slides?.[0]?.scene_type || '');
+        const mode = firstType.startsWith('dkbd_')
+            ? 'petals_burgundy'
+            : (firstType.startsWith('sg_') ? 'blossoms_sage' : 'gold_celebration');
+
+        const w0 = this.canvas.width;
+        const h0 = this.canvas.height;
+
+        // 1) Soft Cinematic Bokeh Orbs (warm depth)
+        const bokehOrbs = Array.from({ length: 14 }, () => ({
+            kind: 'bokeh',
+            x: Math.random() * w0,
+            y: Math.random() * h0,
+            r: (w0 / 90) * (0.7 + Math.random() * 1.45),
+            vx: (Math.random() - 0.5) * 0.28,
+            vy: -(0.12 + Math.random() * 0.25),
+            alpha: 0.06 + Math.random() * 0.11,
             phase: Math.random() * Math.PI * 2,
+            color: mode === 'petals_burgundy'
+                ? (Math.random() > 0.5 ? '255, 220, 175' : '250, 200, 195')
+                : (mode === 'blossoms_sage' ? '250, 245, 228' : '236, 208, 138'),
         }));
+
+        // 2) Twinkling 4-Point Starlight Sparkles (lively celebration glints)
+        const sparkles = Array.from({ length: 22 }, () => ({
+            kind: 'sparkle',
+            x: Math.random() * w0,
+            y: Math.random() * h0,
+            r: 2.2 + Math.random() * 4.2,
+            vx: (Math.random() - 0.5) * 0.22,
+            vy: -(0.18 + Math.random() * 0.35),
+            alpha: 0.3 + Math.random() * 0.5,
+            phase: Math.random() * Math.PI * 2,
+            speed: 0.03 + Math.random() * 0.045,
+            color: mode === 'blossoms_sage' ? '255, 252, 232' : '255, 238, 180',
+        }));
+
+        // 3) Gently Tumbling Wedding Petals (Rose / Ivory Blossom / Gold Leaf)
+        const petalColors = mode === 'petals_burgundy'
+            ? ['rgba(244, 192, 186, 0.72)', 'rgba(218, 118, 122, 0.62)', 'rgba(255, 232, 186, 0.66)']
+            : (mode === 'blossoms_sage'
+                ? ['rgba(255, 252, 242, 0.74)', 'rgba(225, 234, 218, 0.68)', 'rgba(246, 234, 204, 0.65)']
+                : ['rgba(235, 210, 148, 0.68)', 'rgba(255, 244, 214, 0.64)', 'rgba(215, 194, 141, 0.58)']);
+
+        const petals = Array.from({ length: 18 }, () => ({
+            kind: 'petal',
+            x: Math.random() * w0,
+            y: Math.random() * h0,
+            rx: 3.4 + Math.random() * 4.2,
+            ry: 1.8 + Math.random() * 2.4,
+            vx: 0.25 + Math.random() * 0.45,
+            vy: 0.38 + Math.random() * 0.62,
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 0.035,
+            sway: Math.random() * Math.PI * 2,
+            fill: petalColors[Math.floor(Math.random() * petalColors.length)],
+        }));
+
+        this.particles = [...bokehOrbs, ...sparkles, ...petals];
 
         const draw = () => {
             const w = this.canvas.width;
             const h = this.canvas.height;
             ctx.clearRect(0, 0, w, h);
+
             for (const p of this.particles) {
-                p.phase += 0.015;
-                p.x += p.vx + Math.sin(p.phase) * 0.16;
-                p.y += p.vy;
-                if (p.y < -10) p.y = h + 10;
-                if (p.x < -10) p.x = w + 10;
-                if (p.x > w + 10) p.x = -10;
-                const a = p.alpha * (0.65 + 0.35 * Math.sin(p.phase));
-                ctx.fillStyle = `rgba(215, 194, 141, ${a})`;
-                ctx.beginPath();
-                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-                ctx.fill();
+                if (p.kind === 'bokeh') {
+                    p.phase += 0.014;
+                    p.x += p.vx + Math.sin(p.phase) * 0.18;
+                    p.y += p.vy;
+                    if (p.y < -p.r * 2) p.y = h + p.r * 2;
+                    if (p.x < -p.r * 2) p.x = w + p.r * 2;
+                    if (p.x > w + p.r * 2) p.x = -p.r * 2;
+                    const a = p.alpha * (0.65 + 0.35 * Math.sin(p.phase));
+                    const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+                    grad.addColorStop(0, `rgba(${p.color}, ${a})`);
+                    grad.addColorStop(0.55, `rgba(${p.color}, ${a * 0.45})`);
+                    grad.addColorStop(1, `rgba(${p.color}, 0)`);
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (p.kind === 'sparkle') {
+                    p.phase += p.speed;
+                    p.x += p.vx + Math.sin(p.phase * 0.6) * 0.22;
+                    p.y += p.vy;
+                    if (p.y < -12) p.y = h + 12;
+                    if (p.x < -12) p.x = w + 12;
+                    if (p.x > w + 12) p.x = -12;
+                    const twinkle = Math.pow(0.5 + 0.5 * Math.sin(p.phase), 2);
+                    const a = p.alpha * (0.2 + 0.8 * twinkle);
+                    const arm = p.r * (0.65 + 0.55 * twinkle);
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.fillStyle = `rgba(${p.color}, ${a})`;
+                    ctx.beginPath();
+                    ctx.moveTo(0, -arm);
+                    ctx.quadraticCurveTo(0, 0, arm, 0);
+                    ctx.quadraticCurveTo(0, 0, 0, arm);
+                    ctx.quadraticCurveTo(0, 0, -arm, 0);
+                    ctx.quadraticCurveTo(0, 0, 0, -arm);
+                    ctx.fill();
+                    ctx.restore();
+                } else {
+                    p.sway += 0.025;
+                    p.rot += p.vrot;
+                    p.x += p.vx + Math.sin(p.sway) * 0.55;
+                    p.y += p.vy;
+                    if (p.y > h + 16) {
+                        p.y = -14;
+                        p.x = Math.random() * w;
+                    }
+                    if (p.x > w + 16) p.x = -14;
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate(p.rot);
+                    ctx.scale(1, 0.55 + 0.45 * Math.abs(Math.cos(p.sway)));
+                    ctx.fillStyle = p.fill;
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, p.rx, p.ry, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
             }
             this.particleRafId = requestAnimationFrame(draw);
         };
