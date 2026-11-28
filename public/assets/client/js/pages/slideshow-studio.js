@@ -510,13 +510,15 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    root.querySelector('[data-ms-copy-link]')?.addEventListener('click', async () => {
-        try {
-            await navigator.clipboard.writeText(data.public_url);
-            showToast('Đã sao chép đường link trình chiếu 16:9!');
-        } catch {
-            showToast('Link: ' + data.public_url);
-        }
+    root.querySelectorAll('[data-ms-copy-link]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(data.public_url);
+                showToast('Đã sao chép đường link trình chiếu 16:9!');
+            } catch {
+                showToast('Link: ' + data.public_url);
+            }
+        });
     });
 
     renderAll();

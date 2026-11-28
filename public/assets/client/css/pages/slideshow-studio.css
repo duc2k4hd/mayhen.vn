@@ -1,88 +1,161 @@
 /* ==========================================================================
-   MÂY HẸN — SLIDESHOW 16:9 STUDIO EDITOR (Pure Vanilla CSS)
+   MÂY HẸN — SLIDESHOW 16:9 FULL-SCREEN WEB APP STUDIO (Pure Vanilla CSS)
    Prefix: mayhen_slideshow_studio_*
    ========================================================================== */
 
-.mayhen_slideshow_studio_wrap {
-    max-width: 1420px;
-    margin: 0 auto;
-    padding: 20px 20px 48px;
+body.mayhen_slideshow_app_body {
+    margin: 0;
+    padding: 0;
+    background: #F3EFEA;
+    color: #1F1D1A;
+    overflow: hidden;
 }
 
+.mayhen_slideshow_app_main {
+    padding: 0 !important;
+    margin: 0 !important;
+}
+
+/* 100vh App Shell */
+.mayhen_slideshow_studio_app {
+    display: flex;
+    flex-direction: column;
+    width: 100vw;
+    height: 100vh;
+    background: #F3EFEA;
+    overflow: hidden;
+    font-family: 'Be Vietnam Pro', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+/* 56px Top App Bar (Canva / CapCut style) */
 .mayhen_slideshow_studio_topbar {
+    flex: 0 0 56px;
+    height: 56px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
-    flex-wrap: wrap;
+    gap: 12px;
+    padding: 0 16px;
     background: #FFFFFF;
-    border: 1px solid #E8DFD3;
-    border-radius: 14px;
-    padding: 14px 18px;
-    margin-bottom: 18px;
+    border-bottom: 1px solid #E6DDD1;
+    z-index: 20;
 }
 
 .mayhen_slideshow_studio_top_left {
     display: flex;
     align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
+    gap: 10px;
+    min-width: 0;
 }
 
 .mayhen_slideshow_studio_back {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 7px 12px;
+    gap: 5px;
+    padding: 6px 11px;
     border-radius: 8px;
     border: 1px solid #E5DDD2;
     background: #FAF8F5;
     color: #3D362D;
-    font-size: 13px;
-    font-weight: 500;
+    font-size: 12px;
+    font-weight: 600;
     text-decoration: none;
+    white-space: nowrap;
 }
 .mayhen_slideshow_studio_back:hover {
-    background: #F2ECE3;
+    background: #F0E9DF;
+}
+
+.mayhen_slideshow_studio_brand {
+    min-width: 0;
 }
 
 .mayhen_slideshow_studio_heading {
     margin: 0;
-    font-family: 'Be Vietnam Pro', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    font-size: 20px;
+    font-size: 14px;
     font-weight: 700;
-    letter-spacing: -0.01em;
     color: #1F1D1A;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .mayhen_slideshow_studio_sub {
-    margin: 2px 0 0;
-    font-size: 12px;
+    margin: 1px 0 0;
+    font-size: 11px;
     color: #7A726A;
+    white-space: nowrap;
+}
+
+/* Center Template Switcher Pills inside Top App Bar */
+.mayhen_slideshow_studio_tpl_pills {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #F5F1EB;
+    padding: 4px;
+    border-radius: 10px;
+    border: 1px solid #E8DFD3;
+}
+
+.mayhen_slideshow_studio_tpl_pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 11px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    color: #5C544C;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.mayhen_slideshow_studio_tpl_pill:hover {
+    color: #1F1D1A;
+}
+
+.mayhen_slideshow_studio_tpl_pill.is-active {
+    background: #FFFFFF;
+    border-color: #D7C29E;
+    color: #1F1D1A;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+.mayhen_slideshow_studio_tpl_dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    border: 1px solid rgba(0, 0, 0, 0.15);
 }
 
 .mayhen_slideshow_studio_top_actions {
     display: flex;
     align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
+    gap: 7px;
+    flex-shrink: 0;
 }
 
 .mayhen_slideshow_studio_btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    padding: 9px 14px;
-    border-radius: 9px;
-    font-size: 13px;
+    gap: 5px;
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 12px;
     font-weight: 600;
     cursor: pointer;
     border: 1px solid #DCD3C6;
     background: #FFFFFF;
     color: #2D2722;
     text-decoration: none;
-    transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+    white-space: nowrap;
+    transition: background 0.16s ease, border-color 0.16s ease;
 }
 .mayhen_slideshow_studio_btn:hover {
     background: #FAF6F0;
@@ -103,31 +176,44 @@
     color: #FFFFFF;
 }
 .mayhen_slideshow_studio_btn--gold:hover {
-    filter: brightness(1.04);
+    filter: brightness(1.05);
 }
 .mayhen_slideshow_studio_btn--sm {
-    padding: 6px 10px;
-    font-size: 12px;
+    padding: 5px 9px;
+    font-size: 11px;
 }
 
-/* Main 3-Column Studio Grid */
+/* 3-Pane Full-Height Workspace */
 .mayhen_slideshow_studio_grid {
+    flex: 1;
+    min-height: 0;
     display: grid;
-    grid-template-columns: 248px minmax(0, 1fr) 360px;
-    gap: 16px;
-    align-items: start;
-}
-
-.mayhen_slideshow_studio_panel {
-    background: #FFFFFF;
-    border: 1px solid #E8DFD3;
-    border-radius: 14px;
+    grid-template-columns: 252px minmax(0, 1fr) 336px;
+    grid-template-rows: 100%;
     overflow: hidden;
 }
 
+.mayhen_slideshow_studio_panel {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    background: #FFFFFF;
+    overflow: hidden;
+}
+
+.mayhen_slideshow_studio_panel--left {
+    border-right: 1px solid #E6DDD1;
+}
+
+.mayhen_slideshow_studio_panel--right {
+    border-left: 1px solid #E6DDD1;
+}
+
 .mayhen_slideshow_studio_panel_head {
-    padding: 13px 15px;
-    border-bottom: 1px solid #F0E9DF;
+    flex: 0 0 auto;
+    padding: 11px 14px;
+    border-bottom: 1px solid #EFE8DD;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -136,30 +222,35 @@
 
 .mayhen_slideshow_studio_panel_title {
     margin: 0;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 700;
-    letter-spacing: 0.03em;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: #3D362D;
+    color: #4A423A;
 }
 
-/* Left Panel: Slide List */
+/* Left Panel Scrollable Scene List */
 .mayhen_slideshow_studio_slide_list {
+    flex: 1;
+    min-height: 0;
     padding: 10px;
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    max-height: 640px;
+    gap: 7px;
     overflow-y: auto;
 }
 
 .mayhen_slideshow_studio_slide_item {
     border: 1px solid #ECE5DA;
-    border-radius: 10px;
-    padding: 9px 10px;
+    border-radius: 9px;
+    padding: 8px 9px;
     background: #FCFBF9;
     cursor: pointer;
-    transition: border-color 0.16s ease, background 0.16s ease;
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.mayhen_slideshow_studio_slide_item:hover {
+    border-color: #D5C3A8;
 }
 
 .mayhen_slideshow_studio_slide_item.is-selected {
@@ -168,7 +259,7 @@
 }
 
 .mayhen_slideshow_studio_slide_item.is-disabled {
-    opacity: 0.55;
+    opacity: 0.5;
 }
 
 .mayhen_slideshow_studio_slide_row {
@@ -183,7 +274,7 @@
     aspect-ratio: 16 / 9;
     border-radius: 4px;
     object-fit: cover;
-    background: #2B241E;
+    background: #183726;
     flex-shrink: 0;
 }
 
@@ -212,17 +303,17 @@
     display: flex;
     align-items: center;
     gap: 4px;
-    margin-top: 7px;
-    padding-top: 7px;
-    border-top: 1px dashed #E8DFD3;
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px dashed #EAE2D6;
 }
 
 .mayhen_slideshow_studio_icon_btn {
     border: 1px solid #E2D9CC;
     background: #FFFFFF;
     color: #4A423A;
-    border-radius: 6px;
-    padding: 3px 7px;
+    border-radius: 5px;
+    padding: 2px 7px;
     font-size: 11px;
     cursor: pointer;
 }
@@ -231,180 +322,65 @@
     color: #1F1D1A;
 }
 
-/* Center Panel: Live 16:9 Preview */
+/* Center Canvas Workspace (Always fits 16:9 cleanly inside viewport!) */
 .mayhen_slideshow_studio_center {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    min-height: 0;
+    padding: 16px 24px;
+    gap: 10px;
+    overflow: hidden;
+    background: radial-gradient(circle at center, #F7F4EF 0%, #EBE5DC 100%);
 }
 
 .mayhen_slideshow_studio_stage_box {
-    background: #141210;
-    border-radius: 14px;
-    padding: 14px;
-    border: 1px solid #2A2520;
-}
-
-.mayhen_slideshow_studio_stage_meta {
+    width: 100%;
+    max-width: min(980px, calc((100vh - 178px) * 16 / 9));
     display: flex;
-    align-items: center;
-    justify-content: space-between;
+    flex-direction: column;
     gap: 10px;
-    flex-wrap: wrap;
-    margin-top: 10px;
-    color: #D7CEC2;
-    font-size: 12px;
 }
 
-.mayhen_slideshow_studio_link_bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    flex-wrap: wrap;
-    background: #FAF8F5;
-    border: 1px dashed #C5A880;
-    border-radius: 11px;
-    padding: 10px 14px;
-    font-size: 12px;
-}
-
-.mayhen_slideshow_studio_link_code {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    color: #8B693B;
-    word-break: break-all;
-}
-
-/* Right Panel: Inspector Tabs */
-.mayhen_slideshow_studio_tabs {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    border-bottom: 1px solid #EFE8DD;
-    background: #FAF8F5;
-}
-
-/* Canva-style Floating Action Bar above 16:9 Canvas */
-.mayhen_slideshow_studio_canvas_bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    flex-wrap: wrap;
-    background: #FFFFFF;
-    border: 1px solid #E8DFD3;
+.mayhen_slideshow_studio_stage_frame {
+    background: #111312;
     border-radius: 12px;
-    padding: 8px 12px;
+    padding: 8px;
+    box-shadow: 0 20px 54px rgba(31, 29, 26, 0.22);
+    border: 1px solid rgba(31, 29, 26, 0.14);
 }
 
-.mayhen_slideshow_studio_canvas_group {
+.mayhen_slideshow_studio_status_row {
     display: flex;
     align-items: center;
-    gap: 6px;
-    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 12px;
+    color: #6B6258;
+    padding: 0 2px;
 }
 
 .mayhen_slideshow_studio_ctx_badge {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 5px 10px;
-    border-radius: 8px;
-    background: #FAF3E8;
-    color: #8A6533;
-    font-size: 12px;
-    font-weight: 700;
-}
-
-.mayhen_slideshow_studio_stepper {
-    display: inline-flex;
-    align-items: center;
-    border: 1px solid #DDD4C7;
-    border-radius: 8px;
-    overflow: hidden;
+    padding: 4px 10px;
+    border-radius: 999px;
     background: #FFFFFF;
-}
-
-.mayhen_slideshow_studio_stepper button {
-    border: 0;
-    background: #FAF8F5;
-    color: #1F1D1A;
-    padding: 7px 12px;
-    font-size: 13px;
+    border: 1px solid #E3D8C8;
+    color: #7D5E32;
+    font-size: 11px;
     font-weight: 700;
-    cursor: pointer;
-}
-.mayhen_slideshow_studio_stepper button:hover {
-    background: #EFE7DB;
-}
-.mayhen_slideshow_studio_stepper span {
-    min-width: 52px;
-    text-align: center;
-    font-size: 13px;
-    font-weight: 600;
-    color: #1F1D1A;
 }
 
-.mayhen_slideshow_studio_presets {
+/* Right Panel Inspector Tabs & Scrollable Body */
+.mayhen_slideshow_studio_tabs {
+    flex: 0 0 auto;
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 5px;
-}
-
-.mayhen_slideshow_studio_presets--3 {
-    grid-template-columns: repeat(3, 1fr);
-}
-
-.mayhen_slideshow_studio_preset_btn {
-    border: 1px solid #E0D7CA;
-    background: #FFFFFF;
-    color: #4A423A;
-    padding: 7px 6px;
-    border-radius: 8px;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: border-color 0.15s ease, background 0.15s ease;
-}
-
-.mayhen_slideshow_studio_preset_btn:hover {
-    border-color: #B49263;
-}
-
-.mayhen_slideshow_studio_preset_btn.is-active {
-    background: #FAF3E8;
-    border-color: #B49263;
-    color: #1F1D1A;
-}
-
-.mayhen_slideshow_studio_swatches {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    flex-wrap: wrap;
-}
-
-.mayhen_slideshow_studio_swatch {
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
-    border: 2px solid #DDD4C7;
-    cursor: pointer;
-    padding: 0;
-}
-
-.mayhen_slideshow_studio_swatch.is-active {
-    border-color: #1F1D1A;
-    transform: scale(1.1);
-}
-
-.mayhen_slideshow_studio_danger_btn {
-    border: 1px solid #F1C4C0;
-    background: #FFF5F4;
-    color: #A62621;
-}
-.mayhen_slideshow_studio_danger_btn:hover {
-    background: #FFE7E5;
-    border-color: #D96B64;
+    grid-template-columns: repeat(2, 1fr);
+    border-bottom: 1px solid #EFE8DD;
+    background: #FAF8F5;
 }
 
 .mayhen_slideshow_studio_tab {
@@ -425,26 +401,29 @@
 }
 
 .mayhen_slideshow_studio_tab_body {
-    padding: 14px 15px;
-    max-height: 640px;
+    flex: 1;
+    min-height: 0;
+    padding: 14px;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 13px;
 }
 
 .mayhen_slideshow_studio_tab_body[hidden] {
     display: none;
 }
 
-.mayhen_slideshow_studio_ctx_panel {
+.mayhen_slideshow_studio_section {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 9px;
+    padding-bottom: 13px;
+    border-bottom: 1px solid #F1EAE0;
 }
-
-.mayhen_slideshow_studio_ctx_panel[hidden] {
-    display: none;
+.mayhen_slideshow_studio_section:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
 }
 
 .mayhen_slideshow_studio_field {
@@ -454,9 +433,9 @@
 }
 
 .mayhen_slideshow_studio_label {
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 600;
-    color: #3D362D;
+    color: #4A423A;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -467,99 +446,52 @@
 .mayhen_slideshow_studio_textarea {
     width: 100%;
     box-sizing: border-box;
-    padding: 8px 10px;
+    padding: 7px 10px;
     border: 1px solid #DDD4C7;
     border-radius: 8px;
-    font-size: 13px;
+    font-size: 12.5px;
     font-family: inherit;
     color: #1F1D1A;
     background: #FFFFFF;
 }
 
+.mayhen_slideshow_studio_input:focus,
+.mayhen_slideshow_studio_select:focus,
+.mayhen_slideshow_studio_textarea:focus {
+    outline: none;
+    border-color: #B49263;
+}
+
 .mayhen_slideshow_studio_textarea {
-    min-height: 68px;
+    min-height: 64px;
     resize: vertical;
 }
 
-.mayhen_slideshow_studio_row2 {
+.mayhen_slideshow_studio_presets {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
 }
 
-.mayhen_slideshow_studio_seg {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 4px;
-    background: #F4EFE8;
-    padding: 3px;
-    border-radius: 8px;
-}
-
-.mayhen_slideshow_studio_seg_btn {
-    border: 0;
-    background: transparent;
-    padding: 6px 4px;
-    border-radius: 6px;
-    font-size: 12px;
+.mayhen_slideshow_studio_preset_btn {
+    border: 1px solid #E0D7CA;
+    background: #FFFFFF;
+    color: #4A423A;
+    padding: 6px 5px;
+    border-radius: 7px;
+    font-size: 11.5px;
     font-weight: 600;
-    color: #6B6258;
     cursor: pointer;
 }
-
-.mayhen_slideshow_studio_seg_btn.is-active {
-    background: #FFFFFF;
-    color: #1F1D1A;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-}
-
-/* Template Cards inside Inspector & Upgrade Gate */
-.mayhen_slideshow_studio_tpl_list {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.mayhen_slideshow_studio_tpl_card {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 9px;
-    border: 1px solid #E7DFD3;
-    border-radius: 10px;
-    cursor: pointer;
-    background: #FFFFFF;
-    text-align: left;
-    transition: border-color 0.16s ease, background 0.16s ease;
-}
-
-.mayhen_slideshow_studio_tpl_card.is-active {
+.mayhen_slideshow_studio_preset_btn:hover {
     border-color: #B49263;
+}
+.mayhen_slideshow_studio_preset_btn.is-active {
     background: #FAF3E8;
-}
-
-.mayhen_slideshow_studio_tpl_swatch {
-    width: 56px;
-    height: 32px;
-    border-radius: 6px;
-    flex-shrink: 0;
-    border: 1px solid rgba(0, 0, 0, 0.12);
-}
-
-.mayhen_slideshow_studio_tpl_name {
-    display: block;
-    font-size: 13px;
-    font-weight: 700;
+    border-color: #B49263;
     color: #1F1D1A;
 }
 
-.mayhen_slideshow_studio_tpl_badge {
-    display: block;
-    font-size: 11px;
-    color: #8A6F4D;
-}
-
-/* Photo Gallery Picker */
 .mayhen_slideshow_studio_photo_grid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -586,38 +518,57 @@
     display: block;
 }
 
+.mayhen_slideshow_studio_link_box {
+    background: #FAF8F5;
+    border: 1px dashed #C5A880;
+    border-radius: 9px;
+    padding: 10px;
+    font-size: 11.5px;
+    color: #5C544C;
+    word-break: break-all;
+}
+
 /* Toast Notification */
 .mayhen_slideshow_studio_toast {
     position: fixed;
-    right: 22px;
-    bottom: 22px;
+    left: 50%;
+    bottom: 20px;
+    transform: translate(-50%, 10px);
     z-index: 90;
-    padding: 11px 16px;
-    border-radius: 10px;
+    padding: 9px 16px;
+    border-radius: 999px;
     background: #1F1D1A;
     color: #FAF6F0;
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 500;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
     opacity: 0;
-    transform: translateY(10px);
     pointer-events: none;
-    transition: opacity 0.25s ease, transform 0.25s ease;
+    transition: opacity 0.22s ease, transform 0.22s ease;
 }
 .mayhen_slideshow_studio_toast.is-visible {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate(-50%, 0);
 }
 
-/* Upgrade Gate Card (Free / Premium) */
+/* Upgrade Gate (Free / Premium) */
+.mayhen_slideshow_upgrade_shell {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    overflow-y: auto;
+}
+
 .mayhen_slideshow_upgrade_card {
     background: #FFFFFF;
     border: 1px solid #E6DAC8;
     border-radius: 16px;
-    padding: 32px 28px;
+    padding: 36px 32px;
     text-align: center;
-    max-width: 960px;
-    margin: 12px auto;
+    max-width: 720px;
+    box-shadow: 0 18px 48px rgba(31, 29, 26, 0.08);
 }
 
 .mayhen_slideshow_upgrade_badge {
@@ -635,58 +586,47 @@
 
 .mayhen_slideshow_upgrade_title {
     margin: 0 0 10px;
-    font-family: 'Cormorant Garamond', Georgia, serif;
-    font-size: 32px;
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 28px;
     font-weight: 600;
     color: #1F1D1A;
 }
 
 .mayhen_slideshow_upgrade_desc {
-    max-width: 660px;
     margin: 0 auto 24px;
     font-size: 14px;
     line-height: 1.65;
     color: #5C544C;
 }
 
-.mayhen_slideshow_upgrade_grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-    gap: 12px;
-    margin-bottom: 26px;
-    text-align: left;
-}
-
-.mayhen_slideshow_upgrade_tpl {
-    border: 1px solid #EAE2D6;
-    border-radius: 12px;
-    overflow: hidden;
-    background: #FCFBF9;
-}
-
-.mayhen_slideshow_upgrade_tpl_preview {
-    aspect-ratio: 16 / 9;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #FFFFFF;
-    font-family: 'Cormorant Garamond', Georgia, serif;
-    font-size: 16px;
-    font-weight: 600;
-    padding: 10px;
-    text-align: center;
-}
-
-.mayhen_slideshow_upgrade_tpl_body {
-    padding: 10px 12px;
-}
-
-@media (max-width: 1180px) {
+@media (max-width: 1120px) {
+    body.mayhen_slideshow_app_body {
+        overflow: auto;
+    }
+    .mayhen_slideshow_studio_app {
+        height: auto;
+        min-height: 100vh;
+        overflow: visible;
+    }
+    .mayhen_slideshow_studio_topbar {
+        height: auto;
+        padding: 10px 14px;
+        flex-wrap: wrap;
+    }
     .mayhen_slideshow_studio_grid {
         grid-template-columns: 1fr;
+        grid-template-rows: auto;
+        overflow: visible;
     }
-    .mayhen_slideshow_studio_slide_list,
-    .mayhen_slideshow_studio_tab_body {
-        max-height: none;
+    .mayhen_slideshow_studio_panel {
+        height: auto;
+        border: 0;
+        border-top: 1px solid #E6DDD1;
+    }
+    .mayhen_slideshow_studio_slide_list {
+        max-height: 260px;
+    }
+    .mayhen_slideshow_studio_stage_box {
+        max-width: 100%;
     }
 }

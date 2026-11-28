@@ -3,262 +3,242 @@
 @php
     $groomName = $wedding->groom_name ?? 'Chú Rể';
     $brideName = $wedding->bride_name ?? 'Cô Dâu';
-    $pageTitle = 'Slide Trình Chiếu 16:9 — ' . $groomName . ' & ' . $brideName;
+    $pageTitle = 'Studio Slide 16:9 — ' . $groomName . ' & ' . $brideName;
 @endphp
 
 @section('page_title', $pageTitle)
+@section('hide_chrome', '1')
+@section('body_class', 'mayhen_slideshow_app_body')
+@section('main_class', 'mayhen_slideshow_app_main')
 
 @push('styles')
-    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600&family=Dancing+Script:wght@500;600;700&family=Oswald:wght@600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Dancing+Script:wght@500;600;700&family=Oswald:wght@600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('assets/client/css/pages/slideshow-player.css') }}?v={{ file_exists(public_path('assets/client/css/pages/slideshow-player.css')) ? filemtime(public_path('assets/client/css/pages/slideshow-player.css')) : '2.0' }}">
     <link rel="stylesheet" href="{{ asset('assets/client/css/pages/slideshow-dkbd.css') }}?v={{ file_exists(public_path('assets/client/css/pages/slideshow-dkbd.css')) ? filemtime(public_path('assets/client/css/pages/slideshow-dkbd.css')) : '1.0' }}">
-    <link rel="stylesheet" href="{{ asset('assets/client/css/pages/slideshow-studio.css') }}?v={{ file_exists(public_path('assets/client/css/pages/slideshow-studio.css')) ? filemtime(public_path('assets/client/css/pages/slideshow-studio.css')) : '2.0' }}">
+    <link rel="stylesheet" href="{{ asset('assets/client/css/pages/slideshow-studio.css') }}?v={{ file_exists(public_path('assets/client/css/pages/slideshow-studio.css')) ? filemtime(public_path('assets/client/css/pages/slideshow-studio.css')) : '3.0' }}">
 @endpush
 
 @section('content')
-<div class="mayhen_slideshow_studio_wrap" @if($hasPlusAccess) data-ms-studio @endif>
-    {{-- Top Bar --}}
-    <div class="mayhen_slideshow_studio_topbar">
+<div class="mayhen_slideshow_studio_app" @if($hasPlusAccess) data-ms-studio @endif>
+    {{-- Compact 56px Pro App Header --}}
+    <header class="mayhen_slideshow_studio_topbar">
         <div class="mayhen_slideshow_studio_top_left">
             <a href="{{ route('account.invitations') }}" class="mayhen_slideshow_studio_back">
                 ← Thiệp Của Tôi
             </a>
-            <div>
+            <div class="mayhen_slideshow_studio_brand">
                 <h1 class="mayhen_slideshow_studio_heading">Slide Trình Chiếu Tiệc Cưới 16:9</h1>
                 <p class="mayhen_slideshow_studio_sub">
-                    Thiệp: <strong>{{ $groomName }} &amp; {{ $brideName }}</strong>
-                    &bull; Hạng hiện tại: <strong>{{ $effectivePlanLabel }}</strong>
+                    {{ $groomName }} &amp; {{ $brideName }} &bull; {{ $effectivePlanLabel }}
                     @if($invitation->expires_at)
-                        &bull; Link tồn tại đến: <strong>{{ $invitation->expires_at->format('d/m/Y') }}</strong>
+                        &bull; Hạn link: {{ $invitation->expires_at->format('d/m/Y') }}
                     @endif
                 </p>
             </div>
         </div>
 
         @if($hasPlusAccess)
-            <div class="mayhen_slideshow_studio_top_actions">
-                <button type="button" class="mayhen_slideshow_studio_btn" data-ms-copy-link>Chép Link Trình Chiếu</button>
-                <a href="{{ $publicUrl }}" target="_blank" rel="noopener" class="mayhen_slideshow_studio_btn">Mở Fullscreen 16:9 ↗</a>
-                <button type="button" class="mayhen_slideshow_studio_btn mayhen_slideshow_studio_btn--gold" data-ms-save>Lưu Slide Trình Chiếu</button>
-            </div>
-        @endif
-    </div>
-
-    @if(!$hasPlusAccess)
-        {{-- Upgrade Gate for Free / Premium users --}}
-        <section class="mayhen_slideshow_upgrade_card">
-            <span class="mayhen_slideshow_upgrade_badge">Đặc Quyền Gói Plus &amp; Pro VIP</span>
-            <h2 class="mayhen_slideshow_upgrade_title">Phim Ảnh Cưới Trình Chiếu 16:9 — Định Mệnh Có Em</h2>
-            <p class="mayhen_slideshow_upgrade_desc">
-                15 phân cảnh biên đạo theo nhịp phim cưới điện ảnh (Xanh Ngọc Lục Bảo &amp; Vàng Kim cổ điển, mở màn rèm sáng, Song Hỷ, đĩa than Vinyl xoay 360°, bố cục 2–3–4 ảnh tạp chí) — tự động lấy thông tin &amp; ảnh từ thiệp cưới <strong>{{ $groomName }} &amp; {{ $brideName }}</strong>, phát lặp mượt 60fps trên mọi màn hình LED sảnh tiệc.
-            </p>
-
-            <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap;">
-                <a href="{{ route('checkout.show', 'plus') }}" class="mayhen_slideshow_studio_btn mayhen_slideshow_studio_btn--gold">
-                    Nâng Cấp Gói Plus (Mở Khóa Ngay)
-                </a>
-                <a href="{{ route('pricing') }}" class="mayhen_slideshow_studio_btn">
-                    So Sánh Gói Plus &amp; Pro
-                </a>
-            </div>
-        </section>
-    @else
-        @if($isInvitationExpired)
-            <div style="background:#FFF3F2; border:1px solid #F5C2C0; color:#8E2420; padding:12px 16px; border-radius:10px; margin-bottom:16px; font-size:13px;">
-                <strong>Lưu ý:</strong> Thiệp cưới này đã hết hạn lưu trữ nên đường link Slide Trình Chiếu công khai hiện cũng đã tạm ngưng hiển thị. Hãy gia hạn thiệp để tiếp tục phát trình chiếu.
-            </div>
-        @endif
-
-        {{-- Thanh Chọn Nhanh Mẫu Slide 16:9 Nổi Bật Ngay Đầu Trang --}}
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; background:#FFFFFF; border:1px solid #E8DFD3; border-radius:12px; padding:10px 14px; margin-bottom:14px;">
-            <span style="font-size:12px; font-weight:700; letter-spacing:0.04em; text-transform:uppercase; color:#6B6258;">
-                Chọn Mẫu Phim Slide 16:9:
-            </span>
-            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; flex:1;">
+            {{-- Center Template Switcher --}}
+            <div class="mayhen_slideshow_studio_tpl_pills" role="group" aria-label="Chọn mẫu phim slide 16:9">
                 @foreach($templates as $tpl)
-                    <button type="button" class="mayhen_slideshow_studio_tpl_card" data-template-pick="{{ $tpl['key'] }}" style="padding:7px 12px;">
-                        <span class="mayhen_slideshow_studio_tpl_swatch" style="width:40px; height:24px; background: {{ $tpl['preview_bg'] }};"></span>
-                        <span>
-                            <span class="mayhen_slideshow_studio_tpl_name" style="font-size:13px;">{{ $tpl['name'] }}</span>
-                            <span class="mayhen_slideshow_studio_tpl_badge">{{ $tpl['badge'] }}</span>
-                        </span>
+                    <button type="button" class="mayhen_slideshow_studio_tpl_pill" data-template-pick="{{ $tpl['key'] }}">
+                        <span class="mayhen_slideshow_studio_tpl_dot" style="background: {{ $tpl['preview_bg'] }};"></span>
+                        <span>{{ $tpl['name'] }}</span>
                     </button>
                 @endforeach
             </div>
-        </div>
 
+            {{-- Right Primary Actions --}}
+            <div class="mayhen_slideshow_studio_top_actions">
+                <button type="button" class="mayhen_slideshow_studio_btn" data-ms-toggle-preview>▶ Xem thử</button>
+                <button type="button" class="mayhen_slideshow_studio_btn" data-ms-copy-link>Chép Link</button>
+                <a href="{{ $publicUrl }}" target="_blank" rel="noopener" class="mayhen_slideshow_studio_btn">Chiếu 16:9 ↗</a>
+                <button type="button" class="mayhen_slideshow_studio_btn mayhen_slideshow_studio_btn--gold" data-ms-save>Lưu Slide</button>
+            </div>
+        @endif
+    </header>
+
+    @if(!$hasPlusAccess)
+        <div class="mayhen_slideshow_upgrade_shell">
+            <section class="mayhen_slideshow_upgrade_card">
+                <span class="mayhen_slideshow_upgrade_badge">Đặc Quyền Gói Plus &amp; Pro VIP</span>
+                <h2 class="mayhen_slideshow_upgrade_title">Phim Ảnh Cưới Trình Chiếu 16:9</h2>
+                <p class="mayhen_slideshow_upgrade_desc">
+                    Biến thiệp cưới <strong>{{ $groomName }} &amp; {{ $brideName }}</strong> thành phim trình chiếu 16:9 chuẩn màn hình LED sảnh tiệc với 2 mẫu điện ảnh (<strong>Định Mệnh Có Em</strong> — 15 phân cảnh &amp; <strong>Đến Khi Bạc Đầu</strong> — 24 phân cảnh), tự động phát lặp mượt 60fps.
+                </p>
+                <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+                    <a href="{{ route('checkout.show', 'plus') }}" class="mayhen_slideshow_studio_btn mayhen_slideshow_studio_btn--gold">Nâng Cấp Gói Plus</a>
+                    <a href="{{ route('pricing') }}" class="mayhen_slideshow_studio_btn">So Sánh Gói</a>
+                </div>
+            </section>
+        </div>
+    @else
+        {{-- 3-Pane Full-Height Web App Workspace --}}
         <div class="mayhen_slideshow_studio_grid">
-            {{-- LEFT PANEL: 15 CHOREOGRAPHED SCENES --}}
-            <aside class="mayhen_slideshow_studio_panel">
+            {{-- LEFT PANE: SCENES LIST --}}
+            <aside class="mayhen_slideshow_studio_panel mayhen_slideshow_studio_panel--left">
                 <div class="mayhen_slideshow_studio_panel_head">
-                    <h2 class="mayhen_slideshow_studio_panel_title" data-ms-scene-count-title>Danh Sách Phân Cảnh</h2>
-                    <button type="button" class="mayhen_slideshow_studio_btn mayhen_slideshow_studio_btn--sm" data-ms-reset-slides title="Đồng bộ lại các cảnh từ thiệp cưới">↻ Đồng bộ</button>
+                    <h2 class="mayhen_slideshow_studio_panel_title" data-ms-scene-count-title>Danh Sách Cảnh</h2>
+                    <button type="button" class="mayhen_slideshow_studio_btn mayhen_slideshow_studio_btn--sm" data-ms-reset-slides title="Đồng bộ lại ảnh & chữ từ thiệp cưới">↻ Đồng bộ</button>
                 </div>
                 <div class="mayhen_slideshow_studio_slide_list" data-ms-slide-list></div>
             </aside>
 
-            {{-- CENTER PANEL: 16:9 CINEMA STAGE + DOCKED HUD BELOW --}}
+            {{-- CENTER WORKSPACE: 16:9 STAGE + DOCKED PLAYBACK BAR --}}
             <section class="mayhen_slideshow_studio_center">
-                <div class="mayhen_slideshow_studio_canvas_bar">
-                    <div class="mayhen_slideshow_studio_canvas_group">
-                        <span class="mayhen_slideshow_studio_ctx_badge" data-ms-scene-badge>Cảnh 01 / 15</span>
-                        <span style="font-size:12px; color:#6B6258;">Kéo trực tiếp trên từng khung ảnh để căn khuôn mặt</span>
+                @if($isInvitationExpired)
+                    <div style="width:100%; max-width:920px; background:#FFF3F2; border:1px solid #F5C2C0; color:#8E2420; padding:8px 14px; border-radius:9px; font-size:12px;">
+                        <strong>Lưu ý:</strong> Thiệp cưới đã hết hạn lưu trữ nên link trình chiếu công khai hiện tạm ngưng hiển thị.
                     </div>
-                    <div class="mayhen_slideshow_studio_canvas_group">
-                        <button type="button" class="mayhen_slideshow_studio_btn mayhen_slideshow_studio_btn--primary mayhen_slideshow_studio_btn--sm" data-ms-toggle-preview>▶ Xem thử chuyển động phim</button>
-                    </div>
-                </div>
+                @endif
 
                 <div class="mayhen_slideshow_studio_stage_box" data-ms-stage-box>
-                    <div class="mayhen_slideshow_stage mayhen_slideshow_stage--embedded is-interactive" data-ms-preview-stage>
-                        <div class="mayhen_slideshow_slides" data-ms-slides></div>
-                        <canvas class="mayhen_slideshow_particles" data-ms-particles aria-hidden="true"></canvas>
+                    <div class="mayhen_slideshow_studio_status_row">
+                        <span class="mayhen_slideshow_studio_ctx_badge" data-ms-scene-badge>Cảnh 01</span>
+                        <span>Giữ chuột kéo trực tiếp ảnh trong khung để căn khuôn mặt</span>
                     </div>
 
-                    <div class="mayhen_slideshow_hud mayhen_slideshow_hud--docked" role="toolbar" aria-label="Điều khiển xem trước">
-                        <div class="mayhen_slideshow_hud_group">
-                            <button type="button" class="mayhen_slideshow_hud_btn" data-ms-action="prev" title="Cảnh trước">‹</button>
-                            <button type="button" class="mayhen_slideshow_hud_btn" data-ms-action="toggle-play" title="Phát thử"></button>
-                            <button type="button" class="mayhen_slideshow_hud_btn" data-ms-action="next" title="Cảnh sau">›</button>
-                            <button type="button" class="mayhen_slideshow_hud_btn" data-ms-action="restart" title="Phát lại từ cảnh 1">↺</button>
+                    <div class="mayhen_slideshow_studio_stage_frame">
+                        <div class="mayhen_slideshow_stage mayhen_slideshow_stage--embedded is-interactive" data-ms-preview-stage>
+                            <div class="mayhen_slideshow_slides" data-ms-slides></div>
+                            <canvas class="mayhen_slideshow_particles" data-ms-particles aria-hidden="true"></canvas>
                         </div>
-                        <div class="mayhen_slideshow_progress_track">
-                            <div class="mayhen_slideshow_progress_fill" data-ms-progress></div>
-                        </div>
-                        <div class="mayhen_slideshow_hud_group">
-                            <span class="mayhen_slideshow_hud_counter" data-ms-counter>1 / 15</span>
-                            <button type="button" class="mayhen_slideshow_hud_btn" data-ms-action="fullscreen" title="Phóng to xem thử">⛶</button>
-                        </div>
-                    </div>
 
-                    <div class="mayhen_slideshow_studio_stage_meta">
-                        <span>Tỷ lệ khung hình khóa chuẩn <strong>16:9 Full HD</strong> (1920 × 1080) &bull; Bấm chọn bất kỳ ảnh nào trên khung để thay ảnh hoặc giữ chuột kéo căn vị trí.</span>
-                    </div>
-                </div>
-
-                <div class="mayhen_slideshow_studio_link_bar">
-                    <div>
-                        <strong style="display:block; color:#1F1D1A; margin-bottom:2px;">Đường link trình chiếu 16:9 công khai (tự lặp vô hạn):</strong>
-                        <span class="mayhen_slideshow_studio_link_code">{{ $publicUrl }}</span>
-                    </div>
-                    <div style="display:flex; gap:8px;">
-                        <button type="button" class="mayhen_slideshow_studio_btn mayhen_slideshow_studio_btn--sm" data-ms-copy-link>Sao chép</button>
-                        <a href="{{ $publicUrl }}" target="_blank" rel="noopener" class="mayhen_slideshow_studio_btn mayhen_slideshow_studio_btn--primary mayhen_slideshow_studio_btn--sm">Chiếu Ngay</a>
+                        <div class="mayhen_slideshow_hud mayhen_slideshow_hud--docked" role="toolbar" aria-label="Điều khiển xem trước">
+                            <div class="mayhen_slideshow_hud_group">
+                                <button type="button" class="mayhen_slideshow_hud_btn" data-ms-action="prev" title="Cảnh trước">‹</button>
+                                <button type="button" class="mayhen_slideshow_hud_btn" data-ms-action="toggle-play" title="Phát thử"></button>
+                                <button type="button" class="mayhen_slideshow_hud_btn" data-ms-action="next" title="Cảnh sau">›</button>
+                                <button type="button" class="mayhen_slideshow_hud_btn" data-ms-action="restart" title="Phát lại từ đầu">↺</button>
+                            </div>
+                            <div class="mayhen_slideshow_progress_track">
+                                <div class="mayhen_slideshow_progress_fill" data-ms-progress></div>
+                            </div>
+                            <div class="mayhen_slideshow_hud_group">
+                                <span class="mayhen_slideshow_hud_counter" data-ms-counter>1 / 15</span>
+                                <button type="button" class="mayhen_slideshow_hud_btn" data-ms-action="fullscreen" title="Toàn màn hình 16:9">⛶</button>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </section>
 
-            {{-- RIGHT PANEL: SCENE EDITOR + MUSIC & SETTINGS --}}
-            <aside class="mayhen_slideshow_studio_panel">
+            {{-- RIGHT PANE: CLEAN INSPECTOR --}}
+            <aside class="mayhen_slideshow_studio_panel mayhen_slideshow_studio_panel--right">
                 <div class="mayhen_slideshow_studio_tabs" role="tablist">
                     <button type="button" class="mayhen_slideshow_studio_tab is-active" data-studio-tab="scene">Chỉnh Cảnh Này</button>
-                    <button type="button" class="mayhen_slideshow_studio_tab" data-studio-tab="settings">Mẫu &amp; Nhạc</button>
+                    <button type="button" class="mayhen_slideshow_studio_tab" data-studio-tab="settings">Nhạc &amp; Link</button>
                 </div>
 
-                {{-- TAB 1: EDIT CURRENT SCENE --}}
+                {{-- TAB 1: SCENE EDITOR --}}
                 <div class="mayhen_slideshow_studio_tab_body" data-studio-pane="scene">
-                    <div class="mayhen_slideshow_studio_field">
-                        <label class="mayhen_slideshow_studio_label">Chọn ảnh cần thay trong cảnh này</label>
-                        <div class="mayhen_slideshow_studio_presets" data-ms-slot-buttons></div>
+                    <div class="mayhen_slideshow_studio_section">
+                        <div class="mayhen_slideshow_studio_field">
+                            <label class="mayhen_slideshow_studio_label">
+                                <span>Chọn ảnh trong cảnh</span>
+                                <button type="button" class="mayhen_slideshow_studio_icon_btn" data-ms-reset-focus>Căn giữa ảnh</button>
+                            </label>
+                            <div class="mayhen_slideshow_studio_presets" data-ms-slot-buttons></div>
+                        </div>
+
+                        <div class="mayhen_slideshow_studio_field">
+                            <label class="mayhen_slideshow_studio_label">Tải ảnh mới từ máy (tự nén nhẹ WebP)</label>
+                            <input type="file" accept="image/*" class="mayhen_slideshow_studio_input" data-ms-upload-photo>
+                        </div>
+
+                        <div class="mayhen_slideshow_studio_field">
+                            <label class="mayhen_slideshow_studio_label">Hoặc chọn nhanh từ Album thiệp cưới</label>
+                            <div class="mayhen_slideshow_studio_photo_grid" data-ms-photo-grid></div>
+                        </div>
                     </div>
 
-                    <div class="mayhen_slideshow_studio_field">
-                        <label class="mayhen_slideshow_studio_label">Tải ảnh mới từ máy</label>
-                        <input type="file" accept="image/*" class="mayhen_slideshow_studio_input" data-ms-upload-photo>
+                    <div class="mayhen_slideshow_studio_section">
+                        <div class="mayhen_slideshow_studio_field">
+                            <label class="mayhen_slideshow_studio_label">Dòng chữ phụ phía trên</label>
+                            <input type="text" class="mayhen_slideshow_studio_input" data-scene-field="eyebrow">
+                        </div>
+
+                        <div class="mayhen_slideshow_studio_field">
+                            <label class="mayhen_slideshow_studio_label">Tiêu đề chính / Tên</label>
+                            <textarea class="mayhen_slideshow_studio_textarea" style="min-height:44px;" data-scene-field="title"></textarea>
+                        </div>
+
+                        <div class="mayhen_slideshow_studio_field">
+                            <label class="mayhen_slideshow_studio_label">Tiêu đề phụ</label>
+                            <input type="text" class="mayhen_slideshow_studio_input" data-scene-field="subtitle">
+                        </div>
+
+                        <div class="mayhen_slideshow_studio_field">
+                            <label class="mayhen_slideshow_studio_label">Nội dung lời nhắn</label>
+                            <textarea class="mayhen_slideshow_studio_textarea" data-scene-field="body"></textarea>
+                        </div>
+
+                        <div class="mayhen_slideshow_studio_field">
+                            <label class="mayhen_slideshow_studio_label">Ngày cưới / Nhãn thời gian</label>
+                            <input type="text" class="mayhen_slideshow_studio_input" data-scene-field="date_text">
+                        </div>
                     </div>
 
-                    <div class="mayhen_slideshow_studio_field">
-                        <label class="mayhen_slideshow_studio_label">Hoặc chọn nhanh 1 chạm từ Album thiệp cưới</label>
-                        <div class="mayhen_slideshow_studio_photo_grid" data-ms-photo-grid></div>
-                    </div>
-
-                    <button type="button" class="mayhen_slideshow_studio_btn mayhen_slideshow_studio_btn--sm" data-ms-reset-focus>
-                        Căn giữa lại khung ảnh đang chọn
-                    </button>
-
-                    <div class="mayhen_slideshow_studio_field" data-field-wrap="eyebrow">
-                        <label class="mayhen_slideshow_studio_label">Dòng chữ nhỏ phía trên</label>
-                        <input type="text" class="mayhen_slideshow_studio_input" data-scene-field="eyebrow">
-                    </div>
-
-                    <div class="mayhen_slideshow_studio_field" data-field-wrap="title">
-                        <label class="mayhen_slideshow_studio_label">Tiêu đề thư pháp / Tên chính</label>
-                        <textarea class="mayhen_slideshow_studio_textarea" style="min-height:48px;" data-scene-field="title"></textarea>
-                    </div>
-
-                    <div class="mayhen_slideshow_studio_field" data-field-wrap="subtitle">
-                        <label class="mayhen_slideshow_studio_label">Dòng tiêu đề phụ</label>
-                        <input type="text" class="mayhen_slideshow_studio_input" data-scene-field="subtitle">
-                    </div>
-
-                    <div class="mayhen_slideshow_studio_field" data-field-wrap="body">
-                        <label class="mayhen_slideshow_studio_label">Lời nhắn / Câu chuyện</label>
-                        <textarea class="mayhen_slideshow_studio_textarea" data-scene-field="body"></textarea>
-                    </div>
-
-                    <div class="mayhen_slideshow_studio_field" data-field-wrap="date_text">
-                        <label class="mayhen_slideshow_studio_label">Ngày cưới hiển thị</label>
-                        <input type="text" class="mayhen_slideshow_studio_input" data-scene-field="date_text">
-                    </div>
-
-                    <div class="mayhen_slideshow_studio_field">
-                        <label class="mayhen_slideshow_studio_label">Thời lượng chiếu cảnh này</label>
-                        <div class="mayhen_slideshow_studio_presets">
-                            <button type="button" class="mayhen_slideshow_studio_preset_btn" data-dur-preset="8000">8 giây</button>
-                            <button type="button" class="mayhen_slideshow_studio_preset_btn" data-dur-preset="11000">11 giây</button>
-                            <button type="button" class="mayhen_slideshow_studio_preset_btn" data-dur-preset="13000">13 giây</button>
-                            <button type="button" class="mayhen_slideshow_studio_preset_btn" data-dur-preset="15000">15 giây</button>
+                    <div class="mayhen_slideshow_studio_section">
+                        <div class="mayhen_slideshow_studio_field">
+                            <label class="mayhen_slideshow_studio_label">Thời lượng chiếu cảnh này</label>
+                            <div class="mayhen_slideshow_studio_presets">
+                                <button type="button" class="mayhen_slideshow_studio_preset_btn" data-dur-preset="8000">8 giây</button>
+                                <button type="button" class="mayhen_slideshow_studio_preset_btn" data-dur-preset="10000">10 giây</button>
+                                <button type="button" class="mayhen_slideshow_studio_preset_btn" data-dur-preset="12000">12 giây</button>
+                                <button type="button" class="mayhen_slideshow_studio_preset_btn" data-dur-preset="15000">15 giây</button>
+                            </div>
                         </div>
                     </div>
                 </div>
 
-                {{-- TAB 2: TEMPLATES, MUSIC & GENERAL SETTINGS --}}
+                {{-- TAB 2: MUSIC, LOOP & PUBLIC LINK --}}
                 <div class="mayhen_slideshow_studio_tab_body" data-studio-pane="settings" hidden>
-                    <div class="mayhen_slideshow_studio_field">
-                        <label class="mayhen_slideshow_studio_label">Chọn Mẫu Phim Ảnh Cưới 16:9</label>
-                        <div class="mayhen_slideshow_studio_tpl_list">
-                            @foreach($templates as $tpl)
-                                <button type="button" class="mayhen_slideshow_studio_tpl_card" data-template-pick="{{ $tpl['key'] }}">
-                                    <span class="mayhen_slideshow_studio_tpl_swatch" style="background: {{ $tpl['preview_bg'] }};"></span>
-                                    <span>
-                                        <span class="mayhen_slideshow_studio_tpl_name">{{ $tpl['name'] }}</span>
-                                        <span class="mayhen_slideshow_studio_tpl_badge">{{ $tpl['badge'] }}</span>
-                                    </span>
-                                </button>
-                            @endforeach
+                    <div class="mayhen_slideshow_studio_section">
+                        <div class="mayhen_slideshow_studio_field">
+                            <label class="mayhen_slideshow_studio_label">Đường link trình chiếu 16:9 công khai</label>
+                            <div class="mayhen_slideshow_studio_link_box">{{ $publicUrl }}</div>
+                            <div style="display:flex; gap:6px; margin-top:4px;">
+                                <button type="button" class="mayhen_slideshow_studio_btn mayhen_slideshow_studio_btn--sm" style="flex:1;" data-ms-copy-link>Sao chép link</button>
+                                <a href="{{ $publicUrl }}" target="_blank" rel="noopener" class="mayhen_slideshow_studio_btn mayhen_slideshow_studio_btn--primary mayhen_slideshow_studio_btn--sm" style="flex:1;">Mở Fullscreen ↗</a>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="mayhen_slideshow_studio_field">
-                        <label class="mayhen_slideshow_studio_label">Tiêu đề trang trình chiếu</label>
-                        <input type="text" class="mayhen_slideshow_studio_input" data-global="title">
+                    <div class="mayhen_slideshow_studio_section">
+                        <div class="mayhen_slideshow_studio_field">
+                            <label class="mayhen_slideshow_studio_label">Tiêu đề trang trình chiếu</label>
+                            <input type="text" class="mayhen_slideshow_studio_input" data-global="title">
+                        </div>
+
+                        <div class="mayhen_slideshow_studio_field">
+                            <label class="mayhen_slideshow_studio_label">Nhạc nền trình chiếu</label>
+                            <select class="mayhen_slideshow_studio_select" data-global="music_url">
+                                <option value="">— Không phát nhạc nền —</option>
+                                @foreach($musicTracks as $track)
+                                    <option value="{{ $track['url'] }}">{{ $track['label'] }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div style="display:flex; flex-direction:column; gap:8px; font-size:12.5px; color:#3D362D; margin-top:4px;">
+                            <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                                <input type="checkbox" data-global="loop_mode"> Tự động phát lặp lại liên tục (LED Loop)
+                            </label>
+                            <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                                <input type="checkbox" data-global="is_published"> Cho phép xem qua link trình chiếu công khai
+                            </label>
+                            <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                                <input type="checkbox" data-theme="subtle_dust"> Ánh bụi vàng dịu nhẹ (mẫu Định Mệnh Có Em)
+                            </label>
+                        </div>
                     </div>
 
-                    <div class="mayhen_slideshow_studio_field">
-                        <label class="mayhen_slideshow_studio_label">Nhạc nền trình chiếu</label>
-                        <select class="mayhen_slideshow_studio_select" data-global="music_url">
-                            <option value="">— Không phát nhạc nền —</option>
-                            @foreach($musicTracks as $track)
-                                <option value="{{ $track['url'] }}">{{ $track['label'] }}</option>
-                            @endforeach
-                        </select>
+                    <div class="mayhen_slideshow_studio_section">
+                        <button type="button" class="mayhen_slideshow_studio_btn" data-ms-reset-slides>
+                            ↻ Đồng bộ lại toàn bộ cảnh từ thiệp cưới
+                        </button>
                     </div>
-
-                    <div style="display:flex; flex-direction:column; gap:9px; font-size:13px; color:#3D362D;">
-                        <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-                            <input type="checkbox" data-global="loop_mode"> Tự động phát lặp lại liên tục (LED Loop)
-                        </label>
-                        <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-                            <input type="checkbox" data-global="is_published"> Cho phép xem qua link trình chiếu công khai
-                        </label>
-                        <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-                            <input type="checkbox" data-theme="subtle_dust"> Ánh bụi vàng dịu nhẹ trên nền xanh lục bảo
-                        </label>
-                    </div>
-
-                    <button type="button" class="mayhen_slideshow_studio_btn" data-ms-reset-slides>
-                        ↻ Đồng bộ lại toàn bộ 15 cảnh từ thiệp cưới
-                    </button>
                 </div>
             </aside>
         </div>
@@ -284,6 +264,6 @@
 
 @if($hasPlusAccess)
     @push('scripts')
-        <script type="module" src="{{ asset('assets/client/js/pages/slideshow-studio.js') }}?v={{ file_exists(public_path('assets/client/js/pages/slideshow-studio.js')) ? filemtime(public_path('assets/client/js/pages/slideshow-studio.js')) : '2.0' }}"></script>
+        <script type="module" src="{{ asset('assets/client/js/pages/slideshow-studio.js') }}?v={{ file_exists(public_path('assets/client/js/pages/slideshow-studio.js')) ? filemtime(public_path('assets/client/js/pages/slideshow-studio.js')) : '3.0' }}"></script>
     @endpush
 @endif
