@@ -382,20 +382,85 @@
 }
 
 @media (max-width: 679px) {
+    .mayhen_pricing_wrapper {
+        overflow-x: hidden;
+        padding-bottom: 48px;
+    }
+
     .mayhen_pricing_header {
-        padding-top: 24px;
-        padding-bottom: 16px;
+        text-align: left;
+        padding-top: 18px;
+        padding-bottom: 14px;
+    }
+
+    .mayhen_pricing_kicker {
+        background: transparent;
+        padding: 0;
+        border-radius: 0;
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        margin-bottom: 8px;
+    }
+
+    .mayhen_pricing_title {
+        font-size: 26px;
+        line-height: 1.24;
+        margin-bottom: 8px;
+    }
+
+    .mayhen_pricing_desc {
+        font-size: 14px;
+        line-height: 1.58;
+        margin: 0 0 14px;
+    }
+
+    .mayhen_pricing_trust_strip {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px 10px;
+        justify-content: start;
+        padding-top: 2px;
+    }
+
+    .mayhen_pricing_trust_item {
+        font-size: 12px;
+        line-height: 1.35;
     }
 
     .mayhen_pricing_advisor_banner {
-        border-radius: 14px;
-        padding: 12px 14px;
+        margin-top: 14px;
+        border-radius: 12px;
+        padding: 10px 13px;
         width: 100%;
+        box-sizing: border-box;
+        justify-content: flex-start;
+        box-shadow: none;
+        gap: 4px 10px;
+    }
+
+    .mayhen_pricing_advisor_text,
+    .mayhen_pricing_advisor_link {
+        font-size: 12.5px;
+    }
+
+    .mayhen_pricing_grid {
+        gap: 14px;
+        margin: 16px 0 32px;
     }
 
     .mayhen_pricing_card {
-        padding: 20px 18px 18px;
-        border-radius: 16px;
+        padding: 18px 16px 16px;
+        border-radius: 14px;
+        box-shadow: none;
+    }
+
+    .mayhen_pricing_card_featured,
+    .mayhen_pricing_card_pro {
+        box-shadow: none;
+    }
+
+    .mayhen_pricing_card_top {
+        margin-bottom: 12px;
     }
 
     .mayhen_pricing_price_wrap {
@@ -404,17 +469,160 @@
         justify-content: space-between;
         flex-wrap: wrap;
         gap: 4px 10px;
-        margin-bottom: 14px;
-        padding-bottom: 14px;
+        margin-bottom: 12px;
+        padding-bottom: 12px;
     }
 
     .mayhen_pricing_amount {
-        font-size: 1.85rem;
+        font-size: 1.7rem;
     }
 
     .mayhen_pricing_feature_list {
-        gap: 8px;
+        gap: 7px;
+        margin-bottom: 16px;
+    }
+
+    .mayhen_pricing_feature_item {
+        font-size: 13px;
+    }
+
+    .mayhen_pricing_section {
+        margin-bottom: 32px;
+    }
+
+    .mayhen_pricing_section_header {
+        text-align: left;
+        margin-bottom: 16px;
+    }
+
+    .mayhen_pricing_section_title {
+        font-size: 22px;
+        line-height: 1.28;
+    }
+
+    .mayhen_pricing_section_desc {
+        font-size: 13.5px;
+    }
+
+    .mayhen_pricing_table_wrapper {
+        border-radius: 12px;
+        box-shadow: none;
+    }
+
+    .mayhen_pricing_compare_table {
+        min-width: 520px;
+    }
+
+    .mayhen_pricing_compare_table th,
+    .mayhen_pricing_compare_table td {
+        padding: 11px 12px;
+        font-size: 12.5px;
+    }
+
+    .mayhen_pricing_calc_grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .mayhen_pricing_calc_card {
+        padding: 14px 11px;
+        border-radius: 12px;
+        box-shadow: none;
+        min-width: 0;
+    }
+
+    .mayhen_pricing_calc_guests {
+        font-size: 1.15rem;
+        margin-bottom: 8px;
+    }
+
+    .mayhen_pricing_calc_row {
+        font-size: 11.5px;
+        padding: 4px 0;
+        gap: 4px;
+    }
+
+    .mayhen_pricing_calc_saved_wrap {
+        padding: 8px 6px;
+        margin-top: 6px;
+    }
+
+    .mayhen_pricing_calc_saved_amount {
+        font-size: 1.05rem;
+    }
+
+    .mayhen_pricing_diff_grid,
+    .mayhen_pricing_steps_grid {
+        gap: 10px;
+    }
+
+    .mayhen_pricing_diff_card {
+        padding: 14px 13px;
+        gap: 12px;
+        border-radius: 12px;
+    }
+
+    .mayhen_pricing_diff_icon_wrap {
+        width: 36px;
+        height: 36px;
+    }
+
+    .mayhen_pricing_step_card {
+        padding: 16px 14px;
+        border-radius: 12px;
+    }
+
+    .mayhen_pricing_step_num {
+        font-size: 1.5rem;
+        margin-bottom: 6px;
+    }
+
+    .mayhen_pricing_faq_list {
+        gap: 10px;
+    }
+
+    .mayhen_pricing_faq_item {
+        padding: 14px 14px;
+        border-radius: 12px;
+    }
+
+    .mayhen_pricing_faq_q {
+        font-size: 15px;
+        margin-bottom: 6px;
+    }
+
+    .mayhen_pricing_faq_a {
+        font-size: 13px;
+        padding-left: 0;
+    }
+
+    .mayhen_pricing_cta_box {
+        padding: 24px 16px;
+        border-radius: 16px;
+        margin-top: 24px;
+    }
+
+    .mayhen_pricing_cta_box::before {
+        display: none;
+    }
+
+    .mayhen_pricing_cta_title {
+        font-size: 22px;
+    }
+
+    .mayhen_pricing_cta_desc {
+        font-size: 13.5px;
         margin-bottom: 18px;
+    }
+
+    .mayhen_pricing_cta_actions {
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .mayhen_pricing_cta_actions > a {
+        width: 100%;
+        justify-content: center;
     }
 }
 
@@ -951,10 +1159,52 @@
 }
 
 @media (max-width: 600px) {
-    .mayhen_pricing_sandbox_grid {
-        grid-template-columns: 1fr;
-    }
     .mayhen_pricing_sandbox_section {
-        padding: 24px 16px;
+        margin-top: 24px;
+        padding: 18px 13px;
+        border-radius: 14px;
+        background: #FAF8F4;
+        box-shadow: none;
+    }
+    .mayhen_pricing_sandbox_header {
+        text-align: left;
+        margin-bottom: 14px;
+    }
+    .mayhen_pricing_sandbox_kicker {
+        background: transparent;
+        padding: 0;
+        border-radius: 0;
+        margin-bottom: 6px;
+    }
+    .mayhen_pricing_sandbox_title {
+        font-size: 20px;
+    }
+    .mayhen_pricing_sandbox_desc {
+        font-size: 13px;
+    }
+    .mayhen_pricing_sandbox_grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+    .mayhen_pricing_sandbox_card {
+        padding: 13px 11px;
+        border-radius: 12px;
+        min-width: 0;
+    }
+    .mayhen_pricing_sandbox_icon {
+        font-size: 1.35rem;
+        margin-bottom: 8px;
+    }
+    .mayhen_pricing_sandbox_name {
+        font-size: 15px;
+        line-height: 1.28;
+    }
+    .mayhen_pricing_sandbox_card_text {
+        font-size: 12px;
+        line-height: 1.45;
+        margin-bottom: 10px;
+    }
+    .mayhen_pricing_sandbox_btn {
+        font-size: 12px;
     }
 }
