@@ -663,18 +663,223 @@
 /* Responsive adjustments */
 @media (max-width: 640px) {
     .mayhen_service_wrapper {
-        padding-top: var(--mayhen-space-lg);
+        padding-top: 18px;
+        padding-bottom: 48px;
+        overflow-x: hidden;
     }
     .mayhen_service_header {
-        margin-bottom: var(--mayhen-space-2xl);
+        text-align: left;
+        margin-bottom: 24px;
+    }
+    .mayhen_service_kicker {
+        background: transparent;
+        border: none;
+        padding: 0;
+        border-radius: 0;
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        margin-bottom: 8px;
+    }
+    .mayhen_service_title {
+        font-size: 26px;
+        line-height: 1.24;
+        margin-bottom: 10px;
+    }
+    .mayhen_service_desc {
+        font-size: 14px;
+        line-height: 1.6;
+        margin: 0 0 16px;
+    }
+    .mayhen_service_trust_strip {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px 10px;
+        padding: 12px 13px;
+        border-radius: 12px;
+        width: 100%;
+        box-sizing: border-box;
+        box-shadow: none;
+        margin: 0;
+    }
+    .mayhen_service_trust_item {
+        font-size: 12px;
+        line-height: 1.35;
     }
     .mayhen_service_section {
-        margin-top: var(--mayhen-space-3xl);
+        margin-top: 32px;
+    }
+    .mayhen_service_section_header {
+        text-align: left;
+        margin-bottom: 16px;
+    }
+    .mayhen_service_section_title {
+        font-size: 22px;
+        line-height: 1.28;
+    }
+    .mayhen_service_section_desc {
+        font-size: 13.5px;
+    }
+    .mayhen_service_packages_grid {
+        gap: 16px;
+    }
+    .mayhen_service_package_card {
+        padding: 20px 16px;
+        border-radius: 14px;
+        box-shadow: none;
+    }
+    .mayhen_service_package_featured {
+        box-shadow: none;
+        margin-top: 6px;
+    }
+    .mayhen_service_package_title {
+        font-size: 1.25rem;
+    }
+    .mayhen_service_package_price {
+        font-size: 1.55rem;
+    }
+    .mayhen_service_package_price_wrap {
+        padding: 10px 0;
+        margin-bottom: 14px;
+    }
+    .mayhen_service_package_features {
+        gap: 8px;
+        margin-bottom: 16px;
+    }
+    .mayhen_service_specs_grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+    .mayhen_service_spec_card {
+        padding: 14px 12px;
+        border-radius: 12px;
+        box-shadow: none;
+        min-width: 0;
+    }
+    .mayhen_service_spec_icon_wrap {
+        width: 34px;
+        height: 34px;
+        margin-bottom: 10px;
+    }
+    .mayhen_service_spec_title {
+        font-size: 1rem;
+        line-height: 1.3;
+    }
+    .mayhen_service_spec_desc {
+        font-size: 12.5px;
+        line-height: 1.5;
+    }
+    .mayhen_service_table_wrapper {
+        border-radius: 12px;
+        box-shadow: none;
+    }
+    .mayhen_service_table {
+        min-width: 520px;
+        font-size: 13px;
+    }
+    .mayhen_service_table th,
+    .mayhen_service_table td {
+        padding: 10px 12px;
     }
     .mayhen_service_combo_box {
-        padding: var(--mayhen-space-xl) var(--mayhen-space-md);
+        padding: 20px 14px;
+        border-radius: 14px;
+        box-shadow: none;
+        margin-top: 32px;
+    }
+    .mayhen_service_combo_header {
+        text-align: left;
+        margin-bottom: 14px;
+    }
+    .mayhen_service_combo_title {
+        font-size: 21px;
+    }
+    .mayhen_service_combo_desc {
+        font-size: 13.5px;
+    }
+    .mayhen_service_combo_grid {
+        gap: 10px;
+    }
+    .mayhen_service_combo_card {
+        padding: 15px 14px;
+        border-radius: 12px;
+        box-shadow: none;
+    }
+    .mayhen_service_combo_card_title {
+        font-size: 1.15rem;
+    }
+    .mayhen_service_steps_grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+    .mayhen_service_step_card {
+        padding: 14px 12px;
+        border-radius: 12px;
+        box-shadow: none;
+        min-width: 0;
+    }
+    .mayhen_service_step_card:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+    }
+    .mayhen_service_step_num {
+        font-size: 1.5rem;
+        margin-bottom: 6px;
+    }
+    .mayhen_service_step_title {
+        font-size: 1rem;
+    }
+    .mayhen_service_step_desc {
+        font-size: 12.5px;
+        line-height: 1.5;
+    }
+    .mayhen_service_diff_grid {
+        gap: 10px;
+    }
+    .mayhen_service_diff_card {
+        padding: 14px 13px;
+        gap: 12px;
+        border-radius: 12px;
+        box-shadow: none;
+    }
+    .mayhen_service_diff_icon_wrap {
+        width: 36px;
+        height: 36px;
+    }
+    .mayhen_service_diff_title {
+        font-size: 1.05rem;
+    }
+    .mayhen_service_faq_list {
+        gap: 10px;
+    }
+    .mayhen_service_faq_item {
+        padding: 14px 14px;
+        border-radius: 12px;
+        box-shadow: none;
+    }
+    .mayhen_service_faq_q {
+        font-size: 1rem;
+    }
+    .mayhen_service_faq_a {
+        font-size: 13.5px;
+        line-height: 1.6;
     }
     .mayhen_service_cta_box {
-        padding: var(--mayhen-space-2xl) var(--mayhen-space-md);
+        margin-top: 32px;
+        padding: 24px 16px;
+        border-radius: 16px;
+    }
+    .mayhen_service_cta_title {
+        font-size: 22px;
+    }
+    .mayhen_service_cta_desc {
+        font-size: 13.5px;
+        margin-bottom: 18px;
+    }
+    .mayhen_service_cta_actions {
+        flex-direction: column;
+        gap: 10px;
+    }
+    .mayhen_service_cta_actions > a {
+        width: 100%;
+        justify-content: center;
     }
 }
