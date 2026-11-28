@@ -1872,3 +1872,191 @@
 .mayhen_family_tree_canvas_drag_badge.is-gen {
     background: #7A5B24;
 }
+
+/* ==========================================================================
+   CLEAN QUIET LUXURY EDITORIAL MOBILE LAYOUT FOR /gia-pha (<= 640px)
+   Zero horizontal overflow on template cards, 2-col features & steps grids
+   ========================================================================== */
+@media (max-width: 640px) {
+    .mayhen_family_tree_seo_page {
+        overflow-x: hidden;
+    }
+
+    .mayhen_family_tree_container {
+        padding: 0 12px;
+        box-sizing: border-box;
+    }
+
+    .mayhen_family_tree_hero {
+        padding: 18px 0 26px;
+        background: #FCFBF9;
+    }
+
+    .mayhen_family_tree_hero_grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 18px;
+    }
+
+    .mayhen_family_tree_hero_grid > * {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .mayhen_family_tree_kicker {
+        padding: 0;
+        background: transparent;
+        border: 0;
+        font-size: 10.5px;
+        letter-spacing: 0.05em;
+        margin-bottom: 6px;
+    }
+
+    .mayhen_family_tree_hero_h1 {
+        font-size: 24px;
+        line-height: 1.24;
+        margin-bottom: 8px;
+    }
+
+    .mayhen_family_tree_hero_lead {
+        font-size: 13.5px;
+        line-height: 1.55;
+        margin-bottom: 14px;
+    }
+
+    /* Clean balanced CTA grid */
+    .mayhen_family_tree_hero_actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin-bottom: 14px;
+    }
+
+    .mayhen_family_tree_hero_actions > .mayhen_family_tree_btn_primary {
+        grid-column: 1 / -1;
+    }
+
+    .mayhen_family_tree_hero_actions > a,
+    .mayhen_family_tree_hero_actions > button {
+        width: 100%;
+        padding: 10px 10px;
+        font-size: 12.5px;
+        text-align: center;
+        justify-content: center;
+        box-sizing: border-box;
+    }
+
+    .mayhen_family_tree_trust_row {
+        gap: 8px 12px;
+        font-size: 11.5px;
+    }
+
+    .mayhen_family_tree_hero_visual {
+        padding: 12px;
+        border-radius: 14px;
+        box-shadow: 0 4px 16px rgba(28, 25, 23, 0.05);
+    }
+
+    .mayhen_family_tree_mini_diagram {
+        padding: 14px 10px;
+        border-radius: 12px;
+    }
+
+    .mayhen_family_tree_mini_node {
+        min-width: 0;
+        padding: 6px 8px;
+    }
+
+    .mayhen_family_tree_section {
+        padding: 28px 0;
+    }
+
+    .mayhen_family_tree_section_head {
+        text-align: left;
+        margin-bottom: 16px;
+    }
+
+    .mayhen_family_tree_section_head h2 {
+        font-size: 20px;
+        line-height: 1.28;
+    }
+
+    .mayhen_family_tree_section_head p {
+        font-size: 13px;
+        line-height: 1.5;
+    }
+
+    /* Fix horizontal overflow on 4 Template Cards */
+    .mayhen_family_tree_templates_grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+    }
+
+    .mayhen_family_tree_tpl_card {
+        min-width: 0;
+        max-width: 100%;
+        width: 100%;
+        box-sizing: border-box;
+        border-radius: 14px;
+        overflow: hidden;
+    }
+
+    .mayhen_family_tree_tpl_preview {
+        width: 100%;
+        max-width: 100%;
+        overflow: hidden;
+        padding: 12px 8px;
+        box-sizing: border-box;
+    }
+
+    .mayhen_family_tree_tpl_body {
+        padding: 14px 12px;
+    }
+
+    .mayhen_family_tree_tpl_actions {
+        display: grid;
+        grid-template-columns: 1fr 1.2fr;
+        gap: 8px;
+    }
+
+    .mayhen_family_tree_tpl_actions > a,
+    .mayhen_family_tree_tpl_actions > button {
+        width: 100%;
+        padding: 9px 8px;
+        font-size: 12px;
+        justify-content: center;
+        box-sizing: border-box;
+    }
+
+    /* Crisp 2-Column Grids for 6 Features & 4 Steps (Cuts scroll height in half) */
+    .mayhen_family_tree_features_grid,
+    .mayhen_family_tree_steps_grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 9px;
+    }
+
+    .mayhen_family_tree_feature_card,
+    .mayhen_family_tree_step_card {
+        padding: 12px 11px;
+        border-radius: 12px;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+
+    .mayhen_family_tree_feature_card h3,
+    .mayhen_family_tree_step_card h3 {
+        font-size: 13.5px;
+        line-height: 1.3;
+        margin: 6px 0 4px;
+    }
+
+    .mayhen_family_tree_feature_card p,
+    .mayhen_family_tree_step_card p {
+        font-size: 11.5px;
+        line-height: 1.45;
+    }
+
+    .mayhen_family_tree_faq_item {
+        padding: 12px 14px;
+        border-radius: 12px;
+    }
+}
