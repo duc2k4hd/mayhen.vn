@@ -69,6 +69,24 @@
             </div>
         @endif
 
+        {{-- Thanh Chọn Nhanh Mẫu Slide 16:9 Nổi Bật Ngay Đầu Trang --}}
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; background:#FFFFFF; border:1px solid #E8DFD3; border-radius:12px; padding:10px 14px; margin-bottom:14px;">
+            <span style="font-size:12px; font-weight:700; letter-spacing:0.04em; text-transform:uppercase; color:#6B6258;">
+                Chọn Mẫu Phim Slide 16:9:
+            </span>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; flex:1;">
+                @foreach($templates as $tpl)
+                    <button type="button" class="mayhen_slideshow_studio_tpl_card" data-template-pick="{{ $tpl['key'] }}" style="padding:7px 12px;">
+                        <span class="mayhen_slideshow_studio_tpl_swatch" style="width:40px; height:24px; background: {{ $tpl['preview_bg'] }};"></span>
+                        <span>
+                            <span class="mayhen_slideshow_studio_tpl_name" style="font-size:13px;">{{ $tpl['name'] }}</span>
+                            <span class="mayhen_slideshow_studio_tpl_badge">{{ $tpl['badge'] }}</span>
+                        </span>
+                    </button>
+                @endforeach
+            </div>
+        </div>
+
         <div class="mayhen_slideshow_studio_grid">
             {{-- LEFT PANEL: 15 CHOREOGRAPHED SCENES --}}
             <aside class="mayhen_slideshow_studio_panel">
@@ -134,7 +152,7 @@
             <aside class="mayhen_slideshow_studio_panel">
                 <div class="mayhen_slideshow_studio_tabs" role="tablist">
                     <button type="button" class="mayhen_slideshow_studio_tab is-active" data-studio-tab="scene">Chỉnh Cảnh Này</button>
-                    <button type="button" class="mayhen_slideshow_studio_tab" data-studio-tab="settings">Nhạc &amp; Cài Đặt</button>
+                    <button type="button" class="mayhen_slideshow_studio_tab" data-studio-tab="settings">Mẫu &amp; Nhạc</button>
                 </div>
 
                 {{-- TAB 1: EDIT CURRENT SCENE --}}
