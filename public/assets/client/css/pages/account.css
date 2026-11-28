@@ -820,18 +820,250 @@
     flex-wrap: wrap;
 }
 
+/* Compact My Invitations Page (/tai-khoan/thiep) — Desktop & Mobile-First */
+.mayhen_inv_page_head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+.mayhen_inv_page_head_left {
+    min-width: 0;
+}
+
+.mayhen_inv_title_row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.mayhen_inv_page_title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 24px;
+    font-weight: 600;
+    color: #1F1D1A;
+    margin: 0;
+    line-height: 1.2;
+}
+
+.mayhen_inv_quota_pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #FAF3E8;
+    border: 1px solid #EAE0D0;
+    color: #9C7A4A;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+}
+
+.mayhen_inv_page_sub {
+    margin: 4px 0 0;
+    font-size: 12.5px;
+    color: #7A726A;
+}
+
+.mayhen_inv_page_head_actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.mayhen_inv_claim_bar {
+    background: #FAF8F5;
+    border: 1px dashed #D3C3AB;
+    border-radius: 12px;
+    padding: 10px 14px;
+    margin-bottom: 18px;
+}
+
+.mayhen_inv_claim_summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    cursor: pointer;
+    list-style: none;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #4A423A;
+}
+.mayhen_inv_claim_summary::-webkit-details-marker {
+    display: none;
+}
+
+.mayhen_inv_claim_cta {
+    font-size: 12px;
+    font-weight: 600;
+    color: #9C7A4A;
+    white-space: nowrap;
+}
+
+.mayhen_inv_claim_form {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #ECE3D6;
+}
+
+.mayhen_inv_claim_input {
+    flex: 1;
+    max-width: 180px;
+    padding: 7px 11px;
+    border: 1px solid #DCD5CB;
+    border-radius: 8px;
+    font-family: monospace;
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 13px;
+    background: #FFFFFF;
+}
+
+.mayhen_inv_card_head {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.mayhen_inv_card_meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 12px;
+    color: #7A726A;
+}
+
+.mayhen_inv_exp_warn {
+    color: #B45309;
+    font-weight: 600;
+    background: #FEF3C7;
+    padding: 1px 6px;
+    border-radius: 4px;
+}
+.mayhen_inv_exp_danger {
+    color: #C62828;
+    font-weight: 600;
+    background: #FFEBEE;
+    padding: 1px 6px;
+    border-radius: 4px;
+}
+.mayhen_inv_exp_muted {
+    color: #616161;
+    font-weight: 600;
+    background: #EEEEEE;
+    padding: 1px 6px;
+    border-radius: 4px;
+}
+
+.mayhen_inv_readiness_compact {
+    margin: 0 !important;
+    padding: 8px 10px !important;
+}
+
+.mayhen_inv_link_row {
+    background: #FAF8F5;
+    border: 1px dashed #E5DCCF;
+    border-radius: 8px;
+    padding: 6px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11.5px;
+}
+
+.mayhen_inv_link_text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: monospace;
+    color: #9C7A4A;
+    min-width: 0;
+}
+
+.mayhen_inv_copy_sm {
+    padding: 3px 9px !important;
+    font-size: 11px !important;
+    flex-shrink: 0;
+}
+
+.mayhen_inv_primary_row {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: 7px;
+}
+
+.mayhen_inv_quick_grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.mayhen_inv_quick_btn {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 8px 4px;
+    border-radius: 9px;
+    border: 1px solid #E8DFD3;
+    background: #FCFBF9;
+    color: #3D362D;
+    font-size: 11.5px;
+    font-weight: 600;
+    text-decoration: none;
+    text-align: center;
+    white-space: nowrap;
+    transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+}
+.mayhen_inv_quick_btn:hover {
+    border-color: #C5A880;
+    background: #FAF3E8;
+    color: #1F1D1A;
+}
+
+.mayhen_inv_quick_btn--gold {
+    background: linear-gradient(135deg, #FAF1E2 0%, #F4E3C6 100%);
+    border-color: #D7BA8B;
+    color: #7D5B2B;
+}
+.mayhen_inv_quick_btn--gold:hover {
+    background: linear-gradient(135deg, #F4E4C8 0%, #ECD3A8 100%);
+    color: #5C4018;
+}
+
+.mayhen_inv_more_manage_bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 10px 0 8px;
+    border-bottom: 1px dashed #ECE3D6;
+    margin-bottom: 6px;
+}
+
 /* Grid Invitations List */
 .mayhen_account_invitations_grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 24px;
-    margin-bottom: 32px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 28px;
 }
 
 .mayhen_account_invitation_card {
     background: #FFFFFF;
     border: 1px solid #EAE3D9;
-    border-radius: 18px;
+    border-radius: 16px;
     overflow: hidden;
     display: flex;
     flex-direction: column;
@@ -839,14 +1071,14 @@
 }
 
 .mayhen_account_invitation_card:hover {
-    transform: translateY(-3px);
+    transform: translateY(-2px);
     box-shadow: 0 8px 24px rgba(31, 29, 26, 0.06);
     border-color: #D8CEBD;
 }
 
 .mayhen_account_card_media {
     position: relative;
-    height: 180px;
+    height: 156px;
     background: #2C2824;
 }
 
@@ -859,23 +1091,23 @@
 
 .mayhen_account_card_badge {
     position: absolute;
-    top: 12px;
-    left: 12px;
-    background: rgba(255, 255, 255, 0.9);
+    top: 10px;
+    left: 10px;
+    background: rgba(255, 255, 255, 0.92);
     backdrop-filter: blur(4px);
-    padding: 4px 10px;
-    border-radius: 8px;
+    padding: 3px 9px;
+    border-radius: 7px;
     font-size: 11px;
     font-weight: 600;
     color: #1F1D1A;
 }
 
 .mayhen_account_card_body {
-    padding: 20px;
+    padding: 15px;
     display: flex;
     flex-direction: column;
     flex-grow: 1;
-    gap: 12px;
+    gap: 10px;
 }
 
 .mayhen_account_card_title {
@@ -884,7 +1116,94 @@
     font-weight: 600;
     color: #1F1D1A;
     margin: 0;
-    line-height: 1.3;
+    line-height: 1.2;
+}
+
+@media (max-width: 1024px) {
+    .mayhen_account_invitations_grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+    }
+}
+
+@media (max-width: 680px) {
+    .mayhen_account_container {
+        padding: 14px 10px 44px;
+    }
+    .mayhen_account_breadcrumbs {
+        margin-bottom: 12px;
+        font-size: 12px;
+    }
+    .mayhen_account_header_card {
+        padding: 14px 16px;
+        border-radius: 14px;
+        gap: 12px;
+        margin-bottom: 14px;
+    }
+    .mayhen_account_user_profile {
+        gap: 12px;
+    }
+    .mayhen_account_avatar {
+        width: 44px;
+        height: 44px;
+        font-size: 20px;
+    }
+    .mayhen_account_greeting {
+        font-size: 10.5px;
+    }
+    .mayhen_account_username {
+        font-size: 20px;
+    }
+    .mayhen_account_meta_info {
+        font-size: 11.5px;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+    .mayhen_account_header_actions {
+        width: 100%;
+    }
+    .mayhen_account_header_actions .mayhen_account_btn {
+        flex: 1;
+        padding: 8px 12px;
+        font-size: 12.5px;
+    }
+    .mayhen_account_nav_tabs {
+        gap: 4px;
+        margin-bottom: 16px;
+    }
+    .mayhen_account_tab_link {
+        padding: 8px 11px;
+        font-size: 12.5px;
+        gap: 6px;
+    }
+    .mayhen_inv_page_head {
+        margin-bottom: 10px;
+    }
+    .mayhen_inv_page_title {
+        font-size: 20px;
+    }
+    .mayhen_inv_claim_bar {
+        padding: 9px 12px;
+        margin-bottom: 12px;
+    }
+    .mayhen_account_invitations_grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+    .mayhen_account_card_media {
+        height: 144px;
+    }
+    .mayhen_account_card_body {
+        padding: 12px;
+        gap: 9px;
+    }
+    .mayhen_account_card_title {
+        font-size: 18.5px;
+    }
+    .mayhen_inv_quick_btn {
+        padding: 7px 2px;
+        font-size: 11px;
+    }
 }
 
 .mayhen_account_card_date {

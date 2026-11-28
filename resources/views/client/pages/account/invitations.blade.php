@@ -7,88 +7,65 @@
 @section('account_breadcrumb', 'Thiệp Cưới Của Tôi')
 
 @section('account_content')
-    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px;">
-        <div>
-            <h2 style="font-family: 'Cormorant Garamond', serif; font-size: 26px; font-weight: 600; color: #1F1D1A; margin: 0;">
-                Danh Sách Thiệp Cưới ({{ $invitations->total() }})
-            </h2>
-            <p style="font-size: 13px; color: #7A726A; margin: 4px 0 0 0;">
-                Quản lý các mẫu thiệp cưới đang chuẩn bị cho ngày hôn lễ trọng đại của hai bạn.
-            </p>
-        </div>
-        <a href="{{ route('templates.index') }}" class="mayhen_account_btn mayhen_account_btn_gold mayhen_account_btn_sm">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <line x1="12" y1="5" x2="12" y2="19"></line>
-                <line x1="5" y1="12" x2="19" y2="12"></line>
-            </svg>
-            <span>Tạo Thêm Mẫu Mới</span>
-        </a>
-    </div>
-
-    {{-- Thanh Hiển Thị Gói Hiện Tại & Hạn Mức Tạo Thiệp --}}
-    @if(!empty($quotaSummary))
-        <div style="background: #FFFFFF; border: 1px solid #E8DFD3; border-radius: 12px; padding: 16px 20px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
-            <div>
-                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px;">
-                    <span style="display: inline-block; padding: 3px 10px; border-radius: 999px; background: #FAF3E8; color: #9C7A4A; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;">
+    <div class="mayhen_inv_page_head">
+        <div class="mayhen_inv_page_head_left">
+            <div class="mayhen_inv_title_row">
+                <h2 class="mayhen_inv_page_title">Thiệp Cưới Của Tôi ({{ $invitations->total() }})</h2>
+                @if(!empty($quotaSummary))
+                    <span class="mayhen_inv_quota_pill">
                         {{ $quotaSummary['plan_label'] }}
+                        @if(!$quotaSummary['is_unlimited'])
+                            &bull; {{ $quotaSummary['used'] }}/{{ $quotaSummary['limit'] }} thiệp
+                        @endif
                     </span>
-                    @if(!empty($quotaSummary['plan_expires_at']))
-                        <span style="font-size: 12px; color: #6B6258;">
-                            Hạn gói đến: <strong>{{ $quotaSummary['plan_expires_at']->format('d/m/Y') }}</strong>
-                        </span>
-                    @endif
-                </div>
-                <div style="font-size: 13px; color: #3D362D;">
-                    @if($quotaSummary['is_unlimited'])
-                        Tài khoản quản trị: <strong>Không giới hạn lượt tạo thiệp</strong>.
-                    @else
-                        Hạn mức tạo thiệp: <strong>{{ $quotaSummary['used'] }} / {{ $quotaSummary['limit'] }} thiệp</strong>
-                        (còn lại <strong>{{ $quotaSummary['remaining'] }}</strong> lượt &bull; tính cả thiệp đã xóa &bull; mỗi thiệp mới tồn tại <strong>{{ $quotaSummary['duration_months'] }} tháng</strong>).
-                    @endif
-                </div>
-            </div>
-            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                @if(!$quotaSummary['is_unlimited'])
-                    @if($quotaSummary['plan_slug'] === 'plus')
-                        <a href="{{ route('checkout.show', 'pro') }}" class="mayhen_account_btn mayhen_account_btn_gold mayhen_account_btn_sm">Nâng Cấp Lên Pro VIP (1 Năm / 30 Thiệp)</a>
-                    @elseif($quotaSummary['plan_slug'] === 'pro')
-                        <span style="display: inline-flex; align-items: center; padding: 6px 12px; border-radius: 8px; background: #ECFDF5; color: #065F46; border: 1px solid #A7F3D0; font-size: 12px; font-weight: 600;">
-                            Gói Pro đang hiệu lực{{ !empty($quotaSummary['plan_expires_at']) ? ' đến '.$quotaSummary['plan_expires_at']->format('d/m/Y') : '' }}
-                        </span>
-                    @else
-                        <a href="{{ route('pricing') }}" class="mayhen_account_btn mayhen_account_btn_gold mayhen_account_btn_sm">Nâng Cấp Plus / Pro</a>
-                    @endif
                 @endif
             </div>
+            @if(!empty($quotaSummary) && !$quotaSummary['is_unlimited'])
+                <p class="mayhen_inv_page_sub">
+                    Còn <strong>{{ $quotaSummary['remaining'] }}</strong> lượt tạo &bull; mỗi thiệp mới lưu trữ <strong>{{ $quotaSummary['duration_months'] }} tháng</strong>
+                    @if(!empty($quotaSummary['plan_expires_at']))
+                        &bull; Hạn gói: {{ $quotaSummary['plan_expires_at']->format('d/m/Y') }}
+                    @endif
+                </p>
+            @endif
         </div>
-    @endif
+        <div class="mayhen_inv_page_head_actions">
+            @if(!empty($quotaSummary) && !$quotaSummary['is_unlimited'] && $quotaSummary['plan_slug'] !== 'pro')
+                <a href="{{ $quotaSummary['plan_slug'] === 'plus' ? route('checkout.show', 'pro') : route('pricing') }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm">
+                    Nâng Cấp Gói
+                </a>
+            @endif
+            <a href="{{ route('templates.index') }}" class="mayhen_account_btn mayhen_account_btn_gold mayhen_account_btn_sm">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                <span>Tạo Mẫu Mới</span>
+            </a>
+        </div>
+    </div>
 
-    {{-- Hộp Nhập Mã Bàn Giao Từ Studio --}}
-    <div style="background: #FAF8F5; border: 1px dashed #C5A880; border-radius: 12px; padding: 14px 18px; margin-bottom: 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
-        <div>
-            <strong style="display: block; font-size: 14px; color: #1F1D1A; margin-bottom: 2px;">
-                🔑 Bạn có mã nhận thiệp cưới từ Studio / Wedding Planner?
-            </strong>
-            <span style="font-size: 12px; color: #7A726A;">
-                Nhập mã bàn giao 6 ký tự do Studio cung cấp để nhận quyền quản lý thiệp cưới của hai bạn.
-            </span>
-        </div>
-        <form action="{{ route('account.claim_partner_invitation') }}" method="POST" style="display: flex; gap: 8px; margin: 0;">
+    {{-- Thanh Gọn Nhập Mã Bàn Giao Từ Studio (mở khi cần để tiết kiệm không gian) --}}
+    <details class="mayhen_inv_claim_bar">
+        <summary class="mayhen_inv_claim_summary">
+            <span>🔑 Có mã nhận thiệp cưới 6 ký tự từ Studio / Wedding Planner?</span>
+            <span class="mayhen_inv_claim_cta">Nhập mã ▾</span>
+        </summary>
+        <form action="{{ route('account.claim_partner_invitation') }}" method="POST" class="mayhen_inv_claim_form">
             @csrf
-            <input 
-                type="text" 
-                name="handover_code" 
-                maxlength="6" 
-                placeholder="Ví dụ: AB88CD" 
-                required 
-                style="padding: 6px 12px; border: 1px solid #DCD5CB; border-radius: 6px; font-family: monospace; font-weight: 700; text-transform: uppercase; width: 130px; font-size: 13px;"
+            <input
+                type="text"
+                name="handover_code"
+                maxlength="6"
+                placeholder="Ví dụ: AB88CD"
+                required
+                class="mayhen_inv_claim_input"
             >
             <button type="submit" class="mayhen_account_btn mayhen_account_btn_primary mayhen_account_btn_sm">
                 Nhận Thiệp
             </button>
         </form>
-    </div>
+    </details>
 
     @if($invitations->isNotEmpty())
         <div class="mayhen_account_invitations_grid">
@@ -128,70 +105,51 @@
                     </div>
 
                     <div class="mayhen_account_card_body">
-                        <h3 class="mayhen_account_card_title">{{ $groomName }} & {{ $brideName }}</h3>
-
-                        <div class="mayhen_account_card_date">
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                                <line x1="16" y1="2" x2="16" y2="6"></line>
-                                <line x1="8" y1="2" x2="8" y2="6"></line>
-                                <line x1="3" y1="10" x2="21" y2="10"></line>
-                            </svg>
-                            <span>
-                                @if($wedding && $wedding->wedding_date)
-                                    {{ \Carbon\Carbon::parse($wedding->wedding_date)->format('d/m/Y') }}
+                        <div class="mayhen_inv_card_head">
+                            <h3 class="mayhen_account_card_title">{{ $groomName }} &amp; {{ $brideName }}</h3>
+                            <div class="mayhen_inv_card_meta">
+                                <span>{{ $wedding && $wedding->wedding_date ? \Carbon\Carbon::parse($wedding->wedding_date)->format('d/m/Y') : 'Chưa đặt ngày' }}</span>
+                                <span>&bull;</span>
+                                <span>{{ $guestCount }} khách</span>
+                                <span>&bull;</span>
+                                @if($inv->expires_at)
+                                    @php
+                                        $isExpired = $inv->expires_at->isPast();
+                                        $daysDiff = (int) now()->diffInDays($inv->expires_at, false);
+                                    @endphp
+                                    @if(!$isExpired && $daysDiff <= 14)
+                                        <span class="mayhen_inv_exp_warn">Còn {{ $daysDiff }} ngày</span>
+                                    @elseif($isExpired && abs($daysDiff) <= 7)
+                                        <span class="mayhen_inv_exp_danger">Ân hạn {{ 7 - abs($daysDiff) }} ngày</span>
+                                    @elseif($isExpired)
+                                        <span class="mayhen_inv_exp_muted">Hết hạn</span>
+                                    @else
+                                        <span>HSD {{ $inv->expires_at->format('d/m/Y') }}</span>
+                                    @endif
                                 @else
-                                    Chưa đặt ngày cưới
+                                    <span>Vĩnh viễn</span>
                                 @endif
-                            </span>
+                            </div>
                         </div>
 
-                        <div style="display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: #8C827A; flex-wrap: wrap; gap: 4px;">
-                            <span>Khách mời: <strong>{{ $guestCount }}</strong></span>
-                            @if($inv->expires_at)
-                                @php
-                                    $isExpired = $inv->expires_at->isPast();
-                                    $daysDiff = (int) now()->diffInDays($inv->expires_at, false);
-                                @endphp
-                                @if(!$isExpired && $daysDiff <= 14)
-                                    <span style="color: #B45309; font-weight: 600; background: #FEF3C7; padding: 2px 6px; border-radius: 4px;">
-                                        ⚠️ Còn {{ $daysDiff }} ngày
-                                    </span>
-                                @elseif($isExpired && abs($daysDiff) <= 7)
-                                    <span style="color: #C62828; font-weight: 600; background: #FFEBEE; padding: 2px 6px; border-radius: 4px;">
-                                        ⏳ Ân hạn (còn {{ 7 - abs($daysDiff) }} ngày)
-                                    </span>
-                                @elseif($isExpired)
-                                    <span style="color: #616161; font-weight: 600; background: #EEEEEE; padding: 2px 6px; border-radius: 4px;">
-                                        🔒 Hết hạn lưu trữ
-                                    </span>
-                                @else
-                                    <span>Hạn dùng: {{ $inv->expires_at->format('d/m/Y') }}</span>
-                                @endif
-                            @else
-                                <span>Không thời hạn</span>
-                            @endif
-                        </div>
-
-                        {{-- Bảng Đánh Giá Độ Sẵn Sàng Ngày Cưới (TASK-VAL-12) --}}
+                        {{-- Độ Sẵn Sàng (gọn 1 hàng) --}}
                         @php
                             $readiness = $readinessMap[$inv->id] ?? null;
                         @endphp
                         @if($readiness)
-                            <div class="mayhen_readiness_indicator">
+                            <div class="mayhen_readiness_indicator mayhen_inv_readiness_compact">
                                 <div class="mayhen_readiness_header">
                                     <span class="mayhen_readiness_title">
-                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
-                                        Sẵn sàng: <strong style="color: {{ $readiness['score'] >= 85 ? '#2E7D32' : ($readiness['score'] >= 50 ? '#C5A880' : '#C62828') }};">{{ $readiness['score'] }}%</strong>
+                                        Sẵn sàng: <strong style="color: {{ $readiness['score'] >= 85 ? '#2E7D32' : ($readiness['score'] >= 50 ? '#9C7A4A' : '#C62828') }};">{{ $readiness['score'] }}%</strong>
                                     </span>
-                                    <button 
-                                        type="button" 
-                                        class="mayhen_readiness_toggle_btn" 
+                                    <button
+                                        type="button"
+                                        class="mayhen_readiness_toggle_btn"
                                         data-invitation-id="{{ $inv->id }}"
                                         data-couple-name="{{ $groomName }} & {{ $brideName }}"
                                         data-readiness="{{ json_encode($readiness) }}"
                                     >
-                                        Xem 7 bước ({{ $readiness['passed_count'] }}/{{ $readiness['total_count'] }})
+                                        {{ $readiness['passed_count'] }}/{{ $readiness['total_count'] }} bước ›
                                     </button>
                                 </div>
                                 <div class="mayhen_readiness_track">
@@ -201,17 +159,15 @@
                         @endif
 
                         <!-- Link thiệp công khai -->
-                        <div style="background: #FAF8F5; border: 1px dashed #EAE3D9; border-radius: 8px; padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px;">
-                            <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: monospace; color: #9C7A4A;">
-                                {{ url('/thiep/' . $inv->slug) }}
-                            </span>
-                            <button type="button" class="mayhen_account_copy_btn" style="padding: 3px 8px; font-size: 11px;" data-copy-invitation-url="{{ url('/thiep/' . $inv->slug) }}" data-default-label="Chép">
+                        <div class="mayhen_inv_link_row">
+                            <span class="mayhen_inv_link_text">{{ url('/thiep/' . $inv->slug) }}</span>
+                            <button type="button" class="mayhen_account_copy_btn mayhen_inv_copy_sm" data-copy-invitation-url="{{ url('/thiep/' . $inv->slug) }}" data-default-label="Chép">
                                 <span class="mayhen_copy_label">Chép</span>
                             </button>
                         </div>
 
-                        <!-- 1. Cặp nút hành động chính (Primary Bar) -->
-                        <div style="display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; margin-top: 14px;">
+                        <!-- 1. Cặp nút hành động chính -->
+                        <div class="mayhen_inv_primary_row">
                             <a href="{{ route('invitation.create', ['edit' => $inv->slug]) }}" class="mayhen_account_btn mayhen_account_btn_primary mayhen_account_btn_sm">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <path d="M12 20h9"></path>
@@ -229,9 +185,9 @@
                             </a>
                         </div>
 
-                        <!-- 2. Nhóm 6 công cụ vận hành cốt lõi hàng ngày -->
-                        <div class="mayhen_account_card_actions" style="margin-top: 10px; padding-top: 10px;">
-                            <a href="{{ route('guests.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Quản lý danh sách khách mời & RSVP">
+                        <!-- 2. Lưới 6 nút gọn 3 cột (tận dụng toàn bộ chiều ngang) -->
+                        <div class="mayhen_inv_quick_grid">
+                            <a href="{{ route('guests.index', $inv->id) }}" class="mayhen_inv_quick_btn" title="Quản lý danh sách khách mời & RSVP">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
                                     <circle cx="9" cy="7" r="4"></circle>
@@ -239,7 +195,15 @@
                                 <span>Khách Mời</span>
                             </a>
 
-                            <a href="{{ route('seating.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Sơ đồ xếp bàn tiệc cưới">
+                            <a href="{{ route('account.slideshow.studio', $inv->id) }}" class="mayhen_inv_quick_btn mayhen_inv_quick_btn--gold" title="Tạo Slide Trình Chiếu 16:9 màn hình LED tiệc cưới (Gói Plus trở lên)">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                                    <polygon points="10 7.5 15 10 10 12.5 10 7.5"></polygon>
+                                </svg>
+                                <span>Slide 16:9</span>
+                            </a>
+
+                            <a href="{{ route('seating.index', $inv->id) }}" class="mayhen_inv_quick_btn" title="Sơ đồ xếp bàn tiệc cưới">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <circle cx="12" cy="12" r="10"></circle>
                                     <circle cx="12" cy="12" r="4"></circle>
@@ -247,21 +211,14 @@
                                 <span>Xếp Bàn</span>
                             </a>
 
-                            <a href="{{ route('coordination.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Bảng điều khiển & điều phối ngày cưới realtime">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-                                </svg>
-                                <span>Điều Phối</span>
-                            </a>
-
-                            <a href="{{ route('account.wishes.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Sổ lưu bút & lời chúc phúc">
+                            <a href="{{ route('account.wishes.index', $inv->id) }}" class="mayhen_inv_quick_btn" title="Sổ lưu bút & lời chúc phúc">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
                                 </svg>
-                                <span>Sổ Lưu Bút</span>
+                                <span>Lưu Bút</span>
                             </a>
 
-                            <a href="{{ route('account.gifts.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Quản lý tiền mừng cưới & VietQR">
+                            <a href="{{ route('account.gifts.index', $inv->id) }}" class="mayhen_inv_quick_btn" title="Quản lý tiền mừng cưới & VietQR">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <rect x="2" y="4" width="20" height="16" rx="2"></rect>
                                     <line x1="2" y1="10" x2="22" y2="10"></line>
@@ -269,34 +226,52 @@
                                 <span>Sổ Mừng</span>
                             </a>
 
-                            <a href="{{ route('account.invitations.settings', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Cài đặt thiệp cưới">
+                            <a href="{{ route('account.invitations.settings', $inv->id) }}" class="mayhen_inv_quick_btn" title="Cài đặt thiệp cưới">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <circle cx="12" cy="12" r="3"></circle>
                                     <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
                                 </svg>
                                 <span>Cài Đặt</span>
                             </a>
-
-                            <a href="{{ route('account.slideshow.studio', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_gold mayhen_account_btn_sm" style="grid-column: 1 / -1;" title="Tạo Slide Trình Chiếu 16:9 màn hình LED tiệc cưới (Gói Plus trở lên)">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
-                                    <polygon points="10 7.5 15 10 10 12.5 10 7.5"></polygon>
-                                    <line x1="8" y1="21" x2="16" y2="21"></line>
-                                    <line x1="12" y1="17" x2="12" y2="21"></line>
-                                </svg>
-                                <span>Slide Trình Chiếu 16:9 (LED Tiệc Cưới)</span>
-                            </a>
                         </div>
 
-                        <!-- 3. Ngăn công cụ mở rộng & hậu sự kiện (Progressive Disclosure) -->
+                        <!-- 3. Ngăn công cụ mở rộng, xuất bản, gia hạn & tải kỷ niệm (gọn sạch) -->
                         <details class="mayhen_account_more_tools">
                             <summary class="mayhen_account_more_tools_summary">
-                                <span>Công cụ mở rộng &amp; Hậu sự kiện (35)</span>
+                                <span>Thêm công cụ &amp; Quản lý thiệp</span>
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                                     <polyline points="6 9 12 15 18 9"></polyline>
                                 </svg>
                             </summary>
+                            <div class="mayhen_inv_more_manage_bar">
+                                @if(!$isLocked)
+                                    <form action="{{ route('account.invitations.toggle_publish', $inv->id) }}" method="POST" style="margin: 0; grid-column: 1 / -1;" @if($inv->is_published) onsubmit="return confirm('Bạn có chắc muốn tạm dừng xuất bản thiệp cưới này về bản nháp? Khách truy cập đường link công khai sẽ tạm thời không xem được thiệp.');" @endif>
+                                        @csrf
+                                        <button type="submit" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" style="width: 100%;">
+                                            {{ $inv->is_published ? 'Tạm Dừng Xuất Bản' : 'Xuất Bản Trực Tuyến' }}
+                                        </button>
+                                    </form>
+                                @else
+                                    <button type="button" disabled class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" style="grid-column: 1 / -1; width: 100%; opacity: 0.6; cursor: not-allowed;">
+                                        Tạm Khóa Bởi Quản Trị
+                                    </button>
+                                @endif
+
+                                <button type="button" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm btn-open-renewal-modal" data-invitation-id="{{ $inv->id }}" style="border-color: #C5A880; color: #9C7A4A; font-weight: 600;">
+                                    <span>Gia Hạn</span>
+                                </button>
+
+                                <a href="{{ route('account.invitations.download_archive', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Tải toàn bộ dữ liệu kỷ niệm .ZIP">
+                                    <span>Tải .ZIP</span>
+                                </a>
+                            </div>
                             <div class="mayhen_account_card_actions mayhen_account_more_tools_grid">
+                            <a href="{{ route('coordination.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Bảng điều khiển & điều phối ngày cưới realtime">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                                </svg>
+                                <span>Điều Phối</span>
+                            </a>
                             <a href="{{ route('account.planner.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Kế hoạch việc cần làm & dự toán chi phí">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <path d="M9 11l3 3L22 4"></path>
@@ -786,37 +761,6 @@
                             </a>
                             </div>
                         </details>
-
-                        <div style="margin-top: 8px;">
-                            @if(!$isLocked)
-                                <form action="{{ route('account.invitations.toggle_publish', $inv->id) }}" method="POST" style="margin: 0;" @if($inv->is_published) onsubmit="return confirm('Bạn có chắc muốn tạm dừng xuất bản thiệp cưới này về bản nháp? Khách truy cập đường link công khai sẽ tạm thời không xem được thiệp.');" @endif>
-                                    @csrf
-                                    <button type="submit" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" style="width: 100%;">
-                                        {{ $inv->is_published ? 'Tạm Dừng Xuất Bản' : 'Xuất Bản Trực Tuyến' }}
-                                    </button>
-                                </form>
-                            @else
-                                <button type="button" disabled class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" style="width: 100%; opacity: 0.6; cursor: not-allowed;">
-                                    Tạm Khóa Bởi Quản Trị
-                                </button>
-                            @endif
-
-                            {{-- Nút Tự Phục Vụ Gia Hạn & Nâng Cấp Hạn Dùng (Mục 13.4 DOCX) --}}
-                            <button type="button" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm btn-open-renewal-modal" data-invitation-id="{{ $inv->id }}" style="width: 100%; margin-top: 6px; border-color: #C5A880; color: #9C7A4A; font-weight: 600;">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                                <span>Gia Hạn & Nâng Cấp</span>
-                            </button>
-
-                            {{-- Nút Xuất & Tải Trọn Bộ Kỷ Niệm Cưới .ZIP (Mục 6.5 & 13.4 DOCX) --}}
-                            <a href="{{ route('account.invitations.download_archive', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" style="width: 100%; margin-top: 6px; border-color: #E2D9CF; color: #5C554D;" title="Tải toàn bộ dữ liệu kỷ niệm: CSV khách, lời chúc, JSON và trang kỷ niệm offline">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                                    <polyline points="7 10 12 15 17 10"></polyline>
-                                    <line x1="12" y1="15" x2="12" y2="3"></line>
-                                </svg>
-                                <span>Tải Kỷ Niệm (.ZIP)</span>
-                            </a>
-                        </div>
                     </div>
                 </div>
             @endforeach
