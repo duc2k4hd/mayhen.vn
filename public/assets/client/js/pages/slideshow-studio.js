@@ -322,38 +322,64 @@ document.addEventListener('DOMContentLoaded', () => {
         showToast('Đã căn giữa lại vị trí ảnh.');
     });
 
-    // Upload photo
+    // Nén ảnh tải lên trực tiếp trên trình duyệt thành data:image/webp nhẹ dung lượng (tối đa 1280px)
+    function compressImageToDataUri(file, maxDim = 1280, quality = 0.78) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onerror = () => reject(new Error('Không thể đọc tệp ảnh.'));
+            reader.onload = () => {
+                const img = new Image();
+                img.onerror = () => reject(new Error('Định dạng ảnh không hợp lệ.'));
+                img.onload = () => {
+                    const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+                    const w = Math.max(1, Math.round(img.width * scale));
+                    const h = Math.max(1, Math.round(img.height * scale));
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    if (!ctx) return reject(new Error('Trình duyệt không hỗ trợ nén ảnh.'));
+                    ctx.drawImage(img, 0, 0, w, h);
+
+                    let dataUrl = canvas.toDataURL('image/webp', quality);
+                    if (!dataUrl.startsWith('data:image/webp')) {
+                        dataUrl = canvas.toDataURL('image/jpeg', quality);
+                    }
+                    // Nếu vẫn hơi lớn (> 380KB base64), nén nhẹ thêm một nhịp để đảm bảo mượt
+                    if (dataUrl.length > 380000) {
+                        dataUrl = canvas.toDataURL('image/webp', 0.62);
+                        if (!dataUrl.startsWith('data:image/webp')) {
+                            dataUrl = canvas.toDataURL('image/jpeg', 0.62);
+                        }
+                    }
+                    resolve(dataUrl);
+                };
+                img.src = String(reader.result || '');
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    // Upload photo -> chuyển trực tiếp sang data:image/webp;base64 siêu nhẹ (không tốn dung lượng ổ đĩa server)
     const uploadInput = root.querySelector('[data-ms-upload-photo]');
     uploadInput?.addEventListener('change', async () => {
         const file = uploadInput.files?.[0];
         if (!file) return;
-        const formData = new FormData();
-        formData.append('file', file);
-        formData.append('invitation_id', String(data.invitation_id || ''));
 
-        showToast('Đang tải ảnh lên...');
+        showToast('Đang nén ảnh sang data:image siêu nhẹ...');
         try {
-            const res = await fetch(data.upload_url, {
-                method: 'POST',
-                headers: { 'X-CSRF-TOKEN': csrfToken, Accept: 'application/json' },
-                body: formData,
-            });
-            const json = await res.json();
-            const uploadedUrl = json.url || json.data?.url || json.path;
-            if (!res.ok || !uploadedUrl) {
-                showToast(json.message || 'Không thể tải ảnh lên.');
-                return;
-            }
-            if (!state.photos.includes(uploadedUrl)) state.photos.unshift(uploadedUrl);
+            const dataUri = await compressImageToDataUri(file, 1280, 0.78);
+            if (!state.photos.includes(dataUri)) state.photos.unshift(dataUri);
             const s = currentSlide();
             if (s) {
                 const keys = slotKeys(state.activePhotoSlot);
-                s[keys.url] = uploadedUrl;
+                s[keys.url] = dataUri;
             }
             renderAll();
-            showToast('Đã cập nhật ảnh mới!');
-        } catch {
-            showToast('Lỗi kết nối khi tải ảnh.');
+            const kb = Math.round((dataUri.length * 3) / 4 / 1024);
+            showToast(`Đã nén ảnh (~${kb} KB) và áp dụng vào cảnh!`);
+        } catch (err) {
+            showToast(err?.message || 'Không thể xử lý tệp ảnh này.');
         } finally {
             uploadInput.value = '';
         }

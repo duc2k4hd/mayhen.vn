@@ -9,6 +9,9 @@ use Illuminate\Support\Str;
 
 class WeddingSlideshowService
 {
+    /** @var array<string, string> */
+    protected array $dataUriCache = [];
+
     /**
      * Hiện tại tập trung duy nhất 1 mẫu chuẩn điện ảnh After Effects:
      * "Định Mệnh Có Em" — tái hiện trung thực 15 phân cảnh từ video tham chiếu ocdmupze8bs
@@ -197,7 +200,131 @@ class WeddingSlideshowService
             $photos[] = '/assets/client/images/hero-default.webp';
         }
 
-        return array_slice($photos, 0, 24);
+        $photos = array_slice($photos, 0, 24);
+
+        return array_map(fn (string $url): string => $this->toOptimizedDataUri($url), $photos);
+    }
+
+    /**
+     * Chuyển đổi ảnh nội bộ (/storage/..., /assets/...) sang data:image/webp;base64,...
+     * nén nhẹ dung lượng (tối đa 1280px, chất lượng 78%) giúp giảm tải lưu trữ và hiển thị tức thì.
+     */
+    public function toOptimizedDataUri(string $url, int $maxDimension = 1280, int $quality = 78): string
+    {
+        $clean = trim($url);
+        if ($clean === '') {
+            return '';
+        }
+
+        if ($this->isSafeRasterDataUri($clean)) {
+            return $clean;
+        }
+
+        if (isset($this->dataUriCache[$clean])) {
+            return $this->dataUriCache[$clean];
+        }
+
+        $localPath = $this->resolveLocalImagePath($clean);
+        if ($localPath === null || ! is_file($localPath) || ! is_readable($localPath)) {
+            return $clean;
+        }
+
+        $raw = @file_get_contents($localPath);
+        if ($raw === false || $raw === '') {
+            return $clean;
+        }
+
+        if (function_exists('imagecreatefromstring')) {
+            $src = @imagecreatefromstring($raw);
+            if ($src !== false) {
+                $origW = imagesx($src);
+                $origH = imagesy($src);
+
+                if ($origW > 0 && $origH > 0) {
+                    $scale = min(1.0, $maxDimension / max($origW, $origH));
+                    $targetW = max(1, (int) round($origW * $scale));
+                    $targetH = max(1, (int) round($origH * $scale));
+
+                    $dst = imagecreatetruecolor($targetW, $targetH);
+                    imagealphablending($dst, false);
+                    imagesavealpha($dst, true);
+                    imagecopyresampled($dst, $src, 0, 0, 0, 0, $targetW, $targetH, $origW, $origH);
+                    imagedestroy($src);
+
+                    ob_start();
+                    $mime = 'image/jpeg';
+                    if (function_exists('imagewebp')) {
+                        imagewebp($dst, null, $quality);
+                        $mime = 'image/webp';
+                    } else {
+                        imagejpeg($dst, null, $quality);
+                    }
+                    $encoded = (string) ob_get_clean();
+                    imagedestroy($dst);
+
+                    if ($encoded !== '') {
+                        $dataUri = 'data:'.$mime.';base64,'.base64_encode($encoded);
+                        if (strlen($dataUri) <= 450000) {
+                            return $this->dataUriCache[$clean] = $dataUri;
+                        }
+                    }
+                } else {
+                    imagedestroy($src);
+                }
+            }
+        }
+
+        // Fallback nếu GD không đọc được định dạng (nhưng file vẫn nhỏ gọn)
+        $ext = strtolower(pathinfo($localPath, PATHINFO_EXTENSION));
+        $mimeMap = ['webp' => 'image/webp', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png'];
+        if (isset($mimeMap[$ext]) && strlen($raw) <= 320000) {
+            $dataUri = 'data:'.$mimeMap[$ext].';base64,'.base64_encode($raw);
+
+            return $this->dataUriCache[$clean] = $dataUri;
+        }
+
+        return $clean;
+    }
+
+    protected function resolveLocalImagePath(string $url): ?string
+    {
+        $path = $url;
+        if (str_starts_with($url, 'http://') || str_starts_with($url, 'https://')) {
+            $parsedPath = parse_url($url, PHP_URL_PATH);
+            $path = is_string($parsedPath) ? $parsedPath : '';
+        }
+
+        if (! str_starts_with($path, '/') || str_contains($path, '..')) {
+            return null;
+        }
+
+        $relative = ltrim($path, '/');
+        if (! str_starts_with($relative, 'assets/') && ! str_starts_with($relative, 'storage/')) {
+            return null;
+        }
+
+        $publicFull = public_path($relative);
+        if (is_file($publicFull)) {
+            return $publicFull;
+        }
+
+        if (str_starts_with($relative, 'storage/')) {
+            $storageFull = storage_path('app/public/'.substr($relative, strlen('storage/')));
+            if (is_file($storageFull)) {
+                return $storageFull;
+            }
+        }
+
+        return null;
+    }
+
+    protected function isSafeRasterDataUri(string $value): bool
+    {
+        if (strlen($value) > 450000) {
+            return false;
+        }
+
+        return (bool) preg_match('/^data:image\/(webp|jpeg|jpg|png);base64,[A-Za-z0-9+\/=]+$/', $value);
     }
 
     /**
@@ -538,11 +665,18 @@ class WeddingSlideshowService
         if ($clean === '') {
             return '';
         }
+        if ($this->isSafeRasterDataUri($clean)) {
+            return $clean;
+        }
         if (str_starts_with($clean, '/') && ! str_starts_with($clean, '//')) {
-            return Str::limit($clean, 500, '');
+            $converted = $this->toOptimizedDataUri($clean);
+
+            return $this->isSafeRasterDataUri($converted) ? $converted : Str::limit($clean, 500, '');
         }
         if (filter_var($clean, FILTER_VALIDATE_URL) && (str_starts_with($clean, 'https://') || str_starts_with($clean, 'http://'))) {
-            return Str::limit($clean, 500, '');
+            $converted = $this->toOptimizedDataUri($clean);
+
+            return $this->isSafeRasterDataUri($converted) ? $converted : Str::limit($clean, 500, '');
         }
 
         return '';

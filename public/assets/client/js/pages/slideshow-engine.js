@@ -17,6 +17,9 @@ function esc(value) {
 function safeImg(url) {
     const clean = String(url ?? '').trim();
     if (!clean) return FALLBACK_PHOTO;
+    if (/^data:image\/(webp|jpeg|jpg|png);base64,[A-Za-z0-9+/=]+$/.test(clean)) {
+        return clean;
+    }
     if (clean.startsWith('/') || clean.startsWith('http://') || clean.startsWith('https://')) {
         return clean;
     }
