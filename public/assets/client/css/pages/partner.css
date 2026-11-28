@@ -720,3 +720,213 @@
     margin-bottom: 0.35rem;
 }
 
+/* ==========================================================================
+   6. PARTNER REGISTRATION PAGE (/doi-tac/dang-ky) & MOBILE EDITORIAL POLISH
+   ========================================================================== */
+.mayhen_partner_reg_wrap {
+    max-width: 780px;
+    margin: 0 auto;
+}
+
+.mayhen_partner_reg_header {
+    text-align: center;
+    margin-bottom: 2.25rem;
+}
+
+.mayhen_partner_reg_title {
+    font-family: var(--font-heading, "Cormorant Garamond", Georgia, serif);
+    font-size: clamp(1.65rem, 3.6vw, 2.45rem);
+    font-weight: 600;
+    color: #1F1D1A;
+    margin: 0.5rem 0;
+    line-height: 1.24;
+}
+
+.mayhen_partner_reg_desc {
+    font-size: 0.98rem;
+    color: #6E685F;
+    max-width: 580px;
+    margin: 0 auto;
+    line-height: 1.6;
+}
+
+.mayhen_partner_reg_benefits {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+}
+
+.mayhen_partner_reg_benefit_card {
+    background: #FFFFFF;
+    border: 1px solid #EBE5DC;
+    border-radius: 12px;
+    padding: 1.2rem 1rem;
+    text-align: center;
+    min-width: 0;
+}
+
+.mayhen_partner_reg_benefit_icon {
+    font-size: 1.6rem;
+    margin-bottom: 0.35rem;
+}
+
+.mayhen_partner_reg_benefit_card strong {
+    display: block;
+    font-size: 0.92rem;
+    color: #1F1D1A;
+    margin-bottom: 0.25rem;
+}
+
+.mayhen_partner_reg_benefit_card span {
+    font-size: 0.78rem;
+    color: #8C8479;
+    line-height: 1.45;
+    display: block;
+}
+
+.mayhen_partner_form_row_2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.mayhen_partner_field_error {
+    color: #C62828;
+    font-size: 0.8rem;
+    margin-top: 0.3rem;
+    display: block;
+}
+
+.mayhen_partner_reg_submit {
+    margin-top: 1.5rem;
+}
+
+.mayhen_partner_reg_submit_btn {
+    width: 100%;
+    padding: 0.9rem 1.25rem;
+    font-size: 0.95rem;
+}
+
+.mayhen_partner_reg_terms {
+    text-align: center;
+    font-size: 0.8rem;
+    color: #8C8479;
+    margin-top: 0.9rem;
+    line-height: 1.5;
+}
+
+@media (max-width: 680px) {
+    .mayhen_partner_body {
+        overflow-x: hidden;
+    }
+
+    .mayhen_partner_nav_container {
+        padding: 0 12px;
+        height: 58px;
+    }
+
+    .mayhen_partner_brand_title {
+        font-size: 1.1rem;
+    }
+
+    .mayhen_partner_main {
+        padding: 18px 12px 48px;
+        overflow-x: hidden;
+    }
+
+    .mayhen_partner_reg_header {
+        text-align: left;
+        margin-bottom: 18px;
+    }
+
+    .mayhen_partner_reg_header .mayhen_partner_portal_pill {
+        background: transparent;
+        border: none;
+        padding: 0;
+        border-radius: 0;
+        display: block;
+        margin-bottom: 6px;
+        font-size: 11px;
+        letter-spacing: 0.12em;
+    }
+
+    .mayhen_partner_reg_title {
+        font-size: 25px;
+        margin: 0 0 8px;
+    }
+
+    .mayhen_partner_reg_desc {
+        font-size: 13.5px;
+        margin: 0;
+    }
+
+    .mayhen_partner_reg_benefits {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-bottom: 16px;
+    }
+
+    .mayhen_partner_reg_benefit_card {
+        padding: 13px 11px;
+        text-align: left;
+    }
+
+    .mayhen_partner_reg_benefit_card:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+    }
+
+    .mayhen_partner_reg_benefit_icon {
+        font-size: 1.3rem;
+        margin-bottom: 4px;
+    }
+
+    .mayhen_partner_card {
+        padding: 16px 14px;
+        border-radius: 14px;
+        box-shadow: none;
+    }
+
+    .mayhen_partner_form_row_2 {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
+    }
+
+    .form_group {
+        margin-bottom: 14px;
+    }
+
+    .form_label {
+        font-size: 13px;
+        margin-bottom: 5px;
+    }
+
+    .form_input,
+    .form_textarea,
+    .form_select {
+        padding: 10px 12px;
+        font-size: 14px;
+    }
+
+    .mayhen_partner_btn--gold,
+    .mayhen_partner_btn--primary {
+        box-shadow: none;
+    }
+
+    .mayhen_partner_stats_grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .mayhen_partner_stat_card {
+        padding: 14px 12px;
+        box-shadow: none;
+    }
+
+    .mayhen_partner_table_card {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        box-shadow: none;
+    }
+}
+

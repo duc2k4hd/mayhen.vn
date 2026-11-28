@@ -7,14 +7,14 @@
     $brandName = \App\Models\PlatformSetting::getBrandName();
     $brandNameUpper = \App\Models\PlatformSetting::getBrandNameUpper();
 @endphp
-<div style="max-width: 780px; margin: 0 auto;">
+<div class="mayhen_partner_reg_wrap">
     {{-- Header Banner --}}
-    <div style="text-align: center; margin-bottom: 2.5rem;">
+    <div class="mayhen_partner_reg_header">
         <span class="mayhen_partner_portal_pill">MẠNG LƯỚI ĐỐI TÁC {{ $brandNameUpper }}</span>
-        <h1 style="font-family: var(--font-heading, 'Cormorant Garamond', Georgia, serif); font-size: 2.5rem; font-weight: 600; color: #1F1D1A; margin: 0.5rem 0;">
-            Gia Nhập Cổng Đối Tác Studio & Wedding Planner
+        <h1 class="mayhen_partner_reg_title">
+            Gia Nhập Cổng Đối Tác Studio &amp; Wedding Planner
         </h1>
-        <p style="font-size: 1rem; color: #6E685F; max-width: 580px; margin: 0 auto; line-height: 1.6;">
+        <p class="mayhen_partner_reg_desc">
             Nâng tầm dịch vụ cưới, khởi tạo thiệp cưới không giới hạn cho khách hàng, gắn logo thương hiệu độc quyền và nhận chiết khấu hoa hồng hấp dẫn.
         </p>
     </div>
@@ -31,21 +31,21 @@
     @endif
 
     {{-- 3 Key Benefits Bar --}}
-    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 2.5rem;">
-        <div style="background: #FFFFFF; border: 1px solid #EBE5DC; border-radius: 12px; padding: 1.25rem; text-align: center;">
-            <div style="font-size: 1.75rem; margin-bottom: 0.35rem;">⚜️</div>
-            <strong style="display: block; font-size: 0.92rem; color: #1F1D1A; margin-bottom: 0.25rem;">Co-Branding Độc Quyền</strong>
-            <span style="font-size: 0.78rem; color: #8C8479;">Khắc tên & logo Studio ở chân thiệp của khách</span>
+    <div class="mayhen_partner_reg_benefits">
+        <div class="mayhen_partner_reg_benefit_card">
+            <div class="mayhen_partner_reg_benefit_icon">⚜️</div>
+            <strong>Co-Branding Độc Quyền</strong>
+            <span>Khắc tên &amp; logo Studio ở chân thiệp của khách</span>
         </div>
-        <div style="background: #FFFFFF; border: 1px solid #EBE5DC; border-radius: 12px; padding: 1.25rem; text-align: center;">
-            <div style="font-size: 1.75rem; margin-bottom: 0.35rem;">💰</div>
-            <strong style="display: block; font-size: 0.92rem; color: #1F1D1A; margin-bottom: 0.25rem;">Chiết Khấu 20% - 30%</strong>
-            <span style="font-size: 0.78rem; color: #8C8479;">Hoa hồng tích lũy tự động theo từng đơn hàng</span>
+        <div class="mayhen_partner_reg_benefit_card">
+            <div class="mayhen_partner_reg_benefit_icon">💰</div>
+            <strong>Chiết Khấu 20% - 30%</strong>
+            <span>Hoa hồng tích lũy tự động theo từng đơn hàng</span>
         </div>
-        <div style="background: #FFFFFF; border: 1px solid #EBE5DC; border-radius: 12px; padding: 1.25rem; text-align: center;">
-            <div style="font-size: 1.75rem; margin-bottom: 0.35rem;">🔑</div>
-            <strong style="display: block; font-size: 0.92rem; color: #1F1D1A; margin-bottom: 0.25rem;">Bàn Giao 1-Chạm</strong>
-            <span style="font-size: 0.78rem; color: #8C8479;">Chuyển giao quyền chỉnh sửa cho cặp đôi bảo mật</span>
+        <div class="mayhen_partner_reg_benefit_card">
+            <div class="mayhen_partner_reg_benefit_icon">🔑</div>
+            <strong>Bàn Giao 1-Chạm</strong>
+            <span>Chuyển giao quyền chỉnh sửa cho cặp đôi bảo mật</span>
         </div>
     </div>
 
@@ -66,11 +66,11 @@
                     value="{{ old('business_name') }}"
                 >
                 @error('business_name')
-                    <span style="color: #C62828; font-size: 0.8rem; margin-top: 0.3rem; display: block;">{{ $message }}</span>
+                    <span class="mayhen_partner_field_error">{{ $message }}</span>
                 @enderror
             </div>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div class="mayhen_partner_form_row_2">
                 <div class="form_group">
                     <label class="form_label" for="phone">Số điện thoại liên hệ *</label>
                     <input 
@@ -83,7 +83,7 @@
                         value="{{ old('phone', auth()->user()?->phone) }}"
                     >
                     @error('phone')
-                        <span style="color: #C62828; font-size: 0.8rem; margin-top: 0.3rem; display: block;">{{ $message }}</span>
+                        <span class="mayhen_partner_field_error">{{ $message }}</span>
                     @enderror
                 </div>
 
@@ -99,18 +99,18 @@
                         value="{{ old('email', auth()->user()?->email) }}"
                     >
                     @error('email')
-                        <span style="color: #C62828; font-size: 0.8rem; margin-top: 0.3rem; display: block;">{{ $message }}</span>
+                        <span class="mayhen_partner_field_error">{{ $message }}</span>
                     @enderror
                 </div>
             </div>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div class="mayhen_partner_form_row_2">
                 <div class="form_group">
                     <label class="form_label" for="partner_type">Lĩnh vực hoạt động chính</label>
                     <select name="partner_type" id="partner_type" class="form_select">
-                        <option value="wedding_studio">Studio Áo Cưới & Chụp Ảnh Cưới</option>
-                        <option value="wedding_planner">Wedding Planner & Điều Phối Tiệc Cưới</option>
-                        <option value="venue_hotel">Trung Tâm Tiệc Cưới & Khách Sạn</option>
+                        <option value="wedding_studio">Studio Áo Cưới &amp; Chụp Ảnh Cưới</option>
+                        <option value="wedding_planner">Wedding Planner &amp; Điều Phối Tiệc Cưới</option>
+                        <option value="venue_hotel">Trung Tâm Tiệc Cưới &amp; Khách Sạn</option>
                         <option value="makeup_stylist">Chuyên Viên Trang Điểm / Stylist Cưới</option>
                         <option value="other">Dịch Vụ Cưới Khác</option>
                     </select>
@@ -141,14 +141,14 @@
                 >
             </div>
 
-            <div style="margin-top: 2rem;">
-                <button type="submit" class="mayhen_partner_btn mayhen_partner_btn--gold" style="width: 100%; padding: 0.95rem; font-size: 1rem;">
-                    ✨ Hoàn Tất Đăng Ký & Kích Hoạt Cổng Đối Tác
+            <div class="mayhen_partner_reg_submit">
+                <button type="submit" class="mayhen_partner_btn mayhen_partner_btn--gold mayhen_partner_reg_submit_btn">
+                    Hoàn Tất Đăng Ký &amp; Kích Hoạt Cổng Đối Tác
                 </button>
             </div>
 
-            <p style="text-align: center; font-size: 0.8rem; color: #8C8479; margin-top: 1rem; line-height: 1.5;">
-                Bằng việc đăng ký, bạn đồng ý với Điều khoản Đối tác & Chính sách bảo mật dữ liệu khách hàng của {{ $brandName }}.
+            <p class="mayhen_partner_reg_terms">
+                Bằng việc đăng ký, bạn đồng ý với Điều khoản Đối tác &amp; Chính sách bảo mật dữ liệu khách hàng của {{ $brandName }}.
             </p>
         </form>
     </div>

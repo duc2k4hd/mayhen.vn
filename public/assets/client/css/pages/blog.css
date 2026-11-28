@@ -1610,21 +1610,125 @@
 }
 
 @media (max-width: 640px) {
+    .mayhen_blog_wrapper,
+    .mayhen_blog_detail_page {
+        overflow-x: hidden;
+        padding-bottom: 48px;
+    }
+    .mayhen_blog_hero {
+        padding: 20px 0 18px;
+        text-align: left;
+        margin-bottom: 18px;
+    }
+    .mayhen_blog_hero_badge {
+        background: transparent;
+        border: none;
+        padding: 0;
+        border-radius: 0;
+        margin-bottom: 8px;
+        font-size: 11px;
+        letter-spacing: 0.12em;
+    }
+    .mayhen_blog_hero_title {
+        font-size: 26px;
+        line-height: 1.24;
+        margin-bottom: 8px;
+    }
+    .mayhen_blog_hero_desc {
+        margin: 0;
+        font-size: 13.5px;
+        line-height: 1.58;
+    }
+    .mayhen_blog_filter_bar {
+        justify-content: flex-start;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        gap: 6px;
+        margin-bottom: 18px;
+        padding-bottom: 2px;
+    }
+    .mayhen_blog_filter_bar::-webkit-scrollbar {
+        display: none;
+    }
+    .mayhen_blog_filter_link {
+        flex: 0 0 auto;
+        white-space: nowrap;
+        padding: 6px 12px;
+        font-size: 12px;
+    }
+    .mayhen_blog_featured_card {
+        border-radius: 12px;
+        margin-bottom: 18px;
+        box-shadow: none;
+    }
+    .mayhen_blog_featured_image_wrap {
+        min-height: 0;
+        aspect-ratio: 16 / 10;
+    }
+    .mayhen_blog_featured_content {
+        padding: 16px 14px;
+    }
+    .mayhen_blog_featured_title {
+        font-size: 20px;
+        margin-bottom: 8px;
+    }
+    .mayhen_blog_featured_summary {
+        font-size: 13.5px;
+        margin-bottom: 12px;
+    }
+    .mayhen_blog_grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+        margin-bottom: 24px;
+    }
+    .mayhen_blog_card {
+        box-shadow: none;
+        min-width: 0;
+    }
+    .mayhen_blog_card_body {
+        padding: 14px 13px;
+    }
+    .mayhen_blog_card_title {
+        font-size: 18px;
+        margin-bottom: 6px;
+    }
+    .mayhen_blog_card_summary {
+        font-size: 13px;
+        margin-bottom: 12px;
+    }
     .mayhen_blog_detail_container {
-        padding: 12px 14px 30px;
+        padding: 14px 14px 32px;
     }
     .mayhen_blog_article_title {
-        font-size: 1.5rem;
+        font-size: 24px;
+        line-height: 1.28;
+    }
+    .mayhen_blog_article_lead {
+        font-size: 14.5px;
+        margin-bottom: 16px;
     }
     .mayhen_blog_toolbar {
         flex-direction: column;
         align-items: stretch;
+        padding: 10px 12px;
     }
     .mayhen_blog_toolbar_actions {
         justify-content: space-between;
     }
     .mayhen_blog_cover_img {
         aspect-ratio: 16 / 9;
+    }
+    .mayhen_blog_article_body {
+        font-size: 15.5px;
+        line-height: 1.78;
+    }
+    .mayhen_blog_article_body table {
+        display: block;
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
     }
     .mayhen_blog_footer_share {
         flex-direction: column;

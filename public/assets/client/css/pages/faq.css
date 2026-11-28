@@ -653,29 +653,87 @@
 }
 
 @media (max-width: 640px) {
+    .mayhen_faq_wrapper {
+        padding-bottom: 48px;
+    }
+
     .mayhen_faq_hero {
-        padding: 48px 16px 36px;
+        padding: 22px 14px 20px;
+        text-align: left;
+        background: var(--mh-faq-bg);
+    }
+
+    .mayhen_faq_kicker {
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        margin-bottom: 8px;
+    }
+
+    .mayhen_faq_title {
+        font-size: 26px;
+        line-height: 1.24;
+        margin-bottom: 8px;
+    }
+
+    .mayhen_faq_lead {
+        font-size: 13.5px;
+        line-height: 1.6;
+        margin: 0 0 18px;
+    }
+
+    .mayhen_faq_search_input_wrap {
+        padding: 4px 14px;
+        box-shadow: none;
+        border-radius: 12px;
+    }
+
+    .mayhen_faq_search_input {
+        font-size: 14px;
     }
 
     .mayhen_faq_highlights {
-        padding: 0 16px 36px;
+        padding: 0 14px 20px;
     }
 
     .mayhen_faq_highlights_grid {
-        grid-template-columns: 1fr;
-        gap: 12px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 9px;
+    }
+
+    .mayhen_faq_highlight_card {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+        padding: 12px 11px;
+        border-radius: 12px;
+        box-shadow: none;
+        min-width: 0;
+    }
+
+    .mayhen_faq_highlight_icon {
+        width: 32px;
+        height: 32px;
+    }
+
+    .mayhen_faq_highlight_title {
+        font-size: 12.5px;
+    }
+
+    .mayhen_faq_highlight_desc {
+        font-size: 11.5px;
     }
 
     .mayhen_faq_tabs_section {
-        padding: 0 12px 24px;
-        top: 60px;
+        padding: 8px 14px 12px;
+        top: 56px;
     }
 
     .mayhen_faq_tabs_nav {
         justify-content: flex-start;
         overflow-x: auto;
         flex-wrap: nowrap;
-        padding-bottom: 6px;
+        gap: 6px;
+        padding-bottom: 2px;
         scrollbar-width: none;
     }
 
@@ -683,34 +741,93 @@
         display: none;
     }
 
+    .mayhen_faq_tab_btn {
+        font-size: 12px;
+        padding: 6px 12px;
+    }
+
     .mayhen_faq_content_section {
-        padding: 0 16px 48px;
+        padding: 8px 14px 32px;
+    }
+
+    .mayhen_faq_group {
+        margin-bottom: 24px;
+    }
+
+    .mayhen_faq_group_header {
+        margin-bottom: 12px;
+        padding-bottom: 8px;
+    }
+
+    .mayhen_faq_group_title {
+        font-size: 19px;
+    }
+
+    .mayhen_faq_items_wrap {
+        gap: 10px;
+    }
+
+    .mayhen_faq_card {
+        border-radius: 12px;
+        box-shadow: none;
     }
 
     .mayhen_faq_question_btn {
-        padding: 16px 18px;
+        padding: 14px 13px;
+        gap: 10px;
+    }
+
+    .mayhen_faq_question_title_wrap {
+        gap: 10px;
     }
 
     .mayhen_faq_answer_body {
-        padding: 0 18px 18px 18px;
+        padding: 12px 13px 14px;
+        font-size: 13.5px;
+        line-height: 1.68;
     }
 
     .mayhen_faq_question_text {
-        font-size: 15.5px;
+        font-size: 14.5px;
+    }
+
+    .mayhen_faq_support_section {
+        padding: 8px 14px 0;
     }
 
     .mayhen_faq_support_card {
-        padding: 32px 20px;
+        padding: 22px 16px;
+        border-radius: 14px;
+        box-shadow: none;
+        text-align: left;
+    }
+
+    .mayhen_faq_support_card::before {
+        display: none;
+    }
+
+    .mayhen_faq_support_title {
+        font-size: 21px;
+    }
+
+    .mayhen_faq_support_desc {
+        font-size: 13.5px;
+        margin: 0 0 18px;
     }
 
     .mayhen_faq_support_actions {
         flex-direction: column;
         width: 100%;
+        gap: 10px;
     }
 
     .mayhen_faq_btn_primary,
     .mayhen_faq_btn_secondary {
         width: 100%;
         justify-content: center;
+        box-sizing: border-box;
+        box-shadow: none;
+        padding: 11px 16px;
+        font-size: 13.5px;
     }
 }
