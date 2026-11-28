@@ -7,8 +7,9 @@
     <title>{{ $slideshow->title ?: ('Định Mệnh Có Em — ' . $coupleTitle) }} | {{ \App\Models\PlatformSetting::getBrandName() }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600&family=Dancing+Script:wght@500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,400&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600&family=Dancing+Script:wght@500;600;700&family=Oswald:wght@600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('assets/client/css/pages/slideshow-player.css') }}?v={{ file_exists(public_path('assets/client/css/pages/slideshow-player.css')) ? filemtime(public_path('assets/client/css/pages/slideshow-player.css')) : '2.0' }}">
+    <link rel="stylesheet" href="{{ asset('assets/client/css/pages/slideshow-dkbd.css') }}?v={{ file_exists(public_path('assets/client/css/pages/slideshow-dkbd.css')) ? filemtime(public_path('assets/client/css/pages/slideshow-dkbd.css')) : '1.0' }}">
 </head>
 <body class="mayhen_slideshow_body">
     <main class="mayhen_slideshow_viewport" aria-label="Trình chiếu phim ảnh cưới 16:9">

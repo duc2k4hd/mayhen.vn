@@ -105,7 +105,7 @@ class WeddingSlideshowController extends Controller
             'slide_duration_ms' => 'nullable|integer|min:5000|max:20000',
             'transition_style' => 'nullable|string|in:editorial,cinematic,fade_zoom,slide_soft,spotlight,curtain',
             'theme_config' => 'nullable|array',
-            'slides' => 'required|array|min:1|max:24',
+            'slides' => 'required|array|min:1|max:30',
         ]);
 
         $slideshow = $this->slideshowService->getOrCreateForInvitation($invitation, $request->user()?->id);

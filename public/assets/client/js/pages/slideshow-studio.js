@@ -11,6 +11,8 @@ function slotKeys(slot) {
     if (slot === 2) return { url: 'photo_url_2', fx: 'photo2_focus_x', fy: 'photo2_focus_y' };
     if (slot === 3) return { url: 'photo_url_3', fx: 'photo3_focus_x', fy: 'photo3_focus_y' };
     if (slot === 4) return { url: 'photo_url_4', fx: 'photo4_focus_x', fy: 'photo4_focus_y' };
+    if (slot === 5) return { url: 'photo_url_5', fx: 'photo5_focus_x', fy: 'photo5_focus_y' };
+    if (slot === 6) return { url: 'photo_url_6', fx: 'photo6_focus_x', fy: 'photo6_focus_y' };
     return { url: 'photo_url', fx: 'photo_focus_x', fy: 'photo_focus_y' };
 }
 
@@ -25,7 +27,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || data.csrf || '';
 
     const state = {
-        templateKey: 'dinh-menh-co-em',
+        templateKey: data.slideshow?.template_key || 'dinh-menh-co-em',
         title: data.slideshow?.title || '',
         isPublished: data.slideshow?.is_published !== false,
         musicUrl: data.slideshow?.music_url || '',
@@ -138,8 +140,15 @@ document.addEventListener('DOMContentLoaded', () => {
         const s = currentSlide();
         if (!s) return;
 
-        const photoCount = Math.max(1, Math.min(4, Number(s.photo_count || 1)));
+        const photoCount = Math.max(1, Math.min(6, Number(s.photo_count || 1)));
         if (state.activePhotoSlot > photoCount) state.activePhotoSlot = 1;
+
+        const countTitle = root.querySelector('[data-ms-scene-count-title]');
+        if (countTitle) countTitle.textContent = `${state.slides.length} Phân Cảnh Phim`;
+
+        root.querySelectorAll('[data-template-pick]').forEach((btn) => {
+            btn.classList.toggle('is-active', btn.dataset.templatePick === state.templateKey);
+        });
 
         if (sceneBadgeEl) {
             sceneBadgeEl.textContent = s.label || `Cảnh ${state.selectedSlideIdx + 1} / ${state.slides.length}`;
@@ -423,30 +432,45 @@ document.addEventListener('DOMContentLoaded', () => {
         syncPlayer(true);
     });
 
-    // Reset all 15 scenes from invitation
-    root.querySelectorAll('[data-ms-reset-slides]').forEach((btn) => {
-        btn.addEventListener('click', async () => {
-            if (!confirm('Đồng bộ lại toàn bộ 15 phân cảnh mặc định từ thông tin thiệp cưới hiện tại?')) return;
-            try {
-                const res = await fetch(data.reset_url, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken, Accept: 'application/json' },
-                    body: JSON.stringify({ template_key: 'dinh-menh-co-em' }),
-                });
-                const json = await res.json();
-                if (!res.ok || !json.success) {
-                    showToast(json.message || 'Không thể đồng bộ lại.');
-                    return;
-                }
-                state.slides = json.slides || [];
-                state.selectedSlideIdx = 0;
-                state.activePhotoSlot = 1;
-                renderAll();
-                showToast('Đã đồng bộ lại 15 phân cảnh từ thiệp cưới.');
-            } catch {
-                showToast('Lỗi kết nối khi đồng bộ lại.');
+    // Switch between flagship cinematic templates (auto-loads all scenes from invitation)
+    async function loadTemplateScenes(targetKey, askConfirm = false) {
+        if (askConfirm && !confirm('Đổi mẫu phim sẽ nạp toàn bộ phân cảnh mới theo dữ liệu thiệp cưới của bạn. Tiếp tục?')) return;
+        showToast('Đang biên đạo phân cảnh mẫu mới...');
+        try {
+            const res = await fetch(data.reset_url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken, Accept: 'application/json' },
+                body: JSON.stringify({ template_key: targetKey }),
+            });
+            const json = await res.json();
+            if (!res.ok || !json.success) {
+                showToast(json.message || 'Không thể tải mẫu này.');
+                return;
             }
+            state.templateKey = json.template_key || targetKey;
+            state.slides = json.slides || [];
+            state.themeConfig = Object.assign({}, json.theme_config || {});
+            state.slideDurationMs = Number(json.slide_duration_ms || 10000);
+            state.selectedSlideIdx = 0;
+            state.activePhotoSlot = 1;
+            renderAll();
+            showToast(`Đã nạp ${state.slides.length} phân cảnh thành công! Bấm "Lưu Slide Trình Chiếu" để lưu.`);
+        } catch {
+            showToast('Lỗi kết nối khi tải mẫu.');
+        }
+    }
+
+    root.querySelectorAll('[data-template-pick]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const key = btn.dataset.templatePick;
+            if (!key || key === state.templateKey) return;
+            loadTemplateScenes(key, true);
         });
+    });
+
+    // Reset all scenes from invitation
+    root.querySelectorAll('[data-ms-reset-slides]').forEach((btn) => {
+        btn.addEventListener('click', () => loadTemplateScenes(state.templateKey, true));
     });
 
     // Save
@@ -460,7 +484,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken, Accept: 'application/json' },
                 body: JSON.stringify({
-                    template_key: 'dinh-menh-co-em',
+                    template_key: state.templateKey,
                     title: state.title,
                     is_published: state.isPublished,
                     music_url: state.musicUrl,

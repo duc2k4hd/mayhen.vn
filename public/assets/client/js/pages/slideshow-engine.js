@@ -1,7 +1,10 @@
 /**
- * Mây Hẹn — "Định Mệnh Có Em" 16:9 Cinema Slideshow Engine (ocdmupze8bs)
- * 100% Pure Vanilla ES Module • 15 Choreographed Scenes • Image Preloader • 60fps
+ * Mây Hẹn — 16:9 Cinema Slideshow Engine
+ * Supports: "Định Mệnh Có Em" (15 scenes) & "Đến Khi Bạc Đầu" (24 scenes)
+ * 100% Pure Vanilla ES Module • Image Preloader • 60fps
  */
+
+import { buildDkbdSceneInner } from './slideshow-dkbd-scenes.js';
 
 const FALLBACK_PHOTO = '/assets/client/images/hero-default.webp';
 
@@ -74,6 +77,9 @@ function photoBox(src, slot, fx, fy, extraClass = '', delay = '0.2s', altMotion 
 
 function buildSceneInner(s) {
     const type = s.scene_type || 'intro_split';
+    if (String(type).startsWith('dkbd_')) {
+        return buildDkbdSceneInner(s);
+    }
     const p1 = s.photo_url;
     const p2 = s.photo_url_2 || s.photo_url;
     const p3 = s.photo_url_3 || s.photo_url_2 || s.photo_url;
@@ -380,7 +386,7 @@ export class WeddingSlideshowPlayer {
     preloadAllImages() {
         const seen = new Set();
         for (const s of this.state.slides) {
-            [s?.photo_url, s?.photo_url_2, s?.photo_url_3, s?.photo_url_4].forEach((u) => {
+            [s?.photo_url, s?.photo_url_2, s?.photo_url_3, s?.photo_url_4, s?.photo_url_5, s?.photo_url_6].forEach((u) => {
                 const clean = safeImg(u);
                 if (!seen.has(clean)) {
                     seen.add(clean);

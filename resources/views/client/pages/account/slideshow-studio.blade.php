@@ -9,8 +9,9 @@
 @section('page_title', $pageTitle)
 
 @push('styles')
-    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600&family=Dancing+Script:wght@500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600&family=Dancing+Script:wght@500;600;700&family=Oswald:wght@600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('assets/client/css/pages/slideshow-player.css') }}?v={{ file_exists(public_path('assets/client/css/pages/slideshow-player.css')) ? filemtime(public_path('assets/client/css/pages/slideshow-player.css')) : '2.0' }}">
+    <link rel="stylesheet" href="{{ asset('assets/client/css/pages/slideshow-dkbd.css') }}?v={{ file_exists(public_path('assets/client/css/pages/slideshow-dkbd.css')) ? filemtime(public_path('assets/client/css/pages/slideshow-dkbd.css')) : '1.0' }}">
     <link rel="stylesheet" href="{{ asset('assets/client/css/pages/slideshow-studio.css') }}?v={{ file_exists(public_path('assets/client/css/pages/slideshow-studio.css')) ? filemtime(public_path('assets/client/css/pages/slideshow-studio.css')) : '2.0' }}">
 @endpush
 
@@ -23,7 +24,7 @@
                 ← Thiệp Của Tôi
             </a>
             <div>
-                <h1 class="mayhen_slideshow_studio_heading">Slide Trình Chiếu 16:9 — Định Mệnh Có Em</h1>
+                <h1 class="mayhen_slideshow_studio_heading">Slide Trình Chiếu Tiệc Cưới 16:9</h1>
                 <p class="mayhen_slideshow_studio_sub">
                     Thiệp: <strong>{{ $groomName }} &amp; {{ $brideName }}</strong>
                     &bull; Hạng hiện tại: <strong>{{ $effectivePlanLabel }}</strong>
@@ -72,8 +73,8 @@
             {{-- LEFT PANEL: 15 CHOREOGRAPHED SCENES --}}
             <aside class="mayhen_slideshow_studio_panel">
                 <div class="mayhen_slideshow_studio_panel_head">
-                    <h2 class="mayhen_slideshow_studio_panel_title">15 Phân Cảnh Phim</h2>
-                    <button type="button" class="mayhen_slideshow_studio_btn mayhen_slideshow_studio_btn--sm" data-ms-reset-slides title="Đồng bộ lại 15 cảnh từ thiệp cưới">↻ Đồng bộ</button>
+                    <h2 class="mayhen_slideshow_studio_panel_title" data-ms-scene-count-title>Danh Sách Phân Cảnh</h2>
+                    <button type="button" class="mayhen_slideshow_studio_btn mayhen_slideshow_studio_btn--sm" data-ms-reset-slides title="Đồng bộ lại các cảnh từ thiệp cưới">↻ Đồng bộ</button>
                 </div>
                 <div class="mayhen_slideshow_studio_slide_list" data-ms-slide-list></div>
             </aside>
@@ -193,14 +194,21 @@
                     </div>
                 </div>
 
-                {{-- TAB 2: MUSIC & GENERAL SETTINGS --}}
+                {{-- TAB 2: TEMPLATES, MUSIC & GENERAL SETTINGS --}}
                 <div class="mayhen_slideshow_studio_tab_body" data-studio-pane="settings" hidden>
-                    <div class="mayhen_slideshow_studio_tpl_card is-active" style="cursor:default;">
-                        <span class="mayhen_slideshow_studio_tpl_swatch" style="background: linear-gradient(135deg, #10251A 0%, #183726 55%, #3B5B45 100%);"></span>
-                        <span>
-                            <span class="mayhen_slideshow_studio_tpl_name">Định Mệnh Có Em</span>
-                            <span class="mayhen_slideshow_studio_tpl_badge">15 phân cảnh chuẩn điện ảnh 16:9</span>
-                        </span>
+                    <div class="mayhen_slideshow_studio_field">
+                        <label class="mayhen_slideshow_studio_label">Chọn Mẫu Phim Ảnh Cưới 16:9</label>
+                        <div class="mayhen_slideshow_studio_tpl_list">
+                            @foreach($templates as $tpl)
+                                <button type="button" class="mayhen_slideshow_studio_tpl_card" data-template-pick="{{ $tpl['key'] }}">
+                                    <span class="mayhen_slideshow_studio_tpl_swatch" style="background: {{ $tpl['preview_bg'] }};"></span>
+                                    <span>
+                                        <span class="mayhen_slideshow_studio_tpl_name">{{ $tpl['name'] }}</span>
+                                        <span class="mayhen_slideshow_studio_tpl_badge">{{ $tpl['badge'] }}</span>
+                                    </span>
+                                </button>
+                            @endforeach
+                        </div>
                     </div>
 
                     <div class="mayhen_slideshow_studio_field">

@@ -1,0 +1,976 @@
+/* ==========================================================================
+   MÂY HẸN — "ĐẾN KHI BẠC ĐẦU" 24-SCENE CINEMATIC 16:9 WEDDING SLIDESHOW
+   Reference: aXjH6s-9eno • 100% Pure Vanilla CSS • Proportional cqw 16:9
+   ========================================================================== */
+
+:root {
+    --dk-burgundy: #641419;
+    --dk-wine: #70191D;
+    --dk-burgundy-dark: #4F1013;
+    --dk-blush: #FAE9DF;
+    --dk-ivory: #F8E7DC;
+    --dk-paper: #E6E6E4;
+    --dk-white: #FFFFFF;
+    --dk-gold: #D3B280;
+    --dk-yellow: #FFF0AA;
+    --dk-olive: #747550;
+    --dk-brown: #49362F;
+    --dk-font-condensed: 'Oswald', 'Be Vietnam Pro', sans-serif;
+}
+
+.dk_scene {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+}
+
+/* Shared Backgrounds */
+.dk_bg_burgundy { background: var(--dk-burgundy); color: var(--dk-blush); }
+.dk_bg_blush    { background: var(--dk-blush); color: var(--dk-brown); }
+.dk_bg_paper    { background: var(--dk-paper); color: var(--dk-brown); }
+.dk_bg_white    { background: var(--dk-white); color: var(--dk-brown); }
+
+/* Shared Typography */
+.dk_script {
+    font-family: var(--ms-font-script);
+    font-weight: 600;
+    line-height: 1.15;
+    margin: 0;
+    white-space: pre-line;
+}
+.dk_serif {
+    font-family: var(--ms-font-serif);
+    margin: 0;
+    white-space: pre-line;
+}
+.dk_condensed {
+    font-family: var(--dk-font-condensed);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    line-height: 0.94;
+    color: var(--dk-yellow);
+    margin: 0;
+    white-space: pre-line;
+}
+.dk_copy {
+    font-family: var(--ms-font-serif);
+    font-size: 1.16cqw;
+    line-height: 1.72;
+    margin: 0;
+    white-space: pre-line;
+}
+
+/* Color-Wash Reveal for Photos (Soft Blush/Burgundy wash -> Natural Photo) */
+.mayhen_slideshow_scene.is-active:not(.is-static) .dk_wash_blush::after,
+.mayhen_slideshow_scene.is-active:not(.is-static) .dk_wash_burgundy::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    animation: dkWashClear 1.6s cubic-bezier(0.22, 1, 0.36, 1) var(--ms-delay, 0.25s) forwards;
+}
+.mayhen_slideshow_scene.is-active:not(.is-static) .dk_wash_blush::after { background: var(--dk-blush); }
+.mayhen_slideshow_scene.is-active:not(.is-static) .dk_wash_burgundy::after { background: var(--dk-burgundy); }
+
+@keyframes dkWashClear {
+    0% { opacity: 0.88; }
+    100% { opacity: 0; }
+}
+
+/* Staggered Character Reveal (HAPPY WEDDING, Dates) */
+.dk_char {
+    display: inline-block;
+}
+.mayhen_slideshow_scene.is-active:not(.is-static) .dk_char {
+    opacity: 0;
+    transform: translateY(0.55cqw);
+    animation: dkCharIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) var(--c-delay, 0.5s) forwards;
+}
+@keyframes dkCharIn {
+    0% { opacity: 0; transform: translateY(0.55cqw); }
+    100% { opacity: 1; transform: translateY(0); }
+}
+
+/* Downward Heavy Typography Slide (Scene 11 KHỞI ĐẦU) */
+.mayhen_slideshow_scene.is-active:not(.is-static) .dk_slide_down {
+    opacity: 0;
+    transform: translateY(-7cqw);
+    animation: dkSlideDown 1.45s cubic-bezier(0.19, 1, 0.22, 1) var(--ms-delay, 0.5s) forwards;
+}
+@keyframes dkSlideDown {
+    0% { opacity: 0; transform: translateY(-7cqw); }
+    100% { opacity: 1; transform: translateY(0); }
+}
+
+/* Concave 4-Corner Notched Invitation Card (Scenes 02, 03, 09) */
+.dk_notched_card {
+    position: relative;
+    -webkit-mask:
+        radial-gradient(circle 1.9cqw at 0 0, transparent 98%, #000 100%) top left / 51% 51% no-repeat,
+        radial-gradient(circle 1.9cqw at 100% 0, transparent 98%, #000 100%) top right / 51% 51% no-repeat,
+        radial-gradient(circle 1.9cqw at 0 100%, transparent 98%, #000 100%) bottom left / 51% 51% no-repeat,
+        radial-gradient(circle 1.9cqw at 100% 100%, transparent 98%, #000 100%) bottom right / 51% 51% no-repeat;
+    mask:
+        radial-gradient(circle 1.9cqw at 0 0, transparent 98%, #000 100%) top left / 51% 51% no-repeat,
+        radial-gradient(circle 1.9cqw at 100% 0, transparent 98%, #000 100%) top right / 51% 51% no-repeat,
+        radial-gradient(circle 1.9cqw at 0 100%, transparent 98%, #000 100%) bottom left / 51% 51% no-repeat,
+        radial-gradient(circle 1.9cqw at 100% 100%, transparent 98%, #000 100%) bottom right / 51% 51% no-repeat;
+}
+
+/* Classic 4-Corner Gold Filigree */
+.dk_corner {
+    position: absolute;
+    width: 6.2cqw;
+    height: 6.2cqw;
+    color: var(--dk-gold);
+    opacity: 0.72;
+    pointer-events: none;
+    z-index: 5;
+}
+.dk_corner--tl { top: 2cqw; left: 2cqw; }
+.dk_corner--tr { top: 2cqw; right: 2cqw; transform: scaleX(-1); }
+.dk_corner--bl { bottom: 2cqw; left: 2cqw; transform: scaleY(-1); }
+.dk_corner--br { bottom: 2cqw; right: 2cqw; transform: scale(-1, -1); }
+
+/* ==========================================================================
+   SCENE 01 — HAPPY WEDDING (Burgundy + Giant Song Hỷ + Center Couple + Side Names)
+   ========================================================================== */
+.dk_s01 {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.dk_s01_songhy {
+    position: absolute;
+    width: 42cqw;
+    height: 42cqw;
+    color: var(--dk-burgundy-dark);
+    opacity: 0.78;
+    z-index: 1;
+    pointer-events: none;
+}
+.dk_s01_heading {
+    position: absolute;
+    top: 4.5cqw;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 2.15cqw;
+    letter-spacing: 0.36em;
+    color: var(--dk-gold);
+    z-index: 6;
+}
+.dk_s01_portrait {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 42cqw;
+    height: 82%;
+    z-index: 3;
+    border-radius: 21cqw 21cqw 0 0;
+    border: 1px solid rgba(211, 178, 128, 0.36);
+    border-bottom: 0;
+    box-shadow: 0 -0.8cqw 3.4cqw rgba(0, 0, 0, 0.32);
+}
+.dk_s01_name {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 3.7cqw;
+    color: var(--dk-gold);
+    z-index: 6;
+    width: 26cqw;
+    text-align: center;
+}
+.dk_s01_name--left  { left: 2.5cqw; }
+.dk_s01_name--right { right: 2.5cqw; }
+
+/* ==========================================================================
+   SCENE 02 (GROOM) & SCENE 03 (BRIDE) — 44% Portrait | 56% Notched Card
+   ========================================================================== */
+.dk_s02 {
+    display: grid;
+    grid-template-columns: 44% 56%;
+    grid-template-rows: 100%;
+}
+.dk_s03 {
+    display: grid;
+    grid-template-columns: 56% 44%;
+    grid-template-rows: 100%;
+}
+.dk_card_zone {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4.5cqw 5.5cqw;
+    height: 100%;
+}
+.dk_card_inner {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 3cqw 3.8cqw;
+    gap: 1.25cqw;
+}
+.dk_card_inner--burgundy { background: var(--dk-burgundy); color: var(--dk-blush); }
+.dk_card_inner--blush    { background: var(--dk-blush); color: var(--dk-burgundy); }
+.dk_card_songhy { width: 3.4cqw; height: 3.4cqw; opacity: 0.9; }
+.dk_card_role { font-size: 1.05cqw; letter-spacing: 0.24em; text-transform: uppercase; opacity: 0.8; }
+.dk_card_name { font-size: 3.8cqw; }
+.dk_card_sub  { font-size: 1.05cqw; letter-spacing: 0.18em; font-weight: 600; text-transform: uppercase; }
+.dk_card_pill {
+    margin-top: 0.6cqw;
+    padding: 0.4cqw 1.6cqw;
+    border-radius: 999px;
+    border: 1px solid currentColor;
+    font-size: 1.25cqw;
+    opacity: 0.88;
+}
+
+/* ==========================================================================
+   SCENE 04 — THỜI GIAN & SCALLOPED POSTAGE STAMP FRAME
+   ========================================================================== */
+.dk_s04 {
+    display: grid;
+    grid-template-columns: 40% 60%;
+    grid-template-rows: 100%;
+}
+.dk_s04_left {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 4cqw 3.5cqw;
+    gap: 1.2cqw;
+}
+.dk_s04_right {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+}
+.dk_stamp_bg {
+    position: absolute;
+    width: 78%;
+    height: 76%;
+    background: var(--dk-blush);
+    -webkit-mask:
+        radial-gradient(circle 0.85cqw at 0 50%, transparent 96%, #000 100%) left / 100% 3.2cqw repeat-y,
+        radial-gradient(circle 0.85cqw at 100% 50%, transparent 96%, #000 100%) right / 100% 3.2cqw repeat-y;
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+    box-shadow: 0 1.4cqw 3.6cqw rgba(0, 0, 0, 0.28);
+    z-index: 1;
+}
+.dk_stamp_photo {
+    position: relative;
+    width: 66%;
+    height: 90%;
+    z-index: 3;
+    box-shadow: 0 1.2cqw 3cqw rgba(0, 0, 0, 0.34);
+}
+
+/* ==========================================================================
+   SCENE 05 — NGÀY CƯỚI (Top 68% Photo fading softly into Blush bottom)
+   ========================================================================== */
+.dk_s05 {
+    position: relative;
+}
+.dk_s05_photo {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 68%;
+}
+.dk_s05_photo::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 48%, rgba(250, 233, 223, 0.72) 82%, var(--dk-blush) 100%);
+    pointer-events: none;
+    z-index: 3;
+}
+.dk_s05_bottom {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 40%;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0 8cqw 3cqw;
+    text-align: center;
+}
+.dk_s05_date {
+    font-family: var(--ms-font-serif);
+    font-style: italic;
+    font-weight: 700;
+    font-size: 3.8cqw;
+    color: var(--dk-burgundy);
+    letter-spacing: 0.1em;
+    margin: 0 0 1cqw;
+}
+.dk_s05_names {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 1.2cqw;
+    font-size: 2.7cqw;
+    color: var(--dk-burgundy);
+}
+
+/* ==========================================================================
+   SCENE 06 — GẶP GỠ (Burgundy 4-Photo Collage + Vertical "Written With Care")
+   ========================================================================== */
+.dk_s06 {
+    display: grid;
+    grid-template-columns: 48% 3.4% 48.6%;
+    grid-template-rows: 100%;
+    padding: 2.6cqw 3cqw;
+    gap: 0.8cqw;
+}
+.dk_s06_col {
+    display: grid;
+    grid-template-rows: 46% 52%;
+    gap: 2%;
+    height: 100%;
+}
+.dk_s06_text {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 1cqw 1.6cqw;
+    position: relative;
+}
+.dk_s06_vert {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-family: var(--ms-font-serif);
+    font-style: italic;
+    font-size: 1cqw;
+    letter-spacing: 0.24em;
+    color: var(--dk-gold);
+    opacity: 0.82;
+}
+.dk_s06_pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 100%;
+    gap: 1.2cqw;
+    height: 100%;
+}
+
+/* ==========================================================================
+   SCENE 07 — CHUYỆN TÌNH (Blush: Left 65% 3-Photo Editorial | Right 35% Copy)
+   ========================================================================== */
+.dk_s07 {
+    display: grid;
+    grid-template-columns: 65% 35%;
+    grid-template-rows: 100%;
+    padding: 2.6cqw 3cqw;
+    gap: 2.2cqw;
+}
+.dk_s07_photos {
+    display: grid;
+    grid-template-columns: 54% 44%;
+    grid-template-rows: 100%;
+    gap: 2%;
+    height: 100%;
+}
+.dk_s07_stack {
+    display: grid;
+    grid-template-rows: 40% 57.5%;
+    gap: 2.5%;
+    height: 100%;
+}
+.dk_s07_right {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 1cqw 1.2cqw;
+    gap: 1.4cqw;
+    color: var(--dk-burgundy);
+}
+.dk_s07_rule {
+    width: 6cqw;
+    height: 1px;
+    background: var(--dk-burgundy);
+    opacity: 0.45;
+}
+
+/* ==========================================================================
+   SCENE 08 — THANH XUÂN (Burgundy: Left 36% Copy+LineArt | Right 3 Photos)
+   ========================================================================== */
+.dk_s08 {
+    display: grid;
+    grid-template-columns: 36% 64%;
+    grid-template-rows: 100%;
+    padding: 2.6cqw 3cqw;
+    gap: 2cqw;
+}
+.dk_s08_left {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 1.6cqw 1cqw;
+}
+.dk_s08_right {
+    display: grid;
+    grid-template-columns: 42% 56%;
+    grid-template-rows: 100%;
+    gap: 2%;
+    height: 100%;
+}
+.dk_s08_mid {
+    display: grid;
+    grid-template-rows: 48.5% 48.5%;
+    gap: 3%;
+    height: 100%;
+}
+.dk_s08_tall {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    gap: 1.2cqw;
+}
+.dk_s08_tall_photo {
+    flex: 1;
+    min-height: 0;
+}
+
+/* ==========================================================================
+   SCENE 09 — GIA ĐÌNH (Blush: Left 40% Tall | Vert Text | Right Notched 2x2)
+   ========================================================================== */
+.dk_s09 {
+    display: grid;
+    grid-template-columns: 40% 4% 56%;
+    grid-template-rows: 100%;
+    padding: 0 3cqw 0 0;
+}
+.dk_s09_right {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 2.6cqw 1.6cqw;
+    gap: 1.3cqw;
+    height: 100%;
+}
+.dk_s09_card {
+    flex: 1;
+    min-height: 0;
+    background: var(--dk-burgundy);
+    padding: 1.6cqw;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 1cqw;
+}
+
+/* ==========================================================================
+   SCENE 10 — HÀNH TRÌNH (Burgundy: Top Song Hỷ+Text | Bottom 2 Wide Photos)
+   ========================================================================== */
+.dk_s10 {
+    display: grid;
+    grid-template-rows: 37% 57% 6%;
+    padding: 2.4cqw 3.2cqw 1.6cqw;
+    gap: 1.4cqw;
+}
+.dk_s10_top {
+    display: flex;
+    align-items: center;
+    gap: 2.4cqw;
+    position: relative;
+}
+.dk_s10_photos {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 100%;
+    gap: 1.6cqw;
+    height: 100%;
+}
+.dk_s10_line {
+    border-top: 1px solid rgba(211, 178, 128, 0.36);
+    align-self: center;
+}
+
+/* ==========================================================================
+   SCENE 11 — KHỞI ĐẦU (Giant Condensed Bold #FFF0AA Behind Couple Layer!)
+   ========================================================================== */
+.dk_s11 {
+    position: relative;
+}
+.dk_s11_bg {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+}
+.dk_s11_bg::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(20, 12, 10, 0.28);
+    pointer-events: none;
+}
+.dk_s11_eyebrow {
+    position: absolute;
+    top: 3.4cqw;
+    left: 4cqw;
+    z-index: 6;
+    font-size: 1.02cqw;
+    letter-spacing: 0.24em;
+    color: var(--dk-blush);
+}
+.dk_s11_giant {
+    position: absolute;
+    top: 13%;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 20.5cqw;
+    letter-spacing: 0.03em;
+    z-index: 2;
+    text-shadow: 0 0.6cqw 2.4cqw rgba(0, 0, 0, 0.28);
+}
+.dk_s11_fg_couple {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 34cqw;
+    height: 76%;
+    z-index: 4;
+    border-radius: 17cqw 17cqw 0 0;
+    box-shadow: 0 -1cqw 3.2cqw rgba(0, 0, 0, 0.42);
+    border: 1.5px solid rgba(255, 240, 170, 0.4);
+    border-bottom: 0;
+}
+.dk_s11_date {
+    position: absolute;
+    right: 4cqw;
+    bottom: 3.2cqw;
+    z-index: 6;
+    font-family: var(--ms-font-serif);
+    font-size: 1.45cqw;
+    letter-spacing: 0.2em;
+    color: var(--dk-yellow);
+}
+
+/* ==========================================================================
+   SCENE 12 — NGÀY MÌNH CÓ NHAU (Burgundy Magazine Bold Cover)
+   ========================================================================== */
+.dk_s12 {
+    display: grid;
+    grid-template-columns: 46% 52%;
+    grid-template-rows: 100%;
+    gap: 2%;
+    padding: 2.8cqw 3.2cqw;
+}
+.dk_s12_left {
+    display: grid;
+    grid-template-rows: 62% 35%;
+    gap: 3%;
+    height: 100%;
+}
+.dk_s12_right {
+    display: grid;
+    grid-template-rows: 40% 57%;
+    gap: 3%;
+    height: 100%;
+}
+.dk_s12_pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 100%;
+    gap: 1.4cqw;
+    height: 100%;
+}
+
+/* ==========================================================================
+   SCENE 13 — HẸN ƯỚC (Minimalist Bright Editorial #E6E6E4 + Olive Script)
+   ========================================================================== */
+.dk_s13 {
+    display: grid;
+    grid-template-columns: 52% 45.5%;
+    grid-template-rows: 100%;
+    gap: 2.5%;
+    padding: 3cqw 3.6cqw;
+    background: radial-gradient(circle at 80% 15%, rgba(255, 255, 255, 0.72), var(--dk-paper) 65%);
+}
+.dk_s13_left {
+    display: grid;
+    grid-template-rows: 34% 63%;
+    gap: 3%;
+    height: 100%;
+}
+.dk_s13_right {
+    display: grid;
+    grid-template-rows: 48.5% 48.5%;
+    gap: 3%;
+    height: 100%;
+}
+
+/* ==========================================================================
+   SCENE 14 — LỜI HẸN HAI GIA ĐÌNH (Curved 3-Photo Perspective Wall on Blush)
+   ========================================================================== */
+.dk_s14 {
+    display: grid;
+    grid-template-rows: 18% 64% 18%;
+    padding: 2.4cqw 4cqw;
+    text-align: center;
+}
+.dk_s14_wall {
+    display: grid;
+    grid-template-columns: 1fr 1.06fr 1fr;
+    grid-template-rows: 100%;
+    gap: 1.8cqw;
+    height: 100%;
+    perspective: 95cqw;
+    padding: 0.6cqw 0;
+}
+.dk_s14_wall_l { transform: rotateY(15deg) scale(0.97); transform-origin: right center; }
+.dk_s14_wall_c { transform: translateZ(-1.4cqw) scale(0.95); }
+.dk_s14_wall_r { transform: rotateY(-15deg) scale(0.97); transform-origin: left center; }
+
+/* ==========================================================================
+   SCENE 15 — NGÀY CHUNG ĐÔI (Full-Screen Ritual Photo + Thin Dashed Frame)
+   ========================================================================== */
+.dk_s15 {
+    position: relative;
+}
+.dk_s15_overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(18, 12, 12, 0.36);
+    z-index: 2;
+    pointer-events: none;
+}
+.dk_s15_frame {
+    position: absolute;
+    inset: 2.6cqw;
+    border: 1px dashed rgba(255, 255, 255, 0.52);
+    z-index: 4;
+    pointer-events: none;
+}
+.dk_s15_center {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    color: var(--dk-white);
+}
+
+/* ==========================================================================
+   SCENE 16 — 3 COLUMNS GIANT ITALIC SERIF DATE NUMERALS (29 / 12 / 25)
+   ========================================================================== */
+.dk_s16 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: 100%;
+    gap: 2.4cqw;
+    padding: 3.4cqw 4.2cqw;
+}
+.dk_s16_col {
+    position: relative;
+    height: 100%;
+}
+.dk_s16_digit {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1.4cqw;
+    text-align: center;
+    font-family: var(--ms-font-serif);
+    font-style: italic;
+    font-weight: 700;
+    font-size: 11.5cqw;
+    line-height: 0.9;
+    color: var(--dk-white);
+    text-shadow: 0 0.7cqw 2cqw rgba(40, 34, 30, 0.45);
+    z-index: 5;
+    pointer-events: none;
+}
+
+/* ==========================================================================
+   SCENE 17 — BÌNH YÊN (Soft Leaf Shadow + Asymmetric 3 Photos on #E6E6E4)
+   ========================================================================== */
+.dk_s17 {
+    position: relative;
+    display: grid;
+    grid-template-columns: 27% 41% 27%;
+    grid-template-rows: 100%;
+    gap: 2.5%;
+    padding: 3cqw 3.4cqw;
+}
+.dk_leaf_shadow {
+    position: absolute;
+    top: -3cqw;
+    right: -2cqw;
+    width: 34cqw;
+    height: 26cqw;
+    color: rgba(73, 54, 47, 0.08);
+    filter: blur(2px);
+    pointer-events: none;
+    z-index: 1;
+}
+.dk_s17_side {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 100%;
+    gap: 1.8cqw;
+    z-index: 3;
+}
+.dk_s17_side_photo { height: 54%; }
+
+/* ==========================================================================
+   SCENE 18 — CHÂN THÀNH (Diagonal Window Shadow + 4 Asymmetric Photos)
+   ========================================================================== */
+.dk_s18 {
+    position: relative;
+    display: grid;
+    grid-template-columns: 54% 43%;
+    grid-template-rows: 100%;
+    gap: 3%;
+    padding: 3cqw 3.6cqw;
+}
+.dk_window_shadow {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(125deg,
+        transparent 14%,
+        rgba(73, 54, 47, 0.05) 14.5%,
+        rgba(73, 54, 47, 0.05) 31%,
+        transparent 31.5%,
+        transparent 35%,
+        rgba(73, 54, 47, 0.045) 35.5%,
+        rgba(73, 54, 47, 0.045) 56%,
+        transparent 56.5%);
+    pointer-events: none;
+    z-index: 1;
+}
+.dk_s18_left {
+    display: grid;
+    grid-template-rows: 46% 51%;
+    gap: 3%;
+    height: 100%;
+    z-index: 3;
+}
+.dk_s18_pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 100%;
+    gap: 1.4cqw;
+    height: 100%;
+}
+.dk_s18_right {
+    display: grid;
+    grid-template-rows: 48.5% 48.5%;
+    gap: 3%;
+    height: 100%;
+    z-index: 3;
+}
+
+/* ==========================================================================
+   SCENE 19 — GẮN KẾT (Left 40% Full Portrait | Mid 19% 2 Stacked | Right Airy Copy)
+   ========================================================================== */
+.dk_s19 {
+    display: grid;
+    grid-template-columns: 40% 19% 37%;
+    grid-template-rows: 100%;
+    gap: 2%;
+    padding: 0 3.4cqw 0 0;
+}
+.dk_s19_mid {
+    display: grid;
+    grid-template-rows: 47% 47%;
+    gap: 6%;
+    padding: 3.4cqw 0;
+    height: 100%;
+}
+.dk_s19_right {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 3cqw 1.6cqw;
+    gap: 1.5cqw;
+}
+
+/* ==========================================================================
+   SCENE 20 — CÂU CHUYỆN TÌNH YÊU (Top 3 Photos | Mid Year Band | Bottom 3 Photos)
+   ========================================================================== */
+.dk_s20 {
+    display: grid;
+    grid-template-rows: 36% 28% 36%;
+    padding: 2.2cqw 3cqw;
+}
+.dk_s20_row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: 100%;
+    gap: 1.4cqw;
+    height: 100%;
+}
+.dk_s20_band {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2.4cqw;
+    padding: 0 2cqw;
+}
+.dk_s20_line {
+    flex: 1;
+    height: 1px;
+    background: rgba(116, 117, 80, 0.42);
+}
+.dk_s20_year {
+    font-family: var(--ms-font-serif);
+    font-size: 1.85cqw;
+    letter-spacing: 0.12em;
+    color: var(--dk-olive);
+}
+
+/* ==========================================================================
+   SCENE 21 — AND SO, OUR FOREVER BEGINS (Warm Backdrop + 2 Floating Framed Photos)
+   ========================================================================== */
+.dk_s21 {
+    position: relative;
+}
+.dk_s21_bg {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    filter: brightness(0.62) sepia(0.18);
+}
+.dk_s21_f1 {
+    position: absolute;
+    top: 7%;
+    left: 5%;
+    width: 40%;
+    height: 52%;
+    z-index: 4;
+    border: 0.3cqw solid rgba(250, 233, 223, 0.92);
+    box-shadow: 0 1.4cqw 3.2cqw rgba(0, 0, 0, 0.42);
+}
+.dk_s21_f2 {
+    position: absolute;
+    right: 6%;
+    bottom: 14%;
+    width: 29%;
+    height: 50%;
+    z-index: 5;
+    border: 0.3cqw solid rgba(250, 233, 223, 0.92);
+    box-shadow: 0 1.4cqw 3.2cqw rgba(0, 0, 0, 0.42);
+}
+.dk_s21_title {
+    position: absolute;
+    left: 6%;
+    bottom: 7%;
+    z-index: 6;
+    font-size: 3.6cqw;
+    color: var(--dk-blush);
+    text-shadow: 0 0.3cqw 1.2cqw rgba(0, 0, 0, 0.45);
+}
+
+/* ==========================================================================
+   SCENE 22 — LOVE, LAUGHTER, HAPPILY EVER AFTER (Left 68% Main | Right 3 Stacked)
+   ========================================================================== */
+.dk_s22 {
+    display: grid;
+    grid-template-columns: 68% 30%;
+    grid-template-rows: 100%;
+    gap: 2%;
+    padding: 2.2cqw 2.4cqw;
+}
+.dk_s22_main {
+    position: relative;
+    height: 100%;
+}
+.dk_s22_caption {
+    position: absolute;
+    left: 3.4cqw;
+    right: 3.4cqw;
+    bottom: 3.2cqw;
+    z-index: 5;
+    font-size: 3.5cqw;
+    color: var(--dk-white);
+    text-shadow: 0 0.3cqw 1.4cqw rgba(0, 0, 0, 0.45);
+}
+.dk_s22_col {
+    display: grid;
+    grid-template-rows: repeat(3, 1fr);
+    gap: 1.4cqw;
+    height: 100%;
+}
+
+/* ==========================================================================
+   SCENE 23 — NHỮNG NGÀY CÓ NHAU (Blush + Burgundy 5-Photo Scalloped Filmstrip)
+   ========================================================================== */
+.dk_s23 {
+    display: grid;
+    grid-template-rows: 22% 56% 22%;
+    padding: 2cqw 2.6cqw;
+    text-align: center;
+}
+.dk_s23_strip {
+    background: var(--dk-burgundy);
+    padding: 2.2cqw 1.8cqw;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    grid-template-rows: 100%;
+    gap: 1.1cqw;
+    height: 100%;
+    position: relative;
+    -webkit-mask:
+        radial-gradient(circle 0.85cqw at 50% 0, transparent 96%, #000 100%) top / 19.6% 52% repeat-x,
+        radial-gradient(circle 0.85cqw at 50% 100%, transparent 96%, #000 100%) bottom / 19.6% 52% repeat-x;
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+}
+
+/* ==========================================================================
+   SCENE 24 — XIN CẢM ƠN (Full Group Photo + Bottom-Up Burgundy Gradient)
+   ========================================================================== */
+.dk_s24 {
+    position: relative;
+}
+.dk_s24_grad {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    background: linear-gradient(0deg,
+        rgba(79, 16, 19, 0.94) 0%,
+        rgba(100, 20, 25, 0.78) 28%,
+        rgba(100, 20, 25, 0.25) 54%,
+        transparent 76%);
+}
+.dk_s24_content {
+    position: absolute;
+    left: 5cqw;
+    bottom: 4.5cqw;
+    max-width: 58cqw;
+    z-index: 5;
+    color: var(--dk-white);
+}
