@@ -1,8 +1,10 @@
 /**
- * Mây Hẹn — 16:9 Wedding Slideshow Visual Studio Editor (Pure Vanilla ES Module)
+ * Mây Hẹn — Canva / PowerPoint-style 16:9 Wedding Slideshow Studio (Pure Vanilla ES Module)
+ * Direct click-to-select, drag-to-move with magnetic center snap guides, 4-corner resize,
+ * double-click inline text editing, contextual inspector panels, and 30-step Undo.
  */
 
-import { WeddingSlideshowPlayer } from './slideshow-engine.js';
+import { WeddingSlideshowPlayer, ensureSlideElements } from './slideshow-engine.js';
 
 const FALLBACK_PHOTO = '/assets/client/images/hero-default.webp';
 
@@ -16,6 +18,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const data = JSON.parse(payloadEl.textContent || '{}');
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || data.csrf || '';
 
+    const initialSlides = Array.isArray(data.slideshow?.slides_json) ? data.slideshow.slides_json : [];
+    initialSlides.forEach((s) => ensureSlideElements(s));
+
     const state = {
         templateKey: data.slideshow?.template_key || 'dinh-menh-co-em',
         title: data.slideshow?.title || '',
@@ -26,16 +31,22 @@ document.addEventListener('DOMContentLoaded', () => {
         slideDurationMs: Number(data.slideshow?.slide_duration_ms || 6500),
         transitionStyle: data.slideshow?.transition_style || 'cinematic',
         themeConfig: Object.assign({}, data.slideshow?.theme_config || {}),
-        slides: Array.isArray(data.slideshow?.slides_json) ? data.slideshow.slides_json : [],
-        selectedIndex: 0,
-        activePhotoSlot: 'photo_url',
+        slides: initialSlides,
+        selectedSlideIdx: 0,
+        selectedElId: null, // null => Background selected
+        previewMode: false,
         photos: Array.isArray(data.invitation_photos) ? data.invitation_photos : [],
         templates: data.templates || {},
+        undoStack: [],
     };
 
     const stageEl = root.querySelector('[data-ms-preview-stage]');
     const slideListEl = root.querySelector('[data-ms-slide-list]');
-    const photoGridEl = root.querySelector('[data-ms-photo-grid]');
+    const guideV = stageEl.querySelector('[data-ms-guide-v]');
+    const guideH = stageEl.querySelector('[data-ms-guide-h]');
+    const selectionLabel = root.querySelector('[data-ms-selection-label]');
+    const inspectorTabLabel = root.querySelector('[data-ms-inspector-tab-label]');
+    const previewToggleBtn = root.querySelector('[data-ms-toggle-preview]');
     const toastEl = document.querySelector('[data-ms-toast]');
 
     let toastTimer = null;
@@ -44,11 +55,42 @@ document.addEventListener('DOMContentLoaded', () => {
         toastEl.textContent = msg;
         toastEl.classList.add('is-visible');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => toastEl.classList.remove('is-visible'), 2800);
+        toastTimer = setTimeout(() => toastEl.classList.remove('is-visible'), 2600);
+    }
+
+    function pushUndo() {
+        state.undoStack.push(JSON.stringify(state.slides));
+        if (state.undoStack.length > 30) state.undoStack.shift();
+    }
+
+    function undo() {
+        if (state.undoStack.length === 0) {
+            showToast('Chưa có thao tác nào để hoàn tác.');
+            return;
+        }
+        state.slides = JSON.parse(state.undoStack.pop());
+        state.selectedSlideIdx = Math.min(state.selectedSlideIdx, Math.max(0, state.slides.length - 1));
+        state.selectedElId = null;
+        renderAll();
+        showToast('Đã hoàn tác.');
+    }
+
+    function currentSlide() {
+        if (!state.slides[state.selectedSlideIdx]) state.selectedSlideIdx = 0;
+        const s = state.slides[state.selectedSlideIdx];
+        if (s) ensureSlideElements(s);
+        return s;
+    }
+
+    function currentElement() {
+        const s = currentSlide();
+        if (!s || !state.selectedElId) return null;
+        return (s.elements || []).find((el) => el.id === state.selectedElId) || null;
     }
 
     const player = new WeddingSlideshowPlayer(stageEl, {
         embedded: true,
+        interactive: true,
         autoplay: false,
         templateKey: state.templateKey,
         transitionStyle: state.transitionStyle,
@@ -63,16 +105,18 @@ document.addEventListener('DOMContentLoaded', () => {
             const matched = enabledSlides[activeIdx];
             if (matched) {
                 const realIdx = state.slides.findIndex((s) => s.id === matched.id);
-                if (realIdx >= 0 && realIdx !== state.selectedIndex) {
-                    state.selectedIndex = realIdx;
+                if (realIdx >= 0 && realIdx !== state.selectedSlideIdx) {
+                    state.selectedSlideIdx = realIdx;
+                    state.selectedElId = null;
                     renderSlideList();
-                    populateInspector();
+                    renderContextualInspector();
                 }
             }
         },
     });
 
     function syncPlayer(jumpToSelected = true) {
+        player.selectedElementId = state.previewMode ? null : state.selectedElId;
         player.updateConfig({
             templateKey: state.templateKey,
             transitionStyle: state.transitionStyle,
@@ -85,25 +129,36 @@ document.addEventListener('DOMContentLoaded', () => {
         }, false);
 
         if (jumpToSelected) {
-            const current = state.slides[state.selectedIndex];
-            const enabledSlides = state.slides.filter((s) => s.enabled !== false);
-            const activeIdx = current ? enabledSlides.findIndex((s) => s.id === current.id) : 0;
+            const s = currentSlide();
+            const enabledSlides = state.slides.filter((item) => item.enabled !== false);
+            const activeIdx = s ? enabledSlides.findIndex((item) => item.id === s.id) : 0;
             player.goTo(Math.max(0, activeIdx), false);
         }
     }
 
-    function currentSlide() {
-        if (!state.slides[state.selectedIndex]) {
-            state.selectedIndex = 0;
+    function switchRightTab(tabName) {
+        root.querySelectorAll('[data-studio-tab]').forEach((b) => {
+            b.classList.toggle('is-active', b.dataset.studioTab === tabName);
+        });
+        root.querySelectorAll('[data-studio-pane]').forEach((p) => {
+            p.hidden = p.dataset.studioPane !== tabName;
+        });
+    }
+
+    function selectElement(elId, autoOpenTab = true) {
+        state.selectedElId = elId;
+        player.setSelectedElement(state.previewMode ? null : elId);
+        renderContextualInspector();
+        if (autoOpenTab) {
+            switchRightTab('inspector');
         }
-        return state.slides[state.selectedIndex];
     }
 
     function renderSlideList() {
         if (!slideListEl) return;
         slideListEl.innerHTML = state.slides.map((s, idx) => {
             const thumb = s.photo_url || FALLBACK_PHOTO;
-            const selected = idx === state.selectedIndex ? 'is-selected' : '';
+            const selected = idx === state.selectedSlideIdx ? 'is-selected' : '';
             const disabled = s.enabled === false ? 'is-disabled' : '';
             const sec = ((Number(s.duration_ms) || state.slideDurationMs) / 1000).toFixed(1);
             return `
@@ -111,14 +166,14 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div class="mayhen_slideshow_studio_slide_row">
                         <img class="mayhen_slideshow_studio_slide_thumb" src="${thumb}" alt="" onerror="this.src='${FALLBACK_PHOTO}'">
                         <div class="mayhen_slideshow_studio_slide_meta">
-                            <span class="mayhen_slideshow_studio_slide_name">${(s.label || s.title || `Slide ${idx + 1}`).replace(/</g, '&lt;')}</span>
+                            <span class="mayhen_slideshow_studio_slide_name">${(s.label || `Slide ${idx + 1}`).replace(/</g, '&lt;')}</span>
                             <span class="mayhen_slideshow_studio_slide_sub">${sec}s &bull; ${s.enabled === false ? 'Đang ẩn' : 'Hiển thị'}</span>
                         </div>
                     </div>
                     <div class="mayhen_slideshow_studio_slide_tools">
                         <button type="button" class="mayhen_slideshow_studio_icon_btn" data-slide-act="up" data-idx="${idx}" title="Lên">↑</button>
                         <button type="button" class="mayhen_slideshow_studio_icon_btn" data-slide-act="down" data-idx="${idx}" title="Xuống">↓</button>
-                        <button type="button" class="mayhen_slideshow_studio_icon_btn" data-slide-act="dup" data-idx="${idx}" title="Nhân bản">Nhân bản</button>
+                        <button type="button" class="mayhen_slideshow_studio_icon_btn" data-slide-act="dup" data-idx="${idx}">Nhân bản</button>
                         <button type="button" class="mayhen_slideshow_studio_icon_btn" data-slide-act="toggle" data-idx="${idx}">${s.enabled === false ? 'Hiện' : 'Ẩn'}</button>
                         <button type="button" class="mayhen_slideshow_studio_icon_btn" data-slide-act="del" data-idx="${idx}" title="Xóa">✕</button>
                     </div>
@@ -127,128 +182,594 @@ document.addEventListener('DOMContentLoaded', () => {
         }).join('');
     }
 
-    function setVal(selector, value) {
-        const el = root.querySelector(selector);
-        if (!el) return;
-        if (el.type === 'checkbox') {
-            el.checked = Boolean(value);
-        } else {
-            el.value = value ?? '';
-        }
+    function renderPhotoGrids() {
+        const s = currentSlide();
+        const el = currentElement();
+        root.querySelectorAll('[data-ms-photo-grid]').forEach((grid) => {
+            const mode = grid.dataset.msPhotoGrid;
+            const activeSrc = mode === 'element' ? (el?.src || '') : (s?.photo_url || '');
+            grid.innerHTML = state.photos.map((url) => `
+                <button type="button" class="mayhen_slideshow_studio_photo_pick ${url === activeSrc ? 'is-selected' : ''}" data-pick-photo="${url}" data-pick-target="${mode}">
+                    <img src="${url}" alt="" onerror="this.src='${FALLBACK_PHOTO}'">
+                </button>
+            `).join('');
+        });
     }
 
-    function populateInspector() {
+    function renderContextualInspector() {
         const s = currentSlide();
-        if (!s) return;
+        const el = currentElement();
 
-        setVal('[data-field="label"]', s.label);
-        setVal('[data-field="layout"]', s.layout || 'hero_center');
-        setVal('[data-field="eyebrow"]', s.eyebrow);
-        setVal('[data-field="title"]', s.title);
-        setVal('[data-field="subtitle"]', s.subtitle);
-        setVal('[data-field="body"]', s.body);
-        setVal('[data-field="date_text"]', s.date_text);
-        setVal('[data-field="venue_text"]', s.venue_text);
-        setVal('[data-field="duration_ms"]', s.duration_ms || state.slideDurationMs);
-        setVal('[data-field="title_size"]', s.title_size ?? 100);
-        setVal('[data-field="overlay_opacity"]', s.overlay_opacity ?? 45);
-        setVal('[data-field="animation"]', s.animation || 'ken_burns_in');
+        const textPane = root.querySelector('[data-ctx-panel="text"]');
+        const imgPane = root.querySelector('[data-ctx-panel="image"]');
+        const bgPane = root.querySelector('[data-ctx-panel="background"]');
 
-        setVal('[data-field="photo_url"]', s.photo_url);
-        setVal('[data-field="photo_url_2"]', s.photo_url_2);
-        setVal('[data-field="photo_url_3"]', s.photo_url_3);
-        setVal('[data-field="photo_focus_x"]', s.photo_focus_x ?? 50);
-        setVal('[data-field="photo_focus_y"]', s.photo_focus_y ?? 35);
-        setVal('[data-field="photo_zoom"]', s.photo_zoom ?? 108);
+        const mode = el ? (el.kind === 'image' ? 'image' : 'text') : 'background';
 
-        updateRangeLabels();
-        updateSegButtons('text_align', s.text_align || 'center');
-        updateSegButtons('vertical_align', s.vertical_align || 'center');
+        if (textPane) textPane.hidden = mode !== 'text';
+        if (imgPane) imgPane.hidden = mode !== 'image';
+        if (bgPane) bgPane.hidden = mode !== 'background';
 
-        // Global theme & music controls
-        setVal('[data-global="title"]', state.title);
-        setVal('[data-global="music_url"]', state.musicUrl);
-        setVal('[data-global="music_volume"]', state.musicVolume);
-        setVal('[data-global="loop_mode"]', state.loopMode);
-        setVal('[data-global="is_published"]', state.isPublished);
-        setVal('[data-global="transition_style"]', state.transitionStyle);
-        setVal('[data-theme="particle_style"]', state.themeConfig.particle_style || 'gold_dust');
-        setVal('[data-theme="accent_color"]', state.themeConfig.accent_color || '#D8B98A');
-        setVal('[data-theme="show_letterbox"]', Boolean(state.themeConfig.show_letterbox));
-        setVal('[data-theme="film_grain"]', Boolean(state.themeConfig.film_grain));
+        if (selectionLabel) {
+            selectionLabel.textContent = mode === 'text'
+                ? 'Đang chọn: Chữ (kéo thả trực tiếp)'
+                : mode === 'image'
+                    ? 'Đang chọn: Ảnh (kéo thả & kéo góc)'
+                    : 'Đang chọn: Nền Slide';
+        }
+        if (inspectorTabLabel) {
+            inspectorTabLabel.textContent = mode === 'text' ? 'Chỉnh Chữ' : mode === 'image' ? 'Chỉnh Ảnh' : 'Nền Slide';
+        }
+
+        if (mode === 'text' && el) {
+            const textInput = root.querySelector('[data-el-input="text"]');
+            if (textInput) textInput.value = el.text ?? '';
+            const sizeDisp = root.querySelector('[data-el-size-display]');
+            if (sizeDisp) sizeDisp.textContent = Number(el.font_size || 2.4).toFixed(2);
+            const picker = root.querySelector('[data-el-color-picker]');
+            if (picker) picker.value = el.color || '#FFFFFF';
+
+            ['font', 'align', 'bg_style'].forEach((prop) => {
+                root.querySelectorAll(`[data-el-choice="${prop}"]`).forEach((btn) => {
+                    btn.classList.toggle('is-active', btn.dataset.val === String(el[prop] || ''));
+                });
+            });
+            ['bold', 'italic'].forEach((prop) => {
+                root.querySelectorAll(`[data-el-toggle="${prop}"]`).forEach((btn) => {
+                    btn.classList.toggle('is-active', Boolean(el[prop]));
+                });
+            });
+            root.querySelectorAll('[data-el-color]').forEach((sw) => {
+                sw.classList.toggle('is-active', (sw.dataset.elColor || '') === (el.color || ''));
+            });
+        } else if (mode === 'image' && el) {
+            root.querySelectorAll('[data-el-choice="frame"]').forEach((btn) => {
+                btn.classList.toggle('is-active', btn.dataset.val === String(el.frame || 'rounded'));
+            });
+            ['border', 'shadow'].forEach((prop) => {
+                root.querySelectorAll(`[data-el-toggle="${prop}"]`).forEach((btn) => {
+                    btn.classList.toggle('is-active', el[prop] !== false);
+                });
+            });
+        } else if (s) {
+            const labelInput = root.querySelector('[data-slide-field="label"]');
+            if (labelInput) labelInput.value = s.label || '';
+
+            root.querySelectorAll('[data-slide-preset]').forEach((btn) => {
+                const key = btn.dataset.slidePreset;
+                const val = btn.dataset.val;
+                btn.classList.toggle('is-active', String(s[key] ?? '') === String(val));
+            });
+        }
+
+        // Theme & music fields
+        const setG = (sel, val) => {
+            const node = root.querySelector(sel);
+            if (!node) return;
+            if (node.type === 'checkbox') node.checked = Boolean(val);
+            else node.value = val ?? '';
+        };
+        setG('[data-global="title"]', state.title);
+        setG('[data-global="music_url"]', state.musicUrl);
+        setG('[data-global="loop_mode"]', state.loopMode);
+        setG('[data-global="is_published"]', state.isPublished);
+        setG('[data-global="transition_style"]', state.transitionStyle);
+        setG('[data-theme="particle_style"]', state.themeConfig.particle_style || 'gold_dust');
+        setG('[data-theme="show_letterbox"]', Boolean(state.themeConfig.show_letterbox));
+        setG('[data-theme="film_grain"]', Boolean(state.themeConfig.film_grain));
 
         root.querySelectorAll('[data-template-pick]').forEach((btn) => {
             btn.classList.toggle('is-active', btn.dataset.templatePick === state.templateKey);
         });
 
-        renderPhotoPicker();
+        renderPhotoGrids();
     }
 
-    function updateRangeLabels() {
-        const s = currentSlide();
-        if (!s) return;
-        const map = {
-            duration_ms: `${((Number(s.duration_ms) || 6500) / 1000).toFixed(1)}s`,
-            title_size: `${s.title_size ?? 100}%`,
-            overlay_opacity: `${s.overlay_opacity ?? 45}%`,
-            photo_focus_x: `${s.photo_focus_x ?? 50}%`,
-            photo_focus_y: `${s.photo_focus_y ?? 35}%`,
-            photo_zoom: `${s.photo_zoom ?? 108}%`,
+    function renderAll() {
+        renderSlideList();
+        renderContextualInspector();
+        syncPlayer(true);
+    }
+
+    // =========================================================================
+    // DIRECT CANVAS INTERACTION: CLICK SELECT, DRAG MOVE + SNAP, 4-CORNER RESIZE, DOUBLE-CLICK EDIT
+    // =========================================================================
+    let dragOp = null;
+
+    stageEl.addEventListener('pointerdown', (e) => {
+        if (state.previewMode) return;
+        if (e.target.closest('.mayhen_slideshow_hud')) return;
+
+        const handleNode = e.target.closest('[data-ms-handle]');
+        const elNode = e.target.closest('.mayhen_slideshow_el');
+
+        // Clicked empty background -> select Background
+        if (!elNode) {
+            selectElement(null, true);
+            return;
+        }
+
+        // If currently inline-editing this text element, let user place caret naturally
+        if (elNode.classList.contains('is-editing')) {
+            return;
+        }
+
+        const elId = elNode.dataset.elId;
+        selectElement(elId, true);
+
+        const el = currentElement();
+        if (!el) return;
+
+        const rect = stageEl.getBoundingClientRect();
+        pushUndo();
+
+        dragOp = {
+            mode: handleNode ? 'resize' : 'move',
+            handle: handleNode ? handleNode.dataset.msHandle : null,
+            el,
+            elNode,
+            stageRect: rect,
+            startX: e.clientX,
+            startY: e.clientY,
+            origX: Number(el.x),
+            origY: Number(el.y),
+            origW: Number(el.w),
+            origH: Number(el.h),
+            origFontSize: Number(el.font_size || 2.4),
+            moved: false,
         };
-        Object.entries(map).forEach(([k, txt]) => {
-            const labelEl = root.querySelector(`[data-val-label="${k}"]`);
-            if (labelEl) labelEl.textContent = txt;
-        });
-    }
 
-    function updateSegButtons(field, activeValue) {
-        root.querySelectorAll(`[data-seg-field="${field}"]`).forEach((btn) => {
-            btn.classList.toggle('is-active', btn.dataset.segValue === activeValue);
-        });
-    }
+        elNode.setPointerCapture?.(e.pointerId);
+        e.preventDefault();
+    });
 
-    function renderPhotoPicker() {
-        if (!photoGridEl) return;
-        const s = currentSlide();
-        const activeUrl = s ? s[state.activePhotoSlot] : '';
-        photoGridEl.innerHTML = state.photos.map((url) => `
-            <button type="button" class="mayhen_slideshow_studio_photo_pick ${url === activeUrl ? 'is-selected' : ''}" data-pick-photo="${url}">
-                <img src="${url}" alt="" onerror="this.src='${FALLBACK_PHOTO}'">
-            </button>
-        `).join('');
-    }
+    window.addEventListener('pointermove', (e) => {
+        if (!dragOp) return;
+        const dxPct = ((e.clientX - dragOp.startX) / dragOp.stageRect.width) * 100;
+        const dyPct = ((e.clientY - dragOp.startY) / dragOp.stageRect.height) * 100;
+        if (Math.abs(dxPct) > 0.2 || Math.abs(dyPct) > 0.2) {
+            dragOp.moved = true;
+        }
 
-    // Tabs switching
-    root.querySelectorAll('[data-studio-tab]').forEach((tabBtn) => {
-        tabBtn.addEventListener('click', () => {
-            const target = tabBtn.dataset.studioTab;
-            root.querySelectorAll('[data-studio-tab]').forEach((b) => b.classList.toggle('is-active', b === tabBtn));
-            root.querySelectorAll('[data-studio-pane]').forEach((pane) => {
-                pane.hidden = pane.dataset.studioPane !== target;
-            });
+        const el = dragOp.el;
+        let showV = false;
+        let showH = false;
+
+        if (dragOp.mode === 'move') {
+            let nx = Math.max(-5, Math.min(95, dragOp.origX + dxPct));
+            let ny = Math.max(-5, Math.min(95, dragOp.origY + dyPct));
+
+            // Magnetic center snap (Canva-style)
+            const centerX = nx + el.w / 2;
+            const centerY = ny + el.h / 2;
+            if (Math.abs(centerX - 50) < 1.6) {
+                nx = 50 - el.w / 2;
+                showV = true;
+            }
+            if (Math.abs(centerY - 50) < 1.8) {
+                ny = 50 - el.h / 2;
+                showH = true;
+            }
+
+            el.x = Number(nx.toFixed(2));
+            el.y = Number(ny.toFixed(2));
+            dragOp.elNode.style.left = `${el.x}%`;
+            dragOp.elNode.style.top = `${el.y}%`;
+        } else {
+            // 4-corner resize
+            const h = dragOp.handle;
+            let nx = dragOp.origX;
+            let ny = dragOp.origY;
+            let nw = dragOp.origW;
+            let nh = dragOp.origH;
+
+            if (h.includes('e')) nw = Math.max(10, Math.min(100, dragOp.origW + dxPct));
+            if (h.includes('s')) nh = Math.max(8, Math.min(100, dragOp.origH + dyPct));
+            if (h.includes('w')) {
+                const nextW = Math.max(10, Math.min(100, dragOp.origW - dxPct));
+                nx = dragOp.origX + (dragOp.origW - nextW);
+                nw = nextW;
+            }
+            if (h.includes('n')) {
+                const nextH = Math.max(8, Math.min(100, dragOp.origH - dyPct));
+                ny = dragOp.origY + (dragOp.origH - nextH);
+                nh = nextH;
+            }
+
+            el.x = Number(nx.toFixed(2));
+            el.y = Number(ny.toFixed(2));
+            el.w = Number(nw.toFixed(2));
+            el.h = Number(nh.toFixed(2));
+
+            dragOp.elNode.style.left = `${el.x}%`;
+            dragOp.elNode.style.top = `${el.y}%`;
+            dragOp.elNode.style.width = `${el.w}%`;
+            if (el.kind === 'image') {
+                dragOp.elNode.style.height = `${el.h}%`;
+            } else {
+                dragOp.elNode.style.minHeight = `${el.h}%`;
+                const ratio = nw / Math.max(10, dragOp.origW);
+                el.font_size = Number(Math.max(0.9, Math.min(9.5, dragOp.origFontSize * ratio)).toFixed(2));
+                const textNode = dragOp.elNode.querySelector('[data-el-text]');
+                if (textNode) textNode.style.fontSize = `${el.font_size}cqw`;
+                const sizeDisp = root.querySelector('[data-el-size-display]');
+                if (sizeDisp) sizeDisp.textContent = el.font_size.toFixed(2);
+            }
+        }
+
+        guideV?.classList.toggle('is-visible', showV);
+        guideH?.classList.toggle('is-visible', showH);
+    });
+
+    window.addEventListener('pointerup', () => {
+        if (!dragOp) return;
+        if (!dragOp.moved && state.undoStack.length > 0) {
+            state.undoStack.pop();
+        }
+        dragOp = null;
+        guideV?.classList.remove('is-visible');
+        guideH?.classList.remove('is-visible');
+    });
+
+    // Double-click text element on canvas to edit inline!
+    stageEl.addEventListener('dblclick', (e) => {
+        if (state.previewMode) return;
+        const elNode = e.target.closest('.mayhen_slideshow_el[data-el-kind="text"]');
+        if (!elNode) return;
+        const textNode = elNode.querySelector('[data-el-text]');
+        const el = currentElement();
+        if (!textNode || !el) return;
+
+        elNode.classList.add('is-editing');
+        textNode.contentEditable = 'true';
+        textNode.focus();
+
+        const onInput = () => {
+            el.text = textNode.innerText;
+            const sideInput = root.querySelector('[data-el-input="text"]');
+            if (sideInput) sideInput.value = el.text;
+        };
+        const onBlur = () => {
+            elNode.classList.remove('is-editing');
+            textNode.contentEditable = 'false';
+            textNode.removeEventListener('input', onInput);
+            textNode.removeEventListener('blur', onBlur);
+        };
+        textNode.addEventListener('input', onInput);
+        textNode.addEventListener('blur', onBlur);
+    });
+
+    // Keyboard shortcuts: Ctrl+Z undo, Delete element, Arrow nudge
+    window.addEventListener('keydown', (e) => {
+        const tag = e.target?.tagName;
+        const isTyping = ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || e.target?.isContentEditable;
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !isTyping) {
+            e.preventDefault();
+            undo();
+            return;
+        }
+        if (isTyping || state.previewMode) return;
+
+        const el = currentElement();
+        if (!el) return;
+
+        if (e.key === 'Delete' || e.key === 'Backspace') {
+            e.preventDefault();
+            deleteSelectedElement();
+        } else if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+            e.preventDefault();
+            const step = e.shiftKey ? 3 : 1;
+            if (e.key === 'ArrowLeft') el.x = Number((el.x - step).toFixed(2));
+            if (e.key === 'ArrowRight') el.x = Number((el.x + step).toFixed(2));
+            if (e.key === 'ArrowUp') el.y = Number((el.y - step).toFixed(2));
+            if (e.key === 'ArrowDown') el.y = Number((el.y + step).toFixed(2));
+            syncPlayer(true);
+        }
+    });
+
+    // =========================================================================
+    // ADD TEXT / ADD IMAGE / PREVIEW TOGGLE / UNDO
+    // =========================================================================
+    root.querySelector('[data-ms-undo]')?.addEventListener('click', undo);
+
+    root.querySelectorAll('[data-ms-add-el]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const s = currentSlide();
+            if (!s) return;
+            pushUndo();
+            const kind = btn.dataset.msAddEl;
+            const id = `el-${Date.now()}`;
+            if (kind === 'image') {
+                s.elements.push({
+                    id,
+                    kind: 'image',
+                    role: 'photo',
+                    x: 34,
+                    y: 22,
+                    w: 32,
+                    h: 54,
+                    z: 20,
+                    src: state.photos[0] || FALLBACK_PHOTO,
+                    frame: 'rounded',
+                    border: true,
+                    shadow: true,
+                });
+            } else {
+                s.elements.push({
+                    id,
+                    kind: 'text',
+                    role: 'custom',
+                    x: 22,
+                    y: 42,
+                    w: 56,
+                    h: 14,
+                    z: 22,
+                    text: 'Nhấn đúp để nhập chữ',
+                    font: 'serif',
+                    font_size: 3.2,
+                    color: '',
+                    align: 'center',
+                    bold: true,
+                    italic: false,
+                    bg_style: 'none',
+                });
+            }
+            if (state.previewMode) togglePreviewMode(false);
+            state.selectedElId = id;
+            renderAll();
+            switchRightTab('inspector');
+            showToast(kind === 'image' ? 'Đã thêm khung ảnh mới — kéo thả để căn vị trí!' : 'Đã thêm chữ mới — bấm đúp để gõ nội dung!');
         });
     });
 
-    // Slide List clicks & reorder/duplicate/delete
+    function togglePreviewMode(nextVal) {
+        state.previewMode = typeof nextVal === 'boolean' ? nextVal : !state.previewMode;
+        player.setInteractive(!state.previewMode);
+        if (state.previewMode) {
+            player.setSelectedElement(null);
+            syncPlayer(true);
+            player.play();
+            if (previewToggleBtn) previewToggleBtn.textContent = '✎ Quay lại chỉnh sửa';
+        } else {
+            player.pause();
+            syncPlayer(true);
+            if (previewToggleBtn) previewToggleBtn.textContent = '▶ Xem thử như video';
+        }
+    }
+    previewToggleBtn?.addEventListener('click', () => togglePreviewMode());
+
+    // =========================================================================
+    // INSPECTOR CONTROLS (TEXT, IMAGE, BACKGROUND, THEME)
+    // =========================================================================
+    root.querySelectorAll('[data-studio-tab]').forEach((tabBtn) => {
+        tabBtn.addEventListener('click', () => switchRightTab(tabBtn.dataset.studioTab));
+    });
+
+    root.querySelector('[data-el-input="text"]')?.addEventListener('input', (e) => {
+        const el = currentElement();
+        if (!el || el.kind !== 'text') return;
+        el.text = e.target.value;
+        syncPlayer(true);
+    });
+
+    root.querySelectorAll('[data-el-choice]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const el = currentElement();
+            if (!el) return;
+            pushUndo();
+            el[btn.dataset.elChoice] = btn.dataset.val;
+            renderContextualInspector();
+            syncPlayer(true);
+        });
+    });
+
+    root.querySelectorAll('[data-el-toggle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const el = currentElement();
+            if (!el) return;
+            pushUndo();
+            const prop = btn.dataset.elToggle;
+            el[prop] = !el[prop];
+            renderContextualInspector();
+            syncPlayer(true);
+        });
+    });
+
+    root.querySelectorAll('[data-el-size-delta]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const el = currentElement();
+            if (!el || el.kind !== 'text') return;
+            pushUndo();
+            const delta = Number(btn.dataset.elSizeDelta);
+            el.font_size = Number(Math.max(0.9, Math.min(9.5, Number(el.font_size || 2.4) + delta)).toFixed(2));
+            renderContextualInspector();
+            syncPlayer(true);
+        });
+    });
+
+    root.querySelectorAll('[data-el-color]').forEach((sw) => {
+        sw.addEventListener('click', () => {
+            const el = currentElement();
+            if (!el || el.kind !== 'text') return;
+            pushUndo();
+            el.color = sw.dataset.elColor || '';
+            renderContextualInspector();
+            syncPlayer(true);
+        });
+    });
+
+    root.querySelector('[data-el-color-picker]')?.addEventListener('input', (e) => {
+        const el = currentElement();
+        if (!el || el.kind !== 'text') return;
+        el.color = e.target.value;
+        renderContextualInspector();
+        syncPlayer(true);
+    });
+
+    function deleteSelectedElement() {
+        const s = currentSlide();
+        if (!s || !state.selectedElId) return;
+        pushUndo();
+        s.elements = s.elements.filter((item) => item.id !== state.selectedElId);
+        state.selectedElId = null;
+        renderAll();
+        showToast('Đã xóa phần tử khỏi slide.');
+    }
+
+    root.querySelectorAll('[data-el-action]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const s = currentSlide();
+            const el = currentElement();
+            if (!s || !el) return;
+            const act = btn.dataset.elAction;
+            if (act === 'delete') {
+                deleteSelectedElement();
+                return;
+            }
+            pushUndo();
+            if (act === 'center-x') el.x = Number((50 - el.w / 2).toFixed(2));
+            if (act === 'center-y') el.y = Number((50 - el.h / 2).toFixed(2));
+            if (act === 'front') el.z = Math.min(50, (Number(el.z) || 10) + 2);
+            if (act === 'back') el.z = Math.max(1, (Number(el.z) || 10) - 2);
+            if (act === 'dup') {
+                const clone = Object.assign({}, el, {
+                    id: `el-${Date.now()}`,
+                    x: Math.min(85, Number(el.x) + 4),
+                    y: Math.min(85, Number(el.y) + 4),
+                    z: (Number(el.z) || 10) + 1,
+                });
+                s.elements.push(clone);
+                state.selectedElId = clone.id;
+            }
+            renderAll();
+        });
+    });
+
+    // Slide Background controls
+    root.querySelector('[data-slide-field="label"]')?.addEventListener('input', (e) => {
+        const s = currentSlide();
+        if (!s) return;
+        s.label = e.target.value;
+        renderSlideList();
+    });
+
+    root.querySelectorAll('[data-slide-preset]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const s = currentSlide();
+            if (!s) return;
+            pushUndo();
+            const key = btn.dataset.slidePreset;
+            const val = btn.dataset.val;
+            s[key] = ['overlay_opacity', 'duration_ms'].includes(key) ? Number(val) : val;
+            renderSlideList();
+            renderContextualInspector();
+            syncPlayer(true);
+        });
+    });
+
+    // Photo quick-pick (Element or Background)
+    root.addEventListener('click', (e) => {
+        const pick = e.target.closest('[data-pick-photo]');
+        if (!pick) return;
+        const url = pick.dataset.pickPhoto;
+        const target = pick.dataset.pickTarget;
+        pushUndo();
+        if (target === 'element') {
+            const el = currentElement();
+            if (el && el.kind === 'image') {
+                el.src = url;
+            }
+        } else {
+            const s = currentSlide();
+            if (s) s.photo_url = url;
+        }
+        renderAll();
+    });
+
+    // Direct photo upload (Element or Background)
+    root.querySelectorAll('[data-ms-upload-target]').forEach((input) => {
+        input.addEventListener('change', async () => {
+            const file = input.files?.[0];
+            if (!file) return;
+            const target = input.dataset.msUploadTarget;
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('invitation_id', String(data.invitation_id || ''));
+
+            showToast('Đang tải ảnh lên...');
+            try {
+                const res = await fetch(data.upload_url, {
+                    method: 'POST',
+                    headers: { 'X-CSRF-TOKEN': csrfToken, Accept: 'application/json' },
+                    body: formData,
+                });
+                const json = await res.json();
+                const uploadedUrl = json.url || json.data?.url || json.path;
+                if (!res.ok || !uploadedUrl) {
+                    showToast(json.message || 'Không thể tải ảnh lên.');
+                    return;
+                }
+                if (!state.photos.includes(uploadedUrl)) {
+                    state.photos.unshift(uploadedUrl);
+                }
+                pushUndo();
+                if (target === 'element') {
+                    const el = currentElement();
+                    if (el && el.kind === 'image') el.src = uploadedUrl;
+                } else {
+                    const s = currentSlide();
+                    if (s) s.photo_url = uploadedUrl;
+                }
+                renderAll();
+                showToast('Đã cập nhật ảnh mới!');
+            } catch {
+                showToast('Lỗi kết nối khi tải ảnh.');
+            } finally {
+                input.value = '';
+            }
+        });
+    });
+
+    // Slide list actions
     slideListEl?.addEventListener('click', (e) => {
         const actBtn = e.target.closest('[data-slide-act]');
         if (actBtn) {
             e.stopPropagation();
             const idx = Number(actBtn.dataset.idx);
             const act = actBtn.dataset.slideAct;
+            pushUndo();
             if (act === 'up' && idx > 0) {
                 [state.slides[idx - 1], state.slides[idx]] = [state.slides[idx], state.slides[idx - 1]];
-                state.selectedIndex = idx - 1;
+                state.selectedSlideIdx = idx - 1;
             } else if (act === 'down' && idx < state.slides.length - 1) {
                 [state.slides[idx + 1], state.slides[idx]] = [state.slides[idx], state.slides[idx + 1]];
-                state.selectedIndex = idx + 1;
+                state.selectedSlideIdx = idx + 1;
             } else if (act === 'dup' && state.slides.length < 20) {
-                const clone = Object.assign({}, state.slides[idx], {
-                    id: `slide-${Date.now()}`,
-                    label: `${state.slides[idx].label || 'Slide'} (Bản sao)`,
-                });
+                const clone = JSON.parse(JSON.stringify(state.slides[idx]));
+                clone.id = `slide-${Date.now()}`;
+                clone.label = `${clone.label || 'Slide'} (Bản sao)`;
                 state.slides.splice(idx + 1, 0, clone);
-                state.selectedIndex = idx + 1;
+                state.selectedSlideIdx = idx + 1;
             } else if (act === 'toggle') {
                 state.slides[idx].enabled = state.slides[idx].enabled === false;
             } else if (act === 'del') {
@@ -257,156 +778,52 @@ document.addEventListener('DOMContentLoaded', () => {
                     return;
                 }
                 state.slides.splice(idx, 1);
-                state.selectedIndex = Math.max(0, Math.min(state.selectedIndex, state.slides.length - 1));
+                state.selectedSlideIdx = Math.max(0, Math.min(state.selectedSlideIdx, state.slides.length - 1));
             }
-            renderSlideList();
-            populateInspector();
-            syncPlayer(true);
+            state.selectedElId = null;
+            renderAll();
             return;
         }
 
         const item = e.target.closest('[data-slide-idx]');
         if (item) {
-            state.selectedIndex = Number(item.dataset.slideIdx);
-            renderSlideList();
-            populateInspector();
-            syncPlayer(true);
+            state.selectedSlideIdx = Number(item.dataset.slideIdx);
+            state.selectedElId = null;
+            renderAll();
         }
     });
 
-    // Add new slide
     root.querySelector('[data-ms-add-slide]')?.addEventListener('click', () => {
         if (state.slides.length >= 20) {
             showToast('Tối đa 20 slide cho mỗi bản trình chiếu.');
             return;
         }
+        pushUndo();
         const nextNum = state.slides.length + 1;
-        state.slides.push({
+        const newSlide = {
             id: `slide-${Date.now()}`,
             type: 'custom',
             label: `${nextNum}. Khoảnh khắc mới`,
             enabled: true,
             duration_ms: state.slideDurationMs,
             layout: 'hero_center',
-            text_align: 'center',
-            vertical_align: 'center',
-            eyebrow: 'OUR MEMORIES',
-            title: 'Khoảnh khắc đáng nhớ',
-            subtitle: '',
-            body: 'Nhập lời nhắn hoặc kỷ niệm của hai bạn tại đây.',
-            date_text: '',
-            venue_text: '',
             photo_url: state.photos[nextNum % Math.max(1, state.photos.length)] || FALLBACK_PHOTO,
-            photo_url_2: '',
-            photo_url_3: '',
-            photo_focus_x: 50,
-            photo_focus_y: 35,
-            photo_zoom: 108,
-            title_size: 100,
             overlay_opacity: 45,
             animation: 'ken_burns_in',
-        });
-        state.selectedIndex = state.slides.length - 1;
-        renderSlideList();
-        populateInspector();
-        syncPlayer(true);
+            elements: [
+                { id: `el-ey-${Date.now()}`, kind: 'text', role: 'eyebrow', x: 20, y: 24, w: 60, h: 10, z: 10, text: 'OUR MEMORIES', font: 'sans', font_size: 1.2, color: '', align: 'center', bold: true, italic: false, bg_style: 'none' },
+                { id: `el-ti-${Date.now()}`, kind: 'text', role: 'title', x: 12, y: 36, w: 76, h: 16, z: 11, text: 'Khoảnh khắc đáng nhớ', font: 'serif', font_size: 4.8, color: '', align: 'center', bold: true, italic: false, bg_style: 'none' },
+                { id: `el-bo-${Date.now()}`, kind: 'text', role: 'body', x: 20, y: 58, w: 60, h: 14, z: 12, text: 'Bấm đúp vào chữ để nhập lời nhắn của hai bạn.', font: 'sans', font_size: 1.45, color: '', align: 'center', bold: false, italic: false, bg_style: 'none' },
+            ],
+        };
+        state.slides.push(newSlide);
+        state.selectedSlideIdx = state.slides.length - 1;
+        state.selectedElId = null;
+        renderAll();
         showToast('Đã thêm slide mới.');
     });
 
-    // Bind per-slide text/select/range fields
-    root.querySelectorAll('[data-field]').forEach((input) => {
-        const handler = () => {
-            const s = currentSlide();
-            if (!s) return;
-            const field = input.dataset.field;
-            const numericFields = ['duration_ms', 'title_size', 'overlay_opacity', 'photo_focus_x', 'photo_focus_y', 'photo_zoom'];
-            s[field] = numericFields.includes(field) ? Number(input.value) : input.value;
-            updateRangeLabels();
-            if (field === 'label' || field === 'photo_url') {
-                renderSlideList();
-            }
-            syncPlayer(true);
-        };
-        input.addEventListener('input', handler);
-        input.addEventListener('change', handler);
-    });
-
-    // Segmented alignment buttons
-    root.querySelectorAll('[data-seg-field]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-            const s = currentSlide();
-            if (!s) return;
-            const field = btn.dataset.segField;
-            s[field] = btn.dataset.segValue;
-            updateSegButtons(field, s[field]);
-            syncPlayer(true);
-        });
-    });
-
-    // Active photo slot selector (Photo 1 / 2 / 3)
-    root.querySelectorAll('[data-photo-slot]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-            state.activePhotoSlot = btn.dataset.photoSlot;
-            root.querySelectorAll('[data-photo-slot]').forEach((b) => b.classList.toggle('is-active', b === btn));
-            renderPhotoPicker();
-        });
-    });
-
-    // Quick-pick photo from invitation album
-    photoGridEl?.addEventListener('click', (e) => {
-        const btn = e.target.closest('[data-pick-photo]');
-        if (!btn) return;
-        const s = currentSlide();
-        if (!s) return;
-        s[state.activePhotoSlot] = btn.dataset.pickPhoto;
-        setVal(`[data-field="${state.activePhotoSlot}"]`, btn.dataset.pickPhoto);
-        renderSlideList();
-        renderPhotoPicker();
-        syncPlayer(true);
-    });
-
-    // Direct photo upload using existing InvitationEditorController::uploadAsset
-    const uploadInput = root.querySelector('[data-ms-upload-photo]');
-    uploadInput?.addEventListener('change', async () => {
-        const file = uploadInput.files?.[0];
-        if (!file) return;
-        const formData = new FormData();
-        formData.append('file', file);
-        formData.append('invitation_id', String(data.invitation_id || ''));
-
-        showToast('Đang tải ảnh lên...');
-        try {
-            const res = await fetch(data.upload_url, {
-                method: 'POST',
-                headers: { 'X-CSRF-TOKEN': csrfToken, Accept: 'application/json' },
-                body: formData,
-            });
-            const json = await res.json();
-            const uploadedUrl = json.url || json.data?.url || json.path;
-            if (!res.ok || !uploadedUrl) {
-                showToast(json.message || 'Không thể tải ảnh lên.');
-                return;
-            }
-            if (!state.photos.includes(uploadedUrl)) {
-                state.photos.unshift(uploadedUrl);
-            }
-            const s = currentSlide();
-            if (s) {
-                s[state.activePhotoSlot] = uploadedUrl;
-                setVal(`[data-field="${state.activePhotoSlot}"]`, uploadedUrl);
-            }
-            renderSlideList();
-            renderPhotoPicker();
-            syncPlayer(true);
-            showToast('Đã tải ảnh và áp dụng vào slide!');
-        } catch (err) {
-            showToast('Lỗi kết nối khi tải ảnh.');
-        } finally {
-            uploadInput.value = '';
-        }
-    });
-
-    // Switch among the 5 templates
+    // Templates, Global & Theme
     root.querySelectorAll('[data-template-pick]').forEach((btn) => {
         btn.addEventListener('click', () => {
             const key = btn.dataset.templatePick;
@@ -415,19 +832,17 @@ document.addEventListener('DOMContentLoaded', () => {
             state.templateKey = key;
             state.transitionStyle = tpl.transition_style || 'cinematic';
             state.themeConfig = Object.assign({}, tpl.theme_config || {});
-            populateInspector();
+            renderContextualInspector();
             syncPlayer(true);
-            showToast(`Đã áp dụng mẫu "${tpl.name}" (giữ nguyên nội dung đã sửa).`);
+            showToast(`Đã áp dụng mẫu "${tpl.name}" (giữ nguyên bố cục đã chỉnh).`);
         });
     });
 
-    // Global & theme inputs
     root.querySelectorAll('[data-global]').forEach((el) => {
         const update = () => {
             const key = el.dataset.global;
             if (key === 'title') state.title = el.value;
             if (key === 'music_url') state.musicUrl = el.value;
-            if (key === 'music_volume') state.musicVolume = Number(el.value);
             if (key === 'loop_mode') state.loopMode = el.checked;
             if (key === 'is_published') state.isPublished = el.checked;
             if (key === 'transition_style') state.transitionStyle = el.value;
@@ -447,17 +862,12 @@ document.addEventListener('DOMContentLoaded', () => {
         el.addEventListener('change', update);
     });
 
-    // Reset slides from invitation data
     root.querySelector('[data-ms-reset-slides]')?.addEventListener('click', async () => {
         if (!confirm('Đồng bộ lại 7 slide mặc định từ thông tin thiệp cưới hiện tại?')) return;
         try {
             const res = await fetch(data.reset_url, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': csrfToken,
-                    Accept: 'application/json',
-                },
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken, Accept: 'application/json' },
                 body: JSON.stringify({ template_key: state.templateKey }),
             });
             const json = await res.json();
@@ -465,18 +875,19 @@ document.addEventListener('DOMContentLoaded', () => {
                 showToast(json.message || 'Không thể đồng bộ lại.');
                 return;
             }
+            pushUndo();
             state.slides = json.slides || [];
-            state.selectedIndex = 0;
-            renderSlideList();
-            populateInspector();
-            syncPlayer(true);
-            showToast('Đã đồng bộ lại slide từ dữ liệu thiệp cưới.');
-        } catch (err) {
+            state.slides.forEach((s) => ensureSlideElements(s));
+            state.selectedSlideIdx = 0;
+            state.selectedElId = null;
+            renderAll();
+            showToast('Đã đồng bộ lại slide từ thiệp cưới.');
+        } catch {
             showToast('Lỗi kết nối khi đồng bộ lại.');
         }
     });
 
-    // Save slideshow
+    // Save
     const saveBtn = root.querySelector('[data-ms-save]');
     saveBtn?.addEventListener('click', async () => {
         saveBtn.disabled = true;
@@ -485,11 +896,7 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const res = await fetch(data.save_url, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': csrfToken,
-                    Accept: 'application/json',
-                },
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken, Accept: 'application/json' },
                 body: JSON.stringify({
                     template_key: state.templateKey,
                     title: state.title,
@@ -509,7 +916,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
             showToast('Đã lưu Slide Trình Chiếu 16:9 thành công!');
-        } catch (err) {
+        } catch {
             showToast('Lỗi kết nối khi lưu.');
         } finally {
             saveBtn.disabled = false;
@@ -517,7 +924,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // Copy public link
     root.querySelector('[data-ms-copy-link]')?.addEventListener('click', async () => {
         try {
             await navigator.clipboard.writeText(data.public_url);
@@ -527,7 +933,5 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    renderSlideList();
-    populateInspector();
-    syncPlayer(true);
+    renderAll();
 });

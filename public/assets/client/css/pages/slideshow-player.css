@@ -729,3 +729,176 @@
     opacity: 0;
     pointer-events: none;
 }
+
+/* ==========================================================================
+   CANVA / POWERPOINT FREE-POSITIONED ELEMENT LAYERS (16:9 % + cqw)
+   ========================================================================== */
+.mayhen_slideshow_canvas_layer {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+}
+
+.mayhen_slideshow_el {
+    position: absolute;
+    box-sizing: border-box;
+    opacity: 0;
+    transform: translateY(1.4cqw);
+    transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mayhen_slideshow_slide.is-active .mayhen_slideshow_el {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.mayhen_slideshow_stage.is-interactive .mayhen_slideshow_el {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    cursor: grab;
+    user-select: none;
+}
+
+.mayhen_slideshow_stage.is-interactive .mayhen_slideshow_el:hover {
+    outline: 1.5px dashed rgba(223, 190, 139, 0.85);
+    outline-offset: 2px;
+}
+
+.mayhen_slideshow_stage.is-interactive .mayhen_slideshow_el.is-selected {
+    outline: 2px solid #D4A857;
+    outline-offset: 2px;
+    cursor: move;
+}
+
+.mayhen_slideshow_stage.is-interactive .mayhen_slideshow_el.is-editing {
+    cursor: text;
+    user-select: text;
+    outline: 2px solid #FFFFFF;
+}
+
+.mayhen_slideshow_el_text {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    line-height: 1.24;
+    white-space: pre-wrap;
+    word-break: break-word;
+    color: var(--ms-text);
+    text-shadow: 0 0.25cqw 1.2cqw rgba(0, 0, 0, 0.28);
+    outline: none;
+}
+
+.mayhen_slideshow_stage[data-template="ve-nha-cung-anh"] .mayhen_slideshow_el_text {
+    text-shadow: none;
+}
+
+.mayhen_slideshow_el_text[data-role="eyebrow"] {
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--ms-accent);
+}
+
+.mayhen_slideshow_el_text[data-role="subtitle"] {
+    color: var(--ms-accent);
+}
+
+.mayhen_slideshow_el_text[data-bg-style="glass"] {
+    padding: 1.8cqw 2.4cqw;
+    border-radius: 1cqw;
+    background: var(--ms-card-bg);
+    border: 1px solid var(--ms-frame-border);
+    backdrop-filter: blur(10px);
+}
+
+.mayhen_slideshow_el_text[data-bg-style="pill"] {
+    padding: 0.7cqw 1.8cqw;
+    border-radius: 999px;
+    background: var(--ms-card-bg);
+    border: 1px solid var(--ms-frame-border);
+    backdrop-filter: blur(8px);
+}
+
+.mayhen_slideshow_el_img_wrap {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    position: relative;
+    background: #1C1814;
+}
+
+.mayhen_slideshow_el_img_wrap[data-frame="rounded"] { border-radius: 1cqw; }
+.mayhen_slideshow_el_img_wrap[data-frame="square"] { border-radius: 0; }
+.mayhen_slideshow_el_img_wrap[data-frame="arch"] { border-radius: 999px 999px 0.8cqw 0.8cqw; }
+.mayhen_slideshow_el_img_wrap[data-frame="circle"] { border-radius: 50%; }
+.mayhen_slideshow_el_img_wrap[data-frame="polaroid"] {
+    border-radius: 0.4cqw;
+    background: #FFFFFF;
+    padding: 0.9cqw 0.9cqw 3.2cqw 0.9cqw;
+    box-sizing: border-box;
+}
+
+.mayhen_slideshow_el_img_wrap[data-border="1"] {
+    border: 1.5px solid var(--ms-frame-border);
+}
+
+.mayhen_slideshow_el_img_wrap[data-shadow="1"] {
+    box-shadow: 0 1.4cqw 3.4cqw rgba(0, 0, 0, 0.36);
+}
+
+.mayhen_slideshow_el_img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    pointer-events: none;
+}
+
+/* 4-Corner Canva Resize Handles (only rendered in interactive Studio mode) */
+.mayhen_slideshow_handle {
+    display: none;
+    position: absolute;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    border: 2px solid #B48334;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    z-index: 30;
+}
+
+.mayhen_slideshow_stage.is-interactive .mayhen_slideshow_el.is-selected .mayhen_slideshow_handle {
+    display: block;
+}
+
+.mayhen_slideshow_handle--nw { top: -6px; left: -6px; cursor: nwse-resize; }
+.mayhen_slideshow_handle--ne { top: -6px; right: -6px; cursor: nesw-resize; }
+.mayhen_slideshow_handle--sw { bottom: -6px; left: -6px; cursor: nesw-resize; }
+.mayhen_slideshow_handle--se { bottom: -6px; right: -6px; cursor: nwse-resize; }
+
+/* Magnetic Center Snap Guides */
+.mayhen_slideshow_guide {
+    position: absolute;
+    background: rgba(232, 197, 123, 0.92);
+    z-index: 25;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.12s ease;
+}
+.mayhen_slideshow_guide.is-visible {
+    opacity: 1;
+}
+.mayhen_slideshow_guide--v {
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 1px;
+}
+.mayhen_slideshow_guide--h {
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 1px;
+}
+

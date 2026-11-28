@@ -1,6 +1,6 @@
 /**
  * Mây Hẹn — 16:9 Cinematic Wedding Slideshow Engine (Pure Vanilla ES Module)
- * Drives both the fullscreen looping public player and the live Studio Editor preview.
+ * Drives both the fullscreen looping public player and the interactive Canva-like Studio canvas.
  */
 
 const FALLBACK_PHOTO = '/assets/client/images/hero-default.webp';
@@ -23,6 +23,60 @@ function safeImg(url) {
     return FALLBACK_PHOTO;
 }
 
+function fontStack(fontKey) {
+    if (fontKey === 'sans') return 'var(--ms-font-sans)';
+    if (fontKey === 'script') return 'var(--ms-font-script)';
+    return 'var(--ms-font-serif)';
+}
+
+/**
+ * Hydrate legacy slides (without `elements`) into free-positioned Canva elements on the fly.
+ */
+export function ensureSlideElements(slide) {
+    if (Array.isArray(slide.elements) && slide.elements.length > 0) {
+        return slide.elements;
+    }
+
+    const els = [];
+    const layout = slide.layout || 'hero_center';
+    const meta = [slide.date_text, slide.venue_text].filter(Boolean).join('  •  ');
+    const mkText = (id, role, text, x, y, w, fontSize, font = 'serif', align = 'center', bold = false, italic = false, bgStyle = 'none', z = 10) => ({
+        id, kind: 'text', role, x, y, w, h: 14, z, text, font, font_size: fontSize, color: '', align, bold, italic, bg_style: bgStyle,
+    });
+    const mkImg = (id, src, x, y, w, h, frame = 'rounded', z = 5) => ({
+        id, kind: 'image', role: 'photo', x, y, w, h, z, src, frame, border: true, shadow: true,
+    });
+
+    if (layout === 'gallery_duo') {
+        if (slide.photo_url) els.push(mkImg('el-img-1', slide.photo_url, 8, 12, 40, 54, 'rounded', 5));
+        if (slide.photo_url_2) els.push(mkImg('el-img-2', slide.photo_url_2, 52, 12, 40, 54, 'rounded', 5));
+        if (slide.title) els.push(mkText('el-title', 'title', slide.title, 15, 70, 70, 3.6, 'serif', 'center', true, false, 'none', 11));
+        if (slide.body) els.push(mkText('el-body', 'body', slide.body, 18, 82, 64, 1.35, 'sans', 'center', false, false, 'none', 12));
+    } else if (layout === 'gallery_triptych') {
+        if (slide.eyebrow) els.push(mkText('el-eyebrow', 'eyebrow', slide.eyebrow, 20, 8, 60, 1.15, 'sans', 'center', true, false, 'none', 10));
+        if (slide.title) els.push(mkText('el-title', 'title', slide.title, 16, 14, 68, 3.8, 'serif', 'center', true, false, 'none', 11));
+        if (slide.photo_url) els.push(mkImg('el-img-1', slide.photo_url, 8, 30, 25, 58, 'rounded', 5));
+        if (slide.photo_url_2) els.push(mkImg('el-img-2', slide.photo_url_2, 35.5, 26, 29, 64, 'arch', 6));
+        if (slide.photo_url_3) els.push(mkImg('el-img-3', slide.photo_url_3, 67, 30, 25, 58, 'rounded', 5));
+    } else if (layout === 'split_editorial') {
+        if (slide.photo_url) els.push(mkImg('el-img-1', slide.photo_url, 7, 13, 30, 74, 'arch', 4));
+        if (slide.photo_url_2) els.push(mkImg('el-img-2', slide.photo_url_2, 27, 46, 20, 42, 'rounded', 6));
+        if (slide.eyebrow) els.push(mkText('el-eyebrow', 'eyebrow', slide.eyebrow, 52, 18, 42, 1.25, 'sans', 'left', true, false, 'none', 10));
+        if (slide.title) els.push(mkText('el-title', 'title', slide.title, 52, 26, 42, 4.6, 'serif', 'left', true, false, 'none', 11));
+        if (slide.subtitle) els.push(mkText('el-subtitle', 'subtitle', slide.subtitle, 52, 54, 42, 2.0, 'serif', 'left', false, true, 'none', 12));
+        if (slide.body) els.push(mkText('el-body', 'body', slide.body, 52, 65, 41, 1.45, 'sans', 'left', false, false, 'none', 13));
+    } else {
+        if (slide.eyebrow) els.push(mkText('el-eyebrow', 'eyebrow', slide.eyebrow, 15, 20, 70, 1.2, 'sans', 'center', true, false, 'none', 10));
+        if (slide.title) els.push(mkText('el-title', 'title', slide.title, 10, 30, 80, 5.2, 'serif', 'center', true, false, 'none', 11));
+        if (slide.subtitle) els.push(mkText('el-subtitle', 'subtitle', slide.subtitle, 18, 52, 64, 2.2, 'serif', 'center', false, true, 'none', 12));
+        if (slide.body) els.push(mkText('el-body', 'body', slide.body, 18, 63, 64, 1.45, 'sans', 'center', false, false, layout === 'story_quote' || layout === 'ceremony_card' ? 'glass' : 'none', 13));
+        if (meta) els.push(mkText('el-meta', 'meta', meta, 20, 78, 60, 1.25, 'sans', 'center', false, false, 'pill', 14));
+    }
+
+    slide.elements = els;
+    return els;
+}
+
 export class WeddingSlideshowPlayer {
     constructor(stageEl, options = {}) {
         this.stageEl = stageEl;
@@ -36,6 +90,8 @@ export class WeddingSlideshowPlayer {
         this.audioEl = options.audioEl || document.querySelector('[data-ms-audio]');
 
         this.embedded = Boolean(options.embedded);
+        this.interactive = Boolean(options.interactive);
+        this.selectedElementId = null;
         this.onSlideChange = typeof options.onSlideChange === 'function' ? options.onSlideChange : null;
 
         this.state = {
@@ -58,6 +114,10 @@ export class WeddingSlideshowPlayer {
         this.particles = [];
         this.hudTimer = null;
 
+        if (this.interactive) {
+            this.stageEl.classList.add('is-interactive');
+        }
+
         this.bindControls();
         this.applyTheme();
         this.renderSlides();
@@ -78,6 +138,18 @@ export class WeddingSlideshowPlayer {
         return enabled.length > 0 ? enabled : this.state.slides;
     }
 
+    setInteractive(flag) {
+        this.interactive = Boolean(flag);
+        this.stageEl.classList.toggle('is-interactive', this.interactive);
+    }
+
+    setSelectedElement(elementId) {
+        this.selectedElementId = elementId;
+        this.stageEl.querySelectorAll('.mayhen_slideshow_el').forEach((node) => {
+            node.classList.toggle('is-selected', Boolean(elementId) && node.dataset.elId === elementId);
+        });
+    }
+
     updateConfig(nextConfig = {}, preserveIndex = true) {
         Object.assign(this.state, nextConfig);
         this.applyTheme();
@@ -86,6 +158,9 @@ export class WeddingSlideshowPlayer {
         const targetIdx = preserveIndex ? Math.min(this.currentIndex, Math.max(0, active.length - 1)) : 0;
         this.goTo(targetIdx, false);
         this.initParticles();
+        if (this.selectedElementId) {
+            this.setSelectedElement(this.selectedElementId);
+        }
     }
 
     applyTheme() {
@@ -105,101 +180,80 @@ export class WeddingSlideshowPlayer {
         this.slidesHost.innerHTML = slides.map((slide, idx) => this.buildSlideMarkup(slide, idx)).join('');
     }
 
+    buildElementMarkup(el, orderIdx) {
+        const id = escapeHtml(el.id || `el-${orderIdx}`);
+        const x = Number(el.x ?? 10);
+        const y = Number(el.y ?? 10);
+        const w = Number(el.w ?? 40);
+        const h = Number(el.h ?? 20);
+        const z = Number(el.z ?? 10);
+        const delay = `${Math.min(1.4, 0.18 + orderIdx * 0.16).toFixed(2)}s`;
+        const selectedCls = this.selectedElementId && this.selectedElementId === el.id ? 'is-selected' : '';
+        const handles = this.interactive
+            ? '<span class="mayhen_slideshow_handle mayhen_slideshow_handle--nw" data-ms-handle="nw"></span>'
+              + '<span class="mayhen_slideshow_handle mayhen_slideshow_handle--ne" data-ms-handle="ne"></span>'
+              + '<span class="mayhen_slideshow_handle mayhen_slideshow_handle--sw" data-ms-handle="sw"></span>'
+              + '<span class="mayhen_slideshow_handle mayhen_slideshow_handle--se" data-ms-handle="se"></span>'
+            : '';
+
+        if (el.kind === 'image') {
+            const src = escapeHtml(safeImg(el.src));
+            const frame = escapeHtml(el.frame || 'rounded');
+            const border = el.border === false ? '0' : '1';
+            const shadow = el.shadow === false ? '0' : '1';
+            return `
+                <div class="mayhen_slideshow_el ${selectedCls}" data-el-id="${id}" data-el-kind="image"
+                     style="left:${x}%; top:${y}%; width:${w}%; height:${h}%; z-index:${z}; transition-delay:${delay};">
+                    <div class="mayhen_slideshow_el_img_wrap" data-frame="${frame}" data-border="${border}" data-shadow="${shadow}">
+                        <img class="mayhen_slideshow_el_img" src="${src}" alt="" draggable="false" onerror="this.src='${FALLBACK_PHOTO}'">
+                    </div>
+                    ${handles}
+                </div>
+            `;
+        }
+
+        const fontSize = Number(el.font_size || 2.4);
+        const fontFamily = fontStack(el.font || 'serif');
+        const colorStyle = el.color ? `color:${escapeHtml(el.color)};` : '';
+        const align = escapeHtml(el.align || 'center');
+        const weight = el.bold ? '700' : '500';
+        const style = el.italic ? 'italic' : 'normal';
+        const bgStyle = escapeHtml(el.bg_style || 'none');
+        const role = escapeHtml(el.role || 'text');
+
+        return `
+            <div class="mayhen_slideshow_el ${selectedCls}" data-el-id="${id}" data-el-kind="text"
+                 style="left:${x}%; top:${y}%; width:${w}%; min-height:${h}%; z-index:${z}; transition-delay:${delay};">
+                <div class="mayhen_slideshow_el_text" data-el-text data-role="${role}" data-bg-style="${bgStyle}"
+                     style="font-family:${fontFamily}; font-size:${fontSize}cqw; text-align:${align}; font-weight:${weight}; font-style:${style}; ${colorStyle}">${escapeHtml(el.text ?? '')}</div>
+                ${handles}
+            </div>
+        `;
+    }
+
     buildSlideMarkup(slide, idx) {
         const durSec = `${Math.max(3, (Number(slide.duration_ms) || this.state.defaultDurationMs) / 1000)}s`;
-        const titleScale = (Number(slide.title_size) || 100) / 100;
         const overlayOpacity = (Number(slide.overlay_opacity ?? 45)) / 100;
         const focusX = Number(slide.photo_focus_x ?? 50);
         const focusY = Number(slide.photo_focus_y ?? 35);
         const zoomEnd = Math.max(1.02, (Number(slide.photo_zoom) || 108) / 100);
-        const anim = escapeHtml(slide.animation || 'ken_burns_in');
-        const align = escapeHtml(slide.text_align || 'center');
-        const valign = escapeHtml(slide.vertical_align || 'center');
-        const layout = slide.layout || 'hero_center';
-
+        const anim = this.interactive ? 'static' : escapeHtml(slide.animation || 'ken_burns_in');
         const p1 = escapeHtml(safeImg(slide.photo_url));
-        const p2 = escapeHtml(safeImg(slide.photo_url_2 || slide.photo_url));
-        const p3 = escapeHtml(safeImg(slide.photo_url_3 || slide.photo_url_2 || slide.photo_url));
 
-        const eyebrow = slide.eyebrow ? `<p class="mayhen_slideshow_eyebrow mayhen_slideshow_anim_item">${escapeHtml(slide.eyebrow)}</p>` : '';
-        const divider = `<div class="mayhen_slideshow_divider mayhen_slideshow_anim_item"></div>`;
-        const title = slide.title ? `<h2 class="mayhen_slideshow_title mayhen_slideshow_anim_item">${escapeHtml(slide.title)}</h2>` : '';
-        const subtitle = slide.subtitle ? `<p class="mayhen_slideshow_subtitle mayhen_slideshow_anim_item">${escapeHtml(slide.subtitle)}</p>` : '';
-        const body = slide.body ? `<p class="mayhen_slideshow_body mayhen_slideshow_anim_item">${escapeHtml(slide.body)}</p>` : '';
-
-        const metaParts = [slide.date_text, slide.venue_text].filter(Boolean).map(escapeHtml);
-        const metaPill = metaParts.length > 0
-            ? `<div class="mayhen_slideshow_meta_pill mayhen_slideshow_anim_item">${metaParts.join(' &nbsp;&bull;&nbsp; ')}</div>`
-            : '';
-
-        let innerHtml = '';
-        let showFullBg = true;
-
-        if (layout === 'split_editorial') {
-            innerHtml = `
-                <div class="mayhen_slideshow_split">
-                    <div class="mayhen_slideshow_split_photos">
-                        <div class="mayhen_slideshow_portrait_card">
-                            <img src="${p1}" alt="" style="object-position:${focusX}% ${focusY}%;" onerror="this.src='${FALLBACK_PHOTO}'">
-                        </div>
-                        ${slide.photo_url_2 ? `
-                        <div class="mayhen_slideshow_portrait_card mayhen_slideshow_portrait_card--secondary">
-                            <img src="${p2}" alt="" style="object-position:50% 30%;" onerror="this.src='${FALLBACK_PHOTO}'">
-                        </div>` : ''}
-                    </div>
-                    <div class="mayhen_slideshow_split_text">
-                        ${eyebrow}${divider}${title}${subtitle}${body}${metaPill}
-                    </div>
-                </div>
-            `;
-        } else if (layout === 'story_quote') {
-            innerHtml = `
-                <div class="mayhen_slideshow_story_box">
-                    ${eyebrow}${divider}${title}${subtitle}${body}${metaPill}
-                </div>
-            `;
-        } else if (layout === 'gallery_duo') {
-            innerHtml = `
-                <div class="mayhen_slideshow_duo_grid">
-                    <div class="mayhen_slideshow_duo_frame"><img src="${p1}" alt="" style="object-position:${focusX}% ${focusY}%;" onerror="this.src='${FALLBACK_PHOTO}'"></div>
-                    <div class="mayhen_slideshow_duo_frame"><img src="${p2}" alt="" style="object-position:50% 32%;" onerror="this.src='${FALLBACK_PHOTO}'"></div>
-                </div>
-                ${eyebrow}${title}${subtitle}${body}
-            `;
-        } else if (layout === 'gallery_triptych') {
-            innerHtml = `
-                ${eyebrow}${title}${subtitle}
-                <div class="mayhen_slideshow_triptych_grid">
-                    <div class="mayhen_slideshow_triptych_frame"><img src="${p1}" alt="" style="object-position:${focusX}% ${focusY}%;" onerror="this.src='${FALLBACK_PHOTO}'"></div>
-                    <div class="mayhen_slideshow_triptych_frame"><img src="${p2}" alt="" style="object-position:50% 30%;" onerror="this.src='${FALLBACK_PHOTO}'"></div>
-                    <div class="mayhen_slideshow_triptych_frame"><img src="${p3}" alt="" style="object-position:50% 30%;" onerror="this.src='${FALLBACK_PHOTO}'"></div>
-                </div>
-            `;
-        } else if (layout === 'ceremony_card') {
-            innerHtml = `
-                <div class="mayhen_slideshow_ceremony_card">
-                    ${eyebrow}${divider}${title}${subtitle}${body}${metaPill}
-                </div>
-            `;
-        } else {
-            innerHtml = `${eyebrow}${divider}${title}${subtitle}${body}${metaPill}`;
-        }
-
-        const bgBlock = showFullBg ? `
-            <div class="mayhen_slideshow_bg_wrap">
-                <img class="mayhen_slideshow_bg_img" src="${p1}" alt="" data-anim="${anim}"
-                     style="object-position:${focusX}% ${focusY}%; --ms-zoom-end:${zoomEnd}; --ms-dur:${durSec};"
-                     onerror="this.src='${FALLBACK_PHOTO}'">
-                <div class="mayhen_slideshow_overlay"></div>
-            </div>
-        ` : '';
+        const elements = ensureSlideElements(slide);
+        const elementsHtml = elements.map((el, i) => this.buildElementMarkup(el, i)).join('');
 
         return `
             <section class="mayhen_slideshow_slide" data-slide-index="${idx}"
-                     style="--ms-title-scale:${titleScale}; --ms-overlay:${overlayOpacity}; --ms-dur:${durSec};">
-                ${bgBlock}
-                <div class="mayhen_slideshow_content" data-align="${align}" data-valign="${valign}">
-                    ${innerHtml}
+                     style="--ms-overlay:${overlayOpacity}; --ms-dur:${durSec};">
+                <div class="mayhen_slideshow_bg_wrap" data-ms-bg-surface>
+                    <img class="mayhen_slideshow_bg_img" src="${p1}" alt="" data-anim="${anim}" draggable="false"
+                         style="object-position:${focusX}% ${focusY}%; --ms-zoom-end:${zoomEnd}; --ms-dur:${durSec};"
+                         onerror="this.src='${FALLBACK_PHOTO}'">
+                    <div class="mayhen_slideshow_overlay"></div>
+                </div>
+                <div class="mayhen_slideshow_canvas_layer" data-ms-canvas-layer>
+                    ${elementsHtml}
                 </div>
             </section>
         `;
@@ -223,12 +277,13 @@ export class WeddingSlideshowPlayer {
 
         const nextNode = nodes[safeIdx];
         if (nextNode) {
-            // Restart Ken Burns animation cleanly on re-entry
-            const img = nextNode.querySelector('.mayhen_slideshow_bg_img');
-            if (img) {
-                img.style.animation = 'none';
-                void img.offsetWidth;
-                img.style.animation = '';
+            if (!this.interactive) {
+                const img = nextNode.querySelector('.mayhen_slideshow_bg_img');
+                if (img) {
+                    img.style.animation = 'none';
+                    void img.offsetWidth;
+                    img.style.animation = '';
+                }
             }
             nextNode.classList.remove('is-leaving');
             nextNode.classList.add('is-active');
@@ -498,7 +553,6 @@ export class WeddingSlideshowPlayer {
     }
 }
 
-// Auto-boot on standalone public player page
 document.addEventListener('DOMContentLoaded', () => {
     const bootEl = document.querySelector('[data-ms-public-player]');
     if (!bootEl) return;

@@ -310,7 +310,7 @@ class WeddingSlideshowService
             ? 'Sự hiện diện của Quý Khách là niềm vinh hạnh lớn lao cho hai bên gia đình chúng tôi.'
             : 'Cảm ơn gia đình và những người thương yêu đã hiện diện, chung vui trong ngày hạnh phúc nhất của chúng mình.';
 
-        return [
+        $slides = [
             [
                 'id' => 'slide-1',
                 'type' => 'intro',
@@ -487,6 +487,169 @@ class WeddingSlideshowService
                 'animation' => 'ken_burns_in',
             ],
         ];
+
+        return array_map(function (array $slide): array {
+            $slide['elements'] = $this->buildDefaultElementsForSlide($slide);
+
+            return $slide;
+        }, $slides);
+    }
+
+    /**
+     * Chuyển đổi bố cục 1 slide thành danh sách phần tử độc lập kiểu Canva/PowerPoint
+     * để người dùng bấm chọn, kéo thả vị trí, kéo góc đổi kích thước và sửa trực tiếp.
+     *
+     * @param  array<string, mixed>  $slide
+     * @return array<int, array<string, mixed>>
+     */
+    public function buildDefaultElementsForSlide(array $slide): array
+    {
+        $layout = (string) ($slide['layout'] ?? 'hero_center');
+        $eyebrow = trim((string) ($slide['eyebrow'] ?? ''));
+        $title = trim((string) ($slide['title'] ?? ''));
+        $subtitle = trim((string) ($slide['subtitle'] ?? ''));
+        $body = trim((string) ($slide['body'] ?? ''));
+        $meta = trim(implode('  •  ', array_filter([
+            trim((string) ($slide['date_text'] ?? '')),
+            trim((string) ($slide['venue_text'] ?? '')),
+        ])));
+        $p1 = (string) ($slide['photo_url'] ?? '');
+        $p2 = (string) ($slide['photo_url_2'] ?? '');
+        $p3 = (string) ($slide['photo_url_3'] ?? '');
+
+        $elText = fn (string $id, string $role, string $text, float $x, float $y, float $w, float $size, string $font = 'serif', string $align = 'center', bool $bold = false, bool $italic = false, string $bgStyle = 'none', int $z = 10): array => [
+            'id' => $id,
+            'kind' => 'text',
+            'role' => $role,
+            'x' => $x,
+            'y' => $y,
+            'w' => $w,
+            'h' => 14,
+            'z' => $z,
+            'text' => $text,
+            'font' => $font,
+            'font_size' => $size,
+            'color' => '',
+            'align' => $align,
+            'bold' => $bold,
+            'italic' => $italic,
+            'bg_style' => $bgStyle,
+        ];
+
+        $elImg = fn (string $id, string $src, float $x, float $y, float $w, float $h, string $frame = 'rounded', int $z = 5): array => [
+            'id' => $id,
+            'kind' => 'image',
+            'role' => 'photo',
+            'x' => $x,
+            'y' => $y,
+            'w' => $w,
+            'h' => $h,
+            'z' => $z,
+            'src' => $src,
+            'frame' => $frame,
+            'border' => true,
+            'shadow' => true,
+        ];
+
+        $elements = [];
+
+        if ($layout === 'split_editorial') {
+            if ($p1 !== '') {
+                $elements[] = $elImg('el-img-1', $p1, 7, 13, 30, 74, 'arch', 4);
+            }
+            if ($p2 !== '') {
+                $elements[] = $elImg('el-img-2', $p2, 27, 46, 20, 42, 'rounded', 6);
+            }
+            if ($eyebrow !== '') {
+                $elements[] = $elText('el-eyebrow', 'eyebrow', $eyebrow, 52, 18, 42, 1.25, 'sans', 'left', true, false, 'none', 10);
+            }
+            if ($title !== '') {
+                $elements[] = $elText('el-title', 'title', $title, 52, 26, 42, 4.6, 'serif', 'left', true, false, 'none', 11);
+            }
+            if ($subtitle !== '') {
+                $elements[] = $elText('el-subtitle', 'subtitle', $subtitle, 52, 54, 42, 2.0, 'serif', 'left', false, true, 'none', 12);
+            }
+            if ($body !== '') {
+                $elements[] = $elText('el-body', 'body', $body, 52, 65, 41, 1.45, 'sans', 'left', false, false, 'none', 13);
+            }
+        } elseif ($layout === 'story_quote') {
+            if ($eyebrow !== '') {
+                $elements[] = $elText('el-eyebrow', 'eyebrow', $eyebrow, 8, 22, 50, 1.2, 'sans', 'left', true, false, 'none', 10);
+            }
+            if ($title !== '') {
+                $elements[] = $elText('el-title', 'title', $title, 8, 30, 52, 4.2, 'serif', 'left', true, false, 'none', 11);
+            }
+            if ($body !== '') {
+                $elements[] = $elText('el-body', 'body', $body, 8, 47, 50, 1.5, 'sans', 'left', false, false, 'glass', 12);
+            }
+            if ($subtitle !== '') {
+                $elements[] = $elText('el-subtitle', 'subtitle', $subtitle, 8, 76, 48, 1.75, 'serif', 'left', false, true, 'none', 13);
+            }
+        } elseif ($layout === 'gallery_duo') {
+            if ($p1 !== '') {
+                $elements[] = $elImg('el-img-1', $p1, 8, 12, 40, 54, 'rounded', 5);
+            }
+            if ($p2 !== '') {
+                $elements[] = $elImg('el-img-2', $p2, 52, 12, 40, 54, 'rounded', 5);
+            }
+            if ($title !== '') {
+                $elements[] = $elText('el-title', 'title', $title, 15, 70, 70, 3.6, 'serif', 'center', true, false, 'none', 11);
+            }
+            if ($body !== '') {
+                $elements[] = $elText('el-body', 'body', $body, 18, 82, 64, 1.35, 'sans', 'center', false, false, 'none', 12);
+            }
+        } elseif ($layout === 'gallery_triptych') {
+            if ($eyebrow !== '') {
+                $elements[] = $elText('el-eyebrow', 'eyebrow', $eyebrow, 20, 8, 60, 1.15, 'sans', 'center', true, false, 'none', 10);
+            }
+            if ($title !== '') {
+                $elements[] = $elText('el-title', 'title', $title, 16, 14, 68, 3.8, 'serif', 'center', true, false, 'none', 11);
+            }
+            if ($p1 !== '') {
+                $elements[] = $elImg('el-img-1', $p1, 8, 30, 25, 58, 'rounded', 5);
+            }
+            if ($p2 !== '') {
+                $elements[] = $elImg('el-img-2', $p2, 35.5, 26, 29, 64, 'arch', 6);
+            }
+            if ($p3 !== '') {
+                $elements[] = $elImg('el-img-3', $p3, 67, 30, 25, 58, 'rounded', 5);
+            }
+        } elseif ($layout === 'ceremony_card') {
+            if ($eyebrow !== '') {
+                $elements[] = $elText('el-eyebrow', 'eyebrow', $eyebrow, 16, 16, 68, 1.2, 'sans', 'center', true, false, 'none', 10);
+            }
+            if ($title !== '') {
+                $elements[] = $elText('el-title', 'title', $title, 12, 24, 76, 4.4, 'serif', 'center', true, false, 'none', 11);
+            }
+            if ($subtitle !== '') {
+                $elements[] = $elText('el-subtitle', 'subtitle', $subtitle, 16, 42, 68, 2.2, 'serif', 'center', false, true, 'none', 12);
+            }
+            if ($body !== '') {
+                $elements[] = $elText('el-body', 'body', $body, 14, 54, 72, 1.5, 'sans', 'center', false, false, 'glass', 13);
+            }
+            if ($meta !== '') {
+                $elements[] = $elText('el-meta', 'meta', $meta, 18, 76, 64, 1.28, 'sans', 'center', false, false, 'pill', 14);
+            }
+        } else {
+            // hero_center & ending_finale
+            if ($eyebrow !== '') {
+                $elements[] = $elText('el-eyebrow', 'eyebrow', $eyebrow, 15, 20, 70, 1.2, 'sans', 'center', true, false, 'none', 10);
+            }
+            if ($title !== '') {
+                $elements[] = $elText('el-title', 'title', $title, 10, 30, 80, 5.4, 'serif', 'center', true, false, 'none', 11);
+            }
+            if ($subtitle !== '') {
+                $elements[] = $elText('el-subtitle', 'subtitle', $subtitle, 18, 52, 64, 2.25, 'serif', 'center', false, true, 'none', 12);
+            }
+            if ($body !== '') {
+                $elements[] = $elText('el-body', 'body', $body, 18, 63, 64, 1.45, 'sans', 'center', false, false, 'none', 13);
+            }
+            if ($meta !== '') {
+                $elements[] = $elText('el-meta', 'meta', $meta, 20, 78, 60, 1.25, 'sans', 'center', false, false, 'pill', 14);
+            }
+        }
+
+        return $elements;
     }
 
     /**
@@ -513,7 +676,7 @@ class WeddingSlideshowService
             $vAlign = in_array($slide['vertical_align'] ?? '', $allowedVAligns, true) ? $slide['vertical_align'] : 'center';
             $animation = in_array($slide['animation'] ?? '', $allowedAnims, true) ? $slide['animation'] : 'ken_burns_in';
 
-            $sanitized[] = [
+            $cleanSlide = [
                 'id' => Str::slug((string) ($slide['id'] ?? 'slide-'.($index + 1))) ?: 'slide-'.($index + 1),
                 'type' => Str::slug((string) ($slide['type'] ?? 'custom')) ?: 'custom',
                 'label' => Str::limit(trim(strip_tags((string) ($slide['label'] ?? 'Slide '.($index + 1)))), 80, ''),
@@ -538,9 +701,73 @@ class WeddingSlideshowService
                 'overlay_opacity' => max(0, min(85, (int) ($slide['overlay_opacity'] ?? 45))),
                 'animation' => $animation,
             ];
+
+            if (is_array($slide['elements'] ?? null)) {
+                $cleanSlide['elements'] = $this->sanitizeElements($slide['elements']);
+            } else {
+                $cleanSlide['elements'] = $this->buildDefaultElementsForSlide($cleanSlide);
+            }
+
+            $sanitized[] = $cleanSlide;
         }
 
         return $sanitized;
+    }
+
+    /**
+     * Lọc an toàn các phần tử kéo thả trên canvas 16:9.
+     *
+     * @param  array<int, mixed>  $rawElements
+     * @return array<int, array<string, mixed>>
+     */
+    protected function sanitizeElements(array $rawElements): array
+    {
+        $allowedFonts = ['serif', 'sans', 'script'];
+        $allowedAligns = ['left', 'center', 'right'];
+        $allowedFrames = ['rounded', 'square', 'arch', 'circle', 'polaroid'];
+        $allowedBgStyles = ['none', 'glass', 'pill'];
+
+        $clean = [];
+        foreach (array_slice($rawElements, 0, 25) as $idx => $el) {
+            if (! is_array($el)) {
+                continue;
+            }
+            $kind = ($el['kind'] ?? '') === 'image' ? 'image' : 'text';
+            $base = [
+                'id' => Str::slug((string) ($el['id'] ?? 'el-'.($idx + 1))) ?: 'el-'.($idx + 1),
+                'kind' => $kind,
+                'role' => Str::slug((string) ($el['role'] ?? $kind)) ?: $kind,
+                'x' => round(max(-10, min(95, (float) ($el['x'] ?? 10))), 2),
+                'y' => round(max(-10, min(95, (float) ($el['y'] ?? 10))), 2),
+                'w' => round(max(8, min(100, (float) ($el['w'] ?? 40))), 2),
+                'h' => round(max(6, min(100, (float) ($el['h'] ?? 20))), 2),
+                'z' => max(1, min(50, (int) ($el['z'] ?? ($idx + 5)))),
+            ];
+
+            if ($kind === 'image') {
+                $base['src'] = $this->sanitizeMediaUrl((string) ($el['src'] ?? ''));
+                $base['frame'] = in_array($el['frame'] ?? '', $allowedFrames, true) ? $el['frame'] : 'rounded';
+                $base['border'] = (bool) ($el['border'] ?? true);
+                $base['shadow'] = (bool) ($el['shadow'] ?? true);
+            } else {
+                $color = trim((string) ($el['color'] ?? ''));
+                if ($color !== '' && ! preg_match('/^#[0-9A-Fa-f]{6}$/', $color)) {
+                    $color = '';
+                }
+                $base['text'] = Str::limit(trim(strip_tags((string) ($el['text'] ?? ''))), 420, '');
+                $base['font'] = in_array($el['font'] ?? '', $allowedFonts, true) ? $el['font'] : 'serif';
+                $base['font_size'] = round(max(0.8, min(10.0, (float) ($el['font_size'] ?? 2.4))), 2);
+                $base['color'] = $color;
+                $base['align'] = in_array($el['align'] ?? '', $allowedAligns, true) ? $el['align'] : 'center';
+                $base['bold'] = (bool) ($el['bold'] ?? false);
+                $base['italic'] = (bool) ($el['italic'] ?? false);
+                $base['bg_style'] = in_array($el['bg_style'] ?? '', $allowedBgStyles, true) ? $el['bg_style'] : 'none';
+            }
+
+            $clean[] = $base;
+        }
+
+        return $clean;
     }
 
     public function sanitizeMediaUrl(string $url): string

@@ -48,7 +48,7 @@
             <span class="mayhen_slideshow_upgrade_badge">Đặc Quyền Gói Plus &amp; Pro VIP</span>
             <h2 class="mayhen_slideshow_upgrade_title">Trình Chiếu Màn Hình LED 16:9 Độc Bản Như Video Điện Ảnh</h2>
             <p class="mayhen_slideshow_upgrade_desc">
-                Biến thiệp cưới <strong>{{ $groomName }} &amp; {{ $brideName }}</strong> thành bản trình chiếu 16:9 tự động phát lặp vô hạn qua đường link riêng — không cần xuất file nặng, tự động đồng bộ ảnh &amp; thông tin lễ cưới, chỉnh sửa chữ/ảnh/căn chỉnh trực quan và phát mượt 60fps trên mọi màn hình LED, máy chiếu, TV.
+                Biến thiệp cưới <strong>{{ $groomName }} &amp; {{ $brideName }}</strong> thành bản trình chiếu 16:9 tự động phát lặp vô hạn qua đường link riêng — chọn 1 trong 5 mẫu có sẵn, bấm kéo thả trực tiếp từng dòng chữ &amp; bức ảnh như Canva/PowerPoint và phát mượt 60fps trên mọi màn hình LED, máy chiếu, TV.
             </p>
 
             <div class="mayhen_slideshow_upgrade_grid">
@@ -91,10 +91,22 @@
                 <div class="mayhen_slideshow_studio_slide_list" data-ms-slide-list></div>
             </aside>
 
-            {{-- CENTER PANEL: LIVE 16:9 STAGE --}}
+            {{-- CENTER PANEL: CANVA/POWERPOINT DIRECT-MANIPULATION 16:9 CANVAS --}}
             <section class="mayhen_slideshow_studio_center">
+                <div class="mayhen_slideshow_studio_canvas_bar">
+                    <div class="mayhen_slideshow_studio_canvas_group">
+                        <button type="button" class="mayhen_slideshow_studio_btn mayhen_slideshow_studio_btn--sm" data-ms-add-el="text">+ Thêm Chữ</button>
+                        <button type="button" class="mayhen_slideshow_studio_btn mayhen_slideshow_studio_btn--sm" data-ms-add-el="image">+ Thêm Ảnh</button>
+                        <button type="button" class="mayhen_slideshow_studio_btn mayhen_slideshow_studio_btn--sm" data-ms-undo title="Hoàn tác (Ctrl+Z)">↶ Hoàn tác</button>
+                    </div>
+                    <div class="mayhen_slideshow_studio_canvas_group">
+                        <span class="mayhen_slideshow_studio_ctx_badge" data-ms-selection-label>Đang chọn: Nền Slide</span>
+                        <button type="button" class="mayhen_slideshow_studio_btn mayhen_slideshow_studio_btn--primary mayhen_slideshow_studio_btn--sm" data-ms-toggle-preview>▶ Xem thử như video</button>
+                    </div>
+                </div>
+
                 <div class="mayhen_slideshow_studio_stage_box">
-                    <div class="mayhen_slideshow_stage mayhen_slideshow_stage--embedded" data-ms-preview-stage>
+                    <div class="mayhen_slideshow_stage mayhen_slideshow_stage--embedded is-interactive" data-ms-preview-stage>
                         <div class="mayhen_slideshow_slides" data-ms-slides></div>
                         <canvas class="mayhen_slideshow_particles" data-ms-particles aria-hidden="true"></canvas>
                         <div class="mayhen_slideshow_frame_deco" aria-hidden="true"></div>
@@ -102,6 +114,8 @@
                         <div class="mayhen_slideshow_letterbox mayhen_slideshow_letterbox--top" aria-hidden="true"></div>
                         <div class="mayhen_slideshow_letterbox mayhen_slideshow_letterbox--bottom" aria-hidden="true"></div>
                         <div class="mayhen_slideshow_grain" aria-hidden="true"></div>
+                        <div class="mayhen_slideshow_guide mayhen_slideshow_guide--v" data-ms-guide-v aria-hidden="true"></div>
+                        <div class="mayhen_slideshow_guide mayhen_slideshow_guide--h" data-ms-guide-h aria-hidden="true"></div>
 
                         <div class="mayhen_slideshow_hud">
                             <div class="mayhen_slideshow_hud_group">
@@ -120,14 +134,13 @@
                     </div>
 
                     <div class="mayhen_slideshow_studio_stage_meta">
-                        <span>Tỷ lệ khung hình khóa chuẩn <strong>16:9</strong> (LED sảnh tiệc / TV / Máy chiếu)</span>
-                        <span>Bấm nút <strong>▶</strong> để xem chạy tự động như video</span>
+                        <span><strong>Mẹo chỉnh nhanh:</strong> Bấm vào chữ hoặc ảnh để kéo vị trí &bull; Kéo 4 chấm góc để đổi kích thước &bull; Bấm đúp vào chữ để gõ trực tiếp.</span>
                     </div>
                 </div>
 
                 <div class="mayhen_slideshow_studio_link_bar">
                     <div>
-                        <strong style="display:block; color:#1F1D1A; margin-bottom:2px;">Đường link trình chiếu công khai (tự lặp vô hạn):</strong>
+                        <strong style="display:block; color:#1F1D1A; margin-bottom:2px;">Đường link trình chiếu 16:9 công khai (tự lặp vô hạn):</strong>
                         <span class="mayhen_slideshow_studio_link_code">{{ $publicUrl }}</span>
                     </div>
                     <div style="display:flex; gap:8px;">
@@ -137,180 +150,187 @@
                 </div>
             </section>
 
-            {{-- RIGHT PANEL: INSPECTOR (3 TABS) --}}
+            {{-- RIGHT PANEL: CONTEXTUAL INSPECTOR (Auto-switches to Text / Image / Background) + Templates & Music --}}
             <aside class="mayhen_slideshow_studio_panel">
                 <div class="mayhen_slideshow_studio_tabs" role="tablist">
-                    <button type="button" class="mayhen_slideshow_studio_tab is-active" data-studio-tab="content">Nội Dung</button>
-                    <button type="button" class="mayhen_slideshow_studio_tab" data-studio-tab="media">Hình Ảnh</button>
+                    <button type="button" class="mayhen_slideshow_studio_tab is-active" data-studio-tab="inspector" data-ms-inspector-tab-label>Chỉnh Slide</button>
                     <button type="button" class="mayhen_slideshow_studio_tab" data-studio-tab="theme">Mẫu &amp; Nhạc</button>
                 </div>
 
-                {{-- TAB 1: CONTENT & ALIGNMENT --}}
-                <div class="mayhen_slideshow_studio_tab_body" data-studio-pane="content">
-                    <div class="mayhen_slideshow_studio_row2">
+                {{-- TAB 1: CONTEXTUAL INSPECTOR --}}
+                <div class="mayhen_slideshow_studio_tab_body" data-studio-pane="inspector">
+                    {{-- 1A. DEDICATED TEXT ELEMENT INSPECTOR --}}
+                    <div class="mayhen_slideshow_studio_ctx_panel" data-ctx-panel="text" hidden>
+                        <div class="mayhen_slideshow_studio_field">
+                            <label class="mayhen_slideshow_studio_label">Nội dung chữ (hoặc bấm đúp trên slide để sửa)</label>
+                            <textarea class="mayhen_slideshow_studio_textarea" data-el-input="text"></textarea>
+                        </div>
+
+                        <div class="mayhen_slideshow_studio_field">
+                            <label class="mayhen_slideshow_studio_label">Kiểu phông chữ</label>
+                            <div class="mayhen_slideshow_studio_presets mayhen_slideshow_studio_presets--3">
+                                <button type="button" class="mayhen_slideshow_studio_preset_btn" data-el-choice="font" data-val="serif">Sang trọng</button>
+                                <button type="button" class="mayhen_slideshow_studio_preset_btn" data-el-choice="font" data-val="sans">Hiện đại</button>
+                                <button type="button" class="mayhen_slideshow_studio_preset_btn" data-el-choice="font" data-val="script">Thư pháp</button>
+                            </div>
+                        </div>
+
+                        <div class="mayhen_slideshow_studio_row2">
+                            <div class="mayhen_slideshow_studio_field">
+                                <label class="mayhen_slideshow_studio_label">Cỡ chữ</label>
+                                <div class="mayhen_slideshow_studio_stepper">
+                                    <button type="button" data-el-size-delta="-0.25">A−</button>
+                                    <span data-el-size-display>2.4</span>
+                                    <button type="button" data-el-size-delta="0.25">A+</button>
+                                </div>
+                            </div>
+                            <div class="mayhen_slideshow_studio_field">
+                                <label class="mayhen_slideshow_studio_label">Định dạng</label>
+                                <div class="mayhen_slideshow_studio_row2" style="gap:5px;">
+                                    <button type="button" class="mayhen_slideshow_studio_preset_btn" data-el-toggle="bold"><strong>B</strong> Đậm</button>
+                                    <button type="button" class="mayhen_slideshow_studio_preset_btn" data-el-toggle="italic"><em>I</em> Nghiêng</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mayhen_slideshow_studio_field">
+                            <label class="mayhen_slideshow_studio_label">Căn lề chữ</label>
+                            <div class="mayhen_slideshow_studio_presets mayhen_slideshow_studio_presets--3">
+                                <button type="button" class="mayhen_slideshow_studio_preset_btn" data-el-choice="align" data-val="left">Trái</button>
+                                <button type="button" class="mayhen_slideshow_studio_preset_btn" data-el-choice="align" data-val="center">Giữa</button>
+                                <button type="button" class="mayhen_slideshow_studio_preset_btn" data-el-choice="align" data-val="right">Phải</button>
+                            </div>
+                        </div>
+
+                        <div class="mayhen_slideshow_studio_field">
+                            <label class="mayhen_slideshow_studio_label">Màu chữ</label>
+                            <div class="mayhen_slideshow_studio_swatches">
+                                <button type="button" class="mayhen_slideshow_studio_swatch" data-el-color="" title="Theo màu mẫu" style="background:linear-gradient(135deg,#fff 50%,#C5A880 50%);"></button>
+                                <button type="button" class="mayhen_slideshow_studio_swatch" data-el-color="#FFFFFF" title="Trắng tinh" style="background:#FFFFFF;"></button>
+                                <button type="button" class="mayhen_slideshow_studio_swatch" data-el-color="#F6E6C9" title="Kem ánh vàng" style="background:#F6E6C9;"></button>
+                                <button type="button" class="mayhen_slideshow_studio_swatch" data-el-color="#E5C07B" title="Vàng hoàng gia" style="background:#E5C07B;"></button>
+                                <button type="button" class="mayhen_slideshow_studio_swatch" data-el-color="#27211C" title="Đen than" style="background:#27211C;"></button>
+                                <button type="button" class="mayhen_slideshow_studio_swatch" data-el-color="#7B1922" title="Đỏ rượu vang" style="background:#7B1922;"></button>
+                                <input type="color" data-el-color-picker title="Chọn màu tự do" style="width:28px; height:28px; padding:0; border:1px solid #DDD4C7; border-radius:6px; cursor:pointer;">
+                            </div>
+                        </div>
+
+                        <div class="mayhen_slideshow_studio_field">
+                            <label class="mayhen_slideshow_studio_label">Khung nền chữ</label>
+                            <div class="mayhen_slideshow_studio_presets mayhen_slideshow_studio_presets--3">
+                                <button type="button" class="mayhen_slideshow_studio_preset_btn" data-el-choice="bg_style" data-val="none">Không khung</button>
+                                <button type="button" class="mayhen_slideshow_studio_preset_btn" data-el-choice="bg_style" data-val="glass">Kính mờ</button>
+                                <button type="button" class="mayhen_slideshow_studio_preset_btn" data-el-choice="bg_style" data-val="pill">Nhãn bo tròn</button>
+                            </div>
+                        </div>
+
+                        <div class="mayhen_slideshow_studio_row2">
+                            <button type="button" class="mayhen_slideshow_studio_btn mayhen_slideshow_studio_btn--sm" data-el-action="center-x">Căn giữa ngang</button>
+                            <button type="button" class="mayhen_slideshow_studio_btn mayhen_slideshow_studio_btn--sm" data-el-action="center-y">Căn giữa dọc</button>
+                        </div>
+                        <div class="mayhen_slideshow_studio_row2">
+                            <button type="button" class="mayhen_slideshow_studio_btn mayhen_slideshow_studio_btn--sm" data-el-action="front">Đưa lên trên</button>
+                            <button type="button" class="mayhen_slideshow_studio_btn mayhen_slideshow_studio_btn--sm" data-el-action="back">Đưa xuống dưới</button>
+                        </div>
+                        <div class="mayhen_slideshow_studio_row2">
+                            <button type="button" class="mayhen_slideshow_studio_btn mayhen_slideshow_studio_btn--sm" data-el-action="dup">Nhân bản</button>
+                            <button type="button" class="mayhen_slideshow_studio_btn mayhen_slideshow_studio_btn--sm mayhen_slideshow_studio_danger_btn" data-el-action="delete">Xóa chữ này</button>
+                        </div>
+                    </div>
+
+                    {{-- 1B. DEDICATED IMAGE ELEMENT INSPECTOR --}}
+                    <div class="mayhen_slideshow_studio_ctx_panel" data-ctx-panel="image" hidden>
+                        <div class="mayhen_slideshow_studio_field">
+                            <label class="mayhen_slideshow_studio_label">Thay ảnh mới từ máy</label>
+                            <input type="file" accept="image/*" class="mayhen_slideshow_studio_input" data-ms-upload-target="element">
+                        </div>
+
+                        <div class="mayhen_slideshow_studio_field">
+                            <label class="mayhen_slideshow_studio_label">Hoặc chọn nhanh 1 chạm từ Album thiệp</label>
+                            <div class="mayhen_slideshow_studio_photo_grid" data-ms-photo-grid="element"></div>
+                        </div>
+
+                        <div class="mayhen_slideshow_studio_field">
+                            <label class="mayhen_slideshow_studio_label">Kiểu khung ảnh</label>
+                            <div class="mayhen_slideshow_studio_presets mayhen_slideshow_studio_presets--3">
+                                <button type="button" class="mayhen_slideshow_studio_preset_btn" data-el-choice="frame" data-val="rounded">Bo góc</button>
+                                <button type="button" class="mayhen_slideshow_studio_preset_btn" data-el-choice="frame" data-val="arch">Khung vòm</button>
+                                <button type="button" class="mayhen_slideshow_studio_preset_btn" data-el-choice="frame" data-val="circle">Hình tròn</button>
+                                <button type="button" class="mayhen_slideshow_studio_preset_btn" data-el-choice="frame" data-val="polaroid">Polaroid</button>
+                                <button type="button" class="mayhen_slideshow_studio_preset_btn" data-el-choice="frame" data-val="square">Vuông</button>
+                            </div>
+                        </div>
+
+                        <div class="mayhen_slideshow_studio_row2">
+                            <button type="button" class="mayhen_slideshow_studio_preset_btn" data-el-toggle="border">Viền vàng</button>
+                            <button type="button" class="mayhen_slideshow_studio_preset_btn" data-el-toggle="shadow">Đổ bóng</button>
+                        </div>
+
+                        <div class="mayhen_slideshow_studio_row2">
+                            <button type="button" class="mayhen_slideshow_studio_btn mayhen_slideshow_studio_btn--sm" data-el-action="center-x">Căn giữa ngang</button>
+                            <button type="button" class="mayhen_slideshow_studio_btn mayhen_slideshow_studio_btn--sm" data-el-action="center-y">Căn giữa dọc</button>
+                        </div>
+                        <div class="mayhen_slideshow_studio_row2">
+                            <button type="button" class="mayhen_slideshow_studio_btn mayhen_slideshow_studio_btn--sm" data-el-action="front">Đưa lên trên</button>
+                            <button type="button" class="mayhen_slideshow_studio_btn mayhen_slideshow_studio_btn--sm" data-el-action="back">Đưa xuống dưới</button>
+                        </div>
+                        <div class="mayhen_slideshow_studio_row2">
+                            <button type="button" class="mayhen_slideshow_studio_btn mayhen_slideshow_studio_btn--sm" data-el-action="dup">Nhân bản ảnh</button>
+                            <button type="button" class="mayhen_slideshow_studio_btn mayhen_slideshow_studio_btn--sm mayhen_slideshow_studio_danger_btn" data-el-action="delete">Xóa ảnh này</button>
+                        </div>
+                    </div>
+
+                    {{-- 1C. SLIDE BACKGROUND INSPECTOR (when clicking empty slide area) --}}
+                    <div class="mayhen_slideshow_studio_ctx_panel" data-ctx-panel="background">
                         <div class="mayhen_slideshow_studio_field">
                             <label class="mayhen_slideshow_studio_label">Tên gợi nhớ slide</label>
-                            <input type="text" class="mayhen_slideshow_studio_input" data-field="label">
+                            <input type="text" class="mayhen_slideshow_studio_input" data-slide-field="label">
                         </div>
+
                         <div class="mayhen_slideshow_studio_field">
-                            <label class="mayhen_slideshow_studio_label">Bố cục slide</label>
-                            <select class="mayhen_slideshow_studio_select" data-field="layout">
-                                <option value="hero_center">Toàn màn hình (Hero)</option>
-                                <option value="split_editorial">Chia đôi chân dung (1–2 ảnh)</option>
-                                <option value="story_quote">Khung câu chuyện tình yêu</option>
-                                <option value="gallery_duo">Album đôi (2 ảnh)</option>
-                                <option value="gallery_triptych">Album bộ ba (3 ảnh)</option>
-                                <option value="ceremony_card">Thẻ thông tin hôn lễ</option>
-                                <option value="ending_finale">Màn kết cảm ơn</option>
-                            </select>
+                            <label class="mayhen_slideshow_studio_label">Thay ảnh nền slide từ máy</label>
+                            <input type="file" accept="image/*" class="mayhen_slideshow_studio_input" data-ms-upload-target="background">
                         </div>
-                    </div>
 
-                    <div class="mayhen_slideshow_studio_field">
-                        <label class="mayhen_slideshow_studio_label">Dòng mở đầu nhỏ (Eyebrow)</label>
-                        <input type="text" class="mayhen_slideshow_studio_input" data-field="eyebrow" placeholder="VD: SAVE THE DATE">
-                    </div>
-
-                    <div class="mayhen_slideshow_studio_field">
-                        <label class="mayhen_slideshow_studio_label">Tiêu đề chính (hỗ trợ xuống dòng)</label>
-                        <textarea class="mayhen_slideshow_studio_textarea" style="min-height:54px;" data-field="title"></textarea>
-                    </div>
-
-                    <div class="mayhen_slideshow_studio_field">
-                        <label class="mayhen_slideshow_studio_label">Dòng phụ / Ngày nổi bật</label>
-                        <input type="text" class="mayhen_slideshow_studio_input" data-field="subtitle">
-                    </div>
-
-                    <div class="mayhen_slideshow_studio_field">
-                        <label class="mayhen_slideshow_studio_label">Nội dung / Lời nhắn</label>
-                        <textarea class="mayhen_slideshow_studio_textarea" data-field="body"></textarea>
-                    </div>
-
-                    <div class="mayhen_slideshow_studio_row2">
                         <div class="mayhen_slideshow_studio_field">
-                            <label class="mayhen_slideshow_studio_label">Nhãn ngày</label>
-                            <input type="text" class="mayhen_slideshow_studio_input" data-field="date_text">
+                            <label class="mayhen_slideshow_studio_label">Chọn ảnh nền từ Album thiệp cưới</label>
+                            <div class="mayhen_slideshow_studio_photo_grid" data-ms-photo-grid="background"></div>
                         </div>
-                        <div class="mayhen_slideshow_studio_field">
-                            <label class="mayhen_slideshow_studio_label">Nhãn địa điểm</label>
-                            <input type="text" class="mayhen_slideshow_studio_input" data-field="venue_text">
-                        </div>
-                    </div>
 
-                    <div class="mayhen_slideshow_studio_row2">
                         <div class="mayhen_slideshow_studio_field">
-                            <label class="mayhen_slideshow_studio_label">Căn ngang</label>
-                            <div class="mayhen_slideshow_studio_seg">
-                                <button type="button" class="mayhen_slideshow_studio_seg_btn" data-seg-field="text_align" data-seg-value="left">Trái</button>
-                                <button type="button" class="mayhen_slideshow_studio_seg_btn" data-seg-field="text_align" data-seg-value="center">Giữa</button>
-                                <button type="button" class="mayhen_slideshow_studio_seg_btn" data-seg-field="text_align" data-seg-value="right">Phải</button>
+                            <label class="mayhen_slideshow_studio_label">Độ phủ tối nền (để chữ dễ đọc)</label>
+                            <div class="mayhen_slideshow_studio_presets">
+                                <button type="button" class="mayhen_slideshow_studio_preset_btn" data-slide-preset="overlay_opacity" data-val="25">Sáng</button>
+                                <button type="button" class="mayhen_slideshow_studio_preset_btn" data-slide-preset="overlay_opacity" data-val="45">Vừa</button>
+                                <button type="button" class="mayhen_slideshow_studio_preset_btn" data-slide-preset="overlay_opacity" data-val="60">Sâu</button>
+                                <button type="button" class="mayhen_slideshow_studio_preset_btn" data-slide-preset="overlay_opacity" data-val="75">Điện ảnh</button>
                             </div>
                         </div>
+
                         <div class="mayhen_slideshow_studio_field">
-                            <label class="mayhen_slideshow_studio_label">Căn dọc</label>
-                            <div class="mayhen_slideshow_studio_seg">
-                                <button type="button" class="mayhen_slideshow_studio_seg_btn" data-seg-field="vertical_align" data-seg-value="top">Trên</button>
-                                <button type="button" class="mayhen_slideshow_studio_seg_btn" data-seg-field="vertical_align" data-seg-value="center">Giữa</button>
-                                <button type="button" class="mayhen_slideshow_studio_seg_btn" data-seg-field="vertical_align" data-seg-value="bottom">Dưới</button>
+                            <label class="mayhen_slideshow_studio_label">Thời lượng chiếu slide này</label>
+                            <div class="mayhen_slideshow_studio_presets">
+                                <button type="button" class="mayhen_slideshow_studio_preset_btn" data-slide-preset="duration_ms" data-val="5000">5 giây</button>
+                                <button type="button" class="mayhen_slideshow_studio_preset_btn" data-slide-preset="duration_ms" data-val="6500">6.5 giây</button>
+                                <button type="button" class="mayhen_slideshow_studio_preset_btn" data-slide-preset="duration_ms" data-val="8000">8 giây</button>
+                                <button type="button" class="mayhen_slideshow_studio_preset_btn" data-slide-preset="duration_ms" data-val="10000">10 giây</button>
                             </div>
                         </div>
-                    </div>
 
-                    <div class="mayhen_slideshow_studio_field">
-                        <label class="mayhen_slideshow_studio_label">
-                            <span>Cỡ chữ tiêu đề</span>
-                            <span data-val-label="title_size">100%</span>
-                        </label>
-                        <input type="range" min="70" max="140" step="2" data-field="title_size">
-                    </div>
-
-                    <div class="mayhen_slideshow_studio_field">
-                        <label class="mayhen_slideshow_studio_label">
-                            <span>Độ phủ làm nổi chữ</span>
-                            <span data-val-label="overlay_opacity">45%</span>
-                        </label>
-                        <input type="range" min="0" max="85" step="2" data-field="overlay_opacity">
-                    </div>
-
-                    <div class="mayhen_slideshow_studio_row2">
                         <div class="mayhen_slideshow_studio_field">
-                            <label class="mayhen_slideshow_studio_label">
-                                <span>Thời lượng</span>
-                                <span data-val-label="duration_ms">6.5s</span>
-                            </label>
-                            <input type="range" min="3000" max="15000" step="500" data-field="duration_ms">
-                        </div>
-                        <div class="mayhen_slideshow_studio_field">
-                            <label class="mayhen_slideshow_studio_label">Chuyển động ảnh</label>
-                            <select class="mayhen_slideshow_studio_select" data-field="animation">
-                                <option value="ken_burns_in">Phóng vào chậm</option>
-                                <option value="ken_burns_out">Thu ra chậm</option>
-                                <option value="pan_left">Lia sang trái</option>
-                                <option value="pan_right">Lia sang phải</option>
-                                <option value="static">Giữ tĩnh</option>
-                            </select>
+                            <label class="mayhen_slideshow_studio_label">Hiệu ứng chuyển động ảnh nền khi chiếu</label>
+                            <div class="mayhen_slideshow_studio_presets mayhen_slideshow_studio_presets--3">
+                                <button type="button" class="mayhen_slideshow_studio_preset_btn" data-slide-preset="animation" data-val="ken_burns_in">Phóng vào</button>
+                                <button type="button" class="mayhen_slideshow_studio_preset_btn" data-slide-preset="animation" data-val="ken_burns_out">Thu ra</button>
+                                <button type="button" class="mayhen_slideshow_studio_preset_btn" data-slide-preset="animation" data-val="pan_left">Lia trái</button>
+                                <button type="button" class="mayhen_slideshow_studio_preset_btn" data-slide-preset="animation" data-val="pan_right">Lia phải</button>
+                                <button type="button" class="mayhen_slideshow_studio_preset_btn" data-slide-preset="animation" data-val="static">Đứng yên</button>
+                            </div>
                         </div>
                     </div>
                 </div>
 
-                {{-- TAB 2: PHOTOS & FOCAL POINT --}}
-                <div class="mayhen_slideshow_studio_tab_body" data-studio-pane="media" hidden>
-                    <div class="mayhen_slideshow_studio_field">
-                        <label class="mayhen_slideshow_studio_label">Đang chọn vị trí ảnh</label>
-                        <div class="mayhen_slideshow_studio_seg">
-                            <button type="button" class="mayhen_slideshow_studio_seg_btn is-active" data-photo-slot="photo_url">Ảnh chính</button>
-                            <button type="button" class="mayhen_slideshow_studio_seg_btn" data-photo-slot="photo_url_2">Ảnh 2</button>
-                            <button type="button" class="mayhen_slideshow_studio_seg_btn" data-photo-slot="photo_url_3">Ảnh 3</button>
-                        </div>
-                    </div>
-
-                    <div class="mayhen_slideshow_studio_field">
-                        <label class="mayhen_slideshow_studio_label">Tải ảnh mới từ máy</label>
-                        <input type="file" accept="image/*" class="mayhen_slideshow_studio_input" data-ms-upload-photo>
-                    </div>
-
-                    <div class="mayhen_slideshow_studio_field">
-                        <label class="mayhen_slideshow_studio_label">Chọn nhanh từ Album của thiệp cưới</label>
-                        <div class="mayhen_slideshow_studio_photo_grid" data-ms-photo-grid></div>
-                    </div>
-
-                    <div class="mayhen_slideshow_studio_field">
-                        <label class="mayhen_slideshow_studio_label">Link ảnh chính</label>
-                        <input type="text" class="mayhen_slideshow_studio_input" data-field="photo_url">
-                    </div>
-                    <div class="mayhen_slideshow_studio_field">
-                        <label class="mayhen_slideshow_studio_label">Link ảnh 2 (dùng cho layout 2–3 ảnh)</label>
-                        <input type="text" class="mayhen_slideshow_studio_input" data-field="photo_url_2">
-                    </div>
-                    <div class="mayhen_slideshow_studio_field">
-                        <label class="mayhen_slideshow_studio_label">Link ảnh 3 (dùng cho layout 3 ảnh)</label>
-                        <input type="text" class="mayhen_slideshow_studio_input" data-field="photo_url_3">
-                    </div>
-
-                    <div class="mayhen_slideshow_studio_field">
-                        <label class="mayhen_slideshow_studio_label">
-                            <span>Căn khung ngang (Focus X)</span>
-                            <span data-val-label="photo_focus_x">50%</span>
-                        </label>
-                        <input type="range" min="0" max="100" step="1" data-field="photo_focus_x">
-                    </div>
-                    <div class="mayhen_slideshow_studio_field">
-                        <label class="mayhen_slideshow_studio_label">
-                            <span>Căn khung dọc (Focus Y)</span>
-                            <span data-val-label="photo_focus_y">35%</span>
-                        </label>
-                        <input type="range" min="0" max="100" step="1" data-field="photo_focus_y">
-                    </div>
-                    <div class="mayhen_slideshow_studio_field">
-                        <label class="mayhen_slideshow_studio_label">
-                            <span>Độ phóng Ken Burns</span>
-                            <span data-val-label="photo_zoom">108%</span>
-                        </label>
-                        <input type="range" min="100" max="135" step="1" data-field="photo_zoom">
-                    </div>
-                </div>
-
-                {{-- TAB 3: TEMPLATES, EFFECTS & MUSIC --}}
+                {{-- TAB 2: TEMPLATES, EFFECTS & MUSIC --}}
                 <div class="mayhen_slideshow_studio_tab_body" data-studio-pane="theme" hidden>
                     <div class="mayhen_slideshow_studio_field">
                         <label class="mayhen_slideshow_studio_label">Chọn 1 trong 5 Mẫu Trình Chiếu 16:9</label>
@@ -334,9 +354,9 @@
 
                     <div class="mayhen_slideshow_studio_row2">
                         <div class="mayhen_slideshow_studio_field">
-                            <label class="mayhen_slideshow_studio_label">Hiệu ứng chuyển cảnh</label>
+                            <label class="mayhen_slideshow_studio_label">Chuyển cảnh</label>
                             <select class="mayhen_slideshow_studio_select" data-global="transition_style">
-                                <option value="cinematic">Mờ điện ảnh (Cinematic)</option>
+                                <option value="cinematic">Mờ điện ảnh</option>
                                 <option value="fade_zoom">Thu phóng mượt</option>
                                 <option value="slide_soft">Trượt êm</option>
                                 <option value="spotlight">Ánh đèn sân khấu</option>
@@ -348,22 +368,11 @@
                             <select class="mayhen_slideshow_studio_select" data-theme="particle_style">
                                 <option value="gold_dust">Bụi vàng Champagne</option>
                                 <option value="bokeh">Ánh Bokeh tròn</option>
-                                <option value="petals">Cánh hoa trắng rơi</option>
-                                <option value="starlight">Vì sao lấp lánh LED</option>
+                                <option value="petals">Cánh hoa trắng</option>
+                                <option value="starlight">Vì sao LED</option>
                                 <option value="gold_leaf">Lá vàng Á Đông</option>
-                                <option value="none">Tắt hiệu ứng hạt</option>
+                                <option value="none">Tắt hiệu ứng</option>
                             </select>
-                        </div>
-                    </div>
-
-                    <div class="mayhen_slideshow_studio_row2">
-                        <div class="mayhen_slideshow_studio_field">
-                            <label class="mayhen_slideshow_studio_label">Màu nhấn chủ đạo</label>
-                            <input type="color" class="mayhen_slideshow_studio_input" style="height:38px; padding:3px;" data-theme="accent_color">
-                        </div>
-                        <div class="mayhen_slideshow_studio_field">
-                            <label class="mayhen_slideshow_studio_label">Âm lượng nhạc nền</label>
-                            <input type="range" min="0" max="100" step="5" data-global="music_volume">
                         </div>
                     </div>
 
@@ -388,7 +397,7 @@
                             <input type="checkbox" data-theme="show_letterbox"> Viền đen điện ảnh 2.35:1 (Letterbox)
                         </label>
                         <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-                            <input type="checkbox" data-theme="film_grain"> Chất liệu hạt phim cổ điển (Film Grain)
+                            <input type="checkbox" data-theme="film_grain"> Chất liệu hạt phim cổ điển
                         </label>
                     </div>
 
