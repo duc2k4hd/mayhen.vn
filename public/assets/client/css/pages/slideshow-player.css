@@ -66,6 +66,13 @@ body.mayhen_slideshow_body {
     box-shadow: 0 18px 44px rgba(17, 40, 27, 0.24);
 }
 
+.mayhen_slideshow_stage,
+.mayhen_slideshow_stage *,
+.mayhen_slideshow_stage *::before,
+.mayhen_slideshow_stage *::after {
+    box-sizing: border-box;
+}
+
 .mayhen_slideshow_slides {
     position: absolute;
     inset: 0;
@@ -112,11 +119,17 @@ body.mayhen_slideshow_body {
 /* Shared Photo Container + Gentle Camera Motion */
 .mayhen_slideshow_photo_box {
     position: relative;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
     overflow: hidden;
     background: var(--ms-emerald-deep);
 }
 
 .mayhen_slideshow_photo_img {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
@@ -247,20 +260,23 @@ body.mayhen_slideshow_body {
 .ms_s01 {
     display: grid;
     grid-template-columns: 41% 59%;
+    grid-template-rows: 100%;
     width: 100%;
     height: 100%;
 }
 
 .ms_s01_left {
     position: relative;
+    height: 100%;
     background: var(--ms-emerald);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 4cqw 3.4cqw;
+    padding: 3cqw 3.4cqw;
     text-align: center;
     z-index: 3;
+    overflow: hidden;
 }
 
 .ms_s01_eyebrow {
@@ -269,46 +285,49 @@ body.mayhen_slideshow_body {
     text-transform: uppercase;
     color: var(--ms-gold);
     opacity: 0.85;
-    margin: 0 0 2.2cqw;
+    margin: 0 0 1.8cqw;
 }
 
 .ms_s01_songhy {
-    width: 6.4cqw;
-    height: 6.4cqw;
-    margin-bottom: 2.2cqw;
+    width: 5.8cqw;
+    height: 5.8cqw;
+    margin-bottom: 1.8cqw;
     color: var(--ms-gold);
 }
 
 .ms_s01_names {
     font-family: var(--ms-font-serif);
-    font-size: 4.1cqw;
+    font-size: 3.85cqw;
     font-weight: 500;
-    line-height: 1.16;
+    line-height: 1.18;
     color: var(--ms-gold);
-    margin: 0 0 2.4cqw;
+    margin: 0 0 2cqw;
     letter-spacing: 0.02em;
 }
 
 .ms_s01_date_pill {
     display: inline-block;
-    padding: 0.55cqw 2.4cqw;
+    padding: 0.5cqw 2.2cqw;
     border: 1px solid var(--ms-gold-soft);
     border-radius: 999px;
-    font-size: 1.05cqw;
+    font-size: 1.02cqw;
     letter-spacing: 0.24em;
     color: var(--ms-gold);
 }
 
 .ms_s01_right {
     position: relative;
+    width: 100%;
     height: 100%;
+    min-height: 0;
+    overflow: hidden;
 }
 
 .ms_s01_right::after {
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(90deg, rgba(24, 55, 38, 0.28) 0%, transparent 14%, transparent 86%, rgba(24, 55, 38, 0.65) 100%);
+    background: linear-gradient(90deg, rgba(24, 55, 38, 0.25) 0%, transparent 14%, transparent 86%, rgba(24, 55, 38, 0.55) 100%);
     pointer-events: none;
 }
 
@@ -318,6 +337,7 @@ body.mayhen_slideshow_body {
 .ms_split_lr {
     display: grid;
     grid-template-columns: 52% 48%;
+    grid-template-rows: 100%;
     width: 100%;
     height: 100%;
 }
@@ -328,28 +348,33 @@ body.mayhen_slideshow_body {
 
 .ms_split_photo {
     position: relative;
+    width: 100%;
     height: 100%;
+    min-height: 0;
+    overflow: hidden;
 }
 
 .ms_split_panel {
     position: relative;
+    height: 100%;
     background: var(--ms-emerald);
     display: flex;
     flex-direction: column;
     justify-content: center;
-    padding: 5cqw 5.5cqw;
+    padding: 4cqw 5cqw;
     z-index: 3;
+    overflow: hidden;
 }
 
 .ms_split_panel .mayhen_slideshow_script {
-    font-size: 4.5cqw;
-    margin-bottom: 2.2cqw;
+    font-size: 4.4cqw;
+    margin-bottom: 2cqw;
 }
 
 .ms_framed_inset {
     position: absolute;
-    inset: 2.6cqw;
-    border: 1px solid rgba(215, 194, 141, 0.52);
+    inset: 2.2cqw;
+    border: 1px solid rgba(215, 194, 141, 0.56);
     pointer-events: none;
     z-index: 4;
 }
@@ -360,17 +385,22 @@ body.mayhen_slideshow_body {
 .ms_split_rl {
     display: grid;
     grid-template-columns: 42% 58%;
+    grid-template-rows: 100%;
     width: 100%;
     height: 100%;
 }
 
 .ms_split_rl .ms_split_panel {
-    padding: 5cqw 4.5cqw;
+    padding: 4cqw 4.2cqw;
 }
 
 .ms_split_rl .ms_split_photo {
-    padding: 2.4cqw 2.4cqw 2.4cqw 0;
+    padding: 2.2cqw 2.4cqw 2.2cqw 0;
     background: var(--ms-emerald);
+}
+
+.ms_split_rl .ms_framed_inset {
+    inset: 3.4cqw 3.6cqw 3.4cqw 1.2cqw;
 }
 
 .ms_split_rl .mayhen_slideshow_photo_box {
@@ -423,6 +453,7 @@ body.mayhen_slideshow_body {
 .ms_s06 {
     display: grid;
     grid-template-columns: 40% 60%;
+    grid-template-rows: 100%;
     width: 100%;
     height: 100%;
 }
@@ -476,6 +507,7 @@ body.mayhen_slideshow_body {
     background: var(--ms-emerald);
     display: grid;
     grid-template-columns: 42% 58%;
+    grid-template-rows: 100%;
     align-items: center;
 }
 
@@ -574,6 +606,7 @@ body.mayhen_slideshow_body {
 .ms_s09 {
     display: grid;
     grid-template-columns: 47% 53%;
+    grid-template-rows: 100%;
     gap: 2.2cqw;
     width: 100%;
     height: 100%;
@@ -656,6 +689,7 @@ body.mayhen_slideshow_body {
 .ms_s11 {
     display: grid;
     grid-template-columns: 1fr 1.06fr 1fr;
+    grid-template-rows: 100%;
     gap: 2.2cqw;
     width: 100%;
     height: 100%;
@@ -702,6 +736,7 @@ body.mayhen_slideshow_body {
 .ms_s12 {
     display: grid;
     grid-template-columns: 49% 51%;
+    grid-template-rows: 100%;
     width: 100%;
     height: 100%;
     background: var(--ms-white);
@@ -813,6 +848,7 @@ body.mayhen_slideshow_body {
 .ms_s14 {
     display: grid;
     grid-template-columns: 39% 61%;
+    grid-template-rows: 100%;
     gap: 2.4cqw;
     width: 100%;
     height: 100%;
@@ -858,6 +894,7 @@ body.mayhen_slideshow_body {
     background: var(--ms-emerald);
     display: grid;
     grid-template-columns: 56% 44%;
+    grid-template-rows: 100%;
     align-items: center;
     padding: 4.5cqw 5.5cqw;
     box-sizing: border-box;

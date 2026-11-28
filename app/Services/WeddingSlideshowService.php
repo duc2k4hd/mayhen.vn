@@ -256,13 +256,13 @@ class WeddingSlideshowService
             'photo_url_3' => $scenePhotos[2] ?? '',
             'photo_url_4' => $scenePhotos[3] ?? '',
             'photo_focus_x' => 50,
-            'photo_focus_y' => 28,
+            'photo_focus_y' => 52,
             'photo2_focus_x' => 50,
-            'photo2_focus_y' => 28,
+            'photo2_focus_y' => 52,
             'photo3_focus_x' => 50,
-            'photo3_focus_y' => 28,
+            'photo3_focus_y' => 52,
             'photo4_focus_x' => 50,
-            'photo4_focus_y' => 28,
+            'photo4_focus_y' => 52,
         ];
 
         return [

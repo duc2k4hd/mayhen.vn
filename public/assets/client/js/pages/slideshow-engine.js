@@ -24,19 +24,25 @@ function safeImg(url) {
 }
 
 const SVG_ROSE = `
-<svg viewBox="0 0 140 140" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M52 68c-8-12 2-28 16-24 14 4 18 22 6 32-12 10-32 4-34-12-2-18 14-34 34-32 22 2 34 22 28 42-6 20-28 30-48 22"/>
-    <path d="M62 62c4-8 14-6 14 2 0 8-10 10-14 4"/>
-    <path d="M78 92c14 6 28 14 42 28"/>
-    <path d="M92 98c6-10 18-14 28-10-4 10-14 16-28 10Z"/>
-    <path d="M74 102c-8 10-12 20-8 30 10-4 18-14 8-30Z"/>
-    <path d="M22 86c-8 6-14 14-16 24 10 0 20-6 22-16"/>
+<svg viewBox="0 0 180 180" fill="none" stroke="currentColor" stroke-width="0.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M76 74c2-8 12-10 17-3 5 7 0 17-9 17-10 0-16-10-12-20 4-11 18-15 28-8 11 8 12 24 3 34-10 11-28 11-38 0-10-11-10-29 2-40 12-11 32-10 43 3 10 12 10 31-2 43"/>
+    <path d="M68 58c-9-4-18 2-20 11 8 4 15 1 20-5"/>
+    <path d="M104 60c9-5 19-1 22 9-9 4-16 2-21-4"/>
+    <path d="M58 92c-10 4-16 14-13 24 10-2 17-8 20-16"/>
+    <path d="M98 106c10 12 24 24 44 36"/>
+    <path d="M114 118c10-9 24-11 34-4-6 10-18 14-34 4Z"/>
+    <path d="M114 118c12-1 22-3 31-4" stroke-width="0.6"/>
+    <path d="M104 124c-8 11-10 24-4 35 11-5 16-17 4-35Z"/>
+    <path d="M104 124c-1 11-2 21-3 30" stroke-width="0.6"/>
+    <path d="M36 98c-12 2-22 10-26 21 12 2 22-3 28-13"/>
+    <path d="M46 42c-6-10-16-17-28-18 2 11 9 20 20 24"/>
 </svg>`;
 
 const SVG_SONG_HY = `
-<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <circle cx="50" cy="50" r="45" stroke-width="2.2"/>
-    <path d="M24 30h20M56 30h20M34 21v28M66 21v28M27 39h14M59 39h14M22 49h56M27 59h14v11H27zM59 59h14v11H59zM22 77h56M34 70v10M66 70v10"/>
+<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <circle cx="50" cy="50" r="46" stroke-width="2"/>
+    <circle cx="50" cy="50" r="41" stroke-width="0.9" opacity="0.55"/>
+    <path d="M25 30h19M56 30h19M34.5 22v26M65.5 22v26M28 39h13M59 39h13M22 48h56M28 58h13v11H28zM59 58h13v11H59zM22 76h56M34.5 69v10M65.5 69v10"/>
 </svg>`;
 
 const SVG_RINGS = `
