@@ -1,13 +1,21 @@
 /* ==========================================================================
-   MÂY HẸN — WEDDING 16:9 CINEMATIC SLIDESHOW ENGINE (Pure Vanilla CSS)
-   Prefix: mayhen_slideshow_*
-   Aspect ratio locked strictly to 16:9 with container-query (cqw) scaling.
+   MÂY HẸN — "ĐỊNH MỆNH CÓ EM" CINEMATIC 16:9 WEDDING SLIDESHOW (ocdmupze8bs)
+   100% Pure Vanilla CSS • Container Query (cqw) Proportional 16:9 Scaling
+   Palette: Deep Forest Emerald (#183726) • Antique Gold (#D7C28D) • Sage (#476348)
    ========================================================================== */
 
 :root {
+    --ms-emerald: #183726;
+    --ms-emerald-deep: #11281B;
+    --ms-sage: #466248;
+    --ms-gold: #D7C28D;
+    --ms-gold-soft: rgba(215, 194, 141, 0.45);
+    --ms-gold-faint: rgba(215, 194, 141, 0.22);
+    --ms-cream: #E6DFCE;
+    --ms-white: #FFFFFF;
     --ms-font-serif: 'Playfair Display', Georgia, 'Times New Roman', serif;
-    --ms-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    --ms-font-script: 'Playfair Display', Georgia, serif;
+    --ms-font-script: 'Dancing Script', 'Playfair Display', Georgia, serif;
+    --ms-font-sans: 'Be Vietnam Pro', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
 html,
@@ -17,20 +25,12 @@ body.mayhen_slideshow_body {
     width: 100%;
     height: 100%;
     max-width: none;
-}
-
-.mayhen_slideshow_body {
-    background: #070709;
-    color: #FAF6F0;
-    font-family: var(--ms-font-sans);
     overflow: hidden;
-    width: 100vw;
-    height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    user-select: none;
+    background: #070908;
+    color: var(--ms-cream);
+    font-family: var(--ms-font-sans);
     -webkit-font-smoothing: antialiased;
+    user-select: none;
 }
 
 .mayhen_slideshow_viewport {
@@ -40,11 +40,11 @@ body.mayhen_slideshow_body {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: radial-gradient(circle at center, #141216 0%, #060608 100%);
+    background: #070908;
     overflow: hidden;
 }
 
-/* Strict 16:9 Cinema Stage — never stretches or distorts on any LED/TV/Phone */
+/* Strict 16:9 Full HD Cinema Stage */
 .mayhen_slideshow_stage {
     position: relative;
     flex: 0 0 auto;
@@ -52,153 +52,71 @@ body.mayhen_slideshow_body {
     height: min(100vh, calc(100vw * 9 / 16));
     aspect-ratio: 16 / 9;
     overflow: hidden;
-    background: var(--ms-bg, #181310);
-    color: var(--ms-text, #FAF6F0);
+    background: var(--ms-emerald);
+    color: var(--ms-cream);
     container-type: size;
     container-name: slideshow-stage;
-    box-shadow: 0 30px 90px rgba(0, 0, 0, 0.72);
-    --ms-accent: #D8B98A;
-    --ms-bg: #1E1813;
-    --ms-text: #FAF6F0;
-    --ms-muted: rgba(250, 246, 240, 0.78);
-    --ms-frame-border: rgba(216, 185, 138, 0.42);
-    --ms-card-bg: rgba(20, 15, 12, 0.56);
+    box-shadow: 0 28px 90px rgba(0, 0, 0, 0.78);
 }
 
-/* Embedded inside Studio Preview */
 .mayhen_slideshow_stage--embedded {
     width: 100%;
     height: auto;
-    border-radius: 12px;
-    box-shadow: 0 18px 48px rgba(31, 29, 26, 0.18);
+    border-radius: 10px;
+    box-shadow: 0 18px 44px rgba(17, 40, 27, 0.24);
 }
 
-/* ==========================================================================
-   5 THEMES (Inspired by 5 VK Wedding 16:9 LED Styles)
-   ========================================================================== */
-.mayhen_slideshow_stage[data-template="dinh-menh-co-em"] {
-    --ms-bg: #1E1712;
-    --ms-text: #FDF9F3;
-    --ms-muted: rgba(253, 249, 243, 0.82);
-    --ms-accent: #DFBE8B;
-    --ms-frame-border: rgba(223, 190, 139, 0.48);
-    --ms-card-bg: rgba(30, 22, 16, 0.58);
-}
-
-.mayhen_slideshow_stage[data-template="den-khi-bac-dau"] {
-    --ms-bg: #0F1115;
-    --ms-text: #F5F2EA;
-    --ms-muted: rgba(245, 242, 234, 0.78);
-    --ms-accent: #E2C99E;
-    --ms-frame-border: rgba(226, 201, 158, 0.36);
-    --ms-card-bg: rgba(14, 16, 21, 0.64);
-}
-
-.mayhen_slideshow_stage[data-template="ve-nha-cung-anh"] {
-    --ms-bg: #F6F1E9;
-    --ms-text: #27211C;
-    --ms-muted: rgba(39, 33, 28, 0.74);
-    --ms-accent: #8C6D46;
-    --ms-frame-border: rgba(140, 109, 70, 0.36);
-    --ms-card-bg: rgba(251, 248, 243, 0.84);
-}
-
-.mayhen_slideshow_stage[data-template="dem-tiec-anh-sao"] {
-    --ms-bg: #08090E;
-    --ms-text: #FFFBF0;
-    --ms-muted: rgba(255, 251, 240, 0.8);
-    --ms-accent: #E8C57B;
-    --ms-frame-border: rgba(232, 197, 123, 0.56);
-    --ms-card-bg: rgba(10, 11, 18, 0.66);
-}
-
-.mayhen_slideshow_stage[data-template="le-vu-quy"] {
-    --ms-bg: #4A0D14;
-    --ms-text: #FFF7EA;
-    --ms-muted: rgba(255, 247, 234, 0.86);
-    --ms-accent: #E6C17A;
-    --ms-frame-border: rgba(230, 193, 122, 0.58);
-    --ms-card-bg: rgba(74, 13, 20, 0.68);
-}
-
-/* Slides Container */
 .mayhen_slideshow_slides {
     position: absolute;
     inset: 0;
     overflow: hidden;
 }
 
-.mayhen_slideshow_slide {
+/* Base Scene Transition */
+.mayhen_slideshow_scene {
     position: absolute;
     inset: 0;
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    transform: scale(1.03);
-    transition: opacity 1.15s cubic-bezier(0.22, 1, 0.36, 1),
-                transform 1.35s cubic-bezier(0.22, 1, 0.36, 1),
-                visibility 0s linear 1.15s;
+    background: var(--ms-emerald);
     overflow: hidden;
-    background: var(--ms-bg);
+    transition: opacity 1.15s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 1.15s;
 }
 
-.mayhen_slideshow_slide.is-active {
+.mayhen_slideshow_scene.is-active {
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
-    transform: scale(1);
     z-index: 3;
-    transition: opacity 1.15s cubic-bezier(0.22, 1, 0.36, 1),
-                transform 1.35s cubic-bezier(0.22, 1, 0.36, 1),
-                visibility 0s linear 0s;
+    transition: opacity 1.15s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
 }
 
-.mayhen_slideshow_slide.is-leaving {
+.mayhen_slideshow_scene.is-leaving {
     opacity: 0;
     visibility: visible;
     z-index: 2;
-    transform: scale(0.985);
 }
 
-/* Transition variants */
-.mayhen_slideshow_stage[data-transition="slide_soft"] .mayhen_slideshow_slide {
-    transform: translateX(4%);
-}
-.mayhen_slideshow_stage[data-transition="slide_soft"] .mayhen_slideshow_slide.is-active {
-    transform: translateX(0);
-}
-.mayhen_slideshow_stage[data-transition="slide_soft"] .mayhen_slideshow_slide.is-leaving {
-    transform: translateX(-3%);
+/* Scene 1 Cinema Shutter Opening (exact match to 0:00-0:04 of ocdmupze8bs) */
+.mayhen_slideshow_scene[data-scene-type="intro_split"].is-active:not(.is-static) {
+    animation: msShutterOpen 1.85s cubic-bezier(0.19, 1, 0.22, 1) forwards;
 }
 
-.mayhen_slideshow_stage[data-transition="curtain"] .mayhen_slideshow_slide {
-    clip-path: inset(0 8% 0 8%);
-    transform: scale(1.02);
-}
-.mayhen_slideshow_stage[data-transition="curtain"] .mayhen_slideshow_slide.is-active {
-    clip-path: inset(0 0 0 0);
-    transform: scale(1);
-    transition: opacity 1.1s ease, clip-path 1.2s cubic-bezier(0.22, 1, 0.36, 1), transform 1.2s ease, visibility 0s;
+@keyframes msShutterOpen {
+    0% { clip-path: inset(49.6% 0 49.6% 0); filter: brightness(1.35); }
+    35% { clip-path: inset(34% 0 34% 0); filter: brightness(1.1); }
+    100% { clip-path: inset(0 0 0 0); filter: brightness(1); }
 }
 
-.mayhen_slideshow_stage[data-transition="spotlight"] .mayhen_slideshow_slide {
-    filter: brightness(0.45);
-    transform: scale(1.05);
-}
-.mayhen_slideshow_stage[data-transition="spotlight"] .mayhen_slideshow_slide.is-active {
-    filter: brightness(1);
-    transform: scale(1);
-    transition: opacity 1.1s ease, filter 1.25s ease, transform 1.4s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
-}
-
-/* Background Photo + Ken Burns Motion */
-.mayhen_slideshow_bg_wrap {
-    position: absolute;
-    inset: 0;
+/* Shared Photo Container + Gentle Camera Motion */
+.mayhen_slideshow_photo_box {
+    position: relative;
     overflow: hidden;
+    background: var(--ms-emerald-deep);
 }
 
-.mayhen_slideshow_bg_img {
+.mayhen_slideshow_photo_img {
     width: 100%;
     height: 100%;
     object-fit: cover;
@@ -207,433 +125,803 @@ body.mayhen_slideshow_body {
     transform-origin: center center;
 }
 
-.mayhen_slideshow_slide.is-active .mayhen_slideshow_bg_img[data-anim="ken_burns_in"] {
-    animation: msKenBurnsIn var(--ms-dur, 7s) ease-out forwards;
+.mayhen_slideshow_scene.is-active:not(.is-static) .mayhen_slideshow_photo_img {
+    animation: msCameraDrift var(--ms-dur, 11s) ease-out forwards;
 }
-.mayhen_slideshow_slide.is-active .mayhen_slideshow_bg_img[data-anim="ken_burns_out"] {
-    animation: msKenBurnsOut var(--ms-dur, 7s) ease-out forwards;
-}
-.mayhen_slideshow_slide.is-active .mayhen_slideshow_bg_img[data-anim="pan_left"] {
-    animation: msPanLeft var(--ms-dur, 7s) ease-in-out forwards;
-}
-.mayhen_slideshow_slide.is-active .mayhen_slideshow_bg_img[data-anim="pan_right"] {
-    animation: msPanRight var(--ms-dur, 7s) ease-in-out forwards;
+.mayhen_slideshow_scene.is-active:not(.is-static) .mayhen_slideshow_photo_img--alt {
+    animation: msCameraPull var(--ms-dur, 11s) ease-out forwards;
 }
 
-@keyframes msKenBurnsIn {
-    0% { transform: scale(var(--ms-zoom-start, 1.02)); }
-    100% { transform: scale(var(--ms-zoom-end, 1.14)); }
+@keyframes msCameraDrift {
+    0% { transform: scale(1.01); }
+    100% { transform: scale(1.085); }
+}
+@keyframes msCameraPull {
+    0% { transform: scale(1.09); }
+    100% { transform: scale(1.015); }
 }
 
-@keyframes msKenBurnsOut {
-    0% { transform: scale(var(--ms-zoom-end, 1.15)); }
-    100% { transform: scale(var(--ms-zoom-start, 1.02)); }
+/* Interactive Photo Pan in Studio */
+.mayhen_slideshow_stage.is-interactive .mayhen_slideshow_photo_box[data-photo-slot] {
+    cursor: grab;
+}
+.mayhen_slideshow_stage.is-interactive .mayhen_slideshow_photo_box[data-photo-slot]:hover {
+    outline: 2px dashed rgba(215, 194, 141, 0.9);
+    outline-offset: -2px;
+}
+.mayhen_slideshow_stage.is-interactive .mayhen_slideshow_photo_box.is-panning {
+    cursor: grabbing !important;
+    outline: 2px solid #F4DC9A;
 }
 
-@keyframes msPanLeft {
-    0% { transform: scale(1.12) translateX(2.5%); }
-    100% { transform: scale(1.12) translateX(-2.5%); }
-}
-
-@keyframes msPanRight {
-    0% { transform: scale(1.12) translateX(-2.5%); }
-    100% { transform: scale(1.12) translateX(2.5%); }
-}
-
-.mayhen_slideshow_overlay {
+/* Botanical Line-Art Roses (SVG corner ornaments from ocdmupze8bs) */
+.mayhen_slideshow_rose {
     position: absolute;
-    inset: 0;
-    background: linear-gradient(
-        180deg,
-        rgba(8, 7, 6, calc(var(--ms-overlay, 0.45) * 0.85)) 0%,
-        rgba(8, 7, 6, calc(var(--ms-overlay, 0.45) * 0.65)) 45%,
-        rgba(8, 7, 6, calc(var(--ms-overlay, 0.45) * 1.15)) 100%
-    );
+    width: 16cqw;
+    height: 16cqw;
+    color: var(--ms-gold);
+    opacity: 0.22;
     pointer-events: none;
+    z-index: 2;
+}
+.mayhen_slideshow_rose--tl { top: -2.2cqw; left: -2.2cqw; transform: rotate(-8deg); }
+.mayhen_slideshow_rose--tr { top: -2.2cqw; right: -2.2cqw; transform: scaleX(-1) rotate(-8deg); }
+.mayhen_slideshow_rose--bl { bottom: -2.5cqw; left: -2.2cqw; transform: scaleY(-1) rotate(-10deg); }
+.mayhen_slideshow_rose--br { bottom: -2.5cqw; right: -2.2cqw; transform: scale(-1, -1) rotate(-8deg); }
+
+.mayhen_slideshow_scene.is-active:not(.is-static) .mayhen_slideshow_rose {
+    animation: msRoseSway 9s ease-in-out infinite alternate;
+}
+@keyframes msRoseSway {
+    0% { opacity: 0.18; }
+    100% { opacity: 0.28; }
 }
 
-.mayhen_slideshow_stage[data-template="ve-nha-cung-anh"] .mayhen_slideshow_overlay {
-    background: linear-gradient(
-        180deg,
-        rgba(246, 241, 233, calc(var(--ms-overlay, 0.45) * 0.92)) 0%,
-        rgba(246, 241, 233, calc(var(--ms-overlay, 0.45) * 0.72)) 50%,
-        rgba(246, 241, 233, calc(var(--ms-overlay, 0.45) * 1.08)) 100%
-    );
+/* Typography + After-Effects Ink-Wipe Reveal */
+.mayhen_slideshow_script {
+    font-family: var(--ms-font-script);
+    color: var(--ms-gold);
+    font-weight: 600;
+    line-height: 1.18;
+    margin: 0;
+    white-space: pre-line;
+    text-shadow: 0 0.2cqw 1cqw rgba(0, 0, 0, 0.22);
 }
 
-.mayhen_slideshow_stage[data-template="le-vu-quy"] .mayhen_slideshow_overlay {
-    background: radial-gradient(
-        circle at center,
-        rgba(74, 13, 20, calc(var(--ms-overlay, 0.5) * 0.68)) 0%,
-        rgba(56, 8, 14, calc(var(--ms-overlay, 0.5) * 1.25)) 100%
-    );
+.mayhen_slideshow_scene.is-active:not(.is-static) .mayhen_slideshow_ink {
+    clip-path: inset(0 100% 0 0);
+    animation: msInkReveal 1.75s cubic-bezier(0.25, 0.9, 0.35, 1) var(--ms-delay, 0.65s) forwards;
 }
 
-/* Decorative Luxury Border Frame & Theme Accents */
-.mayhen_slideshow_frame_deco {
+@keyframes msInkReveal {
+    0% { clip-path: inset(0 100% 0 0); opacity: 0.2; }
+    100% { clip-path: inset(0 0 0 0); opacity: 1; }
+}
+
+.mayhen_slideshow_copy {
+    font-family: var(--ms-font-sans);
+    font-size: 1.18cqw;
+    font-weight: 400;
+    line-height: 1.78;
+    color: var(--ms-cream);
+    margin: 0;
+    white-space: pre-line;
+}
+
+.mayhen_slideshow_scene.is-active:not(.is-static) .mayhen_slideshow_fade_up {
+    opacity: 0;
+    transform: translateY(1.1cqw);
+    filter: blur(2px);
+    animation: msSoftFadeUp 1.35s cubic-bezier(0.22, 1, 0.36, 1) var(--ms-delay, 1.35s) forwards;
+}
+
+@keyframes msSoftFadeUp {
+    0% { opacity: 0; transform: translateY(1.1cqw); filter: blur(2px); }
+    100% { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+
+/* Sequential Photo Reveal */
+.mayhen_slideshow_scene.is-active:not(.is-static) .mayhen_slideshow_photo_reveal {
+    opacity: 0;
+    transform: scale(0.965);
+    animation: msPhotoReveal 1.35s cubic-bezier(0.22, 1, 0.36, 1) var(--ms-delay, 0.2s) forwards;
+}
+
+@keyframes msPhotoReveal {
+    0% { opacity: 0; transform: scale(0.965); }
+    100% { opacity: 1; transform: scale(1); }
+}
+
+/* Notched Antique Gold Frame */
+.mayhen_slideshow_notched_frame {
     position: absolute;
-    inset: 2.2cqw;
-    border: 1px solid var(--ms-frame-border);
     pointer-events: none;
-    z-index: 6;
+    z-index: 5;
+    border: 1px solid var(--ms-gold-soft);
+    border-radius: 0.5cqw;
 }
 
-.mayhen_slideshow_frame_deco::before {
-    content: '';
-    position: absolute;
-    inset: 0.45cqw;
-    border: 1px solid color-mix(in srgb, var(--ms-accent) 22%, transparent);
-}
-
-/* Song Hỷ subtle watermark for Lễ Vu Quy */
-.mayhen_slideshow_songhy {
-    display: none;
-    position: absolute;
-    top: 3.4cqw;
-    right: 4cqw;
-    width: 5.2cqw;
-    height: 5.2cqw;
-    border-radius: 50%;
-    border: 1px solid var(--ms-accent);
-    align-items: center;
-    justify-content: center;
-    font-family: var(--ms-font-serif);
-    font-size: 2.4cqw;
-    color: var(--ms-accent);
-    background: rgba(74, 13, 20, 0.55);
-    z-index: 7;
-    pointer-events: none;
-    box-shadow: 0 0 24px rgba(230, 193, 122, 0.22);
-}
-
-.mayhen_slideshow_stage[data-template="le-vu-quy"] .mayhen_slideshow_songhy {
-    display: flex;
-}
-
-/* Cinema Letterbox Bars */
-.mayhen_slideshow_letterbox {
-    display: none;
-    position: absolute;
-    left: 0;
-    right: 0;
-    height: 6.2%;
-    background: #050507;
-    z-index: 8;
-    pointer-events: none;
-}
-.mayhen_slideshow_letterbox--top { top: 0; }
-.mayhen_slideshow_letterbox--bottom { bottom: 0; }
-
-.mayhen_slideshow_stage[data-letterbox="1"] .mayhen_slideshow_letterbox {
-    display: block;
-}
-
-/* Subtle Film Grain */
-.mayhen_slideshow_grain {
-    display: none;
-    position: absolute;
-    inset: 0;
-    z-index: 7;
-    pointer-events: none;
-    opacity: 0.05;
-    background-image: radial-gradient(rgba(255, 255, 255, 0.65) 1px, transparent 0);
-    background-size: 4px 4px;
-}
-
-.mayhen_slideshow_stage[data-grain="1"] .mayhen_slideshow_grain {
-    display: block;
-}
-
-/* Particle Canvas Layer */
-.mayhen_slideshow_particles {
-    position: absolute;
-    inset: 0;
+/* ==========================================================================
+   SCENE 01: intro_split (Left 41% Emerald + Song Hỷ + Names | Right 59% Photo)
+   ========================================================================== */
+.ms_s01 {
+    display: grid;
+    grid-template-columns: 41% 59%;
     width: 100%;
     height: 100%;
-    z-index: 5;
+}
+
+.ms_s01_left {
+    position: relative;
+    background: var(--ms-emerald);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 4cqw 3.4cqw;
+    text-align: center;
+    z-index: 3;
+}
+
+.ms_s01_eyebrow {
+    font-size: 0.92cqw;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+    color: var(--ms-gold);
+    opacity: 0.85;
+    margin: 0 0 2.2cqw;
+}
+
+.ms_s01_songhy {
+    width: 6.4cqw;
+    height: 6.4cqw;
+    margin-bottom: 2.2cqw;
+    color: var(--ms-gold);
+}
+
+.ms_s01_names {
+    font-family: var(--ms-font-serif);
+    font-size: 4.1cqw;
+    font-weight: 500;
+    line-height: 1.16;
+    color: var(--ms-gold);
+    margin: 0 0 2.4cqw;
+    letter-spacing: 0.02em;
+}
+
+.ms_s01_date_pill {
+    display: inline-block;
+    padding: 0.55cqw 2.4cqw;
+    border: 1px solid var(--ms-gold-soft);
+    border-radius: 999px;
+    font-size: 1.05cqw;
+    letter-spacing: 0.24em;
+    color: var(--ms-gold);
+}
+
+.ms_s01_right {
+    position: relative;
+    height: 100%;
+}
+
+.ms_s01_right::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(24, 55, 38, 0.28) 0%, transparent 14%, transparent 86%, rgba(24, 55, 38, 0.65) 100%);
     pointer-events: none;
 }
 
 /* ==========================================================================
-   SLIDE CONTENT & 7 CINEMATIC LAYOUTS
+   SCENE 02 & 04 & 08: Split Left Photo | Right Emerald + Script + Copy
    ========================================================================== */
-.mayhen_slideshow_content {
-    position: relative;
-    z-index: 4;
+.ms_split_lr {
+    display: grid;
+    grid-template-columns: 52% 48%;
     width: 100%;
     height: 100%;
-    padding: 5.5cqw 7cqw;
-    box-sizing: border-box;
+}
+
+.ms_split_lr--wide_left {
+    grid-template-columns: 54% 46%;
+}
+
+.ms_split_photo {
+    position: relative;
+    height: 100%;
+}
+
+.ms_split_panel {
+    position: relative;
+    background: var(--ms-emerald);
     display: flex;
     flex-direction: column;
     justify-content: center;
-    align-items: center;
-    text-align: center;
+    padding: 5cqw 5.5cqw;
+    z-index: 3;
 }
 
-.mayhen_slideshow_content[data-align="left"] {
-    align-items: flex-start;
-    text-align: left;
-}
-.mayhen_slideshow_content[data-align="right"] {
-    align-items: flex-end;
-    text-align: right;
-}
-.mayhen_slideshow_content[data-valign="top"] {
-    justify-content: flex-start;
-    padding-top: 6.5cqw;
-}
-.mayhen_slideshow_content[data-valign="bottom"] {
-    justify-content: flex-end;
-    padding-bottom: 6.5cqw;
-}
-
-/* Staggered Kinetic Typography Animations */
-.mayhen_slideshow_anim_item {
-    opacity: 0;
-    transform: translateY(1.8cqw);
-    transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
-                transform 0.95s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.mayhen_slideshow_slide.is-active .mayhen_slideshow_anim_item {
-    opacity: 1;
-    transform: translateY(0);
-}
-.mayhen_slideshow_slide.is-active .mayhen_slideshow_anim_item:nth-child(1) { transition-delay: 0.25s; }
-.mayhen_slideshow_slide.is-active .mayhen_slideshow_anim_item:nth-child(2) { transition-delay: 0.48s; }
-.mayhen_slideshow_slide.is-active .mayhen_slideshow_anim_item:nth-child(3) { transition-delay: 0.72s; }
-.mayhen_slideshow_slide.is-active .mayhen_slideshow_anim_item:nth-child(4) { transition-delay: 0.95s; }
-.mayhen_slideshow_slide.is-active .mayhen_slideshow_anim_item:nth-child(5) { transition-delay: 1.15s; }
-
-.mayhen_slideshow_eyebrow {
-    font-family: var(--ms-font-sans);
-    font-size: 1.15cqw;
-    font-weight: 600;
-    letter-spacing: 0.32em;
-    text-transform: uppercase;
-    color: var(--ms-accent);
-    margin: 0 0 1.2cqw;
-}
-
-.mayhen_slideshow_divider {
-    width: 6.5cqw;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, var(--ms-accent), transparent);
-    margin: 0 0 1.5cqw;
-}
-
-.mayhen_slideshow_title {
-    font-family: var(--ms-font-serif);
-    font-size: calc(5.2cqw * var(--ms-title-scale, 1));
-    font-weight: 600;
-    line-height: 1.12;
-    letter-spacing: 0.02em;
-    color: var(--ms-text);
-    margin: 0 0 1.2cqw;
-    white-space: pre-line;
-    text-shadow: 0 0.3cqw 1.6cqw rgba(0, 0, 0, 0.28);
-}
-
-.mayhen_slideshow_stage[data-template="ve-nha-cung-anh"] .mayhen_slideshow_title {
-    text-shadow: none;
-}
-
-.mayhen_slideshow_subtitle {
-    font-family: var(--ms-font-serif);
-    font-size: 2.2cqw;
-    font-style: italic;
-    font-weight: 500;
-    color: var(--ms-accent);
-    letter-spacing: 0.08em;
-    margin: 0 0 1.2cqw;
-}
-
-.mayhen_slideshow_text_body {
-    font-family: var(--ms-font-sans);
-    font-size: 1.42cqw;
-    line-height: 1.68;
-    color: var(--ms-muted);
-    max-width: 58cqw;
-    margin: 0 0 1.2cqw;
-}
-
-.mayhen_slideshow_meta_pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 1.2cqw;
-    padding: 0.7cqw 1.8cqw;
-    border: 1px solid var(--ms-frame-border);
-    border-radius: 999px;
-    background: var(--ms-card-bg);
-    backdrop-filter: blur(8px);
-    font-size: 1.22cqw;
-    letter-spacing: 0.06em;
-    color: var(--ms-text);
-}
-
-/* Layout 2: Split Editorial (Photo Left/Right + Text) */
-.mayhen_slideshow_split {
-    display: grid;
-    grid-template-columns: 1.05fr 1fr;
-    gap: 4cqw;
-    width: 100%;
-    height: 100%;
-    align-items: center;
-}
-
-.mayhen_slideshow_split_photos {
-    position: relative;
-    height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.mayhen_slideshow_portrait_card {
-    position: relative;
-    width: 62%;
-    aspect-ratio: 3 / 4;
-    border-radius: 0.8cqw;
-    overflow: hidden;
-    border: 1px solid var(--ms-frame-border);
-    box-shadow: 0 1.8cqw 4.2cqw rgba(0, 0, 0, 0.36);
-    transform: translateY(2cqw) scale(0.95);
-    opacity: 0;
-    transition: transform 1.2s cubic-bezier(0.22, 1, 0.36, 1) 0.2s, opacity 1s ease 0.2s;
-}
-
-.mayhen_slideshow_portrait_card--secondary {
-    position: absolute;
-    width: 44%;
-    right: 2%;
-    bottom: 6%;
-    transform: translateY(3cqw) scale(0.92);
-    transition-delay: 0.45s;
-}
-
-.mayhen_slideshow_slide.is-active .mayhen_slideshow_portrait_card {
-    transform: translateY(0) scale(1);
-    opacity: 1;
-}
-
-.mayhen_slideshow_portrait_card img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-}
-
-.mayhen_slideshow_split_text {
-    display: flex;
-    flex-direction: column;
-}
-
-/* Layout 3: Story Quote Card */
-.mayhen_slideshow_story_box {
-    max-width: 52cqw;
-    padding: 3.4cqw 4cqw;
-    border-radius: 1cqw;
-    background: var(--ms-card-bg);
-    border: 1px solid var(--ms-frame-border);
-    backdrop-filter: blur(12px);
-}
-
-/* Layout 4: Gallery Duo (2 Cinematic Framed Photos) */
-.mayhen_slideshow_duo_grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 2.6cqw;
-    width: 100%;
-    max-width: 82cqw;
+.ms_split_panel .mayhen_slideshow_script {
+    font-size: 4.5cqw;
     margin-bottom: 2.2cqw;
 }
 
-.mayhen_slideshow_duo_frame {
-    aspect-ratio: 4 / 3;
-    border-radius: 0.8cqw;
-    overflow: hidden;
-    border: 1px solid var(--ms-frame-border);
-    box-shadow: 0 1.4cqw 3.4cqw rgba(0, 0, 0, 0.32);
-    transform: translateY(2.2cqw) scale(0.96);
-    opacity: 0;
-    transition: transform 1.1s cubic-bezier(0.22, 1, 0.36, 1), opacity 1s ease;
-}
-
-.mayhen_slideshow_duo_frame:nth-child(2) {
-    transition-delay: 0.28s;
-}
-
-.mayhen_slideshow_slide.is-active .mayhen_slideshow_duo_frame {
-    transform: translateY(0) scale(1);
-    opacity: 1;
-}
-
-.mayhen_slideshow_duo_frame img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-}
-
-/* Layout 5: Gallery Triptych (3 Editorial Photos) */
-.mayhen_slideshow_triptych_grid {
-    display: grid;
-    grid-template-columns: 1fr 1.18fr 1fr;
-    gap: 2cqw;
-    width: 100%;
-    max-width: 84cqw;
-    align-items: center;
-    margin-top: 1.6cqw;
-}
-
-.mayhen_slideshow_triptych_frame {
-    aspect-ratio: 3 / 4;
-    border-radius: 0.8cqw;
-    overflow: hidden;
-    border: 1px solid var(--ms-frame-border);
-    box-shadow: 0 1.6cqw 3.8cqw rgba(0, 0, 0, 0.36);
-    transform: translateY(2.5cqw) scale(0.95);
-    opacity: 0;
-    transition: transform 1.15s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.95s ease;
-}
-
-.mayhen_slideshow_triptych_frame:nth-child(2) {
-    aspect-ratio: 4 / 5;
-    transition-delay: 0.2s;
-}
-.mayhen_slideshow_triptych_frame:nth-child(3) {
-    transition-delay: 0.4s;
-}
-
-.mayhen_slideshow_slide.is-active .mayhen_slideshow_triptych_frame {
-    transform: translateY(0) scale(1);
-    opacity: 1;
-}
-
-.mayhen_slideshow_triptych_frame img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-}
-
-/* Layout 6: Ceremony Card */
-.mayhen_slideshow_ceremony_card {
-    max-width: 68cqw;
-    padding: 3.6cqw 4.8cqw;
-    border-radius: 1.1cqw;
-    background: var(--ms-card-bg);
-    border: 1px solid var(--ms-frame-border);
-    backdrop-filter: blur(12px);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
+.ms_framed_inset {
+    position: absolute;
+    inset: 2.6cqw;
+    border: 1px solid rgba(215, 194, 141, 0.52);
+    pointer-events: none;
+    z-index: 4;
 }
 
 /* ==========================================================================
-   FLOATING CINEMA HUD (Auto-hides after 3s idle for clean LED display)
+   SCENE 03: story_right_framed (Left 42% Emerald | Right 58% Framed Photo)
+   ========================================================================== */
+.ms_split_rl {
+    display: grid;
+    grid-template-columns: 42% 58%;
+    width: 100%;
+    height: 100%;
+}
+
+.ms_split_rl .ms_split_panel {
+    padding: 5cqw 4.5cqw;
+}
+
+.ms_split_rl .ms_split_photo {
+    padding: 2.4cqw 2.4cqw 2.4cqw 0;
+    background: var(--ms-emerald);
+}
+
+.ms_split_rl .mayhen_slideshow_photo_box {
+    width: 100%;
+    height: 100%;
+    border-radius: 0.4cqw;
+}
+
+/* ==========================================================================
+   SCENE 05: promise_fullbleed (100% Photo + Top-Right Frosted Emerald Card)
+   ========================================================================== */
+.ms_s05 {
+    position: relative;
+    width: 100%;
+    height: 100%;
+}
+
+.ms_s05 .mayhen_slideshow_photo_box {
+    position: absolute;
+    inset: 0;
+}
+
+.ms_s05_card {
+    position: absolute;
+    top: 7%;
+    right: 4.5%;
+    width: 31%;
+    padding: 2.2cqw 2.4cqw;
+    border-radius: 1.4cqw;
+    background: rgba(24, 55, 38, 0.74);
+    border: 1px solid rgba(215, 194, 141, 0.34);
+    backdrop-filter: blur(8px);
+    z-index: 5;
+}
+
+.ms_s05_card .mayhen_slideshow_script {
+    font-size: 3.8cqw;
+    text-align: center;
+    margin-bottom: 1.4cqw;
+}
+
+.ms_s05_card .mayhen_slideshow_copy {
+    font-size: 1.12cqw;
+    text-align: left;
+}
+
+/* ==========================================================================
+   SCENE 06: memories_duo_box (Left 40% Two Stacked Gold Boxes | Right 60% Photo)
+   ========================================================================== */
+.ms_s06 {
+    display: grid;
+    grid-template-columns: 40% 60%;
+    width: 100%;
+    height: 100%;
+}
+
+.ms_s06_left {
+    position: relative;
+    background: var(--ms-emerald);
+    padding: 3.2cqw 2.8cqw;
+    display: flex;
+    flex-direction: column;
+    gap: 2.2cqw;
+    z-index: 3;
+}
+
+.ms_s06_top_box {
+    flex: 1.05;
+    border: 1px solid var(--ms-gold-soft);
+    border-radius: 0.9cqw;
+    padding: 0.7cqw;
+    overflow: hidden;
+}
+
+.ms_s06_top_box .mayhen_slideshow_photo_box {
+    width: 100%;
+    height: 100%;
+    border-radius: 0.5cqw;
+}
+
+.ms_s06_bottom_box {
+    flex: 0.95;
+    border: 1px solid var(--ms-gold-soft);
+    border-radius: 0.9cqw;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 1.5cqw;
+}
+
+.ms_s06_bottom_box .mayhen_slideshow_script {
+    font-size: 4.1cqw;
+}
+
+/* ==========================================================================
+   SCENE 07: vinyl_record (ICONIC SPINNING VINYL LP + AUDIO WAVEFORM)
+   ========================================================================== */
+.ms_s07 {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    background: var(--ms-emerald);
+    display: grid;
+    grid-template-columns: 42% 58%;
+    align-items: center;
+}
+
+.ms_s07_left {
+    position: relative;
+    padding: 4cqw 2cqw 4cqw 5.5cqw;
+    z-index: 4;
+}
+
+.ms_s07_left .mayhen_slideshow_script {
+    font-size: 4.6cqw;
+    margin-bottom: 2.2cqw;
+}
+
+.ms_s07_wave {
+    display: flex;
+    align-items: center;
+    gap: 0.36cqw;
+    height: 2.8cqw;
+}
+
+.ms_s07_wave span {
+    width: 0.24cqw;
+    border-radius: 999px;
+    background: var(--ms-gold);
+    opacity: 0.86;
+    height: 0.6cqw;
+}
+
+.mayhen_slideshow_scene.is-active:not(.is-static) .ms_s07_wave span {
+    animation: msWavePulse 1.35s ease-in-out infinite alternate;
+}
+
+@keyframes msWavePulse {
+    0% { transform: scaleY(0.35); opacity: 0.55; }
+    100% { transform: scaleY(1); opacity: 1; }
+}
+
+.ms_s07_stage {
+    position: relative;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 4cqw;
+}
+
+.ms_s07_vinyl {
+    position: absolute;
+    right: 26cqw;
+    width: 34cqw;
+    height: 34cqw;
+    border-radius: 50%;
+    background:
+        radial-gradient(circle at center, #D7C28D 0%, #D7C28D 6%, #183726 6.5%, #183726 14%, #0E0F10 14.5%, #191B1D 28%, #0C0D0E 42%, #1D1F21 56%, #0D0E0F 72%, #181A1C 86%, #090A0B 100%);
+    box-shadow: 0 1.4cqw 3.8cqw rgba(0, 0, 0, 0.58);
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mayhen_slideshow_scene.is-active:not(.is-static) .ms_s07_vinyl {
+    animation: msVinylSlideIn 1.4s cubic-bezier(0.22, 1, 0.36, 1) 0.25s both,
+               msVinylSpin 16s linear 1.4s infinite;
+}
+
+@keyframes msVinylSlideIn {
+    0% { transform: translateX(12cqw) rotate(-45deg); opacity: 0; }
+    100% { transform: translateX(0) rotate(0deg); opacity: 1; }
+}
+
+@keyframes msVinylSpin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+.ms_s07_vinyl_svg {
+    width: 92%;
+    height: 92%;
+}
+
+.ms_s07_cover {
+    position: relative;
+    width: 38cqw;
+    height: 41cqw;
+    border-radius: 0.5cqw;
+    z-index: 4;
+    box-shadow: -1.2cqw 0 3.2cqw rgba(0, 0, 0, 0.48);
+    border: 1px solid rgba(215, 194, 141, 0.36);
+}
+
+/* ==========================================================================
+   SCENE 09: duo_rings_asymmetric (Left Top Photo + Title + Rings | Right Tall Photo)
+   ========================================================================== */
+.ms_s09 {
+    display: grid;
+    grid-template-columns: 47% 53%;
+    gap: 2.2cqw;
+    width: 100%;
+    height: 100%;
+    padding: 2.6cqw 3.2cqw;
+    box-sizing: border-box;
+    background: var(--ms-emerald);
+}
+
+.ms_s09_left {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.ms_s09_top_photo {
+    height: 62%;
+    border-radius: 1.2cqw;
+}
+
+.ms_s09_caption {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1cqw;
+    text-align: center;
+}
+
+.ms_s09_caption .mayhen_slideshow_script {
+    font-size: 3.9cqw;
+}
+
+.ms_s09_rings {
+    width: 5.2cqw;
+    height: 3.2cqw;
+    color: var(--ms-gold);
+}
+
+.ms_s09_right_photo {
+    height: 100%;
+    border-radius: 1.2cqw;
+}
+
+/* ==========================================================================
+   SCENE 10: triptych_row (Top-Left Script + 3 Equal Rounded Portrait Photos)
+   ========================================================================== */
+.ms_s10 {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    padding: 2.6cqw 3.2cqw 3.2cqw;
+    box-sizing: border-box;
+    background: var(--ms-emerald);
+    gap: 2cqw;
+}
+
+.ms_s10 .mayhen_slideshow_script {
+    font-size: 4cqw;
+    padding-left: 0.4cqw;
+}
+
+.ms_s10_grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2cqw;
+    min-height: 0;
+}
+
+.ms_s10_grid .mayhen_slideshow_photo_box {
+    border-radius: 1.1cqw;
+    height: 100%;
+}
+
+/* ==========================================================================
+   SCENE 11: staggered_triptych (Left-Top + Center-Full + Right-Bottom)
+   ========================================================================== */
+.ms_s11 {
+    display: grid;
+    grid-template-columns: 1fr 1.06fr 1fr;
+    gap: 2.2cqw;
+    width: 100%;
+    height: 100%;
+    padding: 2.6cqw 3.2cqw;
+    box-sizing: border-box;
+    background: var(--ms-emerald);
+}
+
+.ms_s11_col {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+}
+
+.ms_s11_col--left .mayhen_slideshow_photo_box {
+    height: 76%;
+    border-radius: 1.1cqw;
+}
+.ms_s11_col--center .mayhen_slideshow_photo_box {
+    height: 100%;
+    border-radius: 1.1cqw;
+}
+.ms_s11_col--right .mayhen_slideshow_photo_box {
+    height: 76%;
+    border-radius: 1.1cqw;
+}
+
+.ms_s11_label {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+
+.ms_s11_label .mayhen_slideshow_script {
+    font-size: 3.7cqw;
+}
+
+/* ==========================================================================
+   SCENE 12: editorial_duotone (Left Full Photo | Right White Top + Sage Bottom)
+   ========================================================================== */
+.ms_s12 {
+    display: grid;
+    grid-template-columns: 49% 51%;
+    width: 100%;
+    height: 100%;
+    background: var(--ms-white);
+}
+
+.ms_s12_right {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.ms_s12_white_top {
+    height: 26%;
+    background: var(--ms-white);
+    display: flex;
+    justify-content: flex-end;
+    align-items: flex-start;
+    padding: 2cqw 2.4cqw;
+}
+
+.ms_s12_sage_bottom {
+    flex: 1;
+    background: var(--ms-sage);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 2.4cqw 3.5cqw 3.2cqw;
+    text-align: center;
+}
+
+.ms_s12_float_photo {
+    position: absolute;
+    top: 11%;
+    left: 11%;
+    right: 11%;
+    height: 67%;
+    border-radius: 0.4cqw;
+    box-shadow: 0 1.4cqw 3.2cqw rgba(0, 0, 0, 0.22);
+    z-index: 4;
+}
+
+.ms_s12_sage_bottom .mayhen_slideshow_copy {
+    color: #F4F7F4;
+    font-size: 1.15cqw;
+}
+
+/* ==========================================================================
+   SCENE 13: magazine_white_card (Sage Mat + Top Editorial Bar + White 3-Photo Card)
+   ========================================================================== */
+.ms_s13 {
+    width: 100%;
+    height: 100%;
+    background: var(--ms-sage);
+    padding: 2.2cqw 3.6cqw 3.2cqw;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5cqw;
+}
+
+.ms_s13_header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: rgba(255, 255, 255, 0.92);
+    font-family: var(--ms-font-serif);
+    font-size: 1.25cqw;
+    letter-spacing: 0.06em;
+}
+
+.ms_s13_card {
+    flex: 1;
+    background: var(--ms-white);
+    border-radius: 1.1cqw;
+    padding: 2.4cqw 2.8cqw 2cqw;
+    display: flex;
+    flex-direction: column;
+    gap: 1.8cqw;
+    box-shadow: 0 1.6cqw 4cqw rgba(0, 0, 0, 0.22);
+    min-height: 0;
+}
+
+.ms_s13_photos {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.8cqw;
+    min-height: 0;
+}
+
+.ms_s13_photos .mayhen_slideshow_photo_box {
+    height: 100%;
+    border-radius: 0.35cqw;
+}
+
+.ms_s13_caption {
+    text-align: center;
+    color: #466248;
+    font-size: 1.15cqw;
+    line-height: 1.55;
+    margin: 0;
+    white-space: pre-line;
+}
+
+/* ==========================================================================
+   SCENE 14: thanks_collage_4 (Left Script & Copy | Right 4-Photo Mosaic)
+   ========================================================================== */
+.ms_s14 {
+    display: grid;
+    grid-template-columns: 39% 61%;
+    gap: 2.4cqw;
+    width: 100%;
+    height: 100%;
+    padding: 3.4cqw 3.6cqw;
+    box-sizing: border-box;
+    background: var(--ms-emerald);
+    position: relative;
+}
+
+.ms_s14_left {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    z-index: 3;
+}
+
+.ms_s14_left .mayhen_slideshow_script {
+    font-size: 4.3cqw;
+    margin-bottom: 1.8cqw;
+}
+
+.ms_s14_mosaic {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    grid-template-rows: 0.44fr 0.56fr;
+    gap: 1.2cqw;
+    height: 100%;
+    z-index: 3;
+}
+
+.ms_s14_mosaic .mayhen_slideshow_photo_box {
+    border-radius: 0.45cqw;
+    border: 1px solid rgba(215, 194, 141, 0.26);
+}
+
+/* ==========================================================================
+   SCENE 15: finale_crest (Notched Frame + Giant Watermark Song Hỷ + Staggered Script)
+   ========================================================================== */
+.ms_s15 {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    background: var(--ms-emerald);
+    display: grid;
+    grid-template-columns: 56% 44%;
+    align-items: center;
+    padding: 4.5cqw 5.5cqw;
+    box-sizing: border-box;
+}
+
+.ms_s15_frame {
+    position: absolute;
+    inset: 3.6cqw 5cqw;
+    border: 1px solid var(--ms-gold-soft);
+    pointer-events: none;
+    z-index: 2;
+}
+
+.ms_s15_watermark {
+    position: absolute;
+    left: 36%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 24cqw;
+    height: 24cqw;
+    color: var(--ms-gold);
+    opacity: 0.08;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.ms_s15_left {
+    position: relative;
+    z-index: 4;
+    padding-left: 3cqw;
+}
+
+.ms_s15_line1 {
+    font-size: 5.4cqw;
+    margin-bottom: 0.6cqw;
+}
+
+.ms_s15_line2 {
+    font-size: 5.4cqw;
+    padding-left: 9cqw;
+    margin-bottom: 2.2cqw;
+}
+
+.ms_s15_couple {
+    padding-left: 3cqw;
+    font-family: var(--ms-font-serif);
+    font-size: 1.35cqw;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ms-cream);
+    opacity: 0.85;
+}
+
+.ms_s15_portrait {
+    position: relative;
+    z-index: 4;
+    height: 100%;
+    border-radius: 0.8cqw;
+    border: 1px solid var(--ms-gold-soft);
+    box-shadow: 0 1.8cqw 4.2cqw rgba(0, 0, 0, 0.36);
+}
+
+/* ==========================================================================
+   MINIMAL AUTO-HIDING CINEMA HUD & DOCKED STUDIO HUD
    ========================================================================== */
 .mayhen_slideshow_hud {
     position: absolute;
@@ -644,13 +932,13 @@ body.mayhen_slideshow_body {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1.4cqw;
-    padding: 0.85cqw 1.4cqw;
+    gap: 1.2cqw;
+    padding: 0.7cqw 1.2cqw;
     border-radius: 999px;
-    background: rgba(12, 11, 14, 0.72);
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(12, 24, 17, 0.76);
+    border: 1px solid rgba(215, 194, 141, 0.28);
     backdrop-filter: blur(12px);
-    color: #FAF6F0;
+    color: #F4EFE4;
     transition: opacity 0.45s ease, transform 0.45s ease;
 }
 
@@ -660,33 +948,29 @@ body.mayhen_slideshow_body {
     pointer-events: none;
 }
 
-/* Docked HUD below the 16:9 stage in Studio Editor so it never covers the slide */
 .mayhen_slideshow_hud--docked {
     position: static;
     margin-top: 10px;
     padding: 8px 14px;
     border-radius: 10px;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: #13251B;
+    border: 1px solid rgba(215, 194, 141, 0.25);
     gap: 12px;
-}
-.mayhen_slideshow_hud--docked .mayhen_slideshow_hud_group {
-    gap: 8px;
 }
 
 .mayhen_slideshow_hud_group {
     display: flex;
     align-items: center;
-    gap: 0.7cqw;
+    gap: 7px;
 }
 
 .mayhen_slideshow_hud_btn {
-    width: 34px;
-    height: 34px;
+    width: 32px;
+    height: 32px;
     border-radius: 50%;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    background: rgba(255, 255, 255, 0.08);
-    color: #FAF6F0;
+    border: 1px solid rgba(215, 194, 141, 0.26);
+    background: rgba(255, 255, 255, 0.06);
+    color: #F4EFE4;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -696,15 +980,15 @@ body.mayhen_slideshow_body {
 }
 
 .mayhen_slideshow_hud_btn:hover {
-    background: rgba(216, 185, 138, 0.28);
-    border-color: rgba(216, 185, 138, 0.65);
+    background: rgba(215, 194, 141, 0.24);
+    border-color: rgba(215, 194, 141, 0.7);
 }
 
 .mayhen_slideshow_progress_track {
     flex: 1;
-    height: 4px;
+    height: 3px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.16);
     overflow: hidden;
     min-width: 80px;
 }
@@ -712,32 +996,31 @@ body.mayhen_slideshow_body {
 .mayhen_slideshow_progress_fill {
     width: 0%;
     height: 100%;
-    background: linear-gradient(90deg, var(--ms-accent), #FFF2D6);
+    background: linear-gradient(90deg, var(--ms-gold), #FFF4D6);
     border-radius: 999px;
-    transition: width 0.12s linear;
 }
 
 .mayhen_slideshow_hud_counter {
     font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.08em;
-    color: rgba(250, 246, 240, 0.88);
-    min-width: 44px;
+    color: rgba(244, 239, 228, 0.9);
+    min-width: 48px;
     text-align: center;
 }
 
 .mayhen_slideshow_audio_prompt {
     position: absolute;
-    top: 2.4cqw;
+    top: 2.2cqw;
     left: 50%;
     transform: translateX(-50%);
     z-index: 22;
     padding: 8px 18px;
     border-radius: 999px;
-    border: 1px solid rgba(223, 190, 139, 0.55);
-    background: rgba(16, 14, 12, 0.82);
+    border: 1px solid rgba(215, 194, 141, 0.55);
+    background: rgba(16, 37, 25, 0.88);
     backdrop-filter: blur(10px);
-    color: #FAF6F0;
+    color: #F4EFE4;
     font-size: 13px;
     font-weight: 500;
     cursor: pointer;
@@ -752,198 +1035,11 @@ body.mayhen_slideshow_body {
     pointer-events: none;
 }
 
-/* ==========================================================================
-   CANVA / POWERPOINT FREE-POSITIONED ELEMENT LAYERS (16:9 % + cqw)
-   ========================================================================== */
-.mayhen_slideshow_canvas_layer {
+.mayhen_slideshow_particles {
     position: absolute;
     inset: 0;
-    z-index: 4;
-}
-
-.mayhen_slideshow_el {
-    position: absolute;
-    box-sizing: border-box;
-    opacity: 0;
-    transform: translateY(1.4cqw);
-    transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1),
-                transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.mayhen_slideshow_slide.is-active .mayhen_slideshow_el {
-    opacity: 1;
-    transform: translateY(0);
-}
-
-.mayhen_slideshow_stage.is-interactive .mayhen_slideshow_el {
-    opacity: 1 !important;
-    transform: none !important;
-    transition: none !important;
-    cursor: grab;
-    user-select: none;
-}
-
-.mayhen_slideshow_stage.is-interactive .mayhen_slideshow_el:hover {
-    outline: 1.5px dashed rgba(223, 190, 139, 0.85);
-    outline-offset: 2px;
-}
-
-.mayhen_slideshow_stage.is-interactive .mayhen_slideshow_el.is-selected {
-    outline: 2px solid #D4A857;
-    outline-offset: 2px;
-    cursor: move;
-}
-
-.mayhen_slideshow_stage.is-interactive .mayhen_slideshow_el.is-editing {
-    cursor: text;
-    user-select: text;
-    outline: 2px solid #FFFFFF;
-}
-
-/* Background Pan Mode (Canva-style Reposition Background Photo) */
-.mayhen_slideshow_stage.is-interactive .mayhen_slideshow_bg_wrap {
-    cursor: grab;
-}
-.mayhen_slideshow_stage.is-bg-panning .mayhen_slideshow_bg_wrap,
-.mayhen_slideshow_stage.is-bg-pan-mode .mayhen_slideshow_bg_wrap {
-    cursor: grab;
-}
-.mayhen_slideshow_stage.is-bg-panning {
-    cursor: grabbing !important;
-}
-.mayhen_slideshow_stage.is-bg-panning .mayhen_slideshow_bg_wrap {
-    cursor: grabbing !important;
-}
-.mayhen_slideshow_stage.is-bg-pan-mode .mayhen_slideshow_canvas_layer {
-    pointer-events: none;
-    opacity: 0.32;
-    transition: opacity 0.2s ease;
-}
-.mayhen_slideshow_stage.is-interactive .mayhen_slideshow_bg_img {
-    transform: scale(var(--ms-bg-scale, 1));
-}
-
-.mayhen_slideshow_el_text {
     width: 100%;
     height: 100%;
-    margin: 0;
-    line-height: 1.24;
-    white-space: pre-wrap;
-    word-break: break-word;
-    color: var(--ms-text);
-    text-shadow: 0 0.25cqw 1.2cqw rgba(0, 0, 0, 0.28);
-    outline: none;
-}
-
-.mayhen_slideshow_stage[data-template="ve-nha-cung-anh"] .mayhen_slideshow_el_text {
-    text-shadow: none;
-}
-
-.mayhen_slideshow_el_text[data-role="eyebrow"] {
-    letter-spacing: 0.28em;
-    text-transform: uppercase;
-    color: var(--ms-accent);
-}
-
-.mayhen_slideshow_el_text[data-role="subtitle"] {
-    color: var(--ms-accent);
-}
-
-.mayhen_slideshow_el_text[data-bg-style="glass"] {
-    padding: 1.8cqw 2.4cqw;
-    border-radius: 1cqw;
-    background: var(--ms-card-bg);
-    border: 1px solid var(--ms-frame-border);
-    backdrop-filter: blur(10px);
-}
-
-.mayhen_slideshow_el_text[data-bg-style="pill"] {
-    padding: 0.7cqw 1.8cqw;
-    border-radius: 999px;
-    background: var(--ms-card-bg);
-    border: 1px solid var(--ms-frame-border);
-    backdrop-filter: blur(8px);
-}
-
-.mayhen_slideshow_el_img_wrap {
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    position: relative;
-    background: #1C1814;
-}
-
-.mayhen_slideshow_el_img_wrap[data-frame="rounded"] { border-radius: 1cqw; }
-.mayhen_slideshow_el_img_wrap[data-frame="square"] { border-radius: 0; }
-.mayhen_slideshow_el_img_wrap[data-frame="arch"] { border-radius: 999px 999px 0.8cqw 0.8cqw; }
-.mayhen_slideshow_el_img_wrap[data-frame="circle"] { border-radius: 50%; }
-.mayhen_slideshow_el_img_wrap[data-frame="polaroid"] {
-    border-radius: 0.4cqw;
-    background: #FFFFFF;
-    padding: 0.9cqw 0.9cqw 3.2cqw 0.9cqw;
-    box-sizing: border-box;
-}
-
-.mayhen_slideshow_el_img_wrap[data-border="1"] {
-    border: 1.5px solid var(--ms-frame-border);
-}
-
-.mayhen_slideshow_el_img_wrap[data-shadow="1"] {
-    box-shadow: 0 1.4cqw 3.4cqw rgba(0, 0, 0, 0.36);
-}
-
-.mayhen_slideshow_el_img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
+    z-index: 6;
     pointer-events: none;
 }
-
-/* 4-Corner Canva Resize Handles (only rendered in interactive Studio mode) */
-.mayhen_slideshow_handle {
-    display: none;
-    position: absolute;
-    width: 11px;
-    height: 11px;
-    border-radius: 50%;
-    background: #FFFFFF;
-    border: 2px solid #B48334;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
-    z-index: 30;
-}
-
-.mayhen_slideshow_stage.is-interactive .mayhen_slideshow_el.is-selected .mayhen_slideshow_handle {
-    display: block;
-}
-
-.mayhen_slideshow_handle--nw { top: -6px; left: -6px; cursor: nwse-resize; }
-.mayhen_slideshow_handle--ne { top: -6px; right: -6px; cursor: nesw-resize; }
-.mayhen_slideshow_handle--sw { bottom: -6px; left: -6px; cursor: nesw-resize; }
-.mayhen_slideshow_handle--se { bottom: -6px; right: -6px; cursor: nwse-resize; }
-
-/* Magnetic Center Snap Guides */
-.mayhen_slideshow_guide {
-    position: absolute;
-    background: rgba(232, 197, 123, 0.92);
-    z-index: 25;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.12s ease;
-}
-.mayhen_slideshow_guide.is-visible {
-    opacity: 1;
-}
-.mayhen_slideshow_guide--v {
-    top: 0;
-    bottom: 0;
-    left: 50%;
-    width: 1px;
-}
-.mayhen_slideshow_guide--h {
-    left: 0;
-    right: 0;
-    top: 50%;
-    height: 1px;
-}
-

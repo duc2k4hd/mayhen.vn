@@ -102,37 +102,27 @@ class WeddingSlideshowController extends Controller
             'music_url' => 'nullable|string|max:500',
             'music_volume' => 'nullable|integer|min:0|max:100',
             'loop_mode' => 'sometimes|boolean',
-            'slide_duration_ms' => 'nullable|integer|min:3000|max:20000',
-            'transition_style' => 'nullable|string|in:cinematic,fade_zoom,slide_soft,spotlight,curtain',
+            'slide_duration_ms' => 'nullable|integer|min:5000|max:20000',
+            'transition_style' => 'nullable|string|in:editorial,cinematic,fade_zoom,slide_soft,spotlight,curtain',
             'theme_config' => 'nullable|array',
-            'slides' => 'required|array|min:1|max:20',
+            'slides' => 'required|array|min:1|max:24',
         ]);
 
         $slideshow = $this->slideshowService->getOrCreateForInvitation($invitation, $request->user()?->id);
 
         $tpl = $templates[$validated['template_key']];
         $themeInput = is_array($validated['theme_config'] ?? null) ? $validated['theme_config'] : [];
-        $allowedParticles = ['gold_dust', 'bokeh', 'petals', 'starlight', 'gold_leaf', 'none'];
+        $allowedParticles = ['subtle_dust', 'none'];
         $particleStyle = in_array($themeInput['particle_style'] ?? '', $allowedParticles, true)
             ? $themeInput['particle_style']
             : $tpl['particle_style'];
 
-        $accentColor = (string) ($themeInput['accent_color'] ?? $tpl['accent_color']);
-        if (! preg_match('/^#[0-9A-Fa-f]{6}$/', $accentColor)) {
-            $accentColor = $tpl['accent_color'];
-        }
-
         $themeConfig = [
-            'accent_color' => $accentColor,
+            'accent_color' => $tpl['accent_color'],
+            'bg_color' => $tpl['bg_color'],
             'particle_style' => $particleStyle,
-            'show_letterbox' => (bool) ($themeInput['show_letterbox'] ?? ($tpl['theme_config']['show_letterbox'] ?? false)),
-            'film_grain' => (bool) ($themeInput['film_grain'] ?? ($tpl['theme_config']['film_grain'] ?? false)),
-            'ken_burns' => in_array($themeInput['ken_burns'] ?? '', ['gentle', 'slow_cinematic', 'dramatic', 'none'], true)
-                ? $themeInput['ken_burns']
-                : ($tpl['theme_config']['ken_burns'] ?? 'gentle'),
-            'font_style' => in_array($themeInput['font_style'] ?? '', ['editorial', 'cinema', 'minimal', 'royal', 'heritage'], true)
-                ? $themeInput['font_style']
-                : ($tpl['theme_config']['font_style'] ?? 'editorial'),
+            'show_letterbox' => false,
+            'film_grain' => false,
         ];
 
         $sanitizedSlides = $this->slideshowService->sanitizeSlides($validated['slides']);
@@ -254,9 +244,13 @@ class WeddingSlideshowController extends Controller
         $templates = $this->slideshowService->getTemplates();
         $templateMeta = $templates[$slideshow->template_key] ?? $templates['dinh-menh-co-em'];
         $slides = is_array($slideshow->slides_json) ? $slideshow->slides_json : [];
+        $hasCinemaScenes = ! empty($slides) && isset($slides[0]['scene_type']);
+        if (! $hasCinemaScenes) {
+            $slides = $this->slideshowService->buildDefaultSlidesForInvitation($invitation, 'dinh-menh-co-em');
+        }
         $activeSlides = array_values(array_filter($slides, fn (array $s): bool => (bool) ($s['enabled'] ?? true)));
         if (empty($activeSlides)) {
-            $activeSlides = $this->slideshowService->buildDefaultSlidesForInvitation($invitation, $slideshow->template_key);
+            $activeSlides = $this->slideshowService->buildDefaultSlidesForInvitation($invitation, 'dinh-menh-co-em');
         }
 
         $wedding = $invitation->wedding;

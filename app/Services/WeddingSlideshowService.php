@@ -10,7 +10,9 @@ use Illuminate\Support\Str;
 class WeddingSlideshowService
 {
     /**
-     * 5 mẫu Slide Trình Chiếu 16:9 được biên đạo từ 5 phong cách video chiếu màn hình LED đám cưới chuẩn mực.
+     * Hiện tại tập trung duy nhất 1 mẫu chuẩn điện ảnh After Effects:
+     * "Định Mệnh Có Em" — tái hiện trung thực 15 phân cảnh từ video tham chiếu ocdmupze8bs
+     * (Xanh Ngọc Lục Bảo #183726 • Vàng Kim Cổ Điển #D7C28D • Hoa Hồng Nét Mảnh • Đĩa Than Vinyl Xoay • Khung Tạp Chí Trắng-Xô Thơm).
      *
      * @return array<string, array<string, mixed>>
      */
@@ -20,111 +22,22 @@ class WeddingSlideshowService
             'dinh-menh-co-em' => [
                 'key' => 'dinh-menh-co-em',
                 'name' => 'Định Mệnh Có Em',
-                'badge' => 'Lãng Mạn • Champagne',
-                'description' => 'Ánh vàng champagne ấm áp, hạt bụi sáng bay chậm, chữ thư pháp tinh tế & hiệu ứng Ken Burns dịu êm như thước phim ngôn tình.',
-                'preview_bg' => 'linear-gradient(135deg, #2B211A 0%, #523D2E 45%, #C5A880 100%)',
-                'accent_color' => '#D8B98A',
-                'bg_color' => '#1E1813',
-                'text_color' => '#FAF6F0',
-                'particle_style' => 'gold_dust',
-                'transition_style' => 'cinematic',
+                'badge' => 'Cinematic 16:9 • Xanh Lục Bảo & Vàng Kim',
+                'description' => '15 phân cảnh biên đạo theo nhịp phim cưới điện ảnh: mở màn rèm sáng, Song Hỷ vàng kim, hoa hồng nét mảnh, đĩa than Vinyl xoay 360° kèm sóng nhạc, bố cục 2–3–4 ảnh bất đối xứng và khung tạp chí trắng xanh xô thơm.',
+                'preview_bg' => 'linear-gradient(135deg, #10251A 0%, #183726 55%, #3B5B45 100%)',
+                'accent_color' => '#D7C28D',
+                'bg_color' => '#183726',
+                'text_color' => '#F4EFE4',
+                'particle_style' => 'subtle_dust',
+                'transition_style' => 'editorial',
                 'default_music' => '/assets/client/audio/beautiful-in-white.mp3',
-                'default_duration_ms' => 6500,
+                'default_duration_ms' => 11000,
                 'theme_config' => [
-                    'accent_color' => '#D8B98A',
-                    'particle_style' => 'gold_dust',
-                    'show_letterbox' => false,
-                    'film_grain' => true,
-                    'ken_burns' => 'gentle',
-                    'font_style' => 'editorial',
-                ],
-            ],
-            'den-khi-bac-dau' => [
-                'key' => 'den-khi-bac-dau',
-                'name' => 'Đến Khi Bạc Đầu',
-                'badge' => 'Điện Ảnh • Hoài Niệm',
-                'description' => 'Khung hình điện ảnh 2.35:1 trong tỷ lệ 16:9, hạt film mờ tinh tế, bokeh bạc-vàng và chuyển cảnh chậm sâu lắng cho câu chuyện tình yêu.',
-                'preview_bg' => 'linear-gradient(135deg, #121418 0%, #2C3038 55%, #9B886C 100%)',
-                'accent_color' => '#E2C99E',
-                'bg_color' => '#101215',
-                'text_color' => '#F5F2EB',
-                'particle_style' => 'bokeh',
-                'transition_style' => 'fade_zoom',
-                'default_music' => '/assets/client/audio/a-thousand-years.mp3',
-                'default_duration_ms' => 7000,
-                'theme_config' => [
-                    'accent_color' => '#E2C99E',
-                    'particle_style' => 'bokeh',
-                    'show_letterbox' => true,
-                    'film_grain' => true,
-                    'ken_burns' => 'slow_cinematic',
-                    'font_style' => 'cinema',
-                ],
-            ],
-            've-nha-cung-anh' => [
-                'key' => 've-nha-cung-anh',
-                'name' => 'Về Nhà Cùng Anh',
-                'badge' => 'Tối Giản • Hàn Quốc',
-                'description' => 'Nền kem lụa & xanh xô thơm thanh thoát, cánh hoa trắng rơi nhẹ, bố cục tạp chí đương đại trẻ trung cho tiệc cưới hiện đại.',
-                'preview_bg' => 'linear-gradient(135deg, #F6F1E9 0%, #E7DFD2 50%, #C6D1C2 100%)',
-                'accent_color' => '#8A6F4D',
-                'bg_color' => '#F7F3EC',
-                'text_color' => '#26211C',
-                'particle_style' => 'petals',
-                'transition_style' => 'slide_soft',
-                'default_music' => '/assets/client/audio/until-i-found-you.mp3',
-                'default_duration_ms' => 6000,
-                'theme_config' => [
-                    'accent_color' => '#8A6F4D',
-                    'particle_style' => 'petals',
+                    'accent_color' => '#D7C28D',
+                    'bg_color' => '#183726',
+                    'particle_style' => 'subtle_dust',
                     'show_letterbox' => false,
                     'film_grain' => false,
-                    'ken_burns' => 'gentle',
-                    'font_style' => 'minimal',
-                ],
-            ],
-            'dem-tiec-anh-sao' => [
-                'key' => 'dem-tiec-anh-sao',
-                'name' => 'Đêm Tiệc Ánh Sao',
-                'badge' => 'Sân Khấu LED • Sang Trọng',
-                'description' => 'Nền nhung đen huyền & vàng ánh kim nổi bật tuyệt đối trên màn hình LED sảnh tiệc, hiệu ứng spotlight & vì sao lấp lánh đẳng cấp.',
-                'preview_bg' => 'linear-gradient(135deg, #090A0F 0%, #1C1A24 55%, #B89146 100%)',
-                'accent_color' => '#E8C57B',
-                'bg_color' => '#0A0B10',
-                'text_color' => '#FFFBF2',
-                'particle_style' => 'starlight',
-                'transition_style' => 'spotlight',
-                'default_music' => '/assets/client/audio/golden-hour.mp3',
-                'default_duration_ms' => 6500,
-                'theme_config' => [
-                    'accent_color' => '#E8C57B',
-                    'particle_style' => 'starlight',
-                    'show_letterbox' => false,
-                    'film_grain' => false,
-                    'ken_burns' => 'dramatic',
-                    'font_style' => 'royal',
-                ],
-            ],
-            'le-vu-quy' => [
-                'key' => 'le-vu-quy',
-                'name' => 'Lễ Vu Quy Hoàng Gia',
-                'badge' => 'Á Đông • Đỏ Son Vàng Kim',
-                'description' => 'Sắc đỏ nhung truyền thống phối chỉ vàng cổ điển & dấu ấn Song Hỷ trang trọng, lý tưởng cho Lễ Vu Quy, Lễ Thành Hôn & tiệc gia tiên.',
-                'preview_bg' => 'linear-gradient(135deg, #4B0E14 0%, #7B1922 55%, #D9B36C 100%)',
-                'accent_color' => '#E5C07B',
-                'bg_color' => '#490D13',
-                'text_color' => '#FFF7EA',
-                'particle_style' => 'gold_leaf',
-                'transition_style' => 'curtain',
-                'default_music' => '/assets/client/audio/canon-in-d.mp3',
-                'default_duration_ms' => 7000,
-                'theme_config' => [
-                    'accent_color' => '#E5C07B',
-                    'particle_style' => 'gold_leaf',
-                    'show_letterbox' => false,
-                    'film_grain' => false,
-                    'ken_burns' => 'gentle',
-                    'font_style' => 'heritage',
                 ],
             ],
         ];
@@ -160,19 +73,30 @@ class WeddingSlideshowService
     }
 
     /**
-     * Lấy hoặc khởi tạo tự động bản Slide Trình Chiếu từ dữ liệu thiệp cưới đã tạo.
+     * Lấy hoặc khởi tạo tự động bản Slide Trình Chiếu 15 phân cảnh từ dữ liệu thiệp cưới.
      */
     public function getOrCreateForInvitation(Invitation $invitation, ?int $userId = null): WeddingSlideshow
     {
         $existing = $invitation->slideshow;
         if ($existing) {
+            // Tự nâng cấp nếu dữ liệu cũ từ phiên bản trước chưa dùng scene_type chuẩn 15 phân cảnh
+            $slides = is_array($existing->slides_json) ? $existing->slides_json : [];
+            $hasCinemaScenes = ! empty($slides) && isset($slides[0]['scene_type']);
+            if (! $hasCinemaScenes || $existing->template_key !== 'dinh-menh-co-em') {
+                $existing->update([
+                    'template_key' => 'dinh-menh-co-em',
+                    'transition_style' => 'editorial',
+                    'theme_config' => $this->getTemplates()['dinh-menh-co-em']['theme_config'],
+                    'slides_json' => $this->buildDefaultSlidesForInvitation($invitation, 'dinh-menh-co-em'),
+                ]);
+
+                return $existing->fresh();
+            }
+
             return $existing;
         }
 
-        $templateKey = 'dinh-menh-co-em';
-        $templates = $this->getTemplates();
-        $tpl = $templates[$templateKey];
-
+        $tpl = $this->getTemplates()['dinh-menh-co-em'];
         $wedding = $invitation->wedding;
         $groomName = trim((string) ($wedding?->groom_name ?: 'Chú Rể'));
         $brideName = trim((string) ($wedding?->bride_name ?: 'Cô Dâu'));
@@ -185,21 +109,21 @@ class WeddingSlideshowService
         return WeddingSlideshow::create([
             'invitation_id' => $invitation->id,
             'user_id' => $userId ?? $invitation->owner_user_id ?? $wedding?->user_id,
-            'template_key' => $templateKey,
-            'title' => "Slide Trình Chiếu — {$groomName} & {$brideName}",
+            'template_key' => 'dinh-menh-co-em',
+            'title' => "Định Mệnh Có Em — {$groomName} & {$brideName}",
             'is_published' => true,
             'music_url' => $musicUrl,
-            'music_volume' => 70,
+            'music_volume' => 75,
             'loop_mode' => true,
-            'slide_duration_ms' => (int) $tpl['default_duration_ms'],
-            'transition_style' => (string) $tpl['transition_style'],
+            'slide_duration_ms' => 11000,
+            'transition_style' => 'editorial',
             'theme_config' => $tpl['theme_config'],
-            'slides_json' => $this->buildDefaultSlidesForInvitation($invitation, $templateKey),
+            'slides_json' => $this->buildDefaultSlidesForInvitation($invitation, 'dinh-menh-co-em'),
         ]);
     }
 
     /**
-     * Trích xuất toàn bộ ảnh hợp lệ đang có trong thiệp cưới để người dùng chọn nhanh hoặc tự đổ vào slide.
+     * Trích xuất toàn bộ ảnh hợp lệ đang có trong thiệp cưới.
      *
      * @return array<int, string>
      */
@@ -277,497 +201,335 @@ class WeddingSlideshowService
     }
 
     /**
-     * Tự động biên đạo 7 slide 16:9 giàu cảm xúc từ thông tin thực tế của thiệp cưới.
+     * 15 phân cảnh biên đạo trung thực theo Storyboard video tham chiếu ocdmupze8bs ("Định Mệnh Có Em").
      *
      * @return array<int, array<string, mixed>>
      */
     public function buildDefaultSlidesForInvitation(Invitation $invitation, string $templateKey = 'dinh-menh-co-em'): array
     {
         $wedding = $invitation->wedding;
-        $groomName = trim((string) ($wedding?->groom_name ?: 'Chú Rể'));
-        $brideName = trim((string) ($wedding?->bride_name ?: 'Cô Dâu'));
-        $groomParents = trim((string) ($wedding?->groom_parents ?: 'Gia đình Nhà Trai'));
-        $brideParents = trim((string) ($wedding?->bride_parents ?: 'Gia đình Nhà Gái'));
-        $venueName = trim((string) ($wedding?->venue_name ?: 'Trung Tâm Tiệc Cưới & Hội Nghị'));
-        $venueAddress = trim((string) ($wedding?->venue_address ?: 'Trân trọng đón tiếp quý khách'));
-        $story = trim((string) ($wedding?->story ?: 'Giữa muôn vạn khoảnh khắc của cuộc đời, điều tuyệt vời nhất là chúng ta đã tìm thấy nhau và cùng nhau viết tiếp chương mới mang tên gia đình.'));
+        $groomName = trim((string) ($wedding?->groom_name ?: 'Minh Duy'));
+        $brideName = trim((string) ($wedding?->bride_name ?: 'Thu Thảo'));
+        $story = trim((string) ($wedding?->story ?? ''));
 
-        $dateFormatted = 'SAVE THE DATE';
-        $dateFull = 'Ngày chung đôi hạnh phúc';
+        $dateSlash = '01/05/2026';
+        $dateDot = '01.05.2026';
         if ($wedding?->wedding_date) {
-            $carbon = Carbon::parse($wedding->wedding_date);
-            $dateFormatted = $carbon->format('d . m . Y');
-            $dateFull = 'Ngày '.$carbon->format('d').' tháng '.$carbon->format('m').' năm '.$carbon->format('Y');
+            $c = Carbon::parse($wedding->wedding_date);
+            $dateSlash = $c->format('d/m/Y');
+            $dateDot = $c->format('d.m.Y');
         }
 
         $photos = $this->extractInvitationPhotos($invitation);
-        $pickPhoto = fn (int $idx): string => $photos[$idx % count($photos)];
+        $p = fn (int $idx): string => $photos[$idx % count($photos)];
 
-        $isVuQuy = $templateKey === 'le-vu-quy';
-        $eyebrowIntro = $isVuQuy ? 'LỄ THÀNH HÔN • LỄ VU QUY' : 'TRÂN TRỌNG KÍNH MỜI • SAVE THE DATE';
-        $endingTitle = $isVuQuy ? 'Trăm Năm Hạnh Phúc' : 'Welcome To Our Wedding';
-        $endingBody = $isVuQuy
-            ? 'Sự hiện diện của Quý Khách là niềm vinh hạnh lớn lao cho hai bên gia đình chúng tôi.'
-            : 'Cảm ơn gia đình và những người thương yêu đã hiện diện, chung vui trong ngày hạnh phúc nhất của chúng mình.';
+        $storyBody = $story !== ''
+            ? Str::limit($story, 220)
+            : "Chúng mình đã từng là hai người xa lạ,\nđi trên hai hành trình khác nhau.\nCho đến một ngày, chúng mình gặp nhau\nvà từ đó, câu chuyện mang tên \"Chúng ta\" bắt đầu.";
 
-        $slides = [
-            [
-                'id' => 'slide-1',
-                'type' => 'intro',
-                'label' => '1. Mở màn & Save The Date',
-                'enabled' => true,
-                'duration_ms' => 6500,
-                'layout' => 'hero_center',
-                'text_align' => 'center',
-                'vertical_align' => 'center',
-                'eyebrow' => $eyebrowIntro,
-                'title' => "{$groomName} & {$brideName}",
-                'subtitle' => $dateFormatted,
-                'body' => 'Hân hoan chào đón Quý Khách đến chung vui ngày trọng đại',
-                'date_text' => $dateFull,
-                'venue_text' => $venueName,
-                'photo_url' => $pickPhoto(0),
-                'photo_url_2' => '',
-                'photo_url_3' => '',
-                'photo_focus_x' => 50,
-                'photo_focus_y' => 35,
-                'photo_zoom' => 108,
-                'title_size' => 100,
-                'overlay_opacity' => 48,
-                'animation' => 'ken_burns_in',
-            ],
-            [
-                'id' => 'slide-2',
-                'type' => 'couple',
-                'label' => '2. Chân dung Cô Dâu & Chú Rể',
-                'enabled' => true,
-                'duration_ms' => 6500,
-                'layout' => 'split_editorial',
-                'text_align' => 'left',
-                'vertical_align' => 'center',
-                'eyebrow' => 'THE GROOM & THE BRIDE',
-                'title' => "{$groomName}\n& {$brideName}",
-                'subtitle' => 'Hai trái tim, một hành trình',
-                'body' => 'Từ những ngày đầu gặp gỡ cho đến khoảnh khắc nắm tay nhau bước vào lễ đường.',
-                'date_text' => $dateFormatted,
-                'venue_text' => '',
-                'photo_url' => $pickPhoto(1),
-                'photo_url_2' => $pickPhoto(2),
-                'photo_url_3' => '',
-                'photo_focus_x' => 50,
-                'photo_focus_y' => 30,
-                'photo_zoom' => 105,
-                'title_size' => 96,
-                'overlay_opacity' => 36,
-                'animation' => 'pan_left',
-            ],
-            [
-                'id' => 'slide-3',
-                'type' => 'story',
-                'label' => '3. Câu chuyện tình yêu',
-                'enabled' => true,
-                'duration_ms' => 7500,
-                'layout' => 'story_quote',
-                'text_align' => 'left',
-                'vertical_align' => 'center',
-                'eyebrow' => 'OUR LOVE STORY',
-                'title' => 'Định mệnh gọi tên chúng mình',
-                'subtitle' => $dateFull,
-                'body' => Str::limit($story, 240),
-                'date_text' => '',
-                'venue_text' => '',
-                'photo_url' => $pickPhoto(2),
-                'photo_url_2' => '',
-                'photo_url_3' => '',
-                'photo_focus_x' => 50,
-                'photo_focus_y' => 35,
-                'photo_zoom' => 110,
-                'title_size' => 94,
-                'overlay_opacity' => 52,
-                'animation' => 'ken_burns_out',
-            ],
-            [
-                'id' => 'slide-4',
-                'type' => 'gallery_duo',
-                'label' => '4. Khoảnh khắc đôi (2 ảnh)',
-                'enabled' => true,
-                'duration_ms' => 6500,
-                'layout' => 'gallery_duo',
-                'text_align' => 'center',
-                'vertical_align' => 'bottom',
-                'eyebrow' => 'SWEET MOMENTS',
-                'title' => 'Nơi bình yên bắt đầu',
-                'subtitle' => "{$groomName} & {$brideName}",
-                'body' => 'Mỗi bức ảnh là một nhịp tim lưu giữ thanh xuân rực rỡ nhất của hai ta.',
-                'date_text' => $dateFormatted,
-                'venue_text' => '',
-                'photo_url' => $pickPhoto(3),
-                'photo_url_2' => $pickPhoto(4),
-                'photo_url_3' => '',
-                'photo_focus_x' => 50,
-                'photo_focus_y' => 32,
-                'photo_zoom' => 106,
-                'title_size' => 92,
-                'overlay_opacity' => 34,
-                'animation' => 'pan_right',
-            ],
-            [
-                'id' => 'slide-5',
-                'type' => 'gallery_triptych',
-                'label' => '5. Bộ ba kỷ niệm (3 ảnh)',
-                'enabled' => true,
-                'duration_ms' => 7000,
-                'layout' => 'gallery_triptych',
-                'text_align' => 'center',
-                'vertical_align' => 'top',
-                'eyebrow' => 'WEDDING ALBUM',
-                'title' => 'Gói trọn yêu thương',
-                'subtitle' => 'Forever & Always',
-                'body' => '',
-                'date_text' => $dateFormatted,
-                'venue_text' => '',
-                'photo_url' => $pickPhoto(5),
-                'photo_url_2' => $pickPhoto(6),
-                'photo_url_3' => $pickPhoto(7),
-                'photo_focus_x' => 50,
-                'photo_focus_y' => 30,
-                'photo_zoom' => 104,
-                'title_size' => 92,
-                'overlay_opacity' => 32,
-                'animation' => 'ken_burns_in',
-            ],
-            [
-                'id' => 'slide-6',
-                'type' => 'ceremony',
-                'label' => '6. Hai bên gia đình & Địa điểm',
-                'enabled' => true,
-                'duration_ms' => 7500,
-                'layout' => 'ceremony_card',
-                'text_align' => 'center',
-                'vertical_align' => 'center',
-                'eyebrow' => $isVuQuy ? 'HAI BÊN GIA ĐÌNH KÍNH BÁO' : 'THE WEDDING CELEBRATION',
-                'title' => $venueName,
-                'subtitle' => $dateFull,
-                'body' => "Nhà Trai: {$groomParents}  •  Nhà Gái: {$brideParents}",
-                'date_text' => $dateFormatted,
-                'venue_text' => $venueAddress,
-                'photo_url' => $pickPhoto(0),
-                'photo_url_2' => '',
-                'photo_url_3' => '',
-                'photo_focus_x' => 50,
-                'photo_focus_y' => 40,
-                'photo_zoom' => 106,
-                'title_size' => 90,
-                'overlay_opacity' => 58,
-                'animation' => 'ken_burns_out',
-            ],
-            [
-                'id' => 'slide-7',
-                'type' => 'ending',
-                'label' => '7. Lời cảm ơn & Chào đón',
-                'enabled' => true,
-                'duration_ms' => 7000,
-                'layout' => 'ending_finale',
-                'text_align' => 'center',
-                'vertical_align' => 'center',
-                'eyebrow' => 'THANK YOU FOR COMING',
-                'title' => $endingTitle,
-                'subtitle' => "{$groomName} & {$brideName} — {$dateFormatted}",
-                'body' => $endingBody,
-                'date_text' => $dateFull,
-                'venue_text' => $venueName,
-                'photo_url' => $pickPhoto(1),
-                'photo_url_2' => '',
-                'photo_url_3' => '',
-                'photo_focus_x' => 50,
-                'photo_focus_y' => 35,
-                'photo_zoom' => 110,
-                'title_size' => 100,
-                'overlay_opacity' => 54,
-                'animation' => 'ken_burns_in',
-            ],
+        $mkScene = fn (
+            string $id,
+            string $sceneType,
+            string $label,
+            int $durationMs,
+            string $eyebrow,
+            string $title,
+            string $subtitle,
+            string $body,
+            string $dateText,
+            array $scenePhotos,
+            int $photoCount = 1
+        ): array => [
+            'id' => $id,
+            'scene_type' => $sceneType,
+            'label' => $label,
+            'enabled' => true,
+            'duration_ms' => $durationMs,
+            'eyebrow' => $eyebrow,
+            'title' => $title,
+            'subtitle' => $subtitle,
+            'body' => $body,
+            'date_text' => $dateText,
+            'photo_count' => $photoCount,
+            'photo_url' => $scenePhotos[0] ?? $p(0),
+            'photo_url_2' => $scenePhotos[1] ?? '',
+            'photo_url_3' => $scenePhotos[2] ?? '',
+            'photo_url_4' => $scenePhotos[3] ?? '',
+            'photo_focus_x' => 50,
+            'photo_focus_y' => 28,
+            'photo2_focus_x' => 50,
+            'photo2_focus_y' => 28,
+            'photo3_focus_x' => 50,
+            'photo3_focus_y' => 28,
+            'photo4_focus_x' => 50,
+            'photo4_focus_y' => 28,
         ];
 
-        return array_map(function (array $slide): array {
-            $slide['elements'] = $this->buildDefaultElementsForSlide($slide);
-
-            return $slide;
-        }, $slides);
+        return [
+            $mkScene(
+                'scene-01',
+                'intro_split',
+                '01. Mở màn Song Hỷ & Tên cặp đôi',
+                11000,
+                'NGÀY CHUNG ĐÔI',
+                $groomName,
+                $brideName,
+                '',
+                $dateSlash,
+                [$p(0)],
+                1
+            ),
+            $mkScene(
+                'scene-02',
+                'greeting_left_photo',
+                '02. Lời chào mở đầu',
+                11000,
+                '',
+                'Lời chào',
+                '',
+                "Chúng con xin gửi lời chào và lời cảm ơn chân thành đến gia đình cùng những người thân yêu đã hiện diện trong ngày đặc biệt này.\n\nXin mời mọi người cùng chúng con nhìn lại hành trình yêu thương, trước khi một chương mới chính thức bắt đầu.",
+                $dateSlash,
+                [$p(1)],
+                1
+            ),
+            $mkScene(
+                'scene-03',
+                'story_right_framed',
+                '03. Câu chuyện (Khung vàng bên phải)',
+                12000,
+                '',
+                'Câu chuyện',
+                '',
+                $storyBody,
+                '',
+                [$p(2)],
+                1
+            ),
+            $mkScene(
+                'scene-04',
+                'home_left_photo',
+                '04. Một nhà (Ảnh đứng bên trái)',
+                12000,
+                '',
+                'Một nhà',
+                '',
+                "Chúng mình đã từng đi qua những tháng năm của riêng mình, để rồi gặp nhau, thương nhau và chọn ở lại.\n\nHôm nay, hai hành trình cùng chung một lối, hai trái tim cùng gọi một nơi là nhà.",
+                '',
+                [$p(3)],
+                1
+            ),
+            $mkScene(
+                'scene-05',
+                'promise_fullbleed',
+                '05. Lời hứa (Toàn khung & thẻ kính)',
+                11000,
+                '',
+                'Lời hứa',
+                '',
+                "Không hứa một đời thênh thang ngày đẹp trời.\nChỉ hứa qua bao nhiêu mùa nắng mưa, chúng mình vẫn giữ chặt tay nhau.",
+                '',
+                [$p(4)],
+                1
+            ),
+            $mkScene(
+                'scene-06',
+                'memories_duo_box',
+                '06. Kỷ niệm đôi ta (2 ảnh khung vàng)',
+                11000,
+                '',
+                "Kỷ niệm\nđôi ta",
+                '',
+                '',
+                '',
+                [$p(5), $p(6)],
+                2
+            ),
+            $mkScene(
+                'scene-07',
+                'vinyl_record',
+                '07. Bản nhạc tình yêu (Đĩa than Vinyl)',
+                12000,
+                'NGÀY CHUNG ĐÔI • THƯƠNG NHAU TRỌN ĐỜI',
+                "Bản nhạc\ntình yêu",
+                '',
+                '',
+                $dateDot,
+                [$p(7)],
+                1
+            ),
+            $mkScene(
+                'scene-08',
+                'gratitude_left_framed',
+                '08. Lời tri ân ba mẹ',
+                12000,
+                '',
+                'Lời tri ân',
+                '',
+                "Cảm ơn ba mẹ đã cho chúng con một mái nhà để lớn lên, dạy chúng con biết yêu thương để hôm nay có thể tự xây nên một mái ấm.\n\nDẫu mai này đi qua bao nhiêu chặng đường, gia đình vẫn luôn là nơi chúng con muốn trở về.",
+                '',
+                [$p(0)],
+                1
+            ),
+            $mkScene(
+                'scene-09',
+                'duo_rings_asymmetric',
+                '09. Từ nay có nhau (2 ảnh & Nhẫn cưới)',
+                11000,
+                '',
+                'Từ nay có nhau',
+                '',
+                '',
+                '',
+                [$p(8), $p(9)],
+                2
+            ),
+            $mkScene(
+                'scene-10',
+                'triptych_row',
+                '10. Đến khi bạc đầu (Hàng ngang 3 ảnh)',
+                11000,
+                '',
+                'Đến khi bạc đầu',
+                '',
+                '',
+                '',
+                [$p(1), $p(2), $p(3)],
+                3
+            ),
+            $mkScene(
+                'scene-11',
+                'staggered_triptych',
+                '11. Thương nhau • Trọn một đời (3 ảnh lệch tầng)',
+                12000,
+                '',
+                'Thương nhau',
+                'Trọn một đời',
+                '',
+                '',
+                [$p(4), $p(5), $p(6)],
+                3
+            ),
+            $mkScene(
+                'scene-12',
+                'editorial_duotone',
+                '12. Thanh xuân (Bố cục Trắng & Xanh xô thơm)',
+                12000,
+                '',
+                '',
+                '',
+                "Mai này khi thanh xuân đã ở lại phía sau,\nmong người anh nắm tay vẫn là em.",
+                $dateDot,
+                [$p(7), $p(8)],
+                2
+            ),
+            $mkScene(
+                'scene-13',
+                'magazine_white_card',
+                '13. Khung tạp chí trắng 3 ảnh',
+                12000,
+                "Wedding   •   {$brideName}   •   {$groomName}",
+                '',
+                '',
+                "Thanh xuân này thật đẹp vì có em, và những năm tháng về sau,\nanh vẫn mong người bên cạnh mình là em.",
+                $dateDot,
+                [$p(9), $p(10), $p(11)],
+                3
+            ),
+            $mkScene(
+                'scene-14',
+                'thanks_collage_4',
+                '14. Lời cảm ơn (Cụm 4 ảnh kỷ niệm)',
+                12000,
+                '',
+                'Lời cảm ơn',
+                '',
+                "Chúng con xin chân thành cảm ơn gia đình, người thân và bạn bè đã hiện diện, sẻ chia niềm vui và dành những lời chúc phúc tốt đẹp cho chúng con.\n\nSự hiện diện của mọi người là món quà quý giá trong ngày đặc biệt này.",
+                '',
+                [$p(1), $p(2), $p(3), $p(4)],
+                4
+            ),
+            $mkScene(
+                'scene-15',
+                'finale_crest',
+                '15. Màn kết Trọn đời yêu em',
+                11000,
+                '',
+                'Trọn đời',
+                'yêu em',
+                "{$groomName} & {$brideName}",
+                $dateSlash,
+                [$p(0)],
+                1
+            ),
+        ];
     }
 
     /**
-     * Chuyển đổi bố cục 1 slide thành danh sách phần tử độc lập kiểu Canva/PowerPoint
-     * để người dùng bấm chọn, kéo thả vị trí, kéo góc đổi kích thước và sửa trực tiếp.
-     *
-     * @param  array<string, mixed>  $slide
-     * @return array<int, array<string, mixed>>
-     */
-    public function buildDefaultElementsForSlide(array $slide): array
-    {
-        $layout = (string) ($slide['layout'] ?? 'hero_center');
-        $eyebrow = trim((string) ($slide['eyebrow'] ?? ''));
-        $title = trim((string) ($slide['title'] ?? ''));
-        $subtitle = trim((string) ($slide['subtitle'] ?? ''));
-        $body = trim((string) ($slide['body'] ?? ''));
-        $meta = trim(implode('  •  ', array_filter([
-            trim((string) ($slide['date_text'] ?? '')),
-            trim((string) ($slide['venue_text'] ?? '')),
-        ])));
-        $p1 = (string) ($slide['photo_url'] ?? '');
-        $p2 = (string) ($slide['photo_url_2'] ?? '');
-        $p3 = (string) ($slide['photo_url_3'] ?? '');
-
-        $elText = fn (string $id, string $role, string $text, float $x, float $y, float $w, float $size, string $font = 'serif', string $align = 'center', bool $bold = false, bool $italic = false, string $bgStyle = 'none', int $z = 10): array => [
-            'id' => $id,
-            'kind' => 'text',
-            'role' => $role,
-            'x' => $x,
-            'y' => $y,
-            'w' => $w,
-            'h' => 14,
-            'z' => $z,
-            'text' => $text,
-            'font' => $font,
-            'font_size' => $size,
-            'color' => '',
-            'align' => $align,
-            'bold' => $bold,
-            'italic' => $italic,
-            'bg_style' => $bgStyle,
-        ];
-
-        $elImg = fn (string $id, string $src, float $x, float $y, float $w, float $h, string $frame = 'rounded', int $z = 5): array => [
-            'id' => $id,
-            'kind' => 'image',
-            'role' => 'photo',
-            'x' => $x,
-            'y' => $y,
-            'w' => $w,
-            'h' => $h,
-            'z' => $z,
-            'src' => $src,
-            'frame' => $frame,
-            'border' => true,
-            'shadow' => true,
-        ];
-
-        $elements = [];
-
-        if ($layout === 'split_editorial') {
-            if ($p1 !== '') {
-                $elements[] = $elImg('el-img-1', $p1, 7, 13, 30, 74, 'arch', 4);
-            }
-            if ($p2 !== '') {
-                $elements[] = $elImg('el-img-2', $p2, 27, 46, 20, 42, 'rounded', 6);
-            }
-            if ($eyebrow !== '') {
-                $elements[] = $elText('el-eyebrow', 'eyebrow', $eyebrow, 52, 18, 42, 1.25, 'sans', 'left', true, false, 'none', 10);
-            }
-            if ($title !== '') {
-                $elements[] = $elText('el-title', 'title', $title, 52, 26, 42, 4.6, 'serif', 'left', true, false, 'none', 11);
-            }
-            if ($subtitle !== '') {
-                $elements[] = $elText('el-subtitle', 'subtitle', $subtitle, 52, 54, 42, 2.0, 'serif', 'left', false, true, 'none', 12);
-            }
-            if ($body !== '') {
-                $elements[] = $elText('el-body', 'body', $body, 52, 65, 41, 1.45, 'sans', 'left', false, false, 'none', 13);
-            }
-        } elseif ($layout === 'story_quote') {
-            if ($eyebrow !== '') {
-                $elements[] = $elText('el-eyebrow', 'eyebrow', $eyebrow, 8, 22, 50, 1.2, 'sans', 'left', true, false, 'none', 10);
-            }
-            if ($title !== '') {
-                $elements[] = $elText('el-title', 'title', $title, 8, 30, 52, 4.2, 'serif', 'left', true, false, 'none', 11);
-            }
-            if ($body !== '') {
-                $elements[] = $elText('el-body', 'body', $body, 8, 47, 50, 1.5, 'sans', 'left', false, false, 'glass', 12);
-            }
-            if ($subtitle !== '') {
-                $elements[] = $elText('el-subtitle', 'subtitle', $subtitle, 8, 76, 48, 1.75, 'serif', 'left', false, true, 'none', 13);
-            }
-        } elseif ($layout === 'gallery_duo') {
-            if ($p1 !== '') {
-                $elements[] = $elImg('el-img-1', $p1, 8, 12, 40, 54, 'rounded', 5);
-            }
-            if ($p2 !== '') {
-                $elements[] = $elImg('el-img-2', $p2, 52, 12, 40, 54, 'rounded', 5);
-            }
-            if ($title !== '') {
-                $elements[] = $elText('el-title', 'title', $title, 15, 70, 70, 3.6, 'serif', 'center', true, false, 'none', 11);
-            }
-            if ($body !== '') {
-                $elements[] = $elText('el-body', 'body', $body, 18, 82, 64, 1.35, 'sans', 'center', false, false, 'none', 12);
-            }
-        } elseif ($layout === 'gallery_triptych') {
-            if ($eyebrow !== '') {
-                $elements[] = $elText('el-eyebrow', 'eyebrow', $eyebrow, 20, 8, 60, 1.15, 'sans', 'center', true, false, 'none', 10);
-            }
-            if ($title !== '') {
-                $elements[] = $elText('el-title', 'title', $title, 16, 14, 68, 3.8, 'serif', 'center', true, false, 'none', 11);
-            }
-            if ($p1 !== '') {
-                $elements[] = $elImg('el-img-1', $p1, 8, 30, 25, 58, 'rounded', 5);
-            }
-            if ($p2 !== '') {
-                $elements[] = $elImg('el-img-2', $p2, 35.5, 26, 29, 64, 'arch', 6);
-            }
-            if ($p3 !== '') {
-                $elements[] = $elImg('el-img-3', $p3, 67, 30, 25, 58, 'rounded', 5);
-            }
-        } elseif ($layout === 'ceremony_card') {
-            if ($eyebrow !== '') {
-                $elements[] = $elText('el-eyebrow', 'eyebrow', $eyebrow, 16, 16, 68, 1.2, 'sans', 'center', true, false, 'none', 10);
-            }
-            if ($title !== '') {
-                $elements[] = $elText('el-title', 'title', $title, 12, 24, 76, 4.4, 'serif', 'center', true, false, 'none', 11);
-            }
-            if ($subtitle !== '') {
-                $elements[] = $elText('el-subtitle', 'subtitle', $subtitle, 16, 42, 68, 2.2, 'serif', 'center', false, true, 'none', 12);
-            }
-            if ($body !== '') {
-                $elements[] = $elText('el-body', 'body', $body, 14, 54, 72, 1.5, 'sans', 'center', false, false, 'glass', 13);
-            }
-            if ($meta !== '') {
-                $elements[] = $elText('el-meta', 'meta', $meta, 18, 76, 64, 1.28, 'sans', 'center', false, false, 'pill', 14);
-            }
-        } else {
-            // hero_center & ending_finale
-            if ($eyebrow !== '') {
-                $elements[] = $elText('el-eyebrow', 'eyebrow', $eyebrow, 15, 20, 70, 1.2, 'sans', 'center', true, false, 'none', 10);
-            }
-            if ($title !== '') {
-                $elements[] = $elText('el-title', 'title', $title, 10, 30, 80, 5.4, 'serif', 'center', true, false, 'none', 11);
-            }
-            if ($subtitle !== '') {
-                $elements[] = $elText('el-subtitle', 'subtitle', $subtitle, 18, 52, 64, 2.25, 'serif', 'center', false, true, 'none', 12);
-            }
-            if ($body !== '') {
-                $elements[] = $elText('el-body', 'body', $body, 18, 63, 64, 1.45, 'sans', 'center', false, false, 'none', 13);
-            }
-            if ($meta !== '') {
-                $elements[] = $elText('el-meta', 'meta', $meta, 20, 78, 60, 1.25, 'sans', 'center', false, false, 'pill', 14);
-            }
-        }
-
-        return $elements;
-    }
-
-    /**
-     * Chuẩn hóa & lọc an toàn mảng slides do người dùng chỉnh sửa trước khi lưu DB.
+     * Lọc an toàn dữ liệu 15 phân cảnh khi người dùng chỉnh sửa nội dung / ảnh / căn ảnh.
      *
      * @param  array<int, mixed>  $rawSlides
      * @return array<int, array<string, mixed>>
      */
     public function sanitizeSlides(array $rawSlides): array
     {
-        $allowedLayouts = ['hero_center', 'split_editorial', 'story_quote', 'gallery_duo', 'gallery_triptych', 'ceremony_card', 'ending_finale'];
-        $allowedAligns = ['left', 'center', 'right'];
-        $allowedVAligns = ['top', 'center', 'bottom'];
-        $allowedAnims = ['ken_burns_in', 'ken_burns_out', 'pan_left', 'pan_right', 'static'];
+        $allowedSceneTypes = [
+            'intro_split',
+            'greeting_left_photo',
+            'story_right_framed',
+            'home_left_photo',
+            'promise_fullbleed',
+            'memories_duo_box',
+            'vinyl_record',
+            'gratitude_left_framed',
+            'duo_rings_asymmetric',
+            'triptych_row',
+            'staggered_triptych',
+            'editorial_duotone',
+            'magazine_white_card',
+            'thanks_collage_4',
+            'finale_crest',
+        ];
 
         $sanitized = [];
-        foreach (array_slice($rawSlides, 0, 20) as $index => $slide) {
+        foreach (array_slice($rawSlides, 0, 24) as $index => $slide) {
             if (! is_array($slide)) {
                 continue;
             }
 
-            $layout = in_array($slide['layout'] ?? '', $allowedLayouts, true) ? $slide['layout'] : 'hero_center';
-            $textAlign = in_array($slide['text_align'] ?? '', $allowedAligns, true) ? $slide['text_align'] : 'center';
-            $vAlign = in_array($slide['vertical_align'] ?? '', $allowedVAligns, true) ? $slide['vertical_align'] : 'center';
-            $animation = in_array($slide['animation'] ?? '', $allowedAnims, true) ? $slide['animation'] : 'ken_burns_in';
+            $sceneType = in_array($slide['scene_type'] ?? '', $allowedSceneTypes, true)
+                ? $slide['scene_type']
+                : 'intro_split';
 
-            $cleanSlide = [
-                'id' => Str::slug((string) ($slide['id'] ?? 'slide-'.($index + 1))) ?: 'slide-'.($index + 1),
-                'type' => Str::slug((string) ($slide['type'] ?? 'custom')) ?: 'custom',
-                'label' => Str::limit(trim(strip_tags((string) ($slide['label'] ?? 'Slide '.($index + 1)))), 80, ''),
+            $clampFocus = fn (mixed $v, int $fallback): int => max(0, min(100, (int) ($v ?? $fallback)));
+
+            $sanitized[] = [
+                'id' => Str::slug((string) ($slide['id'] ?? 'scene-'.($index + 1))) ?: 'scene-'.($index + 1),
+                'scene_type' => $sceneType,
+                'label' => Str::limit(trim(strip_tags((string) ($slide['label'] ?? 'Cảnh '.($index + 1)))), 90, ''),
                 'enabled' => (bool) ($slide['enabled'] ?? true),
-                'duration_ms' => max(3000, min(20000, (int) ($slide['duration_ms'] ?? 6500))),
-                'layout' => $layout,
-                'text_align' => $textAlign,
-                'vertical_align' => $vAlign,
+                'duration_ms' => max(5000, min(20000, (int) ($slide['duration_ms'] ?? 11000))),
                 'eyebrow' => Str::limit(trim(strip_tags((string) ($slide['eyebrow'] ?? ''))), 120, ''),
                 'title' => Str::limit(trim(strip_tags((string) ($slide['title'] ?? ''))), 160, ''),
                 'subtitle' => Str::limit(trim(strip_tags((string) ($slide['subtitle'] ?? ''))), 160, ''),
-                'body' => Str::limit(trim(strip_tags((string) ($slide['body'] ?? ''))), 420, ''),
+                'body' => Str::limit(trim(strip_tags((string) ($slide['body'] ?? ''))), 500, ''),
                 'date_text' => Str::limit(trim(strip_tags((string) ($slide['date_text'] ?? ''))), 100, ''),
-                'venue_text' => Str::limit(trim(strip_tags((string) ($slide['venue_text'] ?? ''))), 180, ''),
+                'photo_count' => max(1, min(4, (int) ($slide['photo_count'] ?? 1))),
                 'photo_url' => $this->sanitizeMediaUrl((string) ($slide['photo_url'] ?? '')),
                 'photo_url_2' => $this->sanitizeMediaUrl((string) ($slide['photo_url_2'] ?? '')),
                 'photo_url_3' => $this->sanitizeMediaUrl((string) ($slide['photo_url_3'] ?? '')),
-                'photo_focus_x' => max(0, min(100, (int) ($slide['photo_focus_x'] ?? 50))),
-                'photo_focus_y' => max(0, min(100, (int) ($slide['photo_focus_y'] ?? 35))),
-                'photo_zoom' => max(100, min(140, (int) ($slide['photo_zoom'] ?? 108))),
-                'title_size' => max(70, min(140, (int) ($slide['title_size'] ?? 100))),
-                'overlay_opacity' => max(0, min(85, (int) ($slide['overlay_opacity'] ?? 45))),
-                'animation' => $animation,
+                'photo_url_4' => $this->sanitizeMediaUrl((string) ($slide['photo_url_4'] ?? '')),
+                'photo_focus_x' => $clampFocus($slide['photo_focus_x'] ?? null, 50),
+                'photo_focus_y' => $clampFocus($slide['photo_focus_y'] ?? null, 28),
+                'photo2_focus_x' => $clampFocus($slide['photo2_focus_x'] ?? null, 50),
+                'photo2_focus_y' => $clampFocus($slide['photo2_focus_y'] ?? null, 28),
+                'photo3_focus_x' => $clampFocus($slide['photo3_focus_x'] ?? null, 50),
+                'photo3_focus_y' => $clampFocus($slide['photo3_focus_y'] ?? null, 28),
+                'photo4_focus_x' => $clampFocus($slide['photo4_focus_x'] ?? null, 50),
+                'photo4_focus_y' => $clampFocus($slide['photo4_focus_y'] ?? null, 28),
             ];
-
-            if (is_array($slide['elements'] ?? null)) {
-                $cleanSlide['elements'] = $this->sanitizeElements($slide['elements']);
-            } else {
-                $cleanSlide['elements'] = $this->buildDefaultElementsForSlide($cleanSlide);
-            }
-
-            $sanitized[] = $cleanSlide;
         }
 
         return $sanitized;
-    }
-
-    /**
-     * Lọc an toàn các phần tử kéo thả trên canvas 16:9.
-     *
-     * @param  array<int, mixed>  $rawElements
-     * @return array<int, array<string, mixed>>
-     */
-    protected function sanitizeElements(array $rawElements): array
-    {
-        $allowedFonts = ['serif', 'sans', 'script'];
-        $allowedAligns = ['left', 'center', 'right'];
-        $allowedFrames = ['rounded', 'square', 'arch', 'circle', 'polaroid'];
-        $allowedBgStyles = ['none', 'glass', 'pill'];
-
-        $clean = [];
-        foreach (array_slice($rawElements, 0, 25) as $idx => $el) {
-            if (! is_array($el)) {
-                continue;
-            }
-            $kind = ($el['kind'] ?? '') === 'image' ? 'image' : 'text';
-            $base = [
-                'id' => Str::slug((string) ($el['id'] ?? 'el-'.($idx + 1))) ?: 'el-'.($idx + 1),
-                'kind' => $kind,
-                'role' => Str::slug((string) ($el['role'] ?? $kind)) ?: $kind,
-                'x' => round(max(-10, min(95, (float) ($el['x'] ?? 10))), 2),
-                'y' => round(max(-10, min(95, (float) ($el['y'] ?? 10))), 2),
-                'w' => round(max(8, min(100, (float) ($el['w'] ?? 40))), 2),
-                'h' => round(max(6, min(100, (float) ($el['h'] ?? 20))), 2),
-                'z' => max(1, min(50, (int) ($el['z'] ?? ($idx + 5)))),
-            ];
-
-            if ($kind === 'image') {
-                $base['src'] = $this->sanitizeMediaUrl((string) ($el['src'] ?? ''));
-                $base['frame'] = in_array($el['frame'] ?? '', $allowedFrames, true) ? $el['frame'] : 'rounded';
-                $base['border'] = (bool) ($el['border'] ?? true);
-                $base['shadow'] = (bool) ($el['shadow'] ?? true);
-            } else {
-                $color = trim((string) ($el['color'] ?? ''));
-                if ($color !== '' && ! preg_match('/^#[0-9A-Fa-f]{6}$/', $color)) {
-                    $color = '';
-                }
-                $base['text'] = Str::limit(trim(strip_tags((string) ($el['text'] ?? ''))), 420, '');
-                $base['font'] = in_array($el['font'] ?? '', $allowedFonts, true) ? $el['font'] : 'serif';
-                $base['font_size'] = round(max(0.8, min(10.0, (float) ($el['font_size'] ?? 2.4))), 2);
-                $base['color'] = $color;
-                $base['align'] = in_array($el['align'] ?? '', $allowedAligns, true) ? $el['align'] : 'center';
-                $base['bold'] = (bool) ($el['bold'] ?? false);
-                $base['italic'] = (bool) ($el['italic'] ?? false);
-                $base['bg_style'] = in_array($el['bg_style'] ?? '', $allowedBgStyles, true) ? $el['bg_style'] : 'none';
-            }
-
-            $clean[] = $base;
-        }
-
-        return $clean;
     }
 
     public function sanitizeMediaUrl(string $url): string
