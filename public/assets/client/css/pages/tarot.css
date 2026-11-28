@@ -2208,3 +2208,166 @@
     color: rgba(250, 245, 235, 0.64);
     margin: 0;
 }
+
+/* ==========================================================================
+   CLEAN QUIET LUXURY EDITORIAL MOBILE LAYOUT (/tarot & /tarot/la-bai/{slug})
+   Zero horizontal overflow on selects/inputs, clean swipeable toolbar & cards
+   ========================================================================== */
+@media (max-width: 640px) {
+    .mayhen_tarot_page {
+        padding-bottom: 48px;
+        overflow-x: hidden;
+    }
+
+    .mayhen_tarot_container {
+        padding: 0 12px;
+        box-sizing: border-box;
+    }
+
+    .mayhen_tarot_hero {
+        padding: 18px 0 26px;
+    }
+
+    .mayhen_tarot_hero::before {
+        display: none;
+    }
+
+    .mayhen_tarot_hero_head {
+        text-align: left;
+        margin-bottom: 14px;
+    }
+
+    .mayhen_tarot_eyebrow {
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        margin-bottom: 6px;
+    }
+
+    .mayhen_tarot_title {
+        font-size: 24px;
+        line-height: 1.24;
+        margin-bottom: 8px;
+    }
+
+    .mayhen_tarot_subtitle {
+        font-size: 13px;
+        line-height: 1.55;
+        margin-bottom: 12px;
+    }
+
+    /* Single-row swipeable toolbar instead of 3 messy wrapped rows */
+    .mayhen_tarot_toolbar {
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+        gap: 7px;
+        padding-bottom: 2px;
+    }
+    .mayhen_tarot_toolbar::-webkit-scrollbar {
+        display: none;
+    }
+    .mayhen_tarot_chip_btn {
+        flex: 0 0 auto;
+        white-space: nowrap;
+        padding: 6px 11px;
+        font-size: 11.5px;
+    }
+
+    .mayhen_tarot_mode_tabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .mayhen_tarot_mode_tab {
+        width: 100%;
+        padding: 9px 8px;
+        font-size: 12px;
+        text-align: center;
+        justify-content: center;
+    }
+
+    /* Fix select/input right-edge overflow inside stage card */
+    .mayhen_tarot_stage_card {
+        padding: 14px 12px;
+        border-radius: 14px;
+        min-width: 0;
+        max-width: 100%;
+        width: 100%;
+        box-sizing: border-box;
+        overflow: hidden;
+    }
+
+    .mayhen_tarot_form_grid,
+    .mayhen_tarot_spread_grid,
+    .mayhen_tarot_manual_rows {
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 10px;
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .mayhen_tarot_form_grid > *,
+    .mayhen_tarot_spread_grid > *,
+    .mayhen_tarot_question_row > * {
+        min-width: 0;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    .mayhen_tarot_input,
+    .mayhen_tarot_select,
+    .mayhen_tarot_textarea {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+        padding: 10px 11px;
+        font-size: 13.5px;
+        text-overflow: ellipsis;
+    }
+
+    .mayhen_tarot_spread_option {
+        padding: 11px 12px;
+        border-radius: 11px;
+    }
+
+    .mayhen_tarot_spread_name {
+        font-size: 13.5px;
+    }
+
+    .mayhen_tarot_spread_desc {
+        font-size: 11.5px;
+        line-height: 1.45;
+    }
+
+    /* Clean Editorial Sections & /tarot/la-bai/{slug} Detail Page */
+    .mayhen_tarot_section,
+    .mayhen_tarot_editorial_section {
+        padding: 24px 0;
+    }
+
+    .mayhen_tarot_editorial_card,
+    .mayhen_tarot_article_card,
+    .mayhen_tarot_card_detail_box {
+        padding: 15px 14px;
+        border-radius: 13px;
+        min-width: 0;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    .mayhen_tarot_card_detail_row {
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 14px;
+    }
+
+    .mayhen_tarot_card_detail_row > * {
+        min-width: 0;
+        max-width: 100%;
+    }
+}
