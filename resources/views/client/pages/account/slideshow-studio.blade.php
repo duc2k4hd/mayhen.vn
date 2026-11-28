@@ -105,7 +105,7 @@
                     </div>
                 </div>
 
-                <div class="mayhen_slideshow_studio_stage_box">
+                <div class="mayhen_slideshow_studio_stage_box" data-ms-stage-box>
                     <div class="mayhen_slideshow_stage mayhen_slideshow_stage--embedded is-interactive" data-ms-preview-stage>
                         <div class="mayhen_slideshow_slides" data-ms-slides></div>
                         <canvas class="mayhen_slideshow_particles" data-ms-particles aria-hidden="true"></canvas>
@@ -116,20 +116,20 @@
                         <div class="mayhen_slideshow_grain" aria-hidden="true"></div>
                         <div class="mayhen_slideshow_guide mayhen_slideshow_guide--v" data-ms-guide-v aria-hidden="true"></div>
                         <div class="mayhen_slideshow_guide mayhen_slideshow_guide--h" data-ms-guide-h aria-hidden="true"></div>
+                    </div>
 
-                        <div class="mayhen_slideshow_hud">
-                            <div class="mayhen_slideshow_hud_group">
-                                <button type="button" class="mayhen_slideshow_hud_btn" data-ms-action="prev" title="Slide trước">‹</button>
-                                <button type="button" class="mayhen_slideshow_hud_btn" data-ms-action="toggle-play" title="Phát thử"></button>
-                                <button type="button" class="mayhen_slideshow_hud_btn" data-ms-action="next" title="Slide sau">›</button>
-                            </div>
-                            <div class="mayhen_slideshow_progress_track">
-                                <div class="mayhen_slideshow_progress_fill" data-ms-progress></div>
-                            </div>
-                            <div class="mayhen_slideshow_hud_group">
-                                <span class="mayhen_slideshow_hud_counter" data-ms-counter>1 / 7</span>
-                                <button type="button" class="mayhen_slideshow_hud_btn" data-ms-action="fullscreen" title="Phóng to xem thử">⛶</button>
-                            </div>
+                    <div class="mayhen_slideshow_hud mayhen_slideshow_hud--docked" role="toolbar" aria-label="Điều khiển xem trước">
+                        <div class="mayhen_slideshow_hud_group">
+                            <button type="button" class="mayhen_slideshow_hud_btn" data-ms-action="prev" title="Slide trước">‹</button>
+                            <button type="button" class="mayhen_slideshow_hud_btn" data-ms-action="toggle-play" title="Phát thử"></button>
+                            <button type="button" class="mayhen_slideshow_hud_btn" data-ms-action="next" title="Slide sau">›</button>
+                        </div>
+                        <div class="mayhen_slideshow_progress_track">
+                            <div class="mayhen_slideshow_progress_fill" data-ms-progress></div>
+                        </div>
+                        <div class="mayhen_slideshow_hud_group">
+                            <span class="mayhen_slideshow_hud_counter" data-ms-counter>1 / 7</span>
+                            <button type="button" class="mayhen_slideshow_hud_btn" data-ms-action="fullscreen" title="Phóng to xem thử">⛶</button>
                         </div>
                     </div>
 

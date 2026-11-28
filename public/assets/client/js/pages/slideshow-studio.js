@@ -41,6 +41,7 @@ document.addEventListener('DOMContentLoaded', () => {
         undoStack: [],
     };
 
+    const stageBoxEl = root.querySelector('[data-ms-stage-box]');
     const stageEl = root.querySelector('[data-ms-preview-stage]');
     const slideListEl = root.querySelector('[data-ms-slide-list]');
     const guideV = stageEl.querySelector('[data-ms-guide-v]');
@@ -91,6 +92,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const player = new WeddingSlideshowPlayer(stageEl, {
+        controlsRoot: stageBoxEl || stageEl,
         embedded: true,
         interactive: true,
         autoplay: false,

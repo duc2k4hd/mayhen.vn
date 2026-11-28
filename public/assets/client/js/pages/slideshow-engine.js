@@ -80,13 +80,14 @@ export function ensureSlideElements(slide) {
 export class WeddingSlideshowPlayer {
     constructor(stageEl, options = {}) {
         this.stageEl = stageEl;
+        this.controlsRoot = options.controlsRoot || stageEl;
         this.slidesHost = stageEl.querySelector('[data-ms-slides]');
         this.canvas = stageEl.querySelector('[data-ms-particles]');
-        this.progressFill = stageEl.querySelector('[data-ms-progress]');
-        this.counterEl = stageEl.querySelector('[data-ms-counter]');
-        this.playBtn = stageEl.querySelector('[data-ms-action="toggle-play"]');
-        this.muteBtn = stageEl.querySelector('[data-ms-action="toggle-mute"]');
-        this.audioPrompt = stageEl.querySelector('[data-ms-audio-prompt]');
+        this.progressFill = this.controlsRoot.querySelector('[data-ms-progress]');
+        this.counterEl = this.controlsRoot.querySelector('[data-ms-counter]');
+        this.playBtn = this.controlsRoot.querySelector('[data-ms-action="toggle-play"]');
+        this.muteBtn = this.controlsRoot.querySelector('[data-ms-action="toggle-mute"]');
+        this.audioPrompt = this.controlsRoot.querySelector('[data-ms-audio-prompt]');
         this.audioEl = options.audioEl || document.querySelector('[data-ms-audio]');
 
         this.embedded = Boolean(options.embedded);
@@ -370,9 +371,9 @@ export class WeddingSlideshowPlayer {
     bindControls() {
         this.updatePlayButton();
         this.playBtn?.addEventListener('click', () => this.togglePlay());
-        this.stageEl.querySelector('[data-ms-action="prev"]')?.addEventListener('click', () => this.prev());
-        this.stageEl.querySelector('[data-ms-action="next"]')?.addEventListener('click', () => this.next());
-        this.stageEl.querySelector('[data-ms-action="fullscreen"]')?.addEventListener('click', () => this.toggleFullscreen());
+        this.controlsRoot.querySelector('[data-ms-action="prev"]')?.addEventListener('click', () => this.prev());
+        this.controlsRoot.querySelector('[data-ms-action="next"]')?.addEventListener('click', () => this.next());
+        this.controlsRoot.querySelector('[data-ms-action="fullscreen"]')?.addEventListener('click', () => this.toggleFullscreen());
         this.muteBtn?.addEventListener('click', () => this.toggleMute());
         this.audioPrompt?.addEventListener('click', () => this.tryStartAudio(true));
     }

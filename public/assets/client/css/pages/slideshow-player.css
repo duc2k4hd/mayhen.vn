@@ -652,6 +652,20 @@
     pointer-events: none;
 }
 
+/* Docked HUD below the 16:9 stage in Studio Editor so it never covers the slide */
+.mayhen_slideshow_hud--docked {
+    position: static;
+    margin-top: 10px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    gap: 12px;
+}
+.mayhen_slideshow_hud--docked .mayhen_slideshow_hud_group {
+    gap: 8px;
+}
+
 .mayhen_slideshow_hud_group {
     display: flex;
     align-items: center;
