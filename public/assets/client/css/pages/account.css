@@ -565,6 +565,179 @@
     gap: 4px;
 }
 
+.mayhen_account_kpi_card--link {
+    text-decoration: none;
+    color: inherit;
+    cursor: pointer;
+}
+.mayhen_account_kpi_card--link:hover {
+    border-color: #C5A880;
+}
+
+/* Clean Overview Countdown / Status Strip */
+.mayhen_account_overview_strip {
+    background: #FFFFFF;
+    border: 1px solid #EAE3D9;
+    border-radius: 16px;
+    padding: 16px 22px;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.mayhen_account_overview_strip_info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.mayhen_account_overview_dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+.mayhen_account_overview_dot.is-live {
+    background: #2E7D32;
+    box-shadow: 0 0 0 4px rgba(46, 125, 50, 0.14);
+}
+.mayhen_account_overview_dot.is-draft {
+    background: #C5A880;
+    box-shadow: 0 0 0 4px rgba(197, 168, 128, 0.2);
+}
+
+.mayhen_account_overview_strip_text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 13.5px;
+    color: #6B635B;
+}
+.mayhen_account_overview_strip_text > strong {
+    font-size: 15px;
+    color: #1F1D1A;
+    font-weight: 600;
+}
+
+.mayhen_account_overview_strip_actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+/* Clean Compact Overview Tools Grid */
+.mayhen_account_section_link {
+    font-size: 13px;
+    font-weight: 600;
+    color: #9C7A4A;
+    text-decoration: none;
+    white-space: nowrap;
+}
+.mayhen_account_section_link:hover {
+    color: #1F1D1A;
+}
+
+.mayhen_account_overview_tools {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.mayhen_account_tool_tile {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 15px;
+    border-radius: 13px;
+    border: 1px solid #EFE8DD;
+    background: #FCFBF9;
+    text-decoration: none;
+    color: #1F1D1A;
+    transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.mayhen_account_tool_tile:hover {
+    border-color: #C5A880;
+    background: #FFFFFF;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px rgba(31, 29, 26, 0.05);
+}
+
+.mayhen_account_tool_icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: #FAF3E8;
+    border: 1px solid #EFE4D2;
+    color: #9C7A4A;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.mayhen_account_tool_body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.mayhen_account_tool_title {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #1F1D1A;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mayhen_account_tool_sub {
+    font-size: 11.5px;
+    color: #7A726A;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mayhen_account_tool_arrow {
+    color: #B4A89A;
+    font-size: 18px;
+    line-height: 1;
+    flex-shrink: 0;
+}
+.mayhen_account_tool_tile:hover .mayhen_account_tool_arrow {
+    color: #9C7A4A;
+}
+
+.mayhen_account_wishes_empty {
+    text-align: center;
+    padding: 24px 12px;
+    color: #8C827A;
+    font-size: 13.5px;
+}
+
+@media (max-width: 1024px) {
+    .mayhen_account_overview_tools {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 560px) {
+    .mayhen_account_overview_tools {
+        grid-template-columns: 1fr;
+    }
+    .mayhen_account_overview_strip {
+        padding: 14px 16px;
+    }
+}
+
 /* Recent Wishes Section */
 .mayhen_account_section {
     background: #FFFFFF;
