@@ -401,7 +401,7 @@
                     'docs_label' => 'Hướng dẫn Kỷ niệm',
                     'rows' => [
                         ['name' => 'Xem ngày cưới hỏi đẹp & Cẩm nang Nghi lễ 3 miền', 'url' => route('wedding.dates.index'), 'free' => true, 'premium' => true, 'plus' => true, 'pro' => true],
-                        ['name' => 'Lập kế hoạch cưới, Checklist 3 miền, Ngân sách VND & Quản lý nhà cung cấp', 'url' => route('wedding.planner.index'), 'free' => 'Tính nhanh', 'premium' => true, 'plus' => 'Mở rộng AI', 'pro' => 'Không giới hạn'],
+                        ['name' => 'Lập kế hoạch cưới, Checklist 3 miền, Ngân sách VND & Quản lý nhà cung cấp', 'url' => route('wedding.planner.index'), 'free' => 'Tính nhanh', 'premium' => '2 hồ sơ · 5 AI/ngày', 'plus' => '5 hồ sơ · 15 AI/ngày', 'pro' => '20 hồ sơ · 50 AI/ngày'],
                         ['name' => 'Bộ ấn phẩm đồng bộ & Thẻ kẹp thiệp giấy / QR để bàn in ấn (SVG/PDF)', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
                         ['name' => 'Két kỷ niệm số (Memory Vault) & Sách kỷ yếu in ấn lưu giữ lời chúc', 'url' => route('premium.preview', 'memory-vault'), 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
                         ['name' => 'Hộp Thời Gian Kỷ Niệm Tương Lai (Time Capsule) & Nhắc hẹn kỷ niệm 1 năm', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => false, 'pro' => true],
@@ -429,7 +429,7 @@
                     'docs_label' => 'Hướng dẫn Hệ sinh thái',
                     'rows' => [
                         ['name' => 'Hệ sinh thái Thiệp Sự Kiện (Sinh nhật, Tân gia, Thôi nôi, Khai trương, Mừng thọ)', 'url' => route('event_invitations.index'), 'free' => 'Dùng thử', 'premium' => 'Dùng thử', 'plus' => 'Dùng thử', 'pro' => 'Xuất bản link thật'],
-                        ['name' => 'Gia Phả Online 2D/3D (kéo thả, 4 mẫu di sản, khóa mật khẩu)', 'url' => route('family_tree.index'), 'free' => 'Tạo thử', 'premium' => 'Xuất bản link', 'plus' => 'Nhiều cây', 'pro' => 'Không giới hạn'],
+                        ['name' => 'Gia Phả Online 2D/3D (kéo thả, 4 mẫu di sản, khóa mật khẩu)', 'url' => route('family_tree.index'), 'free' => 'Tạo thử', 'premium' => 'Tối đa 3 cây', 'plus' => 'Tối đa 10 cây', 'pro' => 'Tối đa 30 cây'],
                         ['name' => 'Vạn Niên Lịch & Lịch Gia Đình Âm Lịch (đổi ngày, 24 tiết khí, ngày giỗ, xuất .ics)', 'url' => route('calendar.index'), 'free' => 'Tra cứu', 'premium' => 'Lưu & Xuất .ics', 'plus' => true, 'pro' => true],
                         ['name' => 'Tử Vi Đẩu Số, Bát Tự (Tứ Trụ), Thần Số Học, Tarot, Kinh Dịch, Xem Tuổi Vợ Chồng, MBTI & Big Five', 'url' => route('tuvi.index'), 'free' => 'Cơ bản', 'premium' => '5 lượt AI/ngày', 'plus' => '10 lượt AI/ngày', 'pro' => '30 lượt AI/ngày'],
                         ['name' => 'Trung tâm Hướng dẫn (/docs), Cẩm nang cưới, FAQ & Hỗ trợ kỹ thuật Ticket', 'url' => route('docs.index'), 'free' => 'Docs & FAQ', 'premium' => 'Ticket Hỗ trợ', 'plus' => 'Ưu tiên nhanh', 'pro' => 'Ưu tiên VIP'],
