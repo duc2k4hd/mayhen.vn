@@ -2763,11 +2763,15 @@ body.mayhen_tuvi_chat_locked {
     }
 
     /* Clean light editorial hero instead of dark AI gradient wall */
-    .mayhen_tuvi_hero {
+    .mayhen_tuvi_celestial_hero {
         padding: 16px 0 24px;
-        background: #FCFBF9;
+        background: #FCFBF9 !important;
         color: #1F1915;
         border-bottom: 1px solid #EAE0D0;
+    }
+
+    .mayhen_tuvi_starfield_canvas {
+        display: none;
     }
 
     .mayhen_tuvi_hero_head {
