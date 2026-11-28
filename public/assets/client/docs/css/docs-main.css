@@ -7467,3 +7467,219 @@ body[data-theme="dark"] .mayhen_docs_detail_bookmark_row.mayhen_docs_detail_book
         display: none !important;
     }
 }
+
+/* =============================================================
+   QUIET LUXURY EDITORIAL MOBILE POLISH (/docs & /docs/{cat}/{slug})
+   Zero AI-Slop · Crisp Typography · Zero Horizontal Overflow
+   ============================================================= */
+@media (max-width: 720px) {
+    /* --- 1. /docs Index Page --- */
+    .mayhen_docs_app {
+        overflow-x: hidden;
+    }
+    .mayhen_docs_main {
+        padding: 0 14px 28px;
+        overflow-x: hidden;
+    }
+    .mayhen_docs_hero {
+        padding: 16px 0 24px;
+    }
+    .mayhen_docs_breadcrumb {
+        margin-bottom: 14px;
+        font-size: 11px;
+    }
+    .mayhen_docs_hero_art {
+        display: none !important;
+    }
+    .mayhen_docs_hero_eyebrow {
+        font-size: 10px;
+        letter-spacing: 0.12em;
+        margin-bottom: 8px;
+    }
+    .mayhen_docs_hero h1 {
+        font-size: 27px;
+        line-height: 1.24;
+        letter-spacing: normal;
+        margin-bottom: 10px;
+    }
+    .mayhen_docs_hero_desc {
+        font-size: 13.5px;
+        line-height: 1.62;
+        margin-bottom: 16px;
+    }
+    .mayhen_docs_hero_search {
+        height: 46px;
+        font-size: 13px;
+        box-shadow: none;
+    }
+    .mayhen_docs_hero_chips {
+        display: flex;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        gap: 6px;
+        padding-bottom: 2px;
+    }
+    .mayhen_docs_hero_chips::-webkit-scrollbar {
+        display: none;
+    }
+    .mayhen_docs_hero_chips button {
+        flex: 0 0 auto;
+        white-space: nowrap;
+        font-size: 11.5px;
+        padding: 6px 11px;
+    }
+    .mayhen_docs_section {
+        padding: 22px 0 24px;
+    }
+    .mayhen_docs_section_heading h2,
+    .mayhen_docs_split_heading h2 {
+        font-size: 20px;
+        line-height: 1.28;
+        letter-spacing: normal;
+    }
+    .mayhen_docs_path_grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+    .mayhen_docs_path_card {
+        padding: 16px 14px;
+        border-radius: 14px;
+        box-shadow: none;
+    }
+    .mayhen_docs_path_links {
+        flex-direction: column;
+        gap: 8px;
+    }
+    .mayhen_docs_final_cta {
+        padding: 24px 16px;
+        border-radius: 14px;
+        box-shadow: none;
+    }
+    .mayhen_docs_final_cta::before,
+    .mayhen_docs_final_cta::after {
+        display: none !important;
+    }
+    .mayhen_docs_final_cta h2 {
+        font-size: 21px;
+        line-height: 1.28;
+        letter-spacing: normal;
+    }
+    .mayhen_docs_final_cta_actions {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        width: 100%;
+    }
+    .mayhen_docs_final_cta_actions a,
+    .mayhen_docs_final_cta_actions button {
+        width: 100%;
+        justify-content: center;
+    }
+    .mayhen_docs_footer {
+        padding: 24px 14px 16px;
+    }
+
+    /* --- 2. /docs/{category}/{slug} Detail Pages --- */
+    .mayhen_docs_detail_app {
+        overflow-x: hidden;
+    }
+    .mayhen_docs_detail_header {
+        height: 58px;
+        padding: 0 12px;
+        --mayhen-docs-detail-header-h: 58px;
+    }
+    .mayhen_docs_detail_breadcrumb_bar {
+        padding: 0 12px;
+    }
+    .mayhen_docs_detail_breadcrumb {
+        overflow-x: auto;
+        white-space: nowrap;
+        scrollbar-width: none;
+        font-size: 11px;
+        gap: 6px;
+    }
+    .mayhen_docs_detail_breadcrumb::-webkit-scrollbar {
+        display: none;
+    }
+    .mayhen_docs_detail_article {
+        padding: 20px 14px 48px;
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+    .mayhen_docs_detail_article_header_art {
+        display: none !important;
+    }
+    .mayhen_docs_detail_article h1 {
+        font-size: 25px;
+        line-height: 1.28;
+        letter-spacing: normal;
+        max-width: 100%;
+        margin: 10px 0 12px;
+    }
+    .mayhen_docs_detail_lead {
+        font-size: 14px;
+        line-height: 1.7;
+    }
+    .mayhen_docs_detail_article_meta {
+        gap: 6px 10px;
+        margin: 14px 0;
+    }
+    .mayhen_docs_detail_update {
+        padding-left: 0;
+        font-size: 12px;
+    }
+    .mayhen_docs_detail_article_actions {
+        margin-bottom: 20px;
+        padding: 10px 0;
+        gap: 8px;
+    }
+    .mayhen_docs_detail_article_body {
+        line-height: 1.78;
+    }
+    .mayhen_docs_detail_article_body h2 {
+        font-size: 20px;
+        line-height: 1.32;
+        letter-spacing: normal;
+    }
+    .mayhen_docs_detail_article_body h3 {
+        font-size: 16.5px;
+        line-height: 1.38;
+        letter-spacing: normal;
+    }
+    .mayhen_docs_detail_article_body table {
+        display: block;
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+    .mayhen_docs_detail_article_body pre {
+        max-width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding: 12px;
+        font-size: 12.5px;
+    }
+    .mayhen_docs_detail_doc_section {
+        margin-bottom: 20px;
+        padding-bottom: 16px;
+    }
+    .mayhen_docs_detail_callout {
+        padding: 12px 13px;
+        border-radius: 10px;
+    }
+    .mayhen_docs_detail_next_grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+    }
+    .mayhen_docs_detail_next_card {
+        min-height: auto;
+        padding: 14px;
+    }
+    .mayhen_docs_detail_footer_top,
+    .mayhen_docs_detail_footer_columns > div,
+    .mayhen_docs_detail_footer_bottom {
+        padding: 16px 14px;
+    }
+}
