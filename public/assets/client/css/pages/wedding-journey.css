@@ -1002,39 +1002,264 @@
 
 /* --- Responsive Mobile (390px zero horizontal overflow) --- */
 @media (max-width: 960px) {
+    .mayhen_wedding_planner_page,
+    .mayhen_wedding_date_page {
+        overflow-x: hidden;
+        padding: 16px 0 56px;
+    }
+
+    .mayhen_wedding_planner_container {
+        padding: 0 12px;
+        box-sizing: border-box;
+    }
+
     .mayhen_wedding_planner_grid_2,
     .mayhen_wedding_planner_grid_equal,
     .mayhen_wedding_planner_grid_3,
     .mayhen_wedding_planner_grid_4 {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+    }
+
+    .mayhen_wedding_planner_grid_2 > *,
+    .mayhen_wedding_planner_grid_equal > *,
+    .mayhen_wedding_planner_grid_3 > *,
+    .mayhen_wedding_planner_grid_4 > * {
+        min-width: 0;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    .mayhen_wedding_seo_breadcrumb {
+        font-size: 12px;
+        margin-bottom: 10px;
     }
 
     .mayhen_wedding_planner_hero {
-        padding: 24px 18px;
+        background: var(--mayhen-wedding-surface);
+        padding: 18px 14px;
+        border-radius: 14px;
+        margin-bottom: 16px;
+        box-shadow: none;
+    }
+
+    .mayhen_wedding_planner_eyebrow {
+        display: block;
+        background: transparent;
+        padding: 0;
+        border-radius: 0;
+        font-size: 10.5px;
+        letter-spacing: 0.1em;
+        line-height: 1.45;
+        margin-bottom: 8px;
+    }
+
+    .mayhen_wedding_planner_h1 {
+        font-size: 24px;
+        line-height: 1.24;
+        margin-bottom: 8px;
+    }
+
+    .mayhen_wedding_planner_lead {
+        font-size: 13.5px;
+        line-height: 1.55;
+        margin-bottom: 14px;
+    }
+
+    .mayhen_wedding_planner_subnav {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        gap: 6px;
+        padding-bottom: 2px;
+    }
+
+    .mayhen_wedding_planner_subnav::-webkit-scrollbar {
+        display: none;
+    }
+
+    .mayhen_wedding_planner_pill {
+        flex: 0 0 auto;
+        white-space: nowrap;
+        padding: 7px 12px;
+        font-size: 12px;
     }
 
     .mayhen_wedding_planner_card,
     .mayhen_wedding_planner_seo {
-        padding: 18px;
+        padding: 16px 13px;
+        border-radius: 14px;
+        margin-bottom: 16px;
+        box-shadow: none;
+    }
+
+    .mayhen_wedding_planner_card_title {
+        font-size: 19px;
+        line-height: 1.28;
+    }
+
+    .mayhen_wedding_planner_card_sub {
+        font-size: 12.5px;
+        margin-bottom: 12px;
+    }
+
+    .mayhen_wedding_planner_row_2 {
+        gap: 8px;
+    }
+
+    .mayhen_wedding_planner_field {
+        margin-bottom: 10px;
+        min-width: 0;
+    }
+
+    .mayhen_wedding_planner_label {
+        font-size: 12px;
+        margin-bottom: 4px;
+    }
+
+    .mayhen_wedding_planner_input,
+    .mayhen_wedding_planner_select,
+    .mayhen_wedding_planner_textarea {
+        padding: 8px 10px;
+        font-size: 13.5px;
+        min-width: 0;
+    }
+
+    .mayhen_wedding_planner_card form .mayhen_wedding_planner_btn {
+        width: 100%;
+    }
+
+    .mayhen_wedding_3d_toolbar {
+        padding: 10px 10px;
+        border-radius: 12px;
+        gap: 10px;
+        margin-bottom: 12px;
+    }
+
+    .mayhen_wedding_3d_presets {
+        width: 100%;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        gap: 6px;
+        padding-bottom: 2px;
+    }
+
+    .mayhen_wedding_3d_presets::-webkit-scrollbar {
+        display: none;
+    }
+
+    .mayhen_wedding_3d_preset_btn {
+        flex: 0 0 auto;
+        white-space: nowrap;
+        padding: 5px 10px;
+        font-size: 11.5px;
+    }
+
+    .mayhen_wedding_3d_sliders {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        width: 100%;
+        font-size: 11.5px;
+    }
+
+    .mayhen_wedding_3d_sliders label {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+    }
+
+    .mayhen_wedding_3d_sliders input[type="range"] {
+        width: 100%;
+    }
+
+    .mayhen_wedding_3d_hall_stage {
+        min-height: 280px;
+        padding: 18px 10px 24px;
+        border-radius: 14px;
+    }
+
+    .mayhen_wedding_3d_hall_floor {
+        height: 240px;
+    }
+
+    .mayhen_wedding_date_compare_table_wrap {
+        max-width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        border: 1px solid var(--mayhen-wedding-border);
+        border-radius: 10px;
+    }
+
+    .mayhen_wedding_date_compare_table {
+        font-size: 12.5px;
+    }
+
+    .mayhen_wedding_date_compare_table th,
+    .mayhen_wedding_date_compare_table td {
+        padding: 8px 9px;
+    }
+
+    .mayhen_wedding_date_compare_table th:not(:first-child),
+    .mayhen_wedding_date_compare_table td:not(:first-child) {
+        white-space: nowrap;
+    }
+
+    .mayhen_wedding_date_compare_table th:first-child,
+    .mayhen_wedding_date_compare_table td:first-child {
+        min-width: 135px;
     }
 
     .mayhen_wedding_date_cell {
-        min-height: 64px;
-        padding: 6px 4px;
+        min-height: 60px;
+        padding: 5px 3px;
     }
 
     .mayhen_wedding_timeline_item {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
         gap: 6px;
+    }
+
+    .mayhen_wedding_seo_meta_bar {
+        gap: 6px 14px;
+        font-size: 11.5px;
+        padding-bottom: 10px;
+        margin-bottom: 14px;
+    }
+
+    .mayhen_wedding_seo_toc {
+        padding: 13px 14px;
+        margin: 12px 0 18px;
     }
 
     .mayhen_wedding_seo_toc_list,
     .mayhen_wedding_seo_links_grid,
     .mayhen_wedding_3d_almanac_scene {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 
-    .mayhen_wedding_3d_hall_floor {
-        height: 310px;
+    .mayhen_wedding_seo_toc_list {
+        font-size: 13px;
+        gap: 6px;
+    }
+
+    .mayhen_wedding_planner_seo {
+        font-size: 14px;
+        line-height: 1.68;
+        margin-top: 16px;
+    }
+
+    .mayhen_wedding_planner_seo h2 {
+        font-size: 20px;
+        line-height: 1.3;
+        margin: 18px 0 10px;
+    }
+
+    .mayhen_wedding_planner_seo h3 {
+        font-size: 16px;
+        margin: 14px 0 6px;
     }
 }
