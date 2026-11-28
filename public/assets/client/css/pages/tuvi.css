@@ -2744,3 +2744,197 @@ body.mayhen_tuvi_chat_locked {
     line-height: 1.5;
     color: #3E362F;
 }
+
+/* ==========================================================================
+   CLEAN QUIET LUXURY EDITORIAL MOBILE LAYOUT FOR /tu-vi (<= 640px)
+   Light warm paper aesthetic (no heavy dark AI clutter), 2-col 12-palace grid
+   ========================================================================== */
+@media (max-width: 640px) {
+    .mayhen_tuvi_page,
+    .mayhen_tuvi_hero,
+    .mayhen_tuvi_section_light,
+    .mayhen_tuvi_section_ivory {
+        overflow-x: hidden;
+    }
+
+    .mayhen_tuvi_container {
+        padding: 0 12px;
+        box-sizing: border-box;
+    }
+
+    /* Clean light editorial hero instead of dark AI gradient wall */
+    .mayhen_tuvi_hero {
+        padding: 16px 0 24px;
+        background: #FCFBF9;
+        color: #1F1915;
+        border-bottom: 1px solid #EAE0D0;
+    }
+
+    .mayhen_tuvi_hero_head {
+        text-align: left;
+        margin-bottom: 14px;
+    }
+
+    .mayhen_tuvi_kicker {
+        padding: 0;
+        background: transparent;
+        border: 0;
+        color: #85182A;
+        font-size: 10.5px;
+        letter-spacing: 0.05em;
+        margin-bottom: 6px;
+    }
+
+    .mayhen_tuvi_hero_h1 {
+        font-size: 23px;
+        line-height: 1.25;
+        color: #1F1915;
+        margin-bottom: 6px;
+    }
+
+    .mayhen_tuvi_hero_h1 span {
+        color: #85182A;
+    }
+
+    .mayhen_tuvi_hero_lead {
+        font-size: 13px;
+        line-height: 1.5;
+        color: #544A42;
+        margin-bottom: 10px;
+    }
+
+    .mayhen_tuvi_status_bar {
+        display: flex;
+        justify-content: flex-start;
+        border-radius: 10px;
+        padding: 8px 11px;
+        font-size: 11.5px;
+        background: #FAF6EE;
+        border: 1px solid #E8DEC9;
+        color: #4A4038;
+        gap: 6px 8px;
+    }
+
+    /* Compact flat wizard card + 3-col single-row stepper */
+    .mayhen_tuvi_wizard_card {
+        border-radius: 14px;
+        border: 1px solid #E5D9C6;
+        box-shadow: 0 4px 16px rgba(31, 25, 21, 0.05);
+    }
+
+    .mayhen_tuvi_stepper_bar {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        background: #F6F0E6;
+        border-bottom: 1px solid #E5D9C6;
+    }
+
+    .mayhen_tuvi_step_tab {
+        padding: 9px 6px;
+        justify-content: center;
+        text-align: center;
+        font-size: 11.5px;
+        color: #544A42;
+        background: #FAF7F2;
+        border-top: 0 !important;
+        border-bottom: 2px solid transparent;
+    }
+
+    .mayhen_tuvi_step_tab.is-active {
+        background: #FFFFFF;
+        color: #85182A;
+        border-bottom-color: #85182A;
+    }
+
+    .mayhen_tuvi_wizard_body {
+        padding: 14px 12px;
+    }
+
+    /* Compact Sections */
+    .mayhen_tuvi_section_light,
+    .mayhen_tuvi_section_ivory {
+        padding: 26px 0;
+    }
+
+    .mayhen_tuvi_section_head {
+        text-align: left;
+        margin-bottom: 14px;
+    }
+
+    .mayhen_tuvi_section_head h2 {
+        font-size: 20px;
+    }
+
+    .mayhen_tuvi_section_head p {
+        font-size: 13px;
+    }
+
+    /* 2-Column 12-Palace Chart (Cuts scroll height in half, crisp & readable) */
+    .mayhen_tuvi_chart_board {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 8px;
+        padding: 10px;
+        border-radius: 14px;
+    }
+
+    .mayhen_tuvi_palace_cell {
+        min-width: 0;
+        padding: 9px 8px;
+        min-height: 116px;
+        border-radius: 10px;
+    }
+
+    .mayhen_tuvi_center_plaque {
+        padding: 12px 10px;
+        border-radius: 11px;
+    }
+
+    /* 2-Column Compact Wiki / Pillars Grid */
+    .mayhen_tuvi_wiki_grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 8px;
+    }
+
+    .mayhen_tuvi_wiki_card {
+        padding: 11px 10px;
+        border-radius: 12px;
+        min-width: 0;
+    }
+
+    .mayhen_tuvi_wiki_card h3 {
+        font-size: 13.5px;
+        line-height: 1.3;
+    }
+
+    .mayhen_tuvi_wiki_card p {
+        font-size: 11.5px;
+        line-height: 1.45;
+    }
+
+    /* Clean text badge instead of heavy dark AI pill */
+    .mayhen_tuvi_badge {
+        background: #FAF3E8;
+        color: #85182A;
+        border: 1px solid #E5D6BC;
+        font-size: 10px;
+        padding: 2px 7px;
+    }
+
+    /* Compact Fan Stage & FAQ */
+    .mayhen_tuvi_fan_stage {
+        height: 290px;
+    }
+
+    .mayhen_tuvi_faq_item {
+        padding: 12px 14px;
+        border-radius: 12px;
+        margin-bottom: 8px;
+    }
+
+    .mayhen_tuvi_faq_item summary {
+        font-size: 14px;
+    }
+
+    .mayhen_tuvi_faq_item p {
+        font-size: 13px;
+    }
+}
