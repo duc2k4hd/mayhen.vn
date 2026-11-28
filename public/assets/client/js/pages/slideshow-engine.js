@@ -243,12 +243,14 @@ export class WeddingSlideshowPlayer {
         const elements = ensureSlideElements(slide);
         const elementsHtml = elements.map((el, i) => this.buildElementMarkup(el, i)).join('');
 
+        const bgScale = this.interactive ? Math.max(1, (Number(slide.photo_zoom) || 100) / 100) : 1;
+
         return `
             <section class="mayhen_slideshow_slide" data-slide-index="${idx}"
                      style="--ms-overlay:${overlayOpacity}; --ms-dur:${durSec};">
                 <div class="mayhen_slideshow_bg_wrap" data-ms-bg-surface>
                     <img class="mayhen_slideshow_bg_img" src="${p1}" alt="" data-anim="${anim}" draggable="false"
-                         style="object-position:${focusX}% ${focusY}%; --ms-zoom-end:${zoomEnd}; --ms-dur:${durSec};"
+                         style="object-position:${focusX}% ${focusY}%; --ms-zoom-end:${zoomEnd}; --ms-bg-scale:${bgScale}; --ms-dur:${durSec};"
                          onerror="this.src='${FALLBACK_PHOTO}'">
                     <div class="mayhen_slideshow_overlay"></div>
                 </div>

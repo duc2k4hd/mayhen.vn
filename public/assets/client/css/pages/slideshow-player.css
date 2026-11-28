@@ -778,6 +778,29 @@
     outline: 2px solid #FFFFFF;
 }
 
+/* Background Pan Mode (Canva-style Reposition Background Photo) */
+.mayhen_slideshow_stage.is-interactive .mayhen_slideshow_bg_wrap {
+    cursor: grab;
+}
+.mayhen_slideshow_stage.is-bg-panning .mayhen_slideshow_bg_wrap,
+.mayhen_slideshow_stage.is-bg-pan-mode .mayhen_slideshow_bg_wrap {
+    cursor: grab;
+}
+.mayhen_slideshow_stage.is-bg-panning {
+    cursor: grabbing !important;
+}
+.mayhen_slideshow_stage.is-bg-panning .mayhen_slideshow_bg_wrap {
+    cursor: grabbing !important;
+}
+.mayhen_slideshow_stage.is-bg-pan-mode .mayhen_slideshow_canvas_layer {
+    pointer-events: none;
+    opacity: 0.32;
+    transition: opacity 0.2s ease;
+}
+.mayhen_slideshow_stage.is-interactive .mayhen_slideshow_bg_img {
+    transform: scale(var(--ms-bg-scale, 1));
+}
+
 .mayhen_slideshow_el_text {
     width: 100%;
     height: 100%;

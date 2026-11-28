@@ -34,6 +34,7 @@ document.addEventListener('DOMContentLoaded', () => {
         slides: initialSlides,
         selectedSlideIdx: 0,
         selectedElId: null, // null => Background selected
+        bgPanMode: false,
         previewMode: false,
         photos: Array.isArray(data.invitation_photos) ? data.invitation_photos : [],
         templates: data.templates || {},
@@ -47,6 +48,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const selectionLabel = root.querySelector('[data-ms-selection-label]');
     const inspectorTabLabel = root.querySelector('[data-ms-inspector-tab-label]');
     const previewToggleBtn = root.querySelector('[data-ms-toggle-preview]');
+    const bgPanToggleBtn = root.querySelector('[data-ms-toggle-bg-pan]');
     const toastEl = document.querySelector('[data-ms-toast]');
 
     let toastTimer = null;
@@ -301,11 +303,30 @@ document.addEventListener('DOMContentLoaded', () => {
         if (e.target.closest('.mayhen_slideshow_hud')) return;
 
         const handleNode = e.target.closest('[data-ms-handle]');
-        const elNode = e.target.closest('.mayhen_slideshow_el');
+        const elNode = state.bgPanMode ? null : e.target.closest('.mayhen_slideshow_el');
 
-        // Clicked empty background -> select Background
+        // Clicked empty background (or in bgPanMode) -> select Background AND allow dragging to pan photo!
         if (!elNode) {
             selectElement(null, true);
+            const s = currentSlide();
+            const bgImg = stageEl.querySelector('.mayhen_slideshow_slide.is-active .mayhen_slideshow_bg_img');
+            if (!s || !bgImg) return;
+            const rect = stageEl.getBoundingClientRect();
+            pushUndo();
+            stageEl.classList.add('is-bg-panning');
+            dragOp = {
+                mode: 'bg_pan',
+                slide: s,
+                bgImg,
+                stageRect: rect,
+                startX: e.clientX,
+                startY: e.clientY,
+                origFocusX: Number(s.photo_focus_x ?? 50),
+                origFocusY: Number(s.photo_focus_y ?? 35),
+                moved: false,
+            };
+            stageEl.setPointerCapture?.(e.pointerId);
+            e.preventDefault();
             return;
         }
 
@@ -349,6 +370,15 @@ document.addEventListener('DOMContentLoaded', () => {
         const dyPct = ((e.clientY - dragOp.startY) / dragOp.stageRect.height) * 100;
         if (Math.abs(dxPct) > 0.2 || Math.abs(dyPct) > 0.2) {
             dragOp.moved = true;
+        }
+
+        if (dragOp.mode === 'bg_pan') {
+            const nx = Math.max(0, Math.min(100, Math.round(dragOp.origFocusX - dxPct * 1.35)));
+            const ny = Math.max(0, Math.min(100, Math.round(dragOp.origFocusY - dyPct * 1.35)));
+            dragOp.slide.photo_focus_x = nx;
+            dragOp.slide.photo_focus_y = ny;
+            dragOp.bgImg.style.objectPosition = `${nx}% ${ny}%`;
+            return;
         }
 
         const el = dragOp.el;
@@ -426,6 +456,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!dragOp.moved && state.undoStack.length > 0) {
             state.undoStack.pop();
         }
+        stageEl.classList.remove('is-bg-panning');
         dragOp = null;
         guideV?.classList.remove('is-visible');
         guideH?.classList.remove('is-visible');
@@ -666,6 +697,46 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // Slide Background controls
+    function setBgPanMode(active) {
+        state.bgPanMode = Boolean(active);
+        stageEl.classList.toggle('is-bg-pan-mode', state.bgPanMode);
+        if (bgPanToggleBtn) {
+            bgPanToggleBtn.classList.toggle('mayhen_slideshow_studio_btn--gold', state.bgPanMode);
+            bgPanToggleBtn.textContent = state.bgPanMode
+                ? '✓ Xong — Quay lại chỉnh chữ/ảnh'
+                : '✋ Bật kéo di chuyển ảnh nền trực tiếp';
+        }
+        if (state.bgPanMode) {
+            selectElement(null, false);
+            showToast('Giữ chuột kéo ảnh nền lên/xuống/trái/phải ngay trên khung 16:9!');
+        }
+    }
+
+    bgPanToggleBtn?.addEventListener('click', () => setBgPanMode(!state.bgPanMode));
+
+    root.querySelectorAll('[data-bg-zoom-delta]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const s = currentSlide();
+            if (!s) return;
+            pushUndo();
+            const delta = Number(btn.dataset.bgZoomDelta);
+            s.photo_zoom = Math.max(100, Math.min(140, (Number(s.photo_zoom) || 108) + delta));
+            syncPlayer(true);
+            showToast(`Độ phóng ảnh nền: ${s.photo_zoom}%`);
+        });
+    });
+
+    root.querySelector('[data-bg-reset-pos]')?.addEventListener('click', () => {
+        const s = currentSlide();
+        if (!s) return;
+        pushUndo();
+        s.photo_focus_x = 50;
+        s.photo_focus_y = 35;
+        s.photo_zoom = 108;
+        syncPlayer(true);
+        showToast('Đã căn giữa lại ảnh nền.');
+    });
+
     root.querySelector('[data-slide-field="label"]')?.addEventListener('input', (e) => {
         const s = currentSlide();
         if (!s) return;

@@ -134,7 +134,7 @@
                     </div>
 
                     <div class="mayhen_slideshow_studio_stage_meta">
-                        <span><strong>Mẹo chỉnh nhanh:</strong> Bấm vào chữ hoặc ảnh để kéo vị trí &bull; Kéo 4 chấm góc để đổi kích thước &bull; Bấm đúp vào chữ để gõ trực tiếp.</span>
+                        <span><strong>Mẹo chỉnh nhanh:</strong> Kéo trực tiếp vùng nền để dịch chuyển ảnh nền lên/xuống/trái/phải &bull; Bấm chữ/ảnh để kéo vị trí &amp; kéo 4 góc &bull; Bấm đúp chữ để gõ trực tiếp.</span>
                     </div>
                 </div>
 
@@ -295,6 +295,18 @@
                         <div class="mayhen_slideshow_studio_field">
                             <label class="mayhen_slideshow_studio_label">Chọn ảnh nền từ Album thiệp cưới</label>
                             <div class="mayhen_slideshow_studio_photo_grid" data-ms-photo-grid="background"></div>
+                        </div>
+
+                        <div class="mayhen_slideshow_studio_field">
+                            <label class="mayhen_slideshow_studio_label">Căn chỉnh vùng hiển thị ảnh nền</label>
+                            <button type="button" class="mayhen_slideshow_studio_btn mayhen_slideshow_studio_btn--sm" data-ms-toggle-bg-pan>
+                                ✋ Bật kéo di chuyển ảnh nền trực tiếp
+                            </button>
+                            <div class="mayhen_slideshow_studio_presets mayhen_slideshow_studio_presets--3" style="margin-top:4px;">
+                                <button type="button" class="mayhen_slideshow_studio_preset_btn" data-bg-zoom-delta="-5">Thu nhỏ −</button>
+                                <button type="button" class="mayhen_slideshow_studio_preset_btn" data-bg-zoom-delta="5">Phóng to +</button>
+                                <button type="button" class="mayhen_slideshow_studio_preset_btn" data-bg-reset-pos>Căn giữa lại</button>
+                            </div>
                         </div>
 
                         <div class="mayhen_slideshow_studio_field">
