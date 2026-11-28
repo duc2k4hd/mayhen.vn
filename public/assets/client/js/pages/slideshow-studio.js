@@ -49,7 +49,119 @@ document.addEventListener('DOMContentLoaded', () => {
     const photoGridEl = root.querySelector('[data-ms-photo-grid]');
     const sceneBadgeEl = root.querySelector('[data-ms-scene-badge]');
     const previewToggleBtns = root.querySelectorAll('[data-ms-toggle-preview]');
+    const saveBtn = root.querySelector('[data-ms-save]');
     const toastEl = document.querySelector('[data-ms-toast]');
+
+    // =========================================================================
+    // AUTO-SAVE + UNSAVED CHANGES GUARD
+    // =========================================================================
+    let hasUnsavedChanges = false;
+    let isSaving = false;
+    let pendingResave = false;
+    let autoSaveTimer = null;
+    let savedResetTimer = null;
+
+    function updateSaveBtnUi(mode) {
+        if (!saveBtn) return;
+        clearTimeout(savedResetTimer);
+        if (mode === 'saving') {
+            saveBtn.textContent = 'Đang lưu...';
+            saveBtn.dataset.saveState = 'saving';
+        } else if (mode === 'saved') {
+            saveBtn.textContent = '✓ Đã lưu';
+            saveBtn.dataset.saveState = 'saved';
+            savedResetTimer = setTimeout(() => {
+                if (!hasUnsavedChanges && !isSaving) {
+                    saveBtn.textContent = 'Lưu Slide';
+                    saveBtn.dataset.saveState = 'idle';
+                }
+            }, 2200);
+        } else if (mode === 'error') {
+            saveBtn.textContent = '⚠ Lưu lại';
+            saveBtn.dataset.saveState = 'error';
+        } else if (mode === 'dirty') {
+            saveBtn.textContent = '● Lưu Slide';
+            saveBtn.dataset.saveState = 'dirty';
+        } else {
+            saveBtn.textContent = 'Lưu Slide';
+            saveBtn.dataset.saveState = 'idle';
+        }
+    }
+
+    async function saveSlideshow({ manual = false } = {}) {
+        clearTimeout(autoSaveTimer);
+        if (isSaving) {
+            pendingResave = true;
+            return;
+        }
+        isSaving = true;
+        updateSaveBtnUi('saving');
+        try {
+            const res = await fetch(data.save_url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken, Accept: 'application/json' },
+                body: JSON.stringify({
+                    template_key: state.templateKey,
+                    title: state.title,
+                    is_published: state.isPublished,
+                    music_url: state.musicUrl,
+                    music_volume: state.musicVolume,
+                    loop_mode: state.loopMode,
+                    slide_duration_ms: state.slideDurationMs,
+                    transition_style: 'editorial',
+                    theme_config: state.themeConfig,
+                    slides: state.slides,
+                }),
+            });
+            const json = await res.json();
+            if (!res.ok || !json.success) {
+                hasUnsavedChanges = true;
+                updateSaveBtnUi('error');
+                showToast(json.message || 'Chưa thể tự lưu — vui lòng bấm "Lưu Slide" để thử lại!');
+                return;
+            }
+            if (pendingResave) {
+                pendingResave = false;
+                isSaving = false;
+                saveSlideshow({ manual });
+                return;
+            }
+            hasUnsavedChanges = false;
+            updateSaveBtnUi('saved');
+            if (manual) {
+                showToast('Đã lưu Slide Trình Chiếu 16:9 thành công!');
+            }
+        } catch {
+            hasUnsavedChanges = true;
+            updateSaveBtnUi('error');
+            showToast('Mất kết nối — thay đổi chưa được lưu, vui lòng bấm "Lưu Slide"!');
+        } finally {
+            isSaving = false;
+        }
+    }
+
+    function markDirtyAndAutoSave(delayMs = 250) {
+        hasUnsavedChanges = true;
+        if (!isSaving) updateSaveBtnUi('dirty');
+        clearTimeout(autoSaveTimer);
+        autoSaveTimer = setTimeout(() => {
+            saveSlideshow({ manual: false });
+        }, delayMs);
+    }
+
+    window.addEventListener('beforeunload', (e) => {
+        if (hasUnsavedChanges || isSaving) {
+            e.preventDefault();
+            e.returnValue = '';
+        }
+    });
+
+    root.querySelector('.mayhen_slideshow_studio_back')?.addEventListener('click', (e) => {
+        if (hasUnsavedChanges || isSaving) {
+            const ok = confirm('Có thay đổi chưa được lưu xong lên hệ thống. Bạn vẫn muốn rời khỏi trang?');
+            if (!ok) e.preventDefault();
+        }
+    });
 
     let toastTimer = null;
     function showToast(msg) {
@@ -248,8 +360,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     window.addEventListener('pointerup', () => {
         if (!panOp) return;
+        const moved = panOp.slide[panOp.keys.fx] !== panOp.origX || panOp.slide[panOp.keys.fy] !== panOp.origY;
         panOp.box.classList.remove('is-panning');
         panOp = null;
+        if (moved) markDirtyAndAutoSave(350);
     });
 
     // Tabs (Desktop right panel)
@@ -353,6 +467,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 state.slides[idx].enabled = state.slides[idx].enabled === false;
             }
             renderAll();
+            markDirtyAndAutoSave(200);
             return;
         }
         const item = e.target.closest('[data-slide-idx]');
@@ -379,6 +494,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const keys = slotKeys(state.activePhotoSlot);
         s[keys.url] = btn.dataset.pickPhoto;
         renderAll();
+        markDirtyAndAutoSave(200);
     });
 
     root.querySelector('[data-ms-reset-focus]')?.addEventListener('click', () => {
@@ -388,6 +504,7 @@ document.addEventListener('DOMContentLoaded', () => {
         s[keys.fx] = 50;
         s[keys.fy] = 28;
         syncPlayer(true);
+        markDirtyAndAutoSave(200);
         showToast('Đã căn giữa lại vị trí ảnh.');
     });
 
@@ -445,8 +562,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 s[keys.url] = dataUri;
             }
             renderAll();
+            markDirtyAndAutoSave(200);
             const kb = Math.round((dataUri.length * 3) / 4 / 1024);
-            showToast(`Đã nén ảnh (~${kb} KB) và áp dụng vào cảnh!`);
+            showToast(`Đã nén ảnh (~${kb} KB), áp dụng và đang tự lưu!`);
         } catch (err) {
             showToast(err?.message || 'Không thể xử lý tệp ảnh này.');
         } finally {
@@ -461,6 +579,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!s) return;
             s[input.dataset.sceneField] = input.value;
             syncPlayer(true);
+            markDirtyAndAutoSave(850);
         });
     });
 
@@ -470,18 +589,20 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!s) return;
             s.duration_ms = Number(btn.dataset.durPreset);
             renderAll();
+            markDirtyAndAutoSave(200);
         });
     });
 
     // Global & theme fields
     root.querySelectorAll('[data-global]').forEach((el) => {
-        const update = () => {
+        const update = (evt) => {
             const key = el.dataset.global;
             if (key === 'title') state.title = el.value;
             if (key === 'music_url') state.musicUrl = el.value;
             if (key === 'loop_mode') state.loopMode = el.checked;
             if (key === 'is_published') state.isPublished = el.checked;
             syncPlayer(true);
+            markDirtyAndAutoSave(evt.type === 'input' && key === 'title' ? 850 : 200);
         };
         el.addEventListener('input', update);
         el.addEventListener('change', update);
@@ -491,9 +612,10 @@ document.addEventListener('DOMContentLoaded', () => {
         state.themeConfig.particle_style = e.target.checked ? 'celebration' : 'none';
         state.themeConfig.user_disabled_particles = !e.target.checked;
         syncPlayer(true);
+        markDirtyAndAutoSave(200);
     });
 
-    // Switch between flagship cinematic templates (auto-loads all scenes from invitation)
+    // Switch between flagship cinematic templates (auto-loads all scenes from invitation & auto-saves)
     async function loadTemplateScenes(targetKey, askConfirm = false) {
         if (askConfirm && !confirm('Đổi mẫu phim sẽ nạp toàn bộ phân cảnh mới theo dữ liệu thiệp cưới của bạn. Tiếp tục?')) return;
         showToast('Đang biên đạo phân cảnh mẫu mới...');
@@ -515,7 +637,8 @@ document.addEventListener('DOMContentLoaded', () => {
             state.selectedSlideIdx = 0;
             state.activePhotoSlot = 1;
             renderAll();
-            showToast(`Đã nạp ${state.slides.length} phân cảnh thành công! Bấm "Lưu Slide Trình Chiếu" để lưu.`);
+            markDirtyAndAutoSave(120);
+            showToast(`Đã nạp ${state.slides.length} phân cảnh mới và đang tự động lưu!`);
         } catch {
             showToast('Lỗi kết nối khi tải mẫu.');
         }
@@ -534,41 +657,9 @@ document.addEventListener('DOMContentLoaded', () => {
         btn.addEventListener('click', () => loadTemplateScenes(state.templateKey, true));
     });
 
-    // Save
-    const saveBtn = root.querySelector('[data-ms-save]');
-    saveBtn?.addEventListener('click', async () => {
-        saveBtn.disabled = true;
-        const oldText = saveBtn.textContent;
-        saveBtn.textContent = 'Đang lưu...';
-        try {
-            const res = await fetch(data.save_url, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken, Accept: 'application/json' },
-                body: JSON.stringify({
-                    template_key: state.templateKey,
-                    title: state.title,
-                    is_published: state.isPublished,
-                    music_url: state.musicUrl,
-                    music_volume: state.musicVolume,
-                    loop_mode: state.loopMode,
-                    slide_duration_ms: state.slideDurationMs,
-                    transition_style: 'editorial',
-                    theme_config: state.themeConfig,
-                    slides: state.slides,
-                }),
-            });
-            const json = await res.json();
-            if (!res.ok || !json.success) {
-                showToast(json.message || 'Không thể lưu slide trình chiếu.');
-                return;
-            }
-            showToast('Đã lưu Slide Trình Chiếu 16:9 thành công!');
-        } catch {
-            showToast('Lỗi kết nối khi lưu.');
-        } finally {
-            saveBtn.disabled = false;
-            saveBtn.textContent = oldText;
-        }
+    // Manual Save button (extra confirmation / retry if auto-save failed)
+    saveBtn?.addEventListener('click', () => {
+        saveSlideshow({ manual: true });
     });
 
     root.querySelectorAll('[data-ms-copy-link]').forEach((btn) => {
