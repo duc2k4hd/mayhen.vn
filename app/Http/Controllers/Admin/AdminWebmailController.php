@@ -27,7 +27,7 @@ class AdminWebmailController extends Controller
     public function sync(Request $request): JsonResponse|RedirectResponse
     {
         $mailboxId = $request->integer('mailbox_id');
-        $limit = max(10, min(100, $request->integer('limit', 35)));
+        $limit = max(1, min(AdminWebmailService::MAX_MESSAGES_PER_MAILBOX, $request->integer('limit', AdminWebmailService::MAX_MESSAGES_PER_MAILBOX)));
 
         if ($mailboxId > 0) {
             $mailbox = AdminMailbox::findOrFail($mailboxId);

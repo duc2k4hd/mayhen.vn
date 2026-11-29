@@ -24,6 +24,8 @@ class AdminWebmailService
 {
     public const MAX_ATTACHMENT_BYTES = 10485760; // 10MB
 
+    public const MAX_MESSAGES_PER_MAILBOX = 50;
+
     public function __construct(
         protected AdminImapClient $imapClient
     ) {}
@@ -76,12 +78,13 @@ class AdminWebmailService
     }
 
     /**
-     * Kéo thư mới từ IMAP về CSDL cho 1 hộp thư.
+     * Kéo thư mới từ IMAP về CSDL cho 1 hộp thư (tối đa 50 thư mới nhất, tự động xóa thư cũ hơn).
      *
-     * @return array{ok: bool, fetched: int, message: string}
+     * @return array{ok: bool, fetched: int, pruned: int, message: string}
      */
-    public function syncMailbox(AdminMailbox $mailbox, int $limit = 35): array
+    public function syncMailbox(AdminMailbox $mailbox, int $limit = self::MAX_MESSAGES_PER_MAILBOX): array
     {
+        $limit = max(1, min(self::MAX_MESSAGES_PER_MAILBOX, $limit));
         $password = $mailbox->getDecryptedPassword();
         if (empty($mailbox->imap_host) || empty($mailbox->username) || empty($password)) {
             $msg = 'Chưa nhập mật khẩu / cấu hình IMAP cho '.$mailbox->email;
@@ -90,7 +93,7 @@ class AdminWebmailService
                 'last_sync_error' => $msg,
             ]);
 
-            return ['ok' => false, 'fetched' => 0, 'message' => $msg];
+            return ['ok' => false, 'fetched' => 0, 'pruned' => 0, 'message' => $msg];
         }
 
         try {
@@ -148,6 +151,8 @@ class AdminWebmailService
 
             $this->imapClient->disconnect();
 
+            $pruned = $this->pruneOldMessages($mailbox, self::MAX_MESSAGES_PER_MAILBOX);
+
             $mailbox->update([
                 'last_uid' => $maxUid,
                 'last_synced_at' => now(),
@@ -157,12 +162,15 @@ class AdminWebmailService
 
             AdminSidebarBadgeService::clearCache();
 
+            $pruneNote = $pruned > 0 ? " (đã dọn {$pruned} thư cũ, giữ tối đa ".self::MAX_MESSAGES_PER_MAILBOX.' thư mới nhất)' : '';
+
             return [
                 'ok' => true,
                 'fetched' => $fetched,
+                'pruned' => $pruned,
                 'message' => $fetched > 0
-                    ? "Đã kéo {$fetched} thư mới cho {$mailbox->email}."
-                    : "Hộp thư {$mailbox->email} đã cập nhật mới nhất (0 thư mới).",
+                    ? "Đã kéo {$fetched} thư mới cho {$mailbox->email}{$pruneNote}."
+                    : "Hộp thư {$mailbox->email} đã cập nhật mới nhất (0 thư mới){$pruneNote}.",
             ];
         } catch (\Throwable $e) {
             $this->imapClient->disconnect();
@@ -176,17 +184,55 @@ class AdminWebmailService
             return [
                 'ok' => false,
                 'fetched' => 0,
+                'pruned' => 0,
                 'message' => "Lỗi đồng bộ {$mailbox->email}: ".$e->getMessage(),
             ];
         }
     }
 
     /**
+     * Giữ tối đa $keep thư mới nhất cho mỗi hộp thư và xóa vĩnh viễn các thư cũ hơn (kèm file đính kèm) cho nhẹ DB.
+     */
+    public function pruneOldMessages(AdminMailbox $mailbox, int $keep = self::MAX_MESSAGES_PER_MAILBOX): int
+    {
+        $keep = max(1, $keep);
+
+        $keepIds = AdminMailMessage::where('mailbox_id', $mailbox->id)
+            ->orderByDesc('received_at')
+            ->orderByDesc('id')
+            ->limit($keep)
+            ->pluck('id')
+            ->all();
+
+        if (empty($keepIds)) {
+            return 0;
+        }
+
+        $oldMessages = AdminMailMessage::where('mailbox_id', $mailbox->id)
+            ->whereNotIn('id', $keepIds)
+            ->get(['id', 'attachments_json']);
+
+        if ($oldMessages->isEmpty()) {
+            return 0;
+        }
+
+        foreach ($oldMessages as $old) {
+            foreach ((array) ($old->attachments_json ?? []) as $att) {
+                if (! empty($att['storage_path']) && Storage::disk('local')->exists($att['storage_path'])) {
+                    Storage::disk('local')->delete($att['storage_path']);
+                }
+            }
+        }
+
+        return (int) AdminMailMessage::whereIn('id', $oldMessages->pluck('id')->all())->delete();
+    }
+
+    /**
      * Đồng bộ toàn bộ hộp thư đang bật và đã cấu hình mật khẩu.
      *
-     * @return array<string, array{ok: bool, fetched: int, message: string}>
+     * @return array<string, array{ok: bool, fetched: int, pruned: int, message: string}>
      */
-    public function syncAllActiveMailboxes(int $limit = 30): array
+    public function syncAllActiveMailboxes(int $limit = self::MAX_MESSAGES_PER_MAILBOX): array
     {
         $mailboxes = AdminMailbox::ensureDefaultMailboxes();
         $results = [];
@@ -292,6 +338,7 @@ class AdminWebmailService
             'received_at' => now(),
         ]);
 
+        $this->pruneOldMessages($mailbox, self::MAX_MESSAGES_PER_MAILBOX);
         AdminSidebarBadgeService::clearCache();
 
         return $message;

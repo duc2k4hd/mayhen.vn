@@ -44,7 +44,7 @@ Schedule::command('queue:work --stop-when-empty --tries=3 --timeout=25')
     ->everyMinute()
     ->withoutOverlapping();
 
-// Tự động kéo thư đến IMAP cho 3 hộp thư Admin (admin@, support@, no-reply@mayhen.vn) mỗi 5 phút
-Schedule::command('mayhen:sync-admin-mailboxes --limit=30')
+// Tự động kéo thư đến IMAP cho 3 hộp thư Admin (admin@, support@, no-reply@mayhen.vn) mỗi 5 phút (giữ tối đa 50 thư mới nhất mỗi hộp thư)
+Schedule::command('mayhen:sync-admin-mailboxes --limit=50')
     ->everyFiveMinutes()
     ->withoutOverlapping(10);

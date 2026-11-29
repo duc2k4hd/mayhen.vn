@@ -9,13 +9,13 @@ use Illuminate\Console\Command;
 
 class SyncAdminMailboxesCommand extends Command
 {
-    protected $signature = 'mayhen:sync-admin-mailboxes {--limit=30 : Số thư mới tối đa kéo mỗi hộp thư}';
+    protected $signature = 'mayhen:sync-admin-mailboxes {--limit=50 : Số thư mới tối đa kéo mỗi hộp thư (tối đa 50)}';
 
-    protected $description = 'Đồng bộ thư đến IMAP cho 3 hộp thư Admin (admin@, support@, no-reply@mayhen.vn)';
+    protected $description = 'Đồng bộ thư đến IMAP cho 3 hộp thư Admin (giữ tối đa 50 thư mới nhất mỗi hộp thư)';
 
     public function handle(AdminWebmailService $webmailService): int
     {
-        $limit = max(5, min(100, (int) $this->option('limit')));
+        $limit = max(1, min(AdminWebmailService::MAX_MESSAGES_PER_MAILBOX, (int) $this->option('limit')));
         $results = $webmailService->syncAllActiveMailboxes($limit);
 
         if (empty($results)) {
