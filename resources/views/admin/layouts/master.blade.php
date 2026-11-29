@@ -40,6 +40,27 @@
             </a>
 
             <!-- Nav Menu Sections -->
+            @php
+                $mc = $adminMenuCounts ?? [];
+                $renderMenuBadge = static function (string $key, ?string $urgentKey = null, string $urgentClass = 'mayhen_admin_nav_badge_gold', string $urgentLabel = 'chờ xử lý') use ($mc): string {
+                    $urgent = $urgentKey !== null ? (int) ($mc[$urgentKey] ?? 0) : 0;
+                    $total = (int) ($mc[$key] ?? 0);
+
+                    if ($urgent > 0) {
+                        $title = $total > $urgent
+                            ? number_format($urgent) . ' ' . $urgentLabel . ' / ' . number_format($total) . ' tổng'
+                            : number_format($urgent) . ' ' . $urgentLabel;
+
+                        return '<span class="mayhen_admin_nav_badge ' . e($urgentClass) . '" title="' . e($title) . '">' . number_format($urgent) . '</span>';
+                    }
+
+                    if ($total > 0) {
+                        return '<span class="mayhen_admin_nav_badge" title="' . e(number_format($total) . ' dữ liệu') . '">' . number_format($total) . '</span>';
+                    }
+
+                    return '';
+                };
+            @endphp
             <nav class="mayhen_admin_nav_menu" aria-label="Menu quản trị chính">
                 <!-- Section 1: Tổng Quan & Trí Tuệ Vận Hành -->
                 <div class="mayhen_admin_menu_section">Tổng Quan & Trí Tuệ</div>
@@ -51,6 +72,7 @@
                         </svg>
                     </span>
                     <span>Sổ Tay Quy Trình (SOP)</span>
+                    {!! $renderMenuBadge('docs_admin') !!}
                 </a>
 
                 <a href="{{ route('admin.docs_manager.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.docs_manager.*') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -64,6 +86,7 @@
                         </svg>
                     </span>
                     <span>Quản Lý Toàn Bộ Docs</span>
+                    {!! $renderMenuBadge('docs_all') !!}
                 </a>
 
                 <a href="{{ route('admin.dashboard') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.dashboard') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -87,6 +110,7 @@
                         </svg>
                     </span>
                     <span>Trung Tâm 9 Công Cụ &amp; 6T</span>
+                    {!! $renderMenuBadge('tools_hub') !!}
                 </a>
 
                 <!-- Section: Quản Trị Từng Phân Hệ Công Cụ -->
@@ -113,6 +137,7 @@
                             </svg>
                         </span>
                         <span>{{ $label }}</span>
+                        {!! $renderMenuBadge('tool_' . $slug) !!}
                     </a>
                 @endforeach
 
@@ -124,6 +149,7 @@
                         </svg>
                     </span>
                     <span>Hộp Thư Tác Vụ</span>
+                    {!! $renderMenuBadge('inbox', 'inbox', 'mayhen_admin_nav_badge_gold', 'tác vụ cần xử lý') !!}
                 </a>
 
                 <a href="{{ route('admin.intelligence.radar') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.intelligence.radar') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -135,6 +161,7 @@
                         </svg>
                     </span>
                     <span>Radar Sẵn Sàng Ngày Cưới</span>
+                    {!! $renderMenuBadge('radar') !!}
                 </a>
 
                 <a href="{{ route('admin.intelligence.funnel') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.intelligence.funnel') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -146,6 +173,7 @@
                         </svg>
                     </span>
                     <span>Phễu Chuyển Đổi Vận Hành</span>
+                    {!! $renderMenuBadge('funnel') !!}
                 </a>
 
                 <a href="{{ route('admin.ai_observatory.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.ai_observatory.*') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -156,6 +184,7 @@
                         </svg>
                     </span>
                     <span>Đài Quan Sát AI (Tokens & Cost)</span>
+                    {!! $renderMenuBadge('ai_observatory') !!}
                 </a>
 
                 <a href="{{ route('admin.ai_chatbot.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.ai_chatbot.*') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -167,9 +196,7 @@
                         </svg>
                     </span>
                     <span>Huấn Luyện Chatbot AI</span>
-                    @if(($pendingAiTrainingBadge ?? 0) > 0)
-                        <span class="mayhen_admin_nav_badge">{{ $pendingAiTrainingBadge }}</span>
-                    @endif
+                    {!! $renderMenuBadge('ai_knowledge_total', 'pending_ai_training', 'mayhen_admin_nav_badge_gold', 'kiến thức chờ duyệt') !!}
                 </a>
 
                 <a href="{{ route('admin.intelligence.feedback_loop') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.intelligence.feedback_loop') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -179,6 +206,7 @@
                         </svg>
                     </span>
                     <span>Phản Hồi CSAT & NPS</span>
+                    {!! $renderMenuBadge('feedback_loop') !!}
                 </a>
 
                 <a href="{{ route('admin.intelligence.replay.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.intelligence.replay.*') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -189,6 +217,7 @@
                         </svg>
                     </span>
                     <span>Tái Hiện Vận Hành (Replay)</span>
+                    {!! $renderMenuBadge('replay') !!}
                 </a>
 
                 <a href="{{ route('admin.analytics.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.analytics.*') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -200,6 +229,7 @@
                         </svg>
                     </span>
                     <span>Báo Cáo & Phân Tích</span>
+                    {!! $renderMenuBadge('analytics') !!}
                 </a>
 
                 <!-- Section 2: Vận Hành Thiệp Cưới -->
@@ -212,6 +242,7 @@
                         </svg>
                     </span>
                     <span>Thiệp Cưới Khách Hàng</span>
+                    {!! $renderMenuBadge('invitations') !!}
                 </a>
 
                 <a href="{{ route('admin.templates.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.templates.*') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -222,6 +253,7 @@
                         </svg>
                     </span>
                     <span>Kho Mẫu Thiệp</span>
+                    {!! $renderMenuBadge('templates') !!}
                 </a>
 
                 <a href="{{ route('admin.media.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.media.*') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -257,6 +289,7 @@
                         </svg>
                     </span>
                     <span>Quét Thiệp Giấy OCR</span>
+                    {!! $renderMenuBadge('paper_scans') !!}
                 </a>
 
                 <a href="{{ route('admin.wishes.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.wishes.*') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -266,9 +299,7 @@
                         </svg>
                     </span>
                     <span>Lời Chúc & RSVP</span>
-                    @if (($pendingWishesBadge ?? 0) > 0)
-                        <span class="mayhen_admin_nav_badge mayhen_admin_nav_badge_gold" title="{{ $pendingWishesBadge }} lời chúc chờ duyệt">{{ $pendingWishesBadge }}</span>
-                    @endif
+                    {!! $renderMenuBadge('wishes_total', 'pending_wishes', 'mayhen_admin_nav_badge_gold', 'lời chúc chờ duyệt') !!}
                 </a>
 
                 <a href="{{ route('admin.guest_photos.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.guest_photos.*') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -280,6 +311,7 @@
                         </svg>
                     </span>
                     <span>Ảnh Khách Gửi & Live LED</span>
+                    {!! $renderMenuBadge('guest_photos') !!}
                 </a>
 
                 <a href="{{ route('admin.gifts.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.gifts.*') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -291,6 +323,7 @@
                         </svg>
                     </span>
                     <span>Sổ Mừng Cưới</span>
+                    {!! $renderMenuBadge('gifts') !!}
                 </a>
 
                 <a href="{{ route('admin.guests.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.guests.index') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -302,6 +335,7 @@
                         </svg>
                     </span>
                     <span>Khách Mời & Check-in</span>
+                    {!! $renderMenuBadge('guests') !!}
                 </a>
 
                 <a href="{{ route('admin.guests.checkin.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.guests.checkin*') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -312,6 +346,7 @@
                         </svg>
                     </span>
                     <span>Trạm Điểm Danh Live</span>
+                    {!! $renderMenuBadge('guests_checkin') !!}
                 </a>
 
                 <a href="{{ route('admin.guests.seating.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.guests.seating*') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -323,6 +358,7 @@
                         </svg>
                     </span>
                     <span>Sơ Đồ Bàn & Chỗ Ngồi</span>
+                    {!! $renderMenuBadge('seating') !!}
                 </a>
 
                 <a href="{{ route('admin.keepsakes.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.keepsakes*') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -332,6 +368,7 @@
                         </svg>
                     </span>
                     <span>Lưu Trữ Kỷ Niệm</span>
+                    {!! $renderMenuBadge('keepsakes') !!}
                 </a>
 
                 <a href="{{ route('admin.reschedule.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.reschedule*') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -344,6 +381,7 @@
                         </svg>
                     </span>
                     <span>Dời Lịch & Tái Xác Nhận</span>
+                    {!! $renderMenuBadge('reschedule') !!}
                 </a>
 
                 <a href="{{ route('admin.guests.rescue') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.guests.rescue') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -355,6 +393,7 @@
                         </svg>
                     </span>
                     <span>Rescue Cockpit Ngày Cưới</span>
+                    {!! $renderMenuBadge('rescue') !!}
                 </a>
 
                 <a href="{{ route('admin.messaging.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.messaging.*') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -365,6 +404,7 @@
                         </svg>
                     </span>
                     <span>Phát Tin Thiệp Mời</span>
+                    {!! $renderMenuBadge('messaging') !!}
                 </a>
 
                 <!-- Section 3: Kinh Doanh & Đơn Hàng -->
@@ -377,9 +417,7 @@
                         </svg>
                     </span>
                     <span>Đơn Hàng & Doanh Thu</span>
-                    @if (($pendingOrdersBadge ?? 0) > 0)
-                        <span class="mayhen_admin_nav_badge mayhen_admin_nav_badge_gold" title="{{ $pendingOrdersBadge }} đơn hàng chờ đối soát">{{ $pendingOrdersBadge }}</span>
-                    @endif
+                    {!! $renderMenuBadge('orders_total', 'pending_orders', 'mayhen_admin_nav_badge_gold', 'đơn hàng chờ đối soát') !!}
                 </a>
                 <a href="{{ route('admin.reconciliations.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.reconciliations.*') ? 'mayhen_admin_nav_link_active' : '' }}">
                     <span class="mayhen_admin_nav_icon">
@@ -391,6 +429,7 @@
                         </svg>
                     </span>
                     <span>Đối Soát Giao Dịch & Webhook</span>
+                    {!! $renderMenuBadge('reconciliations') !!}
                 </a>
                 <a href="{{ route('admin.intelligence.reconciliation') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.intelligence.reconciliation') ? 'mayhen_admin_nav_link_active' : '' }}">
                     <span class="mayhen_admin_nav_icon">
@@ -399,6 +438,7 @@
                         </svg>
                     </span>
                     <span>Thám Tử Đối Soát</span>
+                    {!! $renderMenuBadge('reconciliation_detective') !!}
                 </a>
                 <a href="{{ route('admin.renewals.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.renewals.*') ? 'mayhen_admin_nav_link_active' : '' }}">
                     <span class="mayhen_admin_nav_icon">
@@ -408,6 +448,7 @@
                         </svg>
                     </span>
                     <span>Gia Hạn & Hết Hạn Thiệp</span>
+                    {!! $renderMenuBadge('renewals') !!}
                 </a>
                 <a href="{{ route('admin.invoices.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.invoices.*') ? 'mayhen_admin_nav_link_active' : '' }}">
                     <span class="mayhen_admin_nav_icon">
@@ -420,6 +461,7 @@
                         </svg>
                     </span>
                     <span>Hóa Đơn & Phiếu Thu VAT</span>
+                    {!! $renderMenuBadge('invoices') !!}
                 </a>
                 <a href="{{ route('admin.refunds.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.refunds.*') ? 'mayhen_admin_nav_link_active' : '' }}">
                     <span class="mayhen_admin_nav_icon">
@@ -429,6 +471,7 @@
                         </svg>
                     </span>
                     <span>Sổ Hoàn Tiền & Khiếu Nại</span>
+                    {!! $renderMenuBadge('refunds') !!}
                 </a>
                 <a href="{{ route('admin.plans.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.plans.*') ? 'mayhen_admin_nav_link_active' : '' }}">
                     <span class="mayhen_admin_nav_icon">
@@ -437,6 +480,7 @@
                         </svg>
                     </span>
                     <span>Gói Cước & Đăng Ký</span>
+                    {!! $renderMenuBadge('plans') !!}
                 </a>
                 <a href="{{ route('admin.coupons.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.coupons.*') ? 'mayhen_admin_nav_link_active' : '' }}">
                     <span class="mayhen_admin_nav_icon">
@@ -446,6 +490,7 @@
                         </svg>
                     </span>
                     <span>Mã Giảm Giá & Ưu Đãi</span>
+                    {!! $renderMenuBadge('coupons') !!}
                 </a>
 
                 <!-- Section: Mạng Lưới Đối Tác & Studio -->
@@ -460,6 +505,7 @@
                         </svg>
                     </span>
                     <span>Mạng Lưới Đối Tác</span>
+                    {!! $renderMenuBadge('partners') !!}
                 </a>
                 <a href="{{ route('admin.partners.commissions') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.partners.commissions*') ? 'mayhen_admin_nav_link_active' : '' }}">
                     <span class="mayhen_admin_nav_icon">
@@ -469,6 +515,7 @@
                         </svg>
                     </span>
                     <span>Quyết Toán Hoa Hồng</span>
+                    {!! $renderMenuBadge('partner_commissions') !!}
                 </a>
 
                 <!-- Section 4: Người Dùng & Hỗ Trợ -->
@@ -483,6 +530,7 @@
                         </svg>
                     </span>
                     <span>Quản Lý Người Dùng</span>
+                    {!! $renderMenuBadge('users') !!}
                 </a>
 
                 <a href="{{ route('admin.rbac.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.rbac.*') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -493,6 +541,7 @@
                         </svg>
                     </span>
                     <span>Phân Quyền & Nhân Sự</span>
+                    {!! $renderMenuBadge('rbac_staff') !!}
                 </a>
 
                 <a href="{{ route('admin.support.index') }}" class="mayhen_admin_nav_link {{ (request()->routeIs('admin.support.*') && !request()->routeIs('admin.support.canned.*')) ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -502,9 +551,7 @@
                         </svg>
                     </span>
                     <span>Trung Tâm Hỗ Trợ</span>
-                    @if (($openTicketsBadge ?? 0) > 0)
-                        <span class="mayhen_admin_nav_badge mayhen_admin_nav_badge_gold" title="{{ $openTicketsBadge }} ticket đang chờ xử lý">{{ $openTicketsBadge }}</span>
-                    @endif
+                    {!! $renderMenuBadge('tickets_total', 'open_tickets', 'mayhen_admin_nav_badge_gold', 'ticket đang chờ xử lý') !!}
                 </a>
 
                 <a href="{{ route('admin.support.canned.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.support.canned.*') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -518,6 +565,7 @@
                         </svg>
                     </span>
                     <span>Mẫu Phản Hồi CSKH</span>
+                    {!! $renderMenuBadge('canned_responses') !!}
                 </a>
 
                 <a href="{{ route('admin.moderation.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.moderation.*') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -529,6 +577,7 @@
                         </svg>
                     </span>
                     <span>Kiểm Duyệt & Báo Cáo</span>
+                    {!! $renderMenuBadge('moderation_total', 'moderation_pending', 'mayhen_admin_nav_badge_gold', 'báo cáo chờ duyệt') !!}
                 </a>
 
                 <a href="{{ route('admin.contacts.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.contacts.*') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -539,6 +588,7 @@
                         </svg>
                     </span>
                     <span>Liên Hệ & Báo Giá</span>
+                    {!! $renderMenuBadge('contacts') !!}
                 </a>
 
                 <a href="{{ route('admin.reviews.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.reviews.*') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -548,6 +598,7 @@
                         </svg>
                     </span>
                     <span>Đánh Giá Khách Hàng</span>
+                    {!! $renderMenuBadge('reviews') !!}
                 </a>
 
                 <a href="{{ route('admin.blog.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.blog.*') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -558,6 +609,7 @@
                         </svg>
                     </span>
                     <span>Bài Viết & Cẩm Nang</span>
+                    {!! $renderMenuBadge('blog') !!}
                 </a>
 
                 <a href="{{ route('admin.news.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.news.*') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -567,6 +619,7 @@
                         </svg>
                     </span>
                     <span>Tin Tức & Bản Tin (/tin-tuc)</span>
+                    {!! $renderMenuBadge('news') !!}
                 </a>
 
                 <a href="{{ route('admin.pages.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.pages.*') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -580,6 +633,7 @@
                         </svg>
                     </span>
                     <span>Trang Nội Dung Tĩnh</span>
+                    {!! $renderMenuBadge('pages') !!}
                 </a>
 
                 <a href="{{ route('admin.announcements.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.announcements.*') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -590,6 +644,7 @@
                         </svg>
                     </span>
                     <span>Banner & Thông Báo</span>
+                    {!! $renderMenuBadge('announcements') !!}
                 </a>
 
                 <a href="{{ route('admin.email-templates.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.email-templates.*') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -600,6 +655,7 @@
                         </svg>
                     </span>
                     <span>Mẫu Email & Tin Nhắn</span>
+                    {!! $renderMenuBadge('email_templates') !!}
                 </a>
 
                 <a href="{{ route('admin.campaigns.automation.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.campaigns.automation.*') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -610,6 +666,7 @@
                         </svg>
                     </span>
                     <span>Tự Động Hóa Vòng Đời</span>
+                    {!! $renderMenuBadge('automation_rules') !!}
                 </a>
 
                 <a href="{{ route('admin.privacy.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.privacy.*') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -619,6 +676,7 @@
                         </svg>
                     </span>
                     <span>Quyền Riêng Tư & Lưu Trữ</span>
+                    {!! $renderMenuBadge('privacy') !!}
                 </a>
 
                 <!-- Section 5: Hệ Thống & Cài Đặt (Chỉ Quản trị viên cấp cao) -->
@@ -632,6 +690,7 @@
                             </svg>
                         </span>
                         <span>Thiết Lập Nền Tảng (Safe Config)</span>
+                        {!! $renderMenuBadge('platform_settings') !!}
                     </a>
 
                     <a href="{{ route('admin.settings.plans') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.settings.plans*') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -641,6 +700,7 @@
                             </svg>
                         </span>
                         <span>Gói Dịch Vụ & Bảng Giá</span>
+                        {!! $renderMenuBadge('plans') !!}
                     </a>
 
                     <a href="{{ route('admin.settings.banking') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.settings.banking') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -673,6 +733,7 @@
                             </svg>
                         </span>
                         <span>Sao Lưu & Khôi Phục (Backup)</span>
+                        {!! $renderMenuBadge('backups') !!}
                     </a>
 
                     <a href="{{ route('admin.settings.developer.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.settings.developer*') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -683,6 +744,7 @@
                             </svg>
                         </span>
                         <span>Khóa API & Webhooks</span>
+                        {!! $renderMenuBadge('developer_keys') !!}
                     </a>
 
                     <a href="{{ route('admin.settings.security.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.settings.security*') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -692,6 +754,7 @@
                             </svg>
                         </span>
                         <span>An Ninh & Rate Limits</span>
+                        {!! $renderMenuBadge('security_rules') !!}
                     </a>
 
                     <a href="{{ route('admin.settings.flags.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.settings.flags*') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -702,6 +765,7 @@
                             </svg>
                         </span>
                         <span>Cờ Tính Năng & Rollout</span>
+                        {!! $renderMenuBadge('feature_flags') !!}
                     </a>
 
                     <a href="{{ route('admin.settings.notifications.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.settings.notifications*') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -711,6 +775,7 @@
                             </svg>
                         </span>
                         <span>Cổng SMS & Zalo ZNS</span>
+                        {!! $renderMenuBadge('notification_logs') !!}
                     </a>
 
                     <a href="{{ route('admin.settings.domains.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.settings.domains*') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -722,6 +787,7 @@
                             </svg>
                         </span>
                         <span>Tên Miền & Định Tuyến</span>
+                        {!! $renderMenuBadge('domains') !!}
                     </a>
 
                     <a href="{{ route('admin.settings.seo') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.settings.seo*') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -733,6 +799,7 @@
                             </svg>
                         </span>
                         <span>Thanh Tra SEO & Sitemap</span>
+                        {!! $renderMenuBadge('seo_redirects') !!}
                     </a>
 
                     <a href="{{ route('admin.settings.audit_logs') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.settings.audit_logs') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -746,6 +813,7 @@
                             </svg>
                         </span>
                         <span>Nhật Ký Quản Trị (Audit)</span>
+                        {!! $renderMenuBadge('audit_logs') !!}
                     </a>
 
                     <a href="{{ route('admin.jobs.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.jobs.*') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -755,9 +823,7 @@
                             </svg>
                         </span>
                         <span>Job Center (Tác Vụ Nền)</span>
-                        @if (($failedJobsBadge ?? 0) > 0)
-                            <span class="mayhen_admin_nav_badge mayhen_admin_badge_gold" style="background: #C0392B; color: #fff;" title="{{ $failedJobsBadge }} tác vụ lỗi cần xử lý">{{ $failedJobsBadge }}</span>
-                        @endif
+                        {!! $renderMenuBadge('queued_jobs', 'failed_jobs', 'mayhen_admin_nav_badge_danger', 'tác vụ lỗi cần xử lý') !!}
                     </a>
 
                     <a href="{{ route('admin.system.acceptance.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.system.acceptance.*') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -768,6 +834,7 @@
                             </svg>
                         </span>
                         <span>Kiểm Định Chất Lượng</span>
+                        {!! $renderMenuBadge('acceptance_runs') !!}
                     </a>
 
                     <a href="{{ route('admin.system.health.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.system.health.*') ? 'mayhen_admin_nav_link_active' : '' }}">
@@ -787,6 +854,7 @@
                             </svg>
                         </span>
                         <span>Kiểm Soát Phát Hành (Rollout)</span>
+                        {!! $renderMenuBadge('releases') !!}
                     </a>
 
                     <a href="{{ route('admin.resilience.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.resilience.*') ? 'mayhen_admin_nav_link_active' : '' }}">

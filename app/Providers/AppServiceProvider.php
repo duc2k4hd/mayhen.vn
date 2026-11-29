@@ -2,10 +2,8 @@
 
 namespace App\Providers;
 
-use App\Models\Order;
 use App\Models\PlatformSetting;
-use App\Models\SupportTicket;
-use App\Models\WeddingWish;
+use App\Services\Admin\AdminSidebarBadgeService;
 use App\Services\FeatureFlagService;
 use App\Services\Intelligence\Contracts\LlmProviderInterface;
 use App\Services\Intelligence\NineRouterProviderAdapter;
@@ -14,7 +12,6 @@ use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Blade;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
@@ -121,38 +118,21 @@ class AppServiceProvider extends ServiceProvider
             return "<?php echo asset_v($expression); ?>";
         });
 
-        // View Composer cho Admin Shell Master Layout (Badge dữ liệu thời gian thực, bọc an toàn & cache schema)
+        // View Composer cho Admin Shell Master Layout (Badge số lượng dữ liệu toàn bộ menu, cache 15s & bọc an toàn)
         View::composer('admin.layouts.master', function ($view) {
             if (Auth::check() && method_exists(Auth::user(), 'canAccessAdminPanel') && Auth::user()->canAccessAdminPanel()) {
                 try {
-                    $badges = Cache::remember('mayhen_admin_sidebar_badges_v1', 15, static function (): array {
-                        $hasTickets = Schema::hasTable('support_tickets');
-                        $hasFailedJobs = Schema::hasTable('failed_jobs');
-                        $hasAiEntries = Schema::hasTable('ai_knowledge_entries');
-
-                        return [
-                            'pendingOrders' => Order::where('status', 'pending')->count(),
-                            'pendingWishes' => WeddingWish::where('is_approved', false)->count(),
-                            'openTickets' => $hasTickets ? SupportTicket::whereIn('status', ['open', 'in_progress'])->count() : 0,
-                            'failedJobs' => $hasFailedJobs ? DB::table('failed_jobs')->count() : 0,
-                            'pendingAiTraining' => $hasAiEntries ? DB::table('ai_knowledge_entries')->where('status', 'pending')->count() : 0,
-                        ];
-                    });
+                    $menuCounts = app(AdminSidebarBadgeService::class)->getCounts();
                 } catch (\Throwable) {
-                    $badges = [
-                        'pendingOrders' => 0,
-                        'pendingWishes' => 0,
-                        'openTickets' => 0,
-                        'failedJobs' => 0,
-                        'pendingAiTraining' => 0,
-                    ];
+                    $menuCounts = [];
                 }
 
-                $view->with('pendingOrdersBadge', $badges['pendingOrders']);
-                $view->with('pendingWishesBadge', $badges['pendingWishes']);
-                $view->with('openTicketsBadge', $badges['openTickets']);
-                $view->with('failedJobsBadge', $badges['failedJobs']);
-                $view->with('pendingAiTrainingBadge', $badges['pendingAiTraining']);
+                $view->with('adminMenuCounts', $menuCounts);
+                $view->with('pendingOrdersBadge', $menuCounts['pending_orders'] ?? 0);
+                $view->with('pendingWishesBadge', $menuCounts['pending_wishes'] ?? 0);
+                $view->with('openTicketsBadge', $menuCounts['open_tickets'] ?? 0);
+                $view->with('failedJobsBadge', $menuCounts['failed_jobs'] ?? 0);
+                $view->with('pendingAiTrainingBadge', $menuCounts['pending_ai_training'] ?? 0);
             }
         });
     }
