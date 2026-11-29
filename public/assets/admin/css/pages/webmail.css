@@ -70,13 +70,21 @@
 /* 3-Column Webmail Shell */
 .mayhen_admin_webmail_shell {
     display: grid;
-    grid-template-columns: 240px minmax(280px, 340px) minmax(0, 1fr);
+    grid-template-columns: 232px minmax(280px, 340px) minmax(0, 1fr);
     background: #FFFFFF;
     border: 1px solid #E2E8F0;
     border-radius: 12px;
     overflow: hidden;
-    min-height: 640px;
+    height: calc(100vh - 190px);
+    min-height: 580px;
+    max-height: 820px;
     box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.mayhen_admin_webmail_reader_empty[hidden],
+.mayhen_admin_webmail_reader_content[hidden],
+.mayhen_admin_webmail_attachments[hidden] {
+    display: none !important;
 }
 
 /* Left Rail: Accounts & Folders */
@@ -198,6 +206,7 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
+    min-height: 0;
     background: #FFFFFF;
 }
 
@@ -206,6 +215,7 @@
     border-bottom: 1px solid #E2E8F0;
     display: flex;
     gap: 8px;
+    flex-shrink: 0;
 }
 
 .mayhen_admin_webmail_search_input {
@@ -227,8 +237,8 @@
 
 .mayhen_admin_webmail_list_scroll {
     flex: 1;
+    min-height: 0;
     overflow-y: auto;
-    max-height: 600px;
 }
 
 .mayhen_admin_webmail_row {
@@ -326,7 +336,15 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
+    min-height: 0;
     background: #FFFFFF;
+}
+
+.mayhen_admin_webmail_reader_content {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
 }
 
 .mayhen_admin_webmail_reader_empty {
@@ -344,13 +362,14 @@
     padding: 16px 20px;
     border-bottom: 1px solid #E2E8F0;
     background: #FAFAF9;
+    flex-shrink: 0;
 }
 
 .mayhen_admin_webmail_reader_subject {
-    font-size: 1.08rem;
+    font-size: 1.05rem;
     font-weight: 700;
     color: #0F172A;
-    margin: 0 0 10px;
+    margin: 0 0 8px;
     line-height: 1.35;
 }
 
@@ -369,22 +388,22 @@
     align-items: center;
     gap: 6px;
     flex-wrap: wrap;
-    margin-top: 12px;
+    margin-top: 10px;
 }
 
 .mayhen_admin_webmail_reader_body {
     flex: 1;
-    padding: 20px;
-    overflow-y: auto;
-    font-size: 0.875rem;
-    line-height: 1.65;
-    color: #1E293B;
-    word-break: break-word;
+    min-height: 0;
+    display: flex;
+    background: #FFFFFF;
 }
 
-.mayhen_admin_webmail_reader_body img {
-    max-width: 100%;
-    height: auto;
+.mayhen_admin_webmail_iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+    background: #FFFFFF;
+    display: block;
 }
 
 .mayhen_admin_webmail_attachments {
@@ -566,11 +585,19 @@
 @media (max-width: 1100px) {
     .mayhen_admin_webmail_shell {
         grid-template-columns: 200px minmax(240px, 1fr);
+        height: auto;
+        max-height: none;
+    }
+    .mayhen_admin_webmail_list_scroll {
+        max-height: 440px;
     }
     .mayhen_admin_webmail_reader {
         grid-column: 1 / -1;
         border-top: 1px solid #E2E8F0;
-        min-height: 420px;
+        min-height: 500px;
+    }
+    .mayhen_admin_webmail_reader_body {
+        min-height: 320px;
     }
 }
 

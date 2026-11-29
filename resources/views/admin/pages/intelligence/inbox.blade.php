@@ -45,9 +45,6 @@
                 <button type="button" data-open-mailbox-settings class="mayhen_admin_btn mayhen_admin_btn--ghost">
                     ⚙ Cấu Hình 3 Hộp Thư
                 </button>
-                <button type="button" data-open-compose class="mayhen_admin_btn mayhen_admin_btn--primary">
-                    ✎ Soạn Thư Mới
-                </button>
             </div>
         @endif
     </div>
@@ -185,7 +182,7 @@
                     <div style="font-size: 0.82rem;">Hỗ trợ đọc HTML an toàn, tải tệp đính kèm, trả lời nhanh và chuyển tiếp từ cả 3 hộp thư <strong>@mayhen.vn</strong>.</div>
                 </div>
 
-                <div id="webmailReaderContent" hidden style="display: flex; flex-direction: column; flex: 1; min-height: 0;">
+                <div id="webmailReaderContent" class="mayhen_admin_webmail_reader_content" hidden>
                     <div class="mayhen_admin_webmail_reader_head">
                         <h2 id="wmSubject" class="mayhen_admin_webmail_reader_subject"></h2>
                         <div class="mayhen_admin_webmail_reader_meta">
@@ -206,7 +203,9 @@
                         </div>
                     </div>
 
-                    <div id="wmBody" class="mayhen_admin_webmail_reader_body"></div>
+                    <div id="wmBody" class="mayhen_admin_webmail_reader_body">
+                        <iframe id="wmBodyFrame" class="mayhen_admin_webmail_iframe" sandbox="allow-popups allow-popups-to-escape-sandbox" title="Nội dung email"></iframe>
+                    </div>
                     <div id="wmAttachments" class="mayhen_admin_webmail_attachments" hidden></div>
 
                     <form id="webmailQuickReplyForm" action="{{ route('admin.intelligence.mail.send') }}" method="POST" class="mayhen_admin_webmail_quick_reply">

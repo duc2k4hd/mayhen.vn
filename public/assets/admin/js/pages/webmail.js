@@ -91,7 +91,12 @@ if (configEl) {
         document.getElementById('wmTo').textContent = (msg.to_emails || []).join(', ') || msg.mailbox_email;
         document.getElementById('wmTime').textContent = msg.received_at_label || '';
         document.getElementById('wmMailboxBadge').textContent = msg.mailbox_email || '';
-        document.getElementById('wmBody').innerHTML = msg.body_html || '';
+
+        const frame = document.getElementById('wmBodyFrame');
+        if (frame) {
+            const safeDoc = `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><base target="_blank"><style>body{margin:0;padding:18px 20px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Roboto,sans-serif;font-size:14px;line-height:1.65;color:#1E293B;background:#FFFFFF;word-break:break-word;}img{max-width:100%;height:auto;}table{max-width:100%!important;}</style></head><body>${msg.body_html || ''}</body></html>`;
+            frame.srcdoc = safeDoc;
+        }
 
         const attWrap = document.getElementById('wmAttachments');
         if (attWrap) {
