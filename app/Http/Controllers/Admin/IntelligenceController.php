@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AdminMailbox;
+use App\Models\AdminMailMessage;
 use App\Models\CustomerFeedback;
 use App\Models\Invitation;
 use App\Models\Order;
@@ -181,10 +183,84 @@ class IntelligenceController extends Controller
             'p2' => $actions->where('priority', 'p2')->count(),
         ];
 
+        $activeTab = (string) $request->input('tab', $request->filled('priority') ? 'tasks' : 'mail');
+        if (! in_array($activeTab, ['mail', 'tasks'], true)) {
+            $activeTab = 'mail';
+        }
+
+        // Dữ liệu Webmail 3 hộp thư (admin@, support@, no-reply@mayhen.vn)
+        $mailboxes = AdminMailbox::ensureDefaultMailboxes();
+        $selectedMailboxSlug = (string) $request->input('mailbox', 'all');
+        $selectedMailbox = $selectedMailboxSlug !== 'all'
+            ? $mailboxes->firstWhere('slug', $selectedMailboxSlug)
+            : null;
+
+        $currentFolder = (string) $request->input('folder', 'inbox');
+        if (! in_array($currentFolder, ['inbox', 'unread', 'sent', 'starred', 'trash'], true)) {
+            $currentFolder = 'inbox';
+        }
+        $mailSearch = trim((string) $request->input('q', ''));
+
+        $mailMessages = collect();
+        $mailCounts = [
+            'unread_total' => 0,
+            'inbox' => 0,
+            'sent' => 0,
+            'starred' => 0,
+            'trash' => 0,
+            'by_mailbox' => [],
+        ];
+
+        if (Schema::hasTable('admin_mail_messages')) {
+            $mailCounts['unread_total'] = AdminMailMessage::where('folder', 'inbox')->where('is_read', false)->count();
+            $mailCounts['inbox'] = AdminMailMessage::where('folder', 'inbox')->count();
+            $mailCounts['sent'] = AdminMailMessage::where('folder', 'sent')->count();
+            $mailCounts['starred'] = AdminMailMessage::where('is_starred', true)->where('folder', '!=', 'trash')->count();
+            $mailCounts['trash'] = AdminMailMessage::where('folder', 'trash')->count();
+
+            foreach ($mailboxes as $mb) {
+                $mailCounts['by_mailbox'][$mb->id] = AdminMailMessage::where('mailbox_id', $mb->id)
+                    ->where('folder', 'inbox')
+                    ->where('is_read', false)
+                    ->count();
+            }
+
+            $query = AdminMailMessage::with('mailbox')->orderByDesc('received_at')->orderByDesc('id');
+            if ($selectedMailbox) {
+                $query->where('mailbox_id', $selectedMailbox->id);
+            }
+
+            match ($currentFolder) {
+                'unread' => $query->where('folder', 'inbox')->where('is_read', false),
+                'starred' => $query->where('is_starred', true)->where('folder', '!=', 'trash'),
+                default => $query->where('folder', $currentFolder),
+            };
+
+            if ($mailSearch !== '') {
+                $like = '%'.$mailSearch.'%';
+                $query->where(function ($sub) use ($like) {
+                    $sub->where('subject', 'like', $like)
+                        ->orWhere('from_email', 'like', $like)
+                        ->orWhere('from_name', 'like', $like)
+                        ->orWhere('snippet', 'like', $like);
+                });
+            }
+
+            $mailMessages = $query->limit(60)->get();
+        }
+
         return view('admin.pages.intelligence.inbox', [
             'actions' => $actions,
             'kpis' => $kpis,
             'currentPriority' => $priorityFilter,
+            'activeTab' => $activeTab,
+            'mailboxes' => $mailboxes,
+            'selectedMailbox' => $selectedMailbox,
+            'selectedMailboxSlug' => $selectedMailbox ? $selectedMailbox->slug : 'all',
+            'currentFolder' => $currentFolder,
+            'mailSearch' => $mailSearch,
+            'mailMessages' => $mailMessages,
+            'mailCounts' => $mailCounts,
         ]);
     }
 

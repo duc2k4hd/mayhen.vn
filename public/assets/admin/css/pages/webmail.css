@@ -1,0 +1,589 @@
+/* ==========================================================================
+   MÂY HẸN ADMIN — WEBMAIL & ACTION INBOX (Pure Vanilla CSS)
+   Prefix bắt buộc: mayhen_admin_webmail_*
+   ========================================================================== */
+
+.mayhen_admin_webmail_tabs {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.mayhen_admin_webmail_tab_group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    padding: 4px;
+    border-radius: 10px;
+}
+
+.mayhen_admin_webmail_tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #475569;
+    text-decoration: none;
+    transition: all 0.15s ease;
+}
+
+.mayhen_admin_webmail_tab:hover {
+    background: #F8FAFC;
+    color: #0F172A;
+}
+
+.mayhen_admin_webmail_tab.is-active {
+    background: #2563EB;
+    color: #FFFFFF;
+}
+
+.mayhen_admin_webmail_tab_pill {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.08);
+    color: inherit;
+    font-variant-numeric: tabular-nums;
+}
+
+.mayhen_admin_webmail_tab.is-active .mayhen_admin_webmail_tab_pill {
+    background: rgba(255, 255, 255, 0.22);
+    color: #FFFFFF;
+}
+
+.mayhen_admin_webmail_actions_bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+/* 3-Column Webmail Shell */
+.mayhen_admin_webmail_shell {
+    display: grid;
+    grid-template-columns: 240px minmax(280px, 340px) minmax(0, 1fr);
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    overflow: hidden;
+    min-height: 640px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+/* Left Rail: Accounts & Folders */
+.mayhen_admin_webmail_rail {
+    background: #F8FAFC;
+    border-right: 1px solid #E2E8F0;
+    padding: 16px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.mayhen_admin_webmail_compose_btn {
+    width: 100%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: none;
+    background: #2563EB;
+    color: #FFFFFF;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.mayhen_admin_webmail_compose_btn:hover {
+    background: #1D4ED8;
+}
+
+.mayhen_admin_webmail_rail_title {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #64748B;
+    padding: 0 8px 6px;
+}
+
+.mayhen_admin_webmail_rail_list {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.mayhen_admin_webmail_rail_item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 7px;
+    color: #334155;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition: background 0.15s ease;
+}
+
+.mayhen_admin_webmail_rail_item:hover {
+    background: #E2E8F0;
+    color: #0F172A;
+}
+
+.mayhen_admin_webmail_rail_item.is-active {
+    background: #EFF6FF;
+    color: #2563EB;
+    font-weight: 600;
+}
+
+.mayhen_admin_webmail_rail_label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mayhen_admin_webmail_dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.mayhen_admin_webmail_dot--ok {
+    background: #16A34A;
+}
+
+.mayhen_admin_webmail_dot--warn {
+    background: #D97706;
+}
+
+.mayhen_admin_webmail_dot--err {
+    background: #DC2626;
+}
+
+.mayhen_admin_webmail_count {
+    margin-left: auto;
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: #E2E8F0;
+    color: #334155;
+    font-variant-numeric: tabular-nums;
+}
+
+.mayhen_admin_webmail_rail_item.is-active .mayhen_admin_webmail_count {
+    background: #DBEAFE;
+    color: #1D4ED8;
+}
+
+/* Middle Column: Message List */
+.mayhen_admin_webmail_list_col {
+    border-right: 1px solid #E2E8F0;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background: #FFFFFF;
+}
+
+.mayhen_admin_webmail_search_bar {
+    padding: 12px;
+    border-bottom: 1px solid #E2E8F0;
+    display: flex;
+    gap: 8px;
+}
+
+.mayhen_admin_webmail_search_input {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 10px;
+    border: 1px solid #CBD5E1;
+    border-radius: 7px;
+    font-size: 0.8125rem;
+    color: #0F172A;
+    background: #F8FAFC;
+}
+
+.mayhen_admin_webmail_search_input:focus {
+    outline: none;
+    border-color: #2563EB;
+    background: #FFFFFF;
+}
+
+.mayhen_admin_webmail_list_scroll {
+    flex: 1;
+    overflow-y: auto;
+    max-height: 600px;
+}
+
+.mayhen_admin_webmail_row {
+    display: block;
+    width: 100%;
+    text-align: left;
+    border: none;
+    border-bottom: 1px solid #F1F5F9;
+    background: #FFFFFF;
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: background 0.12s ease;
+}
+
+.mayhen_admin_webmail_row:hover {
+    background: #F8FAFC;
+}
+
+.mayhen_admin_webmail_row.is-selected {
+    background: #EFF6FF;
+    border-left: 3px solid #2563EB;
+    padding-left: 11px;
+}
+
+.mayhen_admin_webmail_row.is-unread {
+    background: #FEFCF8;
+}
+
+.mayhen_admin_webmail_row_top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 3px;
+}
+
+.mayhen_admin_webmail_sender {
+    font-size: 0.84rem;
+    font-weight: 500;
+    color: #334155;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mayhen_admin_webmail_row.is-unread .mayhen_admin_webmail_sender,
+.mayhen_admin_webmail_row.is-unread .mayhen_admin_webmail_subject {
+    font-weight: 700;
+    color: #0F172A;
+}
+
+.mayhen_admin_webmail_time {
+    font-size: 0.72rem;
+    color: #64748B;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.mayhen_admin_webmail_subject {
+    font-size: 0.82rem;
+    color: #1E293B;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    margin-bottom: 3px;
+}
+
+.mayhen_admin_webmail_snippet {
+    font-size: 0.76rem;
+    color: #64748B;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mayhen_admin_webmail_row_meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.mayhen_admin_webmail_tag {
+    display: inline-block;
+    font-size: 0.68rem;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: #F1F5F9;
+    color: #475569;
+}
+
+/* Right Column: Reader Pane */
+.mayhen_admin_webmail_reader {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background: #FFFFFF;
+}
+
+.mayhen_admin_webmail_reader_empty {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 24px;
+    text-align: center;
+    color: #64748B;
+}
+
+.mayhen_admin_webmail_reader_head {
+    padding: 16px 20px;
+    border-bottom: 1px solid #E2E8F0;
+    background: #FAFAF9;
+}
+
+.mayhen_admin_webmail_reader_subject {
+    font-size: 1.08rem;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 0 0 10px;
+    line-height: 1.35;
+}
+
+.mayhen_admin_webmail_reader_meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 0.8rem;
+    color: #475569;
+}
+
+.mayhen_admin_webmail_reader_toolbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+}
+
+.mayhen_admin_webmail_reader_body {
+    flex: 1;
+    padding: 20px;
+    overflow-y: auto;
+    font-size: 0.875rem;
+    line-height: 1.65;
+    color: #1E293B;
+    word-break: break-word;
+}
+
+.mayhen_admin_webmail_reader_body img {
+    max-width: 100%;
+    height: auto;
+}
+
+.mayhen_admin_webmail_attachments {
+    padding: 12px 20px;
+    border-top: 1px solid #E2E8F0;
+    background: #F8FAFC;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.mayhen_admin_webmail_att_chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    font-size: 0.78rem;
+    color: #1E293B;
+    text-decoration: none;
+}
+
+.mayhen_admin_webmail_att_chip:hover {
+    border-color: #2563EB;
+    color: #2563EB;
+}
+
+/* Quick Reply Box */
+.mayhen_admin_webmail_quick_reply {
+    border-top: 1px solid #E2E8F0;
+    padding: 14px 20px;
+    background: #F8FAFC;
+}
+
+.mayhen_admin_webmail_quick_reply textarea {
+    width: 100%;
+    min-height: 76px;
+    padding: 10px 12px;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 0.84rem;
+    resize: vertical;
+    background: #FFFFFF;
+}
+
+.mayhen_admin_webmail_quick_reply_foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 8px;
+    gap: 10px;
+}
+
+/* Modals (Compose & Settings) */
+.mayhen_admin_webmail_modal_backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 1200;
+}
+
+.mayhen_admin_webmail_modal_backdrop.is-open {
+    display: flex;
+}
+
+.mayhen_admin_webmail_modal {
+    width: 100%;
+    max-width: 680px;
+    max-height: 90vh;
+    overflow-y: auto;
+    background: #FFFFFF;
+    border-radius: 12px;
+    border: 1px solid #E2E8F0;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.22);
+}
+
+.mayhen_admin_webmail_modal--wide {
+    max-width: 820px;
+}
+
+.mayhen_admin_webmail_modal_head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid #E2E8F0;
+}
+
+.mayhen_admin_webmail_modal_title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #0F172A;
+}
+
+.mayhen_admin_webmail_modal_close {
+    border: none;
+    background: transparent;
+    font-size: 1.25rem;
+    color: #64748B;
+    cursor: pointer;
+    padding: 4px 8px;
+}
+
+.mayhen_admin_webmail_modal_body {
+    padding: 18px 20px;
+}
+
+.mayhen_admin_webmail_form_grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.mayhen_admin_webmail_field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-bottom: 12px;
+}
+
+.mayhen_admin_webmail_field label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #334155;
+}
+
+.mayhen_admin_webmail_field input,
+.mayhen_admin_webmail_field select,
+.mayhen_admin_webmail_field textarea {
+    width: 100%;
+    padding: 8px 11px;
+    border: 1px solid #CBD5E1;
+    border-radius: 7px;
+    font-size: 0.84rem;
+    color: #0F172A;
+    background: #FFFFFF;
+}
+
+.mayhen_admin_webmail_mailbox_card {
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 14px;
+    background: #F8FAFC;
+}
+
+.mayhen_admin_webmail_status_toast {
+    margin-bottom: 14px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 0.84rem;
+    display: none;
+}
+
+.mayhen_admin_webmail_status_toast.is-visible {
+    display: block;
+}
+
+.mayhen_admin_webmail_status_toast.is-ok {
+    background: #ECFDF5;
+    border: 1px solid #A7F3D0;
+    color: #065F46;
+}
+
+.mayhen_admin_webmail_status_toast.is-err {
+    background: #FEF2F2;
+    border: 1px solid #FECACA;
+    color: #991B1B;
+}
+
+@media (max-width: 1100px) {
+    .mayhen_admin_webmail_shell {
+        grid-template-columns: 200px minmax(240px, 1fr);
+    }
+    .mayhen_admin_webmail_reader {
+        grid-column: 1 / -1;
+        border-top: 1px solid #E2E8F0;
+        min-height: 420px;
+    }
+}
+
+@media (max-width: 720px) {
+    .mayhen_admin_webmail_shell {
+        grid-template-columns: 1fr;
+    }
+    .mayhen_admin_webmail_rail,
+    .mayhen_admin_webmail_list_col {
+        border-right: none;
+        border-bottom: 1px solid #E2E8F0;
+    }
+    .mayhen_admin_webmail_form_grid {
+        grid-template-columns: 1fr;
+    }
+}

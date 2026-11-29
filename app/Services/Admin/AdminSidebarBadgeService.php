@@ -95,7 +95,9 @@ class AdminSidebarBadgeService
         $pendingModeration = $this->countTable('content_reports', static fn ($q) => $q->whereIn('status', ['pending', 'open']));
         $totalModeration = $this->countTable('content_reports');
 
-        $inboxTotal = $pendingOrders + $openTickets + $pendingWishes + $pendingModeration;
+        $unreadAdminEmails = $this->countTable('admin_mail_messages', static fn ($q) => $q->where('folder', 'inbox')->where('is_read', false));
+
+        $inboxTotal = $pendingOrders + $openTickets + $pendingWishes + $pendingModeration + $unreadAdminEmails;
 
         return [
             // Tổng quan & Docs & Trí tuệ

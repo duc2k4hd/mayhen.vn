@@ -43,3 +43,8 @@ Schedule::command('ai:brain:work --once --budget-seconds=240 --max-tasks=2')
 Schedule::command('queue:work --stop-when-empty --tries=3 --timeout=25')
     ->everyMinute()
     ->withoutOverlapping();
+
+// Tự động kéo thư đến IMAP cho 3 hộp thư Admin (admin@, support@, no-reply@mayhen.vn) mỗi 5 phút
+Schedule::command('mayhen:sync-admin-mailboxes --limit=30')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(10);
