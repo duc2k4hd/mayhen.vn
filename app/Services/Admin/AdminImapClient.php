@@ -18,6 +18,8 @@ class AdminImapClient
 
     protected int $tagCounter = 0;
 
+    protected string $connectedTarget = '';
+
     public function __destruct()
     {
         $this->disconnect();
@@ -57,6 +59,7 @@ class AdminImapClient
 
         stream_set_timeout($socket, $timeoutSeconds);
         $this->socket = $socket;
+        $this->connectedTarget = "{$host}:{$port}";
 
         $greeting = $this->readLine();
         if (! str_starts_with($greeting, '* OK')) {
@@ -78,7 +81,20 @@ class AdminImapClient
     {
         $u = $this->quoteImapString($username);
         $p = $this->quoteImapString($password);
-        $this->sendCommand("LOGIN {$u} {$p}");
+
+        try {
+            $this->sendCommand("LOGIN {$u} {$p}");
+        } catch (RuntimeException $loginErr) {
+            // Fallback sang AUTHENTICATE PLAIN (hỗ trợ tốt mật khẩu chứa ký tự đặc biệt / UTF-8)
+            try {
+                $token = base64_encode("\0{$username}\0{$password}");
+                $this->sendCommand("AUTHENTICATE PLAIN {$token}");
+            } catch (RuntimeException) {
+                throw new RuntimeException(
+                    "Đăng nhập IMAP ({$this->connectedTarget}) thất bại cho {$username}: {$loginErr->getMessage()}"
+                );
+            }
+        }
     }
 
     /**

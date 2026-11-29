@@ -158,11 +158,11 @@ class AdminMailbox extends Model
             $existing = self::where('slug', $item['slug'])->first();
             if ($existing) {
                 $dirty = false;
-                if (empty($existing->smtp_host)) {
+                if (empty($existing->smtp_host) || ($existing->smtp_host === 'smtp.gmail.com' && $smtpHost !== 'smtp.gmail.com')) {
                     $existing->smtp_host = $smtpHost;
                     $dirty = true;
                 }
-                if (empty($existing->imap_host)) {
+                if (empty($existing->imap_host) || ($existing->imap_host === 'imap.gmail.com' && $imapHost !== 'imap.gmail.com')) {
                     $existing->imap_host = $imapHost;
                     $dirty = true;
                 }
