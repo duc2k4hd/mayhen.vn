@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="{{ asset('assets/client/css/pages/calendar.css') }}?v={{ filemtime(public_path('assets/client/css/pages/calendar.css')) }}">
 @endpush
 
+@if (!empty($isIndexable))
 @push('structured_data')
     @php
         $calSchemas = [
@@ -65,6 +66,7 @@
     @endphp
     <script type="application/ld+json">{!! json_encode($calSchemas, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
 @endpush
+@endif
 
 @section('content')
 @php
@@ -90,11 +92,11 @@
                     <h1 class="mayhen_calendar_h1">{{ $pageMeta['h1'] ?? 'Xem Lịch Âm & Lịch Vạn Niên Online Miễn Phí Hôm Nay' }}</h1>
                 </div>
                 <div class="mayhen_calendar_quick_links">
-                    <a href="{{ route('calendar.converter') }}" class="mayhen_calendar_pill_link">⇄ Đổi Ngày Âm Dương</a>
-                    <a href="{{ route('calendar.year', ['year' => $d['solar']['year']]) }}" class="mayhen_calendar_pill_link">📅 Lịch Năm {{ $d['solar']['year'] }}</a>
-                    <a href="{{ route('calendar.solar_terms') }}" class="mayhen_calendar_pill_link">☀ 24 Tiết Khí</a>
-                    <a href="{{ route('calendar.anniversary') }}" class="mayhen_calendar_pill_link">🕯 Tính Ngày Giỗ</a>
-                    <a href="{{ route('calendar.my_events') }}" class="mayhen_calendar_pill_link">🏡 Lịch Gia Đình</a>
+                    <a href="{{ route('calendar.converter') }}" class="mayhen_calendar_pill_link" rel="nofollow">⇄ Đổi Ngày Âm Dương</a>
+                    <a href="{{ route('calendar.year', ['year' => $d['solar']['year']]) }}" class="mayhen_calendar_pill_link" rel="nofollow">📅 Lịch Năm {{ $d['solar']['year'] }}</a>
+                    <a href="{{ route('calendar.solar_terms') }}" class="mayhen_calendar_pill_link" rel="nofollow">☀ 24 Tiết Khí</a>
+                    <a href="{{ route('calendar.anniversary') }}" class="mayhen_calendar_pill_link" rel="nofollow">🕯 Tính Ngày Giỗ</a>
+                    <a href="{{ route('calendar.my_events') }}" class="mayhen_calendar_pill_link" rel="nofollow">🏡 Lịch Gia Đình</a>
                 </div>
             </div>
 
@@ -224,7 +226,7 @@
                         <div style="display: flex; gap: 8px; align-items: center;">
                             <button type="button" id="calPrevMonthBtn" class="mayhen_calendar_btn_outline">‹ Tháng trước</button>
                             <button type="button" id="calNextMonthBtn" class="mayhen_calendar_btn_outline">Tháng sau ›</button>
-                            <a href="{{ route('calendar.year', ['year' => $d['solar']['year']]) }}" class="mayhen_calendar_btn_outline">Xem cả năm</a>
+                            <a href="{{ route('calendar.year', ['year' => $d['solar']['year']]) }}" class="mayhen_calendar_btn_outline" rel="nofollow">Xem cả năm</a>
                         </div>
                     </div>
 
@@ -499,7 +501,7 @@
                     </p>
                 </div>
                 <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                    <a href="{{ route('calendar.my_events') }}" class="mayhen_calendar_btn_primary">🏡 Mở Lịch Gia Đình</a>
+                    <a href="{{ route('calendar.my_events') }}" class="mayhen_calendar_btn_primary" rel="nofollow">🏡 Mở Lịch Gia Đình</a>
                     <a href="{{ route('templates.index') }}" class="mayhen_calendar_btn_outline">💌 Tạo Thiệp Cưới Online</a>
                     <a href="{{ route('tuvi.index') }}" class="mayhen_calendar_btn_outline">✦ Lập Lá Số Tử Vi</a>
                 </div>

@@ -49,6 +49,7 @@
         'loi-moi/*',
         'gia-pha/*',
         'gieo-que/*',
+        'lich-am/*',
         'thiep-su-kien/xem-thu*',
         'thiep-su-kien/tao-thu*',
         'dang-nhap*',
@@ -157,4 +158,5 @@
 
 <!-- Page Specific Styles & Schema -->
 @stack('styles')
+@stack('structured_data')
 @stack('schema')

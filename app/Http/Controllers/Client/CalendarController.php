@@ -39,7 +39,7 @@ class CalendarController extends Controller
     /**
      * Trang chính SEO & Lịch Âm Hôm Nay (/lich-am).
      */
-    public function index(Request $request, ?string $focusSection = null): View
+    public function index(Request $request, ?string $focusSection = null): View|Response
     {
         $today = $this->calendar->todayVn();
         $city = (string) $request->query('city', 'ha-noi');
@@ -85,7 +85,9 @@ class CalendarController extends Controller
             ],
         };
 
-        return view('client.pages.calendar.index', [
+        $isIndexable = $focusSection === null;
+
+        $payload = [
             'todayIso' => $today->format('Y-m-d'),
             'dayBundle' => $dayBundle,
             'monthGrid' => $monthGrid,
@@ -97,14 +99,22 @@ class CalendarController extends Controller
             'fiveElements' => VietnameseCalendarEngine::FIVE_ELEMENTS,
             'focusSection' => $focusSection,
             'pageMeta' => $pageMeta,
-            'isIndexable' => true,
-        ]);
+            'isIndexable' => $isIndexable,
+        ];
+
+        if (! $isIndexable) {
+            return response()
+                ->view('client.pages.calendar.index', $payload)
+                ->header('X-Robots-Tag', 'noindex, nofollow');
+        }
+
+        return view('client.pages.calendar.index', $payload);
     }
 
     /**
-     * Xem chi tiết một ngày cụ thể (/lich-am/ngay/{date}).
+     * Xem chi tiết một ngày cụ thể (/lich-am/ngay/{date}) — đánh dấu noindex để chỉ tập trung SEO trang chính /lich-am.
      */
-    public function showDay(Request $request, string $date): View
+    public function showDay(Request $request, string $date): Response
     {
         if (! preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $m)) {
             abort(404);
@@ -124,8 +134,8 @@ class CalendarController extends Controller
         $countdowns = $this->holidays->getUpcomingCountdowns($d, $mo, $y);
         $dailyExplain = $this->ai->getDailyPublicExplanation($dayBundle, allowAi: false);
 
-        // Chống crawl trap 73.000 trang: chỉ index các ngày trong vòng năm hiện tại +/- 1
-        $isIndexable = abs($y - $today->year) <= 1;
+        // Chỉ SEO duy nhất trang chính /lich-am để tránh loãng crawl budget và trùng lặp nội dung theo ngày.
+        $isIndexable = false;
 
         $pageMeta = [
             'title' => sprintf('Lịch Âm Ngày %02d/%02d/%04d (%s) — Lịch Vạn Niên Mây Hẹn', $d, $mo, $y, $dayBundle['day']['lunar']['label_short']),
@@ -145,7 +155,7 @@ class CalendarController extends Controller
             ),
         ];
 
-        return view('client.pages.calendar.index', [
+        return response()->view('client.pages.calendar.index', [
             'todayIso' => $today->format('Y-m-d'),
             'dayBundle' => $dayBundle,
             'monthGrid' => $monthGrid,
@@ -158,13 +168,13 @@ class CalendarController extends Controller
             'focusSection' => null,
             'pageMeta' => $pageMeta,
             'isIndexable' => $isIndexable,
-        ]);
+        ])->header('X-Robots-Tag', 'noindex, nofollow');
     }
 
     /**
      * Lịch Năm 12 Tháng Dương Lịch + 12/13 Tháng Âm Lịch (/lich-am/nam/{year}).
      */
-    public function showYear(int $year): View
+    public function showYear(int $year): Response
     {
         if ($year < VietnameseCalendarEngine::MIN_YEAR || $year > VietnameseCalendarEngine::MAX_YEAR) {
             abort(404);
@@ -180,21 +190,21 @@ class CalendarController extends Controller
         $tetDay = $this->calendar->convertLunarToSolar(1, 1, $year, false);
         $today = $this->calendar->todayVn();
 
-        return view('client.pages.calendar.year', [
+        return response()->view('client.pages.calendar.year', [
             'year' => $year,
             'tetDay' => $tetDay,
             'lunarMonths' => $lunarMonths,
             'leapMonth' => $leapMonth,
             'solarTerms' => $solarTerms,
             'monthsGrid' => $monthsGrid,
-            'isIndexable' => abs($year - $today->year) <= 5,
-        ]);
+            'isIndexable' => false,
+        ])->header('X-Robots-Tag', 'noindex, nofollow');
     }
 
     /**
      * Lịch Gia Đình Riêng Tư (/lich-am/lich-cua-toi — yêu cầu đăng nhập, noindex).
      */
-    public function myEvents(Request $request): View
+    public function myEvents(Request $request): Response
     {
         $user = $request->user();
         $today = $this->calendar->todayVn();
@@ -253,10 +263,10 @@ class CalendarController extends Controller
 
         usort($upcoming, fn (array $a, array $b): int => ($a['days_left'] ?? 9999) <=> ($b['days_left'] ?? 9999));
 
-        return view('client.pages.calendar.my-events', [
+        return response()->view('client.pages.calendar.my-events', [
             'upcoming' => $upcoming,
             'todayIso' => $today->format('Y-m-d'),
-        ]);
+        ])->header('X-Robots-Tag', 'noindex, nofollow');
     }
 
     public function storeEvent(Request $request): JsonResponse
