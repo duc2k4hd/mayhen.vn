@@ -4,7 +4,7 @@
 @section('meta_description', 'Tra cứu trọn bộ Lịch Âm năm ' . $year . ' (' . $tetDay['can_chi']['year']['label'] . '): Mùng 1 Tết Dương lịch ' . $tetDay['solar']['label'] . ', danh sách ' . count($lunarMonths) . ' tháng Âm lịch' . ($leapMonth ? ' (có tháng ' . $leapMonth . ' nhuận)' : '') . ' và 24 tiết khí.')
 @section('canonical', route('calendar.year', ['year' => $year]))
 @if (empty($isIndexable))
-    @section('robots', 'noindex, nofollow')
+    @section('robots', 'noindex, follow')
 @endif
 
 @push('styles')
@@ -26,11 +26,11 @@
                 </div>
                 <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                     @if ($year > 1900)
-                        <a href="{{ route('calendar.year', ['year' => $year - 1]) }}" class="mayhen_calendar_btn_outline" rel="nofollow">← Năm {{ $year - 1 }}</a>
+                        <a href="{{ route('calendar.year', ['year' => $year - 1]) }}" class="mayhen_calendar_btn_outline">← Năm {{ $year - 1 }}</a>
                     @endif
                     <a href="{{ route('calendar.index') }}" class="mayhen_calendar_btn_primary">Lịch Hôm Nay</a>
                     @if ($year < 2100)
-                        <a href="{{ route('calendar.year', ['year' => $year + 1]) }}" class="mayhen_calendar_btn_outline" rel="nofollow">Năm {{ $year + 1 }} →</a>
+                        <a href="{{ route('calendar.year', ['year' => $year + 1]) }}" class="mayhen_calendar_btn_outline">Năm {{ $year + 1 }} →</a>
                     @endif
                 </div>
             </div>
@@ -70,7 +70,6 @@
                                     <div class="mayhen_calendar_cell is-empty" style="min-height: 40px;"></div>
                                 @else
                                     <a href="{{ route('calendar.day', ['date' => $cell['iso']]) }}"
-                                       rel="nofollow"
                                        class="mayhen_calendar_cell {{ $cell['is_weekend'] ? 'is-weekend' : '' }}"
                                        style="min-height: 40px; padding: 4px 2px; text-decoration: none;">
                                         <span class="mayhen_calendar_cell_solar" style="font-size: 13px;">{{ $cell['solar_day'] }}</span>

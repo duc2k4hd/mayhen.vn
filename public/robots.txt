@@ -11,7 +11,6 @@ Allow: /lien-he
 Allow: /cau-hoi-thuong-gap
 Allow: /tu-van-goi-cuoi
 Allow: /docs/
-Allow: /lich-am$
 Allow: /trang/
 Allow: /sitemap.xml
 Allow: /sitemap-pages.xml
@@ -35,8 +34,6 @@ Disallow: /tao-thiep-tu-dong/
 Disallow: /thiep/
 Disallow: /trinh-chieu/
 Disallow: /checkin/
-Disallow: /lich-am/api/
-Disallow: /lich-am/lich-cua-toi
 Disallow: /*?*q=
 
 Sitemap: https://mayhen.vn/sitemap.xml

@@ -105,7 +105,7 @@ class CalendarController extends Controller
         if (! $isIndexable) {
             return response()
                 ->view('client.pages.calendar.index', $payload)
-                ->header('X-Robots-Tag', 'noindex, nofollow');
+                ->header('X-Robots-Tag', 'noindex, follow');
         }
 
         return view('client.pages.calendar.index', $payload);
@@ -168,7 +168,7 @@ class CalendarController extends Controller
             'focusSection' => null,
             'pageMeta' => $pageMeta,
             'isIndexable' => $isIndexable,
-        ])->header('X-Robots-Tag', 'noindex, nofollow');
+        ])->header('X-Robots-Tag', 'noindex, follow');
     }
 
     /**
@@ -198,7 +198,7 @@ class CalendarController extends Controller
             'solarTerms' => $solarTerms,
             'monthsGrid' => $monthsGrid,
             'isIndexable' => false,
-        ])->header('X-Robots-Tag', 'noindex, nofollow');
+        ])->header('X-Robots-Tag', 'noindex, follow');
     }
 
     /**

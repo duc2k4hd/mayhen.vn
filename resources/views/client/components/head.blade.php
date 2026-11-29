@@ -49,7 +49,6 @@
         'loi-moi/*',
         'gia-pha/*',
         'gieo-que/*',
-        'lich-am/*',
         'thiep-su-kien/xem-thu*',
         'thiep-su-kien/tao-thu*',
         'dang-nhap*',
@@ -63,8 +62,8 @@
         'tai-khoan*',
         'api*'
     );
-    // Các trang có query params tìm kiếm lọc nội bộ cũng không index để tránh duplicate content
-    $isNonMainPage = false;
+    // Các trang có query params tìm kiếm lọc nội bộ hoặc trang con /lich-am/* cho bot crawl nhưng noindex, follow
+    $isNonMainPage = request()->is('lich-am/*');
 @endphp
 @if (trim($__env->yieldContent('robots')))
     <meta name="robots" content="@yield('robots')">
