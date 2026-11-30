@@ -1,10 +1,8 @@
 /**
  * Mây Hẹn — Hộp thoại "Tải video" của Studio Slide 16:9.
- * Gọi API Laravel (hàng đợi + Video Render Worker), hiển thị tiến trình thật theo số frame đã dựng,
- * cho phép hủy, thử lại và tải lại video đã hoàn thành.
+ * Dựng MP4 hoàn toàn ở trình duyệt (PixiJS/WebGL + WebCodecs + Mediabunny). Bộ thư viện (~200 KB) chỉ được nạp
+ * lười khi khách bấm "Tạo video". Laravel chỉ cấp quyền theo gói; không upload hay lưu video trên hosting.
  */
-
-const POLL_MS = 2500;
 
 function ready(fn) {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn, { once: true });
@@ -18,7 +16,8 @@ ready(() => {
     const $ = (sel) => modal.querySelector(sel);
     const el = {
         quality: $('[data-ms-video-quality]'),
-        fps: $('[data-ms-video-fps]'),
+        hint: $('[data-ms-video-hint]'),
+        warning: $('[data-ms-video-warning]'),
         progress: $('[data-ms-video-progress]'),
         bar: $('[data-ms-video-bar]'),
         status: $('[data-ms-video-status]'),
@@ -26,179 +25,142 @@ ready(() => {
         upgrade: $('[data-ms-video-upgrade]'),
         start: $('[data-ms-video-start]'),
         cancel: $('[data-ms-video-cancel]'),
-        retry: $('[data-ms-video-retry]'),
-        download: $('[data-ms-video-download]'),
         close: $('[data-ms-video-close]'),
     };
-    const baseUrl = modal.dataset.optionsUrl;
-    const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+    const state = { options: null, quality: null, running: false, controller: null };
 
-    const state = { options: null, quality: null, fps: 30, render: null, timer: null };
+    const show = (node, text) => { node.hidden = !text; node.textContent = text || ''; };
+    const formatMb = (bytes) => `${(bytes / 1048576).toFixed(1)} MB`;
 
-    const api = async (url, method = 'GET', body = null) => {
-        const res = await fetch(url, {
-            method,
-            headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf },
-            body: body ? JSON.stringify(body) : undefined,
-            credentials: 'same-origin',
-        });
-        const json = await res.json().catch(() => ({}));
-        if (!res.ok) {
-            const error = new Error(json.message || 'Có lỗi xảy ra, vui lòng thử lại.');
-            error.status = res.status;
-            throw error;
-        }
-        return json;
-    };
-
-    const showError = (message) => {
-        el.error.hidden = !message;
-        el.error.textContent = message || '';
-    };
-
-    const formatSize = (bytes) => {
-        if (!bytes) return '';
-        return bytes > 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.round(bytes / 1024)} KB`;
-    };
-
-    function renderChoices(container, items, current, onPick) {
-        container.innerHTML = '';
-        items.forEach((item) => {
+    function renderChoices() {
+        const o = state.options;
+        el.quality.innerHTML = '';
+        o.qualities.forEach((q) => {
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'mayhen_slideshow_studio_video_choice';
-            btn.textContent = item.label;
-            btn.disabled = Boolean(item.disabled);
-            btn.setAttribute('aria-pressed', String(item.value === current));
-            if (item.value === current) btn.classList.add('is-active');
-            btn.addEventListener('click', () => onPick(item.value));
-            container.appendChild(btn);
+            btn.textContent = q.allowed ? q.label : `${q.label} (gói ${q.min_tier === 'pro' ? 'Pro VIP' : 'Plus'})`;
+            btn.disabled = !q.allowed || state.running;
+            btn.setAttribute('aria-pressed', String(q.value === state.quality));
+            if (q.value === state.quality) btn.classList.add('is-active');
+            btn.addEventListener('click', () => { state.quality = q.value; renderChoices(); });
+            el.quality.appendChild(btn);
         });
-    }
-
-    function renderOptions() {
-        const o = state.options;
-        const has4k = o.qualities.some((q) => q.value === '4k');
-        const has60 = o.fps.includes(60);
-
-        renderChoices(el.quality, [
-            { value: '1080p', label: 'Full HD 1080p', disabled: !o.qualities.some((q) => q.value === '1080p') },
-            { value: '4k', label: has4k ? '4K Ultra HD' : '4K (gói Pro VIP)', disabled: !has4k },
-        ], state.quality, (v) => { state.quality = v; renderOptions(); });
-
-        renderChoices(el.fps, [
-            { value: 30, label: '30 FPS', disabled: !o.fps.includes(30) },
-            { value: 60, label: has60 ? '60 FPS' : '60 FPS (gói Pro VIP)', disabled: !has60 },
-        ], state.fps, (v) => { state.fps = v; renderOptions(); });
-
+        const picked = o.qualities.find((q) => q.value === state.quality);
+        el.hint.textContent = picked ? `${picked.label} · ${o.fps} FPS · bitrate mặc định ${picked.bitrate / 1e6} Mbps` : '';
         el.upgrade.hidden = !o.upgrade_url;
         if (o.upgrade_url) {
             el.upgrade.href = o.upgrade_url;
-            el.upgrade.textContent = o.qualities.length === 0 ? 'Nâng cấp gói Plus để tải video' : 'Nâng cấp gói Pro VIP để mở khóa 4K và 60 FPS';
-        }
-    }
-
-    function renderRender(render) {
-        state.render = render;
-        const active = ['queued', 'rendering', 'encoding'].includes(render.status);
-        const done = render.status === 'completed' && render.downloadable;
-
-        el.progress.hidden = !(active || done);
-        el.bar.style.width = `${render.progress}%`;
-        const phaseText = {
-            queued: 'Đang xếp hàng chờ dựng video…',
-            rendering: `Đang dựng frame ${render.progress_frame.toLocaleString('vi-VN')}/${render.total_frames.toLocaleString('vi-VN')} (${render.progress}%)`,
-            encoding: 'Đang nén video MP4 và kiểm tra chất lượng…',
-        };
-        el.status.textContent = done
-            ? `Video ${render.quality_label} · ${render.fps} FPS đã sẵn sàng${render.file_size ? ` (${formatSize(render.file_size)})` : ''}.`
-            : (phaseText[render.status] || '');
-
-        const failed = render.status === 'failed';
-        const cancelled = render.status === 'cancelled';
-        showError(failed ? render.error : (cancelled ? 'Đã hủy dựng video.' : ''));
-
-        el.start.hidden = active || done;
-        el.start.textContent = 'Tạo video';
-        el.cancel.hidden = !active;
-        el.retry.hidden = !(failed || cancelled);
-        el.download.hidden = !done;
-        if (done) el.download.href = render.download_url;
-        modal.querySelector('[data-ms-video-quality-wrap]').hidden = active;
-        modal.querySelector('[data-ms-video-fps-wrap]').hidden = active;
-
-        clearTimeout(state.timer);
-        if (active) state.timer = setTimeout(poll, POLL_MS);
-    }
-
-    async function poll() {
-        if (!state.render || modal.hidden) return;
-        try {
-            const { render } = await api(`${baseUrl}/${state.render.id}`);
-            renderRender(render);
-        } catch (e) {
-            state.timer = setTimeout(poll, POLL_MS * 2);
+            el.upgrade.textContent = o.tier === 'plus' ? 'Nâng cấp gói Pro VIP để mở khóa video 4K' : 'Nâng cấp gói Plus để tải video';
         }
     }
 
     async function load() {
-        showError('');
+        show(el.error, '');
+        show(el.warning, '');
+        el.progress.hidden = true;
         try {
-            state.options = await api(baseUrl);
+            const res = await fetch(modal.dataset.optionsUrl, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+            if (!res.ok) throw new Error('Không tải được thông tin gói dịch vụ. Vui lòng thử lại.');
+            state.options = await res.json();
         } catch (e) {
-            showError(e.message);
+            show(el.error, e.message);
+            el.start.disabled = true;
             return;
         }
         const o = state.options;
-        if (!o.enabled) {
-            showError('Tính năng xuất video đang tạm bảo trì. Vui lòng thử lại sau.');
-            el.start.disabled = true;
-        } else {
-            el.start.disabled = o.qualities.length === 0;
-        }
-        state.quality = o.qualities.some((q) => q.value === '1080p') ? '1080p' : (o.qualities[0]?.value ?? '1080p');
-        state.fps = 30;
-        renderOptions();
-
-        // Nếu đang có video đang dựng / vừa xong thì hiển thị luôn.
-        const latest = o.recent.find((r) => ['queued', 'rendering', 'encoding'].includes(r.status)) || o.recent.find((r) => r.downloadable);
-        if (latest) renderRender(latest);
-        else {
-            el.progress.hidden = true;
-            el.download.hidden = true;
-            el.cancel.hidden = true;
-            el.retry.hidden = true;
-            el.start.hidden = false;
-        }
+        state.quality = o.default_quality;
+        renderChoices();
+        const reasons = {
+            plan_required: 'Tải video slide dành cho tài khoản gói Plus trở lên.',
+            invitation_expired: 'Link thiệp cưới đã hết hạn nên không thể xuất video. Vui lòng gia hạn thiệp trước.',
+            no_slideshow: 'Hãy mở và lưu Slide Trình Chiếu trước khi xuất video.',
+        };
+        show(el.error, o.can_export ? '' : (reasons[o.reason] || 'Không thể xuất video lúc này.'));
+        el.start.disabled = !o.can_export;
     }
 
-    async function create() {
-        showError('');
-        el.start.disabled = true;
+    function setRunning(running) {
+        state.running = running;
+        el.start.hidden = running;
+        el.cancel.hidden = !running;
+        el.close.disabled = false;
+        if (state.options) renderChoices();
+    }
+
+    async function start() {
+        const o = state.options;
+        if (!o?.can_export || state.running) return;
+        show(el.error, '');
+        show(el.warning, '');
+
+        // Phải mở hộp thoại lưu file NGAY trong thao tác bấm (cần user gesture) → ghi theo luồng ra đĩa, không giữ cả file trong RAM.
+        let fileHandle = null;
+        if (typeof window.showSaveFilePicker === 'function') {
+            try {
+                fileHandle = await window.showSaveFilePicker({
+                    suggestedName: `${o.file_name}-${state.quality}.mp4`,
+                    types: [{ description: 'Video MP4', accept: { 'video/mp4': ['.mp4'] } }],
+                });
+            } catch (e) {
+                if (e?.name === 'AbortError') return; // khách đóng hộp thoại lưu file
+                fileHandle = null; // không dùng được → ghi vào bộ nhớ rồi tải xuống
+            }
+        }
+
+        setRunning(true);
+        el.progress.hidden = false;
+        el.bar.style.width = '0%';
+        el.status.textContent = 'Đang tải bộ dựng video…';
+
+        const controller = new AbortController();
+        state.controller = controller;
         try {
-            const { render, cached } = await api(baseUrl, 'POST', { quality: state.quality, fps: state.fps });
-            renderRender(render);
-            if (cached) el.status.textContent = `${el.status.textContent} (dùng lại video đã tạo, không cần dựng lại)`;
+            const api = await import(/* @vite-ignore */ modal.dataset.bundleUrl); // nạp lười PixiJS + Mediabunny
+            const support = await api.checkSupport(state.quality, { fps: o.fps });
+            if (!support.ok) throw new api.ExportError(support.issues.join(' '), 'unsupported');
+            if (support.warnings.length) show(el.warning, support.warnings.join(' '));
+
+            const quality = o.qualities.find((q) => q.value === state.quality);
+            const result = await api.exportSlideshow({
+                renderUrl: o.render_url,
+                quality: state.quality,
+                fps: o.fps,
+                bitrate: quality.bitrate,
+                audio: o.audio,
+                fileHandle,
+                signal: controller.signal,
+                onProgress: ({ phase, frame, total, percent }) => {
+                    el.bar.style.width = `${percent}%`;
+                    el.status.textContent = phase === 'finalize'
+                        ? 'Đang đóng gói file MP4…'
+                        : `Đang dựng frame ${frame.toLocaleString('vi-VN')}/${total.toLocaleString('vi-VN')} (${percent}%)`;
+                },
+            });
+            el.bar.style.width = '100%';
+            if (result.blob) api.downloadBlob(result.blob, `${o.file_name}-${state.quality}.mp4`);
+            el.status.textContent = result.blob
+                ? `Hoàn tất! Video ${formatMb(result.bytes)} đã được tải xuống thiết bị của bạn.`
+                : 'Hoàn tất! Video đã được lưu vào file bạn chọn.';
         } catch (e) {
-            showError(e.message);
+            el.progress.hidden = true;
+            if (e?.name === 'AbortError') show(el.error, 'Đã hủy xuất video.');
+            else show(el.error, e?.message || 'Không thể xuất video trên thiết bị này.');
+            try { await fileHandle?.remove?.(); } catch { /* file rỗng còn sót: không quan trọng */ }
         } finally {
-            el.start.disabled = false;
+            state.controller = null;
+            setRunning(false);
         }
     }
 
     const open = () => { modal.hidden = false; load(); el.close.focus(); };
-    const close = () => { modal.hidden = true; clearTimeout(state.timer); };
+    const close = () => { if (state.running) return; modal.hidden = true; };
 
     document.querySelectorAll('[data-ms-video-open]').forEach((btn) => btn.addEventListener('click', open));
     el.close.addEventListener('click', close);
     modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.hidden) close(); });
-    el.start.addEventListener('click', create);
-    el.cancel.addEventListener('click', async () => {
-        try { renderRender((await api(`${baseUrl}/${state.render.id}/huy`, 'POST')).render); } catch (e) { showError(e.message); }
-    });
-    el.retry.addEventListener('click', async () => {
-        showError('');
-        try { renderRender((await api(`${baseUrl}/${state.render.id}/thu-lai`, 'POST')).render); } catch (e) { showError(e.message); }
-    });
+    el.start.addEventListener('click', start);
+    el.cancel.addEventListener('click', () => { el.status.textContent = 'Đang hủy…'; state.controller?.abort(); });
+    window.addEventListener('beforeunload', (e) => { if (state.running) { e.preventDefault(); e.returnValue = ''; } });
 });

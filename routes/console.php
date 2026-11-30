@@ -48,8 +48,3 @@ Schedule::command('queue:work --stop-when-empty --tries=3 --timeout=25')
 Schedule::command('mayhen:sync-admin-mailboxes --limit=50')
     ->everyFiveMinutes()
     ->withoutOverlapping(10);
-
-// Đánh dấu lỗi các job xuất video slide bị treo (worker mất kết nối) để khách bấm thử lại
-Schedule::command('mayhen:reap-slideshow-video-renders')
-    ->everyFiveMinutes()
-    ->withoutOverlapping();

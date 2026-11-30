@@ -555,6 +555,17 @@ export class WeddingSlideshowPlayer {
         );
     }
 
+    /** Mốc thời gian từng cảnh: [{start, dur}] (ms) — dùng chung cho Render Mode và bộ dựng hybrid. */
+    getSceneTimeline() {
+        let start = 0;
+        return this.getActiveSlides().map((s) => {
+            const dur = Math.max(MIN_SLIDE_MS, Number(s?.duration_ms) || this.state.defaultDurationMs);
+            const row = { start, dur };
+            start += dur;
+            return row;
+        });
+    }
+
     getActiveSlides() {
         const enabled = this.state.slides.filter((s) => s && s.enabled !== false);
         return enabled.length > 0 ? enabled : this.state.slides;
@@ -1049,12 +1060,19 @@ function exposeRenderApi(player) {
 
     window.__mayhenRender = {
         totalMs: player.getTotalDurationMs(),
+        timeline: player.getSceneTimeline(),
+        player,
         ready: Promise.all([waitImages(), waitFonts()]).then(() => {
             player.initSubtleDust();
             return true;
         }),
-        seek(tMs) {
+        /**
+         * Tua tới tMs. Mặc định chờ 2 frame vẽ (để chụp màn hình an toàn). Với `{ sync: true }` trả về ngay:
+         * dùng cho bộ dựng hybrid chỉ đọc computed style (getComputedStyle tự buộc tính lại style đồng bộ).
+         */
+        seek(tMs, options = {}) {
             player.renderSeek(Number(tMs) || 0);
+            if (options.sync) return Promise.resolve();
             return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         },
     };

@@ -475,9 +475,6 @@ Route::get('/api/vietqr/banks', [VietQrController::class, 'banks'])->name('api.v
 Route::get('/api/vietqr/{bank}/{account}', [VietQrController::class, 'generate'])->name('api.vietqr.generate');
 Route::get('/thiep/{slug}/share-card.svg', [ZaloShareController::class, 'shareCardSvg'])->name('invitation.share_card');
 Route::get('/thiep/{slug}/slide-trinh-chieu', [WeddingSlideshowController::class, 'play'])->name('invitation.slideshow.play');
-// Video Render Worker: trang Render Mode (URL ký tạm thời, không cần đăng nhập) + callback tiến trình có chữ ký HMAC
-Route::get('/video-render/{renderId}/frame', [SlideshowVideoController::class, 'frame'])->whereNumber('renderId')->middleware('signed:relative')->name('video_render.frame');
-Route::post('/api/video-worker/callback', [SlideshowVideoController::class, 'callback'])->middleware('throttle:600,1')->name('video_render.callback');
 Route::get('/thiep/{slug}', [InvitationEditorController::class, 'show'])->name('invitation.show');
 Route::post('/thiep/{slug}/mo-khoa', [InvitationEditorController::class, 'unlockPassword'])->middleware('throttle:20,1')->name('invitation.unlock');
 Route::post('/thiep/{slug}/rsvp', [GuestController::class, 'submitRsvp'])->middleware('throttle:guest_interactions')->name('rsvp.submit');
@@ -535,18 +532,11 @@ Route::middleware('auth')->group(function () {
         ->middleware('throttle:editor_actions')
         ->name('account.slideshow.reset');
 
-    // Xuất Slide Trình Chiếu thành video MP4 (Plus: Full HD 30fps · Pro: Full HD/4K, 30/60fps) qua hàng đợi + Video Render Worker
-    Route::prefix('/tai-khoan/thiep-cuoi/{invitationId}/slide-trinh-chieu/video')
+    // Xuất Slide Trình Chiếu thành MP4 ngay trên trình duyệt (PixiJS + WebCodecs + Mediabunny): Laravel chỉ cấp quyền theo gói
+    Route::get('/tai-khoan/thiep-cuoi/{invitationId}/slide-trinh-chieu/xuat-video', [SlideshowVideoController::class, 'options'])
         ->whereNumber('invitationId')
-        ->name('account.slideshow.video.')
-        ->group(function () {
-            Route::get('/', [SlideshowVideoController::class, 'options'])->name('options');
-            Route::post('/', [SlideshowVideoController::class, 'store'])->middleware('throttle:6,1')->name('store');
-            Route::get('/{renderId}', [SlideshowVideoController::class, 'status'])->whereNumber('renderId')->middleware('throttle:120,1')->name('status');
-            Route::post('/{renderId}/huy', [SlideshowVideoController::class, 'cancel'])->whereNumber('renderId')->middleware('throttle:20,1')->name('cancel');
-            Route::post('/{renderId}/thu-lai', [SlideshowVideoController::class, 'retry'])->whereNumber('renderId')->middleware('throttle:6,1')->name('retry');
-            Route::get('/{renderId}/tai-xuong', [SlideshowVideoController::class, 'download'])->whereNumber('renderId')->middleware('throttle:20,1')->name('download');
-        });
+        ->middleware('throttle:30,1')
+        ->name('account.slideshow.video.options');
     Route::get('/thanh-toan/thanh-cong/{orderCode}', [CheckoutController::class, 'firstSuccess'])->name('checkout.first_success');
     Route::post('/api/checkout/apply-coupon', [CheckoutController::class, 'applyCoupon'])->middleware('throttle:30,1')->name('checkout.apply_coupon');
     Route::post('/api/checkout/process', [CheckoutController::class, 'process'])->middleware('throttle:20,1')->name('checkout.process');

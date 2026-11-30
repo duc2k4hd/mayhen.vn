@@ -1232,3 +1232,22 @@ body.mayhen_slideshow_app_body {
     gap: 8px;
     margin-top: 18px;
 }
+
+.mayhen_slideshow_studio_video_hint {
+    margin: 8px 0 0;
+    font-size: 12px;
+    color: #6B645B;
+}
+
+.mayhen_slideshow_studio_video_warning {
+    margin: 10px 0 0;
+    padding: 9px 12px;
+    border-radius: 8px;
+    background: #FFF6E2;
+    color: #7A5A12;
+    font-size: 13px;
+}
+
+.mayhen_slideshow_studio_video_warning[hidden] {
+    display: none;
+}
