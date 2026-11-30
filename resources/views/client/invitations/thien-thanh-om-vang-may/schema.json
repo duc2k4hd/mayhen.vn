@@ -1,0 +1,602 @@
+{
+    "template_version": "2.0.0",
+    "slug": "thien-thanh-om-vang-may",
+    "name": "Thiên Thanh Ôm Vầng Mây",
+    "tier": "premium",
+    "sections": [
+        {
+            "id": "hero",
+            "title": "Ảnh Bìa & Mở Thư",
+            "icon": "heart",
+            "order": 1,
+            "fields": [
+                {
+                    "key": "hero_photo",
+                    "type": "image",
+                    "label": "Ảnh bìa & nền thiệp",
+                    "default": "/mau-thiep/thien-thanh-om-vang-may/assets/images/hero-couple.webp",
+                    "aspect": "3:4"
+                },
+                {
+                    "key": "groom_name",
+                    "type": "text",
+                    "label": "Tên Chú Rể",
+                    "default": "Nguyễn Văn Hoàng",
+                    "required": true,
+                    "maxLength": 60
+                },
+                {
+                    "key": "bride_name",
+                    "type": "text",
+                    "label": "Tên Cô Dâu",
+                    "default": "Trần Thị Lan",
+                    "required": true,
+                    "maxLength": 60
+                },
+                {
+                    "key": "wedding_date",
+                    "type": "date",
+                    "label": "Ngày Cưới (Dương lịch)",
+                    "default": "2026-12-12",
+                    "required": true
+                },
+                {
+                    "key": "lunar_date",
+                    "type": "text",
+                    "label": "Ngày Cưới (Âm lịch)",
+                    "default": "(Tức ngày 04 tháng 11 năm Bính Ngọ)",
+                    "maxLength": 100
+                },
+                {
+                    "key": "hero_subtitle",
+                    "type": "text",
+                    "label": "Dòng mở đầu phong thư",
+                    "default": "Thiệp Mời Cưới",
+                    "maxLength": 80
+                },
+                {
+                    "key": "music_url",
+                    "type": "audio",
+                    "label": "Nhạc nền thiệp cưới",
+                    "default": "/mau-thiep/thien-thanh-om-vang-may/assets/wedding-song.mp3"
+                }
+            ]
+        },
+        {
+            "id": "story",
+            "title": "Lời Mở & Chuyện Tình",
+            "icon": "book-open",
+            "order": 2,
+            "fields": [
+                {
+                    "key": "save_date_photo",
+                    "type": "image",
+                    "label": "Ảnh kỷ niệm Save The Date",
+                    "default": "/mau-thiep/thien-thanh-om-vang-may/assets/images/save-date.webp",
+                    "aspect": "3:4"
+                },
+                {
+                    "key": "love_quote",
+                    "type": "textarea",
+                    "label": "Lời ngỏ / Trích dẫn tình yêu",
+                    "default": "Giữa muôn vàn ngã rẽ của cuộc đời, điều dịu dàng nhất là được nắm tay nhau viết tiếp những tháng ngày bình yên phía trước.",
+                    "maxLength": 360
+                },
+                {
+                    "key": "groom_bio",
+                    "type": "textarea",
+                    "label": "Đôi lời về Chú Rể",
+                    "default": "Điềm đạm, chân thành và luôn là bờ vai ấm áp mang lại cảm giác an yên trong từng khoảnh khắc nhỏ bé.",
+                    "maxLength": 300
+                },
+                {
+                    "key": "bride_bio",
+                    "type": "textarea",
+                    "label": "Đôi lời về Cô Dâu",
+                    "default": "Dịu dàng, tinh tế và luôn thắp sáng mỗi ngày bằng nụ cười rạng rỡ cùng trái tim ấm áp yêu thương.",
+                    "maxLength": 300
+                }
+            ]
+        },
+        {
+            "id": "parents",
+            "title": "Thông Tin Gia Đình & Cặp Đôi",
+            "icon": "users",
+            "order": 3,
+            "fields": [
+                {
+                    "key": "groom_father",
+                    "type": "text",
+                    "label": "Tên Bố Chú Rể",
+                    "default": "Ông Nguyễn Văn Bình",
+                    "maxLength": 80
+                },
+                {
+                    "key": "groom_mother",
+                    "type": "text",
+                    "label": "Tên Mẹ Chú Rể",
+                    "default": "Bà Lê Thị Hoa",
+                    "maxLength": 80
+                },
+                {
+                    "key": "groom_address",
+                    "type": "text",
+                    "label": "Địa chỉ Nhà Trai",
+                    "default": "Ba Đình, Hà Nội",
+                    "maxLength": 140
+                },
+                {
+                    "key": "groom_title",
+                    "type": "text",
+                    "label": "Thứ bậc Chú Rể",
+                    "default": "Trưởng nam",
+                    "maxLength": 40
+                },
+                {
+                    "key": "groom_portrait",
+                    "type": "image",
+                    "label": "Ảnh chân dung Chú Rể",
+                    "default": "/mau-thiep/thien-thanh-om-vang-may/assets/images/groom-portrait.webp",
+                    "aspect": "3:4"
+                },
+                {
+                    "key": "bride_father",
+                    "type": "text",
+                    "label": "Tên Bố Cô Dâu",
+                    "default": "Ông Trần Văn Phúc",
+                    "maxLength": 80
+                },
+                {
+                    "key": "bride_mother",
+                    "type": "text",
+                    "label": "Tên Mẹ Cô Dâu",
+                    "default": "Bà Phạm Thị Mai",
+                    "maxLength": 80
+                },
+                {
+                    "key": "bride_address",
+                    "type": "text",
+                    "label": "Địa chỉ Nhà Gái",
+                    "default": "Cầu Giấy, Hà Nội",
+                    "maxLength": 140
+                },
+                {
+                    "key": "bride_title",
+                    "type": "text",
+                    "label": "Thứ bậc Cô Dâu",
+                    "default": "Thứ nữ",
+                    "maxLength": 40
+                },
+                {
+                    "key": "bride_portrait",
+                    "type": "image",
+                    "label": "Ảnh chân dung Cô Dâu",
+                    "default": "/mau-thiep/thien-thanh-om-vang-may/assets/images/bride-portrait.webp",
+                    "aspect": "3:4"
+                }
+            ]
+        },
+        {
+            "id": "countdown_calendar",
+            "title": "Đếm Ngược & Lịch Cưới",
+            "icon": "calendar",
+            "order": 4,
+            "fields": [
+                {
+                    "key": "wedding_time",
+                    "type": "text",
+                    "label": "Giờ khai tiệc chính",
+                    "default": "18:00",
+                    "maxLength": 20
+                },
+                {
+                    "key": "welcome_time",
+                    "type": "text",
+                    "label": "Giờ đón khách",
+                    "default": "17:30",
+                    "maxLength": 20
+                },
+                {
+                    "key": "countdown_title",
+                    "type": "text",
+                    "label": "Tiêu đề Đếm Ngược",
+                    "default": "Cùng đếm ngược",
+                    "maxLength": 80
+                },
+                {
+                    "key": "calendar_note",
+                    "type": "text",
+                    "label": "Ghi chú dưới lịch tháng",
+                    "default": "Ngày chung đôi ngập tràn yêu thương",
+                    "maxLength": 120
+                }
+            ]
+        },
+        {
+            "id": "events",
+            "title": "Sự Kiện & Bản Đồ",
+            "icon": "map-pin",
+            "order": 5,
+            "fields": [
+                {
+                    "key": "ceremony_title",
+                    "type": "text",
+                    "label": "Tên Lễ Cưới",
+                    "default": "Lễ Thành Hôn",
+                    "maxLength": 80
+                },
+                {
+                    "key": "ceremony_time",
+                    "type": "text",
+                    "label": "Giờ Lễ Thành Hôn",
+                    "default": "10:00",
+                    "maxLength": 30
+                },
+                {
+                    "key": "ceremony_venue",
+                    "type": "text",
+                    "label": "Địa điểm Lễ Thành Hôn",
+                    "default": "Tư Gia Nhà Trai",
+                    "maxLength": 120
+                },
+                {
+                    "key": "ceremony_address",
+                    "type": "text",
+                    "label": "Địa chỉ Lễ Thành Hôn",
+                    "default": "Số 18 Hoàng Diệu, Ba Đình, Hà Nội",
+                    "maxLength": 200
+                },
+                {
+                    "key": "ceremony_map_url",
+                    "type": "url",
+                    "label": "Link Google Maps Lễ Thành Hôn",
+                    "default": "https://maps.google.com/?q=Ba+Dinh+Ha+Noi"
+                },
+                {
+                    "key": "venue_name",
+                    "type": "text",
+                    "label": "Tên Trung Tâm Tiệc Cưới",
+                    "default": "Trung Tâm Tiệc Cưới Mộc Thư Garden",
+                    "maxLength": 120
+                },
+                {
+                    "key": "venue_address",
+                    "type": "text",
+                    "label": "Địa chỉ Tiệc Cưới",
+                    "default": "Số 68 Láng Hạ, Đống Đa, Hà Nội",
+                    "maxLength": 200
+                },
+                {
+                    "key": "reception_time",
+                    "type": "text",
+                    "label": "Giờ Tiệc Cưới",
+                    "default": "18:00",
+                    "maxLength": 30
+                },
+                {
+                    "key": "reception_map_url",
+                    "type": "url",
+                    "label": "Link Google Maps Tiệc Cưới",
+                    "default": "https://maps.google.com/?q=Lang+Ha+Dong+Da+Ha+Noi"
+                }
+            ]
+        },
+        {
+            "id": "timeline",
+            "title": "Lịch Trình Ngày Cưới",
+            "icon": "clock",
+            "order": 6,
+            "fields": [
+                {
+                    "key": "timeline_1_time",
+                    "type": "text",
+                    "label": "Mốc 1 — Giờ",
+                    "default": "17:00",
+                    "maxLength": 20
+                },
+                {
+                    "key": "timeline_1_title",
+                    "type": "text",
+                    "label": "Mốc 1 — Tiêu đề",
+                    "default": "Đón khách",
+                    "maxLength": 60
+                },
+                {
+                    "key": "timeline_1_desc",
+                    "type": "text",
+                    "label": "Mốc 1 — Mô tả",
+                    "default": "Gia đình hai bên đón tiếp, chụp ảnh lưu niệm",
+                    "maxLength": 160
+                },
+                {
+                    "key": "timeline_2_time",
+                    "type": "text",
+                    "label": "Mốc 2 — Giờ",
+                    "default": "18:00",
+                    "maxLength": 20
+                },
+                {
+                    "key": "timeline_2_title",
+                    "type": "text",
+                    "label": "Mốc 2 — Tiêu đề",
+                    "default": "Khai tiệc",
+                    "maxLength": 60
+                },
+                {
+                    "key": "timeline_2_desc",
+                    "type": "text",
+                    "label": "Mốc 2 — Mô tả",
+                    "default": "Lễ ra mắt của cô dâu chú rể và hai bên gia đình",
+                    "maxLength": 160
+                },
+                {
+                    "key": "timeline_3_time",
+                    "type": "text",
+                    "label": "Mốc 3 — Giờ",
+                    "default": "18:30",
+                    "maxLength": 20
+                },
+                {
+                    "key": "timeline_3_title",
+                    "type": "text",
+                    "label": "Mốc 3 — Tiêu đề",
+                    "default": "Cắt bánh, rót rượu",
+                    "maxLength": 60
+                },
+                {
+                    "key": "timeline_3_desc",
+                    "type": "text",
+                    "label": "Mốc 3 — Mô tả",
+                    "default": "Nâng ly chúc mừng hạnh phúc trăm năm",
+                    "maxLength": 160
+                },
+                {
+                    "key": "timeline_4_time",
+                    "type": "text",
+                    "label": "Mốc 4 — Giờ",
+                    "default": "19:00",
+                    "maxLength": 20
+                },
+                {
+                    "key": "timeline_4_title",
+                    "type": "text",
+                    "label": "Mốc 4 — Tiêu đề",
+                    "default": "Giao lưu",
+                    "maxLength": 60
+                },
+                {
+                    "key": "timeline_4_desc",
+                    "type": "text",
+                    "label": "Mốc 4 — Mô tả",
+                    "default": "Văn nghệ và chụp ảnh kỷ niệm cùng quý khách",
+                    "maxLength": 160
+                }
+            ]
+        },
+        {
+            "id": "dresscode",
+            "title": "Dresscode Trang Phục",
+            "icon": "sparkles",
+            "order": 7,
+            "fields": [
+                {
+                    "key": "dresscode_subtitle",
+                    "type": "text",
+                    "label": "Phụ đề Dresscode",
+                    "default": "Trang phục dự tiệc",
+                    "maxLength": 80
+                },
+                {
+                    "key": "dresscode_note",
+                    "type": "textarea",
+                    "label": "Ghi chú Dresscode",
+                    "default": "Rất mong quý khách diện tông trầm ấm để ngày vui thêm trọn vẹn.",
+                    "maxLength": 220
+                },
+                {
+                    "key": "dresscode_colors",
+                    "type": "color_palette",
+                    "label": "Bảng màu Dresscode",
+                    "default": [
+                        { "name": "Xanh rêu", "hex": "#163324" },
+                        { "name": "Vàng bơ", "hex": "#D4AF73" },
+                        { "name": "Xanh lá", "hex": "#3B5E3E" },
+                        { "name": "Kem", "hex": "#EFE8C8" }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "album",
+            "title": "Album Ảnh Cưới (10 Ảnh)",
+            "icon": "image",
+            "order": 8,
+            "fields": [
+                {
+                    "key": "album_title",
+                    "type": "text",
+                    "label": "Tiêu đề Album",
+                    "default": "Album ảnh",
+                    "maxLength": 80
+                },
+                {
+                    "key": "album_photo_1",
+                    "type": "image",
+                    "label": "Ảnh Album 01",
+                    "default": "/mau-thiep/thien-thanh-om-vang-may/assets/images/gallery-01.webp",
+                    "aspect": "3:4"
+                },
+                {
+                    "key": "album_photo_2",
+                    "type": "image",
+                    "label": "Ảnh Album 02",
+                    "default": "/mau-thiep/thien-thanh-om-vang-may/assets/images/gallery-02.webp",
+                    "aspect": "3:4"
+                },
+                {
+                    "key": "album_photo_3",
+                    "type": "image",
+                    "label": "Ảnh Album 03",
+                    "default": "/mau-thiep/thien-thanh-om-vang-may/assets/images/gallery-03.webp",
+                    "aspect": "3:4"
+                },
+                {
+                    "key": "album_photo_4",
+                    "type": "image",
+                    "label": "Ảnh Album 04",
+                    "default": "/mau-thiep/thien-thanh-om-vang-may/assets/images/gallery-04.webp",
+                    "aspect": "3:4"
+                },
+                {
+                    "key": "album_photo_5",
+                    "type": "image",
+                    "label": "Ảnh Album 05",
+                    "default": "/mau-thiep/thien-thanh-om-vang-may/assets/images/gallery-05.webp",
+                    "aspect": "3:4"
+                },
+                {
+                    "key": "album_photo_6",
+                    "type": "image",
+                    "label": "Ảnh Album 06",
+                    "default": "/mau-thiep/thien-thanh-om-vang-may/assets/images/gallery-06.webp",
+                    "aspect": "3:4"
+                },
+                {
+                    "key": "album_photo_7",
+                    "type": "image",
+                    "label": "Ảnh Album 07",
+                    "default": "/mau-thiep/thien-thanh-om-vang-may/assets/images/gallery-07.webp",
+                    "aspect": "3:4"
+                },
+                {
+                    "key": "album_photo_8",
+                    "type": "image",
+                    "label": "Ảnh Album 08",
+                    "default": "/mau-thiep/thien-thanh-om-vang-may/assets/images/gallery-08.webp",
+                    "aspect": "3:4"
+                },
+                {
+                    "key": "album_photo_9",
+                    "type": "image",
+                    "label": "Ảnh Album 09",
+                    "default": "/mau-thiep/thien-thanh-om-vang-may/assets/images/gallery-09.webp",
+                    "aspect": "3:4"
+                },
+                {
+                    "key": "album_photo_10",
+                    "type": "image",
+                    "label": "Ảnh Album 10",
+                    "default": "/mau-thiep/thien-thanh-om-vang-may/assets/images/gallery-10.webp",
+                    "aspect": "3:4"
+                }
+            ]
+        },
+        {
+            "id": "gift",
+            "title": "Hộp Quà Mừng & VietQR",
+            "icon": "gift",
+            "order": 9,
+            "fields": [
+                {
+                    "key": "gift_title",
+                    "type": "text",
+                    "label": "Tiêu đề Hộp Quà Mừng",
+                    "default": "Hộp quà mừng",
+                    "maxLength": 80
+                },
+                {
+                    "key": "gift_note",
+                    "type": "textarea",
+                    "label": "Lời nhắn Hộp Quà Mừng",
+                    "default": "Sự hiện diện của bạn là món quà quý giá nhất. Nếu không thể chung vui trực tiếp, bạn có thể gửi lời chúc qua hộp mừng cưới dưới đây.",
+                    "maxLength": 240
+                },
+                {
+                    "key": "groom_bank_name",
+                    "type": "text",
+                    "label": "Ngân hàng Nhà Trai",
+                    "default": "Vietcombank",
+                    "maxLength": 60
+                },
+                {
+                    "key": "groom_bank_account",
+                    "type": "text",
+                    "label": "Số tài khoản Nhà Trai",
+                    "default": "1028889999",
+                    "maxLength": 40
+                },
+                {
+                    "key": "groom_bank_holder",
+                    "type": "text",
+                    "label": "Chủ tài khoản Nhà Trai",
+                    "default": "NGUYEN VAN HOANG",
+                    "maxLength": 80
+                },
+                {
+                    "key": "groom_qr",
+                    "type": "image",
+                    "label": "Ảnh QR Nhà Trai (tùy chọn)",
+                    "default": "/mau-thiep/thien-thanh-om-vang-may/assets/images/qr-groom.webp",
+                    "aspect": "1:1"
+                },
+                {
+                    "key": "bride_bank_name",
+                    "type": "text",
+                    "label": "Ngân hàng Nhà Gái",
+                    "default": "Techcombank",
+                    "maxLength": 60
+                },
+                {
+                    "key": "bride_bank_account",
+                    "type": "text",
+                    "label": "Số tài khoản Nhà Gái",
+                    "default": "19036668888",
+                    "maxLength": 40
+                },
+                {
+                    "key": "bride_bank_holder",
+                    "type": "text",
+                    "label": "Chủ tài khoản Nhà Gái",
+                    "default": "TRAN THI LAN",
+                    "maxLength": 80
+                },
+                {
+                    "key": "bride_qr",
+                    "type": "image",
+                    "label": "Ảnh QR Nhà Gái (tùy chọn)",
+                    "default": "/mau-thiep/thien-thanh-om-vang-may/assets/images/qr-bride.webp",
+                    "aspect": "1:1"
+                }
+            ]
+        },
+        {
+            "id": "ending",
+            "title": "Xác Nhận, Ký Tên, Sổ Lưu Bút & Cảm Ơn",
+            "icon": "feather",
+            "order": 10,
+            "fields": [
+                {
+                    "key": "rsvp_deadline",
+                    "type": "text",
+                    "label": "Hạn phản hồi RSVP",
+                    "default": "01.12.2026",
+                    "maxLength": 60
+                },
+                {
+                    "key": "thank_you_title",
+                    "type": "text",
+                    "label": "Tiêu đề Lời Cảm Ơn",
+                    "default": "Cảm ơn",
+                    "maxLength": 60
+                },
+                {
+                    "key": "thank_you_message",
+                    "type": "textarea",
+                    "label": "Nội dung Lời Cảm Ơn",
+                    "default": "Sự hiện diện của bạn là niềm vinh hạnh của gia đình chúng tôi.",
+                    "maxLength": 240
+                }
+            ]
+        }
+    ]
+}
