@@ -1392,102 +1392,29 @@ body.mayhen_slideshow_body {
 }
 
 /* ==========================================================================
-   GHI & TẢI VIDEO (chạy 100% trên trình duyệt, không lưu trên hosting)
+   RENDER MODE (?render=1) — khung hình sạch để Video Render Worker chụp từng frame
    ========================================================================== */
-.mayhen_slideshow_stage.is-recording .mayhen_slideshow_hud,
-.mayhen_slideshow_stage.is-recording .mayhen_slideshow_audio_prompt {
+html.is-render-mode,
+html.is-render-mode body {
+    cursor: none;
+    background: #000;
+}
+
+.mayhen_slideshow_stage.is-render-mode {
+    box-shadow: none;
+}
+
+.mayhen_slideshow_stage.is-render-mode .mayhen_slideshow_hud,
+.mayhen_slideshow_stage.is-render-mode .mayhen_slideshow_audio_prompt,
+.mayhen_slideshow_stage.is-render-mode .mayhen_slideshow_rec_overlay {
     display: none !important;
 }
 
-.mayhen_slideshow_stage.is-recording {
-    cursor: none;
-}
-
-.mayhen_slideshow_rec_overlay {
-    position: absolute;
-    inset: 0;
-    z-index: 60;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-    background: rgba(8, 12, 10, 0.78);
-    backdrop-filter: blur(6px);
-}
-
-.mayhen_slideshow_rec_overlay[hidden] {
-    display: none;
-}
-
-.mayhen_slideshow_rec_card {
-    width: min(480px, 100%);
-    max-height: 100%;
-    overflow: auto;
-    padding: 24px 26px;
-    border-radius: 14px;
-    border: 1px solid rgba(215, 194, 141, 0.45);
-    background: #14241B;
-    color: #F4EFE4;
-    font-family: var(--ms-font-sans);
-    font-size: 14px;
-    line-height: 1.6;
-}
-
-.mayhen_slideshow_rec_title {
-    margin: 0 0 8px;
-    font-family: var(--ms-font-serif);
-    font-size: 22px;
-    font-weight: 600;
-    color: var(--ms-gold);
-}
-
-.mayhen_slideshow_rec_text,
-.mayhen_slideshow_rec_note,
-.mayhen_slideshow_rec_status {
-    margin: 0 0 10px;
-}
-
-.mayhen_slideshow_rec_steps {
-    margin: 0 0 12px;
-    padding-left: 20px;
-}
-
-.mayhen_slideshow_rec_note {
-    font-size: 12.5px;
-    color: rgba(244, 239, 228, 0.7);
-}
-
-.mayhen_slideshow_rec_status {
-    padding: 8px 12px;
-    border-radius: 8px;
-    background: rgba(215, 194, 141, 0.14);
-    color: #F8E7B8;
-}
-
-.mayhen_slideshow_rec_actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 10px;
-}
-
-.mayhen_slideshow_rec_btn {
-    padding: 9px 18px;
-    border-radius: 999px;
-    border: 1px solid rgba(215, 194, 141, 0.5);
-    background: transparent;
-    color: #F4EFE4;
-    font: inherit;
-    cursor: pointer;
-}
-
-.mayhen_slideshow_rec_btn--gold {
-    background: var(--ms-gold);
-    border-color: var(--ms-gold);
-    color: #14241B;
-    font-weight: 600;
-}
-
-.mayhen_slideshow_rec_btn:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
+/* Render Mode: bước reset trạng thái giữa hai lần tua không được sinh transition/animation dư. */
+.mayhen_slideshow_slides.is-render-reset,
+.mayhen_slideshow_slides.is-render-reset *,
+.mayhen_slideshow_slides.is-render-reset *::before,
+.mayhen_slideshow_slides.is-render-reset *::after {
+    transition: none !important;
+    animation: none !important;
 }

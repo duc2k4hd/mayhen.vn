@@ -55,7 +55,7 @@
                 <button type="button" class="mayhen_slideshow_studio_btn mayhen_slideshow_desktop_only" data-ms-toggle-preview>▶ Xem thử</button>
                 <button type="button" class="mayhen_slideshow_studio_btn mayhen_slideshow_desktop_only" data-ms-copy-link>Chép Link</button>
                 <a href="{{ $publicUrl }}" target="_blank" rel="noopener" class="mayhen_slideshow_studio_btn mayhen_slideshow_desktop_only">Chiếu 16:9 ↗</a>
-                <a href="{{ $publicUrl }}?record=1" target="_blank" rel="noopener" class="mayhen_slideshow_studio_btn mayhen_slideshow_desktop_only" title="Ghi và tải slide thành file video, không lưu trên máy chủ">Tải video ⬇</a>
+                <button type="button" class="mayhen_slideshow_studio_btn mayhen_slideshow_desktop_only" data-ms-video-open>Tải video ⬇</button>
                 <button type="button" class="mayhen_slideshow_studio_btn mayhen_slideshow_studio_btn--gold" data-ms-save>Lưu Slide</button>
 
                 {{-- Mobile Compact "⋯" Overflow Actions Menu --}}
@@ -333,6 +333,39 @@
 
         <div class="mayhen_slideshow_studio_toast" data-ms-toast role="status" aria-live="polite"></div>
 
+        {{-- Hộp thoại Tải video MP4: dựng trên Video Render Worker, không ghi màn hình --}}
+        <div class="mayhen_slideshow_studio_video" data-ms-video-modal hidden role="dialog" aria-modal="true" aria-labelledby="mayhen_slideshow_studio_video_title"
+             data-options-url="{{ route('account.slideshow.video.options', $invitation->id) }}">
+            <div class="mayhen_slideshow_studio_video_card">
+                <h2 class="mayhen_slideshow_studio_video_title" id="mayhen_slideshow_studio_video_title">Tải slide thành video</h2>
+                <p class="mayhen_slideshow_studio_video_desc">Hệ thống tự dựng video MP4 (H.264 + AAC) từ đúng slide bạn đang xem, kèm nhạc nền. Bạn không cần ghi màn hình, có thể đóng hộp thoại và quay lại sau.</p>
+
+                <div class="mayhen_slideshow_studio_video_group" data-ms-video-quality-wrap>
+                    <span class="mayhen_slideshow_studio_video_label">Chất lượng</span>
+                    <div class="mayhen_slideshow_studio_video_choices" data-ms-video-quality></div>
+                </div>
+                <div class="mayhen_slideshow_studio_video_group" data-ms-video-fps-wrap>
+                    <span class="mayhen_slideshow_studio_video_label">Tốc độ khung hình</span>
+                    <div class="mayhen_slideshow_studio_video_choices" data-ms-video-fps></div>
+                </div>
+
+                <div class="mayhen_slideshow_studio_video_progress" data-ms-video-progress hidden>
+                    <div class="mayhen_slideshow_studio_video_bar"><span data-ms-video-bar></span></div>
+                    <p class="mayhen_slideshow_studio_video_status" data-ms-video-status role="status" aria-live="polite"></p>
+                </div>
+                <p class="mayhen_slideshow_studio_video_error" data-ms-video-error hidden role="alert"></p>
+                <a class="mayhen_slideshow_studio_video_upgrade" data-ms-video-upgrade hidden href="#">Nâng cấp để mở khóa 4K &amp; 60 FPS</a>
+
+                <div class="mayhen_slideshow_studio_video_actions">
+                    <button type="button" class="mayhen_slideshow_studio_btn" data-ms-video-close>Đóng</button>
+                    <button type="button" class="mayhen_slideshow_studio_btn" data-ms-video-cancel hidden>Hủy</button>
+                    <button type="button" class="mayhen_slideshow_studio_btn" data-ms-video-retry hidden>Thử lại</button>
+                    <button type="button" class="mayhen_slideshow_studio_btn mayhen_slideshow_studio_btn--gold" data-ms-video-start>Tạo video</button>
+                    <a class="mayhen_slideshow_studio_btn mayhen_slideshow_studio_btn--gold" data-ms-video-download hidden href="#">Tải xuống MP4</a>
+                </div>
+            </div>
+        </div>
+
         @php
             $studioPayload = [
                 'csrf' => csrf_token(),
@@ -352,6 +385,7 @@
 
 @if($hasPlusAccess)
     @push('scripts')
+        <script type="module" src="{{ asset('assets/client/js/pages/slideshow-video-export.js') }}?v={{ file_exists(public_path('assets/client/js/pages/slideshow-video-export.js')) ? filemtime(public_path('assets/client/js/pages/slideshow-video-export.js')) : '1.0' }}"></script>
         <script type="module" src="{{ asset('assets/client/js/pages/slideshow-studio.js') }}?v={{ file_exists(public_path('assets/client/js/pages/slideshow-studio.js')) ? filemtime(public_path('assets/client/js/pages/slideshow-studio.js')) : '3.0' }}"></script>
     @endpush
 @endif

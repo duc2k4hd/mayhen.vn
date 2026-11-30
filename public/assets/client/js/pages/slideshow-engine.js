@@ -6,7 +6,6 @@
 
 import { buildDkbdSceneInner } from './slideshow-dkbd-scenes.js';
 import { buildSageSceneInner } from './slideshow-sage-scenes.js';
-import { initSlideshowRecorder, isRecordingSupported } from './slideshow-recorder.js';
 
 const FALLBACK_PHOTO = '/assets/client/images/hero-default.webp';
 
@@ -15,6 +14,29 @@ const DEFAULT_SLIDE_MS = 3000;
 const MIN_SLIDE_MS = 2000;
 /** Khoảng cuối màn ảnh dành cho hiệu ứng tạm biệt (khép màn ánh kim). */
 const OUTRO_MS = 850;
+
+/** Render Mode: seed cố định để hạt/cánh hoa giống hệt nhau ở mọi lần dựng video. */
+const RENDER_SEED = 0x4d41594e;
+
+/** Các animation của lớp FX chạy khi cảnh vào trạng thái `is-outro`. */
+const OUTRO_ANIMATIONS = new Set(['msFxVeilIn', 'msFxFrameOut', 'msFxCornerOut']);
+
+function mulberry32(seed) {
+    let a = seed >>> 0;
+    return () => {
+        a = (a + 0x6D2B79F5) >>> 0;
+        let t = a;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+/** Context giả: chạy bước mô phỏng hạt mà không vẽ (dùng khi tua nhanh tới frame cần dựng). */
+const NOOP_CTX = new Proxy({}, {
+    get: (_target, prop) => (prop === 'addColorStop' || typeof prop === 'string' ? () => NOOP_CTX : undefined),
+    set: () => true,
+});
 
 /** Lớp hiệu ứng mở/đóng dùng chung cho mọi màn ảnh: khung vàng, 4 góc, tia sáng, đom đóm, màn khép. */
 const SCENE_FX_HTML = `
@@ -374,6 +396,9 @@ export class WeddingSlideshowPlayer {
         this.audioPrompt = this.controlsRoot.querySelector('[data-ms-audio-prompt]');
         this.audioEl = options.audioEl || document.querySelector('[data-ms-audio]');
 
+        this.renderMode = Boolean(options.renderMode);
+        this.rand = this.renderMode ? mulberry32(RENDER_SEED) : Math.random;
+        this.particleTick = 0;
         this.embedded = Boolean(options.embedded);
         this.interactive = Boolean(options.interactive);
         this.onSlideChange = typeof options.onSlideChange === 'function' ? options.onSlideChange : null;
@@ -388,7 +413,7 @@ export class WeddingSlideshowPlayer {
         };
 
         this.currentIndex = 0;
-        this.isPlaying = options.autoplay !== false;
+        this.isPlaying = this.renderMode ? false : options.autoplay !== false;
         this.slideStartTs = performance.now();
         this.elapsedBeforePause = 0;
         this.rafId = null;
@@ -403,6 +428,12 @@ export class WeddingSlideshowPlayer {
         this.goTo(0, false);
         this.initSubtleDust();
 
+        if (this.renderMode) {
+            this.stageEl.classList.add('is-render-mode');
+            document.documentElement.classList.add('is-render-mode');
+            return;
+        }
+
         if (!this.embedded) {
             this.initAudio();
             this.initHudAutoHide();
@@ -410,6 +441,96 @@ export class WeddingSlideshowPlayer {
         }
 
         this.startLoop();
+    }
+
+    /**
+     * Render Mode: đặt toàn bộ trình chiếu ở đúng thời điểm tMs (ms) mà không phụ thuộc đồng hồ thật.
+     * Dùng lại nguyên các class `is-active` / `is-leaving` / `is-outro` và CSS hiện có, sau đó
+     * tua mọi CSS animation/transition bằng Web Animations API và dựng hạt theo bước 60Hz có seed.
+     */
+    renderSeek(tMs) {
+        const slides = this.getActiveSlides();
+        const host = this.slidesHost;
+        if (!slides.length || !host) return;
+
+        const durations = slides.map((s) => Math.max(MIN_SLIDE_MS, Number(s?.duration_ms) || this.state.defaultDurationMs));
+        const total = durations.reduce((a, b) => a + b, 0);
+        const t = Math.min(Math.max(0, tMs), total - 0.001);
+
+        let idx = 0;
+        let start = 0;
+        for (let i = 0; i < durations.length; i += 1) {
+            if (t < start + durations[i]) { idx = i; break; }
+            start += durations[i];
+        }
+        const local = t - start;
+        const dur = durations[idx];
+        const nodes = Array.from(host.children);
+        const cur = nodes[idx];
+        const prev = idx > 0 && local < 1200 ? nodes[idx - 1] : null;
+        const flush = () => { void host.offsetWidth; };
+
+        // Reset về trạng thái gốc mà không sinh transition/animation dư từ lần tua trước.
+        host.classList.add('is-render-reset');
+        document.getAnimations().forEach((a) => a.cancel());
+        nodes.forEach((n) => n.classList.remove('is-active', 'is-leaving', 'is-outro'));
+        flush();
+        host.classList.remove('is-render-reset');
+        flush();
+
+        // Cảnh trước: đi qua đúng chuỗi class như khi chạy thật (is-active -> is-leaving).
+        if (prev) {
+            prev.classList.add('is-active');
+            flush();
+            prev.classList.remove('is-active');
+            prev.classList.add('is-leaving', 'is-outro');
+            flush();
+        }
+
+        cur.classList.add('is-active');
+        const inOutro = local >= dur - OUTRO_MS;
+        if (inOutro) cur.classList.add('is-outro');
+        flush();
+
+        const handled = new Set();
+        const seekNode = (node, nodeLocal, outroBase) => {
+            node.getAnimations({ subtree: true }).forEach((a) => {
+                const name = a.animationName || '';
+                const isOutroFx = OUTRO_ANIMATIONS.has(name);
+                a.pause();
+                a.currentTime = isOutroFx ? Math.max(0, nodeLocal + outroBase) : nodeLocal;
+                handled.add(a);
+            });
+        };
+        seekNode(cur, local, inOutro ? -(dur - OUTRO_MS) : 0);
+        if (prev) seekNode(prev, local, OUTRO_MS);
+
+        // Mọi animation còn lại (khung sân khấu, cảnh ẩn...) chạy theo đồng hồ toàn phim.
+        document.getAnimations().forEach((a) => {
+            if (handled.has(a)) return;
+            a.pause();
+            a.currentTime = t;
+        });
+
+        this.currentIndex = idx;
+        this.renderParticlesAt(t);
+    }
+
+    /** Tua hạt tới thời điểm t: mô phỏng bước 60Hz có seed; lùi thì dựng lại từ đầu. */
+    renderParticlesAt(tMs) {
+        if (!this.canvas || !this.particles.length) return;
+        const target = Math.floor((tMs / 1000) * 60);
+        if (target < this.particleTick) {
+            this.rand = mulberry32(RENDER_SEED);
+            this.particleTick = 0;
+            this.initSubtleDust();
+        }
+        while (this.particleTick < target) {
+            this.particleTick += 1;
+            this.drawParticleFrame(NOOP_CTX);
+        }
+        this.drawParticleFrame(this.canvas.getContext('2d'));
+        this.particleTick = target + 1;
     }
 
     preloadAllImages() {
@@ -713,13 +834,23 @@ export class WeddingSlideshowPlayer {
     initSubtleDust() {
         if (!this.canvas) return;
         if (this.particleRafId) cancelAnimationFrame(this.particleRafId);
+        if (this.renderMode) {
+            // Mỗi lần khởi tạo trong Render Mode luôn bắt đầu từ cùng một seed.
+            this.rand = mulberry32(RENDER_SEED);
+            this.particleTick = 0;
+        }
 
         const ctx = this.canvas.getContext('2d');
         if (!ctx) return;
 
         const rect = this.stageEl.getBoundingClientRect();
-        this.canvas.width = Math.max(480, Math.round(rect.width));
-        this.canvas.height = Math.max(270, Math.round(rect.height));
+        this.particleW = Math.max(480, Math.round(rect.width));
+        this.particleH = Math.max(270, Math.round(rect.height));
+        // Render Mode: bitmap theo devicePixelRatio (4K sắc nét), toạ độ logic giữ nguyên như bản 1080p.
+        const bitmapScale = this.renderMode ? Math.max(1, window.devicePixelRatio || 1) : 1;
+        this.canvas.width = Math.round(this.particleW * bitmapScale);
+        this.canvas.height = Math.round(this.particleH * bitmapScale);
+        ctx.setTransform(bitmapScale, 0, 0, bitmapScale, 0, 0);
 
         if (this.state.themeConfig?.particle_style === 'none') {
             ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
@@ -732,35 +863,35 @@ export class WeddingSlideshowPlayer {
             ? 'petals_burgundy'
             : (firstType.startsWith('sg_') ? 'blossoms_sage' : 'gold_celebration');
 
-        const w0 = this.canvas.width;
-        const h0 = this.canvas.height;
+        const w0 = this.particleW;
+        const h0 = this.particleH;
 
         // 1) Soft Cinematic Bokeh Orbs (warm depth)
         const bokehOrbs = Array.from({ length: 14 }, () => ({
             kind: 'bokeh',
-            x: Math.random() * w0,
-            y: Math.random() * h0,
-            r: (w0 / 90) * (0.7 + Math.random() * 1.45),
-            vx: (Math.random() - 0.5) * 0.28,
-            vy: -(0.12 + Math.random() * 0.25),
-            alpha: 0.06 + Math.random() * 0.11,
-            phase: Math.random() * Math.PI * 2,
+            x: this.rand() * w0,
+            y: this.rand() * h0,
+            r: (w0 / 90) * (0.7 + this.rand() * 1.45),
+            vx: (this.rand() - 0.5) * 0.28,
+            vy: -(0.12 + this.rand() * 0.25),
+            alpha: 0.06 + this.rand() * 0.11,
+            phase: this.rand() * Math.PI * 2,
             color: mode === 'petals_burgundy'
-                ? (Math.random() > 0.5 ? '255, 220, 175' : '250, 200, 195')
+                ? (this.rand() > 0.5 ? '255, 220, 175' : '250, 200, 195')
                 : (mode === 'blossoms_sage' ? '250, 245, 228' : '236, 208, 138'),
         }));
 
         // 2) Twinkling 4-Point Starlight Sparkles (lively celebration glints)
         const sparkles = Array.from({ length: 22 }, () => ({
             kind: 'sparkle',
-            x: Math.random() * w0,
-            y: Math.random() * h0,
-            r: 2.2 + Math.random() * 4.2,
-            vx: (Math.random() - 0.5) * 0.22,
-            vy: -(0.18 + Math.random() * 0.35),
-            alpha: 0.3 + Math.random() * 0.5,
-            phase: Math.random() * Math.PI * 2,
-            speed: 0.03 + Math.random() * 0.045,
+            x: this.rand() * w0,
+            y: this.rand() * h0,
+            r: 2.2 + this.rand() * 4.2,
+            vx: (this.rand() - 0.5) * 0.22,
+            vy: -(0.18 + this.rand() * 0.35),
+            alpha: 0.3 + this.rand() * 0.5,
+            phase: this.rand() * Math.PI * 2,
+            speed: 0.03 + this.rand() * 0.045,
             color: mode === 'blossoms_sage' ? '255, 252, 232' : '255, 238, 180',
         }));
 
@@ -773,23 +904,24 @@ export class WeddingSlideshowPlayer {
 
         const petals = Array.from({ length: 18 }, () => ({
             kind: 'petal',
-            x: Math.random() * w0,
-            y: Math.random() * h0,
-            rx: 3.4 + Math.random() * 4.2,
-            ry: 1.8 + Math.random() * 2.4,
-            vx: 0.25 + Math.random() * 0.45,
-            vy: 0.38 + Math.random() * 0.62,
-            rot: Math.random() * Math.PI * 2,
-            vrot: (Math.random() - 0.5) * 0.035,
-            sway: Math.random() * Math.PI * 2,
-            fill: petalColors[Math.floor(Math.random() * petalColors.length)],
+            x: this.rand() * w0,
+            y: this.rand() * h0,
+            rx: 3.4 + this.rand() * 4.2,
+            ry: 1.8 + this.rand() * 2.4,
+            vx: 0.25 + this.rand() * 0.45,
+            vy: 0.38 + this.rand() * 0.62,
+            rot: this.rand() * Math.PI * 2,
+            vrot: (this.rand() - 0.5) * 0.035,
+            sway: this.rand() * Math.PI * 2,
+            fill: petalColors[Math.floor(this.rand() * petalColors.length)],
         }));
 
         this.particles = [...bokehOrbs, ...sparkles, ...petals];
 
-        const draw = () => {
-            const w = this.canvas.width;
-            const h = this.canvas.height;
+        this.drawParticleFrame = (drawCtx) => {
+            const ctx = drawCtx;
+            const w = this.particleW;
+            const h = this.particleH;
             ctx.clearRect(0, 0, w, h);
 
             for (const p of this.particles) {
@@ -837,7 +969,7 @@ export class WeddingSlideshowPlayer {
                     p.y += p.vy;
                     if (p.y > h + 16) {
                         p.y = -14;
-                        p.x = Math.random() * w;
+                        p.x = this.rand() * w;
                     }
                     if (p.x > w + 16) p.x = -14;
                     ctx.save();
@@ -851,6 +983,16 @@ export class WeddingSlideshowPlayer {
                     ctx.restore();
                 }
             }
+        };
+
+        if (this.renderMode) {
+            // Render Mode không tự chạy: renderParticlesAt() điều khiển từng bước.
+            this.drawParticleFrame(ctx);
+            return;
+        }
+
+        const draw = () => {
+            this.drawParticleFrame(ctx);
             this.particleRafId = requestAnimationFrame(draw);
         };
         this.particleRafId = requestAnimationFrame(draw);
@@ -864,7 +1006,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!dataEl) return;
     try {
         const payload = JSON.parse(dataEl.textContent || '{}');
+        const isRenderMode = new URLSearchParams(window.location.search).get('render') === '1';
         const player = new WeddingSlideshowPlayer(bootEl, {
+            renderMode: isRenderMode,
             embedded: false,
             interactive: false,
             autoplay: true,
@@ -876,25 +1020,42 @@ document.addEventListener('DOMContentLoaded', () => {
             slides: payload.slides || [],
         });
 
-        const recordBtn = document.querySelector('[data-ms-action="record"]');
-        if (recordBtn) {
-            if (!isRecordingSupported()) {
-                recordBtn.hidden = true;
-            } else {
-                const recorder = initSlideshowRecorder({
-                    player,
-                    stageEl: bootEl,
-                    audioEl: player.audioEl,
-                    title: document.title.split('|')[0],
-                });
-                recordBtn.addEventListener('click', () => recorder.open());
-                if (new URLSearchParams(window.location.search).get('record') === '1') {
-                    player.pause();
-                    recorder.open();
-                }
-            }
+        if (isRenderMode) {
+            exposeRenderApi(player);
         }
     } catch (err) {
         console.error('Slideshow init error:', err);
     }
 });
+
+/**
+ * Giao diện điều khiển cho Video Render Worker (Playwright): chờ tài nguyên sẵn sàng rồi tua theo ms.
+ * Chỉ có tác dụng khi trang mở với ?render=1.
+ */
+function exposeRenderApi(player) {
+    const waitImages = () => Promise.all(Array.from(document.images).map((img) => (
+        img.decode ? img.decode().catch(() => {}) : Promise.resolve()
+    )));
+
+    const waitFonts = async () => {
+        const families = new Set();
+        document.querySelectorAll('.mayhen_slideshow_scene *').forEach((el) => {
+            const f = getComputedStyle(el).fontFamily.split(',')[0]?.replace(/["']/g, '').trim();
+            if (f) families.add(f);
+        });
+        await Promise.all(Array.from(families).map((f) => document.fonts.load(`16px "${f}"`).catch(() => {})));
+        await document.fonts.ready;
+    };
+
+    window.__mayhenRender = {
+        totalMs: player.getTotalDurationMs(),
+        ready: Promise.all([waitImages(), waitFonts()]).then(() => {
+            player.initSubtleDust();
+            return true;
+        }),
+        seek(tMs) {
+            player.renderSeek(Number(tMs) || 0);
+            return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        },
+    };
+}

@@ -1092,3 +1092,143 @@ body.mayhen_slideshow_app_body {
         text-align: center;
     }
 }
+
+/* ==========================================================================
+   HỘP THOẠI TẢI VIDEO MP4 (Video Render Worker)
+   ========================================================================== */
+.mayhen_slideshow_studio_video {
+    position: fixed;
+    inset: 0;
+    z-index: 400;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(31, 29, 26, 0.55);
+    backdrop-filter: blur(4px);
+}
+
+.mayhen_slideshow_studio_video[hidden] {
+    display: none;
+}
+
+.mayhen_slideshow_studio_video_card {
+    width: min(520px, 100%);
+    max-height: 100%;
+    overflow: auto;
+    padding: 24px 26px;
+    border-radius: 16px;
+    background: #FFFFFF;
+    border: 1px solid #E4DCCF;
+    box-shadow: 0 24px 70px rgba(31, 29, 26, 0.3);
+}
+
+.mayhen_slideshow_studio_video_title {
+    margin: 0 0 6px;
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 22px;
+    font-weight: 600;
+}
+
+.mayhen_slideshow_studio_video_desc {
+    margin: 0 0 16px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #6B645B;
+}
+
+.mayhen_slideshow_studio_video_group {
+    margin-bottom: 14px;
+}
+
+.mayhen_slideshow_studio_video_group[hidden] {
+    display: none;
+}
+
+.mayhen_slideshow_studio_video_label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #4A443D;
+}
+
+.mayhen_slideshow_studio_video_choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.mayhen_slideshow_studio_video_choice {
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid #D9CFC0;
+    background: #FBF8F3;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.mayhen_slideshow_studio_video_choice.is-active {
+    border-color: #9E7E52;
+    background: #F3E9D8;
+    font-weight: 600;
+}
+
+.mayhen_slideshow_studio_video_choice:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.mayhen_slideshow_studio_video_progress[hidden],
+.mayhen_slideshow_studio_video_error[hidden],
+.mayhen_slideshow_studio_video_upgrade[hidden],
+.mayhen_slideshow_studio_video_actions [hidden] {
+    display: none !important;
+}
+
+.mayhen_slideshow_studio_video_bar {
+    height: 8px;
+    border-radius: 999px;
+    background: #EFE8DC;
+    overflow: hidden;
+}
+
+.mayhen_slideshow_studio_video_bar > span {
+    display: block;
+    height: 100%;
+    width: 0;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #C5A880, #9E7E52);
+    transition: width 0.4s ease;
+}
+
+.mayhen_slideshow_studio_video_status {
+    margin: 8px 0 0;
+    font-size: 13px;
+    color: #4A443D;
+}
+
+.mayhen_slideshow_studio_video_error {
+    margin: 10px 0 0;
+    padding: 9px 12px;
+    border-radius: 8px;
+    background: #FBEDEA;
+    color: #8A2E22;
+    font-size: 13px;
+}
+
+.mayhen_slideshow_studio_video_upgrade {
+    display: inline-block;
+    margin-top: 10px;
+    font-size: 13px;
+    color: #9E7E52;
+}
+
+.mayhen_slideshow_studio_video_actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 18px;
+}

@@ -43,6 +43,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->preventRequestForgery(except: [
             'api/payments/sepay/webhook',
             'api/webhook/payment',
+            'api/video-worker/callback',
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

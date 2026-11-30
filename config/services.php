@@ -61,6 +61,20 @@ return [
         'timeout' => (int) env('NINEROUTER_TIMEOUT', 20),
     ],
 
+    'video_worker' => [
+        'enabled' => filter_var(env('VIDEO_WORKER_ENABLED', true), FILTER_VALIDATE_BOOL),
+        'url' => rtrim((string) env('VIDEO_WORKER_URL', 'http://127.0.0.1:8787'), '/'),
+        'secret' => (string) env('VIDEO_WORKER_SECRET', ''),
+        // Địa chỉ Laravel mà worker truy cập được (trang render, âm nhạc, callback). Mặc định APP_URL.
+        'app_url' => rtrim((string) (env('VIDEO_WORKER_APP_URL') ?: env('APP_URL', 'http://localhost')), '/'),
+        'max_active_global' => (int) env('VIDEO_RENDER_MAX_ACTIVE', 4),
+        'max_active_per_user' => (int) env('VIDEO_RENDER_MAX_ACTIVE_PER_USER', 1),
+        'daily_limit_per_user' => (int) env('VIDEO_RENDER_DAILY_LIMIT', 10),
+        'file_ttl_days' => (int) env('VIDEO_RENDER_FILE_TTL_DAYS', 7),
+        // Đổi giá trị này khi sửa engine/theme/CSS để vô hiệu hoá cache video cũ.
+        'engine_version' => 'slideshow-engine-2026-11-30.1',
+    ],
+
     'google' => [
         'client_id' => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),
