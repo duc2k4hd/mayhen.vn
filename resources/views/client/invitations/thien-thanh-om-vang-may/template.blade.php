@@ -185,7 +185,16 @@
         (object) ['name' => 'Lan Vũ', 'message' => 'Mừng cho hai bạn quá! Hẹn gặp hai bạn trong ngày trọng đại thật rạng rỡ nhé.'],
         (object) ['name' => 'Minh Anh', 'message' => 'Chúc hành trình chung của hai bạn luôn đầy ắp tiếng cười, bình yên và yêu thương.'],
     ]);
+
+    $invBrandName = \App\Models\PlatformSetting::getBrandName();
+    $tplDisplayName = $template->name ?? 'Thiên Thanh Ôm Vầng Mây';
+    $coupleNames = $groomName . ' & ' . $brideName;
+    $pageTitle = $isPreview
+        ? 'Xem thử: "' . $tplDisplayName . '" | ' . $invBrandName
+        : 'Thiệp cưới: "' . $coupleNames . '" | ' . $invBrandName;
 @endphp
+
+@section('title', $pageTitle)
 
 @push('styles')
     <link rel="stylesheet" href="{{ url('/mau-thiep/' . $slug . '/styles.css?v=1') }}">
