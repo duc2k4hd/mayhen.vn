@@ -48,12 +48,20 @@
     color: var(--sg-forest);
 }
 
-/* Typography */
+/* Typography — always inherit scene palette color (prevent global h2 charcoal override) */
+.sg_scene h1,
+.sg_scene h2,
+.sg_scene h3,
+.sg_scene p {
+    color: inherit;
+}
+
 .sg_hand {
     font-family: var(--ms-font-script);
     font-weight: 500;
     line-height: 1.1;
     margin: 0;
+    color: inherit;
     white-space: pre-line;
 }
 
@@ -62,15 +70,17 @@
     font-weight: 600;
     line-height: 1.16;
     margin: 0;
+    color: inherit;
     white-space: pre-line;
 }
 
 .sg_sans {
     font-family: var(--ms-font-sans);
     font-size: 1.18cqw;
-    font-weight: 300;
+    font-weight: 400;
     line-height: 1.82;
     margin: 0;
+    color: inherit;
     white-space: pre-line;
 }
 
@@ -79,6 +89,7 @@
     font-size: 1.24cqw;
     line-height: 1.76;
     margin: 0;
+    color: inherit;
     white-space: pre-line;
 }
 
@@ -159,11 +170,11 @@
 }
 .mayhen_slideshow_scene.is-active:not(.is-static) .sg_curtain_top {
     opacity: 1;
-    animation: sgCurtainUp 2.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation: sgCurtainUp 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .mayhen_slideshow_scene.is-active:not(.is-static) .sg_curtain_bot {
     opacity: 1;
-    animation: sgCurtainDown 2.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation: sgCurtainDown 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 @keyframes sgCurtainUp {
     0% { transform: translateY(0); opacity: 1; }
@@ -190,12 +201,14 @@
 
 .sg_s01_songhy {
     position: absolute;
-    left: 4%;
-    top: 10.5%;
-    width: 43.5%;
-    height: 79%;
+    right: 6%;
+    top: 13%;
+    width: 20cqw;
+    height: 20cqw;
     color: var(--sg-forest);
+    opacity: 0.14;
     z-index: 2;
+    pointer-events: none;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -289,6 +302,16 @@
 /* ==========================================================================
    SCENE 03 — THƯƠNG NHAU TRỌN MỘT ĐỜI (Full Screen Walk + Minimal Top Type)
    ========================================================================== */
+.sg_s03_scrim {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 28%;
+    background: linear-gradient(180deg, rgba(24, 34, 26, 0.56) 0%, rgba(24, 34, 26, 0.22) 55%, transparent 100%);
+    z-index: 4;
+    pointer-events: none;
+}
 .sg_s03_top {
     position: absolute;
     top: 4.5%;
@@ -299,7 +322,7 @@
     justify-content: space-between;
     z-index: 5;
     color: var(--sg-white);
-    text-shadow: 0 0.2cqw 1cqw rgba(0, 0, 0, 0.28);
+    text-shadow: 0 0.2cqw 1.1cqw rgba(0, 0, 0, 0.45);
 }
 .sg_s03_left_words {
     display: flex;
@@ -534,8 +557,8 @@
    ========================================================================== */
 .sg_s11 {
     background:
-        linear-gradient(180deg, rgba(120, 125, 118, 0.16) 0%, transparent 10%, transparent 90%, rgba(120, 125, 118, 0.18) 100%),
-        linear-gradient(90deg, var(--sg-ivory) 0%, #DFDFD4 46%, var(--sg-sage) 100%);
+        linear-gradient(180deg, rgba(20, 30, 22, 0.14) 0%, transparent 10%, transparent 90%, rgba(20, 30, 22, 0.16) 100%),
+        linear-gradient(90deg, var(--sg-ivory) 0%, #DFDFD4 44%, #657966 76%, #455947 100%);
     color: var(--sg-white);
 }
 .sg_s11_couple {
@@ -557,7 +580,8 @@
     flex-direction: column;
     gap: 1.8cqw;
     z-index: 5;
-    text-shadow: 0 0.15cqw 0.8cqw rgba(30, 42, 32, 0.25);
+    color: var(--sg-white);
+    text-shadow: 0 0.18cqw 0.9cqw rgba(20, 32, 22, 0.42);
 }
 
 /* ==========================================================================
@@ -717,10 +741,10 @@
     z-index: 3;
     pointer-events: none;
     background: linear-gradient(270deg,
-        rgba(52, 72, 56, 0.92) 0%,
-        rgba(61, 83, 65, 0.78) 32%,
-        rgba(61, 83, 65, 0.22) 56%,
-        transparent 74%);
+        rgba(34, 50, 38, 0.95) 0%,
+        rgba(46, 65, 50, 0.86) 36%,
+        rgba(52, 72, 56, 0.36) 58%,
+        transparent 76%);
 }
 .sg_s16_right {
     position: absolute;
@@ -733,7 +757,7 @@
     flex-direction: column;
     justify-content: space-between;
     color: var(--sg-white);
-    text-shadow: 0 0.2cqw 1cqw rgba(18, 28, 20, 0.35);
+    text-shadow: 0 0.22cqw 1.1cqw rgba(12, 20, 14, 0.55);
 }
 .sg_s16_meta {
     display: flex;
@@ -741,20 +765,22 @@
     font-family: var(--ms-font-serif);
     font-size: 1.25cqw;
     letter-spacing: 0.16em;
+    color: var(--sg-ivory);
 }
 .sg_s16_names {
     position: relative;
     height: 22cqw;
 }
-.sg_s16_bride { position: absolute; left: 4%; top: 0; font-size: 5.6cqw; }
-.sg_s16_amp   { position: absolute; left: 42%; top: 36%; font-family: var(--ms-font-serif); font-style: italic; font-size: 2.8cqw; opacity: 0.9; }
-.sg_s16_groom { position: absolute; right: 4%; bottom: 0; font-size: 5.6cqw; }
+.sg_s16_bride { position: absolute; left: 4%; top: 0; font-size: 5.6cqw; color: var(--sg-white); }
+.sg_s16_amp   { position: absolute; left: 42%; top: 36%; font-family: var(--ms-font-serif); font-style: italic; font-size: 2.8cqw; color: var(--sg-ivory); opacity: 0.95; }
+.sg_s16_groom { position: absolute; right: 4%; bottom: 0; font-size: 5.6cqw; color: var(--sg-white); }
 .sg_s16_thanks {
     text-align: center;
     font-family: var(--ms-font-sans);
     font-size: 1.85cqw;
-    font-weight: 400;
+    font-weight: 500;
     line-height: 1.5;
     margin: 0;
+    color: var(--sg-ivory);
     white-space: pre-line;
 }

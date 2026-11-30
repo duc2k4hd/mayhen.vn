@@ -78,12 +78,12 @@ export function buildSageSceneInner(s) {
                 <div class="sg_s01_bar_top"></div>
                 <div class="sg_s01_bar_bot"></div>
                 <div class="sg_s01_peony">${SVG_PEONY_BG}</div>
-                <div class="sg_s01_songhy mayhen_slideshow_fade_up" style="--ms-delay:0.8s;">${SVG_SONG_HY_ROUND}</div>
-                ${sgPhoto(s, 1, 'sg_s01_portrait mayhen_slideshow_photo_reveal', '1.4s')}
-                <h2 class="sg_hand sg_s01_bride mayhen_slideshow_ink" data-edit-field="title" style="--ms-delay:2.1s;">${esc(s.title)}</h2>
-                <span class="sg_s01_amp mayhen_slideshow_fade_up" style="--ms-delay:2.55s;">&amp;</span>
-                <h2 class="sg_hand sg_s01_groom mayhen_slideshow_ink" data-edit-field="subtitle" style="--ms-delay:2.75s;">${esc(s.subtitle)}</h2>
-                <div class="sg_s01_meta mayhen_slideshow_fade_up" style="--ms-delay:3.2s;">
+                <div class="sg_s01_songhy mayhen_slideshow_fade_up" style="--ms-delay:0.35s;">${SVG_SONG_HY_ROUND}</div>
+                ${sgPhoto(s, 1, 'sg_s01_portrait mayhen_slideshow_photo_reveal', '0.35s')}
+                <h2 class="sg_hand sg_s01_bride mayhen_slideshow_ink" data-edit-field="title" style="--ms-delay:0.65s;">${esc(s.title)}</h2>
+                <span class="sg_s01_amp mayhen_slideshow_fade_up" style="--ms-delay:0.9s;">&amp;</span>
+                <h2 class="sg_hand sg_s01_groom mayhen_slideshow_ink" data-edit-field="subtitle" style="--ms-delay:1.05s;">${esc(s.subtitle)}</h2>
+                <div class="sg_s01_meta mayhen_slideshow_fade_up" style="--ms-delay:1.25s;">
                     <span data-edit-field="eyebrow">${esc(s.eyebrow || 'Ngày chung đôi')}</span>
                     <span data-edit-field="date_text">${esc(s.date_text)}</span>
                 </div>
@@ -109,6 +109,7 @@ export function buildSageSceneInner(s) {
         return `
             <div class="sg_scene sg_bg_ivory">
                 ${sgPhoto(s, 1, 'mayhen_slideshow_photo_reveal', '0.15s', 'ivory')}
+                <div class="sg_s03_scrim"></div>
                 <div class="sg_s03_top">
                     <div class="sg_s03_left_words mayhen_slideshow_fade_up" style="--ms-delay:0.65s;">
                         <span data-edit-field="eyebrow">${esc(s.eyebrow || 'THƯƠNG NHAU')}</span>
@@ -299,7 +300,7 @@ export function buildSageSceneInner(s) {
         return `
             <div class="sg_scene sg_bg_white sg_s15">
                 <div class="sg_s15_doves_box mayhen_slideshow_fade_up" style="--ms-delay:0.25s;">
-                    <div style="width:12cqw;" class="mayhen_slideshow_fade_up" style="--ms-delay:0.85s;">${SVG_DOVES}</div>
+                    <div class="mayhen_slideshow_fade_up" style="width:12cqw; --ms-delay:0.55s;">${SVG_DOVES}</div>
                 </div>
                 ${sgPhoto(s, 1, 'sg_s15_left_photo mayhen_slideshow_photo_reveal', '0.75s', 'white')}
                 ${sgPhoto(s, 2, 'sg_s15_right_photo mayhen_slideshow_photo_reveal', '0.45s', 'white')}
@@ -316,16 +317,16 @@ export function buildSageSceneInner(s) {
             ${sgPhoto(s, 1, 'mayhen_slideshow_photo_reveal', '0.2s', 'white')}
             <div class="sg_s16_grad"></div>
             <div class="sg_s16_right">
-                <div class="sg_s16_meta mayhen_slideshow_fade_up" style="--ms-delay:0.75s;">
+                <div class="sg_s16_meta mayhen_slideshow_fade_up" style="--ms-delay:0.35s;">
                     <span data-edit-field="eyebrow">${esc(s.eyebrow || 'Ngày chung đôi')}</span>
                     <span data-edit-field="date_text">${esc(s.date_text)}</span>
                 </div>
                 <div class="sg_s16_names">
-                    <h2 class="sg_hand sg_s16_bride mayhen_slideshow_ink" data-edit-field="title" style="--ms-delay:1.25s;">${esc(s.title)}</h2>
-                    <span class="sg_s16_amp mayhen_slideshow_fade_up" style="--ms-delay:1.7s;">&amp;</span>
-                    <h2 class="sg_hand sg_s16_groom mayhen_slideshow_ink" data-edit-field="subtitle" style="--ms-delay:1.95s;">${esc(s.subtitle)}</h2>
+                    <h2 class="sg_hand sg_s16_bride mayhen_slideshow_ink" data-edit-field="title" style="--ms-delay:0.65s;">${esc(s.title)}</h2>
+                    <span class="sg_s16_amp mayhen_slideshow_fade_up" style="--ms-delay:0.9s;">&amp;</span>
+                    <h2 class="sg_hand sg_s16_groom mayhen_slideshow_ink" data-edit-field="subtitle" style="--ms-delay:1.05s;">${esc(s.subtitle)}</h2>
                 </div>
-                <p class="sg_s16_thanks mayhen_slideshow_fade_up" data-edit-field="body" style="--ms-delay:2.45s;">${esc(s.body || "Cảm ơn vì đã đến\nbên nhau")}</p>
+                <p class="sg_s16_thanks mayhen_slideshow_fade_up" data-edit-field="body" style="--ms-delay:1.3s;">${esc(s.body || "Cảm ơn vì đã đến\nbên nhau")}</p>
             </div>
         </div>
     `;

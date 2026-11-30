@@ -2962,6 +2962,9 @@ php artisan serve
 - **Sửa Lỗi Hiển Thị Khi Trình Chiếu Mẫu "Đến Khi Bạc Đầu" ([`slideshow-dkbd.css`](public/assets/client/css/pages/slideshow-dkbd.css))**:
   - **Cảnh 02 (Chú Rể), Cảnh 03 (Cô Dâu), Cảnh 09 (Gia đình — thẻ lưới 2×2)**: Sửa lỗi quy tắc `animation: dkCardFloat` ghi đè mất `msSoftFadeUp` của `.mayhen_slideshow_fade_up` khiến `.dk_notched_card` bị kẹt `opacity: 0` (trắng/đỏ trống không thấy chữ và lưới 4 ảnh khi đang phát); ghép cả 2 animation nối tiếp nhau (`msSoftFadeUp` hiện rõ rồi mới `dkCardFloat`).
   - **Cảnh 23 (Những ngày có nhau — Filmstrip 5 ảnh)**: Sửa lỗi `mask-composite: intersect` kết hợp chiều cao mask `52%` ở `.dk_s23_strip` làm dải ảnh bị cắt còn đúng 4% ở giữa; nâng chiều cao mask lên `100%` kèm thuộc tính `mask:` chuẩn (và bổ sung `mask:` chuẩn cho `.dk_stamp_bg` ở Cảnh 04).
+- **Sửa Lỗi Tương Phản Chữ & Bố Cục Mẫu "Xanh Rừng • Định Mệnh" ([`slideshow-sage.css`](public/assets/client/css/pages/slideshow-sage.css), [`slideshow-sage-scenes.js`](public/assets/client/js/pages/slideshow-sage-scenes.js))**:
+  - Ép `.sg_scene h1/h2/h3/p`, `.sg_hand`, `.sg_callig`, `.sg_sans`, `.sg_serif` dùng `color: inherit` để chặn CSS toàn cục `h2` màu đen/than đè lên tiêu đề chữ trắng ở các cảnh nền xanh rừng tối (Cảnh 05, 07, 10, 11, 12, 13, 14, 16 — khắc phục triệt để tên Cô dâu & Chú rể bị tối khó đọc ở Cảnh 16).
+  - Tăng độ tương phản cho Cảnh 16 (gradient xanh đậm hơn + chữ trắng/ngà rõ nét), Cảnh 11 (chuyển dải xanh phải đậm hơn để chữ trắng nổi bật), Cảnh 03 (thêm lớp scrim tối nhẹ phía trên ảnh), Cảnh 01 (đưa vòng Song Hỷ sang watermark góc phải trên thay vì bị lệch mép sau khung vòm ảnh, đồng thời rút ngắn delay animation khớp nhịp 3s/cảnh), và gộp thuộc tính `style=` bị trùng ở Cảnh 15.
 
 
 
