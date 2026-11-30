@@ -1,0 +1,764 @@
+{
+  "slug": "ket-duyen-giua-mien-thien-thach",
+  "referenceUrl": "https://invio.click/mau/huong-cang/xem",
+  "generatedAt": "2026-11-30",
+  "totalFiles": 52,
+  "totalBytes": 5418715,
+  "assets": [
+    {
+      "id": "bevietnam-400-ext",
+      "type": "font",
+      "sourceUrl": "https://invio.click/_next/static/media/89362aa296165c6d-s.woff2",
+      "localPath": "assets/fonts/bevietnam-400-ext.woff2",
+      "usedInSections": [
+        "all"
+      ],
+      "bytes": 6880,
+      "sha256": "c2ae124f149371e1b6209cbba234852310caeee3c32990a56ccb93ac1c7edb9a",
+      "downloadStatus": "ok",
+      "rightsStatus": "Font mã nguồn mở theo giấy phép SIL Open Font License (Google Fonts).",
+      "notes": "Be Vietnam Pro 400 (latin-ext)"
+    },
+    {
+      "id": "bevietnam-400-latin",
+      "type": "font",
+      "sourceUrl": "https://invio.click/_next/static/media/e11f95d95ac59fa4-s.woff2",
+      "localPath": "assets/fonts/bevietnam-400-latin.woff2",
+      "usedInSections": [
+        "all"
+      ],
+      "bytes": 12908,
+      "sha256": "d25f70ff7404fddbeb150c9c687bf37069468a5cdf59117b2a30226d1ebfa5c0",
+      "downloadStatus": "ok",
+      "rightsStatus": "Font mã nguồn mở theo giấy phép SIL Open Font License (Google Fonts).",
+      "notes": "Be Vietnam Pro 400 (latin)"
+    },
+    {
+      "id": "bevietnam-400-vi",
+      "type": "font",
+      "sourceUrl": "https://invio.click/_next/static/media/cd79e1ff94fa521b-s.woff2",
+      "localPath": "assets/fonts/bevietnam-400-vi.woff2",
+      "usedInSections": [
+        "all"
+      ],
+      "bytes": 4720,
+      "sha256": "b0d9b8aec7f47207ce4065be34286203e0741c8329be6d05986b149f991f84c1",
+      "downloadStatus": "ok",
+      "rightsStatus": "Font mã nguồn mở theo giấy phép SIL Open Font License (Google Fonts).",
+      "notes": "Be Vietnam Pro 400 (vietnamese)"
+    },
+    {
+      "id": "bevietnam-600-ext",
+      "type": "font",
+      "sourceUrl": "https://invio.click/_next/static/media/c6f81e539d11fc99-s.woff2",
+      "localPath": "assets/fonts/bevietnam-600-ext.woff2",
+      "usedInSections": [
+        "all"
+      ],
+      "bytes": 7152,
+      "sha256": "90c10a1f4fdd8aa634b70bfc22ca991f12bba15b1661ea2390443e31888e1f5b",
+      "downloadStatus": "ok",
+      "rightsStatus": "Font mã nguồn mở theo giấy phép SIL Open Font License (Google Fonts).",
+      "notes": "Be Vietnam Pro 600 (latin-ext)"
+    },
+    {
+      "id": "bevietnam-600-latin",
+      "type": "font",
+      "sourceUrl": "https://invio.click/_next/static/media/25ab8995c98996d7-s.woff2",
+      "localPath": "assets/fonts/bevietnam-600-latin.woff2",
+      "usedInSections": [
+        "all"
+      ],
+      "bytes": 13428,
+      "sha256": "14950d0af319bbc1f7a26ed08bf1ba7a9e18324111056bb0c81eef0983a931c0",
+      "downloadStatus": "ok",
+      "rightsStatus": "Font mã nguồn mở theo giấy phép SIL Open Font License (Google Fonts).",
+      "notes": "Be Vietnam Pro 600 (latin)"
+    },
+    {
+      "id": "bevietnam-600-vi",
+      "type": "font",
+      "sourceUrl": "https://invio.click/_next/static/media/2173e4bb28c315da-s.woff2",
+      "localPath": "assets/fonts/bevietnam-600-vi.woff2",
+      "usedInSections": [
+        "all"
+      ],
+      "bytes": 5124,
+      "sha256": "843908240371827470dd178e284ffbbeb85f1563bf47e5b9c9db58526fb7f6e0",
+      "downloadStatus": "ok",
+      "rightsStatus": "Font mã nguồn mở theo giấy phép SIL Open Font License (Google Fonts).",
+      "notes": "Be Vietnam Pro 600 (vietnamese)"
+    },
+    {
+      "id": "cormorant-ext",
+      "type": "font",
+      "sourceUrl": "https://invio.click/_next/static/media/48410f3df60da620-s.woff2",
+      "localPath": "assets/fonts/cormorant-ext.woff2",
+      "usedInSections": [
+        "all"
+      ],
+      "bytes": 33740,
+      "sha256": "9dc38267bdee93a653200ef3c1e8060e3f1399073432c415c683b419d3b50464",
+      "downloadStatus": "ok",
+      "rightsStatus": "Font mã nguồn mở theo giấy phép SIL Open Font License (Google Fonts).",
+      "notes": "Cormorant Garamond 500-600 (latin-ext)"
+    },
+    {
+      "id": "cormorant-latin",
+      "type": "font",
+      "sourceUrl": "https://invio.click/_next/static/media/7b89a4fd5e90ede0-s.woff2",
+      "localPath": "assets/fonts/cormorant-latin.woff2",
+      "usedInSections": [
+        "all"
+      ],
+      "bytes": 37776,
+      "sha256": "5d618c462b7a5b74f442e1548880086af71764d9cc7d35c16ab45353da934621",
+      "downloadStatus": "ok",
+      "rightsStatus": "Font mã nguồn mở theo giấy phép SIL Open Font License (Google Fonts).",
+      "notes": "Cormorant Garamond 500-600 (latin)"
+    },
+    {
+      "id": "cormorant-vi",
+      "type": "font",
+      "sourceUrl": "https://invio.click/_next/static/media/c48b38fe8bb532f3-s.woff2",
+      "localPath": "assets/fonts/cormorant-vi.woff2",
+      "usedInSections": [
+        "all"
+      ],
+      "bytes": 11264,
+      "sha256": "826f73ca737feec0eb1004808629973d6b611fddc2bd2a689b5fe331f6be6427",
+      "downloadStatus": "ok",
+      "rightsStatus": "Font mã nguồn mở theo giấy phép SIL Open Font License (Google Fonts).",
+      "notes": "Cormorant Garamond 500-600 (vietnamese)"
+    },
+    {
+      "id": "greatvibes-ext",
+      "type": "font",
+      "sourceUrl": "https://invio.click/_next/static/media/536d9d896eaf4f3f-s.woff2",
+      "localPath": "assets/fonts/greatvibes-ext.woff2",
+      "usedInSections": [
+        "all"
+      ],
+      "bytes": 46188,
+      "sha256": "9db6e80f3c2cda14250c3ee41e5bf1b68280b95c00a54d994a42e845fb0da7ba",
+      "downloadStatus": "ok",
+      "rightsStatus": "Font mã nguồn mở theo giấy phép SIL Open Font License (Google Fonts).",
+      "notes": "Great Vibes 400 (latin-ext)"
+    },
+    {
+      "id": "greatvibes-latin",
+      "type": "font",
+      "sourceUrl": "https://invio.click/_next/static/media/87069f06a4f1ee13-s.woff2",
+      "localPath": "assets/fonts/greatvibes-latin.woff2",
+      "usedInSections": [
+        "all"
+      ],
+      "bytes": 29596,
+      "sha256": "0237c8316409c1e4c267156adcc6b17a1d5573320efa45b707fe39989ac3874b",
+      "downloadStatus": "ok",
+      "rightsStatus": "Font mã nguồn mở theo giấy phép SIL Open Font License (Google Fonts).",
+      "notes": "Great Vibes 400 (latin)"
+    },
+    {
+      "id": "greatvibes-vi",
+      "type": "font",
+      "sourceUrl": "https://invio.click/_next/static/media/67d172d8d0152ee1-s.woff2",
+      "localPath": "assets/fonts/greatvibes-vi.woff2",
+      "usedInSections": [
+        "all"
+      ],
+      "bytes": 7652,
+      "sha256": "93e47792ff812a0776ac0b3c4dd88b608d96524342706e40b074a9368179e8b3",
+      "downloadStatus": "ok",
+      "rightsStatus": "Font mã nguồn mở theo giấy phép SIL Open Font License (Google Fonts).",
+      "notes": "Great Vibes 400 (vietnamese)"
+    },
+    {
+      "id": "lora-ext",
+      "type": "font",
+      "sourceUrl": "https://invio.click/_next/static/media/08aedeceaf1dcd57-s.woff2",
+      "localPath": "assets/fonts/lora-ext.woff2",
+      "usedInSections": [
+        "all"
+      ],
+      "bytes": 20176,
+      "sha256": "55606fbc76dc232c5beb8ef584d7b4f7f76e31a9f27877112e75484356462781",
+      "downloadStatus": "ok",
+      "rightsStatus": "Font mã nguồn mở theo giấy phép SIL Open Font License (Google Fonts).",
+      "notes": "Lora 400-500 (latin-ext)"
+    },
+    {
+      "id": "lora-italic-ext",
+      "type": "font",
+      "sourceUrl": "https://invio.click/_next/static/media/4f19a67e08e18f3c-s.woff2",
+      "localPath": "assets/fonts/lora-italic-ext.woff2",
+      "usedInSections": [
+        "all"
+      ],
+      "bytes": 21120,
+      "sha256": "9568adfab37a5b030e75c6651f833406bf541ff7621ea8c6059249b39edb258c",
+      "downloadStatus": "ok",
+      "rightsStatus": "Font mã nguồn mở theo giấy phép SIL Open Font License (Google Fonts).",
+      "notes": "Lora italic 400-500 (latin-ext)"
+    },
+    {
+      "id": "lora-italic-latin",
+      "type": "font",
+      "sourceUrl": "https://invio.click/_next/static/media/110cbef534704ef8-s.woff2",
+      "localPath": "assets/fonts/lora-italic-latin.woff2",
+      "usedInSections": [
+        "all"
+      ],
+      "bytes": 40648,
+      "sha256": "3d536d49566e82a7905c8b0096758005f6616029ac08528d1f4789c1100dff6a",
+      "downloadStatus": "ok",
+      "rightsStatus": "Font mã nguồn mở theo giấy phép SIL Open Font License (Google Fonts).",
+      "notes": "Lora italic 400-500 (latin)"
+    },
+    {
+      "id": "lora-italic-vi",
+      "type": "font",
+      "sourceUrl": "https://invio.click/_next/static/media/714ad00c3d008517-s.woff2",
+      "localPath": "assets/fonts/lora-italic-vi.woff2",
+      "usedInSections": [
+        "all"
+      ],
+      "bytes": 9280,
+      "sha256": "d9ecb5d18c451290be1d70eca1cb2d90f8fd013c7a3a416c2002551d614ea80d",
+      "downloadStatus": "ok",
+      "rightsStatus": "Font mã nguồn mở theo giấy phép SIL Open Font License (Google Fonts).",
+      "notes": "Lora italic 400-500 (vietnamese)"
+    },
+    {
+      "id": "lora-latin",
+      "type": "font",
+      "sourceUrl": "https://invio.click/_next/static/media/5c0c2bcbaa4149ca-s.woff2",
+      "localPath": "assets/fonts/lora-latin.woff2",
+      "usedInSections": [
+        "all"
+      ],
+      "bytes": 37792,
+      "sha256": "6b102ab35aa1f2b315788bb4853434ed1e52137603bf7a3da71a682276748d45",
+      "downloadStatus": "ok",
+      "rightsStatus": "Font mã nguồn mở theo giấy phép SIL Open Font License (Google Fonts).",
+      "notes": "Lora 400-500 (latin)"
+    },
+    {
+      "id": "lora-vi",
+      "type": "font",
+      "sourceUrl": "https://invio.click/_next/static/media/6d38f9d4e0f4772b-s.woff2",
+      "localPath": "assets/fonts/lora-vi.woff2",
+      "usedInSections": [
+        "all"
+      ],
+      "bytes": 8908,
+      "sha256": "a9149daf82ca5fef1c12bdee492749f493c2e2e431376a72fb9f035e67064573",
+      "downloadStatus": "ok",
+      "rightsStatus": "Font mã nguồn mở theo giấy phép SIL Open Font License (Google Fonts).",
+      "notes": "Lora 400-500 (vietnamese)"
+    },
+    {
+      "id": "oswald-ext",
+      "type": "font",
+      "sourceUrl": "https://invio.click/_next/static/media/70b116b8ecb87519-s.woff2",
+      "localPath": "assets/fonts/oswald-ext.woff2",
+      "usedInSections": [
+        "all"
+      ],
+      "bytes": 24048,
+      "sha256": "387bb9ea916076d47014c0db1c750b482547647f2ab9ad73ae585928377d12fa",
+      "downloadStatus": "ok",
+      "rightsStatus": "Font mã nguồn mở theo giấy phép SIL Open Font License (Google Fonts).",
+      "notes": "Oswald 300-600 (latin-ext)"
+    },
+    {
+      "id": "oswald-latin",
+      "type": "font",
+      "sourceUrl": "https://invio.click/_next/static/media/7f06be3f780a819a-s.woff2",
+      "localPath": "assets/fonts/oswald-latin.woff2",
+      "usedInSections": [
+        "all"
+      ],
+      "bytes": 28456,
+      "sha256": "c36937da4c39049704f1def587f7837a24ad52d3bfd2d27d3b6eb9f4220b2e3a",
+      "downloadStatus": "ok",
+      "rightsStatus": "Font mã nguồn mở theo giấy phép SIL Open Font License (Google Fonts).",
+      "notes": "Oswald 300-600 (latin)"
+    },
+    {
+      "id": "oswald-vi",
+      "type": "font",
+      "sourceUrl": "https://invio.click/_next/static/media/7d6c8ae62d4e6c58-s.woff2",
+      "localPath": "assets/fonts/oswald-vi.woff2",
+      "usedInSections": [
+        "all"
+      ],
+      "bytes": 7540,
+      "sha256": "c47ce12d6be343e0f08aa8d6db815ce04566fc98cc0952802565251b1419cdff",
+      "downloadStatus": "ok",
+      "rightsStatus": "Font mã nguồn mở theo giấy phép SIL Open Font License (Google Fonts).",
+      "notes": "Oswald 300-600 (vietnamese)"
+    },
+    {
+      "id": "bride-portrait",
+      "type": "image",
+      "sourceUrl": "https://invio.click/tpl/huong-cang/demo/co-dau.webp",
+      "localPath": "assets/images/bride-portrait.webp",
+      "usedInSections": [
+        "couple"
+      ],
+      "bytes": 107920,
+      "sha256": "c47b762aefb7e6d66486662f46698296b0fca6d948e7528eff98890b604a9840",
+      "downloadStatus": "ok",
+      "rightsStatus": "Ảnh demo của mẫu tham chiếu, chỉ dùng làm ảnh mặc định để xem thử; khách thay bằng ảnh của mình trong Studio.",
+      "notes": "Chân dung cô dâu mẫu gốc (co-dau.webp)."
+    },
+    {
+      "id": "co-dau-chu-re",
+      "type": "image",
+      "sourceUrl": "https://invio.click/tpl/huong-cang/decor/co-dau-chu-re.webp",
+      "localPath": "assets/images/co-dau-chu-re.webp",
+      "usedInSections": [
+        "couple",
+        "thanks"
+      ],
+      "bytes": 77330,
+      "sha256": "5341f2a537a05a80c067d6f0e47a82bcc214b1c28026798e684733284e4a84c6",
+      "downloadStatus": "ok",
+      "rightsStatus": "Tài nguyên giao diện của mẫu tham chiếu, sao chép theo yêu cầu clone của chủ dự án Mây Hẹn; chưa có xác nhận bản quyền bằng văn bản từ bên thứ ba.",
+      "notes": ""
+    },
+    {
+      "id": "cua-nhung",
+      "type": "image",
+      "sourceUrl": "https://invio.click/tpl/huong-cang/decor/cua-nhung.webp",
+      "localPath": "assets/images/cua-nhung.webp",
+      "usedInSections": [
+        "gate"
+      ],
+      "bytes": 29352,
+      "sha256": "d7e8aa9d5db625a728b1df65b2de2c553a055c5f84554c9ea44d228316a1618a",
+      "downloadStatus": "ok",
+      "rightsStatus": "Tài nguyên giao diện của mẫu tham chiếu, sao chép theo yêu cầu clone của chủ dự án Mây Hẹn; chưa có xác nhận bản quyền bằng văn bản từ bên thứ ba.",
+      "notes": ""
+    },
+    {
+      "id": "gallery-01",
+      "type": "image",
+      "sourceUrl": "https://invio.click/tpl/huong-cang/demo/album-01.webp",
+      "localPath": "assets/images/gallery-01.webp",
+      "usedInSections": [
+        "countdown_calendar",
+        "album"
+      ],
+      "bytes": 84238,
+      "sha256": "674fbc17c5d1c5e2b6872de2e2b0f7d5adf84507dcf2a26d18925df2cbe8d207",
+      "downloadStatus": "ok",
+      "rightsStatus": "Ảnh demo của mẫu tham chiếu, chỉ dùng làm ảnh mặc định để xem thử; khách thay bằng ảnh của mình trong Studio.",
+      "notes": ""
+    },
+    {
+      "id": "gallery-02",
+      "type": "image",
+      "sourceUrl": "https://invio.click/tpl/huong-cang/demo/album-02.webp",
+      "localPath": "assets/images/gallery-02.webp",
+      "usedInSections": [
+        "countdown_calendar",
+        "album"
+      ],
+      "bytes": 83336,
+      "sha256": "e974810d54e06472063e0a695063c1e443e6a04a273c31565ec8076b64c4ba1e",
+      "downloadStatus": "ok",
+      "rightsStatus": "Ảnh demo của mẫu tham chiếu, chỉ dùng làm ảnh mặc định để xem thử; khách thay bằng ảnh của mình trong Studio.",
+      "notes": ""
+    },
+    {
+      "id": "gallery-03",
+      "type": "image",
+      "sourceUrl": "https://invio.click/tpl/huong-cang/demo/album-03.webp",
+      "localPath": "assets/images/gallery-03.webp",
+      "usedInSections": [
+        "countdown_calendar",
+        "album"
+      ],
+      "bytes": 163954,
+      "sha256": "ecfddc814116715c0138af9f09c66cdca7bd9fe57a018bb0bd59b2cd66173888",
+      "downloadStatus": "ok",
+      "rightsStatus": "Ảnh demo của mẫu tham chiếu, chỉ dùng làm ảnh mặc định để xem thử; khách thay bằng ảnh của mình trong Studio.",
+      "notes": ""
+    },
+    {
+      "id": "gallery-04",
+      "type": "image",
+      "sourceUrl": "https://invio.click/tpl/huong-cang/demo/album-04.webp",
+      "localPath": "assets/images/gallery-04.webp",
+      "usedInSections": [
+        "album"
+      ],
+      "bytes": 137398,
+      "sha256": "1f886432ded61a6163a73983873c7055b991164c3b37dff608fe4199978b3663",
+      "downloadStatus": "ok",
+      "rightsStatus": "Ảnh demo của mẫu tham chiếu, chỉ dùng làm ảnh mặc định để xem thử; khách thay bằng ảnh của mình trong Studio.",
+      "notes": ""
+    },
+    {
+      "id": "gallery-05",
+      "type": "image",
+      "sourceUrl": "https://invio.click/tpl/huong-cang/demo/album-05.webp",
+      "localPath": "assets/images/gallery-05.webp",
+      "usedInSections": [
+        "album"
+      ],
+      "bytes": 114486,
+      "sha256": "1e30f9a8009b0c92b0dca323618734d8559be6eb1f4c85ff65b68e6f85f97242",
+      "downloadStatus": "ok",
+      "rightsStatus": "Ảnh demo của mẫu tham chiếu, chỉ dùng làm ảnh mặc định để xem thử; khách thay bằng ảnh của mình trong Studio.",
+      "notes": ""
+    },
+    {
+      "id": "gallery-06",
+      "type": "image",
+      "sourceUrl": "https://invio.click/tpl/huong-cang/demo/album-06.webp",
+      "localPath": "assets/images/gallery-06.webp",
+      "usedInSections": [
+        "album"
+      ],
+      "bytes": 89614,
+      "sha256": "b68a0f8e533c578466855f0e8202e7410a6ad9fe2f10e26d806ad960fa621789",
+      "downloadStatus": "ok",
+      "rightsStatus": "Ảnh demo của mẫu tham chiếu, chỉ dùng làm ảnh mặc định để xem thử; khách thay bằng ảnh của mình trong Studio.",
+      "notes": ""
+    },
+    {
+      "id": "gallery-07",
+      "type": "image",
+      "sourceUrl": "https://invio.click/tpl/huong-cang/demo/album-07.webp",
+      "localPath": "assets/images/gallery-07.webp",
+      "usedInSections": [
+        "album",
+        "thanks"
+      ],
+      "bytes": 89024,
+      "sha256": "c2bd3ccb26b8b8ebc76d0d517bb775f4572bea8cca12e987bd374428f7d43d3a",
+      "downloadStatus": "ok",
+      "rightsStatus": "Ảnh demo của mẫu tham chiếu, chỉ dùng làm ảnh mặc định để xem thử; khách thay bằng ảnh của mình trong Studio.",
+      "notes": ""
+    },
+    {
+      "id": "gallery-08",
+      "type": "image",
+      "sourceUrl": "https://invio.click/tpl/huong-cang/demo/bia.webp",
+      "localPath": "assets/images/gallery-08.webp",
+      "usedInSections": [
+        "album"
+      ],
+      "bytes": 91814,
+      "sha256": "8e1e761b7a48a8a70433f3acc0e9046fdd5ffb2ef7c3b475ae9ad1adc4788753",
+      "downloadStatus": "ok",
+      "rightsStatus": "Ảnh demo của mẫu tham chiếu, chỉ dùng làm ảnh mặc định để xem thử; khách thay bằng ảnh của mình trong Studio.",
+      "notes": "Mẫu gốc chỉ có 7 ảnh album; Mây Hẹn bắt buộc đủ 10 ảnh nên ảnh 08-10 dùng lại ảnh bìa và 2 chân dung của cùng bộ ảnh."
+    },
+    {
+      "id": "gallery-09",
+      "type": "image",
+      "sourceUrl": "https://invio.click/tpl/huong-cang/demo/chu-re.webp",
+      "localPath": "assets/images/gallery-09.webp",
+      "usedInSections": [
+        "album"
+      ],
+      "bytes": 87686,
+      "sha256": "23e7d7a9deb79682706d4fba389e6a31bbbb0069801e866b83d6784af2aec86b",
+      "downloadStatus": "ok",
+      "rightsStatus": "Ảnh demo của mẫu tham chiếu, chỉ dùng làm ảnh mặc định để xem thử; khách thay bằng ảnh của mình trong Studio.",
+      "notes": "Xem ghi chú gallery-08."
+    },
+    {
+      "id": "gallery-10",
+      "type": "image",
+      "sourceUrl": "https://invio.click/tpl/huong-cang/demo/co-dau.webp",
+      "localPath": "assets/images/gallery-10.webp",
+      "usedInSections": [
+        "album"
+      ],
+      "bytes": 107920,
+      "sha256": "c47b762aefb7e6d66486662f46698296b0fca6d948e7528eff98890b604a9840",
+      "downloadStatus": "ok",
+      "rightsStatus": "Ảnh demo của mẫu tham chiếu, chỉ dùng làm ảnh mặc định để xem thử; khách thay bằng ảnh của mình trong Studio.",
+      "notes": "Xem ghi chú gallery-08."
+    },
+    {
+      "id": "groom-portrait",
+      "type": "image",
+      "sourceUrl": "https://invio.click/tpl/huong-cang/demo/chu-re.webp",
+      "localPath": "assets/images/groom-portrait.webp",
+      "usedInSections": [
+        "couple"
+      ],
+      "bytes": 87686,
+      "sha256": "23e7d7a9deb79682706d4fba389e6a31bbbb0069801e866b83d6784af2aec86b",
+      "downloadStatus": "ok",
+      "rightsStatus": "Ảnh demo của mẫu tham chiếu, chỉ dùng làm ảnh mặc định để xem thử; khách thay bằng ảnh của mình trong Studio.",
+      "notes": "Chân dung chú rể mẫu gốc (chu-re.webp)."
+    },
+    {
+      "id": "hero-couple",
+      "type": "image",
+      "sourceUrl": "https://invio.click/tpl/huong-cang/demo/bia.webp",
+      "localPath": "assets/images/hero-couple.webp",
+      "usedInSections": [
+        "hero"
+      ],
+      "bytes": 91814,
+      "sha256": "8e1e761b7a48a8a70433f3acc0e9046fdd5ffb2ef7c3b475ae9ad1adc4788753",
+      "downloadStatus": "ok",
+      "rightsStatus": "Ảnh demo của mẫu tham chiếu, chỉ dùng làm ảnh mặc định để xem thử; khách thay bằng ảnh của mình trong Studio.",
+      "notes": "Ảnh bìa mẫu gốc (bia.webp), đổi tên theo quy ước Mây Hẹn."
+    },
+    {
+      "id": "hy-tim",
+      "type": "image",
+      "sourceUrl": "https://invio.click/tpl/huong-cang/decor/hy-tim.webp",
+      "localPath": "assets/images/hy-tim.webp",
+      "usedInSections": [
+        "countdown_calendar",
+        "ending"
+      ],
+      "bytes": 13600,
+      "sha256": "b87286b6b7fc12bb5b054b7bf2561714f4ea1fd2961fc431151034455eafc63b",
+      "downloadStatus": "ok",
+      "rightsStatus": "Tài nguyên giao diện của mẫu tham chiếu, sao chép theo yêu cầu clone của chủ dự án Mây Hẹn; chưa có xác nhận bản quyền bằng văn bản từ bên thứ ba.",
+      "notes": ""
+    },
+    {
+      "id": "hy",
+      "type": "image",
+      "sourceUrl": "https://invio.click/tpl/huong-cang/decor/hy.webp",
+      "localPath": "assets/images/hy.webp",
+      "usedInSections": [
+        "gate",
+        "hero",
+        "parents",
+        "gift",
+        "thanks"
+      ],
+      "bytes": 7976,
+      "sha256": "cce5004521f08c6c5e7cee1a8232810b9c00faa6cb8a6515f6129393f4db7679",
+      "downloadStatus": "ok",
+      "rightsStatus": "Tài nguyên giao diện của mẫu tham chiếu, sao chép theo yêu cầu clone của chủ dự án Mây Hẹn; chưa có xác nhận bản quyền bằng văn bản từ bên thứ ba.",
+      "notes": ""
+    },
+    {
+      "id": "li-xi",
+      "type": "image",
+      "sourceUrl": "https://invio.click/tpl/huong-cang/decor/li-xi.webp",
+      "localPath": "assets/images/li-xi.webp",
+      "usedInSections": [
+        "gift"
+      ],
+      "bytes": 20272,
+      "sha256": "7e301d6e049de4919836b0ffe87e2bef95580f6b5ee0f74e7a5e1abda037667e",
+      "downloadStatus": "ok",
+      "rightsStatus": "Tài nguyên giao diện của mẫu tham chiếu, sao chép theo yêu cầu clone của chủ dự án Mây Hẹn; chưa có xác nhận bản quyền bằng văn bản từ bên thứ ba.",
+      "notes": ""
+    },
+    {
+      "id": "may-lon",
+      "type": "image",
+      "sourceUrl": "https://invio.click/tpl/huong-cang/decor/may-lon.webp",
+      "localPath": "assets/images/may-lon.webp",
+      "usedInSections": [
+        "gate",
+        "hero",
+        "album"
+      ],
+      "bytes": 23750,
+      "sha256": "a0e58b67f388aa32e4817ca697ea266f8427bb8d53b46441a96d648f25a13aa4",
+      "downloadStatus": "ok",
+      "rightsStatus": "Tài nguyên giao diện của mẫu tham chiếu, sao chép theo yêu cầu clone của chủ dự án Mây Hẹn; chưa có xác nhận bản quyền bằng văn bản từ bên thứ ba.",
+      "notes": ""
+    },
+    {
+      "id": "may-nho",
+      "type": "image",
+      "sourceUrl": "https://invio.click/tpl/huong-cang/decor/may-nho.webp",
+      "localPath": "assets/images/may-nho.webp",
+      "usedInSections": [
+        "gate",
+        "hero",
+        "album",
+        "events"
+      ],
+      "bytes": 10556,
+      "sha256": "0289516010c92019db83d912602b85421c23f9e0fe7896894f2ac8de1e3dac03",
+      "downloadStatus": "ok",
+      "rightsStatus": "Tài nguyên giao diện của mẫu tham chiếu, sao chép theo yêu cầu clone của chủ dự án Mây Hẹn; chưa có xác nhận bản quyền bằng văn bản từ bên thứ ba.",
+      "notes": ""
+    },
+    {
+      "id": "phao",
+      "type": "image",
+      "sourceUrl": "https://invio.click/tpl/huong-cang/decor/phao.webp",
+      "localPath": "assets/images/phao.webp",
+      "usedInSections": [
+        "thanks"
+      ],
+      "bytes": 24064,
+      "sha256": "81cdab0936d6a56cf84f4037b87806fc80e0e9e0463c51454b7d5991d4b8a09f",
+      "downloadStatus": "ok",
+      "rightsStatus": "Tài nguyên giao diện của mẫu tham chiếu, sao chép theo yêu cầu clone của chủ dự án Mây Hẹn; chưa có xác nhận bản quyền bằng văn bản từ bên thứ ba.",
+      "notes": ""
+    },
+    {
+      "id": "qr-bride",
+      "type": "image",
+      "sourceUrl": null,
+      "localPath": "assets/images/qr-bride.webp",
+      "usedInSections": [
+        "gift"
+      ],
+      "bytes": 9516,
+      "sha256": "23bcc0765d44e1c8dc04e257c108d342f6c1fb947a049079c947979abf0973a9",
+      "downloadStatus": "ok",
+      "rightsStatus": "Tài sản nội bộ Mây Hẹn (QR minh họa tài khoản demo), dùng chung với các mẫu khác.",
+      "notes": "Mẫu gốc chỉ có khung trống \"Tải ảnh QR ngân hàng\"; VietQR thật được sinh động bởi VietQrService khi khách nhập STK."
+    },
+    {
+      "id": "qr-groom",
+      "type": "image",
+      "sourceUrl": null,
+      "localPath": "assets/images/qr-groom.webp",
+      "usedInSections": [
+        "gift"
+      ],
+      "bytes": 9516,
+      "sha256": "23bcc0765d44e1c8dc04e257c108d342f6c1fb947a049079c947979abf0973a9",
+      "downloadStatus": "ok",
+      "rightsStatus": "Tài sản nội bộ Mây Hẹn (QR minh họa tài khoản demo), dùng chung với các mẫu khác.",
+      "notes": "Mẫu gốc chỉ có khung trống \"Tải ảnh QR ngân hàng\"; VietQR thật được sinh động bởi VietQrService khi khách nhập STK."
+    },
+    {
+      "id": "ren-duoi",
+      "type": "image",
+      "sourceUrl": "https://invio.click/tpl/huong-cang/decor/ren-duoi.webp",
+      "localPath": "assets/images/ren-duoi.webp",
+      "usedInSections": [
+        "parents"
+      ],
+      "bytes": 57784,
+      "sha256": "a0a4f50427945ff9f72bad95f09662f8cf72b04fa260564d0e3a2c928b16c3d8",
+      "downloadStatus": "ok",
+      "rightsStatus": "Tài nguyên giao diện của mẫu tham chiếu, sao chép theo yêu cầu clone của chủ dự án Mây Hẹn; chưa có xác nhận bản quyền bằng văn bản từ bên thứ ba.",
+      "notes": ""
+    },
+    {
+      "id": "ren-tren",
+      "type": "image",
+      "sourceUrl": "https://invio.click/tpl/huong-cang/decor/ren-tren.webp",
+      "localPath": "assets/images/ren-tren.webp",
+      "usedInSections": [
+        "parents"
+      ],
+      "bytes": 108030,
+      "sha256": "e3378030f93f30ac83030710cbcab3aeb30ab2090ac800307a94c86804dd94ce",
+      "downloadStatus": "ok",
+      "rightsStatus": "Tài nguyên giao diện của mẫu tham chiếu, sao chép theo yêu cầu clone của chủ dự án Mây Hẹn; chưa có xác nhận bản quyền bằng văn bản từ bên thứ ba.",
+      "notes": ""
+    },
+    {
+      "id": "sap-vang",
+      "type": "image",
+      "sourceUrl": "https://invio.click/tpl/huong-cang/decor/sap-vang.webp",
+      "localPath": "assets/images/sap-vang.webp",
+      "usedInSections": [
+        "gate",
+        "ending"
+      ],
+      "bytes": 16458,
+      "sha256": "7f7c861c1a173844729eac9f897e88864e7022ba3db84346e17855d558aa16c4",
+      "downloadStatus": "ok",
+      "rightsStatus": "Tài nguyên giao diện của mẫu tham chiếu, sao chép theo yêu cầu clone của chủ dự án Mây Hẹn; chưa có xác nhận bản quyền bằng văn bản từ bên thứ ba.",
+      "notes": ""
+    },
+    {
+      "id": "save-date",
+      "type": "image",
+      "sourceUrl": "https://invio.click/tpl/huong-cang/demo/album-03.webp",
+      "localPath": "assets/images/save-date.webp",
+      "usedInSections": [
+        "story"
+      ],
+      "bytes": 163954,
+      "sha256": "ecfddc814116715c0138af9f09c66cdca7bd9fe57a018bb0bd59b2cd66173888",
+      "downloadStatus": "ok",
+      "rightsStatus": "Ảnh demo của mẫu tham chiếu, chỉ dùng làm ảnh mặc định để xem thử; khách thay bằng ảnh của mình trong Studio.",
+      "notes": "Mẫu gốc không có mục Lời ngỏ riêng; dùng album-03 làm ảnh kỷ niệm cho mục Chuyện tình yêu bổ sung."
+    },
+    {
+      "id": "song-cua",
+      "type": "image",
+      "sourceUrl": "https://invio.click/tpl/huong-cang/decor/song-cua.webp",
+      "localPath": "assets/images/song-cua.webp",
+      "usedInSections": [
+        "hero",
+        "parents",
+        "countdown_calendar",
+        "story",
+        "couple",
+        "album",
+        "events",
+        "timeline",
+        "ending",
+        "gift",
+        "thanks"
+      ],
+      "bytes": 70408,
+      "sha256": "358c4d70fbb77267d356f6a868a8351c17923426e21754bf216ccf0169eaa21a",
+      "downloadStatus": "ok",
+      "rightsStatus": "Tài nguyên giao diện của mẫu tham chiếu, sao chép theo yêu cầu clone của chủ dự án Mây Hẹn; chưa có xác nhận bản quyền bằng văn bản từ bên thứ ba.",
+      "notes": ""
+    },
+    {
+      "id": "van-song",
+      "type": "image",
+      "sourceUrl": "https://invio.click/tpl/huong-cang/decor/van-song.webp",
+      "localPath": "assets/images/van-song.webp",
+      "usedInSections": [
+        "countdown_calendar",
+        "thanks"
+      ],
+      "bytes": 129668,
+      "sha256": "d154c8c5917e8cc689102d36cfcbb22f4c594bd7147c558561987970cde413e4",
+      "downloadStatus": "ok",
+      "rightsStatus": "Tài nguyên giao diện của mẫu tham chiếu, sao chép theo yêu cầu clone của chủ dự án Mây Hẹn; chưa có xác nhận bản quyền bằng văn bản từ bên thứ ba.",
+      "notes": ""
+    },
+    {
+      "id": "thumbnail",
+      "type": "image",
+      "sourceUrl": null,
+      "localPath": "assets/thumbnail.webp",
+      "usedInSections": [
+        "kho mẫu"
+      ],
+      "bytes": 148846,
+      "sha256": "e7dba1927bf587b5e6537eeed904bba9c2ccbfbee70a5ed0144f890a942b9bc0",
+      "downloadStatus": "ok",
+      "rightsStatus": "Ảnh chụp từ chính mẫu đã dựng trên Mây Hẹn (1024x1536).",
+      "notes": "Chụp bằng Chromium headless tại 390x585, DSF 2,625, sau khi mở thiệp."
+    },
+    {
+      "id": "wedding-song",
+      "type": "audio",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Canon_(2004)_-_Strolling_Strings_-_United_States_Air_Force_Band.mp3",
+      "localPath": "assets/wedding-song.mp3",
+      "usedInSections": [
+        "music"
+      ],
+      "bytes": 2746349,
+      "sha256": "8f03b60359a9c3cb0447b97f692de686f6b2376010ff4eaf63438741011a907f",
+      "downloadStatus": "ok",
+      "rightsStatus": "Public domain (Canon in D — Pachelbel, US Air Force Band) theo danh mục nhạc của mẫu gốc.",
+      "notes": "Mã hóa lại từ 320 kbps xuống 96 kbps stereo, 228,8 giây, 2,7 MB để tối ưu tải trang."
+    }
+  ]
+}

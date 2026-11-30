@@ -1,0 +1,3257 @@
+/* ==========================================================================
+   MÂY HẸN — Mẫu thiệp cưới "Kết Duyên Giữa Miền Thiên Thạch" (ket-duyen-giua-mien-thien-thach)
+   Phong cách Hương Cảng Hỷ Sự: nhung đỏ, chữ Hỷ vàng, cửa 2 cánh, sáp vàng, mây cát tường.
+   100% CSS thuần, tiền tố mayhen_invitation_*, font & ảnh tự lưu cục bộ trong assets/.
+   ========================================================================== */
+@font-face {
+    font-family: 'MayhenBeVietnam';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('assets/fonts/bevietnam-400-vi.woff2') format('woff2');
+    unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB
+}
+@font-face {
+    font-family: 'MayhenBeVietnam';
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url('assets/fonts/bevietnam-600-vi.woff2') format('woff2');
+    unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB
+}
+@font-face {
+    font-family: 'MayhenCormorant';
+    font-style: normal;
+    font-weight: 500 600;
+    font-display: swap;
+    src: url('assets/fonts/cormorant-vi.woff2') format('woff2');
+    unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB
+}
+@font-face {
+    font-family: 'MayhenLora';
+    font-style: normal;
+    font-weight: 400 500;
+    font-display: swap;
+    src: url('assets/fonts/lora-vi.woff2') format('woff2');
+    unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB
+}
+@font-face {
+    font-family: 'MayhenLora';
+    font-style: italic;
+    font-weight: 400 500;
+    font-display: swap;
+    src: url('assets/fonts/lora-italic-vi.woff2') format('woff2');
+    unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB
+}
+@font-face {
+    font-family: 'MayhenGreatVibes';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('assets/fonts/greatvibes-vi.woff2') format('woff2');
+    unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB
+}
+@font-face {
+    font-family: 'MayhenOswald';
+    font-style: normal;
+    font-weight: 300 600;
+    font-display: swap;
+    src: url('assets/fonts/oswald-vi.woff2') format('woff2');
+    unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB
+}
+@font-face {
+    font-family: 'MayhenBeVietnam';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('assets/fonts/bevietnam-400-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF
+}
+@font-face {
+    font-family: 'MayhenBeVietnam';
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url('assets/fonts/bevietnam-600-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF
+}
+@font-face {
+    font-family: 'MayhenCormorant';
+    font-style: normal;
+    font-weight: 500 600;
+    font-display: swap;
+    src: url('assets/fonts/cormorant-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF
+}
+@font-face {
+    font-family: 'MayhenLora';
+    font-style: normal;
+    font-weight: 400 500;
+    font-display: swap;
+    src: url('assets/fonts/lora-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF
+}
+@font-face {
+    font-family: 'MayhenLora';
+    font-style: italic;
+    font-weight: 400 500;
+    font-display: swap;
+    src: url('assets/fonts/lora-italic-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF
+}
+@font-face {
+    font-family: 'MayhenGreatVibes';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('assets/fonts/greatvibes-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF
+}
+@font-face {
+    font-family: 'MayhenOswald';
+    font-style: normal;
+    font-weight: 300 600;
+    font-display: swap;
+    src: url('assets/fonts/oswald-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF
+}
+@font-face {
+    font-family: 'MayhenBeVietnam';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('assets/fonts/bevietnam-400-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD
+}
+@font-face {
+    font-family: 'MayhenBeVietnam';
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url('assets/fonts/bevietnam-600-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD
+}
+@font-face {
+    font-family: 'MayhenCormorant';
+    font-style: normal;
+    font-weight: 500 600;
+    font-display: swap;
+    src: url('assets/fonts/cormorant-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD
+}
+@font-face {
+    font-family: 'MayhenLora';
+    font-style: normal;
+    font-weight: 400 500;
+    font-display: swap;
+    src: url('assets/fonts/lora-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD
+}
+@font-face {
+    font-family: 'MayhenLora';
+    font-style: italic;
+    font-weight: 400 500;
+    font-display: swap;
+    src: url('assets/fonts/lora-italic-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD
+}
+@font-face {
+    font-family: 'MayhenGreatVibes';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('assets/fonts/greatvibes-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD
+}
+@font-face {
+    font-family: 'MayhenOswald';
+    font-style: normal;
+    font-weight: 300 600;
+    font-display: swap;
+    src: url('assets/fonts/oswald-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD
+}
+:root {
+    /* Bảng màu đo từ mẫu gốc (đồng bộ với Bảng Màu trong Studio) */
+    --mayhen-invitation-bg: #A3121F;
+    --mayhen-invitation-bg-surface: #FBF1E0;
+    --mayhen-invitation-text: #5A0C14;
+    --mayhen-invitation-text-muted: #8A4A4F;
+    --mayhen-invitation-accent: #A3121F;
+    --mayhen-invitation-accent-deep: #6E0A12;
+    --mayhen-invitation-gold: #D9AD55;
+    --mayhen-invitation-heading-font: 'MayhenCormorant', 'Cormorant Garamond', Georgia, serif;
+    --mayhen-invitation-script-font: 'MayhenGreatVibes', 'Great Vibes', cursive;
+    --mayhen-invitation-body-font: 'MayhenLora', 'MayhenBeVietnam', Georgia, serif;
+    --f-vibes: 'MayhenGreatVibes', 'Great Vibes', cursive;
+    --f-cormorant: 'MayhenCormorant', 'Cormorant Garamond', Georgia, serif;
+    --f-lora: 'MayhenLora', 'MayhenBeVietnam', Georgia, serif;
+    --f-oswald: 'MayhenOswald', 'Oswald', 'MayhenBeVietnam', sans-serif
+}
+/* Dự phòng ảnh nền/mặt nạ khi không có biến inline từ Blade */
+.mayhen_invitation_container {
+    --hc-hy: url('assets/images/hy.webp');
+    --hc-lattice: url('assets/images/song-cua.webp');
+    --hc-wave: url('assets/images/van-song.webp');
+    --hc-door: url('assets/images/cua-nhung.webp')
+}
+/* ===== Mẫu thiệp (chuyển từ CSS gốc, đã đổi tiền tố & palette) ===== */
+.mayhen_invitation_container {
+    --tx-ink: var(--mayhen-invitation-text);
+    --tx-accent: var(--mayhen-invitation-accent);
+    --tx-soft: var(--mayhen-invitation-text-muted);
+    --tx-card: #fffaf1;
+    --tx-line: #e9cfa8;
+    --tx-script: var(--f-vibes),cursive;
+    --tx-serif: var(--f-cormorant),serif;
+    --tx-on-accent: #fbf1e0;
+    --tx-radius: 10px;
+    --tx-gold: var(--mayhen-invitation-gold);
+    --red: var(--mayhen-invitation-accent);
+    --red-d: var(--mayhen-invitation-accent-deep);
+    --velvet: #8e0c14;
+    --cream: var(--mayhen-invitation-bg-surface);
+    --gold: var(--mayhen-invitation-gold);
+    --gold-l: #f3d58f;
+    --peach: #f3c9a8;
+    --jade: #2e8b7a;
+    --ink: var(--mayhen-invitation-text);
+    --gold-grad: linear-gradient(170deg,#f8e2a6,#f3d58f 30%,#c9953f 70%,#e8c06f);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+    overflow: clip;
+    color: var(--ink);
+    font-family: var(--f-lora),Georgia,serif;
+    background: var(--red)
+}
+:where(.mayhen_invitation_container) figure,:where(.mayhen_invitation_container) h1,:where(.mayhen_invitation_container) h2,:where(.mayhen_invitation_container) h3,:where(.mayhen_invitation_container) p {
+    margin: 0
+}
+.mayhen_invitation_container:after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 60;
+    pointer-events: none;
+    opacity: .08;
+    mix-blend-mode: multiply;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 /160px 160px
+}
+.mayhen_invitation_fill {
+    width: 100%;
+    height: 100%
+}
+.mayhen_invitation_hy {
+    display: block;
+    aspect-ratio: 600/544;
+    -webkit-mask: var(--hc-hy) center /contain no-repeat;
+    mask: var(--hc-hy) center /contain no-repeat;
+    background: currentColor
+}
+.mayhen_invitation_hy_gold {
+    background: var(--gold-grad);
+    filter: drop-shadow(0 2px 0 #6e0a12) drop-shadow(0 -1px 0 rgba(255,245,210,.6))
+}
+.mayhen_invitation_lattice_gold,.mayhen_invitation_lattice_red {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    -webkit-mask: var(--hc-lattice) 0 0 /150px 150px repeat;
+    mask: var(--hc-lattice) 0 0 /150px 150px repeat
+}
+.mayhen_invitation_lattice_gold {
+    background: var(--gold);
+    opacity: .1
+}
+.mayhen_invitation_lattice_red {
+    background: var(--red);
+    opacity: .06
+}
+.mayhen_invitation_fall {
+    position: sticky;
+    top: 0;
+    z-index: 55;
+    height: 0;
+    pointer-events: none
+}
+.mayhen_invitation_fall_box {
+    position: absolute;
+    inset: 0 0 auto;
+    height: var(--lx-screen);
+    overflow: hidden
+}
+.mayhen_invitation_fall_hy,.mayhen_invitation_fall_petal {
+    position: absolute;
+    top: -24px;
+    left: var(--x);
+    width: var(--size);
+    height: var(--size);
+    opacity: 0;
+    animation: mayhen_invitation_hc_fall var(--dur) linear var(--delay) infinite
+}
+.mayhen_invitation_fall_hy {
+    -webkit-mask: var(--hc-hy) center /contain no-repeat;
+    mask: var(--hc-hy) center /contain no-repeat;
+    background: var(--gold-l)
+}
+.mayhen_invitation_fall_petal {
+    height: calc(var(--size) * .7);
+    border-radius: 80% 10% 80% 10%;
+    background: #d81e2c
+}
+@keyframes mayhen_invitation_hc_fall {
+    0% {
+        opacity: 0;
+        transform: translateZ(0) rotate(0)
+    }
+    10% {
+        opacity: .85
+    }
+    50% {
+        transform: translate3d(28px,440px,0) rotate(150deg)
+    }
+    90% {
+        opacity: .7
+    }
+    to {
+        opacity: 0;
+        transform: translate3d(-12px,900px,0) rotate(300deg)
+    }
+}
+.mayhen_invitation_gate.mayhen_invitation_lx_gate {
+    background: transparent;
+    overflow: visible
+}
+.mayhen_invitation_doors {
+    position: absolute;
+    inset: 0;
+    perspective: 1100px;
+    perspective-origin: 50% 45%
+}
+.mayhen_invitation_door {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 50%;
+    transform-style: preserve-3d;
+    will-change: transform
+}
+.mayhen_invitation_door_l {
+    left: 0;
+    transform-origin: 0 50%
+}
+.mayhen_invitation_door_r {
+    right: 0;
+    transform-origin: 100% 50%
+}
+.mayhen_invitation_door_face {
+    position: absolute;
+    inset: 0;
+    background: var(--hc-door) center /cover no-repeat,var(--velvet);
+    backface-visibility: hidden
+}
+.mayhen_invitation_door_r .mayhen_invitation_door_face {
+    transform: scaleX(-1)
+}
+.mayhen_invitation_door_face:after,.mayhen_invitation_door_face:before {
+    content: "";
+    position: absolute;
+    pointer-events: none
+}
+.mayhen_invitation_door_face:before {
+    inset: 12px;
+    border: 2px solid var(--gold);
+    box-shadow: inset 0 0 0 4px transparent,inset 0 0 0 5px rgba(217,173,85,.45)
+}
+.mayhen_invitation_door_face:after {
+    top: 0;
+    bottom: 0;
+    right: 0;
+    width: 3px;
+    background: var(--gold-grad)
+}
+.mayhen_invitation_door_edge {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 14px;
+    background: linear-gradient(90deg,#4a060c,#6e0a12 40%,#4a060c);
+    border-inline: 1px solid var(--gold)
+}
+.mayhen_invitation_door_l .mayhen_invitation_door_edge {
+    right: 0;
+    transform-origin: 100% 50%;
+    transform: rotateY(90deg)
+}
+.mayhen_invitation_door_r .mayhen_invitation_door_edge {
+    left: 0;
+    transform-origin: 0 50%;
+    transform: rotateY(-90deg)
+}
+.mayhen_invitation_shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg,rgba(20,0,3,.9),rgba(20,0,3,.4));
+    opacity: 0;
+    pointer-events: none
+}
+.mayhen_invitation_door_r .mayhen_invitation_shade {
+    background: linear-gradient(270deg,rgba(20,0,3,.9),rgba(20,0,3,.4))
+}
+.mayhen_invitation_hy_half {
+    position: absolute;
+    top: 150px;
+    width: 100px;
+    height: 182px;
+    overflow: hidden
+}
+.mayhen_invitation_hy_half .mayhen_invitation_hy {
+    position: absolute;
+    top: 0;
+    width: 200px
+}
+.mayhen_invitation_door_l .mayhen_invitation_hy_half {
+    right: 0
+}
+.mayhen_invitation_door_l .mayhen_invitation_hy_half .mayhen_invitation_hy,.mayhen_invitation_door_r .mayhen_invitation_hy_half {
+    left: 0
+}
+.mayhen_invitation_door_r .mayhen_invitation_hy_half .mayhen_invitation_hy {
+    left: -100px
+}
+.mayhen_invitation_vname {
+    position: absolute;
+    top: 360px;
+    writing-mode: vertical-rl;
+    font-family: var(--f-cormorant),serif;
+    font-size: 19px;
+    font-weight: 600;
+    letter-spacing: 6px;
+    text-transform: uppercase;
+    color: #f1d494;
+    text-shadow: 0 1px 0 #4a060c
+}
+.mayhen_invitation_door_l .mayhen_invitation_vname {
+    left: 40px
+}
+.mayhen_invitation_door_r .mayhen_invitation_vname {
+    right: 40px
+}
+.mayhen_invitation_chop {
+    position: absolute;
+    bottom: 120px;
+    padding: 6px 5px;
+    writing-mode: vertical-rl;
+    border: 1.5px solid var(--gold);
+    border-radius: 3px;
+    background: #b3141f;
+    color: var(--gold-l);
+    font-family: var(--f-oswald),sans-serif;
+    font-size: 10.5px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    box-shadow: 0 2px 4px rgba(0,0,0,.3)
+}
+.mayhen_invitation_door_l .mayhen_invitation_chop {
+    left: 36px
+}
+.mayhen_invitation_door_r .mayhen_invitation_chop {
+    right: 36px
+}
+.mayhen_invitation_door_cloud_l,.mayhen_invitation_door_cloud_r {
+    position: absolute;
+    bottom: 18px;
+    height: auto;
+    pointer-events: none;
+    animation: mayhen_invitation_hc_drift 6s ease-in-out infinite alternate
+}
+.mayhen_invitation_door_cloud_l {
+    left: -30px;
+    width: 190px
+}
+.mayhen_invitation_door_cloud_r {
+    right: -20px;
+    width: 130px;
+    transform: scaleX(-1);
+    animation-delay: -3s
+}
+@keyframes mayhen_invitation_hc_drift {
+    0% {
+        translate: -6px 0
+    }
+    to {
+        translate: 6px 0
+    }
+}
+.mayhen_invitation_seal_half {
+    position: absolute;
+    top: calc(50% - 58px);
+    width: 55px;
+    height: 116px;
+    overflow: hidden
+}
+.mayhen_invitation_door_l .mayhen_invitation_seal_half {
+    right: 0
+}
+.mayhen_invitation_door_r .mayhen_invitation_seal_half {
+    left: 0
+}
+.mayhen_invitation_seal_art {
+    position: absolute;
+    top: 0;
+    width: 110px;
+    height: 116px;
+    filter: drop-shadow(0 6px 8px rgba(40,0,5,.5))
+}
+.mayhen_invitation_door_l .mayhen_invitation_seal_art {
+    left: 0
+}
+.mayhen_invitation_door_r .mayhen_invitation_seal_art {
+    left: -55px
+}
+.mayhen_invitation_seal_img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain
+}
+.mayhen_invitation_seal_hy {
+    position: absolute;
+    left: calc(51% - 23px);
+    top: calc(47% - 21px);
+    width: 46px;
+    color: #7a0d14;
+    filter: drop-shadow(0 1px 0 rgba(255,236,190,.7)) drop-shadow(0 -1px 0 rgba(80,30,0,.4))
+}
+.mayhen_invitation_slit {
+    top: 0;
+    bottom: 0;
+    left: calc(50% - 1px);
+    width: 2px;
+    background: #ffe8a8
+}
+.mayhen_invitation_bloom_light,.mayhen_invitation_slit {
+    position: absolute;
+    opacity: 0;
+    visibility: hidden
+}
+.mayhen_invitation_bloom_light {
+    left: 50%;
+    top: 45%;
+    width: 560px;
+    height: 560px;
+    margin: -280px 0 0 -280px;
+    border-radius: 50%;
+    background: radial-gradient(circle,rgba(255,228,160,.95),rgba(255,200,100,.35) 40%,transparent 70%);
+    mix-blend-mode: screen;
+    scale: .4;
+    pointer-events: none
+}
+.mayhen_invitation_seal_slot {
+    position: absolute;
+    left: calc(50% - 55px);
+    top: calc(50% - 58px);
+    z-index: 6;
+    width: 110px;
+    height: 116px
+}
+.mayhen_invitation_seal_btn.mayhen_invitation_lx_art {
+    width: 110px;
+    height: 116px;
+    border-radius: 50%
+}
+.mayhen_invitation_seal_btn .mayhen_invitation_lx_pulse {
+    display: none
+}
+.mayhen_invitation_seal_breath {
+    display: block;
+    width: 100%;
+    height: 100%
+}
+.mayhen_invitation_seal_glow {
+    position: absolute;
+    inset: 6px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px rgba(243,213,143,.8),0 0 24px 6px rgba(243,213,143,.55);
+    pointer-events: none;
+    animation: mayhen_invitation_hc_glow 2s ease-out infinite
+}
+@keyframes mayhen_invitation_hc_glow {
+    0% {
+        opacity: .9;
+        scale: .9
+    }
+    to {
+        opacity: 0;
+        scale: 1.5
+    }
+}
+.mayhen_invitation_doors .mayhen_invitation_seal_art {
+    animation: mayhen_invitation_hc_breath 2.4s ease-in-out infinite
+}
+@keyframes mayhen_invitation_hc_breath {
+    50% {
+        scale: 1.04
+    }
+}
+.mayhen_invitation_gate.is-leaving .mayhen_invitation_door_cloud_l,.mayhen_invitation_gate.is-leaving .mayhen_invitation_door_cloud_r,.mayhen_invitation_gate.is-leaving .mayhen_invitation_seal_art,.mayhen_invitation_gate.is-leaving .mayhen_invitation_seal_glow {
+    animation: none
+}
+.mayhen_invitation_gate_foot {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(50% + 72px);
+    z-index: 5;
+    text-align: center;
+    pointer-events: none
+}
+.mayhen_invitation_gate_guest {
+    font-family: var(--f-vibes),cursive;
+    font-size: 30px;
+    line-height: 1.2;
+    color: var(--gold-l);
+    text-shadow: 0 2px 4px rgba(40,0,5,.6)
+}
+.mayhen_invitation_gate_hint {
+    margin-top: 6px !important;
+    font-family: var(--f-oswald),sans-serif;
+    font-size: 12px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: #f6e3b4;
+    animation: mayhen_invitation_hc_blink 2.2s ease-in-out infinite
+}
+@keyframes mayhen_invitation_hc_blink {
+    50% {
+        opacity: .35
+    }
+}
+.mayhen_invitation_burst {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    pointer-events: none
+}
+.mayhen_invitation_burst i {
+    position: absolute;
+    width: 7px;
+    height: 11px;
+    margin: -5px 0 0 -3px;
+    background: var(--c);
+    opacity: 0
+}
+.mayhen_invitation_burst i.mayhen_invitation_burst_hy {
+    width: 16px;
+    height: 16px;
+    background: var(--gold-l);
+    -webkit-mask: var(--hc-hy) center /contain no-repeat;
+    mask: var(--hc-hy) center /contain no-repeat
+}
+.mayhen_invitation_gate.is-leaving .mayhen_invitation_burst i {
+    animation: mayhen_invitation_hc_burst 1.8s cubic-bezier(.2,.7,.3,1) calc(1s + var(--bd)) forwards
+}
+@keyframes mayhen_invitation_hc_burst {
+    0% {
+        opacity: 1;
+        transform: translate(0) rotate(0) scale(.5)
+    }
+    40% {
+        opacity: 1;
+        transform: translate(var(--bx),var(--by)) rotate(var(--br)) scale(1)
+    }
+    to {
+        opacity: 0;
+        transform: translate(calc(var(--bx) * 1.3),calc(var(--by) + 320px)) rotate(calc(var(--br) + 300deg)) scale(.9)
+    }
+}
+.mayhen_invitation_cover {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: var(--lx-screen);
+    padding: 56px 0 0;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 50% 30%,#b8172a,var(--red) 55%,#8a0f1a);
+    text-align: center
+}
+.mayhen_invitation_moon_wrap {
+    position: relative;
+    z-index: 2;
+    width: 300px;
+    height: 300px;
+    margin: 26px auto 0
+}
+.mayhen_invitation_moon {
+    position: absolute;
+    inset: 0;
+    padding: 12px;
+    border-radius: 50%;
+    background: var(--hc-lattice) 0 0 /60px 60px,var(--red-d);
+    box-shadow: 0 0 0 3px var(--gold),inset 0 0 0 1px var(--gold),0 18px 40px -16px rgba(40,0,5,.8)
+}
+.mayhen_invitation_moon:after {
+    content: "";
+    position: absolute;
+    inset: 10px;
+    border: 1px solid var(--gold-l);
+    border-radius: 50%;
+    pointer-events: none
+}
+.mayhen_invitation_moon_img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%
+}
+.mayhen_invitation_moon_cloud_l,.mayhen_invitation_moon_cloud_r {
+    position: absolute;
+    z-index: 2;
+    height: auto;
+    pointer-events: none;
+    animation: mayhen_invitation_hc_drift 6s ease-in-out infinite alternate
+}
+.mayhen_invitation_moon_cloud_l {
+    left: -38px;
+    bottom: 6px;
+    width: 170px
+}
+.mayhen_invitation_moon_cloud_r {
+    right: -26px;
+    top: 16px;
+    width: 104px;
+    animation-delay: -3s
+}
+.mayhen_invitation_cracker {
+    position: absolute;
+    z-index: 1;
+    top: -24px;
+    width: 48px;
+    transform-origin: 50% 0;
+    animation: mayhen_invitation_hc_swing 3.6s ease-in-out infinite alternate
+}
+.mayhen_invitation_crack_l {
+    left: -42px
+}
+.mayhen_invitation_crack_r {
+    right: -42px;
+    animation-delay: -1.8s
+}
+.mayhen_invitation_crack_img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 260px;
+    object-fit: contain
+}
+@keyframes mayhen_invitation_hc_swing {
+    0% {
+        rotate: -3deg
+    }
+    to {
+        rotate: 3deg
+    }
+}
+.mayhen_invitation_cracker:after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: -10px;
+    width: 46px;
+    height: 46px;
+    margin-left: -23px;
+    border-radius: 50%;
+    background: radial-gradient(circle,rgba(255,230,160,.9),rgba(255,180,90,.4) 50%,transparent 72%);
+    opacity: 0;
+    animation: mayhen_invitation_hc_puff 4s ease-out infinite
+}
+.mayhen_invitation_crack_r:after {
+    animation-delay: -2s
+}
+@keyframes mayhen_invitation_hc_puff {
+    0%,70% {
+        opacity: 0;
+        scale: .4
+    }
+    78% {
+        opacity: 1;
+        scale: 1
+    }
+    to {
+        opacity: 0;
+        scale: 1.6
+    }
+}
+.mayhen_invitation_neon {
+    position: absolute;
+    z-index: 3;
+    right: 10px;
+    top: 104px;
+    width: 44px;
+    padding: 12px 0;
+    border: 2px solid #ffd46b;
+    border-radius: 6px;
+    background: rgba(70,5,10,.88);
+    rotate: 3deg;
+    box-shadow: 0 0 10px rgba(255,212,107,.65),inset 0 0 8px rgba(255,212,107,.35);
+    animation: mayhen_invitation_hc_neon 7s steps(1) infinite
+}
+.mayhen_invitation_neon>span {
+    display: block;
+    writing-mode: vertical-rl;
+    margin: 0 auto;
+    font-family: var(--f-oswald),sans-serif;
+    font-size: 15px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #fff1c2;
+    text-shadow: 0 0 4px #ffd46b,0 0 10px #ffb93b,0 0 20px #ff9d1f
+}
+@keyframes mayhen_invitation_hc_neon {
+    0%,61%,64%,to {
+        opacity: 1
+    }
+    62% {
+        opacity: .45
+    }
+    63% {
+        opacity: .9
+    }
+}
+.mayhen_invitation_arch {
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    margin-top: -64px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 70px 20px 40px;
+    border-radius: 50% 50% 0 0/70px 70px 0 0;
+    background: var(--cream);
+    box-shadow: 0 -2px 0 var(--gold),inset 0 6px 0 -4px var(--peach)
+}
+.mayhen_invitation_save_date {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font-size: 16px;
+    font-style: italic;
+    color: var(--red)
+}
+.mayhen_invitation_save_date i {
+    position: relative;
+    width: 46px;
+    height: 1px;
+    background: linear-gradient(90deg,transparent,var(--gold))
+}
+.mayhen_invitation_save_date i:last-child {
+    background: linear-gradient(270deg,transparent,var(--gold))
+}
+.mayhen_invitation_save_date i:after {
+    content: "";
+    position: absolute;
+    top: -2.5px;
+    right: -3px;
+    width: 6px;
+    height: 6px;
+    rotate: 45deg;
+    background: var(--gold)
+}
+.mayhen_invitation_save_date i:last-child:after {
+    right: auto;
+    left: -3px
+}
+.mayhen_invitation_arch>:not(i):not(img) {
+    position: relative;
+    z-index: 1
+}
+.mayhen_invitation_arch_lattice {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--red);
+    opacity: .045;
+    -webkit-mask: var(--hc-lattice) 0 100% /120px 120px repeat;
+    mask: var(--hc-lattice) 0 100% /120px 120px repeat;
+    pointer-events: none
+}
+.mayhen_invitation_arch_ghost {
+    position: absolute !important;
+    left: 50%;
+    top: 46%;
+    width: 230px;
+    translate: -50% -50%;
+    color: var(--red);
+    opacity: .05;
+    pointer-events: none
+}
+.mayhen_invitation_arch_line {
+    position: absolute;
+    inset: 12px 12px -8px;
+    clip-path: inset(0 0 8px 0);
+    border: 1px solid rgba(217,173,85,.75);
+    border-bottom: 0;
+    border-radius: 50% 50% 0 0/62px 62px 0 0;
+    box-shadow: inset 0 0 0 4px var(--cream),inset 0 0 0 5px rgba(217,173,85,.35);
+    pointer-events: none
+}
+.mayhen_invitation_arch_cloud_l,.mayhen_invitation_arch_cloud_r {
+    position: absolute;
+    top: 84px;
+    width: 78px;
+    height: auto;
+    opacity: .55;
+    pointer-events: none;
+    animation: mayhen_invitation_hc_drift 7s ease-in-out infinite alternate
+}
+.mayhen_invitation_arch_cloud_l {
+    left: 22px
+}
+.mayhen_invitation_arch_cloud_r {
+    right: 22px;
+    transform: scaleX(-1);
+    animation-delay: -3.5s
+}
+.mayhen_invitation_names {
+    display: flex;
+    flex-direction: column;
+    font-family: var(--f-vibes),cursive;
+    font-size: 50px;
+    font-weight: 400;
+    line-height: 1.05;
+    color: var(--red-d)
+}
+.mayhen_invitation_full_names i,.mayhen_invitation_names i {
+    font-style: normal;
+    font-size: .7em;
+    color: var(--gold)
+}
+.mayhen_invitation_date_row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 10px;
+    font-family: var(--f-cormorant),serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--ink)
+}
+.mayhen_invitation_date_row>span {
+    width: 104px
+}
+.mayhen_invitation_date_row b {
+    padding: 0 12px;
+    border-inline: 1.5px solid var(--red);
+    font-size: 44px;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--red)
+}
+.mayhen_invitation_go .mayhen_invitation_moon_wrap {
+    animation: mayhen_invitation_hc_pop .9s cubic-bezier(.3,1.3,.5,1) 1.4s both
+}
+.mayhen_invitation_go .mayhen_invitation_cracker {
+    animation: mayhen_invitation_hc_drop 1s cubic-bezier(.3,1.2,.5,1) 1.4s both,mayhen_invitation_hc_swing 3.6s ease-in-out 2.4s infinite alternate
+}
+.mayhen_invitation_go .mayhen_invitation_neon {
+    animation: mayhen_invitation_hc_neon_on 1s steps(1) 1.9s both,mayhen_invitation_hc_neon 7s steps(1) 2.9s infinite
+}
+.mayhen_invitation_go .mayhen_invitation_save_date {
+    animation: mayhen_invitation_hc_rise .7s ease-out 1.8s both
+}
+.mayhen_invitation_go .mayhen_invitation_names {
+    animation: mayhen_invitation_hc_rise .8s ease-out 2s both
+}
+.mayhen_invitation_go .mayhen_invitation_arch .mayhen_invitation_date_row {
+    animation: mayhen_invitation_hc_rise .8s ease-out 2.2s both
+}
+@keyframes mayhen_invitation_hc_pop {
+    0% {
+        opacity: 0;
+        scale: .85
+    }
+    to {
+        opacity: 1;
+        scale: 1
+    }
+}
+@keyframes mayhen_invitation_hc_drop {
+    0% {
+        translate: 0 -320px
+    }
+    to {
+        translate: 0 0
+    }
+}
+@keyframes mayhen_invitation_hc_neon_on {
+    0% {
+        opacity: 0
+    }
+    20% {
+        opacity: 1
+    }
+    35% {
+        opacity: .2
+    }
+    50% {
+        opacity: 1
+    }
+    65% {
+        opacity: .3
+    }
+    80%,to {
+        opacity: 1
+    }
+}
+@keyframes mayhen_invitation_hc_rise {
+    0% {
+        opacity: 0;
+        translate: 0 18px
+    }
+    to {
+        opacity: 1;
+        translate: 0 0
+    }
+}
+.mayhen_invitation_main {
+    position: relative
+}
+.mayhen_invitation_cream,.mayhen_invitation_red {
+    position: relative;
+    padding: 56px 20px;
+    overflow: hidden;
+    text-align: center
+}
+.mayhen_invitation_red {
+    background: var(--red);
+    color: var(--cream)
+}
+.mayhen_invitation_cream {
+    background: var(--cream)
+}
+.mayhen_invitation_cream>:not(i):not(.mayhen_invitation_cracker),.mayhen_invitation_red>:not(i):not(.mayhen_invitation_cracker) {
+    position: relative
+}
+.mayhen_invitation_h {
+    font-family: var(--f-cormorant),serif;
+    font-size: 19px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--red-d)
+}
+.mayhen_invitation_h_big {
+    font-family: var(--f-vibes),cursive;
+    font-size: 48px;
+    font-weight: 400;
+    line-height: 1.1;
+    color: var(--red)
+}
+.mayhen_invitation_h_gold {
+    font-size: 22px;
+    letter-spacing: 3px;
+    color: var(--gold-l)
+}
+.mayhen_invitation_caps,.mayhen_invitation_h_gold {
+    font-family: var(--f-cormorant),serif;
+    font-weight: 600;
+    text-transform: uppercase
+}
+.mayhen_invitation_caps {
+    margin-top: 14px !important;
+    font-size: 13px;
+    line-height: 1.5;
+    letter-spacing: 1px;
+    text-wrap: balance
+}
+.mayhen_invitation_lunar {
+    margin-top: 4px !important;
+    font-size: 10.5px;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--tx-soft);
+    text-wrap: balance
+}
+.mayhen_invitation_addr {
+    margin-top: 4px !important;
+    font-size: 13px;
+    line-height: 1.5
+}
+.mayhen_invitation_inv {
+    margin-top: 14px !important;
+    font-size: 13.5px;
+    line-height: 1.6;
+    white-space: pre-line
+}
+.mayhen_invitation_script {
+    margin-top: 2px !important;
+    font-family: var(--f-vibes),cursive;
+    font-size: 30px;
+    line-height: 1.2;
+    color: var(--red)
+}
+.mayhen_invitation_link {
+    display: inline-block;
+    margin-top: 12px;
+    color: var(--red);
+    font-size: 13px;
+    text-decoration: underline;
+    text-underline-offset: 3px
+}
+.mayhen_invitation_rv .mayhen_invitation_h_big,.mayhen_invitation_rv .mayhen_invitation_h_gold,.mayhen_invitation_rv .mayhen_invitation_h {
+    opacity: 0;
+    translate: 0 14px;
+    transition: opacity .7s ease,translate .8s ease
+}
+.mayhen_invitation_rv.is-on .mayhen_invitation_h_big,.mayhen_invitation_rv.is-on .mayhen_invitation_h_gold,.mayhen_invitation_rv.is-on .mayhen_invitation_h {
+    opacity: 1;
+    translate: 0 0
+}
+.mayhen_invitation_info_sec {
+    margin-top: -1px;
+    padding: 0 0 60px;
+    background: #8b1a12
+}
+.mayhen_invitation_collar_box {
+    position: relative;
+    height: 250px
+}
+.mayhen_invitation_collar {
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible
+}
+.mayhen_invitation_collar_fill {
+    fill: #8b1a12
+}
+.mayhen_invitation_collar_peach {
+    fill: none;
+    stroke: var(--peach);
+    stroke-width: 3;
+    vector-effect: non-scaling-stroke
+}
+.mayhen_invitation_collar_cream_line {
+    fill: none;
+    stroke: rgba(251,241,224,.55);
+    stroke-width: 1.2;
+    vector-effect: non-scaling-stroke
+}
+.mayhen_invitation_ghost_hy {
+    position: absolute !important;
+    top: 300px;
+    width: 140px;
+    color: #a3342a;
+    opacity: .55
+}
+.mayhen_invitation_ghost_l {
+    left: -34px
+}
+.mayhen_invitation_ghost_r {
+    right: -34px
+}
+.mayhen_invitation_info_sec .mayhen_invitation_card {
+    border: 2px solid var(--peach);
+    border-radius: 60px 60px 8px 8px;
+    margin-top: 14px
+}
+.mayhen_invitation_card {
+    position: relative;
+    z-index: 2;
+    width: min(300px,78vw);
+    margin: 0 auto;
+    padding: 70px 18px;
+    border-radius: 4px;
+    background: var(--cream);
+    color: var(--ink);
+    box-shadow: 0 20px 40px -18px rgba(40,0,5,.6);
+    opacity: 0;
+    translate: 0 30px;
+    transition: opacity .8s ease .3s,translate .9s cubic-bezier(.2,.7,.2,1) .3s
+}
+.is-on .mayhen_invitation_card {
+    opacity: 1;
+    translate: 0 0
+}
+.mayhen_invitation_lace_bot,.mayhen_invitation_lace_top {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: auto;
+    pointer-events: none
+}
+.mayhen_invitation_lace_top {
+    top: 0;
+    max-height: 72px;
+    object-fit: cover;
+    object-position: top
+}
+.mayhen_invitation_lace_bot {
+    bottom: 0;
+    max-height: 64px;
+    object-fit: cover;
+    object-position: bottom
+}
+.mayhen_invitation_parents {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) 1px minmax(0,1fr);
+    gap: 10px;
+    margin-top: 14px
+}
+.mayhen_invitation_parents>i {
+    background: rgba(163,18,31,.35)
+}
+.mayhen_invitation_parents>div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0
+}
+.mayhen_invitation_parents small {
+    font-family: var(--f-oswald),sans-serif;
+    font-size: 10.5px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--gold)
+}
+.mayhen_invitation_parents span {
+    font-size: 12px;
+    color: var(--tx-soft)
+}
+.mayhen_invitation_parents b {
+    font-size: 13.5px;
+    font-weight: 600
+}
+.mayhen_invitation_full_names {
+    display: flex;
+    flex-direction: column;
+    margin-top: 10px !important;
+    font-family: var(--f-vibes),cursive;
+    font-size: 36px;
+    line-height: 1.1;
+    color: var(--red-d)
+}
+.mayhen_invitation_ev_block {
+    margin-top: 22px
+}
+.mayhen_invitation_ev_block h3 {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--red)
+}
+.mayhen_invitation_ev_block h3,.mayhen_invitation_ev_venue {
+    font-family: var(--f-cormorant),serif;
+    text-transform: uppercase
+}
+.mayhen_invitation_ev_venue {
+    margin-top: 2px !important;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 1px
+}
+.mayhen_invitation_big_date {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 6px
+}
+.mayhen_invitation_big_date b {
+    padding-right: 12px;
+    border-right: 1.5px solid var(--red);
+    font-size: 58px;
+    line-height: 1;
+    color: var(--red)
+}
+.mayhen_invitation_big_date b,.mayhen_invitation_big_date span {
+    font-family: var(--f-cormorant),serif;
+    font-weight: 600
+}
+.mayhen_invitation_big_date span {
+    font-size: 15px;
+    line-height: 1.35;
+    text-align: left;
+    text-transform: uppercase
+}
+.mayhen_invitation_red_hy {
+    width: 30px;
+    margin: 20px auto 0;
+    color: var(--red)
+}
+.mayhen_invitation_trio {
+    display: grid;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 8px;
+    margin-top: 20px
+}
+.mayhen_invitation_frame3 {
+    position: relative;
+    aspect-ratio: 3/4.4;
+    padding: 3px;
+    background: var(--gold);
+    clip-path: polygon(14% 0,86% 0,100% 10%,100% 100%,0 100%,0 10%);
+    opacity: 0;
+    translate: 0 24px;
+    transition: opacity .7s ease var(--d),translate .8s ease var(--d)
+}
+.is-on .mayhen_invitation_frame3 {
+    opacity: 1;
+    translate: 0 0
+}
+.mayhen_invitation_frame3>div {
+    clip-path: polygon(13.5% 0,86.5% 0,100% 9.6%,100% 100%,0 100%,0 9.6%)
+}
+.mayhen_invitation_frame3 b {
+    pointer-events: none;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 12px;
+    font-family: var(--f-cormorant),serif;
+    font-size: 30px;
+    font-weight: 700;
+    color: var(--cream);
+    text-shadow: 0 2px 6px rgba(40,0,5,.7),0 -1px 0 rgba(255,255,255,.5)
+}
+.mayhen_invitation_cal {
+    position: relative;
+    max-width: 320px;
+    margin: 30px auto 0;
+    padding: 40px 16px 18px;
+    border-radius: 10px;
+    background: #fffaf1;
+    box-shadow: 0 14px 28px -18px rgba(110,10,18,.6);
+    overflow: hidden
+}
+.mayhen_invitation_cal:before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 26px;
+    background: var(--red);
+    -webkit-mask: var(--hc-wave) 0 0 /120px auto repeat-x;
+    mask: var(--hc-wave) 0 0 /120px auto repeat-x;
+    opacity: .5
+}
+.mayhen_invitation_cal_head {
+    font-family: var(--f-vibes),cursive;
+    font-size: 30px;
+    color: var(--red-d)
+}
+.mayhen_invitation_cal_grid {
+    display: grid;
+    grid-template-columns: repeat(7,minmax(0,1fr));
+    margin-top: 8px;
+    font-size: 14px
+}
+.mayhen_invitation_cal_grid>span {
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: 36px
+}
+.mayhen_invitation_cal_grid b {
+    position: relative;
+    font-weight: 400
+}
+.mayhen_invitation_cal_wd {
+    font-family: var(--f-cormorant),serif;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--red)
+}
+.mayhen_invitation_cal_on b {
+    color: #fff;
+    font-weight: 700
+}
+.mayhen_invitation_cal_heart {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 38px;
+    height: 38px;
+    translate: -50% -50%;
+    animation: mayhen_invitation_hc_beat 1.8s ease-in-out infinite
+}
+@keyframes mayhen_invitation_hc_beat {
+    0%,to {
+        scale: 1
+    }
+    15% {
+        scale: 1.14
+    }
+    30% {
+        scale: 1
+    }
+    45% {
+        scale: 1.08
+    }
+}
+.mayhen_invitation_mahjong {
+    margin-top: 36px
+}
+.mayhen_invitation_tiles {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 14px;
+    perspective: 400px
+}
+.mayhen_invitation_tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 84px;
+    border-radius: 8px;
+    background: linear-gradient(#fffdf6,#f6ead0);
+    box-shadow: 0 6px 0 var(--jade),0 7px 0 #1e5e52,0 14px 18px -8px rgba(30,20,10,.55)
+}
+.mayhen_invitation_tile b {
+    display: block;
+    font-family: var(--f-cormorant),serif;
+    font-size: 34px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--red);
+    animation: mayhen_invitation_hc_flip_tile .5s ease-out both
+}
+@keyframes mayhen_invitation_hc_flip_tile {
+    0% {
+        transform: rotateX(-180deg);
+        opacity: 0
+    }
+    to {
+        transform: rotateX(0);
+        opacity: 1
+    }
+}
+.mayhen_invitation_tile small {
+    margin-top: 4px;
+    font-family: var(--f-oswald),sans-serif;
+    font-size: 9.5px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--jade)
+}
+.mayhen_invitation_couple {
+    padding-bottom: 50px
+}
+.mayhen_invitation_couple_cut {
+    display: block;
+    width: 76px;
+    height: auto;
+    margin: 12px auto 4px;
+    filter: brightness(0) invert(.9) sepia(.4) saturate(1.6) hue-rotate(-8deg);
+    opacity: .9
+}
+.mayhen_invitation_pair2 {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) 18px minmax(0,1fr);
+    align-items: start;
+    margin-top: 10px
+}
+.mayhen_invitation_pair_amp {
+    align-self: center;
+    margin-top: -40px;
+    font-family: var(--f-vibes),cursive;
+    font-size: 34px;
+    color: var(--gold)
+}
+.mayhen_invitation_person {
+    min-width: 0;
+    opacity: 0;
+    translate: 0 22px;
+    transition: opacity .8s ease,translate .9s cubic-bezier(.2,.7,.2,1)
+}
+.mayhen_invitation_person_r {
+    margin-top: 34px;
+    transition-delay: .2s
+}
+.is-on .mayhen_invitation_person {
+    opacity: 1;
+    translate: 0 0
+}
+.mayhen_invitation_bloom {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1;
+    max-width: 168px;
+    margin: 0 auto
+}
+.mayhen_invitation_bloom_svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none
+}
+.mayhen_invitation_bloom_line {
+    fill: none;
+    stroke: var(--gold);
+    stroke-width: 1
+}
+.mayhen_invitation_bloom_ring {
+    fill: none;
+    stroke: var(--gold-l);
+    stroke-width: .8
+}
+.mayhen_invitation_bloom_dots {
+    fill: none;
+    stroke: var(--gold);
+    stroke-width: 1.4;
+    stroke-dasharray: .1 6.2;
+    stroke-linecap: round
+}
+.mayhen_invitation_bloom_orn {
+    fill: var(--gold);
+    stroke: var(--gold);
+    stroke-width: .9
+}
+.mayhen_invitation_bloom_orn path:last-child {
+    fill: none
+}
+.mayhen_invitation_bloom_photo {
+    position: absolute;
+    inset: 12%;
+    overflow: hidden;
+    border-radius: 50%
+}
+.mayhen_invitation_bloom_photo>div {
+    border-radius: 50%
+}
+.mayhen_invitation_p_role {
+    margin-top: 10px !important;
+    font-family: var(--f-oswald),sans-serif;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--gold-l)
+}
+.mayhen_invitation_p_name {
+    overflow-wrap: anywhere;
+    font-family: var(--f-vibes),cursive;
+    font-size: 30px;
+    line-height: 1.15;
+    color: #fff3dc
+}
+.mayhen_invitation_album {
+    padding-bottom: 40px
+}
+.mayhen_invitation_album_cloud_l,.mayhen_invitation_album_cloud_r {
+    position: absolute !important;
+    z-index: 0;
+    height: auto;
+    opacity: .85;
+    pointer-events: none
+}
+.mayhen_invitation_album_cloud_l {
+    left: -50px;
+    top: 14px;
+    width: 170px
+}
+.mayhen_invitation_album_cloud_r {
+    right: -30px;
+    bottom: 20px;
+    width: 120px
+}
+.mayhen_invitation_car {
+    position: relative;
+    height: 340px;
+    margin-top: 22px;
+    perspective: 900px
+}
+.mayhen_invitation_car_stage {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d
+}
+.mayhen_invitation_car_item {
+    all: unset;
+    box-sizing: border-box;
+    position: absolute;
+    left: 50%;
+    top: 4px;
+    width: 220px;
+    height: 300px;
+    margin-left: -110px;
+    border: 2px solid var(--gold);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--red-d);
+    box-shadow: 0 18px 30px -16px rgba(30,0,4,.8);
+    cursor: pointer;
+    transform: translateX(var(--x)) translateZ(var(--z)) rotateY(var(--ry));
+    transition: transform .6s ease-out,opacity .6s ease-out
+}
+.mayhen_invitation_car_item:focus-visible {
+    outline: 2px solid var(--gold-l);
+    outline-offset: 3px
+}
+.mayhen_invitation_car_nav {
+    all: unset;
+    position: absolute;
+    top: 134px;
+    z-index: 30;
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: rgba(251,241,224,.75);
+    color: var(--red-d);
+    font-size: 26px;
+    line-height: 1;
+    cursor: pointer
+}
+.mayhen_invitation_car_prev {
+    left: 0
+}
+.mayhen_invitation_car_next {
+    right: 0
+}
+.mayhen_invitation_count {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    font-family: var(--f-oswald),sans-serif;
+    font-size: 12px;
+    letter-spacing: 2px;
+    color: var(--gold-l)
+}
+.mayhen_invitation_gate_card {
+    position: relative;
+    max-width: 340px;
+    margin: 26px auto 0;
+    padding: 44px 18px 28px;
+    border: 2px solid var(--gold);
+    border-radius: 10px;
+    background: #fffaf1;
+    box-shadow: 0 18px 34px -20px rgba(110,10,18,.6)
+}
+.mayhen_invitation_gate_card:before {
+    content: "";
+    position: absolute;
+    left: 10%;
+    right: 10%;
+    top: -30px;
+    height: 34px;
+    border: 2px solid var(--gold);
+    border-bottom: 0;
+    background: #fffaf1;
+    border-radius: 50% 50% 0 0/100% 100% 0 0;
+    -webkit-mask: radial-gradient(ellipse 20% 100% at 16.6% 100%,#000 99%,transparent),radial-gradient(ellipse 24% 100% at 50% 100%,#000 99%,transparent),radial-gradient(ellipse 20% 100% at 83.4% 100%,#000 99%,transparent);
+    mask: radial-gradient(ellipse 20% 100% at 16.6% 100%,#000 99%,transparent),radial-gradient(ellipse 24% 100% at 50% 100%,#000 99%,transparent),radial-gradient(ellipse 20% 100% at 83.4% 100%,#000 99%,transparent)
+}
+.mayhen_invitation_time {
+    font-family: var(--f-cormorant),serif;
+    font-size: 30px;
+    font-weight: 600;
+    color: var(--red)
+}
+.mayhen_invitation_twin {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    margin-top: 14px
+}
+.mayhen_invitation_twin span {
+    display: flex;
+    flex-direction: column
+}
+.mayhen_invitation_twin small {
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--tx-soft)
+}
+.mayhen_invitation_twin b {
+    font-family: var(--f-cormorant),serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--red-d)
+}
+.mayhen_invitation_twin i {
+    width: 1px;
+    height: 34px;
+    background: rgba(163,18,31,.35)
+}
+.mayhen_invitation_btn {
+    all: unset;
+    display: inline-block;
+    margin-top: 18px;
+    padding: 13px 26px;
+    border-radius: 999px;
+    background: var(--red);
+    color: var(--gold-l);
+    font-family: var(--f-oswald),sans-serif;
+    font-size: 13px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 10px 18px -10px rgba(110,10,18,.9);
+    transition: translate .2s
+}
+.mayhen_invitation_btn:hover {
+    translate: 0 -2px
+}
+.mayhen_invitation_btn:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 3px
+}
+.mayhen_invitation_venue {
+    margin-top: 2px !important;
+    font-family: var(--f-cormorant),serif;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--red-d)
+}
+.mayhen_invitation_map_wrap {
+    position: relative;
+    margin-top: 16px
+}
+.mayhen_invitation_map {
+    height: 190px;
+    border: 2px solid var(--gold);
+    border-radius: 10px
+}
+.mayhen_invitation_map_cloud_l,.mayhen_invitation_map_cloud_r {
+    position: absolute;
+    top: -16px;
+    width: 80px;
+    height: auto;
+    pointer-events: none
+}
+.mayhen_invitation_map_cloud_l {
+    left: -14px
+}
+.mayhen_invitation_map_cloud_r {
+    right: -14px;
+    transform: scaleX(-1)
+}
+.mayhen_invitation_dc .mayhen_invitation_lx_swatches {
+    margin-top: 10px
+}
+.mayhen_invitation_dc .mayhen_invitation_lx_swatches i {
+    width: 36px;
+    height: 36px;
+    box-shadow: 0 0 0 1.5px var(--gold),0 6px 12px -6px rgba(40,0,5,.6)
+}
+.mayhen_invitation_dc p {
+    font-size: 13px;
+    font-style: italic
+}
+.mayhen_invitation_prog_sec {
+    padding-bottom: 60px
+}
+.mayhen_invitation_thread {
+    position: relative;
+    display: grid;
+    gap: 18px;
+    margin: 28px 0 0;
+    padding: 10px 0;
+    list-style: none
+}
+.mayhen_invitation_thread:before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    margin-left: -1px;
+    background: linear-gradient(#ff5a5f,#e02a36);
+    box-shadow: 0 0 6px rgba(255,120,120,.6);
+    transform-origin: 50% 0;
+    scale: 1 0;
+    transition: scale 1.6s ease .2s
+}
+.is-on .mayhen_invitation_thread:before {
+    scale: 1 1
+}
+.mayhen_invitation_thread li {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0,1fr) 30px minmax(0,1fr);
+    align-items: center;
+    column-gap: 12px;
+    opacity: 0;
+    translate: 0 12px;
+    transition: opacity .6s ease var(--d),translate .7s ease var(--d)
+}
+.is-on .mayhen_invitation_thread li {
+    opacity: 1;
+    translate: 0 0
+}
+.mayhen_invitation_knot {
+    grid-column: 2;
+    grid-row: 1;
+    display: grid;
+    place-items: center;
+    justify-self: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--red-d)
+}
+.mayhen_invitation_thread time {
+    font-family: var(--f-cormorant),serif;
+    font-size: 21px;
+    font-weight: 700;
+    color: var(--gold-l)
+}
+.mayhen_invitation_t_text {
+    display: flex;
+    flex-direction: column
+}
+.mayhen_invitation_t_text b {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--cream)
+}
+.mayhen_invitation_t_text small {
+    font-size: 11.5px;
+    line-height: 1.45;
+    color: #f2c9a6
+}
+.mayhen_invitation_t_l time {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: end
+}
+.mayhen_invitation_t_l .mayhen_invitation_t_text {
+    grid-column: 3;
+    grid-row: 1;
+    text-align: left
+}
+.mayhen_invitation_t_r time {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: start
+}
+.mayhen_invitation_t_r .mayhen_invitation_t_text {
+    grid-column: 1;
+    grid-row: 1;
+    text-align: right
+}
+.mayhen_invitation_book_sec {
+    padding-top: 0
+}
+.mayhen_invitation_form_card {
+    position: relative;
+    max-width: 350px;
+    margin: 0 auto;
+    padding: 30px 20px 26px;
+    border: 1.5px solid rgba(217,173,85,.7);
+    border-radius: 12px;
+    background: #fffaf1;
+    box-shadow: 0 18px 34px -20px rgba(110,10,18,.55);
+    text-align: left;
+    opacity: 0;
+    translate: 0 26px;
+    transition: opacity .8s ease,translate .9s ease
+}
+.mayhen_invitation_form_card.is-on {
+    opacity: 1;
+    translate: 0 0
+}
+.mayhen_invitation_form_card>.mayhen_invitation_h,.mayhen_invitation_form_card>.mayhen_invitation_script {
+    text-align: center
+}
+.mayhen_invitation_form_hy {
+    display: block;
+    width: 44px;
+    height: auto;
+    margin: 0 auto 8px
+}
+.mayhen_invitation_form_seal {
+    position: absolute;
+    right: -14px;
+    top: -18px;
+    width: 64px;
+    height: auto;
+    rotate: 12deg;
+    filter: drop-shadow(0 6px 8px rgba(40,0,5,.45))
+}
+.mayhen_invitation_form_card .mayhen_invitation_lx_form input,.mayhen_invitation_form_card .mayhen_invitation_lx_form select,.mayhen_invitation_form_card .mayhen_invitation_lx_form textarea {
+    border: 1px solid rgba(163,18,31,.35);
+    border-radius: 8px;
+    background: #fff
+}
+.mayhen_invitation_form_card .mayhen_invitation_lx_choice button {
+    border-radius: 999px;
+    border-color: rgba(163,18,31,.3);
+    background: #fff
+}
+.mayhen_invitation_form_card .mayhen_invitation_lx_choice button.is-on {
+    border-color: var(--red);
+    background: var(--red);
+    color: var(--cream)
+}
+.mayhen_invitation_form_card .mayhen_invitation_lx_btn {
+    border-color: var(--red);
+    border-radius: 999px;
+    background: var(--red);
+    color: var(--gold-l) !important;
+    font-family: var(--f-oswald),sans-serif;
+    font-weight: 400;
+    letter-spacing: 3px;
+    text-transform: uppercase
+}
+.mayhen_invitation_form_card .mayhen_invitation_lx_ghost {
+    background: transparent;
+    color: var(--red) !important
+}
+.mayhen_invitation_form_card .mayhen_invitation_lx_book {
+    margin-top: 14px
+}
+.mayhen_invitation_form_card .mayhen_invitation_lx_wishes li {
+    position: relative;
+    border: 0;
+    border-left: 4px solid var(--red);
+    border-radius: 6px;
+    background: #fff;
+    box-shadow: 0 6px 12px -10px rgba(110,10,18,.7);
+    overflow: hidden
+}
+.mayhen_invitation_form_card .mayhen_invitation_lx_wishes li:after {
+    content: "";
+    position: absolute;
+    right: 8px;
+    top: 8px;
+    width: 22px;
+    height: 20px;
+    background: var(--red);
+    opacity: .2;
+    -webkit-mask: var(--hc-hy) center /contain no-repeat;
+    mask: var(--hc-hy) center /contain no-repeat
+}
+.mayhen_invitation_gift_stage {
+    position: relative;
+    height: 300px;
+    margin-top: 20px;
+    transition: height .6s cubic-bezier(.2,.7,.2,1)
+}
+.mayhen_invitation_gift_on {
+    height: 590px
+}
+.mayhen_invitation_lixi {
+    all: unset;
+    position: relative;
+    z-index: 2;
+    display: block;
+    width: 130px;
+    margin: 0 auto;
+    rotate: -6deg;
+    cursor: pointer;
+    transition: rotate .5s ease,scale .5s ease
+}
+.mayhen_invitation_lixi:focus-visible {
+    outline: 2px solid var(--gold-l);
+    outline-offset: 6px;
+    border-radius: 12px
+}
+.mayhen_invitation_lixi_img {
+    display: block;
+    width: 100%;
+    height: auto;
+    filter: drop-shadow(0 14px 18px rgba(30,0,4,.5))
+}
+.mayhen_invitation_gift_on .mayhen_invitation_lixi {
+    rotate: 4deg;
+    scale: .8
+}
+.mayhen_invitation_star {
+    position: absolute;
+    color: var(--gold-l);
+    font-size: 15px;
+    font-style: normal;
+    animation: mayhen_invitation_hc_twinkle 2.2s ease-in-out infinite
+}
+.mayhen_invitation_star:first-of-type {
+    left: -12px;
+    top: 18%
+}
+.mayhen_invitation_star:nth-of-type(2) {
+    right: -10px;
+    top: 6%;
+    animation-delay: -.6s
+}
+.mayhen_invitation_star:nth-of-type(3) {
+    left: 6px;
+    bottom: 10%;
+    animation-delay: -1.2s;
+    font-size: 11px
+}
+.mayhen_invitation_star:nth-of-type(4) {
+    right: 0;
+    bottom: 20%;
+    animation-delay: -1.7s;
+    font-size: 11px
+}
+@keyframes mayhen_invitation_hc_twinkle {
+    0%,to {
+        opacity: .2;
+        scale: .7
+    }
+    50% {
+        opacity: 1;
+        scale: 1.15
+    }
+}
+.mayhen_invitation_env {
+    position: absolute;
+    z-index: 1;
+    left: 50%;
+    top: 30px;
+    width: 156px;
+    padding: 54px 10px 12px;
+    border: 1.5px solid var(--gold);
+    border-radius: 8px;
+    background: linear-gradient(160deg,#d42232,#a3121f 60%,#8a0f1a);
+    color: var(--gold-l);
+    box-shadow: 0 16px 26px -14px rgba(30,0,4,.8);
+    opacity: 0;
+    translate: -50% 0;
+    scale: .6;
+    transition: opacity .5s ease .15s,translate .8s cubic-bezier(.3,1.2,.5,1) .15s,rotate .8s ease .15s,scale .8s ease .15s;
+    pointer-events: none
+}
+.mayhen_invitation_gift_on .mayhen_invitation_env {
+    opacity: 1;
+    scale: 1;
+    pointer-events: auto
+}
+.mayhen_invitation_gift_on .mayhen_invitation_env_l {
+    translate: -104% 290px;
+    rotate: -6deg
+}
+.mayhen_invitation_gift_on .mayhen_invitation_env_r {
+    translate: 4% 290px;
+    rotate: 6deg
+}
+.mayhen_invitation_env_flap {
+    position: absolute;
+    left: -1px;
+    right: -1px;
+    top: -1px;
+    height: 46px;
+    background: linear-gradient(#b8172a,#8e0c14);
+    clip-path: polygon(0 0,100% 0,50% 100%);
+    transform-origin: 50% 0;
+    transition: transform .6s ease .7s
+}
+.mayhen_invitation_env_flap:after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 8px;
+    width: 22px;
+    height: 20px;
+    margin-left: -11px;
+    background: var(--gold-l);
+    -webkit-mask: var(--hc-hy) center /contain no-repeat;
+    mask: var(--hc-hy) center /contain no-repeat
+}
+.mayhen_invitation_gift_on .mayhen_invitation_env_flap {
+    transform: rotateX(180deg)
+}
+.mayhen_invitation_env_qr {
+    display: grid;
+    place-items: center;
+    padding: 6px;
+    border-radius: 6px;
+    background: #fff;
+    translate: 0 20px;
+    opacity: 0;
+    transition: translate .6s ease 1s,opacity .5s ease 1s
+}
+.mayhen_invitation_gift_on .mayhen_invitation_env_qr {
+    translate: 0 0;
+    opacity: 1
+}
+.mayhen_invitation_env figcaption {
+    display: flex;
+    flex-direction: column;
+    padding-top: 8px
+}
+.mayhen_invitation_env figcaption b {
+    font-family: var(--f-oswald),sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 3px;
+    text-transform: uppercase
+}
+.mayhen_invitation_env figcaption small {
+    font-size: 10.5px;
+    color: #fbe3c4;
+    overflow-wrap: anywhere
+}
+.mayhen_invitation_gold_note {
+    margin-top: 10px !important;
+    font-family: var(--f-oswald),sans-serif;
+    font-size: 12px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--gold-l)
+}
+.mayhen_invitation_thanks {
+    flex: 1 0 auto;
+    min-height: 560px;
+    padding: 56px 20px 70px
+}
+.mayhen_invitation_crack_thanks {
+    top: 20px;
+    width: 50px
+}
+.mayhen_invitation_crack_thanks.mayhen_invitation_crack_l {
+    left: 8px
+}
+.mayhen_invitation_crack_thanks.mayhen_invitation_crack_r {
+    right: 8px
+}
+.mayhen_invitation_thanks_photo {
+    width: 190px;
+    height: 190px;
+    margin: 0 auto;
+    padding: 6px;
+    border-radius: 50%;
+    background: var(--red-d);
+    box-shadow: 0 0 0 2px var(--gold);
+    overflow: hidden
+}
+.mayhen_invitation_thanks_photo>div {
+    border-radius: 50%
+}
+.mayhen_invitation_thanks_cut {
+    display: block;
+    width: 200px;
+    height: auto;
+    margin: -40px auto 0;
+    filter: brightness(0) invert(.95) sepia(.25)
+}
+.mayhen_invitation_thanks_title {
+    margin-top: 10px !important;
+    font-family: var(--f-vibes),cursive;
+    font-size: 44px;
+    font-weight: 400;
+    line-height: 1.15;
+    color: var(--gold-l)
+}
+.mayhen_invitation_thanks_text {
+    max-width: 300px;
+    margin: 8px auto 0 !important;
+    font-size: 14px;
+    font-style: italic;
+    line-height: 1.6;
+    color: #fbe3c4
+}
+.mayhen_invitation_thanks_names {
+    margin-top: 16px !important;
+    font-family: var(--f-cormorant),serif;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--gold-l)
+}
+.mayhen_invitation_brand {
+    margin-top: 10px !important;
+    font-size: 10px;
+    letter-spacing: 3px;
+    opacity: .55
+}
+.mayhen_invitation_wave_band {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 40px;
+    background: var(--gold);
+    opacity: .18;
+    -webkit-mask: var(--hc-wave) 0 0 /120px auto repeat;
+    mask: var(--hc-wave) 0 0 /120px auto repeat
+}
+@media (prefers-reduced-motion:reduce) {
+    .mayhen_invitation_burst,.mayhen_invitation_fall {
+        display: none
+    }
+    .mayhen_invitation_arch_cloud_l,.mayhen_invitation_arch_cloud_r,.mayhen_invitation_cal_heart,.mayhen_invitation_cracker,.mayhen_invitation_cracker:after,.mayhen_invitation_door_cloud_l,.mayhen_invitation_door_cloud_r,.mayhen_invitation_doors .mayhen_invitation_seal_art,.mayhen_invitation_gate_hint,.mayhen_invitation_go .mayhen_invitation_arch .mayhen_invitation_date_row,.mayhen_invitation_go .mayhen_invitation_cracker,.mayhen_invitation_go .mayhen_invitation_moon_wrap,.mayhen_invitation_go .mayhen_invitation_names,.mayhen_invitation_go .mayhen_invitation_neon,.mayhen_invitation_go .mayhen_invitation_save_date,.mayhen_invitation_moon_cloud_l,.mayhen_invitation_moon_cloud_r,.mayhen_invitation_neon,.mayhen_invitation_seal_glow,.mayhen_invitation_star,.mayhen_invitation_tile b {
+        animation: none !important
+    }
+    .mayhen_invitation_card,.mayhen_invitation_env_flap,.mayhen_invitation_env_qr,.mayhen_invitation_env,.mayhen_invitation_form_card,.mayhen_invitation_gift_stage,.mayhen_invitation_lixi,.mayhen_invitation_rv * {
+        transition: none !important
+    }
+}
+.mayhen_invitation_arch .mayhen_invitation_save_date {
+    font-size: 21px
+}
+.mayhen_invitation_arch .mayhen_invitation_save_date i {
+    width: 58px
+}
+.mayhen_invitation_arch .mayhen_invitation_names {
+    margin-top: 4px;
+    font-size: 66px;
+    line-height: 1.02
+}
+.mayhen_invitation_arch .mayhen_invitation_date_row {
+    margin-top: 16px;
+    font-size: 15.5px
+}
+.mayhen_invitation_arch .mayhen_invitation_date_row>span {
+    width: 118px
+}
+.mayhen_invitation_arch .mayhen_invitation_date_row b {
+    padding: 0 16px;
+    font-size: 56px
+}
+.mayhen_invitation_arch .mayhen_invitation_arch_cloud_l,.mayhen_invitation_arch .mayhen_invitation_arch_cloud_r {
+    top: 76px
+}
+.mayhen_invitation_info_sec .mayhen_invitation_collar_box {
+    background: linear-gradient(var(--cream) calc(100% - 3px),#8b1a12 0)
+}
+.mayhen_invitation_collar_lattice {
+    position: absolute;
+    inset: 0;
+    background: var(--red);
+    opacity: .045;
+    -webkit-mask: var(--hc-lattice) 0 0 /120px 120px repeat;
+    mask: var(--hc-lattice) 0 0 /120px 120px repeat;
+    pointer-events: none
+}
+.mayhen_invitation_collar_lines {
+    position: absolute;
+    inset: 0 12px;
+    border-inline: 1px solid rgba(217,173,85,.75);
+    box-shadow: inset 4px 0 0 var(--cream),inset 5px 0 0 rgba(217,173,85,.35),inset -4px 0 0 var(--cream),inset -5px 0 0 rgba(217,173,85,.35);
+    pointer-events: none
+}
+/* ===== Thành phần dùng chung: cổng, nút, form, lưu bút, dock ===== */
+.mayhen_invitation_lx_gate {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(--lx-screen);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    overflow: hidden;
+    z-index: 5
+}
+.mayhen_invitation_lx_art {
+    all: unset;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform .35s cubic-bezier(.3,1.6,.5,1)
+}
+.mayhen_invitation_lx_art:hover {
+    transform: scale(1.05)
+}
+.mayhen_invitation_lx_art:active {
+    transform: scale(.95)
+}
+.mayhen_invitation_lx_art:disabled {
+    cursor: default
+}
+.mayhen_invitation_lx_art:focus-visible {
+    outline: 2px solid var(--tx-gold,var(--tx-accent));
+    outline-offset: 6px;
+    border-radius: 12px
+}
+.mayhen_invitation_lx_pulse {
+    pointer-events: none;
+    border-radius: var(--pulse-r,50%)
+}
+.mayhen_invitation_lx_pulse,.mayhen_invitation_lx_pulse i {
+    position: absolute;
+    inset: 0
+}
+.mayhen_invitation_lx_pulse i {
+    border-radius: inherit;
+    border: 1.5px solid var(--pulse,var(--tx-gold,var(--tx-accent)));
+    opacity: 0;
+    animation: mayhen_invitation_lx_ripple 2.6s cubic-bezier(.2,.6,.3,1) infinite
+}
+.mayhen_invitation_lx_pulse i+i {
+    animation-delay: 1.3s
+}
+.mayhen_invitation_lx_art:disabled .mayhen_invitation_lx_pulse {
+    display: none
+}
+.mayhen_invitation_lx_btn {
+    font: inherit;
+    font-size: 14.5px;
+    font-weight: 600;
+    min-height: 48px;
+    padding: 0 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 1.5px solid var(--tx-accent);
+    border-radius: var(--tx-radius,14px);
+    background: var(--tx-accent);
+    color: var(--tx-on-accent,#fff) !important;
+    text-decoration: none;
+    cursor: pointer;
+    transition: transform .2s,filter .2s,background .2s
+}
+.mayhen_invitation_lx_btn:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.06)
+}
+.mayhen_invitation_lx_btn:active {
+    transform: scale(.98)
+}
+.mayhen_invitation_lx_btn:disabled {
+    opacity: .6;
+    cursor: default
+}
+.mayhen_invitation_lx_ghost {
+    background: transparent;
+    color: var(--tx-accent) !important
+}
+.mayhen_invitation_lx_swatches {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 14px
+}
+.mayhen_invitation_lx_swatches span {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px
+}
+.mayhen_invitation_lx_swatches i {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,.08),0 8px 16px -10px rgba(0,0,0,.5)
+}
+.mayhen_invitation_lx_swatches small {
+    font-size: 11px;
+    color: var(--tx-soft)
+}
+.mayhen_invitation_lx_form {
+    gap: 12px;
+    text-align: left;
+    position: relative
+}
+.mayhen_invitation_lx_form,.mayhen_invitation_lx_form label {
+    display: flex;
+    flex-direction: column
+}
+.mayhen_invitation_lx_form label {
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: .3px;
+    color: var(--tx-ink)
+}
+.mayhen_invitation_lx_form input,.mayhen_invitation_lx_form select,.mayhen_invitation_lx_form textarea {
+    font: inherit;
+    font-size: 15px;
+    font-weight: 400;
+    color: var(--tx-ink);
+    background: var(--tx-card);
+    border: 1px solid var(--tx-line);
+    border-radius: calc(var(--tx-radius, 14px) - 4px);
+    padding: 11px 14px;
+    min-height: 46px;
+    width: 100%;
+    transition: border-color .2s
+}
+.mayhen_invitation_lx_form textarea {
+    resize: vertical
+}
+.mayhen_invitation_lx_form input:focus,.mayhen_invitation_lx_form select:focus,.mayhen_invitation_lx_form textarea:focus {
+    outline: none;
+    border-color: var(--tx-accent)
+}
+.mayhen_invitation_lx_choice {
+    display: grid;
+    grid-template-columns: 1fr 1fr
+}
+.mayhen_invitation_lx_choice {
+    gap: 8px
+}
+.mayhen_invitation_lx_choice button {
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    min-height: 44px;
+    border-radius: calc(var(--tx-radius, 14px) - 4px);
+    border: 1px solid var(--tx-line);
+    background: var(--tx-card);
+    color: var(--tx-ink);
+    cursor: pointer;
+    transition: background .2s,color .2s,border-color .2s
+}
+.mayhen_invitation_lx_choice button.is-on {
+    background: var(--tx-accent);
+    border-color: var(--tx-accent);
+    color: var(--tx-on-accent,#fff)
+}
+.mayhen_invitation_lx_submit {
+    width: 100%;
+    margin-top: 4px
+}
+.mayhen_invitation_lx_msg {
+    margin: 0;
+    min-height: 18px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--tx-accent)
+}
+.mayhen_invitation_lx_note {
+    margin: 0;
+    text-align: center;
+    font-size: 12.5px;
+    color: var(--tx-soft)
+}
+.mayhen_invitation_lx_book {
+    display: flex;
+    flex-direction: column;
+    gap: 14px
+}
+.mayhen_invitation_lx_wishes {
+    list-style: none;
+    margin: 0;
+    padding: 4px;
+    display: grid;
+    gap: 10px;
+    max-height: 360px;
+    overflow-y: auto;
+    scrollbar-width: thin
+}
+.mayhen_invitation_lx_wishes_frame {
+    position: relative;
+    min-width: 0
+}
+.mayhen_invitation_lx_wishes li {
+    padding: 14px 16px;
+    background: var(--tx-card);
+    border: 1px solid var(--tx-line);
+    border-radius: calc(var(--tx-radius, 14px) - 2px);
+    overflow-wrap: anywhere
+}
+.mayhen_invitation_lx_wishes p {
+    margin: 0 0 6px;
+    font-size: 14.5px;
+    line-height: 1.6;
+    color: var(--tx-ink)
+}
+.mayhen_invitation_lx_wishes b {
+    font-size: 12.5px;
+    color: var(--tx-accent)
+}
+.mayhen_invitation_lx_write {
+    align-self: center;
+    padding: 0 28px
+}
+.mayhen_invitation_dk {
+    position: sticky;
+    bottom: 0;
+    height: 0;
+    z-index: 40;
+    pointer-events: none
+}
+.mayhen_invitation_dk_in {
+    position: absolute;
+    right: 14px;
+    bottom: max(16px,env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px
+}
+.mayhen_invitation_dk_btn {
+    pointer-events: auto;
+    position: relative;
+    width: 50px;
+    height: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    background: var(--dk-bg);
+    color: var(--dk-fg);
+    border: var(--dk-border);
+    border-radius: var(--dk-shape);
+    padding: 0;
+    box-shadow: 0 10px 24px -10px rgba(0,0,0,.45),0 0 0 4px color-mix(in srgb,var(--dk-bg) 18%,transparent);
+    transition: transform .35s cubic-bezier(.2,.7,.2,1),opacity .35s,box-shadow .3s;
+    -webkit-tap-highlight-color: transparent
+}
+.mayhen_invitation_dk_btn:hover {
+    transform: translateY(-3px) scale(1.04)
+}
+.mayhen_invitation_dk_btn:active {
+    transform: scale(.94)
+}
+.mayhen_invitation_dk_btn:focus-visible {
+    outline: 2px solid var(--dk-ring);
+    outline-offset: 3px
+}
+.mayhen_invitation_dk_top {
+    opacity: 0;
+    transform: translateY(14px) scale(.8);
+    pointer-events: none
+}
+.mayhen_invitation_dk_top.show {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto
+}
+.mayhen_invitation_dk_top.show:hover {
+    transform: translateY(-3px) scale(1.04)
+}
+.mayhen_invitation_dk_ring {
+    position: absolute;
+    inset: -6px;
+    width: calc(100% + 12px);
+    height: calc(100% + 12px);
+    pointer-events: none
+}
+.mayhen_invitation_dk_ring circle:last-child {
+    transition: stroke-dashoffset .15s linear
+}
+.mayhen_invitation_dk_music .mayhen_invitation_dk_disc {
+    display: flex;
+    transition: transform .3s
+}
+.mayhen_invitation_dk_music.is-on .mayhen_invitation_dk_disc {
+    animation: mayhen_invitation_dk_spin 5s linear infinite
+}
+.mayhen_invitation_dk_music.is-on {
+    box-shadow: 0 10px 24px -10px rgba(0,0,0,.45),0 0 0 4px color-mix(in srgb,var(--dk-ring) 35%,transparent);
+    animation: mayhen_invitation_dk_glow 2.4s ease-in-out infinite
+}
+.mayhen_invitation_dk_eq {
+    position: absolute;
+    bottom: 7px;
+    left: 50%;
+    translate: -50% 0;
+    display: flex;
+    gap: 2px;
+    align-items: flex-end;
+    height: 8px;
+    opacity: 0;
+    transition: opacity .3s
+}
+.mayhen_invitation_dk_music.is-on .mayhen_invitation_dk_eq {
+    opacity: 1
+}
+.mayhen_invitation_dk_eq i {
+    width: 2px;
+    height: 3px;
+    background: currentColor;
+    border-radius: 1px;
+    animation: mayhen_invitation_dk_eq .9s ease-in-out infinite
+}
+.mayhen_invitation_dk_eq i:nth-child(2) {
+    animation-delay: .2s
+}
+.mayhen_invitation_dk_eq i:nth-child(3) {
+    animation-delay: .4s
+}
+.mayhen_invitation_dk_slash {
+    position: absolute;
+    width: 26px;
+    height: 2px;
+    background: currentColor;
+    rotate: -45deg;
+    border-radius: 2px;
+    box-shadow: 0 0 0 1.5px var(--dk-bg)
+}
+@media (prefers-reduced-motion:reduce) {
+    .mayhen_invitation_dk_eq i,.mayhen_invitation_dk_music.is-on,.mayhen_invitation_dk_music.is-on .mayhen_invitation_dk_disc {
+        animation: none
+    }
+}
+/* ===== Keyframes dùng chung ===== */
+@keyframes mayhen_invitation_lx_ripple {
+    0% {
+        transform: scale(1);
+        opacity: .8
+    }
+    to {
+        transform: scale(1.55);
+        opacity: 0
+    }
+}
+@keyframes mayhen_invitation_dk_spin {
+    to {
+        transform: rotate(1turn)
+    }
+}
+@keyframes mayhen_invitation_dk_eq {
+    0%,to {
+        height: 3px
+    }
+    50% {
+        height: 8px
+    }
+}
+@keyframes mayhen_invitation_dk_glow {
+    50% {
+        box-shadow: 0 10px 24px -10px rgba(0,0,0,.45),0 0 0 9px color-mix(in srgb,var(--dk-ring) 12%,transparent)
+    }
+}
+/* ==========================================================================
+   PHẦN BỔ SUNG CỦA MÂY HẸN (không có trên mẫu gốc nhưng bắt buộc theo hệ thống)
+   Dựng bằng chính ngôn ngữ thiết kế đo từ mẫu gốc: đỏ son, vàng kim, kem, viền vàng.
+   ========================================================================== */
+/* ---------- Khung trình duyệt: nền, thẻ 480px, rail desktop ---------- */
+.mayhen_invitation_root {
+    --tbg: #8E0C14;
+    position: relative;
+    min-height: 100dvh;
+    background: var(--tbg);
+    font-family: var(--f-lora), Georgia, serif;
+    -webkit-text-size-adjust: 100%
+}
+.mayhen_invitation_root *,
+.mayhen_invitation_root *::before,
+.mayhen_invitation_root *::after {
+    box-sizing: border-box
+}
+.mayhen_invitation_root img {
+    max-width: 100%
+}
+.mayhen_invitation_root button {
+    font-family: inherit
+}
+.mayhen_invitation_backdrop,
+.mayhen_invitation_rail {
+    display: none
+}
+.mayhen_invitation_container {
+    --mayhen-card-radius: 0px
+}
+@media (min-width: 640px) {
+    .mayhen_invitation_root {
+        background: #1b1517;
+        padding: 40px 0
+    }
+    .mayhen_invitation_backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: radial-gradient(120% 80% at 50% 0, color-mix(in srgb, var(--tbg) 85%, #fff), var(--tbg) 55%, color-mix(in srgb, var(--tbg) 60%, #000))
+    }
+    .mayhen_invitation_backdrop::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        opacity: .12;
+        background-image: radial-gradient(circle at 1px 1px, #fff 1px, transparent 1.5px);
+        background-size: 22px 22px
+    }
+    .mayhen_invitation_backdrop::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, rgba(0, 0, 0, .35), rgba(0, 0, 0, .05) 50%, rgba(0, 0, 0, .35))
+    }
+    .mayhen_invitation_backdrop img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        filter: blur(28px) saturate(1.1);
+        transform: scale(1.15);
+        opacity: .55
+    }
+    .mayhen_invitation_container {
+        max-width: 480px;
+        margin: 0 auto;
+        border-radius: 28px;
+        box-shadow: 0 50px 120px -30px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .08)
+    }
+}
+@media (min-width: 1100px) {
+    .mayhen_invitation_root {
+        display: grid;
+        grid-template-columns: 1fr 480px 1fr;
+        column-gap: 48px;
+        padding: 48px 32px
+    }
+    .mayhen_invitation_container {
+        grid-column: 2;
+        margin: 0
+    }
+    .mayhen_invitation_rail {
+        display: flex;
+        grid-column: 1;
+        grid-row: 1;
+        position: sticky;
+        top: 0;
+        height: calc(100dvh - 96px);
+        flex-direction: column;
+        justify-content: center;
+        align-items: flex-end;
+        text-align: right;
+        gap: 14px;
+        color: #fff;
+        text-shadow: 0 2px 20px rgba(0, 0, 0, .35);
+        z-index: 1
+    }
+    .mayhen_invitation_rail_kicker {
+        font: 600 12px/1 var(--f-lora), serif;
+        letter-spacing: 5px;
+        text-transform: uppercase;
+        opacity: .8
+    }
+    .mayhen_invitation_rail_names {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        font-family: var(--f-vibes), cursive;
+        font-size: clamp(44px, 4.4vw, 76px);
+        line-height: 1.02;
+        max-width: 10ch;
+        color: var(--gold-l, #f3d58f)
+    }
+    .mayhen_invitation_rail_names i {
+        font-style: normal;
+        font-size: .62em;
+        opacity: .85
+    }
+    .mayhen_invitation_rail_date {
+        font-family: var(--f-cormorant), serif;
+        font-size: 26px;
+        letter-spacing: 3px;
+        opacity: .9
+    }
+    .mayhen_invitation_rail_scroll {
+        margin-top: 26px;
+        font: 500 12px var(--f-oswald), sans-serif;
+        letter-spacing: 3px;
+        text-transform: uppercase;
+        opacity: .7;
+        animation: mayhen_invitation_bob 2.2s ease-in-out infinite
+    }
+}
+@keyframes mayhen_invitation_bob {
+    50% {
+        transform: translateY(6px)
+    }
+}
+/* Chiều cao màn hình dùng chung cho cổng & bìa (đo từ bản gốc) */
+.mayhen_invitation_container {
+    --lx-screen: max(620px, min(100svh, 880px))
+}
+/* ---------- Khóa cuộn khi cổng đang đóng (chỉ khi không nhúng Studio) ---------- */
+html.mayhen_invitation_locked,
+html.mayhen_invitation_locked body {
+    overflow: hidden !important;
+    overscroll-behavior: none
+}
+.mayhen_invitation_gate[hidden] {
+    display: none !important
+}
+.mayhen_invitation_gate.is-done {
+    visibility: hidden;
+    pointer-events: none
+}
+/* ---------- Thẻ ảnh (thay cho khung ảnh động của bản gốc) ---------- */
+.mayhen_invitation_fill {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    padding: 0
+}
+.mayhen_invitation_fill img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block
+}
+.mayhen_invitation_ph {
+    position: relative;
+    overflow: hidden;
+    background: #3a0a10
+}
+.mayhen_invitation_ph img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block
+}
+/* ---------- Khung bản đồ: đúng dạng khung giữ chỗ "Bản đồ" của mẫu gốc (không tải bản đồ ngoài) ---------- */
+.mayhen_invitation_map_art {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    overflow: hidden;
+    color: var(--tx-soft);
+    background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--tx-line) 55%, transparent) 0 1px, transparent 1px 11px),
+        color-mix(in srgb, var(--tx-card) 82%, var(--tx-line))
+}
+.mayhen_invitation_map_label {
+    padding: 6px 12px;
+    border: 1px dashed color-mix(in srgb, var(--tx-soft) 50%, transparent);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--tx-card) 80%, transparent);
+    font-family: var(--f-lora), Georgia, serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase
+}
+/* ---------- Ghi chú phụ trong các khối thông tin ---------- */
+.mayhen_invitation_family_addr {
+    margin-top: 4px;
+    font-size: 11.5px;
+    line-height: 1.45;
+    color: var(--tx-soft)
+}
+.mayhen_invitation_slogan {
+    max-width: 280px;
+    margin: 14px auto 0 !important;
+    font-family: var(--f-vibes), cursive;
+    font-size: 24px;
+    line-height: 1.25;
+    color: var(--red)
+}
+.mayhen_invitation_slogan:empty {
+    display: none
+}
+.mayhen_invitation_person_bio {
+    max-width: 150px;
+    margin: 6px auto 0 !important;
+    font-size: 11.5px;
+    font-style: italic;
+    line-height: 1.5;
+    color: #fbe3c4
+}
+.mayhen_invitation_person_bio:empty {
+    display: none
+}
+.mayhen_invitation_ev_block[hidden] {
+    display: none
+}
+/* ---------- Mục Lời ngỏ / Chuyện tình yêu (bổ sung, cùng ngôn ngữ phần Save the date) ---------- */
+.mayhen_invitation_story {
+    padding-bottom: 48px
+}
+.mayhen_invitation_story_sub {
+    margin-top: 6px !important;
+    font-family: var(--f-cormorant), serif;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--tx-soft)
+}
+.mayhen_invitation_story_arch {
+    position: relative;
+    width: min(260px, 72%);
+    aspect-ratio: 3 / 4;
+    margin: 26px auto 0;
+    padding: 8px;
+    border-radius: 999px 999px 10px 10px;
+    background: var(--gold-grad);
+    box-shadow: 0 18px 30px -18px rgba(110, 10, 18, .7);
+    opacity: 0;
+    translate: 0 24px;
+    transition: opacity .8s ease, translate .9s cubic-bezier(.2, .7, .2, 1)
+}
+.mayhen_invitation_rv.is-on .mayhen_invitation_story_arch {
+    opacity: 1;
+    translate: 0 0
+}
+.mayhen_invitation_story_arch > div {
+    width: 100%;
+    height: 100%;
+    border-radius: 999px 999px 4px 4px;
+    overflow: hidden;
+    border: 2px solid var(--cream)
+}
+.mayhen_invitation_story_quote {
+    max-width: 320px;
+    margin: 24px auto 0 !important;
+    font-family: var(--f-vibes), cursive;
+    font-size: 28px;
+    line-height: 1.3;
+    color: var(--red)
+}
+.mayhen_invitation_story_text {
+    max-width: 320px;
+    margin: 14px auto 0 !important;
+    font-size: 13.5px;
+    line-height: 1.7;
+    color: var(--tx-soft);
+    white-space: pre-line
+}
+/* ---------- Hộp xác nhận / ký tên / lời chúc ---------- */
+.mayhen_invitation_book_sec {
+    padding-top: 0
+}
+.mayhen_invitation_form_card .mayhen_invitation_lx_form label {
+    color: var(--ink)
+}
+.mayhen_invitation_lx_form input:focus,
+.mayhen_invitation_lx_form textarea:focus {
+    border-color: var(--red);
+    outline: none
+}
+.mayhen_invitation_two_cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px
+}
+.mayhen_invitation_lx_msg {
+    margin: 4px 0 0;
+    min-height: 18px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--red)
+}
+.mayhen_invitation_lx_msg.is-error {
+    color: #b3261e
+}
+.mayhen_invitation_form_closed {
+    padding: 14px;
+    text-align: center;
+    border: 1px dashed rgba(163, 18, 31, .45);
+    border-radius: 8px;
+    color: var(--tx-soft);
+    font-size: 13.5px
+}
+.mayhen_invitation_form_card .mayhen_invitation_lx_btn[disabled] {
+    opacity: .6;
+    cursor: default;
+    transform: none
+}
+.mayhen_invitation_lx_choice input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none
+}
+.mayhen_invitation_lx_choice label {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    border: 1px solid rgba(163, 18, 31, .3);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--ink);
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .2s, color .2s, border-color .2s
+}
+.mayhen_invitation_lx_choice label.is-on {
+    border-color: var(--red);
+    background: var(--red);
+    color: var(--cream)
+}
+.mayhen_invitation_lx_choice label:focus-within {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px
+}
+/* Sổ ký tên canvas (nền giấy kem thuần, tuyệt đối không có ảnh người) */
+.mayhen_invitation_sign_box {
+    position: relative;
+    margin-top: 4px;
+    border: 1.5px dashed rgba(163, 18, 31, .45);
+    border-radius: 10px;
+    background: linear-gradient(transparent calc(100% - 38px), rgba(163, 18, 31, .22) calc(100% - 37px), transparent calc(100% - 36px)),
+        #fffdf8;
+    overflow: hidden
+}
+.mayhen_invitation_sign_canvas {
+    display: block;
+    width: 100%;
+    height: 170px;
+    touch-action: none;
+    cursor: crosshair
+}
+.mayhen_invitation_sign_hint {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    translate: 0 -50%;
+    text-align: center;
+    font-family: var(--f-vibes), cursive;
+    font-size: 26px;
+    color: rgba(163, 18, 31, .28);
+    pointer-events: none;
+    transition: opacity .25s
+}
+.mayhen_invitation_sign_box.is-drawn .mayhen_invitation_sign_hint {
+    opacity: 0
+}
+.mayhen_invitation_sign_actions {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 10px
+}
+.mayhen_invitation_sign_actions .mayhen_invitation_lx_btn {
+    min-height: 42px;
+    padding: 0 8px;
+    font-size: 12px;
+    letter-spacing: 2px
+}
+.mayhen_invitation_sign_preview {
+    margin-top: 12px;
+    text-align: center
+}
+.mayhen_invitation_sign_preview[hidden] {
+    display: none
+}
+.mayhen_invitation_sign_preview img {
+    display: block;
+    width: 100%;
+    max-height: 160px;
+    object-fit: contain;
+    margin: 0 auto 8px;
+    border: 1px solid rgba(217, 173, 85, .7);
+    border-radius: 8px;
+    background: #fffdf8
+}
+.mayhen_invitation_sign_preview a {
+    color: var(--red);
+    font-size: 13px;
+    text-decoration: underline;
+    text-underline-offset: 3px
+}
+/* Danh sách lời chúc */
+.mayhen_invitation_lx_wishes .mayhen_invitation_wish_reply {
+    margin: 8px 0 0;
+    padding: 8px 10px;
+    border-left: 2px solid var(--gold);
+    background: rgba(217, 173, 85, .12);
+    font-size: 12.5px;
+    font-style: italic;
+    color: var(--tx-soft)
+}
+/* Bottom sheet viết lời chúc */
+.mayhen_invitation_sheet {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483000;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    visibility: hidden;
+    pointer-events: none
+}
+.mayhen_invitation_sheet.is-open {
+    visibility: visible;
+    pointer-events: auto
+}
+.mayhen_invitation_sheet_bg {
+    position: absolute;
+    inset: 0;
+    border: 0;
+    padding: 0;
+    background: rgba(40, 0, 5, .55);
+    opacity: 0;
+    transition: opacity .3s;
+    cursor: pointer
+}
+.mayhen_invitation_sheet.is-open .mayhen_invitation_sheet_bg {
+    opacity: 1
+}
+.mayhen_invitation_sheet_panel {
+    position: relative;
+    width: min(480px, 100%);
+    max-height: 88svh;
+    overflow: auto;
+    padding: 22px 22px calc(26px + env(safe-area-inset-bottom, 0px));
+    border-radius: 26px 26px 0 0;
+    border-top: 2px solid #d9ad55;
+    background: #fffaf1;
+    color: #5a0c14;
+    font-family: var(--f-lora), Georgia, serif;
+    transform: translateY(104%);
+    transition: transform .45s cubic-bezier(.2, .8, .2, 1)
+}
+.mayhen_invitation_sheet.is-open .mayhen_invitation_sheet_panel {
+    transform: none
+}
+.mayhen_invitation_sheet_title {
+    margin: 0 0 4px;
+    text-align: center;
+    font-family: var(--f-vibes), cursive;
+    font-size: 34px;
+    font-weight: 400;
+    color: #6e0a12
+}
+.mayhen_invitation_sheet_x {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #8a4a4f;
+    font-size: 22px;
+    cursor: pointer
+}
+/* ---------- Hộp quà: nút sao chép STK ---------- */
+.mayhen_invitation_env_copy {
+    margin-top: 6px;
+    padding: 5px 10px;
+    border: 1px solid #d9ad55;
+    border-radius: 999px;
+    background: transparent;
+    color: #f3d58f;
+    font-family: var(--f-oswald), sans-serif;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer
+}
+.mayhen_invitation_env_copy:focus-visible {
+    outline: 2px solid #f3d58f;
+    outline-offset: 2px
+}
+.mayhen_invitation_env_acc {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: .5px
+}
+/* ---------- Lightbox album ---------- */
+.mayhen_invitation_lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(20, 0, 3, .92);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .3s, visibility .3s
+}
+.mayhen_invitation_lightbox.is-open {
+    opacity: 1;
+    visibility: visible
+}
+.mayhen_invitation_lightbox_img {
+    max-width: min(94vw, 900px);
+    max-height: 86svh;
+    object-fit: contain;
+    border: 2px solid #d9ad55;
+    border-radius: 6px;
+    box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .8)
+}
+.mayhen_invitation_lightbox_btn {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border: 1px solid rgba(217, 173, 85, .7);
+    border-radius: 50%;
+    background: rgba(110, 10, 18, .85);
+    color: #f3d58f;
+    font-size: 26px;
+    line-height: 1;
+    cursor: pointer
+}
+.mayhen_invitation_lightbox_btn:focus-visible {
+    outline: 2px solid #f3d58f;
+    outline-offset: 3px
+}
+.mayhen_invitation_lightbox_close {
+    top: 16px;
+    right: 16px
+}
+.mayhen_invitation_lightbox_prev {
+    left: 14px;
+    top: 50%;
+    translate: 0 -50%
+}
+.mayhen_invitation_lightbox_next {
+    right: 14px;
+    top: 50%;
+    translate: 0 -50%
+}
+.mayhen_invitation_lightbox_count {
+    position: absolute;
+    bottom: 18px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-family: var(--f-oswald), sans-serif;
+    font-size: 12px;
+    letter-spacing: 3px;
+    color: #f3d58f
+}
+/* ---------- Chế độ nhúng Studio / Showcase: hiện ngay, không khóa cuộn ---------- */
+.mayhen_invitation_root.is-embed .mayhen_invitation_gate {
+    display: none !important
+}
+.mayhen_invitation_root.is-embed .mayhen_invitation_cover {
+    animation: none
+}
+.mayhen_invitation_root.is-embed .mayhen_invitation_rv .mayhen_invitation_h_big,
+.mayhen_invitation_root.is-embed .mayhen_invitation_rv .mayhen_invitation_h_gold,
+.mayhen_invitation_root.is-embed .mayhen_invitation_rv .mayhen_invitation_h {
+    opacity: 1;
+    translate: 0 0
+}
+/* ---------- Giảm chuyển động ---------- */
+@media (prefers-reduced-motion: reduce) {
+    .mayhen_invitation_root *,
+    .mayhen_invitation_root *::before,
+    .mayhen_invitation_root *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important
+    }
+    .mayhen_invitation_story_arch {
+        opacity: 1;
+        translate: 0 0
+    }
+    .mayhen_invitation_rv .mayhen_invitation_h_big,
+    .mayhen_invitation_rv .mayhen_invitation_h_gold,
+    .mayhen_invitation_rv .mayhen_invitation_h {
+        opacity: 1 !important;
+        translate: 0 0 !important
+    }
+    .mayhen_invitation_rail_scroll {
+        animation: none
+    }
+}
