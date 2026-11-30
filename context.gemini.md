@@ -2956,6 +2956,9 @@ php artisan serve
   - Tự động khởi tạo & đồng bộ sẵn 3 hộp thư từ Safe Config: `admin@mayhen.vn`, `support@mayhen.vn`, `no-reply@mayhen.vn` (tự suy luận `imap.tino.vn:993 SSL` từ `smtp.tino.vn`, tự kế thừa mật khẩu SMTP chung nếu trùng username, hỗ trợ nhập mật khẩu mã hóa `Crypt::encryptString` riêng từng hộp thư và nút **Kiểm tra IMAP** trực tiếp).
   - Pure-PHP IMAP4rev1 Client (`stream_socket_client` + OpenSSL, không cần extension `php-imap`) kéo thư tự động mỗi 5 phút (`mayhen:sync-admin-mailboxes --limit=50` trong `routes/console.php`) hoặc bấm **Kéo Thư Mới (IMAP)**; tự động giữ tối đa **50 thư mới nhất mỗi hộp thư** (`AdminWebmailService::pruneOldMessages`) và xóa sạch thư cũ kèm tệp đính kèm cho nhẹ DB; giải mã UTF-8 MIME, lưu file đính kèm riêng tư, lọc XSS khi đọc HTML.
   - Giao diện Webmail 3 cột (Pure CSS `mayhen_admin_webmail_*` + Vanilla JS ES Module) hỗ trợ Soạn thư mới, Trả lời nhanh, Trả lời / Chuyển tiếp có `In-Reply-To`, đính kèm file, gửi thẳng qua SMTP riêng của từng hộp thư, lưu thư mục Đã gửi/Thùng rác, và cộng dồn số thư chưa đọc vào badge menu **Hộp Thư Tác Vụ**.
+- **Tinh Gọn Luồng & Câu Chữ Hộp Thoại Tải Video Slide 16:9 ([`slideshow-studio.blade.php`](resources/views/client/pages/account/slideshow-studio.blade.php), [`slideshow-video-export.js`](public/assets/client/js/pages/slideshow-video-export.js))**:
+  - Bỏ bước mở hộp thoại `showSaveFilePicker` trước khi dựng video; luôn dựng hoàn tất trong bộ nhớ (`BufferTarget` + `fastStart: 'in-memory'` giúp file MP4 tương thích tốt với Windows Media Player và mọi thiết bị) rồi tự động tải file `.mp4` xuống ngay khi đạt 100%.
+  - Loại bỏ toàn bộ câu chữ kỹ thuật nội bộ (H.264/AAC/GPU/bitrate/frame) trên hộp thoại, hiển thị gọn gàng cho người dùng (`Đang tải video xuống… (XX%)`, `Đang hoàn tất tải video xuống…`, `Đã tải video xuống thành công`).
 
 
 

@@ -47,7 +47,7 @@ ready(() => {
             el.quality.appendChild(btn);
         });
         const picked = o.qualities.find((q) => q.value === state.quality);
-        el.hint.textContent = picked ? `${picked.label} · ${o.fps} FPS · bitrate mặc định ${picked.bitrate / 1e6} Mbps` : '';
+        el.hint.textContent = picked ? `Độ phân giải: ${picked.label}` : '';
         el.upgrade.hidden = !o.upgrade_url;
         if (o.upgrade_url) {
             el.upgrade.href = o.upgrade_url;
@@ -94,32 +94,17 @@ ready(() => {
         show(el.error, '');
         show(el.warning, '');
 
-        // Phải mở hộp thoại lưu file NGAY trong thao tác bấm (cần user gesture) → ghi theo luồng ra đĩa, không giữ cả file trong RAM.
-        let fileHandle = null;
-        if (typeof window.showSaveFilePicker === 'function') {
-            try {
-                fileHandle = await window.showSaveFilePicker({
-                    suggestedName: `${o.file_name}-${state.quality}.mp4`,
-                    types: [{ description: 'Video MP4', accept: { 'video/mp4': ['.mp4'] } }],
-                });
-            } catch (e) {
-                if (e?.name === 'AbortError') return; // khách đóng hộp thoại lưu file
-                fileHandle = null; // không dùng được → ghi vào bộ nhớ rồi tải xuống
-            }
-        }
-
         setRunning(true);
         el.progress.hidden = false;
         el.bar.style.width = '0%';
-        el.status.textContent = 'Đang tải bộ dựng video…';
+        el.status.textContent = 'Đang tải video xuống…';
 
         const controller = new AbortController();
         state.controller = controller;
         try {
-            const api = await import(/* @vite-ignore */ modal.dataset.bundleUrl); // nạp lười PixiJS + Mediabunny
+            const api = await import(/* @vite-ignore */ modal.dataset.bundleUrl);
             const support = await api.checkSupport(state.quality, { fps: o.fps });
             if (!support.ok) throw new api.ExportError(support.issues.join(' '), 'unsupported');
-            if (support.warnings.length) show(el.warning, support.warnings.join(' '));
 
             const quality = o.qualities.find((q) => q.value === state.quality);
             const result = await api.exportSlideshow({
@@ -128,25 +113,24 @@ ready(() => {
                 fps: o.fps,
                 bitrate: quality.bitrate,
                 audio: o.audio,
-                fileHandle,
+                fileHandle: null,
                 signal: controller.signal,
-                onProgress: ({ phase, frame, total, percent }) => {
+                onProgress: ({ phase, percent }) => {
                     el.bar.style.width = `${percent}%`;
                     el.status.textContent = phase === 'finalize'
-                        ? 'Đang đóng gói file MP4…'
-                        : `Đang dựng frame ${frame.toLocaleString('vi-VN')}/${total.toLocaleString('vi-VN')} (${percent}%)`;
+                        ? 'Đang hoàn tất tải video xuống…'
+                        : `Đang tải video xuống… (${percent}%)`;
                 },
             });
             el.bar.style.width = '100%';
             if (result.blob) api.downloadBlob(result.blob, `${o.file_name}-${state.quality}.mp4`);
-            el.status.textContent = result.blob
-                ? `Hoàn tất! Video ${formatMb(result.bytes)} đã được tải xuống thiết bị của bạn.`
-                : 'Hoàn tất! Video đã được lưu vào file bạn chọn.';
+            el.status.textContent = result.bytes
+                ? `Đã tải video xuống thành công (${formatMb(result.bytes)}).`
+                : 'Đã tải video xuống thành công.';
         } catch (e) {
             el.progress.hidden = true;
-            if (e?.name === 'AbortError') show(el.error, 'Đã hủy xuất video.');
-            else show(el.error, e?.message || 'Không thể xuất video trên thiết bị này.');
-            try { await fileHandle?.remove?.(); } catch { /* file rỗng còn sót: không quan trọng */ }
+            if (e?.name === 'AbortError') show(el.error, 'Đã hủy tải video.');
+            else show(el.error, e?.message || 'Không thể tải video xuống lúc này. Vui lòng thử lại.');
         } finally {
             state.controller = null;
             setRunning(false);

@@ -339,7 +339,7 @@
              data-bundle-url="{{ asset('assets/client/js/export/slideshow-export.js') }}?v={{ file_exists(public_path('assets/client/js/export/slideshow-export.js')) ? filemtime(public_path('assets/client/js/export/slideshow-export.js')) : '1' }}">
             <div class="mayhen_slideshow_studio_video_card">
                 <h2 class="mayhen_slideshow_studio_video_title" id="mayhen_slideshow_studio_video_title">Tải slide thành video</h2>
-                <p class="mayhen_slideshow_studio_video_desc">Video MP4 (H.264 + nhạc nền AAC, 30 FPS) được dựng ngay trên thiết bị của bạn bằng GPU, không tải lên máy chủ và không cần ghi màn hình. Hãy bấm <strong>Lưu Slide</strong> trước để video có đủ chỉnh sửa mới nhất.</p>
+                <p class="mayhen_slideshow_studio_video_desc">Xuất slide trình chiếu thành video MP4 kèm nhạc nền để phát trên màn hình tiệc cưới hoặc chia sẻ cho người thân. Hãy bấm <strong>Lưu Slide</strong> trước để video có đủ chỉnh sửa mới nhất.</p>
 
                 <div class="mayhen_slideshow_studio_video_group" data-ms-video-quality-wrap>
                     <span class="mayhen_slideshow_studio_video_label">Chất lượng</span>
@@ -357,8 +357,8 @@
 
                 <div class="mayhen_slideshow_studio_video_actions">
                     <button type="button" class="mayhen_slideshow_studio_btn" data-ms-video-close>Đóng</button>
-                    <button type="button" class="mayhen_slideshow_studio_btn" data-ms-video-cancel hidden>Hủy xuất video</button>
-                    <button type="button" class="mayhen_slideshow_studio_btn mayhen_slideshow_studio_btn--gold" data-ms-video-start>Tạo video</button>
+                    <button type="button" class="mayhen_slideshow_studio_btn" data-ms-video-cancel hidden>Hủy tải xuống</button>
+                    <button type="button" class="mayhen_slideshow_studio_btn mayhen_slideshow_studio_btn--gold" data-ms-video-start>Tải video xuống</button>
                 </div>
             </div>
         </div>
