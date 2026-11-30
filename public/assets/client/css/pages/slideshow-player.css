@@ -1264,3 +1264,230 @@ body.mayhen_slideshow_body {
     z-index: 10;
     pointer-events: none;
 }
+
+/* ==========================================================================
+   HIỆU ỨNG MỞ / ĐÓNG MỖI MÀN ẢNH (3 giây/cảnh)
+   Đầu cảnh: tia sáng ánh kim bung tỏa, khung vàng vẽ viền, 4 góc hiện dần, đom đóm lấp lánh.
+   Cuối cảnh: màn ánh kim khép lại, khung vàng sáng lên rồi tan vào cảnh kế tiếp.
+   ========================================================================== */
+.mayhen_slideshow_fx {
+    position: absolute;
+    inset: 0;
+    z-index: 12;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.mayhen_slideshow_scene.is-static .mayhen_slideshow_fx {
+    display: none;
+}
+
+.mayhen_slideshow_fx > * {
+    position: absolute;
+    opacity: 0;
+}
+
+.mayhen_slideshow_fx_flare {
+    inset: 0;
+    background:
+        radial-gradient(ellipse 55% 70% at 50% 50%, rgba(255, 240, 205, 0.5) 0%, rgba(255, 222, 160, 0.18) 38%, transparent 70%);
+    mix-blend-mode: screen;
+}
+
+.mayhen_slideshow_fx_frame {
+    inset: 3.2%;
+    border: 1px solid var(--ms-gold, #D7C28D);
+    box-shadow: 0 0 18px rgba(215, 194, 141, 0.35), inset 0 0 22px rgba(215, 194, 141, 0.12);
+}
+
+.mayhen_slideshow_fx_corner {
+    width: 5.2%;
+    aspect-ratio: 1;
+    border: 0 solid var(--ms-gold, #D7C28D);
+    filter: drop-shadow(0 0 6px rgba(215, 194, 141, 0.7));
+}
+.mayhen_slideshow_fx_corner--tl { top: 2.2%; left: 1.4%; border-top-width: 2px; border-left-width: 2px; }
+.mayhen_slideshow_fx_corner--tr { top: 2.2%; right: 1.4%; border-top-width: 2px; border-right-width: 2px; }
+.mayhen_slideshow_fx_corner--bl { bottom: 2.2%; left: 1.4%; border-bottom-width: 2px; border-left-width: 2px; }
+.mayhen_slideshow_fx_corner--br { bottom: 2.2%; right: 1.4%; border-bottom-width: 2px; border-right-width: 2px; }
+
+.mayhen_slideshow_fx_spark {
+    left: var(--sx);
+    top: var(--sy);
+    width: 0.9%;
+    aspect-ratio: 1;
+    background: radial-gradient(circle, #FFF6DC 0%, rgba(255, 230, 170, 0.85) 35%, transparent 70%);
+    border-radius: 50%;
+}
+
+.mayhen_slideshow_fx_veil {
+    inset: -2%;
+    background:
+        radial-gradient(ellipse at 50% 50%, transparent 30%, rgba(10, 8, 6, 0.55) 100%),
+        linear-gradient(180deg, rgba(255, 236, 194, 0.22), rgba(24, 18, 12, 0.5));
+}
+
+/* --- Đầu cảnh --- */
+.mayhen_slideshow_scene.is-active:not(.is-static) .mayhen_slideshow_fx_flare {
+    animation: msFxFlare 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.mayhen_slideshow_scene.is-active:not(.is-static) .mayhen_slideshow_fx_frame {
+    animation: msFxFrameIn 1.6s cubic-bezier(0.22, 1, 0.36, 1) 0.1s forwards;
+}
+.mayhen_slideshow_scene.is-active:not(.is-static) .mayhen_slideshow_fx_corner {
+    animation: msFxCornerIn 1.5s cubic-bezier(0.22, 1, 0.36, 1) 0.2s forwards;
+}
+.mayhen_slideshow_scene.is-active:not(.is-static) .mayhen_slideshow_fx_spark {
+    animation: msFxTwinkle 1.3s ease-in-out var(--sd) forwards;
+}
+
+/* --- Cuối cảnh (thêm .is-outro ở ~0.85s cuối) --- */
+.mayhen_slideshow_scene.is-outro:not(.is-static) .mayhen_slideshow_fx_veil {
+    animation: msFxVeilIn 0.85s ease-in forwards;
+}
+.mayhen_slideshow_scene.is-outro:not(.is-static) .mayhen_slideshow_fx_frame {
+    animation: msFxFrameOut 0.85s ease-in-out forwards;
+}
+.mayhen_slideshow_scene.is-outro:not(.is-static) .mayhen_slideshow_fx_corner {
+    animation: msFxCornerOut 0.85s ease-in-out forwards;
+}
+
+@keyframes msFxFlare {
+    0% { opacity: 0.85; transform: scale(0.35); }
+    100% { opacity: 0; transform: scale(1.7); }
+}
+@keyframes msFxFrameIn {
+    0% { opacity: 0; clip-path: inset(0 100% 100% 0); transform: scale(1.04); }
+    35% { opacity: 1; clip-path: inset(0 0 0 0); transform: scale(1); }
+    100% { opacity: 0; clip-path: inset(0 0 0 0); transform: scale(0.99); }
+}
+@keyframes msFxCornerIn {
+    0% { opacity: 0; transform: scale(0.4); }
+    40% { opacity: 1; transform: scale(1); }
+    100% { opacity: 0; transform: scale(1.12); }
+}
+@keyframes msFxTwinkle {
+    0%, 100% { opacity: 0; transform: scale(0.2) translateY(0); }
+    45% { opacity: 1; transform: scale(1.6) translateY(-10px); }
+}
+@keyframes msFxVeilIn {
+    0% { opacity: 0; }
+    100% { opacity: 1; }
+}
+@keyframes msFxFrameOut {
+    0% { opacity: 0; transform: scale(1); }
+    55% { opacity: 0.95; transform: scale(1); }
+    100% { opacity: 0; transform: scale(1.03); }
+}
+@keyframes msFxCornerOut {
+    0% { opacity: 0; transform: scale(1.1); }
+    55% { opacity: 1; transform: scale(1); }
+    100% { opacity: 0; transform: scale(0.85); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mayhen_slideshow_fx {
+        display: none;
+    }
+}
+
+/* ==========================================================================
+   GHI & TẢI VIDEO (chạy 100% trên trình duyệt, không lưu trên hosting)
+   ========================================================================== */
+.mayhen_slideshow_stage.is-recording .mayhen_slideshow_hud,
+.mayhen_slideshow_stage.is-recording .mayhen_slideshow_audio_prompt {
+    display: none !important;
+}
+
+.mayhen_slideshow_stage.is-recording {
+    cursor: none;
+}
+
+.mayhen_slideshow_rec_overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(8, 12, 10, 0.78);
+    backdrop-filter: blur(6px);
+}
+
+.mayhen_slideshow_rec_overlay[hidden] {
+    display: none;
+}
+
+.mayhen_slideshow_rec_card {
+    width: min(480px, 100%);
+    max-height: 100%;
+    overflow: auto;
+    padding: 24px 26px;
+    border-radius: 14px;
+    border: 1px solid rgba(215, 194, 141, 0.45);
+    background: #14241B;
+    color: #F4EFE4;
+    font-family: var(--ms-font-sans);
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.mayhen_slideshow_rec_title {
+    margin: 0 0 8px;
+    font-family: var(--ms-font-serif);
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--ms-gold);
+}
+
+.mayhen_slideshow_rec_text,
+.mayhen_slideshow_rec_note,
+.mayhen_slideshow_rec_status {
+    margin: 0 0 10px;
+}
+
+.mayhen_slideshow_rec_steps {
+    margin: 0 0 12px;
+    padding-left: 20px;
+}
+
+.mayhen_slideshow_rec_note {
+    font-size: 12.5px;
+    color: rgba(244, 239, 228, 0.7);
+}
+
+.mayhen_slideshow_rec_status {
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: rgba(215, 194, 141, 0.14);
+    color: #F8E7B8;
+}
+
+.mayhen_slideshow_rec_actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.mayhen_slideshow_rec_btn {
+    padding: 9px 18px;
+    border-radius: 999px;
+    border: 1px solid rgba(215, 194, 141, 0.5);
+    background: transparent;
+    color: #F4EFE4;
+    font: inherit;
+    cursor: pointer;
+}
+
+.mayhen_slideshow_rec_btn--gold {
+    background: var(--ms-gold);
+    border-color: var(--ms-gold);
+    color: #14241B;
+    font-weight: 600;
+}
+
+.mayhen_slideshow_rec_btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}

@@ -55,6 +55,7 @@
                 <button type="button" class="mayhen_slideshow_studio_btn mayhen_slideshow_desktop_only" data-ms-toggle-preview>▶ Xem thử</button>
                 <button type="button" class="mayhen_slideshow_studio_btn mayhen_slideshow_desktop_only" data-ms-copy-link>Chép Link</button>
                 <a href="{{ $publicUrl }}" target="_blank" rel="noopener" class="mayhen_slideshow_studio_btn mayhen_slideshow_desktop_only">Chiếu 16:9 ↗</a>
+                <a href="{{ $publicUrl }}?record=1" target="_blank" rel="noopener" class="mayhen_slideshow_studio_btn mayhen_slideshow_desktop_only" title="Ghi và tải slide thành file video, không lưu trên máy chủ">Tải video ⬇</a>
                 <button type="button" class="mayhen_slideshow_studio_btn mayhen_slideshow_studio_btn--gold" data-ms-save>Lưu Slide</button>
 
                 {{-- Mobile Compact "⋯" Overflow Actions Menu --}}
@@ -236,10 +237,10 @@
                         <div class="mayhen_slideshow_studio_field">
                             <label class="mayhen_slideshow_studio_label">Thời lượng chiếu cảnh này</label>
                             <div class="mayhen_slideshow_studio_presets">
+                                <button type="button" class="mayhen_slideshow_studio_preset_btn" data-dur-preset="3000">3 giây</button>
+                                <button type="button" class="mayhen_slideshow_studio_preset_btn" data-dur-preset="5000">5 giây</button>
                                 <button type="button" class="mayhen_slideshow_studio_preset_btn" data-dur-preset="8000">8 giây</button>
-                                <button type="button" class="mayhen_slideshow_studio_preset_btn" data-dur-preset="10000">10 giây</button>
                                 <button type="button" class="mayhen_slideshow_studio_preset_btn" data-dur-preset="12000">12 giây</button>
-                                <button type="button" class="mayhen_slideshow_studio_preset_btn" data-dur-preset="15000">15 giây</button>
                             </div>
                         </div>
                     </div>

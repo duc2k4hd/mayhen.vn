@@ -6,8 +6,33 @@
 
 import { buildDkbdSceneInner } from './slideshow-dkbd-scenes.js';
 import { buildSageSceneInner } from './slideshow-sage-scenes.js';
+import { initSlideshowRecorder, isRecordingSupported } from './slideshow-recorder.js';
 
 const FALLBACK_PHOTO = '/assets/client/images/hero-default.webp';
+
+/** Mỗi màn ảnh mặc định 3 giây; tối thiểu 2 giây khi chỉnh tay. */
+const DEFAULT_SLIDE_MS = 3000;
+const MIN_SLIDE_MS = 2000;
+/** Khoảng cuối màn ảnh dành cho hiệu ứng tạm biệt (khép màn ánh kim). */
+const OUTRO_MS = 850;
+
+/** Lớp hiệu ứng mở/đóng dùng chung cho mọi màn ảnh: khung vàng, 4 góc, tia sáng, đom đóm, màn khép. */
+const SCENE_FX_HTML = `
+<div class="mayhen_slideshow_fx" aria-hidden="true">
+    <span class="mayhen_slideshow_fx_flare"></span>
+    <span class="mayhen_slideshow_fx_frame"></span>
+    <span class="mayhen_slideshow_fx_corner mayhen_slideshow_fx_corner--tl"></span>
+    <span class="mayhen_slideshow_fx_corner mayhen_slideshow_fx_corner--tr"></span>
+    <span class="mayhen_slideshow_fx_corner mayhen_slideshow_fx_corner--bl"></span>
+    <span class="mayhen_slideshow_fx_corner mayhen_slideshow_fx_corner--br"></span>
+    <span class="mayhen_slideshow_fx_spark" style="--sx:14%;--sy:22%;--sd:0.15s"></span>
+    <span class="mayhen_slideshow_fx_spark" style="--sx:82%;--sy:18%;--sd:0.35s"></span>
+    <span class="mayhen_slideshow_fx_spark" style="--sx:66%;--sy:74%;--sd:0.55s"></span>
+    <span class="mayhen_slideshow_fx_spark" style="--sx:24%;--sy:70%;--sd:0.25s"></span>
+    <span class="mayhen_slideshow_fx_spark" style="--sx:48%;--sy:12%;--sd:0.7s"></span>
+    <span class="mayhen_slideshow_fx_spark" style="--sx:90%;--sy:52%;--sd:0.45s"></span>
+    <span class="mayhen_slideshow_fx_veil"></span>
+</div>`;
 
 function esc(value) {
     return String(value ?? '')
@@ -355,7 +380,7 @@ export class WeddingSlideshowPlayer {
 
         this.state = {
             loopMode: options.loopMode !== false,
-            defaultDurationMs: Number(options.defaultDurationMs) || 11000,
+            defaultDurationMs: Number(options.defaultDurationMs) || DEFAULT_SLIDE_MS,
             musicUrl: options.musicUrl || '',
             musicVolume: Number.isFinite(Number(options.musicVolume)) ? Number(options.musicVolume) : 75,
             themeConfig: options.themeConfig || {},
@@ -401,6 +426,14 @@ export class WeddingSlideshowPlayer {
         }
     }
 
+    /** Tổng thời lượng một lượt chiếu (ms) của các cảnh đang bật. */
+    getTotalDurationMs() {
+        return this.getActiveSlides().reduce(
+            (sum, s) => sum + Math.max(MIN_SLIDE_MS, Number(s?.duration_ms) || this.state.defaultDurationMs),
+            0,
+        );
+    }
+
     getActiveSlides() {
         const enabled = this.state.slides.filter((s) => s && s.enabled !== false);
         return enabled.length > 0 ? enabled : this.state.slides;
@@ -427,7 +460,7 @@ export class WeddingSlideshowPlayer {
         const staticCls = this.interactive ? 'is-static' : '';
         const transitions = ['bloom', 'wipe', 'zoom', 'curtain', 'pan'];
         this.slidesHost.innerHTML = slides.map((s, idx) => {
-            const durSec = `${Math.max(5, (Number(s.duration_ms) || this.state.defaultDurationMs) / 1000)}s`;
+            const durSec = `${Math.max(MIN_SLIDE_MS, Number(s.duration_ms) || this.state.defaultDurationMs) / 1000}s`;
             const trans = idx === 0 ? 'bloom' : transitions[idx % transitions.length];
             return `
                 <section class="mayhen_slideshow_scene ${staticCls}"
@@ -436,6 +469,7 @@ export class WeddingSlideshowPlayer {
                          data-transition="${trans}"
                          style="--ms-dur:${durSec};">
                     ${buildSceneInner(s)}
+                    ${SCENE_FX_HTML}
                 </section>
             `;
         }).join('');
@@ -452,9 +486,9 @@ export class WeddingSlideshowPlayer {
             if (i === this.currentIndex && i !== safeIdx) {
                 node.classList.remove('is-active');
                 node.classList.add('is-leaving');
-                setTimeout(() => node.classList.remove('is-leaving'), 1200);
+                setTimeout(() => node.classList.remove('is-leaving', 'is-outro'), 1200);
             } else if (i !== safeIdx) {
-                node.classList.remove('is-active', 'is-leaving');
+                node.classList.remove('is-active', 'is-leaving', 'is-outro');
             }
         });
 
@@ -462,7 +496,7 @@ export class WeddingSlideshowPlayer {
         if (nextNode) {
             if (!this.interactive) {
                 // Force clean animation replay on every loop
-                nextNode.classList.remove('is-active', 'is-leaving');
+                nextNode.classList.remove('is-active', 'is-leaving', 'is-outro');
                 void nextNode.offsetWidth;
             }
             nextNode.classList.add('is-active');
@@ -485,6 +519,7 @@ export class WeddingSlideshowPlayer {
         if (slides.length === 0) return;
         if (!this.state.loopMode && this.currentIndex >= slides.length - 1) {
             this.pause();
+            this.onEnded?.();
             return;
         }
         this.goTo(this.currentIndex + 1);
@@ -534,12 +569,15 @@ export class WeddingSlideshowPlayer {
         const tick = (now) => {
             const slides = this.getActiveSlides();
             const current = slides[this.currentIndex];
-            const duration = Math.max(5000, Number(current?.duration_ms) || this.state.defaultDurationMs);
+            const duration = Math.max(MIN_SLIDE_MS, Number(current?.duration_ms) || this.state.defaultDurationMs);
 
             if (this.isPlaying && slides.length > 0) {
                 const elapsed = now - this.slideStartTs;
                 const pct = Math.min(100, (elapsed / duration) * 100);
                 if (this.progressFill) this.progressFill.style.width = `${pct}%`;
+                if (!this.interactive && elapsed >= duration - OUTRO_MS) {
+                    this.slidesHost?.children[this.currentIndex]?.classList.add('is-outro');
+                }
                 if (elapsed >= duration) this.next();
             }
             this.rafId = requestAnimationFrame(tick);
@@ -826,7 +864,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!dataEl) return;
     try {
         const payload = JSON.parse(dataEl.textContent || '{}');
-        new WeddingSlideshowPlayer(bootEl, {
+        const player = new WeddingSlideshowPlayer(bootEl, {
             embedded: false,
             interactive: false,
             autoplay: true,
@@ -837,6 +875,25 @@ document.addEventListener('DOMContentLoaded', () => {
             themeConfig: payload.theme_config || {},
             slides: payload.slides || [],
         });
+
+        const recordBtn = document.querySelector('[data-ms-action="record"]');
+        if (recordBtn) {
+            if (!isRecordingSupported()) {
+                recordBtn.hidden = true;
+            } else {
+                const recorder = initSlideshowRecorder({
+                    player,
+                    stageEl: bootEl,
+                    audioEl: player.audioEl,
+                    title: document.title.split('|')[0],
+                });
+                recordBtn.addEventListener('click', () => recorder.open());
+                if (new URLSearchParams(window.location.search).get('record') === '1') {
+                    player.pause();
+                    recorder.open();
+                }
+            }
+        }
     } catch (err) {
         console.error('Slideshow init error:', err);
     }

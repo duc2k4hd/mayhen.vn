@@ -9,6 +9,13 @@ use Illuminate\Support\Str;
 
 class WeddingSlideshowService
 {
+    /** Thời lượng mặc định của mỗi màn ảnh (3 giây) và biên cho phép khi chỉnh tay. */
+    public const DEFAULT_SLIDE_DURATION_MS = 3000;
+
+    public const MIN_SLIDE_DURATION_MS = 2000;
+
+    public const MAX_SLIDE_DURATION_MS = 20000;
+
     /** @var array<string, string> */
     protected array $dataUriCache = [];
 
@@ -34,7 +41,7 @@ class WeddingSlideshowService
                 'particle_style' => 'celebration',
                 'transition_style' => 'editorial',
                 'default_music' => '/assets/client/audio/beautiful-in-white.mp3',
-                'default_duration_ms' => 11000,
+                'default_duration_ms' => self::DEFAULT_SLIDE_DURATION_MS,
                 'theme_config' => [
                     'accent_color' => '#D7C28D',
                     'bg_color' => '#183726',
@@ -55,7 +62,7 @@ class WeddingSlideshowService
                 'particle_style' => 'celebration',
                 'transition_style' => 'editorial',
                 'default_music' => '/assets/client/audio/a-thousand-years.mp3',
-                'default_duration_ms' => 9500,
+                'default_duration_ms' => self::DEFAULT_SLIDE_DURATION_MS,
                 'theme_config' => [
                     'accent_color' => '#D3B280',
                     'bg_color' => '#641419',
@@ -76,7 +83,7 @@ class WeddingSlideshowService
                 'particle_style' => 'celebration',
                 'transition_style' => 'editorial',
                 'default_music' => '/assets/client/audio/until-i-found-you.mp3',
-                'default_duration_ms' => 12500,
+                'default_duration_ms' => self::DEFAULT_SLIDE_DURATION_MS,
                 'theme_config' => [
                     'accent_color' => '#3D5341',
                     'bg_color' => '#3D5341',
@@ -171,7 +178,7 @@ class WeddingSlideshowService
             'music_url' => $musicUrl,
             'music_volume' => 75,
             'loop_mode' => true,
-            'slide_duration_ms' => 11000,
+            'slide_duration_ms' => self::DEFAULT_SLIDE_DURATION_MS,
             'transition_style' => 'editorial',
             'theme_config' => $tpl['theme_config'],
             'slides_json' => $this->buildDefaultSlidesForInvitation($invitation, 'dinh-menh-co-em'),
@@ -431,7 +438,7 @@ class WeddingSlideshowService
             'scene_type' => $sceneType,
             'label' => $label,
             'enabled' => true,
-            'duration_ms' => $durationMs,
+            'duration_ms' => self::DEFAULT_SLIDE_DURATION_MS,
             'eyebrow' => $eyebrow,
             'title' => $title,
             'subtitle' => $subtitle,
@@ -698,7 +705,7 @@ class WeddingSlideshowService
             'scene_type' => $sceneType,
             'label' => $label,
             'enabled' => true,
-            'duration_ms' => $durationMs,
+            'duration_ms' => self::DEFAULT_SLIDE_DURATION_MS,
             'eyebrow' => $eyebrow,
             'title' => $title,
             'subtitle' => $subtitle,
@@ -796,7 +803,7 @@ class WeddingSlideshowService
             'scene_type' => $sceneType,
             'label' => $label,
             'enabled' => true,
-            'duration_ms' => $durationMs,
+            'duration_ms' => self::DEFAULT_SLIDE_DURATION_MS,
             'eyebrow' => $eyebrow,
             'title' => $title,
             'subtitle' => $subtitle,
@@ -930,7 +937,7 @@ class WeddingSlideshowService
                 'scene_type' => $sceneType,
                 'label' => Str::limit(trim(strip_tags((string) ($slide['label'] ?? 'Cảnh '.($index + 1)))), 90, ''),
                 'enabled' => (bool) ($slide['enabled'] ?? true),
-                'duration_ms' => max(5000, min(20000, (int) ($slide['duration_ms'] ?? 10000))),
+                'duration_ms' => max(self::MIN_SLIDE_DURATION_MS, min(self::MAX_SLIDE_DURATION_MS, (int) ($slide['duration_ms'] ?? self::DEFAULT_SLIDE_DURATION_MS))),
                 'eyebrow' => Str::limit(trim(strip_tags((string) ($slide['eyebrow'] ?? ''))), 180, ''),
                 'title' => Str::limit(trim(strip_tags((string) ($slide['title'] ?? ''))), 160, ''),
                 'subtitle' => Str::limit(trim(strip_tags((string) ($slide['subtitle'] ?? ''))), 160, ''),
