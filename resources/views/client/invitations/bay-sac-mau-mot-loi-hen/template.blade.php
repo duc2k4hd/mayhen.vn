@@ -21,7 +21,7 @@
         return $assetBase . '/' . ltrim($v, '/');
     };
 
-    $extraData = $invitation->extra_data ?? [];
+    $extraData = $wedding->extra_data ?? ($invitation->extra_data ?? []);
     if (is_string($extraData)) {
         $extraData = json_decode($extraData, true) ?? [];
     }
@@ -29,15 +29,15 @@
         $extraData = [];
     }
 
-    $groomName = trim((string) ($invitation->groom_name ?? '')) ?: 'Nguyễn Văn Hoàng';
-    $brideName = trim((string) ($invitation->bride_name ?? '')) ?: 'Trần Thị Lan';
+    $groomName = trim((string) ($wedding->groom_name ?? '')) ?: 'Nguyễn Văn Hoàng';
+    $brideName = trim((string) ($wedding->bride_name ?? '')) ?: 'Trần Thị Lan';
     $groomShort = collect(explode(' ', $groomName))->filter()->last() ?: 'Hoàng';
     $brideShort = collect(explode(' ', $brideName))->filter()->last() ?: 'Lan';
     $coupleNames = $groomName . ' & ' . $brideName;
 
     $guestDisplayName = trim((string) ($guestName ?? request()->query('khach', ''))) ?: 'Quý Khách';
 
-    $weddingDateRaw = trim((string) ($invitation->wedding_date ?? '')) ?: '2026-12-12';
+    $weddingDateRaw = trim((string) ($wedding->wedding_date ?? '')) ?: '2026-12-12';
     try {
         $weddingDateObj = \Carbon\Carbon::parse($weddingDateRaw);
     } catch (\Throwable $e) {
@@ -168,9 +168,9 @@
 
     $invitationId = $invitation->id ?? 0;
     $isPreview = !$invitationId;
-    $rsvpEndpoint = $invitationId ? route('api.invitation.rsvp', ['invitation' => $invitationId]) : '';
-    $wishEndpoint = $invitationId ? route('api.invitation.wish', ['invitation' => $invitationId]) : '';
-    $signatureEndpoint = $invitationId ? url('/api/thiep/' . $invitationId . '/so-ky-ten/luu-chu-ky') : '';
+    $rsvpEndpoint = !empty($rsvpSubmitUrl) ? $rsvpSubmitUrl : ($isPreview ? route('templates.preview.rsvp', $slug) : (!empty($invitation->slug) ? route('rsvp.submit', $invitation->slug) : ''));
+    $wishEndpoint = !empty($wishSubmitUrl) ? $wishSubmitUrl : ($isPreview ? route('templates.preview.wish', $slug) : (!empty($invitation->slug) ? route('invitation.wish.store', $invitation->slug) : ''));
+    $signatureEndpoint = $invitationId ? route('invitation.signature.save', $invitationId) : '';
 
     $wishesList = isset($wishes) && count($wishes) > 0 ? $wishes : collect([
         (object) ['name' => 'Tú & Nhi', 'message' => 'Chúc hai bạn song hỷ lâm môn, trăm năm hạnh phúc viên mãn!'],
