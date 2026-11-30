@@ -62,7 +62,7 @@ document.addEventListener('DOMContentLoaded', () => {
         musicUrl: data.slideshow?.music_url || '',
         musicVolume: Number(data.slideshow?.music_volume ?? 75),
         loopMode: data.slideshow?.loop_mode !== false,
-        slideDurationMs: Number(data.slideshow?.slide_duration_ms || 3000),
+        slideDurationMs: Number(data.slideshow?.slide_duration_ms || 5000),
         themeConfig: Object.assign({ particle_style: 'subtle_dust' }, data.slideshow?.theme_config || {}),
         slides: initialSlides,
         selectedSlideIdx: restoredSlideIdx,
@@ -380,7 +380,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const thumb = s.photo_url || FALLBACK_PHOTO;
             const selected = idx === state.selectedSlideIdx ? 'is-selected' : '';
             const disabled = s.enabled === false ? 'is-disabled' : '';
-            const sec = ((Number(s.duration_ms) || 3000) / 1000).toFixed(0);
+            const sec = ((Number(s.duration_ms) || 5000) / 1000).toFixed(0);
             const pCount = Number(s.photo_count || 1);
             return `
                 <div class="mayhen_slideshow_studio_slide_item ${selected} ${disabled}" data-slide-idx="${idx}">
@@ -443,7 +443,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         root.querySelectorAll('[data-dur-preset]').forEach((btn) => {
-            btn.classList.toggle('is-active', Number(btn.dataset.durPreset) === Number(s.duration_ms || 3000));
+            btn.classList.toggle('is-active', Number(btn.dataset.durPreset) === Number(s.duration_ms || 5000));
         });
 
         const setG = (sel, val) => {
@@ -822,7 +822,7 @@ document.addEventListener('DOMContentLoaded', () => {
             state.templateKey = json.template_key || targetKey;
             state.slides = json.slides || [];
             state.themeConfig = Object.assign({}, json.theme_config || {});
-            state.slideDurationMs = Number(json.slide_duration_ms || 3000);
+            state.slideDurationMs = Number(json.slide_duration_ms || 5000);
             state.selectedSlideIdx = 0;
             state.activePhotoSlot = 1;
             renderAll();

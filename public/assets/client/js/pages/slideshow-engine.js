@@ -10,7 +10,7 @@ import { buildSageSceneInner } from './slideshow-sage-scenes.js';
 const FALLBACK_PHOTO = '/assets/client/images/hero-default.webp';
 
 /** Mỗi màn ảnh mặc định 3 giây; tối thiểu 2 giây khi chỉnh tay. */
-const DEFAULT_SLIDE_MS = 3000;
+const DEFAULT_SLIDE_MS = 5000;
 const MIN_SLIDE_MS = 2000;
 /** Khoảng cuối màn ảnh dành cho hiệu ứng tạm biệt (khép màn ánh kim). */
 const OUTRO_MS = 850;

@@ -141,7 +141,7 @@ class WeddingSlideshowController extends Controller
             'music_url' => $this->slideshowService->sanitizeMediaUrl((string) ($validated['music_url'] ?? '')),
             'music_volume' => (int) ($validated['music_volume'] ?? $slideshow->music_volume ?? 70),
             'loop_mode' => array_key_exists('loop_mode', $validated) ? (bool) $validated['loop_mode'] : true,
-            'slide_duration_ms' => (int) ($validated['slide_duration_ms'] ?? $slideshow->slide_duration_ms ?? 3000),
+            'slide_duration_ms' => (int) ($validated['slide_duration_ms'] ?? $slideshow->slide_duration_ms ?? 5000),
             'transition_style' => (string) ($validated['transition_style'] ?? $tpl['transition_style']),
             'theme_config' => $themeConfig,
             'slides_json' => $sanitizedSlides,

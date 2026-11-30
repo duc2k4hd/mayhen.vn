@@ -9,8 +9,8 @@ use Illuminate\Support\Str;
 
 class WeddingSlideshowService
 {
-    /** Thời lượng mặc định của mỗi màn ảnh (3 giây) và biên cho phép khi chỉnh tay. */
-    public const DEFAULT_SLIDE_DURATION_MS = 3000;
+    /** Thời lượng mặc định của mỗi màn ảnh (5 giây) và biên cho phép khi chỉnh tay. */
+    public const DEFAULT_SLIDE_DURATION_MS = 5000;
 
     public const MIN_SLIDE_DURATION_MS = 2000;
 
