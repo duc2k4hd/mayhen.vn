@@ -110,6 +110,12 @@
 .mayhen_slideshow_scene.is-active:not(.is-static) .dk_stamp {
     animation: dkCardFloat 5.2s ease-in-out infinite alternate;
 }
+.mayhen_slideshow_scene.is-active:not(.is-static) .dk_notched_card.mayhen_slideshow_fade_up,
+.mayhen_slideshow_scene.is-active:not(.is-static) .dk_stamp.mayhen_slideshow_fade_up {
+    animation:
+        msSoftFadeUp 1.35s cubic-bezier(0.22, 1, 0.36, 1) var(--ms-delay, 0.3s) forwards,
+        dkCardFloat 5.2s ease-in-out calc(var(--ms-delay, 0.3s) + 1.35s) infinite alternate;
+}
 @keyframes dkCardFloat {
     0% { translate: 0 0; }
     100% { translate: 0 -0.55cqw; }
@@ -281,6 +287,9 @@
     height: 76%;
     background: var(--dk-blush);
     -webkit-mask:
+        radial-gradient(circle 0.85cqw at 0 50%, transparent 96%, #000 100%) left / 100% 3.2cqw repeat-y,
+        radial-gradient(circle 0.85cqw at 100% 50%, transparent 96%, #000 100%) right / 100% 3.2cqw repeat-y;
+    mask:
         radial-gradient(circle 0.85cqw at 0 50%, transparent 96%, #000 100%) left / 100% 3.2cqw repeat-y,
         radial-gradient(circle 0.85cqw at 100% 50%, transparent 96%, #000 100%) right / 100% 3.2cqw repeat-y;
     -webkit-mask-composite: source-in;
@@ -960,8 +969,11 @@
     height: 100%;
     position: relative;
     -webkit-mask:
-        radial-gradient(circle 0.85cqw at 50% 0, transparent 96%, #000 100%) top / 19.6% 52% repeat-x,
-        radial-gradient(circle 0.85cqw at 50% 100%, transparent 96%, #000 100%) bottom / 19.6% 52% repeat-x;
+        radial-gradient(circle 0.85cqw at 50% 0, transparent 96%, #000 100%) top / 19.6% 100% repeat-x,
+        radial-gradient(circle 0.85cqw at 50% 100%, transparent 96%, #000 100%) bottom / 19.6% 100% repeat-x;
+    mask:
+        radial-gradient(circle 0.85cqw at 50% 0, transparent 96%, #000 100%) top / 19.6% 100% repeat-x,
+        radial-gradient(circle 0.85cqw at 50% 100%, transparent 96%, #000 100%) bottom / 19.6% 100% repeat-x;
     -webkit-mask-composite: source-in;
     mask-composite: intersect;
 }

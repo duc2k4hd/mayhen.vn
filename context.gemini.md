@@ -2959,6 +2959,9 @@ php artisan serve
 - **Tinh Gọn Luồng & Câu Chữ Hộp Thoại Tải Video Slide 16:9 ([`slideshow-studio.blade.php`](resources/views/client/pages/account/slideshow-studio.blade.php), [`slideshow-video-export.js`](public/assets/client/js/pages/slideshow-video-export.js))**:
   - Bỏ bước mở hộp thoại `showSaveFilePicker` trước khi dựng video; luôn dựng hoàn tất trong bộ nhớ (`BufferTarget` + `fastStart: 'in-memory'` giúp file MP4 tương thích tốt với Windows Media Player và mọi thiết bị) rồi tự động tải file `.mp4` xuống ngay khi đạt 100%.
   - Loại bỏ toàn bộ câu chữ kỹ thuật nội bộ (H.264/AAC/GPU/bitrate/frame) trên hộp thoại, hiển thị gọn gàng cho người dùng (`Đang tải video xuống… (XX%)`, `Đang hoàn tất tải video xuống…`, `Đã tải video xuống thành công`).
+- **Sửa Lỗi Hiển Thị Khi Trình Chiếu Mẫu "Đến Khi Bạc Đầu" ([`slideshow-dkbd.css`](public/assets/client/css/pages/slideshow-dkbd.css))**:
+  - **Cảnh 02 (Chú Rể), Cảnh 03 (Cô Dâu), Cảnh 09 (Gia đình — thẻ lưới 2×2)**: Sửa lỗi quy tắc `animation: dkCardFloat` ghi đè mất `msSoftFadeUp` của `.mayhen_slideshow_fade_up` khiến `.dk_notched_card` bị kẹt `opacity: 0` (trắng/đỏ trống không thấy chữ và lưới 4 ảnh khi đang phát); ghép cả 2 animation nối tiếp nhau (`msSoftFadeUp` hiện rõ rồi mới `dkCardFloat`).
+  - **Cảnh 23 (Những ngày có nhau — Filmstrip 5 ảnh)**: Sửa lỗi `mask-composite: intersect` kết hợp chiều cao mask `52%` ở `.dk_s23_strip` làm dải ảnh bị cắt còn đúng 4% ở giữa; nâng chiều cao mask lên `100%` kèm thuộc tính `mask:` chuẩn (và bổ sung `mask:` chuẩn cho `.dk_stamp_bg` ở Cảnh 04).
 
 
 
