@@ -14,12 +14,14 @@ use App\Models\PalmistrySource;
 use App\Services\Palmistry\PalmistryAccessService;
 use App\Services\Palmistry\PalmistryPipelineService;
 use App\Services\Palmistry\PalmistryQuotaService;
+use App\Services\Palmistry\PalmistryRejectionPenaltyService;
 use App\Services\Palmistry\PalmistryRuleEngineService;
 use App\Services\Palmistry\PalmistrySeoContentService;
 use App\Services\Palmistry\PalmistrySettingsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
@@ -32,7 +34,8 @@ class PalmistryController extends Controller
         protected PalmistryQuotaService $quota,
         protected PalmistryPipelineService $pipeline,
         protected PalmistrySettingsService $settings,
-        protected PalmistrySeoContentService $seoContent
+        protected PalmistrySeoContentService $seoContent,
+        protected PalmistryRejectionPenaltyService $penalty
     ) {}
 
     public function index(Request $request): View
@@ -129,7 +132,17 @@ class PalmistryController extends Controller
 
     public function entitlement(Request $request): JsonResponse
     {
-        $data = $this->access->getEntitlement($request->user());
+        $user = $request->user();
+        if ($user && $user->isLocked()) {
+            $this->forceLogoutLockedSession($request);
+
+            return $this->errorResponse(PalmistryErrorCode::AccountSuspended, [
+                'account_banned' => true,
+                'redirect_url' => route('login'),
+            ]);
+        }
+
+        $data = $this->access->getEntitlement($user);
 
         return response()->json([
             'success' => true,
@@ -143,6 +156,15 @@ class PalmistryController extends Controller
         $user = $request->user();
         if (! $user) {
             return $this->errorResponse(PalmistryErrorCode::PlanRequired);
+        }
+
+        if ($user->isLocked()) {
+            $this->forceLogoutLockedSession($request);
+
+            return $this->errorResponse(PalmistryErrorCode::AccountSuspended, [
+                'account_banned' => true,
+                'redirect_url' => route('login'),
+            ]);
         }
 
         // Explicitly reject multi-file upload attempts on the same field
@@ -183,6 +205,14 @@ class PalmistryController extends Controller
 
         if (! $reservation['ok'] || ! isset($reservation['request'])) {
             $err = $reservation['error_code'] ?? PalmistryErrorCode::ServiceUnavailable;
+            if ($err === PalmistryErrorCode::AccountSuspended || ! empty($reservation['account_banned'])) {
+                $this->forceLogoutLockedSession($request);
+
+                return $this->errorResponse(PalmistryErrorCode::AccountSuspended, [
+                    'account_banned' => true,
+                    'redirect_url' => route('login'),
+                ]);
+            }
 
             return $this->errorResponse($err, [
                 'entitlement' => $reservation['entitlement'] ?? $this->access->getEntitlement($user),
@@ -203,10 +233,20 @@ class PalmistryController extends Controller
         $ingest = $this->pipeline->ingestUploadAndCheckDedup($palmRequest, $rawFile);
         if (! $ingest['ok']) {
             $err = $ingest['error_code'] ?? PalmistryErrorCode::InvalidFile;
+            $penaltyState = $this->penalty->enforceAfterRejection($user, $palmRequest->id);
+            if ($penaltyState['permanently_banned']) {
+                $this->forceLogoutLockedSession($request);
+
+                return $this->errorResponse(PalmistryErrorCode::AccountSuspended, [
+                    'request_id' => $palmRequest->uuid,
+                    'account_banned' => true,
+                    'redirect_url' => route('login'),
+                ]);
+            }
 
             return $this->errorResponse($err, [
                 'request_id' => $palmRequest->uuid,
-                'entitlement' => $this->access->getEntitlement($user),
+                'entitlement' => $this->access->getEntitlement($user->fresh() ?? $user),
             ]);
         }
 
@@ -236,10 +276,24 @@ class PalmistryController extends Controller
         if (in_array($processed->status, [PalmistryRequestStatus::Rejected->value, PalmistryRequestStatus::Failed->value], true)) {
             $err = PalmistryErrorCode::tryFrom((string) $processed->error_code) ?? PalmistryErrorCode::ServiceUnavailable;
 
+            if ($processed->status === PalmistryRequestStatus::Rejected->value) {
+                $penaltyState = $this->penalty->enforceAfterRejection($user, $processed->id);
+                if ($penaltyState['permanently_banned']) {
+                    $this->forceLogoutLockedSession($request);
+
+                    return $this->errorResponse(PalmistryErrorCode::AccountSuspended, [
+                        'request_id' => $processed->uuid,
+                        'status' => $processed->status,
+                        'account_banned' => true,
+                        'redirect_url' => route('login'),
+                    ]);
+                }
+            }
+
             return $this->errorResponse($err, [
                 'request_id' => $processed->uuid,
                 'status' => $processed->status,
-                'entitlement' => $this->access->getEntitlement($user),
+                'entitlement' => $this->access->getEntitlement($user->fresh() ?? $user),
             ]);
         }
 
@@ -480,6 +534,15 @@ class PalmistryController extends Controller
                 ? route('palmistry.result', ['uuid' => $req->uuid])
                 : null,
         ];
+    }
+
+    protected function forceLogoutLockedSession(Request $request): void
+    {
+        Auth::logout();
+        if ($request->hasSession()) {
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        }
     }
 
     /**

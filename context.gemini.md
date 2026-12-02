@@ -2615,3 +2615,22 @@ php artisan serve
   - [`PalmistryPipelineService.php`](app/Services/Palmistry/PalmistryPipelineService.php) & [`PalmistrySettingsService.php`](app/Services/Palmistry/PalmistrySettingsService.php): Tích hợp `PalmistryKnowledgeCodexService`, rút gọn JSON đầu vào cho AI 2, nhúng `SELECTED_TRADITIONAL_AND_MODERN_CODEX` + yêu cầu phủ đủ 5 trụ cột thực tế, nâng `method_version` lên `PALM_METHOD_V3` để ảnh cũ khi phân tích lại tự áp dụng ngay bộ Codex mới.
 - **Kiểm chứng**:
   - [`PalmistrySecurityAndGateTest.php`](tests/Unit/PalmistrySecurityAndGateTest.php), [`PalmistryFeatureTest.php`](tests/Feature/PalmistryFeatureTest.php), [`SeoRobotsPolicyTest.php`](tests/Feature/SeoRobotsPolicyTest.php): **26/26 PASS (176 assertions, 3.61s)** (xác minh phát hiện Chữ M, Tam Giác Tài Lộc, Trí–Sinh gắn liền, hình dáng bàn tay và kích thước gói prompt luôn `< 6.500` ký tự). Laravel Pint: **passed**.
+
+---
+
+### Đề án #164: Cơ Chế Chặn Leo Thang Âm Thầm Chống Spam Ảnh Không Hợp Lệ & Tự Động Khóa Tài Khoản Vĩnh Viễn (Bảo Vệ Token AI)
+- **Kiến trúc Backend ([`PalmistryRejectionPenaltyService.php`](app/Services/Palmistry/PalmistryRejectionPenaltyService.php))**:
+  - Âm thầm đếm số lần tải ảnh không phải bàn tay / chưa đạt chuẩn (`attempt_type IN ('UPLOAD', 'QUALITY', 'VISION')`, `result = 'REJECT'` trong `palmistry_attempt_logs`, không tính lỗi kỹ thuật server) tính từ mốc `ADMIN_RESET` gần nhất.
+  - **Thang chặn leo thang tuyệt mật trên server (không bao giờ lộ quy tắc hay số lần vi phạm ra client)**:
+    + Lần 1–2: chặn **1 phút (`60s`)**.
+    + Từ lần 3: chặn **5 phút (`300s`)**.
+    + Từ lần 10: chặn **2 tiếng (`7200s`)**.
+    + Từ lần 20: chặn **1 ngày (`86400s`)**.
+    + Đạt lần 50: **tự động khóa vĩnh viễn tài khoản** (`users.is_locked = true`, trừ tài khoản Admin), ghi `PalmistryAbuseFlag` + `AuditLogger`, **tự động đăng xuất ngay phiên hiện tại** và trả thông báo thân thiện hướng dẫn liên hệ quản trị viên hoặc gửi email tới `support@mayhen.vn` để xem xét mở lại.
+  - Tích hợp chặt vào [`PalmistryQuotaService.php`](app/Services/Palmistry/PalmistryQuotaService.php) (chặn cứng trong transaction `lockForUpdate()` trước khi đụng AI/storage → HTTP `429`/`403`, 0 token), [`PalmistryAccessService.php`](app/Services/Palmistry/PalmistryAccessService.php), [`PalmistryController.php`](app/Http/Controllers/Client/PalmistryController.php) (`AccountSuspended` + tự đăng xuất), [`PalmistryErrorCode.php`](app/Enums/PalmistryErrorCode.php) và [`Admin\UserController::unlock()`](app/Http/Controllers/Admin/UserController.php) (khi Admin mở khóa tài khoản sẽ tự ghi `ADMIN_RESET` xóa sạch bộ đếm cũ).
+- **Frontend Khóa Tương Tác & Đếm Ngược Thân Thiện ([`palmistry.js`](public/assets/client/js/pages/palmistry.js), [`palmistry.css`](public/assets/client/css/pages/palmistry.css))**:
+  - Nâng cấp `formatSeconds()` hỗ trợ hiển thị `HH:MM:SS` và `MM:SS`; khi đang chờ sẽ khóa cứng nút gửi, khóa ô chọn/kéo thả ảnh (`is-locked`) và khóa nút mở camera, đồng thời hiện đếm ngược nhẹ nhàng (`Vui lòng chờ 00:58`) tuyệt đối không lộ quy tắc nội bộ.
+  - Khi nhận trạng thái khóa tài khoản (`ACCOUNT_SUSPENDED`), khóa toàn bộ khu vực thao tác, hiện thông báo thân thiện kèm `support@mayhen.vn` và tự chuyển về trang đăng nhập sau 3,8 giây.
+- **Kiểm chứng**:
+  - [`PalmistryFeatureTest.php`](tests/Feature/PalmistryFeatureTest.php) + [`PalmistrySecurityAndGateTest.php`](tests/Unit/PalmistrySecurityAndGateTest.php) + [`SeoRobotsPolicyTest.php`](tests/Feature/SeoRobotsPolicyTest.php): **28/28 PASS (204 assertions, 4.29s)** — kiểm chứng đầy đủ mốc 1p/5p/2h/1d, chặn 429 backend 0 AI call, không lộ luật nội bộ, khóa vĩnh viễn + tự đăng xuất ở lần 50 và reset sạch khi Admin mở khóa.
+  - `node --check public/assets/client/js/pages/palmistry.js`: **0 lỗi**; Laravel Pint: **passed**.

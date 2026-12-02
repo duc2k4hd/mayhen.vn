@@ -20,7 +20,8 @@ class PalmistryQuotaService
 {
     public function __construct(
         protected PalmistryAccessService $access,
-        protected PalmistrySettingsService $settings
+        protected PalmistrySettingsService $settings,
+        protected PalmistryRejectionPenaltyService $penalty
     ) {}
 
     /**
@@ -48,6 +49,24 @@ class PalmistryQuotaService
 
             if ($this->settings->bool('global_kill_switch', false)) {
                 return ['ok' => false, 'error_code' => PalmistryErrorCode::ServiceUnavailable];
+            }
+
+            // 0. Silent anti-abuse lock & progressive cooldown enforcement (0 AI tokens spent)
+            $tz = $this->settings->string('quota_timezone', 'Asia/Ho_Chi_Minh');
+            $penaltyState = $this->penalty->evaluate($lockedUser, $tz);
+            if ($penaltyState['permanently_banned']) {
+                return [
+                    'ok' => false,
+                    'error_code' => PalmistryErrorCode::AccountSuspended,
+                    'account_banned' => true,
+                ];
+            }
+            if ($penaltyState['wait_seconds'] > 0) {
+                return [
+                    'ok' => false,
+                    'error_code' => PalmistryErrorCode::CooldownActive,
+                    'entitlement' => $this->access->getEntitlement($lockedUser),
+                ];
             }
 
             // 1. Idempotency check

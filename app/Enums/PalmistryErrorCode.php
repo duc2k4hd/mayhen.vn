@@ -27,6 +27,7 @@ enum PalmistryErrorCode: string
     case ServiceUnavailable = 'SERVICE_UNAVAILABLE';
     case StorageFailed = 'STORAGE_FAILED';
     case UnauthorizedAccess = 'UNAUTHORIZED_ACCESS';
+    case AccountSuspended = 'ACCOUNT_SUSPENDED';
     case DuplicateRequest = 'DUPLICATE_REQUEST';
 
     public function message(): string
@@ -34,9 +35,9 @@ enum PalmistryErrorCode: string
         return match ($this) {
             self::PlanRequired => 'Tính năng phân tích ảnh cần gói Premium, Plus hoặc Pro.',
             self::QuotaExceeded => 'Bạn đã sử dụng hết lượt phân tích được cấp.',
-            self::CooldownActive => 'Bạn có thể tạo lượt phân tích mới sau thời gian hiển thị bên dưới.',
+            self::CooldownActive => 'Vui lòng chờ hết thời gian hiển thị bên dưới trước khi gửi ảnh tiếp theo.',
             self::RequestInProgress => 'Bạn đang có một lượt phân tích chưa hoàn thành.',
-            self::AttemptLimitExceeded => 'Bạn đã gửi quá nhiều lần thử trong thời gian ngắn. Vui lòng chờ một lát trước khi thử lại.',
+            self::AttemptLimitExceeded => 'Hệ thống đang tạm nghỉ một chút để ổn định kết nối. Vui lòng chờ một lát rồi thử lại.',
             self::InvalidFile => 'Ảnh này không được hỗ trợ. Vui lòng chọn ảnh khác.',
             self::ImageTooLarge => 'Ảnh vượt quá dung lượng cho phép.',
             self::ImageTooSmall => 'Ảnh chưa đủ độ phân giải.',
@@ -53,6 +54,7 @@ enum PalmistryErrorCode: string
             self::ServiceUnavailable => 'Chức năng đang tạm thời gián đoạn.',
             self::StorageFailed => 'Chưa thể lưu kết quả. Vui lòng thử lại.',
             self::UnauthorizedAccess => 'Bạn không có quyền truy cập báo cáo này.',
+            self::AccountSuspended => 'Tài khoản của bạn hiện đang tạm ngừng truy cập để đảm bảo chất lượng dịch vụ. Để được hỗ trợ mở lại tài khoản, vui lòng liên hệ quản trị viên hoặc gửi email tới support@mayhen.vn.',
             self::DuplicateRequest => 'Yêu cầu này đã được ghi nhận trước đó.',
         };
     }
@@ -60,7 +62,7 @@ enum PalmistryErrorCode: string
     public function httpStatus(): int
     {
         return match ($this) {
-            self::PlanRequired, self::UnauthorizedAccess => 403,
+            self::PlanRequired, self::UnauthorizedAccess, self::AccountSuspended => 403,
             self::QuotaExceeded, self::CooldownActive, self::AttemptLimitExceeded => 429,
             self::RequestInProgress, self::DuplicateRequest => 409,
             self::InvalidFile, self::ImageTooLarge, self::ImageTooSmall,

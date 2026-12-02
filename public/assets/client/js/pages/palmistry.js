@@ -34,8 +34,12 @@ function createEl(tag, className = '', text = null) {
 
 function formatSeconds(sec) {
     const s = Math.max(0, Math.floor(sec));
-    const m = Math.floor(s / 60);
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
     const r = s % 60;
+    if (h > 0) {
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    }
     return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
 }
 
@@ -218,6 +222,10 @@ class PalmistryApp {
         try {
             const res = await fetch(this.endpoints.entitlement, { headers: { Accept: 'application/json' } });
             const json = await res.json();
+            if (!res.ok && (json?.error?.account_banned || json?.error?.code === 'ACCOUNT_SUSPENDED')) {
+                this.handleAccountSuspended(json.error);
+                return;
+            }
             if (json?.success && json.data) {
                 this.entitlement = json.data;
                 this.renderEntitlementBar();
@@ -227,6 +235,43 @@ class PalmistryApp {
         }
     }
 
+    handleAccountSuspended(errorPayload) {
+        clearInterval(this.cooldownTimer);
+        this.stopCamera();
+        this.setUploadLocked(true);
+        const submitBtn = this.root.querySelector('#palmAnalyzeSubmitBtn');
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Tài khoản đang tạm ngừng';
+        }
+        const msg =
+            errorPayload?.message ||
+            'Tài khoản của bạn hiện đang tạm ngừng truy cập để đảm bảo chất lượng dịch vụ. Vui lòng liên hệ quản trị viên hoặc gửi email tới support@mayhen.vn để được hỗ trợ.';
+        this.showAlert(msg);
+
+        const redirectUrl = errorPayload?.redirect_url || '/dang-nhap';
+        window.setTimeout(() => {
+            window.location.assign(redirectUrl);
+        }, 3800);
+    }
+
+    setUploadLocked(locked) {
+        const dropzone = this.root.querySelector('#palmDropzone');
+        const fileInput = this.root.querySelector('#palmFileInput');
+        const openCamBtn = this.root.querySelector('#palmOpenCameraBtn');
+        if (dropzone) {
+            dropzone.classList.toggle('is-locked', locked);
+            dropzone.setAttribute('aria-disabled', locked ? 'true' : 'false');
+        }
+        if (fileInput) fileInput.disabled = locked;
+        if (openCamBtn) openCamBtn.disabled = locked;
+        if (locked) this.stopCamera();
+    }
+
+    isUploadLocked() {
+        return Number(this.entitlement?.cooldown_remaining_seconds || 0) > 0;
+    }
+
     renderEntitlementBar() {
         const bar = this.root.querySelector('#palmEntitlementBar');
         const submitBtn = this.root.querySelector('#palmAnalyzeSubmitBtn');
@@ -234,6 +279,7 @@ class PalmistryApp {
 
         while (bar.firstChild) bar.removeChild(bar.firstChild);
         const e = this.entitlement;
+        const waitSec = Number(e.cooldown_remaining_seconds || 0);
 
         bar.appendChild(createEl('span', 'mayhen_palmistry_plan_badge', `Gói ${e.plan_label}`));
 
@@ -246,16 +292,26 @@ class PalmistryApp {
         } else {
             const periodText = e.period_type === 'plan_period' ? 'toàn kỳ gói' : 'hôm nay';
             bar.appendChild(createEl('span', '', `Còn ${e.remaining}/${e.limit} lượt (${periodText})`));
-            if (e.cooldown_remaining_seconds > 0) {
-                const cdSpan = createEl('span', '', `Chờ lượt tiếp theo: ${formatSeconds(e.cooldown_remaining_seconds)}`);
+            if (waitSec > 0) {
+                const cdSpan = createEl('span', '', `Vui lòng chờ: ${formatSeconds(waitSec)}`);
                 cdSpan.id = 'palmCooldownText';
                 bar.appendChild(cdSpan);
-                this.startCooldownTicker(e.cooldown_remaining_seconds);
+                this.startCooldownTicker(waitSec);
+            } else {
+                clearInterval(this.cooldownTimer);
             }
         }
 
+        this.setUploadLocked(waitSec > 0);
+
         if (submitBtn) {
-            submitBtn.disabled = !e.can_analyze || !this.selectedFile || !this.isProfileComplete();
+            if (waitSec > 0) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = `Vui lòng chờ ${formatSeconds(waitSec)}`;
+            } else {
+                submitBtn.textContent = 'Bắt đầu phân tích chuyên sâu';
+                submitBtn.disabled = !e.can_analyze || !this.selectedFile || !this.isProfileComplete();
+            }
         }
     }
 
@@ -265,12 +321,19 @@ class PalmistryApp {
         this.cooldownTimer = setInterval(() => {
             rem -= 1;
             const el = this.root.querySelector('#palmCooldownText');
+            const submitBtn = this.root.querySelector('#palmAnalyzeSubmitBtn');
             if (rem <= 0) {
                 clearInterval(this.cooldownTimer);
+                if (this.entitlement) this.entitlement.cooldown_remaining_seconds = 0;
                 this.loadEntitlement();
                 return;
             }
-            if (el) el.textContent = `Chờ lượt tiếp theo: ${formatSeconds(rem)}`;
+            const formatted = formatSeconds(rem);
+            if (el) el.textContent = `Vui lòng chờ: ${formatted}`;
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = `Vui lòng chờ ${formatted}`;
+            }
         }, 1000);
     }
 
@@ -283,8 +346,12 @@ class PalmistryApp {
         const clearBtn = this.root.querySelector('#palmClearFileBtn');
         const submitBtn = this.root.querySelector('#palmAnalyzeSubmitBtn');
 
-        dropzone?.addEventListener('click', () => fileInput?.click());
+        dropzone?.addEventListener('click', () => {
+            if (this.isUploadLocked()) return;
+            fileInput?.click();
+        });
         dropzone?.addEventListener('keydown', (e) => {
+            if (this.isUploadLocked()) return;
             if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
                 fileInput?.click();
@@ -292,12 +359,14 @@ class PalmistryApp {
         });
         dropzone?.addEventListener('dragover', (e) => {
             e.preventDefault();
+            if (this.isUploadLocked()) return;
             dropzone.classList.add('is-dragover');
         });
         dropzone?.addEventListener('dragleave', () => dropzone.classList.remove('is-dragover'));
         dropzone?.addEventListener('drop', (e) => {
             e.preventDefault();
             dropzone.classList.remove('is-dragover');
+            if (this.isUploadLocked()) return;
             const files = e.dataTransfer?.files;
             if (!files || files.length === 0) return;
             if (files.length > 1) {
@@ -592,8 +661,17 @@ class PalmistryApp {
             const json = await res.json();
             if (!res.ok || !json?.success) {
                 this.closeFullRitual();
+                if (json?.error?.account_banned || json?.error?.code === 'ACCOUNT_SUSPENDED') {
+                    this.handleAccountSuspended(json.error);
+                    return;
+                }
+                if (json?.error?.entitlement) {
+                    this.entitlement = json.error.entitlement;
+                    this.renderEntitlementBar();
+                } else {
+                    this.loadEntitlement();
+                }
                 this.showAlert(json?.error?.message || 'Chưa thể phân tích ảnh lúc này. Vui lòng thử lại.');
-                this.loadEntitlement();
                 return;
             }
 

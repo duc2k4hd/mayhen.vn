@@ -8,6 +8,7 @@ use App\Models\SupportTicket;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\CsvSanitizerService;
+use App\Services\Palmistry\PalmistryRejectionPenaltyService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -258,6 +259,8 @@ class UserController extends Controller
             'lock_reason' => null,
             'locked_at' => null,
         ]);
+
+        app(PalmistryRejectionPenaltyService::class)->resetForUser($user, Auth::id());
 
         AuditLogger::log(
             'unlock_user',

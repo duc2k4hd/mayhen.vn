@@ -15,7 +15,8 @@ class PalmistryAccessService
 {
     public function __construct(
         protected PlanAccessService $planAccess,
-        protected PalmistrySettingsService $settings
+        protected PalmistrySettingsService $settings,
+        protected PalmistryRejectionPenaltyService $penalty
     ) {}
 
     /**
@@ -122,7 +123,16 @@ class PalmistryAccessService
             ->latest('id')
             ->first();
 
+        // Silently merge progressive anti-abuse cooldown (never expose strike counts or rules to client)
+        $penaltyState = $this->penalty->evaluate($user, $tz);
+        $accountSuspended = (bool) $penaltyState['permanently_banned'];
+        if (! $accountSuspended && $penaltyState['wait_seconds'] > $cooldownRemaining) {
+            $cooldownRemaining = $penaltyState['wait_seconds'];
+            $nextAvailableAt = $penaltyState['unlock_at'];
+        }
+
         $canAnalyze = ! $killSwitch
+            && ! $accountSuspended
             && $limit > 0
             && $remaining > 0
             && $cooldownRemaining === 0
