@@ -2684,3 +2684,18 @@ php artisan serve
   - [`PalmistryController::history()`](app/Http/Controllers/Client/PalmistryController.php): Chỉ hiển thị cho khách các hồ sơ đã hoàn thành (`COMPLETED`) hoặc đang xử lý, ẩn các thẻ `REJECTED` (ảnh lỗi) khỏi màn hình khách trong khi Admin vẫn xem đủ 100%.
   - [`palmistry.js`](public/assets/client/js/pages/palmistry.js) & [`index.blade.php`](resources/views/client/pages/palmistry/index.blade.php): Gỡ hoàn toàn nút **Xóa** khỏi thẻ lịch sử khách và cập nhật ghi chú bảo mật tương ứng.
 - **Kiểm chứng**: [`PalmistryFeatureTest.php`](tests/Feature/PalmistryFeatureTest.php) + [`PalmistrySecurityAndGateTest.php`](tests/Unit/PalmistrySecurityAndGateTest.php): **24/24 PASS (172 assertions, 3.91s)**; `node --check public/assets/client/js/pages/palmistry.js`: **0 lỗi**; Laravel Pint: **passed**.
+
+---
+
+### Đề án #168: Clone & Chuẩn Hóa Mẫu Thiệp "Vườn Nhà Nở Đúng Mùa Cưới" (`vuon-nha-no-dung-mua-cuoi`) Theo Minimalism Nâu
+- **Khảo sát & Nội địa hóa 100% Tài nguyên**:
+  - Khảo sát thực tế URL tham chiếu `https://thieponline.app/vi/mau-thiep/minimalism-nau/demo` trên trình duyệt Chrome (Mobile & Desktop), giữ chuẩn bảng màu gốc (`#fff7f3`, `#f6eadd`, `#7c6a60`, `#918077`, `#827771`, `#ded9d7`) và trọn bộ typography (`EB Garamond`, `Cormorant Garamond`, `Lora`, `The Nautigal`, `Ms Madi`, `Montserrat`).
+  - Tải về & chuyển đổi WebP **100% cục bộ** 36 tài nguyên tại `resources/views/client/invitations/vuon-nha-no-dung-mua-cuoi/assets/` (`fonts/*.woff2`, `images/decor/*.webp`, `images/hero-couple.webp`, `save-date.webp`, `groom-portrait.webp`, `bride-portrait.webp`, `gallery-01..10.webp`, `thumbnail.webp`, `wedding-song.mp3`) — **0 URL ngoại**.
+- **Mã nguồn chuẩn Mây Hẹn (`resources/views/client/invitations/vuon-nha-no-dung-mua-cuoi/`)**:
+  - [`template.blade.php`](resources/views/client/invitations/vuon-nha-no-dung-mua-cuoi/template.blade.php), [`styles.css`](resources/views/client/invitations/vuon-nha-no-dung-mua-cuoi/styles.css), [`script.js`](resources/views/client/invitations/vuon-nha-no-dung-mua-cuoi/script.js), [`schema.json`](resources/views/client/invitations/vuon-nha-no-dung-mua-cuoi/schema.json):
+    + Kế thừa `client.layouts.invitation`, có `@section('title', ...)`, đủ **10/10 Section chuẩn**, **57 `data-sync-target`**, `VietQrService::resolveQrImage`, phòng vệ `$isEmbed` / `$autoOpened`, tương thích 7 section `$isCuratedSeven`, Sổ ký tên Canvas + RSVP + Wishes chuẩn Luật #8 (không ảnh người).
+  - Đăng ký & seed vào [`InvitationTemplateSeeder.php`](database/seeders/InvitationTemplateSeeder.php) (`tier = premium`, `category = modern`, `/xem-thu/vuon-nha-no-dung-mua-cuoi`).
+- **Kiểm chứng**:
+  - `node --check script.js`: **0 lỗi**.
+  - `InvitationTemplateService::inspectTemplateIntegrity('vuon-nha-no-dung-mua-cuoi')` & `runPreflightAudit('vuon-nha-no-dung-mua-cuoi')`: **100/100 điểm**, `10/10` Section, `0` vi phạm link ngoài, `0` blockers.
+  - [`VuonNhaNoDungMuaCuoiTemplateTest.php`](tests/Feature/VuonNhaNoDungMuaCuoiTemplateTest.php): **2/2 PASS (28 assertions, 1.49s)**; Laravel Pint: **passed**.

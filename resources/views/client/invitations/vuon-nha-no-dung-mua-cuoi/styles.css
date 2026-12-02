@@ -1,0 +1,1849 @@
+/* ==========================================================================
+   Mây Hẹn — Vườn Nhà Nở Đúng Mùa Cưới (Minimalism Nâu Visual Fidelity Lock)
+   100% Pure Vanilla CSS · BEM Prefix: .mayhen_invitation_* · Zero External CDN
+   ========================================================================== */
+
+@font-face {
+    font-family: 'MayhenVnGaramond';
+    src: url('fonts/EBGaramond-Variable.woff2') format('woff2');
+    font-weight: 400 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'MayhenVnCormorant';
+    src: url('fonts/CormorantGaramond-Variable.woff2') format('woff2');
+    font-weight: 400 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'MayhenVnLora';
+    src: url('fonts/Lora-Regular.woff2') format('woff2');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'MayhenVnNautigal';
+    src: url('fonts/TheNautigal-Regular.woff2') format('woff2');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'MayhenVnMsMadi';
+    src: url('fonts/MsMadiAmpersand-Regular.woff2') format('woff2');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'MayhenVnMontserrat';
+    src: url('fonts/Montserrat-vietnamese.woff2') format('woff2'),
+         url('fonts/Montserrat-latin.woff2') format('woff2');
+    font-weight: 300 800;
+    font-style: normal;
+    font-display: swap;
+}
+
+:root {
+    --mayhen-invitation-bg: #fff7f3;
+    --mayhen-invitation-bg-surface: #f6eadd;
+    --mayhen-invitation-text: #7c6a60;
+    --mayhen-invitation-text-muted: #918077;
+    --mayhen-invitation-eyebrow: #827771;
+    --mayhen-invitation-light: #ded9d7;
+    --mayhen-invitation-accent: #7c6a60;
+    --mayhen-invitation-accent-deep: #5e4f47;
+    --mayhen-invitation-gold: #c9a97e;
+    --mayhen-invitation-heading-font: 'MayhenVnGaramond', 'Times New Roman', Georgia, serif;
+    --mayhen-invitation-editorial-font: 'MayhenVnCormorant', 'Times New Roman', Georgia, serif;
+    --mayhen-invitation-script-font: 'MayhenVnNautigal', cursive, serif;
+    --mayhen-invitation-amp-font: 'MayhenVnMsMadi', 'MayhenVnNautigal', cursive, serif;
+    --mayhen-invitation-body-font: 'MayhenVnLora', 'Times New Roman', Georgia, serif;
+    --mayhen-invitation-ui-font: 'MayhenVnMontserrat', sans-serif;
+}
+
+.mayhen_invitation_body_locked {
+    overflow: hidden !important;
+    touch-action: none;
+}
+
+.mayhen_invitation_root {
+    position: relative;
+    width: 100%;
+    min-height: 100vh;
+    background-color: #ffffff;
+    color: var(--mayhen-invitation-text);
+    font-family: var(--mayhen-invitation-body-font);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+}
+
+.mayhen_invitation_root *,
+.mayhen_invitation_root *::before,
+.mayhen_invitation_root *::after {
+    box-sizing: border-box;
+}
+
+/* ==========================================================================
+   1. OPENING SCREEN (Warm Champagne Backdrop + Falling Leaves + Wax Seal)
+   ========================================================================== */
+.mayhen_invitation_opening {
+    position: fixed;
+    inset: 0;
+    z-index: 99990;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 18px;
+    background: linear-gradient(155deg, #f6eadd 0%, #ede0d1 52%, #e6d6c4 100%);
+    overflow: hidden;
+    transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.85s ease;
+}
+
+.mayhen_invitation_opening--hidden {
+    display: none !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+}
+
+.mayhen_invitation_opening--opening {
+    pointer-events: none;
+}
+
+.mayhen_invitation_opening_leaves {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.mayhen_invitation_leaf {
+    position: absolute;
+    top: -10vh;
+    width: 22px;
+    height: 22px;
+    opacity: 0;
+    will-change: transform, opacity;
+    animation: mayhenVnAmbientFall var(--mh-fall-dur, 22s) linear var(--mh-fall-delay, 0s) infinite;
+}
+
+.mayhen_invitation_opening_card {
+    position: relative;
+    width: min(86vw, 410px);
+    background: #fffdf9;
+    border-radius: 12px;
+    padding: 44px 28px 38px;
+    text-align: center;
+    box-shadow: 0 24px 60px rgba(124, 106, 96, 0.22), 0 4px 16px rgba(124, 106, 96, 0.1);
+    overflow: hidden;
+    z-index: 2;
+}
+
+.mayhen_invitation_opening--opening .mayhen_invitation_opening_card {
+    animation: mayhenVnEnvelopeAway 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.mayhen_invitation_opening_decor {
+    position: absolute;
+    width: 132px;
+    max-width: 40%;
+    height: auto;
+    pointer-events: none;
+    user-select: none;
+    opacity: 0.92;
+}
+
+.mayhen_invitation_opening_decor--tl {
+    top: -14px;
+    left: -14px;
+    transform: rotate(-12deg);
+}
+
+.mayhen_invitation_opening_decor--br {
+    bottom: -14px;
+    right: -14px;
+    transform: rotate(168deg);
+}
+
+.mayhen_invitation_opening--opening .mayhen_invitation_opening_decor {
+    animation: mayhenVnDecorFlyForward 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.mayhen_invitation_opening_seal_wrap {
+    position: relative;
+    width: 60px;
+    height: 60px;
+    margin: 0 auto 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mayhen_invitation_opening_seal {
+    position: relative;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: var(--mayhen-invitation-accent);
+    color: #fffdf9;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 8px 20px rgba(124, 106, 96, 0.34);
+    animation: mayhenVnSealPulse 2.6s ease-in-out infinite;
+    z-index: 2;
+}
+
+.mayhen_invitation_opening_seal_ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 2px solid var(--mayhen-invitation-accent);
+    opacity: 0;
+    pointer-events: none;
+}
+
+.mayhen_invitation_opening--opening .mayhen_invitation_opening_seal {
+    animation: mayhenVnSealBreak 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.mayhen_invitation_opening--opening .mayhen_invitation_opening_seal_ring {
+    animation: mayhenVnSealRing 0.65s ease-out forwards;
+}
+
+.mayhen_invitation_opening_names {
+    margin: 0;
+    font-family: var(--mayhen-invitation-heading-font);
+    font-size: clamp(1.85rem, 6.2vw, 2.35rem);
+    font-weight: 500;
+    line-height: 1.2;
+    color: var(--mayhen-invitation-accent);
+}
+
+.mayhen_invitation_opening_amp {
+    display: block;
+    font-family: var(--mayhen-invitation-amp-font);
+    font-size: clamp(2rem, 6.5vw, 2.5rem);
+    line-height: 1;
+    margin: 2px 0;
+    color: var(--mayhen-invitation-text-muted);
+}
+
+.mayhen_invitation_opening_rule {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin: 18px auto 14px;
+    max-width: 210px;
+    color: var(--mayhen-invitation-text-muted);
+}
+
+.mayhen_invitation_opening_rule::before,
+.mayhen_invitation_opening_rule::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: rgba(124, 106, 96, 0.32);
+}
+
+.mayhen_invitation_opening_date {
+    margin: 0 0 6px;
+    font-family: var(--mayhen-invitation-body-font);
+    font-size: 0.96rem;
+    color: var(--mayhen-invitation-text-muted);
+}
+
+.mayhen_invitation_opening_invite {
+    margin: 0 0 22px;
+    font-family: var(--mayhen-invitation-heading-font);
+    font-size: 1rem;
+    letter-spacing: 0.08em;
+    color: var(--mayhen-invitation-text-muted);
+}
+
+.mayhen_invitation_open_btn {
+    position: relative;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 168px;
+    padding: 12px 30px;
+    border: none;
+    border-radius: 999px;
+    background: var(--mayhen-invitation-accent);
+    color: #fffdf9;
+    font-family: var(--mayhen-invitation-ui-font);
+    font-size: 0.88rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    box-shadow: 0 10px 24px rgba(124, 106, 96, 0.32);
+    transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.mayhen_invitation_open_btn::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 60%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+    animation: mayhenVnShine 3.2s ease-in-out infinite;
+}
+
+.mayhen_invitation_open_btn:hover {
+    background: var(--mayhen-invitation-accent-deep);
+    transform: translateY(-1px);
+}
+
+/* ==========================================================================
+   2. MAIN INVITATION CANVAS (Paper Grain Texture + Centered Editorial Column)
+   ========================================================================== */
+.mayhen_invitation_card_wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 540px;
+    margin: 0 auto;
+    background-color: var(--mayhen-invitation-bg);
+    min-height: 100vh;
+    overflow-x: clip;
+    box-shadow: 0 0 40px rgba(124, 106, 96, 0.08);
+}
+
+@media (min-width: 900px) {
+    .mayhen_invitation_card_wrapper {
+        max-width: 620px;
+    }
+}
+
+.mayhen_invitation_card_wrapper::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: url('images/decor/paper.webp');
+    background-size: 100% auto;
+    background-position: top center;
+    background-repeat: repeat-y;
+    mix-blend-mode: multiply;
+    opacity: 0.4;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.mayhen_invitation_card_wrapper > * {
+    position: relative;
+    z-index: 1;
+}
+
+/* Floating Bottom-Right Music Button (Matches Reference Equalizer Design) */
+.mayhen_invitation_music_dock {
+    position: fixed;
+    right: 16px;
+    bottom: 20px;
+    z-index: 1002;
+}
+
+.mayhen_invitation_music_btn {
+    position: relative;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255, 247, 243, 0.65);
+    background: rgba(124, 106, 96, 0.92);
+    color: #fffdf9;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(124, 106, 96, 0.35);
+    transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.mayhen_invitation_music_btn:hover {
+    transform: scale(1.06);
+}
+
+.mayhen_invitation_music_eq {
+    display: inline-flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 2.5px;
+    height: 16px;
+}
+
+.mayhen_invitation_music_bar {
+    width: 2.5px;
+    height: 5px;
+    border-radius: 2px;
+    background: #fffdf9;
+    transition: height 0.2s ease;
+}
+
+.mayhen_invitation_music_btn.is-playing .mayhen_invitation_music_bar:nth-child(1) {
+    animation: mayhenVnMusicDance 0.45s ease-in-out 0s infinite alternate;
+}
+
+.mayhen_invitation_music_btn.is-playing .mayhen_invitation_music_bar:nth-child(2) {
+    animation: mayhenVnMusicDance 0.45s ease-in-out 0.1s infinite alternate;
+}
+
+.mayhen_invitation_music_btn.is-playing .mayhen_invitation_music_bar:nth-child(3) {
+    animation: mayhenVnMusicDance 0.45s ease-in-out 0.2s infinite alternate;
+}
+
+.mayhen_invitation_music_btn.is-playing .mayhen_invitation_music_bar:nth-child(4) {
+    animation: mayhenVnMusicDance 0.45s ease-in-out 0.3s infinite alternate;
+}
+
+/* Shared Editorial Section Styling */
+.mayhen_invitation_section {
+    position: relative;
+    padding: 40px 20px;
+}
+
+.mayhen_invitation_linen_card {
+    position: relative;
+    background: var(--mayhen-invitation-bg-surface);
+    border-radius: 14px;
+    padding: 36px 22px;
+    box-shadow: 0 12px 32px rgba(124, 106, 96, 0.1);
+    text-align: center;
+}
+
+.mayhen_invitation_heading {
+    margin: 0 0 16px;
+    font-family: var(--mayhen-invitation-heading-font);
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--mayhen-invitation-accent);
+    text-align: center;
+}
+
+.mayhen_invitation_sub_kicker {
+    margin: 0 0 6px;
+    font-family: var(--mayhen-invitation-ui-font);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--mayhen-invitation-eyebrow);
+    text-align: center;
+}
+
+.mayhen_invitation_edge_flower {
+    position: absolute;
+    width: 112px;
+    height: auto;
+    pointer-events: none;
+    user-select: none;
+    z-index: 3;
+}
+
+.mayhen_invitation_edge_flower--br {
+    right: -18px;
+    bottom: -24px;
+    transform: rotate(18deg);
+}
+
+.mayhen_invitation_edge_flower--bl {
+    left: -18px;
+    bottom: -24px;
+    transform: scaleX(-1) rotate(16deg);
+}
+
+.mayhen_invitation_edge_flower--tr {
+    right: -16px;
+    top: -22px;
+    transform: rotate(-18deg);
+}
+
+/* Scroll Reveal */
+.mayhen_invitation_reveal {
+    opacity: 0;
+    transform: translateY(22px);
+    transition: opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1), transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mayhen_invitation_reveal.is-visible,
+.mayhen_invitation_root--embed .mayhen_invitation_reveal {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* ==========================================================================
+   SECTION 1: HERO (THE WEDDING OF + Tilted Polaroid Frame + House Backdrop)
+   ========================================================================== */
+.mayhen_invitation_hero {
+    position: relative;
+    padding: 46px 20px 54px;
+    text-align: center;
+    overflow: hidden;
+}
+
+.mayhen_invitation_hero_leaf_bg {
+    position: absolute;
+    top: -18px;
+    left: -34px;
+    width: 240px;
+    height: auto;
+    opacity: 0.22;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.mayhen_invitation_hero_house_bg {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    transform: translateX(-50%);
+    width: 115%;
+    max-width: 680px;
+    height: auto;
+    opacity: 0.22;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.mayhen_invitation_hero_inner {
+    position: relative;
+    z-index: 2;
+}
+
+.mayhen_invitation_hero_eyebrow {
+    margin: 0 0 8px;
+    font-family: var(--mayhen-invitation-heading-font);
+    font-size: 0.78rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--mayhen-invitation-eyebrow);
+}
+
+.mayhen_invitation_hero_couple {
+    margin: 0 0 18px;
+    font-family: var(--mayhen-invitation-editorial-font);
+    font-size: clamp(1.95rem, 6.8vw, 2.75rem);
+    font-weight: 500;
+    font-style: italic;
+    line-height: 1.25;
+    color: var(--mayhen-invitation-accent);
+}
+
+.mayhen_invitation_hero_amp {
+    font-family: var(--mayhen-invitation-amp-font);
+    font-style: normal;
+    font-size: 1.15em;
+    margin: 0 6px;
+    color: var(--mayhen-invitation-text-muted);
+}
+
+.mayhen_invitation_polaroid_wrap {
+    position: relative;
+    width: min(84vw, 336px);
+    margin: 14px auto 26px;
+    transform: rotate(-2deg);
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mayhen_invitation_polaroid_wrap:hover {
+    transform: rotate(0deg) scale(1.015);
+}
+
+.mayhen_invitation_polaroid_card {
+    position: relative;
+    background: #fffdf9;
+    padding: 14px 14px 38px;
+    border-radius: 4px;
+    box-shadow: 0 18px 42px rgba(124, 106, 96, 0.2);
+}
+
+.mayhen_invitation_polaroid_tape {
+    position: absolute;
+    top: -13px;
+    left: 50%;
+    transform: translateX(-50%) rotate(-3deg);
+    width: 92px;
+    height: 24px;
+    background: rgba(230, 214, 196, 0.76);
+    border-left: 1px dashed rgba(124, 106, 96, 0.2);
+    border-right: 1px dashed rgba(124, 106, 96, 0.2);
+    box-shadow: 0 2px 6px rgba(124, 106, 96, 0.12);
+    z-index: 4;
+}
+
+.mayhen_invitation_hero_media {
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    overflow: hidden;
+    background: rgba(124, 106, 96, 0.08);
+}
+
+.mayhen_invitation_ladi_image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.mayhen_invitation_polaroid_flower {
+    position: absolute;
+    left: -26px;
+    bottom: -18px;
+    width: 110px;
+    height: auto;
+    pointer-events: none;
+    z-index: 4;
+}
+
+.mayhen_invitation_polaroid_seal {
+    position: absolute;
+    right: -12px;
+    bottom: 10px;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #e1bc7c 0%, #c9a97e 55%, #a17e52 100%);
+    color: #fffdf9;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 16px rgba(124, 106, 96, 0.34);
+    z-index: 4;
+}
+
+.mayhen_invitation_hero_date_digits {
+    margin: 0 0 4px;
+    font-family: var(--mayhen-invitation-heading-font);
+    font-size: 1.15rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    color: var(--mayhen-invitation-accent);
+}
+
+.mayhen_invitation_hero_lunar {
+    margin: 0 0 12px;
+    font-size: 0.88rem;
+    font-style: italic;
+    color: var(--mayhen-invitation-text-muted);
+}
+
+.mayhen_invitation_hero_slogan {
+    margin: 0 auto;
+    max-width: 340px;
+    font-size: 0.94rem;
+    color: var(--mayhen-invitation-text-muted);
+}
+
+/* ==========================================================================
+   SECTION 2: LOVE STORY & QUOTE
+   ========================================================================== */
+.mayhen_invitation_story_card {
+    background: rgba(246, 234, 221, 0.72);
+    border: 1px solid rgba(124, 106, 96, 0.16);
+    border-radius: 14px;
+    padding: 32px 22px;
+    text-align: center;
+}
+
+.mayhen_invitation_story_frame {
+    width: min(100%, 290px);
+    aspect-ratio: 4 / 3;
+    margin: 16px auto 20px;
+    border-radius: 10px;
+    overflow: hidden;
+    padding: 7px;
+    background: #fffdf9;
+    box-shadow: 0 10px 26px rgba(124, 106, 96, 0.12);
+}
+
+.mayhen_invitation_story_img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 6px;
+    display: block;
+}
+
+.mayhen_invitation_story_subtitle {
+    margin: 0 0 10px;
+    font-family: var(--mayhen-invitation-editorial-font);
+    font-size: 1.35rem;
+    font-weight: 600;
+    color: var(--mayhen-invitation-accent);
+}
+
+.mayhen_invitation_quote_text {
+    margin: 0 auto 14px;
+    max-width: 380px;
+    font-style: italic;
+    font-size: 0.96rem;
+    color: var(--mayhen-invitation-accent);
+}
+
+.mayhen_invitation_story_content {
+    margin: 0 auto 16px;
+    max-width: 410px;
+    font-size: 0.9rem;
+    color: var(--mayhen-invitation-text-muted);
+}
+
+.mayhen_invitation_monogram {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 16px;
+    border-radius: 999px;
+    border: 1px solid rgba(124, 106, 96, 0.28);
+    font-family: var(--mayhen-invitation-heading-font);
+    font-size: 0.92rem;
+    letter-spacing: 0.14em;
+    color: var(--mayhen-invitation-accent);
+}
+
+/* ==========================================================================
+   SECTION 3: PARENTS & COUPLE (THÔNG TIN LỄ CƯỚI — #f6eadd Linen Card)
+   ========================================================================== */
+.mayhen_invitation_family_grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    position: relative;
+    margin: 18px 0 24px;
+}
+
+.mayhen_invitation_family_grid::after {
+    content: '';
+    position: absolute;
+    top: 6px;
+    bottom: 6px;
+    left: 50%;
+    width: 1px;
+    background: rgba(124, 106, 96, 0.25);
+}
+
+.mayhen_invitation_family_col {
+    padding: 0 6px;
+    text-align: center;
+}
+
+.mayhen_invitation_family_role {
+    margin: 0 0 6px;
+    font-family: var(--mayhen-invitation-ui-font);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--mayhen-invitation-text-muted);
+}
+
+.mayhen_invitation_family_parent {
+    display: block;
+    font-family: var(--mayhen-invitation-heading-font);
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--mayhen-invitation-accent);
+    line-height: 1.45;
+}
+
+.mayhen_invitation_family_addr {
+    margin: 6px 0 0;
+    font-size: 0.78rem;
+    color: var(--mayhen-invitation-text-muted);
+}
+
+.mayhen_invitation_family_notice {
+    margin: 0 auto 18px;
+    font-family: var(--mayhen-invitation-ui-font);
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--mayhen-invitation-eyebrow);
+}
+
+.mayhen_invitation_couple_names_stack {
+    margin-bottom: 22px;
+}
+
+.mayhen_invitation_couple_name_lg {
+    margin: 0;
+    font-family: var(--mayhen-invitation-editorial-font);
+    font-size: clamp(1.55rem, 5.2vw, 2rem);
+    font-weight: 600;
+    color: var(--mayhen-invitation-accent);
+}
+
+.mayhen_invitation_couple_order {
+    display: block;
+    font-family: var(--mayhen-invitation-ui-font);
+    font-size: 0.68rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--mayhen-invitation-text-muted);
+    margin-top: 2px;
+}
+
+.mayhen_invitation_portraits_grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 22px;
+}
+
+.mayhen_invitation_portrait_card {
+    background: rgba(255, 253, 249, 0.78);
+    border-radius: 10px;
+    padding: 10px 10px 14px;
+    text-align: center;
+}
+
+.mayhen_invitation_portrait_img {
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+    border-radius: 7px;
+    display: block;
+    margin-bottom: 10px;
+}
+
+.mayhen_invitation_portrait_bio {
+    margin: 4px 0 0;
+    font-size: 0.8rem;
+    color: var(--mayhen-invitation-text-muted);
+    line-height: 1.45;
+}
+
+/* Date Trio Bar (THỨ BẢY | 03 | THÁNG 01) */
+.mayhen_invitation_date_trio {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    margin: 14px auto 8px;
+}
+
+.mayhen_invitation_date_trio_side {
+    font-family: var(--mayhen-invitation-ui-font);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--mayhen-invitation-accent);
+    padding: 4px 10px;
+    border-top: 1px solid rgba(124, 106, 96, 0.35);
+    border-bottom: 1px solid rgba(124, 106, 96, 0.35);
+}
+
+.mayhen_invitation_date_trio_day {
+    font-family: var(--mayhen-invitation-heading-font);
+    font-size: 2.3rem;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--mayhen-invitation-accent);
+    padding: 0 12px;
+    border-left: 1px solid rgba(124, 106, 96, 0.35);
+    border-right: 1px solid rgba(124, 106, 96, 0.35);
+}
+
+.mayhen_invitation_date_year {
+    font-family: var(--mayhen-invitation-heading-font);
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    color: var(--mayhen-invitation-accent);
+    margin: 0 0 4px;
+}
+
+/* ==========================================================================
+   SECTION 4: COUNTDOWN & DARK BROWN CALENDAR WIDGET (#7c6a60 + White Heart)
+   ========================================================================== */
+.mayhen_invitation_countdown {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin: 18px auto 24px;
+    max-width: 360px;
+}
+
+.mayhen_invitation_cd_box {
+    background: #fffdf9;
+    border: 1px solid rgba(124, 106, 96, 0.22);
+    border-radius: 10px;
+    padding: 10px 6px;
+}
+
+.mayhen_invitation_cd_val {
+    display: block;
+    font-family: var(--mayhen-invitation-heading-font);
+    font-size: 1.45rem;
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--mayhen-invitation-accent);
+}
+
+.mayhen_invitation_cd_lbl {
+    display: block;
+    margin-top: 4px;
+    font-family: var(--mayhen-invitation-ui-font);
+    font-size: 0.65rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--mayhen-invitation-text-muted);
+}
+
+.mayhen_invitation_calendar {
+    background: var(--mayhen-invitation-accent);
+    color: #fffdf9;
+    border-radius: 12px;
+    padding: 20px 16px 22px;
+    margin: 18px auto 18px;
+    box-shadow: 0 12px 26px rgba(124, 106, 96, 0.24);
+}
+
+.mayhen_invitation_calendar_month_year {
+    margin: 0 0 10px;
+    font-family: var(--mayhen-invitation-script-font);
+    font-size: 2.3rem;
+    font-weight: 400;
+    line-height: 1.1;
+    color: #fffdf9;
+}
+
+.mayhen_invitation_calendar_weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    padding: 8px 0;
+    border-top: 1px solid rgba(255, 253, 249, 0.28);
+    border-bottom: 1.5px solid rgba(255, 253, 249, 0.65);
+    margin-bottom: 10px;
+    font-family: var(--mayhen-invitation-ui-font);
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--mayhen-invitation-light);
+}
+
+.mayhen_invitation_calendar_body {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px 2px;
+}
+
+.mayhen_invitation_calendar_day {
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mayhen-invitation-ui-font);
+    font-size: 0.82rem;
+    color: #fffdf9;
+    position: relative;
+}
+
+.mayhen_invitation_calendar_day.is-empty {
+    visibility: hidden;
+}
+
+.mayhen_invitation_calendar_selected_day {
+    font-weight: 800;
+    color: var(--mayhen-invitation-accent) !important;
+    z-index: 1;
+}
+
+.mayhen_invitation_calendar_selected_day::before {
+    content: '';
+    position: absolute;
+    inset: 2px;
+    margin: auto;
+    width: 30px;
+    height: 30px;
+    background: #fffdf9;
+    border-radius: 50%;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.16);
+    z-index: -1;
+}
+
+.mayhen_invitation_add_calendar_btn {
+    display: inline-block;
+    margin: 4px auto 16px;
+    font-family: var(--mayhen-invitation-body-font);
+    font-size: 0.9rem;
+    color: var(--mayhen-invitation-accent);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.mayhen_invitation_pill_btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 26px;
+    border: none;
+    border-radius: 999px;
+    background: var(--mayhen-invitation-accent);
+    color: #fffdf9;
+    font-family: var(--mayhen-invitation-ui-font);
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(124, 106, 96, 0.26);
+    transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.mayhen_invitation_pill_btn:hover {
+    background: var(--mayhen-invitation-accent-deep);
+    transform: translateY(-1px);
+}
+
+.mayhen_invitation_pill_btn--outline {
+    background: transparent;
+    color: var(--mayhen-invitation-accent);
+    border: 1px solid var(--mayhen-invitation-accent);
+    box-shadow: none;
+}
+
+.mayhen_invitation_pill_btn--outline:hover {
+    background: rgba(124, 106, 96, 0.08);
+}
+
+/* ==========================================================================
+   SECTION 5: EVENTS & MAPS
+   ========================================================================== */
+.mayhen_invitation_events_subgrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 18px 0 24px;
+}
+
+.mayhen_invitation_event_mini_card {
+    background: var(--mayhen-invitation-bg-surface);
+    border-radius: 12px;
+    padding: 16px 12px;
+    text-align: center;
+}
+
+.mayhen_invitation_event_mini_title {
+    margin: 0 0 6px;
+    font-family: var(--mayhen-invitation-heading-font);
+    font-size: 0.92rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--mayhen-invitation-accent);
+}
+
+.mayhen_invitation_event_mini_time {
+    margin: 0 0 6px;
+    font-family: var(--mayhen-invitation-ui-font);
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--mayhen-invitation-accent);
+}
+
+.mayhen_invitation_event_mini_addr {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--mayhen-invitation-text-muted);
+}
+
+.mayhen_invitation_venue_block {
+    text-align: center;
+}
+
+.mayhen_invitation_venue_name {
+    margin: 0 0 6px;
+    font-family: var(--mayhen-invitation-heading-font);
+    font-size: 1.08rem;
+    font-weight: 700;
+    color: var(--mayhen-invitation-accent);
+}
+
+.mayhen_invitation_venue_addr {
+    margin: 0 auto 16px;
+    max-width: 390px;
+    font-size: 0.9rem;
+    color: var(--mayhen-invitation-text-muted);
+}
+
+.mayhen_invitation_map_box {
+    width: 100%;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid rgba(124, 106, 96, 0.2);
+    background: var(--mayhen-invitation-bg-surface);
+    margin-bottom: 14px;
+}
+
+.mayhen_invitation_map_iframe {
+    width: 100%;
+    height: 220px;
+    border: 0;
+    display: block;
+}
+
+/* ==========================================================================
+   SECTION 6: TIMELINE (Vertical Line + Watercolor Arch/Cake/Water Icons)
+   ========================================================================== */
+.mayhen_invitation_timeline_list {
+    position: relative;
+    margin: 22px auto 6px;
+    max-width: 400px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.mayhen_invitation_timeline_list::before {
+    content: '';
+    position: absolute;
+    top: 8px;
+    bottom: 8px;
+    left: 50%;
+    width: 1.5px;
+    background: rgba(124, 106, 96, 0.35);
+    transform: translateX(-50%);
+}
+
+.mayhen_invitation_timeline_item {
+    display: grid;
+    grid-template-columns: 1fr 24px 1fr;
+    align-items: center;
+    gap: 10px;
+}
+
+.mayhen_invitation_timeline_left {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    text-align: right;
+}
+
+.mayhen_invitation_timeline_icon {
+    width: 46px;
+    height: 46px;
+    object-fit: contain;
+    display: block;
+}
+
+.mayhen_invitation_timeline_time {
+    font-family: var(--mayhen-invitation-ui-font);
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--mayhen-invitation-accent);
+}
+
+.mayhen_invitation_timeline_dot {
+    width: 12px;
+    height: 12px;
+    margin: 0 auto;
+    border-radius: 50%;
+    background: var(--mayhen-invitation-accent);
+    box-shadow: 0 0 0 4px rgba(124, 106, 96, 0.18);
+    position: relative;
+    z-index: 2;
+}
+
+.mayhen_invitation_timeline_text {
+    text-align: left;
+    font-family: var(--mayhen-invitation-body-font);
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--mayhen-invitation-accent);
+}
+
+/* ==========================================================================
+   SECTION 7: DRESSCODE (4 Circular Swatches)
+   ========================================================================== */
+.mayhen_invitation_dresscode {
+    text-align: center;
+}
+
+.mayhen_invitation_dresscode_swatches {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 16px;
+    margin: 18px 0 14px;
+}
+
+.mayhen_invitation_dresscode_circle {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 2px solid #fffdf9;
+    box-shadow: 0 4px 12px rgba(124, 106, 96, 0.24);
+}
+
+.mayhen_invitation_dresscode_note {
+    margin: 0 auto;
+    max-width: 380px;
+    font-size: 0.88rem;
+    color: var(--mayhen-invitation-text-muted);
+}
+
+/* ==========================================================================
+   SECTION 8: ALBUM 10 PHOTOS (2x2 Clean Grid + "+6" Lightbox Expansion)
+   ========================================================================== */
+.mayhen_invitation_gallery {
+    position: relative;
+    overflow: hidden;
+}
+
+.mayhen_invitation_gallery_leaf {
+    position: absolute;
+    right: -18%;
+    top: -4%;
+    width: 220px;
+    height: auto;
+    transform: rotate(38deg);
+    opacity: 0.14;
+    pointer-events: none;
+}
+
+.mayhen_invitation_gallery_grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    max-width: 440px;
+    margin: 18px auto 0;
+}
+
+.mayhen_invitation_gallery_item {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    background: rgba(124, 106, 96, 0.06);
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.mayhen_invitation_gallery_item--extra {
+    display: none;
+}
+
+.mayhen_invitation_gallery_grid.is-expanded .mayhen_invitation_gallery_item--extra {
+    display: block;
+}
+
+.mayhen_invitation_gallery_img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mayhen_invitation_gallery_item:hover .mayhen_invitation_gallery_img {
+    transform: scale(1.05);
+}
+
+.mayhen_invitation_gallery_more_overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(62, 50, 44, 0.56);
+    color: #fffdf9;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mayhen-invitation-heading-font);
+    font-size: 1.65rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+.mayhen_invitation_gallery_grid.is-expanded .mayhen_invitation_gallery_more_overlay {
+    display: none;
+}
+
+.mayhen_invitation_gallery_more_sub {
+    font-family: var(--mayhen-invitation-ui-font);
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-top: 2px;
+}
+
+/* ==========================================================================
+   SECTION 9: GIFT BOX & VIETQR (Minimalism Brown Giftbox + Expandable QR Cards)
+   ========================================================================== */
+.mayhen_invitation_gift {
+    text-align: center;
+}
+
+.mayhen_invitation_gift_desc {
+    margin: 0 auto 18px;
+    max-width: 390px;
+    font-size: 0.9rem;
+    color: var(--mayhen-invitation-text-muted);
+}
+
+.mayhen_invitation_gift_trigger {
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+}
+
+.mayhen_invitation_gift_box_img {
+    width: 132px;
+    height: auto;
+    display: block;
+    animation: mayhenVnFloat 3.4s ease-in-out infinite;
+    filter: drop-shadow(0 12px 22px rgba(124, 106, 96, 0.22));
+}
+
+.mayhen_invitation_gift_prompt {
+    font-family: var(--mayhen-invitation-ui-font);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--mayhen-invitation-accent);
+}
+
+.mayhen_invitation_gift_cards {
+    display: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 20px;
+}
+
+.mayhen_invitation_gift_cards.is-open,
+.mayhen_invitation_root--embed .mayhen_invitation_gift_cards {
+    display: grid;
+}
+
+.mayhen_invitation_gift_card {
+    background: #fffdf9;
+    border: 1px solid rgba(124, 106, 96, 0.2);
+    border-radius: 12px;
+    padding: 16px 12px;
+    text-align: center;
+    box-shadow: 0 8px 20px rgba(124, 106, 96, 0.08);
+}
+
+.mayhen_invitation_gift_role {
+    font-family: var(--mayhen-invitation-ui-font);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--mayhen-invitation-accent);
+    margin-bottom: 10px;
+}
+
+.mayhen_invitation_gift_qr {
+    width: 100%;
+    max-width: 156px;
+    aspect-ratio: 1 / 1;
+    object-fit: contain;
+    margin: 0 auto 10px;
+    display: block;
+    border-radius: 8px;
+    background: #ffffff;
+    padding: 6px;
+    border: 1px solid rgba(124, 106, 96, 0.16);
+}
+
+.mayhen_invitation_gift_bank {
+    display: block;
+    font-size: 0.8rem;
+    color: var(--mayhen-invitation-text-muted);
+}
+
+.mayhen_invitation_gift_stk {
+    display: block;
+    font-family: var(--mayhen-invitation-ui-font);
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--mayhen-invitation-accent);
+    margin: 2px 0;
+}
+
+.mayhen_invitation_gift_owner {
+    display: block;
+    font-size: 0.76rem;
+    color: var(--mayhen-invitation-text-muted);
+    margin-bottom: 10px;
+}
+
+.mayhen_invitation_copy_btn {
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--mayhen-invitation-accent);
+    background: transparent;
+    color: var(--mayhen-invitation-accent);
+    font-family: var(--mayhen-invitation-ui-font);
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.mayhen_invitation_copy_btn:hover,
+.mayhen_invitation_copy_btn.is-copied {
+    background: var(--mayhen-invitation-accent);
+    color: #fffdf9;
+}
+
+/* ==========================================================================
+   SECTION 10: SIGNATURE + RSVP + WISHES + ENDING (ZERO COUPLE PHOTOS IN SIG/RSVP!)
+   ========================================================================== */
+.mayhen_invitation_interactive_stack {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+}
+
+/* 10.1 Signature Board (Pure Paper/Linen Surface — ZERO couple photos) */
+.mayhen_invitation_signature_card {
+    background: var(--mayhen-invitation-bg-surface);
+    border-radius: 14px;
+    padding: 28px 20px;
+    text-align: center;
+    box-shadow: 0 10px 28px rgba(124, 106, 96, 0.08);
+}
+
+.mayhen_invitation_signature_bg {
+    position: relative;
+    width: 100%;
+    height: 190px;
+    border-radius: 10px;
+    border: 1.5px dashed rgba(124, 106, 96, 0.4);
+    background: #fffdf9;
+    margin: 14px 0 12px;
+    overflow: hidden;
+}
+
+.mayhen_invitation_signature_canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+    cursor: crosshair;
+}
+
+.mayhen_invitation_signature_actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.mayhen_invitation_signature_preview {
+    display: none;
+    margin-top: 14px;
+    padding: 12px;
+    border-radius: 10px;
+    background: #fffdf9;
+    border: 1px solid rgba(124, 106, 96, 0.2);
+}
+
+.mayhen_invitation_signature_preview.is-visible {
+    display: block;
+}
+
+.mayhen_invitation_signature_preview img {
+    max-width: 100%;
+    max-height: 140px;
+    display: block;
+    margin: 0 auto 8px;
+}
+
+/* 10.2 RSVP Form (Pure Linen/Wax-Seal Accent — ZERO couple photos) */
+.mayhen_invitation_rsvp_card {
+    background: var(--mayhen-invitation-bg-surface);
+    border-radius: 14px;
+    padding: 28px 20px;
+    box-shadow: 0 10px 28px rgba(124, 106, 96, 0.08);
+}
+
+.mayhen_invitation_form_field {
+    margin-bottom: 12px;
+    text-align: left;
+}
+
+.mayhen_invitation_form_label {
+    display: block;
+    margin-bottom: 5px;
+    font-family: var(--mayhen-invitation-ui-font);
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--mayhen-invitation-accent);
+}
+
+.mayhen_invitation_input,
+.mayhen_invitation_textarea,
+.mayhen_invitation_select {
+    width: 100%;
+    padding: 10px 13px;
+    border-radius: 10px;
+    border: 1px solid rgba(124, 106, 96, 0.42);
+    background: #fffdf9;
+    color: var(--mayhen-invitation-accent);
+    font-family: var(--mayhen-invitation-body-font);
+    font-size: 0.92rem;
+}
+
+.mayhen_invitation_input:focus,
+.mayhen_invitation_textarea:focus,
+.mayhen_invitation_select:focus {
+    outline: none;
+    border-color: var(--mayhen-invitation-accent-deep);
+    box-shadow: 0 0 0 3px rgba(124, 106, 96, 0.14);
+}
+
+.mayhen_invitation_rsvp_status_group {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.mayhen_invitation_rsvp_choice {
+    padding: 9px 6px;
+    border-radius: 10px;
+    border: 1px solid rgba(124, 106, 96, 0.35);
+    background: #fffdf9;
+    color: var(--mayhen-invitation-accent);
+    font-family: var(--mayhen-invitation-ui-font);
+    font-size: 0.74rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.18s ease;
+}
+
+.mayhen_invitation_rsvp_choice.is-selected {
+    background: var(--mayhen-invitation-accent);
+    border-color: var(--mayhen-invitation-accent);
+    color: #fffdf9;
+}
+
+.mayhen_invitation_rsvp_counts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.mayhen_invitation_feedback {
+    margin-top: 10px;
+    padding: 9px 12px;
+    border-radius: 9px;
+    font-size: 0.84rem;
+    display: none;
+    text-align: center;
+}
+
+.mayhen_invitation_feedback.is-visible {
+    display: block;
+}
+
+.mayhen_invitation_feedback--ok {
+    background: #eef6f0;
+    color: #245c38;
+    border: 1px solid #bcdbc5;
+}
+
+.mayhen_invitation_feedback--err {
+    background: #fdf2f2;
+    color: #9b2226;
+    border: 1px solid #f0c2c2;
+}
+
+/* 10.3 Guestbook Wishes (Paper-Note Card + Wishes Feed) */
+.mayhen_invitation_wishes_card {
+    position: relative;
+    background-color: #fffdf9;
+    background-image: url('images/decor/paper-note.webp');
+    background-size: cover;
+    background-position: center;
+    border: 1px solid rgba(124, 106, 96, 0.22);
+    border-radius: 14px;
+    padding: 28px 20px;
+    box-shadow: 0 12px 28px rgba(124, 106, 96, 0.1);
+}
+
+.mayhen_invitation_wish_list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 18px;
+    max-height: 360px;
+    overflow-y: auto;
+}
+
+.mayhen_invitation_wish_item {
+    background: rgba(255, 247, 243, 0.9);
+    border: 1px solid rgba(124, 106, 96, 0.28);
+    border-radius: 10px;
+    padding: 12px 14px;
+    text-align: left;
+}
+
+.mayhen_invitation_wish_head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+
+.mayhen_invitation_wish_name {
+    font-family: var(--mayhen-invitation-heading-font);
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--mayhen-invitation-accent);
+}
+
+.mayhen_invitation_wish_time {
+    font-size: 0.74rem;
+    color: var(--mayhen-invitation-text-muted);
+}
+
+.mayhen_invitation_wish_msg {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--mayhen-invitation-accent);
+}
+
+.mayhen_invitation_wish_reply {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed rgba(124, 106, 96, 0.25);
+    font-size: 0.82rem;
+    font-style: italic;
+    color: var(--mayhen-invitation-text-muted);
+}
+
+/* 10.4 Ending Footer with Watercolor House Backdrop */
+.mayhen_invitation_ending {
+    position: relative;
+    padding: 36px 20px 64px;
+    text-align: center;
+    overflow: hidden;
+}
+
+.mayhen_invitation_ending_house {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    transform: translateX(-50%);
+    width: 115%;
+    max-width: 680px;
+    height: auto;
+    opacity: 0.22;
+    pointer-events: none;
+}
+
+.mayhen_invitation_ending_inner {
+    position: relative;
+    z-index: 2;
+}
+
+.mayhen_invitation_ending_title {
+    margin: 0 0 8px;
+    font-family: var(--mayhen-invitation-script-font);
+    font-size: 2.6rem;
+    font-weight: 400;
+    color: var(--mayhen-invitation-accent);
+    line-height: 1.1;
+}
+
+.mayhen_invitation_ending_text {
+    margin: 0 auto 14px;
+    max-width: 360px;
+    font-size: 0.92rem;
+    color: var(--mayhen-invitation-text-muted);
+}
+
+.mayhen_invitation_ending_couple_name {
+    margin: 0;
+    font-family: var(--mayhen-invitation-editorial-font);
+    font-size: 1.45rem;
+    font-style: italic;
+    color: var(--mayhen-invitation-accent);
+}
+
+/* ==========================================================================
+   LIGHTBOX MODAL
+   ========================================================================== */
+.mayhen_invitation_lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 99995;
+    background: rgba(34, 27, 24, 0.9);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.mayhen_invitation_lightbox.is-open {
+    display: flex;
+}
+
+.mayhen_invitation_lightbox_img {
+    max-width: 92vw;
+    max-height: 80vh;
+    object-fit: contain;
+    border-radius: 6px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+}
+
+.mayhen_invitation_lightbox_btn {
+    position: absolute;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 253, 249, 0.4);
+    background: rgba(124, 106, 96, 0.85);
+    color: #fffdf9;
+    font-size: 1.25rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mayhen_invitation_lightbox_close {
+    top: 18px;
+    right: 18px;
+}
+
+.mayhen_invitation_lightbox_prev {
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+.mayhen_invitation_lightbox_next {
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+/* ==========================================================================
+   KEYFRAMES (Matched Directly to Minimalism Nâu Reference)
+   ========================================================================== */
+@keyframes mayhenVnAmbientFall {
+    0% {
+        transform: translate3d(0, -10vh, 0) rotate(0deg);
+        opacity: 0;
+    }
+    15% {
+        opacity: 0.55;
+    }
+    50% {
+        transform: translate3d(var(--mh-sway, 34px), 48vh, 0) rotate(180deg);
+        opacity: 0.6;
+    }
+    85% {
+        opacity: 0.42;
+    }
+    100% {
+        transform: translate3d(calc(var(--mh-sway, 34px) * -0.4), 108vh, 0) rotate(360deg);
+        opacity: 0;
+    }
+}
+
+@keyframes mayhenVnSealPulse {
+    0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 8px 20px rgba(124, 106, 96, 0.34);
+    }
+    50% {
+        transform: scale(1.06);
+        box-shadow: 0 12px 28px rgba(124, 106, 96, 0.44);
+    }
+}
+
+@keyframes mayhenVnSealBreak {
+    0% { transform: scale(1) rotate(0deg); opacity: 1; }
+    35% { transform: scale(1.16) rotate(6deg); opacity: 1; }
+    100% { transform: scale(0) rotate(18deg); opacity: 0; }
+}
+
+@keyframes mayhenVnSealRing {
+    0% { transform: scale(0.8); opacity: 0.85; }
+    100% { transform: scale(2.4); opacity: 0; }
+}
+
+@keyframes mayhenVnEnvelopeAway {
+    0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+    20% { transform: translateY(12px) rotate(0.5deg); opacity: 1; }
+    100% { transform: translateY(-115vh) rotate(-2deg); opacity: 0; }
+}
+
+@keyframes mayhenVnDecorFlyForward {
+    0% { transform: scale(1); filter: blur(0); opacity: 0.92; }
+    100% { transform: scale(2.6); filter: blur(8px); opacity: 0; }
+}
+
+@keyframes mayhenVnShine {
+    0%, 60% { left: -100%; }
+    100% { left: 140%; }
+}
+
+@keyframes mayhenVnFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+}
+
+@keyframes mayhenVnMusicDance {
+    0% { height: 4px; }
+    100% { height: 15px; }
+}
+
+@media (max-width: 420px) {
+    .mayhen_invitation_events_subgrid,
+    .mayhen_invitation_gift_cards {
+        grid-template-columns: 1fr;
+    }
+
+    .mayhen_invitation_rsvp_status_group {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mayhen_invitation_root *,
+    .mayhen_invitation_root *::before,
+    .mayhen_invitation_root *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+
+    .mayhen_invitation_reveal {
+        opacity: 1 !important;
+        transform: none !important;
+    }
+}
