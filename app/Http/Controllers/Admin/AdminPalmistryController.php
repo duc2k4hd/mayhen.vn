@@ -149,8 +149,8 @@ class AdminPalmistryController extends Controller
         $validated = $request->validate([
             'role' => ['required', 'in:vision,interpretation'],
             'model_alias' => ['required', 'string', 'max:140'],
-            'timeout' => ['required', 'integer', 'min:15', 'max:180'],
-            'max_tokens' => ['required', 'integer', 'min:400', 'max:6000'],
+            'timeout' => ['required', 'integer', 'min:15', 'max:500'],
+            'max_tokens' => ['required', 'integer', 'min:400', 'max:20000'],
             'temperature' => ['required', 'numeric', 'min:0', 'max:1'],
             'seed' => ['nullable', 'integer', 'min:0', 'max:999999'],
             'retry_count' => ['required', 'integer', 'min:0', 'max:1'],

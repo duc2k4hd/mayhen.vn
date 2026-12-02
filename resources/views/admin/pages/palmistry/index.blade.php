@@ -358,11 +358,11 @@
                             </div>
                             <div class="mayhen_admin_palmistry_field">
                                 <label class="mayhen_admin_palmistry_label">Timeout (giây)</label>
-                                <input type="number" name="timeout" min="15" max="180" value="{{ $cfgJson['timeout'] ?? 75 }}" required>
+                                <input type="number" name="timeout" min="15" max="500" value="{{ $cfgJson['timeout'] ?? 75 }}" required>
                             </div>
                             <div class="mayhen_admin_palmistry_field">
                                 <label class="mayhen_admin_palmistry_label">Max Tokens</label>
-                                <input type="number" name="max_tokens" min="400" max="6000" value="{{ $cfgJson['max_tokens'] ?? 2400 }}" required>
+                                <input type="number" name="max_tokens" min="400" max="20000" value="{{ $cfgJson['max_tokens'] ?? 2400 }}" required>
                             </div>
                             <div class="mayhen_admin_palmistry_field">
                                 <label class="mayhen_admin_palmistry_label">Temperature (0 – 1)</label>
