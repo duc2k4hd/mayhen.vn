@@ -18,7 +18,7 @@ class ProcessPalmistryAnalysisJob implements ShouldQueue
 
     public int $tries = 1;
 
-    public int $timeout = 180;
+    public int $timeout = 1100;
 
     public function __construct(
         public int $palmistryRequestId
@@ -26,6 +26,9 @@ class ProcessPalmistryAnalysisJob implements ShouldQueue
 
     public function handle(PalmistryPipelineService $pipeline): void
     {
+        @ignore_user_abort(true);
+        @set_time_limit(1100);
+
         $request = PalmistryRequest::query()->find($this->palmistryRequestId);
         if (! $request) {
             return;

@@ -270,7 +270,20 @@ class PalmistryController extends Controller
             ], 202)->header('Cache-Control', 'private, no-store');
         }
 
-        @set_time_limit(180);
+        // On PHP-FPM / LiteSpeed (cPanel), flush 202 Accepted immediately and run the AI pipeline after response
+        // so Cloudflare/LiteSpeed 60-100s HTTP proxy timeouts never kill long-running Vision + Interpretation calls.
+        if (! app()->runningUnitTests() && (function_exists('litespeed_finish_request') || function_exists('fastcgi_finish_request'))) {
+            ProcessPalmistryAnalysisJob::dispatchAfterResponse($palmRequest->id);
+
+            return response()->json([
+                'success' => true,
+                'data' => $this->formatStatusPayload($palmRequest->fresh() ?? $palmRequest),
+            ], 202)->header('Cache-Control', 'private, no-store');
+        }
+
+        $visionTimeout = (int) ($this->settings->activeModelConfig('vision')?->config_json['timeout'] ?? 75);
+        $interpTimeout = (int) ($this->settings->activeModelConfig('interpretation')?->config_json['timeout'] ?? 75);
+        @set_time_limit(max(300, min(1100, $visionTimeout + $interpTimeout + 120)));
         $processed = $this->pipeline->process($palmRequest);
 
         if (in_array($processed->status, [PalmistryRequestStatus::Rejected->value, PalmistryRequestStatus::Failed->value], true)) {

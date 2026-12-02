@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Palmistry;
 
+use App\Enums\PalmistryErrorCode;
 use App\Enums\PalmistryRequestStatus;
 use App\Models\PalmistryQuotaReservation;
 use App\Models\PalmistryRequest;
@@ -137,6 +138,25 @@ class PalmistryAccessService
             ->whereIn('status', PalmistryRequestStatus::activeStatuses())
             ->latest('id')
             ->first();
+
+        // Recover stale in-flight requests killed by PHP/web-server timeout so quota & account aren't stuck forever.
+        if ($activeRequest && $activeRequest->updated_at && $activeRequest->updated_at->lt(now()->subMinutes(20))) {
+            $activeRequest->forceFill([
+                'status' => PalmistryRequestStatus::Failed->value,
+                'error_code' => PalmistryErrorCode::ServiceUnavailable->value,
+                'completed_at' => now(),
+            ])->save();
+
+            PalmistryQuotaReservation::query()
+                ->where('request_id', $activeRequest->id)
+                ->where('reservation_status', 'RESERVED')
+                ->update([
+                    'reservation_status' => 'RELEASED',
+                    'released_at' => now(),
+                ]);
+
+            $activeRequest = null;
+        }
 
         // Silently merge progressive anti-abuse cooldown (never expose strike counts or rules to client)
         $penaltyState = $this->penalty->evaluate($user, $tz);

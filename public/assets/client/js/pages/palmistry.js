@@ -820,8 +820,23 @@ class PalmistryApp {
                 body: formData,
             });
 
-            const json = await res.json();
+            const rawText = await res.text();
+            let json = null;
+            try {
+                json = rawText ? JSON.parse(rawText) : null;
+            } catch {
+                json = null;
+            }
+
             if (!res.ok || !json?.success) {
+                if (!json && [502, 504, 524].includes(res.status)) {
+                    await this.loadEntitlement();
+                    if (this.entitlement?.active_request_uuid) {
+                        this.startPolling(this.entitlement.active_request_uuid);
+                        return;
+                    }
+                }
+
                 this.closeFullRitual();
                 if (json?.error?.account_banned || json?.error?.code === 'ACCOUNT_SUSPENDED') {
                     this.handleAccountSuspended(json.error);
@@ -833,7 +848,22 @@ class PalmistryApp {
                 } else {
                     this.loadEntitlement();
                 }
-                this.showAlert(json?.error?.message || 'Chưa thể phân tích ảnh lúc này. Vui lòng thử lại.');
+
+                let errorMsg = json?.error?.message || json?.message;
+                if (!errorMsg) {
+                    if (res.status === 419) {
+                        errorMsg = 'Phiên làm việc đã hết hạn (HTTP 419). Vui lòng tải lại trang rồi thử lại.';
+                    } else if (res.status === 413) {
+                        errorMsg = 'Ảnh tải lên vượt quá giới hạn dung lượng máy chủ (HTTP 413). Vui lòng chọn ảnh nhẹ hơn.';
+                    } else if ([502, 504, 524].includes(res.status)) {
+                        errorMsg = `Máy chủ xử lý quá thời gian chờ HTTP (${res.status}). Vui lòng kiểm tra mục Lịch sử sau ít phút.`;
+                    } else if (!res.ok) {
+                        errorMsg = `Máy chủ trả về lỗi HTTP ${res.status}. Vui lòng thử lại hoặc kiểm tra Nhật ký AI trong Admin.`;
+                    } else {
+                        errorMsg = 'Chưa thể phân tích ảnh lúc này. Vui lòng thử lại.';
+                    }
+                }
+                this.showAlert(errorMsg);
                 return;
             }
 
@@ -853,23 +883,46 @@ class PalmistryApp {
             } else if (data.request_id) {
                 this.startPolling(data.request_id);
             }
-        } catch {
+        } catch (err) {
+            await this.loadEntitlement();
+            if (this.entitlement?.active_request_uuid) {
+                this.startPolling(this.entitlement.active_request_uuid);
+                return;
+            }
             this.closeFullRitual();
-            this.showAlert('Mất kết nối tạm thời với máy chủ. Vui lòng kiểm tra mục Lịch sử hoặc thử lại.');
-            this.loadEntitlement();
+            const reason = err?.message ? ` (${err.message})` : '';
+            this.showAlert(`Không thể kết nối máy chủ${reason}. Vui lòng kiểm tra mục Lịch sử hoặc thử lại.`);
         }
     }
 
     startPolling(uuid) {
         clearInterval(this.pollTimer);
+        let consecutiveErrors = 0;
         const poll = async () => {
             try {
                 const res = await fetch(`/api/palmistry/analyses/${encodeURIComponent(uuid)}/status`, {
                     headers: { Accept: 'application/json' },
                 });
-                const json = await res.json();
-                if (!json?.success || !json.data) return;
+                const rawText = await res.text();
+                let json = null;
+                try {
+                    json = rawText ? JSON.parse(rawText) : null;
+                } catch {
+                    json = null;
+                }
 
+                if (!res.ok || !json?.success || !json.data) {
+                    consecutiveErrors += 1;
+                    if (consecutiveErrors >= 8) {
+                        clearInterval(this.pollTimer);
+                        this.closeFullRitual();
+                        this.showAlert(json?.error?.message || `Không thể cập nhật tiến trình phân tích (HTTP ${res.status}). Vui lòng kiểm tra mục Lịch sử.`);
+                        this.loadEntitlement();
+                    }
+                    return;
+                }
+
+                consecutiveErrors = 0;
                 const st = json.data;
                 if (st.message) {
                     const statusEl = this.root.querySelector('#palmRitualStatus');
