@@ -28,7 +28,7 @@ class PalmistryKnowledgeSeeder extends Seeder
             ['free_access_enabled', '0', 'boolean'],
             ['premium_period_limit', '1', 'integer'],
             ['plus_daily_limit', '3', 'integer'],
-            ['plus_cooldown_seconds', '900', 'integer'],
+            ['plus_cooldown_seconds', '300', 'integer'],
             ['pro_daily_limit', '10', 'integer'],
             ['pro_cooldown_seconds', '300', 'integer'],
             ['quota_timezone', 'Asia/Ho_Chi_Minh', 'string'],

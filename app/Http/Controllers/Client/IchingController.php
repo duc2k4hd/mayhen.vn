@@ -24,27 +24,33 @@ class IchingController extends Controller
 {
     /**
      * Hạn mức gieo quẻ & luận giải AI theo từng gói tài khoản Mây Hẹn:
-     * - Premium (0đ): 5 phút/lần, tối đa 5 lượt/ngày
-     * - Plus: 1 phút/lần, tối đa 10 lượt/ngày
-     * - Pro: luận liên tục (0s chờ), tối đa 30 lượt/ngày
+     * - Free: chỉ xem cơ bản (0 lượt luận AI)
+     * - Premium (0đ): tối đa 1 lượt luận AI
+     * - Plus: tối đa 3 lượt/ngày, cách nhau 5 phút/lần
+     * - Pro & Admin: tối đa 10 lượt/ngày, cách nhau 5 phút/lần
      *
      * @var array<string, array{daily_limit: int, cooldown_seconds: int, cooldown_label: string}>
      */
     public const TIER_CAST_LIMITS = [
+        'free' => [
+            'daily_limit' => 0,
+            'cooldown_seconds' => 0,
+            'cooldown_label' => 'chỉ xem cơ bản',
+        ],
         'premium' => [
-            'daily_limit' => 5,
+            'daily_limit' => 1,
             'cooldown_seconds' => 300,
             'cooldown_label' => '5 phút/lần',
         ],
         'plus' => [
-            'daily_limit' => 10,
-            'cooldown_seconds' => 60,
-            'cooldown_label' => '1 phút/lần',
+            'daily_limit' => 3,
+            'cooldown_seconds' => 300,
+            'cooldown_label' => '5 phút/lần',
         ],
         'pro' => [
-            'daily_limit' => 30,
-            'cooldown_seconds' => 0,
-            'cooldown_label' => 'luận liên tục',
+            'daily_limit' => 10,
+            'cooldown_seconds' => 300,
+            'cooldown_label' => '5 phút/lần',
         ],
     ];
 

@@ -269,7 +269,7 @@
                                         · <a href="{{ route('pricing') }}" style="color: #F2DFB3; text-decoration: underline;">Nâng cấp Plus/Pro</a>
                                     @endif
                                 @else
-                                    ✦ Bắt buộc đăng nhập miễn phí (0đ) để rút bài &amp; luận giải AI 6 tầng (<strong>Premium 0đ:</strong> 1–3 lá · 5 lượt/ngày · <strong>Plus:</strong> 5 lá · 10 lượt/ngày · <strong>Pro:</strong> 7–10 lá · 30 lượt/ngày).
+                                    ✦ Đăng nhập để rút bài &amp; luận giải AI 6 tầng (<strong>Free:</strong> chỉ xem cơ bản · <strong>Premium 0đ:</strong> 1–3 lá · 1 lượt luận · <strong>Plus:</strong> 5 lá · 3 lượt/ngày, cách 5 phút · <strong>Pro:</strong> 7–10 lá · 10 lượt/ngày, cách 5 phút).
                                 @endif
                             </div>
                             <div style="display: flex; flex-wrap: wrap; gap: 10px;">

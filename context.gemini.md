@@ -2634,3 +2634,18 @@ php artisan serve
 - **Kiểm chứng**:
   - [`PalmistryFeatureTest.php`](tests/Feature/PalmistryFeatureTest.php) + [`PalmistrySecurityAndGateTest.php`](tests/Unit/PalmistrySecurityAndGateTest.php) + [`SeoRobotsPolicyTest.php`](tests/Feature/SeoRobotsPolicyTest.php): **28/28 PASS (204 assertions, 4.29s)** — kiểm chứng đầy đủ mốc 1p/5p/2h/1d, chặn 429 backend 0 AI call, không lộ luật nội bộ, khóa vĩnh viễn + tự đăng xuất ở lần 50 và reset sạch khi Admin mở khóa.
   - `node --check public/assets/client/js/pages/palmistry.js`: **0 lỗi**; Laravel Pint: **passed**.
+
+---
+
+### Đề án #165: Chuẩn Hóa Đồng Nhất Hạn Mức Luận Giải AI & Giãn Cách 5 Phút Trên Toàn Bộ 8 Phân Hệ Huyền Học / Phân Tích (Tử Vi, Thần Số Học, Bát Tự, Kinh Dịch, Tarot, Xem Tuổi Cưới, MBTI/Big Five, Xem Chỉ Tay)
+- **Chính sách hạn mức thống nhất mới**:
+  - **Free**: Chỉ xem / tra cứu cơ bản (`0` lượt luận AI).
+  - **Premium (0đ)**: Tối đa **1 lượt** luận AI.
+  - **Plus**: Tối đa **3 lượt/ngày**, mỗi lần cách nhau **5 phút (`300s`)**.
+  - **Pro**: Tối đa **10 lượt/ngày**, mỗi lần cách nhau **5 phút (`300s`)**.
+- **Phạm vi cập nhật đồng bộ 100%**:
+  - 7 Controllers AI: [`TuViController.php`](app/Http/Controllers/Client/TuViController.php), [`NumerologyController.php`](app/Http/Controllers/Client/NumerologyController.php), [`BaziController.php`](app/Http/Controllers/Client/BaziController.php), [`IchingController.php`](app/Http/Controllers/Client/IchingController.php), [`TarotController.php`](app/Http/Controllers/Client/TarotController.php), [`MarriageCompatibilityController.php`](app/Http/Controllers/Client/MarriageCompatibilityController.php), [`PersonalityController.php`](app/Http/Controllers/Client/PersonalityController.php) — bổ sung tường minh gói `free` (`daily_limit = 0`), điều chỉnh `premium = 1`, `plus = 3 (300s)`, `pro = 10 (300s)`.
+  - Xem Chỉ Tay: [`PalmistryAccessService.php`](app/Services/Palmistry/PalmistryAccessService.php), [`PalmistryKnowledgeSeeder.php`](database/seeders/PalmistryKnowledgeSeeder.php) và cập nhật trực tiếp `palmistry_settings.plus_cooldown_seconds = 300` trên CSDL local.
+  - Giao diện & Bảng giá: [`pricing.blade.php`](resources/views/client/pages/pricing.blade.php), [`tarot/index.blade.php`](resources/views/client/pages/tarot/index.blade.php), [`tuvi/index.blade.php`](resources/views/client/pages/tuvi/index.blade.php).
+- **Kiểm chứng**:
+  - Cập nhật & chạy kiểm thử Pest trên [`TuViFeatureTest.php`](tests/Feature/TuViFeatureTest.php), [`NumerologyFeatureTest.php`](tests/Feature/NumerologyFeatureTest.php), [`IchingFeatureTest.php`](tests/Feature/IchingFeatureTest.php), [`PalmistryFeatureTest.php`](tests/Feature/PalmistryFeatureTest.php) và [`PalmistrySecurityAndGateTest.php`](tests/Unit/PalmistrySecurityAndGateTest.php): toàn bộ test phân tầng quota mới đều **PASS**; Laravel Pint: **passed**.

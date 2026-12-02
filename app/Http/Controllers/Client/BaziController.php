@@ -33,9 +33,19 @@ use InvalidArgumentException;
 class BaziController extends Controller
 {
     public const TIER_LIMITS = [
+        'free' => [
+            'label' => 'Free (Chỉ xem cơ bản)',
+            'daily_limit' => 0,
+            'cooldown_seconds' => 0,
+            'cooldown_label' => 'Chỉ xem cơ bản',
+            'allow_solar_time' => false,
+            'allow_compare_methods' => false,
+            'allow_reverse_lookup' => false,
+            'max_followups' => 0,
+        ],
         'premium' => [
             'label' => 'Premium (0đ)',
-            'daily_limit' => 5,
+            'daily_limit' => 1,
             'cooldown_seconds' => 300,
             'cooldown_label' => '5 phút/lượt',
             'allow_solar_time' => false,
@@ -45,9 +55,9 @@ class BaziController extends Controller
         ],
         'plus' => [
             'label' => 'Plus',
-            'daily_limit' => 10,
-            'cooldown_seconds' => 60,
-            'cooldown_label' => '1 phút/lượt',
+            'daily_limit' => 3,
+            'cooldown_seconds' => 300,
+            'cooldown_label' => '5 phút/lượt',
             'allow_solar_time' => true,
             'allow_compare_methods' => true,
             'allow_reverse_lookup' => true,
@@ -55,9 +65,9 @@ class BaziController extends Controller
         ],
         'pro' => [
             'label' => 'Pro',
-            'daily_limit' => 30,
-            'cooldown_seconds' => 0,
-            'cooldown_label' => 'Liên tục',
+            'daily_limit' => 10,
+            'cooldown_seconds' => 300,
+            'cooldown_label' => '5 phút/lượt',
             'allow_solar_time' => true,
             'allow_compare_methods' => true,
             'allow_reverse_lookup' => true,
@@ -274,7 +284,7 @@ class BaziController extends Controller
                 return response()->json([
                     'success' => false,
                     'cooldown_remaining' => $quota['cooldown_remaining'],
-                    'message' => "Gói {$quota['plan_label']} có thời gian giãn cách {$quota['cooldown_label']}. Vui lòng đợi khoảng {$mins} phút nữa hoặc nâng cấp lên Pro để lập liên tục.",
+                    'message' => "Mỗi lượt luận AI cách nhau {$quota['cooldown_label']}. Vui lòng đợi khoảng {$mins} phút nữa rồi thử lại.",
                 ], 429);
             }
         }

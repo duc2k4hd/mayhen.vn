@@ -512,7 +512,7 @@
             </details>
             <details class="mayhen_tuvi_faq_item">
                 <summary>Lập lá số và luận giải AI có giới hạn lượt không?</summary>
-                <p>Thành viên đăng nhập miễn phí (gói <strong>Premium 0đ</strong>) có 5 lượt lập lá số &amp; luận giải AI mỗi ngày (giãn cách 5 phút/lần); gói <strong>Plus</strong> có 10 lượt/ngày (1 phút/lần); gói <strong>Pro</strong> luận liên tục tới 30 lượt/ngày. Mọi lá số đã lưu đều có thể mở xem lại không giới hạn trong Hồ Sơ Thiên Mệnh.</p>
+                <p>Khách dùng gói <strong>Free</strong> chỉ xem bản cơ bản; thành viên gói <strong>Premium 0đ</strong> được 1 lượt luận giải AI; gói <strong>Plus</strong> có 3 lượt/ngày (cách nhau 5 phút/lần); gói <strong>Pro</strong> có 10 lượt/ngày (cách nhau 5 phút/lần). Mọi lá số đã lưu đều có thể mở xem lại không giới hạn trong Hồ Sơ Thiên Mệnh.</p>
             </details>
         </div>
     </section>

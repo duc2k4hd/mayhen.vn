@@ -51,9 +51,18 @@ class TarotController extends Controller
     ];
 
     public const TIER_LIMITS = [
+        'free' => [
+            'label' => 'Free (Chỉ xem cơ bản)',
+            'daily_limit' => 0,
+            'cooldown_seconds' => 0,
+            'cooldown_label' => 'Chỉ xem cơ bản',
+            'max_card_count' => 3,
+            'allow_manual_physical' => false,
+            'max_followups' => 0,
+        ],
         'premium' => [
             'label' => 'Premium (0đ)',
-            'daily_limit' => 5,
+            'daily_limit' => 1,
             'cooldown_seconds' => 300,
             'cooldown_label' => '5 phút/lượt',
             'max_card_count' => 3,
@@ -62,18 +71,18 @@ class TarotController extends Controller
         ],
         'plus' => [
             'label' => 'Plus',
-            'daily_limit' => 10,
-            'cooldown_seconds' => 60,
-            'cooldown_label' => '1 phút/lượt',
+            'daily_limit' => 3,
+            'cooldown_seconds' => 300,
+            'cooldown_label' => '5 phút/lượt',
             'max_card_count' => 5,
             'allow_manual_physical' => true,
             'max_followups' => 6,
         ],
         'pro' => [
             'label' => 'Pro',
-            'daily_limit' => 30,
-            'cooldown_seconds' => 0,
-            'cooldown_label' => 'Liên tục',
+            'daily_limit' => 10,
+            'cooldown_seconds' => 300,
+            'cooldown_label' => '5 phút/lượt',
             'max_card_count' => 10,
             'allow_manual_physical' => true,
             'max_followups' => 8,

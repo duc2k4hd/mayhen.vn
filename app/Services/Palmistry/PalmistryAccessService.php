@@ -203,7 +203,7 @@ class PalmistryAccessService
 
         if ($planSlug === 'plus') {
             $limit = max(0, $this->settings->int('plus_daily_limit', 3));
-            $cooldown = max(0, $this->settings->int('plus_cooldown_seconds', 900));
+            $cooldown = max(0, $this->settings->int('plus_cooldown_seconds', 300));
 
             return [$limit, $cooldown, 'daily', 'plus_day_'.$now->format('Y-m-d')];
         }
