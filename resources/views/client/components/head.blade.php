@@ -38,9 +38,27 @@
 @include('client.components.gtm')
 
 @php
-    // Kiểm tra URL có chứa tham số query (? hoặc &)
-    $hasQueryParams = count(request()->query()) > 0 || !empty(request()->getQueryString());
-    // Trang xem thử, tạo thiệp, thiệp cưới, admin, auth, checkout, tài khoản và đối tác mặc định là noindex, nofollow
+    // Chỉ xem là query lọc/tìm kiếm nội bộ khi có tham số NGOÀI nhóm tracking quảng cáo/mạng xã hội
+    // (Tránh gắn nhầm noindex cho link chia sẻ từ Facebook/Zalo/Google Ads và tránh đầu độc Full-Page Cache)
+    $trackingQueryKeys = [
+        'fbclid', 'gclid', 'dclid', 'msclkid', 'ttclid', 'yclid',
+        'zarsource', 'ref', 'mc_cid', 'mc_eid', '_ga', '_gl', 'perf',
+        'fb_action_ids', 'fb_action_types', 'fb_source', 's',
+    ];
+    $hasFunctionalQueryParams = false;
+    foreach (array_keys(request()->query()) as $qKey) {
+        $lowerKey = strtolower((string) $qKey);
+        if (in_array($lowerKey, $trackingQueryKeys, true) || str_starts_with($lowerKey, 'utm_')) {
+            continue;
+        }
+        $hasFunctionalQueryParams = true;
+        break;
+    }
+
+    // Ưu tiên directive tường minh từ từng Blade view (hỗ trợ cả @section('robots') lẫn @section('meta_robots'))
+    $explicitRobots = trim((string) ($__env->yieldContent('robots') ?: $__env->yieldContent('meta_robots')));
+
+    // Nhóm 1 (noindex, nofollow): Trang riêng tư, cá nhân, xác thực, thanh toán, studio soạn thiệp, xem thử, admin, API
     $isNoFollowRoute = request()->is(
         'xem-thu*',
         'admin*',
@@ -58,18 +76,21 @@
         'doi-tac*',
         'trinh-chieu*',
         'checkin*',
+        'diem-danh*',
+        'dieu-phoi-ban-tiec*',
         'thanh-toan*',
         'tai-khoan*',
         'api*'
     );
-    // Các trang có query params tìm kiếm lọc nội bộ hoặc trang con /lich-am/* cho bot crawl nhưng noindex, follow
-    $isNonMainPage = request()->is('lich-am/*');
+
+    // Nhóm 2 (noindex, follow): Trang con ngày/năm lịch âm & trang có tham số lọc nội bộ (cho bot đi qua link nhưng dồn SEO về trang chính)
+    $isNoIndexFollowRoute = request()->is('lich-am/*') && ! request()->is('lich-am/lich-cua-toi*');
 @endphp
-@if (trim($__env->yieldContent('robots')))
-    <meta name="robots" content="@yield('robots')">
+@if ($explicitRobots !== '')
+    <meta name="robots" content="{{ $explicitRobots }}">
 @elseif ($isNoFollowRoute)
     <meta name="robots" content="noindex, nofollow">
-@elseif ($hasQueryParams || $isNonMainPage)
+@elseif ($hasFunctionalQueryParams || $isNoIndexFollowRoute)
     <meta name="robots" content="noindex, follow">
 @else
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">

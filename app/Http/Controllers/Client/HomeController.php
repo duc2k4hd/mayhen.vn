@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Cache;
 
 class HomeController extends Controller
 {
-    public const GUEST_HTML_CACHE_KEY = 'mayhen_home_guest_html_v1';
+    public const GUEST_HTML_CACHE_KEY = 'mayhen_home_guest_html_v2';
 
     /**
      * Runtime In-Memory Static Memoization cho các worker PHP (FPM / Octane).
@@ -34,6 +34,7 @@ class HomeController extends Controller
         self::$memoizedReviews = null;
         self::$memoizedHeroBanner = null;
         self::$memoizedHeroBannerMobile = null;
+        Cache::forget('mayhen_home_guest_html_v1');
         Cache::forget(self::GUEST_HTML_CACHE_KEY);
     }
 
@@ -152,7 +153,7 @@ class HomeController extends Controller
         $renderedHtml = view('client.pages.home', $viewData)->render();
         $minifiedHtml = $this->minifyHtmlSafely($renderedHtml);
 
-        if ($isCacheableGuest) {
+        if ($isCacheableGuest && ! str_contains(strtolower($minifiedHtml), 'noindex')) {
             $token = (string) csrf_token();
             $cacheableHtml = $token !== ''
                 ? str_replace($token, '__MAYHEN_CSRF_TOKEN__', $minifiedHtml)
@@ -180,7 +181,11 @@ class HomeController extends Controller
             return false;
         }
 
-        $trackingExact = ['fbclid', 'gclid', 'dclid', 'msclkid', 'zarsource', 'ref', 'mc_cid', 'mc_eid', '_ga', '_gl', 'perf'];
+        $trackingExact = [
+            'fbclid', 'gclid', 'dclid', 'msclkid', 'ttclid', 'yclid',
+            'zarsource', 'ref', 'mc_cid', 'mc_eid', '_ga', '_gl', 'perf',
+            'fb_action_ids', 'fb_action_types', 'fb_source', 's',
+        ];
         foreach (array_keys($query) as $key) {
             $lower = strtolower((string) $key);
             if (in_array($lower, $trackingExact, true) || str_starts_with($lower, 'utm_')) {
