@@ -339,7 +339,7 @@
                 ['role' => 'vision', 'title' => 'AI 1 · Palm Vision Analyst (Đọc Ảnh)', 'desc' => 'Model mặc định: ag/gemini-4-hydrogen-medium. Chỉ nhận ảnh bàn tay để trích xuất cấu trúc.', 'cfg' => $visionConfig],
                 ['role' => 'interpretation', 'title' => 'AI 2 · Palm Interpretation Writer (Viết Báo Cáo)', 'desc' => 'Model mặc định: cx/gpt-6-luna. Chỉ nhận JSON Canonical + Rule đã duyệt, không bao giờ nhận ảnh.', 'cfg' => $interpConfig],
             ] as $block)
-                @php $cfgJson = $block['cfg']['config'] ?? []; @endphp
+                @php $cfgJson = $block['cfg']['config_json'] ?? $block['cfg']['config'] ?? []; @endphp
                 <div class="mayhen_admin_palmistry_card">
                     <div class="mayhen_admin_palmistry_card_head">
                         <div>
