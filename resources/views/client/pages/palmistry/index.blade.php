@@ -163,7 +163,7 @@
                             <li><strong>Chuẩn tệp an toàn:</strong> Chỉ nhận 1 ảnh tĩnh JPEG, PNG hoặc WebP tối đa 10 MB, cạnh ngắn từ 720px trở lên.</li>
                         </ul>
                         <div class="mayhen_palmistry_privacy_note">
-                            <strong>Minh bạch dữ liệu cá nhân (Luật 91/2025/QH15):</strong> Ảnh tải lên được tách toàn bộ metadata EXIF/GPS, lưu trữ riêng tư (không xuất hiện trên Google) và tự động xóa khi hết hạn. Bạn có thể tự xóa hoàn toàn ảnh và hồ sơ bất cứ lúc nào trong mục Lịch sử.
+                            <strong>Minh bạch dữ liệu cá nhân (Luật 91/2025/QH15):</strong> Ảnh tải lên được tách toàn bộ metadata EXIF/GPS, lưu trữ riêng tư (không xuất hiện trên Google) và chỉ hiển thị cho chính tài khoản của bạn.
                         </div>
                     </div>
 

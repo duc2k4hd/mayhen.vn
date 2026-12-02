@@ -422,11 +422,8 @@ class PalmistryController extends Controller
             ->with(['latestReport', 'canonicalData', 'image'])
             ->where('user_id', $user->id)
             ->whereNull('reused_from_request_id')
-            ->where('current_stage', '!=', 'DELETED_BY_USER')
             ->whereIn('status', [
                 PalmistryRequestStatus::Completed->value,
-                PalmistryRequestStatus::Failed->value,
-                PalmistryRequestStatus::Rejected->value,
                 ...PalmistryRequestStatus::activeStatuses(),
             ])
             ->latest('id')
@@ -467,17 +464,10 @@ class PalmistryController extends Controller
 
     public function destroy(Request $request, string $uuid): JsonResponse
     {
-        $palmRequest = PalmistryRequest::query()->with(['image', 'canonicalData'])->where('uuid', $uuid)->first();
-        if (! $palmRequest || ! $request->user() || Gate::forUser($request->user())->denies('delete', $palmRequest)) {
-            return $this->errorResponse(PalmistryErrorCode::UnauthorizedAccess);
-        }
-
-        $this->pipeline->deleteUserAnalysis($palmRequest);
-
-        return response()->json([
-            'success' => true,
-            'data' => ['deleted' => true, 'uuid' => $uuid],
-        ])->header('Cache-Control', 'private, no-store');
+        // Users are not permitted to delete created analyses; records & assets are preserved for Admin analytics and quality improvement.
+        return $this->errorResponse(PalmistryErrorCode::UnauthorizedAccess, [
+            'message' => 'Hồ sơ phân tích được lưu trữ cố định trong tài khoản của bạn và không hỗ trợ tự xóa.',
+        ]);
     }
 
     public function privateImage(Request $request, string $uuid, string $variant): StreamedResponse|JsonResponse

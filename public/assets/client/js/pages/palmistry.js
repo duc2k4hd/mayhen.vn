@@ -968,11 +968,6 @@ class PalmistryApp {
                     actions.appendChild(openLink);
                 }
 
-                const delBtn = createEl('button', 'mayhen_palmistry_btn mayhen_palmistry_btn--ghost', 'Xóa');
-                delBtn.type = 'button';
-                delBtn.addEventListener('click', () => this.deleteHistoryItem(row.uuid));
-                actions.appendChild(delBtn);
-
                 card.appendChild(actions);
                 grid.appendChild(card);
             });
