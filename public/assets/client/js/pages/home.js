@@ -871,6 +871,22 @@ function initGridPeekButtons() {
     const subgrid = document.querySelector('.mayhen_home_showcase_subgrid_wrap');
     if (!subgrid) return;
 
+    // Nâng cấp sang ảnh full-page khi khách rê chuột / focus vào thẻ mẫu (giữ đẹp mà không ngốn RAM lúc đầu)
+    const upgradeFullPagePreview = (target) => {
+        const card = target.closest('.mayhen_home_template_card');
+        if (!card) return;
+        const img = card.querySelector('img[data-full-src]');
+        if (!img) return;
+        const fullSrc = img.getAttribute('data-full-src');
+        if (fullSrc && img.getAttribute('src') !== fullSrc) {
+            img.setAttribute('src', fullSrc);
+            img.removeAttribute('data-full-src');
+        }
+    };
+
+    subgrid.addEventListener('pointerenter', (e) => upgradeFullPagePreview(e.target), true);
+    subgrid.addEventListener('focusin', (e) => upgradeFullPagePreview(e.target));
+
     // Event delegation trên subgrid wrap
     subgrid.addEventListener('click', (e) => {
         const peekBtn = e.target.closest('[data-mayhen-showcase-peek-btn]');

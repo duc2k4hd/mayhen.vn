@@ -798,7 +798,10 @@
                 <div class="mayhen_templates_grid">
                     @foreach ($galleryTemplates as $tpl)
                         @php
-                            $cardThumbImg = $tpl->thumbnail_url ?: ($tpl->full_page_preview ?? '');
+                            $fullPageImg = $tpl->full_page_preview ?? $tpl->thumbnail_url;
+                            $cardThumbImg = $tpl->thumbnail_url ?: $fullPageImg;
+                            $initialPanY = ($tpl->slug === 'luu-but-ngay-chung-doi') ? '-9370px' : '-500px';
+                            $initialPanDur = ($tpl->slug === 'luu-but-ngay-chung-doi') ? '55s' : '18s';
                         @endphp
                         <article class="mayhen_home_template_card"
                                  data-slug="{{ $tpl->slug }}"
@@ -810,8 +813,13 @@
                                  data-mayhen-showcase-peek-btn
                                  style="cursor: pointer;"
                                  title="Bấm để xem thử trực tiếp mẫu thiệp {{ $tpl->name }}">
-                                <div class="mayhen_home_showcase_pan_wrap">
+                                <div class="mayhen_home_showcase_pan_wrap hover-pan"
+                                     data-mayhen-pan-wrap
+                                     style="--pan-y: {{ $initialPanY }}; --pan-dur: {{ $initialPanDur }};">
                                     <img src="{{ $cardThumbImg }}"
+                                         @if (!empty($fullPageImg) && $fullPageImg !== $cardThumbImg)
+                                             data-full-src="{{ $fullPageImg }}"
+                                         @endif
                                          alt="Mẫu thiệp cưới đẹp {{ $tpl->name }}"
                                          class="mayhen_home_showcase_pan_img"
                                          width="334"
