@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\CoupleCompatibilityFollowup;
 use App\Models\CoupleCompatibilityReport;
 use App\Models\User;
+use App\Services\AiQuotaConfigService;
 use App\Services\Bazi\BaziRegistry;
 use App\Services\Bazi\BaziSafetyGuardService;
 use App\Services\Marriage\CaoLyRegistry;
@@ -413,8 +414,11 @@ class MarriageCompatibilityController extends Controller
         }
 
         $slug = $user->isAdmin() ? 'pro' : $this->planAccess->getEffectivePlanSlug($user);
-        $tierKey = array_key_exists($slug, self::TIER_LIMITS) ? $slug : 'premium';
-        $cfg = self::TIER_LIMITS[$tierKey];
+        $tierKey = array_key_exists($slug, self::TIER_LIMITS) ? $slug : 'free';
+        $cfg = array_merge(
+            self::TIER_LIMITS[$tierKey],
+            app(AiQuotaConfigService::class)->getPolicy('marriage', $tierKey)
+        );
 
         $todayStart = now('Asia/Ho_Chi_Minh')->startOfDay()->setTimezone(config('app.timezone', 'UTC'));
         $dbUsed = CoupleCompatibilityReport::where('user_id', $user->id)->where('created_at', '>=', $todayStart)->count();

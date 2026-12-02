@@ -269,7 +269,8 @@
                                         · <a href="{{ route('pricing') }}" style="color: #F2DFB3; text-decoration: underline;">Nâng cấp Plus/Pro</a>
                                     @endif
                                 @else
-                                    ✦ Đăng nhập để rút bài &amp; luận giải AI 6 tầng (<strong>Free:</strong> chỉ xem cơ bản · <strong>Premium 0đ:</strong> 1–3 lá · 1 lượt luận · <strong>Plus:</strong> 5 lá · 3 lượt/ngày, cách 5 phút · <strong>Pro:</strong> 7–10 lá · 10 lượt/ngày, cách 5 phút).
+                                    @php($tarotQuotaCfg = app(\App\Services\AiQuotaConfigService::class))
+                                    ✦ Đăng nhập để rút bài &amp; luận giải AI 6 tầng (<strong>Free:</strong> {{ $tarotQuotaCfg->formatTierSummary('free', 'tarot') }} · <strong>Premium 0đ:</strong> 1–3 lá · {{ $tarotQuotaCfg->formatTierSummary('premium', 'tarot') }} · <strong>Plus:</strong> 5 lá · {{ $tarotQuotaCfg->formatTierSummary('plus', 'tarot') }} · <strong>Pro:</strong> 7–10 lá · {{ $tarotQuotaCfg->formatTierSummary('pro', 'tarot') }}).
                                 @endif
                             </div>
                             <div style="display: flex; flex-wrap: wrap; gap: 10px;">

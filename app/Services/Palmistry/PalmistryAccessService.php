@@ -8,6 +8,7 @@ use App\Enums\PalmistryRequestStatus;
 use App\Models\PalmistryQuotaReservation;
 use App\Models\PalmistryRequest;
 use App\Models\User;
+use App\Services\AiQuotaConfigService;
 use App\Services\PlanAccessService;
 use Carbon\Carbon;
 
@@ -186,14 +187,16 @@ class PalmistryAccessService
      */
     protected function resolvePlanQuotaRule(User $user, string $planSlug, ?int $subscriptionId, Carbon $now): array
     {
-        if ($planSlug === 'free') {
-            $freeEnabled = $this->settings->bool('free_access_enabled', false);
+        $central = app(AiQuotaConfigService::class)->getPolicy('palmistry', $planSlug);
 
-            return [$freeEnabled ? 1 : 0, 0, 'none', 'free'];
+        if ($planSlug === 'free') {
+            $freeEnabled = $this->settings->bool('free_access_enabled', $central['daily_limit'] > 0);
+
+            return [$freeEnabled ? max(1, $central['daily_limit']) : 0, 0, 'none', 'free'];
         }
 
         if ($planSlug === 'premium') {
-            $limit = max(0, $this->settings->int('premium_period_limit', 1));
+            $limit = max(0, $this->settings->int('premium_period_limit', $central['daily_limit']));
             $periodAnchor = $subscriptionId
                 ? 'order_'.$subscriptionId
                 : ($user->plan_started_at ? 'start_'.$user->plan_started_at->format('YmdHis') : 'account_initial');
@@ -202,15 +205,15 @@ class PalmistryAccessService
         }
 
         if ($planSlug === 'plus') {
-            $limit = max(0, $this->settings->int('plus_daily_limit', 3));
-            $cooldown = max(0, $this->settings->int('plus_cooldown_seconds', 300));
+            $limit = max(0, $this->settings->int('plus_daily_limit', $central['daily_limit']));
+            $cooldown = max(0, $this->settings->int('plus_cooldown_seconds', $central['cooldown_seconds']));
 
             return [$limit, $cooldown, 'daily', 'plus_day_'.$now->format('Y-m-d')];
         }
 
         // Pro
-        $limit = max(0, $this->settings->int('pro_daily_limit', 10));
-        $cooldown = max(0, $this->settings->int('pro_cooldown_seconds', 300));
+        $limit = max(0, $this->settings->int('pro_daily_limit', $central['daily_limit']));
+        $cooldown = max(0, $this->settings->int('pro_cooldown_seconds', $central['cooldown_seconds']));
 
         return [$limit, $cooldown, 'daily', 'pro_day_'.$now->format('Y-m-d')];
     }

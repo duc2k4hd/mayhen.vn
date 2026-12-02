@@ -512,7 +512,8 @@
             </details>
             <details class="mayhen_tuvi_faq_item">
                 <summary>Lập lá số và luận giải AI có giới hạn lượt không?</summary>
-                <p>Khách dùng gói <strong>Free</strong> chỉ xem bản cơ bản; thành viên gói <strong>Premium 0đ</strong> được 1 lượt luận giải AI; gói <strong>Plus</strong> có 3 lượt/ngày (cách nhau 5 phút/lần); gói <strong>Pro</strong> có 10 lượt/ngày (cách nhau 5 phút/lần). Mọi lá số đã lưu đều có thể mở xem lại không giới hạn trong Hồ Sơ Thiên Mệnh.</p>
+                @php($tuviQuotaCfg = app(\App\Services\AiQuotaConfigService::class))
+                <p>Khách dùng gói <strong>Free</strong>: {{ $tuviQuotaCfg->formatTierSummary('free', 'tuvi') }}; thành viên gói <strong>Premium 0đ</strong>: {{ $tuviQuotaCfg->formatTierSummary('premium', 'tuvi') }}; gói <strong>Plus</strong>: {{ $tuviQuotaCfg->formatTierSummary('plus', 'tuvi') }}; gói <strong>Pro</strong>: {{ $tuviQuotaCfg->formatTierSummary('pro', 'tuvi') }}. Mọi lá số đã lưu đều có thể mở xem lại không giới hạn trong Hồ Sơ Thiên Mệnh.</p>
             </details>
         </div>
     </section>

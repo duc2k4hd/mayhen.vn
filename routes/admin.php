@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminAcceptanceAuditController;
+use App\Http\Controllers\Admin\AdminAiQuotaController;
 use App\Http\Controllers\Admin\AdminAnalyticsController;
 use App\Http\Controllers\Admin\AdminAnnouncementController;
 use App\Http\Controllers\Admin\AdminAssetDiagnosticsController;
@@ -95,6 +96,13 @@ Route::middleware('admin.auth')->group(function () {
         Route::post('/retention/prune', [AdminToolsHubController::class, 'runRetentionPrune'])->middleware('admin.manager')->name('prune');
         Route::get('/export/{scope}', [AdminToolsHubController::class, 'exportCsv'])->name('export');
         Route::get('/export-ai-jsonl/{toolKey?}', [AdminToolsHubController::class, 'exportAiJsonl'])->name('export_ai_jsonl');
+    });
+
+    // Quản Trị Hạn Mức Luận Giải AI (Chung & Từng Công Cụ — /admin/ai-quotas)
+    Route::prefix('ai-quotas')->name('ai_quotas.')->group(function () {
+        Route::get('/', [AdminAiQuotaController::class, 'index'])->name('index');
+        Route::post('/', [AdminAiQuotaController::class, 'update'])->middleware('admin.manager')->name('update');
+        Route::post('/reset', [AdminAiQuotaController::class, 'reset'])->middleware('admin.manager')->name('reset');
     });
 
     // Quản Trị Xem Chỉ Tay — Mây Hẹn The Art of Palmistry (/admin/palmistry)

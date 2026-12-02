@@ -1,0 +1,351 @@
+/* Mây Hẹn Admin — AI Quota Central Control (/admin/ai-quotas) */
+.mayhen_admin_aiquota_page {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+
+.mayhen_admin_aiquota_header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+}
+
+.mayhen_admin_aiquota_title {
+    margin: 0 0 6px;
+    font-size: 24px;
+    font-weight: 700;
+    color: #1F1D1B;
+}
+
+.mayhen_admin_aiquota_subtitle {
+    margin: 0;
+    font-size: 14px;
+    color: #5C564F;
+    max-width: 760px;
+    line-height: 1.55;
+}
+
+.mayhen_admin_aiquota_header_actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+}
+
+.mayhen_admin_aiquota_alert {
+    padding: 13px 16px;
+    border-radius: 12px;
+    background: #ECF7F0;
+    border: 1px solid #B7DFC5;
+    color: #1A5C38;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.mayhen_admin_aiquota_card {
+    background: #FFFFFF;
+    border: 1px solid #E8E1D6;
+    border-radius: 16px;
+    padding: 22px 24px;
+    box-shadow: 0 6px 20px rgba(31, 29, 27, 0.04);
+}
+
+.mayhen_admin_aiquota_card_head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #F0EAE0;
+}
+
+.mayhen_admin_aiquota_card_title {
+    margin: 0 0 4px;
+    font-size: 17px;
+    font-weight: 700;
+    color: #1F1D1B;
+}
+
+.mayhen_admin_aiquota_card_desc {
+    margin: 0;
+    font-size: 13px;
+    color: #6E675F;
+}
+
+.mayhen_admin_aiquota_global_grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.mayhen_admin_aiquota_tier_box {
+    background: #FAF8F4;
+    border: 1px solid #E7DFD2;
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.mayhen_admin_aiquota_tier_box.is-pro {
+    border-color: #C7A46B;
+    background: #FCF9F2;
+}
+
+.mayhen_admin_aiquota_tier_head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.mayhen_admin_aiquota_tier_name {
+    font-size: 15px;
+    font-weight: 700;
+    color: #1F1D1B;
+}
+
+.mayhen_admin_aiquota_tier_badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: #EFE9DE;
+    color: #5C4B32;
+}
+
+.mayhen_admin_aiquota_field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.mayhen_admin_aiquota_label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #5C564F;
+}
+
+.mayhen_admin_aiquota_input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 8px 11px;
+    border: 1px solid #D9CFC0;
+    border-radius: 9px;
+    background: #FFFFFF;
+    color: #1F1D1B;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.mayhen_admin_aiquota_input:focus {
+    outline: none;
+    border-color: #1E4D3B;
+    box-shadow: 0 0 0 3px rgba(30, 77, 59, 0.1);
+}
+
+.mayhen_admin_aiquota_preview_pill {
+    margin-top: 2px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: #FFFFFF;
+    border: 1px dashed #D9CFC0;
+    font-size: 12px;
+    color: #1E4D3B;
+    font-weight: 600;
+}
+
+.mayhen_admin_aiquota_modules_grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.mayhen_admin_aiquota_module_card {
+    background: #FFFFFF;
+    border: 1px solid #E7DFD2;
+    border-radius: 14px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    transition: border-color 0.18s ease;
+}
+
+.mayhen_admin_aiquota_module_card.is-custom {
+    border-color: #1E4D3B;
+    box-shadow: 0 8px 22px rgba(30, 77, 59, 0.06);
+}
+
+.mayhen_admin_aiquota_module_head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.mayhen_admin_aiquota_module_name {
+    margin: 0 0 3px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #1F1D1B;
+}
+
+.mayhen_admin_aiquota_module_route {
+    font-size: 12px;
+    color: #7D7469;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.mayhen_admin_aiquota_mode_switch {
+    display: inline-flex;
+    background: #F4EFE6;
+    border: 1px solid #E4DBCC;
+    border-radius: 999px;
+    padding: 3px;
+    gap: 3px;
+}
+
+.mayhen_admin_aiquota_mode_btn {
+    border: none;
+    background: transparent;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #5C564F;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.mayhen_admin_aiquota_mode_btn.is-active {
+    background: #1E4D3B;
+    color: #FFFFFF;
+}
+
+.mayhen_admin_aiquota_inherited_note {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #FAF8F4;
+    border: 1px solid #EFE9DE;
+    font-size: 12.5px;
+    color: #5C564F;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.mayhen_admin_aiquota_inherited_chip {
+    background: #FFFFFF;
+    border: 1px solid #E4DBCC;
+    border-radius: 999px;
+    padding: 3px 9px;
+    font-size: 12px;
+    color: #2A2724;
+}
+
+.mayhen_admin_aiquota_custom_table {
+    display: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.mayhen_admin_aiquota_module_card.is-custom .mayhen_admin_aiquota_custom_table {
+    display: grid;
+}
+
+.mayhen_admin_aiquota_module_card.is-custom .mayhen_admin_aiquota_inherited_note {
+    display: none;
+}
+
+.mayhen_admin_aiquota_mini_tier {
+    background: #FAF8F4;
+    border: 1px solid #E7DFD2;
+    border-radius: 10px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.mayhen_admin_aiquota_mini_title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #1F1D1B;
+}
+
+.mayhen_admin_aiquota_mini_row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.mayhen_admin_aiquota_footer_bar {
+    position: sticky;
+    bottom: 16px;
+    z-index: 20;
+    background: rgba(255, 255, 255, 0.96);
+    border: 1px solid #D9CFC0;
+    border-radius: 14px;
+    padding: 14px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 12px 30px rgba(31, 29, 27, 0.1);
+    backdrop-filter: blur(8px);
+}
+
+.mayhen_admin_aiquota_btn_primary {
+    border: none;
+    background: #1E4D3B;
+    color: #FFFFFF;
+    padding: 10px 20px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.mayhen_admin_aiquota_btn_primary:hover {
+    background: #163B2D;
+}
+
+.mayhen_admin_aiquota_btn_ghost {
+    border: 1px solid #D9CFC0;
+    background: #FFFFFF;
+    color: #3D3832;
+    padding: 9px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.mayhen_admin_aiquota_btn_ghost:hover {
+    background: #FAF7F1;
+}
+
+@media (max-width: 1120px) {
+    .mayhen_admin_aiquota_global_grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .mayhen_admin_aiquota_modules_grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 640px) {
+    .mayhen_admin_aiquota_global_grid,
+    .mayhen_admin_aiquota_custom_table {
+        grid-template-columns: 1fr;
+    }
+}

@@ -12,6 +12,7 @@ use App\Models\NumerologyReading;
 use App\Models\NumerologyRelationshipReport;
 use App\Models\User;
 use App\Rules\NoProfanity;
+use App\Services\AiQuotaConfigService;
 use App\Services\Numerology\NumerologyAiInterpreterService;
 use App\Services\Numerology\NumerologyCalculationEngine;
 use App\Services\Numerology\NumerologyKnowledgeService;
@@ -905,8 +906,8 @@ class NumerologyController extends Controller
     {
         $planSlug = $user
             ? ($user->isAdmin() ? 'pro' : $this->planAccess->getEffectivePlanSlug($user))
-            : 'premium';
-        $tier = self::TIER_LIMITS[$planSlug] ?? self::TIER_LIMITS['premium'];
+            : 'free';
+        $tier = app(AiQuotaConfigService::class)->getPolicy('numerology', $planSlug);
 
         if (! $user) {
             return [

@@ -9,6 +9,7 @@ use App\Models\TarotReading;
 use App\Models\TarotReadingFollowup;
 use App\Models\TarotReadingJournal;
 use App\Models\User;
+use App\Services\AiQuotaConfigService;
 use App\Services\PlanAccessService;
 use App\Services\Tarot\TarotAiInterpreterService;
 use App\Services\Tarot\TarotDeckRegistry;
@@ -1010,8 +1011,12 @@ class TarotController extends Controller
     {
         $planSlug = $user
             ? ($user->isAdmin() ? 'pro' : $this->planAccess->getEffectivePlanSlug($user))
-            : 'premium';
-        $policy = self::TIER_LIMITS[$planSlug] ?? self::TIER_LIMITS['premium'];
+            : 'free';
+        $basePolicy = self::TIER_LIMITS[$planSlug] ?? self::TIER_LIMITS['free'];
+        $policy = array_merge(
+            $basePolicy,
+            app(AiQuotaConfigService::class)->getPolicy('tarot', $planSlug)
+        );
 
         if (! $user) {
             return [

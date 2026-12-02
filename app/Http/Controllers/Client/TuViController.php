@@ -12,6 +12,7 @@ use App\Models\TuViProfile;
 use App\Models\TuViSynastryReport;
 use App\Models\User;
 use App\Rules\NoProfanity;
+use App\Services\AiQuotaConfigService;
 use App\Services\PlanAccessService;
 use App\Services\TuVi\TuViAiInterpreterService;
 use App\Services\TuVi\TuViCalculationEngine;
@@ -836,8 +837,8 @@ class TuViController extends Controller
     {
         $planSlug = $user
             ? ($user->isAdmin() ? 'pro' : $this->planAccess->getEffectivePlanSlug($user))
-            : 'premium';
-        $policy = self::TIER_LIMITS[$planSlug] ?? self::TIER_LIMITS['premium'];
+            : 'free';
+        $policy = app(AiQuotaConfigService::class)->getPolicy('tuvi', $planSlug);
 
         if (! $user) {
             return [

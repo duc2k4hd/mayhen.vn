@@ -9,6 +9,7 @@ use App\Models\PersonalityCoupleReport;
 use App\Models\PersonalityFollowup;
 use App\Models\PersonalitySession;
 use App\Models\User;
+use App\Services\AiQuotaConfigService;
 use App\Services\Personality\PersonalityAiInterpreterService;
 use App\Services\Personality\PersonalityArtworkService;
 use App\Services\Personality\PersonalityCoupleEngine;
@@ -784,7 +785,7 @@ class PersonalityController extends Controller
     {
         $tierSlug = $this->planAccess->getEffectivePlanSlug($user);
         $tierLabel = $this->planAccess->getTierLabel($tierSlug);
-        $cfg = self::TIER_LIMITS[$tierSlug] ?? self::TIER_LIMITS['premium'];
+        $cfg = app(AiQuotaConfigService::class)->getPolicy('personality', $tierSlug);
         $dailyLimit = (int) $cfg['daily_limit'];
 
         if (! $user) {

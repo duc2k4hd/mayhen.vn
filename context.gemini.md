@@ -2649,3 +2649,22 @@ php artisan serve
   - Giao diện & Bảng giá: [`pricing.blade.php`](resources/views/client/pages/pricing.blade.php), [`tarot/index.blade.php`](resources/views/client/pages/tarot/index.blade.php), [`tuvi/index.blade.php`](resources/views/client/pages/tuvi/index.blade.php).
 - **Kiểm chứng**:
   - Cập nhật & chạy kiểm thử Pest trên [`TuViFeatureTest.php`](tests/Feature/TuViFeatureTest.php), [`NumerologyFeatureTest.php`](tests/Feature/NumerologyFeatureTest.php), [`IchingFeatureTest.php`](tests/Feature/IchingFeatureTest.php), [`PalmistryFeatureTest.php`](tests/Feature/PalmistryFeatureTest.php) và [`PalmistrySecurityAndGateTest.php`](tests/Unit/PalmistrySecurityAndGateTest.php): toàn bộ test phân tầng quota mới đều **PASS**; Laravel Pint: **passed**.
+
+---
+
+### Đề án #166: Xây Trang Quản Trị Hạn Mức AI Tập Trung (`/admin/ai-quotas`) — Nguồn Chân Lý Duy Nhất Đồng Bộ 100% Chung & Riêng Cho 8 Công Cụ AI, Bảng Giá & Toàn Bộ View
+- **Kiến trúc Single Source of Truth ([`AiQuotaConfigService.php`](app/Services/AiQuotaConfigService.php))**:
+  - Lưu ma trận cấu hình trong `platform_settings` (`group = 'ai_quotas'`, `key = 'matrix_v1'`), cache bộ nhớ + Laravel Cache (0 DB query thừa ở phía khách hàng), xóa cache tức thì khi Admin lưu và ghi `AuditLogger`.
+  - Hỗ trợ **2 tầng thiết lập linh hoạt**:
+    1. **Cấu hình chung toàn hệ thống** cho 4 gói (`Free`, `Premium`, `Plus`, `Pro`: Số lượt luận AI & Giãn cách theo phút).
+    2. **Thiết lập riêng cho từng công cụ** trong cả 8 phân hệ (`tuvi`, `numerology`, `bazi`, `iching`, `tarot`, `marriage`, `personality`, `palmistry`): bật chế độ **Dùng chung** (tự động ăn theo cấu hình chung) hoặc **Tùy chỉnh riêng** (ghi đè riêng hạn mức & thời gian chờ cho từng công cụ).
+  - Tự động đồng bộ ngược vào bảng `palmistry_settings` (`free_access_enabled`, `premium_period_limit`, `plus_daily_limit`, `plus_cooldown_seconds`, `pro_daily_limit`, `pro_cooldown_seconds`) để `/admin/palmistry` luôn khớp 100%.
+- **Đồng bộ 100% Backend & View (không còn hardcode lệch số)**:
+  - Toàn bộ 8 phân hệ (`TuViController`, `NumerologyController`, `BaziController`, `IchingController`, `TarotController`, `MarriageCompatibilityController`, `PersonalityController`, `PalmistryAccessService`) đều đọc trực tiếp từ `AiQuotaConfigService::getPolicy(...)`.
+  - Trang Bảng giá ([`pricing.blade.php`](resources/views/client/pages/pricing.blade.php)), [`tuvi/index.blade.php`](resources/views/client/pages/tuvi/index.blade.php) và [`tarot/index.blade.php`](resources/views/client/pages/tarot/index.blade.php) hiển thị động qua `AiQuotaConfigService::formatTierSummary(...)` — sửa trong Admin là trang khách đổi ngay tức thì.
+- **Trang Admin chuyên biệt (`/admin/ai-quotas`, Pure Vanilla HTML/CSS/ES Modules)**:
+  - [`AdminAiQuotaController.php`](app/Http/Controllers/Admin/AdminAiQuotaController.php), [`routes/admin.php`](routes/admin.php) (`admin.ai_quotas.index|update|reset`, phân quyền `admin.manager`), menu sidebar **Hạn Mức AI** trong [`master.blade.php`](resources/views/admin/layouts/master.blade.php).
+  - Giao diện [`admin/pages/ai-quotas/index.blade.php`](resources/views/admin/pages/ai-quotas/index.blade.php), [`public/assets/admin/css/pages/ai-quotas.css`](public/assets/admin/css/pages/ai-quotas.css), [`public/assets/admin/js/pages/ai-quotas.js`](public/assets/admin/js/pages/ai-quotas.js): có nút chuyển đổi **Dùng chung / Tùy chỉnh riêng**, xem trước trực tiếp dòng hiển thị cho khách hàng, nút chép nhanh mức chung xuống ô tùy chỉnh và nút khôi phục mặc định chuẩn.
+- **Kiểm chứng**:
+  - [`AdminAiQuotaControlTest.php`](tests/Feature/AdminAiQuotaControlTest.php) + [`TuViFeatureTest.php`](tests/Feature/TuViFeatureTest.php) + [`NumerologyFeatureTest.php`](tests/Feature/NumerologyFeatureTest.php) + [`PalmistryFeatureTest.php`](tests/Feature/PalmistryFeatureTest.php): **27/27 PASS (307 assertions, 5.67s)** (kiểm chứng lưu cấu hình chung + ghi đè riêng cho Tử Vi → tự động đồng bộ `palmistry_settings`, `/bang-gia`, `/tu-vi`, và khôi phục mặc định).
+  - `node --check public/assets/admin/js/pages/ai-quotas.js`: **0 lỗi**; Laravel Pint: **passed**.

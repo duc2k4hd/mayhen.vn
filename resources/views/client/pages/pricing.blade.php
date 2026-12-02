@@ -262,7 +262,7 @@
                             'Chia sẻ Zalo cá nhân hóa tên khách & Bác sĩ chất lượng thiệp',
                             'Bảo vệ mật khẩu thiệp, quản lý Album, Hành trình yêu & Dresscode',
                             'Xuất bản Gia Phả Online (tối đa 3 cây) & Lưu Lịch Gia Đình (.ics)',
-                            '2 hồ sơ Kế hoạch cưới & 1 lượt luận AI cho mỗi công cụ',
+                            '2 hồ sơ Kế hoạch cưới & ' . app(\App\Services\AiQuotaConfigService::class)->formatTierSummary('premium') . ' cho mỗi công cụ',
                         ],
                         'plus' => [
                             'Bao gồm toàn bộ gói Premium + tạo tối đa 10 thiệp, lưu 6 tháng',
@@ -280,7 +280,7 @@
                             'Cổng QR Check-in Lễ Tân, Điều phối Realtime, Usher Tablet & Kiosk Sảnh',
                             'Màn hình Live Wall, Photo Drop QR & Tranh Ký Tên Vàng toàn màn hình',
                             'Hộp Thời Gian (Time Capsule), Gói dự phòng mất mạng & Xuất .ZIP trọn đời',
-                            'Xuất bản link thật Thiệp Sự Kiện, 30 gia phả · 10 lượt AI/ngày (5 phút/lần)',
+                            'Xuất bản link thật Thiệp Sự Kiện, 30 gia phả · ' . app(\App\Services\AiQuotaConfigService::class)->formatTierSummary('pro'),
                         ],
                         default => ($plan->features ?? []),
                     };
@@ -485,7 +485,7 @@
                         ['name' => 'Hệ sinh thái Thiệp Sự Kiện (Sinh nhật, Tân gia, Thôi nôi, Khai trương, Mừng thọ)', 'url' => route('event_invitations.index'), 'free' => 'Dùng thử', 'premium' => 'Dùng thử', 'plus' => 'Dùng thử', 'pro' => 'Xuất bản link thật'],
                         ['name' => 'Gia Phả Online 2D/3D (kéo thả, 4 mẫu di sản, khóa mật khẩu)', 'url' => route('family_tree.index'), 'free' => 'Tạo thử', 'premium' => 'Tối đa 3 cây', 'plus' => 'Tối đa 10 cây', 'pro' => 'Tối đa 30 cây'],
                         ['name' => 'Vạn Niên Lịch & Lịch Gia Đình Âm Lịch (đổi ngày, 24 tiết khí, ngày giỗ, xuất .ics)', 'url' => route('calendar.index'), 'free' => 'Tra cứu', 'premium' => 'Lưu & Xuất .ics', 'plus' => true, 'pro' => true],
-                        ['name' => 'Tử Vi Đẩu Số, Bát Tự (Tứ Trụ), Thần Số Học, Tarot, Kinh Dịch, Xem Tuổi Vợ Chồng, Xem Chỉ Tay, MBTI & Big Five', 'url' => route('tuvi.index'), 'free' => 'Chỉ xem cơ bản', 'premium' => '1 lượt luận AI', 'plus' => '3 lượt AI/ngày (5 phút/lần)', 'pro' => '10 lượt AI/ngày (5 phút/lần)'],
+                        ['name' => 'Tử Vi Đẩu Số, Bát Tự (Tứ Trụ), Thần Số Học, Tarot, Kinh Dịch, Xem Tuổi Vợ Chồng, Xem Chỉ Tay, MBTI & Big Five', 'url' => route('tuvi.index'), 'free' => app(\App\Services\AiQuotaConfigService::class)->formatTierSummary('free'), 'premium' => app(\App\Services\AiQuotaConfigService::class)->formatTierSummary('premium'), 'plus' => app(\App\Services\AiQuotaConfigService::class)->formatTierSummary('plus'), 'pro' => app(\App\Services\AiQuotaConfigService::class)->formatTierSummary('pro')],
                         ['name' => 'Trung tâm Hướng dẫn (/docs), Cẩm nang cưới, FAQ & Hỗ trợ kỹ thuật Ticket', 'url' => route('docs.index'), 'free' => 'Docs & FAQ', 'premium' => 'Ticket Hỗ trợ', 'plus' => 'Ưu tiên nhanh', 'pro' => 'Ưu tiên VIP'],
                     ],
                 ],

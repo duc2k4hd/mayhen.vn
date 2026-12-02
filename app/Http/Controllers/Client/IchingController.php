@@ -10,6 +10,7 @@ use App\Models\IchingReadingFollowup;
 use App\Models\IchingReadingJournal;
 use App\Models\User;
 use App\Rules\NoProfanity;
+use App\Services\AiQuotaConfigService;
 use App\Services\Iching\IchingAiInterpreterService;
 use App\Services\Iching\IchingHexagramEngine;
 use App\Services\Iching\IchingSafetyGuardService;
@@ -713,14 +714,17 @@ class IchingController extends Controller
     protected function resolveTierCastPolicy(?User $user): array
     {
         if (! $user) {
-            return array_merge(['plan_slug' => 'premium'], self::TIER_CAST_LIMITS['premium']);
+            return array_merge(
+                ['plan_slug' => 'free'],
+                app(AiQuotaConfigService::class)->getPolicy('iching', 'free')
+            );
         }
 
         $planSlug = $user->isAdmin()
             ? 'pro'
             : $this->planAccess->getEffectivePlanSlug($user);
 
-        $rule = self::TIER_CAST_LIMITS[$planSlug] ?? self::TIER_CAST_LIMITS['premium'];
+        $rule = app(AiQuotaConfigService::class)->getPolicy('iching', $planSlug);
 
         return array_merge(['plan_slug' => $planSlug], $rule);
     }
