@@ -129,7 +129,11 @@ class PalmistryPipelineService
                 $this->transition($request, PalmistryRequestStatus::VisionPending, 'VISION', 'PALMISTRY_DETECTING_PALM');
 
                 $visionSysPrompt = $this->resolvePromptContent($configSnap['vision']['system_prompt_id'] ?? null, 'PALM_VISION_SYSTEM_V1');
-                $visionUsrPrompt = $this->resolvePromptContent($configSnap['vision']['user_prompt_id'] ?? null, 'PALM_VISION_USER_V1');
+                $visionUsrPrompt = $this->appendSchemaContract(
+                    $this->resolvePromptContent($configSnap['vision']['user_prompt_id'] ?? null, 'PALM_VISION_USER_V1'),
+                    'palm-vision-v1.schema.json',
+                    'Output MUST strictly conform to the following JSON Schema (use exact top-level keys: schema_version, decision, reason_codes, image_assessment, hand, features; no additional properties; no prose outside JSON):'
+                );
 
                 $visionCall = $this->aiGateway->callVisionAnalyst($request, $image, $visionSysPrompt, $visionUsrPrompt, $configSnap['vision'] ?? []);
 
@@ -199,18 +203,22 @@ class PalmistryPipelineService
             $interpSysPrompt = $this->resolvePromptContent($configSnap['interpretation']['system_prompt_id'] ?? null, 'PALM_INTERPRETATION_SYSTEM_V1');
             $interpUsrTemplate = $this->resolvePromptContent($configSnap['interpretation']['user_prompt_id'] ?? null, 'PALM_INTERPRETATION_USER_V1');
 
-            $interpUsrPrompt = str_replace(
-                [
-                    '{{canonical_palm_data_json}}',
-                    '{{approved_interpretation_records_json}}',
-                    '{{allowed_section_keys_json}}',
-                ],
-                [
-                    json_encode($canonicalDataArr, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}',
-                    json_encode($ruleEval['approved_records'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '[]',
-                    json_encode($ruleEval['allowed_section_keys'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '[]',
-                ],
-                $interpUsrTemplate
+            $interpUsrPrompt = $this->appendSchemaContract(
+                str_replace(
+                    [
+                        '{{canonical_palm_data_json}}',
+                        '{{approved_interpretation_records_json}}',
+                        '{{allowed_section_keys_json}}',
+                    ],
+                    [
+                        json_encode($canonicalDataArr, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}',
+                        json_encode($ruleEval['approved_records'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '[]',
+                        json_encode($ruleEval['allowed_section_keys'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '[]',
+                    ],
+                    $interpUsrTemplate
+                ),
+                'palm-interpretation-v1.schema.json',
+                'Output MUST strictly conform to the following JSON Schema (exact top-level keys: schema_version, language, summary, sections, reflection_topics; no additional properties; every feature_id must come from CANONICAL_PALM_DATA.features and every rule_id must come from APPROVED_INTERPRETATION_RECORDS; plain Vietnamese text only, no Markdown asterisks/headings, no HTML, no URLs, no emoji):'
             );
 
             $interpCall = $this->aiGateway->callInterpretationWriter($request, $interpSysPrompt, $interpUsrPrompt, $configSnap['interpretation'] ?? []);
@@ -391,6 +399,21 @@ class PalmistryPipelineService
         }
 
         return $this->settings->activePrompt($fallbackKey)?->content ?? '';
+    }
+
+    protected function appendSchemaContract(string $prompt, string $schemaFilename, string $instruction): string
+    {
+        $path = resource_path('schemas/palmistry/'.$schemaFilename);
+        if (! is_file($path)) {
+            return $prompt;
+        }
+
+        $schemaRaw = trim((string) file_get_contents($path));
+        if ($schemaRaw === '') {
+            return $prompt;
+        }
+
+        return rtrim($prompt)."\n\n".$instruction."\n".$schemaRaw;
     }
 
     /**

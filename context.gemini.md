@@ -2550,8 +2550,9 @@ php artisan serve
   - Admin Panel (`/admin/palmistry`): 8 tab quản trị đầy đủ ([`AdminPalmistryController`](app/Http/Controllers/Admin/AdminPalmistryController.php), [`admin/pages/palmistry/index.blade.php`](resources/views/admin/pages/palmistry/index.blade.php)), ảnh Abuse Review làm mờ mặc định, kiểm tra kết nối 9router & Schema trực tiếp, quản lý phiên bản Model/Prompt/Audit Log.
 - **Tài liệu & Kiểm chứng**:
   - 5 tài liệu kỹ thuật hoàn chỉnh tại `docs/palmistry/` (`PALMISTRY_ARCHITECTURE_AND_DATABASE.md`, `PALMISTRY_AI_AND_SECURITY_SPEC.md`, `PALMISTRY_KNOWLEDGE_AND_SOURCE_REGISTRY.md`, `PALMISTRY_2D_3D_UX_AND_SEO.md`, `PALMISTRY_TESTING_DEPLOYMENT_AND_LIMITATIONS.md`).
-  - Bộ kiểm thử Pest [`PalmistrySecurityAndGateTest.php`](tests/Unit/PalmistrySecurityAndGateTest.php) & [`PalmistryFeatureTest.php`](tests/Feature/PalmistryFeatureTest.php): **20/20 PASS (116 assertions, 3.10s)**.
-  - Kiểm tra kết nối 9router thực tế (`http://localhost:20128/v1`): `ag/gemini-4-hydrogen-medium` & `cx/gpt-6-luna` đều LIVE (`ok: true`); `node --check` 4/4 ES Modules: 0 lỗi; Laravel Pint: clean; HTTP `/xem-chi-tay`: 200 (`105ms` cold / `36ms` warm).
+  - Bộ kiểm thử Pest [`PalmistrySecurityAndGateTest.php`](tests/Unit/PalmistrySecurityAndGateTest.php) & [`PalmistryFeatureTest.php`](tests/Feature/PalmistryFeatureTest.php): **20/20 PASS (116 assertions, 2.96s)**.
+  - Đã khắc phục lỗi `VISION_FAILED` (`INVALID_SCHEMA`) trên 9router thật bằng cách tự động gắn trực tiếp JSON Schema chính thức (`palm-vision-v1.schema.json` & `palm-interpretation-v1.schema.json`) vào prompt gửi đi trong [`PalmistryPipelineService::appendSchemaContract()`](app/Services/Palmistry/PalmistryPipelineService.php).
+  - Kiểm thử trực tiếp 2 bước AI thật trên ảnh bàn tay thực tế qua 9router (`http://localhost:20128/v1`): AI 1 `ag/gemini-4-hydrogen-medium` (`16.9s`, `schema_valid=true`, `Decision=PASS`, 6 đặc điểm) → AI 2 `cx/gpt-6-luna` (`57.5s`, 11 chương tiếng Việt) → Final Security Gate 15 lớp (`ok=true`, `errors=[]`). `node --check` 4/4 ES Modules: 0 lỗi; Laravel Pint: passed; HTTP `/xem-chi-tay`: 200 (`105ms` cold / `36ms` warm).
 
 ---
 
