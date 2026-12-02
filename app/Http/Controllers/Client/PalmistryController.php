@@ -176,7 +176,7 @@ class PalmistryController extends Controller
         $userProfile = PalmistryRuleEngineService::buildUserProfile(
             (string) $request->validated('gender'),
             (string) $request->validated('dominant_hand'),
-            (string) $request->validated('captured_hand')
+            null
         );
 
         // Exact same-user + same-profile deduplication BEFORE quota/cooldown reservation:

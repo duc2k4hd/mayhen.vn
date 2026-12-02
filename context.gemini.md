@@ -2671,3 +2671,12 @@ php artisan serve
 - **Kiểm chứng**:
   - [`AdminAiQuotaControlTest.php`](tests/Feature/AdminAiQuotaControlTest.php) + [`TuViFeatureTest.php`](tests/Feature/TuViFeatureTest.php) + [`NumerologyFeatureTest.php`](tests/Feature/NumerologyFeatureTest.php) + [`PalmistryFeatureTest.php`](tests/Feature/PalmistryFeatureTest.php): **28/28 PASS (321 assertions, 4.92s)** (kiểm chứng đồng bộ cấu hình chung/riêng, reset lượt riêng User A không ảnh hưởng User B, reset toàn hệ thống khôi phục User B, giữ nguyên lịch sử cũ và tuyệt đối không mở khóa tài khoản đang bị khóa).
   - `node --check public/assets/admin/js/pages/ai-quotas.js`: **0 lỗi**; Laravel Pint: **passed**.
+
+---
+
+### Đề án #167: Bỏ Ô Chọn "Bàn Tay Chụp", Chuyển Sang AI 1 Tự Nhận Diện Chuẩn Giải Phẫu Tay Trái/Phải Để Chống Lệch Ảnh & Chống Khách Phá
+- **Vấn đề đã khắc phục**: Trước đây cho người dùng tự bấm chọn `captured_hand` nên nếu khách bấm nhầm hoặc cố tình bấm "Tay phải" rồi tải ảnh "Tay trái", hệ thống vẫn luận theo chữ "Bàn tay phải".
+- **Giải pháp Phương án 1 (0 tốn thêm token, chống phá tuyệt đối)**:
+  - **Frontend** ([`index.blade.php`](resources/views/client/pages/palmistry/index.blade.php), [`palmistry.js`](public/assets/client/js/pages/palmistry.js)): Bỏ hẳn ô chọn *Ảnh chụp bàn tay nào?*, chỉ giữ **2 mục bắt buộc** là **Giới tính (`Nam`/`Nữ`)** và **Tay thuận (`Phải`/`Trái`)**; thêm hướng dẫn ưu tiên camera sau / tắt lật gương để nhận diện chuẩn.
+  - **Backend & AI 1**: [`StorePalmistryAnalysisRequest.php`](app/Http/Requests/StorePalmistryAnalysisRequest.php) bỏ `captured_hand`; [`PalmistryPipelineService.php`](app/Services/Palmistry/PalmistryPipelineService.php) bổ sung quy tắc giải phẫu vị trí ngón cái (`HANDEDNESS ANATOMY RULE`) cho AI 1; [`PalmistryCanonicalDataService.php`](app/Services/Palmistry/PalmistryCanonicalDataService.php) & [`PalmistryRuleEngineService.php`](app/Services/Palmistry/PalmistryRuleEngineService.php) chỉ tính vai trò **Tay chủ động / Tay nền tảng** và **Nam tả nữ hữu (Tiên thiên / Hậu thiên)** **SAU KHI AI 1 xác định xong `handedness` thật từ ảnh** (`profile_signature` rút gọn thành `"{gender}:{dominant_hand}"`).
+- **Kiểm chứng**: [`PalmistryFeatureTest.php`](tests/Feature/PalmistryFeatureTest.php) + [`PalmistrySecurityAndGateTest.php`](tests/Unit/PalmistrySecurityAndGateTest.php): **24/24 PASS (170 assertions, 3.94s)**; `node --check public/assets/client/js/pages/palmistry.js`: **0 lỗi**; Laravel Pint: **passed**.

@@ -62,7 +62,7 @@ class PalmistryApp {
         this.ritualStepTimer = null;
         this.ritualQuoteTimer = null;
         this.selectedFile = null;
-        this.userProfile = { gender: null, dominant_hand: null, captured_hand: null };
+        this.userProfile = { gender: null, dominant_hand: null };
         this.cameraStream = null;
         this.cameraMeterTimer = null;
         this.currentReport = null;
@@ -127,7 +127,7 @@ class PalmistryApp {
     }
 
     isProfileComplete() {
-        return Boolean(this.userProfile.gender && this.userProfile.dominant_hand && this.userProfile.captured_hand);
+        return Boolean(this.userProfile.gender && this.userProfile.dominant_hand);
     }
 
     bindProfileSelector() {
@@ -158,26 +158,22 @@ class PalmistryApp {
         const hint = this.root.querySelector('#palmProfileHint');
         if (!hint) return;
 
-        const { gender, dominant_hand: dom, captured_hand: cap } = this.userProfile;
-        if (!gender || !dom || !cap) {
+        const { gender, dominant_hand: dom } = this.userProfile;
+        if (!gender || !dom) {
             hint.classList.remove('is-ready');
             const missing = [];
             if (!gender) missing.push('Giới tính');
             if (!dom) missing.push('Tay thuận');
-            if (!cap) missing.push('Bàn tay chụp');
-            hint.textContent = `Bạn còn thiếu: ${missing.join(', ')}. Vui lòng chọn đủ cả 3 mục trước khi phân tích.`;
+            hint.textContent = `Bạn còn thiếu: ${missing.join(', ')}. Vui lòng chọn đủ cả 2 mục trước khi phân tích.`;
             return;
         }
 
         const genderVi = gender === 'female' ? 'Nữ' : 'Nam';
         const domVi = dom === 'left' ? 'Thuận tay trái' : 'Thuận tay phải';
-        const capVi = cap === 'left' ? 'Bàn tay trái' : 'Bàn tay phải';
-        const modernRole = cap === dom ? 'Tay chủ động (hiện tại & rèn luyện)' : 'Tay nền tảng (bẩm sinh & nội tâm)';
-        const isEasternPrimary = (gender === 'male' && cap === 'left') || (gender === 'female' && cap === 'right');
-        const easternRole = isEasternPrimary ? 'Tay Tiên thiên theo Nam tả nữ hữu' : 'Tay Hậu thiên theo Nam tả nữ hữu';
+        const easternPrimaryHand = gender === 'female' ? 'tay phải' : 'tay trái';
 
         hint.classList.add('is-ready');
-        hint.textContent = `Đã chọn: ${genderVi} · ${domVi} · Chụp ${capVi} → Luận theo ${modernRole} kết hợp ${easternRole}.`;
+        hint.textContent = `Đã chọn: ${genderVi} · ${domVi}. AI sẽ tự nhận diện bàn tay trái/phải từ ảnh chụp (với ${genderVi} giới, ${easternPrimaryHand} là Tay Tiên thiên theo Nam tả nữ hữu).`;
     }
 
     bindTabs() {
@@ -625,7 +621,7 @@ class PalmistryApp {
     async submitAnalysis() {
         if (this.isAnalyzing) return;
         if (!this.isProfileComplete()) {
-            this.showAlert('Vui lòng chọn đủ Giới tính (Nam/Nữ), Tay thuận và Bàn tay chụp trước khi phân tích.');
+            this.showAlert('Vui lòng chọn đủ Giới tính (Nam/Nữ) và Tay thuận trước khi phân tích.');
             return;
         }
         if (!this.selectedFile) {
@@ -643,7 +639,6 @@ class PalmistryApp {
         formData.append('image', this.selectedFile);
         formData.append('gender', this.userProfile.gender);
         formData.append('dominant_hand', this.userProfile.dominant_hand);
-        formData.append('captured_hand', this.userProfile.captured_hand);
         const idempKey = `palm_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
         formData.append('idempotency_key', idempKey);
 

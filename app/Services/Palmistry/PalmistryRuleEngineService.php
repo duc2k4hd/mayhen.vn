@@ -40,14 +40,34 @@ class PalmistryRuleEngineService
      *
      * @return array<string, mixed>
      */
-    public static function buildUserProfile(string $gender, string $dominantHand, string $capturedHand): array
+    public static function buildUserProfile(string $gender, string $dominantHand, ?string $capturedHand = null): array
     {
         $g = $gender === 'female' ? 'female' : 'male';
         $dom = $dominantHand === 'left' ? 'left' : 'right';
-        $cap = $capturedHand === 'left' ? 'left' : 'right';
+        $capNormalized = strtolower(trim((string) $capturedHand));
+        $cap = in_array($capNormalized, ['left', 'right'], true) ? $capNormalized : 'unknown';
 
         $genderVi = $g === 'female' ? 'Nữ' : 'Nam';
         $domVi = $dom === 'left' ? 'Thuận tay trái' : 'Thuận tay phải';
+
+        if ($cap === 'unknown') {
+            return [
+                'gender' => $g,
+                'gender_vi' => $genderVi,
+                'dominant_hand' => $dom,
+                'dominant_hand_vi' => $domVi,
+                'captured_hand' => 'unknown',
+                'captured_hand_vi' => 'Bàn tay trong ảnh',
+                'is_dominant_captured' => null,
+                'is_eastern_primary' => null,
+                'modern_role_label' => 'Tự động nhận diện từ ảnh',
+                'modern_role_explanation' => 'Ảnh chụp chưa đủ góc để phân biệt chắc chắn tay trái hay tay phải, vì vậy hệ thống luận tập trung vào hình thái các đường chỉ quan sát trực tiếp.',
+                'eastern_role_label' => 'Tự động đối chiếu Nam tả nữ hữu',
+                'eastern_role_explanation' => '',
+                'profile_signature' => "{$g}:{$dom}",
+            ];
+        }
+
         $capVi = $cap === 'left' ? 'Bàn tay trái' : 'Bàn tay phải';
 
         $isDominant = $cap === $dom;
@@ -80,7 +100,7 @@ class PalmistryRuleEngineService
             'modern_role_explanation' => $modernExplain,
             'eastern_role_label' => $easternLabel,
             'eastern_role_explanation' => $easternExplain,
-            'profile_signature' => "{$g}:{$dom}:{$cap}",
+            'profile_signature' => "{$g}:{$dom}",
         ];
     }
 

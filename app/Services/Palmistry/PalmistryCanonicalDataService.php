@@ -66,12 +66,22 @@ class PalmistryCanonicalDataService
         array $cvMetrics
     ): array {
         $configSnap = is_array($request->config_snapshot_json) ? $request->config_snapshot_json : [];
-        $userProfile = is_array($configSnap['user_profile'] ?? null) ? $configSnap['user_profile'] : null;
+        $rawUserProfile = is_array($configSnap['user_profile'] ?? null) ? $configSnap['user_profile'] : null;
         $hand = is_array($validatedVision['hand'] ?? null) ? $validatedVision['hand'] : ['handedness' => 'UNKNOWN', 'palm_bbox' => null];
-        $handedness = (string) ($hand['handedness'] ?? 'UNKNOWN');
-        if ($handedness === 'UNKNOWN' && is_string($userProfile['captured_hand'] ?? null)) {
-            $handedness = strtoupper($userProfile['captured_hand']);
+        $handedness = strtoupper((string) ($hand['handedness'] ?? 'UNKNOWN'));
+        if (! in_array($handedness, ['LEFT', 'RIGHT'], true)) {
+            $handedness = 'UNKNOWN';
         }
+
+        // Recompute user_profile authoritatively from AI 1's real visual handedness detection
+        // so the reading ALWAYS matches the actual palm in the photograph (never mismatched user selection).
+        $userProfile = $rawUserProfile !== null
+            ? PalmistryRuleEngineService::buildUserProfile(
+                (string) ($rawUserProfile['gender'] ?? 'male'),
+                (string) ($rawUserProfile['dominant_hand'] ?? 'right'),
+                $handedness === 'UNKNOWN' ? null : strtolower($handedness)
+            )
+            : null;
         $palmBbox = is_array($hand['palm_bbox'] ?? null) && count($hand['palm_bbox']) === 4
             ? array_map(static fn ($v): float => round((float) $v, 4), $hand['palm_bbox'])
             : [0.18, 0.20, 0.64, 0.64];

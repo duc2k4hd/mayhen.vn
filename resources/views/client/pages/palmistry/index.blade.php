@@ -159,7 +159,7 @@
                         <ul class="mayhen_palmistry_checklist">
                             <li><strong>Mở thẳng lòng bàn tay:</strong> Hướng thẳng vào camera, giữ khoảng cách 20–30 cm để trọn vẹn cổ tay và cả 5 ngón nằm gọn trong khung.</li>
                             <li><strong>Ánh sáng tự nhiên tán đều:</strong> Chụp gần cửa sổ hoặc dưới đèn phòng trắng; tắt đèn flash trực tiếp để không làm cháy sáng nếp chỉ mảnh.</li>
-                            <li><strong>Một bàn tay duy nhất:</strong> Đặt trên nền trơn, không bật bộ lọc làm mịn da và không để lọt khuôn mặt trong ảnh.</li>
+                            <li><strong>Một bàn tay duy nhất:</strong> Đặt trên nền trơn, không bật bộ lọc làm mịn da và không để lọt khuôn mặt trong ảnh. Ưu tiên dùng camera sau (hoặc tắt chế độ lật gương nếu chụp camera trước) để AI nhận diện chuẩn tay trái/phải.</li>
                             <li><strong>Chuẩn tệp an toàn:</strong> Chỉ nhận 1 ảnh tĩnh JPEG, PNG hoặc WebP tối đa 10 MB, cạnh ngắn từ 720px trở lên.</li>
                         </ul>
                         <div class="mayhen_palmistry_privacy_note">
@@ -168,7 +168,7 @@
                     </div>
 
                     <div class="mayhen_palmistry_upload_box">
-                        {{-- Mandatory User Palmistry Profile Selector (Gender + Dominant Hand + Captured Hand) --}}
+                        {{-- Mandatory User Palmistry Profile Selector (Gender + Dominant Hand; Captured Hand auto-detected by AI 1) --}}
                         <div class="mayhen_palmistry_profile_card" id="palmProfileSelector">
                             <p class="mayhen_palmistry_kicker">Bước 1 · Thông tin bắt buộc để luận đúng quy chuẩn</p>
 
@@ -188,18 +188,10 @@
                                         <button type="button" class="mayhen_palmistry_pill_btn" data-palm-field="dominant_hand" data-palm-value="left" aria-pressed="false">Thuận tay trái</button>
                                     </div>
                                 </div>
-
-                                <div class="mayhen_palmistry_profile_row">
-                                    <span class="mayhen_palmistry_profile_label">Ảnh chụp bàn tay nào? <span aria-hidden="true">*</span></span>
-                                    <div class="mayhen_palmistry_pill_group" role="radiogroup" aria-label="Chọn bàn tay đang chụp">
-                                        <button type="button" class="mayhen_palmistry_pill_btn" data-palm-field="captured_hand" data-palm-value="right" aria-pressed="false">Bàn tay phải</button>
-                                        <button type="button" class="mayhen_palmistry_pill_btn" data-palm-field="captured_hand" data-palm-value="left" aria-pressed="false">Bàn tay trái</button>
-                                    </div>
-                                </div>
                             </div>
 
                             <p class="mayhen_palmistry_profile_hint" id="palmProfileHint" aria-live="polite">
-                                Vui lòng chọn đủ Giới tính, Tay thuận và Bàn tay chụp để hệ thống luận chính xác theo cả quy chuẩn Nam tả nữ hữu lẫn Tay thuận / Không thuận.
+                                Vui lòng chọn Giới tính và Tay thuận. Hệ thống AI sẽ tự động nhận diện bàn tay trái hay phải từ ảnh chụp để đối chiếu chuẩn Nam tả nữ hữu và Tay chủ động / Tay nền tảng.
                             </p>
                         </div>
 

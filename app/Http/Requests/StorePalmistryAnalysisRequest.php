@@ -24,7 +24,6 @@ class StorePalmistryAnalysisRequest extends FormRequest
             'image' => ['required', 'file', 'max:10240', 'mimetypes:image/jpeg,image/png,image/webp'],
             'gender' => ['required', 'in:male,female'],
             'dominant_hand' => ['required', 'in:right,left'],
-            'captured_hand' => ['required', 'in:left,right'],
             'idempotency_key' => ['nullable', 'string', 'max:120'],
             'custom_prompt' => ['prohibited'],
             'system_prompt' => ['prohibited'],
