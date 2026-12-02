@@ -37,10 +37,18 @@
     RewriteRule ^ - [F,L]
     </IfModule>
     
-    # Chặn user agent xấu (bot DDoS phổ biến)
+    # Chặn user agent xấu (bot DDoS / công cụ scan / scraper độc hại; giữ nguyên Googlebot, Bingbot, Facebook, Zalo)
     BrowserMatchNoCase "ApacheBench" bad_bot
     BrowserMatchNoCase "wget" bad_bot
     BrowserMatchNoCase "curl" bad_bot
+    BrowserMatchNoCase "python-requests" bad_bot
+    BrowserMatchNoCase "Go-http-client" bad_bot
+    BrowserMatchNoCase "libwww-perl" bad_bot
+    BrowserMatchNoCase "scrapy" bad_bot
+    BrowserMatchNoCase "sqlmap" bad_bot
+    BrowserMatchNoCase "nikto" bad_bot
+    BrowserMatchNoCase "masscan" bad_bot
+    BrowserMatchNoCase "HTTrack" bad_bot
     <IfModule mod_authz_core.c>
         <RequireAll>
             Require all granted

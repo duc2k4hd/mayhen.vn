@@ -125,24 +125,26 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
 */
 
 // SEO Sitemap Index & Sub-Sitemaps
-Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
-Route::get('/sitemap-pages.xml', [SitemapController::class, 'pages'])->name('sitemap.pages');
-Route::get('/sitemap-blog.xml', [SitemapController::class, 'blog'])->name('sitemap.blog');
-Route::get('/sitemap-news.xml', [SitemapController::class, 'news'])->name('sitemap.news');
-Route::get('/sitemap-docs.xml', [SitemapController::class, 'docs'])->name('sitemap.docs');
-Route::get('/sitemap-tarot.xml', [SitemapController::class, 'tarot'])->name('sitemap.tarot');
+Route::middleware('throttle:public_browse')->group(function () {
+    Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
+    Route::get('/sitemap-pages.xml', [SitemapController::class, 'pages'])->name('sitemap.pages');
+    Route::get('/sitemap-blog.xml', [SitemapController::class, 'blog'])->name('sitemap.blog');
+    Route::get('/sitemap-news.xml', [SitemapController::class, 'news'])->name('sitemap.news');
+    Route::get('/sitemap-docs.xml', [SitemapController::class, 'docs'])->name('sitemap.docs');
+    Route::get('/sitemap-tarot.xml', [SitemapController::class, 'tarot'])->name('sitemap.tarot');
+});
 
 // Client Marketing Website
-Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::get('/', [HomeController::class, 'index'])->middleware('throttle:public_browse')->name('home');
 
 // Cẩm Nang Cưới & Chuyên Đề Tạp Chí (Editorial Blog & SEO Content)
-Route::prefix('cam-nang-cuoi')->name('blog.')->group(function () {
+Route::prefix('cam-nang-cuoi')->middleware('throttle:public_browse')->name('blog.')->group(function () {
     Route::get('/', [ClientBlogController::class, 'index'])->name('index');
     Route::get('/{slug}', [ClientBlogController::class, 'show'])->name('show');
 });
 
 // Tin Tức & Cập Nhật Dự Án (/tin-tuc & /tin-tuc/{slug})
-Route::prefix('tin-tuc')->name('news.')->group(function () {
+Route::prefix('tin-tuc')->middleware('throttle:public_browse')->name('news.')->group(function () {
     Route::get('/', [ClientNewsController::class, 'index'])->name('index');
     Route::get('/{slug}', [ClientNewsController::class, 'show'])->name('show');
 });
@@ -408,12 +410,12 @@ Route::prefix('to-chuc-dam-cuoi')->name('wedding.')->group(function () {
     });
 });
 
-Route::prefix('mau-thiep')->name('templates.')->group(function () {
+Route::prefix('mau-thiep')->middleware('throttle:public_search')->name('templates.')->group(function () {
     Route::get('/', [TemplateController::class, 'index'])->name('index');
     Route::get('/{slug}', [TemplateController::class, 'show'])->name('show');
 });
 
-Route::get('/xem-thu/{slug}', [TemplateController::class, 'preview'])->name('templates.preview');
+Route::get('/xem-thu/{slug}', [TemplateController::class, 'preview'])->middleware('throttle:public_browse')->name('templates.preview');
 Route::get('/xem-thu-tinh-nang/{feature}', [PremiumPreviewController::class, 'preview'])->name('premium.preview');
 $statelessAssetExcludedMiddleware = [
     EncryptCookies::class,

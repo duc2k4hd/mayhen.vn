@@ -42,15 +42,17 @@ class HomeController extends Controller
      */
     public function index(Request $request): Response|View
     {
-        // Fast-path siêu tốc cho khách vãng lai (GET / không query string, không flash session, không impersonate):
-        // Trả thẳng HTML đã render & nén khoảng trắng từ Cache (0 DB query, 0 Blade compile, TTFB < 20ms).
+        // Fast-path siêu tốc cho khách vãng lai (GET / không query lọc thực tế, không flash session, không impersonate):
+        // Bỏ qua các query tracking (fbclid, gclid, utm_*, zarsource...) để khách từ QC/Zalo vẫn trúng Full-Page Cache (< 10ms, 0 DB query).
         $isCacheableGuest = ! auth()->check()
             && ! $request->session()->has('errors')
             && ! $request->session()->has('status')
             && ! $request->session()->has('success')
             && ! $request->session()->has('error')
             && ! $request->session()->has('impersonator_id')
-            && empty($request->query());
+            && ! $this->hasNonTrackingQueryParams($request);
+
+        $edgeCacheControl = 'public, max-age=300, s-maxage=86400, stale-while-revalidate=604800';
 
         if ($isCacheableGuest) {
             $cached = Cache::get(self::GUEST_HTML_CACHE_KEY);
@@ -58,21 +60,21 @@ class HomeController extends Controller
                 if ($request->header('If-None-Match') === $cached['etag']) {
                     return response('', 304)
                         ->header('ETag', $cached['etag'])
-                        ->header('Cache-Control', 'public, max-age=1800, stale-while-revalidate=86400');
+                        ->header('Cache-Control', $edgeCacheControl);
                 }
 
                 $html = str_replace('__MAYHEN_CSRF_TOKEN__', (string) csrf_token(), (string) $cached['html']);
 
                 return response($html, 200)
                     ->header('Content-Type', 'text/html; charset=UTF-8')
-                    ->header('Cache-Control', 'public, max-age=1800, stale-while-revalidate=86400')
+                    ->header('Cache-Control', $edgeCacheControl)
                     ->header('ETag', $cached['etag']);
             }
         }
 
-        // 1 & 2. Lấy Mẫu thiệp nổi bật & Bộ sưu tập qua seam InvitationTemplateCatalog
+        // 1 & 2. Lấy 8 Mẫu thiệp nổi bật & 8 Mẫu hiển thị trên lưới Trang Chủ (giữ DOM gọn, nhẹ RAM; xem toàn bộ tại /mau-thiep)
         $featuredTemplates = InvitationTemplateCatalog::featured(8);
-        $galleryTemplates = InvitationTemplateCatalog::gallery(50);
+        $galleryTemplates = InvitationTemplateCatalog::gallery(8);
 
         // 3. Lấy đánh giá nổi bật (Featured Reviews) - Cache mảng thuần + Static RAM Memoization (0 DB Query trên cache ấm)
         if (self::$memoizedReviews === null) {
@@ -142,7 +144,7 @@ class HomeController extends Controller
         if ($request->header('If-None-Match') === $etag) {
             return response('', 304)
                 ->header('ETag', $etag)
-                ->header('Cache-Control', 'public, max-age=1800, stale-while-revalidate=86400');
+                ->header('Cache-Control', $edgeCacheControl);
         }
 
         $renderedHtml = view('client.pages.home', $viewData)->render();
@@ -157,13 +159,36 @@ class HomeController extends Controller
             Cache::put(self::GUEST_HTML_CACHE_KEY, [
                 'etag' => $etag,
                 'html' => $cacheableHtml,
-            ], 1800);
+            ], 86400);
         }
 
         return response($minifiedHtml, 200)
             ->header('Content-Type', 'text/html; charset=UTF-8')
-            ->header('Cache-Control', 'public, max-age=1800, stale-while-revalidate=86400')
+            ->header('Cache-Control', $edgeCacheControl)
             ->header('ETag', $etag);
+    }
+
+    /**
+     * Chỉ coi là query thực sự nếu có tham số ngoài nhóm tracking quảng cáo/mạng xã hội.
+     */
+    protected function hasNonTrackingQueryParams(Request $request): bool
+    {
+        $query = $request->query();
+        if ($query === []) {
+            return false;
+        }
+
+        $trackingExact = ['fbclid', 'gclid', 'dclid', 'msclkid', 'zarsource', 'ref', 'mc_cid', 'mc_eid', '_ga', '_gl'];
+        foreach (array_keys($query) as $key) {
+            $lower = strtolower((string) $key);
+            if (in_array($lower, $trackingExact, true) || str_starts_with($lower, 'utm_')) {
+                continue;
+            }
+
+            return true;
+        }
+
+        return false;
     }
 
     /**

@@ -105,6 +105,20 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(6)->by($key);
         });
 
+        // Rate limiter chống DDoS / HTTP Flood cho các trang công khai & sitemap (không ảnh hưởng khách thật)
+        RateLimiter::for('public_browse', function (Request $request) {
+            $key = (string) ($request->user()?->id ?: $request->ip());
+
+            return Limit::perMinute(120)->by($key);
+        });
+
+        // Rate limiter bảo vệ DB cho các route có bộ lọc tìm kiếm (?q=...)
+        RateLimiter::for('public_search', function (Request $request) {
+            $key = (string) ($request->user()?->id ?: $request->ip());
+
+            return Limit::perMinute(45)->by($key);
+        });
+
         // Blade Directives cho Cờ Tính Năng (Feature Flags)
         Blade::if('feature', function (string $key) {
             return app(FeatureFlagService::class)->isEnabled($key);

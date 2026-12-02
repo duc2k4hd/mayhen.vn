@@ -621,7 +621,7 @@ class SeasonalFallEngine {
         if (!this.canvas || !this.ctx) return;
         this.width = Math.max(1, window.innerWidth || document.documentElement.clientWidth || 1280);
         this.height = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 720);
-        this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+        this.dpr = Math.min(window.devicePixelRatio || 1, 1.5);
 
         this.canvas.width = Math.round(this.width * this.dpr);
         this.canvas.height = Math.round(this.height * this.dpr);

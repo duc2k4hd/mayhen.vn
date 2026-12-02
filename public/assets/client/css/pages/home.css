@@ -2076,12 +2076,15 @@
                 scale 550ms cubic-bezier(0.16, 1, 0.3, 1),
                 box-shadow 550ms cubic-bezier(0.16, 1, 0.3, 1),
                 filter 550ms ease;
-    will-change: transform, opacity;
     outline: none;
     box-shadow: 0 20px 45px -10px rgba(0, 0, 0, 0.25);
     backface-visibility: hidden;
     -webkit-backface-visibility: hidden;
     filter: brightness(0.92);
+}
+
+.mayhen_home_showcase_card.is-active {
+    will-change: transform, opacity;
 }
 
 .mayhen_home_showcase_card:focus-visible {
@@ -2217,7 +2220,6 @@
     -webkit-user-drag: none;
     pointer-events: none;
     z-index: 2;
-    will-change: transform;
 }
 
 /* 1. Khi thẻ KHÔNG PHẢI là mẫu chính (thẻ phụ) và không hover: Luôn dừng ở đầu trang */
@@ -2290,7 +2292,17 @@
     display: block;
     margin: 0;
     padding: 0;
-    will-change: transform;
+}
+
+/* Tối ưu bộ nhớ & tốc độ dựng trang cho các section bên dưới màn hình đầu tiên (giữ nguyên 100% HTML cho SEO) */
+.mayhen_home_features_section,
+.mayhen_home_gallery_section,
+.mayhen_home_reviews_section,
+.mayhen_home_steps_section,
+.mayhen_home_faq_section,
+.mayhen_home_guide_section {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 720px;
 }
 
 .mayhen_home_showcase_card_iframe::-webkit-scrollbar {
