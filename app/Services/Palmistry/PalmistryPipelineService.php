@@ -31,7 +31,7 @@ class PalmistryPipelineService
         protected PalmistryFinalSecurityGateService $securityGate
     ) {}
 
-    public function findCompletedDuplicateByRawUpload(int $userId, UploadedFile $file): ?PalmistryRequest
+    public function findCompletedDuplicateByRawUpload(int $userId, UploadedFile $file, ?string $profileSignature = null): ?PalmistryRequest
     {
         $realPath = $file->getRealPath();
         if (! is_string($realPath) || $realPath === '' || ! is_readable($realPath)) {
@@ -43,7 +43,7 @@ class PalmistryPipelineService
             return null;
         }
 
-        return $this->findCompletedDuplicateForUser($userId, 0, $sha256, null);
+        return $this->findCompletedDuplicateForUser($userId, 0, $sha256, null, $profileSignature);
     }
 
     /**
@@ -70,8 +70,13 @@ class PalmistryPipelineService
         $this->transition($request, PalmistryRequestStatus::FileValidated, 'SANITIZE', 'PALMISTRY_CHECKING_IMAGE');
         $this->transition($request, PalmistryRequestStatus::ImageSanitized, 'DEDUP', 'PALMISTRY_CHECKING_IMAGE');
 
-        // P0 Consistency & Deduplication: exact sha256 or canonical_pixel_hash match for SAME USER
-        $duplicateRequest = $this->findCompletedDuplicateForUser($request->user_id, $request->id, $image->sha256, $image->canonical_pixel_hash);
+        // P0 Consistency & Deduplication: exact sha256 or canonical_pixel_hash match for SAME USER + SAME PROFILE (gender/dominant/captured hand)
+        $profileSig = is_array($request->config_snapshot_json ?? null)
+            ? (is_string($request->config_snapshot_json['user_profile']['profile_signature'] ?? null)
+                ? $request->config_snapshot_json['user_profile']['profile_signature']
+                : null)
+            : null;
+        $duplicateRequest = $this->findCompletedDuplicateForUser($request->user_id, $request->id, $image->sha256, $image->canonical_pixel_hash, $profileSig);
         if ($duplicateRequest !== null) {
             // Release reservation (0 quota consumed!), purge temporary duplicate files, return existing immutable report!
             $this->uploadSecurity->purgeAllFiles($image);
@@ -203,6 +208,16 @@ class PalmistryPipelineService
             $interpSysPrompt = $this->resolvePromptContent($configSnap['interpretation']['system_prompt_id'] ?? null, 'PALM_INTERPRETATION_SYSTEM_V1');
             $interpUsrTemplate = $this->resolvePromptContent($configSnap['interpretation']['user_prompt_id'] ?? null, 'PALM_INTERPRETATION_USER_V1');
 
+            $userProfile = is_array($canonicalDataArr['user_profile'] ?? null)
+                ? $canonicalDataArr['user_profile']
+                : (is_array($configSnap['user_profile'] ?? null) ? $configSnap['user_profile'] : null);
+
+            $profileBlock = $userProfile !== null
+                ? "\n\nUSER_PALM_PROFILE (MANDATORY PERSONALIZATION CONTEXT):\n"
+                    .json_encode($userProfile, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+                    ."\nYou MUST weave this exact context naturally throughout the report: clearly address the reader as {$userProfile['gender_vi']} ({$userProfile['dominant_hand_vi']}, currently analyzing {$userProfile['captured_hand_vi']}), explain the significance of reading {$userProfile['modern_role_label']} (modern perspective) alongside {$userProfile['eastern_role_label']} (Eastern Nam tả nữ hữu perspective), and tailor tone and life/work/love reflections specifically for {$userProfile['gender_vi']}."
+                : '';
+
             $interpUsrPrompt = $this->appendSchemaContract(
                 str_replace(
                     [
@@ -216,7 +231,7 @@ class PalmistryPipelineService
                         json_encode($ruleEval['allowed_section_keys'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '[]',
                     ],
                     $interpUsrTemplate
-                ),
+                ).$profileBlock,
                 'palm-interpretation-v1.schema.json',
                 'CRITICAL WRITING STYLE & DEPTH RULES FOR HUMAN VIETNAMESE READERS:
 1. NEVER write any internal codes, technical IDs, or English enum words (such as F001, F002, F003, CLEAR, PARTIAL, UNCLEAR, RULE_*, Canonical, Lớp A/B/C, Feature ID, Rule ID) inside summary, observation, interpretation, limitations, or reflection_topics! Put IDs ONLY inside the JSON arrays feature_ids and rule_ids.
@@ -333,17 +348,23 @@ class PalmistryPipelineService
         });
     }
 
-    public function findCompletedDuplicateForUser(int $userId, int $excludeRequestId, ?string $sha256, ?string $canonicalPixelHash): ?PalmistryRequest
+    public function findCompletedDuplicateForUser(int $userId, int $excludeRequestId, ?string $sha256, ?string $canonicalPixelHash, ?string $profileSignature = null): ?PalmistryRequest
     {
         if (! $sha256 && ! $canonicalPixelHash) {
             return null;
         }
 
-        return PalmistryRequest::query()
+        $query = PalmistryRequest::query()
             ->where('palmistry_requests.user_id', $userId)
             ->where('palmistry_requests.id', '!=', $excludeRequestId)
             ->where('palmistry_requests.status', PalmistryRequestStatus::Completed->value)
-            ->where('palmistry_requests.config_snapshot_json->method_version', 'PALM_METHOD_V2')
+            ->where('palmistry_requests.config_snapshot_json->method_version', 'PALM_METHOD_V2');
+
+        if ($profileSignature !== null && $profileSignature !== '') {
+            $query->where('palmistry_requests.config_snapshot_json->user_profile->profile_signature', $profileSignature);
+        }
+
+        return $query
             ->whereHas('latestReport')
             ->whereHas('image', function ($q) use ($sha256, $canonicalPixelHash): void {
                 $q->where(function ($inner) use ($sha256, $canonicalPixelHash): void {

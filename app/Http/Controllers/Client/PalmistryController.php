@@ -14,6 +14,7 @@ use App\Models\PalmistrySource;
 use App\Services\Palmistry\PalmistryAccessService;
 use App\Services\Palmistry\PalmistryPipelineService;
 use App\Services\Palmistry\PalmistryQuotaService;
+use App\Services\Palmistry\PalmistryRuleEngineService;
 use App\Services\Palmistry\PalmistrySeoContentService;
 use App\Services\Palmistry\PalmistrySettingsService;
 use Illuminate\Http\JsonResponse;
@@ -95,6 +96,12 @@ class PalmistryController extends Controller
         }
 
         $entitlement = $this->access->getEntitlement($request->user());
+        $userProfile = is_array($palmRequest->canonicalData?->data_json['user_profile'] ?? null)
+            ? $palmRequest->canonicalData->data_json['user_profile']
+            : (is_array($palmRequest->config_snapshot_json['user_profile'] ?? null)
+                ? $palmRequest->config_snapshot_json['user_profile']
+                : null);
+
         $payload = [
             'is_demo' => false,
             'uuid' => $palmRequest->uuid,
@@ -102,6 +109,7 @@ class PalmistryController extends Controller
             'report_hash' => $report->report_hash,
             'created_at' => $report->completed_at?->timezone('Asia/Ho_Chi_Minh')->format('d/m/Y · H:i'),
             'handedness' => (string) ($palmRequest->canonicalData?->data_json['handedness'] ?? 'UNKNOWN'),
+            'user_profile' => $userProfile,
             'image_url' => route('api.palmistry.image', ['uuid' => $palmRequest->uuid, 'variant' => 'main']),
             'thumbnail_url' => route('api.palmistry.image', ['uuid' => $palmRequest->uuid, 'variant' => 'thumb']),
             'overlay' => $report->overlay_json,
@@ -143,10 +151,20 @@ class PalmistryController extends Controller
             return $this->errorResponse(PalmistryErrorCode::InvalidFile);
         }
 
-        // Exact same-user deduplication BEFORE quota/cooldown reservation:
-        // Re-uploading an already-completed image returns its immutable snapshot with 0 AI calls & 0 quota deducted.
+        $userProfile = PalmistryRuleEngineService::buildUserProfile(
+            (string) $request->validated('gender'),
+            (string) $request->validated('dominant_hand'),
+            (string) $request->validated('captured_hand')
+        );
+
+        // Exact same-user + same-profile deduplication BEFORE quota/cooldown reservation:
+        // Re-uploading an already-completed image with the same profile returns its immutable snapshot with 0 AI calls & 0 quota deducted.
         if (! $this->settings->bool('global_kill_switch', false)) {
-            $reusable = $this->pipeline->findCompletedDuplicateByRawUpload($user->id, $rawFile);
+            $reusable = $this->pipeline->findCompletedDuplicateByRawUpload(
+                $user->id,
+                $rawFile,
+                (string) $userProfile['profile_signature']
+            );
             if ($reusable !== null) {
                 return response()->json([
                     'success' => true,
@@ -159,7 +177,8 @@ class PalmistryController extends Controller
         $reservation = $this->quota->reserveAndCreateRequest(
             $user,
             is_string($idempotencyKey) ? $idempotencyKey : null,
-            $request->ip()
+            $request->ip(),
+            $userProfile
         );
 
         if (! $reservation['ok'] || ! isset($reservation['request'])) {
@@ -261,6 +280,11 @@ class PalmistryController extends Controller
         }
 
         $entitlement = $this->access->getEntitlement($request->user());
+        $userProfile = is_array($palmRequest->canonicalData?->data_json['user_profile'] ?? null)
+            ? $palmRequest->canonicalData->data_json['user_profile']
+            : (is_array($palmRequest->config_snapshot_json['user_profile'] ?? null)
+                ? $palmRequest->config_snapshot_json['user_profile']
+                : null);
 
         return response()->json([
             'success' => true,
@@ -271,6 +295,7 @@ class PalmistryController extends Controller
                 'report_hash' => $report->report_hash,
                 'created_at' => $report->completed_at?->timezone('Asia/Ho_Chi_Minh')->format('d/m/Y H:i'),
                 'handedness' => (string) ($palmRequest->canonicalData?->data_json['handedness'] ?? 'UNKNOWN'),
+                'user_profile' => $userProfile,
                 'image_url' => route('api.palmistry.image', ['uuid' => $palmRequest->uuid, 'variant' => 'main']),
                 'thumbnail_url' => route('api.palmistry.image', ['uuid' => $palmRequest->uuid, 'variant' => 'thumb']),
                 'overlay' => $report->overlay_json,

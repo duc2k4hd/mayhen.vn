@@ -2581,3 +2581,23 @@ php artisan serve
 - **Thiết kế lại toàn bộ `/xem-chi-tay` và 9 trang chủ đề SEO**:
   - Chuyển toàn bộ font sang `Playfair Display` + `Inter` (hết lỗi dấu tiếng Việt), căn giữa ảnh xem trước `.mayhen_palmistry_preview_img`, làm giàu nội dung chi tiết cho cả 9 trang chủ đề SEO.
 - **Kiểm chứng**: **24/24 Pest tests PASS (156 assertions, 3.85s)** (`PalmistrySecurityAndGateTest`, `PalmistryFeatureTest`, `SeoRobotsPolicyTest`); `node --check` 3/3 ES Modules: 0 lỗi; Laravel Pint: **passed**.
+
+---
+
+### Đề án #162: Bổ Sung Bước Chọn Bắt Buộc Giới Tính (Nam/Nữ), Tay Thuận & Bàn Tay Chụp Cho Luận Giải Xem Chỉ Tay Chuẩn "Nam Tả Nữ Hữu" + "Tay Thuận / Tay Nền Tảng"
+- **Mục tiêu & Quy chuẩn thuật xem chỉ tay**:
+  - Khóa cứng yêu cầu chọn đủ **3 thông số bắt buộc** trước khi phân tích ảnh bàn tay: **Giới tính (`Nam` / `Nữ`)**, **Tay thuận (`Thuận tay phải` / `Thuận tay trái`)**, và **Bàn tay trong ảnh (`Bàn tay phải` / `Bàn tay trái`)**.
+  - Kết hợp đồng thời 2 hệ quy chiếu lớn bằng logic xác định (deterministic):
+    1. **Cổ điển Á Đông (*Nam tả nữ hữu*)**: xác định rõ bàn tay đang xem là **Tay Tiên thiên** (bẩm sinh, gốc rễ) hay **Tay Hậu thiên** (rèn luyện, chuyển biến theo cuộc sống).
+    2. **Chỉ tay hiện đại (*Tay thuận / Tay không thuận*)**: xác định bàn tay đang xem là **Tay chủ động** (hiện tại, hành động, hướng phát triển) hay **Tay nền tảng** (tính cách gốc, tiềm năng bên trong).
+- **Thay đổi Backend & AI Pipeline**:
+  - [`StorePalmistryAnalysisRequest.php`](app/Http/Requests/StorePalmistryAnalysisRequest.php): Thêm luật bắt buộc `gender` (`in:male,female`), `dominant_hand` (`in:right,left`), `captured_hand` (`in:left,right`) kèm thông báo tiếng Việt rõ ràng; thiếu bất kỳ trường nào trả HTTP `422` (0 gọi AI, 0 trừ lượt).
+  - [`PalmistryRuleEngineService.php`](app/Services/Palmistry/PalmistryRuleEngineService.php): Thêm `buildUserProfile()` tính toán toàn bộ vai trò Tiên thiên/Hậu thiên, Tay chủ động/Tay nền tảng và `profile_signature`; đưa ngay lên đầu `fixed_facts` bằng tiếng Việt tự nhiên.
+  - [`PalmistryQuotaService.php`](app/Services/Palmistry/PalmistryQuotaService.php), [`PalmistryCanonicalDataService.php`](app/Services/Palmistry/PalmistryCanonicalDataService.php), [`PalmistryController.php`](app/Http/Controllers/Client/PalmistryController.php): Lưu `user_profile` vào `config_snapshot_json`, `canonicalData` và `overlay_json`; fallback `handedness` về bàn tay người dùng khai báo khi AI 1 trả `UNKNOWN`; trả đầy đủ `user_profile` cho cả trang `/xem-chi-tay/ket-qua/{uuid}` và API `/api/palmistry/analyses/{uuid}/report`.
+  - [`PalmistryPipelineService.php`](app/Services/Palmistry/PalmistryPipelineService.php): Tách deduplication theo `config_snapshot_json->user_profile->profile_signature` (cùng ảnh nhưng đổi Nam/Nữ hoặc đổi Tay thuận/Tay chụp sẽ luận lại chuẩn xác, không trả nhầm bản cũ); nhúng `USER_PALM_PROFILE` vào prompt AI 2 bắt buộc xưng hô đúng Nam/Nữ và lồng ghép vai trò Tiên thiên/Hậu thiên & Tay chủ động/Tay nền tảng xuyên suốt các chương luận giải.
+- **Thay đổi Frontend (Pure Vanilla HTML/CSS/ES Modules)**:
+  - [`index.blade.php`](resources/views/client/pages/palmistry/index.blade.php), [`palmistry.css`](public/assets/client/css/pages/palmistry.css), [`palmistry.js`](public/assets/client/js/pages/palmistry.js): Thêm khối **Bước 1 · Thông tin bắt buộc để luận đúng quy chuẩn** (`#palmProfileSelector`) ngay phía trên khung tải ảnh với 3 cụm nút chọn trực quan + dòng giải thích thời gian thực (`#palmProfileHint`); nút **Bắt đầu phân tích chuyên sâu** tự khóa cho tới khi chọn đủ cả 3 mục và ảnh hợp lệ.
+  - [`result.blade.php`](resources/views/client/pages/palmistry/result.blade.php): Hiển thị thẻ thông tin `Nam/Nữ`, `Thuận tay phải/trái`, `Đang xem: Bàn tay phải/trái` và `Tay chủ động / Tay nền tảng` ngay trên phần đầu trang kết quả.
+- **Kiểm chứng**:
+  - [`PalmistryFeatureTest.php`](tests/Feature/PalmistryFeatureTest.php) + [`PalmistrySecurityAndGateTest.php`](tests/Unit/PalmistrySecurityAndGateTest.php) + [`SeoRobotsPolicyTest.php`](tests/Feature/SeoRobotsPolicyTest.php): **25/25 PASS (164 assertions, 3.65s)** (bao gồm test chặn 422 khi thiếu `gender`/`dominant_hand`/`captured_hand` và kiểm chứng hiển thị hồ sơ trên trang kết quả).
+  - `node --check public/assets/client/js/pages/palmistry.js`: **0 lỗi**; Laravel Pint: **passed**.

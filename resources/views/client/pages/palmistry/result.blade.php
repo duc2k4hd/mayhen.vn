@@ -10,8 +10,9 @@
 
 @section('content')
 @php
+    $userProfile = is_array($reportPayload['user_profile'] ?? null) ? $reportPayload['user_profile'] : null;
     $handednessRaw = (string) ($reportPayload['handedness'] ?? 'UNKNOWN');
-    $handednessVi = match ($handednessRaw) {
+    $handednessVi = $userProfile['captured_hand_vi'] ?? match ($handednessRaw) {
         'RIGHT' => 'Bàn Tay Phải',
         'LEFT' => 'Bàn Tay Trái',
         default => 'Bàn Tay Cá Nhân',
@@ -48,10 +49,16 @@
                         {{ $reportPayload['created_at'] ?? '' }} · {{ $handednessVi }}
                     </p>
                     <div class="mayhen_palmistry_result_stats">
-                        <span class="mayhen_palmistry_stat_pill">{{ $handednessVi }}</span>
+                        @if ($userProfile)
+                            <span class="mayhen_palmistry_stat_pill">{{ $userProfile['gender_vi'] }}</span>
+                            <span class="mayhen_palmistry_stat_pill">{{ $userProfile['dominant_hand_vi'] }}</span>
+                            <span class="mayhen_palmistry_stat_pill">Đang xem: {{ $userProfile['captured_hand_vi'] }}</span>
+                            <span class="mayhen_palmistry_stat_pill">{{ $userProfile['modern_role_label'] }}</span>
+                        @else
+                            <span class="mayhen_palmistry_stat_pill">{{ $handednessVi }}</span>
+                        @endif
                         <span class="mayhen_palmistry_stat_pill">{{ $acceptedCount }} đường chỉ nhìn rõ</span>
                         <span class="mayhen_palmistry_stat_pill">{{ $sectionsCount }} chương luận giải chi tiết</span>
-                        <span class="mayhen_palmistry_stat_pill">Hồ sơ riêng tư</span>
                     </div>
                 </div>
 

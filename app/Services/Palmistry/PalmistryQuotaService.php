@@ -29,15 +29,20 @@ class PalmistryQuotaService
      *
      * @return array{ok: bool, request?: PalmistryRequest, existing?: bool, error_code?: PalmistryErrorCode, entitlement?: array<string, mixed>}
      */
+    /**
+     * @param  array<string, mixed>|null  $userProfile
+     * @return array{ok: bool, request?: PalmistryRequest, existing?: bool, error_code?: PalmistryErrorCode, entitlement?: array<string, mixed>}
+     */
     public function reserveAndCreateRequest(
         User $user,
         ?string $idempotencyKey = null,
-        ?string $ipAddress = null
+        ?string $ipAddress = null,
+        ?array $userProfile = null
     ): array {
         $ipHash = $ipAddress ? hash('sha256', $ipAddress.'|'.config('app.key')) : null;
         $cleanIdempotency = $idempotencyKey ? mb_substr(trim($idempotencyKey), 0, 120) : null;
 
-        return DB::transaction(function () use ($user, $cleanIdempotency, $ipHash): array {
+        return DB::transaction(function () use ($user, $cleanIdempotency, $ipHash, $userProfile): array {
             /** @var User $lockedUser */
             $lockedUser = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
 
@@ -116,7 +121,10 @@ class PalmistryQuotaService
                 'status' => PalmistryRequestStatus::QuotaReserved->value,
                 'current_stage' => 'UPLOAD',
                 'message_key' => 'PALMISTRY_CHECKING_IMAGE',
-                'config_snapshot_json' => $this->settings->buildConfigSnapshot(),
+                'config_snapshot_json' => array_merge(
+                    $this->settings->buildConfigSnapshot(),
+                    $userProfile !== null ? ['user_profile' => $userProfile] : []
+                ),
                 'idempotency_key' => $cleanIdempotency ?: null,
                 'trace_id' => 'palm_'.Str::lower(Str::random(16)),
                 'ip_hash' => $ipHash,

@@ -66,8 +66,12 @@ class PalmistryCanonicalDataService
         array $cvMetrics
     ): array {
         $configSnap = is_array($request->config_snapshot_json) ? $request->config_snapshot_json : [];
+        $userProfile = is_array($configSnap['user_profile'] ?? null) ? $configSnap['user_profile'] : null;
         $hand = is_array($validatedVision['hand'] ?? null) ? $validatedVision['hand'] : ['handedness' => 'UNKNOWN', 'palm_bbox' => null];
         $handedness = (string) ($hand['handedness'] ?? 'UNKNOWN');
+        if ($handedness === 'UNKNOWN' && is_string($userProfile['captured_hand'] ?? null)) {
+            $handedness = strtoupper($userProfile['captured_hand']);
+        }
         $palmBbox = is_array($hand['palm_bbox'] ?? null) && count($hand['palm_bbox']) === 4
             ? array_map(static fn ($v): float => round((float) $v, 4), $hand['palm_bbox'])
             : [0.18, 0.20, 0.64, 0.64];
@@ -181,6 +185,7 @@ class PalmistryCanonicalDataService
             'vision_prompt_version' => (string) ($configSnap['vision']['system_prompt_version'] ?? 'PALM_VISION_SYSTEM_V1@v1'),
             'geometry_version' => (string) ($configSnap['geometry_version'] ?? 'PALM_GEOMETRY_V1'),
             'handedness' => $handedness,
+            'user_profile' => $userProfile,
             'palm_bbox' => $palmBbox,
             'palm_aspect_ratio' => $palmAspect,
             'cv_metrics' => $cvMetrics,
@@ -223,6 +228,7 @@ class PalmistryCanonicalDataService
             'image_width' => $image->width,
             'image_height' => $image->height,
             'handedness' => $handedness,
+            'user_profile' => $userProfile,
             'palm_bbox' => $palmBbox,
             'lines' => $overlayLines,
         ];

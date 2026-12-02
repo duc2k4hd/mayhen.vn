@@ -168,6 +168,42 @@
                     </div>
 
                     <div class="mayhen_palmistry_upload_box">
+                        {{-- Mandatory User Palmistry Profile Selector (Gender + Dominant Hand + Captured Hand) --}}
+                        <div class="mayhen_palmistry_profile_card" id="palmProfileSelector">
+                            <p class="mayhen_palmistry_kicker">Bước 1 · Thông tin bắt buộc để luận đúng quy chuẩn</p>
+
+                            <div class="mayhen_palmistry_profile_grid">
+                                <div class="mayhen_palmistry_profile_row">
+                                    <span class="mayhen_palmistry_profile_label">Giới tính của bạn <span aria-hidden="true">*</span></span>
+                                    <div class="mayhen_palmistry_pill_group" role="radiogroup" aria-label="Chọn giới tính">
+                                        <button type="button" class="mayhen_palmistry_pill_btn" data-palm-field="gender" data-palm-value="male" aria-pressed="false">Nam</button>
+                                        <button type="button" class="mayhen_palmistry_pill_btn" data-palm-field="gender" data-palm-value="female" aria-pressed="false">Nữ</button>
+                                    </div>
+                                </div>
+
+                                <div class="mayhen_palmistry_profile_row">
+                                    <span class="mayhen_palmistry_profile_label">Bạn thuận tay nào? <span aria-hidden="true">*</span></span>
+                                    <div class="mayhen_palmistry_pill_group" role="radiogroup" aria-label="Chọn tay thuận">
+                                        <button type="button" class="mayhen_palmistry_pill_btn" data-palm-field="dominant_hand" data-palm-value="right" aria-pressed="false">Thuận tay phải</button>
+                                        <button type="button" class="mayhen_palmistry_pill_btn" data-palm-field="dominant_hand" data-palm-value="left" aria-pressed="false">Thuận tay trái</button>
+                                    </div>
+                                </div>
+
+                                <div class="mayhen_palmistry_profile_row">
+                                    <span class="mayhen_palmistry_profile_label">Ảnh chụp bàn tay nào? <span aria-hidden="true">*</span></span>
+                                    <div class="mayhen_palmistry_pill_group" role="radiogroup" aria-label="Chọn bàn tay đang chụp">
+                                        <button type="button" class="mayhen_palmistry_pill_btn" data-palm-field="captured_hand" data-palm-value="right" aria-pressed="false">Bàn tay phải</button>
+                                        <button type="button" class="mayhen_palmistry_pill_btn" data-palm-field="captured_hand" data-palm-value="left" aria-pressed="false">Bàn tay trái</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <p class="mayhen_palmistry_profile_hint" id="palmProfileHint" aria-live="polite">
+                                Vui lòng chọn đủ Giới tính, Tay thuận và Bàn tay chụp để hệ thống luận chính xác theo cả quy chuẩn Nam tả nữ hữu lẫn Tay thuận / Không thuận.
+                            </p>
+                        </div>
+
+                        <p class="mayhen_palmistry_kicker mayhen_palmistry_step2_kicker">Bước 2 · Tải lên hoặc chụp ảnh lòng bàn tay</p>
                         <div class="mayhen_palmistry_dropzone" id="palmDropzone" role="button" tabindex="0">
                             <div class="mayhen_palmistry_dropzone_icon" aria-hidden="true">✦</div>
                             <p class="mayhen_palmistry_dropzone_title">Chọn hoặc kéo thả 1 ảnh lòng bàn tay vào đây</p>

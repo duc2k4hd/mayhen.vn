@@ -58,6 +58,7 @@ class PalmistryApp {
         this.ritualStepTimer = null;
         this.ritualQuoteTimer = null;
         this.selectedFile = null;
+        this.userProfile = { gender: null, dominant_hand: null, captured_hand: null };
         this.cameraStream = null;
         this.cameraMeterTimer = null;
         this.currentReport = null;
@@ -80,6 +81,7 @@ class PalmistryApp {
             this.renderReport(this.initialReportData);
         } else {
             this.bindTabs();
+            this.bindProfileSelector();
             this.bindUploadAndCamera();
             this.loadEntitlement();
             if (this.demoData) {
@@ -118,6 +120,60 @@ class PalmistryApp {
 
     bindResultActions() {
         this.root.querySelector('#palmPrintBtn')?.addEventListener('click', () => window.print());
+    }
+
+    isProfileComplete() {
+        return Boolean(this.userProfile.gender && this.userProfile.dominant_hand && this.userProfile.captured_hand);
+    }
+
+    bindProfileSelector() {
+        const container = this.root.querySelector('#palmProfileSelector');
+        if (!container) return;
+
+        container.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-palm-field]');
+            if (!btn) return;
+            const field = btn.dataset.palmField;
+            const value = btn.dataset.palmValue;
+            if (!field || !value) return;
+
+            this.userProfile[field] = value;
+            container.querySelectorAll(`[data-palm-field="${field}"]`).forEach((b) => {
+                const selected = b === btn;
+                b.classList.toggle('is-selected', selected);
+                b.setAttribute('aria-pressed', selected ? 'true' : 'false');
+            });
+
+            this.updateProfileHint();
+            this.clearAlert();
+            this.renderEntitlementBar();
+        });
+    }
+
+    updateProfileHint() {
+        const hint = this.root.querySelector('#palmProfileHint');
+        if (!hint) return;
+
+        const { gender, dominant_hand: dom, captured_hand: cap } = this.userProfile;
+        if (!gender || !dom || !cap) {
+            hint.classList.remove('is-ready');
+            const missing = [];
+            if (!gender) missing.push('Giới tính');
+            if (!dom) missing.push('Tay thuận');
+            if (!cap) missing.push('Bàn tay chụp');
+            hint.textContent = `Bạn còn thiếu: ${missing.join(', ')}. Vui lòng chọn đủ cả 3 mục trước khi phân tích.`;
+            return;
+        }
+
+        const genderVi = gender === 'female' ? 'Nữ' : 'Nam';
+        const domVi = dom === 'left' ? 'Thuận tay trái' : 'Thuận tay phải';
+        const capVi = cap === 'left' ? 'Bàn tay trái' : 'Bàn tay phải';
+        const modernRole = cap === dom ? 'Tay chủ động (hiện tại & rèn luyện)' : 'Tay nền tảng (bẩm sinh & nội tâm)';
+        const isEasternPrimary = (gender === 'male' && cap === 'left') || (gender === 'female' && cap === 'right');
+        const easternRole = isEasternPrimary ? 'Tay Tiên thiên theo Nam tả nữ hữu' : 'Tay Hậu thiên theo Nam tả nữ hữu';
+
+        hint.classList.add('is-ready');
+        hint.textContent = `Đã chọn: ${genderVi} · ${domVi} · Chụp ${capVi} → Luận theo ${modernRole} kết hợp ${easternRole}.`;
     }
 
     bindTabs() {
@@ -199,7 +255,7 @@ class PalmistryApp {
         }
 
         if (submitBtn) {
-            submitBtn.disabled = !e.can_analyze || !this.selectedFile;
+            submitBtn.disabled = !e.can_analyze || !this.selectedFile || !this.isProfileComplete();
         }
     }
 
@@ -498,7 +554,15 @@ class PalmistryApp {
     }
 
     async submitAnalysis() {
-        if (!this.selectedFile || this.isAnalyzing) return;
+        if (this.isAnalyzing) return;
+        if (!this.isProfileComplete()) {
+            this.showAlert('Vui lòng chọn đủ Giới tính (Nam/Nữ), Tay thuận và Bàn tay chụp trước khi phân tích.');
+            return;
+        }
+        if (!this.selectedFile) {
+            this.showAlert('Vui lòng chọn hoặc chụp một ảnh lòng bàn tay.');
+            return;
+        }
         this.clearAlert();
 
         const submitBtn = this.root.querySelector('#palmAnalyzeSubmitBtn');
@@ -508,6 +572,9 @@ class PalmistryApp {
 
         const formData = new FormData();
         formData.append('image', this.selectedFile);
+        formData.append('gender', this.userProfile.gender);
+        formData.append('dominant_hand', this.userProfile.dominant_hand);
+        formData.append('captured_hand', this.userProfile.captured_hand);
         const idempKey = `palm_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
         formData.append('idempotency_key', idempKey);
 

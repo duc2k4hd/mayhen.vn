@@ -409,6 +409,89 @@
     color: var(--mh-palm-body);
 }
 
+.mayhen_palmistry_profile_card {
+    background: #FCF9F3;
+    border: 1px solid var(--mh-palm-border);
+    border-radius: 14px;
+    padding: 18px 20px;
+    margin-bottom: 20px;
+}
+
+.mayhen_palmistry_profile_grid {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 8px;
+}
+
+.mayhen_palmistry_profile_row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.mayhen_palmistry_profile_label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--mh-palm-ink);
+}
+
+.mayhen_palmistry_profile_label span {
+    color: var(--mh-palm-crimson);
+}
+
+.mayhen_palmistry_pill_group {
+    display: inline-flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.mayhen_palmistry_pill_btn {
+    padding: 8px 16px;
+    border-radius: 999px;
+    border: 1px solid var(--mh-palm-border);
+    background: var(--mh-palm-surface);
+    font-family: var(--mh-palm-sans);
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--mh-palm-body);
+    cursor: pointer;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.mayhen_palmistry_pill_btn:hover {
+    border-color: var(--mh-palm-gold);
+}
+
+.mayhen_palmistry_pill_btn.is-selected {
+    background: var(--mh-palm-emerald);
+    border-color: var(--mh-palm-emerald);
+    color: #FAF6EE;
+}
+
+.mayhen_palmistry_profile_hint {
+    margin: 14px 0 0;
+    padding: 10px 13px;
+    border-radius: 10px;
+    background: var(--mh-palm-soft);
+    border-left: 3px solid var(--mh-palm-gold);
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--mh-palm-body);
+}
+
+.mayhen_palmistry_profile_hint.is-ready {
+    background: #EDF7F2;
+    border-left-color: var(--mh-palm-emerald);
+    color: #165B40;
+}
+
+.mayhen_palmistry_step2_kicker {
+    margin-bottom: 10px;
+}
+
 .mayhen_palmistry_dropzone {
     border: 1.5px dashed var(--mh-palm-gold);
     border-radius: 16px;
