@@ -77,7 +77,7 @@ class InvitationTemplate extends Model
 
         InvitationTemplateCatalog::invalidate($template?->slug);
         HomeController::clearMemoization();
-        \App\Http\Controllers\Client\HomeController::clearMemoization();
+        HomeController::clearMemoization();
         SitemapController::clearCache();
         InvitationTemplateService::clearSchemaCache($template?->slug);
         Cache::forget('mayhen_ai_bm25_templates_index_v1');
@@ -157,12 +157,19 @@ class InvitationTemplate extends Model
         );
     }
 
+    protected function thumbnailUrl(): Attribute
+    {
+        return Attribute::make(
+            get: fn (?string $value) => self::normalizePublicAssetUrl($value),
+        );
+    }
+
     protected function fullPagePreview(): Attribute
     {
         return Attribute::make(
             get: function () {
                 if (! empty($this->default_config['full_page_preview'])) {
-                    return $this->default_config['full_page_preview'];
+                    return self::normalizePublicAssetUrl((string) $this->default_config['full_page_preview']);
                 }
 
                 $slug = (string) $this->slug;
@@ -188,6 +195,22 @@ class InvitationTemplate extends Model
                 return $resolved ?? $this->thumbnail_url;
             },
         );
+    }
+
+    /**
+     * Chuẩn hóa URL tài nguyên nội bộ sang HTTPS (tránh cảnh báo Mixed Content khi dữ liệu DB cũ lưu http://mayhen.vn/...).
+     */
+    public static function normalizePublicAssetUrl(?string $url): ?string
+    {
+        if ($url === null || $url === '') {
+            return $url;
+        }
+
+        if (str_starts_with($url, 'http://mayhen.vn/') || str_starts_with($url, 'http://www.mayhen.vn/')) {
+            return preg_replace('#^http://#i', 'https://', $url) ?? $url;
+        }
+
+        return $url;
     }
 
     protected function badge(): Attribute
