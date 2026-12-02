@@ -1,0 +1,238 @@
+{
+  "codex_version": "1.0",
+  "doc_reference": "docs/palmistry/PALMISTRY_TRADITIONAL_AND_MODERN_CODEX.md",
+  "hand_shapes": {
+    "SQUARE_EARTH_METAL": {
+      "label": "Bàn tay vuông chắc (Hành Thổ – Kim · Thủ phương chưởng hậu)",
+      "traditional": "Các cụ xưa gọi là tướng tay vuông lòng chắc: giữ chữ tín, làm ăn bền bỉ, trọng thực tế và có sức chịu đựng tốt.",
+      "career_finance": "Hợp quản trị vận hành, tài chính, kỹ thuật, bất động sản, xây dựng quy trình hoặc kinh doanh tích lũy dài hạn; kiếm tiền đều tay và biết giữ của.",
+      "love_marriage": "Yêu bền bỉ, thực tế, thể hiện tình cảm qua sự chăm lo cụ thể hơn là lời nói hoa mỹ; thích gia đạo nề nếp, rõ ràng.",
+      "current_tension": "Dễ tự ôm nhiều việc vì ngại giao phó, đôi lúc hơi cứng nhắc khi hoàn cảnh thay đổi đột ngột.",
+      "practical_advice": "Giữ thế mạnh kỷ luật, đồng thời chia nhỏ trách nhiệm và mở lòng lắng nghe góc nhìn mới từ người thân, cộng sự."
+    },
+    "BALANCED_FIRE": {
+      "label": "Bàn tay cân đối hài hòa (Hành Hỏa · Chưởng chính hình hòa)",
+      "traditional": "Tướng tay cân xứng, biết cương biết nhu, kết hợp tốt giữa đầu óc thực tế và sự mềm mỏng trong giao tiếp.",
+      "career_finance": "Thích nghi nhanh đa môi trường; hợp quản lý dự án, kinh doanh dịch vụ, tư vấn, giáo dục, truyền thông hoặc điều phối đội nhóm.",
+      "love_marriage": "Biết quan tâm, dễ tạo cảm giác ấm áp và dễ gần; hợp bạn đời cùng chí hướng và tôn trọng không gian phát triển của nhau.",
+      "current_tension": "Vì nhiều mảng đều làm được nên đôi lúc dàn trải mục tiêu, dễ mệt vì muốn làm hài lòng nhiều phía cùng lúc.",
+      "practical_advice": "Chọn rõ 1–2 mục tiêu mũi nhọn trong 6 tháng tới để dồn toàn lực thay vì ôm đồm nhiều đầu việc."
+    },
+    "ELONGATED_WOOD_WATER": {
+      "label": "Bàn tay thuôn thanh (Hành Mộc – Thủy · Thủ trường chỉ tú)",
+      "traditional": "Các cụ xưa gọi là tướng tay thanh thoát: tinh tế, giàu trực giác, có chiều sâu cảm xúc và óc thẩm mỹ tốt.",
+      "career_finance": "Hợp sáng tạo nội dung, thiết kế, nghệ thuật, công nghệ tư duy, nghiên cứu, tư vấn tâm lý hoặc kinh doanh sản phẩm đòi hỏi gu thẩm mỹ.",
+      "love_marriage": "Coi trọng sự đồng điệu tâm hồn, nhạy cảm với thái độ của người thương; yêu sâu sắc nhưng dễ tổn thương khi thiếu sự tinh tế.",
+      "current_tension": "Dễ suy nghĩ nhiều về đêm, hay để lời nói xung quanh ảnh hưởng tâm trạng và đôi khi chi tiêu theo cảm xúc.",
+      "practical_advice": "Thiết lập lịch nghỉ ngơi cố định, tách quỹ tiết kiệm tự động đầu tháng và chia sẻ thẳng nhu cầu cảm xúc thay vì giữ trong lòng."
+    }
+  },
+  "line_patterns": {
+    "LIFE_LINE": {
+      "LONG_CURVED": {
+        "traditional": "Địa Văn dài và uốn cong rộng ôm gò Kim Tinh: các cụ xưa xem là tướng có sức bền tốt, lòng rộng rãi, trọng tình gia đình và khả năng thích nghi cao.",
+        "career_finance": "Hợp những hành trình sự nghiệp cần sức bền đường dài, xây dựng uy tín tích lũy dần qua nhiều năm.",
+        "love_marriage": "Ấm áp, có trách nhiệm với tổ ấm, dễ tạo cảm giác an toàn và tin cậy cho người bạn đời.",
+        "current_tension": "Khi quá nhiệt tình gánh vác cho gia đình và công việc, dễ quên dành thời gian nạp lại năng lượng cho riêng mình.",
+        "practical_advice": "Duy trì nhịp vận động nhẹ nhàng đều đặn và giữ ranh giới nghỉ ngơi rõ ràng cuối tuần."
+      },
+      "SHORT_OR_STRAIGHT": {
+        "traditional": "Địa Văn chạy gọn hoặc ôm sát gốc ngón cái: dân gian nhấn mạnh tuyệt đối không đồng nghĩa với đoản thọ, mà là tướng người kín đáo, tự lập cao và tiết kiệm năng lượng.",
+        "career_finance": "Làm việc tập trung sâu theo từng chặng ngắn rất hiệu quả, hợp chuyên môn độc lập hơn là môi trường quá ồn ào.",
+        "love_marriage": "Cần thời gian mới mở lòng hoàn toàn, nhưng khi đã gắn bó lại rất nghiêm túc và tôn trọng sự riêng tư của nhau.",
+        "current_tension": "Dễ tụt năng lượng khi phải giao tiếp xã giao liên tục hoặc gồng gánh áp lực kéo dài không có quãng nghỉ.",
+        "practical_advice": "Sắp xếp công việc theo từng phiên tập trung 60–90 phút xen kẽ nghỉ ngắn; tránh thức khuya kéo dài."
+      },
+      "INTERRUPTED": {
+        "traditional": "Địa Văn có đoạn chuyển nhịp hoặc ngắt nhẹ: sách cổ gọi là dấu hiệu dịch mã biến thiên — báo hiệu giai đoạn đổi môi trường sống, đổi nếp sinh hoạt hoặc bước ngoặt lối sống.",
+        "career_finance": "Thường ứng với lúc chuyển việc, đổi hướng làm ăn, chuyển chỗ ở hoặc tự tái cấu trúc cách kiếm thu nhập.",
+        "love_marriage": "Giai đoạn chuyển giao lối sống dễ làm hai người lệch nhịp tạm thời nếu thiếu đối thoại.",
+        "current_tension": "Đang hoặc sắp đứng trước thay đổi về nhịp sống, môi trường hoặc trách nhiệm khiến tâm lý dễ chênh vênh.",
+        "practical_advice": "Chuẩn bị quỹ dự phòng 3–6 tháng và thay đổi từng bước chắc chắn thay vì đảo lộn mọi thứ cùng lúc."
+      },
+      "BRANCHED": {
+        "traditional": "Địa Văn có nhánh rẽ rõ: khẩu quyết xưa xem nhánh vươn lên là chí tiến thủ và mốc bứt phá, nhánh tỏa cuối đường là duyên đi xa, công tác hoặc lập nghiệp xa quê.",
+        "career_finance": "Cơ hội mở rộng khi chịu bước ra khỏi vùng an toàn, kết nối môi trường mới hoặc thị trường mới.",
+        "love_marriage": "Cần cân bằng giữa lịch trình di chuyển, công việc bận rộn với thời gian chất lượng dành cho gia đình.",
+        "current_tension": "Dễ bị phân tán sức lực giữa nhiều vai trò hoặc di chuyển nhiều gây mệt mỏi ngầm.",
+        "practical_advice": "Ghi rõ 3 ưu tiên quan trọng nhất mỗi tuần để giữ năng lượng không bị bào mòn."
+      },
+      "DEFAULT": {
+        "traditional": "Địa Văn hiện rõ cho thấy nền tảng sinh lực ổn định, đề cao sự vững vàng và tinh thần tự chủ trong cuộc sống.",
+        "career_finance": "Phát triển tốt khi xây nền kỹ năng chắc chắn rồi mới mở rộng quy mô.",
+        "love_marriage": "Trọng sự chân thành, ổn định và cảm giác đồng hành thiết thực trong gia đình.",
+        "current_tension": "Cần chú ý duy trì nhịp sinh học điều độ khi công việc vào giai đoạn cao điểm.",
+        "practical_advice": "Giữ thói quen ngủ đủ giấc và đánh giá lại cân bằng công việc – gia đình mỗi tháng."
+      }
+    },
+    "HEAD_LINE": {
+      "STRAIGHT": {
+        "traditional": "Nhân Văn chạy thẳng ngang: các cụ xưa đánh giá là đầu óc minh mẫn, trọng lý lẽ, phân minh đúng sai và làm việc có nguyên tắc.",
+        "career_finance": "Rất mạnh về quản trị, tài chính, kỹ thuật, vận hành, luật hoặc kinh doanh thực chiến dựa trên con số và hiệu quả rõ ràng.",
+        "love_marriage": "Chân thành, rõ ràng, không thích vòng vo; tuy nhiên đôi khi sự thẳng thắn quá mức dễ làm người thương thấy hơi khô khan.",
+        "current_tension": "Dễ bực bội khi làm việc với người thiếu kế hoạch hoặc khi mọi thứ diễn ra mơ hồ, thiếu kiểm soát.",
+        "practical_advice": "Giữ sự sắc bén trong công việc nhưng thêm một nhịp lắng nghe cảm xúc trước khi góp ý với người thân."
+      },
+      "CURVED_OR_MIXED": {
+        "traditional": "Nhân Văn uốn cong mềm về gò Thái Âm: cổ thư khen là người đa mưu, giàu trí tưởng tượng, tinh ý và có khiếu cảm thụ nghệ thuật, nhân tình.",
+        "career_finance": "Rất hợp sáng tạo, truyền thông, thương hiệu, thiết kế, tư vấn, giáo dục hoặc kinh doanh sản phẩm chạm cảm xúc khách hàng.",
+        "love_marriage": "Tinh tế, giàu lãng mạn và dễ thấu cảm tâm trạng người thương; hợp sự chia sẻ sâu sắc về tinh thần.",
+        "current_tension": "Dễ suy nghĩ vòng lặp quá nhiều trước khi ra quyết định, hoặc tự lo xa những kịch bản chưa xảy ra.",
+        "practical_advice": "Viết các phương án ra giấy, đặt hạn chót ra quyết định và kiểm chứng bằng hành động nhỏ ngay."
+      },
+      "LONG": {
+        "traditional": "Nhân Văn kéo dài rõ nét: biểu trưng cho khả năng tư duy sâu, thích tìm hiểu ngọn ngành và hoạch định chiến lược dài hạn.",
+        "career_finance": "Hợp vị trí chuyên gia, chiến lược, nghiên cứu hoặc làm chủ mô hình cần tầm nhìn 3–5 năm.",
+        "love_marriage": "Suy tính kỹ cho tương lai chung của gia đình, chín chắn trong các cam kết lớn.",
+        "current_tension": "Dễ rơi vào trạng thái phân tích quá kỹ dẫn tới chần chừ bỏ lỡ nhịp cơ hội nhanh.",
+        "practical_advice": "Áp dụng quy tắc đạt 75% thông tin chắc chắn là triển khai thử nghiệm, vừa làm vừa tinh chỉnh."
+      },
+      "SHORT": {
+        "traditional": "Nhân Văn chạy gọn: dân gian gọi là tư duy nhanh gọn, thực dụng, nhìn thẳng trọng tâm và không thích rườm rà.",
+        "career_finance": "Hợp xử lý tình huống nhanh, bán hàng trực tiếp, điều hành thực chiến hoặc các việc cần phản xạ quyết đoán.",
+        "love_marriage": "Yêu ghét rõ ràng, thích sự đơn giản chân thành hơn những màn thử thách cảm xúc phức tạp.",
+        "current_tension": "Đôi khi chốt quyết định quá nhanh trước khi kiểm tra kỹ các điều khoản hoặc hệ quả dài hạn.",
+        "practical_advice": "Với quyết định tài chính hoặc hợp tác lớn, luôn dừng lại 24 giờ kiểm tra lại số liệu trước khi ký."
+      },
+      "BRANCHED": {
+        "traditional": "Nhân Văn phân nhánh (dân gian gọi nhánh đuôi cá / song tài): tướng người đa tài, nhìn được cả mặt thực tế lẫn mặt sáng tạo, dễ có hai tay nghề.",
+        "career_finance": "Rất hợp vừa làm chuyên môn chính vừa phát triển dự án phụ, hoặc đứng vai trò cầu nối giữa kỹ thuật và kinh doanh.",
+        "love_marriage": "Biết đặt mình vào góc nhìn của đối phương nên dễ tìm được tiếng nói chung nếu không quá bận rộn.",
+        "current_tension": "Dễ giằng co giữa hai hướng đi cùng lúc (an toàn ổn định hay mạo hiểm bứt phá).",
+        "practical_advice": "Giữ 1 nguồn thu chính làm nền rồi dành tối đa 20–30% thời gian thử nghiệm hướng phụ."
+      },
+      "INTERRUPTED": {
+        "traditional": "Nhân Văn có đoạn chuyển nhịp: dấu hiệu giai đoạn thay đổi mạnh về tư duy, cách nhìn nghề nghiệp hoặc bước ngoặt học hỏi kỹ năng mới.",
+        "career_finance": "Nên đầu tư nâng cấp kỹ năng cốt lõi mới hoặc sắp xếp lại quy trình làm việc để thoát cảm giác chững lại.",
+        "love_marriage": "Đang thay đổi quan điểm về cách cân bằng giữa sự nghiệp và đời sống cá nhân.",
+        "current_tension": "Dễ bị quá tải thông tin, mất tập trung hoặc mệt mỏi tinh thần vì nhiều đầu việc chồng chéo.",
+        "practical_advice": "Cắt bớt 30% việc không tạo giá trị lõi trong 2 tuần và ưu tiên làm dứt điểm từng việc một."
+      }
+    },
+    "HEART_LINE": {
+      "CURVED": {
+        "traditional": "Thiên Văn uốn cong mềm vươn lên: các cụ xưa gọi là người trọng nghĩa, sống giàu tình cảm, chân thành và đặt nhiều tâm huyết vào tình yêu.",
+        "career_finance": "Làm việc tốt nhất trong môi trường có sự tôn trọng, gắn kết con người và giá trị ý nghĩa rõ ràng.",
+        "love_marriage": "Yêu hết lòng, ấm áp, mong muốn sự đồng hành tinh thần sâu sắc và minh bạch trong hôn nhân.",
+        "current_tension": "Dễ chạnh lòng hoặc hụt hẫng khi bản thân cho đi nhiều nhưng đối phương lại ít thể hiện bằng lời nói hay cử chỉ.",
+        "practical_advice": "Nói rõ điều khiến bạn thấy được trân trọng thay vì chờ người thương tự đoán, và giữ niềm vui độc lập cho bản thân."
+      },
+      "STRAIGHT": {
+        "traditional": "Thiên Văn chạy tương đối thẳng: người chín chắn, điềm tĩnh trong tình cảm, ít bốc đồng và lấy trách nhiệm làm thước đo yêu thương.",
+        "career_finance": "Giữ được cái đầu lạnh khi xử lý quan hệ đồng nghiệp và đối tác, ít để cảm xúc chi phối quyết định công việc.",
+        "love_marriage": "Đáng tin cậy, chung thủy, bền vững trong hôn nhân dài lâu; bày tỏ tình yêu bằng hành động chăm lo thiết thực.",
+        "current_tension": "Đôi khi bị người yêu hoặc bạn đời hiểu nhầm là khô khan, ít lãng mạn hoặc giấu cảm xúc quá kỹ.",
+        "practical_advice": "Chủ động dành những lời khen, sự hỏi han nhỏ hằng ngày để sự ấm áp bên trong được người thương cảm nhận rõ."
+      },
+      "BRANCHED": {
+        "traditional": "Thiên Văn phân nhánh ở đầu (nhánh đuôi phượng / tam chĩa): cổ thư xem là người có duyên giao tiếp, biết hài hòa lý trí và trái tim, dễ xây dựng quan hệ bền chặt.",
+        "career_finance": "Có lợi thế lớn trong xây dựng mối quan hệ khách hàng, đối tác lâu dài và dẫn dắt đội ngũ bằng sự chân thành.",
+        "love_marriage": "Vừa là người yêu nồng ấm vừa là người bạn đồng hành lý trí; hợp hôn nhân dựa trên tôn trọng và cùng tiến bộ.",
+        "current_tension": "Nếu có nhiều nét mảnh giao nhau, dễ suy diễn khi mối quan hệ có khoảng lặng hoặc thiếu thông tin rõ ràng.",
+        "practical_advice": "Duy trì thói quen trò chuyện thẳng thắn mỗi tuần với người thương để hóa giải hiểu lầm từ sớm."
+      },
+      "INTERRUPTED": {
+        "traditional": "Thiên Văn có đoạn chuyển nhịp: gợi nhắc những trải nghiệm cảm xúc sâu sắc đã hoặc đang giúp bạn trưởng thành hơn trong cách chọn và giữ người đồng hành.",
+        "career_finance": "Tránh để áp lực tình cảm hoặc chuyện gia đình kéo tụt nhịp tập trung công việc.",
+        "love_marriage": "Cần sự rõ ràng, tin cậy và tôn trọng ranh giới cảm xúc; học cách buông bớt kỳ vọng cũ để đón sự bình yên mới.",
+        "current_tension": "Tâm lý dễ nhạy cảm, hay giữ ấm ức trong lòng rồi mới bộc phát hoặc đột ngột thu mình lại.",
+        "practical_advice": "Rèn cách nói ra cảm xúc sớm bằng giọng nhẹ nhàng, tập trung vào giải pháp thay vì tích tụ im lặng."
+      }
+    },
+    "FATE_LINE": {
+      "CLEAR_CONTINUOUS": {
+        "traditional": "Ngọc Trụ Văn hiện rõ liền mạch: các cụ xưa xem là tướng có trục sự nghiệp vững, tinh thần trách nhiệm cao và càng bền bỉ càng dễ gặt thành quả.",
+        "career_finance": "Rất thuận cho việc đào sâu một chuyên môn lõi hoặc xây dựng sự nghiệp riêng theo lộ trình dài hạn; thu nhập tăng ổn định theo uy tín.",
+        "love_marriage": "Là người có trách nhiệm với kinh tế gia đình; cần tránh quá tập trung công việc mà ít thời gian bên người thân.",
+        "current_tension": "Dễ tự đặt áp lực thành tích cao lên vai mình và khó thả lỏng ngay cả khi đã làm rất tốt.",
+        "practical_advice": "Định kỳ 6 tháng rà lại mục tiêu sự nghiệp để nâng giá trị chuyên môn thay vì chỉ làm việc nhiều giờ hơn."
+      },
+      "INTERRUPTED_OR_BRANCHED": {
+        "traditional": "Ngọc Trụ Văn có đoạn chuyển nhịp hoặc phân nhánh: dân gian gọi là dấu hiệu đổi hướng phát triển, mở thêm nguồn thu tay trái hoặc bước ngoặt nâng tầm sự nghiệp.",
+        "career_finance": "Hợp mở rộng sang vai trò mới, chuyển môi trường tốt hơn hoặc phát triển thêm dự án kinh doanh song song ở thời điểm chín muồi.",
+        "love_marriage": "Giai đoạn xoay trục công việc cần sự chia sẻ thẳng thắn để gia đình hiểu và đồng lòng hỗ trợ.",
+        "current_tension": "Đang cảm thấy công việc hiện tại chật chội hoặc đứng trước ngã rẽ chọn hướng đi dài hạn mới.",
+        "practical_advice": "Chuẩn bị sẵn kỹ năng và tài chính đệm trước khi chuyển hướng; thử nghiệm quy mô nhỏ để đo hiệu quả thực tế."
+      },
+      "ABSENT": {
+        "traditional": "Không thấy rõ đường Vận Mệnh: sách cổ và kinh nghiệm dân gian khẳng định đây không phải dấu hiệu xấu, mà là tướng người sống tự do, không thích bị đóng khung vào một lộ trình cố định.",
+        "career_finance": "Hợp công việc linh hoạt, kinh doanh tự chủ, nghề tự do hoặc chuyển đổi đa vai trò theo từng giai đoạn cuộc đời.",
+        "love_marriage": "Coi trọng cảm giác thoải mái, tự do tinh thần và sự đồng hành không áp đặt.",
+        "current_tension": "Đôi khi cảm thấy thiếu một mục tiêu dài hạn rõ ràng hoặc dễ đổi hứng khi công việc lặp lại nhàm chán.",
+        "practical_advice": "Tự đặt các mốc mục tiêu ngắn hạn 90 ngày rõ ràng để giữ nhịp tiến lên mà vẫn giữ được sự linh hoạt vốn có."
+      }
+    },
+    "SUN_LINE": {
+      "VISIBLE": {
+        "traditional": "Đường Thái Dương (Thành Công Văn / Quý Nhân Văn) hiện rõ: các cụ xưa xem là nét sáng tăng uy tín, dễ gặp quý nhân chỉ lối và tạo được thiện cảm với số đông.",
+        "career_finance": "Rất đẹp cho xây dựng thương hiệu cá nhân, kinh doanh dịch vụ, nghệ thuật, lãnh đạo hoặc nghề cần sự tin tưởng cao; dễ có lộc từ uy tín và giới thiệu.",
+        "love_marriage": "Mang lại năng lượng tích cực, cuốn hút tự nhiên; gia đạo vui vẻ khi biết chia sẻ hào quang và lắng nghe bạn đời.",
+        "current_tension": "Đôi khi dễ bị kỳ vọng từ người xung quanh tạo áp lực phải luôn thể hiện hoàn hảo.",
+        "practical_advice": "Đầu tư vào chất lượng thực chất và chữ tín lâu dài — đó chính là nguồn quý nhân lớn nhất của bạn."
+      }
+    },
+    "MERCURY_LINE": {
+      "VISIBLE": {
+        "traditional": "Đường Thủy Tinh (Thương Mại Văn / Tài Vận Văn) hiện rõ: dấu hiệu đầu óc nhạy bén thương trường, có duyên ăn nói, đàm phán và xoay chuyển dòng tiền.",
+        "career_finance": "Rất thuận cho kinh doanh, bán hàng, tài chính, thương lượng hợp đồng, thương mại điện tử hoặc tư vấn chuyên sâu.",
+        "love_marriage": "Khéo léo trong giao tiếp, dễ tìm cách tháo gỡ mâu thuẫn bằng đối thoại tỉnh táo.",
+        "current_tension": "Nếu làm việc quá căng hoặc tính toán quá nhiều đầu mối cùng lúc dễ gây mệt đầu và thất thoát nhỏ do chủ quan.",
+        "practical_advice": "Ghi chép dòng tiền rõ ràng hằng tuần và tập trung vào những thương vụ có biên lợi nhuận, rủi ro minh bạch."
+      }
+    },
+    "RELATIONSHIP_LINE": {
+      "VISIBLE": {
+        "traditional": "Đường Hôn Nhân / Gắn Kết hiện rõ: cổ thư nhấn mạnh phải luận phối hợp cùng Đường Tâm Đạo và Gò Kim Tinh, biểu trưng cho độ sâu sắc của các mối gắn bó quan trọng.",
+        "career_finance": "Sự ổn định tình cảm gia đạo là hậu phương trực tiếp giúp hiệu suất công việc và tài chính đi lên bền vững.",
+        "love_marriage": "Có xu hướng trân trọng mối quan hệ nghiêm túc, hướng về mái ấm lâu dài khi gặp đúng người đồng điệu giá trị sống.",
+        "current_tension": "Dễ kỳ vọng sự thấu hiểu tuyệt đối hoặc ngại bàn thẳng chuyện tài chính, phân chia trách nhiệm trước và trong hôn nhân.",
+        "practical_advice": "Chủ động thống nhất sớm với người thương về 3 trụ cột: cách giao tiếp khi bất đồng, tài chính chung và thời gian cho gia đình."
+      }
+    }
+  },
+  "combinations": {
+    "HEAD_LIFE_JOINED": {
+      "label": "Điểm đầu Trí Đạo gắn liền Sinh Đạo",
+      "traditional": "Khẩu quyết xưa xem người có đầu Trí Đạo – Sinh Đạo gắn liền là người cẩn trọng, hiếu nghĩa, biết trước biết sau và coi trọng sự an toàn cho gia đình.",
+      "modern_meaning": "Tiến chậm mà chắc, ít mắc sai lầm bốc đồng; tuy nhiên đôi khi đang chần chừ trước cơ hội lớn vì sợ rủi ro hoặc ngại làm người thân lo lắng.",
+      "advice": "Tin vào năng lực bản thân nhiều hơn và mạnh dạn bước đi khi đã kiểm tra đủ dữ kiện an toàn."
+    },
+    "HEAD_LIFE_SEPARATED": {
+      "label": "Điểm đầu Trí Đạo tách rời Sinh Đạo",
+      "traditional": "Các cụ xưa gọi là tướng độc lập sớm, tự chủ tư duy, dám nghĩ dám làm và không thích chịu sự sắp đặt gò bó.",
+      "modern_meaning": "Bản lĩnh khởi xướng và xoay xở tốt trong thời nay, dễ bứt phá sớm nếu chọn đúng môi trường; điểm cần tiết chế là sự nóng vội khi gặp ý kiến trái chiều.",
+      "advice": "Giữ tinh thần chủ động, đồng thời chọn 1–2 người cố vấn đáng tin cậy để phản biện trước các bước ngoặt lớn."
+    },
+    "LETTER_M_PATTERN": {
+      "label": "Tổ hợp Chỉ Tay Chữ M truyền thống",
+      "traditional": "Khi 4 đường Sinh Đạo – Trí Đạo – Vận Mệnh – Tâm Đạo cùng hiện rõ liên kết tạo dáng chữ M, dân gian và trường phái cổ điển xem đây là tổ hợp hội tụ hài hòa sức bền, trí tuệ, chí hướng và chữ tình.",
+      "modern_meaning": "Có trực giác nhìn người và nhìn việc khá nhạy, không hợp làm việc qua loa; thường chín muồi mạnh nhất từ giai đoạn sau 28–30 tuổi khi kinh nghiệm và sự tự chủ gặp nhau.",
+      "advice": "Phát huy khả năng tự dẫn dắt công việc, giữ chữ tín và chọn môi trường cho phép bạn làm chủ chất lượng sản phẩm."
+    },
+    "MONEY_TRIANGLE_PATTERN": {
+      "label": "Tổ hợp Tam Giác Tài Lộc (Tài Khố)",
+      "traditional": "Khi Trí Đạo, Vận Mệnh và Thủy Tinh cùng hiện rõ giao hội ở trung tâm lòng bàn tay, dân gian gọi là Tài Khố — dấu hiệu người vừa biết kiếm tiền bằng trí tuệ vừa có ý thức giữ của.",
+      "modern_meaning": "Phù hợp chiến lược tích sản dài hạn, quản lý tài chính bài bản; thành quả đến từ sự đều đặn và minh bạch dòng tiền hơn là đánh cược may rủi.",
+      "advice": "Duy trì kỷ luật chia quỹ (chi tiêu – dự phòng – tích lũy dài hạn) và tránh đầu tư theo tâm lý đám đông."
+    },
+    "MIND_HEART_STRAIGHT_CURVED": {
+      "label": "Trí Đạo thẳng phối hợp Tâm Đạo cong",
+      "traditional": "Ngoài lý trí vững vàng, trong giàu tình nghĩa — biết tách bạch công tư rõ ràng.",
+      "modern_meaning": "Là kiểu người làm việc rất đáng tin cậy nhưng với gia đình, người thương lại sống tình cảm và sâu sắc.",
+      "advice": "Cho phép bản thân bộc lộ sự mềm mại đúng lúc với người thân thay vì giữ vẻ cứng cỏi quen ở chỗ làm."
+    },
+    "MIND_HEART_CURVED_CURVED": {
+      "label": "Trí Đạo cong phối hợp Tâm Đạo cong",
+      "traditional": "Cả tư duy lẫn trái tim đều mềm mại, giàu cảm hứng, trực giác mạnh và sống hết lòng.",
+      "modern_meaning": "Rất có lợi thế về sáng tạo, nghệ thuật, truyền cảm hứng và chăm sóc khách hàng; dễ bị mệt mỏi khi ôm quá nhiều cảm xúc của người khác.",
+      "advice": "Xây dựng thói quen làm việc có khung giờ rõ ràng và học cách nói không nhẹ nhàng khi quá tải."
+    },
+    "MIND_HEART_STRAIGHT_STRAIGHT": {
+      "label": "Trí Đạo thẳng phối hợp Tâm Đạo thẳng",
+      "traditional": "Tính cách điềm tĩnh, thực tế, bản lĩnh trước sóng gió, nói ít làm nhiều.",
+      "modern_meaning": "Rất vững vàng trong công việc và là điểm tựa an toàn cho gia đình; đôi lúc người xung quanh mong thấy sự cởi mở và biểu đạt cảm xúc nhiều hơn.",
+      "advice": "Chủ động chia sẻ suy nghĩ và dành những cử chỉ quan tâm rõ lời với người thương."
+    }
+  },
+  "mounts_summary": "8 vùng gò Bát Quái gồm: Mộc Tinh (chí tiến thủ, lãnh đạo), Thổ Tinh (kỷ luật, trách nhiệm), Thái Dương (uy tín, sức hút), Thủy Tinh (giao tiếp, thương mại), Kim Tinh (sinh lực, gia đạo), Thái Âm (trực giác, sáng tạo), Hỏa Tinh Dương/Âm (dũng khí, sức bền) và Minh Đường giữa lòng bàn tay (khả năng tụ giữ thành quả). Do ảnh 2D không đo được độ nổi vật lý 3D của từng gò, chỉ luận theo bối cảnh kết hợp với các đường đi qua vùng gò đó."
+}

@@ -28,6 +28,7 @@ class PalmistryPipelineService
         protected PalmistryVisionValidatorService $visionValidator,
         protected PalmistryCanonicalDataService $canonicalService,
         protected PalmistryRuleEngineService $ruleEngine,
+        protected PalmistryKnowledgeCodexService $codexService,
         protected PalmistryFinalSecurityGateService $securityGate
     ) {}
 
@@ -199,11 +200,26 @@ class PalmistryPipelineService
                 $meshConfig = $this->rebuildMeshFromOverlay($overlayPayload, $canonical);
             }
 
-            // Phase 2: Rule Engine + AI 2 Interpretation Writer + 15-Layer Final Security Gate
+            // Phase 2: Rule Engine + Zero-Token Codex Matcher + AI 2 Interpretation Writer + 15-Layer Final Security Gate
             $this->transition($request, PalmistryRequestStatus::InterpretationPending, 'INTERPRETATION', 'PALMISTRY_WRITING_REPORT');
 
             $ruleEval = $this->ruleEngine->evaluate($canonical);
             $canonicalDataArr = is_array($canonical->data_json) ? $canonical->data_json : [];
+
+            // Zero-token PHP Codex retrieval: selects ONLY the traditional folk + classical + modern rules
+            // that strictly match this exact palm's geometry, creases, combinations, and user profile.
+            $selectedCodex = $this->codexService->selectForCanonical($canonicalDataArr, $overlayPayload);
+            $codexPromptBlock = "\n\n".$this->codexService->formatCompactPromptBlock($selectedCodex);
+
+            // Surface key geometric traditional findings into plain-Vietnamese fixed_facts for the summary card
+            if (! empty($selectedCodex['hand_shape']['label'])) {
+                $ruleEval['fixed_facts'][] = 'Hình dáng bàn tay: '.(string) $selectedCodex['hand_shape']['label'].'.';
+            }
+            foreach ((array) ($selectedCodex['matched_combinations'] ?? []) as $combo) {
+                if (is_array($combo) && ! empty($combo['label'])) {
+                    $ruleEval['fixed_facts'][] = 'Tổ hợp nổi bật: '.(string) $combo['label'].'.';
+                }
+            }
 
             $interpSysPrompt = $this->resolvePromptContent($configSnap['interpretation']['system_prompt_id'] ?? null, 'PALM_INTERPRETATION_SYSTEM_V1');
             $interpUsrTemplate = $this->resolvePromptContent($configSnap['interpretation']['user_prompt_id'] ?? null, 'PALM_INTERPRETATION_USER_V1');
@@ -218,6 +234,17 @@ class PalmistryPipelineService
                     ."\nYou MUST weave this exact context naturally throughout the report: clearly address the reader as {$userProfile['gender_vi']} ({$userProfile['dominant_hand_vi']}, currently analyzing {$userProfile['captured_hand_vi']}), explain the significance of reading {$userProfile['modern_role_label']} (modern perspective) alongside {$userProfile['eastern_role_label']} (Eastern Nam tả nữ hữu perspective), and tailor tone and life/work/love reflections specifically for {$userProfile['gender_vi']}."
                 : '';
 
+            // Token-optimized compact inputs for AI 2 (strips raw pixel telemetry & duplicated boilerplate)
+            $compactCanonicalForWriter = $this->codexService->compactCanonicalForWriter($canonicalDataArr);
+            $compactApprovedRecords = array_map(static fn (array $rec): array => [
+                'rule_id' => $rec['rule_id'] ?? '',
+                'feature_id' => $rec['feature_id'] ?? '',
+                'section_key' => $rec['section_key'] ?? 'OVERVIEW',
+                'source_title' => $rec['source_title'] ?? '',
+                'traditional' => $rec['traditional_interpretation'] ?? '',
+                'modern' => $rec['modern_reflection'] ?? '',
+            ], $ruleEval['approved_records']);
+
             $interpUsrPrompt = $this->appendSchemaContract(
                 str_replace(
                     [
@@ -226,20 +253,27 @@ class PalmistryPipelineService
                         '{{allowed_section_keys_json}}',
                     ],
                     [
-                        json_encode($canonicalDataArr, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}',
-                        json_encode($ruleEval['approved_records'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '[]',
+                        json_encode($compactCanonicalForWriter, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}',
+                        json_encode($compactApprovedRecords, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '[]',
                         json_encode($ruleEval['allowed_section_keys'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '[]',
                     ],
                     $interpUsrTemplate
-                ).$profileBlock,
+                ).$profileBlock.$codexPromptBlock,
                 'palm-interpretation-v1.schema.json',
-                'CRITICAL WRITING STYLE & DEPTH RULES FOR HUMAN VIETNAMESE READERS:
-1. NEVER write any internal codes, technical IDs, or English enum words (such as F001, F002, F003, CLEAR, PARTIAL, UNCLEAR, RULE_*, Canonical, Lớp A/B/C, Feature ID, Rule ID) inside summary, observation, interpretation, limitations, or reflection_topics! Put IDs ONLY inside the JSON arrays feature_ids and rule_ids.
-2. Write in warm, natural, crystal-clear, everyday Vietnamese that anyone can read and immediately relate to — avoid robotic or academic jargon.
-3. Produce a deeply detailed, rich dossier with 10 to 13 sections from ALLOWED_SECTION_KEYS (always including OVERVIEW, LIFE_LINE, HEAD_LINE, HEART_LINE, FATE_LINE, PALM_SHAPE, PALM_MOUNTS, FEATURE_COMBINATIONS, SELF_REFLECTION, RELATIONSHIP_REFLECTION, LIMITATIONS, CONCLUSION plus any other visible lines).
-4. Write a 5 to 7 sentence summary painting a vivid, warm overall portrait of the hand.
-5. For every major SUPPORTED or PARTIAL section, write a clear 2 to 3 sentence plain-Vietnamese visual observation and 3 to 4 substantive, thoughtful interpretation paragraphs (each 90 to 140 words) explaining clearly what the line looks like, what it symbolizes in both Eastern and Western palmistry traditions, how it shows up in daily habits, mindset, work, and love, and practical encouraging takeaways.
-6. Output MUST strictly conform to the following JSON Schema (exact top-level keys: schema_version, language, summary, sections, reflection_topics; no additional properties; every feature_id must come from CANONICAL_PALM_DATA.features and every rule_id must come from APPROVED_INTERPRETATION_RECORDS; never mark a section SUPPORTED if it references an UNCLEAR/INSUFFICIENT_EVIDENCE feature; plain Vietnamese text only, zero Markdown asterisks/headings, zero HTML, zero URLs, zero emoji):'
+                'CRITICAL WRITING STYLE, TRADITIONAL GROUNDING & DEPTH RULES FOR HUMAN VIETNAMESE READERS:
+1. NEVER write any internal codes, technical IDs, or English enum words (such as F001, F002, F003, CLEAR, PARTIAL, UNCLEAR, RULE_*, Canonical, Codex, Lớp A/B/C, Feature ID, Rule ID) inside summary, observation, interpretation, limitations, or reflection_topics! Put IDs ONLY inside the JSON arrays feature_ids and rule_ids.
+2. GROUND 100% OF YOUR READING IN SELECTED_TRADITIONAL_AND_MODERN_CODEX + APPROVED_INTERPRETATION_RECORDS: preserve the authentic wisdom of Vietnamese folk palmistry and classical Eastern/Western masters ("các cụ xưa / dân gian / Nam tả nữ hữu / Tam Tài Văn") while translating every insight into modern, relatable life context.
+3. COVER ALL 5 ESSENTIAL LIFE PILLARS CLEARLY ACROSS THE REPORT:
+   (a) Tính cách gốc & khí chất riêng (theo Nam/Nữ, Tay thuận, Nam tả nữ hữu, hình dáng bàn tay);
+   (b) Công việc, sự nghiệp & tài chính thời nay (vai trò/môi trường hợp, cách kiếm tiền & giữ tiền);
+   (c) Tình yêu, hôn nhân & gia đạo (cách yêu, gu đồng điệu, điểm dễ hiểu lầm và cách giữ hòa khí);
+   (d) Đang dễ gặp nút thắt / áp lực gì ở giai đoạn này (chỉ rõ điểm nghẽn tâm lý, công việc hoặc cảm xúc dựa trên đường nét thật);
+   (e) Lời khuyên hành động thiết thực, cụ thể, tích cực dễ áp dụng ngay trong đời sống hôm nay.
+4. Write in warm, natural, crystal-clear, everyday Vietnamese that anyone can read and immediately nod in agreement — avoid robotic phrasing, superstition, or fear-mongering.
+5. Produce a deeply detailed, rich dossier with 10 to 13 sections from ALLOWED_SECTION_KEYS (always including OVERVIEW, LIFE_LINE, HEAD_LINE, HEART_LINE, FATE_LINE, PALM_SHAPE, PALM_MOUNTS, FEATURE_COMBINATIONS, SELF_REFLECTION, RELATIONSHIP_REFLECTION, LIMITATIONS, CONCLUSION plus any other visible lines).
+6. Write a 5 to 7 sentence summary painting a vivid, warm overall portrait of the hand.
+7. For every major SUPPORTED or PARTIAL section, write a clear 2 to 3 sentence plain-Vietnamese visual observation and 3 to 4 substantive, thoughtful interpretation paragraphs (each 90 to 140 words) weaving together traditional folk wisdom, modern work/finance/love reality, current tensions, and actionable advice.
+8. Output MUST strictly conform to the following JSON Schema (exact top-level keys: schema_version, language, summary, sections, reflection_topics; no additional properties; every feature_id must come from CANONICAL_PALM_DATA.features and every rule_id must come from APPROVED_INTERPRETATION_RECORDS; never mark a section SUPPORTED if it references an UNCLEAR/INSUFFICIENT_EVIDENCE feature; plain Vietnamese text only, zero Markdown asterisks/headings, zero HTML, zero URLs, zero emoji):'
             );
 
             $interpCall = $this->aiGateway->callInterpretationWriter($request, $interpSysPrompt, $interpUsrPrompt, $configSnap['interpretation'] ?? []);
@@ -358,7 +392,7 @@ class PalmistryPipelineService
             ->where('palmistry_requests.user_id', $userId)
             ->where('palmistry_requests.id', '!=', $excludeRequestId)
             ->where('palmistry_requests.status', PalmistryRequestStatus::Completed->value)
-            ->where('palmistry_requests.config_snapshot_json->method_version', 'PALM_METHOD_V2');
+            ->where('palmistry_requests.config_snapshot_json->method_version', 'PALM_METHOD_V3');
 
         if ($profileSignature !== null && $profileSignature !== '') {
             $query->where('palmistry_requests.config_snapshot_json->user_profile->profile_signature', $profileSignature);

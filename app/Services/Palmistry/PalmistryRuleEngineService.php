@@ -29,10 +29,10 @@ class PalmistryRuleEngineService
         'PALM_MOUNTS' => 'Các Vùng Gò Bàn Tay',
         'SPECIAL_MARKS' => 'Dấu Hiệu Đặc Biệt',
         'FEATURE_COMBINATIONS' => 'Sự Kết Hợp Giữa Các Đường',
-        'SELF_REFLECTION' => 'Chủ Đề Khám Phá Bản Thân',
-        'RELATIONSHIP_REFLECTION' => 'Tình Yêu & Giao Tiếp',
+        'SELF_REFLECTION' => 'Công Việc, Tài Chính & Nút Thắt Hiện Tại',
+        'RELATIONSHIP_REFLECTION' => 'Tình Yêu, Hôn Nhân & Cách Giữ Hòa Khí',
         'LIMITATIONS' => 'Những Phần Chưa Đủ Dữ Liệu',
-        'CONCLUSION' => 'Tổng Kết Dấu Ấn Bàn Tay',
+        'CONCLUSION' => 'Tổng Kết & Lời Khuyên Hành Động',
     ];
 
     /**
