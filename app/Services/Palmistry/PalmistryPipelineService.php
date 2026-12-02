@@ -138,7 +138,7 @@ class PalmistryPipelineService
                 $visionUsrPrompt = $this->appendSchemaContract(
                     $this->resolvePromptContent($configSnap['vision']['user_prompt_id'] ?? null, 'PALM_VISION_USER_V1'),
                     'palm-vision-v1.schema.json',
-                    'HANDEDNESS ANATOMY RULE (CRITICAL): Inspect the THUMB position carefully with the palm facing the camera (normal non-mirrored photo): if the THUMB is on the LEFT side of the image, hand.handedness MUST be "RIGHT" (a human right palm); if the THUMB is on the RIGHT side of the image, hand.handedness MUST be "LEFT" (a human left palm). Only return "UNKNOWN" if thumb position cannot be seen clearly. GEOMETRY PRECISION REQUIREMENTS: For every visible or partial crease (LIFE_LINE, HEAD_LINE, HEART_LINE, FATE_LINE, SUN_LINE, MERCURY_LINE, RELATIONSHIP_LINE), trace 8 to 14 accurate ordered points (x, y in [0..1] relative to the full image width/height, top-left origin) sitting DIRECTLY ON TOP OF the actual dark palmar furrow curve in the photo (follow natural curvature faithfully, never approximate a curved crease with only 2-3 straight points). Also provide accurate tight palm_bbox [x, y, width, height] around the palm region only. Output MUST strictly conform to the following JSON Schema (exact top-level keys: schema_version, decision, reason_codes, image_assessment, hand, features; no additional properties; no prose outside JSON):'
+                    'HANDEDNESS ANATOMY RULE (CRITICAL — DO NOT REVERSE): With the palm facing the camera and fingers pointing UP (just like looking at your own palm): if the THUMB is on the LEFT side of the image (and pinky on the right), hand.handedness MUST be "LEFT" (human left palm); if the THUMB is on the RIGHT side of the image (and pinky on the left), hand.handedness MUST be "RIGHT" (human right palm). Only return "UNKNOWN" if thumb position cannot be seen clearly. GEOMETRY PRECISION REQUIREMENTS: For every visible or partial crease (LIFE_LINE, HEAD_LINE, HEART_LINE, FATE_LINE, SUN_LINE, MERCURY_LINE, RELATIONSHIP_LINE), trace 8 to 14 accurate ordered points (x, y in [0..1] relative to the full image width/height, top-left origin) sitting DIRECTLY ON TOP OF the actual dark palmar furrow curve in the photo (follow natural curvature faithfully, never approximate a curved crease with only 2-3 straight points). Also provide accurate tight palm_bbox [x, y, width, height] around the palm region only. Output MUST strictly conform to the following JSON Schema (exact top-level keys: schema_version, decision, reason_codes, image_assessment, hand, features; no additional properties; no prose outside JSON):'
                 );
 
                 $visionCall = $this->aiGateway->callVisionAnalyst($request, $image, $visionSysPrompt, $visionUsrPrompt, $configSnap['vision'] ?? []);
@@ -392,7 +392,7 @@ class PalmistryPipelineService
             ->where('palmistry_requests.user_id', $userId)
             ->where('palmistry_requests.id', '!=', $excludeRequestId)
             ->where('palmistry_requests.status', PalmistryRequestStatus::Completed->value)
-            ->where('palmistry_requests.config_snapshot_json->method_version', 'PALM_METHOD_V3');
+            ->where('palmistry_requests.config_snapshot_json->method_version', 'PALM_METHOD_V4');
 
         if ($profileSignature !== null && $profileSignature !== '') {
             $query->where('palmistry_requests.config_snapshot_json->user_profile->profile_signature', $profileSignature);

@@ -73,7 +73,21 @@ class PalmistryCanonicalDataService
             $handedness = 'UNKNOWN';
         }
 
-        // Recompute user_profile authoritatively from AI 1's real visual handedness detection
+        $palmBbox = is_array($hand['palm_bbox'] ?? null) && count($hand['palm_bbox']) === 4
+            ? array_map(static fn ($v): float => round((float) $v, 4), $hand['palm_bbox'])
+            : [0.18, 0.20, 0.64, 0.64];
+
+        $rawFeatures = is_array($validatedVision['features'] ?? null) ? $validatedVision['features'] : [];
+
+        // Deterministic anatomical cross-check: on an upright palm facing the camera (Heart Line above Life Line),
+        // the Life Line (wrapping the thumb/thenar) sits on the LEFT side of palm_bbox for a LEFT hand,
+        // and on the RIGHT side of palm_bbox for a RIGHT hand. This prevents LLM left/right confusion.
+        $geoHandedness = $this->inferUprightHandednessFromFeatures($rawFeatures, $palmBbox);
+        if ($geoHandedness !== null) {
+            $handedness = $geoHandedness;
+        }
+
+        // Recompute user_profile authoritatively from verified visual handedness detection
         // so the reading ALWAYS matches the actual palm in the photograph (never mismatched user selection).
         $userProfile = $rawUserProfile !== null
             ? PalmistryRuleEngineService::buildUserProfile(
@@ -82,11 +96,6 @@ class PalmistryCanonicalDataService
                 $handedness === 'UNKNOWN' ? null : strtolower($handedness)
             )
             : null;
-        $palmBbox = is_array($hand['palm_bbox'] ?? null) && count($hand['palm_bbox']) === 4
-            ? array_map(static fn ($v): float => round((float) $v, 4), $hand['palm_bbox'])
-            : [0.18, 0.20, 0.64, 0.64];
-
-        $rawFeatures = is_array($validatedVision['features'] ?? null) ? $validatedVision['features'] : [];
 
         // Deterministic stable sort by feature_type order then visibility priority
         usort($rawFeatures, static function (array $a, array $b): int {
@@ -285,6 +294,64 @@ class PalmistryCanonicalDataService
             'overlay' => $overlayPayload,
             'mesh_config' => $meshConfig,
         ];
+    }
+
+    /**
+     * Deterministically infer LEFT/RIGHT handedness for upright palm photos facing the camera.
+     * On an upright palm (Heart Line above Life Line):
+     * - Life Line wraps the thumb on the LEFT side of palm_bbox => LEFT hand.
+     * - Life Line wraps the thumb on the RIGHT side of palm_bbox => RIGHT hand.
+     *
+     * @param  array<int, array<string, mixed>>  $rawFeatures
+     * @param  array<int, float>  $palmBbox
+     */
+    public function inferUprightHandednessFromFeatures(array $rawFeatures, array $palmBbox): ?string
+    {
+        $lifePoints = [];
+        $heartPoints = [];
+
+        foreach ($rawFeatures as $feat) {
+            if (! is_array($feat) || ! in_array((string) ($feat['visibility'] ?? ''), ['CLEAR', 'PARTIAL'], true)) {
+                continue;
+            }
+            $pts = array_values(array_filter(
+                (array) ($feat['points'] ?? []),
+                static fn ($p): bool => is_array($p) && isset($p['x'], $p['y'])
+            ));
+            if (count($pts) < 2) {
+                continue;
+            }
+
+            $type = (string) ($feat['feature_type'] ?? '');
+            if ($type === 'LIFE_LINE' && $lifePoints === []) {
+                $lifePoints = $pts;
+            } elseif ($type === 'HEART_LINE' && $heartPoints === []) {
+                $heartPoints = $pts;
+            }
+        }
+
+        if ($lifePoints === [] || $heartPoints === []) {
+            return null;
+        }
+
+        $lifeAvgX = array_sum(array_map(static fn (array $p): float => (float) $p['x'], $lifePoints)) / count($lifePoints);
+        $lifeAvgY = array_sum(array_map(static fn (array $p): float => (float) $p['y'], $lifePoints)) / count($lifePoints);
+        $heartAvgY = array_sum(array_map(static fn (array $p): float => (float) $p['y'], $heartPoints)) / count($heartPoints);
+
+        // Only apply when palm is upright (Heart Line is clearly above Life Line)
+        if ($heartAvgY >= ($lifeAvgY - 0.04)) {
+            return null;
+        }
+
+        $palmCenterX = ((float) ($palmBbox[0] ?? 0.18)) + (((float) ($palmBbox[2] ?? 0.64)) / 2.0);
+        if ($lifeAvgX < ($palmCenterX - 0.035)) {
+            return 'LEFT';
+        }
+        if ($lifeAvgX > ($palmCenterX + 0.035)) {
+            return 'RIGHT';
+        }
+
+        return null;
     }
 
     /**

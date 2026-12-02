@@ -128,7 +128,7 @@ class PalmistrySettingsService
 
         return [
             'captured_at' => now()->toIso8601String(),
-            'method_version' => 'PALM_METHOD_V3',
+            'method_version' => 'PALM_METHOD_V4',
             'geometry_version' => 'PALM_GEOMETRY_V2',
             'validator_version' => 'PALM_GATE_V2',
             'vision' => [

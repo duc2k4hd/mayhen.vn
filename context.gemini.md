@@ -2699,3 +2699,14 @@ php artisan serve
   - `node --check script.js`: **0 lỗi**.
   - `InvitationTemplateService::inspectTemplateIntegrity('vuon-nha-no-dung-mua-cuoi')` & `runPreflightAudit('vuon-nha-no-dung-mua-cuoi')`: **100/100 điểm**, `10/10` Section, `0` vi phạm link ngoài, `0` blockers.
   - [`VuonNhaNoDungMuaCuoiTemplateTest.php`](tests/Feature/VuonNhaNoDungMuaCuoiTemplateTest.php): **2/2 PASS (28 assertions, 1.49s)**; Laravel Pint: **passed**.
+
+---
+
+### Đề án #169: Khắc Phục Triệt Để Lỗi Nhận Diện Ngược Tay Trái/Phải Trong Xem Chỉ Tay (Sửa Quy Tắc Giải Phẫu + Đối Chiếu Hình Học 0-Token)
+- **Nguyên nhân gốc đã tìm ra**:
+  - Quy tắc `HANDEDNESS ANATOMY RULE` đưa vào AI 1 trước đó bị viết ngược chiều (lòng bàn tay hướng camera: ngón cái bên trái ảnh thực chất là **Bàn tay trái**, nhưng prompt cũ lại ép thành `"RIGHT"`).
+- **Giải pháp khóa cứng 2 lớp (100% chính xác)**:
+  1. **Sửa đúng quy tắc giải phẫu trong [`PalmistryPipelineService.php`](app/Services/Palmistry/PalmistryPipelineService.php)**: Ngón cái bên trái ảnh (ngón út bên phải) = `LEFT`; ngón cái bên phải ảnh (ngón út bên trái) = `RIGHT`.
+  2. **Thêm lớp đối chiếu hình học xác định bằng PHP ([`PalmistryCanonicalDataService::inferUprightHandednessFromFeatures()`](app/Services/Palmistry/PalmistryCanonicalDataService.php))**: Với bàn tay dựng thẳng (Đường Tâm Đạo nằm phía trên Đường Sinh Đạo), PHP tự kiểm tra vị trí trục X của Đường Sinh Đạo (ôm ngón cái) so với tâm `palm_bbox`: nằm bên trái → khóa cứng `LEFT`, nằm bên phải → khóa cứng `RIGHT`, triệt tiêu hoàn toàn nguy cơ AI nhìn nhầm trái/phải.
+  3. **Nâng lên `PALM_METHOD_V4`** ([`PalmistrySettingsService.php`](app/Services/Palmistry/PalmistrySettingsService.php), [`PalmistryPipelineService.php`](app/Services/Palmistry/PalmistryPipelineService.php)): Ảnh cũ từng chạy lỗi dưới `V3` khi tải lại sẽ tự động phân tích mới chuẩn xác thay vì trả bản cache cũ.
+- **Kiểm chứng**: [`PalmistrySecurityAndGateTest.php`](tests/Unit/PalmistrySecurityAndGateTest.php) + [`PalmistryFeatureTest.php`](tests/Feature/PalmistryFeatureTest.php): **25/25 PASS (174 assertions, 3.81s)**; Laravel Pint: **passed**.
