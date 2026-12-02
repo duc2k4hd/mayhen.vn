@@ -35,22 +35,17 @@
                     [
                         '@type' => 'Question',
                         'name' => 'Có thể xem chỉ tay bằng ảnh chụp điện thoại không?',
-                        'acceptedAnswer' => ['@type' => 'Answer', 'text' => 'Có. Ảnh cần đủ sáng đều, sắc nét và thể hiện trọn vẹn một lòng bàn tay (cạnh ngắn từ 720px trở lên).'],
+                        'acceptedAnswer' => ['@type' => 'Answer', 'text' => 'Có. Ảnh chỉ cần chụp đủ sáng đều, sắc nét và thể hiện trọn vẹn một lòng bàn tay (cạnh ngắn từ 720px trở lên).'],
                     ],
                     [
                         '@type' => 'Question',
                         'name' => 'Xem chỉ tay có miễn phí không?',
-                        'acceptedAnswer' => ['@type' => 'Answer', 'text' => 'Thư viện kiến thức và bản demo tương tác 2D, 3D được mở miễn phí. Phân tích ảnh cá nhân áp dụng theo quyền sử dụng của các gói Premium, Plus và Pro.'],
+                        'acceptedAnswer' => ['@type' => 'Answer', 'text' => 'Thư viện kiến thức và bản mẫu tương tác được mở miễn phí. Phân tích ảnh cá nhân áp dụng theo quyền sử dụng của các gói Premium, Plus và Pro.'],
                     ],
                     [
                         '@type' => 'Question',
                         'name' => 'Tại sao tôi gửi lại ảnh cũ và nhận được kết quả giống trước?',
-                        'acceptedAnswer' => ['@type' => 'Answer', 'text' => 'Mây Hẹn lưu báo cáo bất biến theo dấu vân tay ảnh để bảo đảm tính nhất quán tuyệt đối và không trừ thêm lượt khi mở lại kết quả cũ.'],
-                    ],
-                    [
-                        '@type' => 'Question',
-                        'name' => 'Mô hình 3D có phải bàn tay thật của tôi không?',
-                        'acceptedAnswer' => ['@type' => 'Answer', 'text' => 'Đó là tượng 3D tham số mô phỏng từ dữ liệu hình học của một bức ảnh 2D đơn lẻ, không phải bản quét 3D vật lý.'],
+                        'acceptedAnswer' => ['@type' => 'Answer', 'text' => 'Mây Hẹn lưu hồ sơ đã hoàn thành theo dấu vân tay ảnh để bảo đảm tính nhất quán và không trừ thêm lượt khi mở lại kết quả cũ.'],
                     ],
                 ],
             ],
@@ -67,9 +62,8 @@
     data-entitlement-url="{{ route('api.palmistry.entitlement') }}"
     data-store-url="{{ route('api.palmistry.store') }}"
     data-history-url="{{ route('api.palmistry.history') }}"
-    data-module3d-url="{{ asset('assets/client/js/pages/palmistry-3d.js') }}?v={{ file_exists(public_path('assets/client/js/pages/palmistry-3d.js')) ? filemtime(public_path('assets/client/js/pages/palmistry-3d.js')) : 1 }}"
 >
-    {{-- 1. HERO FINE ART PALMISTRY (Deep Emerald & Gold Editorial) --}}
+    {{-- 1. HERO FINE ART PALMISTRY --}}
     <section class="mayhen_palmistry_hero">
         <div class="mayhen_palmistry_container">
             <nav class="mayhen_palmistry_breadcrumb mayhen_palmistry_breadcrumb--light" aria-label="Breadcrumb">
@@ -83,7 +77,7 @@
                     <p class="mayhen_palmistry_kicker mayhen_palmistry_kicker--gold">Mây Hẹn – The Art of Palmistry · Dấu Ấn Bàn Tay</p>
                     <h1 class="mayhen_palmistry_h1">Xem Chỉ Tay Online &amp; Bói Chỉ Tay Qua Ảnh Bằng AI Miễn Phí</h1>
                     <p class="mayhen_palmistry_lead">
-                        Khám phá những đường nét mang dấu ấn riêng trên lòng bàn tay với bản đồ 2D bám sát nếp chỉ thật, tượng điêu khắc 3D WebGL sống động và sổ luận giải chuyên sâu đối chiếu thư tịch Đông – Tây có trích nguồn minh bạch.
+                        Khám phá những đường nét mang dấu ấn riêng trên lòng bàn tay của bạn qua bản đồ 2D bám sát từng nếp tay thật và bài luận giải chi tiết, dễ hiểu bằng tiếng Việt tự nhiên.
                     </p>
 
                     <div class="mayhen_palmistry_hero_actions">
@@ -94,18 +88,17 @@
                             Chụp ảnh trực tiếp
                         </button>
                         <button type="button" class="mayhen_palmistry_btn mayhen_palmistry_btn--ghost-light" id="palmHeroDemoBtn">
-                            Trải nghiệm Demo 2D &amp; 3D
+                            Xem bản mẫu minh họa
                         </button>
                     </div>
 
                     <div class="mayhen_palmistry_entitlement_bar" id="palmEntitlementBar" aria-live="polite">
                         <span class="mayhen_palmistry_plan_badge">Đang kiểm tra quyền gói...</span>
-                        <span>Thư viện kiến thức và bản demo mở miễn phí. Phân tích ảnh cá nhân áp dụng cho gói Premium, Plus và Pro.</span>
+                        <span>Thư viện kiến thức và bản mẫu mở miễn phí. Phân tích ảnh cá nhân áp dụng cho gói Premium, Plus và Pro.</span>
                     </div>
                 </div>
 
                 <aside class="mayhen_palmistry_hero_sculpture" aria-label="Minh họa cấu trúc bốn đường chỉ tay">
-                    <div class="mayhen_palmistry_hero_ring" aria-hidden="true"></div>
                     <svg class="mayhen_palmistry_hero_svg" viewBox="0 0 280 340" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Bản đồ giải phẫu 4 đường chỉ tay chính">
                         <circle cx="140" cy="175" r="118" stroke="#CFA860" stroke-opacity="0.28" stroke-dasharray="4 6"/>
                         <circle cx="140" cy="175" r="96" stroke="#CFA860" stroke-opacity="0.18"/>
@@ -118,7 +111,7 @@
                         <circle cx="198" cy="134" r="4" fill="#FAF5EB"/>
                         <circle cx="150" cy="242" r="4" fill="#FAF5EB"/>
                     </svg>
-                    <p class="mayhen_palmistry_hero_caption">Địa Văn (Sinh Đạo) · Nhân Văn (Trí Đạo) · Thiên Văn (Tâm Đạo) · Ngọc Trụ Văn</p>
+                    <p class="mayhen_palmistry_hero_caption">Sinh Đạo · Trí Đạo · Tâm Đạo · Đường Vận Mệnh</p>
                 </aside>
             </div>
 
@@ -126,34 +119,34 @@
                 <div class="mayhen_palmistry_pillar_item">
                     <span class="mayhen_palmistry_pillar_num">01</span>
                     <div>
-                        <strong>Chuẩn hóa &amp; Bám rãnh CV</strong>
-                        <p>Xóa 100% EXIF/GPS, kiểm tra độ nét và khớp đường vẽ 2D trực tiếp theo rãnh nếp tay thật.</p>
+                        <strong>Khớp Đúng Đường Chỉ Thật</strong>
+                        <p>Xóa 100% thông tin định vị EXIF/GPS, kiểm tra độ nét và đánh dấu đường vẽ sát theo rãnh tay thật của bạn.</p>
                     </div>
                 </div>
                 <div class="mayhen_palmistry_pillar_item">
                     <span class="mayhen_palmistry_pillar_num">02</span>
                     <div>
-                        <strong>Tượng 3D WebGL &amp; Sổ Chuyên Sâu</strong>
-                        <p>Chuyển sang trang hồ sơ độc lập với tượng điêu khắc 3D xoay 360° và 11–14 chương phân tích.</p>
+                        <strong>Bài Luận Chuyên Sâu, Dễ Hiểu</strong>
+                        <p>Mở trang hồ sơ riêng với 10–13 chương phân tích cặn kẽ bằng tiếng Việt tự nhiên, gần gũi và dễ áp dụng.</p>
                     </div>
                 </div>
                 <div class="mayhen_palmistry_pillar_item">
                     <span class="mayhen_palmistry_pillar_num">03</span>
                     <div>
-                        <strong>Minh Bạch Nguồn &amp; 15 Lớp Bảo Mật</strong>
-                        <p>Đối chiếu 6 thư tịch Đông – Tây đã kiểm duyệt, tuyệt đối không mê tín hay dự báo gây lo âu.</p>
+                        <strong>Minh Bạch &amp; Không Mê Tín</strong>
+                        <p>Đối chiếu thư tịch Đông – Tây đáng tin cậy, tuyệt đối không phán đoán gây lo lắng về sức khỏe hay hôn nhân.</p>
                     </div>
                 </div>
             </div>
         </div>
     </section>
 
-    {{-- 2. WORKSPACE STUDIO (Upload / Demo 2D-3D / History) --}}
+    {{-- 2. WORKSPACE STUDIO (Upload / Demo / History) --}}
     <section class="mayhen_palmistry_workspace" id="palmWorkspace">
         <div class="mayhen_palmistry_container">
             <div class="mayhen_palmistry_tabs" role="tablist">
                 <button type="button" class="mayhen_palmistry_tab is-active" data-palm-tab="analyze" role="tab">Phân tích ảnh bàn tay</button>
-                <button type="button" class="mayhen_palmistry_tab" data-palm-tab="report" role="tab">Bản mẫu Demo 2D &amp; 3D</button>
+                <button type="button" class="mayhen_palmistry_tab" data-palm-tab="report" role="tab">Bản mẫu minh họa</button>
                 <button type="button" class="mayhen_palmistry_tab" data-palm-tab="history" role="tab">Hồ sơ lịch sử của tôi</button>
             </div>
 
@@ -170,7 +163,7 @@
                             <li><strong>Chuẩn tệp an toàn:</strong> Chỉ nhận 1 ảnh tĩnh JPEG, PNG hoặc WebP tối đa 10 MB, cạnh ngắn từ 720px trở lên.</li>
                         </ul>
                         <div class="mayhen_palmistry_privacy_note">
-                            <strong>Minh bạch dữ liệu cá nhân (Luật 91/2025/QH15):</strong> Ảnh tải lên được tách toàn bộ metadata EXIF/GPS, lưu trữ riêng tư (không lập chỉ mục công cụ tìm kiếm) và tự động xóa khi hết hạn. Bạn có thể tự xóa hoàn toàn ảnh và hồ sơ bất cứ lúc nào trong mục Lịch sử.
+                            <strong>Minh bạch dữ liệu cá nhân (Luật 91/2025/QH15):</strong> Ảnh tải lên được tách toàn bộ metadata EXIF/GPS, lưu trữ riêng tư (không xuất hiện trên Google) và tự động xóa khi hết hạn. Bạn có thể tự xóa hoàn toàn ảnh và hồ sơ bất cứ lúc nào trong mục Lịch sử.
                         </div>
                     </div>
 
@@ -222,25 +215,19 @@
                 </div>
             </div>
 
-            {{-- TAB 2: INTERACTIVE DEMO 2D & 3D --}}
+            {{-- TAB 2: INTERACTIVE 2D DEMO --}}
             <div class="mayhen_palmistry_panel" data-palm-panel="report">
                 <div class="mayhen_palmistry_report_header">
                     <div>
-                        <h2 class="mayhen_palmistry_report_title" id="palmReportTitle">Sổ Dấu Ấn Bàn Tay (Bản Mẫu Minh Họa)</h2>
+                        <h2 class="mayhen_palmistry_report_title" id="palmReportTitle">Sổ Luận Giải Bàn Tay (Bản Mẫu Minh Họa)</h2>
                         <div class="mayhen_palmistry_report_meta" id="palmReportMeta"></div>
                     </div>
-                    <button type="button" class="mayhen_palmistry_btn mayhen_palmistry_btn--secondary mayhen_palmistry_export_btn" id="palmExportBtn">
-                        Xuất báo cáo (JSON)
-                    </button>
                 </div>
 
                 <div class="mayhen_palmistry_viewer_grid">
                     <div class="mayhen_palmistry_atlas_card">
                         <div class="mayhen_palmistry_toolbar">
-                            <div class="mayhen_palmistry_mode_switch" role="group" aria-label="Chuyển chế độ 2D hoặc 3D">
-                                <button type="button" class="mayhen_palmistry_mode_btn is-active" id="palmMode2DBtn">Bản đồ 2D</button>
-                                <button type="button" class="mayhen_palmistry_mode_btn" id="palmMode3DBtn">Tượng 3D WebGL</button>
-                            </div>
+                            <span class="mayhen_palmistry_atlas_title">Bản Đồ Đường Chỉ Mẫu</span>
                             <div class="mayhen_palmistry_mini_controls">
                                 <button type="button" class="mayhen_palmistry_mini_btn" id="palmZoomInBtn" aria-label="Phóng to">+</button>
                                 <button type="button" class="mayhen_palmistry_mini_btn" id="palmZoomOutBtn" aria-label="Thu nhỏ">−</button>
@@ -251,29 +238,10 @@
 
                         <div class="mayhen_palmistry_atlas_viewport" id="palmAtlasViewport">
                             <div class="mayhen_palmistry_atlas_stage" id="palmAtlasStage">
-                                <img class="mayhen_palmistry_atlas_img" id="palmAtlasImg" alt="Ảnh bàn tay đã chuẩn hóa">
-                                <svg class="mayhen_palmistry_atlas_svg" id="palmAtlasSvg" aria-label="Lớp đường chỉ tay tương tác 2D"></svg>
+                                <img class="mayhen_palmistry_atlas_img" id="palmAtlasImg" alt="Ảnh bàn tay minh họa">
+                                <svg class="mayhen_palmistry_atlas_svg" id="palmAtlasSvg" aria-label="Bản đồ các đường chỉ tay"></svg>
                             </div>
                         </div>
-
-                        <div class="mayhen_palmistry_3d_viewport" id="palm3DViewport">
-                            <canvas class="mayhen_palmistry_3d_canvas" id="palm3DCanvas" aria-label="Mô hình bàn tay 3D WebGL"></canvas>
-                            <div class="mayhen_palmistry_3d_hint">Kéo để xoay 360° · Cuộn để phóng to · Chạm đường chỉ để đối chiếu</div>
-                        </div>
-
-                        <div class="mayhen_palmistry_3d_bar" id="palm3DBar">
-                            <div class="mayhen_palmistry_mini_controls">
-                                <button type="button" class="mayhen_palmistry_mini_btn is-active" data-palm-material="ivory">Ngà Hoàng Gia</button>
-                                <button type="button" class="mayhen_palmistry_mini_btn" data-palm-material="jade">Ngọc Bích</button>
-                                <button type="button" class="mayhen_palmistry_mini_btn" data-palm-material="natural">Gốm Cổ</button>
-                            </div>
-                            <div class="mayhen_palmistry_mini_controls">
-                                <button type="button" class="mayhen_palmistry_mini_btn" id="palm3DAutoBtn">Quay tự động</button>
-                                <button type="button" class="mayhen_palmistry_mini_btn" id="palm3DFaceBtn">Mặt lòng tay</button>
-                                <button type="button" class="mayhen_palmistry_mini_btn" id="palm3DResetBtn">Đặt lại</button>
-                            </div>
-                        </div>
-                        <p class="mayhen_palmistry_3d_disclaimer" id="palm3DDisclaimer"></p>
 
                         <div class="mayhen_palmistry_callout" id="palmAtlasCallout"></div>
                         <div class="mayhen_palmistry_legend" id="palmAtlasLegend"></div>
@@ -281,14 +249,14 @@
 
                     <div class="mayhen_palmistry_report_summary">
                         <div class="mayhen_palmistry_summary_badge">Bản Mẫu Minh Họa</div>
-                        <h3 class="mayhen_palmistry_summary_heading">Tóm tắt Dấu Ấn &amp; Dữ liệu cố định</h3>
+                        <h3 class="mayhen_palmistry_summary_heading">Bức Tranh Tổng Thể</h3>
                         <p class="mayhen_palmistry_summary_lead" id="palmReportSummary"></p>
                         <div class="mayhen_palmistry_summary_block">
-                            <h3>Đặc điểm quan sát chính</h3>
+                            <h3>Điểm nổi bật trên tay mẫu</h3>
                             <ul class="mayhen_palmistry_facts_list" id="palmFixedFactsList"></ul>
                         </div>
                         <div class="mayhen_palmistry_summary_block">
-                            <h3>Gợi ý chiêm nghiệm hiện đại</h3>
+                            <h3>Gợi ý suy ngẫm hiện đại</h3>
                             <ul class="mayhen_palmistry_reflection_list" id="palmReflectionTopics"></ul>
                         </div>
                     </div>
@@ -315,23 +283,23 @@
         <div class="mayhen_palmistry_container">
             <section class="mayhen_palmistry_editorial_block">
                 <p class="mayhen_palmistry_kicker">Tổng Quan Thuật Xem Chỉ Tay</p>
-                <h2 class="mayhen_palmistry_h2">Xem chỉ tay online là gì và vì sao cần phân tách 3 lớp dữ liệu?</h2>
-                <p>Xem chỉ tay là di sản văn hóa biểu tượng có lịch sử hàng nghìn năm tại cả phương Đông (Thủ Tướng Học, Tam Tài Văn) và phương Tây (Chiromancy &amp; Chirognomy). Thay vì để người đọc tự đối chiếu rời rạc với những hình vẽ sơ sài hoặc nội dung suy diễn thiếu căn cứ, <strong>Mây Hẹn – The Art of Palmistry</strong> xây dựng một quy trình minh bạch gồm 3 lớp dữ liệu độc lập:</p>
+                <h2 class="mayhen_palmistry_h2">Xem chỉ tay online là gì và cách Mây Hẹn luận giải bàn tay của bạn</h2>
+                <p>Xem chỉ tay là di sản văn hóa biểu tượng có lịch sử hàng nghìn năm tại cả phương Đông (Thủ Tướng Học, Tam Tài Văn) lẫn phương Tây (Chiromancy &amp; Chirognomy). Thay vì để người đọc tự đối chiếu rời rạc với những hình vẽ sơ sài hoặc nội dung suy diễn thiếu căn cứ, <strong>Mây Hẹn – Dấu Ấn Bàn Tay</strong> xây dựng quy trình đọc bàn tay rõ ràng, dễ hiểu qua 3 bước:</p>
                 <div class="mayhen_palmistry_cards_3">
                     <div class="mayhen_palmistry_info_card">
-                        <span class="mayhen_palmistry_card_tag">Lớp A · Hình thái thực tế</span>
-                        <h3>Đặc điểm quan sát được từ ảnh</h3>
-                        <p>Ghi nhận đúng những đường nếp gấp hiện rõ trên ảnh chụp của bạn, khớp rãnh nếp bằng thuật toán CV và nêu minh bạch vùng nào chưa đủ dữ liệu.</p>
+                        <span class="mayhen_palmistry_card_tag">Bước 1 · Quan sát thực tế</span>
+                        <h3>Đọc đúng nét trên tay thật</h3>
+                        <p>Ghi nhận đúng những đường nếp gấp hiện rõ trên ảnh chụp của bạn, vẽ bản đồ bám sát nếp tay và nói rõ vùng nào chưa nhìn thấy trên ảnh.</p>
                     </div>
                     <div class="mayhen_palmistry_info_card">
-                        <span class="mayhen_palmistry_card_tag">Lớp B · Di sản truyền thống</span>
-                        <h3>Diễn giải Đông – Tây có trích nguồn</h3>
-                        <p>Đối chiếu song song thư tịch phương Tây (Cheiro, Benham) và Á Đông (Cổ Kim Đồ Thư, Ma Y Tướng Pháp) thông qua bảng quy tắc đã kiểm duyệt.</p>
+                        <span class="mayhen_palmistry_card_tag">Bước 2 · Truyền thống Đông – Tây</span>
+                        <h3>Đối chiếu thư tịch tin cậy</h3>
+                        <p>Tổng hợp góc nhìn từ sách chỉ tay kinh điển phương Tây (Cheiro, Benham) và cổ thư Á Đông (Cổ Kim Đồ Thư, Ma Y Tướng Pháp) bằng ngôn từ giản dị.</p>
                     </div>
                     <div class="mayhen_palmistry_info_card">
-                        <span class="mayhen_palmistry_card_tag">Lớp C · Ứng dụng hiện đại</span>
-                        <h3>Câu hỏi chiêm nghiệm thực tế</h3>
-                        <p>Chuyển hóa biểu tượng cổ điển thành gợi ý tự quan sát nhịp sống, phong cách tư duy và giao tiếp lành mạnh trong gia đình, tình yêu.</p>
+                        <span class="mayhen_palmistry_card_tag">Bước 3 · Ứng dụng đời sống</span>
+                        <h3>Gợi ý thiết thực &amp; tích cực</h3>
+                        <p>Chuyển hóa biểu tượng cổ điển thành những gợi ý gần gũi về nhịp sống, cách tư duy, định hướng công việc và giao tiếp trong gia đình, tình yêu.</p>
                     </div>
                 </div>
             </section>
@@ -425,7 +393,7 @@
                     </details>
                     <details class="mayhen_palmistry_faq_item">
                         <summary>Chính sách lượt phân tích của gói Free, Premium, Plus và Pro như thế nào?</summary>
-                        <p>Tài khoản Free mở miễn phí thư viện kiến thức và bản demo 2D/3D. Gói Premium có 1 lượt phân tích trong toàn kỳ gói. Gói Plus có 3 lượt/ngày (cách nhau 15 phút). Gói Pro có 10 lượt/ngày (cách nhau 5 phút) theo múi giờ Việt Nam.</p>
+                        <p>Tài khoản Free mở miễn phí thư viện kiến thức và bản mẫu. Gói Premium có 1 lượt phân tích trong toàn kỳ gói. Gói Plus có 3 lượt/ngày (cách nhau 15 phút). Gói Pro có 10 lượt/ngày (cách nhau 5 phút) theo múi giờ Việt Nam.</p>
                     </details>
                     <details class="mayhen_palmistry_faq_item">
                         <summary>Dữ liệu ảnh bàn tay của tôi có bị công khai hay lưu vĩnh viễn không?</summary>
@@ -436,21 +404,19 @@
 
             <section class="mayhen_palmistry_editorial_block">
                 <p class="mayhen_palmistry_kicker">Minh Bạch Học Thuật</p>
-                <h2 class="mayhen_palmistry_h2">Danh mục nguồn tham khảo đã kiểm duyệt (Source Registry)</h2>
+                <h2 class="mayhen_palmistry_h2">Tài liệu &amp; thư tịch tham khảo</h2>
                 <div class="mayhen_palmistry_table_wrap">
                     <table class="mayhen_palmistry_table">
                         <thead>
                             <tr>
-                                <th>Mã nguồn</th>
                                 <th>Tác phẩm &amp; Tác giả</th>
                                 <th>Giấy phép</th>
-                                <th>Giới hạn học thuật</th>
+                                <th>Lưu ý học thuật</th>
                             </tr>
                         </thead>
                         <tbody>
                             @foreach ($sources as $src)
                                 <tr>
-                                    <td><code>{{ $src->source_key }}</code></td>
                                     <td><strong>{{ $src->title }}</strong> — {{ $src->author }} ({{ $src->edition }})</td>
                                     <td>{{ $src->license }}</td>
                                     <td>{{ $src->limitations }}</td>
@@ -463,7 +429,7 @@
         </div>
     </article>
 
-    {{-- 4. FULL-SCREEN LOCKED 3D RITUAL ANALYSIS CHAMBER (Non-scrollable, non-clickable while analyzing) --}}
+    {{-- 4. FULL-SCREEN LOCKED RITUAL LOADING CHAMBER (Ultra-lightweight CSS 3D Astrolabe + Engraved Scanning Palm SVG) --}}
     <div class="mayhen_palmistry_ritual_overlay" id="palmFullRitualOverlay" role="dialog" aria-modal="true" aria-labelledby="palmRitualTitle" aria-hidden="true">
         <div class="mayhen_palmistry_ritual_stardust" aria-hidden="true"></div>
         <div class="mayhen_palmistry_ritual_inner">
@@ -471,20 +437,29 @@
                 <div class="mayhen_palmistry_astrolabe_ring mayhen_palmistry_astrolabe_ring--outer" aria-hidden="true"></div>
                 <div class="mayhen_palmistry_astrolabe_ring mayhen_palmistry_astrolabe_ring--mid" aria-hidden="true"></div>
                 <div class="mayhen_palmistry_astrolabe_ring mayhen_palmistry_astrolabe_ring--inner" aria-hidden="true"></div>
-                <canvas class="mayhen_palmistry_ritual_canvas" id="palmRitual3DCanvas" aria-hidden="true"></canvas>
+                <div class="mayhen_palmistry_ritual_emblem" aria-hidden="true">
+                    <div class="mayhen_palmistry_ritual_beam"></div>
+                    <svg class="mayhen_palmistry_ritual_svg" viewBox="0 0 280 340" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M96 312 C92 276 85 250 70 222 C54 195 45 170 46 150 C47 134 60 126 72 135 C82 143 90 162 96 176 L96 82 C96 68 112 67 114 80 L119 138 L128 52 C130 39 146 39 148 52 L151 134 L164 60 C167 48 182 50 181 63 L178 140 L198 86 C203 74 217 80 213 93 L199 160 C212 178 218 212 212 246 C206 278 195 296 190 312 Z" fill="rgba(27,75,57,0.45)" stroke="#E5CD96" stroke-width="2.2"/>
+                        <path class="mayhen_palmistry_ritual_line" d="M98 148 Q126 184 123 252" stroke="#7AE0B2" stroke-width="3" stroke-linecap="round"/>
+                        <path class="mayhen_palmistry_ritual_line" d="M98 148 Q144 157 192 178" stroke="#8BC4EA" stroke-width="3" stroke-linecap="round"/>
+                        <path class="mayhen_palmistry_ritual_line" d="M198 134 Q155 131 116 118" stroke="#F08A9B" stroke-width="3" stroke-linecap="round"/>
+                        <path class="mayhen_palmistry_ritual_line" d="M150 242 Q154 192 153 132" stroke="#E8C67A" stroke-width="2.6" stroke-linecap="round"/>
+                    </svg>
+                </div>
             </div>
 
             <div class="mayhen_palmistry_ritual_copy">
-                <p class="mayhen_palmistry_kicker mayhen_palmistry_kicker--gold">Mây Hẹn · The Art of Palmistry</p>
-                <h2 class="mayhen_palmistry_ritual_title" id="palmRitualTitle">Đang Chạm Khắc Hồ Sơ Dấu Ấn Bàn Tay</h2>
+                <p class="mayhen_palmistry_kicker mayhen_palmistry_kicker--gold">Mây Hẹn · Dấu Ấn Bàn Tay</p>
+                <h2 class="mayhen_palmistry_ritual_title" id="palmRitualTitle">Đang Luận Giải Hồ Sơ Bàn Tay Của Bạn</h2>
                 <p class="mayhen_palmistry_ritual_status" id="palmRitualStatus">Đang chuẩn hóa ảnh và xác định vùng lòng bàn tay...</p>
 
                 <ol class="mayhen_palmistry_ritual_steps" id="palmRitualSteps">
-                    <li class="is-active" data-step="0"><span>1</span> Chuẩn hóa ảnh sạch &amp; tách EXIF/GPS</li>
-                    <li data-step="1"><span>2</span> Quét hình học lòng bàn tay qua AI Vision</li>
-                    <li data-step="2"><span>3</span> Khớp rãnh nếp chỉ CV &amp; khóa Canonical Data</li>
-                    <li data-step="3"><span>4</span> Đối chiếu thư tịch Đông – Tây &amp; biên soạn 12+ chương</li>
-                    <li data-step="4"><span>5</span> Kiểm duyệt 15 lớp bảo mật &amp; hoàn thiện hồ sơ</li>
+                    <li class="is-active" data-step="0"><span>1</span> Làm sạch ảnh và kiểm tra độ rõ nét</li>
+                    <li data-step="1"><span>2</span> Nhận diện bàn tay và các đường chỉ chính</li>
+                    <li data-step="2"><span>3</span> Bám rãnh nếp tay thật để vẽ bản đồ chính xác</li>
+                    <li data-step="3"><span>4</span> Viết bài luận giải chi tiết, dễ hiểu từng chương</li>
+                    <li data-step="4"><span>5</span> Kiểm tra chất lượng nội dung và mở trang kết quả</li>
                 </ol>
 
                 <blockquote class="mayhen_palmistry_ritual_quote" id="palmRitualQuote">
@@ -492,7 +467,7 @@
                 </blockquote>
 
                 <p class="mayhen_palmistry_ritual_lock_note">
-                    Vui lòng giữ nguyên trang trong khoảng 45–75 giây. Hệ thống sẽ tự động mở trang Hồ Sơ Luận Giải Chuyên Sâu ngay khi hoàn tất.
+                    Vui lòng giữ nguyên màn hình trong khoảng 45–75 giây. Hệ thống sẽ tự động chuyển sang trang kết quả chi tiết ngay khi hoàn tất.
                 </p>
             </div>
         </div>

@@ -210,7 +210,7 @@ export class PalmistryAtlas2D {
             path.dataset.baseStroke = String(baseStroke.toFixed(2));
             path.setAttribute('role', 'button');
             path.setAttribute('tabindex', '0');
-            path.setAttribute('aria-label', `${line.label} (${line.feature_id})`);
+            path.setAttribute('aria-label', line.label);
 
             const handlePick = () => {
                 this.selectFeature(line.feature_id, true);
@@ -393,9 +393,9 @@ export class PalmistryAtlas2D {
     updateCallout(line) {
         if (!this.calloutEl) return;
         if (!line) {
-            this.calloutEl.textContent = 'Chạm vào bất kỳ đường chỉ nào trên ảnh hoặc chú giải để đối chiếu vị trí và cuộn tới chương luận giải chi tiết.';
+            this.calloutEl.textContent = 'Chạm vào bất kỳ đường chỉ nào trên ảnh hoặc chú giải để đối chiếu vị trí và cuộn tới phần luận giải chi tiết.';
             return;
         }
-        this.calloutEl.textContent = `${line.label} (${line.feature_id}) — ${line.short_note || ''}`;
+        this.calloutEl.textContent = line.short_note || line.label;
     }
 }

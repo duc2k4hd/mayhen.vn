@@ -128,9 +128,9 @@ class PalmistrySettingsService
 
         return [
             'captured_at' => now()->toIso8601String(),
-            'method_version' => 'PALM_METHOD_V1',
-            'geometry_version' => 'PALM_GEOMETRY_V1',
-            'validator_version' => 'PALM_GATE_V1',
+            'method_version' => 'PALM_METHOD_V2',
+            'geometry_version' => 'PALM_GEOMETRY_V2',
+            'validator_version' => 'PALM_GATE_V2',
             'vision' => [
                 'config_id' => $visionModel?->id,
                 'provider' => $visionModel?->provider ?? 'ninerouter',

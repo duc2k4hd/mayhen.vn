@@ -652,12 +652,65 @@
     to { transform: rotateY(58deg) rotateZ(360deg); }
 }
 
-.mayhen_palmistry_ritual_canvas {
+.mayhen_palmistry_ritual_emblem {
     position: relative;
     z-index: 3;
-    width: 86%;
-    height: 86%;
+    width: 68%;
+    max-width: 240px;
+    aspect-ratio: 280 / 340;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 28px;
+    animation: mayhenPalmBreath 4.2s ease-in-out infinite;
+}
+
+.mayhen_palmistry_ritual_svg {
+    width: 100%;
+    height: auto;
     display: block;
+    filter: drop-shadow(0 0 18px rgba(229, 205, 150, 0.35));
+}
+
+.mayhen_palmistry_ritual_beam {
+    position: absolute;
+    left: 6%;
+    right: 6%;
+    height: 3px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, transparent, #F4D891, transparent);
+    box-shadow: 0 0 18px 4px rgba(229, 205, 150, 0.55);
+    animation: mayhenPalmScanBeam 3.2s ease-in-out infinite;
+}
+
+.mayhen_palmistry_ritual_line {
+    stroke-dasharray: 220;
+    stroke-dashoffset: 220;
+    animation: mayhenPalmDrawLine 3.8s ease-in-out infinite;
+}
+
+@keyframes mayhenPalmBreath {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-8px) scale(1.03); }
+}
+
+@keyframes mayhenPalmScanBeam {
+    0%, 100% { top: 14%; opacity: 0.4; }
+    50% { top: 84%; opacity: 1; }
+}
+
+@keyframes mayhenPalmDrawLine {
+    0% { stroke-dashoffset: 220; opacity: 0.3; }
+    50% { stroke-dashoffset: 0; opacity: 1; }
+    100% { stroke-dashoffset: -220; opacity: 0.3; }
+}
+
+.mayhen_palmistry_atlas_title {
+    font-family: var(--mh-palm-serif);
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--mh-palm-ink);
 }
 
 .mayhen_palmistry_ritual_title {

@@ -68,7 +68,7 @@
 
                     <div class="mayhen_palmistry_hero_actions">
                         <a href="{{ route('palmistry.index') }}" class="mayhen_palmistry_btn mayhen_palmistry_btn--gold">
-                            Mở công cụ Xem Chỉ Tay 2D &amp; 3D
+                            Mở công cụ Xem Chỉ Tay Online
                         </a>
                         <a href="#topicArticleBody" class="mayhen_palmistry_btn mayhen_palmistry_btn--gold-outline">
                             Đọc nội dung chi tiết ↓
@@ -170,7 +170,7 @@
                     <div class="mayhen_palmistry_aside_cta">
                         <p class="mayhen_palmistry_kicker mayhen_palmistry_kicker--gold">Trải Nghiệm Thực Tế</p>
                         <h3>Phân tích bàn tay của bạn ngay</h3>
-                        <p>Tải 1 ảnh chụp lòng bàn tay để nhận bản đồ 2D khớp nếp tay, tượng điêu khắc 3D WebGL và sổ luận giải 12+ chương có trích nguồn.</p>
+                        <p>Tải 1 ảnh chụp lòng bàn tay để nhận bản đồ đường chỉ khớp sát nếp tay thật cùng bài luận giải chi tiết, dễ hiểu.</p>
                         <a href="{{ route('palmistry.index') }}" class="mayhen_palmistry_btn mayhen_palmistry_btn--gold mayhen_palmistry_btn--full">
                             Xem Chỉ Tay Online Ngay
                         </a>

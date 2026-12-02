@@ -66,9 +66,9 @@ class PalmistryRuleEngineService
         $fixedFacts = [];
 
         $handednessVi = match ($handedness) {
-            'RIGHT' => 'Bàn tay được nhận diện là tay phải.',
-            'LEFT' => 'Bàn tay được nhận diện là tay trái.',
-            default => 'Chưa đủ căn cứ chắc chắn để phân định tay trái hay tay phải từ ảnh chụp này.',
+            'RIGHT' => 'Ảnh chụp là bàn tay phải.',
+            'LEFT' => 'Ảnh chụp là bàn tay trái.',
+            default => 'Góc chụp chưa đủ căn cứ để phân biệt tay trái hay tay phải.',
         };
         $fixedFacts[] = $handednessVi;
 
@@ -83,12 +83,25 @@ class PalmistryRuleEngineService
             $labelVi = PalmistryCanonicalDataService::FEATURE_LABELS_VI[$type] ?? 'Đường chỉ';
 
             if ($status !== 'ACCEPTED') {
-                $fixedFacts[] = "{$labelVi} ({$fid}): chưa đủ độ rõ hoặc chưa đủ căn cứ hình học để luận giải.";
+                $fixedFacts[] = "{$labelVi}: chưa nhìn thấy rõ trong góc chụp này.";
 
                 continue;
             }
 
-            $fixedFacts[] = "{$labelVi} ({$fid}): quan sát mức {$visibility}.";
+            $visVi = $visibility === 'CLEAR' ? 'hiện rõ nét' : 'hiện rõ một phần';
+            $lenVi = match ((string) ($attrs['relative_length'] ?? '')) {
+                'LONG' => ', chạy khá dài',
+                'MEDIUM' => ', độ dài vừa phải',
+                'SHORT' => ', chạy gọn ngắn',
+                default => '',
+            };
+            $curveVi = match ((string) ($attrs['curvature'] ?? '')) {
+                'CURVED' => ', đường nét uốn cong mềm',
+                'STRAIGHT' => ', đường nét chạy thẳng',
+                'MIXED' => ', đường nét kết hợp thẳng và cong nhẹ',
+                default => '',
+            };
+            $fixedFacts[] = "{$labelVi}: {$visVi}{$lenVi}{$curveVi}.";
 
             $sectionForType = PalmistryCanonicalDataService::FEATURE_PALETTE[$type]['section_key'] ?? null;
             if ($sectionForType && ! in_array($sectionForType, $supportedSections, true)) {

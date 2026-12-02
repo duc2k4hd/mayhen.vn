@@ -1,9 +1,9 @@
 /**
  * Mây Hẹn – The Art of Palmistry ("Dấu Ấn Bàn Tay")
  * Main Pure Vanilla ES Module Controller
- * - Supports both /xem-chi-tay (upload, camera, full-screen locked 3D ritual, demo, history)
+ * - Lightweight, 2D Palm Atlas only (zero WebGL/3D overhead, zero JSON export, zero internal tech codes shown to users)
+ * - Supports /xem-chi-tay (upload, camera, full-screen locked ritual, demo, history)
  *   and /xem-chi-tay/ket-qua/{uuid} (dedicated luxury full-page dossier)
- * - Zero external libraries, zero innerHTML with AI content (100% safe DOM API & textContent)
  */
 
 import { PalmistryAtlas2D } from './palmistry-atlas-2d.js';
@@ -12,17 +12,17 @@ const ROMAN_NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 
 
 const RITUAL_QUOTES = [
     '“Lòng bàn tay không định đoạt sẵn số phận — đó là tấm gương phản chiếu nhịp sống, thói quen và cách bạn chọn bước đi mỗi ngày.”',
-    '“Tam Tài Văn trong cổ thư Á Đông nhắc ta nhìn đời sống bằng sự cân bằng giữa Thiên (cảm xúc), Nhân (tư duy) và Địa (nội lực bền bỉ).”',
-    '“Trong nghệ thuật xem chỉ tay chuẩn mực, trung thực về những vùng chưa đủ dữ liệu luôn quan trọng hơn mọi lời phán đoán hoa mỹ.”',
-    '“Mọi đường chỉ tay đang được đối chiếu song song giữa bản đồ giải phẫu 2D, trường phái Cheiro/Benham và cổ thư Á Đông đã kiểm duyệt.”',
+    '“Cổ thư Á Đông nhắc ta nhìn đời sống bằng sự cân bằng giữa tình cảm chân thành, tư duy sáng rõ và sức bền từ thói quen hằng ngày.”',
+    '“Một bài đọc bàn tay tử tế luôn chỉ rõ đường nét thực sự nhìn thấy trên tay bạn thay vì đoán mò hay nói điều gây hoang mang.”',
+    '“Từng đường chỉ trên lòng bàn tay bạn đang được đối chiếu cẩn thận để viết nên bài luận giải chi tiết, gần gũi và dễ hiểu nhất.”',
 ];
 
 const RITUAL_STAGE_LABELS = [
-    'Đang chuẩn hóa ảnh sạch và tách 100% metadata EXIF/GPS...',
-    'AI Vision đang quét cấu trúc giải phẫu và các đường chỉ chính...',
-    'Thuật toán CV đang bám rãnh nếp tay thật và khóa Canonical Data...',
-    'Đang đối chiếu thư tịch Đông – Tây và biên soạn sổ luận giải chuyên sâu...',
-    'Đang kiểm duyệt 15 lớp bảo mật và hoàn thiện hồ sơ độc bản của bạn...',
+    'Đang làm sạch ảnh và kiểm tra độ sáng, độ nét...',
+    'Đang nhận diện bàn tay và các đường chỉ chính trên ảnh...',
+    'Đang bám theo rãnh nếp tay thật để vẽ bản đồ chính xác...',
+    'Đang viết bài luận giải chi tiết, dễ hiểu từng chương...',
+    'Đang rà soát chất lượng nội dung và mở trang kết quả của bạn...',
 ];
 
 function createEl(tag, className = '', text = null) {
@@ -49,7 +49,6 @@ class PalmistryApp {
             store: root.dataset.storeUrl || '/api/palmistry/analyses',
             history: root.dataset.historyUrl || '/api/palmistry/history',
         };
-        this.module3dUrl = root.dataset.module3dUrl || '';
         this.demoData = this.parseJsonScript('mayhenPalmistryDemoJson');
         this.initialReportData = this.parseJsonScript('mayhenPalmistryInitialReportJson');
 
@@ -58,13 +57,10 @@ class PalmistryApp {
         this.pollTimer = null;
         this.ritualStepTimer = null;
         this.ritualQuoteTimer = null;
-        this.ritual3d = null;
         this.selectedFile = null;
         this.cameraStream = null;
         this.cameraMeterTimer = null;
         this.currentReport = null;
-        this.hand3d = null;
-        this.viewMode = '2d';
         this.isAnalyzing = false;
 
         this.atlas2d = new PalmistryAtlas2D({
@@ -74,7 +70,7 @@ class PalmistryApp {
             svgEl: root.querySelector('#palmAtlasSvg'),
             legendEl: root.querySelector('#palmAtlasLegend'),
             calloutEl: root.querySelector('#palmAtlasCallout'),
-            onSelectFeature: (feat) => this.handleFeatureSelected(feat.feature_id, feat.section_key, '2d'),
+            onSelectFeature: (feat) => this.handleFeatureSelected(feat.feature_id, feat.section_key),
         });
 
         this.bindViewerControls();
@@ -98,12 +94,16 @@ class PalmistryApp {
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) this.stopCamera();
         });
-        document.addEventListener('keydown', (e) => {
-            if (this.isAnalyzing) {
-                e.preventDefault();
-                e.stopPropagation();
-            }
-        }, true);
+        document.addEventListener(
+            'keydown',
+            (e) => {
+                if (this.isAnalyzing) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                }
+            },
+            true
+        );
     }
 
     parseJsonScript(id) {
@@ -118,7 +118,6 @@ class PalmistryApp {
 
     bindResultActions() {
         this.root.querySelector('#palmPrintBtn')?.addEventListener('click', () => window.print());
-        this.root.querySelector('#palmExportBtn')?.addEventListener('click', () => this.exportCurrentReport());
     }
 
     bindTabs() {
@@ -183,11 +182,11 @@ class PalmistryApp {
         bar.appendChild(createEl('span', 'mayhen_palmistry_plan_badge', `Gói ${e.plan_label}`));
 
         if (e.kill_switch) {
-            bar.appendChild(createEl('span', '', 'Chức năng phân tích ảnh đang tạm bảo trì. Bạn vẫn xem được kiến thức và bản demo.'));
+            bar.appendChild(createEl('span', '', 'Chức năng phân tích ảnh đang tạm bảo trì. Bạn vẫn xem được thư viện kiến thức và bản mẫu.'));
         } else if (!e.authenticated) {
             bar.appendChild(createEl('span', '', 'Bạn đang ở chế độ Khách. Đăng nhập gói Premium, Plus hoặc Pro để phân tích ảnh cá nhân.'));
         } else if (e.plan_slug === 'free' || e.limit <= 0) {
-            bar.appendChild(createEl('span', '', 'Tài khoản Free xem miễn phí thư viện và bản demo 2D/3D. Nâng cấp Premium, Plus hoặc Pro để phân tích ảnh riêng.'));
+            bar.appendChild(createEl('span', '', 'Tài khoản Free xem miễn phí thư viện và bản mẫu. Nâng cấp Premium, Plus hoặc Pro để phân tích ảnh riêng.'));
         } else {
             const periodText = e.period_type === 'plan_period' ? 'toàn kỳ gói' : 'hôm nay';
             bar.appendChild(createEl('span', '', `Còn ${e.remaining}/${e.limit} lượt (${periodText})`));
@@ -306,8 +305,9 @@ class PalmistryApp {
             if (badges) {
                 while (badges.firstChild) badges.removeChild(badges.firstChild);
                 const resOk = minEdge >= 720;
-                const resBadge = createEl('span', `mayhen_palmistry_precheck_badge ${resOk ? '' : 'is-warn'}`, `Độ phân giải: ${img.naturalWidth}×${img.naturalHeight}px`);
-                badges.appendChild(resBadge);
+                badges.appendChild(
+                    createEl('span', `mayhen_palmistry_precheck_badge ${resOk ? '' : 'is-warn'}`, `Độ phân giải: ${img.naturalWidth}×${img.naturalHeight}px`)
+                );
 
                 const metrics = this.runClientPrecheck(img);
                 badges.appendChild(
@@ -320,7 +320,7 @@ class PalmistryApp {
 
             if (minEdge < 720) {
                 this.selectedFile = null;
-                this.showAlert('Ảnh có cạnh ngắn dưới 720px, chưa đủ chi tiết nếp chỉ tay. Vui lòng chụp lại gần hơn.');
+                this.showAlert('Ảnh có cạnh ngắn dưới 720px, chưa đủ rõ các đường chỉ tay. Vui lòng chụp lại gần hơn.');
             } else {
                 this.selectedFile = file;
             }
@@ -442,8 +442,8 @@ class PalmistryApp {
         );
     }
 
-    // ---------- FULL-SCREEN LOCKED 3D RITUAL CHAMBER ----------
-    async openFullRitual() {
+    // ---------- FULL-SCREEN LOCKED RITUAL CHAMBER (Pure Lightweight CSS/SVG) ----------
+    openFullRitual() {
         const overlay = this.root.querySelector('#palmFullRitualOverlay');
         if (!overlay) return;
 
@@ -453,21 +453,6 @@ class PalmistryApp {
         overlay.classList.add('is-active');
         overlay.setAttribute('aria-hidden', 'false');
 
-        // Start live rotating WebGL 3D Hologram Hand inside the full-screen ritual chamber
-        const canvas = this.root.querySelector('#palmRitual3DCanvas');
-        if (canvas && this.module3dUrl && !this.ritual3d) {
-            try {
-                const mod = await import(this.module3dUrl);
-                this.ritual3d = new mod.PalmistryHand3D(canvas, {
-                    ritualMode: true,
-                    meshConfig: this.demoData?.mesh_config || { handedness: 'RIGHT', projected_lines: [] },
-                });
-            } catch {
-                // Keep CSS 3D astrolabe rings spinning gracefully
-            }
-        }
-
-        // Progressive visual ritual timeline synced with real pipeline phases
         let currentStep = 0;
         this.updateRitualStep(0);
         clearInterval(this.ritualStepTimer);
@@ -478,7 +463,6 @@ class PalmistryApp {
             }
         }, 12000);
 
-        // Rotate curated palmistry quotes every 6.5s so wait feels rich & engaging
         let qIdx = 0;
         const quoteEl = this.root.querySelector('#palmRitualQuote');
         clearInterval(this.ritualQuoteTimer);
@@ -504,10 +488,6 @@ class PalmistryApp {
         this.isAnalyzing = false;
         clearInterval(this.ritualStepTimer);
         clearInterval(this.ritualQuoteTimer);
-        if (this.ritual3d) {
-            this.ritual3d.destroy();
-            this.ritual3d = null;
-        }
         document.documentElement.classList.remove('mayhen_palmistry_scroll_lock');
         document.body.classList.remove('mayhen_palmistry_scroll_lock');
         const overlay = this.root.querySelector('#palmFullRitualOverlay');
@@ -524,7 +504,7 @@ class PalmistryApp {
         const submitBtn = this.root.querySelector('#palmAnalyzeSubmitBtn');
         if (submitBtn) submitBtn.disabled = true;
 
-        await this.openFullRitual();
+        this.openFullRitual();
 
         const formData = new FormData();
         formData.append('image', this.selectedFile);
@@ -552,7 +532,7 @@ class PalmistryApp {
 
             const data = json.data;
             if (data.status === 'COMPLETED' && data.result_page_url) {
-                this.updateRitualStep(4, 'Hồ sơ đã hoàn tất! Đang mở trang Dấu Ấn Bàn Tay của bạn...');
+                this.updateRitualStep(4, 'Đã hoàn tất! Đang mở trang hồ sơ luận giải của bạn...');
                 window.location.assign(data.result_page_url);
                 return;
             }
@@ -603,7 +583,7 @@ class PalmistryApp {
                     this.loadEntitlement();
                 }
             } catch {
-                // Continue polling safely
+                // Keep polling safely
             }
         };
 
@@ -627,45 +607,14 @@ class PalmistryApp {
     }
 
     bindViewerControls() {
-        const mode2dBtn = this.root.querySelector('#palmMode2DBtn');
-        const mode3dBtn = this.root.querySelector('#palmMode3DBtn');
-        const vp2d = this.root.querySelector('#palmAtlasViewport');
-        const vp3d = this.root.querySelector('#palm3DViewport');
-        const bar3d = this.root.querySelector('#palm3DBar');
-        const autoBtn = this.root.querySelector('#palm3DAutoBtn');
-
-        mode2dBtn?.addEventListener('click', () => {
-            this.viewMode = '2d';
-            mode2dBtn.classList.add('is-active');
-            mode3dBtn?.classList.remove('is-active');
-            if (vp2d) vp2d.style.display = 'flex';
-            vp3d?.classList.remove('is-active');
-            bar3d?.classList.remove('is-active');
-        });
-
-        mode3dBtn?.addEventListener('click', async () => {
-            if (!this.currentReport?.mesh_config?.is_mappable) {
-                this.showAlert('Chưa đủ dữ liệu ánh xạ 3D cho báo cáo này. Vui lòng quan sát trên bản đồ 2D.');
-                return;
-            }
-            this.viewMode = '3d';
-            mode3dBtn.classList.add('is-active');
-            mode2dBtn?.classList.remove('is-active');
-            if (vp2d) vp2d.style.display = 'none';
-            vp3d?.classList.add('is-active');
-            bar3d?.classList.add('is-active');
-            await this.ensure3DLoaded();
-        });
-
         this.root.querySelector('#palmZoomInBtn')?.addEventListener('click', () => {
-            if (this.viewMode === '2d') this.atlas2d.setZoom(this.atlas2d.scale + 0.25);
+            this.atlas2d.setZoom(this.atlas2d.scale + 0.25);
         });
         this.root.querySelector('#palmZoomOutBtn')?.addEventListener('click', () => {
-            if (this.viewMode === '2d') this.atlas2d.setZoom(this.atlas2d.scale - 0.25);
+            this.atlas2d.setZoom(this.atlas2d.scale - 0.25);
         });
         this.root.querySelector('#palmResetViewBtn')?.addEventListener('click', () => {
-            if (this.viewMode === '2d') this.atlas2d.resetView();
-            else this.hand3d?.resetView();
+            this.atlas2d.resetView();
         });
 
         const compareBtn = this.root.querySelector('#palmCompareOverlayBtn');
@@ -674,46 +623,6 @@ class PalmistryApp {
             this.atlas2d.toggleOverlay(next);
             compareBtn.textContent = next ? 'Ẩn nét vẽ' : 'Hiện nét vẽ';
         });
-
-        this.root.querySelectorAll('[data-palm-material]').forEach((btn) => {
-            btn.addEventListener('click', () => {
-                this.root.querySelectorAll('[data-palm-material]').forEach((b) => b.classList.remove('is-active'));
-                btn.classList.add('is-active');
-                this.hand3d?.setMaterial(btn.dataset.palmMaterial);
-            });
-        });
-
-        autoBtn?.addEventListener('click', () => {
-            if (!this.hand3d) return;
-            const next = !this.hand3d.autoRotate;
-            this.hand3d.setAutoRotate(next);
-            autoBtn.classList.toggle('is-active', next);
-        });
-
-        this.root.querySelector('#palm3DResetBtn')?.addEventListener('click', () => this.hand3d?.resetView());
-        this.root.querySelector('#palm3DFaceBtn')?.addEventListener('click', () => this.hand3d?.focusPalmFront());
-    }
-
-    async ensure3DLoaded() {
-        const canvas = this.root.querySelector('#palm3DCanvas');
-        if (!canvas) return;
-        if (!this.hand3d) {
-            try {
-                const mod = await import(this.module3dUrl);
-                this.hand3d = new mod.PalmistryHand3D(canvas, {
-                    meshConfig: this.currentReport?.mesh_config,
-                    onSelectFeature: (feat) => this.handleFeatureSelected(feat.feature_id, feat.section_key, '3d'),
-                });
-                if (!this.hand3d.supported) {
-                    this.showAlert('Trình duyệt hiện không bật WebGL 3D. Vui lòng quan sát trên bản đồ 2D.');
-                }
-            } catch {
-                this.showAlert('Không thể khởi tạo mô hình 3D trên thiết bị này. Vui lòng dùng bản đồ 2D.');
-                return;
-            }
-        } else if (this.currentReport?.mesh_config) {
-            this.hand3d.loadConfig(this.currentReport.mesh_config);
-        }
     }
 
     renderReport(payload) {
@@ -727,28 +636,16 @@ class PalmistryApp {
         const tocEl = this.root.querySelector('#palmReportToc');
         const chaptersEl = this.root.querySelector('#palmReportChapters');
         const topicsEl = this.root.querySelector('#palmReflectionTopics');
-        const disclaimer3dEl = this.root.querySelector('#palm3DDisclaimer');
-        const exportBtn = this.root.querySelector('#palmExportBtn');
 
-        const handednessVi = payload.handedness === 'RIGHT' ? 'Bàn tay phải' : payload.handedness === 'LEFT' ? 'Bàn tay trái' : 'Chưa xác định phía tay';
+        const handednessVi = payload.handedness === 'RIGHT' ? 'Bàn tay phải' : payload.handedness === 'LEFT' ? 'Bàn tay trái' : 'Bàn tay cá nhân';
         if (titleEl && this.mode !== 'result') {
-            titleEl.textContent = payload.is_demo ? 'Sổ Dấu Ấn Bàn Tay (Bản Mẫu Minh Họa)' : 'Sổ Luận Giải Dấu Ấn Bàn Tay Cá Nhân';
+            titleEl.textContent = payload.is_demo ? 'Sổ Luận Giải Bàn Tay (Bản Mẫu Minh Họa)' : 'Sổ Luận Giải Dấu Ấn Bàn Tay Cá Nhân';
         }
         if (metaEl) {
-            metaEl.textContent = `${payload.created_at || ''} · ${handednessVi}${payload.version ? ` · Phiên bản v${payload.version}` : ''}`;
-        }
-        if (disclaimer3dEl) {
-            disclaimer3dEl.textContent = payload.mesh_config?.disclaimer_vi || 'Mô hình tượng 3D mô phỏng từ một ảnh 2D, không phải bản quét 3D vật lý.';
-        }
-
-        if (exportBtn) {
-            exportBtn.classList.toggle('is-visible', !payload.is_demo && Boolean(payload.can_export));
+            metaEl.textContent = `${payload.created_at || ''} · ${handednessVi}`;
         }
 
         this.atlas2d.render(payload.overlay, payload.image_url, Boolean(payload.is_demo));
-        if (this.hand3d && this.viewMode === '3d') {
-            this.hand3d.loadConfig(payload.mesh_config);
-        }
 
         const report = payload.display?.report || {};
         if (summaryEl) summaryEl.textContent = report.summary || '';
@@ -756,11 +653,15 @@ class PalmistryApp {
         if (factsEl) {
             while (factsEl.firstChild) factsEl.removeChild(factsEl.firstChild);
             (payload.display?.fixed_facts || []).forEach((fact) => {
-                factsEl.appendChild(createEl('li', '', fact));
+                // Strip any legacy internal code like (F001) or English enum if opening an old saved report
+                const cleanFact = String(fact)
+                    .replace(/\s*\(F\d+\)/g, '')
+                    .replace(/\bquan sát mức CLEAR\b/gi, 'hiện rõ nét trên ảnh')
+                    .replace(/\bquan sát mức PARTIAL\b/gi, 'hiện rõ một phần trên ảnh');
+                factsEl.appendChild(createEl('li', '', cleanFact));
             });
         }
 
-        const sourcesList = payload.display?.sources || [];
         const rulesIndex = payload.display?.approved_rules_index || {};
 
         if (tocEl) while (tocEl.firstChild) tocEl.removeChild(tocEl.firstChild);
@@ -780,7 +681,6 @@ class PalmistryApp {
                     this.highlightSection(sec.section_key, true);
                     if (Array.isArray(sec.feature_ids) && sec.feature_ids[0]) {
                         this.atlas2d.selectFeature(sec.feature_ids[0], false);
-                        this.hand3d?.selectFeature(sec.feature_ids[0]);
                     }
                 });
                 li.appendChild(btn);
@@ -795,57 +695,54 @@ class PalmistryApp {
                 const head = createEl('div', 'mayhen_palmistry_chapter_head');
                 head.appendChild(createEl('h3', 'mayhen_palmistry_chapter_title', titleText));
 
-                const statusLabel = sec.status === 'SUPPORTED' ? 'Đủ căn cứ hình ảnh' : sec.status === 'PARTIAL' ? 'Quan sát một phần' : 'Chưa đủ dữ liệu';
+                const statusLabel = sec.status === 'SUPPORTED' ? 'Nhìn rõ trên ảnh' : sec.status === 'PARTIAL' ? 'Nhìn rõ một phần' : 'Chưa rõ trên ảnh';
                 const statusClass = sec.status === 'SUPPORTED' ? '' : sec.status === 'PARTIAL' ? 'is-partial' : 'is-insufficient';
                 head.appendChild(createEl('span', `mayhen_palmistry_status_pill ${statusClass}`, statusLabel));
                 card.appendChild(head);
 
                 if (sec.observation) {
                     const obsBox = createEl('p', 'mayhen_palmistry_observation_box');
-                    obsBox.appendChild(createEl('strong', '', 'Quan sát hình thái (Lớp A): '));
-                    obsBox.appendChild(document.createTextNode(String(sec.observation)));
+                    obsBox.appendChild(createEl('strong', '', 'Nhìn thấy trên tay bạn: '));
+                    obsBox.appendChild(document.createTextNode(String(sec.observation).replace(/\s*\(F\d+\)/g, '')));
                     card.appendChild(obsBox);
                 }
 
                 (sec.interpretation || []).forEach((p) => {
-                    card.appendChild(createEl('p', 'mayhen_palmistry_chapter_para', p));
+                    card.appendChild(createEl('p', 'mayhen_palmistry_chapter_para', String(p).replace(/\s*\(F\d+\)/g, '')));
                 });
 
                 if (Array.isArray(sec.limitations) && sec.limitations.length > 0) {
                     const limBox = createEl('p', 'mayhen_palmistry_chapter_limits');
-                    limBox.appendChild(createEl('strong', '', 'Giới hạn & Lưu ý học thuật: '));
+                    limBox.appendChild(createEl('strong', '', 'Lưu ý nhỏ: '));
                     limBox.appendChild(document.createTextNode(sec.limitations.join(' ')));
                     card.appendChild(limBox);
                 }
 
-                // Evidence drawer ("Xem căn cứ")
-                const evBtn = createEl('button', 'mayhen_palmistry_evidence_toggle', 'Xem căn cứ & Nguồn kiểm duyệt');
-                evBtn.type = 'button';
-                const evBox = createEl('div', 'mayhen_palmistry_evidence_box');
-
-                const fids = Array.isArray(sec.feature_ids) && sec.feature_ids.length ? sec.feature_ids.join(', ') : 'Không gắn đường riêng';
-                const rids = Array.isArray(sec.rule_ids) && sec.rule_ids.length ? sec.rule_ids.join(', ') : 'Quy tắc tổng quan';
-                evBox.appendChild(createEl('p', '', `Mã đặc điểm hình học (Feature ID): ${fids}`));
-                evBox.appendChild(createEl('p', '', `Mã quy tắc đối chiếu (Rule ID): ${rids}`));
-
+                // Only show clean readable book references (ZERO Feature ID / Rule ID jargon!)
+                const bookRefs = [];
                 (sec.rule_ids || []).forEach((rid) => {
                     const ruleObj = rulesIndex[rid];
                     if (ruleObj?.source_title) {
-                        evBox.appendChild(createEl('p', '', `Thư tịch đối chiếu: ${ruleObj.source_title} — ${ruleObj.source_author || ''} (${ruleObj.source_key || ''})`));
+                        const label = `${ruleObj.source_title}${ruleObj.source_author ? ` — ${ruleObj.source_author}` : ''}`;
+                        if (!bookRefs.includes(label)) bookRefs.push(label);
                     }
                 });
 
-                if (sourcesList.length > 0 && (!sec.rule_ids || sec.rule_ids.length === 0)) {
-                    evBox.appendChild(createEl('p', '', `Nguồn kiểm duyệt áp dụng: ${sourcesList.map((s) => s.source_key).join(', ')}`));
+                if (bookRefs.length > 0) {
+                    const evBtn = createEl('button', 'mayhen_palmistry_evidence_toggle', 'Xem sách tham khảo');
+                    evBtn.type = 'button';
+                    const evBox = createEl('div', 'mayhen_palmistry_evidence_box');
+                    bookRefs.forEach((ref) => {
+                        evBox.appendChild(createEl('p', '', `• ${ref}`));
+                    });
+                    evBtn.addEventListener('click', () => {
+                        const open = evBox.classList.toggle('is-open');
+                        evBtn.textContent = open ? 'Ẩn sách tham khảo' : 'Xem sách tham khảo';
+                    });
+                    card.appendChild(evBtn);
+                    card.appendChild(evBox);
                 }
 
-                evBtn.addEventListener('click', () => {
-                    const open = evBox.classList.toggle('is-open');
-                    evBtn.textContent = open ? 'Ẩn căn cứ' : 'Xem căn cứ & Nguồn kiểm duyệt';
-                });
-
-                card.appendChild(evBtn);
-                card.appendChild(evBox);
                 chaptersEl.appendChild(card);
             }
         });
@@ -858,9 +755,8 @@ class PalmistryApp {
         }
     }
 
-    handleFeatureSelected(featureId, sectionKey, source) {
-        if (source !== '2d') this.atlas2d.selectFeature(featureId, false);
-        if (source !== '3d') this.hand3d?.selectFeature(featureId);
+    handleFeatureSelected(featureId, sectionKey) {
+        this.atlas2d.selectFeature(featureId, false);
         if (sectionKey) this.highlightSection(sectionKey, true);
     }
 
@@ -875,19 +771,6 @@ class PalmistryApp {
         this.root.querySelectorAll('.mayhen_palmistry_toc_btn').forEach((btn) => {
             btn.classList.toggle('is-active', btn.dataset.tocSection === sectionKey);
         });
-    }
-
-    exportCurrentReport() {
-        if (!this.currentReport || this.currentReport.is_demo) return;
-        const blob = new Blob([JSON.stringify(this.currentReport, null, 2)], { type: 'application/json;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `mayhen-dau-an-ban-tay-${this.currentReport.uuid || 'report'}.json`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
     }
 
     async loadHistory() {
@@ -928,7 +811,7 @@ class PalmistryApp {
                 const meta = createEl('div');
                 const handVi = row.handedness === 'RIGHT' ? 'Bàn tay phải' : row.handedness === 'LEFT' ? 'Bàn tay trái' : 'Hồ sơ bàn tay';
                 meta.appendChild(createEl('strong', '', `${handVi} · ${row.created_at || ''}`));
-                meta.appendChild(createEl('div', 'mayhen_palmistry_report_meta', row.has_report ? `Hoàn thành · Phiên bản v${row.version}` : `Trạng thái: ${row.status}`));
+                meta.appendChild(createEl('div', 'mayhen_palmistry_report_meta', row.has_report ? 'Đã hoàn thành' : `Trạng thái: ${row.status}`));
                 head.appendChild(meta);
                 card.appendChild(head);
 
@@ -940,7 +823,7 @@ class PalmistryApp {
 
                 const actions = createEl('div', 'mayhen_palmistry_history_actions');
                 if (row.has_report && row.result_page_url) {
-                    const openLink = createEl('a', 'mayhen_palmistry_btn mayhen_palmistry_btn--primary', 'Mở hồ sơ đầy đủ');
+                    const openLink = createEl('a', 'mayhen_palmistry_btn mayhen_palmistry_btn--primary', 'Mở bài luận đầy đủ');
                     openLink.href = row.result_page_url;
                     actions.appendChild(openLink);
                 }

@@ -151,13 +151,16 @@ class PalmistrySeoContentService
             ],
             'display' => [
                 'fixed_facts' => [
-                    'Đây là bản mẫu minh họa giúp bạn trải nghiệm cách đọc bản đồ 2D, tượng 3D và cấu trúc báo cáo có căn cứ của Mây Hẹn.',
-                    'Bàn tay mẫu được thiết lập là tay phải với 4 đường chính đạt mức rõ.',
-                    'Vùng cạnh bàn tay dưới ngón út (đường hôn nhân) được đánh dấu chưa đủ dữ liệu trên góc chụp chính diện.',
+                    'Ảnh mẫu là bàn tay phải với bốn đường chính hiện rõ ràng và cân đối.',
+                    'Đường Sinh Đạo: hiện rõ nét, vòng cung uốn cong mềm ôm gọn vùng gốc ngón cái.',
+                    'Đường Trí Đạo: hiện rõ nét, chạy ngang trung tâm và uốn nhẹ về cuối.',
+                    'Đường Tâm Đạo: hiện rõ nét, cong mềm hướng về phía gốc ngón trỏ.',
+                    'Đường Vận Mệnh: hiện rõ một phần theo trục dọc ở giữa lòng bàn tay.',
+                    'Đường Hôn Nhân: chưa nhìn thấy rõ do góc chụp thẳng chính diện.',
                 ],
                 'sources' => $sources,
                 'report' => [
-                    'summary' => 'Bản mẫu minh họa thể hiện cách Mây Hẹn tách bạch ba lớp dữ liệu: đặc điểm quan sát hình học (Lớp A), cách diễn giải truyền thống có nguồn (Lớp B) và gợi ý chiêm nghiệm hiện đại (Lớp C).',
+                    'summary' => 'Đây là bản mẫu minh họa giúp bạn hình dung cách Mây Hẹn trình bày một hồ sơ xem chỉ tay chi tiết, dễ đọc bằng tiếng Việt tự nhiên. Trên bàn tay mẫu, cả ba đường chính là Sinh Đạo, Trí Đạo và Tâm Đạo đều hiện rõ, kết hợp với trục dọc Vận Mệnh ở mức vừa phải — gợi nên hình ảnh một người sống có nhịp điệu ổn định, suy nghĩ thực tế nhưng vẫn giữ được sự tinh tế và ấm áp trong tình cảm.',
                     'sections' => [
                         [
                             'section_key' => 'OVERVIEW',
@@ -165,12 +168,13 @@ class PalmistrySeoContentService
                             'status' => 'SUPPORTED',
                             'feature_ids' => ['F001', 'F002', 'F003', 'F004'],
                             'rule_ids' => [],
-                            'observation' => 'Trên bàn tay mẫu, 3 đường chính (Sinh đạo F001, Trí đạo F002, Tâm đạo F003) thể hiện rõ nét, kèm trục dọc Vận mệnh F004 ở mức bán phần.',
+                            'observation' => 'Trên bàn tay mẫu, ba đường chính là Sinh Đạo, Trí Đạo và Tâm Đạo đều hiện rõ nét, đi kèm một đoạn trục dọc của Đường Vận Mệnh ở vùng trung tâm lòng bàn tay.',
                             'interpretation' => [
-                                'Cấu trúc rõ ràng giữa các đường chính giúp dễ phân tách vùng quan sát và đối chiếu trực tiếp với hệ quy tắc truyền thống.',
+                                'Tổng thể các đường nét phân bố thoáng và rõ ràng, không bị rối nếp chồng chéo. Trong nghệ thuật xem chỉ tay truyền thống, bố cục bàn tay gọn gàng như vậy thường gợi lên cảm giác về một người biết sắp xếp cuộc sống có trật tự và dễ tìm lại sự bình tĩnh khi đối mặt với áp lực.',
+                                'Sự hài hòa giữa độ cong mềm của Sinh Đạo, nét chạy đều của Trí Đạo và đường vòng ấm áp của Tâm Đạo cho thấy đây là kiểu người không quá cực đoan theo một thái cực: vừa cần sự vững chắc thực tế, vừa coi trọng giá trị tinh thần và sự gắn bó bền lâu.',
                             ],
                             'limitations' => [
-                                'Dữ liệu minh họa chỉ nhằm mục đích trải nghiệm giao diện, không đại diện cho bàn tay cá nhân của bạn.',
+                                'Đây là dữ liệu mẫu để bạn xem trước cách trình bày, không đại diện cho bàn tay thực tế của bạn.',
                             ],
                         ],
                         [
@@ -179,13 +183,13 @@ class PalmistrySeoContentService
                             'status' => 'SUPPORTED',
                             'feature_ids' => ['F001'],
                             'rule_ids' => ['RULE_LIFE_LONG_CURVED'],
-                            'observation' => 'Đường F001 khởi đầu giữa ngón cái và ngón trỏ, uốn cong đều ôm gọn vùng gốc ngón cái về phía cổ tay.',
+                            'observation' => 'Đường Sinh Đạo khởi đầu từ mép tay giữa ngón cái và ngón trỏ, uốn cong đều ôm trọn vùng gốc ngón cái hướng xuống cổ tay.',
                             'interpretation' => [
-                                'Theo tài liệu cổ điển (Cheiro 1916 & Tam Tài Văn), độ cong đều và kéo dài của đường sinh đạo thường gắn với hình ảnh nhịp sống ổn định, giàu sức bền duy trì thói quen.',
-                                'Gợi ý chiêm nghiệm: Đâu là thói quen nền tảng giúp bạn giữ được trạng thái cân bằng tốt nhất trong công việc và gia đình?',
+                                'Theo cả truyền thống phương Tây lẫn cổ thư Á Đông, vòng cung rộng và liền mạch của Đường Sinh Đạo thường tượng trưng cho nhịp sống dẻo dai, sức bền tốt và khả năng thích nghi ổn định trước những thay đổi về môi trường hay công việc.',
+                                'Kiểu đường nét này thường gắn với người biết giữ lửa cho những thói quen lành mạnh: khi đã có lịch sinh hoạt và mục tiêu rõ ràng, bạn sẽ đi đường dài rất chắc chắn thay vì chỉ hào hứng nhất thời.',
                             ],
                             'limitations' => [
-                                'Độ dài đường sinh đạo tuyệt đối không dùng để dự đoán tuổi thọ hoặc chẩn đoán sức khỏe.',
+                                'Độ dài Đường Sinh Đạo chỉ mang ý nghĩa biểu tượng về nhịp sống, tuyệt đối không dùng để đoán tuổi thọ hay sức khỏe y khoa.',
                             ],
                         ],
                         [
@@ -194,13 +198,13 @@ class PalmistrySeoContentService
                             'status' => 'SUPPORTED',
                             'feature_ids' => ['F002'],
                             'rule_ids' => ['RULE_HEAD_CURVED'],
-                            'observation' => 'Đường F002 chạy ngang trung tâm lòng bàn tay và hơi uốn mềm về cuối.',
+                            'observation' => 'Đường Trí Đạo chạy ngang vùng giữa lòng bàn tay và hơi uốn cong mềm ở phần đuôi.',
                             'interpretation' => [
-                                'Trong sách cổ điển, đường trí đạo có độ uốn nhẹ ở phần đuôi thường gợi ý sự kết hợp giữa tư duy có cấu trúc và khả năng linh hoạt sáng tạo.',
-                                'Gợi ý chiêm nghiệm: Khi cần quyết định quan trọng, bạn có thể thử viết ra cả dữ kiện khách quan lẫn cảm nhận cá nhân để cân bằng hai góc nhìn.',
+                                'Nét chạy ban đầu vững vàng rồi uốn mềm về cuối thường gợi ý sự kết hợp khá đẹp giữa tư duy thực tế và trí tưởng tượng linh hoạt. Bạn có thể vừa nhìn thẳng vào vấn đề, sắp xếp công việc mạch lạc, vừa cảm nhận được sắc thái tinh tế của con người và thẩm mỹ.',
+                                'Khi đứng trước một quyết định lớn, điểm mạnh của bạn là không vội vàng cảm tính nhưng cũng không quá cứng nhắc — hãy tin vào sự cân bằng giữa dữ kiện cụ thể và trực giác đã được trải nghiệm rèn giũa.',
                             ],
                             'limitations' => [
-                                'Không sử dụng đường trí đạo để đánh giá chỉ số thông minh hay năng lực học thuật.',
+                                'Đường Trí Đạo không dùng để đánh giá chỉ số thông minh (IQ) hay năng lực học thuật.',
                             ],
                         ],
                         [
@@ -209,10 +213,10 @@ class PalmistrySeoContentService
                             'status' => 'SUPPORTED',
                             'feature_ids' => ['F003'],
                             'rule_ids' => ['RULE_HEART_CURVED'],
-                            'observation' => 'Đường F003 xuất phát từ cạnh ngoài dưới ngón út và cong nhẹ hướng lên phía gốc ngón trỏ.',
+                            'observation' => 'Đường Tâm Đạo xuất phát từ cạnh ngoài dưới ngón út và cong mềm hướng dần lên vùng gốc ngón trỏ.',
                             'interpretation' => [
-                                'Cách diễn giải truyền thống thường liên hệ đường tâm đạo uốn mềm với sự coi trọng cảm xúc chân thành, ấm áp và mong muốn đồng hành lâu dài.',
-                                'Gợi ý chiêm nghiệm: Trong mối quan hệ tình cảm, việc chia sẻ kỳ vọng rõ ràng giúp cả hai thấu hiểu nhau sâu hơn.',
+                                'Trong sách chỉ tay cổ điển, Đường Tâm Đạo uốn cong hướng lên trên thường gắn với phong cách tình cảm chân thành, ấm áp và trân trọng sự đồng hành lâu dài. Bạn thường quan tâm đến người thân qua những điều nhỏ bé nhưng bền bỉ.',
+                                'Trong tình yêu và hôn nhân, việc chia sẻ thẳng thắn kỳ vọng của bản thân sẽ giúp người thương dễ hiểu bạn hơn thay vì phải tự đoán.',
                             ],
                             'limitations' => [
                                 'Không thể xác định lòng chung thủy hay tương lai hôn nhân từ một đường chỉ tay.',
@@ -224,12 +228,13 @@ class PalmistrySeoContentService
                             'status' => 'PARTIAL',
                             'feature_ids' => ['F004'],
                             'rule_ids' => ['RULE_FATE_VISIBLE'],
-                            'observation' => 'Đường F004 chạy theo trục dọc ở phần giữa lòng bàn tay với độ rõ mức bán phần.',
+                            'observation' => 'Đường Vận Mệnh hiện rõ một đoạn theo trục dọc ở phần giữa lòng bàn tay.',
                             'interpretation' => [
-                                'Theo cổ thư, trục dọc trung tâm thường gắn với chủ đề định hướng công việc và tinh thần trách nhiệm với mục tiêu dài hạn.',
+                                'Sự xuất hiện của trục dọc ở trung tâm thường gợi mở chủ đề về tinh thần trách nhiệm với công việc và mong muốn xây dựng một hướng đi vững vàng trong trung và dài hạn.',
+                                'Bạn thường làm việc hiệu quả nhất khi nhìn thấy rõ ý nghĩa của điều mình đang theo đuổi và có lộ trình cụ thể theo từng chặng.',
                             ],
                             'limitations' => [
-                                'Nhiều bàn tay tự nhiên không có đường này rõ; không mang ý nghĩa bất lợi hay dự báo tài chính.',
+                                'Nhiều bàn tay tự nhiên không có đường này rõ; việc hiện rõ hay mờ hoàn toàn không quyết định giàu nghèo.',
                             ],
                         ],
                     ],
@@ -254,12 +259,12 @@ class PalmistrySeoContentService
             'huong-dan' => [
                 'slug' => 'huong-dan',
                 'title' => 'Hướng Dẫn Chụp Ảnh Xem Chỉ Tay Chuẩn & Cách Đọc Báo Cáo AI | Mây Hẹn',
-                'meta_description' => 'Hướng dẫn chi tiết 6 bước chụp ảnh lòng bàn tay đủ sáng, sắc nét, không bị mờ và cách đọc bản đồ 2D, tượng 3D Dấu Ấn Bàn Tay tại Mây Hẹn.',
+                'meta_description' => 'Hướng dẫn chi tiết cách chụp ảnh lòng bàn tay đủ sáng, sắc nét, không bị mờ và cách đọc bản đồ chỉ tay 2D cùng bài luận chi tiết tại Mây Hẹn.',
                 'kicker' => 'Cẩm Nang Thực Hành · Chuẩn Hình Ảnh Đầu Vào',
                 'h1' => 'Hướng Dẫn Chụp Ảnh Xem Chỉ Tay Chuẩn & Cách Đọc Báo Cáo',
                 'reading_time' => '5 phút đọc',
                 'diagram_focus' => 'ALL',
-                'intro' => 'Chất lượng ảnh đầu vào quyết định tới hơn 80% độ chính xác khi nhận diện hình học các đường nếp gấp trên lòng bàn tay. Chỉ cần 30 giây chuẩn bị ánh sáng và góc máy đúng cách, bạn sẽ nhận được bản đồ 2D khớp sát nếp tay, tượng 3D tham số và sổ luận giải chuyên sâu có trích nguồn đầy đủ.',
+                'intro' => 'Chất lượng ảnh đầu vào quyết định tới hơn 80% độ chính xác khi nhận diện các đường nếp gấp trên lòng bàn tay. Chỉ cần 30 giây chuẩn bị ánh sáng và góc máy đúng cách, bạn sẽ nhận được bản đồ 2D bám sát nếp tay thật và bài luận giải chi tiết, dễ hiểu.',
                 'quick_facts' => [
                     ['label' => 'Độ phân giải tối thiểu', 'value' => 'Cạnh ngắn ≥ 720 px'],
                     ['label' => 'Khoảng cách máy ảnh', 'value' => '20 – 30 cm thẳng góc'],
@@ -295,10 +300,10 @@ class PalmistrySeoContentService
                         ],
                     ],
                     [
-                        'heading' => '4. Cách đọc bản đồ 2D, tượng 3D và mục "Xem căn cứ"',
+                        'heading' => '4. Cách đọc bản đồ chỉ tay và bài luận giải chi tiết',
                         'paragraphs' => [
-                            'Trên trang kết quả chuyên sâu, bạn có thể phóng to bản đồ 2D, bật/tắt lớp nét vẽ để đối chiếu trực tiếp với đường nếp trên ảnh thật của mình, hoặc chuyển sang chế độ Tượng 3D (chất liệu Ngà, Ngọc Bích, Tự Nhiên) để xoay quan sát tổng thể các vùng gò và trục đường.',
-                            'Mỗi chương luận giải đều tách bạch 3 phần: Đặc điểm quan sát được từ ảnh thật (Lớp A), Diễn giải truyền thống Đông – Tây kèm mã nguồn tham khảo (Lớp B), và Gợi ý chiêm nghiệm hiện đại (Lớp C). Hãy bấm nút "Xem căn cứ" ở từng chương để kiểm tra chính xác Feature ID, Rule ID và nguồn sách gốc.',
+                            'Trên trang kết quả chi tiết, bạn có thể phóng to bản đồ 2D, bấm vào từng đường để xem mô tả nhanh hoặc bấm nút Ẩn/Hiện nét vẽ để đối chiếu trực tiếp với đường nếp trên ảnh thật của mình.',
+                            'Mỗi chương trong bài luận đều trình bày rõ ràng từ đặc điểm nhìn thấy trên tay, ý nghĩa theo truyền thống Đông – Tây cho tới gợi ý thiết thực dễ áp dụng vào đời sống hằng ngày.',
                         ],
                     ],
                 ],

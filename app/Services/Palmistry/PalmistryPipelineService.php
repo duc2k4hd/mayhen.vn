@@ -218,7 +218,13 @@ class PalmistryPipelineService
                     $interpUsrTemplate
                 ),
                 'palm-interpretation-v1.schema.json',
-                'EDITORIAL DEPTH & STRUCTURE REQUIREMENTS: Produce a comprehensive, deeply researched, museum-grade Vietnamese palmistry dossier (11 to 14 distinct sections from ALLOWED_SECTION_KEYS, always including OVERVIEW, LIFE_LINE, HEAD_LINE, HEART_LINE, FATE_LINE, PALM_SHAPE, PALM_MOUNTS, FEATURE_COMBINATIONS, SELF_REFLECTION, RELATIONSHIP_REFLECTION, LIMITATIONS, CONCLUSION plus any other observed lines). For summary, write 4 to 6 rich sentences synthesizing the entire palm architecture. For each major SUPPORTED or PARTIAL section, write a detailed 2-3 sentence visual observation and 3 to 4 substantive interpretation paragraphs (each 70-130 words) that thoughtfully compare Western classical tradition (Cheiro, Benham) and Eastern classical tradition (Khâm Định Cổ Kim Đồ Thư Tập Thành, Ma Y Tướng Pháp), explore how the line harmonizes with adjacent lines, and offer grounded modern self-reflection. Output MUST strictly conform to the following JSON Schema (exact top-level keys: schema_version, language, summary, sections, reflection_topics; no additional properties; every feature_id must come from CANONICAL_PALM_DATA.features and every rule_id must come from APPROVED_INTERPRETATION_RECORDS; never mark a section SUPPORTED if it references an UNCLEAR/INSUFFICIENT_EVIDENCE feature; plain Vietnamese text only, zero Markdown asterisks/headings, zero HTML, zero URLs, zero emoji):'
+                'CRITICAL WRITING STYLE & DEPTH RULES FOR HUMAN VIETNAMESE READERS:
+1. NEVER write any internal codes, technical IDs, or English enum words (such as F001, F002, F003, CLEAR, PARTIAL, UNCLEAR, RULE_*, Canonical, Lớp A/B/C, Feature ID, Rule ID) inside summary, observation, interpretation, limitations, or reflection_topics! Put IDs ONLY inside the JSON arrays feature_ids and rule_ids.
+2. Write in warm, natural, crystal-clear, everyday Vietnamese that anyone can read and immediately relate to — avoid robotic or academic jargon.
+3. Produce a deeply detailed, rich dossier with 10 to 13 sections from ALLOWED_SECTION_KEYS (always including OVERVIEW, LIFE_LINE, HEAD_LINE, HEART_LINE, FATE_LINE, PALM_SHAPE, PALM_MOUNTS, FEATURE_COMBINATIONS, SELF_REFLECTION, RELATIONSHIP_REFLECTION, LIMITATIONS, CONCLUSION plus any other visible lines).
+4. Write a 5 to 7 sentence summary painting a vivid, warm overall portrait of the hand.
+5. For every major SUPPORTED or PARTIAL section, write a clear 2 to 3 sentence plain-Vietnamese visual observation and 3 to 4 substantive, thoughtful interpretation paragraphs (each 90 to 140 words) explaining clearly what the line looks like, what it symbolizes in both Eastern and Western palmistry traditions, how it shows up in daily habits, mindset, work, and love, and practical encouraging takeaways.
+6. Output MUST strictly conform to the following JSON Schema (exact top-level keys: schema_version, language, summary, sections, reflection_topics; no additional properties; every feature_id must come from CANONICAL_PALM_DATA.features and every rule_id must come from APPROVED_INTERPRETATION_RECORDS; never mark a section SUPPORTED if it references an UNCLEAR/INSUFFICIENT_EVIDENCE feature; plain Vietnamese text only, zero Markdown asterisks/headings, zero HTML, zero URLs, zero emoji):'
             );
 
             $interpCall = $this->aiGateway->callInterpretationWriter($request, $interpSysPrompt, $interpUsrPrompt, $configSnap['interpretation'] ?? []);
@@ -337,6 +343,7 @@ class PalmistryPipelineService
             ->where('palmistry_requests.user_id', $userId)
             ->where('palmistry_requests.id', '!=', $excludeRequestId)
             ->where('palmistry_requests.status', PalmistryRequestStatus::Completed->value)
+            ->where('palmistry_requests.config_snapshot_json->method_version', 'PALM_METHOD_V2')
             ->whereHas('latestReport')
             ->whereHas('image', function ($q) use ($sha256, $canonicalPixelHash): void {
                 $q->where(function ($inner) use ($sha256, $canonicalPixelHash): void {
