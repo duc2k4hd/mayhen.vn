@@ -796,7 +796,7 @@
 
                 {{-- Template Grid (giống /mau-thiep) --}}
                 <div class="mayhen_templates_grid">
-                    @foreach ($galleryTemplates as $tpl)
+                    @foreach (($gridTemplates ?? $galleryTemplates) as $tpl)
                         @php
                             $fullPageImg = $tpl->full_page_preview ?? $tpl->thumbnail_url;
                             $cardThumbImg = $tpl->thumbnail_url ?: $fullPageImg;

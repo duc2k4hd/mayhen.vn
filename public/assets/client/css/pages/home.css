@@ -2305,6 +2305,11 @@
     contain-intrinsic-size: auto 720px;
 }
 
+.mayhen_home_gallery_item {
+    content-visibility: auto;
+    contain-intrinsic-size: 260px 360px;
+}
+
 .mayhen_home_showcase_card_iframe::-webkit-scrollbar {
     display: none !important;
     width: 0 !important;

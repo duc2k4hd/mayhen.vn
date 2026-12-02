@@ -72,9 +72,10 @@ class HomeController extends Controller
             }
         }
 
-        // 1 & 2. Lấy 8 Mẫu thiệp nổi bật & 8 Mẫu hiển thị trên lưới Trang Chủ (giữ DOM gọn, nhẹ RAM; xem toàn bộ tại /mau-thiep)
+        // 1 & 2. Lấy 8 Mẫu thiệp nổi bật, 8 Mẫu cho lưới Mục 2 và 20 Mẫu cho Bộ Sưu Tập Hình Ảnh (#bo-suu-tap)
         $featuredTemplates = InvitationTemplateCatalog::featured(8);
-        $galleryTemplates = InvitationTemplateCatalog::gallery(8);
+        $gridTemplates = InvitationTemplateCatalog::gallery(8);
+        $galleryTemplates = InvitationTemplateCatalog::gallery(20);
 
         // 3. Lấy đánh giá nổi bật (Featured Reviews) - Cache mảng thuần + Static RAM Memoization (0 DB Query trên cache ấm)
         if (self::$memoizedReviews === null) {
@@ -120,6 +121,7 @@ class HomeController extends Controller
 
         $viewData = [
             'featuredTemplates' => $featuredTemplates,
+            'gridTemplates' => $gridTemplates,
             'galleryTemplates' => $galleryTemplates,
             'featuredReviews' => $featuredReviews,
             'heroBannerUrl' => $heroBannerUrl,
