@@ -10,6 +10,12 @@ import { PalmistryAtlas2D } from './palmistry-atlas-2d.js';
 
 const ROMAN_NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII'];
 
+const PALM_DRAFT_STORAGE_KEY = 'mayhen_palmistry_draft_v1';
+const PALM_DRAFT_DB_NAME = 'mayhen_palmistry_draft_db';
+const PALM_DRAFT_STORE_NAME = 'drafts';
+const PALM_DRAFT_RECORD_KEY = 'current_draft';
+const PALM_DRAFT_TTL_MS = 2 * 60 * 60 * 1000;
+
 const RITUAL_QUOTES = [
     '“Lòng bàn tay không định đoạt sẵn số phận — đó là tấm gương phản chiếu nhịp sống, thói quen và cách bạn chọn bước đi mỗi ngày.”',
     '“Cổ thư Á Đông nhắc ta nhìn đời sống bằng sự cân bằng giữa tình cảm chân thành, tư duy sáng rõ và sức bền từ thói quen hằng ngày.”',
@@ -52,6 +58,7 @@ class PalmistryApp {
             entitlement: root.dataset.entitlementUrl || '/api/palmistry/entitlement',
             store: root.dataset.storeUrl || '/api/palmistry/analyses',
             history: root.dataset.historyUrl || '/api/palmistry/history',
+            login: root.dataset.loginUrl || '/dang-nhap',
         };
         this.demoData = this.parseJsonScript('mayhenPalmistryDemoJson');
         this.initialReportData = this.parseJsonScript('mayhenPalmistryInitialReportJson');
@@ -87,7 +94,9 @@ class PalmistryApp {
             this.bindTabs();
             this.bindProfileSelector();
             this.bindUploadAndCamera();
-            this.loadEntitlement();
+            this.restoreDraftState().finally(() => {
+                this.loadEntitlement();
+            });
             if (this.demoData) {
                 this.renderReport(this.demoData);
             }
@@ -130,6 +139,139 @@ class PalmistryApp {
         return Boolean(this.userProfile.gender && this.userProfile.dominant_hand);
     }
 
+    openDraftDb() {
+        return new Promise((resolve, reject) => {
+            if (typeof window.indexedDB === 'undefined') {
+                reject(new Error('IndexedDB unavailable'));
+                return;
+            }
+            const req = window.indexedDB.open(PALM_DRAFT_DB_NAME, 1);
+            req.onupgradeneeded = () => {
+                const db = req.result;
+                if (!db.objectStoreNames.contains(PALM_DRAFT_STORE_NAME)) {
+                    db.createObjectStore(PALM_DRAFT_STORE_NAME);
+                }
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error || new Error('IndexedDB open failed'));
+        });
+    }
+
+    saveDraftProfile() {
+        try {
+            const payload = {
+                gender: this.userProfile.gender || null,
+                dominant_hand: this.userProfile.dominant_hand || null,
+                savedAt: Date.now(),
+            };
+            window.localStorage.setItem(PALM_DRAFT_STORAGE_KEY, JSON.stringify(payload));
+        } catch {
+            // Ignore storage errors (private mode / quota)
+        }
+    }
+
+    async saveDraftFile(file) {
+        if (!file) return;
+        try {
+            const db = await this.openDraftDb();
+            await new Promise((resolve, reject) => {
+                const tx = db.transaction(PALM_DRAFT_STORE_NAME, 'readwrite');
+                tx.objectStore(PALM_DRAFT_STORE_NAME).put(
+                    {
+                        file,
+                        fileName: file.name || 'palm-photo.jpg',
+                        fileType: file.type || 'image/jpeg',
+                        savedAt: Date.now(),
+                    },
+                    PALM_DRAFT_RECORD_KEY
+                );
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error);
+            });
+            db.close();
+        } catch {
+            // Ignore IndexedDB errors gracefully
+        }
+    }
+
+    async clearDraftFile() {
+        try {
+            const db = await this.openDraftDb();
+            await new Promise((resolve, reject) => {
+                const tx = db.transaction(PALM_DRAFT_STORE_NAME, 'readwrite');
+                tx.objectStore(PALM_DRAFT_STORE_NAME).delete(PALM_DRAFT_RECORD_KEY);
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error);
+            });
+            db.close();
+        } catch {
+            // Ignore IndexedDB errors
+        }
+    }
+
+    async clearDraftState() {
+        try {
+            window.localStorage.removeItem(PALM_DRAFT_STORAGE_KEY);
+        } catch {
+            // Ignore storage errors
+        }
+        await this.clearDraftFile();
+    }
+
+    async restoreDraftState() {
+        try {
+            const raw = window.localStorage.getItem(PALM_DRAFT_STORAGE_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (parsed && typeof parsed === 'object' && Date.now() - Number(parsed.savedAt || 0) < PALM_DRAFT_TTL_MS) {
+                    const container = this.root.querySelector('#palmProfileSelector');
+                    ['gender', 'dominant_hand'].forEach((field) => {
+                        const val = parsed[field];
+                        if (!val || !container) return;
+                        const btn = container.querySelector(`[data-palm-field="${field}"][data-palm-value="${val}"]`);
+                        if (!btn) return;
+                        this.userProfile[field] = val;
+                        container.querySelectorAll(`[data-palm-field="${field}"]`).forEach((b) => {
+                            const selected = b === btn;
+                            b.classList.toggle('is-selected', selected);
+                            b.setAttribute('aria-pressed', selected ? 'true' : 'false');
+                        });
+                    });
+                    this.updateProfileHint();
+                } else {
+                    window.localStorage.removeItem(PALM_DRAFT_STORAGE_KEY);
+                }
+            }
+        } catch {
+            // Ignore malformed draft
+        }
+
+        try {
+            const db = await this.openDraftDb();
+            const record = await new Promise((resolve, reject) => {
+                const tx = db.transaction(PALM_DRAFT_STORE_NAME, 'readonly');
+                const req = tx.objectStore(PALM_DRAFT_STORE_NAME).get(PALM_DRAFT_RECORD_KEY);
+                req.onsuccess = () => resolve(req.result || null);
+                req.onerror = () => reject(req.error);
+            });
+            db.close();
+
+            if (record?.file && Date.now() - Number(record.savedAt || 0) < PALM_DRAFT_TTL_MS) {
+                const restoredFile =
+                    record.file instanceof File
+                        ? record.file
+                        : new File([record.file], record.fileName || 'palm-photo.jpg', {
+                              type: record.fileType || record.file.type || 'image/jpeg',
+                          });
+                this.handleFileSelection(restoredFile, { skipSave: true });
+            } else if (record) {
+                await this.clearDraftFile();
+            }
+        } catch {
+            // Ignore IndexedDB errors
+        }
+    }
+
     bindProfileSelector() {
         const container = this.root.querySelector('#palmProfileSelector');
         if (!container) return;
@@ -148,6 +290,7 @@ class PalmistryApp {
                 b.setAttribute('aria-pressed', selected ? 'true' : 'false');
             });
 
+            this.saveDraftProfile();
             this.updateProfileHint();
             this.clearAlert();
             this.renderEntitlementBar();
@@ -301,10 +444,16 @@ class PalmistryApp {
         this.setUploadLocked(waitSec > 0);
 
         if (submitBtn) {
-            if (waitSec > 0) {
+            if (!e.authenticated) {
+                submitBtn.dataset.action = 'login';
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Đăng nhập để phân tích';
+            } else if (waitSec > 0) {
+                submitBtn.dataset.action = 'analyze';
                 submitBtn.disabled = true;
                 submitBtn.textContent = `Vui lòng chờ ${formatSeconds(waitSec)}`;
             } else {
+                submitBtn.dataset.action = 'analyze';
                 submitBtn.textContent = 'Bắt đầu phân tích chuyên sâu';
                 submitBtn.disabled = !e.can_analyze || !this.selectedFile || !this.isProfileComplete();
             }
@@ -394,13 +543,14 @@ class PalmistryApp {
             if (fileInput) fileInput.value = '';
             this.root.querySelector('#palmPreviewWrap')?.classList.remove('is-visible');
             this.clearAlert();
+            this.clearDraftFile();
             this.renderEntitlementBar();
         });
 
         submitBtn?.addEventListener('click', () => this.submitAnalysis());
     }
 
-    handleFileSelection(file) {
+    handleFileSelection(file, options = {}) {
         this.clearAlert();
         const allowed = ['image/jpeg', 'image/png', 'image/webp'];
         if (!allowed.includes(file.type)) {
@@ -441,9 +591,13 @@ class PalmistryApp {
 
             if (minEdge < 720) {
                 this.selectedFile = null;
+                this.clearDraftFile();
                 this.showAlert('Ảnh có cạnh ngắn dưới 720px, chưa đủ rõ các đường chỉ tay. Vui lòng chụp lại gần hơn.');
             } else {
                 this.selectedFile = file;
+                if (!options.skipSave) {
+                    this.saveDraftFile(file);
+                }
             }
             this.renderEntitlementBar();
         };
@@ -619,7 +773,21 @@ class PalmistryApp {
     }
 
     async submitAnalysis() {
+        const submitBtn = this.root.querySelector('#palmAnalyzeSubmitBtn');
         if (this.isAnalyzing) return;
+
+        if ((this.entitlement && !this.entitlement.authenticated) || submitBtn?.dataset.action === 'login') {
+            this.saveDraftProfile();
+            if (this.selectedFile) {
+                await this.saveDraftFile(this.selectedFile);
+            }
+            const returnUrl = `${window.location.pathname}${window.location.search}#palmWorkspace`;
+            const loginUrl = new URL(this.endpoints.login, window.location.origin);
+            loginUrl.searchParams.set('redirect', returnUrl);
+            window.location.assign(loginUrl.toString());
+            return;
+        }
+
         if (!this.isProfileComplete()) {
             this.showAlert('Vui lòng chọn đủ Giới tính (Nam/Nữ) và Tay thuận trước khi phân tích.');
             return;
@@ -630,7 +798,6 @@ class PalmistryApp {
         }
         this.clearAlert();
 
-        const submitBtn = this.root.querySelector('#palmAnalyzeSubmitBtn');
         if (submitBtn) submitBtn.disabled = true;
 
         this.openFullRitual();
@@ -672,12 +839,14 @@ class PalmistryApp {
 
             const data = json.data;
             if (data.status === 'COMPLETED' && data.result_page_url) {
+                await this.clearDraftState();
                 this.updateRitualStep(4, 'Đã hoàn tất! Đang mở trang hồ sơ luận giải của bạn...');
                 window.location.assign(data.result_page_url);
                 return;
             }
 
             if (data.status === 'COMPLETED' && data.report_url) {
+                await this.clearDraftState();
                 this.closeFullRitual();
                 await this.openReportByUrl(data.report_url);
                 this.loadEntitlement();
@@ -709,6 +878,7 @@ class PalmistryApp {
 
                 if (st.status === 'COMPLETED') {
                     clearInterval(this.pollTimer);
+                    await this.clearDraftState();
                     if (st.result_page_url) {
                         window.location.assign(st.result_page_url);
                         return;

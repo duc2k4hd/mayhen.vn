@@ -62,6 +62,7 @@
     data-entitlement-url="{{ route('api.palmistry.entitlement') }}"
     data-store-url="{{ route('api.palmistry.store') }}"
     data-history-url="{{ route('api.palmistry.history') }}"
+    data-login-url="{{ route('login') }}"
 >
     {{-- 1. HERO FINE ART PALMISTRY --}}
     <section class="mayhen_palmistry_hero">
@@ -229,9 +230,15 @@
                             <img class="mayhen_palmistry_preview_img" id="palmPreviewImg" alt="Xem trước ảnh lòng bàn tay đã chọn">
                             <div class="mayhen_palmistry_precheck_badges" id="palmPrecheckBadges"></div>
                             <div class="mayhen_palmistry_hero_actions mayhen_palmistry_hero_actions--centered">
-                                <button type="button" class="mayhen_palmistry_btn mayhen_palmistry_btn--primary" id="palmAnalyzeSubmitBtn" disabled>
-                                    Bắt đầu phân tích chuyên sâu
-                                </button>
+                                @guest
+                                    <button type="button" class="mayhen_palmistry_btn mayhen_palmistry_btn--primary" id="palmAnalyzeSubmitBtn" data-action="login">
+                                        Đăng nhập để phân tích
+                                    </button>
+                                @else
+                                    <button type="button" class="mayhen_palmistry_btn mayhen_palmistry_btn--primary" id="palmAnalyzeSubmitBtn" data-action="analyze" disabled>
+                                        Bắt đầu phân tích chuyên sâu
+                                    </button>
+                                @endguest
                                 <button type="button" class="mayhen_palmistry_btn mayhen_palmistry_btn--ghost" id="palmClearFileBtn">
                                     Chọn ảnh khác
                                 </button>
