@@ -124,6 +124,10 @@ class PalmistryCanonicalDataService
                 }
             }
 
+            if ($verificationStatus === 'ACCEPTED' && count($points) >= 2) {
+                $points = $this->qualityService->snapPolylineToCrease($image, $points);
+            }
+
             $attributes = [
                 'relative_length' => (string) ($feat['relative_length'] ?? 'UNKNOWN'),
                 'curvature' => (string) ($feat['curvature'] ?? 'UNKNOWN'),

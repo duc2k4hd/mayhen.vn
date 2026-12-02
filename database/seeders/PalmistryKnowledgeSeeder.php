@@ -93,9 +93,9 @@ class PalmistryKnowledgeSeeder extends Seeder
                 'model_alias' => 'cx/gpt-6-luna',
                 'config_json' => [
                     'connect_timeout' => 15,
-                    'timeout' => 90,
-                    'max_tokens' => 3200,
-                    'temperature' => 0.25,
+                    'timeout' => 120,
+                    'max_tokens' => 5600,
+                    'temperature' => 0.28,
                     'seed' => 42,
                     'retry_count' => 1,
                     'retry_delay_ms' => 1500,

@@ -269,6 +269,178 @@ class PalmistryImageQualityService
         ];
     }
 
+    /**
+     * Refine AI 1 candidate polyline points by resampling and gently snapping each point along its
+     * perpendicular normal (±2.4% of image dimension) onto the true darkest local palmar crease valley
+     * on the sanitized image, followed by 2-pass Gaussian smoothing.
+     *
+     * @param  array<int, array{x: float, y: float}>  $points
+     * @return array<int, array{x: float, y: float}>
+     */
+    public function snapPolylineToCrease(PalmistryImage $image, array $points): array
+    {
+        if (count($points) < 2) {
+            return $points;
+        }
+
+        $disk = Storage::disk($image->storage_disk);
+        $path = $image->sanitized_path ?: $image->storage_path;
+        if (! is_string($path) || ! $disk->exists($path)) {
+            return $points;
+        }
+
+        $bytes = $disk->get($path);
+        $rawGd = is_string($bytes) ? @imagecreatefromstring($bytes) : false;
+        if (! $rawGd) {
+            return $points;
+        }
+
+        // Work on a 420px-wide luminance buffer for fast, clean valley snapping
+        $origW = imagesx($rawGd);
+        $origH = imagesy($rawGd);
+        $workW = min(420, max(160, $origW));
+        $workH = max(160, (int) round($origH * ($workW / max(1, $origW))));
+
+        $gd = imagecreatetruecolor($workW, $workH);
+        imagecopyresampled($gd, $rawGd, 0, 0, 0, 0, $workW, $workH, $origW, $origH);
+        imagedestroy($rawGd);
+
+        // Resample polyline uniformly to 14 points so curved palm creases hug the furrow smoothly
+        $resampled = $this->resamplePolyline($points, 14);
+        $n = count($resampled);
+        $searchRadiusPx = max(5, (int) round($workW * 0.024));
+        $snapped = [];
+
+        for ($i = 0; $i < $n; $i++) {
+            $prev = $resampled[max(0, $i - 1)];
+            $next = $resampled[min($n - 1, $i + 1)];
+            $tx = ($next['x'] - $prev['x']) * $workW;
+            $ty = ($next['y'] - $prev['y']) * $workH;
+            $tLen = sqrt(($tx * $tx) + ($ty * $ty));
+
+            if ($tLen < 1e-4) {
+                $snapped[] = $resampled[$i];
+
+                continue;
+            }
+
+            // Unit normal perpendicular to crease tangent
+            $nx = -$ty / $tLen;
+            $ny = $tx / $tLen;
+
+            $cx = $resampled[$i]['x'] * ($workW - 1);
+            $cy = $resampled[$i]['y'] * ($workH - 1);
+
+            $bestOffset = 0.0;
+            $bestScore = -1e9;
+
+            // Endpoints get tighter search radius so line length stays faithful
+            $maxR = ($i === 0 || $i === $n - 1) ? max(3, (int) round($searchRadiusPx * 0.55)) : $searchRadiusPx;
+
+            for ($d = -$maxR; $d <= $maxR; $d++) {
+                $sx = (int) round($cx + ($nx * $d));
+                $sy = (int) round($cy + ($ny * $d));
+                if ($sx < 4 || $sx >= $workW - 4 || $sy < 4 || $sy >= $workH - 4) {
+                    continue;
+                }
+
+                $luma = $this->lumaAt($gd, $sx, $sy);
+                // Local surround luminance 4px out along normal on both sides -> positive value means dark valley crease!
+                $side1x = max(0, min($workW - 1, (int) round($sx + ($nx * 4))));
+                $side1y = max(0, min($workH - 1, (int) round($sy + ($ny * 4))));
+                $side2x = max(0, min($workW - 1, (int) round($sx - ($nx * 4))));
+                $side2y = max(0, min($workH - 1, (int) round($sy - ($ny * 4))));
+                $surround = 0.5 * ($this->lumaAt($gd, $side1x, $side1y) + $this->lumaAt($gd, $side2x, $side2y));
+
+                $valleyDepth = $surround - $luma;
+                $proxWeight = exp(-($d * $d) / max(1.0, 2.0 * ($maxR * 0.52) * ($maxR * 0.52)));
+                $score = ($valleyDepth * $proxWeight) - (abs($d) * 0.18);
+
+                if ($score > $bestScore) {
+                    $bestScore = $score;
+                    $bestOffset = (float) $d;
+                }
+            }
+
+            // Only snap when a genuine crease valley exists (valleyDepth > 2.2)
+            $appliedOffset = $bestScore > 2.2 ? $bestOffset : 0.0;
+            $fx = ($cx + ($nx * $appliedOffset)) / max(1, $workW - 1);
+            $fy = ($cy + ($ny * $appliedOffset)) / max(1, $workH - 1);
+
+            $snapped[] = [
+                'x' => round(max(0.01, min(0.99, $fx)), 4),
+                'y' => round(max(0.01, min(0.99, $fy)), 4),
+            ];
+        }
+
+        imagedestroy($gd);
+
+        // Two-pass Gaussian curve smoothing preserving endpoints
+        for ($pass = 0; $pass < 2; $pass++) {
+            $smoothed = [$snapped[0]];
+            for ($i = 1; $i < $n - 1; $i++) {
+                $smoothed[] = [
+                    'x' => round((0.25 * $snapped[$i - 1]['x']) + (0.5 * $snapped[$i]['x']) + (0.25 * $snapped[$i + 1]['x']), 4),
+                    'y' => round((0.25 * $snapped[$i - 1]['y']) + (0.5 * $snapped[$i]['y']) + (0.25 * $snapped[$i + 1]['y']), 4),
+                ];
+            }
+            $smoothed[] = $snapped[$n - 1];
+            $snapped = $smoothed;
+        }
+
+        return $snapped;
+    }
+
+    /**
+     * @param  array<int, array{x: float, y: float}>  $points
+     * @return array<int, array{x: float, y: float}>
+     */
+    protected function resamplePolyline(array $points, int $targetCount): array
+    {
+        $segLens = [];
+        $totalLen = 0.0;
+        $count = count($points);
+
+        for ($i = 0; $i < $count - 1; $i++) {
+            $dx = $points[$i + 1]['x'] - $points[$i]['x'];
+            $dy = $points[$i + 1]['y'] - $points[$i]['y'];
+            $len = sqrt(($dx * $dx) + ($dy * $dy));
+            $segLens[] = $len;
+            $totalLen += $len;
+        }
+
+        if ($totalLen < 1e-5) {
+            return $points;
+        }
+
+        $out = [];
+        for ($k = 0; $k < $targetCount; $k++) {
+            $targetDist = ($k / max(1, $targetCount - 1)) * $totalLen;
+            $acc = 0.0;
+            $placed = false;
+
+            for ($i = 0; $i < $count - 1; $i++) {
+                $seg = $segLens[$i];
+                if ($acc + $seg >= $targetDist || $i === $count - 2) {
+                    $t = $seg > 1e-6 ? max(0.0, min(1.0, ($targetDist - $acc) / $seg)) : 0.0;
+                    $out[] = [
+                        'x' => round($points[$i]['x'] + ($t * ($points[$i + 1]['x'] - $points[$i]['x'])), 4),
+                        'y' => round($points[$i]['y'] + ($t * ($points[$i + 1]['y'] - $points[$i]['y'])), 4),
+                    ];
+                    $placed = true;
+                    break;
+                }
+                $acc += $seg;
+            }
+
+            if (! $placed) {
+                $out[] = $points[$count - 1];
+            }
+        }
+
+        return $out;
+    }
+
     protected function lumaAt(\GdImage $gd, int $x, int $y): float
     {
         $rgb = imagecolorat($gd, $x, $y);

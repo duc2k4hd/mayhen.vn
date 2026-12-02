@@ -19,7 +19,7 @@
     "summary": {
       "type": "string",
       "minLength": 20,
-      "maxLength": 1200
+      "maxLength": 2200
     },
     "sections": {
       "type": "array",
@@ -87,7 +87,7 @@
           },
           "observation": {
             "type": "string",
-            "maxLength": 900
+            "maxLength": 1400
           },
           "interpretation": {
             "type": "array",
@@ -95,7 +95,7 @@
             "items": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 1000
+              "maxLength": 2400
             }
           },
           "limitations": {
@@ -104,7 +104,7 @@
             "items": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 400
+              "maxLength": 600
             }
           }
         }

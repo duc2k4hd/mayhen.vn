@@ -309,6 +309,9 @@ Route::prefix('bat-tu')->name('bazi.')->group(function () {
 // Xem Chỉ Tay Online & Bói Chỉ Tay Qua Ảnh Bằng AI Miễn Phí — Mây Hẹn – The Art of Palmistry (/xem-chi-tay)
 Route::prefix('xem-chi-tay')->name('palmistry.')->group(function () {
     Route::get('/', [PalmistryController::class, 'index'])->name('index');
+    Route::get('/ket-qua/{uuid}', [PalmistryController::class, 'showResult'])
+        ->middleware('auth')
+        ->name('result');
     Route::get('/{slug}', [PalmistryController::class, 'topic'])
         ->where('slug', 'huong-dan|thu-vien|duong-sinh-dao|duong-tri-dao|duong-tam-dao|duong-van-menh|chi-tay-chu-m|chi-tay-chu-x|chi-tay-hon-nhan')
         ->name('topic');

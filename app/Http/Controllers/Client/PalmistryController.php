@@ -18,6 +18,7 @@ use App\Services\Palmistry\PalmistrySeoContentService;
 use App\Services\Palmistry\PalmistrySettingsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
@@ -72,6 +73,50 @@ class PalmistryController extends Controller
             'allTopics' => $topics,
             'sources' => $sources,
         ]);
+    }
+
+    /**
+     * Dedicated luxury full-page Palmistry Dossier (/xem-chi-tay/ket-qua/{uuid} — auth + 403 owner isolation + noindex).
+     */
+    public function showResult(Request $request, string $uuid): Response
+    {
+        $palmRequest = PalmistryRequest::query()
+            ->with(['latestReport', 'canonicalData', 'image'])
+            ->where('uuid', $uuid)
+            ->first();
+
+        if (! $palmRequest || ! $request->user() || Gate::forUser($request->user())->denies('view', $palmRequest)) {
+            abort(403, 'Bạn không có quyền truy cập hồ sơ chỉ tay này.');
+        }
+
+        $report = $palmRequest->latestReport;
+        if (! $report || $report->validation_status !== 'APPROVED') {
+            abort(404, 'Báo cáo chỉ tay chưa sẵn sàng hoặc đã bị xóa.');
+        }
+
+        $entitlement = $this->access->getEntitlement($request->user());
+        $payload = [
+            'is_demo' => false,
+            'uuid' => $palmRequest->uuid,
+            'version' => $report->version,
+            'report_hash' => $report->report_hash,
+            'created_at' => $report->completed_at?->timezone('Asia/Ho_Chi_Minh')->format('d/m/Y · H:i'),
+            'handedness' => (string) ($palmRequest->canonicalData?->data_json['handedness'] ?? 'UNKNOWN'),
+            'image_url' => route('api.palmistry.image', ['uuid' => $palmRequest->uuid, 'variant' => 'main']),
+            'thumbnail_url' => route('api.palmistry.image', ['uuid' => $palmRequest->uuid, 'variant' => 'thumb']),
+            'overlay' => $report->overlay_json,
+            'mesh_config' => $report->mesh_config_json,
+            'display' => $report->display_json,
+            'can_export' => $entitlement['can_export'],
+        ];
+
+        return response()
+            ->view('client.pages.palmistry.result', [
+                'palmRequest' => $palmRequest,
+                'reportPayload' => $payload,
+            ])
+            ->header('Cache-Control', 'private, no-store, max-age=0')
+            ->header('X-Robots-Tag', 'noindex, nofollow');
     }
 
     public function entitlement(Request $request): JsonResponse
@@ -320,6 +365,9 @@ class PalmistryController extends Controller
                     'handedness' => $handedness,
                     'version' => $report?->version ?? 0,
                     'has_report' => $report !== null && $report->validation_status === 'APPROVED',
+                    'result_page_url' => ($report !== null && $report->validation_status === 'APPROVED')
+                        ? route('palmistry.result', ['uuid' => $req->uuid])
+                        : null,
                     'summary' => $report?->report_json['summary'] ?? null,
                     'thumbnail_url' => $req->image?->thumbnail_path
                         ? route('api.palmistry.image', ['uuid' => $req->uuid, 'variant' => 'thumb'])
@@ -402,6 +450,9 @@ class PalmistryController extends Controller
             'error_code' => $req->error_code,
             'report_url' => $req->status === PalmistryRequestStatus::Completed->value
                 ? route('api.palmistry.report', ['uuid' => $req->uuid])
+                : null,
+            'result_page_url' => $req->status === PalmistryRequestStatus::Completed->value
+                ? route('palmistry.result', ['uuid' => $req->uuid])
                 : null,
         ];
     }

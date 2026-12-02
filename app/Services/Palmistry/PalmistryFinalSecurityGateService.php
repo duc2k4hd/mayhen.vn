@@ -81,7 +81,7 @@ class PalmistryFinalSecurityGateService
         } else {
             $summary = $this->normalizeUnicode($summary);
             $len = mb_strlen($summary, 'UTF-8');
-            if ($len < 20 || $len > 1200) {
+            if ($len < 20 || $len > 2200) {
                 $errors[] = 'INVALID_SUMMARY_LENGTH';
             }
             $this->inspectTextSafety($summary, 'summary', $errors);
@@ -172,7 +172,7 @@ class PalmistryFinalSecurityGateService
                 }
 
                 $obs = is_string($sec['observation'] ?? null) ? $this->normalizeUnicode($sec['observation']) : '';
-                if (! is_string($sec['observation'] ?? null) || mb_strlen($obs, 'UTF-8') > 900) {
+                if (! is_string($sec['observation'] ?? null) || mb_strlen($obs, 'UTF-8') > 1400) {
                     $errors[] = 'INVALID_OBSERVATION:'.$sectionKey;
                 } else {
                     $this->inspectTextSafety($obs, $sectionKey.'.observation', $errors);
@@ -183,7 +183,7 @@ class PalmistryFinalSecurityGateService
                     $errors[] = 'INVALID_INTERPRETATION_ARRAY:'.$sectionKey;
                 } else {
                     foreach ($sec['interpretation'] as $pIdx => $para) {
-                        if (! is_string($para) || trim($para) === '' || mb_strlen($para, 'UTF-8') > 1000) {
+                        if (! is_string($para) || trim($para) === '' || mb_strlen($para, 'UTF-8') > 2400) {
                             $errors[] = 'INVALID_INTERPRETATION_ITEM:'.$sectionKey.':'.$pIdx;
 
                             continue;
@@ -199,7 +199,7 @@ class PalmistryFinalSecurityGateService
                     $errors[] = 'INVALID_LIMITATIONS_ARRAY:'.$sectionKey;
                 } else {
                     foreach ($sec['limitations'] as $lIdx => $lim) {
-                        if (! is_string($lim) || trim($lim) === '' || mb_strlen($lim, 'UTF-8') > 400) {
+                        if (! is_string($lim) || trim($lim) === '' || mb_strlen($lim, 'UTF-8') > 600) {
                             $errors[] = 'INVALID_LIMITATION_ITEM:'.$sectionKey.':'.$lIdx;
 
                             continue;

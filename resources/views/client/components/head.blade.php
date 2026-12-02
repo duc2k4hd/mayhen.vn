@@ -67,6 +67,7 @@
         'loi-moi/*',
         'gia-pha/*',
         'gieo-que/*',
+        'xem-chi-tay/ket-qua*',
         'thiep-su-kien/xem-thu*',
         'thiep-su-kien/tao-thu*',
         'dang-nhap*',
