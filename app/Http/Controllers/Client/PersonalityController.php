@@ -802,14 +802,17 @@ class PersonalityController extends Controller
         }
 
         $todayStart = now()->startOfDay();
+        $resetCutoff = app(AiQuotaConfigService::class)->getUsageResetCutoff('personality', $user->id);
+        $effectiveSince = ($resetCutoff !== null && $resetCutoff->greaterThan($todayStart)) ? $resetCutoff : $todayStart;
+
         $aiReportsToday = PersonalitySession::query()
             ->where('user_id', $user->id)
             ->whereIn('ai_status', ['ready', 'fallback'])
-            ->where('updated_at', '>=', $todayStart)
+            ->where('updated_at', '>', $effectiveSince)
             ->count();
         $followupsToday = PersonalityFollowup::query()
             ->where('user_id', $user->id)
-            ->where('created_at', '>=', $todayStart)
+            ->where('created_at', '>', $effectiveSince)
             ->count();
 
         $usedToday = $aiReportsToday + $followupsToday;

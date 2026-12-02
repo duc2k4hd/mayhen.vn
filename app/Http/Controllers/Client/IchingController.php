@@ -766,8 +766,11 @@ class IchingController extends Controller
         }
 
         $startOfVnDay = now('Asia/Ho_Chi_Minh')->startOfDay()->setTimezone((string) config('app.timezone', 'UTC'));
+        $resetCutoff = app(AiQuotaConfigService::class)->getUsageResetCutoff('iching', $user->id);
+        $effectiveSince = ($resetCutoff !== null && $resetCutoff->greaterThan($startOfVnDay)) ? $resetCutoff : $startOfVnDay;
+
         $dailyUsed = IchingReading::where('user_id', $user->id)
-            ->where('created_at', '>=', $startOfVnDay)
+            ->where('created_at', '>', $effectiveSince)
             ->count();
 
         $latest = IchingReading::where('user_id', $user->id)
@@ -776,7 +779,7 @@ class IchingController extends Controller
 
         $cooldownSeconds = 0;
         $nextAvailableAt = null;
-        if ($policy['cooldown_seconds'] > 0 && $latest && $latest->created_at) {
+        if ($policy['cooldown_seconds'] > 0 && $latest && $latest->created_at && ($resetCutoff === null || $latest->created_at->greaterThan($resetCutoff))) {
             $nextTime = $latest->created_at->copy()->addSeconds($policy['cooldown_seconds']);
             if ($nextTime->isFuture()) {
                 $cooldownSeconds = max(1, (int) ceil(now()->diffInSeconds($nextTime)));

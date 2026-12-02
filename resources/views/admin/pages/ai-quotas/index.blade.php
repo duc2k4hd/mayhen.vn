@@ -35,6 +35,12 @@
     @if (session('success'))
         <div class="mayhen_admin_aiquota_alert" role="status">{{ session('success') }}</div>
     @endif
+    @if (session('error'))
+        <div class="mayhen_admin_aiquota_alert mayhen_admin_aiquota_alert_error" role="alert">{{ session('error') }}</div>
+    @endif
+    @if ($errors->any())
+        <div class="mayhen_admin_aiquota_alert mayhen_admin_aiquota_alert_error" role="alert">{{ $errors->first() }}</div>
+    @endif
 
     <form method="POST" action="{{ route('admin.ai_quotas.update') }}">
         @csrf
@@ -204,6 +210,89 @@
             </button>
         </div>
     </form>
+
+    {{-- KHỐI 3: RESET LƯỢT ĐÃ DÙNG (QUOTA & COOLDOWN) — TÁCH BIỆT HOÀN TOÀN VỚI KHÓA/MỞ TÀI KHOẢN --}}
+    <section class="mayhen_admin_aiquota_card">
+        <div class="mayhen_admin_aiquota_card_head">
+            <div>
+                <h2 class="mayhen_admin_aiquota_card_title">3. Reset Lượt Luận AI &amp; Thời Gian Chờ (Riêng Tài Khoản &amp; Toàn Hệ Thống)</h2>
+                <p class="mayhen_admin_aiquota_card_desc">
+                    Chỉ đặt lại số lượt AI đã dùng và thời gian giãn cách chờ. <strong>Không</strong> xóa lịch sử bài luận/lá số cũ và <strong>không</strong> mở khóa các tài khoản đang bị khóa.
+                </p>
+            </div>
+        </div>
+
+        <div class="mayhen_admin_aiquota_reset_grid">
+            {{-- Reset riêng 1 tài khoản --}}
+            <form method="POST" action="{{ route('admin.ai_quotas.reset_user') }}" class="mayhen_admin_aiquota_reset_box">
+                @csrf
+                <h3 class="mayhen_admin_aiquota_module_name">Reset cho RIÊNG 1 tài khoản</h3>
+                <p class="mayhen_admin_aiquota_card_desc">
+                    Cấp lại ngay toàn bộ lượt luận AI và xóa thời gian chờ hiện tại cho một khách hàng cụ thể (có thể thao tác nhanh cả trong trang Chi tiết tài khoản).
+                </p>
+
+                <div class="mayhen_admin_aiquota_field">
+                    <label class="mayhen_admin_aiquota_label" for="reset_user_identifier">Email hoặc ID tài khoản</label>
+                    <input
+                        id="reset_user_identifier"
+                        type="text"
+                        name="user_identifier"
+                        class="mayhen_admin_aiquota_input"
+                        placeholder="Ví dụ: khachhang@gmail.com hoặc 125"
+                        required
+                    >
+                </div>
+
+                <div class="mayhen_admin_aiquota_field">
+                    <label class="mayhen_admin_aiquota_label" for="reset_user_scope">Phạm vi công cụ cần reset</label>
+                    <select id="reset_user_scope" name="scope" class="mayhen_admin_aiquota_input">
+                        <option value="all">Tất cả 8 công cụ AI</option>
+                        @foreach ($modules as $modKey => $modMeta)
+                            <option value="{{ $modKey }}">{{ $modMeta['name'] }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <button type="submit" class="mayhen_admin_aiquota_btn_primary">
+                    Reset Lượt Cho Tài Khoản Này
+                </button>
+            </form>
+
+            {{-- Reset cho TẤT CẢ tài khoản --}}
+            <form method="POST" action="{{ route('admin.ai_quotas.reset_all') }}" class="mayhen_admin_aiquota_reset_box is-all">
+                @csrf
+                <h3 class="mayhen_admin_aiquota_module_name">Reset cho TẤT CẢ tài khoản</h3>
+                <p class="mayhen_admin_aiquota_card_desc">
+                    Đặt lại lượt luận AI &amp; thời gian chờ cho toàn bộ người dùng trên hệ thống (phù hợp sau bảo trì AI hoặc mở đợt trải nghiệm mới).
+                </p>
+
+                <div class="mayhen_admin_aiquota_field">
+                    <label class="mayhen_admin_aiquota_label" for="reset_all_scope">Phạm vi công cụ cần reset</label>
+                    <select id="reset_all_scope" name="scope" class="mayhen_admin_aiquota_input">
+                        <option value="all">Tất cả 8 công cụ AI</option>
+                        @foreach ($modules as $modKey => $modMeta)
+                            <option value="{{ $modKey }}">{{ $modMeta['name'] }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <label class="mayhen_admin_aiquota_check_row">
+                    <input type="checkbox" name="confirm_reset_all" value="1" required>
+                    <span>Tôi xác nhận muốn reset lượt luận AI cho toàn bộ tài khoản (không mở khóa các tài khoản bị khóa).</span>
+                </label>
+
+                @if (! empty($globalResets['all']))
+                    <div class="mayhen_admin_aiquota_preview_pill">
+                        Lần reset toàn hệ thống gần nhất: {{ \Carbon\Carbon::parse($globalResets['all'])->timezone('Asia/Ho_Chi_Minh')->format('d/m/Y H:i:s') }}
+                    </div>
+                @endif
+
+                <button type="submit" class="mayhen_admin_aiquota_btn_warn">
+                    Reset Lượt Cho Tất Cả Tài Khoản
+                </button>
+            </form>
+        </div>
+    </section>
 </div>
 @endsection
 

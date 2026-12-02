@@ -6,7 +6,9 @@ namespace App\Services;
 
 use App\Models\PalmistrySetting;
 use App\Models\PlatformSetting;
+use App\Models\User;
 use App\Services\Palmistry\PalmistrySettingsService;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 use Throwable;
@@ -25,10 +27,20 @@ class AiQuotaConfigService
 
     public const SETTING_KEY_CONFIG = 'matrix_v1';
 
+    public const SETTING_KEY_GLOBAL_RESETS = 'global_usage_resets_v1';
+
     protected const CACHE_KEY = 'mayhen_ai_quota_matrix_v1';
+
+    protected const CACHE_KEY_GLOBAL_RESETS = 'mayhen_ai_quota_global_resets_v1';
 
     /** @var array<string, mixed>|null */
     protected static ?array $memoized = null;
+
+    /** @var array<string, string>|null */
+    protected static ?array $memoizedGlobalResets = null;
+
+    /** @var array<int, array<string, string>> */
+    protected static array $memoizedUserResets = [];
 
     /**
      * Canonical tier order & labels.
@@ -331,10 +343,226 @@ class AiQuotaConfigService
         return $this->saveMatrix($matrix['global'], $matrix['modules'], $actorId);
     }
 
-    public static function forgetCache(): void
+    public static function forgetCache(?int $userId = null): void
     {
         self::$memoized = null;
+        self::$memoizedGlobalResets = null;
         Cache::forget(self::CACHE_KEY);
+        Cache::forget(self::CACHE_KEY_GLOBAL_RESETS);
+
+        if ($userId !== null) {
+            unset(self::$memoizedUserResets[$userId]);
+            Cache::forget("mayhen_ai_quota_user_resets_v1_{$userId}");
+        } else {
+            self::$memoizedUserResets = [];
+        }
+    }
+
+    /**
+     * Return the latest applicable reset cutoff timestamp (UTC Carbon) for a given module & user,
+     * combining global-all, global-module, user-all, and user-module reset markers.
+     * Note: Quota reset NEVER unlocks a locked account and NEVER deletes user history.
+     */
+    public function getUsageResetCutoff(string $module, int $userId): ?Carbon
+    {
+        $globalResets = $this->getGlobalUsageResets();
+        $userResets = $this->getUserUsageResets($userId);
+
+        $candidates = array_filter([
+            $globalResets['all'] ?? null,
+            $globalResets[$module] ?? null,
+            $userResets['all'] ?? null,
+            $userResets[$module] ?? null,
+        ], static fn ($v): bool => is_string($v) && $v !== '');
+
+        if ($candidates === []) {
+            return null;
+        }
+
+        $latest = null;
+        foreach ($candidates as $iso) {
+            try {
+                $dt = Carbon::parse($iso);
+                if ($latest === null || $dt->greaterThan($latest)) {
+                    $latest = $dt;
+                }
+            } catch (Throwable) {
+                continue;
+            }
+        }
+
+        return $latest;
+    }
+
+    /**
+     * Reset AI usage quota & cooldown for ALL accounts (without unlocking any locked accounts or deleting history).
+     *
+     * @return array<string, string>
+     */
+    public function resetUsageForAll(string $scope = 'all', ?int $actorId = null): array
+    {
+        $normalizedScope = ($scope === 'all' || array_key_exists($scope, self::MODULES)) ? $scope : 'all';
+        $resets = $this->getGlobalUsageResets();
+        $resets[$normalizedScope] = now()->toIso8601String();
+
+        PlatformSetting::query()->updateOrCreate(
+            [
+                'group' => self::SETTING_GROUP,
+                'key' => self::SETTING_KEY_GLOBAL_RESETS,
+            ],
+            [
+                'value' => json_encode($resets, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}',
+                'is_secret' => false,
+                'label' => 'Mốc Reset Lượt Dùng AI Toàn Hệ Thống',
+                'description' => 'Chỉ đặt lại lượt sử dụng AI & cooldown cho tất cả tài khoản; không mở khóa tài khoản bị khóa.',
+                'updated_by' => $actorId,
+            ]
+        );
+
+        self::forgetCache();
+
+        try {
+            if (class_exists(AuditLogger::class)) {
+                AuditLogger::log(
+                    'ai_quotas.reset_all_usage',
+                    'PlatformSetting',
+                    null,
+                    "Reset lượt luận AI toàn hệ thống (phạm vi: {$normalizedScope})",
+                    ['scope' => $normalizedScope]
+                );
+            }
+        } catch (Throwable) {
+            // Non-blocking audit
+        }
+
+        return $resets;
+    }
+
+    /**
+     * Reset AI usage quota & cooldown for ONE specific user (strictly separate from account lock/unlock).
+     *
+     * @return array<string, string>
+     */
+    public function resetUsageForUser(User $user, string $scope = 'all', ?int $actorId = null): array
+    {
+        $normalizedScope = ($scope === 'all' || array_key_exists($scope, self::MODULES)) ? $scope : 'all';
+        $resets = $this->getUserUsageResets($user->id);
+        $resets[$normalizedScope] = now()->toIso8601String();
+
+        PlatformSetting::query()->updateOrCreate(
+            [
+                'group' => self::SETTING_GROUP,
+                'key' => "user_usage_reset_{$user->id}",
+            ],
+            [
+                'value' => json_encode($resets, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}',
+                'is_secret' => false,
+                'label' => "Mốc Reset Lượt Dùng AI — User #{$user->id}",
+                'description' => 'Đặt lại lượt luận AI & cooldown riêng cho tài khoản này; không thay đổi trạng thái khóa tài khoản.',
+                'updated_by' => $actorId,
+            ]
+        );
+
+        // Clear daily/cooldown caches used by Bazi & Marriage modules for this specific user
+        $todayKey = now('Asia/Ho_Chi_Minh')->format('Y-m-d');
+        if ($normalizedScope === 'all' || $normalizedScope === 'bazi') {
+            Cache::forget("bazi_daily_used_{$user->id}_{$todayKey}");
+            Cache::forget("bazi_last_cast_{$user->id}");
+        }
+        if ($normalizedScope === 'all' || $normalizedScope === 'marriage') {
+            Cache::forget("marriage_daily_used_{$user->id}_{$todayKey}");
+            Cache::forget("marriage_last_cast_{$user->id}");
+        }
+
+        self::forgetCache($user->id);
+
+        try {
+            if (class_exists(AuditLogger::class)) {
+                AuditLogger::log(
+                    'ai_quotas.reset_user_usage',
+                    'User',
+                    $user->id,
+                    "Reset lượt luận AI cho tài khoản {$user->email} (phạm vi: {$normalizedScope})",
+                    ['user_id' => $user->id, 'scope' => $normalizedScope]
+                );
+            }
+        } catch (Throwable) {
+            // Non-blocking audit
+        }
+
+        return $resets;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function getGlobalUsageResets(): array
+    {
+        if (self::$memoizedGlobalResets !== null) {
+            return self::$memoizedGlobalResets;
+        }
+
+        $loaded = Cache::remember(self::CACHE_KEY_GLOBAL_RESETS, 300, function (): array {
+            try {
+                if (! Schema::hasTable('platform_settings')) {
+                    return [];
+                }
+                $row = PlatformSetting::query()
+                    ->where('group', self::SETTING_GROUP)
+                    ->where('key', self::SETTING_KEY_GLOBAL_RESETS)
+                    ->first();
+                if ($row && is_string($row->value) && $row->value !== '') {
+                    $decoded = json_decode($row->value, true);
+                    if (is_array($decoded)) {
+                        return array_filter($decoded, static fn ($v): bool => is_string($v));
+                    }
+                }
+            } catch (Throwable) {
+                return [];
+            }
+
+            return [];
+        });
+
+        self::$memoizedGlobalResets = $loaded;
+
+        return $loaded;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function getUserUsageResets(int $userId): array
+    {
+        if (isset(self::$memoizedUserResets[$userId])) {
+            return self::$memoizedUserResets[$userId];
+        }
+
+        $loaded = Cache::remember("mayhen_ai_quota_user_resets_v1_{$userId}", 300, function () use ($userId): array {
+            try {
+                if (! Schema::hasTable('platform_settings')) {
+                    return [];
+                }
+                $row = PlatformSetting::query()
+                    ->where('group', self::SETTING_GROUP)
+                    ->where('key', "user_usage_reset_{$userId}")
+                    ->first();
+                if ($row && is_string($row->value) && $row->value !== '') {
+                    $decoded = json_decode($row->value, true);
+                    if (is_array($decoded)) {
+                        return array_filter($decoded, static fn ($v): bool => is_string($v));
+                    }
+                }
+            } catch (Throwable) {
+                return [];
+            }
+
+            return [];
+        });
+
+        self::$memoizedUserResets[$userId] = $loaded;
+
+        return $loaded;
     }
 
     protected function syncPalmistrySettings(?int $actorId = null): void

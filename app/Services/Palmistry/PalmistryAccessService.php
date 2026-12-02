@@ -81,13 +81,21 @@ class PalmistryAccessService
 
         [$limit, $cooldownSeconds, $periodType, $periodKey] = $this->resolvePlanQuotaRule($user, $planSlug, $subscriptionId, $now);
 
+        $resetCutoff = app(AiQuotaConfigService::class)->getUsageResetCutoff('palmistry', $user->id);
+
         $usedCount = 0;
         $reservedCount = 0;
         if ($limit > 0) {
-            $counts = PalmistryQuotaReservation::query()
+            $countQuery = PalmistryQuotaReservation::query()
                 ->where('user_id', $user->id)
                 ->where('period_key', $periodKey)
-                ->whereIn('reservation_status', ['CONSUMED', 'RESERVED'])
+                ->whereIn('reservation_status', ['CONSUMED', 'RESERVED']);
+
+            if ($resetCutoff !== null) {
+                $countQuery->where('reserved_at', '>', $resetCutoff);
+            }
+
+            $counts = $countQuery
                 ->selectRaw('reservation_status, COUNT(*) as aggregate')
                 ->groupBy('reservation_status')
                 ->pluck('aggregate', 'reservation_status');
@@ -102,9 +110,15 @@ class PalmistryAccessService
         $cooldownRemaining = 0;
         $nextAvailableAt = null;
         if ($cooldownSeconds > 0) {
-            $lastConsumed = PalmistryQuotaReservation::query()
+            $lastQuery = PalmistryQuotaReservation::query()
                 ->where('user_id', $user->id)
-                ->whereIn('reservation_status', ['CONSUMED', 'RESERVED'])
+                ->whereIn('reservation_status', ['CONSUMED', 'RESERVED']);
+
+            if ($resetCutoff !== null) {
+                $lastQuery->where('reserved_at', '>', $resetCutoff);
+            }
+
+            $lastConsumed = $lastQuery
                 ->orderByDesc('reserved_at')
                 ->first();
 

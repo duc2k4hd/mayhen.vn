@@ -1035,9 +1035,12 @@ class TarotController extends Controller
         }
 
         $startOfVnDay = now('Asia/Ho_Chi_Minh')->startOfDay()->setTimezone((string) config('app.timezone', 'UTC'));
+        $resetCutoff = app(AiQuotaConfigService::class)->getUsageResetCutoff('tarot', $user->id);
+        $effectiveSince = ($resetCutoff !== null && $resetCutoff->greaterThan($startOfVnDay)) ? $resetCutoff : $startOfVnDay;
+
         $dailyUsed = TarotReading::where('user_id', $user->id)
             ->where('status', 'COMPLETED')
-            ->where('created_at', '>=', $startOfVnDay)
+            ->where('created_at', '>', $effectiveSince)
             ->count();
 
         $latest = TarotReading::where('user_id', $user->id)
@@ -1046,7 +1049,7 @@ class TarotController extends Controller
             ->first();
 
         $cooldownSeconds = 0;
-        if ($policy['cooldown_seconds'] > 0 && $latest && $latest->completed_at) {
+        if ($policy['cooldown_seconds'] > 0 && $latest && $latest->completed_at && ($resetCutoff === null || $latest->completed_at->greaterThan($resetCutoff))) {
             $nextTime = $latest->completed_at->copy()->addSeconds($policy['cooldown_seconds']);
             if ($nextTime->isFuture()) {
                 $cooldownSeconds = max(1, (int) ceil(now()->diffInSeconds($nextTime)));

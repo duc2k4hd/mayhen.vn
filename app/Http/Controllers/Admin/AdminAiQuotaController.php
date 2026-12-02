@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Services\AiQuotaConfigService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -40,6 +41,7 @@ class AdminAiQuotaController extends Controller
             'modules' => $modules,
             'globalPreviews' => $globalPreviews,
             'modulePreviews' => $modulePreviews,
+            'globalResets' => $this->quotaConfig->getGlobalUsageResets(),
         ]);
     }
 
@@ -108,5 +110,74 @@ class AdminAiQuotaController extends Controller
         return redirect()
             ->route('admin.ai_quotas.index')
             ->with('success', 'Đã khôi phục toàn bộ hạn mức AI về chuẩn mặc định (Free 0 · Premium 1 · Plus 3/ngày 5p · Pro 10/ngày 5p).');
+    }
+
+    /**
+     * Reset AI usage quota & cooldown for ONE specific user (strictly separate from account lock/unlock).
+     */
+    public function resetUserUsage(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'user_identifier' => ['required', 'string', 'max:190'],
+            'scope' => ['required', 'string', 'max:40'],
+        ], [
+            'user_identifier.required' => 'Vui lòng nhập Email hoặc ID tài khoản cần reset lượt AI.',
+        ]);
+
+        $identifier = trim((string) $validated['user_identifier']);
+        $user = is_numeric($identifier)
+            ? User::query()->find((int) $identifier)
+            : User::query()->where('email', $identifier)->first();
+
+        if (! $user) {
+            return back()->with('error', "Không tìm thấy tài khoản nào khớp với \"{$identifier}\".");
+        }
+
+        $scope = (string) $validated['scope'];
+        if ($scope !== 'all' && ! array_key_exists($scope, AiQuotaConfigService::MODULES)) {
+            $scope = 'all';
+        }
+
+        $this->quotaConfig->resetUsageForUser($user, $scope, Auth::id());
+
+        $scopeLabel = $scope === 'all'
+            ? 'toàn bộ 8 công cụ AI'
+            : AiQuotaConfigService::MODULES[$scope]['name'];
+
+        $msg = "Đã reset lượt luận AI & thời gian chờ ({$scopeLabel}) cho tài khoản {$user->email}. (Lịch sử cũ và trạng thái khóa tài khoản được giữ nguyên.)";
+
+        if ($request->boolean('redirect_back')) {
+            return back()->with('success', $msg);
+        }
+
+        return redirect()->route('admin.ai_quotas.index')->with('success', $msg);
+    }
+
+    /**
+     * Reset AI usage quota & cooldown for ALL accounts (strictly separate from account lock/unlock).
+     */
+    public function resetAllUsage(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'scope' => ['required', 'string', 'max:40'],
+            'confirm_reset_all' => ['accepted'],
+        ], [
+            'confirm_reset_all.accepted' => 'Vui lòng tích xác nhận trước khi reset lượt AI cho toàn bộ tài khoản.',
+        ]);
+
+        $scope = (string) $validated['scope'];
+        if ($scope !== 'all' && ! array_key_exists($scope, AiQuotaConfigService::MODULES)) {
+            $scope = 'all';
+        }
+
+        $this->quotaConfig->resetUsageForAll($scope, Auth::id());
+
+        $scopeLabel = $scope === 'all'
+            ? 'toàn bộ 8 công cụ AI'
+            : AiQuotaConfigService::MODULES[$scope]['name'];
+
+        return redirect()
+            ->route('admin.ai_quotas.index')
+            ->with('success', "Đã reset lượt luận AI & thời gian chờ ({$scopeLabel}) cho TẤT CẢ tài khoản thành công. (Không ảnh hưởng các tài khoản đang bị khóa.)");
     }
 }

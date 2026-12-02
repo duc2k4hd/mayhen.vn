@@ -667,22 +667,27 @@ class BaziController extends Controller
         );
 
         $todayStart = now('Asia/Ho_Chi_Minh')->startOfDay()->setTimezone(config('app.timezone', 'UTC'));
+        $resetCutoff = app(AiQuotaConfigService::class)->getUsageResetCutoff('bazi', $user->id);
+        $effectiveSince = ($resetCutoff !== null && $resetCutoff->greaterThan($todayStart)) ? $resetCutoff : $todayStart;
+
         $dbUsedToday = BaziChart::where('user_id', $user->id)
-            ->where('created_at', '>=', $todayStart)
+            ->where('created_at', '>', $effectiveSince)
             ->count();
         $todayKey = now('Asia/Ho_Chi_Minh')->format('Y-m-d');
-        $cacheUsedToday = (int) Cache::get("bazi_daily_used_{$user->id}_{$todayKey}", 0);
+        $lastTs = (int) Cache::get("bazi_last_cast_{$user->id}", 0);
+        $cacheStillValid = $resetCutoff === null || $lastTs > $resetCutoff->timestamp;
+        $cacheUsedToday = $cacheStillValid ? (int) Cache::get("bazi_daily_used_{$user->id}_{$todayKey}", 0) : 0;
         $usedToday = max($dbUsedToday, $cacheUsedToday);
 
         $cooldownRemaining = 0;
         if ($cfg['cooldown_seconds'] > 0 && ! $user->isAdmin()) {
-            $lastTs = (int) Cache::get("bazi_last_cast_{$user->id}", 0);
+            $effectiveLastTs = $cacheStillValid ? $lastTs : 0;
             $lastChart = BaziChart::where('user_id', $user->id)->latest('id')->first();
-            if ($lastChart && $lastChart->created_at) {
-                $lastTs = max($lastTs, $lastChart->created_at->timestamp);
+            if ($lastChart && $lastChart->created_at && ($resetCutoff === null || $lastChart->created_at->greaterThan($resetCutoff))) {
+                $effectiveLastTs = max($effectiveLastTs, $lastChart->created_at->timestamp);
             }
-            if ($lastTs > 0) {
-                $elapsed = max(0, now()->timestamp - $lastTs);
+            if ($effectiveLastTs > 0) {
+                $elapsed = max(0, now()->timestamp - $effectiveLastTs);
                 $cooldownRemaining = max(0, $cfg['cooldown_seconds'] - $elapsed);
             }
         }

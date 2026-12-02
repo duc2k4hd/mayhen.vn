@@ -421,19 +421,24 @@ class MarriageCompatibilityController extends Controller
         );
 
         $todayStart = now('Asia/Ho_Chi_Minh')->startOfDay()->setTimezone(config('app.timezone', 'UTC'));
-        $dbUsed = CoupleCompatibilityReport::where('user_id', $user->id)->where('created_at', '>=', $todayStart)->count();
+        $resetCutoff = app(AiQuotaConfigService::class)->getUsageResetCutoff('marriage', $user->id);
+        $effectiveSince = ($resetCutoff !== null && $resetCutoff->greaterThan($todayStart)) ? $resetCutoff : $todayStart;
+
+        $dbUsed = CoupleCompatibilityReport::where('user_id', $user->id)->where('created_at', '>', $effectiveSince)->count();
         $todayKey = now('Asia/Ho_Chi_Minh')->format('Y-m-d');
-        $usedToday = max($dbUsed, (int) Cache::get("marriage_daily_used_{$user->id}_{$todayKey}", 0));
+        $lastTs = (int) Cache::get("marriage_last_cast_{$user->id}", 0);
+        $cacheStillValid = $resetCutoff === null || $lastTs > $resetCutoff->timestamp;
+        $usedToday = max($dbUsed, $cacheStillValid ? (int) Cache::get("marriage_daily_used_{$user->id}_{$todayKey}", 0) : 0);
 
         $cooldownRemaining = 0;
         if ($cfg['cooldown_seconds'] > 0 && ! $user->isAdmin()) {
-            $lastTs = (int) Cache::get("marriage_last_cast_{$user->id}", 0);
+            $effectiveLastTs = $cacheStillValid ? $lastTs : 0;
             $last = CoupleCompatibilityReport::where('user_id', $user->id)->latest('id')->first();
-            if ($last && $last->created_at) {
-                $lastTs = max($lastTs, $last->created_at->timestamp);
+            if ($last && $last->created_at && ($resetCutoff === null || $last->created_at->greaterThan($resetCutoff))) {
+                $effectiveLastTs = max($effectiveLastTs, $last->created_at->timestamp);
             }
-            if ($lastTs > 0) {
-                $cooldownRemaining = max(0, $cfg['cooldown_seconds'] - max(0, now()->timestamp - $lastTs));
+            if ($effectiveLastTs > 0) {
+                $cooldownRemaining = max(0, $cfg['cooldown_seconds'] - max(0, now()->timestamp - $effectiveLastTs));
             }
         }
 

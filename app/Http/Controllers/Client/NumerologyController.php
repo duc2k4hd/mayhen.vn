@@ -922,9 +922,12 @@ class NumerologyController extends Controller
         }
 
         $todayStart = now('Asia/Ho_Chi_Minh')->startOfDay()->setTimezone(config('app.timezone', 'UTC'));
+        $resetCutoff = app(AiQuotaConfigService::class)->getUsageResetCutoff('numerology', $user->id);
+        $effectiveSince = ($resetCutoff !== null && $resetCutoff->greaterThan($todayStart)) ? $resetCutoff : $todayStart;
+
         $dailyUsed = NumerologyReading::where('user_id', $user->id)
             ->where('ai_powered', true)
-            ->where('created_at', '>=', $todayStart)
+            ->where('created_at', '>', $effectiveSince)
             ->count();
 
         $cooldownSeconds = 0;
@@ -933,7 +936,7 @@ class NumerologyController extends Controller
                 ->where('ai_powered', true)
                 ->latest('created_at')
                 ->first();
-            if ($latest && $latest->created_at) {
+            if ($latest && $latest->created_at && ($resetCutoff === null || $latest->created_at->greaterThan($resetCutoff))) {
                 $elapsed = (int) $latest->created_at->diffInSeconds(now(), false);
                 if ($elapsed >= 0 && $elapsed < $tier['cooldown_seconds']) {
                     $cooldownSeconds = $tier['cooldown_seconds'] - $elapsed;

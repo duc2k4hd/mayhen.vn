@@ -103,6 +103,8 @@ Route::middleware('admin.auth')->group(function () {
         Route::get('/', [AdminAiQuotaController::class, 'index'])->name('index');
         Route::post('/', [AdminAiQuotaController::class, 'update'])->middleware('admin.manager')->name('update');
         Route::post('/reset', [AdminAiQuotaController::class, 'reset'])->middleware('admin.manager')->name('reset');
+        Route::post('/reset-user', [AdminAiQuotaController::class, 'resetUserUsage'])->middleware('admin.manager')->name('reset_user');
+        Route::post('/reset-all', [AdminAiQuotaController::class, 'resetAllUsage'])->middleware('admin.manager')->name('reset_all');
     });
 
     // Quản Trị Xem Chỉ Tay — Mây Hẹn The Art of Palmistry (/admin/palmistry)

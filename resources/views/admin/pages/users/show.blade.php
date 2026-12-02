@@ -351,6 +351,36 @@
                 </div>
             </div>
 
+            <!-- Reset AI Quota Card (Strictly separate from Account Lock/Unlock) -->
+            @if (Auth::user()?->isAdmin())
+                <div class="mayhen_admin_card">
+                    <div class="mayhen_admin_card_header">
+                        <h3 class="mayhen_admin_card_title">Reset Lượt Luận AI</h3>
+                    </div>
+                    <div class="mayhen_admin_card_body">
+                        <p class="mayhen_admin_text_muted" style="font-size: 0.8125rem; margin-top: 0; margin-bottom: 12px;">
+                            Đặt lại lượt luận AI &amp; thời gian chờ riêng cho tài khoản này (không xóa lịch sử cũ, không thay đổi trạng thái khóa tài khoản).
+                        </p>
+                        <form action="{{ route('admin.ai_quotas.reset_user') }}" method="POST">
+                            @csrf
+                            <input type="hidden" name="user_identifier" value="{{ $user->email }}">
+                            <input type="hidden" name="redirect_back" value="1">
+                            <div style="margin-bottom: 10px;">
+                                <select name="scope" class="mayhen_admin_form_input" style="font-size: 0.8125rem; padding: 7px 10px;">
+                                    <option value="all">Tất cả 8 công cụ AI</option>
+                                    @foreach (\App\Services\AiQuotaConfigService::MODULES as $modKey => $modMeta)
+                                        <option value="{{ $modKey }}">{{ $modMeta['name'] }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <button type="submit" class="mayhen_admin_btn mayhen_admin_btn_primary" style="width: 100%;">
+                                Reset Lượt AI Cho Tài Khoản Này
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            @endif
+
             <!-- Role Permissions Card (RBAC) -->
             <div class="mayhen_admin_card">
                 <div class="mayhen_admin_card_header">
