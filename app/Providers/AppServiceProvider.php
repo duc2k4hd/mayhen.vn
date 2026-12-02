@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Models\PalmistryRequest;
 use App\Models\PlatformSetting;
+use App\Policies\PalmistryPolicy;
 use App\Services\Admin\AdminSidebarBadgeService;
 use App\Services\FeatureFlagService;
 use App\Services\Intelligence\Contracts\LlmProviderInterface;
@@ -12,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
@@ -37,6 +40,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Schema::defaultStringLength(191);
+        Gate::policy(PalmistryRequest::class, PalmistryPolicy::class);
         Paginator::defaultView('client.components.pagination');
         Paginator::defaultSimpleView('client.components.pagination');
 

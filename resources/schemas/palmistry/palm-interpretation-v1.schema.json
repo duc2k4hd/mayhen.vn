@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "language",
+    "summary",
+    "sections",
+    "reflection_topics"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "language": {
+      "const": "vi-VN"
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 20,
+      "maxLength": 1200
+    },
+    "sections": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 24,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "section_key",
+          "status",
+          "feature_ids",
+          "rule_ids",
+          "observation",
+          "interpretation",
+          "limitations"
+        ],
+        "properties": {
+          "section_key": {
+            "enum": [
+              "OVERVIEW",
+              "LIFE_LINE",
+              "HEAD_LINE",
+              "HEART_LINE",
+              "FATE_LINE",
+              "SUN_LINE",
+              "MERCURY_LINE",
+              "RELATIONSHIP_LINE",
+              "SECONDARY_LINES",
+              "PALM_SHAPE",
+              "PALM_MOUNTS",
+              "SPECIAL_MARKS",
+              "FEATURE_COMBINATIONS",
+              "SELF_REFLECTION",
+              "RELATIONSHIP_REFLECTION",
+              "LIMITATIONS",
+              "CONCLUSION"
+            ]
+          },
+          "status": {
+            "enum": [
+              "SUPPORTED",
+              "PARTIAL",
+              "INSUFFICIENT_DATA",
+              "NOT_APPLICABLE"
+            ]
+          },
+          "feature_ids": {
+            "type": "array",
+            "uniqueItems": true,
+            "maxItems": 32,
+            "items": {
+              "type": "string",
+              "pattern": "^F[0-9]{3,6}$"
+            }
+          },
+          "rule_ids": {
+            "type": "array",
+            "uniqueItems": true,
+            "maxItems": 32,
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z0-9_-]{1,64}$"
+            }
+          },
+          "observation": {
+            "type": "string",
+            "maxLength": 900
+          },
+          "interpretation": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1000
+            }
+          },
+          "limitations": {
+            "type": "array",
+            "maxItems": 6,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 400
+            }
+          }
+        }
+      }
+    },
+    "reflection_topics": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 400
+      }
+    }
+  }
+}

@@ -48,3 +48,8 @@ Schedule::command('queue:work --stop-when-empty --tries=3 --timeout=25')
 Schedule::command('mayhen:sync-admin-mailboxes --limit=50')
     ->everyFiveMinutes()
     ->withoutOverlapping(10);
+
+// Tự động dọn dẹp ảnh chỉ tay quá hạn lưu trữ (quarantine 24h, rejected-safe, accepted) và log kỹ thuật lúc 04:00 sáng
+Schedule::command('mayhen:prune-palmistry-data')
+    ->dailyAt('04:00')
+    ->withoutOverlapping();

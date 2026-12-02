@@ -26,6 +26,7 @@ use App\Http\Controllers\Admin\AdminKeepsakeController;
 use App\Http\Controllers\Admin\AdminLifecycleAutomationController;
 use App\Http\Controllers\Admin\AdminNotificationGatewayController;
 use App\Http\Controllers\Admin\AdminOrderRefundController;
+use App\Http\Controllers\Admin\AdminPalmistryController;
 use App\Http\Controllers\Admin\AdminPaperScanController;
 use App\Http\Controllers\Admin\AdminPlatformSettingController;
 use App\Http\Controllers\Admin\AdminRbacController;
@@ -94,6 +95,19 @@ Route::middleware('admin.auth')->group(function () {
         Route::post('/retention/prune', [AdminToolsHubController::class, 'runRetentionPrune'])->middleware('admin.manager')->name('prune');
         Route::get('/export/{scope}', [AdminToolsHubController::class, 'exportCsv'])->name('export');
         Route::get('/export-ai-jsonl/{toolKey?}', [AdminToolsHubController::class, 'exportAiJsonl'])->name('export_ai_jsonl');
+    });
+
+    // Quản Trị Xem Chỉ Tay — Mây Hẹn The Art of Palmistry (/admin/palmistry)
+    Route::prefix('palmistry')->name('palmistry.')->group(function () {
+        Route::get('/', [AdminPalmistryController::class, 'index'])->name('index');
+        Route::post('/settings', [AdminPalmistryController::class, 'updateSettings'])->middleware('admin.manager')->name('settings.update');
+        Route::post('/models', [AdminPalmistryController::class, 'updateModelConfig'])->middleware('admin.manager')->name('models.update');
+        Route::post('/test-connection', [AdminPalmistryController::class, 'testConnection'])->name('test_connection');
+        Route::post('/validate-schemas', [AdminPalmistryController::class, 'validateSchemas'])->name('validate_schemas');
+        Route::post('/prompts', [AdminPalmistryController::class, 'createPromptVersion'])->middleware('admin.manager')->name('prompts.store');
+        Route::post('/prompts/{prompt}/activate', [AdminPalmistryController::class, 'activatePromptVersion'])->middleware('admin.manager')->name('prompts.activate');
+        Route::post('/abuse/{flag}/review', [AdminPalmistryController::class, 'reviewAbuseFlag'])->middleware('admin.manager')->name('abuse.review');
+        Route::post('/retention/prune', [AdminPalmistryController::class, 'runPrune'])->middleware('admin.manager')->name('prune');
     });
 
     // 9 Trang Quản Trị Độc Lập Cho Từng Phân Hệ Công Cụ:
@@ -565,15 +579,15 @@ Route::middleware('admin.auth')->group(function () {
             Route::post('/mailboxes/{id}/test', [AdminWebmailController::class, 'testMailbox'])->name('mailbox.test');
         });
         Route::prefix('inbox/mail')->name('mail.')->group(function () {
-            Route::post('/sync', [\App\Http\Controllers\Admin\AdminWebmailController::class, 'sync'])->name('sync');
-            Route::post('/send', [\App\Http\Controllers\Admin\AdminWebmailController::class, 'send'])->name('send');
-            Route::get('/messages/{id}', [\App\Http\Controllers\Admin\AdminWebmailController::class, 'showMessage'])->name('message.show');
-            Route::post('/messages/{id}/toggle-read', [\App\Http\Controllers\Admin\AdminWebmailController::class, 'toggleRead'])->name('message.toggle_read');
-            Route::post('/messages/{id}/toggle-star', [\App\Http\Controllers\Admin\AdminWebmailController::class, 'toggleStar'])->name('message.toggle_star');
-            Route::delete('/messages/{id}', [\App\Http\Controllers\Admin\AdminWebmailController::class, 'destroyMessage'])->name('message.destroy');
-            Route::get('/messages/{id}/attachment/{index}', [\App\Http\Controllers\Admin\AdminWebmailController::class, 'downloadAttachment'])->name('attachment');
-            Route::post('/mailboxes/{id}', [\App\Http\Controllers\Admin\AdminWebmailController::class, 'updateMailbox'])->name('mailbox.update');
-            Route::post('/mailboxes/{id}/test', [\App\Http\Controllers\Admin\AdminWebmailController::class, 'testMailbox'])->name('mailbox.test');
+            Route::post('/sync', [AdminWebmailController::class, 'sync'])->name('sync');
+            Route::post('/send', [AdminWebmailController::class, 'send'])->name('send');
+            Route::get('/messages/{id}', [AdminWebmailController::class, 'showMessage'])->name('message.show');
+            Route::post('/messages/{id}/toggle-read', [AdminWebmailController::class, 'toggleRead'])->name('message.toggle_read');
+            Route::post('/messages/{id}/toggle-star', [AdminWebmailController::class, 'toggleStar'])->name('message.toggle_star');
+            Route::delete('/messages/{id}', [AdminWebmailController::class, 'destroyMessage'])->name('message.destroy');
+            Route::get('/messages/{id}/attachment/{index}', [AdminWebmailController::class, 'downloadAttachment'])->name('attachment');
+            Route::post('/mailboxes/{id}', [AdminWebmailController::class, 'updateMailbox'])->name('mailbox.update');
+            Route::post('/mailboxes/{id}/test', [AdminWebmailController::class, 'testMailbox'])->name('mailbox.test');
         });
         Route::get('/reconciliation', [AdminIntelligenceController::class, 'reconciliationDetective'])->name('reconciliation');
         Route::get('/delight-recovery', [AdminIntelligenceController::class, 'delightRecovery'])->name('delight_recovery');

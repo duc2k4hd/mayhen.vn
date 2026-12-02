@@ -1,0 +1,424 @@
+/**
+ * MAYHEN.VN — ADMIN PALMISTRY CONTROL PANEL
+ * Pure Vanilla CSS · Prefix: mayhen_admin_palmistry_*
+ */
+
+.mayhen_admin_palmistry_wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.mayhen_admin_palmistry_alert {
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-weight: 500;
+    border: 1px solid transparent;
+}
+
+.mayhen_admin_palmistry_alert--success {
+    background: #ECFDF5;
+    border-color: #A7F3D0;
+    color: #065F46;
+}
+
+.mayhen_admin_palmistry_alert--error {
+    background: #FEF2F2;
+    border-color: #FECACA;
+    color: #991B1B;
+}
+
+.mayhen_admin_palmistry_header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    padding: 16px 20px;
+}
+
+.mayhen_admin_palmistry_header_title {
+    font-size: 18px;
+    font-weight: 700;
+    color: #0F172A;
+    margin-bottom: 4px;
+}
+
+.mayhen_admin_palmistry_header_sub {
+    font-size: 13px;
+    color: #64748B;
+}
+
+.mayhen_admin_palmistry_header_actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.mayhen_admin_palmistry_tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    border-bottom: 1px solid #E2E8F0;
+    padding-bottom: 8px;
+}
+
+.mayhen_admin_palmistry_tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #475569;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.mayhen_admin_palmistry_tab:hover {
+    background: #F1F5F9;
+    color: #0F172A;
+}
+
+.mayhen_admin_palmistry_tab.is-active {
+    background: #1E4D3B;
+    border-color: #1E4D3B;
+    color: #FFFFFF;
+}
+
+.mayhen_admin_palmistry_tab_badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 18px;
+    padding: 0 6px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: #FEE2E2;
+    color: #991B1B;
+}
+
+.mayhen_admin_palmistry_kpi_grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 14px;
+}
+
+.mayhen_admin_palmistry_kpi_card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    padding: 16px;
+}
+
+.mayhen_admin_palmistry_kpi_label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #64748B;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-bottom: 6px;
+}
+
+.mayhen_admin_palmistry_kpi_value {
+    font-size: 24px;
+    font-weight: 700;
+    color: #0F172A;
+    line-height: 1.2;
+}
+
+.mayhen_admin_palmistry_kpi_meta {
+    font-size: 12px;
+    color: #64748B;
+    margin-top: 4px;
+}
+
+.mayhen_admin_palmistry_card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    padding: 18px 20px;
+}
+
+.mayhen_admin_palmistry_card_head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #F1F5F9;
+}
+
+.mayhen_admin_palmistry_card_title {
+    font-size: 15.5px;
+    font-weight: 700;
+    color: #0F172A;
+}
+
+.mayhen_admin_palmistry_card_desc {
+    font-size: 12.5px;
+    color: #64748B;
+    margin-top: 2px;
+}
+
+.mayhen_admin_palmistry_two_col {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.mayhen_admin_palmistry_form_grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.mayhen_admin_palmistry_field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.mayhen_admin_palmistry_field--full {
+    grid-column: 1 / -1;
+}
+
+.mayhen_admin_palmistry_label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #334155;
+}
+
+.mayhen_admin_palmistry_help {
+    font-size: 11.5px;
+    color: #64748B;
+}
+
+.mayhen_admin_palmistry_checkbox_row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    background: #F8FAFC;
+    font-size: 13px;
+    font-weight: 600;
+    color: #1E293B;
+}
+
+.mayhen_admin_palmistry_textarea {
+    min-height: 180px;
+    font-family: Consolas, 'Courier New', monospace;
+    font-size: 12.5px;
+    line-height: 1.5;
+    resize: vertical;
+}
+
+.mayhen_admin_palmistry_btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid #CBD5E1;
+    background: #FFFFFF;
+    color: #0F172A;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.mayhen_admin_palmistry_btn:hover {
+    background: #F1F5F9;
+}
+
+.mayhen_admin_palmistry_btn--primary {
+    background: #1E4D3B;
+    border-color: #1E4D3B;
+    color: #FFFFFF;
+}
+
+.mayhen_admin_palmistry_btn--primary:hover {
+    background: #163B2D;
+}
+
+.mayhen_admin_palmistry_btn--danger {
+    background: #991B1B;
+    border-color: #991B1B;
+    color: #FFFFFF;
+}
+
+.mayhen_admin_palmistry_btn--danger:hover {
+    background: #7F1D1D;
+}
+
+.mayhen_admin_palmistry_btn--sm {
+    padding: 5px 10px;
+    font-size: 12px;
+}
+
+.mayhen_admin_palmistry_form_actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.mayhen_admin_palmistry_table_wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.mayhen_admin_palmistry_table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.mayhen_admin_palmistry_table th,
+.mayhen_admin_palmistry_table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid #E2E8F0;
+    text-align: left;
+    vertical-align: top;
+}
+
+.mayhen_admin_palmistry_table th {
+    background: #F8FAFC;
+    font-size: 12px;
+    font-weight: 700;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+}
+
+.mayhen_admin_palmistry_badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.mayhen_admin_palmistry_badge--ok {
+    background: #DCFCE7;
+    color: #166534;
+}
+
+.mayhen_admin_palmistry_badge--warn {
+    background: #FEF3C7;
+    color: #92400E;
+}
+
+.mayhen_admin_palmistry_badge--err {
+    background: #FEE2E2;
+    color: #991B1B;
+}
+
+.mayhen_admin_palmistry_badge--neutral {
+    background: #F1F5F9;
+    color: #475569;
+}
+
+.mayhen_admin_palmistry_code {
+    font-family: Consolas, 'Courier New', monospace;
+    font-size: 12px;
+    background: #F1F5F9;
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: #0F172A;
+}
+
+.mayhen_admin_palmistry_probe_box {
+    display: none;
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: 8px;
+    background: #0F172A;
+    color: #E2E8F0;
+    font-family: Consolas, 'Courier New', monospace;
+    font-size: 12px;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.mayhen_admin_palmistry_probe_box.is-visible {
+    display: block;
+}
+
+.mayhen_admin_palmistry_abuse_thumb_wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+}
+
+.mayhen_admin_palmistry_abuse_thumb {
+    width: 96px;
+    height: 96px;
+    object-fit: cover;
+    border-radius: 6px;
+    border: 1px solid #CBD5E1;
+    filter: blur(18px);
+    transition: filter 0.2s ease;
+}
+
+.mayhen_admin_palmistry_abuse_thumb.is-revealed {
+    filter: none;
+}
+
+.mayhen_admin_palmistry_inline_form {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.mayhen_admin_palmistry_prompt_preview {
+    max-width: 420px;
+    max-height: 76px;
+    overflow: hidden;
+    font-family: Consolas, 'Courier New', monospace;
+    font-size: 11.5px;
+    color: #334155;
+    white-space: pre-wrap;
+    background: #F8FAFC;
+    padding: 6px 8px;
+    border: 1px solid #E2E8F0;
+    border-radius: 6px;
+}
+
+.mayhen_admin_palmistry_prompt_preview.is-expanded {
+    max-height: none;
+}
+
+.mayhen_admin_palmistry_empty {
+    text-align: center;
+    padding: 24px 12px;
+    color: #64748B;
+    font-size: 13px;
+}
+
+@media (max-width: 960px) {
+    .mayhen_admin_palmistry_two_col,
+    .mayhen_admin_palmistry_form_grid {
+        grid-template-columns: 1fr;
+    }
+}

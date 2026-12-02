@@ -16,7 +16,7 @@
 
         <!-- Desktop Navigation (Tinh gọn trên 1 dòng: Mẫu Thiệp, Thiệp Sự Kiện, Gieo Quẻ, Tử Vi, Thần Số Học, Công Cụ, Bảng Giá) -->
         @php
-            $isToolsMenuActive = request()->routeIs('personality.*', 'family_tree.*', 'tarot.*', 'calendar.*', 'bazi.*', 'marriage.*', 'wedding.*');
+            $isToolsMenuActive = request()->routeIs('personality.*', 'family_tree.*', 'tarot.*', 'calendar.*', 'bazi.*', 'marriage.*', 'wedding.*', 'palmistry.*');
         @endphp
         <nav class="mayhen_client_header_nav" aria-label="Điều hướng chính">
             <a href="{{ route('templates.index') }}" class="mayhen_client_header_nav_link {{ request()->routeIs('templates.*') ? 'mayhen_client_header_nav_link_active' : '' }}">Mẫu Thiệp Cưới</a>
@@ -46,6 +46,10 @@
                     <a href="{{ route('tarot.index') }}" class="mayhen_client_header_nav_dropdown_item {{ request()->routeIs('tarot.*') ? 'is-active' : '' }}" role="menuitem">
                         <span class="mayhen_client_header_nav_dropdown_title">Xem Tarot</span>
                         <span class="mayhen_client_header_nav_dropdown_sub">Trải bài 78 lá Rider–Waite–Smith 3D</span>
+                    </a>
+                    <a href="{{ route('palmistry.index') }}" class="mayhen_client_header_nav_dropdown_item {{ request()->routeIs('palmistry.*') ? 'is-active' : '' }}" role="menuitem">
+                        <span class="mayhen_client_header_nav_dropdown_title">Xem Chỉ Tay AI</span>
+                        <span class="mayhen_client_header_nav_dropdown_sub">Dấu Ấn Bàn Tay 2D, 3D &amp; Báo cáo có căn cứ</span>
                     </a>
                     <a href="{{ route('calendar.index') }}" class="mayhen_client_header_nav_dropdown_item {{ request()->routeIs('calendar.*') ? 'is-active' : '' }}" role="menuitem">
                         <span class="mayhen_client_header_nav_dropdown_title">Xem Lịch Âm</span>

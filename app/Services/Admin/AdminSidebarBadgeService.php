@@ -64,6 +64,7 @@ class AdminSidebarBadgeService
         $toolMarriage = $this->countTable('couple_compatibility_reports');
         $toolWeddingJourney = $this->countTable('wedding_projects');
         $toolPersonality = $this->countTable('personality_sessions');
+        $toolPalmistry = $this->countTable('palmistry_requests');
 
         $toolsHubTotal = $toolFamilyTree
             + $toolIching
@@ -74,7 +75,8 @@ class AdminSidebarBadgeService
             + $toolBazi
             + $toolMarriage
             + $toolWeddingJourney
-            + $toolPersonality;
+            + $toolPersonality
+            + $toolPalmistry;
 
         // Các hàng đợi cần xử lý ưu tiên
         $pendingOrders = $this->countTable('orders', static fn ($q) => $q->where('status', 'pending'));
@@ -115,6 +117,7 @@ class AdminSidebarBadgeService
             'tool_bazi' => $toolBazi,
             'tool_marriage-compatibility' => $toolMarriage,
             'tool_wedding-journey' => $toolWeddingJourney,
+            'tool_palmistry' => $toolPalmistry,
 
             // Trí tuệ & AI
             'inbox' => $inboxTotal,

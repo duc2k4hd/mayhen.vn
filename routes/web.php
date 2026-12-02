@@ -53,6 +53,7 @@ use App\Http\Controllers\Client\NewsController as ClientNewsController;
 use App\Http\Controllers\Client\NumerologyController;
 use App\Http\Controllers\Client\OnboardingController;
 use App\Http\Controllers\Client\PageController;
+use App\Http\Controllers\Client\PalmistryController;
 use App\Http\Controllers\Client\PaperInvitationScanController;
 use App\Http\Controllers\Client\PersonalityController;
 use App\Http\Controllers\Client\PhotoDropController;
@@ -303,6 +304,31 @@ Route::prefix('bat-tu')->name('bazi.')->group(function () {
     Route::get('/{topic}', [BaziController::class, 'index'])
         ->where('topic', 'dung-than|nhat-chu|thap-than|ngu-hanh|dai-van|gio-mat-troi')
         ->name('topic');
+});
+
+// Xem Chỉ Tay Online & Bói Chỉ Tay Qua Ảnh Bằng AI Miễn Phí — Mây Hẹn – The Art of Palmistry (/xem-chi-tay)
+Route::prefix('xem-chi-tay')->name('palmistry.')->group(function () {
+    Route::get('/', [PalmistryController::class, 'index'])->name('index');
+    Route::get('/{slug}', [PalmistryController::class, 'topic'])
+        ->where('slug', 'huong-dan|thu-vien|duong-sinh-dao|duong-tri-dao|duong-tam-dao|duong-van-menh|chi-tay-chu-m|chi-tay-chu-x|chi-tay-hon-nhan')
+        ->name('topic');
+});
+
+// Private Palmistry API Endpoints (session-authenticated, owner-authorized, never indexed)
+Route::prefix('api/palmistry')->name('api.palmistry.')->group(function () {
+    Route::get('/entitlement', [PalmistryController::class, 'entitlement'])->name('entitlement');
+    Route::middleware('auth')->group(function () {
+        Route::post('/analyses', [PalmistryController::class, 'store'])->middleware('throttle:20,1')->name('store');
+        Route::get('/analyses/{uuid}/status', [PalmistryController::class, 'status'])->whereUuid('uuid')->name('status');
+        Route::get('/analyses/{uuid}/report', [PalmistryController::class, 'report'])->whereUuid('uuid')->name('report');
+        Route::post('/analyses/{uuid}/retry', [PalmistryController::class, 'retry'])->whereUuid('uuid')->middleware('throttle:10,1')->name('retry');
+        Route::get('/history', [PalmistryController::class, 'history'])->name('history');
+        Route::delete('/analyses/{uuid}', [PalmistryController::class, 'destroy'])->whereUuid('uuid')->name('destroy');
+        Route::get('/analyses/{uuid}/image/{variant}', [PalmistryController::class, 'privateImage'])
+            ->whereUuid('uuid')
+            ->where('variant', 'main|thumb')
+            ->name('image');
+    });
 });
 
 // Xem Cao Ly Đầu Hình & Xem Tuổi Vợ Chồng Online Miễn Phí — Mây Hẹn – Duyên Hợp

@@ -1,0 +1,228 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "decision",
+    "reason_codes",
+    "image_assessment",
+    "hand",
+    "features"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "decision": {
+      "enum": ["PASS", "REJECT", "UNCERTAIN"]
+    },
+    "reason_codes": {
+      "type": "array",
+      "uniqueItems": true,
+      "maxItems": 12,
+      "items": {
+        "enum": [
+          "NO_HAND",
+          "MULTIPLE_HANDS",
+          "NOT_PALM_VIEW",
+          "PARTIAL_PALM",
+          "BLUR",
+          "LOW_LIGHT",
+          "OVEREXPOSURE",
+          "OCCLUSION",
+          "ARTIFICIAL_HAND",
+          "SYNTHETIC_SUSPECTED",
+          "IRRELEVANT_IMAGE",
+          "INSUFFICIENT_CREASE_DETAIL",
+          "ANATOMY_INCONSISTENT",
+          "SUSPICIOUS_INSTRUCTIONS",
+          "UNCERTAIN_AUTHENTICITY"
+        ]
+      }
+    },
+    "image_assessment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "subject_type",
+        "hand_count",
+        "palm_view",
+        "palm_complete",
+        "sharpness",
+        "lighting",
+        "exposure",
+        "occlusion",
+        "crease_visibility",
+        "authenticity_assessment"
+      ],
+      "properties": {
+        "subject_type": {
+          "enum": [
+            "LIKELY_HUMAN_PALM_PHOTO",
+            "ARTIFICIAL",
+            "ILLUSTRATION",
+            "OTHER",
+            "UNKNOWN"
+          ]
+        },
+        "hand_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "palm_view": {
+          "type": "boolean"
+        },
+        "palm_complete": {
+          "type": "boolean"
+        },
+        "sharpness": {
+          "enum": ["ACCEPTABLE", "POOR", "UNKNOWN"]
+        },
+        "lighting": {
+          "enum": ["ACCEPTABLE", "POOR", "UNKNOWN"]
+        },
+        "exposure": {
+          "enum": ["ACCEPTABLE", "POOR", "UNKNOWN"]
+        },
+        "occlusion": {
+          "enum": ["NONE", "MINOR", "MAJOR", "UNKNOWN"]
+        },
+        "crease_visibility": {
+          "enum": ["CLEAR", "PARTIAL", "POOR", "UNKNOWN"]
+        },
+        "authenticity_assessment": {
+          "enum": [
+            "NO_OBVIOUS_ARTIFICIAL_SIGN",
+            "SUSPICIOUS",
+            "UNCERTAIN"
+          ]
+        }
+      }
+    },
+    "hand": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["handedness", "palm_bbox"],
+      "properties": {
+        "handedness": {
+          "enum": ["LEFT", "RIGHT", "UNKNOWN"]
+        },
+        "palm_bbox": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "minItems": 4,
+              "maxItems": 4,
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        }
+      }
+    },
+    "features": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "feature_type",
+          "visibility",
+          "relative_length",
+          "curvature",
+          "continuity",
+          "branching",
+          "points"
+        ],
+        "properties": {
+          "feature_type": {
+            "enum": [
+              "LIFE_LINE",
+              "HEAD_LINE",
+              "HEART_LINE",
+              "FATE_LINE",
+              "SUN_LINE",
+              "MERCURY_LINE",
+              "RELATIONSHIP_LINE",
+              "SECONDARY_CREASE",
+              "UNKNOWN_CREASE"
+            ]
+          },
+          "visibility": {
+            "enum": [
+              "CLEAR",
+              "PARTIAL",
+              "UNCLEAR",
+              "NOT_VISIBLE"
+            ]
+          },
+          "relative_length": {
+            "enum": [
+              "SHORT",
+              "MEDIUM",
+              "LONG",
+              "UNKNOWN"
+            ]
+          },
+          "curvature": {
+            "enum": [
+              "STRAIGHT",
+              "CURVED",
+              "MIXED",
+              "UNKNOWN"
+            ]
+          },
+          "continuity": {
+            "enum": [
+              "CONTINUOUS",
+              "POSSIBLY_INTERRUPTED",
+              "UNKNOWN"
+            ]
+          },
+          "branching": {
+            "enum": [
+              "VISIBLE",
+              "NOT_OBSERVED",
+              "UNKNOWN"
+            ]
+          },
+          "points": {
+            "type": "array",
+            "maxItems": 64,
+            "items": {
+              "$ref": "#/$defs/point"
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "point": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y"],
+      "properties": {
+        "x": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "y": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    }
+  }
+}

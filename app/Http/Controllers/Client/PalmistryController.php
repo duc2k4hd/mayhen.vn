@@ -1,0 +1,422 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Client;
+
+use App\Enums\PalmistryErrorCode;
+use App\Enums\PalmistryRequestStatus;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\StorePalmistryAnalysisRequest;
+use App\Jobs\ProcessPalmistryAnalysisJob;
+use App\Models\PalmistryRequest;
+use App\Models\PalmistrySource;
+use App\Services\Palmistry\PalmistryAccessService;
+use App\Services\Palmistry\PalmistryPipelineService;
+use App\Services\Palmistry\PalmistryQuotaService;
+use App\Services\Palmistry\PalmistrySeoContentService;
+use App\Services\Palmistry\PalmistrySettingsService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class PalmistryController extends Controller
+{
+    public function __construct(
+        protected PalmistryAccessService $access,
+        protected PalmistryQuotaService $quota,
+        protected PalmistryPipelineService $pipeline,
+        protected PalmistrySettingsService $settings,
+        protected PalmistrySeoContentService $seoContent
+    ) {}
+
+    public function index(Request $request): View
+    {
+        $sources = PalmistrySource::query()
+            ->where('review_status', 'APPROVED')
+            ->orderBy('source_key')
+            ->get();
+
+        $demoPayload = $this->seoContent->getDemoReportPayload();
+        $topics = $this->seoContent->getTopicPages();
+
+        return view('client.pages.palmistry.index', [
+            'pageMeta' => [
+                'title' => 'Xem Chỉ Tay Online & Bói Chỉ Tay Qua Ảnh Bằng AI Miễn Phí',
+                'meta_description' => 'Khám phá các đường chỉ tay với Mây Hẹn. Xem kiến thức và bản demo 2D, 3D miễn phí; phân tích ảnh bàn tay cá nhân và luận giải AI dành cho các gói phù hợp.',
+                'canonical' => route('palmistry.index'),
+            ],
+            'sources' => $sources,
+            'demoPayload' => $demoPayload,
+            'topics' => $topics,
+        ]);
+    }
+
+    public function topic(string $slug): View
+    {
+        $topics = $this->seoContent->getTopicPages();
+        if (! isset($topics[$slug])) {
+            abort(404);
+        }
+
+        $sources = PalmistrySource::query()
+            ->where('review_status', 'APPROVED')
+            ->orderBy('source_key')
+            ->get();
+
+        return view('client.pages.palmistry.topic', [
+            'topic' => $topics[$slug],
+            'allTopics' => $topics,
+            'sources' => $sources,
+        ]);
+    }
+
+    public function entitlement(Request $request): JsonResponse
+    {
+        $data = $this->access->getEntitlement($request->user());
+
+        return response()->json([
+            'success' => true,
+            'data' => $data,
+        ])->header('Cache-Control', 'private, no-store, max-age=0')
+            ->header('X-Robots-Tag', 'noindex, nofollow');
+    }
+
+    public function store(StorePalmistryAnalysisRequest $request): JsonResponse
+    {
+        $user = $request->user();
+        if (! $user) {
+            return $this->errorResponse(PalmistryErrorCode::PlanRequired);
+        }
+
+        // Explicitly reject multi-file upload attempts on the same field
+        $rawFile = $request->file('image');
+        if (is_array($rawFile) || ! $rawFile) {
+            return $this->errorResponse(PalmistryErrorCode::InvalidFile);
+        }
+
+        // Exact same-user deduplication BEFORE quota/cooldown reservation:
+        // Re-uploading an already-completed image returns its immutable snapshot with 0 AI calls & 0 quota deducted.
+        if (! $this->settings->bool('global_kill_switch', false)) {
+            $reusable = $this->pipeline->findCompletedDuplicateByRawUpload($user->id, $rawFile);
+            if ($reusable !== null) {
+                return response()->json([
+                    'success' => true,
+                    'data' => $this->formatStatusPayload($reusable, reused: true),
+                ])->header('Cache-Control', 'private, no-store');
+            }
+        }
+
+        $idempotencyKey = $request->header('X-Idempotency-Key') ?: $request->input('idempotency_key');
+        $reservation = $this->quota->reserveAndCreateRequest(
+            $user,
+            is_string($idempotencyKey) ? $idempotencyKey : null,
+            $request->ip()
+        );
+
+        if (! $reservation['ok'] || ! isset($reservation['request'])) {
+            $err = $reservation['error_code'] ?? PalmistryErrorCode::ServiceUnavailable;
+
+            return $this->errorResponse($err, [
+                'entitlement' => $reservation['entitlement'] ?? $this->access->getEntitlement($user),
+            ]);
+        }
+
+        /** @var PalmistryRequest $palmRequest */
+        $palmRequest = $reservation['request'];
+
+        // Idempotent replay: return existing request status without re-uploading or re-calling AI
+        if (! empty($reservation['existing'])) {
+            return response()->json([
+                'success' => true,
+                'data' => $this->formatStatusPayload($palmRequest, reused: $palmRequest->reused_from_request_id !== null),
+            ])->header('Cache-Control', 'private, no-store');
+        }
+
+        $ingest = $this->pipeline->ingestUploadAndCheckDedup($palmRequest, $rawFile);
+        if (! $ingest['ok']) {
+            $err = $ingest['error_code'] ?? PalmistryErrorCode::InvalidFile;
+
+            return $this->errorResponse($err, [
+                'request_id' => $palmRequest->uuid,
+                'entitlement' => $this->access->getEntitlement($user),
+            ]);
+        }
+
+        if (! empty($ingest['reused'])) {
+            /** @var PalmistryRequest $existingCompleted */
+            $existingCompleted = $ingest['request'];
+
+            return response()->json([
+                'success' => true,
+                'data' => $this->formatStatusPayload($existingCompleted, reused: true),
+            ])->header('Cache-Control', 'private, no-store');
+        }
+
+        $executionMode = $this->settings->string('execution_mode', 'sync');
+        if ($executionMode === 'queue') {
+            ProcessPalmistryAnalysisJob::dispatch($palmRequest->id)->afterCommit();
+
+            return response()->json([
+                'success' => true,
+                'data' => $this->formatStatusPayload($palmRequest->fresh() ?? $palmRequest),
+            ], 202)->header('Cache-Control', 'private, no-store');
+        }
+
+        @set_time_limit(180);
+        $processed = $this->pipeline->process($palmRequest);
+
+        if (in_array($processed->status, [PalmistryRequestStatus::Rejected->value, PalmistryRequestStatus::Failed->value], true)) {
+            $err = PalmistryErrorCode::tryFrom((string) $processed->error_code) ?? PalmistryErrorCode::ServiceUnavailable;
+
+            return $this->errorResponse($err, [
+                'request_id' => $processed->uuid,
+                'status' => $processed->status,
+                'entitlement' => $this->access->getEntitlement($user),
+            ]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => $this->formatStatusPayload($processed),
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
+    public function status(Request $request, string $uuid): JsonResponse
+    {
+        $palmRequest = PalmistryRequest::query()->where('uuid', $uuid)->first();
+        if (! $palmRequest || ! $request->user() || Gate::forUser($request->user())->denies('view', $palmRequest)) {
+            return $this->errorResponse(PalmistryErrorCode::UnauthorizedAccess);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => $this->formatStatusPayload($palmRequest),
+        ])->header('Cache-Control', 'private, no-store')
+            ->header('X-Robots-Tag', 'noindex, nofollow');
+    }
+
+    public function report(Request $request, string $uuid): JsonResponse
+    {
+        $palmRequest = PalmistryRequest::query()
+            ->with(['latestReport', 'canonicalData', 'image'])
+            ->where('uuid', $uuid)
+            ->first();
+
+        if (! $palmRequest || ! $request->user() || Gate::forUser($request->user())->denies('view', $palmRequest)) {
+            return $this->errorResponse(PalmistryErrorCode::UnauthorizedAccess);
+        }
+
+        $report = $palmRequest->latestReport;
+        if (! $report || $report->validation_status !== 'APPROVED') {
+            return $this->errorResponse(PalmistryErrorCode::ReportValidationFailed);
+        }
+
+        $entitlement = $this->access->getEntitlement($request->user());
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'is_demo' => false,
+                'uuid' => $palmRequest->uuid,
+                'version' => $report->version,
+                'report_hash' => $report->report_hash,
+                'created_at' => $report->completed_at?->timezone('Asia/Ho_Chi_Minh')->format('d/m/Y H:i'),
+                'handedness' => (string) ($palmRequest->canonicalData?->data_json['handedness'] ?? 'UNKNOWN'),
+                'image_url' => route('api.palmistry.image', ['uuid' => $palmRequest->uuid, 'variant' => 'main']),
+                'thumbnail_url' => route('api.palmistry.image', ['uuid' => $palmRequest->uuid, 'variant' => 'thumb']),
+                'overlay' => $report->overlay_json,
+                'mesh_config' => $report->mesh_config_json,
+                'display' => $report->display_json,
+                'can_export' => $entitlement['can_export'],
+            ],
+        ])->header('Cache-Control', 'private, no-store, max-age=0')
+            ->header('X-Robots-Tag', 'noindex, nofollow');
+    }
+
+    public function retry(Request $request, string $uuid): JsonResponse
+    {
+        $palmRequest = PalmistryRequest::query()->with(['canonicalData', 'image'])->where('uuid', $uuid)->first();
+        if (! $palmRequest || ! $request->user() || Gate::forUser($request->user())->denies('retry', $palmRequest)) {
+            return $this->errorResponse(PalmistryErrorCode::UnauthorizedAccess);
+        }
+
+        if ($palmRequest->status !== PalmistryRequestStatus::Failed->value || ! $palmRequest->image) {
+            return $this->errorResponse(PalmistryErrorCode::ImageUnsuitable);
+        }
+
+        // Re-reserve without double charging only if quota is still available
+        $entitlement = $this->access->getEntitlement($request->user());
+        if ($entitlement['remaining'] <= 0) {
+            return $this->errorResponse(PalmistryErrorCode::QuotaExceeded);
+        }
+
+        $palmRequest->update([
+            'status' => $palmRequest->canonicalData
+                ? PalmistryRequestStatus::CanonicalDataLocked->value
+                : PalmistryRequestStatus::ImageSanitized->value,
+            'error_code' => null,
+            'message_key' => 'PALMISTRY_WRITING_REPORT',
+        ]);
+
+        if ($palmRequest->quotaReservation) {
+            $palmRequest->quotaReservation->update([
+                'reservation_status' => 'RESERVED',
+                'released_at' => null,
+                'reserved_at' => now(),
+            ]);
+        }
+
+        $this->quota->logAttempt($request->user()->id, $palmRequest->id, 'RETRY', 'PASS', null, $palmRequest->ip_hash);
+
+        @set_time_limit(180);
+        $processed = $this->pipeline->process($palmRequest);
+
+        if (in_array($processed->status, [PalmistryRequestStatus::Rejected->value, PalmistryRequestStatus::Failed->value], true)) {
+            $err = PalmistryErrorCode::tryFrom((string) $processed->error_code) ?? PalmistryErrorCode::ServiceUnavailable;
+
+            return $this->errorResponse($err, ['request_id' => $processed->uuid]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => $this->formatStatusPayload($processed),
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
+    public function history(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if (! $user) {
+            return response()->json(['success' => true, 'data' => []]);
+        }
+
+        $rows = PalmistryRequest::query()
+            ->with(['latestReport', 'canonicalData', 'image'])
+            ->where('user_id', $user->id)
+            ->whereNull('reused_from_request_id')
+            ->where('current_stage', '!=', 'DELETED_BY_USER')
+            ->whereIn('status', [
+                PalmistryRequestStatus::Completed->value,
+                PalmistryRequestStatus::Failed->value,
+                PalmistryRequestStatus::Rejected->value,
+                ...PalmistryRequestStatus::activeStatuses(),
+            ])
+            ->latest('id')
+            ->limit(30)
+            ->get()
+            ->map(static function (PalmistryRequest $req): array {
+                $report = $req->latestReport;
+                $handedness = (string) ($req->canonicalData?->data_json['handedness'] ?? 'UNKNOWN');
+
+                return [
+                    'uuid' => $req->uuid,
+                    'status' => $req->status,
+                    'error_code' => $req->error_code,
+                    'error_message' => $req->error_code ? (PalmistryErrorCode::tryFrom($req->error_code)?->message() ?? null) : null,
+                    'handedness' => $handedness,
+                    'version' => $report?->version ?? 0,
+                    'has_report' => $report !== null && $report->validation_status === 'APPROVED',
+                    'summary' => $report?->report_json['summary'] ?? null,
+                    'thumbnail_url' => $req->image?->thumbnail_path
+                        ? route('api.palmistry.image', ['uuid' => $req->uuid, 'variant' => 'thumb'])
+                        : null,
+                    'created_at' => $req->created_at?->timezone('Asia/Ho_Chi_Minh')->format('d/m/Y H:i'),
+                ];
+            })
+            ->values()
+            ->all();
+
+        return response()->json([
+            'success' => true,
+            'data' => $rows,
+            'entitlement' => $this->access->getEntitlement($user),
+        ])->header('Cache-Control', 'private, no-store')
+            ->header('X-Robots-Tag', 'noindex, nofollow');
+    }
+
+    public function destroy(Request $request, string $uuid): JsonResponse
+    {
+        $palmRequest = PalmistryRequest::query()->with(['image', 'canonicalData'])->where('uuid', $uuid)->first();
+        if (! $palmRequest || ! $request->user() || Gate::forUser($request->user())->denies('delete', $palmRequest)) {
+            return $this->errorResponse(PalmistryErrorCode::UnauthorizedAccess);
+        }
+
+        $this->pipeline->deleteUserAnalysis($palmRequest);
+
+        return response()->json([
+            'success' => true,
+            'data' => ['deleted' => true, 'uuid' => $uuid],
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
+    public function privateImage(Request $request, string $uuid, string $variant): StreamedResponse|JsonResponse
+    {
+        $palmRequest = PalmistryRequest::query()->with('image')->where('uuid', $uuid)->first();
+        if (! $palmRequest || ! $request->user() || Gate::forUser($request->user())->denies('view', $palmRequest)) {
+            return $this->errorResponse(PalmistryErrorCode::UnauthorizedAccess);
+        }
+
+        $image = $palmRequest->image;
+        if (! $image) {
+            abort(404);
+        }
+
+        $path = $variant === 'thumb'
+            ? ($image->thumbnail_path ?: $image->storage_path)
+            : ($image->storage_path ?: $image->sanitized_path);
+
+        $disk = Storage::disk($image->storage_disk);
+        if (! is_string($path) || $path === '' || ! $disk->exists($path)) {
+            abort(404);
+        }
+
+        $mime = str_ends_with($path, '.webp') ? 'image/webp' : 'image/jpeg';
+
+        return $disk->response($path, null, [
+            'Content-Type' => $mime,
+            'Cache-Control' => 'private, no-store, no-cache, must-revalidate',
+            'X-Robots-Tag' => 'noindex, nofollow',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function formatStatusPayload(PalmistryRequest $req, bool $reused = false): array
+    {
+        $statusEnum = PalmistryRequestStatus::tryFrom($req->status) ?? PalmistryRequestStatus::Created;
+        $errEnum = $req->error_code ? PalmistryErrorCode::tryFrom($req->error_code) : null;
+
+        return [
+            'request_id' => $req->uuid,
+            'status' => $req->status,
+            'stage' => $req->current_stage,
+            'message_key' => $req->message_key,
+            'message' => $errEnum ? $errEnum->message() : $statusEnum->userFriendlyMessage(),
+            'reused_snapshot' => $reused,
+            'error_code' => $req->error_code,
+            'report_url' => $req->status === PalmistryRequestStatus::Completed->value
+                ? route('api.palmistry.report', ['uuid' => $req->uuid])
+                : null,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $extra
+     */
+    protected function errorResponse(PalmistryErrorCode $code, array $extra = []): JsonResponse
+    {
+        return response()->json([
+            'success' => false,
+            'error' => array_merge([
+                'code' => $code->value,
+                'message' => $code->message(),
+            ], $extra),
+        ], $code->httpStatus())->header('Cache-Control', 'private, no-store');
+    }
+}
