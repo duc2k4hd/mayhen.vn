@@ -180,7 +180,7 @@ class HomeController extends Controller
             return false;
         }
 
-        $trackingExact = ['fbclid', 'gclid', 'dclid', 'msclkid', 'zarsource', 'ref', 'mc_cid', 'mc_eid', '_ga', '_gl'];
+        $trackingExact = ['fbclid', 'gclid', 'dclid', 'msclkid', 'zarsource', 'ref', 'mc_cid', 'mc_eid', '_ga', '_gl', 'perf'];
         foreach (array_keys($query) as $key) {
             $lower = strtolower((string) $key);
             if (in_array($lower, $trackingExact, true) || str_starts_with($lower, 'utm_')) {

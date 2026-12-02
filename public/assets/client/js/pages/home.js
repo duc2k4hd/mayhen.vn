@@ -210,6 +210,18 @@ function initShowcaseCoverflow() {
             card.style.zIndex = zIndex;
             card.style.pointerEvents = (opacity > 0) ? 'auto' : 'none';
             card.style.setProperty('--mayhen-card-scale', cardScaleValue);
+
+            // Chỉ nâng cấp sang full_page_preview khi thẻ được chọn (isCenter) để không tải dư hàng MB ảnh PNG/WebP
+            if (isCenter) {
+                const panImg = card.querySelector('img[data-full-src]');
+                if (panImg) {
+                    const fullSrc = panImg.getAttribute('data-full-src');
+                    if (fullSrc && panImg.getAttribute('src') !== fullSrc) {
+                        panImg.setAttribute('src', fullSrc);
+                        panImg.removeAttribute('data-full-src');
+                    }
+                }
+            }
         });
 
         // Update pagination dots

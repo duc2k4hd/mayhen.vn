@@ -691,24 +691,28 @@
                                         <span class="mayhen_home_showcase_card_badge">{{ $tpl['badge'] }}</span>
                                     </div>
 
-                                    <!-- Card Media: Hiển thị trực tiếp ảnh full-page preview (fallback về thumbnail_url nếu chưa có) -->
+                                    <!-- Card Media: Thẻ đầu tiên nạp full-page ngay; 7 thẻ còn lại nạp thumbnail nhẹ và nâng cấp on-demand khi chuyển slide/hover -->
                                     @php
                                         $fullPageImg = $tpl['full_page_preview'] ?? $tpl['image'];
+                                        $cardInitImg = ($index === 0) ? $fullPageImg : ($tpl['image'] ?: $fullPageImg);
                                         $initialPanY = ($tpl['slug'] === 'luu-but-ngay-chung-doi') ? '-9370px' : '-400px';
                                         $initialPanDur = ($tpl['slug'] === 'luu-but-ngay-chung-doi') ? '55s' : '18s';
                                     @endphp
                                     <div class="mayhen_home_showcase_card_media">
                                         <div class="mayhen_home_showcase_pan_wrap hover-pan" data-mayhen-pan-wrap style="--pan-y: {{ $initialPanY }}; --pan-dur: {{ $initialPanDur }};">
-                                            @if (!empty($fullPageImg))
-                                                <img src="{{ $fullPageImg }}"
+                                            @if (!empty($cardInitImg))
+                                                <img src="{{ $cardInitImg }}"
+                                                     @if ($index > 0 && !empty($fullPageImg) && $fullPageImg !== $cardInitImg)
+                                                         data-full-src="{{ $fullPageImg }}"
+                                                     @endif
                                                      alt="{{ $tpl['name'] }}"
                                                      class="mayhen_home_showcase_pan_img"
                                                      style="--pan-y: {{ $initialPanY }}; --pan-dur: {{ $initialPanDur }};"
                                                      width="334"
                                                      height="500"
-                                                     loading="lazy"
+                                                     loading="{{ $index <= 1 ? 'eager' : 'lazy' }}"
                                                      decoding="async"
-                                                     fetchpriority="low">
+                                                     fetchpriority="{{ $index === 0 ? 'high' : 'low' }}">
                                             @endif
                                         </div>
                                     </div>
