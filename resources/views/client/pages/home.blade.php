@@ -693,26 +693,22 @@
                                         <span class="mayhen_home_showcase_card_badge">{{ $tpl['badge'] }}</span>
                                     </div>
 
-                                    <!-- Card Media: Thẻ đầu tiên nạp full-page ngay; 7 thẻ còn lại nạp thumbnail nhẹ và nâng cấp on-demand khi chuyển slide/hover -->
+                                    <!-- Card Media: Hiển thị luôn ảnh full-page preview với loading lazy cho các thẻ ngoài màn hình -->
                                     @php
                                         $fullPageImg = $tpl['full_page_preview'] ?? $tpl['image'];
-                                        $cardInitImg = ($index === 0) ? $fullPageImg : ($tpl['image'] ?: $fullPageImg);
                                         $initialPanY = ($tpl['slug'] === 'luu-but-ngay-chung-doi') ? '-9370px' : '-400px';
                                         $initialPanDur = ($tpl['slug'] === 'luu-but-ngay-chung-doi') ? '55s' : '18s';
                                     @endphp
                                     <div class="mayhen_home_showcase_card_media">
                                         <div class="mayhen_home_showcase_pan_wrap hover-pan" data-mayhen-pan-wrap style="--pan-y: {{ $initialPanY }}; --pan-dur: {{ $initialPanDur }};">
-                                            @if (!empty($cardInitImg))
-                                                <img src="{{ $cardInitImg }}"
-                                                     @if ($index > 0 && !empty($fullPageImg) && $fullPageImg !== $cardInitImg)
-                                                         data-full-src="{{ $fullPageImg }}"
-                                                     @endif
+                                            @if (!empty($fullPageImg))
+                                                <img src="{{ $fullPageImg }}"
                                                      alt="{{ $tpl['name'] }}"
                                                      class="mayhen_home_showcase_pan_img"
                                                      style="--pan-y: {{ $initialPanY }}; --pan-dur: {{ $initialPanDur }};"
                                                      width="334"
                                                      height="500"
-                                                     loading="{{ $index <= 1 ? 'eager' : 'lazy' }}"
+                                                     loading="{{ $index === 0 ? 'eager' : 'lazy' }}"
                                                      decoding="async"
                                                      fetchpriority="{{ $index === 0 ? 'high' : 'low' }}">
                                             @endif
@@ -805,7 +801,6 @@
                     @foreach (($gridTemplates ?? $galleryTemplates) as $tpl)
                         @php
                             $fullPageImg = $tpl->full_page_preview ?? $tpl->thumbnail_url;
-                            $cardThumbImg = $tpl->thumbnail_url ?: $fullPageImg;
                             $initialPanY = ($tpl->slug === 'luu-but-ngay-chung-doi') ? '-9370px' : '-500px';
                             $initialPanDur = ($tpl->slug === 'luu-but-ngay-chung-doi') ? '55s' : '18s';
                         @endphp
@@ -822,10 +817,7 @@
                                 <div class="mayhen_home_showcase_pan_wrap hover-pan"
                                      data-mayhen-pan-wrap
                                      style="--pan-y: {{ $initialPanY }}; --pan-dur: {{ $initialPanDur }};">
-                                    <img src="{{ $cardThumbImg }}"
-                                         @if (!empty($fullPageImg) && $fullPageImg !== $cardThumbImg)
-                                             data-full-src="{{ $fullPageImg }}"
-                                         @endif
+                                    <img src="{{ $fullPageImg }}"
                                          alt="Mẫu thiệp cưới đẹp {{ $tpl->name }}"
                                          class="mayhen_home_showcase_pan_img"
                                          width="334"
