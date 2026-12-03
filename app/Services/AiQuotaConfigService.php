@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Models\PalmistryQuotaReservation;
 use App\Models\PalmistrySetting;
 use App\Models\PlatformSetting;
 use App\Models\User;
@@ -379,10 +380,11 @@ class AiQuotaConfigService
             return null;
         }
 
+        $appTz = (string) config('app.timezone', 'UTC');
         $latest = null;
         foreach ($candidates as $iso) {
             try {
-                $dt = Carbon::parse($iso);
+                $dt = Carbon::parse($iso)->setTimezone($appTz);
                 if ($latest === null || $dt->greaterThan($latest)) {
                     $latest = $dt;
                 }
@@ -472,6 +474,16 @@ class AiQuotaConfigService
         if ($normalizedScope === 'all' || $normalizedScope === 'marriage') {
             Cache::forget("marriage_daily_used_{$user->id}_{$todayKey}");
             Cache::forget("marriage_last_cast_{$user->id}");
+        }
+        if (($normalizedScope === 'all' || $normalizedScope === 'palmistry') && Schema::hasTable('palmistry_quota_reservations')) {
+            PalmistryQuotaReservation::query()
+                ->where('user_id', $user->id)
+                ->where('reservation_status', 'RESERVED')
+                ->where('reserved_at', '<=', now()->subMinutes(2))
+                ->update([
+                    'reservation_status' => 'RELEASED',
+                    'released_at' => now(),
+                ]);
         }
 
         self::forgetCache($user->id);

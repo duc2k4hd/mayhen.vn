@@ -389,6 +389,9 @@ class PalmistryController extends Controller
 
         // Re-reserve without double charging only if quota is still available
         $entitlement = $this->access->getEntitlement($request->user());
+        if ($entitlement['limit'] <= 0) {
+            return $this->errorResponse(PalmistryErrorCode::PlanRequired);
+        }
         if ($entitlement['remaining'] <= 0) {
             return $this->errorResponse(PalmistryErrorCode::QuotaExceeded);
         }
