@@ -113,6 +113,7 @@ class AdminPlatformSettingController extends Controller
         Cache::forget('platform_setting_brand_seo_brand_logo');
         Cache::forget('platform_setting_brand_seo_brand_favicon');
         Cache::forget('platform_setting_brand_seo_gtm_container_id');
+        Cache::forget('platform_setting_brand_seo_pinterest_site');
         if ($group === PlatformSetting::GROUP_BRAND_SEO) {
             PlatformSetting::invalidateBrandCaches();
         }

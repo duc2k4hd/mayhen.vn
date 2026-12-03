@@ -37,6 +37,10 @@
 {{-- Google Tag Manager (GTM) --}}
 @include('client.components.gtm')
 
+@if ($pinterestSiteVerify = \App\Models\PlatformSetting::getPinterestSiteVerify())
+<meta name="p:domain_verify" content="{{ $pinterestSiteVerify }}" />
+@endif
+
 @php
     // Chỉ xem là query lọc/tìm kiếm nội bộ khi có tham số NGOÀI nhóm tracking quảng cáo/mạng xã hội
     // (Tránh gắn nhầm noindex cho link chia sẻ từ Facebook/Zalo/Google Ads và tránh đầu độc Full-Page Cache)

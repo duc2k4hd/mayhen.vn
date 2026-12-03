@@ -291,6 +291,70 @@ class PlatformSetting extends Model
     }
 
     /**
+     * Lấy mã xác minh tên miền Pinterest (p:domain_verify).
+     */
+    public static function getPinterestSiteVerify(): ?string
+    {
+        $raw = (string) static::getValue(static::GROUP_BRAND_SEO, 'pinterest_site', '380af8911bbf4abd5c495767a6d9f8a2');
+        $raw = trim($raw);
+        if ($raw === '') {
+            return null;
+        }
+
+        if (preg_match('/content\s*=\s*["\']([^"\']+)["\']/i', $raw, $matches)) {
+            $extracted = trim($matches[1]);
+
+            return $extracted !== '' ? $extracted : null;
+        }
+
+        return $raw;
+    }
+
+    /**
+     * Danh sách các kênh mạng xã hội chính thức được hỗ trợ trong GROUP_BRAND_SEO.
+     *
+     * @var array<string, array{key: string, label: string}>
+     */
+    public const SOCIAL_CHANNELS = [
+        'facebook' => ['key' => 'facebook_url', 'label' => 'Facebook'],
+        'instagram' => ['key' => 'instagram_url', 'label' => 'Instagram'],
+        'tiktok' => ['key' => 'tiktok_url', 'label' => 'TikTok'],
+        'youtube' => ['key' => 'youtube_url', 'label' => 'YouTube'],
+        'x' => ['key' => 'x_url', 'label' => 'X (Twitter)'],
+        'linkedin' => ['key' => 'linkedin_url', 'label' => 'LinkedIn'],
+        'threads' => ['key' => 'threads_url', 'label' => 'Threads'],
+        'pinterest' => ['key' => 'pinterest_url', 'label' => 'Pinterest'],
+        'behance' => ['key' => 'behance_url', 'label' => 'Behance'],
+        'dribbble' => ['key' => 'dribbble_url', 'label' => 'Dribbble'],
+        'tumblr' => ['key' => 'tumblr_url', 'label' => 'Tumblr'],
+        'zalo' => ['key' => 'zalo_url', 'label' => 'Zalo'],
+    ];
+
+    /**
+     * Lấy danh sách liên kết mạng xã hội chính thức đã cấu hình hợp lệ.
+     *
+     * @return array<string, array{label: string, url: string}>
+     */
+    public static function getSocialLinks(): array
+    {
+        $links = [];
+
+        foreach (self::SOCIAL_CHANNELS as $slug => $meta) {
+            $url = trim((string) static::getValue(static::GROUP_BRAND_SEO, $meta['key'], ''));
+            if ($url === '' || $url === '#') {
+                continue;
+            }
+
+            $links[$slug] = [
+                'label' => $meta['label'],
+                'url' => $url,
+            ];
+        }
+
+        return $links;
+    }
+
+    /**
      * Lấy đường dẫn URL tuyệt đối của Favicon thương hiệu đã cấu hình trong Admin.
      */
     public static function getFaviconUrl(): string
