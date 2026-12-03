@@ -186,16 +186,29 @@ class PalmistryAiGatewayService
             $visionOk = in_array($visionAlias, $ids, true);
             $interpOk = in_array($interpAlias, $ids, true);
 
+            $visionProbe = $visionOk ? $this->probeChatCompletion($baseUrl, $apiKey, $visionAlias) : ['ok' => false, 'status' => 404, 'error' => 'Model không có trong /models'];
+            $interpProbe = $interpOk ? $this->probeChatCompletion($baseUrl, $apiKey, $interpAlias) : ['ok' => false, 'status' => 404, 'error' => 'Model không có trong /models'];
+
+            $allOk = $visionOk && $interpOk && $visionProbe['ok'] && $interpProbe['ok'];
+            $errorMsg = null;
+            if (! $visionOk || ! $interpOk) {
+                $errorMsg = 'Một hoặc cả hai model cấu hình chưa tồn tại trên 9router.';
+            } elseif (! $visionProbe['ok'] || ! $interpProbe['ok']) {
+                $errorMsg = 'Tìm thấy model trong /models nhưng gọi thử /chat/completions thất bại. Xem chi tiết vision_probe / interpretation_probe.';
+            }
+
             return [
-                'ok' => $visionOk && $interpOk,
+                'ok' => $allOk,
                 'base_url' => $baseUrl,
                 'circuit_open' => $this->isCircuitOpen(),
                 'vision_model' => $visionAlias,
                 'vision_available' => $visionOk,
+                'vision_probe' => $visionProbe,
                 'interpretation_model' => $interpAlias,
                 'interpretation_available' => $interpOk,
+                'interpretation_probe' => $interpProbe,
                 'available_models_count' => count($ids),
-                'error' => ($visionOk && $interpOk) ? null : 'Một hoặc cả hai model cấu hình chưa tồn tại trên 9router.',
+                'error' => $errorMsg,
             ];
         } catch (Throwable $e) {
             return [
@@ -208,6 +221,58 @@ class PalmistryAiGatewayService
                 'interpretation_available' => false,
                 'available_models_count' => 0,
                 'error' => 'Không kết nối được 9router: '.mb_substr($e->getMessage(), 0, 120),
+            ];
+        }
+    }
+
+    /**
+     * Gọi thử nhẹ POST /chat/completions để kiểm tra model trên 9router có thực sự phản hồi hay không.
+     *
+     * @return array{ok: bool, status: int, latency_ms: int, error: ?string}
+     */
+    protected function probeChatCompletion(string $baseUrl, string $apiKey, string $modelAlias): array
+    {
+        $startedAt = microtime(true);
+        try {
+            $http = Http::connectTimeout(8)->timeout(20)->acceptJson();
+            if ($apiKey !== '') {
+                $http = $http->withToken($apiKey);
+            }
+
+            $res = $http->post($baseUrl.'/chat/completions', [
+                'model' => $modelAlias,
+                'messages' => [
+                    ['role' => 'user', 'content' => 'Reply with OK'],
+                ],
+                'max_tokens' => 12,
+                'temperature' => 0,
+                'stream' => false,
+            ]);
+
+            $latencyMs = (int) round((microtime(true) - $startedAt) * 1000);
+            if ($res->successful()) {
+                return [
+                    'ok' => true,
+                    'status' => $res->status(),
+                    'latency_ms' => $latencyMs,
+                    'error' => null,
+                ];
+            }
+
+            $bodySnippet = mb_substr(trim((string) $res->body()), 0, 220);
+
+            return [
+                'ok' => false,
+                'status' => $res->status(),
+                'latency_ms' => $latencyMs,
+                'error' => 'HTTP '.$res->status().($bodySnippet !== '' ? ': '.$bodySnippet : ''),
+            ];
+        } catch (Throwable $e) {
+            return [
+                'ok' => false,
+                'status' => 0,
+                'latency_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+                'error' => mb_substr($e->getMessage(), 0, 180),
             ];
         }
     }
