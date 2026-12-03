@@ -68,7 +68,13 @@ class AdminPalmistryController extends Controller
         ];
 
         $recentRequests = PalmistryRequest::query()
-            ->with(['user', 'image', 'latestReport'])
+            ->with([
+                'user',
+                'image',
+                'latestReport',
+                'aiLogs' => fn ($q) => $q->latest('id'),
+                'visionResults' => fn ($q) => $q->latest('id'),
+            ])
             ->latest('id')
             ->limit(40)
             ->get();

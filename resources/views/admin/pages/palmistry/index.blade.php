@@ -231,8 +231,28 @@
                                 <td><span class="mayhen_admin_palmistry_badge mayhen_admin_palmistry_badge--neutral">{{ strtoupper((string) $req->plan_snapshot) }}</span></td>
                                 <td><span class="mayhen_admin_palmistry_badge {{ $badgeClass }}">{{ $st }}</span></td>
                                 <td>
+                                    @php
+                                        $latestFailedAi = $req->aiLogs->firstWhere('status', 'FAILED');
+                                        $latestVisionRes = $req->visionResults->first();
+                                        $visionErrors = is_array($latestVisionRes?->validation_errors) ? $latestVisionRes->validation_errors : [];
+                                    @endphp
                                     @if ($req->error_code)
                                         <span class="mayhen_admin_palmistry_code">{{ $req->error_code }}</span>
+                                        @if ($latestFailedAi)
+                                            <div class="mayhen_admin_palmistry_help" style="margin-top: 4px; color: #991b1b;">
+                                                <strong>{{ $latestFailedAi->stage }}:</strong>
+                                                {{ $latestFailedAi->error_code ?: 'UNKNOWN' }}
+                                                @if ($latestFailedAi->model_alias)
+                                                    ({{ $latestFailedAi->model_alias }}{{ $latestFailedAi->latency_ms ? ', ' . number_format((int) $latestFailedAi->latency_ms) . 'ms' : '' }})
+                                                @endif
+                                            </div>
+                                        @endif
+                                        @if (! empty($visionErrors))
+                                            <div class="mayhen_admin_palmistry_help" style="margin-top: 3px; color: #92400e;">
+                                                <strong>{{ $latestVisionRes->validation_status ?? 'VISION' }}:</strong>
+                                                {{ implode(', ', array_slice($visionErrors, 0, 4)) }}
+                                            </div>
+                                        @endif
                                     @else
                                         <span class="mayhen_admin_palmistry_help">{{ $req->latestReport ? ('Report v' . $req->latestReport->version) : '—' }}</span>
                                     @endif
@@ -429,7 +449,30 @@
                                 </td>
                                 <td>{{ number_format((int) $log->latency_ms) }} ms</td>
                                 <td>{{ number_format((int) $log->input_tokens) }} / {{ number_format((int) $log->output_tokens) }}</td>
-                                <td><span class="mayhen_admin_palmistry_help">{{ $log->error_code ?: '—' }}</span></td>
+                                <td>
+                                    @if ($log->error_code)
+                                        @php
+                                            $aiErrorHint = match ($log->error_code) {
+                                                'PROVIDER_AUTH_ERROR' => 'HTTP 401/403 từ 9Router upstream (kiểm tra tài khoản OAuth/API key)',
+                                                'PROVIDER_RATE_LIMIT' => 'HTTP 429 quá tải / giới hạn tốc độ từ nhà cung cấp AI',
+                                                'PROVIDER_TIMEOUT' => 'AI xử lý quá thời gian Timeout cấu hình',
+                                                'PROVIDER_CONNECTION_ERROR' => 'Lỗi kết nối mạng tới máy chủ 9Router',
+                                                'CIRCUIT_OPEN' => 'Mạch bảo vệ tự ngắt 60s do >= 3 lỗi liên tiếp',
+                                                'TRUNCATED_RESPONSE' => 'Phản hồi bị cắt ngắn do chạm trần Max Tokens',
+                                                'INVALID_JSON_ENVELOPE', 'MALFORMED_JSON', 'DUPLICATE_JSON_KEYS', 'NON_OBJECT_JSON' => 'AI trả về sai định dạng JSON chuẩn',
+                                                'MODEL_NOT_FOUND' => 'Model alias chưa có trên 9Router',
+                                                'PROVIDER_DISABLED' => '9Router đang tắt hoặc thiếu Base URL',
+                                                default => null,
+                                            };
+                                        @endphp
+                                        <span class="mayhen_admin_palmistry_code" style="color: #991b1b;">{{ $log->error_code }}</span>
+                                        @if ($aiErrorHint)
+                                            <div class="mayhen_admin_palmistry_help" style="margin-top: 3px;">{{ $aiErrorHint }}</div>
+                                        @endif
+                                    @else
+                                        <span class="mayhen_admin_palmistry_help">—</span>
+                                    @endif
+                                </td>
                             </tr>
                         @empty
                             <tr>

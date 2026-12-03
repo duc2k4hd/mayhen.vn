@@ -93,12 +93,26 @@ class PalmistryQuotaService
                 }
             }
 
-            // 3. Anti-abuse attempt velocity check
+            // 3. Anti-abuse attempt velocity check (loại trừ lỗi kỹ thuật hệ thống FAILED và tôn trọng mốc ADMIN_RESET)
             $maxAttemptsHour = max(3, $this->settings->int('max_attempts_per_hour', 12));
-            $attemptsLastHour = PalmistryAttemptLog::query()
+            $lastResetAt = PalmistryAttemptLog::query()
                 ->where('user_id', $lockedUser->id)
+                ->where('attempt_type', 'ADMIN_RESET')
                 ->where('occurred_at', '>=', now()->subHour())
-                ->count();
+                ->max('occurred_at');
+
+            $attemptsQuery = PalmistryAttemptLog::query()
+                ->where('user_id', $lockedUser->id)
+                ->where('attempt_type', '!=', 'ADMIN_RESET')
+                ->where('result', '!=', 'FAILED');
+
+            if ($lastResetAt !== null) {
+                $attemptsQuery->where('occurred_at', '>', $lastResetAt);
+            } else {
+                $attemptsQuery->where('occurred_at', '>=', now()->subHour());
+            }
+
+            $attemptsLastHour = $attemptsQuery->count();
 
             if ($attemptsLastHour >= $maxAttemptsHour) {
                 PalmistryAbuseFlag::query()->create([
