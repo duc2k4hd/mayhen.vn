@@ -676,7 +676,7 @@
                                 data-font-serif="{{ $tpl['font_serif'] }}"
                                 data-features="{{ json_encode($tpl['features']) }}"
                                 data-preview-url="{{ route('templates.preview', $tpl['slug']) }}"
-                                data-create-url="{{ route('templates.show', $tpl['slug']) }}"
+                                data-create-url="{{ route('invitation.create', ['template' => $tpl['slug']]) }}"
                                 data-image="{{ $tpl['full_page_preview'] ?? $tpl['image'] }}"
                                 data-thumb-image="{{ $tpl['image'] }}"
                                 role="group"
@@ -747,7 +747,7 @@
                                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
                                                     <span>Xem Mẫu</span>
                                                 </button>
-                                                <a href="{{ route('templates.show', $tpl['slug']) }}" class="mayhen_home_showcase_btn_pick" title="Chọn và bắt đầu tạo thiệp">
+                                                <a href="{{ route('invitation.create', ['template' => $tpl['slug']]) }}" class="mayhen_home_showcase_btn_pick" title="Chọn và bắt đầu tạo thiệp">
                                                     <span>Chọn Mẫu</span>
                                                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
                                                 </a>
@@ -809,7 +809,7 @@
                                  data-name="{{ $tpl->name }}"
                                  data-category="{{ $tpl->category_label }}"
                                  data-preview-url="{{ route('templates.preview', $tpl->slug) }}"
-                                 data-create-url="{{ route('templates.show', $tpl->slug) }}">
+                                 data-create-url="{{ route('invitation.create', ['template' => $tpl->slug]) }}">
                             <div class="mayhen_home_template_card_img_wrap"
                                  data-mayhen-showcase-peek-btn
                                  style="cursor: pointer;"
@@ -850,7 +850,7 @@
                                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
                                         <span>Xem Mẫu</span>
                                     </button>
-                                    <a href="{{ route('templates.show', $tpl->slug) }}"
+                                    <a href="{{ route('invitation.create', ['template' => $tpl->slug]) }}"
                                        class="mayhen_client_button_base mayhen_client_button_primary mayhen_client_button_sm"
                                        title="Sử dụng mẫu thiệp cưới {{ $tpl->name }}"
                                        aria-label="Dùng mẫu thiệp {{ $tpl->name }}">

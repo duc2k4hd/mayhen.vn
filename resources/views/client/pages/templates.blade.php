@@ -400,7 +400,7 @@
                          data-name="{{ $tpl->name }}"
                          data-category="{{ $tpl->category_label }}"
                          data-preview-url="{{ route('templates.preview', $tpl->slug) }}"
-                         data-create-url="{{ route('templates.show', $tpl->slug) }}">
+                         data-create-url="{{ route('invitation.create', ['template' => $tpl->slug]) }}">
                     <div class="mayhen_home_template_card_img_wrap" data-mayhen-showcase-peek-btn style="cursor: pointer;" title="Bấm để xem thử trực tiếp mẫu thiệp {{ $tpl->name }}">
                         <div class="mayhen_home_showcase_pan_wrap hover-pan" data-mayhen-pan-wrap style="--pan-y: {{ $initialPanY }}; --pan-dur: {{ $initialPanDur }};">
                             <img src="{{ $fullPageImg }}"
@@ -436,7 +436,7 @@
                                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
                                 <span>Xem Mẫu</span>
                             </button>
-                            <a href="{{ route('templates.show', $tpl->slug) }}"
+                            <a href="{{ route('invitation.create', ['template' => $tpl->slug]) }}"
                                class="mayhen_client_button_base mayhen_client_button_primary mayhen_client_button_sm"
                                title="Sử dụng mẫu thiệp cưới {{ $tpl->name }}">
                                 <span>Dùng Mẫu</span>
