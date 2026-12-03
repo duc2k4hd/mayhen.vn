@@ -2643,3 +2643,8 @@ php artisan serve
     - `GET /gia-pha` (`family_tree.index`): Trang Landing SEO chuẩn Google với từ khóa `gia phả online`, `tạo gia phả`, `mẫu gia phả`, JSON-LD `SoftwareApplication` + `FAQPage` + `BreadcrumbList`, đưa vào `sitemap-pages.xml`.
     - `GET /gia-pha/mau/{slug}` (`family_tree.template_preview`): Xem thử mẫu tương tác (`noindex, nofollow`).
       ... [truncated for diff preview]
+
+- **Mở rộng đầy đủ 12 kênh mạng xã hội trong Admin Platform Settings & Footer**:
+  - [`PlatformConfigurationService.php`](app/Services/PlatformConfigurationService.php): Bổ sung 8 kênh MXH mới (`youtube_url`, `x_url`, `linkedin_url`, `threads_url`, `pinterest_url`, `behance_url`, `dribbble_url`, `tumblr_url`) bên cạnh 4 kênh hiện có (`facebook_url`, `instagram_url`, `tiktok_url`, `zalo_url`) trong `GROUP_BRAND_SEO`.
+  - [`PlatformSetting.php`](app/Models/PlatformSetting.php): Thêm hằng `SOCIAL_CHANNELS` và helper `getSocialLinks()` lấy danh sách MXH hợp lệ tập trung.
+  - [`footer.blade.php`](resources/views/client/components/footer.blade.php) & [`footer.css`](public/assets/client/css/components/footer.css): Hiển thị đầy đủ icon SVG cho tất cả 12 kênh MXH đã cấu hình, thêm `flex-wrap: wrap` cho `.mayhen_client_footer_social_icons` để tự xuống hàng gọn gàng.

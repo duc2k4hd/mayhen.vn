@@ -512,6 +512,7 @@
 
 .mayhen_client_footer_social_icons {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
 }
