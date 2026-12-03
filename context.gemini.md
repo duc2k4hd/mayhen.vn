@@ -2661,3 +2661,6 @@ php artisan serve
 - **Chuẩn hóa mốc Reset Lượt Dùng AI & Giải phóng Reservation kẹt khi Reset**:
   - [`AiQuotaConfigService.php`](app/Services/AiQuotaConfigService.php): Chuẩn hóa `getUsageResetCutoff()` theo `config('app.timezone')` để tránh lệch múi giờ khi so sánh với cột DB; đồng thời trong `resetUsageForUser()` tự động giải phóng các `PalmistryQuotaReservation` đang `RESERVED` quá 2 phút của user đó.
   - [`PalmistryController.php`](app/Http/Controllers/Client/PalmistryController.php): Trong `retry()`, kiểm tra `$entitlement['limit'] <= 0` trả về `PlanRequired` trước khi báo `QuotaExceeded`.
+- **Thêm trang lỗi 405 Quiet Luxury & Handler `MethodNotAllowedHttpException`**:
+  - [`405.blade.php`](resources/views/errors/405.blade.php): Trang báo lỗi `405 Method Not Allowed` độc lập theo phong cách Quiet Luxury đồng bộ với [`404.blade.php`](resources/views/errors/404.blade.php), không dùng CDN/thư viện ngoài, hướng dẫn người dùng quay về Trang chủ hoặc trang công cụ.
+  - [`bootstrap/app.php`](bootstrap/app.php): Bắt `MethodNotAllowedHttpException` cho các request web (không áp dụng cho `/api/*` hoặc `expectsJson()`) để luôn trả về view `errors.405` với HTTP status `405` thay vì trang lỗi Symfony mặc định.

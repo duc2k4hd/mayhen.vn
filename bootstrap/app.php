@@ -14,6 +14,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -60,5 +61,17 @@ return Application::configure(basePath: dirname(__DIR__))
             return response()->view('errors.404', [
                 'exception' => $e,
             ], 404);
+        });
+
+        // Bắt toàn bộ ngoại lệ 405 (MethodNotAllowedHttpException)
+        // và hiển thị ra view thật errors.405 với HTTP status 405 cho mọi request web
+        $exceptions->render(function (MethodNotAllowedHttpException $e, Request $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return null;
+            }
+
+            return response()->view('errors.405', [
+                'exception' => $e,
+            ], 405);
         });
     })->create();
