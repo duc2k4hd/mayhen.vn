@@ -299,7 +299,8 @@ class PalmistryAiGatewayService
 
                     $log = $this->writeAiLog($request->id, $stage, $modelAlias, null, $promptVersion, null, 'FAILED', null, 0, 0, $latencyMs, 0.0, $errCode);
 
-                    if (in_array($status, [429, 500, 502, 503, 504], true) && $attempt <= $retryMax) {
+                    // Cho phép retry khi gặp 403 (ví dụ 9Router Round Robin trúng 1 tài khoản OAuth bị 403), 408, 429 hoặc 5xx
+                    if (in_array($status, [403, 408, 429, 500, 502, 503, 504], true) && $attempt <= $retryMax) {
                         usleep($retryDelayMs * 1000);
 
                         continue;
@@ -413,8 +414,15 @@ class PalmistryAiGatewayService
     {
         $trimmed = trim($raw);
         // Strip single fenced json wrapper if provider returned ```json ... ```
-        if (preg_match('/^```(?:json)?\s*(\{.*\})\s*```$/s', $trimmed, $m) === 1) {
+        if (preg_match('/```(?:json)?\s*(\{.*\})\s*```/s', $trimmed, $m) === 1) {
             $trimmed = trim($m[1]);
+        } elseif (! str_starts_with($trimmed, '{') || ! str_ends_with($trimmed, '}')) {
+            // Trích xuất JSON object ngoài cùng nếu AI có thêm câu dẫn ngắn trước/sau dấu ngoặc nhọn
+            $firstBrace = strpos($trimmed, '{');
+            $lastBrace = strrpos($trimmed, '}');
+            if ($firstBrace !== false && $lastBrace !== false && $lastBrace > $firstBrace) {
+                $trimmed = substr($trimmed, $firstBrace, $lastBrace - $firstBrace + 1);
+            }
         }
 
         if (! str_starts_with($trimmed, '{') || ! str_ends_with($trimmed, '}')) {

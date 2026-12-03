@@ -9,8 +9,10 @@ use App\Enums\PalmistryRequestStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StorePalmistryAnalysisRequest;
 use App\Jobs\ProcessPalmistryAnalysisJob;
+use App\Models\PalmistryAiLog;
 use App\Models\PalmistryRequest;
 use App\Models\PalmistrySource;
+use App\Models\PalmistryVisionResult;
 use App\Services\Palmistry\PalmistryAccessService;
 use App\Services\Palmistry\PalmistryPipelineService;
 use App\Services\Palmistry\PalmistryQuotaService;
@@ -521,13 +523,18 @@ class PalmistryController extends Controller
     {
         $statusEnum = PalmistryRequestStatus::tryFrom($req->status) ?? PalmistryRequestStatus::Created;
         $errEnum = $req->error_code ? PalmistryErrorCode::tryFrom($req->error_code) : null;
+        $message = $errEnum ? $errEnum->message() : $statusEnum->userFriendlyMessage();
+
+        if ($req->status === PalmistryRequestStatus::Failed->value && $errEnum !== null) {
+            $message = $this->resolveDetailedFailureMessage($req, $errEnum, $message);
+        }
 
         return [
             'request_id' => $req->uuid,
             'status' => $req->status,
             'stage' => $req->current_stage,
             'message_key' => $req->message_key,
-            'message' => $errEnum ? $errEnum->message() : $statusEnum->userFriendlyMessage(),
+            'message' => $message,
             'reused_snapshot' => $reused,
             'error_code' => $req->error_code,
             'report_url' => $req->status === PalmistryRequestStatus::Completed->value
@@ -537,6 +544,55 @@ class PalmistryController extends Controller
                 ? route('palmistry.result', ['uuid' => $req->uuid])
                 : null,
         ];
+    }
+
+    protected function resolveDetailedFailureMessage(PalmistryRequest $req, PalmistryErrorCode $errEnum, string $fallback): string
+    {
+        if (! in_array($errEnum, [
+            PalmistryErrorCode::VisionFailed,
+            PalmistryErrorCode::InterpretationFailed,
+            PalmistryErrorCode::ReportValidationFailed,
+        ], true)) {
+            return $fallback;
+        }
+
+        $aiLog = PalmistryAiLog::query()
+            ->where('request_id', $req->id)
+            ->where('status', 'FAILED')
+            ->latest('id')
+            ->first(['error_code', 'model_alias']);
+
+        $detailCode = $aiLog?->error_code ? trim((string) $aiLog->error_code) : '';
+
+        if ($detailCode === '' && $errEnum === PalmistryErrorCode::VisionFailed) {
+            $visionRes = PalmistryVisionResult::query()
+                ->where('request_id', $req->id)
+                ->latest('id')
+                ->first(['validation_status', 'validation_errors']);
+            if ($visionRes && $visionRes->validation_status === 'INVALID_SCHEMA') {
+                $firstErr = is_array($visionRes->validation_errors) && isset($visionRes->validation_errors[0])
+                    ? (string) $visionRes->validation_errors[0]
+                    : 'INVALID_SCHEMA';
+                $detailCode = 'INVALID_SCHEMA:'.$firstErr;
+            }
+        }
+
+        if ($detailCode === '') {
+            return $fallback;
+        }
+
+        return match (true) {
+            $detailCode === 'PROVIDER_AUTH_ERROR' => 'Kết nối AI bị từ chối xác thực (HTTP 401/403 từ tài khoản 9Router upstream). Vui lòng thử lại hoặc kiểm tra tài khoản trên 9Router.',
+            $detailCode === 'PROVIDER_RATE_LIMIT' => 'Máy chủ AI đang quá tải tạm thời (HTTP 429). Vui lòng thử lại sau 15–30 giây.',
+            $detailCode === 'PROVIDER_TIMEOUT' => 'AI xử lý quá thời gian cho phép (Timeout). Vui lòng thử lại hoặc tăng Timeout trong Admin.',
+            $detailCode === 'PROVIDER_CONNECTION_ERROR' => 'Không thể kết nối tới máy chủ AI 9Router. Vui lòng thử lại sau.',
+            $detailCode === 'CIRCUIT_OPEN' => 'Mạch bảo vệ AI đang tạm ngắt 60 giây do nhiều lỗi liên tiếp từ nhà cung cấp. Vui lòng chờ 1 phút rồi thử lại.',
+            $detailCode === 'TRUNCATED_RESPONSE' => 'Phản hồi từ AI bị cắt ngắn do vượt giới hạn Max Tokens. Vui lòng thử lại hoặc tăng Max Tokens.',
+            $detailCode === 'MODEL_NOT_FOUND' => 'Không tìm thấy model AI đã cấu hình trên 9Router (MODEL_NOT_FOUND).',
+            $detailCode === 'PROVIDER_DISABLED' => 'Dịch vụ AI 9Router chưa được kích hoạt hoặc thiếu Base URL.',
+            str_starts_with($detailCode, 'INVALID_SCHEMA:') => 'AI trả về sai cấu trúc dữ liệu ảnh ('.$detailCode.'). Vui lòng bấm phân tích lại.',
+            default => $fallback.' (Mã chi tiết: '.$detailCode.')',
+        };
     }
 
     protected function forceLogoutLockedSession(Request $request): void
