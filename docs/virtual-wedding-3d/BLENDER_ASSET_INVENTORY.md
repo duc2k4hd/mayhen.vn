@@ -1,99 +1,95 @@
 # MÂY HẸN — VIRTUAL WEDDING WORLD 3D
-## BLENDER ASSET INVENTORY & PBR VENUE SPECIFICATION (W03)
+## BLENDER ASSET INVENTORY & PBR VENUE SPECIFICATION (W03 — V2 CITY-CENTER EDITION)
 
-**Tên không gian:** Royal Crimson Marquee (Rạp Cưới Hoàng Gia Sắc Đỏ Cao Cấp)  
+**Tên không gian:** Royal Crimson Grand Pavilion — Quảng Trường Trung Tâm Thành Phố (`V2 Photorealistic City-Center Edition`)  
 **Mã định danh:** `royal-crimson-marquee`  
-**Phiên bản:** `v1`  
+**Phiên bản:** `v1` (Bản tái thiết V2 Trung tâm Thành phố 360° + Điêu khắc Rồng Phượng 3D + Va chạm Thực)  
 **Video tham chiếu:** `D:\File\FDown.vn_Tai_video_Facebook_720p (HD)_7b85.mp4` ("Lễ Tân Hôn — Cao Nhân & Trần Thảo", 29.09.2026, Monogram `NT`)  
-**Tệp nguồn 3D (Blender):** `Blender/venues/royal-crimson-marquee/v1/mayhen_royal_crimson_marquee_v1.blend` (`8,923,517 bytes`)  
-**Tệp runtime WebGL (GLB):** `public/assets/virtual-venues/royal-crimson-marquee/v1/mayhen_royal_crimson_marquee_v1.glb` (`29,091,364 bytes` / **27.74 MB**)  
-**Video Walkthrough MP4:** `docs/virtual-wedding-3d/renders/w03-pbr/w03_venue_walkthrough.mp4` (`1,383,670 bytes`, 60 khung hình @ 24fps)  
-**Bản Demo Trình Duyệt (WebGL2 + GPU Skeletal Skinning):** `public/assets/virtual-venues/royal-crimson-marquee/v1/walkthrough-demo.html`  
+**Tệp nguồn 3D (Blender 5.2.3 LTS):** `Blender/venues/royal-crimson-marquee/v1/mayhen_royal_crimson_marquee_v1.blend` (`8,367,598 bytes`)  
+**Tệp runtime WebGL (GLB + WebP PBR):** `public/assets/virtual-venues/royal-crimson-marquee/v1/mayhen_royal_crimson_marquee_v1.glb` (`17,450,632 bytes` / **16.64 MB**)  
+**Bản đồ Ranh giới & Va chạm Vật lý:** `public/assets/virtual-venues/royal-crimson-marquee/v1/venue_colliders.json` (`7,855 bytes`)  
+**Video Walkthrough MP4 (Path-Traced Cycles GPU):** `docs/virtual-wedding-3d/renders/w03-pbr/w03_venue_walkthrough.mp4` (`2,084,580 bytes`, 60 khung hình @ 24fps)  
+**Bản Demo Trình Duyệt (Pure Vanilla WebGL2 GGX PBR + Shadows + Collision + Minimap):** `public/assets/virtual-venues/royal-crimson-marquee/v1/walkthrough-demo.html`  
 
 ---
 
-## 1. THÔNG SỐ HÌNH HỌC VÀ KHÔNG GIAN CHUẨN METRIC (1 UNIT = 1.0M)
+## 1. THÔNG SỐ HÌNH HỌC, ĐÔ THỊ 360° VÀ KHÔNG GIAN CHUẨN METRIC (1 UNIT = 1.0M)
 
-| Hạng mục | Kích thước / Tọa độ | Đối chiếu Thực tế & Thiết kế Mở Rộng |
+| Hạng mục | Kích thước / Tọa độ | Chi tiết Kiến trúc & Nghiệp vụ Tiệc cưới Chuẩn V2 |
 | :--- | :--- | :--- |
-| **Khẩu độ lòng rạp (Span)** | `18.00m` (`X = -9.0m .. +9.0m`) | 7 khung giàn truss nhôm định hình không cột giữa + tam giác hồi bạt sao `Front_Gable_Tympanum` bịt kín nóc |
-| **Chiều sâu tổng thể (Depth)** | `44.00m` (`Y = -32.0m .. +12.0m`) | Sân ngoài trời & Quầy QR (`-32.0m..-13.5m`), Hội trường (`-13.5m..+5.0m`), Sân khấu (`+5.0m..+12.0m`) |
-| **Chiều cao giọt gianh & đỉnh mái** | `4.50m` (eaves) / `6.20m` (ridge) | Mái dốc 2 mái lót bạt đen sao sợi quang (`tex_starlight_velvet.png`) |
-| **Cổng Rồng Phượng Bạch Ngọc (Gate)** | `Y = -13.56m`, rộng `14.80m × 4.44m` | Tái tạo 100% theo ảnh mẫu tham chiếu ([`dragon_phoenix_gate_ref.jpg`](docs/virtual-wedding-3d/references/dragon_phoenix_gate_ref.jpg)): phù điêu nổi `208×88`, rèm nhung đỏ rượu vang, cổng vòm parabol liên thông lối vào |
-| **Khu sảnh trái ngoài trời (Quầy QR & Ảnh cưới)** | `X = -7.5m .. -2.5m, Y = -28.5m..-23.5m` | **Quầy Lễ Tân Quét Mã QR Check-In** có mái vòm vàng, standee QR quầy + kiosk QR đứng sàn, máy quét check-in, thùng tiền mừng, sổ ký tên, 5 ảnh để bàn + 3 đại khung ảnh cưới `1.38m × 2.06m` |
-| **Khu sảnh phải ngoài trời (Photobooth & Gallery)** | `X = +3.2m .. +7.5m, Y = -28.5m..-23.5m` | Khối Song Hỷ đỏ, chữ nổi `NT` phát sáng, 2 bảng chào terracotta + 3 đại khung ảnh cưới `1.38m × 2.06m` |
-| **Lối đi Thảm Đỏ & Hội trường** | Lối đi rộng `2.20m` (`Y = -30.5m..+5.0m`), 6 cặp trụ pha lê hoa hồng | Trải thảm đỏ hoàng gia viền kem vàng (`tex_red_carpet_royal.png`), 6 tranh cưới khổ đại `1.52m × 2.26m` dọc 2 vách trong rạp |
-| **Bàn tiệc & Ghế Tiffany trắng** | `16 bàn` (`Ø1.50m`) / `160 ghế Tiffany trắng` | Khăn bàn lụa kem + dải váy nhung rượu vang, chân nến 5 ngọn & 22 nụ hồng ruby mịn, khoảng lùi ghế `> 1.05m` |
-| **Sân khấu, Catwalk & 2 Màn LED 16:9** | Catwalk + Stage (`+5.0m..+11.8m`), LED `3.04m × 1.71m` | Vòng hào quang vàng đôi liên tục (`Stage_GoldHaloRing_1/2`) + `NT`, bánh cưới 5 tầng, tháp ly 5 tầng, 6 mâm quả cưới trên bàn nhung, 2 ảnh cưới sân khấu `1.58m × 2.34m`, dàn trống + keyboard |
+| **Bối cảnh Thành phố 360° (`city_environment_builder.py`)** | Nền đô thị `420m × 420m`, Quảng trường trung tâm `28.4m × 44.0m` | 4 đại lộ nhựa đường kẻ vạch vàng + vạch sang đường, vỉa hè đá granite, **24 cây xanh đô thị** (216 lá tách góc/cây), **20 đèn đường cổ điển 2 tay**, **21 nhà phố Tân Cổ Điển** (Vòng 1, cửa kính ấm + mái hiên + ban công), **31 tòa cao ốc kính chọc trời** (Vòng 2, cao tới `108m` + ăng-ten/đèn tín hiệu), bảng hiệu mái `MÂY HẸN LUXURY`, **Xe Hoa Cô Dâu** sơn trắng ngọc trai kết hoa hồng 3D + 7 xe sedan khách đỗ ven đại lộ |
+| **Hàng rào Quảng trường & Ranh giới Di chuyển** | Khung bảo vệ `X ∈ [-13.30m, +13.30m]`, `Z ∈ [-11.35m, +28.15m]` | Hàng rào đá & sắt nghệ thuật mũi giáo mạ vàng + hàng cây hoàng dương + trụ cổng bình hoa hồng lớn; khóa chặt nhân vật trong khuôn viên tiệc cưới (không đi lạc ra đại lộ) |
+| **Khung Rạp Hoàng Gia (`wedding_assets_builder.py`)** | Khẩu độ `18.60m` (`X = -9.3m..+9.3m`), dài `32.5m` (`Y = -20.5m..+12.0m`) | **Giàn truss nhôm không gian 4 thanh chủ + giằng zíc-zắc thật** (không dùng hộp vuông thô), mái 2 mái lót bạt đen bầu trời sao tách riêng bản đồ phát sáng `tex_starlight_emissive.png` |
+| **Tiền sảnh có mái che (`Y = -20.5m .. -13.5m`)** | 2 khoang mái phía trước Cổng Rồng Phượng | Nghiệp vụ chuẩn thực tế: **Quầy Lễ tân + Kiosk Quét mã QR Check-In + Bảng chào Lễ Tân Hôn** (cánh trái) và **Photobooth chữ Song Hỷ `囍` 3D + Monogram `NT` có chân chữ + tháp hoa hồng 3D** (cánh phải) được che mưa nắng hoàn toàn dưới mái rạp |
+| **Cổng Rồng Phượng Bạch Ngọc 3D Điêu Khắc** | `Y = -13.50m`, rộng `18.40m × 4.45m`, cửa vòm thông thủy `3.16m` | **100% Điêu khắc hình khối 3D thuần (`bmesh`)**: Rồng Bạch Ngọc uốn lượn đủ lớp vảy nổi, sừng hươu, râu, móng vuốt, mây lành; Phượng Hoàng sải cánh xếp tầng với 18 lông đuôi uốn cong chữ S kép; vòm hoa hồng đỏ nhiều lớp cánh (14 cánh/bông) xoay hướng trực diện khán giả; nền rèm nhung đỏ rượu vang xếp nếp 3D + đèn chùm pha lê + dây bóng Edison |
+| **Đại sảnh Bầu trời sao & Thảm đỏ Hoàng gia** | `Y = -13.5m .. +5.0m`, lối đi rộng `2.20m` | 14 múi vòm sen nhung đỏ + vòng treo vàng 24K, dải lụa kem gợn sóng 3D, **8 đèn chùm pha lê 8 tay cong chữ S** đủ nến/bầu pha lê/chuỗi hạt, 8 trụ pha lê phát sáng gắn hoa hồng 3D, 6 đại tranh cưới viền vàng dọc 2 vách |
+| **16 Bàn tiệc 5 sao & 160 Ghế Tiffany/Chiavari** | `16 bàn` (`Ø1.50m`) / `160 ghế` xoay mặt **hướng vào tâm bàn** | Khăn trải bàn xếp nếp gợn sóng chạm sàn, chân nến đồng 5 ngọn + cụm hoa hồng 3D tâm bàn, menu thực đơn & biển số bàn VIP chữ Việt 2K, **10 bộ chén đĩa 5 sao/bàn** (đĩa lót vàng, đĩa sứ lõm, bát súp, khăn ăn gấp tam giác đỏ, đũa gác đũa, ly rượu vang pha lê rỗng chân cao) |
+| **Sân khấu Nghi lễ, Catwalk & 2 Màn LED 16:9** | Bậc tam cấp (`+0.22m`) → Catwalk (`+0.45m`) → Sân khấu (`+0.65m`) | Phông nhung xếp nếp + vòng hào quang đôi + chữ `NT` serif 3D, bánh cưới 5 tầng, tháp 30 ly Champagne 4 tầng, **6 Tráp Mâm Quả đỏ-vàng truyền thống Việt Nam**, bộ trống Jazz 5 mảnh + đàn phím 61 phím + 2 tháp loa lưới đen + máy làm mát hướng vào sảnh + bàn FOH, 2 màn LED `3.10m × 1.74m` hỗ trợ phát Livestream trực tiếp, gobo ánh sáng alpha mềm trong suốt |
 
 ---
 
-## 2. BẢNG ĐO LƯỜNG HIỆU NĂNG THỰC TẾ (BLENDER & CHROMIUM WEBGL2 BENCHMARK)
+## 2. BẢNG ĐO LƯỜNG HIỆU NĂNG & KIỂM ĐỊNH VA CHẠM THỰC TẾ (WEBGL2 BENCHMARK)
 
-Đo thực tế bằng Headless Chromium (`--enable-webgl --use-angle=d3d11`) trên `walkthrough-demo.html`:
+Đo tự động bằng Headless Chromium (`Blender/scripts/verify_webgl2_v2.mjs`, `--enable-webgl --use-angle=d3d11`) trên `walkthrough-demo.html`:
 
-| Chỉ số kỹ thuật | Kết quả đo thực tế (`v1`) | Đánh giá |
+| Chỉ số kỹ thuật | Kết quả đo thực tế (`V2 City-Center`) | Đánh giá |
 | :--- | :--- | :--- |
-| **Dung lượng tệp `.glb`** | **27.74 MB** (`29,091,364 bytes`, bao gồm 19 texture PBR/2K RGBA + 18 nhân vật 65 xương) | **ĐẠT (Nạp tức thì 359 ms)** |
-| **Thời gian nạp & giải mã `.glb`** | **359 ms** | **ĐẠT (Tức thì)** |
-| **Tổng số Tam giác (Triangles)** | **368,556** | **ĐẠT** |
-| **Tổng số Đỉnh (Vertices)** | **290,452** | **ĐẠT** |
-| **Số Mesh / Node trong Scene** | **1,022 meshes / 2,473 nodes** | **ĐẠT (18 Armature 65-bone + Relief Cổng Rồng Phượng)** |
-| **Draw Calls mỗi khung hình** | **1,939 draw calls** | **ĐẠT** |
-| **FPS Desktop (`1440×900` Balanced / High / Live LED)** | **100 FPS** (`9.9–10.1 ms/frame`) | **ĐẠT** |
-| **FPS Mobile (`390×844` Lite)** | **100 FPS** (`10.1 ms/frame`) | **ĐẠT** |
-| **Lỗi Console / PageError** | **0 lỗi** | **ĐẠT** |
+| **Dung lượng tệp `.glb` (nén WebP 86%)** | **16.64 MB** (`17,450,632 bytes`, giảm 40% so với V1 dù bổ sung toàn bộ thành phố 360° + 39 texture PBR 2K) | **ĐẠT (Nạp tức thì 305–380 ms)** |
+| **Tổng số Tam giác / Đỉnh** | **381,397 triangles / 253,718 vertices** | **ĐẠT** |
+| **Số Mesh / Node / Draw Calls** | **490 meshes / 2,008 nodes / 1,911 draw calls** | **ĐẠT** |
+| **FPS Desktop (`1440×900`, High + Shadow 2K + GGX PBR)** | **94–100 FPS** (`10.0 ms/frame`) | **ĐẠT** |
+| **FPS Mobile (`390×844`, Lite Tier)** | **83–91 FPS** (`10–20 ms/frame`, thanh camera 1 hàng cuộn ngang) | **ĐẠT** |
+| **Kiểm định Ranh giới Hàng rào Quảng trường** | `fenceClamped = true` (cưỡng chế `z ≤ 28.15m`, bật toast cảnh báo) | **100% ĐẠT** |
+| **Kiểm định Cổng Rồng Phượng (Chặn cánh / Mở cửa vòm)** | `gateWallBlocked = true`, `gateArchClear = true` | **100% ĐẠT** |
+| **Kiểm định Va chạm 16 Bàn tiệc (gồm cả tâm chết)** | `tableBlocked = true` (`tablePushDist = 2.35m`) | **100% ĐẠT** |
+| **Kiểm định Leo bậc Sân khấu & Nghiệp vụ 5 Khung giờ** | `elevationsOk = true` (`0m → 0.45m → 0.65m`), `businessTimelineValid = true` | **100% ĐẠT** |
+| **Lỗi Console / PageError (Desktop + Mobile)** | **0 lỗi** (`TOTAL_ERRORS: 0`) | **ĐẠT** |
 
 ---
 
-## 3. DANH MỤC 19 TEXTURE NỘI BỘ & VẬT LIỆU PBR
+## 3. HỆ THỐNG 39 TEXTURE PBR 2K & BIỂN BẢNG TIẾNG VIỆT NỘI BỘ
 
-Toàn bộ texture được sinh tự động bằng `Blender/scripts/generate_pbr_textures.py` từ nguồn ảnh nội bộ dự án và đóng gói trực tiếp vào `.glb` (100% cục bộ, không dùng CDN ngoài):
+Sinh tự động bằng `Blender/scripts/generate_signage_textures.mjs` (Chromium 2K `'Times New Roman'` có dấu Việt sắc nét, loại bỏ hoàn toàn chữ bitmap pixel 5×7) và `Blender/scripts/generate_pbr_textures.py` (100% nội bộ, không dùng CDN ngoài):
 
-1. `tex_dragon_phoenix_gate_rgba.png` (`2048×868`) & `tex_dragon_phoenix_gate_disp.png` (`2048×868`): Ảnh cắt nền vòm parabol + bản đồ nổi 3D Cổng Rồng Phượng Bạch Ngọc chuẩn theo ảnh mẫu [`dragon_phoenix_gate_ref.jpg`](docs/virtual-wedding-3d/references/dragon_phoenix_gate_ref.jpg).
-2. `tex_qr_checkin_standee.png` (`800×1200`): Standee **"MÂY HẸN — CỔNG ĐÓN KHÁCH / QUÉT MÃ QR CHECK-IN & MỪNG CƯỚI TRỰC TUYẾN"** kèm mã QR `29×29` sắc nét (`NT`, CAO NHÂN & TRẦN THẢO).
-3. `tex_couple_canvas.png` & `tex_wedding_photo_01.png` .. `tex_wedding_photo_06.png`: 7 khung ảnh cưới thật của cặp đôi từ kho tài nguyên nội bộ Mây Hẹn, đóng viền vàng Champagne & ngà voi sang trọng.
-4. `tex_red_carpet_royal.png` (`1024×1024`) & `tex_velvet_burgundy.png` (`1024×1024`): Thảm đỏ hoàng gia viền hoa văn Hy Lạp vàng kem và nhung đỏ rượu vang đậm.
-5. `tex_starlight_velvet.png` (`1024×1024`), `tex_turf_albedo.png`, `tex_turf_normal.png`, `tex_carpet_slate.png` (`512×512`): Vải sao bạt trần, thảm cỏ và thảm nỉ.
-6. `tex_welcome_left.png` (`512×896`), `tex_welcome_right.png` (`512×1024`), `tex_led_idle_slate.png` (`1280×720`): 2 bảng chào terracotta và màn hình chờ LED 16:9 trung thực.
+- **8 Biển bảng & Ấn phẩm Tiếng Việt 2K**: `tex_led_idle_slate.png`, `tex_qr_checkin_standee.png`, `tex_welcome_left.png`, `tex_welcome_right.png`, `tex_gate_monogram_plaque.png`, `tex_table_menu.png`, `tex_table_number.png`, `tex_city_billboard_01.png`.
+- **Bộ PBR Đô thị & Quảng trường (Albedo + Normal + Emissive)**: `tex_plaza_granite_*`, `tex_city_asphalt_*`, `tex_city_shophouse_*`, `tex_city_tower_*`.
+- **Bộ PBR Vật liệu Cưới & Ánh sáng**: `tex_velvet_burgundy*`, `tex_ivory_silk_*`, `tex_red_carpet_*`, `tex_starlight_velvet.png` + `tex_starlight_emissive.png`, `tex_turf_*`, `tex_gobo_alpha.png` (alpha mềm trong suốt), cùng 7 ảnh cưới nội bộ độ phân giải cao (`tex_couple_canvas.png`, `tex_wedding_photo_01..06.png`).
 
 ---
 
-## 4. HỆ THỐNG 18 NHÂN VẬT NGƯỜI THẬT 3D (65-BONE RIGGED PHOTOREALISTIC HUMANS)
+## 4. NHÂN VẬT NGƯỜI THẬT 3D & NGHIỆP VỤ THEO DÒNG THỜI GIAN TIỆC CƯỚI
 
-Toàn bộ nhân vật sử dụng mô hình người thật 3D đầy đủ chi tiết giải phẫu (khuôn mặt thật, tròng mắt, hàm răng, mái tóc, bàn tay 5 ngón, giày da/cao gót) và trang phục cưới PBR sắc nét (bộ vest 3 mảnh có gile, sơ mi trắng, cà vạt lụa đỏ, khăn túi ngực, hoa cài áo chú rể; áo sơ mi trắng dài tay sơ vin quần âu thắt lưng da; đầm dạ hội satin kèm tà váy cưới chữ A chạm sàn và bó hoa hồng cầm tay cô dâu).
+Toàn bộ nhân vật dùng mô hình 65-bone đã tinh chỉnh trong `Blender/scripts/human_character_builder.py` (loại bỏ râu/kính/hóa trang lạ, đồng bộ `arm.rotation_mode = "XYZ"`, tóc đen tự nhiên người Việt, hạ góc vai tự nhiên `±27°..29°` triệt tiêu lỗi giơ tay cứng, váy cưới satin xếp nếp + khăn voan + bó hoa hồng 3D cho Cô dâu, nhạc cụ 3D thật cho ban nhạc) và gắn thẻ nghiệp vụ chuyển đổi tự động theo 5 khung giờ:
 
-Hệ xương **65 xương chuẩn Humanoid (`Hips`, `Spine`..`Head`, `LeftArm`/`RightArm`, `LeftForeArm`/`RightForeArm`, `LeftUpLeg`/`RightUpLeg`, `LeftLeg`/`RightLeg`, `LeftFoot`/`RightFoot`)** được lập trình chuyển động bằng công thức xoay không gian Armature (`rest_rot.inverted() @ rot_arm @ rest_rot`) kết hợp biểu cảm khuôn mặt (`mouthSmile = 0.68`, `mouthOpen = 0.36` baked vào `Wolf3D_Head` & `Wolf3D_Teeth`), chạy vòng lặp **72 frames (3.0 giây @ 24fps)**:
-
-- **Nhóm Phục vụ Bê đồ & Đi bộ (`CARRY_WALK` — 3 nhân vật)**: `NPC_Waiter_Carry_L`, `NPC_Waiter_Carry_R`, `NPC_Waiter_Carry_Outer` mặc sơ mi trắng dài tay, quần âu xám, bước đi tuần hoàn dọc hành lang bàn tiệc, tay phải nâng khay vàng/bạc đựng 3 ly sâm-panh pha lê và bát súp sứ trắng, tay trái đánh nhịp tự nhiên.
-- **Nhóm Đi bộ Đón khách & Dạo sảnh (`WALK` — 2 nhân vật)**: `NPC_Usher_Walking` (đầm đỏ bước đi đón khách tại sảnh cổng hoa) và `NPC_Guest_Walk_Aisle` (vest 3 mảnh đi bộ dọc thảm lối đi chính hướng về sân khấu).
-- **Nhóm Đứng Trò chuyện như người thật (`TALK_STAND` — 4 nhân vật)**: 2 cặp khách đứng đối diện nhau tại sảnh đón (`NPC_Receptionist_01` + `NPC_Guest_Foyer_Talk`) và lối đi trung tâm (`NPC_Guest_Talk_L` + `NPC_Guest_Talk_R`), mỉm cười hé môi lộ răng, gật đầu, xoay cổ và vung tay trò chuyện tự nhiên.
-- **Nhóm Khách Ngồi Bàn Tiệc Trò chuyện (`TALK_SEATED` — 4 nhân vật)**: `NPC_Guest_Seated_01` .. `04` ngồi đúng tư thế gập hông/gối 90° trên ghế Tiffany trắng quanh các bàn tiệc trung tâm, nghiêng người nâng ly trò chuyện với nhau.
-- **Cô Dâu, Chú Rể & Ban Nhạc Sân Khấu (`BRIDE_STAGE`, `GROOM_STAGE`, `BAND` — 5 nhân vật)**: `NPC_Bride` (váy cưới trắng chữ A chạm sàn, tay nâng bó hoa hồng trắng/đỏ), `NPC_Groom` (vest 3 mảnh, cà vạt đỏ, hoa hồng cài ngực vẫy chào khách), cùng 3 nhạc công (`NPC_Band_Drummer`, `NPC_Band_Keyboardist`, `NPC_Band_Guitarist`) biểu diễn sống động trên sân khấu.
+- **`05:00 — PREPARATION` (`DAWN_05H`)**: Chỉ nhân sự chuẩn bị & lễ tân (`NPC_Always_*`), ẩn cô dâu chú rể/ban nhạc/khách tiệc.
+- **`08:00 — GUEST_ARRIVAL` (`MORNING_08H`)**: Bật `NPC_Arrival_Bride` & `NPC_Arrival_Groom` đón khách chụp ảnh tại Photobooth tiền sảnh; ẩn nhóm sân khấu (`NPC_Ceremony_*`).
+- **`12:00 / 17:00 / 20:00 — CEREMONY / BANQUET / GALA`**: Bật `NPC_Ceremony_*` (Cô dâu & Chú rể trên Sân khấu chính, ban nhạc 3 thành viên biểu diễn, 4 khách ngồi đúng hướng trên ghế Tiffany quanh bàn tiệc), ẩn `NPC_Arrival_*` để tuyệt đối không bao giờ trùng lặp Cô dâu/Chú rể ở 2 nơi cùng lúc.
+- **Nhóm cố định hành lang sạch (`NPC_Always_*`)**: 2 nhân viên phục vụ bê khay đi trong hành lang `X = ±4.90m` (không xuyên bàn/không chắn thảm đỏ), lễ tân quầy QR, khách đang quét QR đối diện lễ tân, lễ tân đón cổng và cặp khách trò chuyện cánh quảng trường.
 
 ---
 
-## 5. BỘ ẢNH RENDER CYCLES, VIDEO WALKTHROUGH & ẢNH CHỤP WEBGL2
+## 5. BỘ ẢNH RENDER CYCLES, VIDEO WALKTHROUGH & ẢNH CHỤP WEBGL2 (100% V2 CITY)
 
-1. **7 Góc nhìn kiến trúc & nhân vật PBR (Cycles GPU CUDA)**:
-   - [w03_01_overview.png](file:///d:/Project/Laravel/mayhen.vn/docs/virtual-wedding-3d/renders/w03-pbr/w03_01_overview.png) — Góc nhìn tổng thể cắt lớp mái (Isometric Cutaway)
-   - [w03_02_foyer_entrance.png](file:///d:/Project/Laravel/mayhen.vn/docs/virtual-wedding-3d/renders/w03-pbr/w03_02_foyer_entrance.png) — Cổng hoa sảnh đón, bảng chào & nhân vật đi bộ/trò chuyện (khớp `f01`, `f05`)
-   - [w03_03_aisle_to_stage.png](file:///d:/Project/Laravel/mayhen.vn/docs/virtual-wedding-3d/renders/w03-pbr/w03_03_aisle_to_stage.png) — Trục lối đi chính nhìn lên vòm lụa đỏ/trắng, cặp đôi trò chuyện, nhân viên bê đồ & sân khấu (khớp `f03`, `f18`)
-   - [w03_04_stage_gala_night.png](file:///d:/Project/Laravel/mayhen.vn/docs/virtual-wedding-3d/renders/w03-pbr/w03_04_stage_gala_night.png) — Cận cảnh sân khấu nghi lễ, Cô dâu váy cưới dài + bó hoa, Chú rể vest 3 mảnh + cà vạt đỏ & ban nhạc (khớp `f07`, `f15`)
-   - [w03_05_foyer_photobooth.png](file:///d:/Project/Laravel/mayhen.vn/docs/virtual-wedding-3d/renders/w03-pbr/w03_05_foyer_photobooth.png) — Khu vực Song Hỷ & Photobooth chữ nổi `NT` (khớp `f09`)
-   - [w03_06_dining_table_detail.png](file:///d:/Project/Laravel/mayhen.vn/docs/virtual-wedding-3d/renders/w03-pbr/w03_06_dining_table_detail.png) — Chi tiết bàn tiệc, khách ngồi ghế Tiffany trò chuyện & phục vụ đi bộ bê khay ly/bát súp (khớp `f16`)
-   - [w03_07_characters_closeup.png](file:///d:/Project/Laravel/mayhen.vn/docs/virtual-wedding-3d/renders/w03-pbr/w03_07_characters_closeup.png) — Cận cảnh nhân vật người thật mặc trang phục cưới đang trò chuyện và nhân viên phục vụ đi bộ bê khay đồ ăn/thức uống
-2. **5 Khung giờ ánh sáng (Cycles GPU CUDA)**:
-   - [w03_lighting_01_dawn_05h.png](file:///d:/Project/Laravel/mayhen.vn/docs/virtual-wedding-3d/renders/w03-pbr/w03_lighting_01_dawn_05h.png) — `05:00` Sáng sớm chuẩn bị
-   - [w03_lighting_02_morning_08h.png](file:///d:/Project/Laravel/mayhen.vn/docs/virtual-wedding-3d/renders/w03-pbr/w03_lighting_02_morning_08h.png) — `08:00` Nắng sớm đón khách
-   - [w03_lighting_03_noon_12h.png](file:///d:/Project/Laravel/mayhen.vn/docs/virtual-wedding-3d/renders/w03-pbr/w03_lighting_03_noon_12h.png) — `12:00` Ánh sáng ban ngày rực rỡ
-   - [w03_lighting_04_sunset_17h.png](file:///d:/Project/Laravel/mayhen.vn/docs/virtual-wedding-3d/renders/w03-pbr/w03_lighting_04_sunset_17h.png) — `17:00` Hoàng hôn cam vàng ấm áp
-   - [w03_lighting_05_night_20h.png](file:///d:/Project/Laravel/mayhen.vn/docs/virtual-wedding-3d/renders/w03-pbr/w03_lighting_05_night_20h.png) — `20:00` Dạ tiệc đêm lung linh
-3. **5 Ảnh chụp chạy thực tế trên Trình duyệt WebGL2 (Desktop & Mobile)**:
-   - [w03_browser_01_desktop_foyer.png](file:///d:/Project/Laravel/mayhen.vn/docs/virtual-wedding-3d/renders/w03-pbr/w03_browser_01_desktop_foyer.png) — Desktop `1440×900` tại Cổng Rồng Phượng (`100 FPS`)
-   - [w03_browser_02_desktop_aisle.png](file:///d:/Project/Laravel/mayhen.vn/docs/virtual-wedding-3d/renders/w03-pbr/w03_browser_02_desktop_aisle.png) — Desktop `1440×900` tại Lối đi Thảm Đỏ (`100 FPS`)
-   - [w03_browser_03_desktop_stage_live.png](file:///d:/Project/Laravel/mayhen.vn/docs/virtual-wedding-3d/renders/w03-pbr/w03_browser_03_desktop_stage_live.png) — Desktop `1440×900` bật thử Livestream trên 2 màn hình LED 16:9 (`100 FPS`)
-   - [w03_browser_04_mobile_390x844.png](file:///d:/Project/Laravel/mayhen.vn/docs/virtual-wedding-3d/renders/w03-pbr/w03_browser_04_mobile_390x844.png) — Mobile `390×844` chế độ `Lite` (`100 FPS`)
-   - [w03_browser_05_desktop_qr_reception.png](file:///d:/Project/Laravel/mayhen.vn/docs/virtual-wedding-3d/renders/w03-pbr/w03_browser_05_desktop_qr_reception.png) — Desktop `1440×900` tại Quầy Lễ Tân Quét Mã QR & Đại Triển Lãm Ảnh Cưới (`100 FPS`)
-4. **Video Walkthrough MP4**:
-   - [w03_venue_walkthrough.mp4](file:///d:/Project/Laravel/mayhen.vn/docs/virtual-wedding-3d/renders/w03-pbr/w03_venue_walkthrough.mp4)
+1. **7 Góc nhìn Kiến trúc Đô thị, Cổng Rồng Phượng & Chi tiết PBR (Cycles GPU CUDA)**:
+   - [w03_01_overview.png](file:///d:/Project/Laravel/mayhen.vn/docs/virtual-wedding-3d/renders/w03-pbr/w03_01_overview.png) — Toàn cảnh đám cưới nằm giữa Quảng trường Trung tâm Thành phố 360°
+   - [w03_02_foyer_entrance.png](file:///d:/Project/Laravel/mayhen.vn/docs/virtual-wedding-3d/renders/w03-pbr/w03_02_foyer_entrance.png) — Cận cảnh Cổng Rồng Phượng Bạch Ngọc 3D điêu khắc, hoa hồng nhiều cánh & Tiền sảnh có mái che
+   - [w03_03_aisle_to_stage.png](file:///d:/Project/Laravel/mayhen.vn/docs/virtual-wedding-3d/renders/w03-pbr/w03_03_aisle_to_stage.png) — Trục Thảm đỏ Đại sảnh Bầu trời sao, vòm sen nhung đỏ, 8 đèn chùm pha lê & Sân khấu
+   - [w03_04_stage_gala_night.png](file:///d:/Project/Laravel/mayhen.vn/docs/virtual-wedding-3d/renders/w03-pbr/w03_04_stage_gala_night.png) — Sân khấu Nghi lễ, Cô dâu Chú rể, bánh cưới 5 tầng, tháp ly Champagne, 6 Mâm Quả, ban nhạc & 2 màn LED
+   - [w03_05_foyer_photobooth.png](file:///d:/Project/Laravel/mayhen.vn/docs/virtual-wedding-3d/renders/w03-pbr/w03_05_foyer_photobooth.png) — Tiền sảnh Quầy Lễ tân QR Check-In 2K tiếng Việt, bảng chào & tương tác đón khách
+   - [w03_06_dining_table_detail.png](file:///d:/Project/Laravel/mayhen.vn/docs/virtual-wedding-3d/renders/w03-pbr/w03_06_dining_table_detail.png) — Cận cảnh Bàn tiệc 5 sao, bộ chén đĩa/ly pha lê, thực đơn 2K & ghế Chiavari hướng vào tâm bàn
+   - [w03_07_characters_closeup.png](file:///d:/Project/Laravel/mayhen.vn/docs/virtual-wedding-3d/renders/w03-pbr/w03_07_characters_closeup.png) — Mặt tiền Đại lộ Thành phố, Xe Hoa Cô Dâu, hàng rào quảng trường, cây xanh & nhà phố
+2. **5 Khung giờ Ánh sáng & Nghiệp vụ trên nền Thành phố (Cycles GPU CUDA)**:
+   - [w03_lighting_01_dawn_05h.png](file:///d:/Project/Laravel/mayhen.vn/docs/virtual-wedding-3d/renders/w03-pbr/w03_lighting_01_dawn_05h.png) — `05:00` Bình minh chuẩn bị sảnh
+   - [w03_lighting_02_morning_08h.png](file:///d:/Project/Laravel/mayhen.vn/docs/virtual-wedding-3d/renders/w03-pbr/w03_lighting_02_morning_08h.png) — `08:00` Đón khách sáng (Cô Dâu Chú Rể đứng đón tại Photobooth Tiền sảnh)
+   - [w03_lighting_03_noon_12h.png](file:///d:/Project/Laravel/mayhen.vn/docs/virtual-wedding-3d/renders/w03-pbr/w03_lighting_03_noon_12h.png) — `12:00` Nghi lễ giữa trưa nắng trong
+   - [w03_lighting_04_sunset_17h.png](file:///d:/Project/Laravel/mayhen.vn/docs/virtual-wedding-3d/renders/w03-pbr/w03_lighting_04_sunset_17h.png) — `17:00` Hoàng hôn cam hổ phách trung tâm thành phố
+   - [w03_lighting_05_night_20h.png](file:///d:/Project/Laravel/mayhen.vn/docs/virtual-wedding-3d/renders/w03-pbr/w03_lighting_05_night_20h.png) — `20:00` Dạ tiệc đêm thành phố lên đèn rực rỡ
+3. **6 Ảnh chụp Chạy thực tế trên Trình duyệt WebGL2 GGX PBR (Desktop & Mobile — 0 lỗi)**:
+   - [w03_browser_01_desktop_foyer.png](file:///d:/Project/Laravel/mayhen.vn/docs/virtual-wedding-3d/renders/w03-pbr/w03_browser_01_desktop_foyer.png) — Desktop `1440×900` tại Quảng trường & Cổng Rồng Phượng 3D kèm Minimap ranh giới (`100 FPS`)
+   - [w03_browser_02_desktop_aisle.png](file:///d:/Project/Laravel/mayhen.vn/docs/virtual-wedding-3d/renders/w03-pbr/w03_browser_02_desktop_aisle.png) — Desktop `1440×900` Đại sảnh Bầu trời sao & 2 màn LED tĩnh sắc nét (`100 FPS`)
+   - [w03_browser_03_desktop_stage_live.png](file:///d:/Project/Laravel/mayhen.vn/docs/virtual-wedding-3d/renders/w03-pbr/w03_browser_03_desktop_stage_live.png) — Desktop `1440×900` Sân khấu bật Livestream LED 16:9 tiếng Việt (`100 FPS`)
+   - [w03_browser_04_mobile_390x844.png](file:///d:/Project/Laravel/mayhen.vn/docs/virtual-wedding-3d/renders/w03-pbr/w03_browser_04_mobile_390x844.png) — Mobile `390×844` chế độ `Lite` thanh camera cuộn ngang 1 hàng (`83–91 FPS`)
+   - [w03_browser_05_desktop_qr_reception.png](file:///d:/Project/Laravel/mayhen.vn/docs/virtual-wedding-3d/renders/w03-pbr/w03_browser_05_desktop_qr_reception.png) — Desktop `1440×900` Quầy Lễ tân QR Check-In dưới ánh Hoàng hôn 17:00 (`100 FPS`)
+   - [w03_browser_06_city_overview.png](file:///d:/Project/Laravel/mayhen.vn/docs/virtual-wedding-3d/renders/w03-pbr/w03_browser_06_city_overview.png) — Desktop `1440×900` Toàn cảnh 360° Thành phố Đêm & Quảng trường Tiệc cưới (`100 FPS`)
+4. **Video Walkthrough MP4 (Path-Traced Cycles GPU)**:
+   - [w03_venue_walkthrough.mp4](file:///d:/Project/Laravel/mayhen.vn/docs/virtual-wedding-3d/renders/w03-pbr/w03_venue_walkthrough.mp4) (`2,084,580 bytes`, 60 khung hình @ 24fps từ Quảng trường qua Cổng Rồng Phượng vào tới Sân khấu)

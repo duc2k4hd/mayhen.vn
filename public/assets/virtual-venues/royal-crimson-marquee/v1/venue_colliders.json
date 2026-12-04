@@ -1,0 +1,415 @@
+{
+  "version": 2,
+  "playerRadius": 0.34,
+  "eyeHeight": 1.62,
+  "perimeter": {
+    "minX": -13.3,
+    "maxX": 13.3,
+    "minZ": -11.35,
+    "maxZ": 28.15
+  },
+  "aabbs": [
+    {
+      "label": "Cổng Rồng Phượng (Cánh Trái)",
+      "minX": -9.35,
+      "maxX": -1.55,
+      "minZ": 13.175,
+      "maxZ": 13.825
+    },
+    {
+      "label": "Cổng Rồng Phượng (Cánh Phải)",
+      "minX": 1.55,
+      "maxX": 9.35,
+      "minZ": 13.175,
+      "maxZ": 13.825
+    },
+    {
+      "label": "Vách Trái Rạp Cưới",
+      "minX": -9.575,
+      "maxX": -9.125,
+      "minZ": -12.15,
+      "maxZ": 20.65
+    },
+    {
+      "label": "Vách Phải Rạp Cưới",
+      "minX": 9.125,
+      "maxX": 9.575,
+      "minZ": -12.15,
+      "maxZ": 20.65
+    },
+    {
+      "label": "Quầy Lễ Tân & Hòm Mừng Cưới",
+      "minX": -7.175,
+      "maxX": -4.125,
+      "minZ": 16.275,
+      "maxZ": 17.325
+    },
+    {
+      "label": "Kiosk Quét Mã QR Check-In",
+      "minX": -4.01,
+      "maxX": -3.09,
+      "minZ": 16.74,
+      "maxZ": 17.46
+    },
+    {
+      "label": "Bảng Chào Lễ Tân Hôn",
+      "minX": -4.175,
+      "maxX": -2.325,
+      "minZ": 14.375,
+      "maxZ": 14.925
+    },
+    {
+      "label": "Bục Photobooth Song Hỷ & NT",
+      "minX": 3.0,
+      "maxX": 8.1,
+      "minZ": 14.875,
+      "maxZ": 16.025
+    },
+    {
+      "label": "Mép Sân Khấu Trái",
+      "minX": -5.8,
+      "maxX": -1.4,
+      "minZ": -8.525,
+      "maxZ": -8.175
+    },
+    {
+      "label": "Mép Sân Khấu Phải",
+      "minX": 1.4,
+      "maxX": 5.8,
+      "minZ": -8.525,
+      "maxZ": -8.175
+    },
+    {
+      "label": "Bục Bánh Cưới 5 Tầng",
+      "minX": -4.025,
+      "maxX": -2.875,
+      "minZ": -9.725,
+      "maxZ": -8.675
+    },
+    {
+      "label": "Tháp Ly Champagne",
+      "minX": 2.86,
+      "maxX": 4.04,
+      "minZ": -9.725,
+      "maxZ": -8.675
+    },
+    {
+      "label": "Bàn 6 Tráp Mâm Quả",
+      "minX": 1.9,
+      "maxX": 3.8,
+      "minZ": -8.04,
+      "maxZ": -7.06
+    },
+    {
+      "label": "Dàn Trống Ban Nhạc",
+      "minX": 1.525,
+      "maxX": 2.975,
+      "minZ": -11.025,
+      "maxZ": -9.875
+    },
+    {
+      "label": "Đàn Keyboard Ban Nhạc",
+      "minX": -3.175,
+      "maxX": -1.725,
+      "minZ": -10.775,
+      "maxZ": -9.925
+    },
+    {
+      "label": "Tháp Loa Trái",
+      "minX": -7.325,
+      "maxX": -6.375,
+      "minZ": -9.3,
+      "maxZ": -8.4
+    },
+    {
+      "label": "Tháp Loa Phải",
+      "minX": 6.375,
+      "maxX": 7.325,
+      "minZ": -9.3,
+      "maxZ": -8.4
+    },
+    {
+      "label": "Bàn Kỹ Thuật Âm Thanh FOH",
+      "minX": -8.475,
+      "maxX": -6.725,
+      "minZ": 12.175,
+      "maxZ": 13.025
+    }
+  ],
+  "circles": [
+    {
+      "x": -6.65,
+      "z": 10.4,
+      "r": 1.36,
+      "label": "Bàn Tiệc 01"
+    },
+    {
+      "x": -3.15,
+      "z": 10.4,
+      "r": 1.36,
+      "label": "Bàn Tiệc 02"
+    },
+    {
+      "x": 3.15,
+      "z": 10.4,
+      "r": 1.36,
+      "label": "Bàn Tiệc 03"
+    },
+    {
+      "x": 6.65,
+      "z": 10.4,
+      "r": 1.36,
+      "label": "Bàn Tiệc 04"
+    },
+    {
+      "x": -6.65,
+      "z": 6.5,
+      "r": 1.36,
+      "label": "Bàn Tiệc 05"
+    },
+    {
+      "x": -3.15,
+      "z": 6.5,
+      "r": 1.36,
+      "label": "Bàn Tiệc 06"
+    },
+    {
+      "x": 3.15,
+      "z": 6.5,
+      "r": 1.36,
+      "label": "Bàn Tiệc 07"
+    },
+    {
+      "x": 6.65,
+      "z": 6.5,
+      "r": 1.36,
+      "label": "Bàn Tiệc 08"
+    },
+    {
+      "x": -6.65,
+      "z": 2.6,
+      "r": 1.36,
+      "label": "Bàn Tiệc 09"
+    },
+    {
+      "x": -3.15,
+      "z": 2.6,
+      "r": 1.36,
+      "label": "Bàn Tiệc 10"
+    },
+    {
+      "x": 3.15,
+      "z": 2.6,
+      "r": 1.36,
+      "label": "Bàn Tiệc 11"
+    },
+    {
+      "x": 6.65,
+      "z": 2.6,
+      "r": 1.36,
+      "label": "Bàn Tiệc 12"
+    },
+    {
+      "x": -6.65,
+      "z": -1.3,
+      "r": 1.36,
+      "label": "Bàn Tiệc 13"
+    },
+    {
+      "x": -3.15,
+      "z": -1.3,
+      "r": 1.36,
+      "label": "Bàn Tiệc 14"
+    },
+    {
+      "x": 3.15,
+      "z": -1.3,
+      "r": 1.36,
+      "label": "Bàn Tiệc 15"
+    },
+    {
+      "x": 6.65,
+      "z": -1.3,
+      "r": 1.36,
+      "label": "Bàn Tiệc 16"
+    },
+    {
+      "x": -2.15,
+      "z": 26.0,
+      "r": 0.34,
+      "label": "Trụ Hoa Pha Lê"
+    },
+    {
+      "x": 2.15,
+      "z": 26.0,
+      "r": 0.34,
+      "label": "Trụ Hoa Pha Lê"
+    },
+    {
+      "x": -2.15,
+      "z": 21.2,
+      "r": 0.34,
+      "label": "Trụ Hoa Pha Lê"
+    },
+    {
+      "x": 2.15,
+      "z": 21.2,
+      "r": 0.34,
+      "label": "Trụ Hoa Pha Lê"
+    },
+    {
+      "x": -2.15,
+      "z": 16.8,
+      "r": 0.34,
+      "label": "Trụ Hoa Pha Lê"
+    },
+    {
+      "x": 2.15,
+      "z": 16.8,
+      "r": 0.34,
+      "label": "Trụ Hoa Pha Lê"
+    },
+    {
+      "x": -1.48,
+      "z": 10.5,
+      "r": 0.34,
+      "label": "Trụ Hoa Pha Lê"
+    },
+    {
+      "x": 1.48,
+      "z": 10.5,
+      "r": 0.34,
+      "label": "Trụ Hoa Pha Lê"
+    },
+    {
+      "x": -1.48,
+      "z": 6.5,
+      "r": 0.34,
+      "label": "Trụ Hoa Pha Lê"
+    },
+    {
+      "x": 1.48,
+      "z": 6.5,
+      "r": 0.34,
+      "label": "Trụ Hoa Pha Lê"
+    },
+    {
+      "x": -1.48,
+      "z": 2.5,
+      "r": 0.34,
+      "label": "Trụ Hoa Pha Lê"
+    },
+    {
+      "x": 1.48,
+      "z": 2.5,
+      "r": 0.34,
+      "label": "Trụ Hoa Pha Lê"
+    },
+    {
+      "x": -1.48,
+      "z": -1.5,
+      "r": 0.34,
+      "label": "Trụ Hoa Pha Lê"
+    },
+    {
+      "x": 1.48,
+      "z": -1.5,
+      "r": 0.34,
+      "label": "Trụ Hoa Pha Lê"
+    },
+    {
+      "x": -6.8,
+      "z": 25.4,
+      "r": 0.72,
+      "label": "Khung Ảnh Cưới"
+    },
+    {
+      "x": -6.8,
+      "z": 22.4,
+      "r": 0.72,
+      "label": "Khung Ảnh Cưới"
+    },
+    {
+      "x": 6.8,
+      "z": 25.4,
+      "r": 0.72,
+      "label": "Khung Ảnh Cưới"
+    },
+    {
+      "x": 6.8,
+      "z": 22.4,
+      "r": 0.72,
+      "label": "Khung Ảnh Cưới"
+    }
+  ],
+  "elevations": [
+    {
+      "minX": -5.75,
+      "maxX": 5.75,
+      "minZ": -11.4,
+      "maxZ": -8.4,
+      "height": 0.65,
+      "label": "Sân Khấu Chính"
+    },
+    {
+      "minX": -1.45,
+      "maxX": 1.45,
+      "minZ": -8.42,
+      "maxZ": -5.2,
+      "height": 0.45,
+      "label": "Sàn Catwalk"
+    },
+    {
+      "minX": -1.35,
+      "maxX": 1.35,
+      "minZ": -5.22,
+      "maxZ": -4.65,
+      "height": 0.22,
+      "label": "Bậc Lên Catwalk"
+    }
+  ],
+  "zones": [
+    {
+      "id": "plaza_gate",
+      "label": "Cổng Quảng Trường Trung Tâm",
+      "x": 0.0,
+      "z": 25.4,
+      "r": 4.2
+    },
+    {
+      "id": "qr_checkin",
+      "label": "Quầy Lễ Tân & Quét Mã QR Check-In",
+      "x": -3.4,
+      "z": 18.2,
+      "r": 3.8
+    },
+    {
+      "id": "photobooth",
+      "label": "Khu Photobooth Song Hỷ & NT",
+      "x": 3.4,
+      "z": 18.2,
+      "r": 3.8
+    },
+    {
+      "id": "dragon_gate",
+      "label": "Cổng Rồng Phượng Bạch Ngọc 3D",
+      "x": 0.0,
+      "z": 15.6,
+      "r": 3.2
+    },
+    {
+      "id": "banquet_hall",
+      "label": "Đại Sảnh Tiệc Bầu Trời Sao",
+      "x": 0.0,
+      "z": 5.5,
+      "r": 6.4
+    },
+    {
+      "id": "ceremony_stage",
+      "label": "Sân Khấu Nghi Lễ & Livestream LED",
+      "x": 0.0,
+      "z": -5.5,
+      "r": 5.8
+    }
+  ]
+}

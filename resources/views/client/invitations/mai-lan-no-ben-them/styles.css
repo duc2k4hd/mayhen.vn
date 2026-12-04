@@ -335,8 +335,8 @@ body.mayhen_invitation_scroll_locked {
 
 /* ---- 9. SECTION 1: HERO — GOLD OVAL ARCH + JASMINE FLORALS ---- */
 .mayhen_invitation_hero {
-    min-height: 690px;
-    padding: 46px 24px 40px;
+    min-height: 640px;
+    padding: 24px 18px 28px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -376,9 +376,9 @@ body.mayhen_invitation_scroll_locked {
     position: relative;
     z-index: 2;
     width: 100%;
-    max-width: 342px;
-    min-height: 580px;
-    padding: 58px 26px 56px;
+    max-width: 350px;
+    min-height: 586px;
+    padding: 28px 22px 24px;
     border: 2.5px solid var(--mayhen-jas-gold-line);
     border-radius: 999px;
     background: radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.92) 0%, rgba(250, 250, 247, 0.75) 100%);
@@ -391,29 +391,29 @@ body.mayhen_invitation_scroll_locked {
 }
 
 .mayhen_invitation_hero_heart_leaf {
-    width: 48px;
-    margin-bottom: 14px;
+    width: 34px;
+    margin-bottom: 6px;
 }
 
 .mayhen_invitation_hero_kicker {
-    margin: 0 0 14px;
+    margin: 0 0 6px;
     font-family: var(--mayhen-jas-font-serif);
-    font-size: 0.72rem;
+    font-size: 0.68rem;
     letter-spacing: 0.16em;
     color: var(--mayhen-jas-gold);
 }
 
 .mayhen_invitation_hero_goldline {
-    width: 156px;
-    margin-bottom: 26px;
+    width: 130px;
+    margin-bottom: 10px;
 }
 
 .mayhen_invitation_hero_names {
-    margin: 0 0 30px;
+    margin: 0 0 12px;
     font-family: var(--mayhen-jas-font-display);
-    font-size: clamp(2.15rem, 9.5vw, 2.75rem);
+    font-size: clamp(1.75rem, 7.6vw, 2.15rem);
     font-weight: 400;
-    line-height: 1.15;
+    line-height: 1.12;
     color: var(--mayhen-jas-green);
     display: flex;
     flex-direction: column;
@@ -422,14 +422,50 @@ body.mayhen_invitation_scroll_locked {
 
 .mayhen_invitation_hero_amp {
     font-family: 'Alex Brush', cursive;
-    font-size: 2rem;
+    font-size: 1.55rem;
     line-height: 1;
-    margin: 8px 0;
+    margin: 3px 0;
     color: var(--mayhen-jas-gold);
 }
 
+.mayhen_invitation_hero_media {
+    position: relative;
+    z-index: 2;
+    margin: 0 auto;
+    width: 226px;
+    max-width: 84%;
+    aspect-ratio: 4 / 4.75;
+    padding: 5px;
+    border-radius: 999px;
+    border: 1.5px solid var(--mayhen-jas-gold-line);
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.96), rgba(246, 241, 230, 0.92));
+    box-shadow: 0 12px 28px rgba(46, 71, 51, 0.16), inset 0 0 0 1px rgba(169, 135, 78, 0.25);
+}
+
+.mayhen_invitation_hero_media_inner {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.mayhen_invitation_hero_photo {
+    width: 100%;
+    height: 100%;
+    display: block;
+    border-radius: 999px;
+    object-fit: cover;
+    object-position: center 42%;
+}
+
 .mayhen_invitation_hero_deco {
-    width: 132px;
+    position: relative;
+    z-index: 3;
+    width: 72px;
+    margin-top: -18px;
+    pointer-events: none;
+    filter: drop-shadow(0 6px 12px rgba(46, 71, 51, 0.16));
 }
 
 /* ---- 10. SECTION 2: PARENTS & FORMAL ANNOUNCEMENT ---- */
@@ -1009,5 +1045,7 @@ body.mayhen_invitation_scroll_locked {
 
 @media (max-width: 360px) {
     .mayhen_invitation_section { padding: 24px 14px; }
+    .mayhen_invitation_hero_oval { padding: 30px 18px 28px; min-height: 556px; }
+    .mayhen_invitation_hero_media { width: 192px; }
     .mayhen_invitation_qr_grid { grid-template-columns: 1fr; }
 }

@@ -311,6 +311,19 @@
                     </h1>
                 </div>
 
+                <figure class="mayhen_invitation_hero_media mayhen_invitation_reveal">
+                    <span class="mayhen_invitation_hero_media_inner">
+                        <img
+                            class="mayhen_invitation_hero_photo"
+                            src="{{ $heroPhoto }}"
+                            alt="Ảnh đại diện {{ $groomName }} và {{ $brideName }}"
+                            data-sync-target="cover_photo_url"
+                            loading="eager"
+                            fetchpriority="high"
+                        >
+                    </span>
+                </figure>
+
                 <div class="mayhen_invitation_hero_palace_wrap">
                     <img class="mayhen_invitation_hero_palace" src="{{ $assetBase }}/images/house2-decoration.webp" alt="Cung điện Thanh Cung Lam" loading="eager">
                     <img class="mayhen_invitation_hero_flower mayhen_invitation_hero_flower--l" src="{{ $assetBase }}/images/flower3-decoration.webp" alt="" aria-hidden="true">

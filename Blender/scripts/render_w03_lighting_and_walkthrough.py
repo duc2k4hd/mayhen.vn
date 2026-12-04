@@ -7,6 +7,7 @@ and generates the 3D Venue Walkthrough MP4 video from the master W03 .blend file
 import math
 import os
 import subprocess
+import sys
 import bpy
 
 
@@ -47,21 +48,23 @@ def main():
     except Exception as exc:
         print("CUDA note:", exc)
 
-    scene.cycles.samples = 40
+    scene.cycles.samples = 36
     scene.cycles.use_denoising = True
     scene.render.resolution_x = 1280
     scene.render.resolution_y = 720
     scene.render.image_settings.file_format = "PNG"
+    scene.frame_set(12)
 
     world = scene.world
     bg_node = world.node_tree.nodes.get("Background")
-    sun_obj = bpy.data.objects.get("Sun_Exterior")
+    sun_obj = bpy.data.objects.get("Sun_City")
     sun_data = sun_obj.data
 
     foyer_fills = [
-        bpy.data.objects.get("Fill_Foyer_Left"),
-        bpy.data.objects.get("Fill_Foyer_Right_Photobooth"),
-        bpy.data.objects.get("Fill_Foyer_Center_Portal"),
+        bpy.data.objects.get("Fill_Plaza_Entrance"),
+        bpy.data.objects.get("Fill_Foyer_Left_QR"),
+        bpy.data.objects.get("Fill_Foyer_Right_PB"),
+        bpy.data.objects.get("Fill_DragonPhoenix_Gate"),
     ]
     hall_fills = [
         bpy.data.objects.get("Fill_Hall_South"),
@@ -69,58 +72,97 @@ def main():
         bpy.data.objects.get("Fill_Hall_North"),
     ]
     stage_fill = bpy.data.objects.get("Fill_Stage_Front")
-    chan_lights = [o for o in bpy.data.objects if o.name.startswith("Chandelier_") and o.type == "LIGHT"]
+    chan_lights = [o for o in bpy.data.objects if o.name.startswith("Chandelier_Light_") and o.type == "LIGHT"]
+
+    city_emissive_mats = [
+        bpy.data.materials.get("Mat_City_Tower_Glass"),
+        bpy.data.materials.get("Mat_City_Shophouse_Facade"),
+        bpy.data.materials.get("Mat_City_Shopfront_Glass"),
+        bpy.data.materials.get("Mat_City_Lamp_Glow"),
+    ]
+
+    def set_city_night_glow(scale_val):
+        for cm in city_emissive_mats:
+            if not cm or not cm.use_nodes:
+                continue
+            bsdf = cm.node_tree.nodes.get("Principled BSDF")
+            if bsdf and "Emission Strength" in bsdf.inputs:
+                base_val = 2.6 if cm.name == "Mat_City_Lamp_Glow" else (1.3 if cm.name == "Mat_City_Shopfront_Glass" else 1.8)
+                bsdf.inputs["Emission Strength"].default_value = base_val * scale_val
+
+    def set_business_phase(phase_key):
+        is_prep = phase_key == "DAWN_05H"
+        is_arrival = phase_key == "MORNING_08H"
+        is_ceremony = not is_prep and not is_arrival
+        for obj in bpy.data.objects:
+            if obj.name.startswith("NPC_Ceremony_"):
+                obj.hide_render = not is_ceremony
+            elif obj.name.startswith("NPC_Arrival_"):
+                obj.hide_render = not is_arrival
 
     presets = [
         (
+            "DAWN_05H",
             "w03_lighting_01_dawn_05h.png",
-            (0.10, 0.16, 0.36, 1.0), 0.35,        # World sky: Cool pre-dawn indigo
-            1.2, (0.55, 0.68, 1.0), (80, 12, 35), # Sun: Low cool-rose horizon
-            110.0, (0.48, 0.62, 0.95),            # Foyer fills: Early dawn blue twilight
-            160.0, (0.95, 0.82, 0.65),            # Hall fills: Dim warm prep lights
-            260.0,                                # Chandeliers: 60% prep glow
-            340.0, (1.0, 0.85, 0.62),             # Stage fill
+            (0.16, 0.22, 0.42, 1.0), 0.70,        # World sky: Cool pre-dawn indigo
+            1.6, (1.0, 0.70, 0.50), (78, 12, 35), # Sun: Low rose-amber horizon
+            170.0, (0.72, 0.80, 1.0),             # Plaza/Foyer fills
+            180.0, (1.0, 0.86, 0.68),             # Hall fills
+            200.0,                                # Chandeliers: prep mode
+            320.0, (1.0, 0.88, 0.70),             # Stage fill
+            0.85,                                 # City lights
         ),
         (
+            "MORNING_08H",
             "w03_lighting_02_morning_08h.png",
-            (0.62, 0.80, 0.98, 1.0), 0.95,        # World sky: Fresh morning blue
-            4.5, (1.0, 0.92, 0.76), (64, 18, 28), # Sun: Crisp morning golden angle
-            340.0, (1.0, 0.94, 0.82),             # Foyer fills: Warm morning daylight
-            310.0, (1.0, 0.96, 0.90),             # Hall fills
-            220.0,                                # Chandeliers
-            480.0, (1.0, 0.94, 0.86),             # Stage fill
+            (0.58, 0.78, 0.98, 1.0), 1.30,        # World sky: Fresh morning blue
+            4.2, (1.0, 0.96, 0.88), (56, 15, 25), # Sun: Crisp morning golden angle
+            260.0, (1.0, 0.95, 0.86),             # Plaza/Foyer fills
+            250.0, (1.0, 0.96, 0.90),             # Hall fills
+            210.0,                                # Chandeliers
+            420.0, (1.0, 0.94, 0.86),             # Stage fill
+            0.18,                                 # City lights dim in daylight
         ),
         (
+            "NOON_12H",
             "w03_lighting_03_noon_12h.png",
-            (0.88, 0.95, 1.00, 1.0), 1.45,        # World sky: Bright high-noon sky
-            6.5, (1.0, 1.0, 0.98), (16, 4, 8),    # Sun: Overhead bright white
-            620.0, (0.98, 0.99, 1.00),            # Foyer fills: High-key daylight
-            460.0, (0.98, 0.98, 1.00),            # Hall fills: Bright daytime reception
-            260.0,                                # Chandeliers
-            620.0, (1.0, 0.98, 0.95),             # Stage fill
+            (0.76, 0.88, 1.00, 1.0), 1.60,        # World sky: Bright high-noon sky
+            5.5, (1.0, 0.99, 0.96), (20, 6, 12),  # Sun: Overhead bright daylight
+            340.0, (0.98, 0.99, 1.00),            # Plaza/Foyer fills
+            320.0, (0.98, 0.98, 1.00),            # Hall fills
+            240.0,                                # Chandeliers
+            500.0, (1.0, 0.98, 0.95),             # Stage fill
+            0.08,                                 # City lights off at noon
         ),
         (
+            "SUNSET_17H",
             "w03_lighting_04_sunset_17h.png",
-            (0.75, 0.28, 0.16, 1.0), 0.75,        # World sky: Deep sunset crimson-amber
-            3.6, (1.0, 0.42, 0.15), (78, -16, -32), # Sun: Golden-hour raking orange
-            320.0, (1.0, 0.54, 0.26),             # Foyer fills: Golden-hour amber glow
-            280.0, (1.0, 0.72, 0.48),             # Hall fills: Warm amber-rose transition
-            340.0,                                # Chandeliers ramping up
-            580.0, (1.0, 0.78, 0.55),             # Stage fill
+            (0.72, 0.30, 0.18, 1.0), 0.90,        # World sky: Deep golden-hour sunset
+            3.4, (1.0, 0.48, 0.20), (76, -18, -32),
+            300.0, (1.0, 0.66, 0.40),             # Plaza/Foyer fills
+            270.0, (1.0, 0.80, 0.58),             # Hall fills
+            310.0,                                # Chandeliers ramping up
+            520.0, (1.0, 0.84, 0.64),             # Stage fill
+            0.95,                                 # City lights turning on
         ),
         (
+            "NIGHT_20H",
             "w03_lighting_05_night_20h.png",
-            (0.02, 0.025, 0.055, 1.0), 0.15,      # World sky: Deep night
-            0.0, (0.4, 0.5, 0.8), (-35, 0, 0),    # Sun: Off (below horizon)
-            150.0, (0.85, 0.75, 0.95),            # Foyer fills: Dramatic evening foyer spotlighting
-            240.0, (1.0, 0.84, 0.64),             # Hall fills: Romantic warm candlelight
-            420.0,                                # Chandeliers: Full 100% sparkling gala power
-            780.0, (1.0, 0.88, 0.68),             # Stage fill: Gala spotlight intensity
+            (0.032, 0.048, 0.095, 1.0), 0.42,     # World sky: Deep night city gala
+            0.45, (0.62, 0.74, 1.0), (48, 15, -20),
+            360.0, (1.0, 0.89, 0.74),             # Plaza/Foyer warm gala wash
+            320.0, (1.0, 0.88, 0.72),             # Hall fills
+            420.0,                                # Chandeliers: Full sparkling gala power
+            620.0, (1.0, 0.90, 0.74),             # Stage fill
+            1.20,                                 # City lights vibrant night
         ),
     ]
 
-    scene.camera = bpy.data.objects.get("Cam_PBR_02_Foyer_Entrance")
+    # Render 5-timeframe showcase from City Plaza Front so both City Skyline + Wedding Pavilion shift dramatically!
+    walkthrough_only = "--walkthrough-only" in sys.argv
+    scene.camera = bpy.data.objects.get("Cam_PBR_07_City_Plaza_Front") or bpy.data.objects.get("Cam_PBR_02_Foyer_Entrance")
     for (
+        phase_key,
         fname,
         sky_col, sky_str,
         s_e, s_col, s_rot,
@@ -128,7 +170,12 @@ def main():
         hall_e, hall_col,
         chan_e,
         stg_e, stg_col,
+        city_glow,
     ) in presets:
+        if walkthrough_only and phase_key != "NIGHT_20H":
+            continue
+        set_business_phase(phase_key)
+        set_city_night_glow(city_glow)
         bg_node.inputs["Color"].default_value = sky_col
         bg_node.inputs["Strength"].default_value = sky_str
         sun_data.energy = s_e
@@ -149,37 +196,37 @@ def main():
             stage_fill.data.energy = stg_e
             stage_fill.data.color = stg_col
 
-        scene.render.filepath = os.path.join(RENDER_DIR, fname)
-        bpy.ops.render.render(write_still=True)
-        print("RENDERED_TIMEFRAME:", fname)
+        if not walkthrough_only:
+            scene.render.filepath = os.path.join(RENDER_DIR, fname)
+            bpy.ops.render.render(write_still=True)
+            print("RENDERED_TIMEFRAME:", fname)
 
-    # Save the Night Gala state back to master .blend
-    bpy.ops.wm.save_as_mainfile(filepath=BLEND_PATH)
-
-    # Now render a smooth 60-frame (24fps) Walkthrough Video from Exterior Dragon-Phoenix Gate (-23.2m) -> Aisle -> Stage (+3.5m)
+    # Render smooth 60-frame (24fps, 2.5s) Photorealistic Cycles GPU Walkthrough from City Plaza (-27.8m) -> Dragon-Phoenix Gate -> Aisle -> Stage (+3.5m)
     import shutil
+    shutil.rmtree(WALKTHROUGH_FRAMES_DIR, ignore_errors=True)
     os.makedirs(WALKTHROUGH_FRAMES_DIR, exist_ok=True)
     walk_cam_d = bpy.data.cameras.new("Cam_Walkthrough")
-    walk_cam_d.lens = 18.0
+    walk_cam_d.lens = 19.0
+    walk_cam_d.clip_end = 450.0
     walk_cam_o = bpy.data.objects.new("Cam_Walkthrough", walk_cam_d)
     scene.collection.objects.link(walk_cam_o)
     scene.camera = walk_cam_o
 
-    # Use EEVEE for fast 60-frame walkthrough sequence
-    scene.render.engine = "BLENDER_EEVEE"
+    # Use Cycles GPU CUDA + OpenImageDenoise (fast, stable, zero EEVEE headless VRAM spikes, path-traced quality!)
+    scene.render.engine = "CYCLES"
+    scene.cycles.samples = 16
+    scene.cycles.use_denoising = True
     scene.render.resolution_x = 960
     scene.render.resolution_y = 540
 
     total_frames = 60
     for f in range(1, total_frames + 1):
-        scene.frame_set(f)
+        scene.frame_set((f % 72) + 1)
         t = (f - 1) / float(total_frames - 1)
-        # Smooth ease-in-out S-curve from Y = -23.2m to Y = +3.5m
         smooth_t = t * t * (3.0 - 2.0 * t)
-        cam_y = -23.2 + (3.5 - (-23.2)) * smooth_t
-        # Gentle head-bob & look-up toward chandelier/stage
-        cam_z = 1.62 + 0.04 * math.sin(t * math.pi)
-        pitch_deg = 89.5 + 1.5 * math.sin(t * math.pi)
+        cam_y = -27.8 + (3.5 - (-27.8)) * smooth_t
+        cam_z = 1.66 + 0.05 * math.sin(t * math.pi)
+        pitch_deg = 90.0 + 1.5 * math.sin(t * math.pi)
         walk_cam_o.location = (0.0, cam_y, cam_z)
         walk_cam_o.rotation_euler = (math.radians(pitch_deg), 0.0, 0.0)
 

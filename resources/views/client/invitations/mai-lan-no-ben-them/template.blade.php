@@ -315,6 +315,19 @@
                         <span data-sync-target="bride_name">{{ mb_strtoupper($brideName, 'UTF-8') }}</span>
                     </h1>
 
+                    <figure class="mayhen_invitation_hero_media">
+                        <span class="mayhen_invitation_hero_media_inner">
+                            <img
+                                class="mayhen_invitation_hero_photo"
+                                src="{{ $heroPhoto }}"
+                                alt="Ảnh đại diện {{ $groomName }} và {{ $brideName }}"
+                                data-sync-target="cover_photo_url"
+                                loading="eager"
+                                fetchpriority="high"
+                            >
+                        </span>
+                    </figure>
+
                     <img class="mayhen_invitation_hero_deco" src="{{ $assetBase }}/images/flower-decoration.webp" alt="" aria-hidden="true">
                 </div>
             </section>
