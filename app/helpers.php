@@ -140,3 +140,72 @@ if (! function_exists('safe_ai_markdown_inline')) {
         return SafeAiMarkdownFormatter::toInlineHtml($text);
     }
 }
+
+if (! function_exists('client_chrome_etag_salt')) {
+    /**
+     * Trả về mtime mới nhất của các layout/component dùng chung (head, header, footer, bottom-nav)
+     * để ETag của mọi trang client tự động làm mới mỗi khi cập nhật thanh điều hướng hoặc giao diện chung.
+     */
+    function client_chrome_etag_salt(): int
+    {
+        static $cachedMtime = null;
+        if ($cachedMtime !== null) {
+            return $cachedMtime;
+        }
+
+        $files = [
+            resource_path('views/client/layouts/master.blade.php'),
+            resource_path('views/client/components/head.blade.php'),
+            resource_path('views/client/components/header.blade.php'),
+            resource_path('views/client/components/footer.blade.php'),
+            resource_path('views/client/components/bottom-nav.blade.php'),
+        ];
+
+        $max = 0;
+        foreach ($files as $file) {
+            if (is_file($file)) {
+                $t = (int) @filemtime($file);
+                if ($t > $max) {
+                    $max = $t;
+                }
+            }
+        }
+
+        return $cachedMtime = $max;
+    }
+}
+
+
+if (! function_exists('client_chrome_etag_salt')) {
+    /**
+     * Trả về mtime mới nhất của các layout/component dùng chung (head, header, footer, bottom-nav)
+     * để ETag của mọi trang client tự động làm mới mỗi khi cập nhật thanh điều hướng hoặc giao diện chung.
+     */
+    function client_chrome_etag_salt(): int
+    {
+        static $cachedMtime = null;
+        if ($cachedMtime !== null) {
+            return $cachedMtime;
+        }
+
+        $files = [
+            resource_path('views/client/layouts/master.blade.php'),
+            resource_path('views/client/components/head.blade.php'),
+            resource_path('views/client/components/header.blade.php'),
+            resource_path('views/client/components/footer.blade.php'),
+            resource_path('views/client/components/bottom-nav.blade.php'),
+        ];
+
+        $max = 0;
+        foreach ($files as $file) {
+            if (is_file($file)) {
+                $t = (int) @filemtime($file);
+                if ($t > $max) {
+                    $max = $t;
+                }
+            }
+        }
+
+        return $cachedMtime = $max;
+    }
+}

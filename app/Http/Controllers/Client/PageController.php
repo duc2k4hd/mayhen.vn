@@ -127,7 +127,8 @@ class PageController extends Controller
     {
         if (self::$pricingEtagBase === null || self::$pricingLastModified === null) {
             $viewPath = resource_path('views/client/pages/pricing.blade.php');
-            $mtime = file_exists($viewPath) ? (int) filemtime($viewPath) : 1731600000;
+            $pageMtime = file_exists($viewPath) ? (int) filemtime($viewPath) : 1731600000;
+            $mtime = max($pageMtime, client_chrome_etag_salt());
             $plans = self::getCachedPlans();
             $plansSignature = $plans->map(fn ($p) => $p->id.':'.$p->price.':'.$p->slug)->join('|');
 
@@ -154,13 +155,48 @@ class PageController extends Controller
         }
 
         $viewPath = resource_path('views/client/pages/services.blade.php');
-        $mtime = file_exists($viewPath) ? (int) filemtime($viewPath) : 1731600000;
+        $pageMtime = file_exists($viewPath) ? (int) filemtime($viewPath) : 1731600000;
+        $mtime = max($pageMtime, client_chrome_etag_salt());
         $etag = '"mayhen_services_'.md5(config('app.version', '1.0.0').'_'.$mtime.'_'.PlatformSetting::getBrandName()).'"';
 
         self::$servicesEtag = $etag;
         self::$servicesLastModified = $mtime;
 
         return [$etag, $mtime];
+    }
+
+    /**
+     * Helper thống nhất trả response cho trang tĩnh khách vãng lai:
+     * - Tắt ETag/304 & max-age trên local/testing để sửa Blade thấy ngay.
+     * - Production: kết hợp scheme + host + ETag + Last-Modified chuẩn Edge CDN.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    protected function respondCachedPage(Request $request, string $view, array $data, string $etag, int $mtime): Response
+    {
+        if (app()->environment(['local', 'testing'])) {
+            return response()
+                ->view($view, $data)
+                ->header('Cache-Control', 'no-cache, private');
+        }
+
+        $scopedEtag = '"'.trim($etag, '"').'_'.substr(md5($request->getSchemeAndHttpHost()), 0, 8).'"';
+        $lastModified = gmdate('D, d M Y H:i:s', $mtime).' GMT';
+        $cacheControl = 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400';
+
+        $clientEtag = $request->header('If-None-Match');
+        if ($clientEtag && trim($clientEtag) === $scopedEtag) {
+            return response('', 304)
+                ->header('ETag', $scopedEtag)
+                ->header('Last-Modified', $lastModified)
+                ->header('Cache-Control', $cacheControl);
+        }
+
+        return response()
+            ->view($view, $data)
+            ->header('ETag', $scopedEtag)
+            ->header('Last-Modified', $lastModified)
+            ->header('Cache-Control', $cacheControl);
     }
 
     /**
@@ -172,29 +208,13 @@ class PageController extends Controller
      */
     public function services(Request $request): Response|View
     {
-        // 1. Đối với người dùng đã đăng nhập: Phục vụ view động, không cache public để bảo toàn trạng thái header
         if ($request->user() !== null) {
             return view('client.pages.services');
         }
 
-        // 2. Đối với khách vãng lai: Tối ưu Static RAM + ETag / 304 + Edge CDN
         [$etag, $mtime] = self::resolveServicesCacheMeta();
 
-        // 3. Kiểm tra Header If-None-Match của Client / CDN Cloudflare
-        $clientEtag = $request->header('If-None-Match');
-        if ($clientEtag && trim($clientEtag) === $etag) {
-            return response('', 304)
-                ->header('ETag', $etag)
-                ->header('Last-Modified', gmdate('D, d M Y H:i:s', $mtime).' GMT')
-                ->header('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
-        }
-
-        // 4. Trả về response HTML hoàn chỉnh kèm header tối ưu CDN
-        return response()
-            ->view('client.pages.services')
-            ->header('ETag', $etag)
-            ->header('Last-Modified', gmdate('D, d M Y H:i:s', $mtime).' GMT')
-            ->header('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
+        return $this->respondCachedPage($request, 'client.pages.services', [], $etag, $mtime);
     }
 
     /**
@@ -238,21 +258,7 @@ class PageController extends Controller
         $invitationParam = $request->query('invitation_id') ?: $request->query('invitation');
         [$etag, $mtime] = self::resolvePricingCacheMeta($invitationParam ? (string) $invitationParam : null);
 
-        // 3. Kiểm tra Header If-None-Match của Client / CDN Cloudflare
-        $clientEtag = $request->header('If-None-Match');
-        if ($clientEtag && trim($clientEtag) === $etag) {
-            return response('', 304)
-                ->header('ETag', $etag)
-                ->header('Last-Modified', gmdate('D, d M Y H:i:s', $mtime).' GMT')
-                ->header('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
-        }
-
-        // 4. Trả về response HTML hoàn chỉnh kèm header tối ưu CDN
-        return response()
-            ->view('client.pages.pricing', ['plans' => $plans])
-            ->header('ETag', $etag)
-            ->header('Last-Modified', gmdate('D, d M Y H:i:s', $mtime).' GMT')
-            ->header('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
+        return $this->respondCachedPage($request, 'client.pages.pricing', ['plans' => $plans], $etag, $mtime);
     }
 
     protected static function resolveStaticPageMeta(string $viewFile, string $key): array
@@ -262,7 +268,8 @@ class PageController extends Controller
         }
 
         $viewPath = resource_path("views/client/pages/{$viewFile}.blade.php");
-        $mtime = file_exists($viewPath) ? (int) filemtime($viewPath) : 1731600000;
+        $pageMtime = file_exists($viewPath) ? (int) filemtime($viewPath) : 1731600000;
+        $mtime = max($pageMtime, client_chrome_etag_salt());
         $etag = '"mayhen_'.$key.'_'.md5(config('app.version', '1.0.0').'_'.$mtime.'_'.PlatformSetting::getBrandName()).'"';
 
         return self::$staticPagesMeta[$key] = [$etag, $mtime];
@@ -276,19 +283,7 @@ class PageController extends Controller
 
         [$etag, $mtime] = self::resolveStaticPageMeta('about', 'about');
 
-        $clientEtag = $request->header('If-None-Match');
-        if ($clientEtag && trim($clientEtag) === $etag) {
-            return response('', 304)
-                ->header('ETag', $etag)
-                ->header('Last-Modified', gmdate('D, d M Y H:i:s', $mtime).' GMT')
-                ->header('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
-        }
-
-        return response()
-            ->view('client.pages.about')
-            ->header('ETag', $etag)
-            ->header('Last-Modified', gmdate('D, d M Y H:i:s', $mtime).' GMT')
-            ->header('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
+        return $this->respondCachedPage($request, 'client.pages.about', [], $etag, $mtime);
     }
 
     /**
@@ -303,7 +298,8 @@ class PageController extends Controller
         }
 
         $viewPath = resource_path('views/client/pages/contact.blade.php');
-        $mtime = file_exists($viewPath) ? (int) filemtime($viewPath) : 1731600000;
+        $pageMtime = file_exists($viewPath) ? (int) filemtime($viewPath) : 1731600000;
+        $mtime = max($pageMtime, client_chrome_etag_salt());
         $etag = '"mayhen_contact_'.md5(config('app.version', '1.0.0').'_'.$mtime.'_'.PlatformSetting::getBrandName()).'"';
 
         self::$contactEtag = $etag;
@@ -321,30 +317,13 @@ class PageController extends Controller
      */
     public function contact(Request $request): Response|View
     {
-        // 1. Đối với người dùng đã đăng nhập hoặc khi session có flash message:
-        // Phục vụ view động để bảo toàn trạng thái header hoặc thông báo thành công.
         if ($request->user() !== null || session()->has('contact_success') || session()->has('errors')) {
             return view('client.pages.contact');
         }
 
-        // 2. Đối với khách vãng lai: Tối ưu Static RAM + ETag / 304 + Edge CDN
         [$etag, $mtime] = self::resolveContactCacheMeta();
 
-        // 3. Kiểm tra Header If-None-Match của Client / CDN Cloudflare
-        $clientEtag = $request->header('If-None-Match');
-        if ($clientEtag && trim($clientEtag) === $etag) {
-            return response('', 304)
-                ->header('ETag', $etag)
-                ->header('Last-Modified', gmdate('D, d M Y H:i:s', $mtime).' GMT')
-                ->header('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
-        }
-
-        // 4. Trả về response HTML hoàn chỉnh kèm header tối ưu CDN
-        return response()
-            ->view('client.pages.contact')
-            ->header('ETag', $etag)
-            ->header('Last-Modified', gmdate('D, d M Y H:i:s', $mtime).' GMT')
-            ->header('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
+        return $this->respondCachedPage($request, 'client.pages.contact', [], $etag, $mtime);
     }
 
     /**
@@ -437,19 +416,7 @@ class PageController extends Controller
 
         [$etag, $mtime] = self::resolveStaticPageMeta('faq', 'faq');
 
-        $clientEtag = $request->header('If-None-Match');
-        if ($clientEtag && trim($clientEtag) === $etag) {
-            return response('', 304)
-                ->header('ETag', $etag)
-                ->header('Last-Modified', gmdate('D, d M Y H:i:s', $mtime).' GMT')
-                ->header('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
-        }
-
-        return response()
-            ->view('client.pages.faq')
-            ->header('ETag', $etag)
-            ->header('Last-Modified', gmdate('D, d M Y H:i:s', $mtime).' GMT')
-            ->header('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
+        return $this->respondCachedPage($request, 'client.pages.faq', [], $etag, $mtime);
     }
 
     public function terms(Request $request): Response|View
@@ -462,19 +429,7 @@ class PageController extends Controller
 
         [$etag, $mtime] = self::resolveStaticPageMeta('terms', 'terms');
 
-        $clientEtag = $request->header('If-None-Match');
-        if ($clientEtag && trim($clientEtag) === $etag) {
-            return response('', 304)
-                ->header('ETag', $etag)
-                ->header('Last-Modified', gmdate('D, d M Y H:i:s', $mtime).' GMT')
-                ->header('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
-        }
-
-        return response()
-            ->view('client.pages.terms', compact('page'))
-            ->header('ETag', $etag)
-            ->header('Last-Modified', gmdate('D, d M Y H:i:s', $mtime).' GMT')
-            ->header('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
+        return $this->respondCachedPage($request, 'client.pages.terms', compact('page'), $etag, $mtime);
     }
 
     public function privacy(Request $request): Response|View
@@ -487,19 +442,7 @@ class PageController extends Controller
 
         [$etag, $mtime] = self::resolveStaticPageMeta('privacy', 'privacy');
 
-        $clientEtag = $request->header('If-None-Match');
-        if ($clientEtag && trim($clientEtag) === $etag) {
-            return response('', 304)
-                ->header('ETag', $etag)
-                ->header('Last-Modified', gmdate('D, d M Y H:i:s', $mtime).' GMT')
-                ->header('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
-        }
-
-        return response()
-            ->view('client.pages.privacy', compact('page'))
-            ->header('ETag', $etag)
-            ->header('Last-Modified', gmdate('D, d M Y H:i:s', $mtime).' GMT')
-            ->header('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
+        return $this->respondCachedPage($request, 'client.pages.privacy', compact('page'), $etag, $mtime);
     }
 
     public function policyComplaints(Request $request): Response|View
@@ -540,21 +483,9 @@ class PageController extends Controller
             return view($viewPath);
         }
 
-        [$etag, $mtime] = self::resolveStaticPageMeta($cacheKey, $bladeName);
+        [$etag, $mtime] = self::resolveStaticPageMeta($bladeName, $cacheKey);
 
-        $clientEtag = $request->header('If-None-Match');
-        if ($clientEtag && trim($clientEtag) === $etag) {
-            return response('', 304)
-                ->header('ETag', $etag)
-                ->header('Last-Modified', gmdate('D, d M Y H:i:s', $mtime).' GMT')
-                ->header('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
-        }
-
-        return response()
-            ->view($viewPath)
-            ->header('ETag', $etag)
-            ->header('Last-Modified', gmdate('D, d M Y H:i:s', $mtime).' GMT')
-            ->header('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
+        return $this->respondCachedPage($request, $viewPath, [], $etag, $mtime);
     }
 
     public function showPage(string $slug): View

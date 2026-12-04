@@ -58,8 +58,28 @@ class TemplateController extends Controller
             ]);
         }
 
-        // 7. Khách vãng lai: Tối ưu Edge CDN Caching qua ETag & HTTP 304 Not Modified
-        $etag = '"mayhen_tpls_'.md5(
+        // 7. Khách vãng lai: Tối ưu Edge CDN Caching qua ETag & HTTP 304 Not Modified (tắt ở local/testing)
+        $viewData = [
+            'templates' => $templates,
+            'currentCategory' => $category === 'all' ? null : $category,
+            'currentTier' => $tier === 'all' ? null : $tier,
+            'currentSort' => $sort,
+            'currentSearch' => $search,
+            'totalCount' => $totalCount,
+        ];
+
+        if (app()->environment(['local', 'testing'])) {
+            return response()
+                ->view('client.pages.templates', $viewData)
+                ->header('Cache-Control', 'no-cache, private');
+        }
+
+        $bladeMtime = max(
+            (int) @filemtime(resource_path('views/client/pages/templates.blade.php')),
+            client_chrome_etag_salt()
+        );
+        $etag = '"mayhen_tpls_v2_'.md5(
+            $request->getSchemeAndHttpHost().'_'.$bladeMtime.'_'.
             $category.'_'.$tier.'_'.$sort.'_'.$search.'_'.
             $templates->pluck('id')->join(',').'_'.
             $totalCount.'_'.
@@ -69,19 +89,12 @@ class TemplateController extends Controller
         if ($request->header('If-None-Match') === $etag) {
             return response('', 304)
                 ->header('ETag', $etag)
-                ->header('Cache-Control', 'public, max-age=1800, stale-while-revalidate=86400');
+                ->header('Cache-Control', 'public, max-age=300, s-maxage=1800, stale-while-revalidate=86400');
         }
 
         return response()
-            ->view('client.pages.templates', [
-                'templates' => $templates,
-                'currentCategory' => $category === 'all' ? null : $category,
-                'currentTier' => $tier === 'all' ? null : $tier,
-                'currentSort' => $sort,
-                'currentSearch' => $search,
-                'totalCount' => $totalCount,
-            ])
-            ->header('Cache-Control', 'public, max-age=1800, stale-while-revalidate=86400')
+            ->view('client.pages.templates', $viewData)
+            ->header('Cache-Control', 'public, max-age=300, s-maxage=1800, stale-while-revalidate=86400')
             ->header('ETag', $etag);
     }
 
@@ -101,23 +114,32 @@ class TemplateController extends Controller
 
         $similarTemplates = InvitationTemplateCatalog::similar($template, 3);
 
-        // Nếu user đã đăng nhập: trả về view động riêng
-        if (auth()->check()) {
-            return view('client.pages.template-detail', [
-                'template' => $template,
-                'similarTemplates' => $similarTemplates,
-            ]);
+        // Nếu user đã đăng nhập hoặc môi trường local/testing: trả về view động không cache
+        if (auth()->check() || app()->environment(['local', 'testing'])) {
+            return response()
+                ->view('client.pages.template-detail', [
+                    'template' => $template,
+                    'similarTemplates' => $similarTemplates,
+                ])
+                ->header('Cache-Control', 'no-cache, private');
         }
 
         // Khách vãng lai: Tối ưu Edge CDN Caching qua ETag, Last-Modified & 304 Not Modified
-        $etag = '"mayhen_tpldet_'.md5($template->slug.'_'.($template->updated_at ?? '2026-01-01').'_'.PlatformSetting::getBrandName()).'"';
-        $lastModified = gmdate('D, d M Y H:i:s T', strtotime($template->updated_at ?? '2026-01-01'));
+        $bladeMtime = max(
+            (int) @filemtime(resource_path('views/client/pages/template-detail.blade.php')),
+            client_chrome_etag_salt()
+        );
+        $etag = '"mayhen_tpldet_v2_'.md5(
+            $request->getSchemeAndHttpHost().'_'.$bladeMtime.'_'.
+            $template->slug.'_'.($template->updated_at ?? '2026-01-01').'_'.PlatformSetting::getBrandName()
+        ).'"';
+        $lastModified = gmdate('D, d M Y H:i:s T', max((int) strtotime($template->updated_at ?? '2026-01-01'), $bladeMtime));
 
         if ($request->header('If-None-Match') === $etag) {
             return response('', 304)
                 ->header('ETag', $etag)
                 ->header('Last-Modified', $lastModified)
-                ->header('Cache-Control', 'public, max-age=1800, stale-while-revalidate=86400');
+                ->header('Cache-Control', 'public, max-age=300, s-maxage=1800, stale-while-revalidate=86400');
         }
 
         return response()
@@ -125,7 +147,7 @@ class TemplateController extends Controller
                 'template' => $template,
                 'similarTemplates' => $similarTemplates,
             ])
-            ->header('Cache-Control', 'public, max-age=1800, stale-while-revalidate=86400')
+            ->header('Cache-Control', 'public, max-age=300, s-maxage=1800, stale-while-revalidate=86400')
             ->header('ETag', $etag)
             ->header('Last-Modified', $lastModified);
     }
