@@ -1607,7 +1607,20 @@ body.mayhen_editor_body_fullscreen {
     to { opacity: 1; transform: scale(1); }
 }
 
-.mayhen_editor_template_modal_box,
+.mayhen_editor_template_modal_box {
+    background: #ffffff;
+    border-radius: 22px;
+    width: 100%;
+    max-width: 980px;
+    max-height: 88vh;
+    max-height: 88dvh;
+    overflow: hidden;
+    box-shadow: 0 24px 64px rgba(18, 14, 11, 0.28);
+    border: 1px solid rgba(229, 220, 205, 0.85);
+    display: flex;
+    flex-direction: column;
+}
+
 .mayhen_music_picker_box,
 .mayhen_editor_ai_story_box,
 .mayhen_editor_quality_doctor_box {
@@ -1852,49 +1865,456 @@ body.mayhen_editor_body_fullscreen {
     background: #E5DCCD;
 }
 
-/* Template Radio Grid */
+/* ==========================================================================
+   6.3. TEMPLATE SWITCHER MODAL — QUIET LUXURY GALLERY + FAST SEARCH
+   ========================================================================== */
+.mayhen_editor_tpl_sheet_handle {
+    display: none;
+    justify-content: center;
+    padding: 8px 0 2px;
+    flex-shrink: 0;
+}
+
+.mayhen_editor_tpl_sheet_handle span {
+    width: 38px;
+    height: 4px;
+    border-radius: 999px;
+    background: #D9CFC1;
+}
+
+.mayhen_editor_tpl_header {
+    padding: 18px 22px 12px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    background: #FFFDF9;
+    flex-shrink: 0;
+}
+
+.mayhen_editor_tpl_header_copy {
+    min-width: 0;
+}
+
+.mayhen_editor_tpl_title_row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.mayhen_editor_tpl_title {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #1C1917;
+    letter-spacing: -0.01em;
+}
+
+.mayhen_editor_tpl_count_pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: #F4ECE1;
+    color: #8C6239;
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+
+.mayhen_editor_tpl_subtitle {
+    margin: 4px 0 0;
+    font-size: 0.78rem;
+    color: #78716C;
+    line-height: 1.45;
+}
+
+.mayhen_editor_tpl_toolbar {
+    padding: 0 22px 14px;
+    background: #FFFDF9;
+    border-bottom: 1px solid #EFE7DC;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.mayhen_editor_tpl_search_wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.mayhen_editor_tpl_search_icon {
+    position: absolute;
+    left: 13px;
+    color: #9A8B7A;
+    pointer-events: none;
+}
+
+.mayhen_editor_tpl_search_input {
+    width: 100%;
+    height: 40px;
+    padding: 0 38px 0 38px;
+    border-radius: 999px;
+    border: 1px solid #E5DACB;
+    background: #FAF6F0;
+    color: #1C1917;
+    font-size: 0.84rem;
+    outline: none;
+    transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+    box-sizing: border-box;
+}
+
+.mayhen_editor_tpl_search_input:focus {
+    border-color: #B45309;
+    background: #FFFFFF;
+    box-shadow: 0 0 0 3px rgba(180, 83, 9, 0.12);
+}
+
+.mayhen_editor_tpl_search_input::placeholder {
+    color: #9A8F84;
+}
+
+.mayhen_editor_tpl_search_clear {
+    position: absolute;
+    right: 8px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: none;
+    background: #E8DED0;
+    color: #44403C;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.mayhen_editor_tpl_search_clear[hidden] {
+    display: none !important;
+}
+
+.mayhen_editor_tpl_filter_bar {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+}
+
+.mayhen_editor_tpl_filter_bar::-webkit-scrollbar {
+    display: none;
+}
+
+.mayhen_editor_tpl_filter_chip {
+    border: 1px solid #E6DCCE;
+    background: #FFFFFF;
+    color: #57534E;
+    font-size: 0.74rem;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 999px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.mayhen_editor_tpl_filter_chip:hover {
+    border-color: #C5A059;
+    color: #1C1917;
+}
+
+.mayhen_editor_tpl_filter_chip.is-active {
+    background: #1C1917;
+    border-color: #1C1917;
+    color: #FAF6F0;
+}
+
+.mayhen_editor_tpl_body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    background: #FAF8F5;
+    padding: 18px 22px 24px;
+    -webkit-overflow-scrolling: touch;
+}
+
 .mayhen_editor_template_grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-    gap: 16px;
-    padding: 20px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
 }
 
 .mayhen_editor_template_radio_card {
-    border: 2px solid #EAE5DD;
+    background: #FFFFFF;
+    border: 1.5px solid #EAE2D6;
     border-radius: 14px;
     overflow: hidden;
     cursor: pointer;
-    transition: all 0.25s ease;
-    text-align: center;
-    padding-bottom: 12px;
+    text-decoration: none;
+    color: inherit;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.mayhen_editor_template_radio_card[hidden] {
+    display: none !important;
 }
 
 .mayhen_editor_template_radio_card:hover {
-    border-color: #B45309;
+    border-color: #C5954E;
     transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+    box-shadow: 0 10px 24px rgba(28, 25, 23, 0.09);
 }
 
 .mayhen_editor_template_radio_card.mayhen_editor_template_radio_selected {
     border-color: #B45309;
-    box-shadow: 0 0 0 3px rgba(180, 83, 9, 0.2);
+    box-shadow: 0 0 0 3px rgba(180, 83, 9, 0.18);
+}
+
+.mayhen_editor_tpl_card_media {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    overflow: hidden;
+    background: #F4EFE7;
 }
 
 .mayhen_editor_template_radio_thumb {
     width: 100%;
-    height: 220px;
+    height: 100%;
     object-fit: cover;
+    object-position: top center;
     display: block;
-    background-color: #F8F6F0;
+    transition: transform 0.35s ease;
+}
+
+.mayhen_editor_template_radio_card:hover .mayhen_editor_template_radio_thumb {
+    transform: scale(1.03);
+}
+
+.mayhen_editor_tpl_card_badges {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    display: flex;
+    justify-content: flex-end;
+    pointer-events: none;
+}
+
+.mayhen_editor_tpl_badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+
+.mayhen_editor_tpl_badge.is-current {
+    background: rgba(180, 83, 9, 0.94);
+    color: #FFFFFF;
+}
+
+.mayhen_editor_tpl_badge.is-locked {
+    background: rgba(28, 25, 23, 0.78);
+    color: #FDE68A;
+}
+
+.mayhen_editor_tpl_badge.is-free {
+    background: rgba(16, 122, 87, 0.9);
+    color: #FFFFFF;
+}
+
+.mayhen_editor_tpl_badge.is-tier {
+    background: rgba(28, 25, 23, 0.78);
+    color: #F5E6CC;
+}
+
+.mayhen_editor_tpl_card_info {
+    padding: 10px 10px 11px;
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    text-align: left;
+    gap: 4px;
+}
+
+.mayhen_editor_tpl_card_cat {
+    font-size: 0.64rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #9A7B56;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .mayhen_editor_template_radio_name {
-    font-size: 0.875rem;
+    font-size: 0.84rem;
     font-weight: 600;
     color: #1C1917;
-    margin-top: 10px;
-    padding: 0 8px;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: 2.25em;
+}
+
+.mayhen_editor_tpl_card_cta {
+    margin-top: auto;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: #F6F0E6;
+    color: #6B4423;
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-align: center;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.mayhen_editor_template_radio_card:hover .mayhen_editor_tpl_card_cta:not(.is-current) {
+    background: #1C1917;
+    color: #FFFFFF;
+}
+
+.mayhen_editor_tpl_card_cta.is-current {
+    background: #B45309;
+    color: #FFFFFF;
+}
+
+.mayhen_editor_tpl_card_cta.is-locked {
+    background: #FEF3C7;
+    color: #92400E;
+}
+
+.mayhen_editor_tpl_empty {
+    padding: 40px 16px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.mayhen_editor_tpl_empty[hidden] {
+    display: none !important;
+}
+
+.mayhen_editor_tpl_empty_icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: #F1E9DD;
+    color: #9A7B56;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mayhen_editor_tpl_empty_title {
+    margin: 4px 0 0;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #1C1917;
+}
+
+.mayhen_editor_tpl_empty_sub {
+    margin: 0;
+    font-size: 0.8rem;
+    color: #78716C;
+}
+
+.mayhen_editor_tpl_empty_reset {
+    margin-top: 8px;
+    padding: 8px 18px;
+    border-radius: 999px;
+    border: none;
+    background: #1C1917;
+    color: #FFFFFF;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+@media (max-width: 960px) {
+    .mayhen_editor_template_grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+    }
+}
+
+@media (max-width: 639px) {
+    .mayhen_editor_template_modal {
+        padding: 0;
+        align-items: flex-end;
+    }
+
+    .mayhen_editor_template_modal_box {
+        border-radius: 22px 22px 0 0;
+        max-height: 92vh;
+        max-height: 92dvh;
+        border-bottom: none;
+    }
+
+    .mayhen_editor_tpl_sheet_handle {
+        display: flex;
+    }
+
+    .mayhen_editor_tpl_header {
+        padding: 6px 14px 10px;
+    }
+
+    .mayhen_editor_tpl_title {
+        font-size: 1rem;
+    }
+
+    .mayhen_editor_tpl_subtitle {
+        font-size: 0.73rem;
+    }
+
+    .mayhen_editor_tpl_toolbar {
+        padding: 0 14px 10px;
+        gap: 8px;
+    }
+
+    .mayhen_editor_tpl_search_input {
+        height: 38px;
+        font-size: 0.82rem;
+    }
+
+    .mayhen_editor_tpl_body {
+        padding: 12px 12px max(18px, env(safe-area-inset-bottom));
+    }
+
+    .mayhen_editor_template_grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .mayhen_editor_tpl_card_info {
+        padding: 8px 8px 9px;
+    }
+
+    .mayhen_editor_template_radio_name {
+        font-size: 0.78rem;
+    }
+
+    .mayhen_editor_tpl_card_cta {
+        padding: 5px 8px;
+        font-size: 0.69rem;
+    }
 }
 
 /* Music Modal Elements */

@@ -1172,49 +1172,138 @@
             </div>
         </div>
 
-        <!-- 6. Modal Đổi Mẫu Thiệp -->
-        <div class="mayhen_editor_template_modal" id="mayhen_template_switcher_modal" role="dialog" aria-modal="true" aria-label="Chọn mẫu thiệp khác">
+        <!-- 6. Modal Đổi Mẫu Thiệp (Tìm kiếm không dấu + Lọc danh mục + Responsive Bottom Sheet) -->
+        @php
+            $switcherCategories = $allTemplates
+                ->map(fn ($t) => [
+                    'slug' => (string) ($t->category ?: 'other'),
+                    'label' => (string) ($t->category_label ?: 'Phong Cách Khác'),
+                ])
+                ->unique('slug')
+                ->values();
+            $switcherFreeCount = $allTemplates->where('tier', 'free')->count();
+        @endphp
+        <div class="mayhen_editor_template_modal" id="mayhen_template_switcher_modal" role="dialog" aria-modal="true" aria-label="Đổi mẫu thiệp cưới">
             <div class="mayhen_editor_template_modal_box">
-                <div class="mayhen_editor_modal_header">
-                    <div style="font-weight: 600; font-size: 1.05rem; color: var(--mayhen-color-text-main);">
-                        Chọn Phong Cách Thiệp Cưới Khác
+                <div class="mayhen_editor_tpl_sheet_handle" aria-hidden="true"><span></span></div>
+
+                <div class="mayhen_editor_tpl_header">
+                    <div class="mayhen_editor_tpl_header_copy">
+                        <div class="mayhen_editor_tpl_title_row">
+                            <h3 class="mayhen_editor_tpl_title">Chọn Mẫu Thiệp Cưới</h3>
+                            <span class="mayhen_editor_tpl_count_pill" id="mayhen_tpl_count_pill">{{ $allTemplates->count() }} mẫu</span>
+                        </div>
+                        <p class="mayhen_editor_tpl_subtitle">Đổi phong cách bất cứ lúc nào — toàn bộ thông tin &amp; ảnh bạn đã nhập đều được giữ nguyên.</p>
                     </div>
                     <button type="button" class="mayhen_editor_modal_close_btn" data-mayhen-action="close-template-modal" aria-label="Đóng cửa sổ">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                     </button>
                 </div>
-                <div class="mayhen_editor_template_grid">
-                    @foreach ($allTemplates as $tpl)
-                        @php
-                            $isLocked = $tpl->tier !== 'free' && !auth()->check();
-                            $targetUrl = $isLocked
-                                ? route('login', ['redirect' => route('invitation.create', ['template' => $tpl->slug])])
-                                : route('invitation.create', ['template' => $tpl->slug]);
-                        @endphp
-                        <a href="{{ $targetUrl }}" 
-                           class="mayhen_editor_template_radio_card {{ $tpl->id === $selectedTemplate->id ? 'mayhen_editor_template_radio_selected' : '' }}"
-                           data-template-switch="true"
-                           data-template-id="{{ $tpl->id }}"
-                           data-template-slug="{{ $tpl->slug }}"
-                           data-template-name="{{ $tpl->name }}"
-                           data-template-thumb="{{ $tpl->thumbnail_url }}"
-                           data-template-tier="{{ $tpl->tier }}"
-                           data-template-locked="{{ $isLocked ? 'true' : 'false' }}"
-                           style="text-decoration: none; color: inherit; position: relative;">
-                            <img src="{{ $tpl->thumbnail_url }}" alt="{{ $tpl->name }}" class="mayhen_editor_template_radio_thumb" loading="lazy" decoding="async">
-                            <div class="mayhen_editor_template_radio_name">{{ $tpl->name }}</div>
-                            @if ($isLocked)
-                                <div style="font-size: 0.6875rem; color: #D97706; margin-top: 2px; display: flex; align-items: center; justify-content: center; gap: 4px;">
-                                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                                    <span>Đăng nhập</span>
+
+                <!-- Thanh tìm kiếm nhanh + Lọc 1 chạm -->
+                <div class="mayhen_editor_tpl_toolbar">
+                    <div class="mayhen_editor_tpl_search_wrap">
+                        <svg class="mayhen_editor_tpl_search_icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+                        </svg>
+                        <input
+                            type="search"
+                            id="mayhen_tpl_search_input"
+                            class="mayhen_editor_tpl_search_input"
+                            placeholder="Tìm nhanh theo tên mẫu, màu sắc, phong cách (vd: sonata, đỏ, hoàng gia)..."
+                            autocomplete="off"
+                            aria-label="Tìm kiếm mẫu thiệp cưới"
+                        >
+                        <button type="button" id="mayhen_tpl_search_clear" class="mayhen_editor_tpl_search_clear" aria-label="Xóa từ khóa tìm kiếm" hidden>
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                        </button>
+                    </div>
+
+                    <div class="mayhen_editor_tpl_filter_bar" id="mayhen_tpl_filter_bar" role="tablist" aria-label="Lọc theo phong cách">
+                        <button type="button" class="mayhen_editor_tpl_filter_chip is-active" data-tpl-filter="all" role="tab" aria-selected="true">
+                            Tất cả ({{ $allTemplates->count() }})
+                        </button>
+                        @if ($switcherFreeCount > 0)
+                            <button type="button" class="mayhen_editor_tpl_filter_chip" data-tpl-filter="tier:free" role="tab" aria-selected="false">
+                                Miễn phí ({{ $switcherFreeCount }})
+                            </button>
+                        @endif
+                        @foreach ($switcherCategories as $cat)
+                            <button type="button" class="mayhen_editor_tpl_filter_chip" data-tpl-filter="cat:{{ $cat['slug'] }}" role="tab" aria-selected="false">
+                                {{ $cat['label'] }}
+                            </button>
+                        @endforeach
+                    </div>
+                </div>
+
+                <!-- Lưới mẫu thiệp cuộn độc lập -->
+                <div class="mayhen_editor_tpl_body">
+                    <div class="mayhen_editor_template_grid" id="mayhen_tpl_switcher_grid">
+                        @foreach ($allTemplates as $tpl)
+                            @php
+                                $isCurrent = $tpl->id === $selectedTemplate->id;
+                                $isLocked = $tpl->tier !== 'free' && !auth()->check();
+                                $targetUrl = $isLocked
+                                    ? route('login', ['redirect' => route('invitation.create', ['template' => $tpl->slug])])
+                                    : route('invitation.create', ['template' => $tpl->slug]);
+                                $previewImg = $tpl->full_page_preview ?: $tpl->thumbnail_url;
+                                $tierUpper = strtoupper((string) ($tpl->tier ?? 'FREE'));
+                                $searchHaystack = trim(($tpl->name ?? '') . ' ' . ($tpl->category_label ?? '') . ' ' . ($tpl->description ?? '') . ' ' . ($tpl->tier ?? 'free') . ' ' . ($tpl->tier === 'free' ? 'mien phi' : ''));
+                            @endphp
+                            <a href="{{ $targetUrl }}"
+                               class="mayhen_editor_template_radio_card {{ $isCurrent ? 'mayhen_editor_template_radio_selected' : '' }} {{ $isLocked ? 'is-locked' : '' }}"
+                               data-template-switch="true"
+                               data-template-id="{{ $tpl->id }}"
+                               data-template-slug="{{ $tpl->slug }}"
+                               data-template-name="{{ $tpl->name }}"
+                               data-template-thumb="{{ $tpl->thumbnail_url }}"
+                               data-template-tier="{{ $tpl->tier }}"
+                               data-template-category="{{ $tpl->category ?: 'other' }}"
+                               data-template-search="{{ $searchHaystack }}"
+                               data-template-locked="{{ $isLocked ? 'true' : 'false' }}">
+                                <div class="mayhen_editor_tpl_card_media">
+                                    <img src="{{ $previewImg }}" alt="{{ $tpl->name }}" class="mayhen_editor_template_radio_thumb" loading="lazy" decoding="async">
+                                    <div class="mayhen_editor_tpl_card_badges">
+                                        @if ($isCurrent)
+                                            <span class="mayhen_editor_tpl_badge is-current">
+                                                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                                                <span>Đang dùng</span>
+                                            </span>
+                                        @elseif ($isLocked)
+                                            <span class="mayhen_editor_tpl_badge is-locked">
+                                                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                                                <span>{{ $tierUpper }}</span>
+                                            </span>
+                                        @else
+                                            <span class="mayhen_editor_tpl_badge {{ $tpl->tier === 'free' ? 'is-free' : 'is-tier' }}">{{ $tpl->tier === 'free' ? 'FREE' : $tierUpper }}</span>
+                                        @endif
+                                    </div>
                                 </div>
-                            @else
-                                <div style="font-size: 0.6875rem; color: var(--mayhen-color-primary); margin-top: 2px;">
-                                    {{ strtoupper($tpl->tier ?? 'FREE') }}
+                                <div class="mayhen_editor_tpl_card_info">
+                                    <span class="mayhen_editor_tpl_card_cat">{{ $tpl->category_label }}</span>
+                                    <div class="mayhen_editor_template_radio_name">{{ $tpl->name }}</div>
+                                    <div class="mayhen_editor_tpl_card_cta {{ $isCurrent ? 'is-current' : ($isLocked ? 'is-locked' : '') }}">
+                                        @if ($isCurrent)
+                                            <span>Đang chỉnh sửa</span>
+                                        @elseif ($isLocked)
+                                            <span>Đăng nhập để dùng</span>
+                                        @else
+                                            <span>Chọn mẫu này</span>
+                                        @endif
+                                    </div>
                                 </div>
-                            @endif
-                        </a>
-                    @endforeach
+                            </a>
+                        @endforeach
+                    </div>
+
+                    <div class="mayhen_editor_tpl_empty" id="mayhen_tpl_empty_state" hidden>
+                        <div class="mayhen_editor_tpl_empty_icon" aria-hidden="true">
+                            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                        </div>
+                        <p class="mayhen_editor_tpl_empty_title">Không tìm thấy mẫu thiệp phù hợp</p>
+                        <p class="mayhen_editor_tpl_empty_sub">Thử từ khóa khác ngắn gọn hơn hoặc xem lại toàn bộ bộ sưu tập mẫu.</p>
+                        <button type="button" class="mayhen_editor_tpl_empty_reset" id="mayhen_tpl_reset_filters_btn">Xem tất cả mẫu</button>
+                    </div>
                 </div>
             </div>
         </div>

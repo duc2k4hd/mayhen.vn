@@ -2123,36 +2123,139 @@ const initEditor = async () => {
     }
 
     // ----------------------------------------------------
-    // 5. Template Switcher Modal (Đổi Mẫu Nhanh)
+    // 5. Template Switcher Modal (Đổi Mẫu Nhanh + Tìm Kiếm Không Dấu + Lọc Danh Mục)
     // ----------------------------------------------------
     const templateModal = $('#mayhen_template_switcher_modal');
     const openTemplateBtns = $$('[data-mayhen-action="open-template-modal"]');
     const closeTemplateBtns = $$('[data-mayhen-action="close-template-modal"]');
+    const tplSearchInput = $('#mayhen_tpl_search_input');
+    const tplSearchClear = $('#mayhen_tpl_search_clear');
+    const tplFilterChips = $$('.mayhen_editor_tpl_filter_chip');
+    const tplCards = $$('#mayhen_tpl_switcher_grid .mayhen_editor_template_radio_card');
+    const tplCountPill = $('#mayhen_tpl_count_pill');
+    const tplEmptyState = $('#mayhen_tpl_empty_state');
+    const tplResetFiltersBtn = $('#mayhen_tpl_reset_filters_btn');
+
+    let activeTplFilter = 'all';
+
+    const normalizeVi = (str) => String(str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd')
+        .trim();
+
+    const tplCardIndex = tplCards.map(card => ({
+        el: card,
+        category: String(card.getAttribute('data-template-category') || 'other'),
+        tier: String(card.getAttribute('data-template-tier') || 'free'),
+        searchKey: normalizeVi(card.getAttribute('data-template-search') || card.getAttribute('data-template-name') || ''),
+    }));
+
+    const applyTemplateSwitcherFilter = () => {
+        const query = normalizeVi(tplSearchInput ? tplSearchInput.value : '');
+        if (tplSearchClear) {
+            tplSearchClear.hidden = query.length === 0;
+        }
+
+        let visibleCount = 0;
+        tplCardIndex.forEach(item => {
+            let matchFilter = true;
+            if (activeTplFilter === 'tier:free') {
+                matchFilter = item.tier === 'free';
+            } else if (activeTplFilter.startsWith('cat:')) {
+                matchFilter = item.category === activeTplFilter.slice(4);
+            }
+
+            const matchSearch = query === '' || item.searchKey.includes(query);
+            const show = matchFilter && matchSearch;
+            item.el.hidden = !show;
+            if (show) visibleCount += 1;
+        });
+
+        if (tplCountPill) {
+            tplCountPill.textContent = (query !== '' || activeTplFilter !== 'all')
+                ? `${visibleCount} / ${tplCardIndex.length} mẫu`
+                : `${tplCardIndex.length} mẫu`;
+        }
+        if (tplEmptyState) {
+            tplEmptyState.hidden = visibleCount > 0;
+        }
+    };
+
+    const closeTemplateSwitcher = () => {
+        if (templateModal) {
+            templateModal.classList.remove('mayhen_editor_modal_open');
+            document.body.style.overflow = '';
+        }
+    };
 
     openTemplateBtns.forEach(btn => {
         on(btn, 'click', () => {
             if (templateModal) {
                 templateModal.classList.add('mayhen_editor_modal_open');
                 document.body.style.overflow = 'hidden';
+                if (tplSearchInput && window.innerWidth >= 768) {
+                    setTimeout(() => tplSearchInput.focus(), 80);
+                }
             }
         });
     });
 
     closeTemplateBtns.forEach(btn => {
-        on(btn, 'click', () => {
-            if (templateModal) {
-                templateModal.classList.remove('mayhen_editor_modal_open');
-                document.body.style.overflow = '';
-            }
-        });
+        on(btn, 'click', closeTemplateSwitcher);
     });
 
     if (templateModal) {
         on(templateModal, 'click', (e) => {
             if (e.target === templateModal) {
-                templateModal.classList.remove('mayhen_editor_modal_open');
-                document.body.style.overflow = '';
+                closeTemplateSwitcher();
             }
+        });
+    }
+
+    on(document, 'keydown', (e) => {
+        if (e.key === 'Escape' && templateModal && templateModal.classList.contains('mayhen_editor_modal_open')) {
+            closeTemplateSwitcher();
+        }
+    });
+
+    if (tplSearchInput) {
+        on(tplSearchInput, 'input', applyTemplateSwitcherFilter);
+    }
+
+    if (tplSearchClear) {
+        on(tplSearchClear, 'click', () => {
+            if (tplSearchInput) {
+                tplSearchInput.value = '';
+                tplSearchInput.focus();
+            }
+            applyTemplateSwitcherFilter();
+        });
+    }
+
+    tplFilterChips.forEach(chip => {
+        on(chip, 'click', () => {
+            activeTplFilter = chip.getAttribute('data-tpl-filter') || 'all';
+            tplFilterChips.forEach(c => {
+                const isActive = c === chip;
+                c.classList.toggle('is-active', isActive);
+                c.setAttribute('aria-selected', isActive ? 'true' : 'false');
+            });
+            applyTemplateSwitcherFilter();
+        });
+    });
+
+    if (tplResetFiltersBtn) {
+        on(tplResetFiltersBtn, 'click', () => {
+            if (tplSearchInput) tplSearchInput.value = '';
+            activeTplFilter = 'all';
+            tplFilterChips.forEach(c => {
+                const isAll = c.getAttribute('data-tpl-filter') === 'all';
+                c.classList.toggle('is-active', isAll);
+                c.setAttribute('aria-selected', isAll ? 'true' : 'false');
+            });
+            applyTemplateSwitcherFilter();
         });
     }
 
