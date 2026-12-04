@@ -17,6 +17,8 @@ class HomeController extends Controller
 {
     public const GUEST_HTML_CACHE_KEY = 'mayhen_home_guest_html_v2';
 
+    public const GUEST_HTML_CACHE_KEYS_REGISTRY = 'mayhen_home_guest_html_keys_v2';
+
     /**
      * Runtime In-Memory Static Memoization cho các worker PHP (FPM / Octane).
      */
@@ -25,6 +27,14 @@ class HomeController extends Controller
     protected static ?string $memoizedHeroBanner = null;
 
     protected static ?string $memoizedHeroBannerMobile = null;
+
+    /**
+     * Sinh khóa cache HTML riêng theo scheme + host (tránh dính lẫn http/https hoặc port khác nhau).
+     */
+    public static function guestCacheKeyForRequest(Request $request): string
+    {
+        return self::GUEST_HTML_CACHE_KEY.'_'.md5($request->getSchemeAndHttpHost());
+    }
 
     /**
      * Xóa sạch RAM memoization & cache HTML khách vãng lai khi có cập nhật dữ liệu trang chủ.
@@ -36,6 +46,16 @@ class HomeController extends Controller
         self::$memoizedHeroBannerMobile = null;
         Cache::forget('mayhen_home_guest_html_v1');
         Cache::forget(self::GUEST_HTML_CACHE_KEY);
+
+        $registeredKeys = Cache::get(self::GUEST_HTML_CACHE_KEYS_REGISTRY, []);
+        if (is_array($registeredKeys)) {
+            foreach ($registeredKeys as $cacheKey) {
+                if (is_string($cacheKey) && $cacheKey !== '') {
+                    Cache::forget($cacheKey);
+                }
+            }
+        }
+        Cache::forget(self::GUEST_HTML_CACHE_KEYS_REGISTRY);
     }
 
     /**
@@ -43,9 +63,10 @@ class HomeController extends Controller
      */
     public function index(Request $request): Response|View
     {
-        // Fast-path siêu tốc cho khách vãng lai (GET / không query lọc thực tế, không flash session, không impersonate):
+        // Fast-path siêu tốc cho khách vãng lai ở môi trường production/staging (tắt ở local/testing để tránh lệch port 8000/8003):
         // Bỏ qua các query tracking (fbclid, gclid, utm_*, zarsource...) để khách từ QC/Zalo vẫn trúng Full-Page Cache (< 10ms, 0 DB query).
-        $isCacheableGuest = ! auth()->check()
+        $isCacheableGuest = ! app()->environment(['local', 'testing'])
+            && ! auth()->check()
             && ! $request->session()->has('errors')
             && ! $request->session()->has('status')
             && ! $request->session()->has('success')
@@ -53,10 +74,13 @@ class HomeController extends Controller
             && ! $request->session()->has('impersonator_id')
             && ! $this->hasNonTrackingQueryParams($request);
 
-        $edgeCacheControl = 'public, max-age=300, s-maxage=86400, stale-while-revalidate=604800';
+        $guestCacheKey = self::guestCacheKeyForRequest($request);
+        $edgeCacheControl = app()->environment(['local', 'testing'])
+            ? 'no-cache, private'
+            : 'public, max-age=300, s-maxage=86400, stale-while-revalidate=604800';
 
         if ($isCacheableGuest) {
-            $cached = Cache::get(self::GUEST_HTML_CACHE_KEY);
+            $cached = Cache::get($guestCacheKey);
             if (is_array($cached) && isset($cached['etag'], $cached['html'])) {
                 if ($request->header('If-None-Match') === $cached['etag']) {
                     return response('', 304)
@@ -159,10 +183,19 @@ class HomeController extends Controller
                 ? str_replace($token, '__MAYHEN_CSRF_TOKEN__', $minifiedHtml)
                 : $minifiedHtml;
 
-            Cache::put(self::GUEST_HTML_CACHE_KEY, [
+            Cache::put($guestCacheKey, [
                 'etag' => $etag,
                 'html' => $cacheableHtml,
             ], 86400);
+
+            $registeredKeys = Cache::get(self::GUEST_HTML_CACHE_KEYS_REGISTRY, []);
+            if (! is_array($registeredKeys)) {
+                $registeredKeys = [];
+            }
+            if (! in_array($guestCacheKey, $registeredKeys, true)) {
+                $registeredKeys[] = $guestCacheKey;
+                Cache::put(self::GUEST_HTML_CACHE_KEYS_REGISTRY, $registeredKeys, 86400);
+            }
         }
 
         return response($minifiedHtml, 200)

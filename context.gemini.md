@@ -2679,3 +2679,5 @@ php artisan serve
     - Sửa lỗi thanh nổi `mayhen_editor_mobile_floating_bar` bị bẻ xuống 2 dòng (`Sửa / Thiệp`, `Đổi / Mẫu`, `Xuất / Bản`) bằng `white-space: nowrap`, bo gọn 1 hàng mảnh (`border-radius: 999px`) và hỗ trợ `env(safe-area-inset-bottom)`.
     - Thu gọn Topbar mobile thành đúng 1 hàng `48px` (`flex-wrap: nowrap`), ẩn `zoom_group`, thu gọn nút `Xem như khách` thành icon tròn `30px`, giữ thumbnail chip đổi mẫu nhanh ngay cả ở màn `320px–390px`.
     - Dùng `100dvh` cho container/body, giảm padding/gap dư thừa ở stepper, form, input và `drawer_footer` để tận dụng tối đa không gian hiển thị trên điện thoại.
+- **Sửa lỗi vỡ giao diện trang chủ ở Local khi chạy khác port (`127.0.0.1:8003` vs `APP_URL=localhost:8000`)**:
+  - [`HomeController.php`](app/Http/Controllers/Client/HomeController.php): Tắt cache Full-Page HTML (`mayhen_home_guest_html_v2`) ở môi trường `local` / `testing`, đồng thời tách cache key theo `scheme + host` (`guestCacheKeyForRequest()`) và lưu danh sách khóa vào registry để `clearMemoization()` xóa sạch trên mọi domain/scheme ở môi trường production.
