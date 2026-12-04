@@ -1,0 +1,181 @@
+{
+  "slug": "hoa-linh-lan-cho-ngay-cuoi",
+  "version": "v1",
+  "name": "Hoa Linh Lan Chờ Ngày Cưới",
+  "category": "traditional",
+  "tier": "free",
+  "complexity": "editorial",
+  "setup_time": "3 phút",
+  "supported_sections": [
+    "hero",
+    "story",
+    "parents",
+    "countdown_calendar",
+    "events",
+    "timeline",
+    "dresscode",
+    "album",
+    "gift",
+    "ending"
+  ],
+  "sections": [
+    {
+      "id": "hero",
+      "title": "Trang Bìa Chính",
+      "short_title": "Trang Bìa",
+      "icon": "sparkles",
+      "fields": [
+        { "key": "wedding.extra_data.ceremony_type", "label": "Loại hình lễ cưới", "type": "text", "required": false, "default": "Lễ Thành Hôn", "max": 50 },
+        { "key": "wedding.groom_name", "label": "Họ và tên Chú rể", "type": "text", "required": true, "default": "Minh Tuấn", "max": 30 },
+        { "key": "wedding.bride_name", "label": "Họ và tên Cô dâu", "type": "text", "required": true, "default": "Thu Hà", "max": 30 },
+        { "key": "wedding.wedding_date", "label": "Ngày cử hành hôn lễ", "type": "date", "required": true, "default": "2026-12-20" },
+        { "key": "wedding.extra_data.wedding_lunar_date", "label": "Ngày âm lịch cử hành hôn lễ", "type": "text", "required": false, "default": "Nhằm ngày 12 tháng 11 năm Bính Ngọ", "max": 100 },
+        { "key": "wedding.cover_photo_url", "label": "Ảnh bìa đại diện thiệp (Tỉ lệ chuẩn 3:4)", "type": "image", "required": false, "default": "/mau-thiep/hoa-linh-lan-cho-ngay-cuoi/assets/images/hero-couple.webp" },
+        { "key": "wedding.extra_data.slogan", "label": "Câu slogan mở màn", "type": "text", "required": false, "default": "Giữa mùa hoa linh lan tinh khôi, chúng mình hẹn nhau ngày chung đôi", "max": 200 }
+      ]
+    },
+    {
+      "id": "story",
+      "title": "Lời Ngỏ & Chuyện Tình Yêu",
+      "short_title": "Chuyện Tình",
+      "icon": "heart",
+      "fields": [
+        { "key": "wedding.extra_data.save_date_photo_url", "label": "Ảnh kỷ niệm chuyện tình", "type": "image", "required": false, "default": "/mau-thiep/hoa-linh-lan-cho-ngay-cuoi/assets/images/save-date.webp" },
+        { "key": "wedding.extra_data.story_title", "label": "Tiêu đề mục chuyện tình", "type": "text", "required": false, "default": "Love Story", "max": 60 },
+        { "key": "wedding.extra_data.story_subtitle", "label": "Tiêu đề phụ", "type": "text", "required": false, "default": "Đôi Lời Ngõ Gửi Người Thương", "max": 100 },
+        { "key": "wedding.extra_data.couple_quote", "label": "Câu trích dẫn tình yêu", "type": "text", "required": false, "default": "Hạnh phúc không phải là điểm đến, mà là hành trình bình yên khi có nhau kề bên.", "max": 260 },
+        { "key": "wedding.extra_data.story_content", "label": "Lời tự sự của đôi uyên ương", "type": "textarea", "required": false, "default": "Từ những ngày đầu gặp gỡ dịu dàng cho đến khoảnh khắc nắm tay bước vào lễ đường, từng kỷ niệm nhỏ bé đã dệt nên câu chuyện tình yêu trọn vẹn của chúng mình. Cảm ơn gia đình và những người bạn thân thương đã luôn dõi theo và chúc phúc.", "max": 800 }
+      ]
+    },
+    {
+      "id": "parents",
+      "title": "Song Thân & Đôi Uyên Ương",
+      "short_title": "Gia Đình",
+      "icon": "users",
+      "fields": [
+        { "key": "wedding.extra_data.groom_father", "label": "Cha Chú rể", "type": "text", "required": false, "default": "Ông Nguyễn Văn Hùng", "max": 60 },
+        { "key": "wedding.extra_data.groom_mother", "label": "Mẹ Chú rể", "type": "text", "required": false, "default": "Bà Lê Thị Thu", "max": 60 },
+        { "key": "wedding.extra_data.groom_parents_address", "label": "Địa chỉ Nhà Trai", "type": "text", "required": false, "default": "Quận Ba Đình, TP. Hà Nội", "max": 160 },
+        { "key": "wedding.extra_data.bride_father", "label": "Cha Cô dâu", "type": "text", "required": false, "default": "Ông Trần Quốc Bảo", "max": 60 },
+        { "key": "wedding.extra_data.bride_mother", "label": "Mẹ Cô dâu", "type": "text", "required": false, "default": "Bà Phạm Thị Mai", "max": 60 },
+        { "key": "wedding.extra_data.bride_parents_address", "label": "Địa chỉ Nhà Gái", "type": "text", "required": false, "default": "Quận Cầu Giấy, TP. Hà Nội", "max": 160 },
+        { "key": "wedding.extra_data.groom_photo_url", "label": "Ảnh chân dung Chú rể", "type": "image", "required": false, "default": "/mau-thiep/hoa-linh-lan-cho-ngay-cuoi/assets/images/groom-portrait.webp" },
+        { "key": "wedding.extra_data.groom_bio", "label": "Giới thiệu ngắn Chú rể", "type": "text", "required": false, "default": "Chàng trai điềm đạm, chân thành, luôn trân trọng gia đình và là điểm tựa vững vàng trong mọi chặng đường.", "max": 220 },
+        { "key": "wedding.extra_data.bride_photo_url", "label": "Ảnh chân dung Cô dâu", "type": "image", "required": false, "default": "/mau-thiep/hoa-linh-lan-cho-ngay-cuoi/assets/images/bride-portrait.webp" },
+        { "key": "wedding.extra_data.bride_bio", "label": "Giới thiệu ngắn Cô dâu", "type": "text", "required": false, "default": "Cô gái dịu dàng, yêu những điều tinh tế và luôn mang lại nguồn năng lượng ấm áp cho ngôi nhà nhỏ.", "max": 220 }
+      ]
+    },
+    {
+      "id": "countdown_calendar",
+      "title": "Đếm Ngược & Lịch Cưới",
+      "short_title": "Lịch Cưới",
+      "icon": "calendar",
+      "fields": [
+        { "key": "wedding.wedding_date", "label": "Ngày trọng đại", "type": "date", "required": true, "default": "2026-12-20" },
+        { "key": "wedding.extra_data.event_target_time", "label": "Giờ đếm ngược", "type": "time", "required": false, "default": "10:00" }
+      ]
+    },
+    {
+      "id": "events",
+      "title": "Sự Kiện & Bản Đồ",
+      "short_title": "Sự Kiện",
+      "icon": "map-pin",
+      "fields": [
+        { "key": "wedding.extra_data.party_time", "label": "Giờ khai tiệc chính", "type": "time", "required": false, "default": "11:00" },
+        { "key": "wedding.extra_data.party_venue", "label": "Địa điểm tiệc cưới", "type": "text", "required": false, "default": "Trung Tâm Tiệc Cưới Hoàng Gia Palace", "max": 120 },
+        { "key": "wedding.extra_data.event_party_address", "label": "Địa chỉ chi tiết tiệc cưới", "type": "text", "required": false, "default": "Số 88 Đường Láng Hạ, Quận Đống Đa, TP. Hà Nội", "max": 220 },
+        { "key": "wedding.extra_data.ceremony_time", "label": "Giờ Lễ Vu Quy (Nhà Gái)", "type": "time", "required": false, "default": "08:30" },
+        { "key": "wedding.extra_data.ceremony_address", "label": "Địa chỉ Lễ Vu Quy", "type": "text", "required": false, "default": "Tư gia Nhà Gái · Quận Cầu Giấy, TP. Hà Nội", "max": 220 },
+        { "key": "wedding.extra_data.ceremony_groom_time", "label": "Giờ Lễ Thành Hôn (Nhà Trai)", "type": "time", "required": false, "default": "10:00" },
+        { "key": "wedding.extra_data.ceremony_groom_address", "label": "Địa chỉ Lễ Thành Hôn", "type": "text", "required": false, "default": "Tư gia Nhà Trai · Quận Ba Đình, TP. Hà Nội", "max": 220 },
+        { "key": "wedding.extra_data.event_party_map_link", "label": "Link Google Maps chỉ đường", "type": "url", "required": false, "default": "https://maps.google.com/?q=88+Lang+Ha+Dong+Da+Ha+Noi" }
+      ]
+    },
+    {
+      "id": "timeline",
+      "title": "Lịch Trình Ngày Cưới",
+      "short_title": "Lịch Trình",
+      "icon": "clock",
+      "fields": [
+        {
+          "key": "wedding.extra_data.timeline",
+          "label": "Các mốc thời gian trong tiệc cưới",
+          "type": "repeater",
+          "max_items": 6,
+          "item_structure": [
+            { "key": "time", "label": "Giờ", "type": "time" },
+            { "key": "title", "label": "Nội dung", "type": "text" }
+          ],
+          "default": [
+            { "time": "09:30", "title": "Đón khách & Chụp ảnh lưu niệm" },
+            { "time": "10:00", "title": "Cử hành nghi thức Hôn Lễ" },
+            { "time": "11:00", "title": "Khai tiệc & Nâng ly chúc mừng" },
+            { "time": "12:30", "title": "Giao lưu âm nhạc & Chung vui" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dresscode",
+      "title": "Quy Định Trang Phục",
+      "short_title": "Trang Phục",
+      "icon": "shirt",
+      "fields": [
+        { "key": "wedding.extra_data.dresscode_colors", "label": "Bảng màu trang phục (#HEX cách nhau bằng dấu phẩy)", "type": "text", "required": false, "default": "#FAF7F5,#CF4242,#8B5B13,#2B2A29", "max": 120 },
+        { "key": "wedding.extra_data.dresscode_note", "label": "Lời nhắn trang phục", "type": "text", "required": false, "default": "Kính mời quý khách diện trang phục trang nhã với các tông màu trắng kem, đỏ rượu, nâu đồng hoặc đen thanh lịch để cùng lưu giữ những khung hình thật đẹp.", "max": 260 }
+      ]
+    },
+    {
+      "id": "album",
+      "title": "Album Ảnh Cưới",
+      "short_title": "Album Ảnh",
+      "icon": "images",
+      "fields": [
+        {
+          "key": "wedding.extra_data.gallery",
+          "label": "Bộ sưu tập 10 ảnh cưới",
+          "type": "gallery",
+          "max_items": 10,
+          "default": [
+            "/mau-thiep/hoa-linh-lan-cho-ngay-cuoi/assets/images/gallery-01.webp",
+            "/mau-thiep/hoa-linh-lan-cho-ngay-cuoi/assets/images/gallery-02.webp",
+            "/mau-thiep/hoa-linh-lan-cho-ngay-cuoi/assets/images/gallery-03.webp",
+            "/mau-thiep/hoa-linh-lan-cho-ngay-cuoi/assets/images/gallery-04.webp",
+            "/mau-thiep/hoa-linh-lan-cho-ngay-cuoi/assets/images/gallery-05.webp",
+            "/mau-thiep/hoa-linh-lan-cho-ngay-cuoi/assets/images/gallery-06.webp",
+            "/mau-thiep/hoa-linh-lan-cho-ngay-cuoi/assets/images/gallery-07.webp",
+            "/mau-thiep/hoa-linh-lan-cho-ngay-cuoi/assets/images/gallery-08.webp",
+            "/mau-thiep/hoa-linh-lan-cho-ngay-cuoi/assets/images/gallery-09.webp",
+            "/mau-thiep/hoa-linh-lan-cho-ngay-cuoi/assets/images/gallery-10.webp"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gift",
+      "title": "Hộp Quà Mừng & VietQR",
+      "short_title": "Mừng Cưới",
+      "icon": "gift",
+      "fields": [
+        { "key": "wedding.extra_data.groom_bank_name", "label": "Ngân hàng Chú rể", "type": "text", "required": false, "default": "Vietcombank", "max": 60 },
+        { "key": "wedding.extra_data.groom_bank_account", "label": "Số tài khoản Chú rể", "type": "text", "required": false, "default": "1029384756", "max": 40 },
+        { "key": "wedding.extra_data.groom_account_name", "label": "Chủ tài khoản Chú rể", "type": "text", "required": false, "default": "NGUYEN MINH TUAN", "max": 80 },
+        { "key": "wedding.extra_data.qr_groom_image", "label": "Ảnh QR Chú rể (Tùy chọn — bỏ trống tự sinh VietQR)", "type": "image", "required": false, "default": "" },
+        { "key": "wedding.extra_data.bride_bank_name", "label": "Ngân hàng Cô dâu", "type": "text", "required": false, "default": "Techcombank", "max": 60 },
+        { "key": "wedding.extra_data.bride_bank_account", "label": "Số tài khoản Cô dâu", "type": "text", "required": false, "default": "1903847562", "max": 40 },
+        { "key": "wedding.extra_data.bride_account_name", "label": "Chủ tài khoản Cô dâu", "type": "text", "required": false, "default": "TRAN THU HA", "max": 80 },
+        { "key": "wedding.extra_data.qr_bride_image", "label": "Ảnh QR Cô dâu (Tùy chọn — bỏ trống tự sinh VietQR)", "type": "image", "required": false, "default": "" }
+      ]
+    },
+    {
+      "id": "ending",
+      "title": "Ký Tên, RSVP, Lưu Bút & Cảm Ơn",
+      "short_title": "Kết Thiệp",
+      "icon": "pen-tool",
+      "fields": [
+        { "key": "wedding.extra_data.thank_you_title", "label": "Tiêu đề lời cảm ơn", "type": "text", "required": false, "default": "Thank you!", "max": 60 },
+        { "key": "wedding.extra_data.thank_you_quote", "label": "Lời tri ân kết thiệp", "type": "textarea", "required": false, "default": "Sự hiện diện và lời chúc phúc của Quý khách là món quà trân quý nhất đối với gia đình chúng tôi.", "max": 320 }
+      ]
+    }
+  ]
+}
