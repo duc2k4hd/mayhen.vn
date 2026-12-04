@@ -1498,21 +1498,24 @@ body.mayhen_editor_body_fullscreen {
         display: flex !important;
     }
 
-    /* Floating Quick Bar khi đang xem thiệp trên Mobile (gọn 1 dòng, không xuống hàng) */
+    /* Floating Quick Bar khi đang xem thiệp trên Mobile (gọn 1 dòng, không xuống hàng, ôm trọn 3 nút) */
     .mayhen_editor_mobile_floating_bar {
         position: fixed;
         bottom: max(12px, env(safe-area-inset-bottom));
         left: 50%;
         transform: translateX(-50%);
-        background: rgba(28, 25, 23, 0.9);
+        width: max-content;
+        max-width: calc(100vw - 16px);
+        box-sizing: border-box;
+        background: rgba(28, 25, 23, 0.92);
         backdrop-filter: blur(12px);
         -webkit-backdrop-filter: blur(12px);
-        border: 1px solid rgba(255, 255, 255, 0.12);
+        border: 1px solid rgba(255, 255, 255, 0.14);
         border-radius: 999px;
-        padding: 4px 6px;
-        max-width: calc(100vw - 20px);
+        padding: 4px 5px;
         display: none;
         align-items: center;
+        justify-content: center;
         flex-wrap: nowrap;
         gap: 4px;
         box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
@@ -1529,13 +1532,14 @@ body.mayhen_editor_body_fullscreen {
         color: #FAF8F5;
         font-size: 0.74rem;
         font-weight: 500;
+        line-height: 1;
         white-space: nowrap;
         flex-shrink: 0;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         gap: 5px;
-        padding: 7px 11px;
+        padding: 8px 11px;
         border-radius: 999px;
         cursor: pointer;
     }
@@ -1544,7 +1548,19 @@ body.mayhen_editor_body_fullscreen {
         background-color: #B45309;
         color: #ffffff;
         font-weight: 600;
-        padding: 7px 14px;
+        padding: 8px 14px;
+    }
+}
+
+@media (max-width: 360px) {
+    .mayhen_editor_mobile_floating_btn {
+        font-size: 0.7rem;
+        padding: 7px 8px;
+        gap: 4px;
+    }
+
+    .mayhen_editor_mobile_floating_btn.btn-primary {
+        padding: 7px 11px;
     }
 }
 
