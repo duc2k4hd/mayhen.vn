@@ -64,7 +64,11 @@
                 </div>
 
                 @if ($errors->any())
-                    <div class="mayhen_auth_alert_error">
+                    <div class="mayhen_auth_alert_error" role="alert">
+                        <div class="mayhen_auth_alert_error_title">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                            <span>Vui lòng kiểm tra lại thông tin</span>
+                        </div>
                         @foreach ($errors->all() as $err)
                             <div>{{ $err }}</div>
                         @endforeach
@@ -80,12 +84,15 @@
                             type="text"
                             id="name"
                             name="name"
-                            class="mayhen_auth_pill_input"
+                            class="mayhen_auth_pill_input @error('name') is-invalid @enderror"
                             value="{{ old('name', $defaultName ?? '') }}"
                             placeholder="Họ và tên của bạn........"
                             required
                             autofocus
                         >
+                        @error('name')
+                            <p class="mayhen_auth_field_error">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     <div class="mayhen_auth_field_group">
@@ -94,10 +101,13 @@
                             type="tel"
                             id="phone"
                             name="phone"
-                            class="mayhen_auth_pill_input"
+                            class="mayhen_auth_pill_input @error('phone') is-invalid @enderror"
                             value="{{ old('phone') }}"
                             placeholder="Số điện thoại (tùy chọn)........"
                         >
+                        @error('phone')
+                            <p class="mayhen_auth_field_error">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     <div class="mayhen_auth_field_group">
@@ -106,11 +116,14 @@
                             type="password"
                             id="password"
                             name="password"
-                            class="mayhen_auth_pill_input"
+                            class="mayhen_auth_pill_input @error('password') is-invalid @enderror"
                             placeholder="Mật khẩu (tối thiểu 8 ký tự, gồm chữ & số)........"
                             autocomplete="new-password"
                             required
                         >
+                        @error('password')
+                            <p class="mayhen_auth_field_error">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     <div class="mayhen_auth_field_group">

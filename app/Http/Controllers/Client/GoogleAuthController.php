@@ -121,17 +121,20 @@ class GoogleAuthController extends Controller
 
         if ($user) {
             if ($user->isLocked()) {
-                $reason = $user->lock_reason ?: 'Tài khoản của bạn đã bị khóa tạm thời. Vui lòng liên hệ ban quản trị.';
+                $cleanReason = trim((string) $user->lock_reason);
+                $reason = ($cleanReason !== '' && preg_match('/^[A-Z0-9_.\-:]+$/', $cleanReason) !== 1)
+                    ? $cleanReason
+                    : 'Vui lòng liên hệ đội ngũ chăm sóc khách hàng để được kiểm tra và hỗ trợ mở lại tài khoản.';
 
                 return redirect()->route('login')->withErrors([
-                    'email' => "Tài khoản của bạn đã bị khóa. Lý do: {$reason}",
+                    'email' => "Tài khoản của bạn hiện đang tạm khóa. {$reason}",
                 ]);
             }
 
-            // Bảo vệ tài khoản quản trị: không tự động liên kết Google theo email nếu chưa gắn google_id
+            // Bảo vệ tài khoản quản trị: không tự động liên kết Google theo email nếu chưa gắn google_id (không lộ vai trò quản trị ra ngoài)
             if ($user->google_id === null && $user->canAccessAdminPanel()) {
                 return redirect()->route('login')->withErrors([
-                    'email' => 'Tài khoản quản trị vui lòng đăng nhập bằng mật khẩu tại cổng quản trị.',
+                    'email' => 'Tài khoản này chưa hỗ trợ đăng nhập nhanh bằng Google. Vui lòng đăng nhập bằng email và mật khẩu.',
                 ]);
             }
 
@@ -219,13 +222,13 @@ class GoogleAuthController extends Controller
 
         $machineId = $this->deviceProtection->resolveMachineId($request);
 
-        // Kiểm tra giới hạn máy / thiết bị: Nếu đã tạo >= 5 tài khoản thì cấm trong vòng 7 ngày
+        // Kiểm tra giới hạn máy / thiết bị
         if ($this->deviceProtection->isMachineBanned($machineId) || ! $this->deviceProtection->canRegister($machineId)) {
             $banExpiresAt = $this->deviceProtection->getBanExpiresAt($machineId);
-            $timeMsg = $banExpiresAt ? ' đến '.$banExpiresAt->format('H:i d/m/Y') : ' trong vòng 7 ngày';
+            $timeMsg = $banExpiresAt ? ' đến '.$banExpiresAt->format('H:i d/m/Y') : '';
 
             return redirect()->route('register')->withErrors([
-                'email' => 'Thiết bị này đã vượt quá giới hạn đăng ký (tối đa '.ClientDeviceProtectionService::MAX_ACCOUNTS_PER_DEVICE." tài khoản). Tạm thời không thể đăng ký mới{$timeMsg}. Vui lòng đăng nhập hoặc liên hệ hỗ trợ!",
+                'email' => "Thiết bị của bạn tạm thời đã đạt giới hạn tạo tài khoản mới để đảm bảo an toàn{$timeMsg}. Vui lòng đăng nhập bằng tài khoản đã có hoặc liên hệ hỗ trợ!",
             ])->withCookie($this->deviceProtection->makeCookie($machineId));
         }
 
@@ -239,14 +242,21 @@ class GoogleAuthController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|min:2|max:100',
             'phone' => ['nullable', 'string', 'max:20', 'regex:/^[0-9+\-\s().]{8,20}$/'],
-            'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()],
+            'password' => ['required', 'string', 'confirmed', Password::min(8)->letters()->numbers()],
         ], [
             'name.required' => 'Vui lòng nhập họ và tên của bạn.',
+            'name.string' => 'Họ và tên không đúng định dạng.',
             'name.min' => 'Họ và tên phải có ít nhất 2 ký tự.',
-            'phone.regex' => 'Số điện thoại không đúng định dạng hợp lệ.',
+            'name.max' => 'Họ và tên không được vượt quá 100 ký tự.',
+            'phone.string' => 'Số điện thoại không đúng định dạng.',
+            'phone.max' => 'Số điện thoại không được vượt quá 20 ký tự.',
+            'phone.regex' => 'Số điện thoại không đúng định dạng hợp lệ (8–20 chữ số).',
             'password.required' => 'Vui lòng thiết lập mật khẩu đăng nhập.',
-            'password.confirmed' => 'Mật khẩu xác nhận không khớp.',
-            'password.min' => 'Mật khẩu phải chứa ít nhất 8 ký tự gồm cả chữ và số.',
+            'password.string' => 'Mật khẩu không hợp lệ, vui lòng nhập lại.',
+            'password.confirmed' => 'Mật khẩu xác nhận không khớp. Vui lòng nhập lại cho trùng khớp.',
+            'password.min' => 'Mật khẩu phải chứa ít nhất 8 ký tự.',
+            'password.letters' => 'Mật khẩu phải có ít nhất 1 chữ cái (a–z hoặc A–Z).',
+            'password.numbers' => 'Mật khẩu phải có ít nhất 1 chữ số (0–9).',
         ]);
 
         $user = DB::transaction(function () use ($pending, $validated): ?User {

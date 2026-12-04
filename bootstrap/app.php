@@ -13,7 +13,9 @@ use App\Http\Middleware\TrackToolUserActivity;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
+use Illuminate\Session\TokenMismatchException;
 use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -73,5 +75,40 @@ return Application::configure(basePath: dirname(__DIR__))
             return response()->view('errors.405', [
                 'exception' => $e,
             ], 405);
+        });
+
+        // Bắt lỗi gửi quá nhiều lần (429 Throttle) trên web form (đăng nhập, đăng ký, quên mật khẩu...)
+        // để trả về thông báo tiếng Việt thân thiện thay vì trang lỗi mặc định tiếng Anh
+        $exceptions->render(function (ThrottleRequestsException $e, Request $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Bạn thao tác hơi nhanh. Vui lòng chờ một lát rồi thử lại nhé.',
+                ], 429);
+            }
+
+            $headers = $e->getHeaders();
+            $retryAfter = isset($headers['Retry-After']) ? (int) $headers['Retry-After'] : 0;
+            $msg = $retryAfter > 0
+                ? "Bạn thao tác hơi nhanh. Vui lòng chờ khoảng {$retryAfter} giây rồi thử lại nhé."
+                : 'Bạn thao tác hơi nhanh. Vui lòng chờ một lát rồi thử lại nhé.';
+
+            return back()->withInput($request->except('password', 'password_confirmation', '_token'))->withErrors([
+                'email' => $msg,
+            ]);
+        });
+
+        // Bắt lỗi hết hạn phiên CSRF (419) trên web form để điều hướng về lại form kèm thông báo thân thiện
+        $exceptions->render(function (TokenMismatchException $e, Request $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Phiên làm việc đã hết hạn. Vui lòng tải lại trang và thử lại.',
+                ], 419);
+            }
+
+            return back()->withInput($request->except('password', 'password_confirmation', '_token'))->withErrors([
+                'email' => 'Phiên làm việc đã hết hạn để đảm bảo an toàn. Vui lòng kiểm tra lại thông tin và thử lại nhé.',
+            ]);
         });
     })->create();

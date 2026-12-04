@@ -77,9 +77,9 @@
                             Giới hạn đăng ký trên thiết bị
                         </div>
                         <p style="margin: 0 0 10px 0;">
-                            Thiết bị này đã vượt quá số lượng tài khoản cho phép (tối đa 5 tài khoản). Tạm thời không thể đăng ký mới trong vòng 7 ngày
+                            Thiết bị của bạn tạm thời đã đạt giới hạn tạo tài khoản mới để đảm bảo an toàn hệ thống
                             @if (!empty($banExpiresAt))
-                                (đến <strong>{{ $banExpiresAt->format('H:i d/m/Y') }}</strong>)
+                                (có thể thử lại sau <strong>{{ $banExpiresAt->format('H:i d/m/Y') }}</strong>)
                             @endif.
                         </p>
                         <p style="margin: 0; font-size: 0.8125rem;">
@@ -103,7 +103,11 @@
                     @endif
 
                     @if ($errors->any())
-                        <div class="mayhen_auth_alert_error">
+                        <div class="mayhen_auth_alert_error" role="alert">
+                            <div class="mayhen_auth_alert_error_title">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                                <span>Chưa thể gửi liên kết xác thực</span>
+                            </div>
                             @foreach ($errors->all() as $err)
                                 <div>{{ $err }}</div>
                             @endforeach
@@ -137,12 +141,15 @@
                                 type="email"
                                 id="email"
                                 name="email"
-                                class="mayhen_auth_pill_input"
+                                class="mayhen_auth_pill_input @error('email') is-invalid @enderror"
                                 value="{{ old('email') }}"
                                 placeholder="Nhập địa chỉ email của bạn........"
                                 required
                                 autofocus
                             >
+                            @error('email')
+                                <p class="mayhen_auth_field_error">{{ $message }}</p>
+                            @enderror
                         </div>
 
                         <div class="mayhen_auth_security_note">

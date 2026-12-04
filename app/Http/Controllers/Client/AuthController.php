@@ -80,12 +80,14 @@ class AuthController extends Controller
     public function login(Request $request): RedirectResponse
     {
         $credentials = $request->validate([
-            'email' => 'required|email',
+            'email' => 'required|email|max:255',
             'password' => 'required|string',
         ], [
-            'email.required' => 'Vui lòng nhập địa chỉ email.',
-            'email.email' => 'Địa chỉ email không đúng định dạng.',
-            'password.required' => 'Vui lòng nhập mật khẩu.',
+            'email.required' => 'Vui lòng nhập địa chỉ email của bạn.',
+            'email.email' => 'Địa chỉ email chưa đúng định dạng (ví dụ: tenban@example.com).',
+            'email.max' => 'Địa chỉ email không được vượt quá 255 ký tự.',
+            'password.required' => 'Vui lòng nhập mật khẩu đăng nhập.',
+            'password.string' => 'Mật khẩu không hợp lệ, vui lòng nhập lại.',
         ]);
 
         $remember = $request->boolean('remember');
@@ -93,13 +95,13 @@ class AuthController extends Controller
         if (Auth::attempt($credentials, $remember)) {
             $user = Auth::user();
             if ($user && $user->isLocked()) {
-                $reason = $user->lock_reason ?: 'Tài khoản của bạn đã bị khóa tạm thời. Vui lòng liên hệ ban quản trị.';
+                $reason = $this->formatFriendlyLockReason($user->lock_reason);
                 Auth::logout();
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
 
                 return back()->withInput($request->only('email', 'redirect'))->withErrors([
-                    'email' => "Tài khoản của bạn đã bị khóa. Lý do: {$reason}",
+                    'email' => "Tài khoản của bạn hiện đang tạm khóa. {$reason}",
                 ]);
             }
 
@@ -115,7 +117,7 @@ class AuthController extends Controller
         }
 
         return back()->withInput($request->only('email', 'redirect'))->withErrors([
-            'email' => 'Email hoặc mật khẩu không chính xác. Vui lòng kiểm tra lại.',
+            'email' => 'Email hoặc mật khẩu chưa chính xác. Nếu bạn từng đăng ký bằng Google và chưa tạo mật khẩu, hãy chọn «Tiếp tục bằng Google» hoặc «Quên mật khẩu?».',
         ]);
     }
 
@@ -158,13 +160,13 @@ class AuthController extends Controller
     {
         $machineId = $this->deviceProtection->resolveMachineId($request);
 
-        // 1. Kiểm tra giới hạn máy / thiết bị: Nếu đã tạo >= 5 tài khoản thì cấm trong vòng 7 ngày
+        // 1. Kiểm tra giới hạn máy / thiết bị
         if ($this->deviceProtection->isMachineBanned($machineId) || ! $this->deviceProtection->canRegister($machineId)) {
             $banExpiresAt = $this->deviceProtection->getBanExpiresAt($machineId);
-            $timeMsg = $banExpiresAt ? ' đến '.$banExpiresAt->format('H:i d/m/Y') : ' trong vòng 7 ngày';
+            $timeMsg = $banExpiresAt ? ' đến '.$banExpiresAt->format('H:i d/m/Y') : '';
 
             return back()->withInput($request->only('email', 'redirect'))->withErrors([
-                'email' => 'Thiết bị này đã vượt quá giới hạn đăng ký (tối đa '.ClientDeviceProtectionService::MAX_ACCOUNTS_PER_DEVICE." tài khoản). Tạm thời không thể đăng ký mới{$timeMsg}. Vui lòng đăng nhập tài khoản hiện có hoặc liên hệ hỗ trợ!",
+                'email' => "Thiết bị của bạn tạm thời đã đạt giới hạn tạo tài khoản mới để đảm bảo an toàn{$timeMsg}. Vui lòng đăng nhập bằng tài khoản đã có hoặc liên hệ hỗ trợ để được giúp đỡ.",
             ])->withCookie($this->deviceProtection->makeCookie($machineId));
         }
 
@@ -175,7 +177,7 @@ class AuthController extends Controller
             $remaining = 60 - ($now - $lastSentAt);
 
             return back()->withInput($request->only('email', 'redirect'))->withErrors([
-                'email' => "Mỗi phiên chỉ được gửi yêu cầu xác thực 1 phút một lần. Vui lòng chờ {$remaining} giây nữa trước khi gửi lại!",
+                'email' => "Bạn vừa gửi yêu cầu xác thực trước đó. Vui lòng chờ thêm {$remaining} giây nữa rồi thử lại nhé.",
             ])->withCookie($this->deviceProtection->makeCookie($machineId));
         }
 
@@ -184,7 +186,8 @@ class AuthController extends Controller
             'redirect' => 'nullable|string|max:500',
         ], [
             'email.required' => 'Vui lòng nhập địa chỉ email của bạn.',
-            'email.email' => 'Địa chỉ email không đúng định dạng hợp lệ.',
+            'email.email' => 'Địa chỉ email chưa đúng định dạng hợp lệ (ví dụ: tenban@example.com).',
+            'email.max' => 'Địa chỉ email không được vượt quá 255 ký tự.',
         ]);
 
         $email = strtolower(trim($validated['email']));
@@ -199,7 +202,7 @@ class AuthController extends Controller
         // 3. Nếu email đã tồn tại trên hệ thống: Thông báo thẳng luôn, tuyệt đối không gửi mail
         if (User::query()->where('email', $email)->exists()) {
             return back()->withInput($request->only('email', 'redirect'))->withErrors([
-                'email' => 'Địa chỉ email này đã tồn tại trên hệ thống, vui lòng chọn mail khác hoặc chuyển sang đăng nhập!',
+                'email' => 'Email này đã được đăng ký tài khoản rồi. Bạn có thể chuyển sang đăng nhập ngay hoặc chọn «Quên mật khẩu?» nếu cần lấy lại mật khẩu.',
             ])->withCookie($this->deviceProtection->makeCookie($machineId));
         }
 
@@ -251,6 +254,10 @@ class AuthController extends Controller
             );
         } catch (\Throwable $e) {
             report($e);
+
+            return back()->withInput($request->only('email', 'redirect'))->withErrors([
+                'email' => 'Hệ thống tạm thời chưa thể gửi email xác thực lúc này. Vui lòng thử lại sau ít phút hoặc đăng ký nhanh bằng Google.',
+            ])->withCookie($this->deviceProtection->makeCookie($machineId));
         }
 
         // Ghi nhận thời điểm gửi mail thành công cho session hiện tại
@@ -300,25 +307,13 @@ class AuthController extends Controller
 
         $machineId = $this->deviceProtection->resolveMachineId($request);
 
-        // Kiểm tra thiết bị có bị khóa đăng ký 7 ngày hay không
+        // Kiểm tra thiết bị có bị tạm khóa đăng ký hay không
         if ($this->deviceProtection->isMachineBanned($machineId) || ! $this->deviceProtection->canRegister($machineId)) {
             $banExpiresAt = $this->deviceProtection->getBanExpiresAt($machineId);
-            $timeMsg = $banExpiresAt ? ' đến '.$banExpiresAt->format('H:i d/m/Y') : ' trong vòng 7 ngày';
+            $timeMsg = $banExpiresAt ? ' đến '.$banExpiresAt->format('H:i d/m/Y') : '';
 
             return redirect()->route('register')->withErrors([
-                'email' => 'Thiết bị này đã vượt quá giới hạn đăng ký (tối đa '.ClientDeviceProtectionService::MAX_ACCOUNTS_PER_DEVICE." tài khoản). Tạm thời không thể đăng ký mới{$timeMsg}. Vui lòng đăng nhập hoặc liên hệ hỗ trợ!",
-            ])->withCookie($this->deviceProtection->makeCookie($machineId));
-        }
-
-        $machineId = $this->deviceProtection->resolveMachineId($request);
-
-        // Kiểm tra thiết bị có bị khóa đăng ký 7 ngày hay không
-        if ($this->deviceProtection->isMachineBanned($machineId) || ! $this->deviceProtection->canRegister($machineId)) {
-            $banExpiresAt = $this->deviceProtection->getBanExpiresAt($machineId);
-            $timeMsg = $banExpiresAt ? ' đến '.$banExpiresAt->format('H:i d/m/Y') : ' trong vòng 7 ngày';
-
-            return redirect()->route('register')->withErrors([
-                'email' => 'Thiết bị này đã vượt quá giới hạn đăng ký (tối đa '.ClientDeviceProtectionService::MAX_ACCOUNTS_PER_DEVICE." tài khoản). Tạm thời không thể đăng ký mới{$timeMsg}. Vui lòng đăng nhập hoặc liên hệ hỗ trợ!",
+                'email' => "Thiết bị của bạn tạm thời đã đạt giới hạn tạo tài khoản mới để đảm bảo an toàn{$timeMsg}. Vui lòng đăng nhập bằng tài khoản đã có hoặc liên hệ hỗ trợ!",
             ])->withCookie($this->deviceProtection->makeCookie($machineId));
         }
 
@@ -331,14 +326,21 @@ class AuthController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|min:2|max:100',
             'phone' => ['nullable', 'string', 'max:20', 'regex:/^[0-9+\-\s().]{8,20}$/'],
-            'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()],
+            'password' => ['required', 'string', 'confirmed', Password::min(8)->letters()->numbers()],
         ], [
             'name.required' => 'Vui lòng nhập họ và tên của bạn.',
+            'name.string' => 'Họ và tên không đúng định dạng.',
             'name.min' => 'Họ và tên phải có ít nhất 2 ký tự.',
-            'phone.regex' => 'Số điện thoại không đúng định dạng hợp lệ.',
+            'name.max' => 'Họ và tên không được vượt quá 100 ký tự.',
+            'phone.string' => 'Số điện thoại không đúng định dạng.',
+            'phone.max' => 'Số điện thoại không được vượt quá 20 ký tự.',
+            'phone.regex' => 'Số điện thoại không đúng định dạng hợp lệ (8–20 chữ số).',
             'password.required' => 'Vui lòng thiết lập mật khẩu đăng nhập.',
-            'password.confirmed' => 'Mật khẩu xác nhận không khớp.',
-            'password.min' => 'Mật khẩu phải chứa ít nhất 8 ký tự gồm cả chữ và số.',
+            'password.string' => 'Mật khẩu không hợp lệ, vui lòng nhập lại.',
+            'password.confirmed' => 'Mật khẩu xác nhận không khớp. Vui lòng nhập lại cho trùng khớp.',
+            'password.min' => 'Mật khẩu phải chứa ít nhất 8 ký tự.',
+            'password.letters' => 'Mật khẩu phải có ít nhất 1 chữ cái (a–z hoặc A–Z).',
+            'password.numbers' => 'Mật khẩu phải có ít nhất 1 chữ số (0–9).',
         ]);
 
         $tokenHash = EmailRegistrationToken::hashToken($token);
@@ -447,6 +449,19 @@ class AuthController extends Controller
         }
 
         return $record;
+    }
+
+    /**
+     * Làm sạch lý do khóa tài khoản, tránh lộ mã key hệ thống nội bộ cho khách hàng.
+     */
+    protected function formatFriendlyLockReason(?string $reason): string
+    {
+        $clean = trim((string) $reason);
+        if ($clean === '' || preg_match('/^[A-Z0-9_.\-:]+$/', $clean) === 1) {
+            return 'Vui lòng liên hệ đội ngũ chăm sóc khách hàng để được kiểm tra và hỗ trợ mở lại tài khoản.';
+        }
+
+        return $clean;
     }
 
     /**

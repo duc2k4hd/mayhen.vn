@@ -71,8 +71,18 @@
                     </div>
                 @endif
 
+                @if (session('success') || session('status'))
+                    <div class="mayhen_auth_alert_success" role="status">
+                        <p style="margin: 0;">{{ session('success') ?: session('status') }}</p>
+                    </div>
+                @endif
+
                 @if ($errors->any())
-                    <div class="mayhen_auth_alert_error">
+                    <div class="mayhen_auth_alert_error" role="alert">
+                        <div class="mayhen_auth_alert_error_title">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                            <span>Không thể đăng nhập</span>
+                        </div>
                         @foreach ($errors->all() as $err)
                             <div>{{ $err }}</div>
                         @endforeach
@@ -101,28 +111,34 @@
 
                     <div class="mayhen_auth_field_group">
                         <label for="email" class="mayhen_auth_sr_only">Địa chỉ Email</label>
-                        <input 
-                            type="email" 
-                            id="email" 
-                            name="email" 
-                            class="mayhen_auth_pill_input" 
-                            value="{{ old('email') }}" 
-                            placeholder="Email........" 
-                            required 
+                        <input
+                            type="email"
+                            id="email"
+                            name="email"
+                            class="mayhen_auth_pill_input @error('email') is-invalid @enderror"
+                            value="{{ old('email') }}"
+                            placeholder="Email........"
+                            required
                             autofocus
                         >
+                        @error('email')
+                            <p class="mayhen_auth_field_error">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     <div class="mayhen_auth_field_group">
                         <label for="password" class="mayhen_auth_sr_only">Mật khẩu</label>
-                        <input 
-                            type="password" 
-                            id="password" 
-                            name="password" 
-                            class="mayhen_auth_pill_input" 
-                            placeholder="Mật khẩu........" 
+                        <input
+                            type="password"
+                            id="password"
+                            name="password"
+                            class="mayhen_auth_pill_input @error('password') is-invalid @enderror"
+                            placeholder="Mật khẩu........"
                             required
                         >
+                        @error('password')
+                            <p class="mayhen_auth_field_error">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     <div class="mayhen_auth_forgot_row">
