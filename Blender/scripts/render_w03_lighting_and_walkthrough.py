@@ -160,6 +160,7 @@ def main():
 
     # Render 5-timeframe showcase from City Plaza Front so both City Skyline + Wedding Pavilion shift dramatically!
     walkthrough_only = "--walkthrough-only" in sys.argv
+    lighting_only = "--lighting-only" in sys.argv
     scene.camera = bpy.data.objects.get("Cam_PBR_07_City_Plaza_Front") or bpy.data.objects.get("Cam_PBR_02_Foyer_Entrance")
     for (
         phase_key,
@@ -200,6 +201,9 @@ def main():
             scene.render.filepath = os.path.join(RENDER_DIR, fname)
             bpy.ops.render.render(write_still=True)
             print("RENDERED_TIMEFRAME:", fname)
+
+    if lighting_only:
+        return
 
     # Render smooth 60-frame (24fps, 2.5s) Photorealistic Cycles GPU Walkthrough from City Plaza (-27.8m) -> Dragon-Phoenix Gate -> Aisle -> Stage (+3.5m)
     import shutil

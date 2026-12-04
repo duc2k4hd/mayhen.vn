@@ -258,6 +258,62 @@ const SIGNAGE_SPECS = [
             <div style="font-size:34px;font-style:italic;color:#F0D391;margin-top:10px;">Nghệ Thuật Tiệc Cưới &amp; Thiệp Cưới Cao Cấp</div>
         </div>`,
     },
+    {
+        filename: 'tex_marquee_front_fascia.png',
+        width: 2048,
+        height: 440,
+        html: `
+        <div style="width:2048px;height:440px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#6B0F21 0%,#3E0611 65%,#220308 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Times New Roman',serif;color:#FFF8EC;">
+            <svg style="position:absolute;inset:0;width:100%;height:100%;" viewBox="0 0 2048 440">
+                <defs>
+                    <linearGradient id="fgold" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#F7E5B4"/>
+                        <stop offset="50%" stop-color="#D4A64A"/>
+                        <stop offset="100%" stop-color="#FAEAC0"/>
+                    </linearGradient>
+                </defs>
+                <rect x="20" y="20" width="2008" height="400" fill="none" stroke="url(#fgold)" stroke-width="6"/>
+                <rect x="36" y="36" width="1976" height="368" fill="none" stroke="rgba(244,218,154,0.52)" stroke-width="2"/>
+                <path d="M90,220 C160,120 260,120 330,220 C260,320 160,320 90,220 Z" fill="none" stroke="rgba(236,198,116,0.35)" stroke-width="3"/>
+                <path d="M1958,220 C1888,120 1788,120 1718,220 C1788,320 1888,320 1958,220 Z" fill="none" stroke="rgba(236,198,116,0.35)" stroke-width="3"/>
+                <circle cx="210" cy="220" r="64" fill="rgba(120,18,36,0.65)" stroke="url(#fgold)" stroke-width="4"/>
+                <text x="210" y="238" text-anchor="middle" font-family="'Times New Roman',serif" font-size="56" font-weight="700" fill="#F8E3B0">NT</text>
+                <circle cx="1838" cy="220" r="64" fill="rgba(120,18,36,0.65)" stroke="url(#fgold)" stroke-width="4"/>
+                <text x="1838" y="238" text-anchor="middle" font-family="'Times New Roman',serif" font-size="56" font-weight="700" fill="#F8E3B0">NT</text>
+            </svg>
+            <div style="font-family:'Segoe UI',sans-serif;font-size:28px;letter-spacing:14px;color:#EED18B;text-transform:uppercase;font-weight:600;">LỄ TÂN HÔN • QUẢNG TRƯỜNG HOÀNG GIA</div>
+            <div style="font-size:112px;font-style:italic;font-weight:700;letter-spacing:4px;color:#FFFDF8;text-shadow:0 8px 26px rgba(0,0,0,0.55);margin-top:6px;">Cao Nhân &amp; Trần Thảo</div>
+            <div style="display:flex;align-items:center;gap:28px;margin-top:12px;">
+                <div style="width:160px;height:2px;background:linear-gradient(90deg,transparent,#E6C374);"></div>
+                <div style="font-family:'Segoe UI',sans-serif;font-size:32px;letter-spacing:9px;color:#F5DDA2;font-weight:600;">29 . 09 . 2026</div>
+                <div style="width:160px;height:2px;background:linear-gradient(90deg,#E6C374,transparent);"></div>
+            </div>
+        </div>`,
+    },
+    {
+        filename: 'tex_city_boutique_signs.png',
+        width: 2048,
+        height: 256,
+        html: `
+        <div style="width:2048px;height:256px;display:grid;grid-template-columns:repeat(4,1fr);font-family:'Times New Roman',serif;">
+            <div style="background:linear-gradient(135deg,#181216,#35101A);border:4px solid #D8B15A;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#FBF2DF;">
+                <div style="font-size:44px;font-weight:700;letter-spacing:6px;">LA MAISON</div>
+                <div style="font-family:'Segoe UI',sans-serif;font-size:20px;letter-spacing:8px;color:#E5C272;margin-top:8px;">HAUTE COUTURE</div>
+            </div>
+            <div style="background:linear-gradient(135deg,#0D1A26,#183044);border:4px solid #D8B15A;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#FBF2DF;">
+                <div style="font-size:44px;font-weight:700;letter-spacing:6px;">AURORA</div>
+                <div style="font-family:'Segoe UI',sans-serif;font-size:20px;letter-spacing:8px;color:#E5C272;margin-top:8px;">FINE JEWELRY</div>
+            </div>
+            <div style="background:linear-gradient(135deg,#24150E,#472818);border:4px solid #D8B15A;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#FBF2DF;">
+                <div style="font-size:44px;font-style:italic;font-weight:700;letter-spacing:4px;">Café de Paris</div>
+                <div style="font-family:'Segoe UI',sans-serif;font-size:20px;letter-spacing:7px;color:#E5C272;margin-top:8px;">PATISSERIE &amp; LOUNGE</div>
+            </div>
+            <div style="background:linear-gradient(135deg,#111E19,#1D3B2F);border:4px solid #D8B15A;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#FBF2DF;">
+                <div style="font-size:44px;font-weight:700;letter-spacing:6px;">LE JARDIN</div>
+                <div style="font-family:'Segoe UI',sans-serif;font-size:20px;letter-spacing:8px;color:#E5C272;margin-top:8px;">LUXURY FLORIST</div>
+            </div>
+        </div>`,
+    },
 ];
 
 async function main() {

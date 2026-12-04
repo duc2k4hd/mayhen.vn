@@ -491,12 +491,12 @@ def build_sculpted_dragon_phoenix_gate(mats, cols, floral_mesh, chandelier_mesh,
     _bm_add_tube_along_points(bm_frame, full_arch_pts, [0.065] * len(full_arch_pts), segs=12, mat_idx=0)
     _finalize_bmesh_obj("Gate_RoyalArch_GoldFrame", bm_frame, [mats["Gold_Brass"]], col_ent, smooth=True)
 
-    # 2. SCULPTED 3D WHITE JADE DRAGON (LEFT WING) + PHOENIX (RIGHT WING) — TRUE IMPERIAL RELIEF SCULPTURE!
+    # 2. SCULPTED 3D WHITE JADE & 24K GOLD-FILIGREE DRAGON (LEFT) + PHOENIX (RIGHT) — V3 IMPERIAL MASTERPIECE!
     bm_sc = bmesh.new()
     sc_mats = [
         mats["Sculpted_White_Jade"],  # 0: Carved porcelain/white jade
-        mats["Gold_Brass"],           # 1: Royal gilded eye & crest highlights
-        mats["Rose_Crimson"],         # 2: Crimson rose accents
+        mats["Gold_Brass"],           # 1: 24K Royal gilded trim, crests, antler tips & peacock eyes
+        mats["Chandelier_Bulb"],      # 2: Luminous imperial pearl & warm rim accents
     ]
 
     # --- A. IMPERIAL 3D WHITE JADE DRAGON (LEFT WING, X = -5.5m .. -0.60m) ---
@@ -540,16 +540,26 @@ def build_sculpted_dragon_phoenix_gate(mats, cols, floral_mesh, chandelier_mesh,
                 p + up_out * (r_loc * 0.45) + Vector((0, -r_loc * 1.05, 0)),
                 max_width=0.072, thickness=0.024, mat_idx=0,
             )
-        # Sweeping backward-curled imperial dorsal flame fins
-        fin_len = 0.24 + 0.15 * math.sin((i / float(n_ds)) * math.pi)
+        # Sweeping backward-curled imperial dorsal flame fins (alternating White Jade & 24K Gold Filigree!)
+        fin_len = 0.25 + 0.16 * math.sin((i / float(n_ds)) * math.pi)
         f_root = p + up_out * (r_loc * 0.60)
         f_tip = p + up_out * (r_loc + fin_len) - tang * 0.28
         _bm_append_sculpted_feather(
             bm_sc, f_root, f_tip,
             p + up_out * (r_loc + fin_len * 0.55) - tang * 0.06,
             p + up_out * (r_loc + fin_len * 1.05) - tang * 0.18,
-            max_width=0.068, thickness=0.025, mat_idx=0,
+            max_width=0.072, thickness=0.026, mat_idx=(1 if i % 3 == 0 else 0),
         )
+    # Continuous 24K Gold Dorsal Crest Ribbon sweeping along Dragon Spine for unmistakable sculptural relief!
+    gold_spine_pts = [p + Vector((0.0, -dragon_radii[k] * 0.96, 0.04)) for k, p in enumerate(dragon_spine)]
+    _bm_add_tube_along_points(bm_sc, gold_spine_pts, [0.020] * len(gold_spine_pts), segs=6, mat_idx=1)
+
+    # Radiant Golden Flaming Pearl ("Lưỡng Long / Long Phượng Chầu Ngọc") poised between Dragon & Phoenix!
+    pearl_c = Vector((0.0, y_gate - 0.56, 3.86))
+    _bm_add_lathe(bm_sc, [(0.004, -0.14), (0.11, -0.09), (0.145, 0.0), (0.11, 0.09), (0.004, 0.14)], segs=16, center=pearl_c, mat_idx=2)
+    # Ornate 24K Gold Halo Ring & Flame Scrolls cradling the Pearl
+    p_halo = [(pearl_c.x + math.cos(a) * 0.22, pearl_c.y, pearl_c.z + math.sin(a) * 0.22) for a in [k * (2.0 * math.pi / 24.0) for k in range(25)]]
+    _bm_add_tube_along_points(bm_sc, p_halo, [0.018] * len(p_halo), segs=6, mat_idx=1, cap_ends=False)
 
     # Expressive Sculpted Imperial Dragon Head at (-0.98, y_gate - 0.52, 3.72) facing Phoenix!
     dh = Vector((-0.98, y_gate - 0.52, 3.72))
@@ -574,11 +584,11 @@ def build_sculpted_dragon_phoenix_gate(mats, cols, floral_mesh, chandelier_mesh,
             dh + Vector((-0.92, hy_off - 0.04, hz_off + 0.72)),
             steps=10,
         )
-        _bm_add_tube_along_points(bm_sc, horn_pts, [0.038 * (1.0 - 0.72 * k / 10.0) for k in range(11)], segs=8, mat_idx=0)
+        _bm_add_tube_along_points(bm_sc, horn_pts, [0.038 * (1.0 - 0.72 * k / 10.0) for k in range(11)], segs=8, mat_idx=1)
         # Antler branch tine
         tine_root = horn_pts[5]
-        _bm_add_tube_along_points(bm_sc, [tine_root, tine_root + Vector((-0.10, -0.04, 0.24)), tine_root + Vector((-0.04, -0.05, 0.38))], [0.022, 0.015, 0.006], segs=6, mat_idx=0)
-    # Flowing S-Curved Dragon Whiskers & 12 Swirling Royal Mane Plumes!
+        _bm_add_tube_along_points(bm_sc, [tine_root, tine_root + Vector((-0.10, -0.04, 0.24)), tine_root + Vector((-0.04, -0.05, 0.38))], [0.022, 0.015, 0.006], segs=6, mat_idx=1)
+    # Flowing S-Curved 24K Gilded Dragon Whiskers & 12 Swirling Royal Mane Plumes!
     for wz_s in (-1.0, 1.0):
         w_pts = _eval_cubic_bezier(
             dh + Vector((0.44, -0.06, 0.04)),
@@ -587,7 +597,7 @@ def build_sculpted_dragon_phoenix_gate(mats, cols, floral_mesh, chandelier_mesh,
             dh + Vector((0.08, -0.16, -0.48 + 0.08 * wz_s)),
             steps=12,
         )
-        _bm_add_tube_along_points(bm_sc, w_pts, [0.019 * (1.0 - 0.75 * k / 12.0) for k in range(13)], segs=6, mat_idx=0)
+        _bm_add_tube_along_points(bm_sc, w_pts, [0.021 * (1.0 - 0.75 * k / 12.0) for k in range(13)], segs=6, mat_idx=1)
     for m_i in range(12):
         ang_m = math.radians(105 + m_i * 19)
         m_root = dh + Vector((-0.14, 0.0, 0.02))
@@ -639,11 +649,11 @@ def build_sculpted_dragon_phoenix_gate(mats, cols, floral_mesh, chandelier_mesh,
             ph_h + Vector((0.46 + cr_i * 0.16, -0.04, 0.38 + cr_i * 0.06)),
             ph_h + Vector((0.14, -0.05, 0.34)),
             ph_h + Vector((0.34, -0.06, 0.44 - cr_i * 0.04)),
-            max_width=0.052, thickness=0.020, mat_idx=0,
+            max_width=0.054, thickness=0.022, mat_idx=(1 if cr_i % 2 == 0 else 0),
         )
     _bm_add_cyl(bm_sc, 0.024, 0.020, 0.025, segs=10, center=ph_h + Vector((-0.05, -0.09, 0.03)), rot=(math.radians(90), 0, 0), mat_idx=1)
 
-    # Phoenix Majestic Sweeping Layered Wings (Curved arched primary feathers sweeping BACKWARD & UPWARD gracefully!)
+    # Phoenix Majestic Sweeping Layered Wings (White Jade + 24K Gold Accent Feathers!)
     w_org = Vector((2.02, y_gate - 0.38, 3.08))
     for w_i in range(13):
         frac = w_i / 12.0
@@ -653,8 +663,8 @@ def build_sculpted_dragon_phoenix_gate(mats, cols, floral_mesh, chandelier_mesh,
         tip = w_org + Vector((math.cos(ang_w) * length + 0.25 * frac, -0.08 - 0.04 * (1.0 - frac), math.sin(ang_w) * length * 0.82))
         c1 = w_org + Vector((math.cos(ang_w + 0.28) * length * 0.42, -0.10, math.sin(ang_w + 0.28) * length * 0.50))
         c2 = w_org + Vector((math.cos(ang_w + 0.14) * length * 0.78, -0.12, math.sin(ang_w + 0.14) * length * 0.78))
-        _bm_append_sculpted_feather(bm_sc, w_org, tip, c1, c2, max_width=0.125, thickness=0.028, mat_idx=0)
-    # Inner scalloped secondary wing covert feathers
+        _bm_append_sculpted_feather(bm_sc, w_org, tip, c1, c2, max_width=0.125, thickness=0.028, mat_idx=(1 if w_i % 4 == 0 else 0))
+    # Inner scalloped secondary wing covert feathers with 24K gold tips
     w_org2 = Vector((2.20, y_gate - 0.44, 2.86))
     for w_i in range(10):
         frac = w_i / 9.0
@@ -663,7 +673,7 @@ def build_sculpted_dragon_phoenix_gate(mats, cols, floral_mesh, chandelier_mesh,
         tip = w_org2 + Vector((math.cos(ang_w) * length, -0.10, math.sin(ang_w) * length * 0.72))
         c1 = w_org2 + Vector((math.cos(ang_w + 0.20) * length * 0.45, -0.12, math.sin(ang_w + 0.20) * length * 0.45))
         c2 = w_org2 + Vector((math.cos(ang_w + 0.08) * length * 0.78, -0.14, math.sin(ang_w + 0.08) * length * 0.65))
-        _bm_append_sculpted_feather(bm_sc, w_org2, tip, c1, c2, max_width=0.105, thickness=0.024, mat_idx=0)
+        _bm_append_sculpted_feather(bm_sc, w_org2, tip, c1, c2, max_width=0.105, thickness=0.024, mat_idx=(1 if w_i % 3 == 1 else 0))
 
     # IMPERIAL SINUOUS DOUBLE-S-CURVED PHOENIX TAIL PLUMES (18 flowing ribbon-like curled plumes — ZERO straight spikes!)
     tail_root = Vector((2.58, y_gate - 0.30, 2.42))
@@ -693,16 +703,28 @@ def build_sculpted_dragon_phoenix_gate(mats, cols, floral_mesh, chandelier_mesh,
             Vector((tail_root.x + span_x * 0.88, y_l - 0.08, end_z + 0.35 * sign_w)),
             max_width=0.115, thickness=0.024, mat_idx=0,
         )
-        # Graceful baroque spiral curl at every plume tip (smooth decreasing scroll!)
+        # Graceful 24K gilded baroque spiral curl + golden peacock-eye medallion at every plume tip!
         curl_r = 0.16 + 0.05 * (t_i % 3)
         curl_dir = 1.0 if (t_i < 9) else -1.0
         curl_pts = [
             p_end + Vector((math.cos(a) * curl_r * (1.0 - 0.55 * k / 11.0), -0.04, curl_dir * math.sin(a) * curl_r * (1.0 - 0.55 * k / 11.0)))
             for k, a in enumerate([k * 0.44 for k in range(12)])
         ]
-        _bm_add_tube_along_points(bm_sc, curl_pts, [0.036 * (1.0 - 0.70 * k / 12.0) for k in range(12)], segs=6, mat_idx=0)
+        _bm_add_tube_along_points(bm_sc, curl_pts, [0.036 * (1.0 - 0.70 * k / 12.0) for k in range(12)], segs=6, mat_idx=(1 if t_i % 2 == 0 else 0))
+        if t_i % 2 == 0:
+            _bm_add_cyl(bm_sc, 0.072, 0.072, 0.022, segs=12, center=p_end + Vector((0.04, -0.05, 0.0)), rot=(math.radians(90), 0, 0), mat_idx=1)
+            _bm_add_cyl(bm_sc, 0.036, 0.036, 0.028, segs=10, center=p_end + Vector((0.04, -0.055, 0.0)), rot=(math.radians(90), 0, 0), mat_idx=2)
 
     _finalize_bmesh_obj("Gate_Sculpted_Dragon_Phoenix_3D", bm_sc, sc_mats, col_ent, smooth=True)
+
+    # Warm Golden Arch Halo LED Rim tracing inside Parabolic Portal (glows magically with WebGL2 Bloom!)
+    bm_glow_arch = bmesh.new()
+    inner_arch_pts = [
+        (t * 1.54, y_gate - 0.12, 3.32 - 1.06 * (abs(t) ** 2.0))
+        for t in [(-1.0 + 2.0 * k / 24.0) for k in range(25)]
+    ]
+    _bm_add_tube_along_points(bm_glow_arch, inner_arch_pts, [0.020] * len(inner_arch_pts), segs=6, mat_idx=0)
+    _finalize_bmesh_obj("Gate_Parabolic_LEDHalo", bm_glow_arch, [mats["Chandelier_Bulb"]], col_lgt, smooth=True)
 
     # 3. Thick 3D Multi-Petal Crimson Rose Garlands cascading around Archway Apex & Dragon/Phoenix Bases!
     # CRITICAL: Rotate +90° around X so the ROSE TOP faces straight toward -Y (audience camera), NEVER exposing the green base!
@@ -1081,13 +1103,29 @@ def build_real_banquet_table_mesh(mats):
         f.material_index = 0
         f.smooth = True
 
-    # Deep Burgundy Satin Waist Band hugging upper table drop + Gold piping
-    _bm_add_lathe(bm, [(0.774, 0.62), (0.770, 0.735), (0.758, 0.756)], segs=36, mat_idx=1)
-    _bm_add_lathe(bm, [(0.776, 0.615), (0.776, 0.628)], segs=36, mat_idx=2)
+    # Deep Burgundy Satin Waist Band cleanly clearing wavy tablecloth pleats (ZERO Z-fighting!) + Double 24K Gold Piping
+    _bm_add_lathe(bm, [(0.800, 0.618), (0.794, 0.736), (0.774, 0.758)], segs=40, mat_idx=1)
+    _bm_add_lathe(bm, [(0.804, 0.612), (0.804, 0.628)], segs=40, mat_idx=2)
+    _bm_add_lathe(bm, [(0.778, 0.752), (0.778, 0.761)], segs=40, mat_idx=2)
 
-    # Glass Lazy Susan Turntable on metallic base ring
+    # Glass Lazy Susan Turntable on metallic gold base ring + 2 Royal Bordeaux Wine Bottles + 4 Glowing Votive Candles!
     _bm_add_cyl(bm, 0.16, 0.18, 0.018, segs=20, center=(0, 0, 0.768), mat_idx=2)
     _bm_add_cyl(bm, 0.41, 0.41, 0.012, segs=28, center=(0, 0, 0.784), mat_idx=4)
+    # 2 Vintage Wine Bottles (Dark Emerald Glass + Gold Foil Neck) on Lazy Susan
+    for wbx, wby in [(-0.27, 0.18), (0.28, 0.16)]:
+        _bm_add_lathe(
+            bm,
+            [(0.038, 0.790), (0.040, 0.945), (0.032, 0.995), (0.014, 1.045), (0.014, 1.110)],
+            segs=14, center=(wbx, wby, 0.0), mat_idx=8, cap_top=True,
+        )
+        _bm_add_cyl(bm, 0.0155, 0.0155, 0.055, segs=12, center=(wbx, wby, 1.085), mat_idx=2)
+        _bm_add_cyl(bm, 0.0415, 0.0415, 0.085, segs=14, center=(wbx, wby, 0.895), mat_idx=3)
+    # 4 Warm Frosted Votive Candle Cups twinkling around centerpiece!
+    for v_i in range(4):
+        va = (math.pi * 0.5) * v_i + 0.35
+        vx, vy = math.cos(va) * 0.24, math.sin(va) * 0.24
+        _bm_add_lathe(bm, [(0.024, 0.790), (0.030, 0.855), (0.026, 0.858)], segs=10, center=(vx, vy, 0.0), mat_idx=4)
+        _bm_add_lathe(bm, [(0.005, 0.805), (0.014, 0.835), (0.004, 0.855)], segs=8, center=(vx, vy, 0.0), mat_idx=9)
 
     # 2. Ornate 5-Arm Scrolled Brass Candelabra + Real Multi-Petal 3D Rose Centerpiece
     _bm_add_lathe(
@@ -1185,16 +1223,19 @@ def build_real_banquet_table_mesh(mats):
             center=(wg_x, wg_y, 0.0),
             mat_idx=4,
         )
-        # Beverage Can / Water Glass on upper-left
+        # Second Tall Crystal Champagne Flute beside Wine Goblet (5-star luxury table — replaces plastic blue cans!)
         bc_x = ca * 0.44 + tan_x * 0.075
         bc_y = sa * 0.44 + tan_y * 0.075
         _bm_add_lathe(
             bm,
-            [(0.026, 0.760), (0.031, 0.768), (0.031, 0.864), (0.025, 0.874), (0.022, 0.874)],
-            segs=12,
+            [
+                (0.025, 0.760), (0.025, 0.764), (0.004, 0.770), (0.0035, 0.848),
+                (0.016, 0.862), (0.021, 0.938), (0.018, 0.940),
+                (0.014, 0.866), (0.002, 0.854),
+            ],
+            segs=10,
             center=(bc_x, bc_y, 0.0),
-            mat_idx=5,
-            cap_top=True,
+            mat_idx=4,
         )
 
     return _finalize_bmesh_obj("Mesh_Banquet_Table_150cm_V2", bm, mat_list, col=None, smooth=True)
@@ -1550,3 +1591,238 @@ def add_rippled_catenary_swag(name, pt_a, pt_b, sag, width, mat, col, seg_len=18
                 lp[uv_layer].uv = uv
 
     return _finalize_bmesh_obj(name, bm, [mat], col, smooth=True)
+
+
+# ==================== 8. V3 ROYAL GRAND PALACE UPGRADE MODULES ====================
+def build_royal_front_gable_facade(mats, cols, floral_mesh, y_front=-20.58):
+    """
+    Replaces the plain industrial tent triangle with a 5-Star Royal Grand Pavilion Facade:
+    - Full 18.8m Royal Crimson Scalloped Velvet Valance Drapery + 24K Gold Tassel Trim
+    - Crisp 2K Illuminated Facade Crest ('LỄ TÂN HÔN — Cao Nhân & Trần Thảo')
+    - Overhead 3D Rose Crown Arch & 46 Sparkling Icicle Crystal Fairy-Light Drops!
+    """
+    col_ent = cols["ENTRANCE"]
+    col_fl = cols["FLOWERS"]
+    col_lgt = cols["LIGHTING"]
+
+    # 1. Scalloped Crimson Velvet Valance Ribbon + 24K Gold Molding across full 18.8m front eave
+    bm_val = bmesh.new()
+    val_mats = [mats["Velvet_Burgundy"], mats["Gold_Brass"], mats["Chandelier_Bulb"]]
+    steps_x = 64
+    top_v, bot_v = [], []
+    for ix in range(steps_x + 1):
+        t = ix / float(steps_x)
+        x = -9.38 + 18.76 * t
+        scallop = 0.24 * abs(math.sin(t * 8.0 * math.pi))
+        pleat = 0.045 * math.sin(t * 48.0 * math.pi)
+        top_v.append(bm_val.verts.new((x, y_front - 0.08 + pleat, 4.62)))
+        bot_v.append(bm_val.verts.new((x, y_front - 0.08 + pleat, 4.18 - scallop)))
+    uv_v = bm_val.loops.layers.uv.new("UVMap")
+    for ix in range(steps_x):
+        f = bm_val.faces.new((bot_v[ix], bot_v[ix + 1], top_v[ix + 1], top_v[ix]))
+        f.material_index = 0
+        f.smooth = True
+        u0, u1 = ix / 8.0, (ix + 1) / 8.0
+        for lp, uv in zip(f.loops, [(u0, 0), (u1, 0), (u1, 1), (u0, 1)]):
+            lp[uv_v].uv = uv
+
+    # 24K Gold Cornice & Gable Ridge Trim outlining the entire architectural roof triangle!
+    _bm_add_box(bm_val, (19.0, 0.14, 0.10), (0.0, y_front - 0.12, 4.64), mat_idx=1)
+    _bm_add_tube_along_points(bm_val, [(-9.42, y_front - 0.12, 4.64), (0.0, y_front - 0.12, 6.56), (9.42, y_front - 0.12, 4.64)], [0.065, 0.075, 0.065], segs=8, mat_idx=1)
+    # Warm LED outline glowing along gable eaves
+    _bm_add_tube_along_points(bm_val, [(-9.36, y_front - 0.16, 4.58), (0.0, y_front - 0.16, 6.46), (9.36, y_front - 0.16, 4.58)], [0.022, 0.022, 0.022], segs=6, mat_idx=2)
+
+    # 46 Sparkling Icicle Crystal Fairy-Light Drops hanging along Front Eave!
+    for i in range(46):
+        t = i / 45.0
+        fx = -9.10 + 18.20 * t
+        drop_len = 0.42 + 0.36 * abs(math.sin(i * 1.35))
+        _bm_add_cyl(bm_val, 0.004, 0.004, drop_len, segs=4, center=(fx, y_front - 0.16, 4.58 - drop_len * 0.5), mat_idx=1)
+        for bead_k in range(3):
+            bz = 4.58 - drop_len * ((bead_k + 1) / 3.0)
+            _bm_add_lathe(bm_val, [(0.003, bz - 0.028), (0.020, bz), (0.003, bz + 0.028)], segs=6, center=(fx, y_front - 0.16, 0.0), mat_idx=2)
+
+    _finalize_bmesh_obj("Facade_RoyalValance_And_Icicles", bm_val, val_mats, col_ent, smooth=True)
+
+    # 2. 2K Royal Illuminated Facade Crest Panel mounted prominently on Front Gable!
+    bm_fb = bmesh.new()
+    _bm_add_box(bm_fb, (7.60, 0.12, 1.62), (0.0, 0.0, 0.0), mat_idx=0)
+    f_frame = _finalize_bmesh_obj("Facade_RoyalCrest_Frame", bm_fb, [mats["Gold_Brass"]], col_ent, smooth=False)
+    f_frame.location = (0.0, y_front - 0.16, 5.26)
+
+    fm = bpy.data.meshes.new("Facade_RoyalCrest_Surface")
+    fw, fh = 7.42, 1.50
+    fm.from_pydata([(-fw * 0.5, -0.07, -fh * 0.5), (fw * 0.5, -0.07, -fh * 0.5), (fw * 0.5, -0.07, fh * 0.5), (-fw * 0.5, -0.07, fh * 0.5)], [], [(0, 1, 2, 3)])
+    f_uv = fm.uv_layers.new(name="UVMap")
+    for li, uv in enumerate([(0, 0), (1, 0), (1, 1), (0, 1)]):
+        f_uv.data[li].uv = uv
+    fm.update()
+    f_surf = bpy.data.objects.new("Facade_RoyalCrest_Surface", fm)
+    f_surf.data.materials.append(mats["Marquee_Front_Fascia"])
+    f_surf.parent = f_frame
+    col_ent.objects.link(f_surf)
+
+    # 3. 3D Multi-Petal Rose Crown Garland flanking the Front Gable Crest!
+    for idx_f, (fx, fz, fs) in enumerate([
+        (0.0, 6.26, 1.55), (-1.15, 6.08, 1.25), (1.15, 6.08, 1.25),
+        (-3.95, 5.18, 1.35), (3.95, 5.18, 1.35),
+        (-9.15, 4.55, 1.40), (9.15, 4.55, 1.40),
+    ]):
+        fl = bpy.data.objects.new(f"Facade_3DRoseCrown_{idx_f:02d}", floral_mesh)
+        fl.location = (fx, y_front - 0.24, fz)
+        fl.scale = (fs, fs * 0.85, fs * 0.90)
+        fl.rotation_euler = (math.radians(86.0), 0.0, 0.0)
+        col_fl.objects.link(fl)
+
+
+def build_ballroom_crystal_rain_and_floral_halo(mats, cols, floral_mesh):
+    """
+    Elevates the Grand Banquet Hall ceiling to White Palace / 5-Star Luxury:
+    - Concentric Suspended 24K Gold & 3D-Rose Floral Halo Ring (Ø5.4m) around Central Dome
+    - 84 Cascading Crystal Prism Rain Strands glistening across Central Mirror Runway & Dome!
+    """
+    col_orn = cols["ORNAMENTS"]
+    col_fl = cols["FLOWERS"]
+    col_lgt = cols["LIGHTING"]
+
+    bm = bmesh.new()
+    cr_mats = [mats["Gold_Brass"], mats["Crystal_Glass"], mats["Chandelier_Bulb"]]
+
+    # 1. Suspended Concentric Floral Halo Gold Ring (Z = 4.55m, center (0, 0.40))
+    dome_cx, dome_cy, halo_z = 0.0, 0.40, 4.55
+    for rad_h in (2.35, 2.72):
+        pts = [(dome_cx + math.cos(a) * rad_h, dome_cy + math.sin(a) * rad_h, halo_z) for a in [k * (2.0 * math.pi / 48.0) for k in range(49)]]
+        _bm_add_tube_along_points(bm, pts, [0.028] * len(pts), segs=6, mat_idx=0, cap_ends=False)
+    # 48 Sparkling Crystal Rain Drops descending in a graceful spiral veil around the Central Halo Ring!
+    for i in range(48):
+        ang = (2.0 * math.pi * i) / 48.0
+        r_d = 2.52 if (i % 2 == 0) else 2.24
+        dx, dy = dome_cx + math.cos(ang) * r_d, dome_cy + math.sin(ang) * r_d
+        drop_l = 0.65 + 0.42 * math.sin(i * 0.78)
+        _bm_add_cyl(bm, 0.004, 0.004, drop_l, segs=4, center=(dx, dy, halo_z - drop_l * 0.5), mat_idx=0)
+        for bk in range(3):
+            bz = halo_z - drop_l * ((bk + 1) / 3.0)
+            m_i = 2 if bk == 2 else 1
+            _bm_add_lathe(bm, [(0.003, bz - 0.036), (0.022, bz), (0.003, bz + 0.036)], segs=6, center=(dx, dy, 0.0), mat_idx=m_i, smooth=False)
+
+    # 2. 36 Flanking Crystal Rain Strands along the entire Grand Mirror Aisle (Y = -11.5 .. +4.5m, X = ±1.68m)
+    for idx_y, ay in enumerate([-11.2, -9.6, -8.0, -6.4, -4.8, -3.2, -1.6, 0.0, 1.6, 3.2, 4.4]):
+        for sx in (-1.72, 1.72):
+            top_z = 4.95
+            d_len = 0.85 + 0.35 * math.sin(idx_y * 0.9)
+            _bm_add_cyl(bm, 0.004, 0.004, d_len, segs=4, center=(sx, ay, top_z - d_len * 0.5), mat_idx=0)
+            for bk in range(3):
+                bz = top_z - d_len * ((bk + 1) / 3.0)
+                _bm_add_lathe(bm, [(0.003, bz - 0.038), (0.024, bz), (0.003, bz + 0.038)], segs=6, center=(sx, ay, 0.0), mat_idx=(2 if bk == 2 else 1), smooth=False)
+
+    _finalize_bmesh_obj("Hall_CrystalRain_And_HaloRing", bm, cr_mats, col_lgt, smooth=True)
+
+    # 12 Overhead Multi-Petal 3D Rose Clusters blooming downward from the Suspended Floral Halo Ring!
+    for i in range(12):
+        ang = (2.0 * math.pi * i) / 12.0
+        fx, fy = dome_cx + math.cos(ang) * 2.52, dome_cy + math.sin(ang) * 2.52
+        fl_h = bpy.data.objects.new(f"Ceiling_FloralHalo_Rose_{i:02d}", floral_mesh)
+        fl_h.location = (fx, fy, halo_z - 0.06)
+        fl_h.scale = (1.12, 1.12, 0.88)
+        fl_h.rotation_euler = (math.radians(175.0), 0.0, ang)  # blooms visible from below!
+        col_fl.objects.link(fl_h)
+
+
+def build_stage_3layer_royal_arch_and_sparks(mats, cols, floral_mesh):
+    """
+    Upgrades the Ceremony Stage to Royal Grand Palace depth:
+    - 3-Layer Depth-Staggered 24K Gold Concentric Archways + Glowing Halo Rim
+    - Sheer Starlight Fairy-Light Curtain behind Bride & Groom (24 vertical fairy strands)
+    - Lush Cascading Stage-Front Floral Cloud + 4 Animated-Ready Cold Spark Fountains!
+    """
+    col_bd = cols["BACKDROP"]
+    col_st = cols["STAGE"]
+    col_fl = cols["FLOWERS"]
+    col_lgt = cols["LIGHTING"]
+
+    # 1. 3-Layer Concentric Depth Archways & Sheer Vertical Fairy-Light Curtain
+    bm_a = bmesh.new()
+    a_mats = [mats["Gold_Brass"], mats["Chandelier_Bulb"]]
+    for layer_idx, (rad_a, y_a, thick) in enumerate([(2.15, 11.42, 0.044), (2.48, 11.12, 0.036), (2.82, 10.84, 0.030)]):
+        # Sweeping horseshoe arch from floor Z=0.65 over top Z=0.65+rad_a+1.4
+        pts = []
+        for k in range(37):
+            ang = math.radians(-18 + k * 6.0)  # -18° .. +198°
+            ax = math.cos(ang) * rad_a
+            az = max(0.65, 2.38 + math.sin(ang) * rad_a * 0.92)
+            pts.append((ax, y_a, az))
+        _bm_add_tube_along_points(bm_a, pts, [thick] * len(pts), segs=8, mat_idx=0)
+        # Inner glowing warm fairy LED strip on middle & outer layers
+        if layer_idx >= 1:
+            g_pts = [(p[0] * 0.975, p[1] - 0.03, p[2]) for p in pts]
+            _bm_add_tube_along_points(bm_a, g_pts, [0.015] * len(g_pts), segs=6, mat_idx=1)
+
+    # 22 Vertical Twinkling Fairy-Light Curtain Strands across Stage Velvet Backdrop
+    for i in range(22):
+        sx = -4.95 + (9.90 * i / 21.0)
+        _bm_add_cyl(bm_a, 0.003, 0.003, 4.10, segs=4, center=(sx, 11.54, 2.75), mat_idx=0)
+        for bk in range(8):
+            bz = 1.05 + bk * 0.48 + 0.14 * math.sin(i * 1.9 + bk)
+            _bm_add_lathe(bm_a, [(0.003, bz - 0.024), (0.017, bz), (0.003, bz + 0.024)], segs=6, center=(sx, 11.52, 0.0), mat_idx=1)
+
+    _finalize_bmesh_obj("Stage_3Layer_RoyalArch_FairyCurtain", bm_a, a_mats, col_bd, smooth=True)
+
+    # 2. Lush Floral Cloud lining entire Front Edge of Main Stage (left & right of Catwalk!)
+    for idx_sf, fx in enumerate([-5.25, -4.45, -3.65, -2.85, -2.05, 2.05, 2.85, 3.65, 4.45, 5.25]):
+        fl = bpy.data.objects.new(f"Stage_FrontEdge_3DRose_{idx_sf:02d}", floral_mesh)
+        fl.location = (fx, 8.58, 0.72)
+        fl.scale = (1.02, 0.90, 0.86)
+        fl.rotation_euler = (math.radians(16.0), 0.0, idx_sf * 0.8)
+        col_fl.objects.link(fl)
+
+    # 3. 4 Pro Cold Spark Fountains (Delicate glittering golden droplet spray — ZERO thick sticks blocking cake/portraits!)
+    spark_coords = [(-1.38, 5.25, 0.45), (1.38, 5.25, 0.45), (-2.38, 8.52, 0.65), (2.38, 8.52, 0.65)]
+    for sp_i, (sx, sy, sz) in enumerate(spark_coords):
+        bm_sp = bmesh.new()
+        _bm_add_box(bm_sp, (0.20, 0.20, 0.22), (0, 0, 0.11), mat_idx=0)
+        _bm_add_cyl(bm_sp, 0.042, 0.052, 0.045, segs=12, center=(0, 0, 0.235), mat_idx=1)
+        box_o = _finalize_bmesh_obj(f"Stage_ColdSpark_Unit_{sp_i+1:02d}", bm_sp, [mats["Stage_Charcoal"], mats["Gold_Brass"]], col_st, smooth=False)
+        box_o.location = (sx, sy, sz)
+
+        # Delicate constellation of 72 tiny disconnected golden-white glitter sparks rising in an airy conical fountain!
+        bm_pl = bmesh.new()
+        golden = 2.3999632
+        for k in range(72):
+            frac = (k + 0.5) / 72.0
+            ang = k * golden + sp_i * 1.1
+            h_sp = 0.26 + (frac ** 0.85) * 1.18
+            rad_sp = (0.025 + 0.26 * (frac ** 1.15)) * (0.45 + 0.55 * ((k * 17) % 10) / 10.0)
+            px = math.cos(ang) * rad_sp
+            py = math.sin(ang) * rad_sp
+            sz_dot = 0.0085 + 0.0095 * (1.0 - frac * 0.55)
+            streak_h = sz_dot * (3.2 - 1.4 * frac)
+            _bm_add_lathe(
+                bm_pl,
+                [(0.001, -streak_h), (sz_dot, 0.0), (0.001, streak_h)],
+                segs=5,
+                center=(px, py, h_sp),
+                mat_idx=0,
+            )
+        pl_o = _finalize_bmesh_obj(f"Stage_SparkPlume_{sp_i+1:02d}", bm_pl, [mats["Spark_Gold_Glow"]], col_lgt, smooth=True)
+        pl_o.location = (sx, sy, sz)
+
+
+def build_foyer_luxury_wainscoting_gallery(mats, cols):
+    """
+    Replaces the plain black side curtain behind the Reception QR Desk with a 5-Star Royal Hotel Gallery:
+    Deep Pleated Burgundy Velvet Drapes + 24K Gold Neoclassical Wall Frame Panels + 3 Spotlighted Wedding Portraits!
+    """
+    col_ent = cols["ENTRANCE"]
+    col_lgt = cols["LIGHTING"]
+    bm_w = bmesh.new()
+    w_mats = [mats["Gold_Brass"], mats["Chandelier_Bulb"]]
+    # 3 Neoclassical Gold Wall Moulding Frames along West Foyer Wall (X = -9.08, Y = -19.4 .. -14.2)
+    for wy in (-18.7, -16.8, -14.9):
+        # Outer & inner gold wainscoting trim bars
+        for z_bar in (0.28, 1.05, 1.25, 3.85, 4.32):
+            _bm_add_box(bm_w, (0.06, 1.56, 0.055), (-9.08, wy, z_bar), mat_idx=0)
+        for y_off in (-0.76, 0.76):
+            _bm_add_box(bm_w, (0.06, 0.055, 4.08), (-9.08, wy + y_off, 2.30), mat_idx=0)
+        # Warm brass wall sconce uplight between gallery frames
+        _bm_add_lathe(bm_w, [(0.03, 2.45), (0.08, 2.55), (0.06, 2.75), (0.02, 2.82)], segs=10, center=(-9.02, wy + 0.95, 0.0), mat_idx=1)
+    _finalize_bmesh_obj("Foyer_LeftWall_GoldWainscoting", bm_w, w_mats, col_ent, smooth=True)

@@ -166,94 +166,154 @@ def build_street_lamp_mesh(mats):
     return _finalize_bmesh_obj("Mesh_City_StreetLamp_V2", bm, mat_list, col=None, smooth=True)
 
 
-# ==================== 3. SCULPTED LUXURY SEDAN & BRIDAL FLOWER CAR ====================
+# ==================== 3. AERODYNAMIC SCULPTED LUXURY MAYBACH SEDAN & BRIDAL FLOWER CAR ====================
 def build_luxury_sedan_mesh(mats, body_mat, mesh_name="Mesh_Luxury_Sedan", is_bridal=False):
     """
-    Sleek 4.9m Luxury Sedan (Mercedes S-Class / Maybach proportions) facing +X:
-    Sculpted hood, sloped windshield, curved greenhouse cabin, alloy wheels, LED headlights/taillights,
-    and optional Bridal Heart Rose Arrangement & Twin Burgundy Silk Ribbons on hood!
+    V3 Sleek 4.95m Aerodynamic Luxury Limousine (Mercedes-Maybach S680 silhouette) facing +X:
+    Multi-station lofted contoured body with beveled hood, curved roofline, chrome window trim,
+    10-spoke chrome alloy wheels, projector LED headlights, lightbar taillights, door handles,
+    and optional lush 24-Rose Bridal Heart Arrangement + 4 Door-Handle Rose Ribbons!
     """
     bm = bmesh.new()
     mat_list = [
         body_mat,                 # 0: Metallic car paint
         mats["Car_Glass_Dark"],   # 1: Reflective dark cabin glass
-        mats["Stage_Charcoal"],   # 2: Tires, underbody, trim
-        mats["Truss_Silver"],     # 3: Chrome grille, alloy rims, door handles
-        mats["Chandelier_Bulb"],  # 4: Bright LED Headlights
-        mats["Car_Taillight"],    # 5: Glowing Red LED Taillights
-        mats["Rose_Crimson"],     # 6: Bridal car hood roses
+        mats["Stage_Charcoal"],   # 2: Tires, wheel wells, trim
+        mats["Truss_Silver"],     # 3: Chrome grille, 10-spoke rims, trim
+        mats["Chandelier_Bulb"],  # 4: Projector LED Headlights
+        mats["Car_Taillight"],    # 5: Glowing Red LED Lightbar Taillights
+        mats["Rose_Crimson"],     # 6: Bridal roses
         mats["Crimson_Velvet"],   # 7: Bridal satin ribbons
         mats["Foliage_Green"],    # 8: Bridal foliage
+        mats["Rose_Cream"],       # 9: Ivory rose accents on bridal hood
     ]
 
-    # Lower sculpted body shell (length 4.86m along X: -2.43..+2.43, width 1.92m along Y: -0.96..+0.96)
-    # Build sleek longitudinal cross-section profile swept cleanly across Y
-    body_profile_xz = [
-        (-2.40, 0.26), (-2.44, 0.56), (-2.38, 0.88), (-1.65, 0.96),   # Rear bumper -> trunk deck
-        (-0.98, 1.44), (0.45, 1.45),                                   # Roofline
-        (1.12, 0.96), (2.28, 0.84), (2.44, 0.62), (2.42, 0.24),       # Hood -> front bumper
+    # 1. Multi-Station Smoothly Contoured Longitudinal Body Shell (11 X-stations, 8-point rounded cross-section!)
+    # Each station: (x, half_w_bottom, half_w_belt, half_w_top, z_bot, z_belt, z_top)
+    stations = [
+        (-2.46, 0.72, 0.78, 0.70, 0.30, 0.62, 0.80),  # Rear bumper rounded tip
+        (-2.34, 0.88, 0.94, 0.86, 0.24, 0.68, 0.90),  # Rear corners
+        (-1.72, 0.92, 0.96, 0.89, 0.23, 0.74, 0.95),  # Trunk deck
+        (-1.42, 0.93, 0.96, 0.88, 0.23, 0.78, 0.96),  # Rear window base
+        (-0.88, 0.93, 0.96, 0.88, 0.23, 0.80, 0.96),  # Rear door beltline
+        (0.05,  0.93, 0.96, 0.88, 0.23, 0.80, 0.96),  # Center pillar beltline
+        (0.95,  0.93, 0.96, 0.88, 0.23, 0.78, 0.95),  # Windshield base
+        (1.62,  0.92, 0.95, 0.86, 0.23, 0.74, 0.90),  # Mid sculpted hood
+        (2.20,  0.88, 0.92, 0.82, 0.24, 0.68, 0.82),  # Front fender nose
+        (2.42,  0.76, 0.82, 0.72, 0.27, 0.58, 0.74),  # Front bumper contour
+        (2.49,  0.60, 0.66, 0.56, 0.32, 0.52, 0.64),  # Front grille nose bevel
     ]
-    # Build main lower body (Z = 0.24..0.94) + narrower tapered cabin greenhouse (Z = 0.92..1.45)
-    _bm_add_box(bm, (4.76, 1.88, 0.56), (0.0, 0.0, 0.54), mat_idx=0)
-    # Tapered aerodynamic hood & trunk bevels
-    _bm_add_box(bm, (1.42, 1.82, 0.16), (1.64, 0.0, 0.84), (0, math.radians(5.5), 0), mat_idx=0)
-    _bm_add_box(bm, (1.10, 1.82, 0.18), (-1.82, 0.0, 0.85), (0, math.radians(-4.0), 0), mat_idx=0)
+    rings = []
+    for sx, wb, wm, wt, zb, zm, zt in stations:
+        prof = [
+            (sx, -wb, zb), (sx, wb, zb),
+            (sx, wm, zm), (sx, wt, zt),
+            (sx, -wt, zt), (sx, -wm, zm),
+        ]
+        rings.append([bm.verts.new(p) for p in prof])
+    for i in range(len(rings) - 1):
+        ra, rb = rings[i], rings[i + 1]
+        for s in range(6):
+            sn = (s + 1) % 6
+            f = bm.faces.new((ra[s], ra[sn], rb[sn], rb[s]))
+            f.material_index = 0
+            f.smooth = True
+    try:
+        f_back = bm.faces.new(list(reversed(rings[0])))
+        f_back.material_index = 0
+        f_front = bm.faces.new(rings[-1])
+        f_front.material_index = 0
+    except ValueError:
+        pass
 
-    # Greenhouse cabin (tapered glass & pillars)
-    gh_verts = [
-        # Bottom ring (Z = 0.88)
-        (-1.52, -0.86, 0.88), (1.16, -0.86, 0.88), (1.16, 0.86, 0.88), (-1.52, 0.86, 0.88),
-        # Top roof ring (Z = 1.44)
-        (-0.96, -0.68, 1.44), (0.48, -0.68, 1.44), (0.48, 0.68, 1.44), (-0.96, 0.68, 1.44),
+    # 2. Sleek Curved Aerodynamic Cabin Greenhouse (Tapered glass + arched smooth roof + chrome window surround!)
+    cabin_stations = [
+        (-1.54, 0.83, 0.93),
+        (-1.12, 0.72, 1.38),
+        (-0.55, 0.68, 1.46),
+        (0.28,  0.68, 1.45),
+        (0.68,  0.72, 1.35),
+        (1.12,  0.83, 0.93),
     ]
-    gv = [bm.verts.new(p) for p in gh_verts]
-    for idxs, mi in [
-        ((0, 1, 5, 4), 1),  # Right side glass
-        ((2, 3, 7, 6), 1),  # Left side glass
-        ((1, 2, 6, 5), 1),  # Windshield
-        ((3, 0, 4, 7), 1),  # Rear glass
-        ((4, 5, 6, 7), 0),  # Painted roof panel
-    ]:
-        f = bm.faces.new([gv[k] for k in idxs])
-        f.material_index = mi
-        f.smooth = False
+    c_rings = []
+    for cx, cw, cz in cabin_stations:
+        c_rings.append([
+            bm.verts.new((cx, -cw, 0.93)),
+            bm.verts.new((cx, -cw, cz)),
+            bm.verts.new((cx, cw, cz)),
+            bm.verts.new((cx, cw, 0.93)),
+        ])
+    for i in range(len(c_rings) - 1):
+        ra, rb = c_rings[i], c_rings[i + 1]
+        # Side windows (glass = 1)
+        f_r = bm.faces.new((ra[0], rb[0], rb[1], ra[1]))
+        f_r.material_index = 1
+        f_r.smooth = True
+        f_l = bm.faces.new((ra[3], ra[2], rb[2], rb[3]))
+        f_l.material_index = 1
+        f_l.smooth = True
+        # Top surface: front/rear windshields = glass (1), roof center = paint (0)
+        f_top = bm.faces.new((ra[1], rb[1], rb[2], ra[2]))
+        f_top.material_index = 1 if (i == 0 or i == len(c_rings) - 2) else 0
+        f_top.smooth = True
 
-    # Chrome Maybach Vertical-Slat Grille + Trim Strip + Sleek LED Headlights (+X) & Taillights (-X)
-    _bm_add_box(bm, (0.06, 0.88, 0.28), (2.39, 0.0, 0.54), mat_idx=2)
-    for gy_s in [-0.36, -0.24, -0.12, 0.0, 0.12, 0.24, 0.36]:
-        _bm_add_box(bm, (0.09, 0.028, 0.28), (2.40, gy_s, 0.54), mat_idx=3)
-    _bm_add_box(bm, (0.09, 0.92, 0.03), (2.40, 0.0, 0.68), mat_idx=3)
-    _bm_add_box(bm, (0.09, 0.92, 0.03), (2.40, 0.0, 0.40), mat_idx=3)
-    # Lower chrome bumper lip & side sill chrome trim
-    _bm_add_box(bm, (0.08, 1.72, 0.035), (2.40, 0.0, 0.30), mat_idx=3)
-    for sy in (-0.95, 0.95):
-        _bm_add_box(bm, (2.45, 0.03, 0.035), (0.0, sy, 0.34), mat_idx=3)
-    for sy in (-0.68, 0.68):
-        _bm_add_box(bm, (0.09, 0.36, 0.11), (2.39, sy, 0.64), mat_idx=4)  # Sleek LED Headlights
-        _bm_add_box(bm, (0.09, 0.42, 0.11), (-2.39, sy, 0.72), mat_idx=5)  # LED Taillights
-    for sy in (-0.98, 0.98):
-        _bm_add_box(bm, (0.14, 0.18, 0.09), (0.85, sy, 0.95), mat_idx=0)  # Side mirrors
+    # Chrome Window Beltline Trim, Pillar Accents & 4 Door Handles!
+    for sy in (-0.955, 0.955):
+        _bm_add_box(bm, (2.72, 0.025, 0.032), (-0.15, sy, 0.94), mat_idx=3)
+        _bm_add_box(bm, (2.56, 0.032, 0.038), (0.0, sy, 0.30), mat_idx=3)
+        for hx in (-0.65, 0.32):
+            _bm_add_box(bm, (0.16, 0.045, 0.028), (hx, sy, 0.84), mat_idx=3)
+    # Sculpted Side Mirrors on Slender Stalks
+    for sy in (-1.02, 1.02):
+        _bm_add_box(bm, (0.14, 0.16, 0.085), (0.86, sy, 0.98), mat_idx=0)
+        _bm_add_box(bm, (0.10, 0.14, 0.02), (0.86, sy, 1.02), mat_idx=3)
 
-    # 4 Rubber Tires + Multi-Spoke Silver Alloy Rims
+    # 3. Signature Maybach Chrome Vertical-Slat Grille + Twin LED Projector Headlights + Full-Width LED Taillight Bar!
+    _bm_add_box(bm, (0.08, 0.88, 0.29), (2.46, 0.0, 0.52), mat_idx=2)
+    for gy_s in [-0.38, -0.285, -0.19, -0.095, 0.0, 0.095, 0.19, 0.285, 0.38]:
+        _bm_add_box(bm, (0.10, 0.022, 0.29), (2.47, gy_s, 0.52), mat_idx=3)
+    _bm_add_box(bm, (0.10, 0.94, 0.034), (2.47, 0.0, 0.67), mat_idx=3)
+    _bm_add_box(bm, (0.10, 0.94, 0.034), (2.47, 0.0, 0.37), mat_idx=3)
+    _bm_add_box(bm, (0.09, 1.56, 0.035), (2.46, 0.0, 0.28), mat_idx=3)
+    # Hood Star Emblem
+    _bm_add_cyl(bm, 0.028, 0.028, 0.065, segs=10, center=(2.36, 0.0, 0.78), mat_idx=3)
+    for sy in (-0.64, 0.64):
+        _bm_add_box(bm, (0.12, 0.38, 0.10), (2.39, sy, 0.63), (0, 0, math.radians(-12 if sy > 0 else 12)), mat_idx=4)
+        _bm_add_box(bm, (0.12, 0.44, 0.09), (-2.38, sy, 0.72), mat_idx=5)
+    # Sleek rear chrome trunk bar & glowing red lightbar
+    _bm_add_box(bm, (0.07, 1.48, 0.035), (-2.44, 0.0, 0.74), mat_idx=5)
+    _bm_add_box(bm, (0.08, 1.52, 0.026), (-2.44, 0.0, 0.78), mat_idx=3)
+
+    # 4. Sculpted Dark Wheel Arches + 4 Tires + 10-Spoke Chrome Alloy Rims!
     for wx in (-1.48, 1.48):
-        for wy in (-0.92, 0.92):
-            _bm_add_cyl(bm, 0.34, 0.34, 0.24, segs=20, center=(wx, wy, 0.34), rot=(math.radians(90), 0, 0), mat_idx=2)
-            _bm_add_cyl(bm, 0.23, 0.23, 0.255, segs=16, center=(wx, wy, 0.34), rot=(math.radians(90), 0, 0), mat_idx=3)
-            _bm_add_cyl(bm, 0.16, 0.16, 0.265, segs=10, center=(wx, wy, 0.34), rot=(math.radians(90), 0, 0), mat_idx=2)
-            _bm_add_cyl(bm, 0.06, 0.06, 0.275, segs=10, center=(wx, wy, 0.34), rot=(math.radians(90), 0, 0), mat_idx=3)
+        for wy in (-0.91, 0.91):
+            _bm_add_cyl(bm, 0.38, 0.38, 0.14, segs=18, center=(wx, wy * 0.93, 0.36), rot=(math.radians(90), 0, 0), mat_idx=2)
+            _bm_add_cyl(bm, 0.34, 0.34, 0.24, segs=22, center=(wx, wy, 0.34), rot=(math.radians(90), 0, 0), mat_idx=2)
+            _bm_add_cyl(bm, 0.24, 0.24, 0.252, segs=20, center=(wx, wy, 0.34), rot=(math.radians(90), 0, 0), mat_idx=3)
+            _bm_add_cyl(bm, 0.19, 0.19, 0.260, segs=16, center=(wx, wy, 0.34), rot=(math.radians(90), 0, 0), mat_idx=2)
+            # 10 Radial Chrome Alloy Spokes
+            out_y = wy + (0.132 if wy > 0 else -0.132)
+            for sp_k in range(10):
+                sa = (2.0 * math.pi * sp_k) / 10.0
+                _bm_add_box(bm, (0.022, 0.014, 0.21), (wx + math.sin(sa) * 0.11, out_y, 0.34 + math.cos(sa) * 0.11), (0, sa, 0), mat_idx=3)
+            _bm_add_cyl(bm, 0.055, 0.055, 0.275, segs=12, center=(wx, wy, 0.34), rot=(math.radians(90), 0, 0), mat_idx=3)
 
-    # Bridal Wedding Car: Real Multi-Petal 3D Crimson Rose Heart Bouquet & Twin Satin V-Ribbons!
+    # 5. Bridal Flower Car: Lush 24-Rose Crimson & Ivory Heart Bouquet + Twin Draped Silk Ribbons + 4 Door-Handle Roses!
     if is_bridal:
-        for k in range(16):
-            t = (2.0 * math.pi * k) / 16.0
-            hx = 0.34 * (16.0 * (math.sin(t) ** 3)) / 16.0
-            hy = 0.34 * (13.0 * math.cos(t) - 5.0 * math.cos(2 * t) - 2.0 * math.cos(3 * t) - math.cos(4 * t)) / 16.0
-            _bm_append_rose_flower(bm, (1.66 + hy * 0.85, hx, 0.94), (0.08, 0.0, 1.0), radius=0.055, mat_idx=6, yaw=t)
+        for k in range(24):
+            t = (2.0 * math.pi * k) / 24.0
+            scale_h = 0.40 if (k % 2 == 0) else 0.25
+            hx = scale_h * (16.0 * (math.sin(t) ** 3)) / 16.0
+            hy = scale_h * (13.0 * math.cos(t) - 5.0 * math.cos(2 * t) - 2.0 * math.cos(3 * t) - math.cos(4 * t)) / 16.0
+            m_rose = 9 if (k % 5 == 2) else 6
+            _bm_append_rose_flower(bm, (1.62 + hy * 0.90, hx, 0.92), (0.10, 0.0, 1.0), radius=0.058, mat_idx=m_rose, yaw=t)
             if k % 2 == 0:
-                _bm_append_leaf(bm, (1.66 + hy * 0.82, hx, 0.92), (hy, hx, 0.15), length=0.12, width=0.048, arch=0.02, mat_idx=8)
+                _bm_append_leaf(bm, (1.62 + hy * 0.86, hx, 0.90), (hy, hx, 0.16), length=0.14, width=0.055, arch=0.025, mat_idx=8)
         for sy in (-1.0, 1.0):
-            r_pts = [(2.34, 0.0, 0.82), (1.65, sy * 0.48, 0.92), (0.85, sy * 0.96, 0.97)]
-            _bm_add_tube_along_points(bm, r_pts, [0.024, 0.026, 0.024], segs=6, mat_idx=7)
+            r_pts = [(2.40, 0.0, 0.78), (1.70, sy * 0.48, 0.91), (0.86, sy * 1.00, 0.98)]
+            _bm_add_tube_along_points(bm, r_pts, [0.026, 0.028, 0.024], segs=6, mat_idx=7)
+            for hx in (-0.65, 0.32):
+                _bm_append_rose_flower(bm, (hx, sy * 0.99, 0.84), (0.0, sy, 0.2), radius=0.044, mat_idx=6, yaw=hx)
 
     return _finalize_bmesh_obj(mesh_name, bm, mat_list, col=None, smooth=True)
 
@@ -301,10 +361,10 @@ def build_city_center_environment(mats, cols, floral_mesh):
 
     # 4. Central Wedding Plaza Raised Granite Deck (X ∈ [-14.2, +14.2], Y ∈ [-29.0, +15.0], Z = 0.00m)
     _add_uv_quad("Plaza_Granite_MainFloor", 28.4, 44.0, (0.0, -7.0, 0.002), mats["Plaza_Granite"], col_gnd, 12.0, 18.0)
-    # Manicured Event Turf Strips along Plaza Garden Edges + Banquet Hall Wings
+    # Manicured Event Turf Garden Borders OUTSIDE along Plaza Fence + 5-Star Royal Damask Ballroom Carpet INSIDE Hall!
     _add_uv_quad("Plaza_GardenTurf_Left", 3.8, 42.0, (-11.7, -7.0, 0.008), mats["Turf_Grass"], col_gnd, 3.5, 24.0)
     _add_uv_quad("Plaza_GardenTurf_Right", 3.8, 42.0, (11.7, -7.0, 0.008), mats["Turf_Grass"], col_gnd, 3.5, 24.0)
-    _add_uv_quad("Hall_Interior_TurfFloor", 18.6, 26.0, (0.0, -0.7, 0.008), mats["Turf_Grass"], col_gnd, 11.0, 15.0)
+    _add_uv_quad("Hall_Interior_RoyalBallroomFloor", 18.6, 26.0, (0.0, -0.7, 0.008), mats["Ballroom_Royal_Carpet"], col_gnd, 8.0, 11.0)
 
     # 5. ORNAMENTAL STONE & WROUGHT-IRON PERIMETER FENCE (Visual & Physical Movement Boundary!)
     bm_fn = bmesh.new()
@@ -316,7 +376,10 @@ def build_city_center_environment(mats, cols, floral_mesh):
         _bm_add_box(bm_fn, (w_p, w_p, h_p), (px, py, h_p * 0.5), mat_idx=0)
         _bm_add_box(bm_fn, (w_p + 0.10, w_p + 0.10, 0.08), (px, py, h_p + 0.03), mat_idx=2)
         if grand:
-            # Classical Golden Urn on top of Grand Plaza Entrance Pillars
+            # Neoclassical Beveled Plinth Base, Molding Rings & Golden Urn on Grand Plaza Entrance Pillars
+            _bm_add_box(bm_fn, (w_p + 0.18, w_p + 0.18, 0.26), (px, py, 0.13), mat_idx=0)
+            _bm_add_box(bm_fn, (w_p + 0.12, w_p + 0.12, 0.06), (px, py, 0.28), mat_idx=2)
+            _bm_add_box(bm_fn, (w_p + 0.14, w_p + 0.14, 0.12), (px, py, h_p - 0.14), mat_idx=0)
             _bm_add_lathe(
                 bm_fn,
                 [(0.18, h_p + 0.07), (0.12, h_p + 0.22), (0.28, h_p + 0.52), (0.32, h_p + 0.68), (0.24, h_p + 0.72)],
@@ -391,13 +454,42 @@ def build_city_center_environment(mats, cols, floral_mesh):
         if i < len(north_xs) - 1:
             add_fence_span((north_xs[i], 14.8, 0), (north_xs[i + 1], 14.8, 0))
 
+    # Grand Royal 24K Gold & Wrought-Iron Overhead Entrance Archway spanning the two Front Plaza Pillars!
+    arch_outer = [(t * 3.35, -28.80, 2.75 + 1.48 * (1.0 - t * t)) for t in [(-1.0 + 2.0 * k / 24.0) for k in range(25)]]
+    arch_inner = [(t * 3.15, -28.80, 2.55 + 1.32 * (1.0 - t * t)) for t in [(-1.0 + 2.0 * k / 24.0) for k in range(25)]]
+    _bm_add_tube_along_points(bm_fn, arch_outer, [0.058] * len(arch_outer), segs=8, mat_idx=2)
+    _bm_add_tube_along_points(bm_fn, arch_inner, [0.036] * len(arch_inner), segs=8, mat_idx=1)
+    # Ornamental gold scrolls & glowing fairy orbs along Grand Plaza Arch!
+    for k in range(1, 24, 2):
+        pa, pb = Vector(arch_outer[k]), Vector(arch_inner[k])
+        mid_p = (pa + pb) * 0.5
+        _bm_add_tube_along_points(bm_fn, [pa, pb], [0.014, 0.014], segs=5, mat_idx=2)
+        if k % 4 == 1:
+            _bm_add_lathe(bm_fn, [(0.005, -0.055), (0.048, 0.0), (0.005, 0.055)], segs=8, center=mid_p - Vector((0, 0.06, 0.04)), mat_idx=3)
+
+    # 2 Sculpted Marble Courtyard Planter Beds + Classic Sidewalk Park Benches!
+    for pbx in (-6.6, 6.6):
+        _bm_add_box(bm_fn, (2.60, 1.05, 0.42), (pbx, -27.2, 0.21), mat_idx=0)
+        _bm_add_box(bm_fn, (2.72, 1.16, 0.06), (pbx, -27.2, 0.44), mat_idx=2)
+        _bm_add_box(bm_fn, (2.38, 0.82, 0.36), (pbx, -27.2, 0.52), mat_idx=4)
+    for bnx in (-8.4, 8.4):
+        _bm_add_box(bm_fn, (1.68, 0.46, 0.06), (bnx, -30.55, 0.44), mat_idx=0)
+        _bm_add_box(bm_fn, (1.68, 0.06, 0.38), (bnx, -30.32, 0.66), (math.radians(-10), 0, 0), mat_idx=0)
+        for blx in (-0.68, 0.68):
+            _bm_add_box(bm_fn, (0.08, 0.44, 0.44), (bnx + blx, -30.55, 0.22), mat_idx=1)
+
     _finalize_bmesh_obj("Plaza_Ornamental_PerimeterFence", bm_fn, fn_mats, col_ext, smooth=True)
 
-    # Top the 2 Grand Entrance Pillars with lush 3D multi-petal crimson rose domes!
-    for gx in (-3.35, 3.35):
-        urn_fl = bpy.data.objects.new(f"Plaza_GateUrnFloral_{'L' if gx < 0 else 'R'}", floral_mesh)
-        urn_fl.location = (gx, -28.80, 3.22)
-        urn_fl.scale = (1.35, 1.35, 1.25)
+    # Top the 2 Grand Entrance Pillars + Overhead Royal Arch + Marble Planters with lush 3D multi-petal rose domes!
+    for idx_u, (gx, gy, gz, gs, tx) in enumerate([
+        (-3.35, -28.80, 3.22, 1.38, 0.0), (3.35, -28.80, 3.22, 1.38, 0.0),
+        (0.0, -28.86, 4.24, 1.55, 76.0), (-1.45, -28.84, 3.92, 1.25, 72.0), (1.45, -28.84, 3.92, 1.25, 72.0),
+        (-6.60, -27.20, 0.72, 1.30, 0.0), (6.60, -27.20, 0.72, 1.30, 0.0),
+    ]):
+        urn_fl = bpy.data.objects.new(f"Plaza_RoyalArchFloral_{idx_u:02d}", floral_mesh)
+        urn_fl.location = (gx, gy, gz)
+        urn_fl.scale = (gs, gs * 0.90, gs * 0.95)
+        urn_fl.rotation_euler = (math.radians(tx), 0.0, idx_u * 0.6)
         cols["FLOWERS"].objects.link(urn_fl)
 
     # 6. Instanced Urban Street Trees & Classic Double-Arm Street Lamps along all 4 Sidewalks!
@@ -494,14 +586,14 @@ def build_city_center_environment(mats, cols, floral_mesh):
         # Ground-floor stone podium with warm illuminated shopfront strip (Z = -0.18 .. +4.2m)
         _bm_add_uv_box(bm_sh, uv_sh, (bw, bd, 4.4), (bx, by, 2.02), mat_idx=1, u_scale=0.15, v_scale=0.15)
         _bm_add_box(bm_sh, (bw + 0.16, bd + 0.16, 0.34), (bx, by, 4.25), mat_idx=1)  # Podium cornice
-        # Warm glowing boutique showcase windows on ground floor + dark architectural mullions
-        _bm_add_box(bm_sh, (bw + 0.06, bd - 2.2, 2.55), (bx, by, 1.85), mat_idx=4)
-        _bm_add_box(bm_sh, (bw - 2.2, bd + 0.06, 2.55), (bx, by, 1.85), mat_idx=4)
+        # Warm glowing boutique showcase windows on ground floor (UV-mapped with dark iron mullions & amber gradient!)
+        _bm_add_uv_box(bm_sh, uv_sh, (bw + 0.06, bd - 2.0, 2.65), (bx, by, 1.85), mat_idx=4, u_scale=0.14, v_scale=0.38, top_mat_idx=1)
+        _bm_add_uv_box(bm_sh, uv_sh, (bw - 2.0, bd + 0.06, 2.65), (bx, by, 1.85), mat_idx=4, u_scale=0.14, v_scale=0.38, top_mat_idx=1)
         for m_off in (-3.0, 0.0, 3.0):
-            _bm_add_box(bm_sh, (bw + 0.12, 0.14, 2.65), (bx, by + m_off, 1.85), mat_idx=2)
-            _bm_add_box(bm_sh, (0.14, bd + 0.12, 2.65), (bx + m_off, by, 1.85), mat_idx=2)
+            _bm_add_box(bm_sh, (bw + 0.14, 0.14, 2.72), (bx, by + m_off, 1.85), mat_idx=2)
+            _bm_add_box(bm_sh, (0.14, bd + 0.14, 2.72), (bx + m_off, by, 1.85), mat_idx=2)
         # Burgundy boutique awning ribbon above shopfront
-        _bm_add_box(bm_sh, (bw + 0.55, bd + 0.55, 0.32), (bx, by, 3.65), mat_idx=3)
+        _bm_add_box(bm_sh, (bw + 0.62, bd + 0.62, 0.34), (bx, by, 3.65), mat_idx=3)
         # Upper Neoclassical facade floors (Z = 4.3 .. bh)
         upper_h = bh - 4.3
         _bm_add_uv_box(bm_sh, uv_sh, (bw - 0.3, bd - 0.3, upper_h), (bx, by, 4.3 + upper_h * 0.5), mat_idx=0, u_scale=0.11, v_scale=0.095, top_mat_idx=1)
@@ -513,6 +605,33 @@ def build_city_center_environment(mats, cols, floral_mesh):
         _bm_add_box(bm_sh, (bw * 0.45, bd * 0.45, 2.2), (bx, by, bh + 1.45), mat_idx=1)
 
     _finalize_bmesh_obj("City_Ring1_Neoclassical_Shophouses", bm_sh, sh_mats, col_ext, smooth=False)
+
+    # 8b. Illuminated Luxury Street-Level Boutique Signboards (LA MAISON, AURORA JEWELRY, Café de Paris, LE JARDIN!)
+    bm_bs = bmesh.new()
+    uv_bs = bm_bs.loops.layers.uv.new("UVMap")
+    bs_mats = [mats["City_Boutique_Signs"], mats["Gold_Brass"]]
+    boutique_mounts = [
+        # West Ave buildings facing East (+X)
+        (-30.65, -32.0, 90, 0), (-30.65, -19.5, 90, 1), (-30.65, -6.5, 90, 2), (-30.65, 6.5, 90, 3),
+        # East Ave buildings facing West (-X)
+        (30.65, -32.0, -90, 2), (30.65, -19.5, -90, 3), (30.65, -6.5, -90, 0), (30.65, 6.5, -90, 1),
+        # North Street buildings facing South (-Y)
+        (-24.0, 32.15, 0, 1), (-10.0, 32.15, 0, 0), (4.0, 32.15, 0, 2), (18.0, 32.15, 0, 3),
+    ]
+    for sx, sy, syaw, slot in boutique_mounts:
+        rot_m = Euler((0, 0, math.radians(syaw)), "XYZ").to_matrix()
+        sw, sh_s = 5.4, 0.88
+        u0, u1 = slot * 0.25, (slot + 1) * 0.25
+        _bm_add_box(bm_bs, (sw + 0.14, 0.14, sh_s + 0.14), (sx, sy, 4.48), (0, 0, math.radians(syaw)), mat_idx=1)
+        c_v = Vector((sx, sy, 4.48))
+        pts_l = [(-sw * 0.5, -0.09, -sh_s * 0.5), (sw * 0.5, -0.09, -sh_s * 0.5), (sw * 0.5, -0.09, sh_s * 0.5), (-sw * 0.5, -0.09, sh_s * 0.5)]
+        vs_b = [bm_bs.verts.new(c_v + rot_m @ Vector(p)) for p in pts_l]
+        fb = bm_bs.faces.new(vs_b)
+        fb.material_index = 0
+        fb.smooth = False
+        for lp, uv in zip(fb.loops, [(u0, 0), (u1, 0), (u1, 1), (u0, 1)]):
+            lp[uv_bs].uv = uv
+    _finalize_bmesh_obj("City_Boutique_IlluminatedSigns", bm_bs, bs_mats, col_ext, smooth=False)
 
     # 9. RING 2: 32 MODERN DOWNTOWN GLASS SKYSCRAPERS & SIGNATURE CENTRAL LANDMARK TOWER (360° SKYLINE!)
     bm_tw = bmesh.new()

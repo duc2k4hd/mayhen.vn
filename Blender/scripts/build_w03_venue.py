@@ -45,6 +45,10 @@ from wedding_assets_builder import (
     build_vietnamese_mam_qua_table,
     build_live_band_and_event_gear,
     add_rippled_catenary_swag,
+    build_royal_front_gable_facade,
+    build_ballroom_crystal_rain_and_floral_halo,
+    build_stage_3layer_royal_arch_and_sparks,
+    build_foyer_luxury_wainscoting_gallery,
 )
 from city_environment_builder import build_city_center_environment
 from human_character_builder import build_realistic_human
@@ -215,12 +219,19 @@ def create_pbr_materials():
     b.inputs["Roughness"].default_value = 0.48
     mats["Marquee_PVC_White"] = m
 
-    # 5. Royal Red Carpet + Artificial Turf
+    # 5. Royal Mirror-Gloss Red Runway + 5-Star Ballroom Damask Carpet + Exterior Garden Turf
     m, n, b = new_mat("Mat_Red_Carpet_Royal")
-    attach_tex_set(m, n, b, albedo="tex_red_carpet_royal.png", normal="tex_red_carpet_normal.png", norm_strength=0.55)
-    b.inputs["Roughness"].default_value = 0.88
-    b.inputs["Sheen Weight"].default_value = 0.30
+    attach_tex_set(m, n, b, albedo="tex_red_carpet_royal.png", normal="tex_red_carpet_normal.png", norm_strength=0.22)
+    b.inputs["Metallic"].default_value = 0.14
+    b.inputs["Roughness"].default_value = 0.14
+    b.inputs["Specular IOR Level"].default_value = 0.85
     mats["Red_Carpet_Royal"] = m
+
+    m, n, b = new_mat("Mat_Ballroom_Royal_Carpet")
+    attach_tex_set(m, n, b, albedo="tex_ballroom_royal_carpet.png", normal="tex_ballroom_royal_carpet_normal.png", norm_strength=0.65)
+    b.inputs["Roughness"].default_value = 0.86
+    b.inputs["Sheen Weight"].default_value = 0.35
+    mats["Ballroom_Royal_Carpet"] = m
 
     m, n, b = new_mat("Mat_Turf_Grass")
     attach_tex_set(m, n, b, albedo="tex_turf_albedo.png", normal="tex_turf_normal.png", norm_strength=0.80)
@@ -271,6 +282,13 @@ def create_pbr_materials():
     b.inputs["Emission Strength"].default_value = 4.5
     b.inputs["Roughness"].default_value = 0.22
     mats["Monogram_Glow"] = m
+
+    m, n, b = new_mat("Mat_Spark_Gold_Glow")
+    b.inputs["Base Color"].default_value = (1.0, 0.96, 0.82, 1.0)
+    b.inputs["Emission Color"].default_value = (1.0, 0.84, 0.42, 1.0)
+    b.inputs["Emission Strength"].default_value = 15.0
+    b.inputs["Roughness"].default_value = 0.10
+    mats["Spark_Gold_Glow"] = m
 
     # 7. Botanical Florals (Deep Ruby Roses, Ivory Cream Roses, Blush Blossoms, Emerald Foliage)
     for k, rgba, rough, sss in [
@@ -342,6 +360,8 @@ def create_pbr_materials():
     make_sign_mat("Table_Menu", "Mat_Table_Menu", "tex_table_menu.png", em=0.05, rough=0.55)
     make_sign_mat("Table_Number", "Mat_Table_Number", "tex_table_number.png", em=0.12, rough=0.35)
     make_sign_mat("City_Billboard", "Mat_City_Billboard", "tex_city_billboard_01.png", em=1.8, rough=0.25)
+    make_sign_mat("Marquee_Front_Fascia", "Mat_Marquee_Front_Fascia", "tex_marquee_front_fascia.png", em=1.15, rough=0.26)
+    make_sign_mat("City_Boutique_Signs", "Mat_City_Boutique_Signs", "tex_city_boutique_signs.png", em=1.35, rough=0.24)
     make_sign_mat("Couple_Canvas", "Mat_Couple_Canvas", "tex_couple_canvas.png", em=0.24, rough=0.38)
     for wp_i in range(1, 7):
         make_sign_mat(f"Wedding_Photo_{wp_i:02d}", f"Mat_Wedding_Photo_{wp_i:02d}", f"tex_wedding_photo_{wp_i:02d}.png", em=0.24, rough=0.38)
@@ -353,9 +373,16 @@ def create_pbr_materials():
     mats["Plaza_Granite"] = m
 
     m, n, b = new_mat("Mat_City_Asphalt")
-    attach_tex_set(m, n, b, albedo="tex_city_asphalt_albedo.png", normal="tex_city_asphalt_normal.png", norm_strength=0.80)
-    b.inputs["Roughness"].default_value = 0.78
+    attach_tex_set(m, n, b, albedo="tex_city_asphalt_albedo.png", normal="tex_city_asphalt_normal.png", norm_strength=0.68)
+    b.inputs["Roughness"].default_value = 0.36
+    b.inputs["Specular IOR Level"].default_value = 0.65
     mats["City_Asphalt"] = m
+
+    m, n, b = new_mat("Mat_City_Shopfront_Glass")
+    attach_tex_set(m, n, b, albedo="tex_city_shopfront_albedo.png", emissive="tex_city_shopfront_emissive.png", em_strength=1.15)
+    b.inputs["Metallic"].default_value = 0.22
+    b.inputs["Roughness"].default_value = 0.14
+    mats["City_Shopfront_Glass"] = m
 
     m, n, b = new_mat("Mat_City_Tower_Glass")
     attach_tex_set(m, n, b, albedo="tex_city_tower_albedo.png", normal="tex_city_tower_normal.png", emissive="tex_city_tower_emissive.png", em_strength=1.85, norm_strength=0.65)
@@ -372,7 +399,6 @@ def create_pbr_materials():
         ("City_Stone", (0.76, 0.72, 0.65, 1.0), 0.0, 0.66, None, 0.0),
         ("City_Iron_Dark", (0.06, 0.065, 0.075, 1.0), 0.85, 0.34, None, 0.0),
         ("City_Lamp_Glow", (1.0, 0.90, 0.68, 1.0), 0.0, 0.18, (1.0, 0.84, 0.52, 1.0), 6.5),
-        ("City_Shopfront_Glass", (0.24, 0.17, 0.11, 1.0), 0.18, 0.14, (1.0, 0.70, 0.34, 1.0), 0.95),
         ("Wood_Bark", (0.18, 0.12, 0.08, 1.0), 0.0, 0.90, None, 0.0),
         ("Tree_Canopy_Dark", (0.07, 0.19, 0.08, 1.0), 0.0, 0.78, None, 0.0),
         ("Tree_Canopy_Light", (0.12, 0.29, 0.11, 1.0), 0.0, 0.72, None, 0.0),
@@ -539,8 +565,11 @@ def build_w03_venue():
     # 1. 360-DEGREE DOWNTOWN CITY-CENTER ENVIRONMENT & CENTRAL WEDDING PLAZA
     build_city_center_environment(mats, cols, proto_floral_mesh)
 
-    # Continuous Royal Crimson Carpet Runner (Plaza Entrance Y=-28.6m -> Foyer -> Dragon-Phoenix Gate -> Stage Catwalk Y=+4.85m!)
+    # Continuous Mirror-Gloss Royal Crimson Runway + Twin 24K Gold & Warm LED Border Strips (Y=-28.6m -> +4.85m!)
     add_planar_quad_z("Floor_Royal_Red_Carpet", 2.20, 33.6, (0.0, -11.80, 0.018), mats["Red_Carpet_Royal"], cols["AISLE"], 1.0, 17.0)
+    for lx_s in (-1.12, 1.12):
+        add_box(f"Runway_GoldTrim_{'L' if lx_s < 0 else 'R'}", (0.055, 33.6, 0.018), (lx_s, -11.80, 0.018), mat=mats["Gold_Brass"], col=cols["AISLE"])
+        add_box(f"Runway_LEDStrip_{'L' if lx_s < 0 else 'R'}", (0.020, 33.5, 0.012), (lx_s + (0.025 if lx_s < 0 else -0.025), -11.80, 0.024), mat=mats["Monogram_Glow"], col=cols["LIGHTING"])
 
     # 2. TRUE 4-CHORD ALUMINUM SPACE-FRAME TRUSS MARQUEE STRUCTURE (8 Bays: Sheltered Foyer Y=-20.5..-13.5 + Banquet Hall Y=-13.5..+12.0)
     bay_ys = [-20.5, -17.0, -13.5, -8.5, -3.5, 1.5, 6.8, 12.0]
@@ -581,26 +610,31 @@ def build_w03_venue():
             bm_g.faces.new([gv[k] for k in idxs])
         _finalize_bmesh_obj(g_name, bm_g, [g_mat], cols["ROOF_AND_STRUCTURE"], smooth=False)
 
-    # Foyer Side Starlight Drapes cleanly enclosing left & right edges of sheltered Foyer (Y = -20.5..-13.5)
-    add_pleated_curtain("Foyer_SideCurtain_Left", -20.4, -13.5, 0.0, 0.0, 4.55, 0.12, 14, mats["Starlight_Liner"], cols["ARCHITECTURE"])
-    # Rotate side curtains properly along X = ±9.22
+    # Foyer Side Luxury Burgundy Velvet Drapes + 5-Star Gold Wainscoting Gallery & Spotlighted Portraits!
+    add_pleated_curtain("Foyer_SideCurtain_Left", -20.4, -13.5, 0.0, 0.0, 4.55, 0.14, 16, mats["Velvet_Burgundy"], cols["ARCHITECTURE"])
     f_sl = bpy.data.objects.get("Foyer_SideCurtain_Left")
     if f_sl:
         f_sl.rotation_euler = (0, 0, math.radians(90))
-        f_sl.location = (-9.22, 0.0, 0.0)
-    f_sr = add_pleated_curtain("Foyer_SideCurtain_Right", -20.4, -13.5, 0.0, 0.0, 4.55, 0.12, 14, mats["Starlight_Liner"], cols["ARCHITECTURE"])
+        f_sl.location = (-9.20, 0.0, 0.0)
+    f_sr = add_pleated_curtain("Foyer_SideCurtain_Right", -20.4, -13.5, 0.0, 0.0, 4.55, 0.14, 16, mats["Velvet_Burgundy"], cols["ARCHITECTURE"])
     f_sr.rotation_euler = (0, 0, math.radians(90))
-    f_sr.location = (9.22, 0.0, 0.0)
+    f_sr.location = (9.20, 0.0, 0.0)
+    build_foyer_luxury_wainscoting_gallery(mats, cols)
+    for fg_i, (fg_y, fg_mat) in enumerate([(-18.7, mats["Wedding_Photo_01"]), (-16.8, mats["Couple_Canvas"]), (-14.9, mats["Wedding_Photo_06"])]):
+        add_gold_easel_wedding_portrait(f"Foyer_GalleryPortrait_{fg_i+1}", (-8.94, fg_y, 2.52), 90.0, 1.12, 1.62, fg_mat, mats, cols["ENTRANCE"], with_easel=False)
 
-    # Foyer Ceiling Ivory Silk Waves & Warm Amber Pendant Globes (sheltered reception luxury!)
-    for fx_w in [-5.8, -2.8, 0.0, 2.8, 5.8]:
-        add_rippled_catenary_swag(f"Foyer_SilkWave_{int(fx_w*10)}", (fx_w, -20.3, 4.75), (fx_w, -13.6, 4.75), sag=0.58, width=1.65, mat=mats["Ivory_Silk"], col=cols["FABRICS"], along_y=True)
-    for px_g, py_g in [(-5.4, -17.0), (-2.2, -17.0), (0.0, -16.8), (2.2, -17.0), (5.4, -17.0), (0.0, -19.2)]:
-        add_cylinder(f"Foyer_PendantCord_{int(px_g*10)}_{int(py_g*10)}", 0.008, 0.85, (px_g, py_g, 4.25), vertices=6, mat=mats["Gold_Brass"], col=cols["LIGHTING"])
-        bm_gb = bmesh.new()
-        res_s = bmesh.ops.create_uvsphere(bm_gb, u_segments=14, v_segments=10, radius=0.14)
-        go = _finalize_bmesh_obj(f"Foyer_AmberGlobe_{int(px_g*10)}_{int(py_g*10)}", bm_gb, [mats["Chandelier_Bulb"]], cols["LIGHTING"], smooth=True)
-        go.location = (px_g, py_g, 3.76)
+    # V3 Royal Front Gable Facade (Crimson Scalloped Valance, 2K Facade Crest, Rose Crown & 46 Crystal Icicles!)
+    build_royal_front_gable_facade(mats, cols, proto_floral_mesh, y_front=-20.58)
+
+    # Foyer Ceiling Alternating Ivory Silk & Royal Burgundy Waves + 2 Real Hanging Crystal Chandeliers!
+    for w_idx, fx_w in enumerate([-6.2, -3.1, 0.0, 3.1, 6.2]):
+        f_mat = mats["Ivory_Silk"] if (w_idx % 2 == 0) else mats["Crimson_Velvet"]
+        add_rippled_catenary_swag(f"Foyer_SilkWave_{int(fx_w*10)}", (fx_w, -20.3, 4.82), (fx_w, -13.6, 4.82), sag=0.58, width=1.68, mat=f_mat, col=cols["FABRICS"], along_y=True)
+    for fc_i, (fcx, fcy) in enumerate([(0.0, -17.1), (5.5, -17.1)]):
+        f_ch = bpy.data.objects.new(f"Foyer_3DCrystalChandelier_{fc_i+1:02d}", proto_chandelier_mesh)
+        f_ch.location = (fcx, fcy, 3.92)
+        f_ch.scale = (0.86, 0.86, 0.86)
+        cols["LIGHTING"].objects.link(f_ch)
 
     # 3. 100% TRUE SCULPTED 3D WHITE-JADE DRAGON & PHOENIX GATE (Y = -13.50m)
     build_sculpted_dragon_phoenix_gate(mats, cols, proto_floral_mesh, proto_chandelier_mesh, y_gate=-13.50)
@@ -669,9 +703,10 @@ def build_w03_venue():
             add_rippled_catenary_swag(f"Plaza_VelvetRope_L_{st_i}", (-1.45, st_y, 0.82), (-1.45, nxt_y, 0.82), 0.18, 0.042, mats["Crimson_Velvet"], cols["ORNAMENTS"], seg_len=10, seg_w=2, along_y=True)
             add_rippled_catenary_swag(f"Plaza_VelvetRope_R_{st_i}", (1.45, st_y, 0.82), (1.45, nxt_y, 0.82), 0.18, 0.042, mats["Crimson_Velvet"], cols["ORNAMENTS"], seg_len=10, seg_w=2, along_y=True)
 
-    for ext_i, ext_y in enumerate([-26.0, -21.2, -16.8]):
-        add_illuminated_crystal_floral_pedestal(f"Plaza_CrystalCol_L_{ext_i+1}", (-2.15, ext_y), mats, cols["ORNAMENTS"], cols["FLOWERS"], proto_floral_mesh, height=1.20)
-        add_illuminated_crystal_floral_pedestal(f"Plaza_CrystalCol_R_{ext_i+1}", (2.15, ext_y), mats, cols["ORNAMENTS"], cols["FLOWERS"], proto_floral_mesh, height=1.20)
+    # Clear placement so NHÀ CÓ HỶ welcome board is 100% unobstructed from every foyer camera angle!
+    for ext_i, (ext_x, ext_y) in enumerate([(2.15, -26.0), (2.15, -21.2), (2.05, -17.45)]):
+        add_illuminated_crystal_floral_pedestal(f"Plaza_CrystalCol_L_{ext_i+1}", (-ext_x, ext_y), mats, cols["ORNAMENTS"], cols["FLOWERS"], proto_floral_mesh, height=1.20)
+        add_illuminated_crystal_floral_pedestal(f"Plaza_CrystalCol_R_{ext_i+1}", (ext_x, ext_y), mats, cols["ORNAMENTS"], cols["FLOWERS"], proto_floral_mesh, height=1.20)
 
     # 4 Grand Gold-Framed Pre-Wedding Portraits neatly arranged along Exterior Plaza Garden Wings!
     add_gold_easel_wedding_portrait("Plaza_GrandPortrait_L1", (-6.80, -25.40, 1.30), 26.0, 1.38, 2.04, mats["Wedding_Photo_02"], mats, cols["ENTRANCE"])
@@ -731,6 +766,9 @@ def build_w03_venue():
         lo.location = (c_loc[0], c_loc[1], c_loc[2] - 0.35)
         cols["LIGHTING"].objects.link(lo)
         chan_lights.append(lo)
+
+    # V3 Ballroom Crystal Rain Strands & Overhead Suspended 3D-Rose Floral Halo Ring!
+    build_ballroom_crystal_rain_and_floral_halo(mats, cols, proto_floral_mesh)
 
     # 8 Illuminated Crystal & 3D-Rose Aisle Columns + 6 Monumental Wall Wedding Portraits!
     for int_i, int_y in enumerate([-10.5, -6.5, -2.5, 1.5]):
@@ -820,6 +858,9 @@ def build_w03_venue():
     sf_top.location = (0.0, 11.34, 4.30)
     sf_top.scale = (1.20, 0.72, 0.92)
     cols["FLOWERS"].objects.link(sf_top)
+
+    # V3 3-Layer Depth-Staggered Royal Stage Archways, Sheer Fairy-Light Curtain, Stage Floral Cloud & 4 Cold Spark Fountains!
+    build_stage_3layer_royal_arch_and_sparks(mats, cols, proto_floral_mesh)
 
     # 2 Monumental Stage Couple Portraits
     add_gold_easel_wedding_portrait("Stage_GrandPortrait_Left", (-4.12, 11.28, 2.55), 8.0, 1.56, 2.32, mats["Wedding_Photo_02"], mats, cols["STAGE"], with_easel=False)

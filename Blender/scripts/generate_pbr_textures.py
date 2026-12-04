@@ -149,37 +149,62 @@ def build_all_pbr_textures():
     save_rgba_png("tex_turf_albedo.png", turf)
     save_rgba_png("tex_turf_normal.png", height_to_normal(blade_n * 0.5 + 0.5, strength=3.4))
 
-    # 3. Royal Deep Crimson Carpet Runner with Ornamental Greek-Key Gold/Ivory Border (1024x1024) + Normal
+    # 3. Royal Mirror-Gloss Crimson Runway Runner with Double 24K Gold Greek-Key Inlay (1024x1024) + Normal
     rc_h, rc_w = 1024, 1024
     ry_g, rx_g = np.mgrid[0:rc_h, 0:rc_w]
-    pile = rng.normal(0.0, 0.014, (rc_h, rc_w)).astype(np.float32)
-    weave_h = 0.5 + 0.18 * np.sin(rx_g * 0.9) * np.cos(ry_g * 0.9) + pile * 4.5
+    pile = rng.normal(0.0, 0.010, (rc_h, rc_w)).astype(np.float32)
+    weave_h = 0.5 + 0.14 * np.sin(rx_g * 0.9) * np.cos(ry_g * 0.9) + pile * 3.5
     rc = np.ones((rc_h, rc_w, 4), dtype=np.float32)
-    # Deep royal crimson (stays rich royal red under sRGB->Linear PBR!)
-    rc[:, :, 0] = np.clip(0.42 + pile, 0.26, 0.52)
-    rc[:, :, 1] = np.clip(0.022 + np.abs(pile) * 0.2, 0.01, 0.05)
-    rc[:, :, 2] = np.clip(0.038 + np.abs(pile) * 0.2, 0.015, 0.07)
+    # Rich royal crimson lacquer/velvet center with delicate golden damask trellis
+    rc[:, :, 0] = np.clip(0.38 + pile, 0.24, 0.50)
+    rc[:, :, 1] = np.clip(0.018 + np.abs(pile) * 0.18, 0.008, 0.045)
+    rc[:, :, 2] = np.clip(0.032 + np.abs(pile) * 0.18, 0.012, 0.065)
 
-    # Subtle damask diamond pattern inside carpet center
-    damask = (np.abs(np.sin(rx_g * math.pi / 96.0) * np.sin(ry_g * math.pi / 96.0)) > 0.72).astype(np.float32)
-    center_mask = ((rx_g > 150) & (rx_g < 874)).astype(np.float32)
-    rc[:, :, 0] += damask * center_mask * 0.045
-    rc[:, :, 1] += damask * center_mask * 0.012
-    rc[:, :, 2] += damask * center_mask * 0.008
+    # Intricate champagne-gold baroque damask diamond inlay inside runway center
+    d_x = np.abs(((rx_g % 128) / 128.0) - 0.5) * 2.0
+    d_y = np.abs(((ry_g % 128) / 128.0) - 0.5) * 2.0
+    trellis = ((np.abs((d_x + d_y) - 0.95) < 0.045) | ((d_x * d_x + d_y * d_y) < 0.018)).astype(np.float32)
+    center_mask = ((rx_g > 142) & (rx_g < 882)).astype(np.float32)
+    rc[:, :, 0] += trellis * center_mask * 0.18
+    rc[:, :, 1] += trellis * center_mask * 0.12
+    rc[:, :, 2] += trellis * center_mask * 0.045
 
-    ivory_b = (0.95, 0.91, 0.83)
-    gold_b = (0.86, 0.69, 0.32)
-    crimson_b = (0.32, 0.015, 0.03)
-    for bx0, bx1 in [(34, 126), (898, 990)]:
+    ivory_b = (0.97, 0.93, 0.84)
+    gold_b = (0.90, 0.74, 0.34)
+    crimson_b = (0.28, 0.012, 0.025)
+    for bx0, bx1 in [(28, 128), (896, 996)]:
         draw_rect(rc, bx0, 0, bx1, rc_h, gold_b)
-        draw_rect(rc, bx0 + 8, 0, bx1 - 8, rc_h, ivory_b)
-        draw_rect(rc, bx0 + 18, 0, bx1 - 18, rc_h, crimson_b)
-        draw_rect(rc, bx0 + 26, 0, bx1 - 26, rc_h, gold_b)
+        draw_rect(rc, bx0 + 10, 0, bx1 - 10, rc_h, ivory_b)
+        draw_rect(rc, bx0 + 20, 0, bx1 - 20, rc_h, crimson_b)
+        draw_rect(rc, bx0 + 28, 0, bx1 - 28, rc_h, gold_b)
         for ky in range(0, rc_h, 32):
-            draw_rect(rc, bx0 + 20, ky + 6, bx1 - 20, ky + 14, ivory_b)
-            draw_rect(rc, bx0 + 30, ky + 18, bx1 - 30, ky + 26, crimson_b)
+            draw_rect(rc, bx0 + 22, ky + 6, bx1 - 22, ky + 14, ivory_b)
+            draw_rect(rc, bx0 + 32, ky + 18, bx1 - 32, ky + 26, crimson_b)
     save_rgba_png("tex_red_carpet_royal.png", rc)
-    save_rgba_png("tex_red_carpet_normal.png", height_to_normal(weave_h, strength=1.8))
+    save_rgba_png("tex_red_carpet_normal.png", height_to_normal(weave_h, strength=1.5))
+
+    # 3b. 5-Star Grand Ballroom Royal Damask Carpet (Deep Wine/Champagne Floral Medallion, 1024x1024) + Normal
+    bc_h, bc_w = 1024, 1024
+    by_c, bx_c = np.mgrid[0:bc_h, 0:bc_w]
+    c_pile = rng.normal(0.0, 0.012, (bc_h, bc_w)).astype(np.float32)
+    u_t = ((bx_c % 256) - 128.0) / 128.0
+    v_t = ((by_c % 256) - 128.0) / 128.0
+    rad_c = np.sqrt(u_t * u_t + v_t * v_t)
+    ang_c = np.arctan2(v_t, u_t)
+    medallion = (
+        (np.abs(rad_c - 0.52 - 0.08 * np.cos(ang_c * 8.0)) < 0.045)
+        | (np.abs(rad_c - 0.24 - 0.05 * np.cos(ang_c * 8.0)) < 0.038)
+        | ((np.abs(np.abs(u_t) + np.abs(v_t) - 1.0) < 0.04))
+    ).astype(np.float32)
+    medallion_soft = smooth_box_blur(medallion, 2)
+    bc = np.ones((bc_h, bc_w, 4), dtype=np.float32)
+    # Warm champagne-ivory royal hotel ballroom carpet with subtle burgundy & gold woven medallions!
+    bc[:, :, 0] = np.clip(0.24 + 0.17 * medallion_soft + c_pile, 0.14, 0.56)
+    bc[:, :, 1] = np.clip(0.065 + 0.13 * medallion_soft + c_pile * 0.6, 0.03, 0.34)
+    bc[:, :, 2] = np.clip(0.080 + 0.055 * medallion_soft + c_pile * 0.5, 0.03, 0.22)
+    save_rgba_png("tex_ballroom_royal_carpet.png", bc)
+    bc_hmap = 0.5 + 0.32 * medallion_soft + c_pile * 5.0
+    save_rgba_png("tex_ballroom_royal_carpet_normal.png", height_to_normal(bc_hmap, strength=2.2))
 
     # 4. Deep Royal Burgundy Velvet Curtain Albedo & Fabric Normal Map (1024x1024)
     bv_h, bv_w = 1024, 1024
