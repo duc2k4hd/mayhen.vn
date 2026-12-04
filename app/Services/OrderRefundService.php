@@ -423,16 +423,19 @@ class OrderRefundService
     protected function downgradeOrderServices(Order $order): void
     {
         $invitation = $order->invitation;
-        if (! $invitation) {
-            return;
+        if ($invitation) {
+            EntitlementStateMachineService::applyRefundedOrder($invitation, $order);
+
+            if ($invitation->is_published) {
+                $invitation->update([
+                    'is_published' => false,
+                ]);
+            }
         }
 
-        EntitlementStateMachineService::applyRefundedOrder($invitation, $order);
-
-        if ($invitation->is_published) {
-            $invitation->update([
-                'is_published' => false,
-            ]);
+        $user = $order->user;
+        if ($user && ! $user->isAdmin()) {
+            app(PlanAccessService::class)->reconcileUserPlanAfterRefund($user, $order);
         }
     }
 

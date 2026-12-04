@@ -3131,6 +3131,50 @@ select.mayhen_account_form_input {
     }
 }
 
+/* Mayhen Wedding Metaverse CTA inside Invitation Card & Dashboard */
+.mayhen_inv_metaverse_row {
+    margin: 8px 0 10px;
+}
+.mayhen_inv_metaverse_btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #4b1520 0%, #6b1f2c 55%, #8a6434 100%);
+    color: #fffaf2;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    letter-spacing: 0.01em;
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    transition: transform 0.16s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+}
+.mayhen_inv_metaverse_btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 20px rgba(75, 21, 32, 0.24);
+    color: #ffffff;
+}
+.mayhen_inv_metaverse_badge {
+    margin-left: auto;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(255, 248, 232, 0.18);
+    border: 1px solid rgba(245, 208, 138, 0.45);
+    color: #f9df9f;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+}
+.mayhen_account_tool_tile--metaverse {
+    border-color: rgba(156, 122, 74, 0.45);
+    background: linear-gradient(135deg, #fffdf9 0%, #fcf5eb 100%);
+}
+
+
 
 
 

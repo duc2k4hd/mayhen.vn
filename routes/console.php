@@ -53,3 +53,8 @@ Schedule::command('mayhen:sync-admin-mailboxes --limit=50')
 Schedule::command('mayhen:prune-palmistry-data')
     ->dailyAt('04:00')
     ->withoutOverlapping();
+
+// Tự động đồng bộ khung thời gian 72h & lịch trình Wedding Metaverse theo đồng hồ server
+Schedule::command('mayhen:sync-metaverse-lifecycle')
+    ->everyMinute()
+    ->withoutOverlapping();

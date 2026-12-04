@@ -1,0 +1,260 @@
+<?php
+
+namespace App\Http\Controllers\Client;
+
+use App\Http\Controllers\Controller;
+use App\Models\MetaverseEvent;
+use App\Models\MetaverseParticipant;
+use App\Services\Metaverse\MetaverseCacheResolver;
+use App\Services\Metaverse\MetaverseLifecycleService;
+use App\Services\Metaverse\MetaverseSeatLockService;
+use App\Services\Metaverse\MetaverseSocialService;
+use App\Services\Metaverse\MetaverseSpatialService;
+use App\Services\Metaverse\MetaverseTokenService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+class MetaverseRealtimeController extends Controller
+{
+    public function __construct(
+        protected MetaverseTokenService $tokens,
+        protected MetaverseSpatialService $spatial,
+        protected MetaverseSocialService $social,
+        protected MetaverseLifecycleService $lifecycle,
+        protected MetaverseSeatLockService $seatLocks,
+        protected MetaverseCacheResolver $cache
+    ) {}
+
+    /**
+     * Nhịp đồng bộ tổng hợp (Phase 4 & 5):
+     * - Xác minh chuyển động authoritative (anti-cheat speed/teleport/wall/stage).
+     * - Lọc Interest Management (AOI 4 vòng).
+     * - Kiểm tra Hysteresis khoảng cách Voice/Chat + trả lời mời đồng thuận & tín hiệu WebRTC riêng tư.
+     * - Không ghi SQL mỗi nhịp (100% Redis / Cache Store).
+     */
+    public function syncTick(Request $request, string $slug): JsonResponse
+    {
+        $event = MetaverseEvent::where('slug', $slug)->firstOrFail();
+        $participant = $this->requireParticipant($request, $event);
+
+        $validated = $request->validate([
+            'x' => ['required', 'numeric', 'min:-50', 'max:50'],
+            'y' => ['required', 'numeric', 'min:-2', 'max:10'],
+            'z' => ['required', 'numeric', 'min:-50', 'max:50'],
+            'yaw' => ['required', 'numeric', 'min:-20', 'max:20'],
+            'anim' => ['nullable', 'string', 'max:20'],
+            'seq' => ['nullable', 'integer', 'min:0'],
+            'is_seated' => ['nullable', 'boolean'],
+            'seat_id' => ['nullable', 'integer'],
+        ]);
+
+        $sync = $this->lifecycle->syncEventState($event);
+        if (! $event->isGuestEnterable() && $participant->role !== 'host') {
+            return response()->json([
+                'success' => false,
+                'code' => 'EVENT_EXPIRED',
+                'status' => $event->status,
+                'message' => 'Sự kiện đám cưới online đã kết thúc thời hạn hoạt động.',
+            ], 403);
+        }
+
+        $spatialData = $this->spatial->syncMovementAndGetAoi($event, $participant, $validated);
+        $socialState = $this->social->syncParticipantSocialState($event, $participant);
+        $voiceSignals = $this->social->drainVoiceSignals($event, $participant);
+        $instanceId = $participant->last_instance_id ?: 'main-0';
+
+        return response()->json([
+            'success' => true,
+            'status' => $event->status,
+            'server_now_utc' => now()->utc()->toIso8601String(),
+            'active_timeline' => $sync['active_item'] ? [
+                'id' => $sync['active_item']->id,
+                'title' => $sync['active_item']->title,
+                'activity_type' => $sync['active_item']->activity_type,
+                'lighting_preset' => $sync['active_item']->lighting_preset,
+            ] : null,
+            'announcement' => $this->cache->store()->get("mv:evt:{$event->id}:announcement"),
+            'occupied_seats' => $this->seatLocks->getOccupiedSeats($event, $instanceId),
+            'spatial' => $spatialData,
+            'social' => $socialState,
+            'voice_signals' => $voiceSignals,
+        ]);
+    }
+
+    public function emote(Request $request, string $slug): JsonResponse
+    {
+        $event = MetaverseEvent::where('slug', $slug)->firstOrFail();
+        $participant = $this->requireParticipant($request, $event);
+
+        $validated = $request->validate([
+            'emote' => ['required', Rule::in(MetaverseSpatialService::ALLOWED_EMOTES)],
+        ]);
+
+        $res = $this->spatial->triggerEmote($event, $participant, $validated['emote']);
+
+        return response()->json($res, $res['ok'] ? 200 : 429);
+    }
+
+    public function requestConversation(Request $request, string $slug): JsonResponse
+    {
+        $event = MetaverseEvent::where('slug', $slug)->firstOrFail();
+        $participant = $this->requireParticipant($request, $event);
+
+        $validated = $request->validate([
+            'target_uuid' => ['required', 'uuid'],
+            'channel' => ['required', Rule::in([MetaverseSocialService::CHANNEL_VOICE, MetaverseSocialService::CHANNEL_TEXT])],
+        ]);
+
+        $res = $this->social->requestConversation($event, $participant, $validated['target_uuid'], $validated['channel']);
+        $status = $res['ok'] ? 200 : match ($res['code'] ?? '') {
+            'RATE_LIMITED' => 429,
+            'OUT_OF_RANGE', 'BLOCKED', 'BLOCKED_BY_GROUP_MEMBER', 'TARGET_DND', 'MUTED_BY_HOST' => 403,
+            default => 422,
+        };
+
+        return response()->json($res, $status);
+    }
+
+    public function decideConsent(Request $request, string $slug): JsonResponse
+    {
+        $event = MetaverseEvent::where('slug', $slug)->firstOrFail();
+        $participant = $this->requireParticipant($request, $event);
+
+        $validated = $request->validate([
+            'request_id' => ['required', 'string', 'max:40'],
+            'decision' => ['required', Rule::in(['approve', 'reject'])],
+        ]);
+
+        $res = $this->social->decideConsent($event, $participant, $validated['request_id'], $validated['decision']);
+        $status = $res['ok'] ? 200 : match ($res['code'] ?? '') {
+            'NOT_AN_APPROVER' => 403,
+            'REQUEST_NOT_FOUND' => 404,
+            default => 409,
+        };
+
+        return response()->json($res, $status);
+    }
+
+    public function leaveGroup(Request $request, string $slug): JsonResponse
+    {
+        $event = MetaverseEvent::where('slug', $slug)->firstOrFail();
+        $participant = $this->requireParticipant($request, $event);
+
+        $validated = $request->validate([
+            'channel' => ['required', Rule::in([MetaverseSocialService::CHANNEL_VOICE, MetaverseSocialService::CHANNEL_TEXT])],
+        ]);
+
+        $left = $this->social->leaveGroup($event, $participant, $validated['channel']);
+
+        return response()->json(['success' => true, 'left' => $left]);
+    }
+
+    public function sendChat(Request $request, string $slug): JsonResponse
+    {
+        $event = MetaverseEvent::where('slug', $slug)->firstOrFail();
+        $participant = $this->requireParticipant($request, $event);
+
+        $validated = $request->validate([
+            'group_id' => ['required', 'string', 'max:48'],
+            'message' => ['required', 'string', 'min:1', 'max:500'],
+        ]);
+
+        $res = $this->social->sendProximityMessage($event, $participant, $validated['group_id'], $validated['message']);
+        $status = $res['ok'] ? 200 : match ($res['code'] ?? '') {
+            'RATE_LIMITED' => 429,
+            'OUT_OF_RANGE', 'NOT_A_MEMBER', 'WRONG_CHANNEL' => 403,
+            default => 422,
+        };
+
+        return response()->json($res, $status);
+    }
+
+    public function relayVoiceSignal(Request $request, string $slug): JsonResponse
+    {
+        $event = MetaverseEvent::where('slug', $slug)->firstOrFail();
+        $participant = $this->requireParticipant($request, $event);
+
+        $validated = $request->validate([
+            'recipient_uuid' => ['required', 'uuid'],
+            'type' => ['required', Rule::in(['offer', 'answer', 'ice', 'hangup'])],
+            'payload' => ['required', 'array'],
+        ]);
+
+        $res = $this->social->relayVoiceSignal(
+            $event,
+            $participant,
+            $validated['recipient_uuid'],
+            $validated['type'],
+            $validated['payload']
+        );
+
+        return response()->json($res, $res['ok'] ? 200 : 403);
+    }
+
+    public function toggleDnd(Request $request, string $slug): JsonResponse
+    {
+        $event = MetaverseEvent::where('slug', $slug)->firstOrFail();
+        $participant = $this->requireParticipant($request, $event);
+
+        $validated = $request->validate([
+            'enabled' => ['required', 'boolean'],
+        ]);
+
+        $this->social->setDoNotDisturb($event, $participant, (bool) $validated['enabled']);
+
+        return response()->json(['success' => true, 'dnd_invites' => (bool) $validated['enabled']]);
+    }
+
+    public function blockUser(Request $request, string $slug): JsonResponse
+    {
+        $event = MetaverseEvent::where('slug', $slug)->firstOrFail();
+        $participant = $this->requireParticipant($request, $event);
+
+        $validated = $request->validate([
+            'target_uuid' => ['required', 'uuid'],
+        ]);
+
+        $this->social->blockParticipant($event, $participant, $validated['target_uuid']);
+
+        return response()->json(['success' => true, 'message' => 'Đã chặn người dùng này.']);
+    }
+
+    public function reportUser(Request $request, string $slug): JsonResponse
+    {
+        $event = MetaverseEvent::where('slug', $slug)->firstOrFail();
+        $participant = $this->requireParticipant($request, $event);
+
+        $validated = $request->validate([
+            'target_uuid' => ['required', 'uuid'],
+            'category' => ['required', Rule::in(['harassment', 'spam', 'inappropriate_voice', 'griefing', 'other'])],
+            'detail' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $reportId = $this->social->reportParticipant(
+            $event,
+            $participant,
+            $validated['target_uuid'],
+            $validated['category'],
+            $validated['detail'] ?? null
+        );
+
+        return response()->json([
+            'success' => true,
+            'report_id' => $reportId,
+            'message' => 'Đã gửi báo cáo tới Chủ thiệp để xử lý.',
+        ], 201);
+    }
+
+    protected function requireParticipant(Request $request, MetaverseEvent $event): MetaverseParticipant
+    {
+        $bearer = $request->bearerToken() ?: (string) $request->header('X-Metaverse-Token', '');
+        $participant = $this->tokens->resolveParticipantFromToken($bearer, $event);
+
+        if (! $participant) {
+            abort(401, 'Phiên tham dự không hợp lệ hoặc đã hết hạn.');
+        }
+
+        return $participant;
+    }
+}

@@ -46,6 +46,9 @@ use App\Http\Controllers\Client\LiveWallController;
 use App\Http\Controllers\Client\LoveStoryController;
 use App\Http\Controllers\Client\MarriageCompatibilityController;
 use App\Http\Controllers\Client\MemoryVaultController;
+use App\Http\Controllers\Client\MetaversePublicController;
+use App\Http\Controllers\Client\MetaverseRealtimeController;
+use App\Http\Controllers\Client\MetaverseStudioController;
 use App\Http\Controllers\Client\MultiDeviceSimulatorController;
 use App\Http\Controllers\Client\MultilingualInvitationController;
 use App\Http\Controllers\Client\MultilingualStudioController;
@@ -568,6 +571,59 @@ Route::middleware('auth')->group(function () {
         ->whereNumber('invitationId')
         ->middleware('throttle:30,1')
         ->name('account.slideshow.video.options');
+
+    // Mayhen Wedding Metaverse — Wedding Control Center (chỉ dành cho tài khoản gói PRO)
+    Route::get('/tai-khoan/thiep-cuoi/{invitationId}/dam-cuoi-online', [MetaverseStudioController::class, 'studio'])
+        ->whereNumber('invitationId')
+        ->name('account.metaverse.studio');
+    Route::post('/tai-khoan/thiep-cuoi/{invitationId}/dam-cuoi-online/tao', [MetaverseStudioController::class, 'create'])
+        ->whereNumber('invitationId')
+        ->middleware('throttle:editor_actions')
+        ->name('account.metaverse.create');
+    Route::patch('/tai-khoan/api/metaverse/{eventId}/settings', [MetaverseStudioController::class, 'updateSettings'])
+        ->whereNumber('eventId')
+        ->middleware('throttle:editor_actions')
+        ->name('account.metaverse.settings');
+    Route::post('/tai-khoan/api/metaverse/{eventId}/sync', [MetaverseStudioController::class, 'syncFromInvitation'])
+        ->whereNumber('eventId')
+        ->middleware('throttle:editor_actions')
+        ->name('account.metaverse.sync');
+    Route::post('/tai-khoan/api/metaverse/{eventId}/access-codes', [MetaverseStudioController::class, 'storeAccessCode'])
+        ->whereNumber('eventId')
+        ->middleware('throttle:editor_actions')
+        ->name('account.metaverse.codes.store');
+    Route::delete('/tai-khoan/api/metaverse/{eventId}/access-codes/{codeId}', [MetaverseStudioController::class, 'revokeAccessCode'])
+        ->whereNumber('eventId')
+        ->whereNumber('codeId')
+        ->middleware('throttle:editor_actions')
+        ->name('account.metaverse.codes.revoke');
+    Route::post('/tai-khoan/api/metaverse/{eventId}/timeline', [MetaverseStudioController::class, 'storeTimelineItem'])
+        ->whereNumber('eventId')
+        ->middleware('throttle:editor_actions')
+        ->name('account.metaverse.timeline.store');
+    Route::put('/tai-khoan/api/metaverse/{eventId}/timeline/{itemId}', [MetaverseStudioController::class, 'updateTimelineItem'])
+        ->whereNumber('eventId')
+        ->whereNumber('itemId')
+        ->middleware('throttle:editor_actions')
+        ->name('account.metaverse.timeline.update');
+    Route::delete('/tai-khoan/api/metaverse/{eventId}/timeline/{itemId}', [MetaverseStudioController::class, 'deleteTimelineItem'])
+        ->whereNumber('eventId')
+        ->whereNumber('itemId')
+        ->middleware('throttle:editor_actions')
+        ->name('account.metaverse.timeline.delete');
+    Route::post('/tai-khoan/api/metaverse/{eventId}/tables/mapping', [MetaverseStudioController::class, 'updateTableMapping'])
+        ->whereNumber('eventId')
+        ->middleware('throttle:editor_actions')
+        ->name('account.metaverse.tables.mapping');
+    Route::post('/tai-khoan/api/metaverse/{eventId}/moderation', [MetaverseStudioController::class, 'moderateParticipant'])
+        ->whereNumber('eventId')
+        ->middleware('throttle:editor_actions')
+        ->name('account.metaverse.moderation');
+    Route::post('/tai-khoan/api/metaverse/{eventId}/announcement', [MetaverseStudioController::class, 'broadcastAnnouncement'])
+        ->whereNumber('eventId')
+        ->middleware('throttle:editor_actions')
+        ->name('account.metaverse.announcement');
+
     Route::get('/thanh-toan/thanh-cong/{orderCode}', [CheckoutController::class, 'firstSuccess'])->name('checkout.first_success');
     Route::post('/api/checkout/apply-coupon', [CheckoutController::class, 'applyCoupon'])->middleware('throttle:30,1')->name('checkout.apply_coupon');
     Route::post('/api/checkout/process', [CheckoutController::class, 'process'])->middleware('throttle:20,1')->name('checkout.process');
@@ -578,6 +634,72 @@ Route::post('/api/checkout/verify/{orderCode}', [CheckoutController::class, 'ver
 // SePay Webhook Receiver (Xác thực bằng Authorization: Apikey <secret> hoặc HMAC SHA-256)
 Route::post('/api/payments/sepay/webhook', [CheckoutController::class, 'handleWebhook'])->middleware('throttle:60,1')->name('webhook.payment');
 Route::post('/api/webhook/payment', [CheckoutController::class, 'handleWebhook'])->middleware('throttle:60,1')->name('webhook.payment.legacy');
+
+// Mayhen Wedding Metaverse — Sảnh khách mời & Không gian Đám cưới 3D Online
+Route::get('/dam-cuoi-online/{slug}', [MetaversePublicController::class, 'show'])
+    ->name('metaverse.world.show');
+Route::prefix('api/metaverse/{slug}')->name('metaverse.api.')->group(function () {
+    Route::get('/lobby', [MetaversePublicController::class, 'lobby'])
+        ->middleware('throttle:public_browse')
+        ->name('lobby');
+    Route::post('/join', [MetaversePublicController::class, 'join'])
+        ->middleware('throttle:guest_interactions')
+        ->name('join');
+    Route::post('/session/refresh', [MetaversePublicController::class, 'refreshSession'])
+        ->middleware('throttle:guest_interactions')
+        ->name('refresh');
+    Route::patch('/me/avatar', [MetaversePublicController::class, 'updateAvatar'])
+        ->middleware('throttle:guest_interactions')
+        ->name('avatar');
+    Route::get('/my-seat', [MetaversePublicController::class, 'mySeat'])
+        ->middleware('throttle:guest_interactions')
+        ->name('my_seat');
+    Route::post('/seats/{seatId}/occupy', [MetaversePublicController::class, 'occupySeat'])
+        ->whereNumber('seatId')
+        ->middleware('throttle:guest_interactions')
+        ->name('seats.occupy');
+    Route::post('/seats/release', [MetaversePublicController::class, 'releaseSeat'])
+        ->middleware('throttle:guest_interactions')
+        ->name('seats.release');
+    Route::get('/state', [MetaversePublicController::class, 'liveState'])
+        ->middleware('throttle:120,1')
+        ->name('state');
+    Route::post('/presence', [MetaversePublicController::class, 'heartbeatPresence'])
+        ->middleware('throttle:120,1')
+        ->name('presence');
+
+    // Phase 4 & 5: Authoritative Spatial Sync, Emotes, Proximity Voice/Text Unanimous Consent & WebRTC Signaling
+    Route::post('/sync', [MetaverseRealtimeController::class, 'syncTick'])
+        ->middleware('throttle:240,1')
+        ->name('sync');
+    Route::post('/emote', [MetaverseRealtimeController::class, 'emote'])
+        ->middleware('throttle:60,1')
+        ->name('emote');
+    Route::post('/social/request', [MetaverseRealtimeController::class, 'requestConversation'])
+        ->middleware('throttle:30,1')
+        ->name('social.request');
+    Route::post('/social/decide', [MetaverseRealtimeController::class, 'decideConsent'])
+        ->middleware('throttle:60,1')
+        ->name('social.decide');
+    Route::post('/social/leave', [MetaverseRealtimeController::class, 'leaveGroup'])
+        ->middleware('throttle:60,1')
+        ->name('social.leave');
+    Route::post('/social/chat', [MetaverseRealtimeController::class, 'sendChat'])
+        ->middleware('throttle:120,1')
+        ->name('social.chat');
+    Route::post('/voice/signal', [MetaverseRealtimeController::class, 'relayVoiceSignal'])
+        ->middleware('throttle:240,1')
+        ->name('voice.signal');
+    Route::post('/social/dnd', [MetaverseRealtimeController::class, 'toggleDnd'])
+        ->middleware('throttle:30,1')
+        ->name('social.dnd');
+    Route::post('/social/block', [MetaverseRealtimeController::class, 'blockUser'])
+        ->middleware('throttle:30,1')
+        ->name('social.block');
+    Route::post('/social/report', [MetaverseRealtimeController::class, 'reportUser'])
+        ->middleware('throttle:15,1')
+        ->name('social.report');
+});
 
 // Onboarding Wizard Cho Cặp Đôi Mới (Section 21.2 Master PRD V3)
 Route::middleware('auth')->prefix('onboarding')->name('onboarding.')->group(function () {

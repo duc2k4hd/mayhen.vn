@@ -38,7 +38,7 @@ class AccountController extends Controller
         $user = $request->user();
         $userWeddingIds = $user->weddings()->pluck('id');
 
-        $invitations = Invitation::with(['wedding', 'template'])
+        $invitations = Invitation::with(['wedding', 'template', 'metaverseEvent'])
             ->whereIn('wedding_id', $userWeddingIds)
             ->latest()
             ->get();
@@ -87,7 +87,7 @@ class AccountController extends Controller
         $user = $request->user();
         $weddingIds = $user->weddings()->pluck('id');
 
-        $invitations = Invitation::with(['wedding.guests', 'template'])
+        $invitations = Invitation::with(['wedding.guests', 'template', 'metaverseEvent'])
             ->whereIn('wedding_id', $weddingIds)
             ->latest()
             ->paginate(9);

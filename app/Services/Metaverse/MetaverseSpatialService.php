@@ -1,0 +1,531 @@
+<?php
+
+namespace App\Services\Metaverse;
+
+use App\Models\MetaverseEvent;
+use App\Models\MetaverseParticipant;
+
+/**
+ * Authoritative Spatial World Engine (Phase 4 — Tương thích kép Redis / Hosting Cache):
+ * - Xác minh di chuyển phía server (chống speed hack, teleport, wall-clip, leo sân khấu trái phép).
+ * - Phân vùng Spatial Hash Grid (4m × 4m) + Interest Management 4 vòng AOI.
+ * - Đồng bộ trạng thái nhân vật, biểu cảm (emotes) và phân bổ Instance mở rộng (không nhân bản ghế VIP).
+ */
+class MetaverseSpatialService
+{
+    public const CELL_SIZE_M = 4.0;
+
+    public const MAX_SPRINT_SPEED_MPS = 4.2;
+
+    public const AOI_NEAR_M = 8.0;
+
+    public const AOI_MID_M = 18.0;
+
+    public const AOI_FAR_M = 32.0;
+
+    /** @var array<int, string> */
+    public const ALLOWED_EMOTES = [
+        'wave',
+        'clap',
+        'handshake',
+        'dance',
+        'bow',
+        'heart',
+        'toast',
+        'photo',
+    ];
+
+    /** @var array<string, mixed>|null */
+    protected static ?array $memoizedColliders = null;
+
+    public function __construct(
+        protected MetaverseCacheResolver $cache,
+        protected MetaverseAuditService $audit
+    ) {}
+
+    /**
+     * Phân bổ Instance thông minh:
+     * - Host/VIP/Staff và khách có bàn chỉ định luôn ưu tiên vào Instance chính `main-0`.
+     * - Khi `main-0` vượt trần max_instance_capacity, khách tự do được đưa sang `overflow-N` (không nhân bản ghế VIP).
+     */
+    public function allocateInstance(MetaverseEvent $event, MetaverseParticipant $participant): string
+    {
+        if ($participant->isStaffOrHost() || $participant->is_vip || $participant->guest_id !== null) {
+            return 'main-0';
+        }
+
+        $cap = max(50, (int) ($event->venue?->max_instance_capacity ?: config('metaverse.max_instance_capacity', 300)));
+        $mainCount = count($this->getActiveEntities($event, 'main-0'));
+
+        if ($mainCount < $cap) {
+            return 'main-0';
+        }
+
+        for ($i = 1; $i <= 50; $i++) {
+            $candidate = 'overflow-'.$i;
+            if (count($this->getActiveEntities($event, $candidate)) < $cap) {
+                return $candidate;
+            }
+        }
+
+        return 'overflow-1';
+    }
+
+    /**
+     * Xác minh di chuyển phía server (Authoritative Movement + Server Reconciliation + Anti-Cheat),
+     * đồng thời trả về AOI Delta Snapshot đã lọc theo khoảng cách & mức đồ họa của client.
+     *
+     * @param  array<string, mixed>  $input
+     * @return array<string, mixed>
+     */
+    public function syncMovementAndGetAoi(
+        MetaverseEvent $event,
+        MetaverseParticipant $participant,
+        array $input
+    ): array {
+        $instanceId = $participant->last_instance_id ?: 'main-0';
+        $entities = $this->getActiveEntities($event, $instanceId);
+        $nowMs = (int) round(microtime(true) * 1000);
+        $prev = $entities[$participant->participant_uuid] ?? null;
+
+        $reqX = (float) ($input['x'] ?? 0.0);
+        $reqY = (float) ($input['y'] ?? 0.0);
+        $reqZ = (float) ($input['z'] ?? 23.4);
+        $reqYaw = (float) ($input['yaw'] ?? 0.0);
+        $reqAnim = (string) ($input['anim'] ?? 'idle');
+        $reqSeq = (int) ($input['seq'] ?? 0);
+        $isSeated = (bool) ($input['is_seated'] ?? false);
+        $seatId = isset($input['seat_id']) && $input['seat_id'] !== null ? (int) $input['seat_id'] : null;
+
+        $reconciled = false;
+        $reconcileReason = null;
+
+        // 1. Chống Speed Hack & Teleport (so với vị trí hợp lệ trước đó của chính người chơi)
+        if ($prev !== null && ! $isSeated && ! $participant->isStaffOrHost()) {
+            $dtSec = max(0.05, min(5.0, ($nowMs - (int) ($prev['ts_ms'] ?? $nowMs)) / 1000.0));
+            $dx = $reqX - (float) $prev['x'];
+            $dz = $reqZ - (float) $prev['z'];
+            $dist = hypot($dx, $dz);
+            // Cho phép biên độ mượt mạng + bước chuyển nhỏ (+1.6m tolerance khi HTTP sync vài trăm ms)
+            $maxAllowed = (self::MAX_SPRINT_SPEED_MPS * $dtSec) + 1.6;
+
+            if ($dist > $maxAllowed) {
+                $ratio = $maxAllowed / max(0.0001, $dist);
+                $reqX = (float) $prev['x'] + ($dx * $ratio);
+                $reqZ = (float) $prev['z'] + ($dz * $ratio);
+                $reconciled = true;
+                $reconcileReason = 'SPEED_OR_TELEPORT_CLAMPED';
+            }
+        }
+
+        // 2. Xác minh Va chạm hình học đơn giản hóa phía server (Perimeter + 18 AABBs + 34 Circles)
+        if (! $isSeated) {
+            $col = $this->resolveServerCollisions($reqX, $reqZ, $participant);
+            if ($col['clamped']) {
+                $reqX = $col['x'];
+                $reqZ = $col['z'];
+                $reconciled = true;
+                $reconcileReason = $col['reason'];
+            }
+        }
+
+        $groundY = $this->getServerGroundElevation($reqX, $reqZ);
+        $authY = max($groundY, min($groundY + 1.4, $reqY));
+        $zoneId = $this->detectServerZone($reqX, $reqZ);
+
+        // Giữ nguyên emote đang còn hiệu lực (4 giây)
+        $activeEmote = null;
+        $emoteUntilMs = (int) ($prev['emote_until_ms'] ?? 0);
+        if ($emoteUntilMs > $nowMs && ! empty($prev['emote'])) {
+            $activeEmote = (string) $prev['emote'];
+        }
+
+        $entityState = [
+            'participant_uuid' => $participant->participant_uuid,
+            'display_name' => $participant->display_name,
+            'role' => $participant->role,
+            'is_vip' => (bool) $participant->is_vip,
+            'avatar_id' => $participant->avatar_id,
+            'avatar_config' => $participant->avatar_config_json ?? [],
+            'x' => round($reqX, 3),
+            'y' => round($authY, 3),
+            'z' => round($reqZ, 3),
+            'yaw' => round($reqYaw, 3),
+            'anim' => in_array($reqAnim, ['idle', 'walk', 'run', 'jump', 'sit'], true) ? $reqAnim : 'idle',
+            'is_seated' => $isSeated,
+            'seat_id' => $seatId,
+            'zone' => $zoneId,
+            'cell_x' => (int) floor($reqX / self::CELL_SIZE_M),
+            'cell_z' => (int) floor($reqZ / self::CELL_SIZE_M),
+            'emote' => $activeEmote,
+            'emote_until_ms' => $emoteUntilMs,
+            'is_muted_by_host' => (bool) $participant->is_muted_by_host,
+            'seq' => $reqSeq,
+            'ts_ms' => $nowMs,
+        ];
+
+        $entities[$participant->participant_uuid] = $entityState;
+        $this->saveActiveEntities($event, $instanceId, $entities);
+
+        // 3. Lọc Interest Management (AOI 4 vòng + giới hạn theo chất lượng đồ họa)
+        $maxPeers = match ($participant->preferred_quality) {
+            'ultra' => 60,
+            'high' => 40,
+            'low' => 12,
+            'viewer' => 0,
+            default => 25,
+        };
+
+        $aoiPeers = $this->filterPeersByAoi($entities, $participant->participant_uuid, $reqX, $reqZ, $maxPeers);
+
+        return [
+            'instance_id' => $instanceId,
+            'server_time_ms' => $nowMs,
+            'ack_seq' => $reqSeq,
+            'reconciled' => $reconciled,
+            'reconcile_reason' => $reconcileReason,
+            'self' => [
+                'x' => $entityState['x'],
+                'y' => $entityState['y'],
+                'z' => $entityState['z'],
+                'yaw' => $entityState['yaw'],
+                'zone' => $zoneId,
+                'is_muted_by_host' => (bool) $participant->is_muted_by_host,
+            ],
+            'online_count' => count($entities),
+            'peers' => $aoiPeers,
+        ];
+    }
+
+    /**
+     * Kích hoạt biểu cảm / động tác xã hội (vẫy tay, vỗ tay, bắt tay, nhảy, nâng ly...) có chống spam 1s/lần.
+     *
+     * @return array{ok: bool, message: string, emote?: string, expires_at_ms?: int}
+     */
+    public function triggerEmote(MetaverseEvent $event, MetaverseParticipant $participant, string $emote): array
+    {
+        if (! in_array($emote, self::ALLOWED_EMOTES, true)) {
+            return ['ok' => false, 'message' => 'Biểu cảm không hợp lệ.'];
+        }
+
+        $rlKey = "mv:rl:emote:{$event->id}:{$participant->participant_uuid}";
+        $store = $this->cache->store();
+        if ($store->get($rlKey)) {
+            return ['ok' => false, 'message' => 'Bạn thao tác biểu cảm quá nhanh, vui lòng đợi 1 giây.'];
+        }
+        $store->put($rlKey, 1, 1);
+
+        $instanceId = $participant->last_instance_id ?: 'main-0';
+        $entities = $this->getActiveEntities($event, $instanceId);
+        $nowMs = (int) round(microtime(true) * 1000);
+        $expiresAt = $nowMs + 4000;
+
+        if (isset($entities[$participant->participant_uuid])) {
+            $entities[$participant->participant_uuid]['emote'] = $emote;
+            $entities[$participant->participant_uuid]['emote_until_ms'] = $expiresAt;
+            $entities[$participant->participant_uuid]['ts_ms'] = $nowMs;
+            $this->saveActiveEntities($event, $instanceId, $entities);
+        }
+
+        return [
+            'ok' => true,
+            'message' => 'Đã phát biểu cảm.',
+            'emote' => $emote,
+            'expires_at_ms' => $expiresAt,
+        ];
+    }
+
+    /**
+     * Trả về toàn bộ thực thể còn sống trong Instance (tự dọn peer hết TTL).
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public function getActiveEntities(MetaverseEvent $event, string $instanceId = 'main-0'): array
+    {
+        $store = $this->cache->store();
+        $raw = $store->get($this->entitiesKey($event->id, $instanceId), []);
+        if (! is_array($raw)) {
+            return [];
+        }
+
+        $nowMs = (int) round(microtime(true) * 1000);
+        $ttlMs = max(15000, (int) config('metaverse.presence_ttl_seconds', 45) * 1000);
+        $active = [];
+
+        foreach ($raw as $uuid => $state) {
+            if (is_array($state) && ($nowMs - (int) ($state['ts_ms'] ?? 0)) <= $ttlMs) {
+                $active[(string) $uuid] = $state;
+            }
+        }
+
+        return $active;
+    }
+
+    /**
+     * Tính khoảng cách thực tế (mét) giữa 2 người chơi trên server — làm nguồn tin cậy cho Proximity Voice & Chat.
+     */
+    public function measureDistanceMeters(
+        MetaverseEvent $event,
+        string $uuidA,
+        string $uuidB,
+        string $instanceId = 'main-0'
+    ): ?float {
+        $entities = $this->getActiveEntities($event, $instanceId);
+        if (! isset($entities[$uuidA], $entities[$uuidB])) {
+            return null;
+        }
+
+        $a = $entities[$uuidA];
+        $b = $entities[$uuidB];
+
+        return round(hypot((float) $a['x'] - (float) $b['x'], (float) $a['z'] - (float) $b['z']), 3);
+    }
+
+    public function removeParticipantFromWorld(MetaverseEvent $event, MetaverseParticipant $participant): void
+    {
+        $instanceId = $participant->last_instance_id ?: 'main-0';
+        $entities = $this->getActiveEntities($event, $instanceId);
+        if (isset($entities[$participant->participant_uuid])) {
+            unset($entities[$participant->participant_uuid]);
+            $this->saveActiveEntities($event, $instanceId, $entities);
+        }
+    }
+
+    /**
+     * @param  array<string, array<string, mixed>>  $entities
+     */
+    protected function saveActiveEntities(MetaverseEvent $event, string $instanceId, array $entities): void
+    {
+        $this->cache->store()->put($this->entitiesKey($event->id, $instanceId), $entities, 180);
+    }
+
+    /**
+     * @param  array<string, array<string, mixed>>  $entities
+     * @return array<int, array<string, mixed>>
+     */
+    protected function filterPeersByAoi(
+        array $entities,
+        string $selfUuid,
+        float $selfX,
+        float $selfZ,
+        int $maxPeers
+    ): array {
+        if ($maxPeers <= 0) {
+            return [];
+        }
+
+        $candidates = [];
+        $nowMs = (int) round(microtime(true) * 1000);
+
+        foreach ($entities as $uuid => $e) {
+            if ($uuid === $selfUuid) {
+                continue;
+            }
+
+            $dist = hypot((float) $e['x'] - $selfX, (float) $e['z'] - $selfZ);
+            if ($dist > self::AOI_FAR_M) {
+                continue; // Tier 3: Culled hoàn toàn, không gửi tốn băng thông
+            }
+
+            $tier = $dist <= self::AOI_NEAR_M ? 0 : ($dist <= self::AOI_MID_M ? 1 : 2);
+            $emote = ((int) ($e['emote_until_ms'] ?? 0) > $nowMs) ? ($e['emote'] ?? null) : null;
+
+            $candidates[] = [
+                'dist' => $dist,
+                'priority' => ($e['is_vip'] ? -2.0 : 0.0) + $dist,
+                'payload' => $tier === 2
+                    ? [
+                        'participant_uuid' => $uuid,
+                        'display_name' => $e['display_name'],
+                        'avatar_id' => $e['avatar_id'],
+                        'is_vip' => (bool) $e['is_vip'],
+                        'x' => $e['x'],
+                        'y' => $e['y'],
+                        'z' => $e['z'],
+                        'yaw' => $e['yaw'],
+                        'anim' => $e['anim'],
+                        'aoi_tier' => 2,
+                        'dist_m' => round($dist, 2),
+                    ]
+                    : [
+                        'participant_uuid' => $uuid,
+                        'display_name' => $e['display_name'],
+                        'role' => $e['role'],
+                        'is_vip' => (bool) $e['is_vip'],
+                        'avatar_id' => $e['avatar_id'],
+                        'avatar_config' => $e['avatar_config'] ?? [],
+                        'x' => $e['x'],
+                        'y' => $e['y'],
+                        'z' => $e['z'],
+                        'yaw' => $e['yaw'],
+                        'anim' => $e['anim'],
+                        'is_seated' => (bool) ($e['is_seated'] ?? false),
+                        'seat_id' => $e['seat_id'] ?? null,
+                        'emote' => $emote,
+                        'zone' => $e['zone'] ?? 'banquet_hall',
+                        'aoi_tier' => $tier,
+                        'dist_m' => round($dist, 2),
+                    ],
+            ];
+        }
+
+        usort($candidates, static fn (array $a, array $b): int => $a['priority'] <=> $b['priority']);
+
+        return array_map(
+            static fn (array $c): array => $c['payload'],
+            array_slice($candidates, 0, $maxPeers)
+        );
+    }
+
+    /**
+     * @return array{x: float, z: float, clamped: bool, reason: ?string}
+     */
+    protected function resolveServerCollisions(float $nx, float $nz, MetaverseParticipant $participant): array
+    {
+        $col = $this->loadColliders();
+        $r = (float) ($col['playerRadius'] ?? 0.34);
+        $x = $nx;
+        $z = $nz;
+        $clamped = false;
+        $reason = null;
+
+        $per = $col['perimeter'] ?? ['minX' => -13.3, 'maxX' => 13.3, 'minZ' => -11.35, 'maxZ' => 28.15];
+        if ($x < $per['minX']) {
+            $x = (float) $per['minX'];
+            $clamped = true;
+            $reason = 'PERIMETER_CLAMP';
+        }
+        if ($x > $per['maxX']) {
+            $x = (float) $per['maxX'];
+            $clamped = true;
+            $reason = 'PERIMETER_CLAMP';
+        }
+        if ($z < $per['minZ']) {
+            $z = (float) $per['minZ'];
+            $clamped = true;
+            $reason = 'PERIMETER_CLAMP';
+        }
+        if ($z > $per['maxZ']) {
+            $z = (float) $per['maxZ'];
+            $clamped = true;
+            $reason = 'PERIMETER_CLAMP';
+        }
+
+        // Khu vực hạn chế trên Sân khấu chính (trừ Host, Co-Host, MC, Staff)
+        if (! $participant->isStaffOrHost() && $z < -8.25 && abs($x) <= 5.85) {
+            $z = -8.25;
+            $clamped = true;
+            $reason = 'STAGE_RESTRICTED_ZONE';
+        }
+
+        for ($iter = 0; $iter < 2; $iter++) {
+            foreach (($col['aabbs'] ?? []) as $box) {
+                $closestX = max((float) $box['minX'], min($x, (float) $box['maxX']));
+                $closestZ = max((float) $box['minZ'], min($z, (float) $box['maxZ']));
+                $dx = $x - $closestX;
+                $dz = $z - $closestZ;
+                $d2 = ($dx * $dx) + ($dz * $dz);
+
+                if ($d2 < ($r * $r)) {
+                    $dist = sqrt($d2);
+                    if ($dist > 1e-5) {
+                        $push = $r - $dist;
+                        $x += ($dx / $dist) * $push;
+                        $z += ($dz / $dist) * $push;
+                    } else {
+                        $x = (float) $box['maxX'] + $r;
+                    }
+                    $clamped = true;
+                    $reason ??= 'WALL_OR_OBSTACLE_COLLISION';
+                }
+            }
+
+            foreach (($col['circles'] ?? []) as $cir) {
+                $dx = $x - (float) $cir['x'];
+                $dz = $z - (float) $cir['z'];
+                $minD = $r + (float) $cir['r'];
+                $d2 = ($dx * $dx) + ($dz * $dz);
+
+                if ($d2 < ($minD * $minD)) {
+                    $dist = sqrt($d2);
+                    if ($dist > 1e-4) {
+                        $push = $minD - $dist;
+                        $x += ($dx / $dist) * $push;
+                        $z += ($dz / $dist) * $push;
+                    } else {
+                        $x = (float) $cir['x'] + $minD;
+                    }
+                    $clamped = true;
+                    $reason ??= 'TABLE_OR_PILLAR_COLLISION';
+                }
+            }
+        }
+
+        return ['x' => $x, 'z' => $z, 'clamped' => $clamped, 'reason' => $reason];
+    }
+
+    protected function getServerGroundElevation(float $x, float $z): float
+    {
+        $col = $this->loadColliders();
+        $maxH = 0.0;
+        foreach (($col['elevations'] ?? []) as $el) {
+            if ($x >= (float) $el['minX'] && $x <= (float) $el['maxX'] && $z >= (float) $el['minZ'] && $z <= (float) $el['maxZ']) {
+                $maxH = max($maxH, (float) $el['height']);
+            }
+        }
+
+        return $maxH;
+    }
+
+    protected function detectServerZone(float $x, float $z): string
+    {
+        $col = $this->loadColliders();
+        $bestId = 'plaza_free';
+        $bestDist = PHP_FLOAT_MAX;
+
+        foreach (($col['zones'] ?? []) as $zone) {
+            $d = hypot($x - (float) $zone['x'], $z - (float) $zone['z']);
+            if ($d <= (float) $zone['r'] && $d < $bestDist) {
+                $bestDist = $d;
+                $bestId = (string) $zone['id'];
+            }
+        }
+
+        return $bestId;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function loadColliders(): array
+    {
+        if (self::$memoizedColliders !== null) {
+            return self::$memoizedColliders;
+        }
+
+        $v2 = public_path('assets/virtual-venues/royal-crimson-marquee/v1/venue_colliders_v2.json');
+        $v1 = public_path('assets/virtual-venues/royal-crimson-marquee/v1/venue_colliders.json');
+        $path = file_exists($v2) ? $v2 : $v1;
+
+        if (file_exists($path)) {
+            $decoded = json_decode((string) file_get_contents($path), true);
+            if (is_array($decoded)) {
+                return self::$memoizedColliders = $decoded;
+            }
+        }
+
+        return self::$memoizedColliders = [
+            'playerRadius' => 0.34,
+            'perimeter' => ['minX' => -13.3, 'maxX' => 13.3, 'minZ' => -11.35, 'maxZ' => 28.15],
+            'aabbs' => [],
+            'circles' => [],
+            'elevations' => [],
+            'zones' => [],
+        ];
+    }
+
+    protected function entitiesKey(int $eventId, string $instanceId): string
+    {
+        return "mv:evt:{$eventId}:inst:{$instanceId}:entities";
+    }
+}

@@ -306,6 +306,85 @@ class PlanAccessService
     }
 
     /**
+     * Đồng bộ lại quyền gói cấp tài khoản ngay lập tức khi một đơn hàng Plus/Pro bị hoàn tiền,
+     * tránh tình trạng khách đã hoàn tiền nhưng vẫn giữ quyền Pro/Plus tới khi plan_expires_at hết hạn.
+     *
+     * @return array{changed: bool, previous_plan: string, current_plan: string}
+     */
+    public function reconcileUserPlanAfterRefund(User $user, Order $refundedOrder): array
+    {
+        $previousSlug = $this->normalizeTier($user->current_plan_slug ?? 'premium');
+
+        if ($user->isAdmin() || $this->isGuestUser($user)) {
+            return [
+                'changed' => false,
+                'previous_plan' => $user->isAdmin() ? 'pro' : 'free',
+                'current_plan' => $user->isAdmin() ? 'pro' : 'free',
+            ];
+        }
+
+        $activeOrders = $this->getActivePaidOrders($user)
+            ->reject(fn (Order $order): bool => (int) $order->id === (int) $refundedOrder->id);
+
+        $bestOrder = null;
+        $bestSlug = 'premium';
+        $bestRank = self::TIER_RANK[$bestSlug];
+        $bestExpiry = null;
+
+        foreach ($activeOrders as $order) {
+            $slug = $this->normalizeTier($order->plan?->slug ?? 'free');
+            $expiry = $this->getOrderEffectiveExpiry($order);
+            if ($expiry === null || ! $expiry->isFuture()) {
+                continue;
+            }
+
+            $rank = self::TIER_RANK[$slug] ?? 0;
+            if ($rank > $bestRank || ($rank === $bestRank && ($bestExpiry === null || $expiry->gt($bestExpiry)))) {
+                $bestSlug = $slug;
+                $bestRank = $rank;
+                $bestOrder = $order;
+                $bestExpiry = $expiry;
+            }
+        }
+
+        if ($bestOrder !== null && in_array($bestSlug, ['plus', 'pro'], true)) {
+            $user->forceFill([
+                'current_plan_slug' => $bestSlug,
+                'plan_started_at' => $bestOrder->starts_at ?? $bestOrder->paid_at ?? $user->plan_started_at,
+                'plan_expires_at' => $bestExpiry,
+                'active_plan_order_id' => $bestOrder->id,
+            ])->save();
+
+            return [
+                'changed' => $bestSlug !== $previousSlug,
+                'previous_plan' => $previousSlug,
+                'current_plan' => $bestSlug,
+            ];
+        }
+
+        $user->forceFill([
+            'current_plan_slug' => 'premium',
+            'plan_started_at' => null,
+            'plan_expires_at' => null,
+            'active_plan_order_id' => null,
+        ])->save();
+
+        AuditLogger::log(
+            'plan_refund_downgrade',
+            'User',
+            $user->id,
+            "Thu hồi gói {$previousSlug} của tài khoản #{$user->id} sau khi hoàn tiền đơn #{$refundedOrder->order_code}.",
+            ['refunded_order_id' => $refundedOrder->id, 'previous_plan' => $previousSlug, 'new_plan' => 'premium']
+        );
+
+        return [
+            'changed' => $previousSlug !== 'premium',
+            'previous_plan' => $previousSlug,
+            'current_plan' => 'premium',
+        ];
+    }
+
+    /**
      * Đóng các đơn hàng pending đã quá hạn phiên thanh toán của một tài khoản (hoặc toàn hệ thống nếu $user = null)
      * để giải phóng khóa tạo đơn mới mà vẫn cho phép Webhook/Admin Check SePay phục hồi nếu tiền vào muộn.
      */

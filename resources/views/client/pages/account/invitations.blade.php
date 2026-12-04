@@ -185,6 +185,19 @@
                             </a>
                         </div>
 
+                        <!-- 1b. Cổng Đám Cưới Online 3D (Mayhen Wedding Metaverse — Gói PRO) -->
+                        <div class="mayhen_inv_metaverse_row">
+                            <a href="{{ route('account.metaverse.studio', $inv->id) }}" class="mayhen_inv_metaverse_btn" title="Tạo & Quản lý Không gian Đám Cưới 3D Online (Gói PRO)">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+                                    <path d="M2 17l10 5 10-5"></path>
+                                    <path d="M2 12l10 5 10-5"></path>
+                                </svg>
+                                <span>{{ $inv->metaverseEvent ? 'Quản Lý Đám Cưới Online 3D' : 'Tạo Đám Cưới Online 3D' }}</span>
+                                <span class="mayhen_inv_metaverse_badge">{{ $inv->metaverseEvent ? $inv->metaverseEvent->status_label : 'PRO' }}</span>
+                            </a>
+                        </div>
+
                         <!-- 2. Lưới 6 nút gọn 3 cột (tận dụng toàn bộ chiều ngang) -->
                         <div class="mayhen_inv_quick_grid">
                             <a href="{{ route('guests.index', $inv->id) }}" class="mayhen_inv_quick_btn" title="Quản lý danh sách khách mời & RSVP">

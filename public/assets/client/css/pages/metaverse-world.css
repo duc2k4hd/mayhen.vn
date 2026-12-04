@@ -1,0 +1,1008 @@
+/* Mayhen Wedding Metaverse — Guest Lobby & Live 3D World (Pure Vanilla CSS) */
+.mayhen_mv_world_body {
+    margin: 0;
+    background: #140d10;
+    color: #fbf7f0;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    overflow-x: hidden;
+}
+
+.mayhen_mv_world_root {
+    min-height: 100dvh;
+    position: relative;
+}
+
+.mayhen_mv_world_root [hidden] {
+    display: none !important;
+}
+
+/* 1. Lobby & Onboarding */
+.mayhen_mv_lobby {
+    min-height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: radial-gradient(circle at top, #3b131d 0%, #170d11 58%, #0d090b 100%);
+}
+
+.mayhen_mv_lobby_card {
+    width: 100%;
+    max-width: 1080px;
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    background: rgba(29, 19, 22, 0.94);
+    border: 1px solid rgba(212, 175, 55, 0.28);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55);
+}
+
+.mayhen_mv_lobby_hero {
+    padding: 24px;
+    background: linear-gradient(180deg, rgba(84, 22, 34, 0.88) 0%, rgba(28, 15, 19, 0.96) 100%);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.mayhen_mv_lobby_cover {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 14px;
+    border: 1px solid rgba(245, 208, 138, 0.35);
+}
+
+.mayhen_mv_lobby_badges {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.mayhen_mv_pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff6e5;
+}
+
+.mayhen_mv_pill--gold {
+    background: linear-gradient(135deg, #b58946, #d4af37);
+    color: #1f1408;
+}
+
+.mayhen_mv_lobby_title {
+    margin: 4px 0 0;
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 22px;
+    line-height: 1.3;
+    color: #fffaf0;
+}
+
+.mayhen_mv_lobby_couple {
+    margin: 0;
+    font-size: 15px;
+    color: #f4d692;
+    font-weight: 600;
+}
+
+.mayhen_mv_lobby_meta {
+    margin: 0;
+    font-size: 12.5px;
+    color: #d7c7bc;
+    line-height: 1.5;
+}
+
+.mayhen_mv_countdown_box {
+    margin-top: auto;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: rgba(12, 8, 10, 0.55);
+    border: 1px solid rgba(212, 175, 55, 0.3);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.mayhen_mv_countdown_label {
+    font-size: 11.5px;
+    color: #d8c6b8;
+}
+
+.mayhen_mv_countdown_digits {
+    font-size: 22px;
+    font-family: monospace;
+    color: #f9df9f;
+    letter-spacing: 0.04em;
+}
+
+.mayhen_mv_lobby_form_wrap {
+    padding: 26px 28px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.mayhen_mv_waiting_notice {
+    text-align: center;
+    padding: 24px 12px;
+}
+
+.mayhen_mv_waiting_notice h2 {
+    margin: 0 0 10px;
+    font-family: 'Playfair Display', Georgia, serif;
+    color: #f9df9f;
+}
+
+.mayhen_mv_waiting_notice p {
+    color: #d9cdc5;
+    line-height: 1.65;
+    margin: 0 0 20px;
+}
+
+.mayhen_mv_join_form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.mayhen_mv_form_title {
+    margin: 0;
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 23px;
+    color: #fff9ee;
+}
+
+.mayhen_mv_form_hint {
+    margin: -8px 0 2px;
+    font-size: 13px;
+    color: #ccbcb2;
+}
+
+.mayhen_mv_form_row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.mayhen_mv_field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #eaded6;
+}
+
+.mayhen_mv_input {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 240, 220, 0.2);
+    background: rgba(16, 11, 13, 0.72);
+    color: #ffffff;
+    font-size: 13.5px;
+}
+
+.mayhen_mv_avatar_grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    max-height: 196px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.mayhen_mv_avatar_item {
+    cursor: pointer;
+}
+
+.mayhen_mv_avatar_item input {
+    display: none;
+}
+
+.mayhen_mv_avatar_card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 240, 220, 0.16);
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.mayhen_mv_avatar_item input:checked + .mayhen_mv_avatar_card {
+    border-color: #d4af37;
+    background: rgba(212, 175, 55, 0.16);
+}
+
+.mayhen_mv_avatar_dot {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    border: 2px solid rgba(255, 248, 232, 0.55);
+    background: #8a6434;
+}
+
+.mayhen_mv_avatar_info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.mayhen_mv_avatar_info strong {
+    font-size: 12.5px;
+    color: #fffaf0;
+}
+
+.mayhen_mv_avatar_info small {
+    font-size: 11px;
+    color: #cab9af;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mayhen_mv_mic_row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.mayhen_mv_mic_meter {
+    flex: 1;
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    overflow: hidden;
+}
+
+.mayhen_mv_mic_bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #34d399, #facc15);
+    transition: width 0.08s linear;
+}
+
+.mayhen_mv_check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: #ded2ca;
+    cursor: pointer;
+}
+
+.mayhen_mv_form_error {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(220, 38, 38, 0.2);
+    border: 1px solid rgba(248, 113, 113, 0.45);
+    color: #fecaca;
+    font-size: 13px;
+}
+
+.mayhen_mv_btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border-radius: 11px;
+    border: 1px solid transparent;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.mayhen_mv_btn--primary {
+    background: linear-gradient(135deg, #8b1e31 0%, #b58946 100%);
+    color: #ffffff;
+}
+.mayhen_mv_btn--gold {
+    background: linear-gradient(135deg, #b58946, #d4af37);
+    color: #1f1408;
+}
+.mayhen_mv_btn--ghost {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.2);
+    color: #ffffff;
+}
+.mayhen_mv_btn--lg { padding: 13px 20px; font-size: 15px; }
+
+/* 2. Live 3D Stage & HUD */
+.mayhen_mv_stage {
+    position: fixed;
+    inset: 0;
+    background: #0d080a;
+    overflow: hidden;
+}
+
+.mayhen_mv_canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+}
+
+.mayhen_mv_viewer2d {
+    position: absolute;
+    inset: 0;
+    z-index: 12;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: radial-gradient(circle at top, #3b131d, #0f090c);
+}
+
+.mayhen_mv_viewer2d_card {
+    max-width: 560px;
+    width: 100%;
+    text-align: center;
+    padding: 24px;
+    border-radius: 18px;
+    background: rgba(22, 14, 17, 0.92);
+    border: 1px solid rgba(212, 175, 55, 0.35);
+}
+
+.mayhen_mv_viewer2d_img {
+    width: 100%;
+    border-radius: 12px;
+    margin: 14px 0 18px;
+    max-height: 300px;
+    object-fit: cover;
+}
+
+.mayhen_mv_loader {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(15, 9, 12, 0.86);
+    backdrop-filter: blur(8px);
+}
+
+.mayhen_mv_loader_box {
+    text-align: center;
+    padding: 22px 28px;
+    border-radius: 16px;
+    background: rgba(34, 19, 24, 0.94);
+    border: 1px solid rgba(212, 175, 55, 0.4);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.mayhen_mv_hud_top {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    z-index: 20;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    pointer-events: none;
+}
+
+.mayhen_mv_hud_brand,
+.mayhen_mv_hud_live_chips {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: rgba(20, 12, 15, 0.78);
+    border: 1px solid rgba(212, 175, 55, 0.28);
+    backdrop-filter: blur(8px);
+}
+
+.mayhen_mv_hud_zone {
+    font-size: 12px;
+    color: #f4d692;
+}
+
+.mayhen_mv_chip {
+    font-size: 12px;
+    color: #ede2da;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.mayhen_mv_quality_select,
+.mayhen_mv_chip_btn {
+    padding: 4px 8px;
+    border-radius: 8px;
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    background: rgba(36, 20, 25, 0.9);
+    color: #fff6e5;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.mayhen_mv_announcement {
+    position: absolute;
+    top: 66px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 22;
+    max-width: 90%;
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, rgba(139, 30, 49, 0.94), rgba(164, 118, 49, 0.94));
+    border: 1px solid rgba(255, 232, 176, 0.6);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+}
+
+.mayhen_mv_minimap_wrap {
+    position: absolute;
+    top: 72px;
+    right: 12px;
+    z-index: 18;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid rgba(212, 175, 55, 0.45);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+}
+
+.mayhen_mv_minimap {
+    display: block;
+}
+
+.mayhen_mv_hud_bottom {
+    position: absolute;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 20;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 8px 12px;
+    border-radius: 999px;
+    background: rgba(20, 12, 15, 0.84);
+    border: 1px solid rgba(212, 175, 55, 0.3);
+    backdrop-filter: blur(8px);
+    max-width: calc(100% - 24px);
+}
+
+.mayhen_mv_dock_btn {
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 240, 220, 0.16);
+    background: rgba(255, 255, 255, 0.08);
+    color: #fffaf0;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.mayhen_mv_dock_btn:hover {
+    background: rgba(212, 175, 55, 0.25);
+    border-color: rgba(212, 175, 55, 0.55);
+}
+
+/* Mobile Virtual Analog Joystick */
+.mayhen_mv_mobile_controls {
+    position: absolute;
+    inset: auto 16px 76px 16px;
+    z-index: 19;
+    display: none;
+    justify-content: space-between;
+    align-items: flex-end;
+    pointer-events: none;
+}
+
+.mayhen_mv_joystick {
+    pointer-events: auto;
+    width: 104px;
+    height: 104px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.12);
+    border: 2px solid rgba(212, 175, 55, 0.45);
+    position: relative;
+    touch-action: none;
+}
+
+.mayhen_mv_joystick_knob {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #d4af37, #8b1e31);
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+}
+
+.mayhen_mv_mobile_btns {
+    pointer-events: auto;
+    display: flex;
+    gap: 10px;
+}
+
+.mayhen_mv_mob_btn {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    border: 1px solid rgba(212, 175, 55, 0.5);
+    background: rgba(28, 16, 20, 0.85);
+    color: #fffaf0;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+/* Banquet Table & Seat Picker Drawer */
+.mayhen_mv_drawer {
+    position: absolute;
+    top: 70px;
+    left: 12px;
+    bottom: 78px;
+    width: min(360px, calc(100% - 24px));
+    z-index: 25;
+    background: rgba(22, 14, 17, 0.94);
+    border: 1px solid rgba(212, 175, 55, 0.38);
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.mayhen_mv_drawer_head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.mayhen_mv_drawer_head h3 {
+    margin: 0;
+    font-size: 15px;
+    color: #f9df9f;
+}
+
+.mayhen_mv_drawer_close {
+    background: none;
+    border: none;
+    color: #ffffff;
+    font-size: 22px;
+    cursor: pointer;
+}
+
+.mayhen_mv_drawer_body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.mayhen_mv_table_card {
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.mayhen_mv_table_card_head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 13px;
+}
+
+.mayhen_mv_seats_row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+}
+
+.mayhen_mv_seat_btn {
+    padding: 5px 4px;
+    border-radius: 8px;
+    border: 1px solid rgba(212, 175, 55, 0.3);
+    background: rgba(255, 255, 255, 0.06);
+    color: #fffaf0;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.mayhen_mv_seat_btn.is-occupied {
+    background: rgba(220, 38, 38, 0.35);
+    border-color: rgba(248, 113, 113, 0.6);
+}
+
+.mayhen_mv_seat_btn.is-mine {
+    background: rgba(16, 185, 129, 0.45);
+    border-color: #34d399;
+}
+
+.mayhen_mv_world_toast {
+    position: absolute;
+    bottom: 78px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 28;
+    padding: 9px 16px;
+    border-radius: 10px;
+    background: rgba(18, 12, 14, 0.92);
+    border: 1px solid rgba(212, 175, 55, 0.45);
+    color: #fff6e5;
+    font-size: 13px;
+    max-width: min(520px, calc(100% - 28px));
+    text-align: center;
+}
+
+/* Phase 4 & 5: Projected 3D Peer Nameplates */
+.mayhen_mv_nameplates {
+    position: absolute;
+    inset: 0;
+    z-index: 14;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.mayhen_mv_nameplate {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform: translate(-50%, -100%);
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 240, 220, 0.28);
+    background: rgba(18, 11, 14, 0.82);
+    color: #fffaf0;
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.mayhen_mv_nameplate:hover {
+    border-color: #d4af37;
+    background: rgba(95, 22, 37, 0.92);
+}
+
+.mayhen_mv_nameplate--vip {
+    border-color: rgba(245, 208, 138, 0.75);
+    color: #fde68a;
+}
+
+.mayhen_mv_nameplate_dist {
+    font-size: 10px;
+    color: #cab9af;
+    font-weight: 500;
+}
+
+.mayhen_mv_nameplate_emote {
+    font-size: 14px;
+    line-height: 1;
+}
+
+/* Phase 5: Active Voice HUD Bar */
+.mayhen_mv_voice_bar {
+    position: absolute;
+    top: 66px;
+    left: 12px;
+    z-index: 23;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding: 7px 10px;
+    border-radius: 12px;
+    background: rgba(20, 42, 34, 0.92);
+    border: 1px solid rgba(52, 211, 153, 0.5);
+    backdrop-filter: blur(8px);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
+}
+
+.mayhen_mv_voice_badge {
+    font-size: 12px;
+    font-weight: 700;
+    color: #a7f3d0;
+    padding-right: 4px;
+}
+
+.mayhen_mv_voice_btn {
+    padding: 5px 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.mayhen_mv_voice_btn.is-active {
+    background: rgba(16, 185, 129, 0.45);
+    border-color: #34d399;
+}
+
+.mayhen_mv_voice_btn--ptt.is-speaking {
+    background: #10b981;
+    color: #06281c;
+    border-color: #a7f3d0;
+}
+
+.mayhen_mv_voice_btn--danger,
+.mayhen_mv_chip_btn--danger {
+    background: rgba(185, 28, 28, 0.55);
+    border-color: rgba(248, 113, 113, 0.55);
+}
+
+.mayhen_mv_chip_btn.is-dnd {
+    background: rgba(180, 83, 9, 0.65);
+    border-color: #f59e0b;
+    color: #fef3c7;
+}
+
+/* Phase 5: Incoming Unanimous Consent Dialog */
+.mayhen_mv_consent_box {
+    position: absolute;
+    top: 72px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 29;
+    width: min(390px, calc(100% - 24px));
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: rgba(25, 14, 18, 0.96);
+    border: 1px solid rgba(212, 175, 55, 0.65);
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.58);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.mayhen_mv_consent_head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.mayhen_mv_consent_timer {
+    font-family: monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: #fcd34d;
+}
+
+.mayhen_mv_consent_text {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: #fffaf0;
+}
+
+.mayhen_mv_consent_note {
+    font-size: 11px;
+    color: #cbbab0;
+}
+
+.mayhen_mv_consent_actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+/* Phase 5: Peer Interaction Popover */
+.mayhen_mv_peer_menu {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 27;
+    width: min(310px, calc(100% - 28px));
+    padding: 14px;
+    border-radius: 14px;
+    background: rgba(24, 14, 17, 0.96);
+    border: 1px solid rgba(212, 175, 55, 0.5);
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.6);
+}
+
+.mayhen_mv_peer_menu_head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 10px;
+}
+
+.mayhen_mv_peer_menu_head strong {
+    display: block;
+    font-size: 14.5px;
+    color: #fde68a;
+}
+
+.mayhen_mv_peer_menu_head small {
+    font-size: 11.5px;
+    color: #d4c4b8;
+}
+
+.mayhen_mv_peer_menu_actions {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.mayhen_mv_peer_menu_row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+}
+
+.mayhen_mv_peer_btn {
+    padding: 9px 11px;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 240, 220, 0.18);
+    background: rgba(255, 255, 255, 0.08);
+    color: #fffaf0;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+}
+
+.mayhen_mv_peer_btn--voice {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.35), rgba(5, 150, 105, 0.45));
+    border-color: rgba(52, 211, 153, 0.55);
+}
+
+.mayhen_mv_peer_btn--chat {
+    background: linear-gradient(135deg, rgba(181, 137, 70, 0.38), rgba(139, 30, 49, 0.45));
+    border-color: rgba(212, 175, 55, 0.55);
+}
+
+.mayhen_mv_peer_btn--warn {
+    font-size: 11.5px;
+    color: #fecaca;
+    background: rgba(153, 27, 27, 0.25);
+    border-color: rgba(248, 113, 113, 0.35);
+}
+
+/* Phase 4: Emote Selector Bar */
+.mayhen_mv_emote_bar {
+    position: absolute;
+    bottom: 68px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 22;
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 8px 10px;
+    border-radius: 14px;
+    background: rgba(22, 13, 16, 0.92);
+    border: 1px solid rgba(212, 175, 55, 0.4);
+    backdrop-filter: blur(8px);
+    max-width: calc(100% - 24px);
+}
+
+.mayhen_mv_emote_btn {
+    padding: 6px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 240, 220, 0.16);
+    background: rgba(255, 255, 255, 0.08);
+    color: #fffaf0;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.mayhen_mv_emote_btn:hover {
+    background: rgba(212, 175, 55, 0.28);
+    border-color: #d4af37;
+}
+
+/* Phase 5: Proximity Group Text Chat Drawer */
+.mayhen_mv_chat_drawer {
+    position: absolute;
+    right: 12px;
+    bottom: 78px;
+    width: min(340px, calc(100% - 24px));
+    height: min(360px, 46dvh);
+    z-index: 25;
+    background: rgba(22, 14, 17, 0.94);
+    border: 1px solid rgba(212, 175, 55, 0.42);
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
+}
+
+.mayhen_mv_chat_head_btns {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.mayhen_mv_chat_messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.mayhen_mv_chat_msg {
+    padding: 7px 10px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 12.5px;
+    line-height: 1.45;
+    word-break: break-word;
+}
+
+.mayhen_mv_chat_msg--self {
+    background: rgba(181, 137, 70, 0.22);
+    border-color: rgba(212, 175, 55, 0.35);
+    align-self: flex-end;
+}
+
+.mayhen_mv_chat_msg strong {
+    display: block;
+    font-size: 11px;
+    color: #f4d692;
+    margin-bottom: 2px;
+}
+
+.mayhen_mv_chat_form {
+    display: flex;
+    gap: 6px;
+    padding: 8px 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.mayhen_mv_chat_input {
+    padding: 8px 10px;
+    font-size: 12.5px;
+}
+
+@media (max-width: 860px) {
+    .mayhen_mv_lobby_card { grid-template-columns: 1fr; }
+    .mayhen_mv_form_row, .mayhen_mv_avatar_grid { grid-template-columns: 1fr; }
+    .mayhen_mv_minimap_wrap { display: none; }
+    .mayhen_mv_voice_bar { top: auto; bottom: 132px; left: 12px; right: 12px; }
+}
+
+@media (pointer: coarse), (max-width: 820px) {
+    .mayhen_mv_mobile_controls { display: flex; }
+}

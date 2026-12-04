@@ -1,0 +1,458 @@
+/* Mayhen Wedding Metaverse — Control Center (Pure Vanilla CSS, BEM mayhen_metaverse_*) */
+.mayhen_metaverse_studio_body {
+    background: #f8f5f0;
+    color: #1f1b18;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+.mayhen_metaverse_studio {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 20px 20px 48px;
+}
+
+.mayhen_metaverse_topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 16px 20px;
+    background: #ffffff;
+    border: 1px solid #e7dfd4;
+    border-radius: 16px;
+    margin-bottom: 18px;
+    box-shadow: 0 6px 24px rgba(31, 27, 24, 0.04);
+}
+
+.mayhen_metaverse_topbar_left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.mayhen_metaverse_back_btn {
+    padding: 8px 14px;
+    border-radius: 10px;
+    border: 1px solid #dfd5c8;
+    color: #3d352e;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    background: #faf7f2;
+}
+
+.mayhen_metaverse_heading {
+    margin: 0;
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 20px;
+    font-weight: 600;
+    color: #2b1a1c;
+}
+
+.mayhen_metaverse_sub {
+    margin: 3px 0 0;
+    font-size: 13px;
+    color: #6b6158;
+}
+
+.mayhen_metaverse_alert {
+    padding: 12px 16px;
+    border-radius: 12px;
+    margin-bottom: 16px;
+    font-size: 13.5px;
+    font-weight: 500;
+}
+.mayhen_metaverse_alert--success { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+.mayhen_metaverse_alert--error { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+
+.mayhen_metaverse_toast {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 90;
+    padding: 12px 18px;
+    border-radius: 12px;
+    background: #23191a;
+    color: #fff8ee;
+    font-size: 13.5px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+}
+
+.mayhen_metaverse_gate_card,
+.mayhen_metaverse_create_card,
+.mayhen_metaverse_card {
+    background: #ffffff;
+    border: 1px solid #e8e0d5;
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 18px;
+}
+
+.mayhen_metaverse_card--highlight {
+    border-color: #d4af37;
+    background: linear-gradient(135deg, #fffdf7 0%, #fcf4e3 100%);
+}
+
+.mayhen_metaverse_pill {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    margin-bottom: 10px;
+}
+.mayhen_metaverse_pill--pro { background: #4b1520; color: #f9df9f; }
+.mayhen_metaverse_pill--active { background: #dcfce7; color: #166534; }
+
+.mayhen_metaverse_gate_title {
+    margin: 0 0 10px;
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 26px;
+    color: #2b1a1c;
+}
+
+.mayhen_metaverse_gate_desc {
+    max-width: 740px;
+    color: #5b524a;
+    line-height: 1.7;
+    margin: 0 0 18px;
+}
+
+.mayhen_metaverse_gate_actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.mayhen_metaverse_venue_grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+}
+
+.mayhen_metaverse_venue_option {
+    cursor: pointer;
+    display: block;
+}
+
+.mayhen_metaverse_venue_option input {
+    display: none;
+}
+
+.mayhen_metaverse_venue_box {
+    border: 2px solid #e5dccf;
+    border-radius: 14px;
+    padding: 16px;
+    background: #fcfaf6;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.mayhen_metaverse_venue_option input:checked + .mayhen_metaverse_venue_box {
+    border-color: #6b1f2c;
+    background: #fffdf9;
+    box-shadow: 0 8px 20px rgba(107, 31, 44, 0.12);
+}
+
+.mayhen_metaverse_venue_name {
+    display: block;
+    font-size: 16px;
+    color: #2b1a1c;
+    margin-bottom: 4px;
+}
+
+.mayhen_metaverse_venue_meta {
+    display: block;
+    font-size: 12.5px;
+    color: #8a6434;
+    font-weight: 600;
+    margin-bottom: 6px;
+}
+
+.mayhen_metaverse_venue_desc {
+    margin: 0;
+    font-size: 13px;
+    color: #5d534b;
+    line-height: 1.55;
+}
+
+.mayhen_metaverse_kpi_grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+}
+
+.mayhen_metaverse_kpi {
+    background: #ffffff;
+    border: 1px solid #e7dfd4;
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.mayhen_metaverse_kpi_label {
+    font-size: 12px;
+    color: #7c7268;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.mayhen_metaverse_kpi_value {
+    font-size: 17px;
+    color: #2b1a1c;
+    font-weight: 700;
+}
+
+.mayhen_metaverse_kpi_sub {
+    font-size: 12px;
+    color: #6b6158;
+}
+
+.mayhen_metaverse_link_row {
+    display: flex;
+    gap: 6px;
+}
+
+.mayhen_metaverse_tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+
+.mayhen_metaverse_tab {
+    padding: 9px 15px;
+    border-radius: 999px;
+    border: 1px solid #dfd5c8;
+    background: #ffffff;
+    color: #4b423b;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.mayhen_metaverse_tab.is-active {
+    background: #5b1824;
+    border-color: #5b1824;
+    color: #fffaf2;
+}
+
+.mayhen_metaverse_panel {
+    display: none;
+}
+
+.mayhen_metaverse_panel.is-active {
+    display: block;
+}
+
+.mayhen_metaverse_grid_2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.mayhen_metaverse_card_head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+
+.mayhen_metaverse_card_title {
+    margin: 0 0 6px;
+    font-size: 17px;
+    color: #2b1a1c;
+    font-weight: 700;
+}
+
+.mayhen_metaverse_card_hint {
+    margin: 0 0 14px;
+    font-size: 13px;
+    color: #6b6158;
+}
+
+.mayhen_metaverse_form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.mayhen_metaverse_form_row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.mayhen_metaverse_inline_form {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+.mayhen_metaverse_inline_form .mayhen_metaverse_input {
+    flex: 1 1 150px;
+}
+
+.mayhen_metaverse_field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #362e29;
+}
+
+.mayhen_metaverse_input {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 1px solid #d9cec0;
+    background: #ffffff;
+    color: #1f1b18;
+    font-size: 13.5px;
+}
+
+.mayhen_metaverse_input--sm {
+    padding: 6px 8px;
+    font-size: 12.5px;
+}
+
+.mayhen_metaverse_toggles {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 4px 0;
+}
+
+.mayhen_metaverse_check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13.5px;
+    color: #362e29;
+    cursor: pointer;
+}
+
+.mayhen_metaverse_btn_stack {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.mayhen_metaverse_btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    font-weight: 600;
+    border: 1px solid transparent;
+    cursor: pointer;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.mayhen_metaverse_btn--primary { background: #5b1824; color: #ffffff; }
+.mayhen_metaverse_btn--gold { background: linear-gradient(135deg, #8a6434, #b58946); color: #ffffff; }
+.mayhen_metaverse_btn--ghost { background: #faf6f0; border-color: #d9cec0; color: #3d352e; }
+.mayhen_metaverse_btn--danger { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+.mayhen_metaverse_btn--sm { padding: 7px 12px; font-size: 12.5px; }
+.mayhen_metaverse_btn--xs { padding: 5px 9px; font-size: 12px; }
+
+.mayhen_metaverse_issued_grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+}
+
+.mayhen_metaverse_issued_item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #ffffff;
+    border: 1px solid #ead9b0;
+    font-size: 12.5px;
+}
+
+.mayhen_metaverse_new_code_box {
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: #ecfdf5;
+    border: 1px solid #6ee7b7;
+    color: #065f46;
+    font-size: 13.5px;
+    margin-bottom: 12px;
+}
+
+.mayhen_metaverse_table_wrap {
+    overflow-x: auto;
+}
+
+.mayhen_metaverse_table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.mayhen_metaverse_table th,
+.mayhen_metaverse_table td {
+    padding: 10px 10px;
+    border-bottom: 1px solid #efe8de;
+    text-align: left;
+    vertical-align: middle;
+}
+
+.mayhen_metaverse_table th {
+    color: #6b6158;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    background: #faf7f2;
+}
+
+.mayhen_metaverse_badge_vip {
+    display: inline-block;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: #fef3c7;
+    color: #92400e;
+    font-size: 10.5px;
+    font-weight: 700;
+}
+
+.mayhen_metaverse_state_tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: #f3f4f6;
+    color: #374151;
+}
+.mayhen_metaverse_state_tag--running { background: #dcfce7; color: #166534; }
+.mayhen_metaverse_state_tag--completed { background: #dbeafe; color: #1e40af; }
+.mayhen_metaverse_state_tag--skipped { background: #fef3c7; color: #92400e; }
+
+@media (max-width: 960px) {
+    .mayhen_metaverse_kpi_grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .mayhen_metaverse_grid_2 { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 600px) {
+    .mayhen_metaverse_kpi_grid,
+    .mayhen_metaverse_form_row { grid-template-columns: 1fr; }
+}

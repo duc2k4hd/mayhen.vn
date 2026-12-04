@@ -116,6 +116,11 @@ class Invitation extends Model
         return $this->hasOne(WeddingSlideshow::class);
     }
 
+    public function metaverseEvent(): HasOne
+    {
+        return $this->hasOne(MetaverseEvent::class, 'invitation_id');
+    }
+
     public function timeCapsules(): HasMany
     {
         return $this->hasMany(WeddingTimeCapsule::class)->orderBy('unlock_date');

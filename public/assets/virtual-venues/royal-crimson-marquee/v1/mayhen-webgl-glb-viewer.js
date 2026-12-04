@@ -715,13 +715,31 @@ export class MayHenVirtualVenueViewer {
         this.onSelectHotspot = options.onSelectHotspot || (() => {});
         this.onHoverHotspot = options.onHoverHotspot || (() => {});
         this.onAudioChange = options.onAudioChange || (() => {});
+        this.onRenderPeerLabels = options.onRenderPeerLabels || (() => {});
         this.audioUrl = options.audioUrl || './media/wedding-bgm.mp3';
+        this.coupleTitle = options.coupleTitle || 'LỄ TÂN HÔN — MÂY HẸN';
+        this.lastLiveCanvasUpdateMs = 0;
+        this.sprintActive = false;
+        this.verticalVel = 0;
+        this.jumpOffsetY = 0;
+        this.walkBobPhase = 0;
+        this.targetBeacon = null;
+        this.remotePeers = [];
+        this.peerLerpMap = new Map();
+        this.cameraMode = 'fpv';
+        this.localAvatarMeta = { display_name: 'Bạn', outfit: '#1e293b', is_vip: false, emote: null };
+        this.audioDuckFactor = 1.0;
+        this.avatarUnitBox = null;
 
         const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
         if (!gl) {
             throw new Error('WEBGL2_NOT_SUPPORTED');
         }
         this.gl = gl;
+        canvas.addEventListener('webglcontextlost', (e) => {
+            e.preventDefault();
+            this.onStatus('Trình duyệt tạm giải phóng ngữ cảnh WebGL — đang khôi phục mượt mà...');
+        });
 
         // Default arrival camera on Central Wedding Plaza looking straight at Sheltered Foyer & Dragon-Phoenix Gate!
         this.camera = {
@@ -744,6 +762,7 @@ export class MayHenVirtualVenueViewer {
         this.celebrationUntilMs = 0;
         this.seatedMode = false;
         this.lastInvViewProj = mat4Identity();
+        this.lastRenderCamPos = [0.0, 1.68, 25.4];
         this.trafficNodes = [];
         this.movingBeamNodes = [];
         this.interactiveHotspots = [];
@@ -1110,10 +1129,14 @@ export class MayHenVirtualVenueViewer {
         ctx.font = 'bold 13px "Segoe UI", system-ui, sans-serif';
         ctx.fillText('● TRỰC TIẾP', 51, 55);
 
+        const nowMs = performance.now();
+        if (nowMs - this.lastLiveCanvasUpdateMs < 250) return;
+        this.lastLiveCanvasUpdateMs = nowMs;
+
         ctx.fillStyle = '#F7EFE6';
         ctx.font = 'bold 21px "Times New Roman", serif';
         ctx.textAlign = 'center';
-        ctx.fillText('LỄ TÂN HÔN — CAO NHÂN & TRẦN THẢO', w / 2, 152);
+        ctx.fillText(this.coupleTitle, w / 2, 152);
         ctx.fillStyle = '#E8C680';
         ctx.font = '15px "Segoe UI", system-ui, sans-serif';
         ctx.fillText('Đang truyền hình trực tiếp sân khấu lên màn LED 16:9', w / 2, 196);
@@ -1495,19 +1518,335 @@ export class MayHenVirtualVenueViewer {
         const hs = this.interactiveHotspots.find((h) => h.type === 'table' && h.tableNum === tableNum);
         if (!hs) return;
         const [tx, , tz] = hs.pos;
-        // Position seated camera nicely on south-side Chiavari chair looking straight up toward Ceremony Stage!
         const seatX = tx + (tx < 0 ? 0.85 : -0.85);
         const seatZ = tz + 0.72;
-        this.camera.pos = [seatX, 1.24, seatZ];
-        // Aim directly toward Bride & Groom on Stage (0, 1.65, -9.45)
         const dx = 0.0 - seatX;
         const dz = -9.45 - seatZ;
-        this.camera.yaw = Math.atan2(-dx, -dz);
-        this.camera.pitch = 0.06;
+        this.sitAtExactSeat(seatX, 0.0, seatZ, Math.atan2(-dx, -dz));
+    }
+
+    sitAtExactSeat(x, y, z, yaw) {
+        this.camera.pos = [Number(x) || 0, (Number(y) || 0) + 1.24, Number(z) || 0];
+        this.camera.yaw = Number.isFinite(yaw) ? yaw : 0;
+        this.camera.pitch = 0.05;
         this.camera.freeFlyOverview = false;
         this.seatedMode = true;
+        this.jumpOffsetY = 0;
+        this.verticalVel = 0;
         if (this.cinematicTourActive) this.setCinematicTour(false);
         this._detectActiveZone();
+    }
+
+    standUp() {
+        if (!this.seatedMode) return;
+        this.seatedMode = false;
+        const groundY = this._getGroundElevation(this.camera.pos[0], this.camera.pos[2]);
+        this.camera.pos[1] = (this.colliders?.eyeHeight || 1.62) + groundY;
+    }
+
+    setVirtualJoystick(right, forward) {
+        this.moveInput.right = Math.max(-1, Math.min(1, Number(right) || 0));
+        this.moveInput.forward = Math.max(-1, Math.min(1, Number(forward) || 0));
+    }
+
+    setSprint(active) {
+        this.sprintActive = Boolean(active);
+    }
+
+    jump() {
+        if (this.seatedMode || this.jumpOffsetY > 0.02) return;
+        this.verticalVel = 4.6;
+    }
+
+    highlightTargetBeacon(x, z, label = 'Bàn của tôi') {
+        this.targetBeacon = { x: Number(x) || 0, z: Number(z) || 0, label };
+    }
+
+    clearTargetBeacon() {
+        this.targetBeacon = null;
+    }
+
+    setRemotePeers(peers) {
+        this.remotePeers = Array.isArray(peers) ? peers : [];
+        const aliveIds = new Set();
+        const now = performance.now();
+        for (const p of this.remotePeers) {
+            if (!p || !p.participant_uuid) continue;
+            aliveIds.add(p.participant_uuid);
+            const cur = this.peerLerpMap.get(p.participant_uuid);
+            if (!cur) {
+                this.peerLerpMap.set(p.participant_uuid, {
+                    ...p,
+                    rx: Number(p.x) || 0,
+                    ry: Number(p.y) || 0,
+                    rz: Number(p.z) || 0,
+                    ryaw: Number(p.yaw) || 0,
+                    tx: Number(p.x) || 0,
+                    ty: Number(p.y) || 0,
+                    tz: Number(p.z) || 0,
+                    tyaw: Number(p.yaw) || 0,
+                    updatedAt: now,
+                });
+            } else {
+                Object.assign(cur, p, {
+                    tx: Number(p.x) || 0,
+                    ty: Number(p.y) || 0,
+                    tz: Number(p.z) || 0,
+                    tyaw: Number(p.yaw) || 0,
+                    updatedAt: now,
+                });
+            }
+        }
+        for (const id of Array.from(this.peerLerpMap.keys())) {
+            if (!aliveIds.has(id)) this.peerLerpMap.delete(id);
+        }
+    }
+
+    reconcileServerPosition(authX, authY, authZ) {
+        if (this.seatedMode || this.camera.freeFlyOverview) return;
+        const dx = (Number(authX) || 0) - this.camera.pos[0];
+        const dz = (Number(authZ) || 0) - this.camera.pos[2];
+        const err = Math.hypot(dx, dz);
+        if (err > 1.8) {
+            this.camera.pos[0] = Number(authX) || 0;
+            this.camera.pos[2] = Number(authZ) || 0;
+        } else if (err > 0.12) {
+            this.camera.pos[0] += dx * 0.35;
+            this.camera.pos[2] += dz * 0.35;
+        }
+        if (Number.isFinite(authY)) {
+            const eye = (this.colliders?.eyeHeight || 1.62) + Number(authY) + this.jumpOffsetY;
+            this.camera.pos[1] += (eye - this.camera.pos[1]) * 0.3;
+        }
+    }
+
+    setCameraMode(mode) {
+        this.cameraMode = mode === 'tpv' ? 'tpv' : 'fpv';
+    }
+
+    setLocalAvatarMeta(meta) {
+        this.localAvatarMeta = Object.assign({}, this.localAvatarMeta, meta || {});
+    }
+
+    setAudioDuckLevel(factor) {
+        this.audioDuckFactor = Math.max(0.15, Math.min(1.0, Number(factor) || 1.0));
+    }
+
+    getCameraTransform() {
+        return {
+            x: this.camera.pos[0],
+            y: this.camera.pos[1],
+            z: this.camera.pos[2],
+            yaw: this.camera.yaw,
+            pitch: this.camera.pitch,
+        };
+    }
+
+    _initAvatarUnitBox() {
+        if (this.avatarUnitBox) return this.avatarUnitBox;
+        const gl = this.gl;
+        const pos = new Float32Array([
+            -0.5,-0.5, 0.5,  0.5,-0.5, 0.5,  0.5, 0.5, 0.5, -0.5, 0.5, 0.5,
+             0.5,-0.5,-0.5, -0.5,-0.5,-0.5, -0.5, 0.5,-0.5,  0.5, 0.5,-0.5,
+            -0.5, 0.5, 0.5,  0.5, 0.5, 0.5,  0.5, 0.5,-0.5, -0.5, 0.5,-0.5,
+            -0.5,-0.5,-0.5,  0.5,-0.5,-0.5,  0.5,-0.5, 0.5, -0.5,-0.5, 0.5,
+             0.5,-0.5, 0.5,  0.5,-0.5,-0.5,  0.5, 0.5,-0.5,  0.5, 0.5, 0.5,
+            -0.5,-0.5,-0.5, -0.5,-0.5, 0.5, -0.5, 0.5, 0.5, -0.5, 0.5,-0.5,
+        ]);
+        const nrm = new Float32Array([
+             0, 0, 1,  0, 0, 1,  0, 0, 1,  0, 0, 1,
+             0, 0,-1,  0, 0,-1,  0, 0,-1,  0, 0,-1,
+             0, 1, 0,  0, 1, 0,  0, 1, 0,  0, 1, 0,
+             0,-1, 0,  0,-1, 0,  0,-1, 0,  0,-1, 0,
+             1, 0, 0,  1, 0, 0,  1, 0, 0,  1, 0, 0,
+            -1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0, 0,
+        ]);
+        const uv = new Float32Array(48);
+        const idx = new Uint16Array([
+            0,1,2, 0,2,3, 4,5,6, 4,6,7, 8,9,10, 8,10,11,
+            12,13,14, 12,14,15, 16,17,18, 16,18,19, 20,21,22, 20,22,23,
+        ]);
+        const vao = gl.createVertexArray();
+        gl.bindVertexArray(vao);
+        const bind = (loc, data, size) => {
+            const b = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, b);
+            gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+            gl.enableVertexAttribArray(loc);
+            gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
+        };
+        bind(0, pos, 3);
+        bind(1, nrm, 3);
+        bind(2, uv, 2);
+        const ib = gl.createBuffer();
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
+        gl.bindVertexArray(null);
+        this.avatarUnitBox = { vao, count: idx.length };
+        return this.avatarUnitBox;
+    }
+
+    _hexToRgba(hex, fallback = [0.16, 0.24, 0.36, 1.0]) {
+        if (typeof hex !== 'string') return fallback;
+        const m = hex.trim().match(/^#([0-9a-f]{6})$/i);
+        if (!m) return fallback;
+        const n = parseInt(m[1], 16);
+        return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255, 1.0];
+    }
+
+    _stepPeerInterpolation(dt) {
+        const k = Math.min(1.0, dt * 10.0);
+        for (const p of this.peerLerpMap.values()) {
+            p.rx += (p.tx - p.rx) * k;
+            p.ry += (p.ty - p.ry) * k;
+            p.rz += (p.tz - p.rz) * k;
+            let dYaw = p.tyaw - p.ryaw;
+            while (dYaw > Math.PI) dYaw -= Math.PI * 2;
+            while (dYaw < -Math.PI) dYaw += Math.PI * 2;
+            p.ryaw += dYaw * k;
+        }
+    }
+
+    _drawSingleAvatar(x, y, z, yaw, anim, emote, outfitHex, isVip, nowSec) {
+        const gl = this.gl;
+        const box = this._initAvatarUnitBox();
+        const outfit = this._hexToRgba(outfitHex, [0.18, 0.28, 0.42, 1.0]);
+        const skin = [0.92, 0.77, 0.66, 1.0];
+        const hair = [0.11, 0.09, 0.08, 1.0];
+        const gold = [0.92, 0.74, 0.28, 1.0];
+        const dark = [0.12, 0.13, 0.16, 1.0];
+
+        const sitDrop = anim === 'sit' ? -0.34 : 0.0;
+        const walkRate = anim === 'run' ? 11.0 : (anim === 'walk' ? 6.8 : 0.0);
+        const swing = walkRate > 0 ? Math.sin(nowSec * walkRate) * 0.22 : 0.0;
+        const danceBob = emote === 'dance' ? Math.abs(Math.sin(nowSec * 7.5)) * 0.14 : 0.0;
+        const waveRaise = (emote === 'wave' || emote === 'toast') ? 0.42 + Math.sin(nowSec * 10.0) * 0.1 : 0.0;
+        const clapX = emote === 'clap' ? Math.sin(nowSec * 14.0) * 0.08 : 0.0;
+
+        const cY = Math.cos(yaw), sY = Math.sin(yaw);
+        const m = new Float32Array(16);
+        const nm = new Float32Array(9);
+
+        gl.uniform1i(this.uniforms.u_isSkinned, 0);
+        gl.uniform1i(this.uniforms.u_hasBaseTex, 0);
+        gl.uniform1i(this.uniforms.u_hasEmissiveTex, 0);
+        gl.uniform1i(this.uniforms.u_hasNormalTex, 0);
+        gl.uniform1i(this.uniforms.u_hasMrTex, 0);
+        gl.uniform1i(this.uniforms.u_alphaMode, 0);
+        gl.uniform1i(this.uniforms.u_isMirrorFloor, 0);
+        gl.uniform1f(this.uniforms.u_emissiveScale, 1.0);
+        gl.bindVertexArray(box.vao);
+
+        const drawPart = (lx, ly, lz, sx, sy, sz, rgba, emissive = [0, 0, 0], metallic = 0.05) => {
+            const wx = x + (lx * cY + lz * sY);
+            const wy = y + ly + sitDrop + danceBob;
+            const wz = z + (-lx * sY + lz * cY);
+            m[0] = cY * sx;  m[1] = 0;  m[2] = -sY * sx; m[3] = 0;
+            m[4] = 0;        m[5] = sy; m[6] = 0;        m[7] = 0;
+            m[8] = sY * sz;  m[9] = 0;  m[10] = cY * sz; m[11] = 0;
+            m[12] = wx;      m[13] = wy; m[14] = wz;     m[15] = 1;
+            mat3FromMat4(nm, m);
+            gl.uniformMatrix4fv(this.uniforms.u_model, false, m);
+            gl.uniformMatrix3fv(this.uniforms.u_normalMat, false, nm);
+            gl.uniform4fv(this.uniforms.u_baseColorFactor, rgba);
+            gl.uniform3fv(this.uniforms.u_emissiveFactor, emissive);
+            gl.uniform1f(this.uniforms.u_metallic, metallic);
+            gl.uniform1f(this.uniforms.u_roughness, 0.55);
+            gl.drawElements(gl.TRIANGLES, box.count, gl.UNSIGNED_SHORT, 0);
+        };
+
+        // Legs (animated walk/run stride)
+        drawPart(-0.11, 0.38, swing, 0.15, 0.72, 0.16, dark);
+        drawPart(0.11, 0.38, -swing, 0.15, 0.72, 0.16, dark);
+        // Torso (outfit color)
+        drawPart(0.0, 1.02, 0.0, 0.44, 0.58, 0.24, outfit);
+        // Arms (wave / clap / walk swing)
+        drawPart(-0.30 + clapX, 1.00, -swing * 0.7, 0.13, 0.52, 0.14, outfit);
+        drawPart(0.30 - clapX, 1.00 + waveRaise, swing * 0.7, 0.13, 0.52, 0.14, outfit);
+        // Head + Hair
+        drawPart(0.0, 1.48, 0.0, 0.26, 0.28, 0.26, skin);
+        drawPart(0.0, 1.62, -0.02, 0.28, 0.10, 0.28, hair);
+        // VIP Golden Halo Crown
+        if (isVip) {
+            drawPart(0.0, 1.78, 0.0, 0.26, 0.05, 0.26, gold, [0.45, 0.32, 0.05], 0.85);
+        }
+    }
+
+    _renderRemoteAvatarsAndLabels(viewProjMat, nowSec) {
+        const rect = this.canvas.getBoundingClientRect();
+        const projected = [];
+
+        const projectHead = (wx, wy, wz) => {
+            const cx = viewProjMat[0] * wx + viewProjMat[4] * wy + viewProjMat[8] * wz + viewProjMat[12];
+            const cy = viewProjMat[1] * wx + viewProjMat[5] * wy + viewProjMat[9] * wz + viewProjMat[13];
+            const cw = viewProjMat[3] * wx + viewProjMat[7] * wy + viewProjMat[11] * wz + viewProjMat[15];
+            if (cw <= 0.15) return null;
+            const nx = cx / cw, ny = cy / cw;
+            if (nx < -1.1 || nx > 1.1 || ny < -1.1 || ny > 1.1) return null;
+            return { x: (nx * 0.5 + 0.5) * rect.width, y: (0.5 - ny * 0.5) * rect.height };
+        };
+
+        // Render local avatar when user toggles Third-Person View (TPV)
+        if (this.cameraMode === 'tpv' && !this.camera.freeFlyOverview) {
+            const st = this.getPlayerState();
+            this._drawSingleAvatar(
+                st.x, st.y, st.z, st.yaw, st.anim,
+                this.localAvatarMeta.emote,
+                this.localAvatarMeta.outfit,
+                Boolean(this.localAvatarMeta.is_vip),
+                nowSec
+            );
+        }
+
+        for (const p of this.peerLerpMap.values()) {
+            const outfitHex = p.avatar_config?.outfit || (p.is_vip ? '#8b1e31' : '#1e293b');
+            this._drawSingleAvatar(p.rx, p.ry, p.rz, p.ryaw, p.anim || 'idle', p.emote || null, outfitHex, Boolean(p.is_vip), nowSec);
+            const scr = projectHead(p.rx, p.ry + 1.94, p.rz);
+            if (scr) {
+                projected.push({
+                    participant_uuid: p.participant_uuid,
+                    display_name: p.display_name,
+                    is_vip: Boolean(p.is_vip),
+                    role: p.role || 'guest',
+                    emote: p.emote || null,
+                    dist_m: p.dist_m ?? 0,
+                    screenX: scr.x,
+                    screenY: scr.y,
+                });
+            }
+        }
+        this.onRenderPeerLabels(projected);
+    }
+
+    applyTimelineLighting(preset) {
+        const map = {
+            dawn: 'DAWN_05H',
+            morning: 'MORNING_08H',
+            noon: 'NOON_12H',
+            sunset: 'SUNSET_17H',
+            night: 'NIGHT_20H',
+        };
+        const target = map[String(preset || '').toLowerCase()] || preset;
+        if (target) this.setTimePreset(target);
+    }
+
+    getPlayerState() {
+        const moving = Math.abs(this.moveInput.forward) > 0.05 || Math.abs(this.moveInput.right) > 0.05
+            || this.keys.has('KeyW') || this.keys.has('KeyS') || this.keys.has('KeyA') || this.keys.has('KeyD');
+        const sprinting = this.sprintActive || this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
+        let anim = 'idle';
+        if (this.seatedMode) anim = 'sit';
+        else if (this.jumpOffsetY > 0.05) anim = 'jump';
+        else if (moving) anim = sprinting ? 'run' : 'walk';
+
+        return {
+            x: Number(this.camera.pos[0].toFixed(2)),
+            y: Number(Math.max(0, this.camera.pos[1] - (this.colliders?.eyeHeight || 1.62)).toFixed(2)),
+            z: Number(this.camera.pos[2].toFixed(2)),
+            yaw: Number(this.camera.yaw.toFixed(3)),
+            zone: this.activeZoneId || 'plaza_gate',
+            anim,
+        };
     }
 
     setAudioEnabled(enabled) {
@@ -1552,7 +1891,7 @@ export class MayHenVirtualVenueViewer {
         const dist = Math.hypot(this.camera.pos[0], this.camera.pos[2] - (-2.5));
         const insideHall = this.camera.pos[2] < 13.5 && Math.abs(this.camera.pos[0]) < 9.5;
         const targetFreq = insideHall ? 18500 : Math.max(1150, 5200 - dist * 130);
-        const targetGain = insideHall ? Math.max(0.55, 0.88 - dist * 0.015) : Math.max(0.18, 0.56 - dist * 0.011);
+        const targetGain = (insideHall ? Math.max(0.55, 0.88 - dist * 0.015) : Math.max(0.18, 0.56 - dist * 0.011)) * this.audioDuckFactor;
         const t = this.audioCtx.currentTime;
         this.audioFilter.frequency.setTargetAtTime(targetFreq, t, 0.15);
         this.audioGain.gain.setTargetAtTime(targetGain, t, 0.15);
@@ -1591,12 +1930,25 @@ export class MayHenVirtualVenueViewer {
         const fz = m[2] * ndcX + m[6] * ndcY + m[10] * 1.0 + m[14];
         const fw = m[3] * ndcX + m[7] * ndcY + m[11] * 1.0 + m[15] || 1.0;
 
-        const ox = this.camera.pos[0], oy = this.camera.pos[1], oz = this.camera.pos[2];
+        const ox = this.lastRenderCamPos[0], oy = this.lastRenderCamPos[1], oz = this.lastRenderCamPos[2];
         let dx = fx / fw - ox, dy = fy / fw - oy, dz = fz / fw - oz;
         const dLen = Math.hypot(dx, dy, dz) || 1.0;
         dx /= dLen; dy /= dLen; dz /= dLen;
 
         let best = null, bestT = 36.0;
+        // 1. Prioritize clickable remote player avatars in AOI (2-sphere capsule covering head + torso)
+        for (const p of this.peerLerpMap.values()) {
+            for (const hOff of [1.45, 0.85]) {
+                const cx = p.rx - ox, cy = (p.ry + hOff) - oy, cz = p.rz - oz;
+                const proj = cx * dx + cy * dy + cz * dz;
+                if (proj < 0.4 || proj > bestT) continue;
+                const perp2 = (cx * cx + cy * cy + cz * cz) - proj * proj;
+                if (perp2 <= 0.58 * 0.58) {
+                    bestT = proj;
+                    best = { id: `peer_${p.participant_uuid}`, type: 'peer', label: `${p.display_name} (${p.dist_m ?? 0}m)`, peer: p };
+                }
+            }
+        }
         for (const hs of this.interactiveHotspots) {
             const cx = hs.pos[0] - ox, cy = hs.pos[1] - oy, cz = hs.pos[2] - oz;
             const proj = cx * dx + cy * dy + cz * dz;
@@ -1690,25 +2042,32 @@ export class MayHenVirtualVenueViewer {
 
     _evaluateAnimations(timeSec) {
         if (!this.animations.length) return;
-        const loopT = timeSec % 3.0;
         for (const anim of this.animations) {
+            const firstTimes = anim.channels[0]?.sampler?.input;
+            const clipDur = (firstTimes && firstTimes.length) ? Math.max(0.1, firstTimes[firstTimes.length - 1]) : 3.0;
+            const loopT = timeSec % clipDur;
             for (const ch of anim.channels) {
                 const node = this.nodes[ch.targetNode];
-                if (!node || !ch.sampler) continue;
+                if (!node || node.hidden || node.phaseHidden || !ch.sampler) continue;
                 const times = ch.sampler.input;
                 const vals = ch.sampler.output;
                 if (!times.length) continue;
                 let idx = 0;
                 while (idx < times.length - 2 && loopT > times[idx + 1]) idx++;
-                const t0 = times[idx], t1 = times[Math.min(idx + 1, times.length - 1)];
+                const nextIdx = Math.min(idx + 1, times.length - 1);
+                const t0 = times[idx], t1 = times[nextIdx];
                 const alpha = t1 > t0 ? Math.max(0, Math.min(1, (loopT - t0) / (t1 - t0))) : 0;
                 if (ch.path === 'rotation') {
-                    const o0 = idx * 4, o1 = Math.min(idx + 1, times.length - 1) * 4;
-                    for (let k = 0; k < 4; k++) node.rotation[k] = vals[o0 + k] * (1 - alpha) + vals[o1 + k] * alpha;
+                    const o0 = idx * 4, o1 = nextIdx * 4;
+                    const dot = vals[o0] * vals[o1] + vals[o0 + 1] * vals[o1 + 1] + vals[o0 + 2] * vals[o1 + 2] + vals[o0 + 3] * vals[o1 + 3];
+                    const sign = dot < 0 ? -1 : 1;
+                    for (let k = 0; k < 4; k++) {
+                        node.rotation[k] = vals[o0 + k] * (1 - alpha) + (vals[o1 + k] * sign) * alpha;
+                    }
                     const len = Math.hypot(node.rotation[0], node.rotation[1], node.rotation[2], node.rotation[3]) || 1;
                     for (let k = 0; k < 4; k++) node.rotation[k] /= len;
                 } else if (ch.path === 'translation') {
-                    const o0 = idx * 3, o1 = Math.min(idx + 1, times.length - 1) * 3;
+                    const o0 = idx * 3, o1 = nextIdx * 3;
                     for (let k = 0; k < 3; k++) node.translation[k] = vals[o0 + k] * (1 - alpha) + vals[o1 + k] * alpha;
                 }
             }
@@ -1730,11 +2089,14 @@ export class MayHenVirtualVenueViewer {
     }
 
     setQualityTier(tier) {
-        this.qualityTier = tier;
-        this.metrics.qualityTier = tier;
-        if (tier === 'High') this.dprCap = Math.min(window.devicePixelRatio || 1, 2.0);
-        else if (tier === 'Lite') this.dprCap = 0.85;
-        else this.dprCap = Math.min(window.devicePixelRatio || 1, 1.35);
+        const normalized = String(tier || 'High');
+        this.qualityTier = normalized;
+        this.metrics.qualityTier = normalized;
+        const lower = normalized.toLowerCase();
+        if (lower === 'ultra') this.dprCap = Math.min(window.devicePixelRatio || 1, 2.0);
+        else if (lower === 'high') this.dprCap = Math.min(window.devicePixelRatio || 1, 1.5);
+        else if (lower === 'medium' || lower === 'balanced') this.dprCap = Math.min(window.devicePixelRatio || 1, 1.2);
+        else this.dprCap = 0.85;
         this.resize();
     }
 
@@ -1973,17 +2335,46 @@ export class MayHenVirtualVenueViewer {
         if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) right += 1;
         if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) right -= 1;
 
-        if (fwd === 0 && right === 0) return;
+        if (this.keys.has('Space') && !this.seatedMode && this.jumpOffsetY <= 0.01) {
+            this.jump();
+        }
+
+        // Update vertical jump arc smoothly
+        if (this.jumpOffsetY > 0 || this.verticalVel > 0) {
+            this.jumpOffsetY += this.verticalVel * dt;
+            this.verticalVel -= 13.5 * dt;
+            if (this.jumpOffsetY <= 0) {
+                this.jumpOffsetY = 0;
+                this.verticalVel = 0;
+            }
+        }
+
+        const isMoving = Math.abs(fwd) > 0.01 || Math.abs(right) > 0.01;
+        if (!isMoving) {
+            if (!this.seatedMode && !this.camera.freeFlyOverview) {
+                const restY = (this.colliders?.eyeHeight || 1.62) + this._getGroundElevation(this.camera.pos[0], this.camera.pos[2]) + this.jumpOffsetY;
+                this.camera.pos[1] += (restY - this.camera.pos[1]) * Math.min(1.0, dt * 12.0);
+            }
+            return;
+        }
+
+        const mag = Math.hypot(fwd, right);
+        if (mag > 1) {
+            fwd /= mag;
+            right /= mag;
+        }
+
         this.seatedMode = false;
         if (this.cinematicTourActive) this.setCinematicTour(false);
 
-        // Exit aerial overview cleanly back to Plaza ground if user starts walking with WASD
         if (this.camera.freeFlyOverview) {
             this.goToPresetCamera('city_plaza');
             return;
         }
 
-        const speed = 3.8 * dt;
+        const isSprint = this.sprintActive || this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
+        const speedPerSec = isSprint ? 3.8 : 2.25;
+        const speed = speedPerSec * dt;
         const sinY = Math.sin(this.camera.yaw);
         const cosY = Math.cos(this.camera.yaw);
         const targetX = this.camera.pos[0] + (-sinY * fwd + cosY * right) * speed;
@@ -1993,8 +2384,10 @@ export class MayHenVirtualVenueViewer {
         this.camera.pos[0] = resolved.x;
         this.camera.pos[2] = resolved.z;
 
-        const targetEyeY = (this.colliders?.eyeHeight || 1.62) + this._getGroundElevation(resolved.x, resolved.z);
-        this.camera.pos[1] += (targetEyeY - this.camera.pos[1]) * Math.min(1.0, dt * 12.0);
+        this.walkBobPhase += dt * (isSprint ? 11.5 : 7.8);
+        const headBob = this.jumpOffsetY > 0.02 ? 0 : Math.sin(this.walkBobPhase) * (isSprint ? 0.032 : 0.018);
+        const targetEyeY = (this.colliders?.eyeHeight || 1.62) + this._getGroundElevation(resolved.x, resolved.z) + this.jumpOffsetY + headBob;
+        this.camera.pos[1] += (targetEyeY - this.camera.pos[1]) * Math.min(1.0, dt * 13.0);
 
         if (resolved.hitLabel) {
             const nowMs = performance.now();
@@ -2070,6 +2463,31 @@ export class MayHenVirtualVenueViewer {
         ctx.moveTo(toMx(-9.2), toMy(13.5)); ctx.lineTo(toMx(-1.6), toMy(13.5));
         ctx.moveTo(toMx(1.6), toMy(13.5)); ctx.lineTo(toMx(9.2), toMy(13.5));
         ctx.stroke();
+
+        // Target Seat Waypoint Beacon ("Tìm bàn của tôi")
+        if (this.targetBeacon) {
+            const bx = toMx(this.targetBeacon.x);
+            const by = toMy(this.targetBeacon.z);
+            const pulse = 5 + Math.sin(performance.now() * 0.006) * 2.5;
+            ctx.strokeStyle = '#34D399';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(bx, by, pulse, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.fillStyle = '#10B981';
+            ctx.beginPath();
+            ctx.arc(bx, by, 3, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Other online peers in this wedding instance
+        for (const peer of (this.remotePeers || [])) {
+            if (!peer || typeof peer.x !== 'number' || typeof peer.z !== 'number') continue;
+            ctx.fillStyle = peer.is_vip ? '#F59E0B' : '#93C5FD';
+            ctx.beginPath();
+            ctx.arc(toMx(peer.x), toMy(peer.z), 2.8, 0, Math.PI * 2);
+            ctx.fill();
+        }
 
         // Player live marker + viewing FOV cone!
         const px = toMx(this.camera.pos[0]);
@@ -2198,6 +2616,7 @@ export class MayHenVirtualVenueViewer {
             } else {
                 this._stepMovement(dt);
             }
+            this._stepPeerInterpolation(dt);
             this._evaluateAnimations(now / 1000);
             this._updateLivingWorld(now / 1000);
             this._updateWorldMatrices();
@@ -2206,9 +2625,11 @@ export class MayHenVirtualVenueViewer {
             this._updateSpatialAudio();
 
             const lp = this._getLightingParams();
-            const useShadows = this.shadowSupported && this.qualityTier !== 'Lite';
-            const useBloom = this.bloomSupported && this.qualityTier !== 'Lite';
-            const useRefl = this.reflSupported && this.qualityTier !== 'Lite' && this.camera.pos[1] < 8.5;
+            const qLower = String(this.qualityTier || 'high').toLowerCase();
+            const isLowTier = qLower === 'lite' || qLower === 'low';
+            const useShadows = this.shadowSupported && !isLowTier;
+            const useBloom = this.bloomSupported && !isLowTier;
+            const useRefl = this.reflSupported && (qLower === 'ultra' || qLower === 'high') && this.camera.pos[1] < 8.5;
             const celebrateBoost = (now < this.celebrationUntilMs) ? 1.0 : 0.0;
 
             // ===== PASS 1: DIRECTIONAL SHADOW DEPTH MAP (2048x2048) =====
@@ -2259,15 +2680,25 @@ export class MayHenVirtualVenueViewer {
             mat4Perspective(projMat, (this.camera.fovDeg * Math.PI) / 180, aspect, 0.14, 380.0);
             const cosP = Math.cos(this.camera.pitch), sinP = Math.sin(this.camera.pitch);
             const sinY = Math.sin(this.camera.yaw), cosY = Math.cos(this.camera.yaw);
-            const target = [
+            let renderCamPos = this.camera.pos;
+            let target = [
                 this.camera.pos[0] - sinY * cosP,
                 this.camera.pos[1] + sinP,
                 this.camera.pos[2] - cosY * cosP,
             ];
-            mat4LookAt(viewMat, this.camera.pos, target, [0, 1, 0]);
+            if (this.cameraMode === 'tpv' && !this.camera.freeFlyOverview) {
+                // Wall-safe Third-Person View pullback (clamped against colliders so camera never clips through walls)
+                const desiredBackX = this.camera.pos[0] + sinY * 2.4;
+                const desiredBackZ = this.camera.pos[2] + cosY * 2.4;
+                const safeBack = this._resolveCollisions(desiredBackX, desiredBackZ);
+                renderCamPos = [safeBack.x, this.camera.pos[1] + 0.45, safeBack.z];
+                target = [this.camera.pos[0], this.camera.pos[1] - 0.12, this.camera.pos[2]];
+            }
+            mat4LookAt(viewMat, renderCamPos, target, [0, 1, 0]);
             mat4Multiply(viewProjMat, projMat, viewMat);
             mat4Invert(invViewProjMat, viewProjMat);
             this.lastInvViewProj.set(invViewProjMat);
+            this.lastRenderCamPos = [renderCamPos[0], renderCamPos[1], renderCamPos[2]];
 
             let drawCalls = 0;
 
@@ -2483,6 +2914,9 @@ export class MayHenVirtualVenueViewer {
                     }
                 }
             }
+
+            // Render 3D Remote Avatars (+ Local Avatar in TPV) & project nameplates
+            this._renderRemoteAvatarsAndLabels(viewProjMat, now / 1000);
 
             if (blendQueue.length > 0) {
                 gl.enable(gl.BLEND);
