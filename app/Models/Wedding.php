@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Metaverse\MetaverseHydrationService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -41,6 +42,26 @@ class Wedding extends Model
             'wedding_date' => 'date',
             'extra_data' => 'array',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::updated(function (self $wedding): void {
+            if (! $wedding->wasChanged('wedding_date') || ! $wedding->wedding_date) {
+                return;
+            }
+
+            $events = MetaverseEvent::where('wedding_id', $wedding->id)->get();
+            if ($events->isEmpty()) {
+                return;
+            }
+
+            $hydration = app(MetaverseHydrationService::class);
+            foreach ($events as $mvEvent) {
+                $mvEvent->setRelation('wedding', $wedding);
+                $hydration->syncDateFromSourceWeddingIfNeeded($mvEvent, true);
+            }
+        });
     }
 
     public function user(): BelongsTo

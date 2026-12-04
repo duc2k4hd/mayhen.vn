@@ -200,6 +200,10 @@
                             </label>
                         </div>
                         <label class="mayhen_metaverse_field">
+                            <span>Ngày Tổ Chức Hôn Lễ (tự tính khung mở cửa 72 giờ từ 05:00 ngày trước lễ)</span>
+                            <input type="date" name="wedding_date" class="mayhen_metaverse_input" value="{{ $effectiveProfile['wedding_date'] ?? $wedding?->wedding_date?->format('Y-m-d') }}">
+                        </label>
+                        <label class="mayhen_metaverse_field">
                             <span>Tên Địa Điểm / Sảnh</span>
                             <input type="text" name="venue_name" class="mayhen_metaverse_input" value="{{ $effectiveProfile['venue_name'] ?? '' }}">
                         </label>

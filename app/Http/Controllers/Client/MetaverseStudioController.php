@@ -65,6 +65,7 @@ class MetaverseStudioController extends Controller
         $event = $invitation->metaverseEvent;
 
         if ($event) {
+            $this->hydration->syncDateFromSourceWeddingIfNeeded($event);
             $this->lifecycle->syncEventState($event);
             $event->load([
                 'venue',
@@ -204,6 +205,7 @@ class MetaverseStudioController extends Controller
             'event_title' => ['sometimes', 'string', 'max:160'],
             'groom_name' => ['sometimes', 'string', 'max:120'],
             'bride_name' => ['sometimes', 'string', 'max:120'],
+            'wedding_date' => ['sometimes', 'date_format:Y-m-d'],
             'venue_name' => ['sometimes', 'string', 'max:200'],
             'venue_address' => ['sometimes', 'nullable', 'string', 'max:300'],
             'story' => ['sometimes', 'nullable', 'string', 'max:3000'],
@@ -219,7 +221,7 @@ class MetaverseStudioController extends Controller
             'status_action' => ['sometimes', Rule::in(['activate_preview', 'cancel'])],
         ]);
 
-        $profileKeys = ['event_title', 'groom_name', 'bride_name', 'venue_name', 'venue_address', 'story', 'music_url', 'wedding_video_url'];
+        $profileKeys = ['event_title', 'groom_name', 'bride_name', 'wedding_date', 'venue_name', 'venue_address', 'story', 'music_url', 'wedding_video_url'];
         $settingsKeys = ['allow_public_access', 'enable_paid_mc', 'paid_mc_price_vnd', 'paid_mc_duration_sec', 'voice_radius_m', 'show_weather_fx', 'enable_fireworks'];
 
         $profilePatch = array_intersect_key($validated, array_flip($profileKeys));

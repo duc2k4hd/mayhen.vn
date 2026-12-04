@@ -65,6 +65,7 @@ if (root) {
                 event_title: fd.get('event_title'),
                 groom_name: fd.get('groom_name'),
                 bride_name: fd.get('bride_name'),
+                wedding_date: fd.get('wedding_date') || undefined,
                 venue_name: fd.get('venue_name'),
                 wedding_video_url: fd.get('wedding_video_url') || null,
                 allow_public_access: settingsForm.querySelector('[name="allow_public_access"]').checked,
@@ -74,6 +75,7 @@ if (root) {
             try {
                 const data = await apiJson(root.dataset.settingsUrl, 'PATCH', payload);
                 showToast(data.message || 'Đã lưu cấu hình.');
+                setTimeout(() => window.location.reload(), 650);
             } catch (err) {
                 showToast(err.message);
             }

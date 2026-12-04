@@ -9,6 +9,7 @@ use App\Models\MetaverseParticipant;
 use App\Models\MetaverseSeat;
 use App\Services\Metaverse\MetaverseAccessCodeService;
 use App\Services\Metaverse\MetaverseCacheResolver;
+use App\Services\Metaverse\MetaverseHydrationService;
 use App\Services\Metaverse\MetaverseLifecycleService;
 use App\Services\Metaverse\MetaverseSeatLockService;
 use App\Services\Metaverse\MetaverseSpatialService;
@@ -22,6 +23,7 @@ use Illuminate\Validation\Rule;
 class MetaversePublicController extends Controller
 {
     public function __construct(
+        protected MetaverseHydrationService $hydration,
         protected MetaverseLifecycleService $lifecycle,
         protected MetaverseAccessCodeService $accessCodes,
         protected MetaverseTokenService $tokens,
@@ -39,6 +41,7 @@ class MetaversePublicController extends Controller
             ->where('slug', $slug)
             ->firstOrFail();
 
+        $this->hydration->syncDateFromSourceWeddingIfNeeded($event);
         $sync = $this->lifecycle->syncEventState($event);
         $user = $request->user();
         $isHostPreview = $user !== null && Gate::forUser($user)->allows('preview', $event);
@@ -166,7 +169,8 @@ class MetaversePublicController extends Controller
      */
     public function lobby(Request $request, string $slug): JsonResponse
     {
-        $event = MetaverseEvent::with('venue')->where('slug', $slug)->firstOrFail();
+        $event = MetaverseEvent::with(['venue', 'wedding'])->where('slug', $slug)->firstOrFail();
+        $this->hydration->syncDateFromSourceWeddingIfNeeded($event);
         $sync = $this->lifecycle->syncEventState($event);
         $profile = $event->getEffectiveProfile();
 

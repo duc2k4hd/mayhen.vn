@@ -183,7 +183,15 @@ class MetaverseHydrationService
         $customized = is_array($event->customized_fields_json) ? $event->customized_fields_json : [];
         $settings = is_array($event->settings_json) ? $event->settings_json : [];
 
+        $sourceSnapshot = is_array($event->hydrated_snapshot_json) ? $event->hydrated_snapshot_json : [];
+
         foreach ($profilePatch as $field => $value) {
+            if ($field === 'wedding_date'
+                && ! in_array('wedding_date', $customized, true)
+                && (string) $value === (string) ($sourceSnapshot['wedding_date'] ?? '')
+            ) {
+                continue;
+            }
             $overrides[$field] = $value;
             if (! in_array($field, $customized, true)) {
                 $customized[] = $field;
@@ -199,6 +207,13 @@ class MetaverseHydrationService
             'customized_fields_json' => array_values($customized),
             'settings_json' => $settings,
         ])->save();
+
+        if (! empty($profilePatch['wedding_date']) && is_string($profilePatch['wedding_date'])) {
+            $parsedDate = Carbon::createFromFormat('Y-m-d', $profilePatch['wedding_date'], $event->timezone ?: config('metaverse.timezone', 'Asia/Ho_Chi_Minh'));
+            if ($parsedDate) {
+                $this->applyWeddingDateWindow($event, $parsedDate);
+            }
+        }
 
         $this->audit->record(
             $event,
@@ -252,6 +267,12 @@ class MetaverseHydrationService
         $event->last_synced_from_invitation_at = now();
         $event->save();
 
+        $shouldSyncWindow = $mode === 'force_overwrite' || ! in_array('wedding_date', $customized, true);
+        if ($shouldSyncWindow && ! empty($freshSnapshot['wedding_date'])) {
+            $parsedDate = Carbon::parse((string) $freshSnapshot['wedding_date'], $event->timezone ?: config('metaverse.timezone', 'Asia/Ho_Chi_Minh'));
+            $this->applyWeddingDateWindow($event, $parsedDate);
+        }
+
         $tablesSynced = $this->syncExistingTablesAndGuests($event, $wedding);
 
         $this->audit->record(
@@ -275,6 +296,110 @@ class MetaverseHydrationService
             'skipped_customized_fields' => $skippedFields,
             'tables_synced' => $tablesSynced,
         ];
+    }
+
+    /**
+     * Tự động đối soát ngày tổ chức từ thiệp gốc nếu chủ thiệp chưa tùy chỉnh riêng ngày cưới cho 3D.
+     */
+    public function syncDateFromSourceWeddingIfNeeded(MetaverseEvent $event, bool $forceOnDateChange = false): bool
+    {
+        if (in_array($event->status, [MetaverseEvent::STATUS_CANCELLED, MetaverseEvent::STATUS_ARCHIVED], true)) {
+            return false;
+        }
+
+        $customized = is_array($event->customized_fields_json) ? $event->customized_fields_json : [];
+        if (in_array('wedding_date', $customized, true)) {
+            return false;
+        }
+
+        $wedding = $event->relationLoaded('wedding') ? $event->wedding : $event->wedding()->first();
+        if (! $wedding || ! $wedding->wedding_date) {
+            return false;
+        }
+
+        $tz = $event->timezone ?: (string) config('metaverse.timezone', 'Asia/Ho_Chi_Minh');
+        $sourceDateStr = $wedding->wedding_date->format('Y-m-d');
+        $snapshot = is_array($event->hydrated_snapshot_json) ? $event->hydrated_snapshot_json : [];
+        $snapshotDateStr = (string) ($snapshot['wedding_date'] ?? '');
+
+        $expectedOpenTime = (string) config('metaverse.open_time', '05:00');
+        $currentOpenTime = $event->opens_at?->copy()->setTimezone($tz)->format('H:i');
+        $isLegacyOffsetRow = $event->status !== MetaverseEvent::STATUS_EXPIRED
+            && $expectedOpenTime === '05:00'
+            && $currentOpenTime === '22:00';
+        $needsSync = $forceOnDateChange
+            || $snapshotDateStr !== $sourceDateStr
+            || $isLegacyOffsetRow;
+
+        if (! $needsSync) {
+            return false;
+        }
+
+        $parsedDate = Carbon::createFromFormat('Y-m-d', $sourceDateStr, $tz);
+        if (! $parsedDate) {
+            return false;
+        }
+
+        $windowChanged = $this->applyWeddingDateWindow($event, $parsedDate);
+
+        if ($snapshotDateStr !== $sourceDateStr) {
+            $snapshot['wedding_date'] = $sourceDateStr;
+            $event->forceFill([
+                'hydrated_snapshot_json' => $snapshot,
+                'last_synced_from_invitation_at' => now(),
+            ])->save();
+            $windowChanged = true;
+        }
+
+        return $windowChanged;
+    }
+
+    /**
+     * Tính lại chính xác khung hoạt động 72 giờ (05:00 D-1 -> 05:00 D+2), dịch toàn bộ mục lịch trình
+     * tương ứng và cập nhật trạng thái hiện tại theo đồng hồ server.
+     */
+    public function applyWeddingDateWindow(MetaverseEvent $event, Carbon $weddingDate): bool
+    {
+        $tz = $event->timezone ?: (string) config('metaverse.timezone', 'Asia/Ho_Chi_Minh');
+        $appTz = (string) config('app.timezone', 'Asia/Ho_Chi_Minh');
+        $window = $this->lifecycle->computeEventWindow($weddingDate, $tz);
+
+        $newOpens = $window['opens_at']->copy()->setTimezone($appTz);
+        $newEnding = $window['ending_starts_at']->copy()->setTimezone($appTz);
+        $newCloses = $window['closes_at']->copy()->setTimezone($appTz);
+
+        $oldOpens = $event->opens_at?->copy()->setTimezone($appTz);
+        $changed = ! $oldOpens
+            || ! $oldOpens->equalTo($newOpens)
+            || ! $event->ending_starts_at?->copy()->setTimezone($appTz)->equalTo($newEnding)
+            || ! $event->closes_at?->copy()->setTimezone($appTz)->equalTo($newCloses);
+
+        if (! $changed) {
+            return false;
+        }
+
+        $deltaSec = $oldOpens ? $oldOpens->diffInSeconds($newOpens, false) : 0;
+
+        $event->forceFill([
+            'opens_at' => $newOpens,
+            'ending_starts_at' => $newEnding,
+            'closes_at' => $newCloses,
+        ])->save();
+
+        if ($deltaSec !== 0) {
+            $items = $event->timelineItems()->get();
+            foreach ($items as $item) {
+                $item->forceFill([
+                    'starts_at' => $item->starts_at?->copy()->addSeconds($deltaSec),
+                    'ends_at' => $item->ends_at?->copy()->addSeconds($deltaSec),
+                    'execution_state' => MetaverseTimelineItem::STATE_PENDING,
+                ])->save();
+            }
+        }
+
+        $this->lifecycle->syncEventState($event);
+
+        return true;
     }
 
     /**
