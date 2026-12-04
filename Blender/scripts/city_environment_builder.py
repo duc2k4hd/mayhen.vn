@@ -551,6 +551,21 @@ def build_city_center_environment(mats, cols, floral_mesh):
         co.rotation_euler = (0.0, 0.0, math.radians(cyaw))
         col_ext.objects.link(co)
 
+    # 7b. V4 Animated Downtown Moving Traffic Cars (6 instanced sleek sedans — WebGL2 drives them live around all 4 Boulevards!)
+    traffic_specs = [
+        ("City_TrafficCar_S1", -28.0, -40.8, 0.0, sedan_dark_mesh),
+        ("City_TrafficCar_S2", 26.0, -36.8, 180.0, sedan_champ_mesh),
+        ("City_TrafficCar_N1", -18.0, 22.4, 0.0, sedan_champ_mesh),
+        ("City_TrafficCar_N2", 22.0, 26.0, 180.0, sedan_dark_mesh),
+        ("City_TrafficCar_W1", -25.6, -24.0, 90.0, sedan_dark_mesh),
+        ("City_TrafficCar_E1", 25.6, 12.0, -90.0, sedan_champ_mesh),
+    ]
+    for t_name, tx, ty, tyaw, tmesh in traffic_specs:
+        tc = bpy.data.objects.new(t_name, tmesh)
+        tc.location = (tx, ty, -0.175)
+        tc.rotation_euler = (0.0, 0.0, math.radians(tyaw))
+        col_ext.objects.link(tc)
+
     # 8. RING 1: 24 NEOCLASSICAL SHOPHOUSES & BOUTIQUE HOTELS SURROUNDING ALL 4 SIDES OF THE WEDDING PLAZA!
     # Combined into one ultra-fast GPU batched mesh for crisp 60+ FPS WebGL rendering!
     bm_sh = bmesh.new()

@@ -252,12 +252,11 @@ def create_pbr_materials():
     mats["Truss_Silver"] = m
 
     m, n, b = new_mat("Mat_Sculpted_White_Jade")
-    b.inputs["Base Color"].default_value = (0.96, 0.94, 0.91, 1.0)
-    b.inputs["Roughness"].default_value = 0.24
-    b.inputs["Specular IOR Level"].default_value = 0.65
-    b.inputs["Subsurface Weight"].default_value = 0.12
-    b.inputs["Emission Color"].default_value = (0.98, 0.94, 0.88, 1.0)
-    b.inputs["Emission Strength"].default_value = 0.02
+    # Warm pearl-ivory carving tone (prevents HDR Bloom whiteout so every dragon scale & phoenix feather pops in 3D!)
+    b.inputs["Base Color"].default_value = (0.89, 0.86, 0.81, 1.0)
+    b.inputs["Roughness"].default_value = 0.34
+    b.inputs["Specular IOR Level"].default_value = 0.55
+    b.inputs["Subsurface Weight"].default_value = 0.08
     mats["Sculpted_White_Jade"] = m
 
     m, n, b = new_mat("Mat_Crystal_Glass")
@@ -585,9 +584,17 @@ def build_w03_venue():
     rafter_ang = math.atan2(1.90, 9.40)
     rafter_len = math.hypot(9.40, 1.90) + 0.30
 
-    # Outer White Luxury Event PVC Marquee Roof Shell (Visible from City Overview!)
+    # Outer White Luxury Event PVC Marquee Roof Shell + V4 Illuminated 24K Gold Ridge Crown & Architectural Roof Ribs!
     roof_outer_l = add_box("Roof_OuterPVC_Left", (rafter_len, 33.2, 0.045), (-4.70, -4.25, 5.66), (0.0, -rafter_ang, 0.0), mats["Marquee_PVC_White"], cols["ROOF_AND_STRUCTURE"])
     roof_outer_r = add_box("Roof_OuterPVC_Right", (rafter_len, 33.2, 0.045), (4.70, -4.25, 5.66), (0.0, rafter_ang, 0.0), mats["Marquee_PVC_White"], cols["ROOF_AND_STRUCTURE"])
+    add_box("Roof_Exterior_GoldRidgeCrown", (0.28, 33.3, 0.16), (0.0, -4.25, 6.66), mat=mats["Gold_Brass"], col=cols["ROOF_AND_STRUCTURE"])
+    add_box("Roof_Exterior_RidgeLED", (0.10, 33.1, 0.06), (0.0, -4.25, 6.76), mat=mats["Chandelier_Bulb"], col=cols["LIGHTING"])
+    for ex_s in (-9.48, 9.48):
+        add_box(f"Roof_Exterior_EaveGold_{'L' if ex_s < 0 else 'R'}", (0.14, 33.3, 0.12), (ex_s, -4.25, 4.70), mat=mats["Gold_Brass"], col=cols["ROOF_AND_STRUCTURE"])
+        add_box(f"Roof_Exterior_EaveLED_{'L' if ex_s < 0 else 'R'}", (0.05, 33.1, 0.05), (ex_s + (-0.06 if ex_s < 0 else 0.06), -4.25, 4.66), mat=mats["Monogram_Glow"], col=cols["LIGHTING"])
+    for rib_i, ry_pos in enumerate(bay_ys):
+        add_box(f"Roof_Exterior_RibL_{rib_i:02d}", (rafter_len, 0.14, 0.09), (-4.70, ry_pos, 5.71), (0.0, -rafter_ang, 0.0), mats["Gold_Brass"], cols["ROOF_AND_STRUCTURE"])
+        add_box(f"Roof_Exterior_RibR_{rib_i:02d}", (rafter_len, 0.14, 0.09), (4.70, ry_pos, 5.71), (0.0, rafter_ang, 0.0), mats["Gold_Brass"], cols["ROOF_AND_STRUCTURE"])
 
     # Interior Blackout Starlight Velvet Side/Back Walls & Pitched Ceiling Liner (Banquet Hall Y = -13.5..+12.0)
     add_box("Wall_Starlight_Left", (0.08, 25.5, 4.58), (-9.26, -0.75, 2.29), mat=mats["Starlight_Liner"], col=cols["ARCHITECTURE"])
@@ -883,26 +890,28 @@ def build_w03_venue():
     for px in [-4.0, -3.1, -2.2, -1.3, -0.5, 0.5, 1.3, 2.2, 3.1, 4.0]:
         add_cylinder(f"Stage_ParCan_{int(px*10)}", 0.085, 0.14, (px, 10.82, 4.68), (math.radians(32), 0, 0), vertices=12, mat=mats["Stage_Charcoal"], col=cols["LIGHTING"])
         add_cylinder(f"Stage_ParLens_{int(px*10)}", 0.072, 0.02, (px, 10.76, 4.62), (math.radians(32), 0, 0), vertices=12, mat=mats["Chandelier_Bulb"], col=cols["LIGHTING"])
-    for bx, rot_z in [(-1.55, 8), (-0.50, 3), (0.50, -3), (1.55, -8)]:
-        bpy.ops.mesh.primitive_cone_add(vertices=16, radius1=0.55, radius2=0.06, depth=4.15, location=(bx, 11.20, 2.75), rotation=(math.radians(6), 0, math.radians(rot_z)))
+    for b_idx, (bx, rot_z) in enumerate([(-1.55, 8), (-0.50, 3), (0.50, -3), (1.55, -8)]):
+        bpy.ops.mesh.primitive_cone_add(vertices=16, radius1=0.62, radius2=0.06, depth=4.35, location=(bx, 11.15, 2.75), rotation=(math.radians(8), 0, math.radians(rot_z)))
         cone = bpy.context.active_object
-        cone.name = f"Stage_BeamCone_{int(bx*10)}"
+        cone.name = f"Stage_MovingBeam_{b_idx+1:02d}"
         cone.data.materials.append(mats["Stage_Beam_Cone"])
         cone.visible_shadow = False
         link_exclusively(cone, cols["LIGHTING"])
 
     # 8. DIVERSE VIETNAMESE WEDDING CAST (ZERO ZOMBIE HANDS, ZERO AISLE BLOCKING, ZERO TABLE CLIPPING, PHASE-TAGGED!)
     human_specs = [
-        # Stage Ceremony Couple & Live Band (Active during 12:00 Ceremony, 17:00 Sunset & 20:00 Gala!)
+        # Stage Ceremony Couple, Wedding MC & Live Band (Active during 12:00 Ceremony, 17:00 Sunset & 20:00 Gala!)
         {"name": "NPC_Ceremony_Bride", "role": "BRIDE", "loc": (-0.44, 9.45, 0.65), "yaw": 0.0, "phase": 0.0, "action": "BRIDE_POISED", "col": cols["STAFF"]},
         {"name": "NPC_Ceremony_Groom", "role": "GROOM", "loc": (0.44, 9.45, 0.65), "yaw": 0.0, "phase": 0.7, "action": "GROOM_POISED", "col": cols["STAFF"]},
+        {"name": "NPC_Ceremony_MC", "role": "MC", "loc": (-1.58, 8.95, 0.65), "yaw": -18.0, "phase": 0.5, "action": "MC_HOST", "outfit": "BURGUNDY", "col": cols["STAFF"]},
         {"name": "NPC_Ceremony_Band_Drummer", "role": "DRUMMER", "loc": (2.25, 10.86, 0.65), "yaw": 6.0, "phase": 0.4, "action": "BAND_PLAY", "outfit": "CHARCOAL", "col": cols["STAFF"]},
         {"name": "NPC_Ceremony_Band_Keyboardist", "role": "KEYBOARD", "loc": (-2.40, 10.72, 0.65), "yaw": -8.0, "phase": 1.3, "action": "BAND_PLAY", "outfit": "NAVY", "col": cols["STAFF"]},
         {"name": "NPC_Ceremony_Band_Guitarist", "role": "GUITAR", "loc": (-3.32, 10.35, 0.65), "yaw": -16.0, "phase": 2.1, "action": "BAND_PLAY", "outfit": "BURGUNDY", "col": cols["STAFF"]},
 
-        # Foyer Arrival Couple (Business Logic: Greets guests at Photobooth during 08:00 Morning Arrival before Ceremony!)
+        # Foyer Arrival Couple & Pro Wedding Photographer at Photobooth!
         {"name": "NPC_Arrival_Bride", "role": "BRIDE", "loc": (4.70, -16.65, 0.12), "yaw": -12.0, "phase": 0.3, "action": "BRIDE_POISED", "col": cols["GUEST_NPCS"]},
         {"name": "NPC_Arrival_Groom", "role": "GROOM", "loc": (5.55, -16.65, 0.12), "yaw": -14.0, "phase": 1.0, "action": "GROOM_POISED", "col": cols["GUEST_NPCS"]},
+        {"name": "NPC_Always_Photographer", "role": "PHOTOGRAPHER", "loc": (4.65, -18.95, 0.015), "yaw": 168.0, "phase": 1.4, "action": "PHOTO_SHOOT", "outfit": "CHARCOAL", "col": cols["STAFF"]},
 
         # Waiters Walking Strictly Inside Clear Service Corridors (X = ±4.90m: 1.0m wide clear path between tables!)
         {"name": "NPC_Always_Waiter_L", "role": "WAITER_CARRY", "loc": (-4.90, -8.80, 0.015), "walk_target": (-4.90, -4.40, 0.015), "phase": 0.2, "action": "CARRY_WALK", "col": cols["STAFF"]},
@@ -917,16 +926,56 @@ def build_w03_venue():
         {"name": "NPC_Always_Guest_Plaza_A", "role": "FEMALE_AODAI", "loc": (3.25, -23.50, 0.015), "yaw": -65.0, "phase": 0.6, "action": "TALK_RELAXED", "outfit": "PINK", "col": cols["GUEST_NPCS"]},
         {"name": "NPC_Always_Guest_Plaza_B", "role": "MALE_SUIT", "loc": (4.25, -23.10, 0.015), "yaw": 108.0, "phase": 2.1, "action": "TALK_RELAXED", "outfit": "BEIGE", "col": cols["GUEST_NPCS"]},
 
-        # Seated Banquet Guests (Facing INWARD cleanly toward their own dining table center — zero clipping!)
-        # Table (-3.15, -6.50): chair 0 at (-2.11, -6.50) faces -X (yaw = -90°); chair 2.5 at (-3.15, -5.46) faces -Y (yaw = 0°)
+        # Seated Banquet Guests across 6 Prime Hall Tables (12 lively guests facing INWARD toward their dining tables!)
+        # Row Y = -6.50 (Tables 6 & 7)
         {"name": "NPC_Ceremony_Seated_01", "role": "MALE_SHIRT", "loc": (-2.11, -6.50, 0.0), "yaw": -90.0, "phase": 0.4, "action": "TALK_SEATED", "outfit": "CHARCOAL", "col": cols["GUEST_NPCS"]},
         {"name": "NPC_Ceremony_Seated_02", "role": "FEMALE_AODAI", "loc": (-3.15, -5.46, 0.0), "yaw": 0.0, "phase": 1.2, "action": "TALK_SEATED", "outfit": "CRIMSON", "col": cols["GUEST_NPCS"]},
-        # Table (+3.15, -6.50): chair 5 at (+2.11, -6.50) faces +X (yaw = +90°); chair at (+3.15, -5.46) faces -Y (yaw = 0°)
         {"name": "NPC_Ceremony_Seated_03", "role": "MALE_SUIT", "loc": (2.11, -6.50, 0.0), "yaw": 90.0, "phase": 2.1, "action": "TALK_SEATED", "outfit": "NAVY", "col": cols["GUEST_NPCS"]},
         {"name": "NPC_Ceremony_Seated_04", "role": "FEMALE_AODAI", "loc": (3.15, -5.46, 0.0), "yaw": 0.0, "phase": 2.8, "action": "TALK_SEATED", "outfit": "SAGE", "col": cols["GUEST_NPCS"]},
+        # Row Y = -2.60 (Tables 10 & 11 — mid hall flanking runway!)
+        {"name": "NPC_Ceremony_Seated_05", "role": "FEMALE_AODAI", "loc": (-2.11, -2.60, 0.0), "yaw": -90.0, "phase": 0.9, "action": "TALK_SEATED", "outfit": "GOLD", "col": cols["GUEST_NPCS"]},
+        {"name": "NPC_Ceremony_Seated_06", "role": "MALE_SUIT", "loc": (-3.15, -1.56, 0.0), "yaw": 0.0, "phase": 1.7, "action": "TALK_SEATED", "outfit": "BEIGE", "col": cols["GUEST_NPCS"]},
+        {"name": "NPC_Ceremony_Seated_07", "role": "FEMALE_AODAI", "loc": (2.11, -2.60, 0.0), "yaw": 90.0, "phase": 2.4, "action": "TALK_SEATED", "outfit": "PINK", "col": cols["GUEST_NPCS"]},
+        {"name": "NPC_Ceremony_Seated_08", "role": "MALE_SHIRT", "loc": (3.15, -1.56, 0.0), "yaw": 0.0, "phase": 0.2, "action": "TALK_SEATED", "outfit": "NAVY", "col": cols["GUEST_NPCS"]},
+        # Row Y = +1.30 (Tables 14 & 15 — VIP Front Row right in front of Ceremony Stage!)
+        {"name": "NPC_Ceremony_Seated_09", "role": "MALE_SUIT", "loc": (-2.11, 1.30, 0.0), "yaw": -90.0, "phase": 1.1, "action": "TALK_SEATED", "outfit": "BURGUNDY", "col": cols["GUEST_NPCS"]},
+        {"name": "NPC_Ceremony_Seated_10", "role": "FEMALE_AODAI", "loc": (-3.15, 2.34, 0.0), "yaw": 0.0, "phase": 1.9, "action": "TALK_SEATED", "outfit": "CRIMSON", "col": cols["GUEST_NPCS"]},
+        {"name": "NPC_Ceremony_Seated_11", "role": "MALE_SUIT", "loc": (2.11, 1.30, 0.0), "yaw": 90.0, "phase": 2.6, "action": "TALK_SEATED", "outfit": "CHARCOAL", "col": cols["GUEST_NPCS"]},
+        {"name": "NPC_Ceremony_Seated_12", "role": "FEMALE_AODAI", "loc": (3.15, 2.34, 0.0), "yaw": 0.0, "phase": 0.6, "action": "TALK_SEATED", "outfit": "GOLD", "col": cols["GUEST_NPCS"]},
     ]
     for h_spec in human_specs:
         build_realistic_human(h_spec, mats, h_spec["col"])
+
+    # V4 EXACT CONTENT-HASH IMAGE DEDUPLICATION: Merge ONLY byte-identical packed/disk images (never mix distinct RPM face/outfit textures!)
+    import hashlib
+    def _img_content_hash(img):
+        if img.packed_file is not None and img.packed_file.data:
+            return ("packed", hashlib.sha256(img.packed_file.data).hexdigest())
+        fp = bpy.path.abspath(img.filepath) if img.filepath else ""
+        if fp and os.path.isfile(fp):
+            with open(fp, "rb") as _f:
+                return ("file", hashlib.sha256(_f.read()).hexdigest())
+        return ("unique", img.name)
+
+    canonical_imgs = {}
+    img_keys = {}
+    for img in list(bpy.data.images):
+        key = _img_content_hash(img)
+        img_keys[img.name] = key
+        if key not in canonical_imgs:
+            canonical_imgs[key] = img
+    for mat in bpy.data.materials:
+        if not mat.node_tree:
+            continue
+        for nd in mat.node_tree.nodes:
+            if nd.type == "TEX_IMAGE" and nd.image:
+                key = img_keys.get(nd.image.name)
+                canon = canonical_imgs.get(key)
+                if canon and canon != nd.image:
+                    nd.image = canon
+    for img in list(bpy.data.images):
+        if img.users == 0:
+            bpy.data.images.remove(img)
 
     # 9. EXPORT EXACT SPATIAL COLLIDERS & MOVEMENT BOUNDARIES (`venue_colliders.json`, WebGL Y-up: z = -y_blender)
     def bl_to_gl_aabb(cx, cy, sx, sy, label):

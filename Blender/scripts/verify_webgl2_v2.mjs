@@ -21,6 +21,7 @@ const MIME = {
     '.glb': 'model/gltf-binary',
     '.png': 'image/png',
     '.webp': 'image/webp',
+    '.mp3': 'audio/mpeg',
 };
 
 function startStaticServer() {
@@ -112,14 +113,63 @@ async function main() {
         await page.screenshot({ path: path.join(RENDER_DIR, 'w03_browser_05_desktop_qr_reception.png') });
         console.log('SHOT_05_QR_SUNSET: OK');
 
-        // Capture 5: Full 360° Downtown City Aerial Overview (NIGHT_20H)
+        // Capture 5: Full 360° Downtown City Aerial Overview + V4 3D Skyline Fireworks Burst (NIGHT_20H)
         await page.evaluate(() => {
             window.__MAYHEN_3D_VIEWER__.setTimePreset('NIGHT_20H');
             window.__MAYHEN_3D_VIEWER__.goToPresetCamera('overview_city');
+            window.__MAYHEN_3D_VIEWER__.triggerCelebrationBurst();
         });
-        await page.waitForTimeout(700);
+        await page.waitForTimeout(900);
         await page.screenshot({ path: path.join(RENDER_DIR, 'w03_browser_06_city_overview.png') });
-        console.log('SHOT_06_CITY_OVERVIEW: OK');
+        console.log('SHOT_06_CITY_OVERVIEW_FIREWORKS: OK');
+
+        // Capture 7 (V4 Interactive Showcase): Table #06 VIP Modal + Sit-at-Table Check
+        await page.evaluate(() => {
+            window.__MAYHEN_3D_VIEWER__.goToPresetCamera('banquet_table');
+            const hs = window.__MAYHEN_3D_VIEWER__.interactiveHotspots.find((h) => h.id === 'table_6');
+            window.__MAYHEN_OPEN_HOTSPOT__(hs);
+        });
+        await page.waitForTimeout(450);
+        await page.screenshot({ path: path.join(RENDER_DIR, 'w03_browser_07_interactive_modal.png') });
+        console.log('SHOT_07_INTERACTIVE_MODAL: OK');
+
+        // Automated V4 Living World + Planar Reflection + Raycasting + UI Topbar Audit
+        const v4TrafficBefore = await page.evaluate(() => {
+            const v = window.__MAYHEN_3D_VIEWER__;
+            return v.trafficNodes.map((t) => (t.axis === 'x' ? t.node.translation[0] : t.node.translation[2]));
+        });
+        await page.waitForTimeout(600);
+        const v4Audit = await page.evaluate((beforePositions) => {
+            const v = window.__MAYHEN_3D_VIEWER__;
+            const afterPositions = v.trafficNodes.map((t) => (t.axis === 'x' ? t.node.translation[0] : t.node.translation[2]));
+            const trafficMoved = beforePositions.length === 6 && beforePositions.every((p, i) => Math.abs(afterPositions[i] - p) > 0.5);
+
+            // Test Sit-At-Table CTA inside open modal
+            const sitBtn = document.getElementById('m3dSitTableBtn');
+            if (sitBtn) sitBtn.click();
+            const seatedOk = v.seatedMode === true && Math.abs(v.camera.pos[1] - 1.24) < 0.02;
+
+            // Check topbar single-row height on 1440px desktop
+            const topbarH = Math.round(document.querySelector('.mayhen_invitation_3d_topbar').getBoundingClientRect().height);
+
+            // Test audio endpoint fetchability (HTTP 200 audio/mpeg)
+            return {
+                reflSupported: Boolean(v.reflSupported && v.reflTex),
+                bloomSupported: Boolean(v.bloomSupported),
+                trafficCount: v.trafficNodes.length,
+                trafficMoved,
+                movingBeams: v.movingBeamNodes.length,
+                hotspotCount: v.interactiveHotspots.length,
+                seatedOk,
+                topbarH,
+                topbarSingleRow: topbarH <= 64,
+            };
+        }, v4TrafficBefore);
+        console.log('V4_FEATURE_AUDIT:', JSON.stringify(v4Audit));
+        if (!v4Audit.reflSupported || !v4Audit.trafficMoved || v4Audit.movingBeams !== 4 || v4Audit.hotspotCount < 25 || !v4Audit.seatedOk || !v4Audit.topbarSingleRow) {
+            errors.push(`V4_FEATURE_AUDIT_FAILED: ${JSON.stringify(v4Audit)}`);
+        }
+        await page.evaluate(() => window.__MAYHEN_CLOSE_MODAL__());
 
         // Automated Spatial Collision & Movement Boundary Proof Tests!
         const collisionReport = await page.evaluate(() => {

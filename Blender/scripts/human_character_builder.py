@@ -193,6 +193,31 @@ def _build_serving_tray_obj(name, mats, col):
     return _finalize_bmesh_obj(name, bm, mat_list, col, smooth=True)
 
 
+def _build_wireless_mic_obj(name, mats, col):
+    """Sculpted 3D Pro Wireless Microphone with gold mesh capsule & matte handle for Wedding MC."""
+    bm = bmesh.new()
+    mat_list = [mats["Stage_Charcoal"], mats["Gold_Brass"], mats["Truss_Silver"]]
+    _bm_add_cyl(bm, 0.015, 0.019, 0.19, segs=12, center=(0, 0, 0.0), mat_idx=0)
+    _bm_add_cyl(bm, 0.020, 0.020, 0.014, segs=12, center=(0, 0, 0.095), mat_idx=1)
+    _bm_add_lathe(bm, [(0.018, 0.102), (0.029, 0.122), (0.028, 0.145), (0.005, 0.162)], segs=12, mat_idx=2)
+    return _finalize_bmesh_obj(name, bm, mat_list, col, smooth=True)
+
+
+def _build_dslr_camera_obj(name, mats, col):
+    """Sculpted 3D Pro DSLR Wedding Camera with telephoto lens, gold ring & hot-shoe flash."""
+    bm = bmesh.new()
+    mat_list = [mats["Stage_Charcoal"], mats["Gold_Brass"], mats["Crystal_Glass"], mats["Chandelier_Bulb"]]
+    _bm_add_box(bm, (0.15, 0.085, 0.105), (0, 0, 0), mat_idx=0)
+    _bm_add_box(bm, (0.06, 0.055, 0.032), (0, 0, 0.065), mat_idx=0)  # Pentaprism viewfinder
+    _bm_add_box(bm, (0.055, 0.055, 0.095), (0, 0.005, 0.125), mat_idx=0)  # Speedlite flash body
+    _bm_add_box(bm, (0.050, 0.015, 0.032), (0, -0.028, 0.152), mat_idx=3)  # Flash head lens
+    # Telephoto 70-200mm lens barrel facing -Y
+    _bm_add_cyl(bm, 0.042, 0.038, 0.16, segs=16, center=(0, -0.115, -0.005), rot=(math.radians(90), 0, 0), mat_idx=0)
+    _bm_add_cyl(bm, 0.043, 0.043, 0.012, segs=16, center=(0, -0.172, -0.005), rot=(math.radians(90), 0, 0), mat_idx=1)
+    _bm_add_cyl(bm, 0.035, 0.035, 0.010, segs=14, center=(0, -0.194, -0.005), rot=(math.radians(90), 0, 0), mat_idx=2)
+    return _finalize_bmesh_obj(name, bm, mat_list, col, smooth=True)
+
+
 def build_realistic_human(spec, mats, col):
     """
     Imports a diverse ReadyPlayerMe 3D human model, strips beards/glasses for a refined
@@ -318,7 +343,7 @@ def build_realistic_human(spec, mats, col):
         if "Wolf3D_Outfit_Bottom" in meshes:
             _tint_material_copy(meshes["Wolf3D_Outfit_Bottom"], f"{name}_DressBotMat", bot_rgba, 0.42, 0.72)
 
-    elif role in ("MALE_SUIT", "DRUMMER", "KEYBOARD", "GUITAR"):
+    elif role in ("MALE_SUIT", "DRUMMER", "KEYBOARD", "GUITAR", "MC", "PHOTOGRAPHER"):
         suit_pal = {
             "NAVY": (0.06, 0.085, 0.16, 1.0),
             "CHARCOAL": (0.08, 0.082, 0.09, 1.0),
@@ -344,6 +369,16 @@ def build_realistic_human(spec, mats, col):
                 st_o = _finalize_bmesh_obj(f"{name}_Drumstick_{s_lbl}", bm_st, [mats["Wood_Warm"]], col, smooth=True)
                 st_o.parent = arm
                 st_o.location = (sx, -0.34, 1.20)
+        elif role == "MC":
+            mic = _build_wireless_mic_obj(f"{name}_WirelessMic", mats, col)
+            mic.parent = arm
+            mic.location = (-0.11, -0.24, 1.32)
+            mic.rotation_euler = (math.radians(-26), math.radians(12), 0.0)
+        elif role == "PHOTOGRAPHER":
+            cam_p = _build_dslr_camera_obj(f"{name}_ProDSLR", mats, col)
+            cam_p.parent = arm
+            cam_p.location = (0.0, -0.26, 1.48)
+            cam_p.rotation_euler = (math.radians(4), 0.0, 0.0)
 
     elif action == "CARRY_WALK":
         # Crisp white dress shirt + tailored dark charcoal waiter slacks
@@ -463,6 +498,28 @@ def build_realistic_human(spec, mats, col):
                 _rot_bone_arm_space(arm, "LeftForeArm", rx=-46.0 - 10.0 * math.cos(cyc), ry=0, rz=-8.0)
                 _rot_bone_arm_space(arm, "RightArm", rx=-24.0 + 6.0 * math.sin(cyc), ry=-26.0, rz=0)
                 _rot_bone_arm_space(arm, "RightForeArm", rx=-46.0 + 10.0 * math.cos(cyc), ry=0, rz=8.0)
+
+        elif action == "MC_HOST":
+            # Charismatic Wedding MC: Right hand holds wireless mic near chest/chin; Left hand gestures warmly toward Bride & Groom!
+            _rot_bone_arm_space(arm, "Spine1", rx=-2.0 + 1.5 * math.sin(slow), ry=0, rz=4.5 * math.sin(slow))
+            _rot_bone_arm_space(arm, "Head", rx=3.0 * math.sin(cyc), ry=0, rz=10.0 * math.cos(slow))
+            _rot_bone_arm_space(arm, "RightArm", rx=-26.0, ry=-24.0, rz=8.0)
+            _rot_bone_arm_space(arm, "RightForeArm", rx=-78.0, ry=0, rz=24.0)
+            _rot_bone_arm_space(arm, "LeftArm", rx=-16.0 - 8.0 * max(0.0, math.sin(slow)), ry=24.0, rz=-4.0)
+            _rot_bone_arm_space(arm, "LeftForeArm", rx=-34.0 - 14.0 * max(0.0, math.sin(slow)), ry=0, rz=-14.0)
+
+        elif action == "PHOTO_SHOOT":
+            # Pro Wedding Photographer holding DSLR up to eye taking portraits at Foyer Photobooth!
+            _rot_bone_arm_space(arm, "LeftUpLeg", rx=-8.0, ry=0, rz=3.0)
+            _rot_bone_arm_space(arm, "RightUpLeg", rx=4.0, ry=0, rz=-3.0)
+            _rot_bone_arm_space(arm, "LeftLeg", rx=12.0, ry=0, rz=0)
+            _rot_bone_arm_space(arm, "RightLeg", rx=6.0, ry=0, rz=0)
+            _rot_bone_arm_space(arm, "Spine1", rx=-6.0 + 1.5 * math.sin(slow), ry=0, rz=3.0 * math.sin(slow))
+            _rot_bone_arm_space(arm, "Head", rx=4.0, ry=0, rz=2.0 * math.cos(slow))
+            _rot_bone_arm_space(arm, "LeftArm", rx=-44.0, ry=20.0, rz=-10.0)
+            _rot_bone_arm_space(arm, "LeftForeArm", rx=-76.0, ry=0, rz=-30.0)
+            _rot_bone_arm_space(arm, "RightArm", rx=-44.0, ry=-20.0, rz=10.0)
+            _rot_bone_arm_space(arm, "RightForeArm", rx=-76.0, ry=0, rz=30.0)
 
         else:  # TALK_RELAXED — Natural standing guest (arms DOWN at sides, subtle one-hand conversational gesture!)
             _rot_bone_arm_space(arm, "LeftUpLeg", rx=-1.5 * math.sin(slow), ry=0, rz=2.0)
