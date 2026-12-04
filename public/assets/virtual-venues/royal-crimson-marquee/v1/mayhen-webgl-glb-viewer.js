@@ -35,7 +35,8 @@ uniform vec3 u_skyGlow;
 uniform vec3 u_sunDir;
 uniform vec3 u_sunColor;
 uniform float u_starFactor;
-out vec4 outColor;
+layout(location = 0) out vec4 outColor;
+layout(location = 1) out vec4 outBright;
 
 float hash21(vec2 p) {
     p = fract(p * vec2(123.34, 456.21));
@@ -69,12 +70,182 @@ void main() {
         }
     }
 
+    vec3 skyExcess = max(col - vec3(1.25), vec3(0.0));
+    outBright = vec4(skyExcess / (skyExcess + vec3(1.5)), 1.0);
+
     // ACES Filmic + sRGB gamma
     vec3 a = col * (2.51 * col + 0.03);
     vec3 b = col * (2.43 * col + 0.59) + 0.14;
     col = clamp(a / b, 0.0, 1.0);
     col = pow(col, vec3(1.0 / 2.2));
     outColor = vec4(col, 1.0);
+}
+`;
+
+// ==================== 1B. REAL-TIME 3D ROSE PETALS, GOLDEN BOKEH & COLD SPARKS SHADER ====================
+const PARTICLE_VERT_SRC = `#version 300 es
+precision highp float;
+layout(location = 0) in vec4 a_base; // xyz = anchor/region pos, w = phase
+layout(location = 1) in vec4 a_meta; // x = kind (0=petal, 1=bokeh, 2=spark), y = speed, z = size, w = seed
+
+uniform mat4 u_viewProj;
+uniform float u_time;
+uniform float u_sparkActive;
+uniform float u_fireworkActive;
+uniform float u_celebrateBoost;
+uniform float u_viewportH;
+
+out float v_kind;
+out float v_alpha;
+out float v_phase;
+out float v_seed;
+
+void main() {
+    float kind = a_meta.x;
+    float spd = a_meta.y;
+    float seed = a_meta.w;
+    vec3 p = a_base.xyz;
+    float alpha = 1.0;
+
+    if (kind < 0.5) {
+        // Floating Crimson Rose Petals drifting gracefully across Plaza, Foyer & Grand Ballroom
+        float cycle = fract(a_base.w + u_time * (0.055 + 0.045 * u_celebrateBoost) * spd);
+        p.y = mix(4.95, 0.22, cycle);
+        p.x += sin(u_time * 0.85 + seed * 6.283) * 0.55;
+        p.z += cos(u_time * 0.72 + seed * 9.42) * 0.45;
+        alpha = smoothstep(0.0, 0.12, cycle) * smoothstep(1.0, 0.85, cycle) * (0.90 + 0.10 * u_celebrateBoost);
+    } else if (kind < 1.5) {
+        // Shimmering Golden Stardust Bokeh rising softly near Chandeliers & Stage
+        float cycle = fract(a_base.w + u_time * 0.042 * spd);
+        p.y = mix(0.35, 4.75, cycle);
+        p.x += cos(u_time * 0.60 + seed * 8.0) * 0.28;
+        float twinkle = 0.55 + 0.45 * sin(u_time * 3.8 + seed * 19.0);
+        alpha = smoothstep(0.0, 0.15, cycle) * smoothstep(1.0, 0.82, cycle) * twinkle;
+    } else if (kind < 2.5) {
+        // 4 Pro Stage Cold Spark Fountains erupting along parabolic ballistic arcs!
+        float cycle = fract(a_base.w + u_time * 0.95 * spd);
+        float ang = seed * 6.283185;
+        float spread = (0.12 + 0.24 * fract(seed * 7.31)) * cycle;
+        float vy = (2.35 + 0.95 * fract(seed * 3.71)) * (1.0 + 0.35 * u_celebrateBoost);
+        float yOff = max(0.0, vy * cycle - 1.65 * cycle * cycle);
+        p.x += cos(ang) * spread;
+        p.z += sin(ang) * spread;
+        p.y += yOff;
+        alpha = max(u_sparkActive, u_celebrateBoost) * smoothstep(0.0, 0.06, cycle) * smoothstep(1.0, 0.55, cycle);
+    } else {
+        // 6 Staggered 3D Skyline Celebration Fireworks bursting high above the City Skyscrapers!
+        float cycle = fract(a_base.w + u_time * 0.26 * spd);
+        float theta = seed * 6.283185;
+        float phi = acos(clamp(2.0 * fract(seed * 13.73) - 1.0, -1.0, 1.0));
+        vec3 dir = vec3(sin(phi) * cos(theta), cos(phi), sin(phi) * sin(theta));
+        float burstR = (8.5 + 6.5 * fract(seed * 5.19)) * pow(cycle, 0.52);
+        p += dir * burstR;
+        p.y -= 5.8 * cycle * cycle;
+        float sparkle = 0.65 + 0.35 * sin(u_time * 16.0 + seed * 40.0);
+        alpha = max(u_fireworkActive, u_celebrateBoost) * smoothstep(0.0, 0.07, cycle) * smoothstep(1.0, 0.28, cycle) * sparkle;
+    }
+
+    vec4 clip = u_viewProj * vec4(p, 1.0);
+    gl_Position = clip;
+    float dist = max(1.2, clip.w);
+    gl_PointSize = clamp((a_meta.z * u_viewportH) / dist, 2.0, 26.0) * (alpha > 0.01 ? 1.0 : 0.0);
+    v_kind = kind;
+    v_alpha = alpha;
+    v_phase = u_time * 2.5 + seed * 12.0;
+    v_seed = seed;
+}
+`;
+
+const PARTICLE_FRAG_SRC = `#version 300 es
+precision highp float;
+in float v_kind;
+in float v_alpha;
+in float v_phase;
+in float v_seed;
+
+layout(location = 0) out vec4 outColor;
+layout(location = 1) out vec4 outBright;
+
+void main() {
+    if (v_alpha <= 0.01) discard;
+    vec2 uv = gl_PointCoord * 2.0 - 1.0;
+
+    if (v_kind < 0.5) {
+        // Spinning cupped rose petal silhouette
+        float c = cos(v_phase), s = sin(v_phase);
+        vec2 ruv = vec2(uv.x * c - uv.y * s, uv.x * s + uv.y * c);
+        float ell = (ruv.x * ruv.x) * 1.1 + (ruv.y * ruv.y) * 2.4;
+        if (ell > 1.0) discard;
+        float edge = smoothstep(1.0, 0.45, ell);
+        vec3 col = mix(vec3(0.76, 0.06, 0.14), vec3(0.98, 0.45, 0.52), 0.35 + 0.35 * ruv.y);
+        outColor = vec4(col, edge * v_alpha);
+        outBright = vec4(0.0, 0.0, 0.0, edge * v_alpha);
+    } else if (v_kind < 1.5) {
+        // Soft circular glowing golden bokeh dust
+        float d = dot(uv, uv);
+        if (d > 1.0) discard;
+        float glow = pow(1.0 - d, 2.1);
+        vec3 col = vec3(1.0, 0.88, 0.54);
+        outColor = vec4(col, glow * v_alpha * 0.85);
+        outBright = vec4(col * 0.92, glow * v_alpha * 0.90);
+    } else if (v_kind < 2.5) {
+        // Intense shimmering white-gold Cold Spark droplet
+        float d = dot(uv, uv);
+        if (d > 1.0) discard;
+        float core = pow(1.0 - d, 1.5);
+        vec3 col = mix(vec3(1.0, 0.72, 0.22), vec3(1.0, 0.98, 0.86), core);
+        outColor = vec4(col, core * v_alpha);
+        outBright = vec4(col * 1.35, core * v_alpha);
+    } else {
+        // Vibrant 3D Skyline Celebration Fireworks (Champagne Gold / Royal Ruby / Rose Pink)
+        float d = dot(uv, uv);
+        if (d > 1.0) discard;
+        float core = pow(1.0 - d, 1.6);
+        vec3 pal = (v_seed < 0.36) ? vec3(1.0, 0.84, 0.34) : ((v_seed < 0.70) ? vec3(1.0, 0.38, 0.52) : vec3(0.98, 0.78, 0.96));
+        vec3 col = mix(pal, vec3(1.0, 0.99, 0.94), core * 0.65);
+        outColor = vec4(col, core * v_alpha);
+        outBright = vec4(col * 1.55, core * v_alpha);
+    }
+}
+`;
+
+// ==================== 1C. SELECTIVE HDR BLOOM BLUR & CINEMATIC COMPOSITE SHADERS ====================
+const BLOOM_BLUR_FRAG_SRC = `#version 300 es
+precision highp float;
+in vec2 v_ndc;
+uniform sampler2D u_tex;
+uniform vec2 u_step;
+out vec4 outColor;
+
+void main() {
+    vec2 uv = v_ndc * 0.5 + 0.5;
+    vec3 sum = texture(u_tex, uv).rgb * 0.227027;
+    sum += texture(u_tex, uv + u_step * 1.384615).rgb * 0.316216;
+    sum += texture(u_tex, uv - u_step * 1.384615).rgb * 0.316216;
+    sum += texture(u_tex, uv + u_step * 3.230769).rgb * 0.070270;
+    sum += texture(u_tex, uv - u_step * 3.230769).rgb * 0.070270;
+    outColor = vec4(sum, 1.0);
+}
+`;
+
+const BLOOM_COMP_FRAG_SRC = `#version 300 es
+precision highp float;
+in vec2 v_ndc;
+uniform sampler2D u_sceneTex;
+uniform sampler2D u_bloomTex;
+uniform float u_bloomStrength;
+out vec4 outColor;
+
+void main() {
+    vec2 uv = v_ndc * 0.5 + 0.5;
+    vec3 scene = texture(u_sceneTex, uv).rgb;
+    vec3 bloom = texture(u_bloomTex, uv).rgb;
+    vec3 col = scene + bloom * u_bloomStrength;
+    // Soft photographic vignette for 5-star cinema depth
+    vec2 vigUv = v_ndc;
+    float vig = 1.0 - 0.14 * dot(vigUv, vigUv);
+    col *= clamp(vig, 0.78, 1.0);
+    outColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }
 `;
 
@@ -175,12 +346,17 @@ uniform int u_hasEmissiveTex;
 uniform int u_hasNormalTex;
 uniform int u_hasMrTex;
 uniform int u_hasShadowMap;
+uniform int u_isMirrorFloor;
+uniform int u_hasReflTex;
+uniform float u_clipPlaneY;
+uniform mat4 u_reflViewProj;
 
 uniform sampler2D u_baseTex;
 uniform sampler2D u_emissiveTex;
 uniform sampler2D u_normalTex;
 uniform sampler2D u_mrTex;
 uniform sampler2D u_shadowMap;
+uniform sampler2D u_reflTex;
 
 uniform vec3 u_cameraPos;
 uniform vec3 u_ambientColor;
@@ -193,7 +369,8 @@ uniform vec3 u_sunColor;
 uniform float u_chandelierBoost;
 uniform float u_emissiveScale;
 
-out vec4 outColor;
+layout(location = 0) out vec4 outColor;
+layout(location = 1) out vec4 outBright;
 
 const float PI = 3.14159265359;
 
@@ -281,6 +458,9 @@ vec3 sampleEnvIBL(vec3 R, float rough) {
 }
 
 void main() {
+    if (u_clipPlaneY > -50.0 && v_worldPos.y < u_clipPlaneY) {
+        discard;
+    }
     vec4 baseSample = (u_hasBaseTex == 1) ? texture(u_baseTex, v_uv) : vec4(1.0);
     // Proper sRGB -> Linear conversion for accurate rich royal crimson & realistic tones!
     vec3 texLin = pow(max(baseSample.rgb, vec3(0.0)), vec3(2.2));
@@ -309,11 +489,14 @@ void main() {
 
     vec3 F0 = mix(vec3(0.04), albedo, metallic);
 
+    // For the Mirror Runway, dampen point-light hot-spot oval glare and let Real-Time Planar Reflection shine!
+    float roughEff = (u_isMirrorFloor == 1) ? max(rough, 0.52) : rough;
+
     // 1. Directional Sun / Moon Light with PCF Soft Shadows
     vec3 L_sun = normalize(u_sunDir);
     float ndlSun = max(dot(N, L_sun), 0.0);
     float shadow = computeShadow(v_lightSpacePos, ndlSun);
-    vec3 Lo = evalPBR(N, V, L_sun, u_sunColor * 2.15 * shadow, albedo, metallic, rough, F0);
+    vec3 Lo = evalPBR(N, V, L_sun, u_sunColor * 2.15 * shadow, albedo, metallic, roughEff, F0);
 
     // 2. 8 Warm Wedding Chandelier, Dragon-Phoenix Gate, Foyer & Plaza Point Lights (glTF Y-up: X, Y=up, Z=-blenderY)
     vec3 ptPos[8];
@@ -334,7 +517,7 @@ void main() {
         vec3 pL = toL / max(dist, 0.001);
         float atten = 1.0 / (1.0 + 0.055 * dist + 0.011 * dist * dist);
         float boost = (i == 3 || i == 6) ? (u_chandelierBoost * 1.45) : (u_chandelierBoost * 1.25);
-        Lo += evalPBR(N, V, pL, warmCol * (3.4 * boost * atten), albedo, metallic, rough, F0);
+        Lo += evalPBR(N, V, pL, warmCol * (3.4 * boost * atten), albedo, metallic, roughEff, F0);
     }
 
     // 3. Hemisphere Diffuse IBL + Specular Environment Reflection (Makes 24K Gold, Crystal & Glass Gleam!)
@@ -343,19 +526,43 @@ void main() {
     vec3 F_ibl = fresnelSchlick(max(dot(N, V), 0.0), F0);
     vec3 kD_ibl = (vec3(1.0) - F_ibl) * (1.0 - metallic);
     vec3 R = reflect(-V, N);
-    vec3 envSpec = sampleEnvIBL(R, rough) * F_ibl * mix(1.15, 0.22, rough);
+    vec3 envSpec = sampleEnvIBL(R, roughEff) * F_ibl * mix(1.15, 0.22, roughEff);
     vec3 ambient = kD_ibl * albedo * diffuseEnv + envSpec;
 
     vec3 color = ambient + Lo;
 
-    // 4. Emissive Contribution (LED Screens, City Skyscraper Windows, Street Lamps, Chandelier Flames, Starlight)
+    // 3B. Real-Time Planar Mirror Reflection on the Glossy Royal Runway (White Palace 5-Star Mirror Floor!)
+    if (u_isMirrorFloor == 1 && u_hasReflTex == 1) {
+        vec4 rClip = u_reflViewProj * vec4(v_worldPos, 1.0);
+        if (rClip.w > 0.01) {
+            vec2 rUv = (rClip.xy / rClip.w) * 0.5 + 0.5;
+            if (rUv.x > 0.005 && rUv.x < 0.995 && rUv.y > 0.005 && rUv.y < 0.995) {
+                vec3 reflSrgb = texture(u_reflTex, rUv).rgb;
+                vec3 reflLin = pow(max(reflSrgb, vec3(0.0)), vec3(2.2));
+                float ndv = clamp(dot(N, V), 0.0, 1.0);
+                float fres = clamp(0.20 + 0.44 * pow(1.0 - ndv, 2.5), 0.20, 0.62);
+                // Keep deep royal ruby lacquer depth while gleaming crisp upside-down reflections of Chandeliers, Arch & Couple!
+                float reflLum = clamp(dot(reflLin, vec3(0.299, 0.587, 0.114)), 0.0, 1.2);
+                vec3 mirrorTint = mix(vec3(0.58, 0.14, 0.18), vec3(1.05, 0.88, 0.84), smoothstep(0.15, 0.95, reflLum));
+                color = mix(color * 0.78, reflLin * mirrorTint, fres);
+            }
+        }
+    }
+
+    // 4. Emissive Contribution (LED Screens, City Skyscraper Windows, Street Lamps, Chandelier Flames, Starlight, Sparks)
     vec3 emSample = (u_hasEmissiveTex == 1) ? pow(max(texture(u_emissiveTex, v_uv).rgb, vec3(0.0)), vec3(2.2)) : vec3(1.0);
-    color += emSample * u_emissiveFactor * u_emissiveScale;
+    vec3 emHdr = emSample * u_emissiveFactor * u_emissiveScale;
+    color += emHdr;
 
     // 5. Atmospheric Distance Fog (Seamless blend into Downtown City Horizon)
     float camDist = length(u_cameraPos - v_worldPos);
     float fogFactor = clamp(1.0 - exp(-pow(camDist * u_fogDensity, 2.0)), 0.0, 0.88);
     color = mix(color, u_fogColor, fogFactor);
+
+    // 5B. Selective HDR Bloom Extraction (Captures Chandeliers, Fairy Lights, Cold Sparks, Street Lamps & Skyscraper Windows!)
+    vec3 bloomHdr = max(color - vec3(1.22), vec3(0.0)) + max(emHdr - vec3(0.95), vec3(0.0)) * 0.55;
+    bloomHdr *= (1.0 - fogFactor * 0.65);
+    vec3 bloomOut = bloomHdr / (bloomHdr + vec3(1.45));
 
     // 6. ACES Filmic Tone Mapping & sRGB Output Encoding
     vec3 a = color * (2.51 * color + 0.03);
@@ -363,7 +570,9 @@ void main() {
     color = clamp(a / b, 0.0, 1.0);
     color = pow(color, vec3(1.0 / 2.2));
 
-    outColor = vec4(color, u_alphaMode == 2 ? alpha : 1.0);
+    float outA = (u_alphaMode == 2) ? alpha : 1.0;
+    outColor = vec4(color, outA);
+    outBright = vec4(bloomOut * outA, outA);
 }
 `;
 
@@ -502,6 +711,11 @@ export class MayHenVirtualVenueViewer {
         this.onBoundaryHit = options.onBoundaryHit || (() => {});
         this.onZoneChange = options.onZoneChange || (() => {});
         this.onCameraPreset = options.onCameraPreset || (() => {});
+        this.onTourChange = options.onTourChange || (() => {});
+        this.onSelectHotspot = options.onSelectHotspot || (() => {});
+        this.onHoverHotspot = options.onHoverHotspot || (() => {});
+        this.onAudioChange = options.onAudioChange || (() => {});
+        this.audioUrl = options.audioUrl || './media/wedding-bgm.mp3';
 
         const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
         if (!gl) {
@@ -523,6 +737,21 @@ export class MayHenVirtualVenueViewer {
         this.dprCap = 1.25;
         this.timePreset = 'NIGHT_20H';
         this.liveStreamActive = false;
+        this.cinematicTourActive = false;
+        this.tourTimeSec = 0;
+        this.bloomSupported = false;
+        this.reflSupported = false;
+        this.celebrationUntilMs = 0;
+        this.seatedMode = false;
+        this.lastInvViewProj = mat4Identity();
+        this.trafficNodes = [];
+        this.movingBeamNodes = [];
+        this.interactiveHotspots = [];
+        this.audioCtx = null;
+        this.audioEl = null;
+        this.audioGain = null;
+        this.audioFilter = null;
+        this.audioEnabled = false;
 
         this.nodes = [];
         this.meshes = [];
@@ -554,6 +783,8 @@ export class MayHenVirtualVenueViewer {
 
         this._initShaders();
         this._initShadowMap();
+        this._initPostBloomTargets();
+        this._initAtmosphericParticles();
         this._initLiveStreamCanvas();
         this._bindInputs();
     }
@@ -602,6 +833,29 @@ export class MayHenVirtualVenueViewer {
             u_jointMats: gl.getUniformLocation(this.shadowProg, 'u_jointMats[0]'),
         };
 
+        this.particleProg = this._compileProgram(PARTICLE_VERT_SRC, PARTICLE_FRAG_SRC);
+        this.particleUniforms = {
+            u_viewProj: gl.getUniformLocation(this.particleProg, 'u_viewProj'),
+            u_time: gl.getUniformLocation(this.particleProg, 'u_time'),
+            u_sparkActive: gl.getUniformLocation(this.particleProg, 'u_sparkActive'),
+            u_fireworkActive: gl.getUniformLocation(this.particleProg, 'u_fireworkActive'),
+            u_celebrateBoost: gl.getUniformLocation(this.particleProg, 'u_celebrateBoost'),
+            u_viewportH: gl.getUniformLocation(this.particleProg, 'u_viewportH'),
+        };
+
+        this.blurProg = this._compileProgram(SKY_VERT_SRC, BLOOM_BLUR_FRAG_SRC);
+        this.blurUniforms = {
+            u_tex: gl.getUniformLocation(this.blurProg, 'u_tex'),
+            u_step: gl.getUniformLocation(this.blurProg, 'u_step'),
+        };
+
+        this.compProg = this._compileProgram(SKY_VERT_SRC, BLOOM_COMP_FRAG_SRC);
+        this.compUniforms = {
+            u_sceneTex: gl.getUniformLocation(this.compProg, 'u_sceneTex'),
+            u_bloomTex: gl.getUniformLocation(this.compProg, 'u_bloomTex'),
+            u_bloomStrength: gl.getUniformLocation(this.compProg, 'u_bloomStrength'),
+        };
+
         this.program = this._compileProgram(PBR_VERT_SRC, PBR_FRAG_SRC);
         const u = (name) => gl.getUniformLocation(this.program, name);
         this.uniforms = {
@@ -623,11 +877,16 @@ export class MayHenVirtualVenueViewer {
             u_hasNormalTex: u('u_hasNormalTex'),
             u_hasMrTex: u('u_hasMrTex'),
             u_hasShadowMap: u('u_hasShadowMap'),
+            u_isMirrorFloor: u('u_isMirrorFloor'),
+            u_hasReflTex: u('u_hasReflTex'),
+            u_clipPlaneY: u('u_clipPlaneY'),
+            u_reflViewProj: u('u_reflViewProj'),
             u_baseTex: u('u_baseTex'),
             u_emissiveTex: u('u_emissiveTex'),
             u_normalTex: u('u_normalTex'),
             u_mrTex: u('u_mrTex'),
             u_shadowMap: u('u_shadowMap'),
+            u_reflTex: u('u_reflTex'),
             u_cameraPos: u('u_cameraPos'),
             u_ambientColor: u('u_ambientColor'),
             u_skyZenith: u('u_skyZenith'),
@@ -660,6 +919,151 @@ export class MayHenVirtualVenueViewer {
         const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
         this.shadowSupported = (status === gl.FRAMEBUFFER_COMPLETE);
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
+
+    _initPostBloomTargets() {
+        const gl = this.gl;
+        const makeColorTex = () => {
+            const t = gl.createTexture();
+            gl.bindTexture(gl.TEXTURE_2D, t);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+            return t;
+        };
+        this.sceneFbo = gl.createFramebuffer();
+        this.sceneColorTex = makeColorTex();
+        this.sceneBrightTex = makeColorTex();
+        this.sceneDepthRbo = gl.createRenderbuffer();
+
+        this.bloomFboA = gl.createFramebuffer();
+        this.bloomTexA = makeColorTex();
+        this.bloomFboB = gl.createFramebuffer();
+        this.bloomTexB = makeColorTex();
+
+        // Real-Time Planar Mirror Reflection FBO (Half-Res RGBA8 + Depth)
+        this.reflFbo = gl.createFramebuffer();
+        this.reflTex = makeColorTex();
+        this.reflDepthRbo = gl.createRenderbuffer();
+
+        this._postW = 0;
+        this._postH = 0;
+        this._resizePostTargets(Math.max(300, this.canvas.width || 640), Math.max(200, this.canvas.height || 360));
+    }
+
+    _resizePostTargets(w, h) {
+        if (w === this._postW && h === this._postH) return;
+        const gl = this.gl;
+        this._postW = w;
+        this._postH = h;
+        const bw = Math.max(128, Math.floor(w * 0.5));
+        const bh = Math.max(128, Math.floor(h * 0.5));
+        this._bloomW = bw;
+        this._bloomH = bh;
+
+        gl.bindTexture(gl.TEXTURE_2D, this.sceneColorTex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        gl.bindTexture(gl.TEXTURE_2D, this.sceneBrightTex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        gl.bindRenderbuffer(gl.RENDERBUFFER, this.sceneDepthRbo);
+        gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
+
+        gl.bindFramebuffer(gl.FRAMEBUFFER, this.sceneFbo);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.sceneColorTex, 0);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, this.sceneBrightTex, 0);
+        gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.sceneDepthRbo);
+        gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+        const okScene = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+
+        gl.bindTexture(gl.TEXTURE_2D, this.bloomTexA);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, bw, bh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, this.bloomFboA);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.bloomTexA, 0);
+        const okA = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+
+        gl.bindTexture(gl.TEXTURE_2D, this.bloomTexB);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, bw, bh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, this.bloomFboB);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.bloomTexB, 0);
+        const okB = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+
+        gl.bindTexture(gl.TEXTURE_2D, this.reflTex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, bw, bh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        gl.bindRenderbuffer(gl.RENDERBUFFER, this.reflDepthRbo);
+        gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, bw, bh);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, this.reflFbo);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.reflTex, 0);
+        gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.reflDepthRbo);
+        const okRefl = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        this.bloomSupported = okScene && okA && okB;
+        this.reflSupported = okRefl;
+    }
+
+    _initAtmosphericParticles() {
+        const gl = this.gl;
+        const baseArr = [];
+        const metaArr = [];
+        let s = 20261204;
+        const rnd = () => {
+            s = (s * 1664525 + 1013904223) >>> 0;
+            return (s & 0xffffff) / 0x1000000;
+        };
+
+        // 150 Floating Crimson Rose Petals across Wedding Plaza, Foyer & Ballroom
+        for (let i = 0; i < 150; i++) {
+            const px = (rnd() - 0.5) * 20.0;
+            const pz = -10.5 + rnd() * 38.0;
+            baseArr.push(px, 2.5, pz, rnd());
+            metaArr.push(0.0, 0.7 + rnd() * 0.7, 0.065 + rnd() * 0.045, rnd());
+        }
+        // 130 Shimmering Golden Stardust Bokeh motes near Chandeliers & Runway
+        for (let i = 0; i < 130; i++) {
+            const px = (rnd() - 0.5) * 17.5;
+            const pz = -11.0 + rnd() * 34.0;
+            baseArr.push(px, 2.0, pz, rnd());
+            metaArr.push(1.0, 0.6 + rnd() * 0.8, 0.055 + rnd() * 0.055, rnd());
+        }
+        // 240 Ballistic Golden Cold Spark Fountain particles anchored at the 4 Stage Spark Machines!
+        const sparkAnchors = [
+            [-1.38, 0.70, -5.25], [1.38, 0.70, -5.25],
+            [-2.38, 0.90, -8.52], [2.38, 0.90, -8.52],
+        ];
+        for (let i = 0; i < 240; i++) {
+            const anc = sparkAnchors[i % 4];
+            baseArr.push(anc[0], anc[1], anc[2], rnd());
+            metaArr.push(2.0, 0.75 + rnd() * 0.55, 0.048 + rnd() * 0.036, rnd());
+        }
+        // 360 3D Skyline Celebration Firework Shells bursting right above the Wedding Palace & Downtown Skyline!
+        const fwCenters = [
+            [-24.0, 24.5, -24.0, 0.00], [2.0, 27.5, -28.0, 0.34], [26.0, 25.0, -22.0, 0.67],
+            [-14.0, 22.0, -6.0, 0.18], [18.0, 23.0, -4.0, 0.52], [-4.0, 26.5, -18.0, 0.84],
+        ];
+        for (let i = 0; i < 360; i++) {
+            const fw = fwCenters[i % 6];
+            baseArr.push(fw[0], fw[1], fw[2], fw[3]);
+            metaArr.push(3.0, 0.85 + (i % 6) * 0.05, 0.68 + rnd() * 0.42, rnd());
+        }
+
+        this.particleCount = baseArr.length / 4;
+        this.particleVao = gl.createVertexArray();
+        gl.bindVertexArray(this.particleVao);
+
+        const bBuf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, bBuf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(baseArr), gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(0);
+        gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
+
+        const mBuf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, mBuf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(metaArr), gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(1);
+        gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0);
+
+        gl.bindVertexArray(null);
     }
 
     _initLiveStreamCanvas() {
@@ -811,7 +1215,9 @@ export class MayHenVirtualVenueViewer {
             const roughness = pbr.roughnessFactor !== undefined ? pbr.roughnessFactor : 0.65;
             const emissiveFactor = m.emissiveFactor || [0.0, 0.0, 0.0];
             const emStrength = m.extensions?.KHR_materials_emissive_strength?.emissiveStrength ?? 1.0;
-            const scaledEmissive = emissiveFactor.map((v) => v * Math.min(emStrength, 2.6));
+            const isSparkMat = Boolean(m.name && m.name.includes('Mat_Spark_Gold_Glow'));
+            const emCap = isSparkMat ? 4.2 : 2.8;
+            const scaledEmissive = emissiveFactor.map((v) => v * Math.min(emStrength, emCap));
 
             const baseTexIdx = pbr.baseColorTexture ? pbr.baseColorTexture.index : -1;
             const emTexIdx = m.emissiveTexture ? m.emissiveTexture.index : -1;
@@ -827,12 +1233,13 @@ export class MayHenVirtualVenueViewer {
                 m.name.includes('Mat_City_Tower_Glass') ||
                 m.name.includes('Mat_City_Shophouse_Facade') ||
                 m.name.includes('Mat_City_Lamp_Glow') ||
-                m.name.includes('Mat_City_Shopfront_Glass')
+                m.name.includes('Mat_City_Shopfront_Glass') ||
+                m.name.includes('Mat_City_Boutique_Signs')
             ));
             const isShopfrontGlass = Boolean(m.name && m.name.includes('Mat_City_Shopfront_Glass'));
             const isPhotoMat = Boolean(m.name && m.name.includes('Mat_Couple_Photo'));
             const finalEmissive = isShopfrontGlass
-                ? [Math.min(0.92, scaledEmissive[0] * 0.45), Math.min(0.68, scaledEmissive[1] * 0.42), Math.min(0.36, scaledEmissive[2] * 0.35)]
+                ? [Math.min(0.95, scaledEmissive[0] * 0.72), Math.min(0.76, scaledEmissive[1] * 0.68), Math.min(0.45, scaledEmissive[2] * 0.62)]
                 : (isPhotoMat ? scaledEmissive.map((v) => v * 0.45) : scaledEmissive);
             const finalBase = isPhotoMat
                 ? [baseColorFactor[0] * 0.80, baseColorFactor[1] * 0.80, baseColorFactor[2] * 0.80, baseColorFactor[3]]
@@ -848,6 +1255,7 @@ export class MayHenVirtualVenueViewer {
                 alphaCutoff: m.alphaCutoff ?? 0.5,
                 alphaMode,
                 isCityNightMat,
+                isMirrorFloor: Boolean(m.name && m.name.includes('Mat_Red_Carpet_Royal')),
                 baseTex: baseTexIdx >= 0 ? this.textures[baseTexIdx] : null,
                 emissiveTex: emTexIdx >= 0 ? this.textures[emTexIdx] : null,
                 normalTex: normTexIdx >= 0 ? this.textures[normTexIdx] : null,
@@ -865,6 +1273,7 @@ export class MayHenVirtualVenueViewer {
             alphaCutoff: 0.5,
             alphaMode: 0,
             isCityNightMat: false,
+            isMirrorFloor: false,
             baseTex: null, emissiveTex: null, normalTex: null, mrTex: null,
         };
     }
@@ -990,14 +1399,215 @@ export class MayHenVirtualVenueViewer {
             normalMat: new Float32Array(9),
             hidden: n.name && (n.name.startsWith('NavBounds') || n.name.startsWith('Zone_')),
             phaseHidden: false,
-            castsShadow: !(n.name && (n.name.startsWith('City_Master_') || n.name.startsWith('Stage_BeamCone') || n.name.startsWith('Stage_GoboLight'))),
+            castsShadow: !(n.name && (n.name.startsWith('City_Master_') || n.name.startsWith('Stage_BeamCone') || n.name.startsWith('Stage_GoboLight') || n.name.startsWith('Stage_SparkPlume'))),
         }));
 
         const hasParent = new Set();
         this.nodes.forEach((n) => n.children.forEach((c) => hasParent.add(c)));
         this.rootNodeIndices = this.nodes.map((_, i) => i).filter((i) => !hasParent.has(i));
         this.metrics.nodeCount = this.nodes.length;
+
+        // Index Animated Downtown Traffic Cars & Moving-Head Stage Beams for Living V4 World!
+        this.trafficNodes = [];
+        this.movingBeamNodes = [];
+        for (const n of this.nodes) {
+            if (n.name.startsWith('City_TrafficCar_')) {
+                const tag = n.name.replace('City_TrafficCar_', '');
+                const axis = (tag.startsWith('S') || tag.startsWith('N')) ? 'x' : 'z';
+                const dir = (tag === 'S1' || tag === 'N1' || tag === 'E1') ? 1 : -1;
+                const speed = (tag === 'S1' || tag === 'E1') ? 7.2 : 5.8;
+                const minV = axis === 'x' ? -56.0 : -30.0;
+                const maxV = axis === 'x' ? 56.0 : 44.0;
+                this.trafficNodes.push({ node: n, axis, dir, speed, minV, maxV, startVal: axis === 'x' ? n.translation[0] : n.translation[2] });
+            } else if (n.name.startsWith('Stage_MovingBeam_')) {
+                this.movingBeamNodes.push({ node: n, baseRot: new Float32Array(n.rotation), idx: this.movingBeamNodes.length });
+            }
+        }
+        this._initInteractiveHotspots();
         this._updateWorldMatrices();
+    }
+
+    _initInteractiveHotspots() {
+        // Exact 3D clickable hotspots (glTF Y-up: X, Y=height, Z=-blenderY)
+        this.interactiveHotspots = [
+            { id: 'qr_kiosk', type: 'qr', label: 'Quầy Lễ Tân & Kiosk Quét Mã QR Check-In', pos: [-4.6, 1.15, 17.0], r: 2.35 },
+            { id: 'stage_ceremony', type: 'stage', label: 'Sân Khấu Lễ Tân Hôn — Cô Dâu & Chú Rể', pos: [0.0, 1.85, -9.45], r: 2.65 },
+            { id: 'stage_cake', type: 'stage', label: 'Bánh Cưới 5 Tầng & Tháp Champagne', pos: [-3.45, 1.55, -9.20], r: 1.35 },
+            { id: 'photobooth', type: 'album', label: 'Khu Chụp Ảnh Photobooth & Album Cưới HD', pos: [5.2, 1.35, 16.0], r: 2.15, photoIdx: 0 },
+            // 9 Clickable Wedding Portraits (Plaza, Foyer Gallery, Hall Walls & Stage!)
+            { id: 'photo_1', type: 'album', label: 'Xem Album Ảnh Cưới HD #1', pos: [-6.8, 1.4, 25.4], r: 1.25, photoIdx: 0 },
+            { id: 'photo_2', type: 'album', label: 'Xem Album Ảnh Cưới HD #2', pos: [-6.8, 1.4, 22.4], r: 1.25, photoIdx: 1 },
+            { id: 'photo_3', type: 'album', label: 'Xem Album Ảnh Cưới HD #3', pos: [6.8, 1.4, 25.4], r: 1.25, photoIdx: 2 },
+            { id: 'photo_4', type: 'album', label: 'Xem Album Ảnh Cưới HD #4', pos: [6.8, 1.4, 22.4], r: 1.25, photoIdx: 3 },
+            { id: 'photo_5', type: 'album', label: 'Xem Bộ Ảnh Gallery Sảnh Lễ Tân', pos: [-8.9, 2.4, 16.8], r: 2.1, photoIdx: 4 },
+            { id: 'photo_6', type: 'album', label: 'Xem Đại Tranh Cưới Sân Khấu', pos: [-4.12, 2.55, -11.28], r: 1.4, photoIdx: 5 },
+            { id: 'photo_7', type: 'album', label: 'Xem Đại Tranh Cưới Sân Khấu', pos: [4.12, 2.55, -11.28], r: 1.4, photoIdx: 6 },
+        ];
+        // Add all 16 clickable 5-Star Banquet Tables!
+        const tXs = [-6.65, -3.15, 3.15, 6.65];
+        const tZs = [10.40, 6.50, 2.60, -1.30];
+        let tNum = 0;
+        for (const tz of tZs) {
+            for (const tx of tXs) {
+                tNum++;
+                this.interactiveHotspots.push({
+                    id: `table_${tNum}`,
+                    type: 'table',
+                    tableNum: tNum,
+                    label: `Bàn Tiệc VIP #${String(tNum).padStart(2, '0')} — Xem Thực Đơn & Ngồi Vào Bàn`,
+                    pos: [tx, 0.92, tz],
+                    r: 1.15,
+                });
+            }
+        }
+    }
+
+    _updateLivingWorld(nowSec) {
+        // 1. Drive 6 Downtown Cars continuously along all 4 City Boulevards!
+        for (const tc of this.trafficNodes) {
+            const span = tc.maxV - tc.minV;
+            let raw = tc.startVal + tc.dir * tc.speed * nowSec - tc.minV;
+            raw = ((raw % span) + span) % span;
+            const val = tc.minV + raw;
+            if (tc.axis === 'x') tc.node.translation[0] = val;
+            else tc.node.translation[2] = val;
+        }
+        // 2. Smoothly sweep 4 Moving-Head Stage Concert Beams across the Starlight Ceiling!
+        for (const mb of this.movingBeamNodes) {
+            const swing = Math.sin(nowSec * 0.72 + mb.idx * 1.45) * 0.22;
+            const half = swing * 0.5;
+            const sz = Math.sin(half), cz = Math.cos(half);
+            // Multiply base quaternion by small local Z-swing
+            const bx = mb.baseRot[0], by = mb.baseRot[1], bz = mb.baseRot[2], bw = mb.baseRot[3];
+            mb.node.rotation[0] = bx * cz - by * sz;
+            mb.node.rotation[1] = by * cz + bx * sz;
+            mb.node.rotation[2] = bz * cz + bw * sz;
+            mb.node.rotation[3] = bw * cz - bz * sz;
+        }
+    }
+
+    triggerCelebrationBurst() {
+        this.celebrationUntilMs = performance.now() + 9000;
+        this._playSparkleChime();
+    }
+
+    sitAtTable(tableNum) {
+        const hs = this.interactiveHotspots.find((h) => h.type === 'table' && h.tableNum === tableNum);
+        if (!hs) return;
+        const [tx, , tz] = hs.pos;
+        // Position seated camera nicely on south-side Chiavari chair looking straight up toward Ceremony Stage!
+        const seatX = tx + (tx < 0 ? 0.85 : -0.85);
+        const seatZ = tz + 0.72;
+        this.camera.pos = [seatX, 1.24, seatZ];
+        // Aim directly toward Bride & Groom on Stage (0, 1.65, -9.45)
+        const dx = 0.0 - seatX;
+        const dz = -9.45 - seatZ;
+        this.camera.yaw = Math.atan2(-dx, -dz);
+        this.camera.pitch = 0.06;
+        this.camera.freeFlyOverview = false;
+        this.seatedMode = true;
+        if (this.cinematicTourActive) this.setCinematicTour(false);
+        this._detectActiveZone();
+    }
+
+    setAudioEnabled(enabled) {
+        const next = Boolean(enabled);
+        if (next && !this.audioEl) {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                this.audioCtx = new AudioCtx();
+                this.audioEl = new Audio(this.audioUrl);
+                this.audioEl.loop = true;
+                this.audioEl.crossOrigin = 'anonymous';
+                const src = this.audioCtx.createMediaElementSource(this.audioEl);
+                this.audioFilter = this.audioCtx.createBiquadFilter();
+                this.audioFilter.type = 'lowpass';
+                this.audioFilter.frequency.value = 2400;
+                this.audioGain = this.audioCtx.createGain();
+                this.audioGain.gain.value = 0.45;
+                src.connect(this.audioFilter);
+                this.audioFilter.connect(this.audioGain);
+                this.audioGain.connect(this.audioCtx.destination);
+            } catch (_) {
+                this.audioEnabled = false;
+                this.onAudioChange(false);
+                return;
+            }
+        }
+        this.audioEnabled = next;
+        if (this.audioCtx && this.audioEl) {
+            if (next) {
+                this.audioCtx.resume?.();
+                this.audioEl.play?.().catch(() => {});
+            } else {
+                this.audioEl.pause?.();
+            }
+        }
+        this.onAudioChange(this.audioEnabled);
+    }
+
+    _updateSpatialAudio() {
+        if (!this.audioEnabled || !this.audioFilter || !this.audioGain || !this.audioCtx) return;
+        // Distance to Grand Ballroom Sound Stage Center (0, 1.6, -2.5)
+        const dist = Math.hypot(this.camera.pos[0], this.camera.pos[2] - (-2.5));
+        const insideHall = this.camera.pos[2] < 13.5 && Math.abs(this.camera.pos[0]) < 9.5;
+        const targetFreq = insideHall ? 18500 : Math.max(1150, 5200 - dist * 130);
+        const targetGain = insideHall ? Math.max(0.55, 0.88 - dist * 0.015) : Math.max(0.18, 0.56 - dist * 0.011);
+        const t = this.audioCtx.currentTime;
+        this.audioFilter.frequency.setTargetAtTime(targetFreq, t, 0.15);
+        this.audioGain.gain.setTargetAtTime(targetGain, t, 0.15);
+    }
+
+    _playSparkleChime() {
+        if (!this.audioEnabled || !this.audioCtx) return;
+        try {
+            const now = this.audioCtx.currentTime;
+            [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+                const osc = this.audioCtx.createOscillator();
+                const g = this.audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(freq, now + i * 0.07);
+                g.gain.setValueAtTime(0.001, now + i * 0.07);
+                g.gain.exponentialRampToValueAtTime(0.09, now + i * 0.07 + 0.03);
+                g.gain.exponentialRampToValueAtTime(0.0008, now + i * 0.07 + 0.55);
+                osc.connect(g);
+                g.connect(this.audioCtx.destination);
+                osc.start(now + i * 0.07);
+                osc.stop(now + i * 0.07 + 0.58);
+            });
+        } catch (_) {}
+    }
+
+    _pickInteractiveObject(clientX, clientY) {
+        const rect = this.canvas.getBoundingClientRect();
+        if (rect.width < 10 || rect.height < 10) return null;
+        const ndcX = ((clientX - rect.left) / rect.width) * 2.0 - 1.0;
+        const ndcY = 1.0 - ((clientY - rect.top) / rect.height) * 2.0;
+
+        // Unproject far ray point using cached lastInvViewProj
+        const m = this.lastInvViewProj;
+        const fx = m[0] * ndcX + m[4] * ndcY + m[8] * 1.0 + m[12];
+        const fy = m[1] * ndcX + m[5] * ndcY + m[9] * 1.0 + m[13];
+        const fz = m[2] * ndcX + m[6] * ndcY + m[10] * 1.0 + m[14];
+        const fw = m[3] * ndcX + m[7] * ndcY + m[11] * 1.0 + m[15] || 1.0;
+
+        const ox = this.camera.pos[0], oy = this.camera.pos[1], oz = this.camera.pos[2];
+        let dx = fx / fw - ox, dy = fy / fw - oy, dz = fz / fw - oz;
+        const dLen = Math.hypot(dx, dy, dz) || 1.0;
+        dx /= dLen; dy /= dLen; dz /= dLen;
+
+        let best = null, bestT = 36.0;
+        for (const hs of this.interactiveHotspots) {
+            const cx = hs.pos[0] - ox, cy = hs.pos[1] - oy, cz = hs.pos[2] - oz;
+            const proj = cx * dx + cy * dy + cz * dz;
+            if (proj < 0.4 || proj > bestT) continue;
+            const perp2 = (cx * cx + cy * cy + cz * cz) - proj * proj;
+            if (perp2 <= hs.r * hs.r) {
+                bestT = proj;
+                best = hs;
+            }
+        }
+        return best;
     }
 
     _applyBusinessPhaseVisibility() {
@@ -1018,11 +1628,14 @@ export class MayHenVirtualVenueViewer {
         };
         this.metrics.businessPhase = phaseTitles[this.timePreset] || phaseTitles.NIGHT_20H;
 
+        const sparksOn = this.liveStreamActive || this.timePreset === 'NIGHT_20H' || this.timePreset === 'SUNSET_17H';
         for (const n of this.nodes) {
             if (n.name.startsWith('NPC_Ceremony_')) {
                 n.phaseHidden = !isCeremony;
             } else if (n.name.startsWith('NPC_Arrival_')) {
                 n.phaseHidden = !isArrival;
+            } else if (n.name.startsWith('Stage_SparkPlume_')) {
+                n.phaseHidden = !sparksOn;
             } else {
                 n.phaseHidden = false;
             }
@@ -1134,6 +1747,47 @@ export class MayHenVirtualVenueViewer {
     setLiveStreamActive(active) {
         this.liveStreamActive = Boolean(active);
         this.metrics.liveStreamActive = this.liveStreamActive;
+        this._applyBusinessPhaseVisibility();
+    }
+
+    setCinematicTour(active) {
+        this.cinematicTourActive = Boolean(active);
+        if (this.cinematicTourActive) {
+            this.tourTimeSec = 0;
+            this.camera.freeFlyOverview = true;
+        }
+        this.onTourChange(this.cinematicTourActive);
+    }
+
+    _stepCinematicTour(dt) {
+        if (!this.cinematicTourActive) return;
+        this.tourTimeSec += dt;
+        const wps = [
+            { pos: [-16.5, 18.5, 42.0], yaw: -0.38, pitch: -0.32 }, // Downtown Aerial Panorama
+            { pos: [-5.2,  2.4,  34.8], yaw: -0.24, pitch: -0.02 }, // Boulevard Bridal Maybach & Royal Arch
+            { pos: [0.0,   1.85, 25.0], yaw: 0.0,   pitch: 0.04  }, // Royal Plaza Front Entrance
+            { pos: [-0.8,  1.72, 18.8], yaw: 0.16,  pitch: 0.03  }, // Sheltered Foyer & 24K Dragon-Phoenix Gate
+            { pos: [0.0,   1.72, 9.2],  yaw: 0.0,   pitch: 0.05  }, // Grand Mirror Runway & Crystal Rain Dome
+            { pos: [0.0,   1.68, -2.2], yaw: 0.0,   pitch: 0.04  }, // Ceremony Stage & Cold Spark Fountains
+            { pos: [14.5,  17.5, 40.0], yaw: 0.36,  pitch: -0.32 }, // Return East City Skyline
+        ];
+        const segDur = 5.2;
+        const totalDur = segDur * wps.length;
+        const tLoop = this.tourTimeSec % totalDur;
+        const idx = Math.floor(tLoop / segDur);
+        const nxt = (idx + 1) % wps.length;
+        const u = (tLoop - idx * segDur) / segDur;
+        const s = u * u * (3.0 - 2.0 * u);
+        const a = wps[idx], b = wps[nxt];
+        this.camera.pos[0] = a.pos[0] + (b.pos[0] - a.pos[0]) * s;
+        this.camera.pos[1] = a.pos[1] + (b.pos[1] - a.pos[1]) * s;
+        this.camera.pos[2] = a.pos[2] + (b.pos[2] - a.pos[2]) * s;
+        let dyaw = b.yaw - a.yaw;
+        while (dyaw > Math.PI) dyaw -= Math.PI * 2;
+        while (dyaw < -Math.PI) dyaw += Math.PI * 2;
+        this.camera.yaw = a.yaw + dyaw * s;
+        this.camera.pitch = a.pitch + (b.pitch - a.pitch) * s;
+        this._detectActiveZone();
     }
 
     goToPresetCamera(presetId) {
@@ -1145,13 +1799,15 @@ export class MayHenVirtualVenueViewer {
             central_aisle: { pos: [0.0, 1.62, 9.5], yaw: 0.0, pitch: 0.02, overview: false },
             banquet_table: { pos: [-1.15, 1.48, 8.6], yaw: 0.62, pitch: -0.14, overview: false },
             ceremony_stage: { pos: [0.0, 1.64, -2.0], yaw: 0.0, pitch: 0.03, overview: false },
-            overview_city: { pos: [-19.2, 23.5, 43.2], yaw: -0.44, pitch: -0.38, overview: true },
+            overview_city: { pos: [-20.5, 20.5, 44.5], yaw: -0.44, pitch: -0.25, overview: true },
         };
         const p = presets[presetId] || presets.foyer_entrance;
         this.camera.pos = [...p.pos];
         this.camera.yaw = p.yaw;
         this.camera.pitch = p.pitch;
         this.camera.freeFlyOverview = Boolean(p.overview);
+        this.seatedMode = false;
+        if (this.cinematicTourActive) this.setCinematicTour(false);
         this._detectActiveZone();
         this.onCameraPreset(presetId);
     }
@@ -1164,6 +1820,7 @@ export class MayHenVirtualVenueViewer {
             this.canvas.width = w;
             this.canvas.height = h;
         }
+        this._resizePostTargets(this.canvas.width, this.canvas.height);
         this.gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     }
 
@@ -1175,15 +1832,21 @@ export class MayHenVirtualVenueViewer {
         });
         window.addEventListener('keyup', (e) => this.keys.delete(e.code));
 
-        let dragging = false, lastX = 0, lastY = 0;
+        let dragging = false, downX = 0, downY = 0, lastX = 0, lastY = 0;
         this.canvas.addEventListener('pointerdown', (e) => {
+            if (this.cinematicTourActive) this.setCinematicTour(false);
             dragging = true;
-            lastX = e.clientX;
-            lastY = e.clientY;
+            downX = lastX = e.clientX;
+            downY = lastY = e.clientY;
             this.canvas.setPointerCapture?.(e.pointerId);
         });
         this.canvas.addEventListener('pointermove', (e) => {
-            if (!dragging) return;
+            if (!dragging) {
+                const hovered = this._pickInteractiveObject(e.clientX, e.clientY);
+                this.canvas.style.cursor = hovered ? 'pointer' : 'grab';
+                this.onHoverHotspot(hovered);
+                return;
+            }
             const dx = e.clientX - lastX;
             const dy = e.clientY - lastY;
             lastX = e.clientX;
@@ -1191,9 +1854,15 @@ export class MayHenVirtualVenueViewer {
             this.camera.yaw -= dx * 0.0042;
             this.camera.pitch = Math.max(-0.72, Math.min(0.68, this.camera.pitch - dy * 0.0035));
         });
-        const stopDrag = () => { dragging = false; };
-        this.canvas.addEventListener('pointerup', stopDrag);
-        this.canvas.addEventListener('pointercancel', stopDrag);
+        this.canvas.addEventListener('pointerup', (e) => {
+            const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
+            dragging = false;
+            if (moved < 6) {
+                const picked = this._pickInteractiveObject(e.clientX, e.clientY);
+                if (picked) this.onSelectHotspot(picked);
+            }
+        });
+        this.canvas.addEventListener('pointercancel', () => { dragging = false; });
     }
 
     // ==================== EXACT 2D SPATIAL COLLISION & BOUNDARY ENFORCEMENT ====================
@@ -1305,6 +1974,8 @@ export class MayHenVirtualVenueViewer {
         if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) right -= 1;
 
         if (fwd === 0 && right === 0) return;
+        this.seatedMode = false;
+        if (this.cinematicTourActive) this.setCinematicTour(false);
 
         // Exit aerial overview cleanly back to Plaza ground if user starts walking with WASD
         if (this.camera.freeFlyOverview) {
@@ -1507,6 +2178,9 @@ export class MayHenVirtualVenueViewer {
         const lightProjMat = mat4Identity();
         const lightViewMat = mat4Identity();
         const lightViewProjMat = mat4Identity();
+        const reflViewMat = mat4Identity();
+        const reflViewProjMat = mat4Identity();
+        const reflInvViewProjMat = mat4Identity();
 
         let lastTime = performance.now();
         let frameCounter = 0;
@@ -1519,14 +2193,23 @@ export class MayHenVirtualVenueViewer {
             frameCounter++;
             fpsAccum += dt;
 
-            this._stepMovement(dt);
+            if (this.cinematicTourActive) {
+                this._stepCinematicTour(dt);
+            } else {
+                this._stepMovement(dt);
+            }
             this._evaluateAnimations(now / 1000);
+            this._updateLivingWorld(now / 1000);
             this._updateWorldMatrices();
             this._updateSkins();
             this._updateLiveStreamTexture(now / 1000);
+            this._updateSpatialAudio();
 
             const lp = this._getLightingParams();
             const useShadows = this.shadowSupported && this.qualityTier !== 'Lite';
+            const useBloom = this.bloomSupported && this.qualityTier !== 'Lite';
+            const useRefl = this.reflSupported && this.qualityTier !== 'Lite' && this.camera.pos[1] < 8.5;
+            const celebrateBoost = (now < this.celebrationUntilMs) ? 1.0 : 0.0;
 
             // ===== PASS 1: DIRECTIONAL SHADOW DEPTH MAP (2048x2048) =====
             if (useShadows) {
@@ -1571,7 +2254,7 @@ export class MayHenVirtualVenueViewer {
                 gl.viewport(0, 0, this.canvas.width, this.canvas.height);
             }
 
-            // ===== PASS 2: CAMERA & PROCEDURAL 360° ATMOSPHERIC SKY DOME =====
+            // ===== COMPUTE MAIN CAMERA MATRICES =====
             const aspect = this.canvas.width / Math.max(1, this.canvas.height);
             mat4Perspective(projMat, (this.camera.fovDeg * Math.PI) / 180, aspect, 0.14, 380.0);
             const cosP = Math.cos(this.camera.pitch), sinP = Math.sin(this.camera.pitch);
@@ -1584,52 +2267,11 @@ export class MayHenVirtualVenueViewer {
             mat4LookAt(viewMat, this.camera.pos, target, [0, 1, 0]);
             mat4Multiply(viewProjMat, projMat, viewMat);
             mat4Invert(invViewProjMat, viewProjMat);
-
-            gl.clear(gl.DEPTH_BUFFER_BIT);
-            gl.disable(gl.DEPTH_TEST);
-            gl.depthMask(false);
-            gl.useProgram(this.skyProg);
-            gl.uniformMatrix4fv(this.skyUniforms.u_invViewProj, false, invViewProjMat);
-            gl.uniform3fv(this.skyUniforms.u_cameraPos, this.camera.pos);
-            gl.uniform3fv(this.skyUniforms.u_skyZenith, lp.skyZenith);
-            gl.uniform3fv(this.skyUniforms.u_skyHorizon, lp.skyHorizon);
-            gl.uniform3fv(this.skyUniforms.u_skyGlow, lp.skyGlow);
-            gl.uniform3fv(this.skyUniforms.u_sunDir, lp.sunDir);
-            gl.uniform3fv(this.skyUniforms.u_sunColor, lp.sunColor);
-            gl.uniform1f(this.skyUniforms.u_starFactor, lp.starFactor);
-            gl.bindVertexArray(this.skyVao);
-            gl.drawArrays(gl.TRIANGLES, 0, 3);
-
-            // ===== PASS 3: OPAQUE + ALPHA-BLEND COOK-TORRANCE GGX PBR RENDER =====
-            gl.enable(gl.DEPTH_TEST);
-            gl.depthMask(true);
-            gl.disable(gl.CULL_FACE);
-            gl.useProgram(this.program);
-            gl.uniformMatrix4fv(this.uniforms.u_viewProj, false, viewProjMat);
-            gl.uniformMatrix4fv(this.uniforms.u_lightViewProj, false, lightViewProjMat);
-            gl.uniform3fv(this.uniforms.u_cameraPos, this.camera.pos);
-            gl.uniform3fv(this.uniforms.u_ambientColor, lp.ambient);
-            gl.uniform3fv(this.uniforms.u_skyZenith, lp.skyZenith);
-            gl.uniform3fv(this.uniforms.u_skyHorizon, lp.skyHorizon);
-            gl.uniform3fv(this.uniforms.u_fogColor, lp.fogColor);
-            gl.uniform1f(this.uniforms.u_fogDensity, lp.fogDensity);
-            gl.uniform3fv(this.uniforms.u_sunDir, lp.sunDir);
-            gl.uniform3fv(this.uniforms.u_sunColor, lp.sunColor);
-            gl.uniform1f(this.uniforms.u_chandelierBoost, lp.chandelierBoost);
-
-            if (useShadows) {
-                gl.activeTexture(gl.TEXTURE4);
-                gl.bindTexture(gl.TEXTURE_2D, this.shadowTex);
-                gl.uniform1i(this.uniforms.u_shadowMap, 4);
-                gl.uniform1i(this.uniforms.u_hasShadowMap, 1);
-            } else {
-                gl.uniform1i(this.uniforms.u_hasShadowMap, 0);
-            }
+            this.lastInvViewProj.set(invViewProjMat);
 
             let drawCalls = 0;
-            const blendQueue = [];
 
-            const drawPrimitive = (node, skin, prim, mat) => {
+            const drawPrimitive = (node, skin, prim, mat, isReflPass = false) => {
                 if (skin) {
                     gl.uniform1i(this.uniforms.u_isSkinned, 1);
                     gl.uniformMatrix4fv(this.uniforms.u_jointMats, false, skin.jointMatrices);
@@ -1641,7 +2283,6 @@ export class MayHenVirtualVenueViewer {
                 const isAnyLedMat = this.ledMaterialIndices.includes(prim.materialIdx);
                 const isLiveLed = this.liveStreamActive && isAnyLedMat;
                 if (isAnyLedMat) {
-                    // Matte black LED diode matrix prevents point lights from washing out screen text
                     gl.uniform4fv(this.uniforms.u_baseColorFactor, [0.05, 0.05, 0.05, 1.0]);
                     gl.uniform3fv(this.uniforms.u_emissiveFactor, isLiveLed ? [1.15, 1.15, 1.15] : [1.08, 1.08, 1.08]);
                     gl.uniform1f(this.uniforms.u_metallic, 0.0);
@@ -1656,6 +2297,7 @@ export class MayHenVirtualVenueViewer {
                 gl.uniform1f(this.uniforms.u_alphaCutoff, mat.alphaCutoff);
                 gl.uniform1i(this.uniforms.u_alphaMode, mat.alphaMode);
                 gl.uniform1f(this.uniforms.u_emissiveScale, mat.isCityNightMat ? lp.cityNightScale : 1.0);
+                gl.uniform1i(this.uniforms.u_isMirrorFloor, (!isReflPass && mat.isMirrorFloor) ? 1 : 0);
 
                 const activeBase = isLiveLed ? this.liveTex : mat.baseTex;
                 if (activeBase) {
@@ -1677,7 +2319,7 @@ export class MayHenVirtualVenueViewer {
                     gl.uniform1i(this.uniforms.u_hasEmissiveTex, 0);
                 }
 
-                if (mat.normalTex && this.qualityTier !== 'Lite') {
+                if (mat.normalTex && this.qualityTier !== 'Lite' && !isReflPass) {
                     gl.activeTexture(gl.TEXTURE2);
                     gl.bindTexture(gl.TEXTURE_2D, mat.normalTex);
                     gl.uniform1i(this.uniforms.u_normalTex, 2);
@@ -1701,6 +2343,131 @@ export class MayHenVirtualVenueViewer {
                 drawCalls++;
             };
 
+            // ===== PASS 1B: REAL-TIME PLANAR MIRROR REFLECTION PASS (HALF-RES, Y = 0.018m) =====
+            if (useRefl) {
+                const rCamPos = [this.camera.pos[0], 0.036 - this.camera.pos[1], this.camera.pos[2]];
+                const rTarget = [target[0], 0.036 - target[1], target[2]];
+                mat4LookAt(reflViewMat, rCamPos, rTarget, [0, 1, 0]);
+                mat4Multiply(reflViewProjMat, projMat, reflViewMat);
+                mat4Invert(reflInvViewProjMat, reflViewProjMat);
+
+                gl.bindFramebuffer(gl.FRAMEBUFFER, this.reflFbo);
+                gl.drawBuffers([gl.COLOR_ATTACHMENT0]);
+                gl.viewport(0, 0, this._bloomW, this._bloomH);
+                gl.clear(gl.DEPTH_BUFFER_BIT);
+                gl.disable(gl.DEPTH_TEST);
+                gl.depthMask(false);
+                gl.useProgram(this.skyProg);
+                gl.uniformMatrix4fv(this.skyUniforms.u_invViewProj, false, reflInvViewProjMat);
+                gl.uniform3fv(this.skyUniforms.u_cameraPos, rCamPos);
+                gl.uniform3fv(this.skyUniforms.u_skyZenith, lp.skyZenith);
+                gl.uniform3fv(this.skyUniforms.u_skyHorizon, lp.skyHorizon);
+                gl.uniform3fv(this.skyUniforms.u_skyGlow, lp.skyGlow);
+                gl.uniform3fv(this.skyUniforms.u_sunDir, lp.sunDir);
+                gl.uniform3fv(this.skyUniforms.u_sunColor, lp.sunColor);
+                gl.uniform1f(this.skyUniforms.u_starFactor, lp.starFactor);
+                gl.bindVertexArray(this.skyVao);
+                gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+                gl.enable(gl.DEPTH_TEST);
+                gl.depthMask(true);
+                gl.disable(gl.CULL_FACE);
+                gl.disable(gl.BLEND);
+                gl.useProgram(this.program);
+                gl.uniformMatrix4fv(this.uniforms.u_viewProj, false, reflViewProjMat);
+                gl.uniformMatrix4fv(this.uniforms.u_lightViewProj, false, lightViewProjMat);
+                gl.uniform3fv(this.uniforms.u_cameraPos, rCamPos);
+                gl.uniform3fv(this.uniforms.u_ambientColor, lp.ambient);
+                gl.uniform3fv(this.uniforms.u_skyZenith, lp.skyZenith);
+                gl.uniform3fv(this.uniforms.u_skyHorizon, lp.skyHorizon);
+                gl.uniform3fv(this.uniforms.u_fogColor, lp.fogColor);
+                gl.uniform1f(this.uniforms.u_fogDensity, lp.fogDensity);
+                gl.uniform3fv(this.uniforms.u_sunDir, lp.sunDir);
+                gl.uniform3fv(this.uniforms.u_sunColor, lp.sunColor);
+                gl.uniform1f(this.uniforms.u_chandelierBoost, lp.chandelierBoost);
+                gl.uniform1i(this.uniforms.u_hasShadowMap, 0);
+                gl.uniform1i(this.uniforms.u_hasReflTex, 0);
+                gl.uniform1f(this.uniforms.u_clipPlaneY, 0.04);
+
+                for (const node of this.nodes) {
+                    if (node.meshIdx < 0 || node.hidden || node.phaseHidden) continue;
+                    // Skip ground decks & outer city towers in indoor mirror reflection pass for speed & zero artifacts
+                    if (node.name.startsWith('Floor_') || node.name.startsWith('Plaza_Granite') || node.name.startsWith('Hall_Interior') || node.name.startsWith('City_Master_') || node.name.startsWith('City_Road_')) continue;
+                    const mesh = this.meshes[node.meshIdx];
+                    if (!mesh) continue;
+                    const skin = node.skinIdx >= 0 ? this.skins[node.skinIdx] : null;
+                    for (const prim of mesh.primitives) {
+                        const mat = this.materials[prim.materialIdx] || this.defaultMaterial;
+                        if (mat.alphaMode === 2 || mat.isMirrorFloor) continue;
+                        drawPrimitive(node, skin, prim, mat, true);
+                    }
+                }
+            }
+
+            // ===== PASS 2: CAMERA & PROCEDURAL 360° ATMOSPHERIC SKY DOME =====
+            if (useBloom) {
+                gl.bindFramebuffer(gl.FRAMEBUFFER, this.sceneFbo);
+                gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+                gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+            } else {
+                gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+                gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+            }
+
+            gl.clear(gl.DEPTH_BUFFER_BIT);
+            gl.disable(gl.DEPTH_TEST);
+            gl.depthMask(false);
+            gl.useProgram(this.skyProg);
+            gl.uniformMatrix4fv(this.skyUniforms.u_invViewProj, false, invViewProjMat);
+            gl.uniform3fv(this.skyUniforms.u_cameraPos, this.camera.pos);
+            gl.uniform3fv(this.skyUniforms.u_skyZenith, lp.skyZenith);
+            gl.uniform3fv(this.skyUniforms.u_skyHorizon, lp.skyHorizon);
+            gl.uniform3fv(this.skyUniforms.u_skyGlow, lp.skyGlow);
+            gl.uniform3fv(this.skyUniforms.u_sunDir, lp.sunDir);
+            gl.uniform3fv(this.skyUniforms.u_sunColor, lp.sunColor);
+            gl.uniform1f(this.skyUniforms.u_starFactor, lp.starFactor);
+            gl.bindVertexArray(this.skyVao);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+            // ===== PASS 3: OPAQUE + ALPHA-BLEND COOK-TORRANCE GGX PBR RENDER =====
+            gl.enable(gl.DEPTH_TEST);
+            gl.depthMask(true);
+            gl.disable(gl.CULL_FACE);
+            gl.useProgram(this.program);
+            gl.uniformMatrix4fv(this.uniforms.u_viewProj, false, viewProjMat);
+            gl.uniformMatrix4fv(this.uniforms.u_lightViewProj, false, lightViewProjMat);
+            gl.uniformMatrix4fv(this.uniforms.u_reflViewProj, false, reflViewProjMat);
+            gl.uniform3fv(this.uniforms.u_cameraPos, this.camera.pos);
+            gl.uniform3fv(this.uniforms.u_ambientColor, lp.ambient);
+            gl.uniform3fv(this.uniforms.u_skyZenith, lp.skyZenith);
+            gl.uniform3fv(this.uniforms.u_skyHorizon, lp.skyHorizon);
+            gl.uniform3fv(this.uniforms.u_fogColor, lp.fogColor);
+            gl.uniform1f(this.uniforms.u_fogDensity, lp.fogDensity);
+            gl.uniform3fv(this.uniforms.u_sunDir, lp.sunDir);
+            gl.uniform3fv(this.uniforms.u_sunColor, lp.sunColor);
+            gl.uniform1f(this.uniforms.u_chandelierBoost, lp.chandelierBoost);
+            gl.uniform1f(this.uniforms.u_clipPlaneY, -100.0);
+
+            if (useShadows) {
+                gl.activeTexture(gl.TEXTURE4);
+                gl.bindTexture(gl.TEXTURE_2D, this.shadowTex);
+                gl.uniform1i(this.uniforms.u_shadowMap, 4);
+                gl.uniform1i(this.uniforms.u_hasShadowMap, 1);
+            } else {
+                gl.uniform1i(this.uniforms.u_hasShadowMap, 0);
+            }
+
+            if (useRefl) {
+                gl.activeTexture(gl.TEXTURE5);
+                gl.bindTexture(gl.TEXTURE_2D, this.reflTex);
+                gl.uniform1i(this.uniforms.u_reflTex, 5);
+                gl.uniform1i(this.uniforms.u_hasReflTex, 1);
+            } else {
+                gl.uniform1i(this.uniforms.u_hasReflTex, 0);
+            }
+
+            const blendQueue = [];
+
             gl.disable(gl.BLEND);
             for (const node of this.nodes) {
                 if (node.meshIdx < 0 || node.hidden || node.phaseHidden) continue;
@@ -1712,7 +2479,7 @@ export class MayHenVirtualVenueViewer {
                     if (mat.alphaMode === 2) {
                         blendQueue.push({ node, skin, prim, mat });
                     } else {
-                        drawPrimitive(node, skin, prim, mat);
+                        drawPrimitive(node, skin, prim, mat, false);
                     }
                 }
             }
@@ -1722,10 +2489,74 @@ export class MayHenVirtualVenueViewer {
                 gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
                 gl.depthMask(false);
                 for (const item of blendQueue) {
-                    drawPrimitive(item.node, item.skin, item.prim, item.mat);
+                    drawPrimitive(item.node, item.skin, item.prim, item.mat, false);
                 }
                 gl.depthMask(true);
                 gl.disable(gl.BLEND);
+            }
+
+            // ===== PASS 3B: REAL-TIME 3D ROSE PETALS, GOLDEN BOKEH, COLD SPARKS & SKYLINE FIREWORKS =====
+            if (this.particleVao && this.particleCount > 0) {
+                const sparksOn = (this.liveStreamActive || this.timePreset === 'NIGHT_20H' || this.timePreset === 'SUNSET_17H') ? 1.0 : 0.0;
+                const fireworksOn = (this.liveStreamActive || this.timePreset === 'NIGHT_20H') ? 1.0 : 0.0;
+                gl.enable(gl.DEPTH_TEST);
+                gl.depthMask(false);
+                gl.enable(gl.BLEND);
+                gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+                gl.useProgram(this.particleProg);
+                gl.uniformMatrix4fv(this.particleUniforms.u_viewProj, false, viewProjMat);
+                gl.uniform1f(this.particleUniforms.u_time, now / 1000);
+                gl.uniform1f(this.particleUniforms.u_sparkActive, sparksOn);
+                gl.uniform1f(this.particleUniforms.u_fireworkActive, fireworksOn);
+                gl.uniform1f(this.particleUniforms.u_celebrateBoost, celebrateBoost);
+                gl.uniform1f(this.particleUniforms.u_viewportH, this.canvas.height);
+                gl.bindVertexArray(this.particleVao);
+                gl.drawArrays(gl.POINTS, 0, this.particleCount);
+                drawCalls++;
+                gl.depthMask(true);
+                gl.disable(gl.BLEND);
+            }
+
+            // ===== PASS 4: SELECTIVE HDR GAUSSIAN BLOOM & CINEMATIC COMPOSITE =====
+            if (useBloom) {
+                gl.disable(gl.DEPTH_TEST);
+                gl.depthMask(false);
+                gl.disable(gl.BLEND);
+                gl.useProgram(this.blurProg);
+                gl.bindVertexArray(this.skyVao);
+                gl.viewport(0, 0, this._bloomW, this._bloomH);
+
+                // 2 Ping-Pong Separable Gaussian Blur Iterations (Wide Creamy Halo!)
+                let srcTex = this.sceneBrightTex;
+                for (let bPass = 0; bPass < 2; bPass++) {
+                    gl.bindFramebuffer(gl.FRAMEBUFFER, this.bloomFboA);
+                    gl.activeTexture(gl.TEXTURE0);
+                    gl.bindTexture(gl.TEXTURE_2D, srcTex);
+                    gl.uniform1i(this.blurUniforms.u_tex, 0);
+                    gl.uniform2f(this.blurUniforms.u_step, (1.45 + bPass * 0.65) / this._bloomW, 0.0);
+                    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+                    gl.bindFramebuffer(gl.FRAMEBUFFER, this.bloomFboB);
+                    gl.bindTexture(gl.TEXTURE_2D, this.bloomTexA);
+                    gl.uniform2f(this.blurUniforms.u_step, 0.0, (1.45 + bPass * 0.65) / this._bloomH);
+                    gl.drawArrays(gl.TRIANGLES, 0, 3);
+                    srcTex = this.bloomTexB;
+                }
+
+                // Final Composite onto Screen
+                gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+                gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+                gl.useProgram(this.compProg);
+                gl.activeTexture(gl.TEXTURE0);
+                gl.bindTexture(gl.TEXTURE_2D, this.sceneColorTex);
+                gl.uniform1i(this.compUniforms.u_sceneTex, 0);
+                gl.activeTexture(gl.TEXTURE1);
+                gl.bindTexture(gl.TEXTURE_2D, this.bloomTexB);
+                gl.uniform1i(this.compUniforms.u_bloomTex, 1);
+                const bloomAmp = (this.timePreset === 'NIGHT_20H' || this.timePreset === 'SUNSET_17H') ? 0.68 : 0.42;
+                gl.uniform1f(this.compUniforms.u_bloomStrength, bloomAmp);
+                gl.drawArrays(gl.TRIANGLES, 0, 3);
+                drawCalls += 5;
             }
 
             this._renderMinimap();

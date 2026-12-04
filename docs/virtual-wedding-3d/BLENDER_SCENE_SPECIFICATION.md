@@ -1,7 +1,7 @@
-# ĐẶC TẢ KỸ THUẬT CẢNH BLENDER, ĐÔ THỊ 360° & RANH GIỚI DI CHUYỂN (V2 CITY-CENTER SPECIFICATION)
+# ĐẶC TẢ KỸ THUẬT CẢNH BLENDER, ĐÔ THỊ 360° & TƯƠNG TÁC METAVERSE V4 (V4 LIVING CINEMA SPECIFICATION)
 
-## 1. Hệ Tọa Độ, Đơn Vị Đo & Cấu Trúc Không Gian Đô Thị 360°
-- **Phần mềm dựng gốc:** Blender `5.2.3 LTS` (xuất `glTF 2.0 Binary .glb` nén texture WebP 86% + tệp va chạm `venue_colliders.json`).
+## 1. Hệ Tọa Độ, Đơn Vị Đo & Cấu Trúc Không Gian Đô Thị 360° Sống Động
+- **Phần mềm dựng gốc:** Blender `5.2.3 LTS` (xuất `glTF 2.0 Binary .glb` nén texture WebP 86% + gộp trùng texture theo SHA-256 + tệp va chạm `venue_colliders.json`).
 - **Hệ đơn vị:** `Metric` (`Unit Scale = 1.000`, `1 Blender Unit = 1,00 mét`).
 - **Quy ước trục tọa độ (Blender Z-up → WebGL glTF Y-up: `z_webgl = -y_blender`)**:
   - **Vòng Đô thị 360° (`X, Y ∈ [-210m, +210m]`):** 4 đại lộ nhựa đường bao quanh quảng trường (`Y = -36m`, `Y = +22m`, `X = ±24m`), vỉa hè đá granite, hàng cây xanh 216 lá/cây, 20 cột đèn 2 tay cổ điển, 21 nhà phố Tân Cổ Điển (Vòng 1), 31 tòa cao ốc chọc trời cao đến `108m` (Vòng 2) và Xe Hoa Cô Dâu đỗ ngay mặt tiền đại lộ Nam (`Y = -34.2m`).
@@ -31,4 +31,16 @@ Tệp `public/assets/virtual-venues/royal-crimson-marquee/v1/venue_colliders.jso
 | `MORNING_08H` (`08:00`) | **GUEST_ARRIVAL** (Đón khách Tiền sảnh) | Nắng sáng trong xanh, đèn cao ốc tắt dần (`15%`) | **Bật Cô Dâu & Chú Rể đón khách tại Photobooth Tiền sảnh** (`NPC_Arrival_*`), ẩn nhóm sân khấu (`NPC_Ceremony_*`) |
 | `NOON_12H` (`12:00`) | **CEREMONY** (Cử hành Lễ Tân Hôn) | Nắng trưa rực rỡ ngoài phố, đèn cao ốc tắt (`8%`) | Cô Dâu & Chú Rể tiến lên Sân khấu chính + Ban nhạc biểu diễn + Khách ngồi bàn tiệc (`NPC_Ceremony_*`), ẩn `NPC_Arrival_*` |
 | `SUNSET_17H` (`17:00`) | **BANQUET** (Tiệc Hoàng Hôn) | Hoàng hôn cam hổ phách rực rỡ, đèn thành phố bật `95%` | Ánh nắng xiên vàng ấm hòa quyện đèn chùm pha lê, giữ nguyên tổ chức Nghi lễ & Tiệc |
-| `NIGHT_20H` (`20:00`) | **GALA** (Dạ Tiệc Đêm Thành Phố) | Bầu trời đêm có sao, toàn bộ 52 tòa nhà & đèn đường sáng ấm áp | 8 đèn chùm pha lê + trần sao + 2 màn LED 16:9 rực rỡ nổi bật giữa trung tâm thành phố |
+| `NIGHT_20H` (`20:00`) | **GALA** (Dạ Tiệc Đêm Thành Phố) | Bầu trời đêm có sao + **Pháo hoa 3D nở rực trên bầu trời cao ốc** + 6 xe chạy quanh 4 đại lộ + 52 tòa nhà lên đèn | 8 đèn chùm pha lê + trần sao + 4 đèn Moving-Head quét nhịp + MC cầm micro + 12 khách ngồi bàn tiệc + 2 màn LED 16:9 rực rỡ |
+
+---
+
+## 4. Kiến Trúc Điện Ảnh Sống & Tương Tác Trực Tiếp V4 (`mayhen-webgl-glb-viewer.js` & `walkthrough-demo.html`)
+1. **Phản Chiếu Gương Mặt Phẳng Thời Gian Thực (Pass 1B Planar Mirror Reflection):** Phản chiếu camera qua mặt phẳng `y = 0.018m` vào bộ đệm FBO bán phân giải, chiếu UV chính xác lên vật liệu `Mat_Red_Carpet_Royal` với lớp phủ ruby bóng gương — loại bỏ hoàn toàn vệt lóa trắng giả và soi ngược sắc nét đèn chùm, vòm sân khấu và trụ hoa.
+2. **Đô Thị Sống & Pháo Hoa Bầu Trời 3D:** 6 xe sedan (`City_TrafficCar_S1/S2/N1/N2/W1/E1`) chạy liên tục quanh 4 đại lộ, 4 đèn sân khấu `Stage_MovingBeam_01..04` quét nhịp nhàng, cùng 360 hạt pháo hoa 3D (6 chùm nở xen kẽ trên bầu trời cao ốc) và mái rạp ngoài gắn sống nóc & thanh gân vàng 24K.
+3. **Click Raycasting 3D (27 Điểm Chạm) & 4 Modal Tương Tác Quiet Luxury:**
+   - **Quầy Lễ Tân / Kiosk QR (`qr`):** Mở mã VietQR mừng cưới & Sổ Lưu Bút trực tuyến (gửi lời chúc thả bong bóng vàng bay lên trời + bắn pháo hoa).
+   - **16 Bàn Tiệc VIP (`table_1..16`):** Xem Thực đơn Hoàng Gia 6 món và nút **"Ngồi Vào Bàn Tiệc"** (`sitAtTable`, hạ mắt nhìn về `1.24m` hướng thẳng Sân khấu; nhấn WASD tự động đứng dậy mượt mà).
+   - **Photobooth & 7 Đại Tranh Cưới (`album`):** Mở Lightbox HD duyệt mượt 7 ảnh cưới cục bộ trong `media/*.webp`.
+   - **Sân Khấu & Bánh Cưới (`stage`):** Khai hỏa Pháo Điện & Pháo Hoa Thành Phố, bật/tắt Livestream LED 16:9 và gửi nhanh lời chúc.
+4. **Âm Thanh Không Gian 3D Web Audio API (`100% Local`):** Nạp `media/wedding-bgm.mp3` đi qua bộ lọc `BiquadFilterNode (lowpass)` và `GainNode` tự động trầm ấm/nhỏ dần ngoài Quảng trường và trong trẻo vang rộng khi bước qua Cổng Rồng Phượng vào Đại sảnh, kèm chuông lấp lánh tổng hợp khi chúc phúc.

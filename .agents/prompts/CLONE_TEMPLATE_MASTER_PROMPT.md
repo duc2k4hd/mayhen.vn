@@ -9,10 +9,10 @@
 > **Chỉ sửa duy nhất tại đây:** Mọi thông tin thay đổi theo từng lần clone (`url_tham_chieu`, `ten_mau`, `slug`, `category`, `tier`, `dau_ra`) đều nằm gọn trong khối này. Toàn bộ phần đặc tả kỹ thuật phía dưới (Mục 1 -> Mục 13) chỉ dùng ký hiệu tham chiếu tự động (`{slug}`, `{ten_mau}`, `{tier}`), **không cần kéo xuống dưới tìm sửa thêm bất kỳ dòng nào**.
 
 ```yaml
-url_tham_chieu: "https://hwd.happyweddingday.vn/loture-vip"   # URL mẫu cần clone
-ten_mau: "Vạn Sắc Hoa Chung Một Mùa"                        # Tên mẫu hiển thị trên Mây Hẹn
-slug: "hoa-linh-lan-cho-ngay-cuoi"                           # Slug thư mục & route (kebab-case)
-category: "modern"                                      # luxury (Sang trọng) | minimal (Tối giản7) | romantic (Lãng mạn) | traditional (Truyền thống) | modern (Hiện đại)
+url_tham_chieu: "https://songhy.online/invite/thien-nga-do"   # URL mẫu cần clone
+ten_mau: "Đóm Lửa Nhỏ Sưởi Thiên Thu"                        # Tên mẫu hiển thị trên Mây Hẹn
+slug: "dom-lua-nho-soi-thien-thu"                           # Slug thư mục & route (kebab-case)
+category: "romantic"                                      # luxury (Sang trọng) | minimal (Tối giản7) | romantic (Lãng mạn) | traditional (Truyền thống) | modern (Hiện đại)
 tier: "premium"                                            # free | premium | pro | vip
 dau_ra: "repo"                                          # repo (tích hợp + seeder) | zip (đóng gói ZIP) | both (cả hai)
 ```

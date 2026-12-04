@@ -4,15 +4,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <link rel="icon" href="data:,">
-    <title>Mây Hẹn 3D — Đám Cưới Hoàng Gia Trung Tâm Thành Phố (Royal Crimson Plaza V2)</title>
+    <title>Mây Hẹn 3D — Cung Điện Tiệc Cưới Hoàng Gia Trung Tâm Thành Phố (V4 Living Cinema)</title>
     <style>
         :root {
             --mayhen-3d-bg: #0D0B0D;
-            --mayhen-3d-panel: rgba(20, 15, 16, 0.86);
-            --mayhen-3d-border: rgba(212, 175, 55, 0.42);
+            --mayhen-3d-panel: rgba(20, 15, 16, 0.88);
+            --mayhen-3d-border: rgba(212, 175, 55, 0.44);
             --mayhen-3d-gold: #D4AF37;
-            --mayhen-3d-gold-soft: #F0D58C;
+            --mayhen-3d-gold-soft: #F3D992;
             --mayhen-3d-crimson: #7D1024;
+            --mayhen-3d-crimson-deep: #4A0915;
             --mayhen-3d-ivory: #FAF6F0;
             --mayhen-3d-muted: #C7BBAE;
         }
@@ -43,15 +44,15 @@
 
         .mayhen_invitation_3d_topbar {
             position: fixed;
-            top: 12px;
+            top: 10px;
             left: 12px;
             right: 12px;
             display: flex;
             flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
-            gap: 10px;
-            padding: 10px 16px;
+            gap: 8px;
+            padding: 7px 12px;
             background: var(--mayhen-3d-panel);
             border: 1px solid var(--mayhen-3d-border);
             border-radius: 14px;
@@ -61,39 +62,47 @@
         .mayhen_invitation_3d_brand {
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 9px;
+            min-width: 0;
         }
         .mayhen_invitation_3d_badge {
-            padding: 4px 10px;
+            padding: 4px 9px;
             background: var(--mayhen-3d-crimson);
             border: 1px solid var(--mayhen-3d-gold);
             border-radius: 999px;
-            font-size: 11px;
+            font-size: 10.5px;
             font-weight: 700;
-            letter-spacing: 0.06em;
+            letter-spacing: 0.05em;
             color: var(--mayhen-3d-gold-soft);
             text-transform: uppercase;
+            white-space: nowrap;
         }
         .mayhen_invitation_3d_title {
-            font-size: 15px;
+            font-size: 13.5px;
             font-weight: 600;
             color: var(--mayhen-3d-ivory);
+            white-space: nowrap;
         }
         .mayhen_invitation_3d_subtitle {
-            font-size: 12px;
+            font-size: 10.5px;
             color: var(--mayhen-3d-muted);
+            white-space: nowrap;
         }
         .mayhen_invitation_3d_controls_row {
             display: flex;
             flex-wrap: wrap;
             align-items: center;
-            gap: 6px;
+            gap: 5px;
+        }
+        .mayhen_invitation_3d_ctrl_label {
+            font-size: 11px;
+            color: var(--mayhen-3d-muted);
         }
         .mayhen_invitation_3d_btn,
         .mayhen_invitation_3d_select {
             appearance: none;
-            padding: 6px 11px;
-            font-size: 12px;
+            padding: 5px 10px;
+            font-size: 11.5px;
             font-weight: 500;
             color: var(--mayhen-3d-ivory);
             background: rgba(255, 255, 255, 0.07);
@@ -101,6 +110,7 @@
             border-radius: 9px;
             cursor: pointer;
             transition: all 0.16s ease;
+            white-space: nowrap;
         }
         .mayhen_invitation_3d_select option {
             background: #1C1416;
@@ -116,11 +126,17 @@
             border-color: var(--mayhen-3d-gold);
             color: var(--mayhen-3d-gold-soft);
         }
+        .mayhen_invitation_3d_btn--gold {
+            background: linear-gradient(135deg, rgba(212, 175, 55, 0.28), rgba(125, 16, 36, 0.72));
+            border-color: var(--mayhen-3d-gold);
+            color: var(--mayhen-3d-gold-soft);
+            font-weight: 600;
+        }
 
         /* Live City-Center Minimap + Telemetry Right Stack */
         .mayhen_invitation_3d_rightstack {
             position: fixed;
-            top: 80px;
+            top: 70px;
             right: 12px;
             display: flex;
             flex-direction: column;
@@ -172,10 +188,10 @@
         /* Boundary & Zone Floating Toast */
         .mayhen_invitation_3d_toast {
             position: fixed;
-            top: 82px;
+            top: 76px;
             left: 50%;
             transform: translateX(-50%) translateY(-10px);
-            padding: 9px 18px;
+            padding: 8px 18px;
             background: rgba(104, 14, 30, 0.94);
             border: 1px solid var(--mayhen-3d-gold);
             border-radius: 999px;
@@ -193,10 +209,65 @@
             transform: translateX(-50%) translateY(0);
         }
 
+        /* 3D Raycast Hover Hotspot Tooltip */
+        .mayhen_invitation_3d_hovertip {
+            position: fixed;
+            bottom: 72px;
+            left: 50%;
+            transform: translateX(-50%) translateY(8px);
+            padding: 7px 16px;
+            background: rgba(24, 15, 18, 0.92);
+            border: 1px solid var(--mayhen-3d-gold);
+            border-radius: 999px;
+            font-size: 12px;
+            color: var(--mayhen-3d-gold-soft);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.16s ease, transform 0.16s ease;
+            z-index: 22;
+            white-space: nowrap;
+        }
+        .mayhen_invitation_3d_hovertip--visible {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Floating Celebration Wishes Layer */
+        .mayhen_invitation_3d_wish_layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 24;
+        }
+        .mayhen_invitation_3d_wish_pill {
+            position: absolute;
+            bottom: 92px;
+            padding: 8px 16px;
+            background: linear-gradient(135deg, rgba(125, 16, 36, 0.92), rgba(44, 10, 18, 0.92));
+            border: 1px solid var(--mayhen-3d-gold);
+            border-radius: 999px;
+            font-size: 12.5px;
+            color: var(--mayhen-3d-ivory);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+            white-space: nowrap;
+            animation: mayhenWishFloat 5.2s ease-out forwards;
+        }
+        .mayhen_invitation_3d_wish_pill strong {
+            color: var(--mayhen-3d-gold-soft);
+        }
+        @keyframes mayhenWishFloat {
+            0% { opacity: 0; transform: translateY(20px) scale(0.92); }
+            12% { opacity: 1; transform: translateY(0) scale(1); }
+            82% { opacity: 0.95; transform: translateY(-210px) scale(1); }
+            100% { opacity: 0; transform: translateY(-280px) scale(0.96); }
+        }
+
         /* Active Zone Pill */
         .mayhen_invitation_3d_zonepill {
             position: fixed;
-            top: 80px;
+            top: 70px;
             left: 12px;
             padding: 8px 14px;
             background: var(--mayhen-3d-panel);
@@ -206,12 +277,17 @@
             color: var(--mayhen-3d-ivory);
             backdrop-filter: blur(12px);
             z-index: 18;
-            max-width: 340px;
+            max-width: 350px;
         }
         .mayhen_invitation_3d_zonepill_phase {
             font-size: 10.5px;
             color: var(--mayhen-3d-gold-soft);
             margin-top: 2px;
+        }
+        .mayhen_invitation_3d_zonepill_hint {
+            font-size: 10px;
+            color: var(--mayhen-3d-muted);
+            margin-top: 4px;
         }
 
         .mayhen_invitation_3d_bottomdock {
@@ -224,7 +300,7 @@
             align-items: center;
             justify-content: space-between;
             gap: 8px;
-            padding: 10px 14px;
+            padding: 9px 14px;
             background: var(--mayhen-3d-panel);
             border: 1px solid var(--mayhen-3d-border);
             border-radius: 14px;
@@ -242,7 +318,7 @@
         }
         .mayhen_invitation_3d_touchpad {
             position: fixed;
-            bottom: 84px;
+            bottom: 78px;
             left: 14px;
             display: grid;
             grid-template-columns: repeat(3, 38px);
@@ -264,17 +340,199 @@
         }
         .mayhen_invitation_3d_dpad_btn:active { background: var(--mayhen-3d-crimson); }
 
+        /* Quiet-Luxury Interactive 3D Modals */
+        .mayhen_invitation_3d_modal_backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(8, 5, 7, 0.72);
+            backdrop-filter: blur(10px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 40;
+        }
+        .mayhen_invitation_3d_modal_backdrop--open {
+            display: flex;
+        }
+        .mayhen_invitation_3d_modal {
+            width: min(94vw, 540px);
+            max-height: 86vh;
+            overflow-y: auto;
+            background: linear-gradient(165deg, rgba(30, 18, 21, 0.97), rgba(16, 11, 13, 0.98));
+            border: 1px solid var(--mayhen-3d-gold);
+            border-radius: 18px;
+            box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+            color: var(--mayhen-3d-ivory);
+            user-select: text;
+        }
+        .mayhen_invitation_3d_modal_head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 16px 20px;
+            border-bottom: 1px solid rgba(212, 175, 55, 0.25);
+        }
+        .mayhen_invitation_3d_modal_kicker {
+            font-size: 10.5px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--mayhen-3d-gold-soft);
+        }
+        .mayhen_invitation_3d_modal_title {
+            font-size: 17px;
+            font-weight: 600;
+            margin-top: 2px;
+        }
+        .mayhen_invitation_3d_modal_close {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: 1px solid rgba(212, 175, 55, 0.45);
+            background: rgba(255, 255, 255, 0.07);
+            color: var(--mayhen-3d-ivory);
+            font-size: 15px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .mayhen_invitation_3d_modal_close:hover {
+            background: var(--mayhen-3d-crimson);
+        }
+        .mayhen_invitation_3d_modal_body {
+            padding: 18px 20px 20px;
+            font-size: 13px;
+            line-height: 1.55;
+        }
+        .mayhen_invitation_3d_qr_grid {
+            display: grid;
+            grid-template-columns: 124px 1fr;
+            gap: 16px;
+            align-items: center;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(212, 175, 55, 0.24);
+            border-radius: 12px;
+            margin-bottom: 16px;
+        }
+        .mayhen_invitation_3d_qr_box {
+            width: 124px;
+            height: 124px;
+            background: #FAF6F0;
+            padding: 8px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .mayhen_invitation_3d_menu_list {
+            list-style: none;
+            display: grid;
+            gap: 8px;
+            margin: 12px 0 18px;
+        }
+        .mayhen_invitation_3d_menu_item {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 9px 12px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(212, 175, 55, 0.2);
+            border-radius: 10px;
+        }
+        .mayhen_invitation_3d_menu_course {
+            font-size: 10.5px;
+            color: var(--mayhen-3d-gold-soft);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .mayhen_invitation_3d_album_stage {
+            position: relative;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid rgba(212, 175, 55, 0.35);
+            background: #0B0809;
+            aspect-ratio: 4 / 3;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .mayhen_invitation_3d_album_img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .mayhen_invitation_3d_album_bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 12px;
+        }
+        .mayhen_invitation_3d_form {
+            display: grid;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .mayhen_invitation_3d_input {
+            width: 100%;
+            padding: 9px 12px;
+            border-radius: 9px;
+            border: 1px solid rgba(212, 175, 55, 0.35);
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--mayhen-3d-ivory);
+            font-size: 12.5px;
+            font-family: inherit;
+        }
+        .mayhen_invitation_3d_wish_feed {
+            display: grid;
+            gap: 6px;
+            margin-top: 12px;
+            max-height: 140px;
+            overflow-y: auto;
+        }
+        .mayhen_invitation_3d_wish_card {
+            padding: 8px 11px;
+            border-radius: 9px;
+            background: rgba(212, 175, 55, 0.08);
+            border: 1px solid rgba(212, 175, 55, 0.22);
+            font-size: 12px;
+        }
+        .mayhen_invitation_3d_modal_actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 14px;
+        }
+        .mayhen_invitation_3d_cta {
+            padding: 9px 16px;
+            border-radius: 10px;
+            border: 1px solid var(--mayhen-3d-gold);
+            background: var(--mayhen-3d-crimson);
+            color: var(--mayhen-3d-gold-soft);
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.16s ease;
+        }
+        .mayhen_invitation_3d_cta:hover {
+            background: #9B162E;
+        }
+
         @media (max-width: 767px) {
             .mayhen_invitation_3d_subtitle,
             .mayhen_invitation_3d_minimap_card,
             .mayhen_invitation_3d_zonepill,
+            .mayhen_invitation_3d_ctrl_label,
             .mayhen_invitation_3d_status { display: none; }
-            .mayhen_invitation_3d_topbar { padding: 8px 10px; gap: 6px; }
-            .mayhen_invitation_3d_title { font-size: 13px; }
-            .mayhen_invitation_3d_rightstack { top: auto; bottom: 72px; }
+            .mayhen_invitation_3d_topbar { padding: 7px 10px; gap: 6px; }
+            .mayhen_invitation_3d_title { font-size: 12px; white-space: normal; }
+            .mayhen_invitation_3d_rightstack { top: auto; bottom: 70px; }
             .mayhen_invitation_3d_telemetry { width: 152px; padding: 7px 10px; font-size: 10px; }
-            .mayhen_invitation_3d_touchpad { bottom: 72px; left: 10px; }
+            .mayhen_invitation_3d_touchpad { bottom: 70px; left: 10px; }
             .mayhen_invitation_3d_bottomdock { padding: 8px 10px; }
+            .mayhen_invitation_3d_qr_grid { grid-template-columns: 1fr; justify-items: center; text-align: center; }
             .mayhen_invitation_3d_cam_list {
                 flex-wrap: nowrap;
                 overflow-x: auto;
@@ -295,42 +553,46 @@
 
         <header class="mayhen_invitation_3d_topbar">
             <div class="mayhen_invitation_3d_brand">
-                <span class="mayhen_invitation_3d_badge">Mây Hẹn 3D • V2 City</span>
+                <span class="mayhen_invitation_3d_badge">Mây Hẹn 3D • V4</span>
                 <div>
                     <div class="mayhen_invitation_3d_title">Lễ Tân Hôn — Cao Nhân &amp; Trần Thảo (29.09.2026)</div>
-                    <div class="mayhen_invitation_3d_subtitle">Quảng Trường Hoàng Gia Trung Tâm Thành Phố • Điêu khắc Rồng Phượng 3D • PBR + Va chạm thực</div>
+                    <div class="mayhen_invitation_3d_subtitle">Phản Chiếu Gương • Pháo Hoa Thành Phố • Click Tương Tác &amp; Nhạc 3D</div>
                 </div>
             </div>
 
             <div class="mayhen_invitation_3d_controls_row">
-                <label for="mayhenTimeSelect" style="font-size:12px;color:var(--mayhen-3d-muted);">Khung giờ:</label>
-                <select id="mayhenTimeSelect" class="mayhen_invitation_3d_select" aria-label="Chọn khung giờ ánh sáng & nghiệp vụ">
-                    <option value="DAWN_05H">05:00 — Bình Minh Chuẩn Bị</option>
-                    <option value="MORNING_08H">08:00 — Đón Khách Tiền Sảnh</option>
-                    <option value="NOON_12H">12:00 — Cử Hành Lễ Tân Hôn</option>
-                    <option value="SUNSET_17H">17:00 — Hoàng Hôn Thành Phố</option>
-                    <option value="NIGHT_20H" selected>20:00 — Dạ Tiệc Đêm (Gala)</option>
+                <label for="mayhenTimeSelect" class="mayhen_invitation_3d_ctrl_label">Giờ:</label>
+                <select id="mayhenTimeSelect" class="mayhen_invitation_3d_select" aria-label="Chọn khung giờ ánh sáng và nghiệp vụ">
+                    <option value="DAWN_05H">05:00 — Bình Minh</option>
+                    <option value="MORNING_08H">08:00 — Đón Khách Sảnh</option>
+                    <option value="NOON_12H">12:00 — Lễ Tân Hôn</option>
+                    <option value="SUNSET_17H">17:00 — Hoàng Hôn</option>
+                    <option value="NIGHT_20H" selected>20:00 — Dạ Tiệc Gala</option>
                 </select>
 
-                <label for="mayhenQualitySelect" style="font-size:12px;color:var(--mayhen-3d-muted);">Đồ họa:</label>
+                <label for="mayhenQualitySelect" class="mayhen_invitation_3d_ctrl_label">Đồ họa:</label>
                 <select id="mayhenQualitySelect" class="mayhen_invitation_3d_select" aria-label="Chọn chất lượng đồ họa">
-                    <option value="High">High (PBR + Shadow 2K)</option>
-                    <option value="Balanced" selected>Balanced (Cân bằng)</option>
-                    <option value="Lite">Lite (Mobile / Máy yếu)</option>
+                    <option value="High">High (Gương+Bloom)</option>
+                    <option value="Balanced" selected>Balanced</option>
+                    <option value="Lite">Lite (Mobile)</option>
                 </select>
 
-                <button type="button" id="mayhenToggleLiveBtn" class="mayhen_invitation_3d_btn">
-                    📺 Bật Livestream LED 16:9
-                </button>
+                <button type="button" id="mayhenToggleTourBtn" class="mayhen_invitation_3d_btn">🎬 Tour</button>
+                <button type="button" id="mayhenToggleLiveBtn" class="mayhen_invitation_3d_btn">📺 Live</button>
+                <button type="button" id="mayhenCelebrateBtn" class="mayhen_invitation_3d_btn mayhen_invitation_3d_btn--gold">🎆 Pháo</button>
+                <button type="button" id="mayhenAudioBtn" class="mayhen_invitation_3d_btn">🔇 Nhạc</button>
             </div>
         </header>
 
         <div class="mayhen_invitation_3d_zonepill" id="mayhenZonePill">
             <div>📍 Khu vực: <strong id="m3dZoneName">Quảng Trường Đám Cưới</strong></div>
             <div class="mayhen_invitation_3d_zonepill_phase" id="m3dPhaseName">GALA — 20:00 Dạ Tiệc Đêm Rực Rỡ Thành Phố</div>
+            <div class="mayhen_invitation_3d_zonepill_hint">💡 Nhấn trực tiếp vào Kiosk QR, Bàn Tiệc, Khung Ảnh hoặc Sân Khấu để tương tác</div>
         </div>
 
         <div class="mayhen_invitation_3d_toast" id="mayhenBoundaryToast" role="status" aria-live="polite"></div>
+        <div class="mayhen_invitation_3d_hovertip" id="mayhenHoverTip" aria-live="polite"></div>
+        <div class="mayhen_invitation_3d_wish_layer" id="mayhenWishLayer" aria-hidden="true"></div>
 
         <aside class="mayhen_invitation_3d_rightstack">
             <div class="mayhen_invitation_3d_minimap_card">
@@ -369,12 +631,50 @@
                 <button type="button" class="mayhen_invitation_3d_btn" data-cam-preset="ceremony_stage">7. Sân Khấu Lễ Cưới</button>
                 <button type="button" class="mayhen_invitation_3d_btn" data-cam-preset="overview_city">8. Toàn Cảnh Thành Phố</button>
             </div>
-            <div class="mayhen_invitation_3d_status" id="mayhenStatusText">Đang khởi tạo WebGL2 PBR...</div>
+            <div class="mayhen_invitation_3d_status" id="mayhenStatusText">Đang khởi tạo WebGL2 PBR V4...</div>
         </footer>
+
+        <!-- Reusable Quiet-Luxury Interactive 3D Modal -->
+        <div class="mayhen_invitation_3d_modal_backdrop" id="mayhenModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="mayhenModalTitle">
+            <div class="mayhen_invitation_3d_modal">
+                <div class="mayhen_invitation_3d_modal_head">
+                    <div>
+                        <div class="mayhen_invitation_3d_modal_kicker" id="mayhenModalKicker">Tương tác 3D trực tiếp</div>
+                        <h2 class="mayhen_invitation_3d_modal_title" id="mayhenModalTitle">Chi tiết điểm chạm</h2>
+                    </div>
+                    <button type="button" class="mayhen_invitation_3d_modal_close" id="mayhenModalClose" aria-label="Đóng cửa sổ">✕</button>
+                </div>
+                <div class="mayhen_invitation_3d_modal_body" id="mayhenModalBody"></div>
+            </div>
+        </div>
     </main>
 
     <script type="module">
         import { MayHenVirtualVenueViewer } from './mayhen-webgl-glb-viewer.js';
+
+        const ALBUM_PHOTOS = [
+            { src: './media/hero-couple.webp', caption: 'Khoảnh khắc mở màn — Cao Nhân & Trần Thảo trong khu vườn cổ điển' },
+            { src: './media/ceremony-couple.webp', caption: 'Lời hẹn trăm năm — Ánh mắt hạnh phúc ngày chung đôi' },
+            { src: './media/save-date.webp', caption: 'Save The Date — 29.09.2026 tại Quảng Trường Hoàng Gia' },
+            { src: './media/gallery-03.webp', caption: 'Chiều hoàng hôn lãng mạn — Ký ức tình yêu vĩnh cửu' },
+            { src: './media/envelope-couple.webp', caption: 'Thiệp hồng trao tay — Mời quý khách chung vui Lễ Tân Hôn' },
+            { src: './media/gallery-02.webp', caption: 'Điệu nhảy đầu tiên — Dịu dàng và rạng rỡ' },
+            { src: './media/footer-couple.webp', caption: 'Trân trọng cảm ơn sự hiện diện của gia đình và bạn bè' },
+        ];
+
+        const ROYAL_MENU = [
+            { course: 'Khai Vị', name: 'Gỏi Ngó Sen Tôm Thịt & Chả Giò Hải Sản Hoàng Gia' },
+            { course: 'Món Súp', name: 'Súp Bào Ngư Vi Cá Nấm Đông Trùng Thượng Hạng' },
+            { course: 'Hải Sản', name: 'Tôm Hùm Bông Nha Trang Nướng Phô Mai Bơ Tỏi' },
+            { course: 'Món Chính', name: 'Bò Wagyu Áp Chảo Sốt Rượu Vang Đỏ & Bánh Mì Bơ' },
+            { course: 'Món Lẩu', name: 'Lẩu Nấm Trường Thọ Gà Ác Tiềm Nhân Sâm & Mì Tươi' },
+            { course: 'Tráng Miệng', name: 'Bánh Mousse Chanh Dây Vàng 24K & Rượu Vang Pháp' },
+        ];
+
+        const guestbookEntries = [
+            { name: 'Anh Minh & Gia Đình', wish: 'Chúc hai em Cao Nhân & Trần Thảo trăm năm hạnh phúc, sớm đón quý tử!' },
+            { name: 'Nhóm Bạn Đại Học', wish: 'Đám cưới 3D lộng lẫy quá trời! Chúc đôi uyên ương mãi luôn rạng rỡ bên nhau!' },
+        ];
 
         const canvas = document.getElementById('mayhen3dCanvas');
         const minimapCanvas = document.getElementById('mayhenMinimapCanvas');
@@ -382,6 +682,8 @@
         const zoneNameEl = document.getElementById('m3dZoneName');
         const phaseNameEl = document.getElementById('m3dPhaseName');
         const toastEl = document.getElementById('mayhenBoundaryToast');
+        const hoverTipEl = document.getElementById('mayhenHoverTip');
+        const wishLayerEl = document.getElementById('mayhenWishLayer');
         const fpsEl = document.getElementById('m3dFps');
         const msEl = document.getElementById('m3dMs');
         const drawsEl = document.getElementById('m3dDraws');
@@ -389,13 +691,198 @@
         const sizeEl = document.getElementById('m3dSize');
         const loadEl = document.getElementById('m3dLoad');
         const ledStateEl = document.getElementById('m3dLedState');
+        const modalBackdrop = document.getElementById('mayhenModalBackdrop');
+        const modalKicker = document.getElementById('mayhenModalKicker');
+        const modalTitle = document.getElementById('mayhenModalTitle');
+        const modalBody = document.getElementById('mayhenModalBody');
 
         let toastTimer = null;
-        const showBoundaryToast = (label) => {
-            toastEl.textContent = `🛡 Giới hạn di chuyển: ${label}`;
+        const showToast = (msg) => {
+            toastEl.textContent = msg;
             toastEl.classList.add('mayhen_invitation_3d_toast--visible');
             clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => toastEl.classList.remove('mayhen_invitation_3d_toast--visible'), 2200);
+            toastTimer = setTimeout(() => toastEl.classList.remove('mayhen_invitation_3d_toast--visible'), 2500);
+        };
+
+        const spawnFloatingWish = (sender, text) => {
+            const el = document.createElement('div');
+            el.className = 'mayhen_invitation_3d_wish_pill';
+            const leftPct = 14 + Math.random() * 54;
+            el.style.left = `${leftPct}%`;
+            const strong = document.createElement('strong');
+            strong.textContent = `💌 ${sender}: `;
+            el.appendChild(strong);
+            el.appendChild(document.createTextNode(text));
+            wishLayerEl.appendChild(el);
+            setTimeout(() => el.remove(), 5400);
+        };
+
+        const closeModal = () => {
+            modalBackdrop.classList.remove('mayhen_invitation_3d_modal_backdrop--open');
+        };
+        document.getElementById('mayhenModalClose').addEventListener('click', closeModal);
+        modalBackdrop.addEventListener('click', (e) => {
+            if (e.target === modalBackdrop) closeModal();
+        });
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeModal();
+        });
+
+        const escapeHtml = (s) => String(s)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+
+        const openQrModal = () => {
+            modalKicker.textContent = 'Check-In Điện Tử & Sổ Lưu Bút Trực Tuyến';
+            modalTitle.textContent = 'Quầy Lễ Tân & Quét Mã QR Mừng Cưới';
+            const feedHtml = guestbookEntries.map((g) => (
+                `<div class="mayhen_invitation_3d_wish_card"><strong style="color:var(--mayhen-3d-gold-soft);">${escapeHtml(g.name)}</strong>: ${escapeHtml(g.wish)}</div>`
+            )).join('');
+            modalBody.innerHTML = `
+                <div class="mayhen_invitation_3d_qr_grid">
+                    <div class="mayhen_invitation_3d_qr_box" aria-label="Mã QR Check-In Mây Hẹn">
+                        <svg viewBox="0 0 29 29" width="108" height="108" shape-rendering="crispEdges">
+                            <rect width="29" height="29" fill="#FAF6F0"/>
+                            <path fill="#4A0915" d="M1 1h7v7H1zM2 2v5h5V2zM3 3h3v3H3zM21 1h7v7h-7zM22 2v5h5V2zM23 3h3v3h-3zM1 21h7v7H1zM2 22v5h5v-5zM3 23h3v3H3z"/>
+                            <path fill="#2B080F" d="M10 2h2v2h-2zm4 0h3v2h-3zm-4 4h4v2h-4zm6 0h3v3h-3zm-5 4h2v3h-2zm4 1h4v2h-4zM2 10h3v2H2zm5 0h2v4H7zm-5 4h3v3H2zm4 2h3v2H6zm5-2h3v4h-3zm5 1h3v2h-3zm5-5h4v2h-4zm2 4h4v3h-4zm-4 4h2v3h-2zm4 1h5v2h-5zm-11 2h4v2h-4zm-2 4h3v3h-3zm5 0h4v3h-4zm6-1h3v4h-3zm4 2h2v2h-2z"/>
+                            <rect x="12" y="12" width="5" height="5" fill="#7D1024"/>
+                            <text x="14.5" y="15.8" text-anchor="middle" font-size="3.2" font-weight="700" fill="#F3D992">NT</text>
+                        </svg>
+                    </div>
+                    <div>
+                        <div style="font-weight:600;color:var(--mayhen-3d-gold-soft);margin-bottom:4px;">VietQR Mừng Hỷ — Cao Nhân &amp; Trần Thảo</div>
+                        <div>Ngân hàng: <strong>MB Bank (Quân Đội)</strong></div>
+                        <div>Số tài khoản: <strong>8888 2909 2026</strong></div>
+                        <div style="font-size:11.5px;color:var(--mayhen-3d-muted);margin-top:4px;">Nội dung: Mung cuoi Cao Nhan &amp; Tran Thao</div>
+                    </div>
+                </div>
+                <div style="font-weight:600;color:var(--mayhen-3d-gold-soft);">Gửi Lời Chúc Lên Không Gian 3D</div>
+                <form class="mayhen_invitation_3d_form" id="mayhenGuestbookForm">
+                    <input type="text" id="m3dGuestName" class="mayhen_invitation_3d_input" placeholder="Tên của bạn (VD: Chị Lan & Gia Đình)" required maxlength="50">
+                    <input type="text" id="m3dGuestWish" class="mayhen_invitation_3d_input" placeholder="Lời chúc phúc gửi tới Cô Dâu & Chú Rể..." required maxlength="140">
+                    <button type="submit" class="mayhen_invitation_3d_cta">💌 Gửi Lời Chúc &amp; Bắn Pháo Hoa</button>
+                </form>
+                <div class="mayhen_invitation_3d_wish_feed" id="m3dWishFeed">${feedHtml}</div>
+            `;
+            document.getElementById('mayhenGuestbookForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const name = document.getElementById('m3dGuestName').value.trim();
+                const wish = document.getElementById('m3dGuestWish').value.trim();
+                if (!name || !wish) return;
+                guestbookEntries.unshift({ name, wish });
+                closeModal();
+                spawnFloatingWish(name, wish);
+                viewer.triggerCelebrationBurst();
+                showToast('💌 Đã gửi lời chúc lên bầu trời lễ cưới!');
+            });
+            modalBackdrop.classList.add('mayhen_invitation_3d_modal_backdrop--open');
+        };
+
+        const openTableModal = (tableNum) => {
+            const pad = String(tableNum).padStart(2, '0');
+            modalKicker.textContent = 'Đại Sảnh Tiệc 5 Sao — 10 Chỗ Ngồi';
+            modalTitle.textContent = `Bàn Tiệc VIP #${pad} — Thực Đơn Hoàng Gia`;
+            const itemsHtml = ROYAL_MENU.map((m) => (
+                `<li class="mayhen_invitation_3d_menu_item">
+                    <div>
+                        <div class="mayhen_invitation_3d_menu_course">${escapeHtml(m.course)}</div>
+                        <div>${escapeHtml(m.name)}</div>
+                    </div>
+                </li>`
+            )).join('');
+            modalBody.innerHTML = `
+                <div style="color:var(--mayhen-3d-muted);">Khăn trải bàn lụa kem, nơ đỏ hoàng gia, chân nến pha lê 5 nhánh &amp; rượu vang nhập khẩu.</div>
+                <ul class="mayhen_invitation_3d_menu_list">${itemsHtml}</ul>
+                <div class="mayhen_invitation_3d_modal_actions">
+                    <button type="button" class="mayhen_invitation_3d_cta" id="m3dSitTableBtn">🪑 Ngồi Vào Bàn Tiệc #${pad} (Góc Nhìn Hướng Sân Khấu)</button>
+                </div>
+            `;
+            document.getElementById('m3dSitTableBtn').addEventListener('click', () => {
+                viewer.sitAtTable(tableNum);
+                closeModal();
+                showToast(`🪑 Đang ngồi tại Bàn VIP #${pad} — Nhấn W/A/S/D để đứng dậy`);
+            });
+            modalBackdrop.classList.add('mayhen_invitation_3d_modal_backdrop--open');
+        };
+
+        let activePhotoIdx = 0;
+        const openAlbumModal = (startIdx = 0) => {
+            activePhotoIdx = ((startIdx % ALBUM_PHOTOS.length) + ALBUM_PHOTOS.length) % ALBUM_PHOTOS.length;
+            const renderPhoto = () => {
+                const item = ALBUM_PHOTOS[activePhotoIdx];
+                modalKicker.textContent = `Album Ảnh Cưới HD (${activePhotoIdx + 1} / ${ALBUM_PHOTOS.length})`;
+                modalTitle.textContent = 'Khoảnh Khắc Hạnh Phúc — Cao Nhân & Trần Thảo';
+                modalBody.innerHTML = `
+                    <div class="mayhen_invitation_3d_album_stage">
+                        <img class="mayhen_invitation_3d_album_img" src="${item.src}" alt="${escapeHtml(item.caption)}">
+                    </div>
+                    <div style="margin-top:10px;color:var(--mayhen-3d-gold-soft);font-size:12.5px;">${escapeHtml(item.caption)}</div>
+                    <div class="mayhen_invitation_3d_album_bar">
+                        <button type="button" class="mayhen_invitation_3d_btn" id="m3dPrevPhoto">◀ Ảnh Trước</button>
+                        <span style="font-size:11.5px;color:var(--mayhen-3d-muted);">${activePhotoIdx + 1} / ${ALBUM_PHOTOS.length}</span>
+                        <button type="button" class="mayhen_invitation_3d_btn" id="m3dNextPhoto">Ảnh Sau ▶</button>
+                    </div>
+                `;
+                document.getElementById('m3dPrevPhoto').addEventListener('click', () => {
+                    activePhotoIdx = (activePhotoIdx - 1 + ALBUM_PHOTOS.length) % ALBUM_PHOTOS.length;
+                    renderPhoto();
+                });
+                document.getElementById('m3dNextPhoto').addEventListener('click', () => {
+                    activePhotoIdx = (activePhotoIdx + 1) % ALBUM_PHOTOS.length;
+                    renderPhoto();
+                });
+            };
+            renderPhoto();
+            modalBackdrop.classList.add('mayhen_invitation_3d_modal_backdrop--open');
+        };
+
+        const openStageModal = () => {
+            modalKicker.textContent = 'Nghi Lễ Thành Hôn • MC & Ban Nhạc Sống';
+            modalTitle.textContent = 'Sân Khấu Chính — Cao Nhân & Trần Thảo';
+            modalBody.innerHTML = `
+                <div style="color:var(--mayhen-3d-muted);margin-bottom:12px;">
+                    Bùng nổ không khí lễ cưới với pháo điện lạnh sân khấu, mưa cánh hoa hồng 3D và pháo hoa rực sáng bầu trời thành phố!
+                </div>
+                <div class="mayhen_invitation_3d_modal_actions">
+                    <button type="button" class="mayhen_invitation_3d_cta" id="m3dModalBurstBtn">🎆 Bắn Pháo Điện &amp; Pháo Hoa Thành Phố</button>
+                    <button type="button" class="mayhen_invitation_3d_btn" id="m3dModalLiveBtn">📺 ${viewer.liveStreamActive ? 'Tắt' : 'Bật'} Livestream LED 16:9</button>
+                </div>
+                <div style="margin-top:14px;font-size:11.5px;color:var(--mayhen-3d-gold-soft);">Gửi nhanh lời chúc lên bầu trời:</div>
+                <div class="mayhen_invitation_3d_modal_actions">
+                    <button type="button" class="mayhen_invitation_3d_btn" data-quick-wish="Trăm năm hạnh phúc, viên mãn trọn đời!">💍 Trăm năm hạnh phúc!</button>
+                    <button type="button" class="mayhen_invitation_3d_btn" data-quick-wish="Chúc Cô Dâu Chú Rể mãi bên nhau hạnh phúc!">🥂 Mãi bên nhau!</button>
+                    <button type="button" class="mayhen_invitation_3d_btn" data-quick-wish="Không gian cưới 3D lộng lẫy tuyệt đẹp!">✨ Quá lộng lẫy!</button>
+                </div>
+            `;
+            document.getElementById('m3dModalBurstBtn').addEventListener('click', () => {
+                closeModal();
+                viewer.triggerCelebrationBurst();
+                spawnFloatingWish('Khách Mời VIP', '🎆 Chúc Mừng Hạnh Phúc Cao Nhân & Trần Thảo!');
+                showToast('🎆 Pháo điện sân khấu & pháo hoa bầu trời đã khai hỏa!');
+            });
+            document.getElementById('m3dModalLiveBtn').addEventListener('click', () => {
+                toggleLiveStream();
+                closeModal();
+            });
+            modalBody.querySelectorAll('[data-quick-wish]').forEach((b) => {
+                b.addEventListener('click', () => {
+                    const txt = b.getAttribute('data-quick-wish');
+                    closeModal();
+                    spawnFloatingWish('Khách Mời Trực Tuyến', txt);
+                    viewer.triggerCelebrationBurst();
+                });
+            });
+            modalBackdrop.classList.add('mayhen_invitation_3d_modal_backdrop--open');
+        };
+
+        const openHotspotModal = (hs) => {
+            if (!hs) return;
+            if (hs.type === 'qr') openQrModal();
+            else if (hs.type === 'table') openTableModal(hs.tableNum);
+            else if (hs.type === 'album') openAlbumModal(hs.photoIdx || 0);
+            else if (hs.type === 'stage') openStageModal();
         };
 
         const syncPresetButtons = (presetId) => {
@@ -404,14 +891,47 @@
             });
         };
 
+        const tourBtn = document.getElementById('mayhenToggleTourBtn');
+        const syncTourBtn = (active) => {
+            tourBtn.classList.toggle('mayhen_invitation_3d_btn--active', active);
+            tourBtn.textContent = active ? '⏸ Dừng' : '🎬 Tour';
+        };
+
+        const audioBtn = document.getElementById('mayhenAudioBtn');
+        const syncAudioBtn = (enabled) => {
+            audioBtn.classList.toggle('mayhen_invitation_3d_btn--active', enabled);
+            audioBtn.textContent = enabled ? '🔊 Nhạc 3D' : '🔇 Nhạc';
+        };
+
+        const liveBtn = document.getElementById('mayhenToggleLiveBtn');
+        const toggleLiveStream = () => {
+            const next = !viewer.liveStreamActive;
+            viewer.setLiveStreamActive(next);
+            liveBtn.classList.toggle('mayhen_invitation_3d_btn--active', next);
+            liveBtn.textContent = next ? '🔴 Live' : '📺 Live';
+            if (next) viewer.goToPresetCamera('ceremony_stage');
+        };
+
         const viewer = new MayHenVirtualVenueViewer(canvas, {
             glbUrl: './mayhen_royal_crimson_marquee_v1.glb',
             colliderUrl: './venue_colliders.json',
+            audioUrl: './media/wedding-bgm.mp3',
             minimapCanvas,
             onStatus: (msg) => { statusEl.textContent = msg; },
-            onBoundaryHit: showBoundaryToast,
+            onBoundaryHit: (label) => showToast(`🛡 Giới hạn di chuyển: ${label}`),
             onZoneChange: (z) => { zoneNameEl.textContent = z.label; },
             onCameraPreset: syncPresetButtons,
+            onTourChange: syncTourBtn,
+            onAudioChange: syncAudioBtn,
+            onSelectHotspot: openHotspotModal,
+            onHoverHotspot: (hs) => {
+                if (hs) {
+                    hoverTipEl.textContent = `👆 Nhấn để tương tác: ${hs.label}`;
+                    hoverTipEl.classList.add('mayhen_invitation_3d_hovertip--visible');
+                } else {
+                    hoverTipEl.classList.remove('mayhen_invitation_3d_hovertip--visible');
+                }
+            },
             onMetrics: (m) => {
                 fpsEl.textContent = m.fps;
                 msEl.textContent = m.frameTimeMs;
@@ -426,6 +946,9 @@
         });
 
         window.__MAYHEN_3D_VIEWER__ = viewer;
+        window.__MAYHEN_OPEN_HOTSPOT__ = openHotspotModal;
+        window.__MAYHEN_CLOSE_MODAL__ = closeModal;
+
         viewer.loadGLB().catch((err) => {
             statusEl.textContent = 'Lỗi khởi tạo 3D: ' + err.message;
         });
@@ -444,13 +967,23 @@
             viewer.setQualityTier(e.target.value);
         });
 
-        const liveBtn = document.getElementById('mayhenToggleLiveBtn');
-        liveBtn.addEventListener('click', () => {
-            const next = !viewer.liveStreamActive;
-            viewer.setLiveStreamActive(next);
-            liveBtn.classList.toggle('mayhen_invitation_3d_btn--active', next);
-            liveBtn.textContent = next ? '🔴 Đang phát Livestream LED (Tắt)' : '📺 Bật Livestream LED 16:9';
-            if (next) viewer.goToPresetCamera('ceremony_stage');
+        tourBtn.addEventListener('click', () => {
+            viewer.setCinematicTour(!viewer.cinematicTourActive);
+        });
+
+        liveBtn.addEventListener('click', toggleLiveStream);
+
+        document.getElementById('mayhenCelebrateBtn').addEventListener('click', () => {
+            viewer.triggerCelebrationBurst();
+            spawnFloatingWish('Mây Hẹn 3D', '🎆 Chúc Mừng Hạnh Phúc Cao Nhân & Trần Thảo!');
+            showToast('🎆 Pháo hoa bầu trời & Pháo điện sân khấu đang rực sáng!');
+        });
+
+        audioBtn.addEventListener('click', () => {
+            viewer.setAudioEnabled(!viewer.audioEnabled);
+            if (viewer.audioEnabled) {
+                showToast('🔊 Đã bật Nhạc Cưới Không Gian 3D (mờ dần ngoài sảnh, trong trẻo trong khán phòng)');
+            }
         });
 
         document.querySelectorAll('[data-move-dir]').forEach((btn) => {
