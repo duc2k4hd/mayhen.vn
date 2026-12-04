@@ -158,8 +158,11 @@ class HomeController extends Controller
             return view('client.pages.home', $viewData);
         }
 
-        // 6. Tối ưu cho khách vãng lai: ETag & HTTP 304 Not Modified + Full-Page HTML Cache
-        $etag = '"mayhen_home_'.md5(
+        // 6. Tối ưu cho khách vãng lai: ETag & HTTP 304 Not Modified + Full-Page HTML Cache (chỉ áp dụng ngoài local/testing)
+        $isLocalOrTesting = app()->environment(['local', 'testing']);
+
+        $etag = '"mayhen_home_v3_'.md5(
+            $request->getSchemeAndHttpHost().'_'.
             $featuredTemplates->pluck('id')->join(',').'_'.
             $galleryTemplates->count().'_'.
             $featuredReviews->pluck('id')->join(',').'_'.
@@ -168,7 +171,7 @@ class HomeController extends Controller
             PlatformSetting::getBrandName()
         ).'"';
 
-        if ($request->header('If-None-Match') === $etag) {
+        if (! $isLocalOrTesting && $request->header('If-None-Match') === $etag) {
             return response('', 304)
                 ->header('ETag', $etag)
                 ->header('Cache-Control', $edgeCacheControl);
@@ -198,10 +201,15 @@ class HomeController extends Controller
             }
         }
 
-        return response($minifiedHtml, 200)
+        $response = response($minifiedHtml, 200)
             ->header('Content-Type', 'text/html; charset=UTF-8')
-            ->header('Cache-Control', $edgeCacheControl)
-            ->header('ETag', $etag);
+            ->header('Cache-Control', $edgeCacheControl);
+
+        if (! $isLocalOrTesting) {
+            $response->header('ETag', $etag);
+        }
+
+        return $response;
     }
 
     /**

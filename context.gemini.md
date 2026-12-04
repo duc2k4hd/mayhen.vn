@@ -2681,3 +2681,4 @@ php artisan serve
     - Dùng `100dvh` cho container/body, giảm padding/gap dư thừa ở stepper, form, input và `drawer_footer` để tận dụng tối đa không gian hiển thị trên điện thoại.
 - **Sửa lỗi vỡ giao diện trang chủ ở Local khi chạy khác port (`127.0.0.1:8003` vs `APP_URL=localhost:8000`)**:
   - [`HomeController.php`](app/Http/Controllers/Client/HomeController.php): Tắt cache Full-Page HTML (`mayhen_home_guest_html_v2`) ở môi trường `local` / `testing`, đồng thời tách cache key theo `scheme + host` (`guestCacheKeyForRequest()`) và lưu danh sách khóa vào registry để `clearMemoization()` xóa sạch trên mọi domain/scheme ở môi trường production.
+  - Bổ sung `$request->getSchemeAndHttpHost()` vào công thức tính `ETag` (`mayhen_home_v3_...`) và bỏ trả `304 Not Modified` / header `ETag` trên môi trường `local` / `testing` để tránh trình duyệt giữ lại bản HTML cũ từ disk cache khi đổi port.
