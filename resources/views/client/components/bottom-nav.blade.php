@@ -55,17 +55,21 @@
             <span class="mayhen_client_bottom_nav_label mayhen_client_bottom_nav_label_create">Tạo thiệp</span>
         </a>
 
-        <!-- 4. Yêu Thích -->
-        <a href="{{ route('templates.index') }}#yeu-thich" 
-           class="mayhen_client_bottom_nav_item" 
-           title="Mẫu thiệp yêu thích" 
-           aria-label="Yêu thích">
+        <!-- 4. Thiệp Sự Kiện -->
+        <a href="{{ route('event_invitations.index') }}"
+           class="mayhen_client_bottom_nav_item {{ request()->routeIs('event_invitations.*') ? 'mayhen_client_bottom_nav_item_active' : '' }}"
+           title="Thiệp sự kiện"
+           aria-label="Thiệp sự kiện">
             <span class="mayhen_client_bottom_nav_icon">
                 <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                    <rect x="3" y="4" width="18" height="17" rx="2.5"/>
+                    <path d="M16 2v4"/>
+                    <path d="M8 2v4"/>
+                    <path d="M3 10h18"/>
+                    <path d="M12 13.5l.8 1.7 1.9.3-1.4 1.3.3 1.9-1.6-.9-1.6.9.3-1.9-1.4-1.3 1.9-.3.8-1.7z"/>
                 </svg>
             </span>
-            <span class="mayhen_client_bottom_nav_label">Yêu thích</span>
+            <span class="mayhen_client_bottom_nav_label">Thiệp sự kiện</span>
         </a>
 
         <!-- 5. Trợ Lý AI (Mở Popup Chatbot AI Mây Hẹn) -->
