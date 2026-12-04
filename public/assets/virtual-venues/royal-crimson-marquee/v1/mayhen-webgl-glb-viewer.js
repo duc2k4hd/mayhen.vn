@@ -727,10 +727,20 @@ export class MayHenVirtualVenueViewer {
         this.remotePeers = [];
         this.peerLerpMap = new Map();
         this.cameraMode = 'fpv';
-        this.localAvatarMeta = { display_name: 'Bạn', outfit: '#1e293b', is_vip: false, emote: null };
+        this.avatarBaseUrl = options.avatarBaseUrl || '/assets/virtual-venues/avatars';
+        this.avatarAssetCache = new Map();
+        this.avatarAnimCache = new Map();
+        this._avatarRootMat = mat4Identity();
+        this._avatarTmpMat = new Float32Array(16);
+        this.localAvatarMeta = {
+            display_name: 'Bạn',
+            avatar_id: 'lady_tweed_cream_maxi',
+            outfit: '#1e293b',
+            is_vip: false,
+            emote: null,
+        };
         this.audioDuckFactor = 1.0;
         this.choreoDuckFactor = 1.0;
-        this.avatarUnitBox = null;
         this.liveFrameImage = null;
         this.liveVideoEl = null;
         this.liveTitle = '';
@@ -1290,6 +1300,7 @@ export class MayHenVirtualVenueViewer {
 
         this.metrics.loadTimeMs = Math.round(performance.now() - t0);
         this.onStatus('Sẵn sàng — Di chuyển bằng W/A/S/D trong khuôn viên tiệc cưới (đã bật giới hạn & va chạm)');
+        this._preloadCoreAvatarAssets();
         this.resize();
         this.startLoop();
     }
@@ -1698,6 +1709,11 @@ export class MayHenVirtualVenueViewer {
                     updatedAt: now,
                 });
             }
+            const peerAvId = p.avatar_id || p.avatar_config?.avatar_id || 'gentleman_vest_navy';
+            this._ensureAvatarAsset(peerAvId);
+            if (p.emote) {
+                this._ensureAvatarAnim(this._getAvatarGender(peerAvId), p.emote);
+            }
         }
         for (const id of Array.from(this.peerLerpMap.keys())) {
             if (!aliveIds.has(id)) this.peerLerpMap.delete(id);
@@ -1728,6 +1744,16 @@ export class MayHenVirtualVenueViewer {
 
     setLocalAvatarMeta(meta) {
         this.localAvatarMeta = Object.assign({}, this.localAvatarMeta, meta || {});
+        if (this.localAvatarMeta.avatar_id) {
+            const resolved = this._resolveAvatarId(this.localAvatarMeta.avatar_id);
+            this._ensureAvatarAsset(resolved);
+            const g = this._getAvatarGender(resolved);
+            this._ensureAvatarAnim(g, 'idle');
+            this._ensureAvatarAnim(g, 'walk');
+            if (this.localAvatarMeta.emote) {
+                this._ensureAvatarAnim(g, this.localAvatarMeta.emote);
+            }
+        }
     }
 
     setAudioDuckLevel(factor) {
@@ -1744,56 +1770,428 @@ export class MayHenVirtualVenueViewer {
         };
     }
 
-    _initAvatarUnitBox() {
-        if (this.avatarUnitBox) return this.avatarUnitBox;
-        const gl = this.gl;
-        const pos = new Float32Array([
-            -0.5,-0.5, 0.5,  0.5,-0.5, 0.5,  0.5, 0.5, 0.5, -0.5, 0.5, 0.5,
-             0.5,-0.5,-0.5, -0.5,-0.5,-0.5, -0.5, 0.5,-0.5,  0.5, 0.5,-0.5,
-            -0.5, 0.5, 0.5,  0.5, 0.5, 0.5,  0.5, 0.5,-0.5, -0.5, 0.5,-0.5,
-            -0.5,-0.5,-0.5,  0.5,-0.5,-0.5,  0.5,-0.5, 0.5, -0.5,-0.5, 0.5,
-             0.5,-0.5, 0.5,  0.5,-0.5,-0.5,  0.5, 0.5,-0.5,  0.5, 0.5, 0.5,
-            -0.5,-0.5,-0.5, -0.5,-0.5, 0.5, -0.5, 0.5, 0.5, -0.5, 0.5,-0.5,
-        ]);
-        const nrm = new Float32Array([
-             0, 0, 1,  0, 0, 1,  0, 0, 1,  0, 0, 1,
-             0, 0,-1,  0, 0,-1,  0, 0,-1,  0, 0,-1,
-             0, 1, 0,  0, 1, 0,  0, 1, 0,  0, 1, 0,
-             0,-1, 0,  0,-1, 0,  0,-1, 0,  0,-1, 0,
-             1, 0, 0,  1, 0, 0,  1, 0, 0,  1, 0, 0,
-            -1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0, 0,
-        ]);
-        const uv = new Float32Array(48);
-        const idx = new Uint16Array([
-            0,1,2, 0,2,3, 4,5,6, 4,6,7, 8,9,10, 8,10,11,
-            12,13,14, 12,14,15, 16,17,18, 16,18,19, 20,21,22, 20,22,23,
-        ]);
-        const vao = gl.createVertexArray();
-        gl.bindVertexArray(vao);
-        const bind = (loc, data, size) => {
-            const b = gl.createBuffer();
-            gl.bindBuffer(gl.ARRAY_BUFFER, b);
-            gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-            gl.enableVertexAttribArray(loc);
-            gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
+    // ==================== 67-BONE PHOTOREALISTIC HUMAN AVATAR & MOCAP SYSTEM ====================
+
+    _resolveAvatarId(rawId) {
+        const aliases = {
+            lady_gown_champagne: 'lady_tweed_cream_maxi',
+            female_aodai_crimson: 'lady_silk_ivory_black_skirt',
+            male_aodai_emerald: 'male_polo_black_cream',
+            elder_formal_silk: 'male_shirt_white_black',
+            youth_modern_pastel: 'lady_offshoulder_pink_skirt',
+            role_photographer: 'male_polo_cream_indigo',
         };
-        bind(0, pos, 3);
-        bind(1, nrm, 3);
-        bind(2, uv, 2);
-        const ib = gl.createBuffer();
-        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
-        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
-        gl.bindVertexArray(null);
-        this.avatarUnitBox = { vao, count: idx.length };
-        return this.avatarUnitBox;
+        const valid = new Set([
+            'lady_tweed_cream_maxi',
+            'lady_silk_ivory_black_skirt',
+            'lady_halter_ivory_maxi',
+            'lady_black_peterpan_dress',
+            'lady_lace_blouse_black_pants',
+            'lady_offshoulder_pink_skirt',
+            'lady_tweed_black_chanel',
+            'lady_lace_cream_midi',
+            'role_bride_royal',
+            'male_polo_black_cream',
+            'male_shirt_white_black',
+            'male_polo_cream_indigo',
+            'gentleman_vest_navy',
+            'role_mc_host',
+            'role_groom_royal',
+        ]);
+        const key = String(rawId || '').trim();
+        if (valid.has(key)) return key;
+        if (aliases[key]) return aliases[key];
+        return 'lady_tweed_cream_maxi';
     }
 
-    _hexToRgba(hex, fallback = [0.16, 0.24, 0.36, 1.0]) {
-        if (typeof hex !== 'string') return fallback;
-        const m = hex.trim().match(/^#([0-9a-f]{6})$/i);
-        if (!m) return fallback;
-        const n = parseInt(m[1], 16);
-        return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255, 1.0];
+    _getAvatarGender(rawId) {
+        const id = this._resolveAvatarId(rawId);
+        return (id.startsWith('lady_') || id === 'role_bride_royal') ? 'f' : 'm';
+    }
+
+    _preloadCoreAvatarAssets() {
+        this._ensureAvatarAnim('f', 'idle');
+        this._ensureAvatarAnim('f', 'walk');
+        this._ensureAvatarAnim('m', 'idle');
+        this._ensureAvatarAnim('m', 'walk');
+        if (this.localAvatarMeta?.avatar_id) {
+            this._ensureAvatarAsset(this.localAvatarMeta.avatar_id);
+        }
+    }
+
+    _ensureAvatarAsset(rawId) {
+        const id = this._resolveAvatarId(rawId);
+        const existing = this.avatarAssetCache.get(id);
+        if (existing) return existing.status === 'ready' ? existing : null;
+
+        const entry = { status: 'loading', id };
+        this.avatarAssetCache.set(id, entry);
+        fetch(`${this.avatarBaseUrl}/${id}.glb`)
+            .then((r) => {
+                if (!r.ok) throw new Error(`AVATAR_HTTP_${r.status}`);
+                return r.arrayBuffer();
+            })
+            .then((buf) => this._parseAvatarGlb(buf))
+            .then((asset) => {
+                this.avatarAssetCache.set(id, { status: 'ready', id, ...asset });
+            })
+            .catch(() => {
+                this.avatarAssetCache.set(id, { status: 'error', id });
+            });
+        return null;
+    }
+
+    _ensureAvatarAnim(gender, clipName) {
+        const validClips = new Set(['idle', 'walk', 'talk', 'sit', 'wave', 'clap', 'dance', 'bow', 'toast', 'heart']);
+        const g = gender === 'f' ? 'f' : 'm';
+        const clip = validClips.has(clipName) ? clipName : 'idle';
+        const key = `${g}_${clip}`;
+        const existing = this.avatarAnimCache.get(key);
+        if (existing) return existing.status === 'ready' ? existing : null;
+
+        this.avatarAnimCache.set(key, { status: 'loading', key });
+        fetch(`${this.avatarBaseUrl}/anims/${key}.glb`)
+            .then((r) => {
+                if (!r.ok) throw new Error(`ANIM_HTTP_${r.status}`);
+                return r.arrayBuffer();
+            })
+            .then((buf) => this._parseAnimGlb(buf))
+            .then((parsed) => {
+                this.avatarAnimCache.set(key, { status: 'ready', key, ...parsed });
+            })
+            .catch(() => {
+                this.avatarAnimCache.set(key, { status: 'error', key });
+            });
+        return null;
+    }
+
+    async _parseAvatarGlb(buffer) {
+        const gl = this.gl;
+        const dv = new DataView(buffer);
+        if (dv.getUint32(0, true) !== 0x46546C67) throw new Error('INVALID_AVATAR_GLB');
+        const jsonLen = dv.getUint32(12, true);
+        const gltf = JSON.parse(new TextDecoder('utf-8').decode(new Uint8Array(buffer, 20, jsonLen)));
+        const binOff = 20 + jsonLen + 8;
+        const binLen = dv.getUint32(20 + jsonLen, true);
+        const binBuffer = buffer.slice(binOff, binOff + binLen);
+
+        // 1. Decode embedded WebP/PNG PBR textures
+        const images = gltf.images || [];
+        const bufferViews = gltf.bufferViews || [];
+        const decodedImages = await Promise.all(images.map(async (imgDef) => {
+            if (imgDef.bufferView === undefined) return null;
+            const bv = bufferViews[imgDef.bufferView];
+            const slice = new Uint8Array(binBuffer, bv.byteOffset || 0, bv.byteLength);
+            const blob = new Blob([slice], { type: imgDef.mimeType || 'image/webp' });
+            return await createImageBitmap(blob, { imageOrientation: 'none' });
+        }));
+
+        const textures = (gltf.textures || []).map((texDef) => {
+            const srcIdx = texDef.source ?? texDef.extensions?.EXT_texture_webp?.source;
+            const bmp = srcIdx !== undefined ? decodedImages[srcIdx] : null;
+            const tex = gl.createTexture();
+            gl.bindTexture(gl.TEXTURE_2D, tex);
+            if (bmp) {
+                gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bmp);
+                gl.generateMipmap(gl.TEXTURE_2D);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+                bmp.close?.();
+            }
+            return tex;
+        });
+
+        // 2. Build PBR materials
+        const materials = (gltf.materials || []).map((m, idx) => {
+            const pbr = m.pbrMetallicRoughness || {};
+            const alphaModeStr = m.alphaMode || 'OPAQUE';
+            return {
+                name: m.name || `AvMat_${idx}`,
+                baseColorFactor: new Float32Array(pbr.baseColorFactor || [1, 1, 1, 1]),
+                emissiveFactor: new Float32Array(m.emissiveFactor || [0, 0, 0]),
+                metallic: pbr.metallicFactor !== undefined ? pbr.metallicFactor : 0.0,
+                roughness: pbr.roughnessFactor !== undefined ? pbr.roughnessFactor : 0.55,
+                normalScale: m.normalTexture?.scale ?? 1.0,
+                alphaCutoff: m.alphaCutoff ?? 0.5,
+                alphaMode: alphaModeStr === 'BLEND' ? 2 : (alphaModeStr === 'MASK' ? 1 : 0),
+                baseTex: pbr.baseColorTexture ? textures[pbr.baseColorTexture.index] : null,
+                emissiveTex: m.emissiveTexture ? textures[m.emissiveTexture.index] : null,
+                normalTex: m.normalTexture ? textures[m.normalTexture.index] : null,
+                mrTex: pbr.metallicRoughnessTexture ? textures[pbr.metallicRoughnessTexture.index] : null,
+            };
+        });
+
+        // 3. Build skinned WebGL2 VAOs
+        const meshes = (gltf.meshes || []).map((meshDef) => {
+            const primitives = (meshDef.primitives || []).map((prim) => {
+                const vao = gl.createVertexArray();
+                gl.bindVertexArray(vao);
+
+                const posAcc = this._getAccessorData(gltf, binBuffer, prim.attributes.POSITION);
+                const posBuf = gl.createBuffer();
+                gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+                gl.bufferData(gl.ARRAY_BUFFER, posAcc.array, gl.STATIC_DRAW);
+                gl.enableVertexAttribArray(0);
+                gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+
+                if (prim.attributes.NORMAL !== undefined) {
+                    const normAcc = this._getAccessorData(gltf, binBuffer, prim.attributes.NORMAL);
+                    const normBuf = gl.createBuffer();
+                    gl.bindBuffer(gl.ARRAY_BUFFER, normBuf);
+                    gl.bufferData(gl.ARRAY_BUFFER, normAcc.array, gl.STATIC_DRAW);
+                    gl.enableVertexAttribArray(1);
+                    gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+                } else {
+                    gl.disableVertexAttribArray(1);
+                    gl.vertexAttrib3f(1, 0, 1, 0);
+                }
+
+                if (prim.attributes.TEXCOORD_0 !== undefined) {
+                    const uvAcc = this._getAccessorData(gltf, binBuffer, prim.attributes.TEXCOORD_0);
+                    const uvBuf = gl.createBuffer();
+                    gl.bindBuffer(gl.ARRAY_BUFFER, uvBuf);
+                    gl.bufferData(gl.ARRAY_BUFFER, uvAcc.array, gl.STATIC_DRAW);
+                    gl.enableVertexAttribArray(2);
+                    gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 0, 0);
+                } else {
+                    gl.disableVertexAttribArray(2);
+                    gl.vertexAttrib2f(2, 0, 0);
+                }
+
+                const hasSkinAttrs = (prim.attributes.JOINTS_0 !== undefined && prim.attributes.WEIGHTS_0 !== undefined);
+                if (hasSkinAttrs) {
+                    const jAcc = this._getAccessorData(gltf, binBuffer, prim.attributes.JOINTS_0);
+                    const jBuf = gl.createBuffer();
+                    gl.bindBuffer(gl.ARRAY_BUFFER, jBuf);
+                    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(jAcc.array), gl.STATIC_DRAW);
+                    gl.enableVertexAttribArray(3);
+                    gl.vertexAttribPointer(3, 4, gl.FLOAT, false, 0, 0);
+
+                    const wAcc = this._getAccessorData(gltf, binBuffer, prim.attributes.WEIGHTS_0);
+                    const wFloat = (wAcc.componentType === 5126) ? wAcc.array : new Float32Array(wAcc.array);
+                    const wBuf = gl.createBuffer();
+                    gl.bindBuffer(gl.ARRAY_BUFFER, wBuf);
+                    gl.bufferData(gl.ARRAY_BUFFER, wFloat, gl.STATIC_DRAW);
+                    gl.enableVertexAttribArray(4);
+                    gl.vertexAttribPointer(4, 4, gl.FLOAT, false, 0, 0);
+                } else {
+                    gl.disableVertexAttribArray(3);
+                    gl.disableVertexAttribArray(4);
+                }
+
+                let indexCount = posAcc.count, indexType = gl.UNSIGNED_SHORT;
+                if (prim.indices !== undefined) {
+                    const idxAcc = this._getAccessorData(gltf, binBuffer, prim.indices);
+                    const idxBuf = gl.createBuffer();
+                    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
+                    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idxAcc.array, gl.STATIC_DRAW);
+                    indexCount = idxAcc.count;
+                    indexType = idxAcc.componentType;
+                }
+                gl.bindVertexArray(null);
+                return {
+                    vao, indexCount, indexType,
+                    hasIndices: prim.indices !== undefined,
+                    hasSkinAttrs,
+                    materialIdx: prim.material !== undefined ? prim.material : -1,
+                };
+            });
+            return { name: meshDef.name || '', primitives };
+        });
+
+        // 4. Build 67-bone skeleton hierarchy & rest pose snapshots
+        const nodes = (gltf.nodes || []).map((n, idx) => {
+            const restT = n.translation ? new Float32Array(n.translation) : new Float32Array([0, 0, 0]);
+            const restR = n.rotation ? new Float32Array(n.rotation) : new Float32Array([0, 0, 0, 1]);
+            const restS = n.scale ? new Float32Array(n.scale) : new Float32Array([1, 1, 1]);
+            return {
+                index: idx,
+                name: n.name || `Node_${idx}`,
+                meshIdx: n.mesh !== undefined ? n.mesh : -1,
+                skinIdx: n.skin !== undefined ? n.skin : -1,
+                children: n.children || [],
+                restTranslation: restT,
+                restRotation: restR,
+                restScale: restS,
+                translation: new Float32Array(restT),
+                rotation: new Float32Array(restR),
+                scale: new Float32Array(restS),
+                localMat: mat4Identity(),
+                worldMat: mat4Identity(),
+                normalMat: new Float32Array(9),
+            };
+        });
+
+        const hasParent = new Set();
+        nodes.forEach((n) => n.children.forEach((c) => hasParent.add(c)));
+        const rootNodeIndices = nodes.map((_, i) => i).filter((i) => !hasParent.has(i));
+        const nodeByName = new Map();
+        for (const n of nodes) nodeByName.set(n.name, n);
+
+        const skins = (gltf.skins || []).map((skinDef) => {
+            const joints = (skinDef.joints || []).slice(0, 72);
+            const ibmAcc = skinDef.inverseBindMatrices !== undefined
+                ? this._getAccessorData(gltf, binBuffer, skinDef.inverseBindMatrices).array
+                : null;
+            return {
+                joints,
+                inverseBindMatrices: ibmAcc,
+                jointMatrices: new Float32Array(72 * 16),
+            };
+        });
+
+        return { textures, materials, meshes, nodes, rootNodeIndices, nodeByName, skins };
+    }
+
+    _parseAnimGlb(buffer) {
+        const dv = new DataView(buffer);
+        if (dv.getUint32(0, true) !== 0x46546C67) throw new Error('INVALID_ANIM_GLB');
+        const jsonLen = dv.getUint32(12, true);
+        const gltf = JSON.parse(new TextDecoder('utf-8').decode(new Uint8Array(buffer, 20, jsonLen)));
+        const binOff = 20 + jsonLen + 8;
+        const binLen = dv.getUint32(20 + jsonLen, true);
+        const binBuffer = buffer.slice(binOff, binOff + binLen);
+
+        const nodes = gltf.nodes || [];
+        const anim = (gltf.animations || [])[0];
+        const tracks = new Map();
+        let duration = 2.0;
+
+        if (anim) {
+            const samplers = (anim.samplers || []).map((s) => ({
+                input: this._getAccessorData(gltf, binBuffer, s.input).array,
+                output: this._getAccessorData(gltf, binBuffer, s.output).array,
+            }));
+            for (const ch of (anim.channels || [])) {
+                const targetNode = nodes[ch.target?.node];
+                const boneName = targetNode?.name;
+                const sampler = samplers[ch.sampler];
+                if (!boneName || !sampler || !sampler.input.length) continue;
+                const lastT = sampler.input[sampler.input.length - 1];
+                if (lastT > duration) duration = lastT;
+
+                let rec = tracks.get(boneName);
+                if (!rec) {
+                    rec = {};
+                    tracks.set(boneName, rec);
+                }
+                if (ch.target.path === 'rotation') {
+                    rec.rot = sampler;
+                } else if (ch.target.path === 'translation' && boneName === 'Hips') {
+                    rec.trans = sampler;
+                }
+            }
+        }
+        return { duration: Math.max(0.2, duration), tracks };
+    }
+
+    _evaluateAvatarPose(asset, animClip, x, y, z, yaw, anim, emote, nowSec, phaseSeed = 0) {
+        // 1. Reset every bone cleanly to its rest pose
+        for (const n of asset.nodes) {
+            n.translation.set(n.restTranslation);
+            n.rotation.set(n.restRotation);
+            n.scale.set(n.restScale);
+        }
+
+        // 2. Sample real 67-bone mocap / gesture animation clip by bone name
+        if (animClip && animClip.tracks) {
+            const speed = anim === 'run' ? 1.52 : (anim === 'walk' ? 1.06 : 1.0);
+            const loopT = ((nowSec * speed) + phaseSeed) % animClip.duration;
+
+            for (const [boneName, rec] of animClip.tracks.entries()) {
+                const node = asset.nodeByName.get(boneName);
+                if (!node) continue;
+
+                if (rec.rot) {
+                    const times = rec.rot.input;
+                    const vals = rec.rot.output;
+                    let lo = 0, hi = times.length - 1;
+                    while (hi - lo > 1) {
+                        const mid = (lo + hi) >> 1;
+                        if (times[mid] <= loopT) lo = mid;
+                        else hi = mid;
+                    }
+                    const t0 = times[lo], t1 = times[hi];
+                    const a = t1 > t0 ? Math.max(0, Math.min(1, (loopT - t0) / (t1 - t0))) : 0;
+                    const o0 = lo * 4, o1 = hi * 4;
+                    const dot = vals[o0] * vals[o1] + vals[o0 + 1] * vals[o1 + 1] + vals[o0 + 2] * vals[o1 + 2] + vals[o0 + 3] * vals[o1 + 3];
+                    const sgn = dot < 0 ? -1 : 1;
+                    const qx = vals[o0] * (1 - a) + vals[o1] * sgn * a;
+                    const qy = vals[o0 + 1] * (1 - a) + vals[o1 + 1] * sgn * a;
+                    const qz = vals[o0 + 2] * (1 - a) + vals[o1 + 2] * sgn * a;
+                    const qw = vals[o0 + 3] * (1 - a) + vals[o1 + 3] * sgn * a;
+                    const qLen = Math.hypot(qx, qy, qz, qw) || 1;
+                    node.rotation[0] = qx / qLen;
+                    node.rotation[1] = qy / qLen;
+                    node.rotation[2] = qz / qLen;
+                    node.rotation[3] = qw / qLen;
+                }
+
+                // Preserve natural vertical pelvis bounce on Hips while pinning X/Z in-place
+                if (rec.trans && boneName === 'Hips') {
+                    const times = rec.trans.input;
+                    const vals = rec.trans.output;
+                    let lo = 0, hi = times.length - 1;
+                    while (hi - lo > 1) {
+                        const mid = (lo + hi) >> 1;
+                        if (times[mid] <= loopT) lo = mid;
+                        else hi = mid;
+                    }
+                    const t0 = times[lo], t1 = times[hi];
+                    const a = t1 > t0 ? Math.max(0, Math.min(1, (loopT - t0) / (t1 - t0))) : 0;
+                    const ty = vals[lo * 3 + 1] * (1 - a) + vals[hi * 3 + 1] * a;
+                    if (Number.isFinite(ty) && ty > 0.45 && ty < 1.35) {
+                        node.translation[1] = ty;
+                    }
+                }
+            }
+        }
+
+        // 3. Build world-space root matrix: RPM faces +Z while camera yaw=0 looks -Z -> rotate by yaw + PI!
+        const sitDrop = anim === 'sit' ? -0.34 : 0.0;
+        const faceYaw = yaw + Math.PI;
+        const cY = Math.cos(faceYaw), sY = Math.sin(faceYaw);
+        const rm = this._avatarRootMat;
+        rm[0] = cY;  rm[1] = 0; rm[2] = -sY; rm[3] = 0;
+        rm[4] = 0;   rm[5] = 1; rm[6] = 0;   rm[7] = 0;
+        rm[8] = sY;  rm[9] = 0; rm[10] = cY; rm[11] = 0;
+        rm[12] = x;  rm[13] = y + sitDrop; rm[14] = z; rm[15] = 1;
+
+        const visit = (nodeIdx, parentWorld) => {
+            const node = asset.nodes[nodeIdx];
+            if (!node) return;
+            mat4FromTRS(node.localMat, node.translation, node.rotation, node.scale);
+            mat4Multiply(node.worldMat, parentWorld, node.localMat);
+            mat3FromMat4(node.normalMat, node.worldMat);
+            for (const childIdx of node.children) visit(childIdx, node.worldMat);
+        };
+        for (const rIdx of asset.rootNodeIndices) visit(rIdx, rm);
+
+        // 4. Compute 67-bone skin joint matrices for GPU vertex shader
+        const tmp = this._avatarTmpMat;
+        for (const skin of asset.skins) {
+            for (let j = 0; j < skin.joints.length; j++) {
+                const jointNode = asset.nodes[skin.joints[j]];
+                if (!jointNode) continue;
+                if (skin.inverseBindMatrices) {
+                    const ibm = skin.inverseBindMatrices.subarray(j * 16, j * 16 + 16);
+                    mat4Multiply(tmp, jointNode.worldMat, ibm);
+                    skin.jointMatrices.set(tmp, j * 16);
+                } else {
+                    skin.jointMatrices.set(jointNode.worldMat, j * 16);
+                }
+            }
+        }
+    }
+
+    _selectAvatarClip(anim, emote) {
+        const emoteClips = new Set(['wave', 'clap', 'dance', 'bow', 'toast', 'heart', 'talk']);
+        if (emote && emoteClips.has(emote)) return emote;
+        if (anim === 'sit') return 'sit';
+        if (anim === 'walk' || anim === 'run') return 'walk';
+        return 'idle';
     }
 
     _stepPeerInterpolation(dt) {
@@ -1809,74 +2207,177 @@ export class MayHenVirtualVenueViewer {
         }
     }
 
-    _drawSingleAvatar(x, y, z, yaw, anim, emote, outfitHex, isVip, nowSec) {
+    _drawSkinnedHumanAvatar(rawAvatarId, x, y, z, yaw, anim, emote, nowSec, phaseSeed = 0) {
         const gl = this.gl;
-        const box = this._initAvatarUnitBox();
-        const outfit = this._hexToRgba(outfitHex, [0.18, 0.28, 0.42, 1.0]);
-        const skin = [0.92, 0.77, 0.66, 1.0];
-        const hair = [0.11, 0.09, 0.08, 1.0];
-        const gold = [0.92, 0.74, 0.28, 1.0];
-        const dark = [0.12, 0.13, 0.16, 1.0];
+        const resolvedId = this._resolveAvatarId(rawAvatarId);
+        const gender = this._getAvatarGender(resolvedId);
 
-        const sitDrop = anim === 'sit' ? -0.34 : 0.0;
-        const walkRate = anim === 'run' ? 11.0 : (anim === 'walk' ? 6.8 : 0.0);
-        const swing = walkRate > 0 ? Math.sin(nowSec * walkRate) * 0.22 : 0.0;
-        const danceBob = emote === 'dance' ? Math.abs(Math.sin(nowSec * 7.5)) * 0.14 : 0.0;
-        const waveRaise = (emote === 'wave' || emote === 'toast') ? 0.42 + Math.sin(nowSec * 10.0) * 0.1 : 0.0;
-        const clapX = emote === 'clap' ? Math.sin(nowSec * 14.0) * 0.08 : 0.0;
+        let asset = this._ensureAvatarAsset(resolvedId);
+        if (!asset) {
+            // While requested avatar GLB streams (~80-180ms), fall back cleanly to any already-loaded same-gender human
+            const fallbackId = gender === 'f' ? 'lady_tweed_cream_maxi' : 'male_polo_black_cream';
+            const fb = this.avatarAssetCache.get(fallbackId);
+            if (fb && fb.status === 'ready') asset = fb;
+            else return 0;
+        }
 
-        const cY = Math.cos(yaw), sY = Math.sin(yaw);
-        const m = new Float32Array(16);
-        const nm = new Float32Array(9);
+        const clipName = this._selectAvatarClip(anim, emote);
+        let animClip = this._ensureAvatarAnim(gender, clipName);
+        if (!animClip && clipName !== 'idle') {
+            animClip = this._ensureAvatarAnim(gender, 'idle');
+        }
 
-        gl.uniform1i(this.uniforms.u_isSkinned, 0);
-        gl.uniform1i(this.uniforms.u_hasBaseTex, 0);
-        gl.uniform1i(this.uniforms.u_hasEmissiveTex, 0);
-        gl.uniform1i(this.uniforms.u_hasNormalTex, 0);
-        gl.uniform1i(this.uniforms.u_hasMrTex, 0);
-        gl.uniform1i(this.uniforms.u_alphaMode, 0);
-        gl.uniform1i(this.uniforms.u_isMirrorFloor, 0);
-        gl.uniform1f(this.uniforms.u_emissiveScale, 1.0);
-        gl.bindVertexArray(box.vao);
+        this._evaluateAvatarPose(asset, animClip, x, y, z, yaw, anim, emote, nowSec, phaseSeed);
 
-        const drawPart = (lx, ly, lz, sx, sy, sz, rgba, emissive = [0, 0, 0], metallic = 0.05) => {
-            const wx = x + (lx * cY + lz * sY);
-            const wy = y + ly + sitDrop + danceBob;
-            const wz = z + (-lx * sY + lz * cY);
-            m[0] = cY * sx;  m[1] = 0;  m[2] = -sY * sx; m[3] = 0;
-            m[4] = 0;        m[5] = sy; m[6] = 0;        m[7] = 0;
-            m[8] = sY * sz;  m[9] = 0;  m[10] = cY * sz; m[11] = 0;
-            m[12] = wx;      m[13] = wy; m[14] = wz;     m[15] = 1;
-            mat3FromMat4(nm, m);
-            gl.uniformMatrix4fv(this.uniforms.u_model, false, m);
-            gl.uniformMatrix3fv(this.uniforms.u_normalMat, false, nm);
-            gl.uniform4fv(this.uniforms.u_baseColorFactor, rgba);
-            gl.uniform3fv(this.uniforms.u_emissiveFactor, emissive);
-            gl.uniform1f(this.uniforms.u_metallic, metallic);
-            gl.uniform1f(this.uniforms.u_roughness, 0.55);
-            gl.drawElements(gl.TRIANGLES, box.count, gl.UNSIGNED_SHORT, 0);
+        let draws = 0;
+        const blendPrims = [];
+
+        const drawAvPrim = (node, skin, prim, mat) => {
+            if (skin && prim.hasSkinAttrs) {
+                gl.uniform1i(this.uniforms.u_isSkinned, 1);
+                gl.uniformMatrix4fv(this.uniforms.u_jointMats, false, skin.jointMatrices);
+            } else {
+                gl.uniform1i(this.uniforms.u_isSkinned, 0);
+                gl.uniformMatrix4fv(this.uniforms.u_model, false, node.worldMat);
+                gl.uniformMatrix3fv(this.uniforms.u_normalMat, false, node.normalMat);
+            }
+            gl.uniform4fv(this.uniforms.u_baseColorFactor, mat.baseColorFactor);
+            gl.uniform3fv(this.uniforms.u_emissiveFactor, mat.emissiveFactor);
+            gl.uniform1f(this.uniforms.u_metallic, mat.metallic);
+            const effRough = (mat.name && mat.name.includes('_Hair')) ? Math.max(mat.roughness, 0.78) : mat.roughness;
+            gl.uniform1f(this.uniforms.u_roughness, effRough);
+            gl.uniform1f(this.uniforms.u_normalScale, mat.normalScale);
+            gl.uniform1f(this.uniforms.u_alphaCutoff, mat.alphaCutoff);
+            gl.uniform1i(this.uniforms.u_alphaMode, mat.alphaMode);
+            gl.uniform1f(this.uniforms.u_emissiveScale, 1.0);
+            gl.uniform1i(this.uniforms.u_isMirrorFloor, 0);
+
+            if (mat.baseTex) {
+                gl.activeTexture(gl.TEXTURE0);
+                gl.bindTexture(gl.TEXTURE_2D, mat.baseTex);
+                gl.uniform1i(this.uniforms.u_baseTex, 0);
+                gl.uniform1i(this.uniforms.u_hasBaseTex, 1);
+            } else {
+                gl.uniform1i(this.uniforms.u_hasBaseTex, 0);
+            }
+
+            if (mat.emissiveTex) {
+                gl.activeTexture(gl.TEXTURE1);
+                gl.bindTexture(gl.TEXTURE_2D, mat.emissiveTex);
+                gl.uniform1i(this.uniforms.u_emissiveTex, 1);
+                gl.uniform1i(this.uniforms.u_hasEmissiveTex, 1);
+            } else {
+                gl.uniform1i(this.uniforms.u_hasEmissiveTex, 0);
+            }
+
+            if (mat.normalTex && this.qualityTier !== 'Lite') {
+                gl.activeTexture(gl.TEXTURE2);
+                gl.bindTexture(gl.TEXTURE_2D, mat.normalTex);
+                gl.uniform1i(this.uniforms.u_normalTex, 2);
+                gl.uniform1i(this.uniforms.u_hasNormalTex, 1);
+            } else {
+                gl.uniform1i(this.uniforms.u_hasNormalTex, 0);
+            }
+
+            if (mat.mrTex) {
+                gl.activeTexture(gl.TEXTURE3);
+                gl.bindTexture(gl.TEXTURE_2D, mat.mrTex);
+                gl.uniform1i(this.uniforms.u_mrTex, 3);
+                gl.uniform1i(this.uniforms.u_hasMrTex, 1);
+            } else {
+                gl.uniform1i(this.uniforms.u_hasMrTex, 0);
+            }
+
+            gl.bindVertexArray(prim.vao);
+            if (prim.hasIndices) gl.drawElements(gl.TRIANGLES, prim.indexCount, prim.indexType, 0);
+            else gl.drawArrays(gl.TRIANGLES, 0, prim.indexCount);
+            draws++;
         };
 
-        // Legs (animated walk/run stride)
-        drawPart(-0.11, 0.38, swing, 0.15, 0.72, 0.16, dark);
-        drawPart(0.11, 0.38, -swing, 0.15, 0.72, 0.16, dark);
-        // Torso (outfit color)
-        drawPart(0.0, 1.02, 0.0, 0.44, 0.58, 0.24, outfit);
-        // Arms (wave / clap / walk swing)
-        drawPart(-0.30 + clapX, 1.00, -swing * 0.7, 0.13, 0.52, 0.14, outfit);
-        drawPart(0.30 - clapX, 1.00 + waveRaise, swing * 0.7, 0.13, 0.52, 0.14, outfit);
-        // Head + Hair
-        drawPart(0.0, 1.48, 0.0, 0.26, 0.28, 0.26, skin);
-        drawPart(0.0, 1.62, -0.02, 0.28, 0.10, 0.28, hair);
-        // VIP Golden Halo Crown
-        if (isVip) {
-            drawPart(0.0, 1.78, 0.0, 0.26, 0.05, 0.26, gold, [0.45, 0.32, 0.05], 0.85);
+        for (const node of asset.nodes) {
+            if (node.meshIdx < 0) continue;
+            const mesh = asset.meshes[node.meshIdx];
+            if (!mesh) continue;
+            const skin = node.skinIdx >= 0 ? asset.skins[node.skinIdx] : null;
+            for (const prim of mesh.primitives) {
+                const mat = asset.materials[prim.materialIdx] || this.defaultMaterial;
+                if (mat.alphaMode === 2) {
+                    blendPrims.push({ node, skin, prim, mat });
+                } else {
+                    drawAvPrim(node, skin, prim, mat);
+                }
+            }
+        }
+
+        // Render translucent bridal tulle veil / sheer overlays seamlessly with depth read & alpha blend
+        if (blendPrims.length > 0) {
+            gl.enable(gl.BLEND);
+            gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+            gl.depthMask(false);
+            for (const item of blendPrims) {
+                drawAvPrim(item.node, item.skin, item.prim, item.mat);
+            }
+            gl.depthMask(true);
+            gl.disable(gl.BLEND);
+        }
+
+        gl.uniform1i(this.uniforms.u_isSkinned, 0);
+        return draws;
+    }
+
+    _renderAvatarsShadowPass(nowSec) {
+        const gl = this.gl;
+        const drawShadowFor = (rawAvatarId, x, y, z, yaw, anim, emote, phaseSeed) => {
+            const resolvedId = this._resolveAvatarId(rawAvatarId);
+            const asset = this.avatarAssetCache.get(resolvedId);
+            if (!asset || asset.status !== 'ready') return;
+            const gender = this._getAvatarGender(resolvedId);
+            const clipName = this._selectAvatarClip(anim, emote);
+            const animClip = this.avatarAnimCache.get(`${gender}_${clipName}`)?.status === 'ready'
+                ? this.avatarAnimCache.get(`${gender}_${clipName}`)
+                : (this.avatarAnimCache.get(`${gender}_idle`)?.status === 'ready' ? this.avatarAnimCache.get(`${gender}_idle`) : null);
+
+            this._evaluateAvatarPose(asset, animClip, x, y, z, yaw, anim, emote, nowSec, phaseSeed);
+            for (const node of asset.nodes) {
+                if (node.meshIdx < 0) continue;
+                const mesh = asset.meshes[node.meshIdx];
+                if (!mesh) continue;
+                const skin = node.skinIdx >= 0 ? asset.skins[node.skinIdx] : null;
+                if (skin) {
+                    gl.uniform1i(this.shadowUniforms.u_isSkinned, 1);
+                    gl.uniformMatrix4fv(this.shadowUniforms.u_jointMats, false, skin.jointMatrices);
+                } else {
+                    gl.uniform1i(this.shadowUniforms.u_isSkinned, 0);
+                    gl.uniformMatrix4fv(this.shadowUniforms.u_model, false, node.worldMat);
+                }
+                for (const prim of mesh.primitives) {
+                    const mat = asset.materials[prim.materialIdx] || this.defaultMaterial;
+                    if (mat.alphaMode === 2) continue;
+                    gl.bindVertexArray(prim.vao);
+                    if (prim.hasIndices) gl.drawElements(gl.TRIANGLES, prim.indexCount, prim.indexType, 0);
+                    else gl.drawArrays(gl.TRIANGLES, 0, prim.indexCount);
+                }
+            }
+        };
+
+        if (this.cameraMode === 'tpv' && !this.camera.freeFlyOverview) {
+            const st = this.getPlayerState();
+            drawShadowFor(this.localAvatarMeta.avatar_id, st.x, st.y, st.z, st.yaw, st.anim, this.localAvatarMeta.emote, 0);
+        }
+        let shadowCount = 0;
+        for (const p of this.peerLerpMap.values()) {
+            if (shadowCount >= 12) break;
+            const avId = p.avatar_id || p.avatar_config?.avatar_id || 'gentleman_vest_navy';
+            const seed = (p.participant_uuid ? p.participant_uuid.charCodeAt(0) : shadowCount) * 0.37;
+            drawShadowFor(avId, p.rx, p.ry, p.rz, p.ryaw, p.anim || 'idle', p.emote || null, seed);
+            shadowCount++;
         }
     }
 
     _renderRemoteAvatarsAndLabels(viewProjMat, nowSec) {
         const rect = this.canvas.getBoundingClientRect();
         const projected = [];
+        let extraDraws = 0;
 
         const projectHead = (wx, wy, wz) => {
             const cx = viewProjMat[0] * wx + viewProjMat[4] * wy + viewProjMat[8] * wz + viewProjMat[12];
@@ -1888,22 +2389,26 @@ export class MayHenVirtualVenueViewer {
             return { x: (nx * 0.5 + 0.5) * rect.width, y: (0.5 - ny * 0.5) * rect.height };
         };
 
-        // Render local avatar when user toggles Third-Person View (TPV)
+        // Render local photorealistic 67-bone human avatar in Third-Person View (TPV)
         if (this.cameraMode === 'tpv' && !this.camera.freeFlyOverview) {
             const st = this.getPlayerState();
-            this._drawSingleAvatar(
+            extraDraws += this._drawSkinnedHumanAvatar(
+                this.localAvatarMeta.avatar_id || 'lady_tweed_cream_maxi',
                 st.x, st.y, st.z, st.yaw, st.anim,
                 this.localAvatarMeta.emote,
-                this.localAvatarMeta.outfit,
-                Boolean(this.localAvatarMeta.is_vip),
-                nowSec
+                nowSec,
+                0
             );
         }
 
+        let idx = 0;
         for (const p of this.peerLerpMap.values()) {
-            const outfitHex = p.avatar_config?.outfit || (p.is_vip ? '#8b1e31' : '#1e293b');
-            this._drawSingleAvatar(p.rx, p.ry, p.rz, p.ryaw, p.anim || 'idle', p.emote || null, outfitHex, Boolean(p.is_vip), nowSec);
-            const scr = projectHead(p.rx, p.ry + 1.94, p.rz);
+            const avId = p.avatar_id || p.avatar_config?.avatar_id || 'gentleman_vest_navy';
+            const seed = (p.participant_uuid ? p.participant_uuid.charCodeAt(0) : idx) * 0.37;
+            extraDraws += this._drawSkinnedHumanAvatar(
+                avId, p.rx, p.ry, p.rz, p.ryaw, p.anim || 'idle', p.emote || null, nowSec, seed
+            );
+            const scr = projectHead(p.rx, p.ry + 1.92, p.rz);
             if (scr) {
                 projected.push({
                     participant_uuid: p.participant_uuid,
@@ -1916,8 +2421,10 @@ export class MayHenVirtualVenueViewer {
                     screenY: scr.y,
                 });
             }
+            idx++;
         }
         this.onRenderPeerLabels(projected);
+        return extraDraws;
     }
 
     applyTimelineLighting(preset) {
@@ -2775,6 +3282,7 @@ export class MayHenVirtualVenueViewer {
                         else gl.drawArrays(gl.TRIANGLES, 0, prim.indexCount);
                     }
                 }
+                this._renderAvatarsShadowPass(now / 1000);
                 gl.bindFramebuffer(gl.FRAMEBUFFER, null);
                 gl.viewport(0, 0, this.canvas.width, this.canvas.height);
             }
@@ -2791,12 +3299,12 @@ export class MayHenVirtualVenueViewer {
                 this.camera.pos[2] - cosY * cosP,
             ];
             if (this.cameraMode === 'tpv' && !this.camera.freeFlyOverview) {
-                // Wall-safe Third-Person View pullback (clamped against colliders so camera never clips through walls)
-                const desiredBackX = this.camera.pos[0] + sinY * 2.4;
-                const desiredBackZ = this.camera.pos[2] + cosY * 2.4;
+                // Wall-safe Third-Person View pullback (frames full human head-to-heels gracefully!)
+                const desiredBackX = this.camera.pos[0] + sinY * 2.75;
+                const desiredBackZ = this.camera.pos[2] + cosY * 2.75;
                 const safeBack = this._resolveCollisions(desiredBackX, desiredBackZ);
-                renderCamPos = [safeBack.x, this.camera.pos[1] + 0.45, safeBack.z];
-                target = [this.camera.pos[0], this.camera.pos[1] - 0.12, this.camera.pos[2]];
+                renderCamPos = [safeBack.x, this.camera.pos[1] + 0.36, safeBack.z];
+                target = [this.camera.pos[0], this.camera.pos[1] - 0.36, this.camera.pos[2]];
             }
             mat4LookAt(viewMat, renderCamPos, target, [0, 1, 0]);
             mat4Multiply(viewProjMat, projMat, viewMat);
@@ -2955,7 +3463,7 @@ export class MayHenVirtualVenueViewer {
             gl.depthMask(false);
             gl.useProgram(this.skyProg);
             gl.uniformMatrix4fv(this.skyUniforms.u_invViewProj, false, invViewProjMat);
-            gl.uniform3fv(this.skyUniforms.u_cameraPos, this.camera.pos);
+            gl.uniform3fv(this.skyUniforms.u_cameraPos, renderCamPos);
             gl.uniform3fv(this.skyUniforms.u_skyZenith, lp.skyZenith);
             gl.uniform3fv(this.skyUniforms.u_skyHorizon, lp.skyHorizon);
             gl.uniform3fv(this.skyUniforms.u_skyGlow, lp.skyGlow);
@@ -2973,7 +3481,7 @@ export class MayHenVirtualVenueViewer {
             gl.uniformMatrix4fv(this.uniforms.u_viewProj, false, viewProjMat);
             gl.uniformMatrix4fv(this.uniforms.u_lightViewProj, false, lightViewProjMat);
             gl.uniformMatrix4fv(this.uniforms.u_reflViewProj, false, reflViewProjMat);
-            gl.uniform3fv(this.uniforms.u_cameraPos, this.camera.pos);
+            gl.uniform3fv(this.uniforms.u_cameraPos, renderCamPos);
             gl.uniform3fv(this.uniforms.u_ambientColor, lp.ambient);
             gl.uniform3fv(this.uniforms.u_skyZenith, lp.skyZenith);
             gl.uniform3fv(this.uniforms.u_skyHorizon, lp.skyHorizon);
@@ -3020,8 +3528,8 @@ export class MayHenVirtualVenueViewer {
                 }
             }
 
-            // Render 3D Remote Avatars (+ Local Avatar in TPV) & project nameplates
-            this._renderRemoteAvatarsAndLabels(viewProjMat, now / 1000);
+            // Render 3D Photorealistic 67-Bone Remote Avatars (+ Local Avatar in TPV) & project nameplates
+            drawCalls += this._renderRemoteAvatarsAndLabels(viewProjMat, now / 1000);
 
             if (blendQueue.length > 0) {
                 gl.enable(gl.BLEND);

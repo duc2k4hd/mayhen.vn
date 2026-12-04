@@ -123,9 +123,18 @@ if (root && bootstrapEl) {
     let fxHideTimer = null;
     const seenFxIds = new Set();
 
-    // Paint avatar swatch dots without inline HTML styles
-    root.querySelectorAll('.mayhen_mv_avatar_dot[data-color]').forEach((dot) => {
-        dot.style.backgroundColor = dot.dataset.color || '#8a6434';
+    // Lobby 3D Avatar Lookbook Gender Filter
+    const avatarFilterBtns = root.querySelectorAll('[data-mv-avatar-filter]');
+    const avatarItems = root.querySelectorAll('.mayhen_mv_avatar_item[data-avatar-gender]');
+    avatarFilterBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const filter = btn.dataset.mvAvatarFilter || 'all';
+            avatarFilterBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
+            avatarItems.forEach((item) => {
+                const g = item.dataset.avatarGender || 'female';
+                item.hidden = filter !== 'all' && g !== filter;
+            });
+        });
     });
 
     const showWorldToast = (msg) => {
@@ -1020,6 +1029,7 @@ if (root && bootstrapEl) {
             if (session) {
                 viewer.setLocalAvatarMeta({
                     display_name: session.display_name,
+                    avatar_id: session.avatar_id || 'lady_tweed_cream_maxi',
                     outfit: session.avatar_config?.outfit || (session.is_vip ? '#8b1e31' : '#1e293b'),
                     is_vip: Boolean(session.is_vip),
                     emote: null,

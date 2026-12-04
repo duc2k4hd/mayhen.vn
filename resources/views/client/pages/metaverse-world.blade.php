@@ -80,17 +80,34 @@
                         </div>
 
                         <div class="mayhen_mv_field">
-                            <span>Chọn Nhân Vật 3D Của Bạn (Người khác sẽ thấy nhân vật này)</span>
+                            <div class="mayhen_mv_avatar_head">
+                                <span>Chọn Nhân Vật 3D Của Bạn (Hiển thị toàn thân 3D sống động)</span>
+                                <div class="mayhen_mv_avatar_filters" role="group" aria-label="Lọc giới tính nhân vật">
+                                    <button type="button" class="mayhen_mv_avatar_filter is-active" data-mv-avatar-filter="all">Tất cả</button>
+                                    <button type="button" class="mayhen_mv_avatar_filter" data-mv-avatar-filter="female">Khách Nữ</button>
+                                    <button type="button" class="mayhen_mv_avatar_filter" data-mv-avatar-filter="male">Khách Nam</button>
+                                </div>
+                            </div>
                             <div class="mayhen_mv_avatar_grid" data-mv-avatar-grid>
                                 @foreach($bootstrap['avatars'] as $av)
                                     @php
                                         $restricted = !empty($av['restricted_roles']) && !$isHostPreview;
                                     @endphp
                                     @continue($restricted)
-                                    <label class="mayhen_mv_avatar_item">
+                                    <label class="mayhen_mv_avatar_item" data-avatar-gender="{{ $av['gender'] ?? 'female' }}">
                                         <input type="radio" name="avatar_id" value="{{ $av['id'] }}" @checked($loop->first)>
                                         <span class="mayhen_mv_avatar_card">
-                                            <span class="mayhen_mv_avatar_dot" data-color="{{ $av['accent'] }}"></span>
+                                            <span class="mayhen_mv_avatar_thumb_wrap">
+                                                <img
+                                                    class="mayhen_mv_avatar_portrait"
+                                                    src="{{ $av['portrait_url'] ?? '/assets/virtual-venues/avatars/portraits/' . $av['id'] . '.webp' }}"
+                                                    alt="{{ $av['label'] }}"
+                                                    loading="lazy"
+                                                    width="180"
+                                                    height="240"
+                                                >
+                                                <span class="mayhen_mv_avatar_check" aria-hidden="true">✓</span>
+                                            </span>
                                             <span class="mayhen_mv_avatar_info">
                                                 <strong>{{ $av['label'] }}</strong>
                                                 <small>{{ $av['description'] }}</small>

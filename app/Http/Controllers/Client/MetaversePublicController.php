@@ -229,7 +229,7 @@ class MetaversePublicController extends Controller
             ], 403);
         }
 
-        $allowedAvatarIds = array_column(config('metaverse.avatar_catalog', []), 'id');
+        $allowedAvatarIds = $this->getAllowedAvatarIds();
 
         $validated = $request->validate([
             'display_name' => ['required', 'string', 'min:2', 'max:60'],
@@ -240,6 +240,8 @@ class MetaversePublicController extends Controller
             'preferred_quality' => ['nullable', Rule::in(['auto', 'ultra', 'high', 'medium', 'low', 'viewer'])],
             'terms_accepted' => ['required', 'accepted'],
         ]);
+
+        $resolvedAvatarId = $this->normalizeAvatarId($validated['avatar_id']);
 
         // Chủ thiệp vào chế độ Preview hoặc sự kiện chính được cấp quyền 'host' trực tiếp tại backend
         if ($isHostPreview) {
@@ -269,7 +271,7 @@ class MetaversePublicController extends Controller
         }
 
         // Chặn chọn avatar cô dâu/chú rể nếu không phải host/cohost
-        $selectedAvatarMeta = collect(config('metaverse.avatar_catalog', []))->firstWhere('id', $validated['avatar_id']);
+        $selectedAvatarMeta = collect(config('metaverse.avatar_catalog', []))->firstWhere('id', $resolvedAvatarId);
         $restrictedRoles = $selectedAvatarMeta['restricted_roles'] ?? [];
         if (! empty($restrictedRoles) && ! in_array($role, $restrictedRoles, true)) {
             return response()->json([
@@ -307,7 +309,7 @@ class MetaversePublicController extends Controller
                 'display_name' => $displayName,
                 'role' => $role,
                 'is_vip' => $isVip,
-                'avatar_id' => $validated['avatar_id'],
+                'avatar_id' => $resolvedAvatarId,
                 'avatar_config_json' => $avatarConfig,
                 'preferred_quality' => $validated['preferred_quality'] ?? 'auto',
                 'last_seen_at' => now(),
@@ -327,7 +329,7 @@ class MetaversePublicController extends Controller
                 'display_name' => $displayName,
                 'role' => $role,
                 'is_vip' => $isVip,
-                'avatar_id' => $validated['avatar_id'],
+                'avatar_id' => $resolvedAvatarId,
                 'avatar_config_json' => $avatarConfig,
                 'preferred_quality' => $validated['preferred_quality'] ?? 'auto',
                 'last_instance_id' => $allocatedInstance,
@@ -429,26 +431,45 @@ class MetaversePublicController extends Controller
         $event = MetaverseEvent::where('slug', $slug)->firstOrFail();
         $participant = $this->requireAuthenticatedParticipant($request, $event);
 
-        $allowedAvatarIds = array_column(config('metaverse.avatar_catalog', []), 'id');
+        $allowedAvatarIds = $this->getAllowedAvatarIds();
         $validated = $request->validate([
             'avatar_id' => ['required', Rule::in($allowedAvatarIds)],
             'avatar_config' => ['nullable', 'array'],
             'preferred_quality' => ['nullable', Rule::in(['auto', 'ultra', 'high', 'medium', 'low', 'viewer'])],
         ]);
 
-        $meta = collect(config('metaverse.avatar_catalog', []))->firstWhere('id', $validated['avatar_id']);
+        $resolvedAvatarId = $this->normalizeAvatarId($validated['avatar_id']);
+        $meta = collect(config('metaverse.avatar_catalog', []))->firstWhere('id', $resolvedAvatarId);
         $restrictedRoles = $meta['restricted_roles'] ?? [];
         if (! empty($restrictedRoles) && ! in_array($participant->role, $restrictedRoles, true)) {
             return response()->json(['success' => false, 'message' => 'Không được phép chọn trang phục Cô Dâu / Chú Rể.'], 403);
         }
 
         $participant->update([
-            'avatar_id' => $validated['avatar_id'],
+            'avatar_id' => $resolvedAvatarId,
             'avatar_config_json' => $validated['avatar_config'] ?? $participant->avatar_config_json,
             'preferred_quality' => $validated['preferred_quality'] ?? $participant->preferred_quality,
         ]);
 
         return response()->json(['success' => true, 'avatar_id' => $participant->avatar_id, 'avatar_config' => $participant->avatar_config_json]);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    protected function getAllowedAvatarIds(): array
+    {
+        $catalogIds = array_column(config('metaverse.avatar_catalog', []), 'id');
+        $aliasIds = array_keys(config('metaverse.avatar_aliases', []));
+
+        return array_values(array_unique(array_merge($catalogIds, $aliasIds)));
+    }
+
+    protected function normalizeAvatarId(string $avatarId): string
+    {
+        $aliases = config('metaverse.avatar_aliases', []);
+
+        return $aliases[$avatarId] ?? $avatarId;
     }
 
     public function mySeat(Request $request, string $slug): JsonResponse
