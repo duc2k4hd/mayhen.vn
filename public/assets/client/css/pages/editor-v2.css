@@ -2036,7 +2036,9 @@ body.mayhen_editor_body_fullscreen {
 
 .mayhen_editor_tpl_body {
     flex: 1 1 auto;
+    min-height: 0;
     overflow-y: auto;
+    overscroll-behavior: contain;
     background: #FAF8F5;
     padding: 18px 22px 24px;
     -webkit-overflow-scrolling: touch;

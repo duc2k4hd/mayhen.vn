@@ -155,21 +155,28 @@ class InvitationEditorController extends Controller
         $banks = config('banks.supported', []);
         $v3Catalog = StudioDecorationLibraryService::frontendCatalog();
 
-        // Nếu user đã đăng nhập hoặc đang chỉnh sửa thiệp cá nhân: trả về view động riêng biệt (không cache qua CDN)
-        if (auth()->check() || $editingInvitation !== null) {
-            return view('client.pages.editor', [
-                'selectedTemplate' => $template,
-                'allTemplates' => $allTemplates,
-                'schema' => $schema,
-                'banks' => $banks,
-                'editingInvitation' => $editingInvitation,
-                'isCuratedEditing' => $isCuratedEditing,
-                'v3Catalog' => $v3Catalog,
-            ]);
+        // Trang Studio chứa CSRF token & form tương tác: luôn dùng private, no-cache trên local/testing
+        // và gắn filemtime của editor.blade.php + host vào ETag ở production để không bao giờ bị giữ HTML cũ.
+        $viewData = [
+            'selectedTemplate' => $template,
+            'allTemplates' => $allTemplates,
+            'schema' => $schema,
+            'banks' => $banks,
+            'editingInvitation' => $editingInvitation,
+            'isCuratedEditing' => $isCuratedEditing,
+            'v3Catalog' => $v3Catalog,
+        ];
+
+        if (auth()->check() || $editingInvitation !== null || app()->environment(['local', 'testing'])) {
+            return response()
+                ->view('client.pages.editor', $viewData)
+                ->header('Cache-Control', 'no-cache, private');
         }
 
-        // Khách vãng lai: Tối ưu Edge CDN Caching qua ETag & 304 Not Modified
-        $etag = '"mayhen_editor_v3_'.md5(
+        $bladeMtime = @filemtime(resource_path('views/client/pages/editor.blade.php')) ?: 0;
+        $etag = '"mayhen_editor_v4_'.md5(
+            $request->getSchemeAndHttpHost().'_'.
+            $bladeMtime.'_'.
             $template->slug.'_'.
             ($template->updated_at ?? '2026-01-01').'_'.
             $allTemplates->count().'_'.
@@ -179,20 +186,12 @@ class InvitationEditorController extends Controller
         if ($request->header('If-None-Match') === $etag) {
             return response('', 304)
                 ->header('ETag', $etag)
-                ->header('Cache-Control', 'public, max-age=1800, stale-while-revalidate=86400');
+                ->header('Cache-Control', 'private, no-cache');
         }
 
         return response()
-            ->view('client.pages.editor', [
-                'selectedTemplate' => $template,
-                'allTemplates' => $allTemplates,
-                'schema' => $schema,
-                'banks' => $banks,
-                'editingInvitation' => $editingInvitation,
-                'isCuratedEditing' => $isCuratedEditing,
-                'v3Catalog' => $v3Catalog,
-            ])
-            ->header('Cache-Control', 'public, max-age=1800, stale-while-revalidate=86400')
+            ->view('client.pages.editor', $viewData)
+            ->header('Cache-Control', 'private, no-cache')
             ->header('ETag', $etag);
     }
 
