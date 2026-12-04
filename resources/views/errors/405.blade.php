@@ -13,8 +13,11 @@
   <meta name="description" content="Phương thức truy cập không được hỗ trợ tại đường dẫn này. Quay về trang chính để tiếp tục trải nghiệm {{ $errorBrandName }}.">
   <title>405 – Phương thức không hợp lệ | {{ $errorBrandName }}</title>
   @include('client.components.favicon')
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
   <style>
-    /* MAY HEN / 405 — standalone HTML + CSS. No libraries, no CDN. */
+    /* MAY HEN / 405 — standalone HTML + CSS. No libraries, no CDN JS. */
     :root {
       --mayhen-error-405-bg: #faf7f3;
       --mayhen-error-405-paper: #fffdfa;
@@ -25,8 +28,8 @@
       --mayhen-error-405-ink: #403539;
       --mayhen-error-405-muted: #8b7975;
       --mayhen-error-405-border: #e8dad2;
-      --mayhen-error-405-body-font: 'Segoe UI', Tahoma, Arial, sans-serif;
-      --mayhen-error-405-title-font: Georgia, 'Times New Roman', serif;
+      --mayhen-error-405-body-font: 'Inter', 'Segoe UI', Tahoma, Arial, sans-serif;
+      --mayhen-error-405-title-font: 'Playfair Display', 'Times New Roman', Georgia, serif;
       --mayhen-error-405-shadow: 0 28px 85px rgba(91, 59, 53, .085), 0 3px 16px rgba(91, 59, 53, .035);
     }
     *, *::before, *::after { box-sizing: border-box; }
@@ -121,8 +124,8 @@
     }
     .mayhen_error_405_title {
       margin: 0;
-      font: 400 clamp(30px, 3.8vw, 48px)/1.18 var(--mayhen-error-405-title-font);
-      letter-spacing: -.03em;
+      font: 400 clamp(30px, 3.8vw, 48px)/1.22 var(--mayhen-error-405-title-font);
+      letter-spacing: -.015em;
       color: var(--mayhen-error-405-ink);
     }
     .mayhen_error_405_title em {

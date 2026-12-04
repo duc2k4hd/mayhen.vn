@@ -14,8 +14,11 @@
   <meta name="description" content="Không tìm thấy trang bạn đang tìm. {{ $errorBrandName }} sẽ giúp bạn trở về với những câu chuyện yêu thương.">
   <title>404 – Tấm thiệp lạc đường | {{ $errorBrandName }}</title>
   @include('client.components.favicon')
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
   <style>
-    /* MAY HEN / 404 — standalone HTML + CSS + JavaScript. No libraries, no CDN. */
+    /* MAY HEN / 404 — standalone HTML + CSS + JavaScript. No libraries, no CDN JS. */
     :root {
       --mayhen-error-404-background: #faf7f3;
       --mayhen-error-404-paper: #fffdfa;
@@ -29,8 +32,8 @@
       --mayhen-error-404-muted: #8b7975;
       --mayhen-error-404-border: #e8dad2;
       --mayhen-error-404-success: #3a7058;
-      --mayhen-error-404-body-font: 'Segoe UI', Tahoma, Arial, sans-serif;
-      --mayhen-error-404-title-font: Georgia, 'Times New Roman', serif;
+      --mayhen-error-404-body-font: 'Inter', 'Segoe UI', Tahoma, Arial, sans-serif;
+      --mayhen-error-404-title-font: 'Playfair Display', 'Times New Roman', Georgia, serif;
       --mayhen-error-404-shadow: 0 28px 85px rgba(91, 59, 53, .085), 0 3px 16px rgba(91, 59, 53, .035);
     }
     *, *::before, *::after { box-sizing: border-box; }
@@ -109,7 +112,7 @@
     .mayhen_error_404_eyebrow { display: inline-flex; align-items: center; gap: 11px; margin-bottom: 22px; color: var(--mayhen-error-404-rose); font-size: 10px; font-weight: 750; text-transform: uppercase; letter-spacing: .195em; }
     .mayhen_error_404_eyebrow_line { width: 31px; height: 1px; background: var(--mayhen-error-404-gold); }
     .mayhen_error_404_eyebrow_star { color: var(--mayhen-error-404-gold); font-size: 18px; font-weight: 400; }
-    .mayhen_error_404_title { margin: 0; font: 400 clamp(41px, 4.2vw, 65px)/1.17 var(--mayhen-error-404-title-font); letter-spacing: -.052em; text-wrap: balance; }
+    .mayhen_error_404_title { margin: 0; font: 400 clamp(41px, 4.2vw, 65px)/1.22 var(--mayhen-error-404-title-font); letter-spacing: -.015em; text-wrap: balance; }
     .mayhen_error_404_title em { color: var(--mayhen-error-404-rose); font-weight: 400; font-style: italic; }
     .mayhen_error_404_description { max-width: 450px; margin: 23px 0 0; color: #81716e; font-size: 14px; line-height: 1.94; }
     .mayhen_error_404_description strong { color: #655153; font-weight: 650; }
@@ -185,7 +188,7 @@
     }
     .mayhen_error_404_assistance_top { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 19px; }
     .mayhen_error_404_assistance_kicker { color: #a87b70; font-size: 9px; font-weight: 750; letter-spacing: .23em; text-transform: uppercase; }
-    .mayhen_error_404_assistance_title { margin: 7px 0 0; font: 400 clamp(23px, 2.5vw, 30px)/1.25 var(--mayhen-error-404-title-font); letter-spacing: -.03em; }
+    .mayhen_error_404_assistance_title { margin: 7px 0 0; font: 400 clamp(23px, 2.5vw, 30px)/1.3 var(--mayhen-error-404-title-font); letter-spacing: -.01em; }
     .mayhen_error_404_assistance_note { margin-bottom: 3px; color: #9c8781; font: italic 13px var(--mayhen-error-404-title-font); }
     .mayhen_error_404_tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
     .mayhen_error_404_tile { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 16px; border: 1px solid #eaddd5; border-radius: 10px; background: rgba(255, 255, 255, .84); text-decoration: none; transition: transform .2s, box-shadow .2s, border-color .2s; }
