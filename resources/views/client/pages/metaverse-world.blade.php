@@ -59,6 +59,7 @@
                         @else
                             <h2>Sự Kiện Đám Cưới 3D Đã Kết Thúc</h2>
                             <p>Cảm ơn Quý khách đã tham dự và lưu giữ những kỷ niệm đẹp cùng {{ $groomName }} &amp; {{ $brideName }}.</p>
+                            <a href="{{ $bootstrap['endpoints']['memory_archive_url'] }}" class="mayhen_mv_btn mayhen_mv_btn--primary">✨ Xem Phòng Kỷ Niệm Đám Cưới 3D</a>
                         @endif
                         <a href="{{ $bootstrap['endpoints']['invitation_url'] }}" class="mayhen_mv_btn mayhen_mv_btn--gold">Quay Lại Thiệp Cưới Gốc</a>
                     </div>
@@ -189,6 +190,36 @@
         {{-- Host Announcement Banner --}}
         <div class="mayhen_mv_announcement" data-mv-announcement hidden role="status"></div>
 
+        {{-- Phase 6: Live Broadcast Status Pill, PIP Close-up, VIP FX Banner & Paid MC Call Prompt --}}
+        <button type="button" class="mayhen_mv_live_pill" data-mv-live-pill hidden>🔴 TRỰC TIẾP SÂN KHẤU — Xem cận cảnh</button>
+        <div class="mayhen_mv_mc_live_pill" data-mv-mc-live-pill hidden>🎤 MC Trực Tiếp: —</div>
+
+        <div class="mayhen_mv_live_pip" data-mv-live-pip hidden>
+            <div class="mayhen_mv_drawer_head">
+                <h3 data-mv-live-pip-title>🔴 Trực Tiếp Sân Khấu</h3>
+                <button type="button" class="mayhen_mv_drawer_close" data-mv-live-pip-close aria-label="Đóng">&times;</button>
+            </div>
+            <img class="mayhen_mv_live_pip_media" data-mv-live-pip-img alt="Trực tiếp sân khấu" hidden>
+            <video class="mayhen_mv_live_pip_media" data-mv-live-pip-video playsinline controls hidden></video>
+        </div>
+
+        <div class="mayhen_mv_fx_banner" data-mv-fx-banner hidden role="status">
+            <span class="mayhen_mv_fx_icon" data-mv-fx-icon>✨</span>
+            <div class="mayhen_mv_fx_body">
+                <strong data-mv-fx-title></strong>
+                <p data-mv-fx-wish></p>
+            </div>
+        </div>
+
+        <div class="mayhen_mv_consent_box mayhen_mv_mc_call_box" data-mv-mc-call hidden role="dialog">
+            <div class="mayhen_mv_consent_head">
+                <span class="mayhen_mv_pill mayhen_mv_pill--gold">🎤 ĐẾN LƯỢT BẠN LÀM MC SÂN KHẤU</span>
+                <span class="mayhen_mv_consent_timer" data-mv-mc-call-timer>60s</span>
+            </div>
+            <p class="mayhen_mv_consent_text">Sân khấu đang chờ bạn phát biểu chúc mừng đôi uyên ương! Bấm bắt đầu trong vòng 60 giây để không bị nhường lượt.</p>
+            <button type="button" class="mayhen_mv_btn mayhen_mv_btn--primary" data-mv-mc-start-btn>🎤 Bắt Đầu Lên Sân Khấu MC</button>
+        </div>
+
         {{-- Active Proximity Voice HUD Bar (Only visible when 100% unanimous Voice group is active) --}}
         <div class="mayhen_mv_voice_bar" data-mv-voice-bar hidden>
             <span class="mayhen_mv_voice_badge" data-mv-voice-status>🎙️ Đàm thoại 3D (2 người)</span>
@@ -254,9 +285,11 @@
             <button type="button" class="mayhen_mv_dock_btn" data-mv-open-tables>🗺️ 16 Bàn</button>
             <button type="button" class="mayhen_mv_dock_btn" data-mv-stand-up hidden>🚶 Đứng Dậy</button>
             <button type="button" class="mayhen_mv_dock_btn" data-mv-toggle-emotes>✨ Biểu Cảm</button>
+            <button type="button" class="mayhen_mv_dock_btn mayhen_mv_dock_btn--gold" data-mv-open-shop>🎁 Quà 3D &amp; MC</button>
             <button type="button" class="mayhen_mv_dock_btn" data-mv-open-chat hidden>💬 Nhóm Chat</button>
             <button type="button" class="mayhen_mv_dock_btn" data-mv-tour>🎬 Tour</button>
             <button type="button" class="mayhen_mv_dock_btn" data-mv-fireworks>🎆 Pháo Hoa</button>
+            <a href="{{ $bootstrap['endpoints']['memory_archive_url'] }}" target="_blank" class="mayhen_mv_dock_btn">✨ Kỷ Niệm</a>
             <a href="{{ $bootstrap['endpoints']['invitation_url'] }}" class="mayhen_mv_dock_btn">💌 Thiệp Gốc</a>
         </div>
 
@@ -278,6 +311,63 @@
                 <button type="button" class="mayhen_mv_drawer_close" data-mv-close-drawer>&times;</button>
             </div>
             <div class="mayhen_mv_drawer_body" data-mv-tables-list></div>
+        </aside>
+
+        {{-- Phase 6: Paid 3D Gifts, Paid MC Queue (SePay VietQR) & Memory Wish Drawer --}}
+        <aside class="mayhen_mv_drawer mayhen_mv_shop_drawer" data-mv-shop-drawer hidden>
+            <div class="mayhen_mv_drawer_head">
+                <h3>🎁 Dịch Vụ Đám Cưới 3D &amp; Lưu Bút</h3>
+                <button type="button" class="mayhen_mv_drawer_close" data-mv-close-shop>&times;</button>
+            </div>
+            <div class="mayhen_mv_shop_tabs">
+                <button type="button" class="mayhen_mv_shop_tab is-active" data-mv-shop-tab="gifts">🎆 Quà 3D</button>
+                <button type="button" class="mayhen_mv_shop_tab" data-mv-shop-tab="mc">🎤 Làm MC</button>
+                <button type="button" class="mayhen_mv_shop_tab" data-mv-shop-tab="wish">💌 Lời Chúc</button>
+            </div>
+            <div class="mayhen_mv_drawer_body">
+                {{-- Sub-tab 1: Paid 3D Gifts --}}
+                <div class="mayhen_mv_shop_pane is-active" data-mv-shop-pane="gifts">
+                    <div class="mayhen_mv_gift_list" data-mv-gift-list></div>
+                    <label class="mayhen_mv_field">
+                        <span>Lời chúc hiển thị cùng hiệu ứng (tùy chọn)</span>
+                        <input type="text" class="mayhen_mv_input" data-mv-gift-wish maxlength="260" placeholder="VD: Chúc hai bạn trăm năm hạnh phúc!">
+                    </label>
+                    <div class="mayhen_mv_qr_box" data-mv-gift-qr hidden>
+                        <strong data-mv-gift-qr-title>Quét Mã VietQR Để Kích Hoạt Ngay</strong>
+                        <img class="mayhen_mv_qr_img" data-mv-gift-qr-img alt="Mã thanh toán VietQR">
+                        <small data-mv-gift-qr-meta></small>
+                    </div>
+                </div>
+
+                {{-- Sub-tab 2: Paid MC Direct Queue --}}
+                <div class="mayhen_mv_shop_pane" data-mv-shop-pane="mc">
+                    <p class="mayhen_mv_shop_note" data-mv-mc-info>Đăng ký lên sân khấu làm MC phát biểu chúc mừng trực tiếp qua SePay VietQR.</p>
+                    <p class="mayhen_mv_shop_note" data-mv-mc-queue-status>Hàng đợi hiện tại: 0 người chờ.</p>
+                    <div class="mayhen_mv_mic_row">
+                        <button type="button" class="mayhen_mv_btn mayhen_mv_btn--ghost" data-mv-mc-verify-mic>🎙️ Kiểm Tra Mic Bắt Buộc</button>
+                        <span class="mayhen_mv_chip" data-mv-mc-mic-badge>Chưa kiểm tra</span>
+                    </div>
+                    <label class="mayhen_mv_check">
+                        <input type="checkbox" data-mv-mc-rules>
+                        <span>Tôi cam kết phát ngôn văn minh, lịch sự và tuân thủ điều phối của Chủ thiệp.</span>
+                    </label>
+                    <button type="button" class="mayhen_mv_btn mayhen_mv_btn--gold" data-mv-mc-checkout-btn>Tạo Mã VietQR Đăng Ký Làm MC</button>
+                    <div class="mayhen_mv_qr_box" data-mv-mc-qr hidden>
+                        <strong data-mv-mc-qr-title>Quét Mã VietQR Xác Nhận Lượt MC</strong>
+                        <img class="mayhen_mv_qr_img" data-mv-mc-qr-img alt="Mã thanh toán VietQR MC">
+                        <small data-mv-mc-qr-meta></small>
+                    </div>
+                </div>
+
+                {{-- Sub-tab 3: Free Memory Keepsake Wish --}}
+                <div class="mayhen_mv_shop_pane" data-mv-shop-pane="wish">
+                    <p class="mayhen_mv_shop_note">Lời chúc của bạn sẽ bay nổi trong đại sảnh 3D và được lưu giữ trang trọng tại Phòng Kỷ Niệm Đám Cưới.</p>
+                    <form class="mayhen_mv_wish_form" data-mv-wish-form>
+                        <textarea class="mayhen_mv_input" data-mv-wish-input rows="3" maxlength="500" placeholder="Viết lời chúc tốt đẹp gửi tới Cô Dâu &amp; Chú Rể..." required></textarea>
+                        <button type="submit" class="mayhen_mv_btn mayhen_mv_btn--primary">💌 Gửi Lời Chúc Vào Đại Sảnh 3D</button>
+                    </form>
+                </div>
+            </div>
         </aside>
 
         {{-- Proximity Group Text Chat Drawer --}}

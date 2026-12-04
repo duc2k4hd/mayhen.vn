@@ -29,6 +29,10 @@
         data-tables-url="{{ route('account.metaverse.tables.mapping', $event->id) }}"
         data-moderation-url="{{ route('account.metaverse.moderation', $event->id) }}"
         data-announcement-url="{{ route('account.metaverse.announcement', $event->id) }}"
+        data-live-start-url="{{ route('account.metaverse.livestream.start', $event->id) }}"
+        data-live-frame-url="{{ route('account.metaverse.livestream.frame', $event->id) }}"
+        data-live-stop-url="{{ route('account.metaverse.livestream.stop', $event->id) }}"
+        data-mc-terminate-base="{{ url('/tai-khoan/api/metaverse/'.$event->id.'/mc') }}"
     @endif
 >
     <header class="mayhen_metaverse_topbar">
@@ -44,6 +48,9 @@
         </div>
         <div class="mayhen_metaverse_topbar_actions">
             @if($event)
+                <a href="{{ route('metaverse.memory.show', $event->slug) }}" target="_blank" class="mayhen_metaverse_btn mayhen_metaverse_btn--ghost">
+                    ✨ Trang Kỷ Niệm ↗
+                </a>
                 <a href="{{ route('metaverse.world.show', $event->slug) }}" target="_blank" class="mayhen_metaverse_btn mayhen_metaverse_btn--gold">
                     Vào Không Gian 3D (Xem Trước / Trực Tiếp) ↗
                 </a>
@@ -163,9 +170,10 @@
             <button type="button" class="mayhen_metaverse_tab is-active" data-mv-tab="overview">1. Thông Tin &amp; Đồng Bộ</button>
             <button type="button" class="mayhen_metaverse_tab" data-mv-tab="codes">2. Mã Tham Gia ({{ $event->accessCodes->count() }})</button>
             <button type="button" class="mayhen_metaverse_tab" data-mv-tab="tables">3. Bàn Tiệc 3D ({{ $event->tableMappings->count() }})</button>
-            <button type="button" class="mayhen_metaverse_tab" data-mv-tab="timeline">4. Lịch Trình Tự Động ({{ $event->timelineItems->count() }})</button>
-            <button type="button" class="mayhen_metaverse_tab" data-mv-tab="stage">5. Sân Khấu &amp; Điều Phối</button>
-            <button type="button" class="mayhen_metaverse_tab" data-mv-tab="audit">6. Nhật Ký Kiểm Toán</button>
+            <button type="button" class="mayhen_metaverse_tab" data-mv-tab="timeline">4. Lịch Trình ({{ $event->timelineItems->count() }})</button>
+            <button type="button" class="mayhen_metaverse_tab" data-mv-tab="stage">5. Livestream &amp; Sân Khấu</button>
+            <button type="button" class="mayhen_metaverse_tab" data-mv-tab="commerce">6. Quà 3D &amp; MC ({{ $giftOrders->count() + $mcBookings->count() }})</button>
+            <button type="button" class="mayhen_metaverse_tab" data-mv-tab="audit">7. Nhật Ký Kiểm Toán</button>
         </nav>
 
         {{-- TAB 1: Profile Overrides & Safe-Merge Sync --}}
@@ -420,8 +428,45 @@
             </div>
         </section>
 
-        {{-- TAB 5: Live Stage Broadcast & Participant Moderation --}}
+        {{-- TAB 5: Mobile Camera Livestream Broadcaster, Live Stage Broadcast & Moderation --}}
         <section class="mayhen_metaverse_panel" data-mv-panel="stage">
+            <div class="mayhen_metaverse_card mayhen_metaverse_card--live">
+                <div class="mayhen_metaverse_live_head">
+                    <div>
+                        <h2 class="mayhen_metaverse_card_title">📹 Phát Livestream Trực Tiếp Từ Điện Thoại Lên 2 Màn Hình LED 16:9</h2>
+                        <p class="mayhen_metaverse_card_hint">
+                            Bật camera điện thoại/laptop để chiếu trực tiếp buổi lễ thật vào cung điện 3D (hoặc dán link video HLS/MP4 ngoài). Khi phát trực tiếp, nhạc nền tự giảm êm và hàng đợi MC được bảo lưu an toàn.
+                        </p>
+                    </div>
+                    <span class="mayhen_metaverse_live_badge {{ ($liveState['status'] ?? '') === 'live' ? 'is-live' : '' }}" data-mv-live-badge>
+                        {{ ($liveState['status'] ?? '') === 'live' ? '● ĐANG PHÁT TRỰC TIẾP' : 'CHƯA PHÁT' }}
+                    </span>
+                </div>
+
+                <div class="mayhen_metaverse_live_grid">
+                    <div class="mayhen_metaverse_live_stage">
+                        <video class="mayhen_metaverse_live_video" data-mv-live-video autoplay playsinline muted></video>
+                        <canvas class="mayhen_metaverse_live_canvas" width="640" height="360" data-mv-live-canvas hidden></canvas>
+                        <p class="mayhen_metaverse_live_telemetry" data-mv-live-telemetry>Sẵn sàng kết nối camera điện thoại (tỉ lệ 16:9 chuẩn LED sân khấu).</p>
+                    </div>
+                    <div class="mayhen_metaverse_form">
+                        <label class="mayhen_metaverse_field">
+                            <span>Tiêu đề chạy trên màn hình LED 3D</span>
+                            <input type="text" class="mayhen_metaverse_input" data-mv-live-title value="{{ $liveState['title'] ?? 'Trực Tiếp Nghi Thức Lễ Thành Hôn' }}" maxlength="160">
+                        </label>
+                        <label class="mayhen_metaverse_field">
+                            <span>Link Stream HLS / MP4 ngoài (bỏ trống để dùng Camera điện thoại)</span>
+                            <input type="url" class="mayhen_metaverse_input" data-mv-live-url value="{{ $liveState['stream_url'] ?? '' }}" placeholder="https://.../stream.m3u8 hoặc bỏ trống">
+                        </label>
+                        <div class="mayhen_metaverse_live_actions">
+                            <button type="button" class="mayhen_metaverse_btn mayhen_metaverse_btn--primary" data-mv-live-start>📹 Bắt Đầu Phát Trực Tiếp</button>
+                            <button type="button" class="mayhen_metaverse_btn mayhen_metaverse_btn--ghost" data-mv-live-flip>🔄 Đổi Camera Trước/Sau</button>
+                            <button type="button" class="mayhen_metaverse_btn mayhen_metaverse_btn--danger" data-mv-live-stop>⏹️ Dừng Phát</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <div class="mayhen_metaverse_grid_2">
                 <div class="mayhen_metaverse_card">
                     <h2 class="mayhen_metaverse_card_title">Điều Khiển Sân Khấu &amp; Thông Báo Toàn Sảnh</h2>
@@ -482,7 +527,90 @@
             </div>
         </section>
 
-        {{-- TAB 6: Immutable Audit Logs --}}
+        {{-- TAB 6: Paid 3D Wedding Gifts & Paid MC Queue Moderation (SePay) --}}
+        <section class="mayhen_metaverse_panel" data-mv-panel="commerce">
+            <div class="mayhen_metaverse_card mayhen_metaverse_card--highlight">
+                <h2 class="mayhen_metaverse_card_title">Tổng Doanh Thu Dịch Vụ Trong Đám Cưới 3D (SePay VietQR): {{ number_format($commerceRevenueVnd) }}đ</h2>
+                <p class="mayhen_metaverse_card_hint">
+                    Tự động đối soát 100% qua webhook SePay (khớp chính xác mã đơn <code>MVMC*</code> / <code>MVGF*</code> &amp; số tiền VNĐ). Chủ thiệp có quyền ngắt mic MC khẩn cấp bất kỳ lúc nào.
+                </p>
+            </div>
+
+            <div class="mayhen_metaverse_grid_2">
+                <div class="mayhen_metaverse_card">
+                    <h2 class="mayhen_metaverse_card_title">🎤 Hàng Đợi MC Trực Tiếp ({{ $mcBookings->count() }})</h2>
+                    <div class="mayhen_metaverse_table_wrap">
+                        <table class="mayhen_metaverse_table">
+                            <thead>
+                                <tr>
+                                    <th>Mã Đơn</th>
+                                    <th>Khách</th>
+                                    <th>Số Tiền</th>
+                                    <th>Trạng Thái</th>
+                                    <th>Khẩn Cấp</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse($mcBookings as $mc)
+                                    <tr>
+                                        <td><code>{{ $mc->order_code }}</code></td>
+                                        <td>{{ $mc->display_name }}</td>
+                                        <td>{{ number_format($mc->amount_vnd) }}đ</td>
+                                        <td>{{ strtoupper($mc->payment_status) }} / {{ strtoupper($mc->queue_status) }}</td>
+                                        <td>
+                                            @if(in_array($mc->queue_status, ['queued', 'calling', 'live'], true))
+                                                <button type="button" class="mayhen_metaverse_btn mayhen_metaverse_btn--danger mayhen_metaverse_btn--xs" data-mv-terminate-mc="{{ $mc->id }}">🛑 Ngắt Mic</button>
+                                            @else
+                                                <span>—</span>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr><td colspan="5">Chưa có khách đăng ký làm MC trực tiếp.</td></tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="mayhen_metaverse_card">
+                    <h2 class="mayhen_metaverse_card_title">🎆 Quà Tặng Hiệu Ứng 3D &amp; Vinh Danh LED ({{ $giftOrders->count() }})</h2>
+                    <div class="mayhen_metaverse_table_wrap">
+                        <table class="mayhen_metaverse_table">
+                            <thead>
+                                <tr>
+                                    <th>Mã Đơn</th>
+                                    <th>Người Tặng</th>
+                                    <th>Hiệu Ứng &amp; Lời Chúc</th>
+                                    <th>Số Tiền</th>
+                                    <th>Thanh Toán</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse($giftOrders as $go)
+                                    <tr>
+                                        <td><code>{{ $go->order_code }}</code></td>
+                                        <td>{{ $go->sender_name }}</td>
+                                        <td>
+                                            <strong>{{ $go->gift_type }}</strong>
+                                            @if($go->wish_message)
+                                                <br><small>{{ $go->wish_message }}</small>
+                                            @endif
+                                        </td>
+                                        <td>{{ number_format($go->amount_vnd) }}đ</td>
+                                        <td>{{ strtoupper($go->payment_status) }}</td>
+                                    </tr>
+                                @empty
+                                    <tr><td colspan="5">Chưa có quà hiệu ứng 3D nào được gửi.</td></tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        {{-- TAB 7: Immutable Audit Logs --}}
         <section class="mayhen_metaverse_panel" data-mv-panel="audit">
             <div class="mayhen_metaverse_card">
                 <h2 class="mayhen_metaverse_card_title">Nhật Ký Kiểm Toán Thao Tác Quản Trị (Audit Log)</h2>

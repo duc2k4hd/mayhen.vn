@@ -729,7 +729,12 @@ export class MayHenVirtualVenueViewer {
         this.cameraMode = 'fpv';
         this.localAvatarMeta = { display_name: 'Bạn', outfit: '#1e293b', is_vip: false, emote: null };
         this.audioDuckFactor = 1.0;
+        this.choreoDuckFactor = 1.0;
         this.avatarUnitBox = null;
+        this.liveFrameImage = null;
+        this.liveVideoEl = null;
+        this.liveTitle = '';
+        this.ledShoutout = null;
 
         const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
         if (!gl) {
@@ -1101,53 +1106,150 @@ export class MayHenVirtualVenueViewer {
     }
 
     _updateLiveStreamTexture(nowSec) {
-        if (!this.liveStreamActive) return;
-        const ctx = this.liveCtx;
-        const w = 640, h = 360;
-        const grad = ctx.createLinearGradient(0, 0, w, h);
-        grad.addColorStop(0, '#3D0A14');
-        grad.addColorStop(0.5, '#6B1324');
-        grad.addColorStop(1, '#24080E');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, w, h);
-
-        ctx.fillStyle = 'rgba(232, 198, 128, 0.35)';
-        for (let i = 0; i < 18; i++) {
-            const px = ((i * 97 + nowSec * 42) % w);
-            const py = ((i * 53 + Math.sin(nowSec * 1.5 + i) * 40 + h) % h);
-            ctx.beginPath();
-            ctx.arc(px, py, 3 + (i % 4), 0, Math.PI * 2);
-            ctx.fill();
-        }
-        ctx.strokeStyle = '#D4AF37';
-        ctx.lineWidth = 3;
-        ctx.strokeRect(26, 22, w - 52, h - 44);
-
-        ctx.fillStyle = '#C91D2E';
-        ctx.fillRect(42, 36, 112, 28);
-        ctx.fillStyle = '#FFFFFF';
-        ctx.font = 'bold 13px "Segoe UI", system-ui, sans-serif';
-        ctx.fillText('● TRỰC TIẾP', 51, 55);
-
         const nowMs = performance.now();
-        if (nowMs - this.lastLiveCanvasUpdateMs < 250) return;
+        const shoutoutActive = Boolean(this.ledShoutout && nowMs < this.ledShoutout.untilMs);
+        if (!this.liveStreamActive && !shoutoutActive) return;
+
+        const throttleMs = (this.liveStreamActive && this.liveVideoEl && this.liveVideoEl.readyState >= 2) ? 45 : 220;
+        if (nowMs - this.lastLiveCanvasUpdateMs < throttleMs) return;
         this.lastLiveCanvasUpdateMs = nowMs;
 
-        ctx.fillStyle = '#F7EFE6';
-        ctx.font = 'bold 21px "Times New Roman", serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(this.coupleTitle, w / 2, 152);
-        ctx.fillStyle = '#E8C680';
-        ctx.font = '15px "Segoe UI", system-ui, sans-serif';
-        ctx.fillText('Đang truyền hình trực tiếp sân khấu lên màn LED 16:9', w / 2, 196);
-        ctx.fillStyle = '#CFC4B4';
-        ctx.font = '13px monospace';
-        ctx.fillText(`Timecode: ${nowSec.toFixed(1)}s  |  WebGL2 PBR VideoTexture`, w / 2, 246);
-        ctx.textAlign = 'start';
+        const ctx = this.liveCtx;
+        const w = 640, h = 360;
+
+        if (this.liveStreamActive && this.liveVideoEl && this.liveVideoEl.readyState >= 2) {
+            ctx.drawImage(this.liveVideoEl, 0, 0, w, h);
+            this._drawLiveOverlayBadge(ctx, w, h);
+        } else if (this.liveStreamActive && this.liveFrameImage) {
+            ctx.drawImage(this.liveFrameImage, 0, 0, w, h);
+            this._drawLiveOverlayBadge(ctx, w, h);
+        } else if (shoutoutActive) {
+            const grad = ctx.createLinearGradient(0, 0, w, h);
+            grad.addColorStop(0, '#2c0711');
+            grad.addColorStop(0.5, '#681227');
+            grad.addColorStop(1, '#1e060c');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = '#E8C680';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(20, 18, w - 40, h - 36);
+            ctx.fillStyle = '#F5D08A';
+            ctx.font = 'bold 16px "Segoe UI", system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('✨ VINH DANH LỜI CHÚC VIP TRÊN SÂN KHẤU ✨', w / 2, 74);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = 'bold 26px "Times New Roman", serif';
+            ctx.fillText(String(this.ledShoutout.senderName || 'Khách Quý').slice(0, 40), w / 2, 132);
+            ctx.fillStyle = '#F9EEDB';
+            ctx.font = 'italic 20px "Times New Roman", serif';
+            const wish = String(this.ledShoutout.wishText || 'Chúc đôi uyên ương trăm năm hạnh phúc!').slice(0, 120);
+            const mid = Math.ceil(wish.length / 2);
+            const splitIdx = wish.length > 46 ? wish.indexOf(' ', Math.max(20, mid - 12)) : -1;
+            if (splitIdx > 0) {
+                ctx.fillText(`"${wish.slice(0, splitIdx)}`, w / 2, 200);
+                ctx.fillText(`${wish.slice(splitIdx + 1)}"`, w / 2, 236);
+            } else {
+                ctx.fillText(`"${wish}"`, w / 2, 212);
+            }
+            ctx.fillStyle = '#D4AF37';
+            ctx.font = '13px "Segoe UI", system-ui, sans-serif';
+            ctx.fillText(this.coupleTitle, w / 2, 314);
+            ctx.textAlign = 'start';
+        } else {
+            const grad = ctx.createLinearGradient(0, 0, w, h);
+            grad.addColorStop(0, '#3D0A14');
+            grad.addColorStop(0.5, '#6B1324');
+            grad.addColorStop(1, '#24080E');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.fillStyle = 'rgba(232, 198, 128, 0.35)';
+            for (let i = 0; i < 18; i++) {
+                const px = ((i * 97 + nowSec * 42) % w);
+                const py = ((i * 53 + Math.sin(nowSec * 1.5 + i) * 40 + h) % h);
+                ctx.beginPath();
+                ctx.arc(px, py, 3 + (i % 4), 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.strokeStyle = '#D4AF37';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(26, 22, w - 52, h - 44);
+            this._drawLiveOverlayBadge(ctx, w, h);
+
+            ctx.fillStyle = '#F7EFE6';
+            ctx.font = 'bold 21px "Times New Roman", serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(this.coupleTitle, w / 2, 152);
+            ctx.fillStyle = '#E8C680';
+            ctx.font = '15px "Segoe UI", system-ui, sans-serif';
+            ctx.fillText(this.liveTitle || 'Đang truyền hình trực tiếp sân khấu lên màn LED 16:9', w / 2, 196);
+            ctx.fillStyle = '#CFC4B4';
+            ctx.font = '13px monospace';
+            ctx.fillText(`Timecode: ${nowSec.toFixed(1)}s  |  Mayhen Live LED 3D`, w / 2, 246);
+            ctx.textAlign = 'start';
+        }
 
         const gl = this.gl;
         gl.bindTexture(gl.TEXTURE_2D, this.liveTex);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.liveCanvas);
+    }
+
+    _drawLiveOverlayBadge(ctx, w, h) {
+        ctx.fillStyle = 'rgba(195, 22, 42, 0.92)';
+        ctx.fillRect(20, 18, 114, 28);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 13px "Segoe UI", system-ui, sans-serif';
+        ctx.fillText('● TRỰC TIẾP', 30, 37);
+        if (this.liveTitle) {
+            ctx.fillStyle = 'rgba(16, 10, 12, 0.72)';
+            ctx.fillRect(0, h - 38, w, 38);
+            ctx.fillStyle = '#F9E8C2';
+            ctx.font = '600 14px "Segoe UI", system-ui, sans-serif';
+            ctx.fillText(String(this.liveTitle).slice(0, 64), 18, h - 14);
+        }
+    }
+
+    setLiveCameraFrameSource(imgOrBitmap, title = '') {
+        this.liveFrameImage = imgOrBitmap || null;
+        if (title) this.liveTitle = title;
+        this.lastLiveCanvasUpdateMs = 0;
+    }
+
+    attachLiveVideoElement(videoEl, title = '') {
+        this.liveVideoEl = videoEl || null;
+        if (title) this.liveTitle = title;
+        this.lastLiveCanvasUpdateMs = 0;
+    }
+
+    showLedShoutout(senderName, wishText, durationSec = 60) {
+        this.ledShoutout = {
+            senderName,
+            wishText,
+            untilMs: performance.now() + Math.max(8, Number(durationSec) || 60) * 1000,
+        };
+        this.lastLiveCanvasUpdateMs = 0;
+    }
+
+    triggerEffectBurst(effectType = 'fireworks_royal') {
+        const extraMs = effectType === 'fireworks_royal' ? 14000 : (effectType === 'champagne_tower_toast' ? 12000 : 8000);
+        this.celebrationUntilMs = Math.max(this.celebrationUntilMs, performance.now() + extraMs);
+        this._playSparkleChime();
+    }
+
+    applyChoreographyState(choreo) {
+        if (!choreo || typeof choreo !== 'object') return;
+        if (choreo.lighting_preset) {
+            this.applyTimelineLighting(choreo.lighting_preset);
+        }
+        if (typeof choreo.bgm_duck_factor === 'number') {
+            this.choreoDuckFactor = Math.max(0.1, Math.min(1.0, choreo.bgm_duck_factor));
+        }
+        const suppressNpcMc = Boolean(choreo.npc_mc_suppressed);
+        for (const n of this.nodes) {
+            if (n.name && n.name.startsWith('NPC_Ceremony_MC')) {
+                n.phaseHidden = suppressNpcMc || (this.timePreset === 'DAWN_05H' || this.timePreset === 'MORNING_08H');
+            }
+        }
     }
 
     async loadGLB() {
@@ -1891,7 +1993,9 @@ export class MayHenVirtualVenueViewer {
         const dist = Math.hypot(this.camera.pos[0], this.camera.pos[2] - (-2.5));
         const insideHall = this.camera.pos[2] < 13.5 && Math.abs(this.camera.pos[0]) < 9.5;
         const targetFreq = insideHall ? 18500 : Math.max(1150, 5200 - dist * 130);
-        const targetGain = (insideHall ? Math.max(0.55, 0.88 - dist * 0.015) : Math.max(0.18, 0.56 - dist * 0.011)) * this.audioDuckFactor;
+        const targetGain = (insideHall ? Math.max(0.55, 0.88 - dist * 0.015) : Math.max(0.18, 0.56 - dist * 0.011))
+            * this.audioDuckFactor
+            * this.choreoDuckFactor;
         const t = this.audioCtx.currentTime;
         this.audioFilter.frequency.setTargetAtTime(targetFreq, t, 0.15);
         this.audioGain.gain.setTargetAtTime(targetGain, t, 0.15);
@@ -2712,7 +2816,8 @@ export class MayHenVirtualVenueViewer {
                     gl.uniformMatrix3fv(this.uniforms.u_normalMat, false, node.normalMat);
                 }
                 const isAnyLedMat = this.ledMaterialIndices.includes(prim.materialIdx);
-                const isLiveLed = this.liveStreamActive && isAnyLedMat;
+                const shoutoutLive = Boolean(this.ledShoutout && now < this.ledShoutout.untilMs);
+                const isLiveLed = (this.liveStreamActive || shoutoutLive) && isAnyLedMat;
                 if (isAnyLedMat) {
                     gl.uniform4fv(this.uniforms.u_baseColorFactor, [0.05, 0.05, 0.05, 1.0]);
                     gl.uniform3fv(this.uniforms.u_emissiveFactor, isLiveLed ? [1.15, 1.15, 1.15] : [1.08, 1.08, 1.08]);

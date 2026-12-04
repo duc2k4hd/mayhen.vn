@@ -231,4 +231,148 @@ if (root) {
             }
         });
     });
+
+    // Phase 6: Mobile Camera Livestream Broadcaster (16:9 LED Frame Relay or External Stream URL)
+    const liveVideo = root.querySelector('[data-mv-live-video]');
+    const liveCanvas = root.querySelector('[data-mv-live-canvas]');
+    const liveBadge = root.querySelector('[data-mv-live-badge]');
+    const liveTelemetry = root.querySelector('[data-mv-live-telemetry]');
+    const liveTitleInput = root.querySelector('[data-mv-live-title]');
+    const liveUrlInput = root.querySelector('[data-mv-live-url]');
+    const liveStartBtn = root.querySelector('[data-mv-live-start]');
+    const liveFlipBtn = root.querySelector('[data-mv-live-flip]');
+    const liveStopBtn = root.querySelector('[data-mv-live-stop]');
+
+    let liveMediaStream = null;
+    let liveFrameTimer = null;
+    let liveFacingMode = 'environment';
+    let liveFrameUploading = false;
+    let liveSentFrames = 0;
+
+    const stopLocalCamera = () => {
+        clearInterval(liveFrameTimer);
+        liveFrameTimer = null;
+        if (liveMediaStream) {
+            liveMediaStream.getTracks().forEach((t) => t.stop());
+            liveMediaStream = null;
+        }
+        if (liveVideo) liveVideo.srcObject = null;
+    };
+
+    const startCameraCapture = async () => {
+        if (!navigator.mediaDevices?.getUserMedia || !liveVideo) {
+            throw new Error('Trình duyệt không hỗ trợ truy cập Camera trực tiếp.');
+        }
+        stopLocalCamera();
+        liveMediaStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: liveFacingMode, width: { ideal: 960 }, height: { ideal: 540 } },
+            audio: false,
+        });
+        liveVideo.srcObject = liveMediaStream;
+        await liveVideo.play().catch(() => {});
+    };
+
+    const uploadOneCameraFrame = async () => {
+        if (liveFrameUploading || !liveMediaStream || !liveVideo || !liveCanvas || liveVideo.readyState < 2) return;
+        liveFrameUploading = true;
+        try {
+            const ctx = liveCanvas.getContext('2d');
+            ctx.drawImage(liveVideo, 0, 0, liveCanvas.width, liveCanvas.height);
+            const dataUri = liveCanvas.toDataURL('image/jpeg', 0.68);
+            const res = await apiJson(root.dataset.liveFrameUrl, 'POST', { frame_data_uri: dataUri });
+            liveSentFrames++;
+            if (liveTelemetry) {
+                const kb = Math.round((res.bytes || 0) / 1024);
+                liveTelemetry.textContent = `● Đang chiếu lên 2 màn LED 3D — Khung #${res.frame_seq || liveSentFrames} (${kb} KB/frame).`;
+            }
+        } catch {
+            // Transient frame skip; keep stream running
+        } finally {
+            liveFrameUploading = false;
+        }
+    };
+
+    liveStartBtn?.addEventListener('click', async () => {
+        const extUrl = (liveUrlInput?.value || '').trim();
+        const title = (liveTitleInput?.value || '').trim() || 'Trực Tiếp Lễ Thành Hôn';
+        const mode = extUrl ? 'external_url' : 'mobile_camera';
+
+        try {
+            if (mode === 'mobile_camera') {
+                await startCameraCapture();
+            }
+            const data = await apiJson(root.dataset.liveStartUrl, 'POST', {
+                mode,
+                title,
+                stream_url: extUrl || null,
+            });
+            if (liveBadge) {
+                liveBadge.textContent = '● ĐANG PHÁT TRỰC TIẾP';
+                liveBadge.classList.add('is-live');
+            }
+            showToast(data.message || 'Đã bật phát trực tiếp lên LED 3D!');
+
+            if (mode === 'mobile_camera') {
+                liveSentFrames = 0;
+                await uploadOneCameraFrame();
+                liveFrameTimer = setInterval(uploadOneCameraFrame, 650);
+            } else if (liveTelemetry) {
+                liveTelemetry.textContent = `● Đang chiếu nguồn video ngoài lên 2 màn LED 3D: ${extUrl}`;
+            }
+        } catch (err) {
+            stopLocalCamera();
+            showToast(err.message || 'Không thể bắt đầu Livestream.');
+        }
+    });
+
+    liveFlipBtn?.addEventListener('click', async () => {
+        liveFacingMode = liveFacingMode === 'environment' ? 'user' : 'environment';
+        if (liveMediaStream) {
+            try {
+                await startCameraCapture();
+                showToast(liveFacingMode === 'environment' ? 'Đã chuyển Camera Sau.' : 'Đã chuyển Camera Trước.');
+            } catch {
+                showToast('Thiết bị không hỗ trợ đổi camera.');
+            }
+        } else {
+            showToast(liveFacingMode === 'environment' ? 'Sẽ ưu tiên Camera Sau khi phát.' : 'Sẽ ưu tiên Camera Trước khi phát.');
+        }
+    });
+
+    liveStopBtn?.addEventListener('click', async () => {
+        stopLocalCamera();
+        try {
+            const data = await apiJson(root.dataset.liveStopUrl, 'POST');
+            if (liveBadge) {
+                liveBadge.textContent = 'CHƯA PHÁT';
+                liveBadge.classList.remove('is-live');
+            }
+            if (liveTelemetry) {
+                liveTelemetry.textContent = 'Đã dừng phát trực tiếp và khôi phục lịch trình sân khấu 3D.';
+            }
+            showToast(data.message || 'Đã dừng Livestream.');
+        } catch (err) {
+            showToast(err.message);
+        }
+    });
+
+    // Phase 6: Emergency Host Kill Switch for Paid MC (< 200ms)
+    root.querySelectorAll('[data-mv-terminate-mc]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            const bookingId = btn.dataset.mvTerminateMc;
+            if (!bookingId || !root.dataset.mcTerminateBase) return;
+            if (!window.confirm('Ngắt mic MC khẩn cấp ngay lập tức? Hành động này sẽ được ghi vào nhật ký kiểm toán.')) return;
+            try {
+                const data = await apiJson(`${root.dataset.mcTerminateBase}/${bookingId}/terminate`, 'POST', {
+                    reason: 'Chủ thiệp ngắt mic khẩn cấp từ Trung tâm điều hành.',
+                });
+                showToast(data.message || 'Đã ngắt mic MC khẩn cấp.');
+                setTimeout(() => window.location.reload(), 600);
+            } catch (err) {
+                showToast(err.message);
+            }
+        });
+    });
+
+    window.addEventListener('beforeunload', stopLocalCamera);
 }

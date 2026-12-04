@@ -996,6 +996,202 @@
     font-size: 12.5px;
 }
 
+/* Phase 6: Livestream Pill/PIP, VIP FX Banner, Paid MC & Shop Drawer */
+.mayhen_mv_dock_btn--gold {
+    background: linear-gradient(135deg, rgba(181, 137, 70, 0.45), rgba(212, 175, 55, 0.45));
+    border-color: rgba(245, 208, 138, 0.65);
+    color: #fff8e7;
+}
+
+.mayhen_mv_live_pill {
+    position: absolute;
+    top: 66px;
+    left: 12px;
+    z-index: 24;
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(254, 202, 202, 0.65);
+    background: linear-gradient(135deg, #b91c1c, #dc2626);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 8px 22px rgba(185, 28, 28, 0.45);
+}
+
+.mayhen_mv_mc_live_pill {
+    position: absolute;
+    top: 106px;
+    left: 12px;
+    z-index: 23;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(146, 64, 14, 0.9);
+    border: 1px solid #f59e0b;
+    color: #fef3c7;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.mayhen_mv_live_pip {
+    position: absolute;
+    top: 108px;
+    left: 12px;
+    width: min(360px, calc(100% - 24px));
+    z-index: 26;
+    background: rgba(18, 11, 14, 0.96);
+    border: 1px solid rgba(248, 113, 113, 0.55);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.6);
+}
+
+.mayhen_mv_live_pip_media {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    display: block;
+    background: #000000;
+}
+
+.mayhen_mv_fx_banner {
+    position: absolute;
+    top: 112px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 24;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: min(480px, calc(100% - 24px));
+    padding: 10px 16px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, rgba(64, 14, 26, 0.94), rgba(140, 96, 36, 0.94));
+    border: 1px solid #f5d08a;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48);
+}
+
+.mayhen_mv_fx_icon {
+    font-size: 24px;
+    line-height: 1;
+}
+
+.mayhen_mv_fx_body strong {
+    display: block;
+    font-size: 13px;
+    color: #fde68a;
+}
+
+.mayhen_mv_fx_body p {
+    margin: 2px 0 0;
+    font-size: 12.5px;
+    color: #fffaf0;
+}
+
+.mayhen_mv_shop_tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    padding: 8px 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.mayhen_mv_shop_tab {
+    padding: 7px 6px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: rgba(255, 255, 255, 0.06);
+    color: #ded0c6;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.mayhen_mv_shop_tab.is-active {
+    background: rgba(212, 175, 55, 0.24);
+    border-color: rgba(212, 175, 55, 0.6);
+    color: #fde68a;
+}
+
+.mayhen_mv_shop_pane {
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.mayhen_mv_shop_pane.is-active {
+    display: flex;
+}
+
+.mayhen_mv_shop_note {
+    margin: 0;
+    font-size: 12.5px;
+    color: #d8c9be;
+    line-height: 1.5;
+}
+
+.mayhen_mv_gift_list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.mayhen_mv_gift_card {
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(212, 175, 55, 0.25);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.mayhen_mv_gift_card_top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+}
+
+.mayhen_mv_gift_card_top span {
+    color: #fcd34d;
+    font-weight: 700;
+}
+
+.mayhen_mv_gift_card p {
+    margin: 0;
+    font-size: 11.5px;
+    color: #cbbab0;
+    line-height: 1.45;
+}
+
+.mayhen_mv_qr_box {
+    padding: 12px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(212, 175, 55, 0.45);
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.mayhen_mv_qr_img {
+    width: 210px;
+    max-width: 100%;
+    border-radius: 10px;
+    background: #ffffff;
+    padding: 6px;
+}
+
+.mayhen_mv_wish_form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
 @media (max-width: 860px) {
     .mayhen_mv_lobby_card { grid-template-columns: 1fr; }
     .mayhen_mv_form_row, .mayhen_mv_avatar_grid { grid-template-columns: 1fr; }

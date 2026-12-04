@@ -6,7 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\MetaverseEvent;
 use App\Models\MetaverseParticipant;
 use App\Services\Metaverse\MetaverseCacheResolver;
+use App\Services\Metaverse\MetaverseChoreographyService;
+use App\Services\Metaverse\MetaverseCommerceService;
 use App\Services\Metaverse\MetaverseLifecycleService;
+use App\Services\Metaverse\MetaverseLivestreamService;
 use App\Services\Metaverse\MetaverseSeatLockService;
 use App\Services\Metaverse\MetaverseSocialService;
 use App\Services\Metaverse\MetaverseSpatialService;
@@ -23,6 +26,9 @@ class MetaverseRealtimeController extends Controller
         protected MetaverseSocialService $social,
         protected MetaverseLifecycleService $lifecycle,
         protected MetaverseSeatLockService $seatLocks,
+        protected MetaverseLivestreamService $livestream,
+        protected MetaverseCommerceService $commerce,
+        protected MetaverseChoreographyService $choreography,
         protected MetaverseCacheResolver $cache
     ) {}
 
@@ -63,6 +69,17 @@ class MetaverseRealtimeController extends Controller
         $socialState = $this->social->syncParticipantSocialState($event, $participant);
         $voiceSignals = $this->social->drainVoiceSignals($event, $participant);
         $instanceId = $participant->last_instance_id ?: 'main-0';
+        $announcement = $this->cache->store()->get("mv:evt:{$event->id}:announcement");
+        $liveState = $this->livestream->getLiveState($event);
+        $mcQueue = $this->commerce->getMcQueueSnapshot($event);
+        $fxEvents = $this->commerce->getActiveFxEvents($event);
+        $choreo = $this->choreography->buildSnapshot(
+            $event,
+            $sync['active_item'],
+            $liveState,
+            $mcQueue,
+            is_array($announcement) ? $announcement : null
+        );
 
         return response()->json([
             'success' => true,
@@ -74,11 +91,15 @@ class MetaverseRealtimeController extends Controller
                 'activity_type' => $sync['active_item']->activity_type,
                 'lighting_preset' => $sync['active_item']->lighting_preset,
             ] : null,
-            'announcement' => $this->cache->store()->get("mv:evt:{$event->id}:announcement"),
+            'announcement' => $announcement,
             'occupied_seats' => $this->seatLocks->getOccupiedSeats($event, $instanceId),
             'spatial' => $spatialData,
             'social' => $socialState,
             'voice_signals' => $voiceSignals,
+            'livestream' => $liveState,
+            'mc_queue' => $mcQueue,
+            'fx_events' => $fxEvents,
+            'choreography' => $choreo,
         ]);
     }
 

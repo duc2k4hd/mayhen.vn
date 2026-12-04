@@ -48,6 +48,36 @@ if (root && bootstrapEl) {
     const camBtn = root.querySelector('[data-mv-toggle-cam]');
     const dndBtn = root.querySelector('[data-mv-toggle-dnd]');
 
+    // Phase 6 & 7 elements (Livestream LED, VIP FX Banner, Paid MC, Shop & Memory Wishes)
+    const livePillBtn = root.querySelector('[data-mv-live-pill]');
+    const livePipEl = root.querySelector('[data-mv-live-pip]');
+    const livePipTitleEl = root.querySelector('[data-mv-live-pip-title]');
+    const livePipImgEl = root.querySelector('[data-mv-live-pip-img]');
+    const livePipVideoEl = root.querySelector('[data-mv-live-pip-video]');
+    const mcLivePillEl = root.querySelector('[data-mv-mc-live-pill]');
+    const mcCallBoxEl = root.querySelector('[data-mv-mc-call]');
+    const mcCallTimerEl = root.querySelector('[data-mv-mc-call-timer]');
+    const mcStartBtn = root.querySelector('[data-mv-mc-start-btn]');
+    const fxBannerEl = root.querySelector('[data-mv-fx-banner]');
+    const fxIconEl = root.querySelector('[data-mv-fx-icon]');
+    const fxTitleEl = root.querySelector('[data-mv-fx-title]');
+    const fxWishEl = root.querySelector('[data-mv-fx-wish]');
+    const shopDrawerEl = root.querySelector('[data-mv-shop-drawer]');
+    const giftListEl = root.querySelector('[data-mv-gift-list]');
+    const giftWishInput = root.querySelector('[data-mv-gift-wish]');
+    const giftQrBox = root.querySelector('[data-mv-gift-qr]');
+    const giftQrImg = root.querySelector('[data-mv-gift-qr-img]');
+    const giftQrMeta = root.querySelector('[data-mv-gift-qr-meta]');
+    const mcInfoEl = root.querySelector('[data-mv-mc-info]');
+    const mcQueueStatusEl = root.querySelector('[data-mv-mc-queue-status]');
+    const mcMicBadgeEl = root.querySelector('[data-mv-mc-mic-badge]');
+    const mcRulesCheck = root.querySelector('[data-mv-mc-rules]');
+    const mcQrBox = root.querySelector('[data-mv-mc-qr]');
+    const mcQrImg = root.querySelector('[data-mv-mc-qr-img]');
+    const mcQrMeta = root.querySelector('[data-mv-mc-qr-meta]');
+    const wishFormEl = root.querySelector('[data-mv-wish-form]');
+    const wishInputEl = root.querySelector('[data-mv-wish-input]');
+
     const EMOTE_ICONS = {
         wave: '👋',
         clap: '👏',
@@ -85,6 +115,14 @@ if (root && bootstrapEl) {
     let localEmoteTimer = null;
     const nameplateNodes = new Map();
 
+    // Phase 6 & 7 realtime state
+    let lastLiveFrameSeq = 0;
+    let liveExternalUrlAttached = null;
+    let callingMcBooking = null;
+    let mcMicVerified = false;
+    let fxHideTimer = null;
+    const seenFxIds = new Set();
+
     // Paint avatar swatch dots without inline HTML styles
     root.querySelectorAll('.mayhen_mv_avatar_dot[data-color]').forEach((dot) => {
         dot.style.backgroundColor = dot.dataset.color || '#8a6434';
@@ -115,6 +153,12 @@ if (root && bootstrapEl) {
                 consentBoxEl.hidden = true;
                 activeConsentReq = null;
             }
+        }
+
+        if (callingMcBooking && mcCallTimerEl && mcCallBoxEl && !mcCallBoxEl.hidden) {
+            const callDeadline = (callingMcBooking.called_at_ms || 0) + 60000;
+            const remMc = Math.max(0, Math.ceil((callDeadline - serverNowMs()) / 1000));
+            mcCallTimerEl.textContent = `${remMc}s`;
         }
 
         if (!countdownDigits || !countdownLabel) return;
@@ -596,10 +640,19 @@ if (root && bootstrapEl) {
                     renderConsentPrompt(data.social.incoming_requests || []);
                 }
 
+                // Phase 6 & 7: Livestream LED 3D, Choreography, Paid MC Queue & VIP 3D FX
+                if (data.choreography && viewer) {
+                    viewer.applyChoreographyState(data.choreography);
+                }
+                syncLivestreamState(data.livestream || null);
+                syncMcQueueState(data.mc_queue || null);
+                syncFxEvents(data.fx_events || []);
+
                 const highActivity = st.anim !== 'idle'
                     || Boolean(activeVoiceGroup)
                     || Boolean(activeTextGroup)
                     || Boolean(activeConsentReq)
+                    || data.livestream?.status === 'live'
                     || (data.social?.outgoing_requests?.length || 0) > 0;
                 nextDelay = highActivity ? 700 : 1600;
             }
@@ -637,9 +690,292 @@ if (root && bootstrapEl) {
         }
 
         renderTablesDrawer();
+        renderGiftCatalog();
         syncStopped = false;
         await runSyncTick();
     };
+
+    // Phase 6 & 7 Handlers: Livestream LED Receiver, VIP FX Banner, Paid MC Queue & Gift Shop
+    const syncLivestreamState = (live) => {
+        const isLive = live && live.status === 'live';
+        if (!isLive) {
+            if (livePillBtn) livePillBtn.hidden = true;
+            if (livePipEl) livePipEl.hidden = true;
+            if (livePipVideoEl && liveExternalUrlAttached) {
+                livePipVideoEl.pause?.();
+                livePipVideoEl.removeAttribute('src');
+                liveExternalUrlAttached = null;
+            }
+            if (viewer && viewer.liveStreamActive) {
+                viewer.setLiveCameraFrameSource(null);
+                viewer.attachLiveVideoElement(null);
+                viewer.setLiveStreamActive(false);
+            }
+            lastLiveFrameSeq = 0;
+            return;
+        }
+
+        if (livePillBtn) {
+            livePillBtn.hidden = false;
+            livePillBtn.textContent = `🔴 TRỰC TIẾP: ${live.title || 'Sân khấu'} — Xem cận cảnh`;
+        }
+        if (livePipTitleEl) {
+            livePipTitleEl.textContent = `🔴 ${live.title || 'Trực Tiếp Sân Khấu'}`;
+        }
+        if (viewer && !viewer.liveStreamActive) {
+            viewer.setLiveStreamActive(true);
+        }
+
+        if (live.mode === 'external_url' && live.stream_url && livePipVideoEl) {
+            if (liveExternalUrlAttached !== live.stream_url) {
+                liveExternalUrlAttached = live.stream_url;
+                livePipVideoEl.crossOrigin = 'anonymous';
+                livePipVideoEl.src = live.stream_url;
+                livePipVideoEl.muted = true;
+                livePipVideoEl.hidden = false;
+                if (livePipImgEl) livePipImgEl.hidden = true;
+                livePipVideoEl.play().catch(() => {});
+                viewer?.attachLiveVideoElement(livePipVideoEl, live.title || '');
+            }
+        } else if (live.mode === 'mobile_camera' && Number(live.frame_seq || 0) > lastLiveFrameSeq && config.endpoints?.livestream_frame) {
+            lastLiveFrameSeq = Number(live.frame_seq);
+            const frameUrl = `${config.endpoints.livestream_frame}?seq=${lastLiveFrameSeq}&t=${Date.now()}`;
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = () => {
+                viewer?.setLiveCameraFrameSource(img, live.title || '');
+                if (livePipImgEl) {
+                    livePipImgEl.src = frameUrl;
+                    livePipImgEl.hidden = false;
+                }
+                if (livePipVideoEl) livePipVideoEl.hidden = true;
+            };
+            img.src = frameUrl;
+        }
+    };
+
+    const syncMcQueueState = (mcQueue) => {
+        if (!mcQueue) return;
+        if (mcQueueStatusEl) {
+            const qCount = Number(mcQueue.queued_count || 0);
+            mcQueueStatusEl.textContent = mcQueue.active_mc
+                ? `Đang phát biểu: ${mcQueue.active_mc.display_name} • ${qCount} người đang xếp hàng.`
+                : `Hàng đợi hiện tại: ${qCount} người đang chờ.`;
+        }
+        if (mcLivePillEl) {
+            if (mcQueue.active_mc) {
+                mcLivePillEl.textContent = `🎤 MC Trực Tiếp: ${mcQueue.active_mc.display_name}`;
+                mcLivePillEl.hidden = false;
+            } else {
+                mcLivePillEl.hidden = true;
+            }
+        }
+        const calling = mcQueue.calling_mc;
+        if (calling && calling.participant_uuid === session?.participant_uuid) {
+            callingMcBooking = calling;
+            if (mcCallBoxEl) mcCallBoxEl.hidden = false;
+        } else {
+            callingMcBooking = null;
+            if (mcCallBoxEl) mcCallBoxEl.hidden = true;
+        }
+    };
+
+    const syncFxEvents = (fxEvents) => {
+        if (!Array.isArray(fxEvents) || !fxEvents.length) return;
+        for (const fx of fxEvents) {
+            if (!fx || !fx.id || seenFxIds.has(fx.id)) continue;
+            seenFxIds.add(fx.id);
+
+            if (fx.gift_type === 'led_shoutout') {
+                viewer?.showLedShoutout(fx.sender_name, fx.wish_message, fx.duration_seconds || 60);
+                viewer?.triggerEffectBurst('champagne_tower_toast');
+            } else if (fx.gift_type !== 'memory_wish_toast') {
+                viewer?.triggerEffectBurst(fx.gift_type);
+            }
+
+            if (fxBannerEl && fxIconEl && fxTitleEl && fxWishEl) {
+                fxIconEl.textContent = fx.icon || '✨';
+                fxTitleEl.textContent = `${fx.sender_name || 'Khách quý'} • ${fx.label || 'Chúc phúc 3D'}`;
+                fxWishEl.textContent = fx.wish_message || 'Chúc đôi uyên ương trăm năm hạnh phúc!';
+                fxBannerEl.hidden = false;
+                clearTimeout(fxHideTimer);
+                fxHideTimer = setTimeout(() => {
+                    fxBannerEl.hidden = true;
+                }, 9000);
+            }
+        }
+    };
+
+    const renderGiftCatalog = () => {
+        if (mcInfoEl && config.paid_mc) {
+            const p = Number(config.paid_mc.price_vnd || 199000).toLocaleString('vi-VN');
+            const mins = Math.max(1, Math.round(Number(config.paid_mc.duration_seconds || 180) / 60));
+            mcInfoEl.textContent = config.paid_mc.enabled
+                ? `Đăng ký lên sân khấu làm MC trực tiếp (${p}đ / ${mins} phút) qua SePay VietQR.`
+                : 'Chủ thiệp hiện chưa bật dịch vụ đăng ký làm MC trực tiếp cho sự kiện này.';
+        }
+        if (!giftListEl) return;
+        giftListEl.innerHTML = '';
+        (config.gift_catalog || []).forEach((item) => {
+            const card = document.createElement('div');
+            card.className = 'mayhen_mv_gift_card';
+
+            const top = document.createElement('div');
+            top.className = 'mayhen_mv_gift_card_top';
+            const labelEl = document.createElement('strong');
+            labelEl.textContent = `${item.icon || '✨'} ${item.label || item.type}`;
+            const priceEl = document.createElement('span');
+            priceEl.textContent = `${Number(item.price_vnd || 0).toLocaleString('vi-VN')}đ`;
+            top.append(labelEl, priceEl);
+
+            const desc = document.createElement('p');
+            desc.textContent = item.description || '';
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'mayhen_mv_btn mayhen_mv_btn--gold';
+            btn.textContent = 'Tạo Mã VietQR Tặng Ngay';
+            btn.addEventListener('click', () => handleCheckoutGift(item.type));
+
+            card.append(top, desc, btn);
+            giftListEl.appendChild(card);
+        });
+    };
+
+    const makeIdemKey = (prefix) => `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+
+    const handleCheckoutGift = async (giftType) => {
+        if (!config.endpoints?.gift_checkout) return;
+        try {
+            const res = await fetch(config.endpoints.gift_checkout, {
+                method: 'POST',
+                headers: authHeaders(),
+                body: JSON.stringify({
+                    gift_type: giftType,
+                    wish_message: giftWishInput?.value?.trim() || null,
+                    idempotency_key: makeIdemKey('gf'),
+                }),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.ok) {
+                showWorldToast(data.message || 'Không thể tạo mã thanh toán quà 3D.');
+                return;
+            }
+            if (giftQrBox && giftQrImg && giftQrMeta && data.qr) {
+                giftQrImg.src = data.qr.vietqr_url;
+                giftQrMeta.textContent = `Nội dung CK: ${data.order.order_code} • Số tiền: ${Number(data.order.amount_vnd).toLocaleString('vi-VN')}đ (${data.qr.bank_info.bank_name} - ${data.qr.bank_info.account_number})`;
+                giftQrBox.hidden = false;
+            }
+            showWorldToast(`Đã tạo mã VietQR ${data.order.order_code} — hiệu ứng 3D tự động kích hoạt ngay sau khi chuyển khoản!`);
+        } catch {
+            showWorldToast('Lỗi kết nối khi tạo mã thanh toán VietQR.');
+        }
+    };
+
+    livePillBtn?.addEventListener('click', () => {
+        if (livePipEl) livePipEl.hidden = !livePipEl.hidden;
+    });
+    root.querySelector('[data-mv-live-pip-close]')?.addEventListener('click', () => {
+        if (livePipEl) livePipEl.hidden = true;
+    });
+
+    root.querySelector('[data-mv-open-shop]')?.addEventListener('click', () => {
+        if (shopDrawerEl) shopDrawerEl.hidden = !shopDrawerEl.hidden;
+    });
+    root.querySelector('[data-mv-close-shop]')?.addEventListener('click', () => {
+        if (shopDrawerEl) shopDrawerEl.hidden = true;
+    });
+
+    root.querySelectorAll('[data-mv-shop-tab]').forEach((tabBtn) => {
+        tabBtn.addEventListener('click', () => {
+            const target = tabBtn.dataset.mvShopTab;
+            root.querySelectorAll('[data-mv-shop-tab]').forEach((b) => b.classList.toggle('is-active', b === tabBtn));
+            root.querySelectorAll('[data-mv-shop-pane]').forEach((p) => p.classList.toggle('is-active', p.dataset.mvShopPane === target));
+        });
+    });
+
+    root.querySelector('[data-mv-mc-verify-mic]')?.addEventListener('click', async () => {
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            stream.getTracks().forEach((t) => t.stop());
+            mcMicVerified = true;
+            if (mcMicBadgeEl) mcMicBadgeEl.textContent = '✅ Mic Sẵn Sàng';
+            showWorldToast('Microphone đã sẵn sàng cho sân khấu MC!');
+        } catch {
+            mcMicVerified = false;
+            if (mcMicBadgeEl) mcMicBadgeEl.textContent = '❌ Chưa có Mic';
+            showWorldToast('Không thể truy cập Microphone — vui lòng cấp quyền trên trình duyệt.');
+        }
+    });
+
+    root.querySelector('[data-mv-mc-checkout-btn]')?.addEventListener('click', async () => {
+        if (!config.endpoints?.mc_checkout) return;
+        try {
+            const res = await fetch(config.endpoints.mc_checkout, {
+                method: 'POST',
+                headers: authHeaders(),
+                body: JSON.stringify({
+                    mic_verified: mcMicVerified,
+                    rules_accepted: Boolean(mcRulesCheck?.checked),
+                    idempotency_key: makeIdemKey('mc'),
+                }),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.ok) {
+                showWorldToast(data.message || 'Không thể đăng ký lượt MC.');
+                return;
+            }
+            if (mcQrBox && mcQrImg && mcQrMeta && data.qr) {
+                mcQrImg.src = data.qr.vietqr_url;
+                mcQrMeta.textContent = `Nội dung CK: ${data.booking.order_code} • Số tiền: ${Number(data.booking.amount_vnd).toLocaleString('vi-VN')}đ (${data.qr.bank_info.bank_name} - ${data.qr.bank_info.account_number})`;
+                mcQrBox.hidden = false;
+            }
+            showWorldToast(`Đã tạo đơn đăng ký MC ${data.booking.order_code} — hệ thống tự xếp hàng ngay sau khi nhận chuyển khoản!`);
+        } catch {
+            showWorldToast('Lỗi kết nối khi đăng ký làm MC.');
+        }
+    });
+
+    mcStartBtn?.addEventListener('click', async () => {
+        if (!callingMcBooking?.id || !config.endpoints?.mc_start) return;
+        try {
+            const res = await fetch(config.endpoints.mc_start, {
+                method: 'POST',
+                headers: authHeaders(),
+                body: JSON.stringify({ booking_id: callingMcBooking.id }),
+            });
+            const data = await res.json();
+            showWorldToast(data.message || (res.ok ? 'Bạn đã lên sân khấu MC!' : 'Không thể bắt đầu lượt MC.'));
+            if (res.ok && mcCallBoxEl) mcCallBoxEl.hidden = true;
+            scheduleNextSync(150);
+        } catch {
+            showWorldToast('Lỗi kết nối khi lên sân khấu MC.');
+        }
+    });
+
+    wishFormEl?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!wishInputEl || !config.endpoints?.memory_wish) return;
+        const msg = wishInputEl.value.trim();
+        if (!msg) return;
+        try {
+            const res = await fetch(config.endpoints.memory_wish, {
+                method: 'POST',
+                headers: authHeaders(),
+                body: JSON.stringify({ message: msg }),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.ok) {
+                showWorldToast(data.message || 'Không thể gửi lời chúc.');
+                return;
+            }
+            wishInputEl.value = '';
+            showWorldToast(data.message);
+            scheduleNextSync(120);
+        } catch {
+            showWorldToast('Lỗi kết nối khi gửi lời chúc.');
+        }
+    });
 
     const init3DViewer = async (quality, assignedSeat = null) => {
         if (viewer2dEl) viewer2dEl.hidden = true;

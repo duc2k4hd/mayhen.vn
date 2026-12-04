@@ -46,6 +46,7 @@ use App\Http\Controllers\Client\LiveWallController;
 use App\Http\Controllers\Client\LoveStoryController;
 use App\Http\Controllers\Client\MarriageCompatibilityController;
 use App\Http\Controllers\Client\MemoryVaultController;
+use App\Http\Controllers\Client\MetaverseCommerceController;
 use App\Http\Controllers\Client\MetaversePublicController;
 use App\Http\Controllers\Client\MetaverseRealtimeController;
 use App\Http\Controllers\Client\MetaverseStudioController;
@@ -624,6 +625,25 @@ Route::middleware('auth')->group(function () {
         ->middleware('throttle:editor_actions')
         ->name('account.metaverse.announcement');
 
+    // Phase 6: Mobile Camera Livestream & Emergency Paid MC Moderation
+    Route::post('/tai-khoan/api/metaverse/{eventId}/livestream/start', [MetaverseCommerceController::class, 'startLivestream'])
+        ->whereNumber('eventId')
+        ->middleware('throttle:editor_actions')
+        ->name('account.metaverse.livestream.start');
+    Route::post('/tai-khoan/api/metaverse/{eventId}/livestream/frame', [MetaverseCommerceController::class, 'pushLivestreamFrame'])
+        ->whereNumber('eventId')
+        ->middleware('throttle:240,1')
+        ->name('account.metaverse.livestream.frame');
+    Route::post('/tai-khoan/api/metaverse/{eventId}/livestream/stop', [MetaverseCommerceController::class, 'stopLivestream'])
+        ->whereNumber('eventId')
+        ->middleware('throttle:editor_actions')
+        ->name('account.metaverse.livestream.stop');
+    Route::post('/tai-khoan/api/metaverse/{eventId}/mc/{bookingId}/terminate', [MetaverseCommerceController::class, 'terminateMc'])
+        ->whereNumber('eventId')
+        ->whereNumber('bookingId')
+        ->middleware('throttle:editor_actions')
+        ->name('account.metaverse.mc.terminate');
+
     Route::get('/thanh-toan/thanh-cong/{orderCode}', [CheckoutController::class, 'firstSuccess'])->name('checkout.first_success');
     Route::post('/api/checkout/apply-coupon', [CheckoutController::class, 'applyCoupon'])->middleware('throttle:30,1')->name('checkout.apply_coupon');
     Route::post('/api/checkout/process', [CheckoutController::class, 'process'])->middleware('throttle:20,1')->name('checkout.process');
@@ -635,9 +655,11 @@ Route::post('/api/checkout/verify/{orderCode}', [CheckoutController::class, 'ver
 Route::post('/api/payments/sepay/webhook', [CheckoutController::class, 'handleWebhook'])->middleware('throttle:60,1')->name('webhook.payment');
 Route::post('/api/webhook/payment', [CheckoutController::class, 'handleWebhook'])->middleware('throttle:60,1')->name('webhook.payment.legacy');
 
-// Mayhen Wedding Metaverse — Sảnh khách mời & Không gian Đám cưới 3D Online
+// Mayhen Wedding Metaverse — Sảnh khách mời, Không gian 3D & Trang Lưu Trữ Kỷ Niệm
 Route::get('/dam-cuoi-online/{slug}', [MetaversePublicController::class, 'show'])
     ->name('metaverse.world.show');
+Route::get('/dam-cuoi-online/{slug}/ky-niem', [MetaverseCommerceController::class, 'memoryArchive'])
+    ->name('metaverse.memory.show');
 Route::prefix('api/metaverse/{slug}')->name('metaverse.api.')->group(function () {
     Route::get('/lobby', [MetaversePublicController::class, 'lobby'])
         ->middleware('throttle:public_browse')
@@ -699,6 +721,23 @@ Route::prefix('api/metaverse/{slug}')->name('metaverse.api.')->group(function ()
     Route::post('/social/report', [MetaverseRealtimeController::class, 'reportUser'])
         ->middleware('throttle:15,1')
         ->name('social.report');
+
+    // Phase 6 & 7: Livestream LED Frame, Paid 3D Gifts, Paid MC Queue & Memory Wishes
+    Route::get('/livestream/frame', [MetaverseCommerceController::class, 'latestLivestreamFrame'])
+        ->middleware('throttle:240,1')
+        ->name('livestream.frame');
+    Route::post('/gifts/checkout', [MetaverseCommerceController::class, 'checkoutGift'])
+        ->middleware('throttle:30,1')
+        ->name('gifts.checkout');
+    Route::post('/mc/checkout', [MetaverseCommerceController::class, 'checkoutMc'])
+        ->middleware('throttle:20,1')
+        ->name('mc.checkout');
+    Route::post('/mc/start', [MetaverseCommerceController::class, 'startMcTurn'])
+        ->middleware('throttle:30,1')
+        ->name('mc.start');
+    Route::post('/memory-wish', [MetaverseCommerceController::class, 'postMemoryWish'])
+        ->middleware('throttle:20,1')
+        ->name('memory.wish');
 });
 
 // Onboarding Wizard Cho Cặp Đôi Mới (Section 21.2 Master PRD V3)

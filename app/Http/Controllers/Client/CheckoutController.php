@@ -10,6 +10,7 @@ use App\Models\Order;
 use App\Models\Plan;
 use App\Models\PlatformSetting;
 use App\Models\User;
+use App\Services\Metaverse\MetaverseCommerceService;
 use App\Services\OrderSettlementService;
 use App\Services\Payments\SepayGatewayService;
 use App\Services\PlanAccessService;
@@ -624,6 +625,41 @@ class CheckoutController extends Controller
             : ($request->input('referenceCode') ? (string) $request->input('referenceCode') : null);
 
         if (! $orderCode) {
+            $mvOrderCode = $this->sepayGateway->extractMetaverseOrderCode(is_string($paymentCode) ? $paymentCode : null, $content);
+            if ($mvOrderCode) {
+                $mvRes = app(MetaverseCommerceService::class)->settleFromWebhook(
+                    $mvOrderCode,
+                    (int) $amount,
+                    $providerTransId
+                );
+
+                $mvDbStatus = match (true) {
+                    $mvRes['log_level'] === 'success' => 'success',
+                    $mvRes['log_level'] === 'info' => 'duplicate',
+                    $mvRes['http_status'] === 400 => 'mismatch',
+                    $mvRes['http_status'] === 409 => 'duplicate',
+                    default => 'pending_review',
+                };
+
+                $this->sepayGateway->recordAuditLog(
+                    status: $mvRes['log_level'],
+                    dbStatus: $mvDbStatus,
+                    message: $mvRes['message'],
+                    orderCode: $mvOrderCode,
+                    amount: (int) $amount,
+                    transactionId: $providerTransId,
+                    ip: $request->ip(),
+                    content: $content,
+                    rawPayload: $request->all()
+                );
+
+                return response()->json([
+                    'success' => $mvRes['ok'],
+                    'message' => $mvRes['message'],
+                    'order_code' => $mvOrderCode,
+                ], $mvRes['http_status']);
+            }
+
             $this->sepayGateway->recordAuditLog(
                 status: 'warning',
                 dbStatus: 'pending_review',

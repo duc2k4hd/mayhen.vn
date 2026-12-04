@@ -55,6 +55,55 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Dịch vụ Trả Phí Bên Trong Đám Cưới 3D (SePay VietQR — Zero Frontend Trust)
+    |--------------------------------------------------------------------------
+    */
+    'mc_defaults' => [
+        'price_vnd' => 199000,
+        'duration_seconds' => 180,
+        'no_show_grace_seconds' => 60,
+        'disconnect_freeze_seconds' => 45,
+        'max_requeues' => 1,
+        'checkout_ttl_minutes' => 10,
+    ],
+
+    'gift_catalog' => [
+        [
+            'type' => 'sky_lantern_wish',
+            'label' => 'Đèn Trời & Lời Chúc Vàng 3D',
+            'icon' => '🏮',
+            'price_vnd' => 29000,
+            'description' => 'Thả lời chúc phát sáng bay khắp đại sảnh và lưu vĩnh viễn trong Sổ Kỷ Niệm 3D.',
+            'duration_seconds' => 20,
+        ],
+        [
+            'type' => 'fireworks_royal',
+            'label' => 'Pháo Hoa Hoàng Gia Toàn Bầu Trời',
+            'icon' => '🎆',
+            'price_vnd' => 49000,
+            'description' => 'Bắn loạt pháo hoa 3D rực rỡ toàn bầu trời kèm vinh danh tên bạn trước toàn thể khách mời.',
+            'duration_seconds' => 25,
+        ],
+        [
+            'type' => 'champagne_tower_toast',
+            'label' => 'Tháp Champagne & Pháo Điện Sân Khấu',
+            'icon' => '🥂',
+            'price_vnd' => 99000,
+            'description' => 'Kích hoạt 4 máy pháo điện lạnh sân khấu cùng nghi thức nâng ly chúc phúc đôi uyên ương.',
+            'duration_seconds' => 30,
+        ],
+        [
+            'type' => 'led_shoutout',
+            'label' => 'Vinh Danh Lên 2 Màn Hình LED 16:9',
+            'icon' => '📺',
+            'price_vnd' => 149000,
+            'description' => 'Hiển thị trực tiếp tên và lời chúc của bạn trên 2 màn hình LED khổng lồ sân khấu trong 60 giây.',
+            'duration_seconds' => 60,
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Danh mục Nhân vật 3D Chuẩn Lễ Cưới Việt Nam
     |--------------------------------------------------------------------------
     */

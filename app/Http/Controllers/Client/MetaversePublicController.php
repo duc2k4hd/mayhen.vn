@@ -114,6 +114,12 @@ class MetaversePublicController extends Controller
             ],
             'tables' => $tablesPayload,
             'avatars' => config('metaverse.avatar_catalog', []),
+            'gift_catalog' => config('metaverse.gift_catalog', []),
+            'paid_mc' => [
+                'enabled' => (bool) ($event->settings_json['enable_paid_mc'] ?? false),
+                'price_vnd' => (int) ($event->settings_json['paid_mc_price_vnd'] ?? config('metaverse.mc_defaults.price_vnd', 199000)),
+                'duration_seconds' => (int) ($event->settings_json['paid_mc_duration_sec'] ?? config('metaverse.mc_defaults.duration_seconds', 180)),
+            ],
             'prefill' => [
                 'guest_token' => $guestToken !== '' ? $guestToken : null,
                 'guest_name' => $prefilledGuest?->name ?? ($isHostPreview ? $user->name : ''),
@@ -137,6 +143,12 @@ class MetaversePublicController extends Controller
                 'social_dnd' => route('metaverse.api.social.dnd', $event->slug),
                 'social_block' => route('metaverse.api.social.block', $event->slug),
                 'social_report' => route('metaverse.api.social.report', $event->slug),
+                'livestream_frame' => route('metaverse.api.livestream.frame', $event->slug),
+                'gift_checkout' => route('metaverse.api.gifts.checkout', $event->slug),
+                'mc_checkout' => route('metaverse.api.mc.checkout', $event->slug),
+                'mc_start' => route('metaverse.api.mc.start', $event->slug),
+                'memory_wish' => route('metaverse.api.memory.wish', $event->slug),
+                'memory_archive_url' => route('metaverse.memory.show', $event->slug),
                 'invitation_url' => $event->invitation ? route('invitation.show', $event->invitation->slug) : url('/'),
             ],
         ];

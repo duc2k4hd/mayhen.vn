@@ -286,6 +286,25 @@ class SepayGatewayService
     }
 
     /**
+     * Trích xuất mã đơn dịch vụ bên trong Wedding Metaverse (MVMC* cho Paid MC, MVGF* cho Quà hiệu ứng 3D).
+     */
+    public function extractMetaverseOrderCode(?string $paymentCode, string $content): ?string
+    {
+        if (is_string($paymentCode)) {
+            $trimmedCode = trim($paymentCode);
+            if (preg_match('/\AMV(?:MC|GF)[A-Z0-9]{8}\z/i', $trimmedCode) === 1) {
+                return strtoupper($trimmedCode);
+            }
+        }
+
+        if (preg_match('/(?<![A-Z0-9])MV(?:MC|GF)[A-Z0-9]{8}(?![A-Z0-9])/i', $content, $matches) === 1) {
+            return strtoupper($matches[0]);
+        }
+
+        return null;
+    }
+
+    /**
      * Parse số tiền dương VNĐ từ giao dịch SePay User API (chấp nhận "199000.00" hoặc 199000, từ chối số lẻ ".50").
      */
     public function parseApiAmountVnd(mixed $rawAmount): ?int

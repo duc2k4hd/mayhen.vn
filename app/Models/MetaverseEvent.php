@@ -135,6 +135,21 @@ class MetaverseEvent extends Model
         return $this->hasMany(MetaverseAuditLog::class, 'metaverse_event_id')->latest('created_at');
     }
 
+    public function livestreams(): HasMany
+    {
+        return $this->hasMany(MetaverseLivestream::class, 'metaverse_event_id')->latest('id');
+    }
+
+    public function mcBookings(): HasMany
+    {
+        return $this->hasMany(MetaverseMcBooking::class, 'metaverse_event_id');
+    }
+
+    public function giftOrders(): HasMany
+    {
+        return $this->hasMany(MetaverseGiftOrder::class, 'metaverse_event_id')->latest('id');
+    }
+
     /**
      * Hợp nhất dữ liệu gốc đã hút từ thiệp với các trường chủ thiệp đã tùy chỉnh riêng cho 3D.
      *

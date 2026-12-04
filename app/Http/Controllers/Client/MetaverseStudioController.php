@@ -7,6 +7,8 @@ use App\Models\Guest;
 use App\Models\Invitation;
 use App\Models\MetaverseAccessCode;
 use App\Models\MetaverseEvent;
+use App\Models\MetaverseGiftOrder;
+use App\Models\MetaverseMcBooking;
 use App\Models\MetaverseParticipant;
 use App\Models\MetaverseSeat;
 use App\Models\MetaverseTableMapping;
@@ -17,8 +19,10 @@ use App\Models\WeddingTable;
 use App\Services\Metaverse\MetaverseAccessCodeService;
 use App\Services\Metaverse\MetaverseAuditService;
 use App\Services\Metaverse\MetaverseCacheResolver;
+use App\Services\Metaverse\MetaverseCommerceService;
 use App\Services\Metaverse\MetaverseHydrationService;
 use App\Services\Metaverse\MetaverseLifecycleService;
+use App\Services\Metaverse\MetaverseLivestreamService;
 use App\Services\Metaverse\MetaverseSeatLockService;
 use App\Services\Metaverse\MetaverseTokenService;
 use App\Services\PlanAccessService;
@@ -40,6 +44,8 @@ class MetaverseStudioController extends Controller
         protected MetaverseSeatLockService $seatLocks,
         protected MetaverseTokenService $tokens,
         protected MetaverseAuditService $audit,
+        protected MetaverseLivestreamService $livestream,
+        protected MetaverseCommerceService $commerce,
         protected MetaverseCacheResolver $cache
     ) {}
 
@@ -81,6 +87,17 @@ class MetaverseStudioController extends Controller
 
         $occupiedSeats = $event ? $this->seatLocks->getOccupiedSeats($event) : [];
         $activePresence = $event ? $this->cache->store()->get("mv:evt:{$event->id}:presence_list", []) : [];
+        $liveState = $event ? $this->livestream->getLiveState($event) : ['status' => 'idle'];
+        $mcBookings = $event
+            ? MetaverseMcBooking::where('metaverse_event_id', $event->id)->latest('id')->limit(30)->get()
+            : collect();
+        $giftOrders = $event
+            ? MetaverseGiftOrder::where('metaverse_event_id', $event->id)->latest('id')->limit(30)->get()
+            : collect();
+        $commerceRevenueVnd = $event
+            ? (int) MetaverseGiftOrder::where('metaverse_event_id', $event->id)->where('payment_status', MetaverseGiftOrder::PAY_PAID)->sum('amount_vnd')
+                + (int) MetaverseMcBooking::where('metaverse_event_id', $event->id)->where('payment_status', MetaverseMcBooking::PAY_PAID)->sum('amount_vnd')
+            : 0;
 
         return view('client.pages.account.metaverse-studio', [
             'invitation' => $invitation,
@@ -99,6 +116,10 @@ class MetaverseStudioController extends Controller
             'cacheDriver' => $this->cache->storeName(),
             'codeTypes' => MetaverseAccessCode::TYPES,
             'issuedCodesFlash' => session('metaverse_issued_codes', []),
+            'liveState' => $liveState,
+            'mcBookings' => $mcBookings,
+            'giftOrders' => $giftOrders,
+            'commerceRevenueVnd' => $commerceRevenueVnd,
         ]);
     }
 
