@@ -56,13 +56,18 @@ class ResetPasswordController extends Controller
         $request->validate([
             'token' => 'required|string',
             'email' => 'required|email|max:255',
-            'password' => ['required', 'confirmed', PasswordRule::min(8)->letters()->numbers()],
+            'password' => ['required', 'string', 'confirmed', PasswordRule::min(8)->letters()->numbers()],
         ], [
-            'token.required' => 'Mã xác thực không hợp lệ.',
+            'token.required' => 'Liên kết đặt lại mật khẩu không hợp lệ. Vui lòng yêu cầu gửi lại liên kết mới.',
             'email.required' => 'Vui lòng cung cấp địa chỉ email.',
+            'email.email' => 'Địa chỉ email chưa đúng định dạng hợp lệ.',
+            'email.max' => 'Địa chỉ email không được vượt quá 255 ký tự.',
             'password.required' => 'Vui lòng nhập mật khẩu mới.',
-            'password.confirmed' => 'Mật khẩu xác nhận không trùng khớp.',
-            'password.min' => 'Mật khẩu phải chứa ít nhất 8 ký tự, bao gồm cả chữ và số để đảm bảo an toàn.',
+            'password.string' => 'Mật khẩu không hợp lệ, vui lòng nhập lại.',
+            'password.confirmed' => 'Mật khẩu xác nhận không trùng khớp. Vui lòng nhập lại.',
+            'password.min' => 'Mật khẩu phải chứa ít nhất 8 ký tự.',
+            'password.letters' => 'Mật khẩu phải có ít nhất 1 chữ cái (a–z hoặc A–Z).',
+            'password.numbers' => 'Mật khẩu phải có ít nhất 1 chữ số (0–9).',
         ]);
 
         $credentials = $request->only('email', 'password', 'password_confirmation', 'token');
@@ -87,8 +92,14 @@ class ResetPasswordController extends Controller
             );
         }
 
+        $errorMessage = match ($status) {
+            Password::RESET_THROTTLED => 'Bạn vừa thực hiện yêu cầu quá nhanh. Vui lòng chờ một lát rồi thử lại.',
+            Password::INVALID_USER => 'Không tìm thấy tài khoản phù hợp với địa chỉ email này.',
+            default => 'Không thể đặt lại mật khẩu. Liên kết có thể đã hết hạn (sau 48 giờ) hoặc đã được sử dụng trước đó.',
+        };
+
         return back()->withInput($request->only('email'))->withErrors([
-            'email' => 'Không thể đặt lại mật khẩu. Liên kết có thể đã hết hạn hoặc đã được sử dụng trước đó.',
+            'email' => $errorMessage,
         ]);
     }
 }
