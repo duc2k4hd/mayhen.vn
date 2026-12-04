@@ -2674,3 +2674,8 @@ php artisan serve
   - [`login.blade.php`](resources/views/client/pages/login.blade.php), [`register.blade.php`](resources/views/client/pages/register.blade.php), [`auth-complete-profile.blade.php`](resources/views/client/pages/auth-complete-profile.blade.php), [`auth.css`](public/assets/client/css/pages/auth.css): Bổ sung tiêu đề khung lỗi tổng hợp, highlight viền đỏ `.is-invalid` và hiển thị lỗi chi tiết ngay dưới từng ô nhập liệu (`.mayhen_auth_field_error`).
 - **Sửa lỗi font chữ tiếng Việt trên trang 404 & 405**:
   - [`404.blade.php`](resources/views/errors/404.blade.php) & [`405.blade.php`](resources/views/errors/405.blade.php): Chuyển font tiêu đề & nội dung từ `Georgia` sang `'Playfair Display'` + `'Inter'` (đồng bộ toàn site, hỗ trợ đầy đủ dấu tiếng Việt), đồng thời nới `letter-spacing` từ `-0.052em` / `-0.03em` lên `-0.015em` để không bị tách dấu hoặc dính chữ.
+- **Tối ưu giao diện Mobile cho Studio Tạo Thiệp (`/tao-thiep`)**:
+  - [`editor.blade.php`](resources/views/client/pages/editor.blade.php), [`editor-v2.css`](public/assets/client/css/pages/editor-v2.css), [`editor-v3.css`](public/assets/client/css/pages/editor-v3.css):
+    - Sửa lỗi thanh nổi `mayhen_editor_mobile_floating_bar` bị bẻ xuống 2 dòng (`Sửa / Thiệp`, `Đổi / Mẫu`, `Xuất / Bản`) bằng `white-space: nowrap`, bo gọn 1 hàng mảnh (`border-radius: 999px`) và hỗ trợ `env(safe-area-inset-bottom)`.
+    - Thu gọn Topbar mobile thành đúng 1 hàng `48px` (`flex-wrap: nowrap`), ẩn `zoom_group`, thu gọn nút `Xem như khách` thành icon tròn `30px`, giữ thumbnail chip đổi mẫu nhanh ngay cả ở màn `320px–390px`.
+    - Dùng `100dvh` cho container/body, giảm padding/gap dư thừa ở stepper, form, input và `drawer_footer` để tận dụng tối đa không gian hiển thị trên điện thoại.

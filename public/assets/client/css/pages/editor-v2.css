@@ -703,7 +703,20 @@ body.mayhen_editor_body_fullscreen {
 @media (max-width: 639px) {
     .mayhen_editor_fields_grid {
         grid-template-columns: 1fr;
-        gap: 14px;
+        gap: 10px;
+    }
+
+    .mayhen_client_form_input,
+    .mayhen_client_form_select {
+        height: 40px;
+        padding: 8px 11px;
+        font-size: 0.84rem;
+    }
+
+    .mayhen_client_form_textarea {
+        min-height: 68px;
+        padding: 8px 11px;
+        font-size: 0.84rem;
     }
 }
 
@@ -1369,11 +1382,14 @@ body.mayhen_editor_body_fullscreen {
 @media (max-width: 767px) {
     .mayhen_editor_v2_container {
         height: 100vh;
+        height: 100dvh;
     }
 
     .mayhen_editor_topbar {
-        padding: 0 12px;
-        height: 54px;
+        padding: 0 8px;
+        height: 48px;
+        gap: 6px;
+        flex-wrap: nowrap;
     }
 
     .mayhen_editor_topbar_title {
@@ -1381,7 +1397,7 @@ body.mayhen_editor_body_fullscreen {
     }
 
     .mayhen_editor_template_chip_name {
-        max-width: 80px;
+        max-width: 76px;
     }
 
     .mayhen_editor_save_pill {
@@ -1403,7 +1419,8 @@ body.mayhen_editor_body_fullscreen {
     }
 
     .mayhen_editor_v2_body {
-        height: calc(100vh - 54px);
+        height: calc(100vh - 48px);
+        height: calc(100dvh - 48px);
     }
 
     /* Mobile Form View: Chiếm toàn màn hình */
@@ -1415,8 +1432,7 @@ body.mayhen_editor_body_fullscreen {
     }
 
     .mayhen_editor_subpanel {
-        padding: 16px;
-        padding-bottom: 24px;
+        padding: 12px 12px 18px;
     }
 
     .mayhen_editor_subpanel[data-panel-name="content"] {
@@ -1424,15 +1440,23 @@ body.mayhen_editor_body_fullscreen {
     }
 
     #mayhen_editor_form {
-        padding: 16px 16px 20px 16px;
+        padding: 10px 12px 16px 12px;
     }
 
     .mayhen_editor_stepper_nav {
-        padding: 12px 14px 10px 14px;
+        padding: 8px 10px 6px 10px;
+        gap: 6px;
     }
 
     .mayhen_editor_drawer_footer {
-        padding: 10px 16px;
+        padding: 8px 10px;
+        gap: 6px;
+    }
+
+    .mayhen_editor_btn_nav {
+        padding: 7px 11px;
+        font-size: 0.78rem;
+        white-space: nowrap;
     }
 
     /* Gallery Grid 1 hoặc 2 cột trên mobile */
@@ -1474,20 +1498,23 @@ body.mayhen_editor_body_fullscreen {
         display: flex !important;
     }
 
-    /* Floating Quick Bar khi đang xem thiệp trên Mobile */
+    /* Floating Quick Bar khi đang xem thiệp trên Mobile (gọn 1 dòng, không xuống hàng) */
     .mayhen_editor_mobile_floating_bar {
         position: fixed;
-        bottom: 20px;
+        bottom: max(12px, env(safe-area-inset-bottom));
         left: 50%;
         transform: translateX(-50%);
-        background: rgba(28, 25, 23, 0.88);
+        background: rgba(28, 25, 23, 0.9);
         backdrop-filter: blur(12px);
         -webkit-backdrop-filter: blur(12px);
-        border-radius: 30px;
-        padding: 6px 14px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 999px;
+        padding: 4px 6px;
+        max-width: calc(100vw - 20px);
         display: none;
         align-items: center;
-        gap: 10px;
+        flex-wrap: nowrap;
+        gap: 4px;
         box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
         z-index: 60;
     }
@@ -1500,13 +1527,16 @@ body.mayhen_editor_body_fullscreen {
         background: transparent;
         border: none;
         color: #FAF8F5;
-        font-size: 0.75rem;
+        font-size: 0.74rem;
         font-weight: 500;
-        display: flex;
+        white-space: nowrap;
+        flex-shrink: 0;
+        display: inline-flex;
         align-items: center;
+        justify-content: center;
         gap: 5px;
-        padding: 6px 10px;
-        border-radius: 20px;
+        padding: 7px 11px;
+        border-radius: 999px;
         cursor: pointer;
     }
 
@@ -1514,6 +1544,7 @@ body.mayhen_editor_body_fullscreen {
         background-color: #B45309;
         color: #ffffff;
         font-weight: 600;
+        padding: 7px 14px;
     }
 }
 
