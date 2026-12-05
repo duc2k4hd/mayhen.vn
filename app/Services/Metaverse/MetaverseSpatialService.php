@@ -15,7 +15,7 @@ class MetaverseSpatialService
 {
     public const CELL_SIZE_M = 4.0;
 
-    public const MAX_SPRINT_SPEED_MPS = 4.2;
+    public const MAX_SPRINT_SPEED_MPS = 5.2;
 
     public const AOI_NEAR_M = 8.0;
 
@@ -151,7 +151,7 @@ class MetaverseSpatialService
             'y' => round($authY, 3),
             'z' => round($reqZ, 3),
             'yaw' => round($reqYaw, 3),
-            'anim' => in_array($reqAnim, ['idle', 'walk', 'run', 'jump', 'sit'], true) ? $reqAnim : 'idle',
+            'anim' => in_array($reqAnim, ['idle', 'walk', 'jog', 'run', 'jump', 'sit'], true) ? $reqAnim : 'idle',
             'is_seated' => $isSeated,
             'seat_id' => $seatId,
             'zone' => $zoneId,

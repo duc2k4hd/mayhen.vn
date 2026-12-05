@@ -1,4 +1,4 @@
-import { MayHenVirtualVenueViewer } from '/assets/virtual-venues/royal-crimson-marquee/v1/mayhen-webgl-glb-viewer.js';
+import { MayHenVirtualVenueViewer } from '/assets/virtual-venues/royal-crimson-marquee/v1/mayhen-webgl-glb-viewer.js?v=20261205-motion';
 import { MayhenSpatialVoiceEngine } from '/assets/client/js/pages/metaverse-spatial-audio.js';
 
 const root = document.querySelector('[data-mv-world]');
@@ -1158,6 +1158,21 @@ if (root && bootstrapEl) {
         await init3DViewer('medium');
     });
 
+    const sprintBtn = root.querySelector('[data-mv-toggle-sprint]');
+    let sprintToggled = false;
+    const updateSprintChip = () => {
+        if (!sprintBtn) return;
+        sprintBtn.textContent = sprintToggled ? '🏃 Chạy nhanh' : '🚶 Đi bộ';
+        sprintBtn.classList.toggle('is-active', sprintToggled);
+    };
+
+    sprintBtn?.addEventListener('click', () => {
+        sprintToggled = !sprintToggled;
+        viewer?.setSprint(sprintToggled);
+        updateSprintChip();
+        showWorldToast(sprintToggled ? '🏃 Đã bật chế độ Chạy nhanh (hoặc giữ Shift / nhấp đúp W).' : '🚶 Đã chuyển về tốc độ Đi bộ thanh lịch.');
+    });
+
     camBtn?.addEventListener('click', () => {
         cameraMode = cameraMode === 'fpv' ? 'tpv' : 'fpv';
         viewer?.setCameraMode(cameraMode);
@@ -1195,6 +1210,17 @@ if (root && bootstrapEl) {
         if (emoteBarEl) emoteBarEl.hidden = !emoteBarEl.hidden;
     });
 
+    const EMOTE_DURATIONS_MS = {
+        wave: 6100,
+        clap: 5000,
+        handshake: 4100,
+        dance: 6400,
+        bow: 4850,
+        heart: 3750,
+        toast: 3700,
+        photo: 3850,
+    };
+
     root.querySelectorAll('[data-mv-emote]').forEach((btn) => {
         btn.addEventListener('click', async () => {
             const emote = btn.dataset.mvEmote;
@@ -1213,7 +1239,8 @@ if (root && bootstrapEl) {
                 if (viewer) {
                     viewer.setLocalAvatarMeta({ emote });
                     clearTimeout(localEmoteTimer);
-                    localEmoteTimer = setTimeout(() => viewer?.setLocalAvatarMeta({ emote: null }), 4000);
+                    const durMs = EMOTE_DURATIONS_MS[emote] || 4200;
+                    localEmoteTimer = setTimeout(() => viewer?.setLocalAvatarMeta({ emote: null }), durMs);
                 }
                 showWorldToast(`${EMOTE_ICONS[emote] || '✨'} Đã thực hiện biểu cảm!`);
                 if (emoteBarEl) emoteBarEl.hidden = true;
@@ -1492,8 +1519,14 @@ if (root && bootstrapEl) {
         joy.addEventListener('pointercancel', endJoy);
     }
 
-    root.querySelector('[data-mv-mob-sprint]')?.addEventListener('pointerdown', () => viewer?.setSprint(true));
-    root.querySelector('[data-mv-mob-sprint]')?.addEventListener('pointerup', () => viewer?.setSprint(false));
+    const mobSprintBtn = root.querySelector('[data-mv-mob-sprint]');
+    if (mobSprintBtn) {
+        const stopMobSprint = () => viewer?.setSprint(sprintToggled);
+        mobSprintBtn.addEventListener('pointerdown', () => viewer?.setSprint(true));
+        mobSprintBtn.addEventListener('pointerup', stopMobSprint);
+        mobSprintBtn.addEventListener('pointercancel', stopMobSprint);
+        mobSprintBtn.addEventListener('pointerleave', stopMobSprint);
+    }
     root.querySelector('[data-mv-mob-jump]')?.addEventListener('click', () => viewer?.jump());
 
     window.addEventListener('beforeunload', () => {

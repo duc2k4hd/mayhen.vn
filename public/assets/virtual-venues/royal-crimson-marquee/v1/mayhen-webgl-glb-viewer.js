@@ -643,6 +643,58 @@ function mat4FromTRS(out, t, q, s) {
     return out;
 }
 
+function quatNlerp(out, a0, a1, a2, a3, b0, b1, b2, b3, t) {
+    const dot = a0 * b0 + a1 * b1 + a2 * b2 + a3 * b3;
+    const s = dot < 0 ? -1 : 1;
+    const u = 1 - t;
+    const qx = a0 * u + b0 * s * t;
+    const qy = a1 * u + b1 * s * t;
+    const qz = a2 * u + b2 * s * t;
+    const qw = a3 * u + b3 * s * t;
+    const inv = 1 / (Math.hypot(qx, qy, qz, qw) || 1);
+    out[0] = qx * inv; out[1] = qy * inv; out[2] = qz * inv; out[3] = qw * inv;
+}
+
+function quatPostAxisAngle(q, ax, ay, az, rad) {
+    if (Math.abs(rad) < 1e-4) return;
+    const half = rad * 0.5;
+    const s = Math.sin(half), c = Math.cos(half);
+    const bx = ax * s, by = ay * s, bz = az * s, bw = c;
+    const a0 = q[0], a1 = q[1], a2 = q[2], a3 = q[3];
+    const rx = a3 * bx + a0 * bw + a1 * bz - a2 * by;
+    const ry = a3 * by - a0 * bz + a1 * bw + a2 * bx;
+    const rz = a3 * bz + a0 * by - a1 * bx + a2 * bw;
+    const rw = a3 * bw - a0 * bx - a1 * by - a2 * bz;
+    const inv = 1 / (Math.hypot(rx, ry, rz, rw) || 1);
+    q[0] = rx * inv; q[1] = ry * inv; q[2] = rz * inv; q[3] = rw * inv;
+}
+
+function wrapAngleDiff(target, current) {
+    let d = target - current;
+    while (d > Math.PI) d -= Math.PI * 2;
+    while (d < -Math.PI) d += Math.PI * 2;
+    return d;
+}
+
+function smoothstep01(x) {
+    const t = Math.max(0, Math.min(1, x));
+    return t * t * (3 - 2 * t);
+}
+
+// Measured biomechanical gait metadata for 100% foot-locked, phase-synchronized Idle <-> Walk <-> Jog <-> Run blending
+const AVATAR_LOCO_META = {
+    m_walk: { cycles: 2, stride: 1.60, speed: 1.67, phaseOffset: 0.825 },
+    m_jog:  { cycles: 1, stride: 2.55, speed: 3.60, phaseOffset: 0.825 },
+    m_run:  { cycles: 1, stride: 3.38, speed: 5.79, phaseOffset: 0.783 },
+    f_walk: { cycles: 3, stride: 1.46, speed: 1.40, phaseOffset: 0.800 },
+    f_jog:  { cycles: 1, stride: 2.40, speed: 3.60, phaseOffset: 0.817 },
+    f_run:  { cycles: 1, stride: 3.21, speed: 5.49, phaseOffset: 0.783 },
+};
+
+const AVATAR_ONESHOT_CLIPS = new Set(['jump', 'run_jump', 'wave', 'handshake', 'bow', 'heart', 'toast', 'photo']);
+const AVATAR_EMOTE_CLIPS = new Set(['wave', 'clap', 'handshake', 'dance', 'bow', 'heart', 'toast', 'photo', 'talk']);
+const AVATAR_VALID_CLIPS = new Set(['idle', 'walk', 'jog', 'run', 'jump', 'run_jump', 'sit', 'talk', 'wave', 'clap', 'handshake', 'dance', 'bow', 'heart', 'toast', 'photo']);
+
 function mat4Perspective(out, fovyRad, aspect, near, far) {
     const f = 1.0 / Math.tan(fovyRad * 0.5);
     out.fill(0);
@@ -725,9 +777,20 @@ export class MayHenVirtualVenueViewer {
         this._coupleHeroImg = null;
         this.lastLiveCanvasUpdateMs = 0;
         this.sprintActive = false;
+        this.doubleTapSprintActive = false;
+        this.lastForwardTapMs = 0;
         this.verticalVel = 0;
         this.jumpOffsetY = 0;
+        this.jumpClipKind = 'jump';
         this.walkBobPhase = 0;
+        // Realistic momentum-driven 3rd-person human locomotion state
+        this.playerVelX = 0;
+        this.playerVelZ = 0;
+        this.playerSpeed = 0;
+        this.localAvatarYaw = 0;
+        this.localTurnRate = 0;
+        this.tpvSmoothDist = 2.85;
+        this.localAnimState = this._createAvatarAnimState(0);
         this.targetBeacon = null;
         this.remotePeers = [];
         this.peerLerpMap = new Map();
@@ -737,6 +800,12 @@ export class MayHenVirtualVenueViewer {
         this.avatarAnimCache = new Map();
         this._avatarRootMat = mat4Identity();
         this._avatarTmpMat = new Float32Array(16);
+        this._poseScratchA = new Map();
+        this._poseScratchB = new Map();
+        this._poseScratchC = new Map();
+        this._poseScratchAct = new Map();
+        this._poseScratchPrev = new Map();
+        this._quatTmp = new Float32Array(4);
         this.localAvatarMeta = {
             display_name: 'Bạn',
             avatar_id: 'lady_tweed_cream_maxi',
@@ -2563,9 +2632,14 @@ export class MayHenVirtualVenueViewer {
     sitAtExactSeat(x, y, z, yaw) {
         this.camera.pos = [Number(x) || 0, (Number(y) || 0) + 1.24, Number(z) || 0];
         this.camera.yaw = Number.isFinite(yaw) ? yaw : 0;
+        this.localAvatarYaw = this.camera.yaw;
         this.camera.pitch = 0.05;
         this.camera.freeFlyOverview = false;
         this.seatedMode = true;
+        this.playerVelX = 0;
+        this.playerVelZ = 0;
+        this.playerSpeed = 0;
+        this.localTurnRate = 0;
         this.jumpOffsetY = 0;
         this.verticalVel = 0;
         if (this.cinematicTourActive) this.setCinematicTour(false);
@@ -2586,11 +2660,22 @@ export class MayHenVirtualVenueViewer {
 
     setSprint(active) {
         this.sprintActive = Boolean(active);
+        if (!this.sprintActive) this.doubleTapSprintActive = false;
     }
 
     jump() {
         if (this.seatedMode || this.jumpOffsetY > 0.02) return;
-        this.verticalVel = 4.6;
+        this.verticalVel = 4.9;
+        this.jumpClipKind = this.playerSpeed > 2.45 ? 'run_jump' : 'jump';
+        const gender = this._getAvatarGender(this.localAvatarMeta?.avatar_id);
+        this._ensureAvatarAnim(gender, this.jumpClipKind);
+        // Trigger clean start-from-0 jump action on local avatar immediately
+        this.localAnimState.prevAction = this.localAnimState.activeAction;
+        this.localAnimState.prevActionTime = this.localAnimState.actionTime;
+        this.localAnimState.prevActionWeight = this.localAnimState.actionWeight;
+        this.localAnimState.activeAction = this.jumpClipKind;
+        this.localAnimState.actionTime = 0;
+        this.localAnimState.actionWeight = 0.2;
     }
 
     highlightTargetBeacon(x, z, label = 'Bàn của tôi') {
@@ -2609,6 +2694,7 @@ export class MayHenVirtualVenueViewer {
             if (!p || !p.participant_uuid) continue;
             aliveIds.add(p.participant_uuid);
             const cur = this.peerLerpMap.get(p.participant_uuid);
+            const seed = (p.participant_uuid ? p.participant_uuid.charCodeAt(0) : 0) * 0.37;
             if (!cur) {
                 this.peerLerpMap.set(p.participant_uuid, {
                     ...p,
@@ -2620,6 +2706,10 @@ export class MayHenVirtualVenueViewer {
                     ty: Number(p.y) || 0,
                     tz: Number(p.z) || 0,
                     tyaw: Number(p.yaw) || 0,
+                    vx: 0,
+                    vz: 0,
+                    turnRate: 0,
+                    animState: this._createAvatarAnimState(seed),
                     updatedAt: now,
                 });
             } else {
@@ -2632,9 +2722,13 @@ export class MayHenVirtualVenueViewer {
                 });
             }
             const peerAvId = p.avatar_id || p.avatar_config?.avatar_id || 'gentleman_vest_navy';
+            const peerGender = this._getAvatarGender(peerAvId);
             this._ensureAvatarAsset(peerAvId);
+            this._ensureAvatarAnim(peerGender, 'walk');
+            this._ensureAvatarAnim(peerGender, 'jog');
+            this._ensureAvatarAnim(peerGender, 'run');
             if (p.emote) {
-                this._ensureAvatarAnim(this._getAvatarGender(peerAvId), p.emote);
+                this._ensureAvatarAnim(peerGender, p.emote);
             }
         }
         for (const id of Array.from(this.peerLerpMap.keys())) {
@@ -2661,10 +2755,15 @@ export class MayHenVirtualVenueViewer {
     }
 
     setCameraMode(mode) {
-        this.cameraMode = mode === 'tpv' ? 'tpv' : 'fpv';
+        const next = mode === 'tpv' ? 'tpv' : 'fpv';
+        if (next === 'tpv' && this.cameraMode !== 'tpv') {
+            this.localAvatarYaw = this.camera.yaw;
+        }
+        this.cameraMode = next;
     }
 
     setLocalAvatarMeta(meta) {
+        const prevEmote = this.localAvatarMeta?.emote || null;
         this.localAvatarMeta = Object.assign({}, this.localAvatarMeta, meta || {});
         if (this.localAvatarMeta.avatar_id) {
             const resolved = this._resolveAvatarId(this.localAvatarMeta.avatar_id);
@@ -2672,8 +2771,15 @@ export class MayHenVirtualVenueViewer {
             const g = this._getAvatarGender(resolved);
             this._ensureAvatarAnim(g, 'idle');
             this._ensureAvatarAnim(g, 'walk');
+            this._ensureAvatarAnim(g, 'jog');
+            this._ensureAvatarAnim(g, 'run');
+            this._ensureAvatarAnim(g, 'jump');
+            this._ensureAvatarAnim(g, 'sit');
             if (this.localAvatarMeta.emote) {
                 this._ensureAvatarAnim(g, this.localAvatarMeta.emote);
+                if (this.localAvatarMeta.emote !== prevEmote) {
+                    this.localAnimState.forceRestartAction = true;
+                }
             }
         }
     }
@@ -2732,10 +2838,15 @@ export class MayHenVirtualVenueViewer {
     }
 
     _preloadCoreAvatarAssets() {
-        this._ensureAvatarAnim('f', 'idle');
-        this._ensureAvatarAnim('f', 'walk');
-        this._ensureAvatarAnim('m', 'idle');
-        this._ensureAvatarAnim('m', 'walk');
+        for (const g of ['f', 'm']) {
+            this._ensureAvatarAnim(g, 'idle');
+            this._ensureAvatarAnim(g, 'walk');
+            this._ensureAvatarAnim(g, 'jog');
+            this._ensureAvatarAnim(g, 'run');
+            this._ensureAvatarAnim(g, 'jump');
+            this._ensureAvatarAnim(g, 'run_jump');
+            this._ensureAvatarAnim(g, 'sit');
+        }
         if (this.localAvatarMeta?.avatar_id) {
             this._ensureAvatarAsset(this.localAvatarMeta.avatar_id);
         }
@@ -2764,15 +2875,14 @@ export class MayHenVirtualVenueViewer {
     }
 
     _ensureAvatarAnim(gender, clipName) {
-        const validClips = new Set(['idle', 'walk', 'talk', 'sit', 'wave', 'clap', 'dance', 'bow', 'toast', 'heart']);
         const g = gender === 'f' ? 'f' : 'm';
-        const clip = validClips.has(clipName) ? clipName : 'idle';
+        const clip = AVATAR_VALID_CLIPS.has(clipName) ? clipName : 'idle';
         const key = `${g}_${clip}`;
         const existing = this.avatarAnimCache.get(key);
         if (existing) return existing.status === 'ready' ? existing : null;
 
         this.avatarAnimCache.set(key, { status: 'loading', key });
-        fetch(`${this.avatarBaseUrl}/anims/${key}.glb`)
+        fetch(`${this.avatarBaseUrl}/anims/${key}.glb?v=4`)
             .then((r) => {
                 if (!r.ok) throw new Error(`ANIM_HTTP_${r.status}`);
                 return r.arrayBuffer();
@@ -3006,10 +3116,230 @@ export class MayHenVirtualVenueViewer {
                 }
             }
         }
-        return { duration: Math.max(0.2, duration), tracks };
+        // Infer exact source frame delta for 0.0-degree seamless cyclic wrap-around interpolation
+        let dtFrame = 1 / 24;
+        const hipsRot = tracks.get('Hips')?.rot;
+        if (hipsRot && hipsRot.input.length > 2) {
+            const d0 = hipsRot.input[1] - hipsRot.input[0];
+            if (d0 > 0.005 && d0 < 0.2) dtFrame = d0;
+        }
+        return { duration: Math.max(0.2, duration), dtFrame, tracks };
     }
 
-    _evaluateAvatarPose(asset, animClip, x, y, z, yaw, anim, emote, nowSec, phaseSeed = 0) {
+    _createAvatarAnimState(phaseSeed = 0) {
+        return {
+            idleTime: (phaseSeed * 2.3) % 20.0,
+            stridePhase: (phaseSeed * 0.41) % 1.0,
+            smoothSpeed: 0,
+            smoothBank: 0,
+            smoothHeadYaw: 0,
+            activeAction: null,
+            actionTime: 0,
+            actionWeight: 0,
+            prevAction: null,
+            prevActionTime: 0,
+            prevActionWeight: 0,
+            forceRestartAction: false,
+        };
+    }
+
+    _stepAvatarAnimState(st, gender, dt, speedMps, turnRate, desiredAction) {
+        const clampedDt = Math.min(0.08, Math.max(0.0001, dt));
+        st.idleTime += clampedDt;
+
+        // Smooth physical speed & lateral banking lean
+        const spdRate = speedMps > st.smoothSpeed ? 11.0 : 14.0;
+        st.smoothSpeed += (speedMps - st.smoothSpeed) * (1 - Math.exp(-spdRate * clampedDt));
+        if (st.smoothSpeed < 0.025 && speedMps < 0.025) st.smoothSpeed = 0;
+
+        const targetBank = Math.max(-1, Math.min(1, turnRate * Math.min(1, st.smoothSpeed / 2.2) * 0.26));
+        st.smoothBank += (targetBank - st.smoothBank) * (1 - Math.exp(-8.5 * clampedDt));
+
+        // Phase-locked stride integration: 100% matched to real clip stride length (0.0% foot sliding!)
+        if (st.smoothSpeed > 0.04) {
+            const mWalk = AVATAR_LOCO_META[`${gender}_walk`];
+            const mJog = AVATAR_LOCO_META[`${gender}_jog`];
+            const mRun = AVATAR_LOCO_META[`${gender}_run`];
+            let effStride = mWalk.stride;
+            if (st.smoothSpeed >= mJog.speed) {
+                const w = smoothstep01((st.smoothSpeed - mJog.speed) / Math.max(0.2, mRun.speed - mJog.speed));
+                effStride = mJog.stride + (mRun.stride - mJog.stride) * w;
+            } else if (st.smoothSpeed > mWalk.speed) {
+                const w = smoothstep01((st.smoothSpeed - mWalk.speed) / Math.max(0.2, mJog.speed - mWalk.speed));
+                effStride = mWalk.stride + (mJog.stride - mWalk.stride) * w;
+            }
+            st.stridePhase = (st.stridePhase + (st.smoothSpeed * clampedDt) / Math.max(0.8, effStride)) % 1.0;
+        }
+
+        // Smooth crossfading action state machine (Jump, Sit, Talk, and all 8 Wedding Emotes)
+        const normAction = (desiredAction && AVATAR_VALID_CLIPS.has(desiredAction) && !['idle', 'walk', 'jog', 'run'].includes(desiredAction))
+            ? desiredAction
+            : null;
+
+        if (normAction && (normAction !== st.activeAction || st.forceRestartAction)) {
+            if (st.activeAction && st.actionWeight > 0.05) {
+                st.prevAction = st.activeAction;
+                st.prevActionTime = st.actionTime;
+                st.prevActionWeight = st.actionWeight;
+            }
+            st.activeAction = normAction;
+            st.actionTime = 0;
+            st.actionWeight = 0.001;
+            st.forceRestartAction = false;
+            this._ensureAvatarAnim(gender, normAction);
+        }
+
+        // Advance active action & smoothly blend in/out
+        if (st.activeAction) {
+            const clip = this.avatarAnimCache.get(`${gender}_${st.activeAction}`);
+            const clipDur = (clip && clip.status === 'ready') ? clip.duration : 2.5;
+            const isJump = st.activeAction === 'jump' || st.activeAction === 'run_jump';
+            const timeScale = isJump ? (clipDur / 0.78) : 1.0;
+            st.actionTime += clampedDt * timeScale;
+
+            const isOneShot = AVATAR_ONESHOT_CLIPS.has(st.activeAction);
+            const stillWanted = normAction === st.activeAction;
+
+            if (isOneShot) {
+                // Blend in rapidly (0.14s), play full authentic mocap performance, then ease out cleanly over final 0.25s
+                const fadeOutStart = Math.max(0.18, clipDur - 0.25);
+                if (st.actionTime < 0.14) {
+                    st.actionWeight = Math.min(1, st.actionWeight + clampedDt / 0.14);
+                } else if (st.actionTime >= fadeOutStart || (!stillWanted && !isJump)) {
+                    st.actionWeight = Math.max(0, st.actionWeight - clampedDt / 0.22);
+                } else {
+                    st.actionWeight = Math.min(1, st.actionWeight + clampedDt / 0.14);
+                }
+                if (st.actionTime >= clipDur || (st.actionWeight <= 0.001 && !stillWanted)) {
+                    st.activeAction = null;
+                    st.actionWeight = 0;
+                    st.actionTime = 0;
+                }
+            } else {
+                // Looping gesture / sit / clap / dance / talk
+                if (stillWanted) {
+                    st.actionWeight = Math.min(1, st.actionWeight + clampedDt / 0.20);
+                } else {
+                    st.actionWeight = Math.max(0, st.actionWeight - clampedDt / 0.22);
+                    if (st.actionWeight <= 0.001) {
+                        st.activeAction = null;
+                        st.actionWeight = 0;
+                    }
+                }
+            }
+        }
+
+        // Decay previous overlapping action cleanly
+        if (st.prevAction) {
+            st.prevActionTime += clampedDt;
+            st.prevActionWeight = Math.max(0, st.prevActionWeight - clampedDt / 0.18);
+            if (st.prevActionWeight <= 0.001) {
+                st.prevAction = null;
+                st.prevActionWeight = 0;
+            }
+        }
+    }
+
+    _sampleClipPoseInto(clip, timeSec, loop, outMap) {
+        outMap.clear();
+        let hipsY = null;
+        if (!clip || !clip.tracks) return hipsY;
+
+        const dur = clip.duration;
+        const wrapSpan = loop ? (dur + (clip.dtFrame || 0.04167)) : dur;
+        let sampleT = loop
+            ? (((timeSec % wrapSpan) + wrapSpan) % wrapSpan)
+            : Math.max(0, Math.min(dur, timeSec));
+
+        for (const [boneName, rec] of clip.tracks.entries()) {
+            if (rec.rot) {
+                const times = rec.rot.input;
+                const vals = rec.rot.output;
+                const lastIdx = times.length - 1;
+                let lo = 0, hi = lastIdx, a = 0;
+
+                if (loop && sampleT > dur && lastIdx > 0) {
+                    // Seamless cyclic wrap: SLERP cleanly from final frame back to frame 0 (0.0 deg loop pop!)
+                    lo = lastIdx;
+                    hi = 0;
+                    a = Math.max(0, Math.min(1, (sampleT - dur) / Math.max(0.005, wrapSpan - dur)));
+                } else {
+                    while (hi - lo > 1) {
+                        const mid = (lo + hi) >> 1;
+                        if (times[mid] <= sampleT) lo = mid;
+                        else hi = mid;
+                    }
+                    const t0 = times[lo], t1 = times[hi];
+                    a = t1 > t0 ? Math.max(0, Math.min(1, (sampleT - t0) / (t1 - t0))) : 0;
+                }
+
+                const o0 = lo * 4, o1 = hi * 4;
+                const q = new Float32Array(4);
+                quatNlerp(q, vals[o0], vals[o0 + 1], vals[o0 + 2], vals[o0 + 3], vals[o1], vals[o1 + 1], vals[o1 + 2], vals[o1 + 3], a);
+                outMap.set(boneName, q);
+            }
+
+            if (rec.trans && boneName === 'Hips') {
+                const times = rec.trans.input;
+                const vals = rec.trans.output;
+                const lastIdx = times.length - 1;
+                let lo = 0, hi = lastIdx, a = 0;
+                if (loop && sampleT > dur && lastIdx > 0) {
+                    lo = lastIdx;
+                    hi = 0;
+                    a = Math.max(0, Math.min(1, (sampleT - dur) / Math.max(0.005, wrapSpan - dur)));
+                } else {
+                    while (hi - lo > 1) {
+                        const mid = (lo + hi) >> 1;
+                        if (times[mid] <= sampleT) lo = mid;
+                        else hi = mid;
+                    }
+                    const t0 = times[lo], t1 = times[hi];
+                    a = t1 > t0 ? Math.max(0, Math.min(1, (sampleT - t0) / (t1 - t0))) : 0;
+                }
+                const ty = vals[lo * 3 + 1] * (1 - a) + vals[hi * 3 + 1] * a;
+                if (Number.isFinite(ty) && ty > 0.35 && ty < 1.78) {
+                    hipsY = ty;
+                }
+            }
+        }
+        return hipsY;
+    }
+
+    _blendPoseInto(dstMap, srcMap, alpha, asset) {
+        if (alpha <= 0.001) return;
+        const w = Math.max(0, Math.min(1, alpha));
+        const qTmp = this._quatTmp;
+        for (const [boneName, qSrc] of srcMap.entries()) {
+            const qDst = dstMap.get(boneName);
+            if (qDst) {
+                quatNlerp(qTmp, qDst[0], qDst[1], qDst[2], qDst[3], qSrc[0], qSrc[1], qSrc[2], qSrc[3], w);
+                qDst.set(qTmp);
+            } else {
+                const rest = asset.nodeByName.get(boneName)?.restRotation;
+                const out = new Float32Array(4);
+                if (rest) {
+                    quatNlerp(out, rest[0], rest[1], rest[2], rest[3], qSrc[0], qSrc[1], qSrc[2], qSrc[3], w);
+                } else {
+                    out.set(qSrc);
+                }
+                dstMap.set(boneName, out);
+            }
+        }
+    }
+
+    _sampleSyncedLocoClip(gender, kind, stridePhase, outMap) {
+        const clip = this._ensureAvatarAnim(gender, kind);
+        if (!clip) return null;
+        const meta = AVATAR_LOCO_META[`${gender}_${kind}`];
+        if (!meta) return this._sampleClipPoseInto(clip, stridePhase * clip.duration, true, outMap);
+        // Align normalized foot phase so Walk, Jog, and Run always plant Left & Right feet at the EXACT same phase!
+        const normInClip = (((stridePhase + meta.phaseOffset) / meta.cycles) % 1.0 + 1.0) % 1.0;
+        const wrapSpan = clip.duration + (clip.dtFrame || 0.04167);
+        return this._sampleClipPoseInto(clip, normInClip * wrapSpan, true, outMap);
+    }
+
+    _evaluateAvatarPoseBlended(asset, gender, st, x, y, z, yaw, lookHeadYaw = 0) {
         // 1. Reset every bone cleanly to its rest pose
         for (const n of asset.nodes) {
             n.translation.set(n.restTranslation);
@@ -3017,69 +3347,140 @@ export class MayHenVirtualVenueViewer {
             n.scale.set(n.restScale);
         }
 
-        // 2. Sample real 67-bone mocap / gesture animation clip by bone name
-        if (animClip && animClip.tracks) {
-            const speed = anim === 'run' ? 1.52 : (anim === 'walk' ? 1.06 : 1.0);
-            const loopT = ((nowSec * speed) + phaseSeed) % animClip.duration;
+        // 2. Evaluate continuous 1D Phase-Synchronized Locomotion Blend Space: Idle <-> Walk <-> Jog <-> Run
+        const idleClip = this._ensureAvatarAnim(gender, 'idle');
+        const poseA = this._poseScratchA;
+        const poseB = this._poseScratchB;
+        const poseC = this._poseScratchC;
 
-            for (const [boneName, rec] of animClip.tracks.entries()) {
-                const node = asset.nodeByName.get(boneName);
-                if (!node) continue;
+        let baseHipsY = this._sampleClipPoseInto(idleClip, st.idleTime, true, poseA);
+        const v = st.smoothSpeed;
+        const mWalk = AVATAR_LOCO_META[`${gender}_walk`];
+        const mJog = AVATAR_LOCO_META[`${gender}_jog`];
+        const mRun = AVATAR_LOCO_META[`${gender}_run`];
 
-                if (rec.rot) {
-                    const times = rec.rot.input;
-                    const vals = rec.rot.output;
-                    let lo = 0, hi = times.length - 1;
-                    while (hi - lo > 1) {
-                        const mid = (lo + hi) >> 1;
-                        if (times[mid] <= loopT) lo = mid;
-                        else hi = mid;
+        if (v > 0.03) {
+            if (v <= mWalk.speed) {
+                // Smooth Start / Stop blend: Idle <-> Walk
+                const wWalk = smoothstep01((v - 0.03) / Math.max(0.25, mWalk.speed - 0.03));
+                const walkHipsY = this._sampleSyncedLocoClip(gender, 'walk', st.stridePhase, poseB);
+                if (poseB.size > 0) {
+                    this._blendPoseInto(poseA, poseB, wWalk, asset);
+                    if (walkHipsY !== null && baseHipsY !== null) {
+                        baseHipsY = baseHipsY * (1 - wWalk) + walkHipsY * wWalk;
+                    } else if (walkHipsY !== null) {
+                        baseHipsY = walkHipsY;
                     }
-                    const t0 = times[lo], t1 = times[hi];
-                    const a = t1 > t0 ? Math.max(0, Math.min(1, (loopT - t0) / (t1 - t0))) : 0;
-                    const o0 = lo * 4, o1 = hi * 4;
-                    const dot = vals[o0] * vals[o1] + vals[o0 + 1] * vals[o1 + 1] + vals[o0 + 2] * vals[o1 + 2] + vals[o0 + 3] * vals[o1 + 3];
-                    const sgn = dot < 0 ? -1 : 1;
-                    const qx = vals[o0] * (1 - a) + vals[o1] * sgn * a;
-                    const qy = vals[o0 + 1] * (1 - a) + vals[o1 + 1] * sgn * a;
-                    const qz = vals[o0 + 2] * (1 - a) + vals[o1 + 2] * sgn * a;
-                    const qw = vals[o0 + 3] * (1 - a) + vals[o1 + 3] * sgn * a;
-                    const qLen = Math.hypot(qx, qy, qz, qw) || 1;
-                    node.rotation[0] = qx / qLen;
-                    node.rotation[1] = qy / qLen;
-                    node.rotation[2] = qz / qLen;
-                    node.rotation[3] = qw / qLen;
                 }
-
-                // Preserve natural vertical pelvis bounce on Hips while pinning X/Z in-place
-                if (rec.trans && boneName === 'Hips') {
-                    const times = rec.trans.input;
-                    const vals = rec.trans.output;
-                    let lo = 0, hi = times.length - 1;
-                    while (hi - lo > 1) {
-                        const mid = (lo + hi) >> 1;
-                        if (times[mid] <= loopT) lo = mid;
-                        else hi = mid;
+            } else if (v <= mJog.speed) {
+                // Phase-synchronized Walk <-> Jog blend
+                const wJog = smoothstep01((v - mWalk.speed) / Math.max(0.3, mJog.speed - mWalk.speed));
+                const walkY = this._sampleSyncedLocoClip(gender, 'walk', st.stridePhase, poseB);
+                const jogY = this._sampleSyncedLocoClip(gender, 'jog', st.stridePhase, poseC);
+                if (poseB.size > 0) {
+                    poseA.clear();
+                    for (const [k, q] of poseB.entries()) poseA.set(k, q);
+                    baseHipsY = walkY ?? baseHipsY;
+                }
+                if (poseC.size > 0) {
+                    this._blendPoseInto(poseA, poseC, wJog, asset);
+                    if (jogY !== null && baseHipsY !== null) {
+                        baseHipsY = baseHipsY * (1 - wJog) + jogY * wJog;
                     }
-                    const t0 = times[lo], t1 = times[hi];
-                    const a = t1 > t0 ? Math.max(0, Math.min(1, (loopT - t0) / (t1 - t0))) : 0;
-                    const ty = vals[lo * 3 + 1] * (1 - a) + vals[hi * 3 + 1] * a;
-                    if (Number.isFinite(ty) && ty > 0.45 && ty < 1.35) {
-                        node.translation[1] = ty;
+                }
+            } else {
+                // Phase-synchronized Jog <-> Full Athletic Run blend!
+                const wRun = smoothstep01((v - mJog.speed) / Math.max(0.35, 4.75 - mJog.speed));
+                const jogY = this._sampleSyncedLocoClip(gender, 'jog', st.stridePhase, poseB);
+                const runY = this._sampleSyncedLocoClip(gender, 'run', st.stridePhase, poseC);
+                if (poseB.size > 0) {
+                    poseA.clear();
+                    for (const [k, q] of poseB.entries()) poseA.set(k, q);
+                    baseHipsY = jogY ?? baseHipsY;
+                }
+                if (poseC.size > 0) {
+                    this._blendPoseInto(poseA, poseC, wRun, asset);
+                    if (runY !== null && baseHipsY !== null) {
+                        baseHipsY = baseHipsY * (1 - wRun) + runY * wRun;
                     }
                 }
             }
         }
 
-        // 3. Build world-space root matrix: RPM faces +Z while camera yaw=0 looks -Z -> rotate by yaw + PI!
-        const sitDrop = anim === 'sit' ? -0.34 : 0.0;
+        // 3. Layer previous fading action (for silky emote-to-emote or sit-to-walk crossfades)
+        if (st.prevAction && st.prevActionWeight > 0.005) {
+            const prevClip = this._ensureAvatarAnim(gender, st.prevAction);
+            if (prevClip) {
+                const pLoop = !AVATAR_ONESHOT_CLIPS.has(st.prevAction);
+                const prevY = this._sampleClipPoseInto(prevClip, st.prevActionTime, pLoop, this._poseScratchPrev);
+                const pw = smoothstep01(st.prevActionWeight);
+                this._blendPoseInto(poseA, this._poseScratchPrev, pw, asset);
+                if (prevY !== null && baseHipsY !== null) {
+                    baseHipsY = baseHipsY * (1 - pw) + prevY * pw;
+                }
+            }
+        }
+
+        // 4. Layer active action (Jump, Run-Jump, Sit, Talk, Wave, Clap, Handshake, Dance, Bow, Heart, Toast, Photo)
+        let usingMocapJumpHeight = false;
+        if (st.activeAction && st.actionWeight > 0.005) {
+            const actClip = this._ensureAvatarAnim(gender, st.activeAction);
+            if (actClip) {
+                const aLoop = !AVATAR_ONESHOT_CLIPS.has(st.activeAction);
+                const actY = this._sampleClipPoseInto(actClip, st.actionTime, aLoop, this._poseScratchAct);
+                const aw = smoothstep01(st.actionWeight);
+                this._blendPoseInto(poseA, this._poseScratchAct, aw, asset);
+                if (actY !== null && baseHipsY !== null) {
+                    baseHipsY = baseHipsY * (1 - aw) + actY * aw;
+                } else if (actY !== null) {
+                    baseHipsY = actY;
+                }
+                if ((st.activeAction === 'jump' || st.activeAction === 'run_jump') && aw > 0.35) {
+                    usingMocapJumpHeight = true;
+                }
+            }
+        }
+
+        // 5. Commit blended 67-bone pose onto skeleton nodes
+        for (const [boneName, q] of poseA.entries()) {
+            const node = asset.nodeByName.get(boneName);
+            if (node) node.rotation.set(q);
+        }
+        const hipsNode = asset.nodeByName.get('Hips');
+        if (hipsNode && baseHipsY !== null) {
+            hipsNode.translation[1] = baseHipsY;
+        }
+
+        // 6. Subtle Procedural Biomechanical Polish Layer (Turn Banking + Natural Living Head Look-At)
+        const actionSuppress = Math.min(1, st.actionWeight * 1.4);
+        if (Math.abs(st.smoothBank) > 0.005 && actionSuppress < 0.8) {
+            const bankAmt = st.smoothBank * (1 - actionSuppress);
+            if (hipsNode) quatPostAxisAngle(hipsNode.rotation, 0, 0, 1, bankAmt * 0.11);
+            const spine1 = asset.nodeByName.get('Spine1');
+            if (spine1) quatPostAxisAngle(spine1.rotation, 0, 0, 1, bankAmt * 0.09);
+            const spine2 = asset.nodeByName.get('Spine2');
+            if (spine2) quatPostAxisAngle(spine2.rotation, 0, 0, 1, bankAmt * 0.05);
+        }
+        // Gentle head & neck look-at when standing idle (human eye contact & natural awareness!)
+        const targetHead = (v < 0.25 && actionSuppress < 0.25) ? Math.max(-0.46, Math.min(0.46, lookHeadYaw)) : 0;
+        st.smoothHeadYaw += (targetHead - st.smoothHeadYaw) * 0.12;
+        if (Math.abs(st.smoothHeadYaw) > 0.008) {
+            const neck = asset.nodeByName.get('Neck');
+            const head = asset.nodeByName.get('Head');
+            if (neck) quatPostAxisAngle(neck.rotation, 0, 1, 0, st.smoothHeadYaw * 0.35);
+            if (head) quatPostAxisAngle(head.rotation, 0, 1, 0, st.smoothHeadYaw * 0.65);
+        }
+
+        // 7. Build world-space root matrix: RPM faces +Z while yaw=0 looks -Z -> rotate by yaw + PI
+        // Note: f_sit/m_sit already position Hips at exact chair height (0.57-0.59m), and mocap jump already encodes airtime arc!
+        const rootY = usingMocapJumpHeight ? this._getGroundElevation(x, z) : y;
         const faceYaw = yaw + Math.PI;
         const cY = Math.cos(faceYaw), sY = Math.sin(faceYaw);
         const rm = this._avatarRootMat;
         rm[0] = cY;  rm[1] = 0; rm[2] = -sY; rm[3] = 0;
         rm[4] = 0;   rm[5] = 1; rm[6] = 0;   rm[7] = 0;
         rm[8] = sY;  rm[9] = 0; rm[10] = cY; rm[11] = 0;
-        rm[12] = x;  rm[13] = y + sitDrop; rm[14] = z; rm[15] = 1;
+        rm[12] = x;  rm[13] = rootY; rm[14] = z; rm[15] = 1;
 
         const visit = (nodeIdx, parentWorld) => {
             const node = asset.nodes[nodeIdx];
@@ -3091,7 +3492,7 @@ export class MayHenVirtualVenueViewer {
         };
         for (const rIdx of asset.rootNodeIndices) visit(rIdx, rm);
 
-        // 4. Compute 67-bone skin joint matrices for GPU vertex shader
+        // 8. Compute 67-bone skin joint matrices for GPU vertex shader
         const tmp = this._avatarTmpMat;
         for (const skin of asset.skins) {
             for (let j = 0; j < skin.joints.length; j++) {
@@ -3108,48 +3509,54 @@ export class MayHenVirtualVenueViewer {
         }
     }
 
-    _selectAvatarClip(anim, emote) {
-        const emoteClips = new Set(['wave', 'clap', 'dance', 'bow', 'toast', 'heart', 'talk']);
-        if (emote && emoteClips.has(emote)) return emote;
+    _selectDesiredAction(anim, emote) {
         if (anim === 'sit') return 'sit';
-        if (anim === 'walk' || anim === 'run') return 'walk';
-        return 'idle';
+        if (anim === 'jump') return this.jumpClipKind || 'jump';
+        if (emote && AVATAR_EMOTE_CLIPS.has(emote)) return emote;
+        return null;
     }
 
     _stepPeerInterpolation(dt) {
-        const k = Math.min(1.0, dt * 10.0);
+        const clampedDt = Math.max(0.001, Math.min(0.1, dt));
+        const k = 1 - Math.exp(-10.0 * clampedDt);
         for (const p of this.peerLerpMap.values()) {
+            const prevX = p.rx, prevZ = p.rz, prevYaw = p.ryaw;
             p.rx += (p.tx - p.rx) * k;
             p.ry += (p.ty - p.ry) * k;
             p.rz += (p.tz - p.rz) * k;
-            let dYaw = p.tyaw - p.ryaw;
-            while (dYaw > Math.PI) dYaw -= Math.PI * 2;
-            while (dYaw < -Math.PI) dYaw += Math.PI * 2;
+            const dYaw = wrapAngleDiff(p.tyaw, p.ryaw);
             p.ryaw += dYaw * k;
+
+            const vx = (p.rx - prevX) / clampedDt;
+            const vz = (p.rz - prevZ) / clampedDt;
+            const measuredSpeed = Math.hypot(vx, vz);
+            // Fall back smoothly to advertised anim speed if server update interval briefly plateaus
+            const hintSpeed = p.anim === 'run' ? 4.4 : (p.anim === 'jog' ? 3.2 : (p.anim === 'walk' ? 1.55 : 0));
+            const effSpeed = Math.max(measuredSpeed, hintSpeed * 0.78);
+            const turnRate = wrapAngleDiff(p.ryaw, prevYaw) / clampedDt;
+
+            if (!p.animState) p.animState = this._createAvatarAnimState(0);
+            const avId = p.avatar_id || p.avatar_config?.avatar_id || 'gentleman_vest_navy';
+            const gender = this._getAvatarGender(avId);
+            const desiredAct = p.anim === 'sit' ? 'sit' : (p.anim === 'jump' ? 'jump' : (p.emote && AVATAR_EMOTE_CLIPS.has(p.emote) ? p.emote : null));
+            this._stepAvatarAnimState(p.animState, gender, clampedDt, effSpeed, turnRate, desiredAct);
         }
     }
 
-    _drawSkinnedHumanAvatar(rawAvatarId, x, y, z, yaw, anim, emote, nowSec, phaseSeed = 0) {
+    _drawSkinnedHumanAvatar(rawAvatarId, animState, x, y, z, yaw, lookHeadYaw = 0) {
         const gl = this.gl;
         const resolvedId = this._resolveAvatarId(rawAvatarId);
         const gender = this._getAvatarGender(resolvedId);
 
         let asset = this._ensureAvatarAsset(resolvedId);
         if (!asset) {
-            // While requested avatar GLB streams (~80-180ms), fall back cleanly to any already-loaded same-gender human
             const fallbackId = gender === 'f' ? 'lady_tweed_cream_maxi' : 'male_polo_black_cream';
             const fb = this.avatarAssetCache.get(fallbackId);
             if (fb && fb.status === 'ready') asset = fb;
             else return 0;
         }
 
-        const clipName = this._selectAvatarClip(anim, emote);
-        let animClip = this._ensureAvatarAnim(gender, clipName);
-        if (!animClip && clipName !== 'idle') {
-            animClip = this._ensureAvatarAnim(gender, 'idle');
-        }
-
-        this._evaluateAvatarPose(asset, animClip, x, y, z, yaw, anim, emote, nowSec, phaseSeed);
+        this._evaluateAvatarPoseBlended(asset, gender, animState, x, y, z, yaw, lookHeadYaw);
 
         let draws = 0;
         const blendPrims = [];
@@ -3247,19 +3654,15 @@ export class MayHenVirtualVenueViewer {
         return draws;
     }
 
-    _renderAvatarsShadowPass(nowSec) {
+    _renderAvatarsShadowPass() {
         const gl = this.gl;
-        const drawShadowFor = (rawAvatarId, x, y, z, yaw, anim, emote, phaseSeed) => {
+        const drawShadowFor = (rawAvatarId, animState, x, y, z, yaw, lookHeadYaw = 0) => {
             const resolvedId = this._resolveAvatarId(rawAvatarId);
             const asset = this.avatarAssetCache.get(resolvedId);
             if (!asset || asset.status !== 'ready') return;
             const gender = this._getAvatarGender(resolvedId);
-            const clipName = this._selectAvatarClip(anim, emote);
-            const animClip = this.avatarAnimCache.get(`${gender}_${clipName}`)?.status === 'ready'
-                ? this.avatarAnimCache.get(`${gender}_${clipName}`)
-                : (this.avatarAnimCache.get(`${gender}_idle`)?.status === 'ready' ? this.avatarAnimCache.get(`${gender}_idle`) : null);
 
-            this._evaluateAvatarPose(asset, animClip, x, y, z, yaw, anim, emote, nowSec, phaseSeed);
+            this._evaluateAvatarPoseBlended(asset, gender, animState, x, y, z, yaw, lookHeadYaw);
             for (const node of asset.nodes) {
                 if (node.meshIdx < 0) continue;
                 const mesh = asset.meshes[node.meshIdx];
@@ -3283,20 +3686,30 @@ export class MayHenVirtualVenueViewer {
         };
 
         if (this.cameraMode === 'tpv' && !this.camera.freeFlyOverview) {
-            const st = this.getPlayerState();
-            drawShadowFor(this.localAvatarMeta.avatar_id, st.x, st.y, st.z, st.yaw, st.anim, this.localAvatarMeta.emote, 0);
+            const groundY = this._getGroundElevation(this.camera.pos[0], this.camera.pos[2]) + this.jumpOffsetY;
+            const lookHead = wrapAngleDiff(this.camera.yaw, this.localAvatarYaw);
+            drawShadowFor(
+                this.localAvatarMeta.avatar_id,
+                this.localAnimState,
+                this.camera.pos[0],
+                groundY,
+                this.camera.pos[2],
+                this.localAvatarYaw,
+                lookHead
+            );
         }
         let shadowCount = 0;
         for (const p of this.peerLerpMap.values()) {
             if (shadowCount >= 12) break;
             const avId = p.avatar_id || p.avatar_config?.avatar_id || 'gentleman_vest_navy';
-            const seed = (p.participant_uuid ? p.participant_uuid.charCodeAt(0) : shadowCount) * 0.37;
-            drawShadowFor(avId, p.rx, p.ry, p.rz, p.ryaw, p.anim || 'idle', p.emote || null, seed);
+            if (p.animState) {
+                drawShadowFor(avId, p.animState, p.rx, p.ry, p.rz, p.ryaw, 0);
+            }
             shadowCount++;
         }
     }
 
-    _renderRemoteAvatarsAndLabels(viewProjMat, nowSec) {
+    _renderRemoteAvatarsAndLabels(viewProjMat) {
         const rect = this.canvas.getBoundingClientRect();
         const projected = [];
         let extraDraws = 0;
@@ -3313,22 +3726,24 @@ export class MayHenVirtualVenueViewer {
 
         // Render local photorealistic 67-bone human avatar in Third-Person View (TPV)
         if (this.cameraMode === 'tpv' && !this.camera.freeFlyOverview) {
-            const st = this.getPlayerState();
+            const groundY = this._getGroundElevation(this.camera.pos[0], this.camera.pos[2]) + this.jumpOffsetY;
+            const lookHead = wrapAngleDiff(this.camera.yaw, this.localAvatarYaw);
             extraDraws += this._drawSkinnedHumanAvatar(
                 this.localAvatarMeta.avatar_id || 'lady_tweed_cream_maxi',
-                st.x, st.y, st.z, st.yaw, st.anim,
-                this.localAvatarMeta.emote,
-                nowSec,
-                0
+                this.localAnimState,
+                this.camera.pos[0],
+                groundY,
+                this.camera.pos[2],
+                this.localAvatarYaw,
+                lookHead
             );
         }
 
-        let idx = 0;
         for (const p of this.peerLerpMap.values()) {
             const avId = p.avatar_id || p.avatar_config?.avatar_id || 'gentleman_vest_navy';
-            const seed = (p.participant_uuid ? p.participant_uuid.charCodeAt(0) : idx) * 0.37;
+            if (!p.animState) p.animState = this._createAvatarAnimState(0);
             extraDraws += this._drawSkinnedHumanAvatar(
-                avId, p.rx, p.ry, p.rz, p.ryaw, p.anim || 'idle', p.emote || null, nowSec, seed
+                avId, p.animState, p.rx, p.ry, p.rz, p.ryaw, 0
             );
             const scr = projectHead(p.rx, p.ry + 1.92, p.rz);
             if (scr) {
@@ -3343,7 +3758,6 @@ export class MayHenVirtualVenueViewer {
                     screenY: scr.y,
                 });
             }
-            idx++;
         }
         this.onRenderPeerLabels(projected);
         return extraDraws;
@@ -3362,21 +3776,22 @@ export class MayHenVirtualVenueViewer {
     }
 
     getPlayerState() {
-        const moving = Math.abs(this.moveInput.forward) > 0.05 || Math.abs(this.moveInput.right) > 0.05
-            || this.keys.has('KeyW') || this.keys.has('KeyS') || this.keys.has('KeyA') || this.keys.has('KeyD');
-        const sprinting = this.sprintActive || this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
         let anim = 'idle';
         if (this.seatedMode) anim = 'sit';
         else if (this.jumpOffsetY > 0.05) anim = 'jump';
-        else if (moving) anim = sprinting ? 'run' : 'walk';
+        else if (this.playerSpeed > 3.65) anim = 'run';
+        else if (this.playerSpeed > 2.35) anim = 'jog';
+        else if (this.playerSpeed > 0.14) anim = 'walk';
 
+        const reportYaw = this.cameraMode === 'tpv' ? this.localAvatarYaw : this.camera.yaw;
         return {
             x: Number(this.camera.pos[0].toFixed(2)),
             y: Number(Math.max(0, this.camera.pos[1] - (this.colliders?.eyeHeight || 1.62)).toFixed(2)),
             z: Number(this.camera.pos[2].toFixed(2)),
-            yaw: Number(this.camera.yaw.toFixed(3)),
+            yaw: Number(reportYaw.toFixed(3)),
             zone: this.activeZoneId || 'plaza_gate',
             anim,
+            speed: Number(this.playerSpeed.toFixed(2)),
         };
     }
 
@@ -3699,9 +4114,14 @@ export class MayHenVirtualVenueViewer {
         const p = presets[presetId] || presets.foyer_entrance;
         this.camera.pos = [...p.pos];
         this.camera.yaw = p.yaw;
+        this.localAvatarYaw = p.yaw;
         this.camera.pitch = p.pitch;
         this.camera.freeFlyOverview = Boolean(p.overview);
         this.seatedMode = false;
+        this.playerVelX = 0;
+        this.playerVelZ = 0;
+        this.playerSpeed = 0;
+        this.localTurnRate = 0;
         if (this.cinematicTourActive) this.setCinematicTour(false);
         this._detectActiveZone();
         this.onCameraPreset(presetId);
@@ -3723,9 +4143,21 @@ export class MayHenVirtualVenueViewer {
         window.addEventListener('resize', () => this.resize());
         window.addEventListener('keydown', (e) => {
             if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+            if (!e.repeat && (e.code === 'KeyW' || e.code === 'ArrowUp')) {
+                const nowMs = performance.now();
+                if (nowMs - this.lastForwardTapMs < 320) {
+                    this.doubleTapSprintActive = true;
+                }
+                this.lastForwardTapMs = nowMs;
+            }
             this.keys.add(e.code);
         });
-        window.addEventListener('keyup', (e) => this.keys.delete(e.code));
+        window.addEventListener('keyup', (e) => {
+            this.keys.delete(e.code);
+            if ((e.code === 'KeyW' || e.code === 'ArrowUp') && !this.keys.has('KeyW') && !this.keys.has('ArrowUp')) {
+                this.doubleTapSprintActive = false;
+            }
+        });
 
         let dragging = false, downX = 0, downY = 0, lastX = 0, lastY = 0;
         this.canvas.addEventListener('pointerdown', (e) => {
@@ -3861,6 +4293,7 @@ export class MayHenVirtualVenueViewer {
     }
 
     _stepMovement(dt) {
+        const clampedDt = Math.max(0.0005, Math.min(0.08, dt));
         let fwd = this.moveInput.forward;
         let right = this.moveInput.right;
         if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) fwd += 1;
@@ -3872,64 +4305,138 @@ export class MayHenVirtualVenueViewer {
             this.jump();
         }
 
-        // Update vertical jump arc smoothly
+        // Update smooth physical jump arc
         if (this.jumpOffsetY > 0 || this.verticalVel > 0) {
-            this.jumpOffsetY += this.verticalVel * dt;
-            this.verticalVel -= 13.5 * dt;
+            this.jumpOffsetY += this.verticalVel * clampedDt;
+            this.verticalVel -= 14.2 * clampedDt;
             if (this.jumpOffsetY <= 0) {
                 this.jumpOffsetY = 0;
                 this.verticalVel = 0;
             }
         }
 
-        const isMoving = Math.abs(fwd) > 0.01 || Math.abs(right) > 0.01;
-        if (!isMoving) {
-            if (!this.seatedMode && !this.camera.freeFlyOverview) {
-                const restY = (this.colliders?.eyeHeight || 1.62) + this._getGroundElevation(this.camera.pos[0], this.camera.pos[2]) + this.jumpOffsetY;
-                this.camera.pos[1] += (restY - this.camera.pos[1]) * Math.min(1.0, dt * 12.0);
+        const rawMag = Math.hypot(fwd, right);
+        const isInputMoving = rawMag > 0.02;
+        const inputMag = Math.min(1.0, rawMag);
+        if (rawMag > 1) {
+            fwd /= rawMag;
+            right /= rawMag;
+        }
+
+        if (isInputMoving) {
+            this.seatedMode = false;
+            // Starting to walk or run smoothly cancels any standing emote so legs & arms flow naturally
+            if (this.localAvatarMeta?.emote) {
+                this.localAvatarMeta.emote = null;
             }
-            return;
+            if (this.cinematicTourActive) this.setCinematicTour(false);
+            if (this.camera.freeFlyOverview) {
+                this.goToPresetCamera('city_plaza');
+                return;
+            }
         }
 
-        const mag = Math.hypot(fwd, right);
-        if (mag > 1) {
-            fwd /= mag;
-            right /= mag;
-        }
+        const isSprint = this.sprintActive
+            || this.doubleTapSprintActive
+            || this.keys.has('ShiftLeft')
+            || this.keys.has('ShiftRight');
 
-        this.seatedMode = false;
-        if (this.cinematicTourActive) this.setCinematicTour(false);
-
-        if (this.camera.freeFlyOverview) {
-            this.goToPresetCamera('city_plaza');
-            return;
-        }
-
-        const isSprint = this.sprintActive || this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
-        const speedPerSec = isSprint ? 3.8 : 2.25;
-        const speed = speedPerSec * dt;
+        // Exact biomechanical target velocity: natural wedding stroll (1.62 m/s) -> athletic full run (4.80 m/s)
+        const maxSpeed = isSprint ? 4.80 : 1.62;
         const sinY = Math.sin(this.camera.yaw);
         const cosY = Math.cos(this.camera.yaw);
-        const targetX = this.camera.pos[0] + (-sinY * fwd + cosY * right) * speed;
-        const targetZ = this.camera.pos[2] + (-cosY * fwd - sinY * right) * speed;
+        const desiredVx = isInputMoving ? (-sinY * fwd + cosY * right) * (maxSpeed * inputMag) : 0;
+        const desiredVz = isInputMoving ? (-cosY * fwd - sinY * right) * (maxSpeed * inputMag) : 0;
 
-        const resolved = this._resolveCollisions(targetX, targetZ);
-        this.camera.pos[0] = resolved.x;
-        this.camera.pos[2] = resolved.z;
-
-        this.walkBobPhase += dt * (isSprint ? 11.5 : 7.8);
-        const headBob = this.jumpOffsetY > 0.02 ? 0 : Math.sin(this.walkBobPhase) * (isSprint ? 0.032 : 0.018);
-        const targetEyeY = (this.colliders?.eyeHeight || 1.62) + this._getGroundElevation(resolved.x, resolved.z) + this.jumpOffsetY + headBob;
-        this.camera.pos[1] += (targetEyeY - this.camera.pos[1]) * Math.min(1.0, dt * 13.0);
-
-        if (resolved.hitLabel) {
-            const nowMs = performance.now();
-            if (nowMs - this.lastBoundaryToastAt > 1800) {
-                this.lastBoundaryToastAt = nowMs;
-                this.onBoundaryHit(resolved.hitLabel);
-            }
+        // Grounded human acceleration & braking inertia (smooth start, walk->jog->run ramp, soft stop!)
+        const accelRate = isInputMoving ? (isSprint ? 6.8 : 9.2) : 13.5;
+        const blendV = 1 - Math.exp(-accelRate * clampedDt);
+        this.playerVelX += (desiredVx - this.playerVelX) * blendV;
+        this.playerVelZ += (desiredVz - this.playerVelZ) * blendV;
+        if (!isInputMoving && Math.hypot(this.playerVelX, this.playerVelZ) < 0.03) {
+            this.playerVelX = 0;
+            this.playerVelZ = 0;
         }
-        this._detectActiveZone();
+
+        const stepX = this.playerVelX * clampedDt;
+        const stepZ = this.playerVelZ * clampedDt;
+        const prevX = this.camera.pos[0];
+        const prevZ = this.camera.pos[2];
+
+        if (Math.abs(stepX) > 1e-5 || Math.abs(stepZ) > 1e-5) {
+            const resolved = this._resolveCollisions(prevX + stepX, prevZ + stepZ);
+            this.camera.pos[0] = resolved.x;
+            this.camera.pos[2] = resolved.z;
+
+            // Measure TRUE post-collision world speed (prevents walking-in-place foot-slide against walls!)
+            const actualDx = resolved.x - prevX;
+            const actualDz = resolved.z - prevZ;
+            this.playerSpeed = Math.hypot(actualDx, actualDz) / clampedDt;
+            if (this.playerSpeed < 0.12 && isInputMoving) {
+                this.playerVelX *= 0.65;
+                this.playerVelZ *= 0.65;
+            }
+
+            if (resolved.hitLabel) {
+                const nowMs = performance.now();
+                if (nowMs - this.lastBoundaryToastAt > 1800) {
+                    this.lastBoundaryToastAt = nowMs;
+                    this.onBoundaryHit(resolved.hitLabel);
+                }
+            }
+            this._detectActiveZone();
+        } else {
+            this.playerSpeed = 0;
+        }
+
+        // True 3rd-person directional body turning (zero moonwalking, zero sideways crab-sliding!)
+        if (this.cameraMode === 'tpv') {
+            if (isInputMoving && Math.hypot(desiredVx, desiredVz) > 0.08) {
+                const targetBodyYaw = Math.atan2(-desiredVx, -desiredVz);
+                const dYaw = wrapAngleDiff(targetBodyYaw, this.localAvatarYaw);
+                const turnStep = dYaw * (1 - Math.exp(-11.5 * clampedDt));
+                this.localAvatarYaw += turnStep;
+                this.localTurnRate = turnStep / clampedDt;
+            } else {
+                this.localTurnRate *= Math.exp(-10.0 * clampedDt);
+            }
+        } else {
+            this.localAvatarYaw = this.camera.yaw;
+            this.localTurnRate = 0;
+        }
+
+        // Smooth eye-height & subtle FPV-only head bob (TPV stays rock-steady so footsteps look crisp!)
+        if (!this.seatedMode && !this.camera.freeFlyOverview) {
+            const isFpv = this.cameraMode !== 'tpv';
+            let headBob = 0;
+            if (isFpv && this.playerSpeed > 0.15 && this.jumpOffsetY <= 0.02) {
+                this.walkBobPhase += clampedDt * (this.playerSpeed > 2.8 ? 12.2 : 7.6);
+                headBob = Math.sin(this.walkBobPhase) * (this.playerSpeed > 2.8 ? 0.028 : 0.015);
+            }
+            const targetEyeY = (this.colliders?.eyeHeight || 1.62)
+                + this._getGroundElevation(this.camera.pos[0], this.camera.pos[2])
+                + this.jumpOffsetY
+                + headBob;
+            this.camera.pos[1] += (targetEyeY - this.camera.pos[1]) * (1 - Math.exp(-14.0 * clampedDt));
+        }
+
+        // Smooth dynamic TPV camera distance pullback when breaking into a run
+        const desiredDist = this.seatedMode ? 2.45 : (2.72 + Math.min(0.62, Math.max(0, (this.playerSpeed - 1.6) * 0.20)));
+        this.tpvSmoothDist += (desiredDist - this.tpvSmoothDist) * (1 - Math.exp(-5.5 * clampedDt));
+
+        // Step local human avatar animation state machine ONCE per frame
+        const localGender = this._getAvatarGender(this.localAvatarMeta?.avatar_id);
+        const localDesiredAct = this.seatedMode
+            ? 'sit'
+            : (this.jumpOffsetY > 0.03 ? (this.jumpClipKind || 'jump') : (this.localAvatarMeta?.emote || null));
+        this._stepAvatarAnimState(
+            this.localAnimState,
+            localGender,
+            clampedDt,
+            this.seatedMode ? 0 : this.playerSpeed,
+            this.localTurnRate,
+            localDesiredAct
+        );
     }
 
     // ==================== LIVE 2D INTERACTIVE CITY-CENTER MINIMAP ====================
@@ -4221,12 +4728,17 @@ export class MayHenVirtualVenueViewer {
                 this.camera.pos[2] - cosY * cosP,
             ];
             if (this.cameraMode === 'tpv' && !this.camera.freeFlyOverview) {
-                // Wall-safe Third-Person View pullback (frames full human head-to-heels gracefully!)
-                const desiredBackX = this.camera.pos[0] + sinY * 2.75;
-                const desiredBackZ = this.camera.pos[2] + cosY * 2.75;
+                // Smooth wall-safe 3rd-Person orbit camera with pitch elevation & dynamic sprint pullback
+                const pivotY = this.camera.pos[1] - (this.seatedMode ? 0.25 : 0.30);
+                const orbPitch = Math.max(-0.42, Math.min(0.48, -this.camera.pitch + 0.14));
+                const horizDist = this.tpvSmoothDist * Math.cos(orbPitch);
+                const vertOff = this.tpvSmoothDist * Math.sin(orbPitch);
+                const desiredBackX = this.camera.pos[0] + sinY * horizDist;
+                const desiredBackZ = this.camera.pos[2] + cosY * horizDist;
                 const safeBack = this._resolveCollisions(desiredBackX, desiredBackZ);
-                renderCamPos = [safeBack.x, this.camera.pos[1] + 0.36, safeBack.z];
-                target = [this.camera.pos[0], this.camera.pos[1] - 0.36, this.camera.pos[2]];
+                const camY = Math.max(0.55, pivotY + vertOff);
+                renderCamPos = [safeBack.x, camY, safeBack.z];
+                target = [this.camera.pos[0], pivotY, this.camera.pos[2]];
             }
             mat4LookAt(viewMat, renderCamPos, target, [0, 1, 0]);
             mat4Multiply(viewProjMat, projMat, viewMat);

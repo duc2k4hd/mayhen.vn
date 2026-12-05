@@ -177,7 +177,7 @@
         <div class="mayhen_mv_loader" data-mv-loader hidden>
             <div class="mayhen_mv_loader_box">
                 <strong data-mv-loader-text>Đang mở cổng Cung Điện Tiệc Cưới 3D...</strong>
-                <small>Góc nhìn FPV / TPV &bull; Di chuyển WASD / Joystick &bull; Nhấp vào khách khác để tương tác</small>
+                <small>Góc nhìn FPV / TPV &bull; Di chuyển WASD / Joystick &bull; Giữ Shift hoặc nhấp đúp W để chạy &bull; Space để nhảy</small>
             </div>
         </div>
 
@@ -199,6 +199,7 @@
                     <option value="viewer">2D Viewer</option>
                 </select>
                 <button type="button" class="mayhen_mv_chip_btn" data-mv-toggle-cam>👁️ FPV</button>
+                <button type="button" class="mayhen_mv_chip_btn" data-mv-toggle-sprint title="Bật/tắt chạy nhanh (hoặc giữ Shift / nhấp đúp W)">🚶 Đi bộ</button>
                 <button type="button" class="mayhen_mv_chip_btn" data-mv-toggle-dnd>🔔 Nhận mời</button>
                 <button type="button" class="mayhen_mv_chip_btn" data-mv-toggle-audio>🔊 Nhạc</button>
             </div>
