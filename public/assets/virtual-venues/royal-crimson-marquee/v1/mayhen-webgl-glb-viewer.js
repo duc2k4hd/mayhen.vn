@@ -3590,12 +3590,17 @@ export class MayHenVirtualVenueViewer {
             return null;
         }));
 
+        const texBySrc = new Map();
+        const fallbackPixel = new Uint8Array([255, 255, 255, 255]);
         this.textures = textures.map((texDef) => {
             const srcIdx = texDef.source ?? texDef.extensions?.EXT_texture_webp?.source;
+            if (srcIdx !== undefined && texBySrc.has(srcIdx)) {
+                return texBySrc.get(srcIdx);
+            }
             const bmp = srcIdx !== undefined ? decodedImages[srcIdx] : null;
             const tex = gl.createTexture();
             gl.bindTexture(gl.TEXTURE_2D, tex);
-            if (bmp) {
+            if (bmp && bmp.width > 0 && bmp.height > 0) {
                 gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bmp);
                 gl.generateMipmap(gl.TEXTURE_2D);
                 gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
@@ -3605,9 +3610,20 @@ export class MayHenVirtualVenueViewer {
                 if (anisoExt && maxAniso > 1) {
                     gl.texParameterf(gl.TEXTURE_2D, anisoExt.TEXTURE_MAX_ANISOTROPY_EXT, maxAniso);
                 }
+            } else {
+                gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, fallbackPixel);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+            }
+            if (srcIdx !== undefined) {
+                texBySrc.set(srcIdx, tex);
             }
             return tex;
         });
+
+        for (const bmp of decodedImages) {
+            try { bmp?.close?.(); } catch (_) {}
+        }
     }
 
     _buildMaterials(gltf) {
@@ -4830,22 +4846,37 @@ export class MayHenVirtualVenueViewer {
             return await createImageBitmap(blob, { imageOrientation: 'none' });
         }));
 
+        const texBySrc = new Map();
+        const fallbackPixel = new Uint8Array([255, 255, 255, 255]);
         const textures = (gltf.textures || []).map((texDef) => {
             const srcIdx = texDef.source ?? texDef.extensions?.EXT_texture_webp?.source;
+            if (srcIdx !== undefined && texBySrc.has(srcIdx)) {
+                return texBySrc.get(srcIdx);
+            }
             const bmp = srcIdx !== undefined ? decodedImages[srcIdx] : null;
             const tex = gl.createTexture();
             gl.bindTexture(gl.TEXTURE_2D, tex);
-            if (bmp) {
+            if (bmp && bmp.width > 0 && bmp.height > 0) {
                 gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bmp);
                 gl.generateMipmap(gl.TEXTURE_2D);
                 gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
                 gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
                 gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
                 gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
-                bmp.close?.();
+            } else {
+                gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, fallbackPixel);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+            }
+            if (srcIdx !== undefined) {
+                texBySrc.set(srcIdx, tex);
             }
             return tex;
         });
+
+        for (const bmp of decodedImages) {
+            try { bmp?.close?.(); } catch (_) {}
+        }
 
         // 2. Build PBR materials
         const materials = (gltf.materials || []).map((m, idx) => {
