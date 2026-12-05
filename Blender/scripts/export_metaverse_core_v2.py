@@ -42,6 +42,7 @@ from wedding_assets_builder import (
     _bm_add_lathe,
     _bm_add_tube_along_points,
 )
+from build_imperial_gate_dragon import build_imperial_gate_dragon
 
 OUT_GLB = r"d:\Project\Laravel\mayhen.vn\public\assets\virtual-venues\royal-crimson-marquee\v1\mayhen_royal_crimson_core_v2.glb"
 
@@ -862,6 +863,44 @@ if proto_chandelier_mesh:
         ch_w.location = (cx, cy, cz)
         ch_w.scale = (0.76, 0.76, 0.76)
         col_lgt.objects.link(ch_w)
+
+
+# ==================== 3G. MUSEUM-GRADE 3D SCULPTED IMPERIAL GATE DRAGON (EXACT REFERENCE PHOTO MATCH!) ====================
+# 1. Surgically strip ONLY the old left-wing dragon (world X < -0.23) from Gate_Sculpted_Dragon_Phoenix_3D
+#    while keeping the right-wing Phoenix & central Pearl 100% intact!
+old_dp_obj = bpy.data.objects.get("Gate_Sculpted_Dragon_Phoenix_3D")
+if old_dp_obj and old_dp_obj.type == "MESH":
+    bm_dp = bmesh.new()
+    bm_dp.from_mesh(old_dp_obj.data)
+    mw_dp = old_dp_obj.matrix_world
+    old_dragon_verts = [v for v in bm_dp.verts if (mw_dp @ v.co).x < -0.23]
+    if old_dragon_verts:
+        bmesh.ops.delete(bm_dp, geom=old_dragon_verts, context="VERTS")
+        bm_dp.normal_update()
+        bm_dp.to_mesh(old_dp_obj.data)
+    bm_dp.free()
+
+# 2. Remove old red rose blobs covering the left dragon base (replaced by authentic White Baby's Breath mounds!)
+for idx_r in range(5, 12):
+    r_obj = bpy.data.objects.get(f"Gate_3DRoseCluster_{idx_r:02d}")
+    if r_obj is not None:
+        bpy.data.objects.remove(r_obj, do_unlink=True)
+
+# 3. Shift ONLY parent frames (child *_Surface meshes inherit parent transform automatically — 0 offset!)
+for obj_name, dx, dy in (
+    ("Welcome_Board_Left_Frame", -3.95, -3.55),
+    ("Welcome_Board_Right_Frame", -5.55, -4.15),
+    ("Gate_CoupleCrest_Frame", -1.25, 0.0),
+    ("Gate_Left_3DCrystalChandelier", -1.55, 0.0),
+):
+    so = bpy.data.objects.get(obj_name)
+    if so is not None:
+        so.location.x += dx
+        so.location.y += dy
+
+# 4. Build our brand-new hyper-detailed sculpted 3D Imperial Gate Dragon!
+col_ent = bpy.data.collections.get("ENTRANCE") or col_arch
+build_imperial_gate_dragon(y_gate=-13.50, collection=col_ent)
 
 
 # ==================== 4. MOBILE VRAM NORMAL-MAP DOWNSCALE & GLB EXPORT ====================
