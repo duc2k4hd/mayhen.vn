@@ -95,6 +95,8 @@ class MetaverseSeatLockService
             $store->put($holderKey, $seat->id, $graceTtl);
             $this->registerOccupiedSeatIndex($event->id, $instanceId, $seat->id);
 
+            $inwardYaw = round(atan2(-((float) $table->pos_x - (float) $seat->world_x), -((float) $table->pos_z - (float) $seat->world_z)), 3);
+
             return [
                 'ok' => true,
                 'code' => 'SEAT_OCCUPIED_OK',
@@ -103,7 +105,7 @@ class MetaverseSeatLockService
                     'world_x' => $seat->world_x,
                     'world_y' => $seat->world_y,
                     'world_z' => $seat->world_z,
-                    'facing_yaw' => $seat->facing_yaw,
+                    'facing_yaw' => $inwardYaw,
                 ]),
             ];
         } finally {
@@ -228,7 +230,7 @@ class MetaverseSeatLockService
                 'x' => $seat->world_x,
                 'y' => $seat->world_y,
                 'z' => $seat->world_z,
-                'yaw' => $seat->facing_yaw,
+                'yaw' => round(atan2(-((float) $table->pos_x - (float) $seat->world_x), -((float) $table->pos_z - (float) $seat->world_z)), 3),
             ],
             'table_mates' => $tableMates,
         ];

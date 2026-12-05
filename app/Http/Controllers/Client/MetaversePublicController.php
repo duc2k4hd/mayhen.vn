@@ -76,7 +76,7 @@ class MetaversePublicController extends Controller
                     'x' => $s->world_x,
                     'y' => $s->world_y,
                     'z' => $s->world_z,
-                    'yaw' => $s->facing_yaw,
+                    'yaw' => round(atan2(-((float) $mapping->pos_x - (float) $s->world_x), -((float) $mapping->pos_z - (float) $s->world_z)), 3),
                     'is_vip_seat' => (bool) $s->is_vip_seat,
                     'assigned_guest_id' => $s->assigned_guest_id,
                 ])->values()->all(),

@@ -37,7 +37,7 @@ class MetaverseVenueSeeder extends Seeder
                 $angle = (($s - 1) / 10) * (2 * M_PI);
                 $cx = round($t['x'] + cos($angle) * $chairRingRadius, 3);
                 $cz = round($t['z'] + sin($angle) * $chairRingRadius, 3);
-                $facingYaw = round(atan2($t['x'] - $cx, $t['z'] - $cz), 3);
+                $facingYaw = round(atan2(-($t['x'] - $cx), -($t['z'] - $cz)), 3);
 
                 $chairs[] = [
                     'seat_index' => $s,

@@ -2992,10 +2992,38 @@ export class MayHenVirtualVenueViewer {
     }
 
     sitAtExactSeat(x, y, z, yaw) {
-        this.camera.pos = [Number(x) || 0, (Number(y) || 0) + 1.24, Number(z) || 0];
-        this.camera.yaw = Number.isFinite(yaw) ? yaw : 0;
-        this.localAvatarYaw = this.camera.yaw;
-        this.camera.pitch = 0.05;
+        let sx = Number(x) || 0;
+        const sy = Number(y) || 0;
+        let sz = Number(z) || 0;
+        let resolvedYaw = Number.isFinite(yaw) ? yaw : 0;
+
+        // Guarantee seated avatar ALWAYS faces cleanly INWARD toward the banquet table center (never backward into backrest!)
+        let nearestTbl = null;
+        let bestDist = 2.4;
+        for (const hs of (this.interactiveHotspots || [])) {
+            if (hs.type !== 'table') continue;
+            const d = Math.hypot(hs.pos[0] - sx, hs.pos[2] - sz);
+            if (d < bestDist) {
+                bestDist = d;
+                nearestTbl = hs;
+            }
+        }
+        if (nearestTbl && bestDist > 0.25) {
+            const dx = nearestTbl.pos[0] - sx;
+            const dz = nearestTbl.pos[2] - sz;
+            resolvedYaw = Math.atan2(-dx, -dz);
+            // Seat cushion center sits cleanly at r=1.08m from table center so back rests gently against chair backrest & knees clear tablecloth!
+            const len = Math.hypot(dx, dz) || 1;
+            const targetR = 1.07;
+            sx = nearestTbl.pos[0] - (dx / len) * targetR;
+            sz = nearestTbl.pos[2] - (dz / len) * targetR;
+        }
+
+        this.camera.pos = [sx, sy + 1.24, sz];
+        this.camera.yaw = resolvedYaw;
+        this.seatedBodyYaw = resolvedYaw;
+        this.localAvatarYaw = resolvedYaw;
+        this.camera.pitch = -0.06;
         this.camera.freeFlyOverview = false;
         this.seatedMode = true;
         this.playerVelX = 0;
@@ -5431,10 +5459,15 @@ export class MayHenVirtualVenueViewer {
         else if (this.playerSpeed > 2.15) anim = 'jog';
         else if (this.playerSpeed > 0.14) anim = 'walk';
 
-        const reportYaw = this.cameraMode === 'tpv' ? this.localAvatarYaw : this.camera.yaw;
+        const reportYaw = this.seatedMode
+            ? (Number.isFinite(this.seatedBodyYaw) ? this.seatedBodyYaw : this.localAvatarYaw)
+            : (this.cameraMode === 'tpv' ? this.localAvatarYaw : this.camera.yaw);
+        const reportY = this.seatedMode
+            ? this._getGroundElevation(this.camera.pos[0], this.camera.pos[2])
+            : Math.max(0, this.camera.pos[1] - (this.colliders?.eyeHeight || 1.62));
         return {
             x: Number(this.camera.pos[0].toFixed(2)),
-            y: Number(Math.max(0, this.camera.pos[1] - (this.colliders?.eyeHeight || 1.62)).toFixed(2)),
+            y: Number(reportY.toFixed(2)),
             z: Number(this.camera.pos[2].toFixed(2)),
             yaw: Number(reportYaw.toFixed(3)),
             zone: this.activeZoneId || 'plaza_gate',
@@ -6052,8 +6085,11 @@ export class MayHenVirtualVenueViewer {
             this.playerSpeed = 0;
         }
 
-        // True 3rd-person directional body turning (zero moonwalking, zero sideways crab-sliding!)
-        if (this.cameraMode === 'tpv') {
+        // True 3rd-person directional body turning (while seated, lock torso cleanly facing table so turning camera never twists body backward!)
+        if (this.seatedMode) {
+            if (Number.isFinite(this.seatedBodyYaw)) this.localAvatarYaw = this.seatedBodyYaw;
+            this.localTurnRate = 0;
+        } else if (this.cameraMode === 'tpv') {
             if (isInputMoving && Math.hypot(desiredVx, desiredVz) > 0.08) {
                 const targetBodyYaw = Math.atan2(-desiredVx, -desiredVz);
                 const dYaw = wrapAngleDiff(targetBodyYaw, this.localAvatarYaw);
