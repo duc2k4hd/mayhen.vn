@@ -77,6 +77,25 @@ class MetaverseCommerceController extends Controller
     }
 
     /**
+     * Host: Đẩy đoạn âm thanh trực tiếp từ micro điện thoại/máy tính Chủ thiệp lên bộ đệm Cache cho thế giới 3D.
+     */
+    public function pushLivestreamAudio(Request $request, int $eventId): JsonResponse
+    {
+        $event = MetaverseEvent::with('wedding')->findOrFail($eventId);
+        if (! Gate::forUser($request->user())->allows('manage', $event)) {
+            abort(403, 'Bạn không có quyền đẩy âm thanh Livestream sự kiện này.');
+        }
+
+        $validated = $request->validate([
+            'audio_data_uri' => ['required', 'string', 'max:290000'],
+        ]);
+
+        $res = $this->livestream->pushMobileAudioChunk($event, $request->user(), $validated['audio_data_uri']);
+
+        return response()->json($res, $res['ok'] ? 200 : 422);
+    }
+
+    /**
      * Host: Kết thúc Livestream & khôi phục lịch trình / hàng đợi MC.
      */
     public function stopLivestream(Request $request, int $eventId): JsonResponse
@@ -132,6 +151,27 @@ class MetaverseCommerceController extends Controller
             'Content-Type' => $frame['mime'],
             'Cache-Control' => 'no-store, no-cache, must-revalidate',
             'X-Metaverse-Frame-Seq' => (string) $frame['seq'],
+        ]);
+    }
+
+    /**
+     * Public 3D Client: Tải đoạn âm thanh Livestream trực tiếp mới nhất (Zero SQL).
+     */
+    public function latestLivestreamAudio(Request $request, string $slug): Response
+    {
+        $event = MetaverseEvent::where('slug', $slug)->firstOrFail();
+        $seq = $request->query('seq');
+        $requestedSeq = is_numeric($seq) && (int) $seq > 0 ? (int) $seq : null;
+        $chunk = $this->livestream->getLatestAudioChunk($event, $requestedSeq);
+
+        if (! $chunk) {
+            return response('', 204);
+        }
+
+        return response($chunk['binary'], 200, [
+            'Content-Type' => $chunk['mime'],
+            'Cache-Control' => 'no-store, no-cache, must-revalidate',
+            'X-Metaverse-Audio-Seq' => (string) $chunk['seq'],
         ]);
     }
 

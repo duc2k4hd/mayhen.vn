@@ -13,6 +13,7 @@ use App\Services\Metaverse\MetaverseChoreographyService;
 use App\Services\Metaverse\MetaverseDjMusicService;
 use App\Services\Metaverse\MetaverseHydrationService;
 use App\Services\Metaverse\MetaverseLifecycleService;
+use App\Services\Metaverse\MetaverseLivestreamService;
 use App\Services\Metaverse\MetaverseSeatLockService;
 use App\Services\Metaverse\MetaverseSpatialService;
 use App\Services\Metaverse\MetaverseTokenService;
@@ -33,7 +34,8 @@ class MetaversePublicController extends Controller
         protected MetaverseSpatialService $spatial,
         protected MetaverseCacheResolver $cache,
         protected MetaverseChoreographyService $choreography,
-        protected MetaverseDjMusicService $djMusic
+        protected MetaverseDjMusicService $djMusic,
+        protected MetaverseLivestreamService $livestream
     ) {}
 
     /**
@@ -144,6 +146,7 @@ class MetaversePublicController extends Controller
             ] : null),
             'initial_choreography' => $initialChoreo,
             'initial_dj_deck' => $this->djMusic->getDeckSnapshot($event, true, null, $isHostPreview),
+            'initial_livestream' => $this->livestream->getLiveState($event),
             'timeline_program' => $this->choreography->buildFullProgramPayload($event),
             'venue' => [
                 'slug' => $venue?->slug,
@@ -189,6 +192,7 @@ class MetaversePublicController extends Controller
                 'social_block' => route('metaverse.api.social.block', $event->slug),
                 'social_report' => route('metaverse.api.social.report', $event->slug),
                 'livestream_frame' => route('metaverse.api.livestream.frame', $event->slug),
+                'livestream_audio' => route('metaverse.api.livestream.audio', $event->slug),
                 'gift_checkout' => route('metaverse.api.gifts.checkout', $event->slug),
                 'mc_checkout' => route('metaverse.api.mc.checkout', $event->slug),
                 'mc_start' => route('metaverse.api.mc.start', $event->slug),

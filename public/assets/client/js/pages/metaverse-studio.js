@@ -247,13 +247,82 @@ if (root) {
 
     let liveMediaStream = null;
     let liveFrameTimer = null;
+    let liveAudioTimer = null;
+    let liveAudioRecorder = null;
+    let liveAudioMime = '';
+    let liveHasMic = false;
     let liveFacingMode = 'environment';
     let liveFrameUploading = false;
     let liveSentFrames = 0;
 
+    const pickSupportedLiveAudioMime = () => {
+        if (typeof MediaRecorder !== 'function' || typeof MediaRecorder.isTypeSupported !== 'function') return '';
+        const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+        return candidates.find((m) => MediaRecorder.isTypeSupported(m)) || '';
+    };
+
+    const stopLiveAudioRelay = () => {
+        clearTimeout(liveAudioTimer);
+        liveAudioTimer = null;
+        if (liveAudioRecorder) {
+            try {
+                if (liveAudioRecorder.state !== 'inactive') liveAudioRecorder.stop();
+            } catch {}
+            liveAudioRecorder = null;
+        }
+    };
+
+    const startLiveAudioCycle = () => {
+        if (!liveMediaStream || !liveHasMic || !root.dataset.liveAudioUrl) return;
+        const audioTracks = liveMediaStream.getAudioTracks().filter((t) => t.readyState === 'live');
+        if (!audioTracks.length || typeof MediaRecorder !== 'function') return;
+
+        const audioOnlyStream = new MediaStream(audioTracks);
+        const opts = liveAudioMime ? { mimeType: liveAudioMime, audioBitsPerSecond: 32000 } : { audioBitsPerSecond: 32000 };
+        let rec;
+        try {
+            rec = new MediaRecorder(audioOnlyStream, opts);
+        } catch {
+            return;
+        }
+        liveAudioRecorder = rec;
+        const parts = [];
+        rec.ondataavailable = (ev) => {
+            if (ev.data && ev.data.size > 0) parts.push(ev.data);
+        };
+        rec.onstop = () => {
+            if (parts.length && liveMediaStream) {
+                const blob = new Blob(parts, { type: rec.mimeType || liveAudioMime || 'audio/webm' });
+                if (blob.size >= 64 && blob.size <= 200000) {
+                    const reader = new FileReader();
+                    reader.onloadend = () => {
+                        const uri = typeof reader.result === 'string' ? reader.result : '';
+                        if (uri.startsWith('data:audio/')) {
+                            apiJson(root.dataset.liveAudioUrl, 'POST', { audio_data_uri: uri }).catch(() => {});
+                        }
+                    };
+                    reader.readAsDataURL(blob);
+                }
+            }
+            if (liveMediaStream && liveFrameTimer) {
+                startLiveAudioCycle();
+            }
+        };
+        try {
+            rec.start();
+            liveAudioTimer = setTimeout(() => {
+                if (rec.state === 'recording') {
+                    try { rec.stop(); } catch {}
+                }
+            }, 1500);
+        } catch {}
+    };
+
     const stopLocalCamera = () => {
         clearInterval(liveFrameTimer);
         liveFrameTimer = null;
+        stopLiveAudioRelay();
+        liveHasMic = false;
         if (liveMediaStream) {
             liveMediaStream.getTracks().forEach((t) => t.stop());
             liveMediaStream = null;
@@ -266,10 +335,22 @@ if (root) {
             throw new Error('Trình duyệt không hỗ trợ truy cập Camera trực tiếp.');
         }
         stopLocalCamera();
-        liveMediaStream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: liveFacingMode, width: { ideal: 960 }, height: { ideal: 540 } },
-            audio: false,
-        });
+        const videoConstraints = { facingMode: liveFacingMode, width: { ideal: 960 }, height: { ideal: 540 } };
+        try {
+            liveMediaStream = await navigator.mediaDevices.getUserMedia({
+                video: videoConstraints,
+                audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+            });
+            liveHasMic = liveMediaStream.getAudioTracks().length > 0;
+        } catch {
+            // Fallback cleanly to video-only if device has no microphone or mic permission denied
+            liveMediaStream = await navigator.mediaDevices.getUserMedia({
+                video: videoConstraints,
+                audio: false,
+            });
+            liveHasMic = false;
+        }
+        liveAudioMime = pickSupportedLiveAudioMime();
         liveVideo.srcObject = liveMediaStream;
         await liveVideo.play().catch(() => {});
     };
@@ -285,7 +366,8 @@ if (root) {
             liveSentFrames++;
             if (liveTelemetry) {
                 const kb = Math.round((res.bytes || 0) / 1024);
-                liveTelemetry.textContent = `● Đang chiếu lên 2 màn LED 3D — Khung #${res.frame_seq || liveSentFrames} (${kb} KB/frame).`;
+                const audioTag = liveHasMic ? ' • 🔊 Có âm thanh Mic' : ' • 🔇 Chỉ hình';
+                liveTelemetry.textContent = `● Đang chiếu lên 2 màn LED 3D — Khung #${res.frame_seq || liveSentFrames} (${kb} KB/frame${audioTag}).`;
             }
         } catch {
             // Transient frame skip; keep stream running
@@ -318,8 +400,11 @@ if (root) {
                 liveSentFrames = 0;
                 await uploadOneCameraFrame();
                 liveFrameTimer = setInterval(uploadOneCameraFrame, 650);
+                if (liveHasMic) {
+                    startLiveAudioCycle();
+                }
             } else if (liveTelemetry) {
-                liveTelemetry.textContent = `● Đang chiếu nguồn video ngoài lên 2 màn LED 3D: ${extUrl}`;
+                liveTelemetry.textContent = `● Đang chiếu nguồn video & âm thanh ngoài lên 2 màn LED 3D: ${extUrl}`;
             }
         } catch (err) {
             stopLocalCamera();
@@ -330,8 +415,13 @@ if (root) {
     liveFlipBtn?.addEventListener('click', async () => {
         liveFacingMode = liveFacingMode === 'environment' ? 'user' : 'environment';
         if (liveMediaStream) {
+            const wasStreaming = Boolean(liveFrameTimer);
             try {
                 await startCameraCapture();
+                if (wasStreaming) {
+                    liveFrameTimer = setInterval(uploadOneCameraFrame, 650);
+                    if (liveHasMic) startLiveAudioCycle();
+                }
                 showToast(liveFacingMode === 'environment' ? 'Đã chuyển Camera Sau.' : 'Đã chuyển Camera Trước.');
             } catch {
                 showToast('Thiết bị không hỗ trợ đổi camera.');

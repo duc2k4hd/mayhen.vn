@@ -7110,16 +7110,22 @@ export class MayHenVirtualVenueViewer {
 
     _updateSpatialAudio() {
         if (!this.audioEnabled || !this.audioFilter || !this.audioGain || !this.audioCtx) return;
-        // Distance to Grand Ballroom Sound Stage Center (0, 1.6, -2.5)
-        const dist = Math.hypot(this.camera.pos[0], this.camera.pos[2] - (-2.5));
-        const insideHall = this.camera.pos[2] < 13.5 && Math.abs(this.camera.pos[0]) < 9.5;
-        const targetFreq = insideHall ? 18500 : Math.max(1150, 5200 - dist * 130);
-        const targetGain = (insideHall ? Math.max(0.55, 0.88 - dist * 0.015) : Math.max(0.18, 0.56 - dist * 0.011))
+        // Exact Euclidean distance to expanded Grand Stage + Catwalk apron (0m on stage -> ~34.4m at farthest allowed corner)
+        const px = this.camera.pos[0];
+        const pz = this.camera.pos[2];
+        const dMain = Math.hypot(Math.max(-6.70 - px, 0, px - 6.70), Math.max(-11.45 - pz, 0, pz - (-6.65)));
+        const dCatwalk = Math.hypot(Math.max(-1.72 - px, 0, px - 1.72), Math.max(-6.65 - pz, 0, pz - (-4.24)));
+        const dist = Math.min(dMain, dCatwalk);
+        const norm = Math.max(0, Math.min(1, dist / 34.4));
+        const distGain = 0.08 + 0.92 * Math.pow(1.0 - norm, 1.65);
+        const insideHall = pz < 13.5 && Math.abs(px) < 9.5;
+        const targetFreq = insideHall ? 18500 : Math.max(1400, 6200 - dist * 135);
+        const targetGain = distGain
             * this.audioDuckFactor
             * this.choreoDuckFactor;
         const t = this.audioCtx.currentTime;
-        this.audioFilter.frequency.setTargetAtTime(targetFreq, t, 0.15);
-        this.audioGain.gain.setTargetAtTime(targetGain, t, 0.15);
+        this.audioFilter.frequency.setTargetAtTime(targetFreq, t, 0.12);
+        this.audioGain.gain.setTargetAtTime(targetGain, t, 0.12);
     }
 
     _playSparkleChime() {

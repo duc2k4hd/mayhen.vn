@@ -33,6 +33,7 @@
         data-announcement-url="{{ route('account.metaverse.announcement', $event->id) }}"
         data-live-start-url="{{ route('account.metaverse.livestream.start', $event->id) }}"
         data-live-frame-url="{{ route('account.metaverse.livestream.frame', $event->id) }}"
+        data-live-audio-url="{{ route('account.metaverse.livestream.audio', $event->id) }}"
         data-live-stop-url="{{ route('account.metaverse.livestream.stop', $event->id) }}"
         data-mc-terminate-base="{{ url('/tai-khoan/api/metaverse/'.$event->id.'/mc') }}"
     @endif
@@ -455,7 +456,7 @@
                     <div>
                         <h2 class="mayhen_metaverse_card_title">📹 Phát Livestream Trực Tiếp Từ Điện Thoại Lên 2 Màn Hình LED 16:9</h2>
                         <p class="mayhen_metaverse_card_hint">
-                            Bật camera điện thoại/laptop để chiếu trực tiếp buổi lễ thật vào cung điện 3D (hoặc dán link video HLS/MP4 ngoài). Khi phát trực tiếp, nhạc nền tự giảm êm và hàng đợi MC được bảo lưu an toàn.
+                            Bật camera &amp; micro điện thoại/laptop để chiếu hình ảnh kèm âm thanh trực tiếp vào cung điện 3D (hoặc dán link YouTube Live / HLS / MP4 ngoài). Khi phát trực tiếp, nhạc DJ/nhạc nền tự tắt nhường âm thanh hoàn toàn cho Livestream.
                         </p>
                     </div>
                     <span class="mayhen_metaverse_live_badge {{ ($liveState['status'] ?? '') === 'live' ? 'is-live' : '' }}" data-mv-live-badge>
@@ -475,8 +476,8 @@
                             <input type="text" class="mayhen_metaverse_input" data-mv-live-title value="{{ $liveState['title'] ?? 'Trực Tiếp Nghi Thức Lễ Thành Hôn' }}" maxlength="160">
                         </label>
                         <label class="mayhen_metaverse_field">
-                            <span>Link Stream HLS / MP4 ngoài (bỏ trống để dùng Camera điện thoại)</span>
-                            <input type="url" class="mayhen_metaverse_input" data-mv-live-url value="{{ $liveState['stream_url'] ?? '' }}" placeholder="https://.../stream.m3u8 hoặc bỏ trống">
+                            <span>Link Stream YouTube Live / HLS / MP4 ngoài (bỏ trống để dùng Camera &amp; Micro)</span>
+                            <input type="url" class="mayhen_metaverse_input" data-mv-live-url value="{{ $liveState['stream_url'] ?? '' }}" placeholder="https://youtube.com/live/... hoặc https://.../stream.mp4">
                         </label>
                         <div class="mayhen_metaverse_live_actions">
                             <button type="button" class="mayhen_metaverse_btn mayhen_metaverse_btn--primary" data-mv-live-start>📹 Bắt Đầu Phát Trực Tiếp</button>

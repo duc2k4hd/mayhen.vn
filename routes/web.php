@@ -634,6 +634,10 @@ Route::middleware('auth')->group(function () {
         ->whereNumber('eventId')
         ->middleware('throttle:240,1')
         ->name('account.metaverse.livestream.frame');
+    Route::post('/tai-khoan/api/metaverse/{eventId}/livestream/audio', [MetaverseCommerceController::class, 'pushLivestreamAudio'])
+        ->whereNumber('eventId')
+        ->middleware('throttle:180,1')
+        ->name('account.metaverse.livestream.audio');
     Route::post('/tai-khoan/api/metaverse/{eventId}/livestream/stop', [MetaverseCommerceController::class, 'stopLivestream'])
         ->whereNumber('eventId')
         ->middleware('throttle:editor_actions')
@@ -733,10 +737,13 @@ Route::prefix('api/metaverse/{slug}')->name('metaverse.api.')->group(function ()
         ->middleware('throttle:15,1')
         ->name('social.report');
 
-    // Phase 6 & 7: Livestream LED Frame, Paid 3D Gifts, Paid MC Queue & Memory Wishes
+    // Phase 6 & 7: Livestream LED Frame & Audio, Paid 3D Gifts, Paid MC Queue & Memory Wishes
     Route::get('/livestream/frame', [MetaverseCommerceController::class, 'latestLivestreamFrame'])
         ->middleware('throttle:240,1')
         ->name('livestream.frame');
+    Route::get('/livestream/audio', [MetaverseCommerceController::class, 'latestLivestreamAudio'])
+        ->middleware('throttle:240,1')
+        ->name('livestream.audio');
     Route::post('/gifts/checkout', [MetaverseCommerceController::class, 'checkoutGift'])
         ->middleware('throttle:30,1')
         ->name('gifts.checkout');

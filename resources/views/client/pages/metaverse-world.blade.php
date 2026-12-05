@@ -231,6 +231,7 @@
             </div>
             <img class="mayhen_mv_live_pip_media" data-mv-live-pip-img alt="Trực tiếp sân khấu" hidden>
             <video class="mayhen_mv_live_pip_media" data-mv-live-pip-video playsinline controls hidden></video>
+            <div class="mayhen_mv_live_pip_media mayhen_mv_live_pip_yt" data-mv-live-pip-yt hidden></div>
         </div>
 
         <div class="mayhen_mv_fx_banner" data-mv-fx-banner hidden role="status">
@@ -297,31 +298,59 @@
             <canvas class="mayhen_mv_minimap" width="144" height="168" data-mv-minimap></canvas>
         </div>
 
-        {{-- Emote Selector Bar --}}
-        <div class="mayhen_mv_emote_bar" data-mv-emote-bar hidden>
-            <button type="button" class="mayhen_mv_emote_btn" data-mv-emote="wave">👋 Vẫy tay</button>
-            <button type="button" class="mayhen_mv_emote_btn" data-mv-emote="clap">👏 Vỗ tay</button>
-            <button type="button" class="mayhen_mv_emote_btn" data-mv-emote="handshake">🤝 Bắt tay</button>
-            <button type="button" class="mayhen_mv_emote_btn" data-mv-emote="dance">💃 Nhảy</button>
-            <button type="button" class="mayhen_mv_emote_btn" data-mv-emote="bow">🙇 Cúi chào</button>
-            <button type="button" class="mayhen_mv_emote_btn" data-mv-emote="heart">❤️ Thả tim</button>
-            <button type="button" class="mayhen_mv_emote_btn" data-mv-emote="toast">🥂 Nâng ly</button>
-            <button type="button" class="mayhen_mv_emote_btn" data-mv-emote="photo">📸 Chụp ảnh</button>
-        </div>
+        {{-- Unified Zero-Overlap Bottom HUD Stack (Toast + Contextual Bars + Popovers + Slim Single-Row Dock) --}}
+        <div class="mayhen_mv_bottom_stack" data-mv-bottom-stack>
+            {{-- Toast Notifications (Stacked cleanly at top of bottom stack -> zero overlap with Top HUD, DJ Bar, or Dock on any screen!) --}}
+            <div class="mayhen_mv_world_toast" data-mv-world-toast hidden role="status" aria-live="polite"></div>
 
-        {{-- Bottom Action Dock --}}
-        <div class="mayhen_mv_hud_bottom">
-            <button type="button" class="mayhen_mv_dock_btn" data-mv-find-seat>🪑 Tìm Bàn</button>
-            <button type="button" class="mayhen_mv_dock_btn" data-mv-open-tables>🗺️ 16 Bàn</button>
-            <button type="button" class="mayhen_mv_dock_btn" data-mv-stand-up hidden>🚶 Đứng Dậy</button>
-            <button type="button" class="mayhen_mv_dock_btn" data-mv-toggle-emotes>✨ Biểu Cảm</button>
-            <button type="button" class="mayhen_mv_dock_btn mayhen_mv_dock_btn--dj" data-mv-open-dj-deck>🎧 Bàn Nhạc</button>
-            <button type="button" class="mayhen_mv_dock_btn mayhen_mv_dock_btn--gold" data-mv-open-shop>🎁 Quà 3D &amp; MC</button>
-            <button type="button" class="mayhen_mv_dock_btn" data-mv-open-chat hidden>💬 Nhóm Chat</button>
-            <button type="button" class="mayhen_mv_dock_btn" data-mv-tour>🎬 Tour</button>
-            <button type="button" class="mayhen_mv_dock_btn" data-mv-fireworks>🎆 Pháo Hoa</button>
-            <a href="{{ $bootstrap['endpoints']['memory_archive_url'] }}" target="_blank" class="mayhen_mv_dock_btn">✨ Kỷ Niệm</a>
-            <a href="{{ $bootstrap['endpoints']['invitation_url'] }}" class="mayhen_mv_dock_btn">💌 Thiệp Gốc</a>
+            {{-- Contextual Photobooth Pose Bar (Only visible when standing in front of DSLR lens) --}}
+            <div class="mayhen_mv_photobooth_bar" data-mv-photobooth-bar hidden role="region" aria-label="Điều khiển chụp ảnh Photobooth">
+                <span class="mayhen_mv_photobooth_count" data-mv-photobooth-count>📸 Khung hình: 1 người</span>
+                <button type="button" class="mayhen_mv_pb_btn mayhen_mv_pb_btn--primary" data-mv-pb-snap>📸 Chụp</button>
+                <button type="button" class="mayhen_mv_pb_btn" data-mv-pb-timer>⏱ 3s</button>
+                <button type="button" class="mayhen_mv_pb_btn" data-mv-pb-pose>🧍 Góc đứng</button>
+            </div>
+
+            {{-- Contextual On-Stage DJ Dance Bar (Compact single-row pill stacked cleanly above dock) --}}
+            <div class="mayhen_mv_dj_stage_bar" data-mv-dj-stage-bar hidden role="region" aria-label="Điều khiển nhảy trên sân khấu DJ">
+                <span class="mayhen_mv_dj_stage_status" data-mv-dj-stage-status>🎧 Sân khấu DJ</span>
+                <button type="button" class="mayhen_mv_dj_btn mayhen_mv_dj_btn--neon" data-mv-dj-dance-btn>💃 Nhảy</button>
+                <button type="button" class="mayhen_mv_dj_btn" data-mv-dj-go-stage hidden>🪜 Lên sân khấu</button>
+                <button type="button" class="mayhen_mv_dj_btn mayhen_mv_dj_btn--stop" data-mv-dj-stop-dance hidden>⏹ Dừng</button>
+                <button type="button" class="mayhen_mv_dj_btn mayhen_mv_dj_btn--gold" data-mv-dj-stage-open-deck>🎵 Nhạc</button>
+            </div>
+
+            {{-- Emote Selector Popover --}}
+            <div class="mayhen_mv_emote_bar" data-mv-emote-bar hidden>
+                <button type="button" class="mayhen_mv_emote_btn" data-mv-emote="wave">👋 Vẫy tay</button>
+                <button type="button" class="mayhen_mv_emote_btn" data-mv-emote="clap">👏 Vỗ tay</button>
+                <button type="button" class="mayhen_mv_emote_btn" data-mv-emote="handshake">🤝 Bắt tay</button>
+                <button type="button" class="mayhen_mv_emote_btn" data-mv-emote="dance">💃 Nhảy</button>
+                <button type="button" class="mayhen_mv_emote_btn" data-mv-emote="bow">🙇 Cúi chào</button>
+                <button type="button" class="mayhen_mv_emote_btn" data-mv-emote="heart">❤️ Thả tim</button>
+                <button type="button" class="mayhen_mv_emote_btn" data-mv-emote="toast">🥂 Nâng ly</button>
+                <button type="button" class="mayhen_mv_emote_btn" data-mv-emote="photo">📸 Chụp ảnh</button>
+            </div>
+
+            {{-- Compact "More" Popover (Secondary Utilities) --}}
+            <div class="mayhen_mv_more_menu" data-mv-more-menu hidden role="menu" aria-label="Tiện ích mở rộng">
+                <button type="button" class="mayhen_mv_more_item" data-mv-find-seat role="menuitem">🪑 Tìm bàn của tôi</button>
+                <button type="button" class="mayhen_mv_more_item" data-mv-tour role="menuitem">🎬 Tour 3D</button>
+                <button type="button" class="mayhen_mv_more_item" data-mv-fireworks role="menuitem">🎆 Pháo hoa</button>
+                <a href="{{ $bootstrap['endpoints']['memory_archive_url'] }}" target="_blank" class="mayhen_mv_more_item" role="menuitem">✨ Kỷ niệm</a>
+                <a href="{{ $bootstrap['endpoints']['invitation_url'] }}" class="mayhen_mv_more_item" role="menuitem">💌 Thiệp gốc</a>
+            </div>
+
+            {{-- Slim Single-Row Primary Action Dock --}}
+            <nav class="mayhen_mv_hud_bottom" aria-label="Thanh công cụ đám cưới 3D">
+                <button type="button" class="mayhen_mv_dock_btn" data-mv-open-tables title="Sơ đồ 16 bàn tiệc & chọn ghế">🗺️ Bàn tiệc</button>
+                <button type="button" class="mayhen_mv_dock_btn" data-mv-stand-up hidden title="Đứng dậy khỏi ghế">🚶 Đứng</button>
+                <button type="button" class="mayhen_mv_dock_btn" data-mv-toggle-emotes title="Biểu cảm nhân vật">✨ Biểu cảm</button>
+                <button type="button" class="mayhen_mv_dock_btn mayhen_mv_dock_btn--dj" data-mv-open-dj-deck title="Bàn nhạc DJ & danh sách phát">🎧 Nhạc</button>
+                <button type="button" class="mayhen_mv_dock_btn mayhen_mv_dock_btn--gold" data-mv-open-shop title="Quà 3D, đăng ký MC & gửi lời chúc">🎁 Quà &amp; MC</button>
+                <button type="button" class="mayhen_mv_dock_btn" data-mv-open-chat hidden title="Mở nhóm chat gần">💬 Chat</button>
+                <button type="button" class="mayhen_mv_dock_btn mayhen_mv_dock_btn--more" data-mv-toggle-more aria-expanded="false" title="Thêm tiện ích (Tìm bàn, Tour 3D, Pháo hoa, Thiệp gốc)">⋯ Thêm</button>
+            </nav>
         </div>
 
         {{-- Mobile Virtual Analog Joystick & Action Buttons --}}
@@ -340,6 +369,9 @@
             <div class="mayhen_mv_drawer_head">
                 <h3>16 Bàn Tiệc &amp; Chọn Ghế Ngồi</h3>
                 <button type="button" class="mayhen_mv_drawer_close" data-mv-close-drawer>&times;</button>
+            </div>
+            <div class="mayhen_mv_drawer_subbar">
+                <button type="button" class="mayhen_mv_btn mayhen_mv_btn--gold mayhen_mv_btn--sm" data-mv-find-seat-drawer>🪑 Tìm bàn chỉ định của tôi</button>
             </div>
             <div class="mayhen_mv_drawer_body" data-mv-tables-list></div>
         </aside>
@@ -449,23 +481,6 @@
             </div>
         </div>
 
-        {{-- Contextual Photobooth Pose Bar (Only appears while standing in front of the DSLR lens!) --}}
-        <div class="mayhen_mv_photobooth_bar" data-mv-photobooth-bar hidden role="region" aria-label="Điều khiển chụp ảnh Photobooth">
-            <span class="mayhen_mv_photobooth_count" data-mv-photobooth-count>📸 Trong khung hình: 1 người</span>
-            <button type="button" class="mayhen_mv_pb_btn mayhen_mv_pb_btn--primary" data-mv-pb-snap>📸 Chụp Ngay</button>
-            <button type="button" class="mayhen_mv_pb_btn" data-mv-pb-timer>⏱️ Hẹn 3s</button>
-            <button type="button" class="mayhen_mv_pb_btn" data-mv-pb-pose>🧍 Chỉnh Góc Đứng</button>
-        </div>
-
-        {{-- Contextual On-Stage DJ Dance Bar (Appears automatically during DJ Party when on/near the expanded Grand Stage!) --}}
-        <div class="mayhen_mv_dj_stage_bar" data-mv-dj-stage-bar hidden role="region" aria-label="Điều khiển nhảy trên sân khấu DJ">
-            <span class="mayhen_mv_dj_stage_status" data-mv-dj-stage-status>🎧 Sân Khấu DJ • 15 Điệu Nhảy</span>
-            <button type="button" class="mayhen_mv_dj_btn mayhen_mv_dj_btn--neon" data-mv-dj-dance-btn>💃 Nhảy Ngẫu Nhiên</button>
-            <button type="button" class="mayhen_mv_dj_btn" data-mv-dj-go-stage hidden>🪜 Lên Sân Khấu</button>
-            <button type="button" class="mayhen_mv_dj_btn mayhen_mv_dj_btn--stop" data-mv-dj-stop-dance hidden>⏹ Dừng</button>
-            <button type="button" class="mayhen_mv_dj_btn mayhen_mv_dj_btn--gold" data-mv-dj-stage-open-deck>🎵 Đổi Nhạc &amp; Tua</button>
-        </div>
-
         {{-- Shared Live DJ Music Deck & Multi-Hour Admin Playlist Drawer (VIP Code / Host can switch track & seek!) --}}
         <aside class="mayhen_mv_drawer mayhen_mv_dj_deck_drawer" data-mv-dj-deck-drawer hidden role="dialog" aria-label="Bàn Nhạc DJ Trực Tiếp">
             <div class="mayhen_mv_drawer_head">
@@ -485,6 +500,7 @@
                     <strong class="mayhen_mv_dj_now_title" data-mv-dj-now-title>Chưa chọn bài nhạc</strong>
                     <small class="mayhen_mv_dj_now_artist" data-mv-dj-now-artist>DJ Mây Hẹn</small>
                     <small class="mayhen_mv_dj_now_by" data-mv-dj-updated-by></small>
+                    <small class="mayhen_mv_dj_spatial_meta" data-mv-dj-spatial-meta>📍 Âm thanh sân khấu: 100% (tự lớn dần khi lại gần)</small>
 
                     <div class="mayhen_mv_dj_seek_wrap">
                         <input type="range" class="mayhen_mv_dj_seek" data-mv-dj-seek min="0" max="240" value="0" step="1" aria-label="Tua thời gian phát nhạc">
@@ -500,7 +516,7 @@
                         <button type="button" class="mayhen_mv_dj_ctrl" data-mv-dj-next title="Bài tiếp theo">⏭</button>
                         <label class="mayhen_mv_dj_vol_wrap" title="Âm lượng cá nhân của bạn">
                             <span>🔊</span>
-                            <input type="range" class="mayhen_mv_dj_vol" data-mv-dj-vol min="0" max="100" value="70" aria-label="Âm lượng cá nhân">
+                            <input type="range" class="mayhen_mv_dj_vol" data-mv-dj-vol min="0" max="100" value="78" aria-label="Âm lượng cá nhân">
                         </label>
                     </div>
                 </div>
@@ -567,9 +583,6 @@
                 <div class="mayhen_mv_video_modal_stage" data-mv-video-modal-stage></div>
             </div>
         </div>
-
-        {{-- Toast Notifications --}}
-        <div class="mayhen_mv_world_toast" data-mv-world-toast hidden role="status" aria-live="polite"></div>
     </section>
 </div>
 @endsection
