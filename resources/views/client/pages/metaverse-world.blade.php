@@ -193,13 +193,20 @@
             </div>
         </div>
 
-        {{-- Top HUD Bar --}}
-        <header class="mayhen_mv_hud_top">
+        {{-- Top HUD Bar (Desktop: full bar | Mobile <=860px: ultra-slim 1-row bar + collapsible ⚙️ quick settings sheet) --}}
+        <header class="mayhen_mv_hud_top" data-mv-hud-top>
             <div class="mayhen_mv_hud_brand">
-                <strong data-mv-hud-title>{{ $groomName }} &amp; {{ $brideName }}</strong>
+                <strong class="mayhen_mv_hud_title" data-mv-hud-title>{{ $groomName }} &amp; {{ $brideName }}</strong>
                 <span class="mayhen_mv_hud_zone" data-mv-hud-zone>Quảng Trường Trung Tâm</span>
+                <span class="mayhen_mv_mob_online" data-mv-mob-online aria-label="Số khách đang online">● 1</span>
             </div>
-            <div class="mayhen_mv_hud_live_chips">
+            <div class="mayhen_mv_hud_mobile_actions" aria-label="Nút nhanh trên điện thoại">
+                <button type="button" class="mayhen_mv_mob_icon_btn" data-mv-mob-schedule title="Lịch trình 72 giờ" aria-label="Lịch trình 72 giờ">📅</button>
+                <button type="button" class="mayhen_mv_mob_icon_btn" data-mv-mob-audio title="Bật/tắt âm thanh" aria-label="Bật hoặc tắt âm thanh">🔊</button>
+                <button type="button" class="mayhen_mv_mob_icon_btn mayhen_mv_mob_icon_btn--settings" data-mv-mob-settings-toggle aria-expanded="false" title="Cài đặt &amp; thông số" aria-label="Mở bảng cài đặt nhanh">⚙️</button>
+            </div>
+            <div class="mayhen_mv_hud_live_chips" data-mv-hud-chips>
+                <span class="mayhen_mv_hud_zone_sheet" data-mv-hud-zone-sheet>📍 Quảng Trường Trung Tâm</span>
                 <button type="button" class="mayhen_mv_chip_btn mayhen_mv_chip_btn--schedule" data-mv-hud-phase title="Bấm để xem toàn bộ Lịch Trình 72 Giờ Đám Cưới">📅 Lịch trình: Đang đồng bộ</button>
                 <span class="mayhen_mv_chip" data-mv-hud-online>1 đang online</span>
                 <span class="mayhen_mv_chip" data-mv-hud-fps>-- FPS</span>
@@ -332,8 +339,9 @@
                 <button type="button" class="mayhen_mv_emote_btn" data-mv-emote="photo">📸 Chụp ảnh</button>
             </div>
 
-            {{-- Compact "More" Popover (Secondary Utilities) --}}
+            {{-- Compact "More" Popover (Secondary Utilities; on mobile also hosts DJ Deck cleanly) --}}
             <div class="mayhen_mv_more_menu" data-mv-more-menu hidden role="menu" aria-label="Tiện ích mở rộng">
+                <button type="button" class="mayhen_mv_more_item mayhen_mv_more_item--mobile-only" data-mv-open-dj-deck-menu role="menuitem">🎧 Bàn nhạc DJ</button>
                 <button type="button" class="mayhen_mv_more_item" data-mv-find-seat role="menuitem">🪑 Tìm bàn của tôi</button>
                 <button type="button" class="mayhen_mv_more_item" data-mv-tour role="menuitem">🎬 Tour 3D</button>
                 <button type="button" class="mayhen_mv_more_item" data-mv-fireworks role="menuitem">🎆 Pháo hoa</button>
@@ -343,13 +351,13 @@
 
             {{-- Slim Single-Row Primary Action Dock --}}
             <nav class="mayhen_mv_hud_bottom" aria-label="Thanh công cụ đám cưới 3D">
-                <button type="button" class="mayhen_mv_dock_btn" data-mv-open-tables title="Sơ đồ 16 bàn tiệc & chọn ghế">🗺️ Bàn tiệc</button>
+                <button type="button" class="mayhen_mv_dock_btn" data-mv-open-tables title="Sơ đồ 16 bàn tiệc &amp; chọn ghế">🗺️ <span class="mayhen_mv_lbl_full">Bàn tiệc</span><span class="mayhen_mv_lbl_short">Bàn</span></button>
                 <button type="button" class="mayhen_mv_dock_btn" data-mv-stand-up hidden title="Đứng dậy khỏi ghế">🚶 Đứng</button>
-                <button type="button" class="mayhen_mv_dock_btn" data-mv-toggle-emotes title="Biểu cảm nhân vật">✨ Biểu cảm</button>
-                <button type="button" class="mayhen_mv_dock_btn mayhen_mv_dock_btn--dj" data-mv-open-dj-deck title="Bàn nhạc DJ & danh sách phát">🎧 Nhạc</button>
-                <button type="button" class="mayhen_mv_dock_btn mayhen_mv_dock_btn--gold" data-mv-open-shop title="Quà 3D, đăng ký MC & gửi lời chúc">🎁 Quà &amp; MC</button>
+                <button type="button" class="mayhen_mv_dock_btn" data-mv-toggle-emotes title="Biểu cảm nhân vật">✨ <span class="mayhen_mv_lbl_full">Biểu cảm</span><span class="mayhen_mv_lbl_short">Vẫy</span></button>
+                <button type="button" class="mayhen_mv_dock_btn mayhen_mv_dock_btn--dj mayhen_mv_dock_btn--desktop-only" data-mv-open-dj-deck title="Bàn nhạc DJ &amp; danh sách phát">🎧 Nhạc</button>
+                <button type="button" class="mayhen_mv_dock_btn mayhen_mv_dock_btn--gold" data-mv-open-shop title="Quà 3D, đăng ký MC &amp; gửi lời chúc">🎁 <span class="mayhen_mv_lbl_full">Quà &amp; MC</span><span class="mayhen_mv_lbl_short">Quà</span></button>
                 <button type="button" class="mayhen_mv_dock_btn" data-mv-open-chat hidden title="Mở nhóm chat gần">💬 Chat</button>
-                <button type="button" class="mayhen_mv_dock_btn mayhen_mv_dock_btn--more" data-mv-toggle-more aria-expanded="false" title="Thêm tiện ích (Tìm bàn, Tour 3D, Pháo hoa, Thiệp gốc)">⋯ Thêm</button>
+                <button type="button" class="mayhen_mv_dock_btn mayhen_mv_dock_btn--more" data-mv-toggle-more aria-expanded="false" title="Thêm tiện ích (Nhạc DJ, Tìm bàn, Tour 3D, Pháo hoa, Thiệp gốc)"><span class="mayhen_mv_lbl_full">⋯ Thêm</span><span class="mayhen_mv_lbl_short">☰ Menu</span></button>
             </nav>
         </div>
 
@@ -359,8 +367,8 @@
                 <div class="mayhen_mv_joystick_knob" data-mv-joystick-knob></div>
             </div>
             <div class="mayhen_mv_mobile_btns">
-                <button type="button" class="mayhen_mv_mob_btn" data-mv-mob-sprint>Chạy</button>
                 <button type="button" class="mayhen_mv_mob_btn" data-mv-mob-jump>Nhảy</button>
+                <button type="button" class="mayhen_mv_mob_btn" data-mv-mob-sprint>Chạy</button>
             </div>
         </div>
 

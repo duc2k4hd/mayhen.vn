@@ -130,6 +130,12 @@ if (root && bootstrapEl) {
     const djPlaylistEl = root.querySelector('[data-mv-dj-playlist]');
     const djYtHostEl = root.querySelector('[data-mv-dj-yt-host]');
     const audioChipBtn = root.querySelector('[data-mv-toggle-audio]');
+    const mobAudioBtn = root.querySelector('[data-mv-mob-audio]');
+    const mobScheduleBtn = root.querySelector('[data-mv-mob-schedule]');
+    const mobSettingsBtn = root.querySelector('[data-mv-mob-settings-toggle]');
+    const hudChipsEl = root.querySelector('[data-mv-hud-chips]');
+    const mobOnlineEl = root.querySelector('[data-mv-mob-online]');
+    const mobZoneSheetEl = root.querySelector('[data-mv-hud-zone-sheet]');
     let lastCapturedPhoto = null;
     let photoBusy = false;
 
@@ -654,24 +660,33 @@ if (root && bootstrapEl) {
     };
 
     const updateAudioChipLabel = () => {
-        if (!audioChipBtn) return;
+        if (!audioChipBtn && !mobAudioBtn) return;
+        let fullLabel = '🔇 Tắt nhạc';
+        let shortIcon = '🔇';
         if (liveAudioState.active) {
             if (liveAudioState.needsGestureUnlock && !djAudioState.userMutedManually) {
-                audioChipBtn.textContent = '🔴 Bật tiếng Live';
+                fullLabel = '🔴 Bật tiếng Live';
+                shortIcon = '🔴';
             } else {
-                audioChipBtn.textContent = djAudioState.userMutedManually ? '🔇 Tắt Live' : '🔴 Loa Live';
+                fullLabel = djAudioState.userMutedManually ? '🔇 Tắt Live' : '🔴 Loa Live';
+                shortIcon = djAudioState.userMutedManually ? '🔇' : '🔴';
             }
-            return;
-        }
-        const hasDeck = Boolean(djAudioState.snapshot?.has_tracks);
-        if (hasDeck) {
+        } else if (djAudioState.snapshot?.has_tracks) {
             if (djAudioState.autoPlayPendingUnlock && djAudioState.soundEnabled) {
-                audioChipBtn.textContent = '🔇 Bấm bật DJ';
+                fullLabel = '🔇 Bấm bật DJ';
+                shortIcon = '🔇';
             } else {
-                audioChipBtn.textContent = djAudioState.soundEnabled ? '🔊 Đang phát DJ' : '🔇 Bật Nhạc DJ';
+                fullLabel = djAudioState.soundEnabled ? '🔊 Đang phát DJ' : '🔇 Bật Nhạc DJ';
+                shortIcon = djAudioState.soundEnabled ? '🔊' : '🔇';
             }
         } else {
-            audioChipBtn.textContent = viewer?.audioEnabled ? '🔊 Đang phát' : '🔇 Tắt nhạc';
+            fullLabel = viewer?.audioEnabled ? '🔊 Đang phát' : '🔇 Tắt nhạc';
+            shortIcon = viewer?.audioEnabled ? '🔊' : '🔇';
+        }
+        if (audioChipBtn) audioChipBtn.textContent = fullLabel;
+        if (mobAudioBtn) {
+            mobAudioBtn.textContent = shortIcon;
+            mobAudioBtn.title = fullLabel;
         }
     };
 
@@ -1194,6 +1209,10 @@ if (root && bootstrapEl) {
     root.querySelector('[data-mv-open-dj-deck]')?.addEventListener('click', () => {
         if (djDeckDrawerEl && !djDeckDrawerEl.hidden) djDeckDrawerEl.hidden = true;
         else openDjDeckDrawer();
+    });
+    root.querySelector('[data-mv-open-dj-deck-menu]')?.addEventListener('click', () => {
+        setMoreMenuOpen(false);
+        openDjDeckDrawer();
     });
     root.querySelector('[data-mv-dj-stage-open-deck]')?.addEventListener('click', openDjDeckDrawer);
     root.querySelector('[data-mv-close-dj-deck]')?.addEventListener('click', () => {
@@ -2375,8 +2394,10 @@ if (root && bootstrapEl) {
                 }
 
                 // Online counter & AOI filtered peers
+                const onlineCount = data.spatial?.online_count || 1;
                 const onlineEl = root.querySelector('[data-mv-hud-online]');
-                if (onlineEl) onlineEl.textContent = `${data.spatial?.online_count || 1} đang online`;
+                if (onlineEl) onlineEl.textContent = `${onlineCount} đang online`;
+                if (mobOnlineEl) mobOnlineEl.textContent = `● ${onlineCount}`;
 
                 const peers = Array.isArray(data.spatial?.peers) ? data.spatial.peers : [];
                 activePeersMap = new Map(peers.map((p) => [p.participant_uuid, p]));
@@ -3010,6 +3031,7 @@ if (root && bootstrapEl) {
                 onZoneChange: (z) => {
                     const zoneEl = root.querySelector('[data-mv-hud-zone]');
                     if (zoneEl) zoneEl.textContent = z.label;
+                    if (mobZoneSheetEl) mobZoneSheetEl.textContent = `📍 ${z.label}`;
                 },
                 onBoundaryHit: (label) => {
                     const nowMs = Date.now();
@@ -3227,6 +3249,36 @@ if (root && bootstrapEl) {
         updateAudioChipLabel();
     });
 
+    // Mobile Top Bar quick icon buttons + collapsible ⚙️ settings sheet
+    const setMobileHudSheetOpen = (open) => {
+        if (!hudChipsEl) return;
+        hudChipsEl.classList.toggle('is-mobile-open', open);
+        if (mobSettingsBtn) {
+            mobSettingsBtn.classList.toggle('is-active', open);
+            mobSettingsBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+        if (open) {
+            setMoreMenuOpen(false);
+            if (emoteBarEl) emoteBarEl.hidden = true;
+        }
+    };
+
+    mobSettingsBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setMobileHudSheetOpen(!hudChipsEl?.classList.contains('is-mobile-open'));
+    });
+
+    mobAudioBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        audioChipBtn?.click();
+    });
+
+    mobScheduleBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setMobileHudSheetOpen(false);
+        root.querySelector('[data-mv-hud-phase]')?.click();
+    });
+
     // Bottom Dock Popovers ("⋯ Thêm" & "✨ Biểu cảm" mutually exclusive, click-outside closes cleanly)
     const setMoreMenuOpen = (open) => {
         if (!moreMenuEl) return;
@@ -3235,7 +3287,10 @@ if (root && bootstrapEl) {
             moreToggleBtn.classList.toggle('is-active', open);
             moreToggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
         }
-        if (open && emoteBarEl) emoteBarEl.hidden = true;
+        if (open) {
+            if (emoteBarEl) emoteBarEl.hidden = true;
+            setMobileHudSheetOpen(false);
+        }
     };
 
     moreToggleBtn?.addEventListener('click', (e) => {
@@ -3249,15 +3304,21 @@ if (root && bootstrapEl) {
         if (!emoteBarEl) return;
         const willOpen = emoteBarEl.hidden;
         emoteBarEl.hidden = !willOpen;
-        if (willOpen) setMoreMenuOpen(false);
+        if (willOpen) {
+            setMoreMenuOpen(false);
+            setMobileHudSheetOpen(false);
+        }
     });
 
     document.addEventListener('click', (e) => {
-        if (moreMenuEl && !moreMenuEl.hidden && !moreMenuEl.contains(e.target) && e.target !== moreToggleBtn) {
+        if (moreMenuEl && !moreMenuEl.hidden && !moreMenuEl.contains(e.target) && !e.target.closest?.('[data-mv-toggle-more]')) {
             setMoreMenuOpen(false);
         }
         if (emoteBarEl && !emoteBarEl.hidden && !emoteBarEl.contains(e.target) && !e.target.closest?.('[data-mv-toggle-emotes]')) {
             emoteBarEl.hidden = true;
+        }
+        if (hudChipsEl?.classList.contains('is-mobile-open') && !hudChipsEl.contains(e.target) && !e.target.closest?.('[data-mv-mob-settings-toggle]')) {
+            setMobileHudSheetOpen(false);
         }
     });
 
