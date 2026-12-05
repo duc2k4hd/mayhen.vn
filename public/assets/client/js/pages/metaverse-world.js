@@ -1,4 +1,4 @@
-import { MayHenVirtualVenueViewer } from '/assets/virtual-venues/royal-crimson-marquee/v1/mayhen-webgl-glb-viewer.js?v=20261205-ledyt10';
+import { MayHenVirtualVenueViewer } from '/assets/virtual-venues/royal-crimson-marquee/v1/mayhen-webgl-glb-viewer.js?v=20261205-ledbar11';
 import { MayhenSpatialVoiceEngine } from '/assets/client/js/pages/metaverse-spatial-audio.js';
 
 const root = document.querySelector('[data-mv-world]');
@@ -280,13 +280,14 @@ if (root && bootstrapEl) {
             }
         }
 
-        // Show sleek floating mute/expand pill beneath Right LED Screen only when viewing clearly inside the hall!
-        const showBar = Boolean(proj.visible && proj.bottomCenter && (proj.dist_m || 99) < 18.5 && (proj.spanW || 0) > 110 && (!videoModalEl || videoModalEl.hidden));
+        // Show sleek floating mute/expand pill cleanly ABOVE top edge of Right LED Screen (never covers player torso!)
+        const barAnchor = proj.topCenter || proj.bottomCenter;
+        const showBar = Boolean(proj.visible && barAnchor && (proj.dist_m || 99) < 18.5 && (proj.spanW || 0) > 110 && (!videoModalEl || videoModalEl.hidden));
         if (rightLedBarEl) {
             rightLedBarEl.hidden = !showBar;
             if (showBar) {
-                rightLedBarEl.style.left = `${Math.round(proj.bottomCenter.x)}px`;
-                rightLedBarEl.style.top = `${Math.round(proj.bottomCenter.y)}px`;
+                rightLedBarEl.style.left = `${Math.round(barAnchor.x)}px`;
+                rightLedBarEl.style.top = `${Math.round(barAnchor.y)}px`;
             }
         }
     };

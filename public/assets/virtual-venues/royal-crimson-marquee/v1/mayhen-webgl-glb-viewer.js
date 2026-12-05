@@ -162,6 +162,7 @@ in float v_kind;
 in float v_alpha;
 in float v_phase;
 in float v_seed;
+uniform float u_djMode;
 
 layout(location = 0) out vec4 outColor;
 layout(location = 1) out vec4 outBright;
@@ -181,13 +182,18 @@ void main() {
         outColor = vec4(col, edge * v_alpha);
         outBright = vec4(0.0, 0.0, 0.0, edge * v_alpha);
     } else if (v_kind < 1.5) {
-        // Soft circular glowing golden bokeh dust
+        // Soft circular glowing golden bokeh dust (transforms into vibrant club neon sparkles during DJ mode!)
         float d = dot(uv, uv);
         if (d > 1.0) discard;
-        float glow = pow(1.0 - d, 2.1);
-        vec3 col = vec3(1.0, 0.88, 0.54);
-        outColor = vec4(col, glow * v_alpha * 0.85);
-        outBright = vec4(col * 0.92, glow * v_alpha * 0.90);
+        float glow = pow(1.0 - d, 2.0);
+        vec3 warmCol = vec3(1.0, 0.88, 0.54);
+        vec3 djPal = (v_seed < 0.25) ? vec3(0.05, 0.94, 1.0)
+            : ((v_seed < 0.50) ? vec3(1.0, 0.14, 0.68)
+            : ((v_seed < 0.75) ? vec3(0.66, 0.28, 1.0) : vec3(1.0, 0.82, 0.22)));
+        vec3 col = mix(warmCol, djPal, u_djMode);
+        float boost = mix(0.85, 1.05, u_djMode);
+        outColor = vec4(col, glow * v_alpha * boost);
+        outBright = vec4(col * mix(0.92, 1.45, u_djMode), glow * v_alpha * 0.95);
     } else if (v_kind < 2.5) {
         // Intense shimmering white-gold Cold Spark droplet
         float d = dot(uv, uv);
@@ -205,6 +211,101 @@ void main() {
         vec3 col = mix(pal, vec3(1.0, 0.99, 0.94), core * 0.65);
         outColor = vec4(col, core * v_alpha);
         outBright = vec4(col * 1.55, core * v_alpha);
+    }
+}
+`;
+
+// ==================== 1B-2. VIP NIGHTCLUB / SKY-BAR DJ VOLUMETRIC BEAMS, LASERS, NEON TUBES & DISCO BALL SHADER ====================
+const DJ_CLUB_VERT_SRC = `#version 300 es
+precision highp float;
+layout(location = 0) in vec3 a_position;
+layout(location = 1) in vec3 a_normal;
+layout(location = 2) in vec2 a_uv;
+
+uniform mat4 u_viewProj;
+uniform mat4 u_model;
+
+out vec3 v_worldPos;
+out vec3 v_worldNormal;
+out vec2 v_uv;
+
+void main() {
+    vec4 wp = u_model * vec4(a_position, 1.0);
+    v_worldPos = wp.xyz;
+    v_worldNormal = normalize(mat3(u_model) * a_normal);
+    v_uv = a_uv;
+    gl_Position = u_viewProj * wp;
+}
+`;
+
+const DJ_CLUB_FRAG_SRC = `#version 300 es
+precision highp float;
+in vec3 v_worldPos;
+in vec3 v_worldNormal;
+in vec2 v_uv;
+
+uniform vec3 u_cameraPos;
+uniform vec3 u_color;
+uniform vec3 u_color2;
+uniform float u_opacity;
+uniform float u_time;
+uniform float u_phase;
+uniform int u_style; // 0=Volumetric Searchlight Cone, 1=Concert Laser Ray, 2=Neon LED Wall/Ring Tube, 3=Crystal Disco Ball
+
+layout(location = 0) out vec4 outColor;
+layout(location = 1) out vec4 outBright;
+
+void main() {
+    vec3 N = normalize(v_worldNormal);
+    vec3 V = normalize(u_cameraPos - v_worldPos);
+    float ndv = abs(dot(N, V));
+
+    if (u_style == 0) {
+        // Soft atmospheric moving-head club searchlight beam cone (silky Fresnel edges, zero hard triangle seams!)
+        float edgeFade = pow(clamp(ndv, 0.0, 1.0), 1.55);
+        float nearFade = smoothstep(0.0, 0.08, v_uv.y);
+        float farFade = pow(clamp(1.0 - v_uv.y, 0.0, 1.0), 1.50);
+        float haze = 0.80 + 0.20 * sin(v_uv.y * 13.0 - u_time * 3.4 + u_phase + v_uv.x * 6.283);
+        float core = pow(clamp(ndv, 0.0, 1.0), 3.4) * (1.0 - v_uv.y * 0.65);
+        vec3 col = mix(u_color, u_color2, clamp(v_uv.y * 0.75, 0.0, 1.0)) + vec3(0.45) * core;
+        float a = edgeFade * nearFade * farFade * haze * u_opacity;
+        if (a <= 0.004) discard;
+        outColor = vec4(col, a);
+        outBright = vec4(col * 1.25, a);
+    } else if (u_style == 1) {
+        // Razor-sharp concert laser fan beam with glowing hot center
+        float edge = pow(clamp(ndv, 0.0, 1.0), 1.15);
+        float fade = smoothstep(0.0, 0.04, v_uv.y) * pow(clamp(1.0 - v_uv.y, 0.0, 1.0), 0.72);
+        float shimmer = 0.84 + 0.16 * sin(v_uv.y * 28.0 - u_time * 12.0 + u_phase);
+        vec3 col = mix(u_color, vec3(1.0, 0.99, 1.0), pow(clamp(ndv, 0.0, 1.0), 3.0) * 0.72);
+        float a = edge * fade * shimmer * u_opacity;
+        if (a <= 0.005) discard;
+        outColor = vec4(col, a);
+        outBright = vec4(col * 1.55, a);
+    } else if (u_style == 2) {
+        // Glowing VIP Sky-Bar Vertical Neon LED Wall Tube & Ceiling Halo Rings (beat-reactive gradient equalizer!)
+        float beat = 0.72 + 0.28 * pow(0.5 + 0.5 * sin(u_time * 12.985 + u_phase), 2.0);
+        float wave = 0.5 + 0.5 * sin(v_uv.y * 6.283 - u_time * 3.2 + u_phase);
+        vec3 grad = mix(u_color, u_color2, wave);
+        float eqMask = 0.42 + 0.58 * smoothstep(0.0, 0.25, 1.0 - abs(v_uv.y - (0.35 + 0.45 * beat)));
+        float hotCore = pow(clamp(ndv, 0.0, 1.0), 1.8);
+        vec3 col = mix(grad, vec3(1.0, 0.98, 1.0), hotCore * 0.52) * beat * (0.78 + 0.35 * eqMask);
+        float a = (0.35 + 0.65 * pow(clamp(ndv, 0.0, 1.0), 0.7)) * u_opacity;
+        outColor = vec4(col, a);
+        outBright = vec4(col * 1.45, a);
+    } else {
+        // Sparkling 3D Faceted Crystal Mirror Disco Ball!
+        vec2 cell = floor(vec2(v_uv.x * 26.0, v_uv.y * 14.0));
+        vec2 frac = fract(vec2(v_uv.x * 26.0, v_uv.y * 14.0));
+        float tileBorder = smoothstep(0.06, 0.14, frac.x) * smoothstep(0.06, 0.14, 1.0 - frac.x)
+                         * smoothstep(0.06, 0.14, frac.y) * smoothstep(0.06, 0.14, 1.0 - frac.y);
+        float h = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
+        float glint = pow(0.5 + 0.5 * sin(u_time * 7.5 + h * 42.0 + ndv * 8.0), 6.0);
+        vec3 neonTile = mix(u_color, u_color2, fract(h * 3.7 + u_time * 0.25));
+        vec3 base = mix(vec3(0.18, 0.20, 0.28), neonTile * 0.95, 0.55) * tileBorder;
+        vec3 col = base + vec3(1.0, 0.98, 1.0) * glint * 2.1 * tileBorder;
+        outColor = vec4(clamp(col, 0.0, 1.0), u_opacity);
+        outBright = vec4(col * (0.55 + glint * 1.3), u_opacity);
     }
 }
 `;
@@ -238,14 +339,14 @@ out vec4 outColor;
 
 void main() {
     vec2 uv = v_ndc * 0.5 + 0.5;
-    vec3 scene = texture(u_sceneTex, uv).rgb;
+    vec4 scene4 = texture(u_sceneTex, uv);
     vec3 bloom = texture(u_bloomTex, uv).rgb;
-    vec3 col = scene + bloom * u_bloomStrength;
-    // Soft photographic vignette for 5-star cinema depth
+    float a = scene4.a;
+    // Soft photographic vignette for 5-star cinema depth (preserves transparent alpha cutout for Right LED video!)
     vec2 vigUv = v_ndc;
-    float vig = 1.0 - 0.14 * dot(vigUv, vigUv);
-    col *= clamp(vig, 0.78, 1.0);
-    outColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+    float vig = clamp(1.0 - 0.14 * dot(vigUv, vigUv), 0.78, 1.0);
+    vec3 col = scene4.rgb * mix(1.0, vig, a) + bloom * u_bloomStrength * mix(0.28, vig, a);
+    outColor = vec4(clamp(col, 0.0, 1.0), a);
 }
 `;
 
@@ -368,6 +469,9 @@ uniform vec3 u_sunDir;
 uniform vec3 u_sunColor;
 uniform float u_chandelierBoost;
 uniform float u_emissiveScale;
+uniform int u_punchHole;
+uniform float u_djMode;
+uniform float u_time;
 
 layout(location = 0) out vec4 outColor;
 layout(location = 1) out vec4 outBright;
@@ -461,6 +565,12 @@ void main() {
     if (u_clipPlaneY > -50.0 && v_worldPos.y < u_clipPlaneY) {
         discard;
     }
+    if (u_punchHole == 1) {
+        // Hardware depth-tested transparent window so Right LED YouTube video renders STRICTLY BEHIND all 3D characters & props!
+        outColor = vec4(0.0, 0.0, 0.0, 0.0);
+        outBright = vec4(0.0, 0.0, 0.0, 0.0);
+        return;
+    }
     vec4 baseSample = (u_hasBaseTex == 1) ? texture(u_baseTex, v_uv) : vec4(1.0);
     // Proper sRGB -> Linear conversion for accurate rich royal crimson & realistic tones!
     vec3 texLin = pow(max(baseSample.rgb, vec3(0.0)), vec3(2.2));
@@ -492,11 +602,17 @@ void main() {
     // For the Mirror Runway, dampen point-light hot-spot oval glare and let Real-Time Planar Reflection shine!
     float roughEff = (u_isMirrorFloor == 1) ? max(rough, 0.52) : rough;
 
-    // 1. Directional Sun / Moon Light with PCF Soft Shadows
+    // Smooth indoor Grand Ballroom mask for VIP Sky-Bar / Nightclub DJ concert lighting (never bleeds to exterior plaza!)
+    float djInHall = u_djMode
+        * smoothstep(14.5, 11.8, v_worldPos.z)
+        * smoothstep(10.6, 9.1, abs(v_worldPos.x));
+    float houseDim = mix(1.0, 0.24, djInHall);
+
+    // 1. Directional Sun / Moon Light with PCF Soft Shadows (dimmed indoors during DJ club show for rich bar contrast!)
     vec3 L_sun = normalize(u_sunDir);
     float ndlSun = max(dot(N, L_sun), 0.0);
     float shadow = computeShadow(v_lightSpacePos, ndlSun);
-    vec3 Lo = evalPBR(N, V, L_sun, u_sunColor * 2.15 * shadow, albedo, metallic, roughEff, F0);
+    vec3 Lo = evalPBR(N, V, L_sun, u_sunColor * 2.15 * shadow * mix(1.0, 0.35, djInHall), albedo, metallic, roughEff, F0);
 
     // 2. 8 Warm Wedding Chandelier, Dragon-Phoenix Gate, Foyer & Plaza Point Lights (glTF Y-up: X, Y=up, Z=-blenderY)
     vec3 ptPos[8];
@@ -516,20 +632,113 @@ void main() {
         if (dist > 34.0) continue;
         vec3 pL = toL / max(dist, 0.001);
         float atten = 1.0 / (1.0 + 0.055 * dist + 0.011 * dist * dist);
-        float boost = (i == 3 || i == 6) ? (u_chandelierBoost * 1.45) : (u_chandelierBoost * 1.25);
+        float boost = (i == 3 || i == 6) ? (u_chandelierBoost * 1.45) : (u_chandelierBoost * 1.25 * houseDim);
         Lo += evalPBR(N, V, pL, warmCol * (3.4 * boost * atten), albedo, metallic, roughEff, F0);
+    }
+
+    // 2B. VIP NIGHTCLUB / BAR DJ LIGHTING (124 BPM Beat-Synced Moving Spotlights, Neon Wall Wash & Mirror Disco Ball!)
+    vec3 discoSparkleEmissive = vec3(0.0);
+    if (djInHall > 0.01) {
+        float beatPhase = u_time * 12.985; // 124 BPM rhythmic pulse
+        float beatKick = pow(0.5 + 0.5 * sin(beatPhase), 4.0);
+        float slowHue = u_time * 0.55;
+
+        // 4 Sweeping Moving-Head Club Spotlights projecting vivid colored pools across floor, avatars, tables & walls!
+        vec3 spotPos[4];
+        spotPos[0] = vec3(-5.0, 4.65, -9.2);
+        spotPos[1] = vec3( 5.0, 4.65, -9.2);
+        spotPos[2] = vec3(-5.2, 4.72,  1.2);
+        spotPos[3] = vec3( 5.2, 4.72,  1.2);
+
+        vec3 spotTarget[4];
+        spotTarget[0] = vec3(sin(u_time * 1.35) * 5.2, 0.0, -3.5 + cos(u_time * 0.92) * 5.5);
+        spotTarget[1] = vec3(-sin(u_time * 1.28 + 1.1) * 5.2, 0.0, -3.0 + sin(u_time * 0.88) * 5.5);
+        spotTarget[2] = vec3(cos(u_time * 1.18) * 5.6, 0.0, 3.8 + sin(u_time * 1.05) * 5.2);
+        spotTarget[3] = vec3(-cos(u_time * 1.24 + 0.8) * 5.6, 0.0, 4.2 - sin(u_time * 0.96) * 5.2);
+
+        vec3 spotCol[4];
+        spotCol[0] = mix(vec3(0.04, 0.88, 1.0), vec3(0.22, 0.36, 1.0), 0.5 + 0.5 * sin(slowHue));
+        spotCol[1] = mix(vec3(1.0, 0.10, 0.62), vec3(1.0, 0.24, 0.38), 0.5 + 0.5 * cos(slowHue * 1.1));
+        spotCol[2] = mix(vec3(0.68, 0.16, 1.0), vec3(0.18, 0.92, 0.96), 0.5 + 0.5 * sin(slowHue + 2.1));
+        spotCol[3] = mix(vec3(1.0, 0.72, 0.12), vec3(0.08, 0.98, 0.68), 0.5 + 0.5 * cos(slowHue + 1.4));
+
+        for (int s = 0; s < 4; s++) {
+            vec3 toSpot = spotPos[s] - v_worldPos;
+            float sDist = length(toSpot);
+            if (sDist > 26.0) continue;
+            vec3 Lsp = toSpot / max(sDist, 0.001);
+            vec3 sDir = normalize(spotTarget[s] - spotPos[s]);
+            float cosAng = dot(-Lsp, sDir);
+            float cone = smoothstep(0.62, 0.955, cosAng);
+            if (cone > 0.005) {
+                float sAtten = 1.0 / (1.0 + 0.036 * sDist + 0.0065 * sDist * sDist);
+                float spPulse = 1.0 + 0.38 * beatKick;
+                Lo += evalPBR(N, V, Lsp, spotCol[s] * (6.2 * cone * sAtten * spPulse * djInHall), albedo, metallic, roughEff, F0);
+            }
+        }
+
+        // Pulsing Neon DJ Booth Front Wash + Strobe Accent Drop every 8 bars!
+        vec3 djPos = vec3(0.0, 1.65, -9.2);
+        vec3 toDj = djPos - v_worldPos;
+        float dDj = length(toDj);
+        if (dDj < 20.0) {
+            vec3 lDj = toDj / max(dDj, 0.001);
+            float djAtten = 1.0 / (1.0 + 0.06 * dDj + 0.015 * dDj * dDj);
+            vec3 djCol = mix(vec3(0.05, 0.92, 1.0), vec3(1.0, 0.14, 0.74), 0.5 + 0.5 * sin(u_time * 1.8));
+            float barDrop = smoothstep(0.955, 1.0, sin(u_time * 1.623)) * 0.95;
+            vec3 djRad = (djCol * (4.6 + 3.2 * beatKick) + vec3(0.85, 0.95, 1.0) * (barDrop * 5.2)) * djAtten * djInHall;
+            Lo += evalPBR(N, V, lDj, djRad, albedo, metallic, roughEff, F0);
+        }
+
+        // Vivid Left & Right Side-Wall Neon Uplight Wash (lights up the dark marquee side walls like a real luxury bar!)
+        float wallProximity = smoothstep(5.4, 9.15, abs(v_worldPos.x));
+        if (wallProximity > 0.01) {
+            float colIdx = floor((v_worldPos.z + 10.0) / 3.6);
+            float zLocal = fract((v_worldPos.z + 10.0) / 3.6) - 0.5;
+            float colFan = exp(-zLocal * zLocal * 13.5) * smoothstep(4.9, 0.5, v_worldPos.y);
+            float hShift = colIdx * 1.35 + u_time * 0.95 + (v_worldPos.x > 0.0 ? 2.1 : 0.0);
+            vec3 wallNeon = vec3(
+                0.55 + 0.45 * sin(hShift),
+                0.28 + 0.62 * sin(hShift + 2.094),
+                0.65 + 0.35 * sin(hShift + 4.188)
+            );
+            float wallPulse = 0.75 + 0.45 * beatKick;
+            Lo += wallNeon * (wallProximity * colFan * wallPulse * 0.95 * djInHall) * (albedo + vec3(0.06));
+        }
+
+        // Rotating Crystal Mirror Disco Ball Sparkle Caustics dancing across the floor, tables, stage & walls!
+        vec3 fromBall = v_worldPos - vec3(0.0, 4.25, -1.6);
+        float bDist = length(fromBall);
+        if (bDist > 0.6 && bDist < 17.0) {
+            vec3 bDir = fromBall / bDist;
+            float az = atan(bDir.z, bDir.x) + u_time * 0.42;
+            float el = asin(clamp(bDir.y, -1.0, 1.0));
+            vec2 grid = vec2(az * 14.0, el * 14.0);
+            vec2 id = floor(grid);
+            vec2 f = fract(grid) - 0.5;
+            float rnd = fract(sin(dot(id, vec2(127.1, 311.7))) * 43758.5453);
+            vec2 jitter = (vec2(rnd, fract(rnd * 17.3)) - 0.5) * 0.42;
+            float spot = smoothstep(0.105, 0.022, length(f - jitter));
+            float activeDot = step(0.56, rnd);
+            vec3 dotCol = (rnd < 0.70) ? vec3(0.15, 0.95, 1.0)
+                : ((rnd < 0.81) ? vec3(1.0, 0.22, 0.76)
+                : ((rnd < 0.91) ? vec3(0.75, 0.38, 1.0) : vec3(1.0, 0.94, 0.76)));
+            float bAtten = smoothstep(17.0, 3.2, bDist) * (0.35 + 0.65 * max(dot(N, -bDir), 0.0));
+            discoSparkleEmissive = dotCol * (spot * activeDot * bAtten * (0.44 + 0.32 * beatKick) * djInHall);
+        }
     }
 
     // 3. Hemisphere Diffuse IBL + Specular Environment Reflection (Makes 24K Gold, Crystal & Glass Gleam!)
     float hemi = 0.5 + 0.5 * N.y;
-    vec3 diffuseEnv = mix(u_ambientColor * 0.42, u_ambientColor * 1.15, hemi);
+    vec3 clubAmbientTint = mix(u_ambientColor, vec3(0.085, 0.065, 0.175), djInHall * 0.78);
+    vec3 diffuseEnv = mix(clubAmbientTint * 0.42, clubAmbientTint * 1.15, hemi);
     vec3 F_ibl = fresnelSchlick(max(dot(N, V), 0.0), F0);
     vec3 kD_ibl = (vec3(1.0) - F_ibl) * (1.0 - metallic);
     vec3 R = reflect(-V, N);
     vec3 envSpec = sampleEnvIBL(R, roughEff) * F_ibl * mix(1.15, 0.22, roughEff);
     vec3 ambient = kD_ibl * albedo * diffuseEnv + envSpec;
 
-    vec3 color = ambient + Lo;
+    vec3 color = ambient + Lo + discoSparkleEmissive;
 
     // 3B. Real-Time Planar Mirror Reflection on the Glossy Royal Runway (White Palace 5-Star Mirror Floor!)
     if (u_isMirrorFloor == 1 && u_hasReflTex == 1) {
@@ -1188,11 +1397,12 @@ export class MayHenVirtualVenueViewer {
         this.liveTitle = '';
         this.ledShoutout = null;
 
-        const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
+        const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
         if (!gl) {
             throw new Error('WEBGL2_NOT_SUPPORTED');
         }
         this.gl = gl;
+        this.djLightMix = 0.0;
         canvas.addEventListener('webglcontextlost', (e) => {
             e.preventDefault();
             this.onStatus('Trình duyệt tạm giải phóng ngữ cảnh WebGL — đang khôi phục mượt mà...');
@@ -1269,6 +1479,7 @@ export class MayHenVirtualVenueViewer {
         this._initShadowMap();
         this._initPostBloomTargets();
         this._initAtmosphericParticles();
+        this._initDjClubLights();
         this._initLiveStreamCanvas();
         this._bindInputs();
     }
@@ -1325,6 +1536,20 @@ export class MayHenVirtualVenueViewer {
             u_fireworkActive: gl.getUniformLocation(this.particleProg, 'u_fireworkActive'),
             u_celebrateBoost: gl.getUniformLocation(this.particleProg, 'u_celebrateBoost'),
             u_viewportH: gl.getUniformLocation(this.particleProg, 'u_viewportH'),
+            u_djMode: gl.getUniformLocation(this.particleProg, 'u_djMode'),
+        };
+
+        this.djClubProg = this._compileProgram(DJ_CLUB_VERT_SRC, DJ_CLUB_FRAG_SRC);
+        this.djClubUniforms = {
+            u_viewProj: gl.getUniformLocation(this.djClubProg, 'u_viewProj'),
+            u_model: gl.getUniformLocation(this.djClubProg, 'u_model'),
+            u_cameraPos: gl.getUniformLocation(this.djClubProg, 'u_cameraPos'),
+            u_color: gl.getUniformLocation(this.djClubProg, 'u_color'),
+            u_color2: gl.getUniformLocation(this.djClubProg, 'u_color2'),
+            u_opacity: gl.getUniformLocation(this.djClubProg, 'u_opacity'),
+            u_time: gl.getUniformLocation(this.djClubProg, 'u_time'),
+            u_phase: gl.getUniformLocation(this.djClubProg, 'u_phase'),
+            u_style: gl.getUniformLocation(this.djClubProg, 'u_style'),
         };
 
         this.blurProg = this._compileProgram(SKY_VERT_SRC, BLOOM_BLUR_FRAG_SRC);
@@ -1381,6 +1606,9 @@ export class MayHenVirtualVenueViewer {
             u_sunColor: u('u_sunColor'),
             u_chandelierBoost: u('u_chandelierBoost'),
             u_emissiveScale: u('u_emissiveScale'),
+            u_punchHole: u('u_punchHole'),
+            u_djMode: u('u_djMode'),
+            u_time: u('u_time'),
         };
     }
 
@@ -1550,6 +1778,362 @@ export class MayHenVirtualVenueViewer {
         gl.bindVertexArray(null);
     }
 
+    _buildClubMeshVao(positions, normals, uvs, indices) {
+        const gl = this.gl;
+        const vao = gl.createVertexArray();
+        gl.bindVertexArray(vao);
+
+        const pBuf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, pBuf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(positions), gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(0);
+        gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+
+        const nBuf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, nBuf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(normals), gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(1);
+        gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+
+        const uvBuf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, uvBuf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(uvs), gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(2);
+        gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 0, 0);
+
+        const iBuf = gl.createBuffer();
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, iBuf);
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(indices), gl.STATIC_DRAW);
+
+        gl.bindVertexArray(null);
+        return { vao, count: indices.length };
+    }
+
+    _initDjClubLights() {
+        // 1. Soft Volumetric Moving-Head Cone / Laser Cylinder along +Y (y ∈ [0, 1], r0 -> r1)
+        const makeTaperedTube = (segs, r0, r1) => {
+            const pos = [], norm = [], uv = [], idx = [];
+            for (let i = 0; i <= segs; i++) {
+                const u = i / segs;
+                const a = u * Math.PI * 2;
+                const ca = Math.cos(a), sa = Math.sin(a);
+                pos.push(ca * r0, 0.0, sa * r0, ca * r1, 1.0, sa * r1);
+                norm.push(ca, 0.0, sa, ca, 0.0, sa);
+                uv.push(u, 0.0, u, 1.0);
+            }
+            for (let i = 0; i < segs; i++) {
+                const k = i * 2;
+                idx.push(k, k + 1, k + 2, k + 2, k + 1, k + 3);
+            }
+            return this._buildClubMeshVao(pos, norm, uv, idx);
+        };
+
+        // 2. Smooth Horizontal Neon Halo Ring (Torus in XZ plane, major R=1.0, tube r=0.024)
+        const makeTorusRing = (uSegs, vSegs, R, r) => {
+            const pos = [], norm = [], uv = [], idx = [];
+            for (let iu = 0; iu <= uSegs; iu++) {
+                const u = iu / uSegs;
+                const phi = u * Math.PI * 2;
+                const cp = Math.cos(phi), sp = Math.sin(phi);
+                for (let iv = 0; iv <= vSegs; iv++) {
+                    const v = iv / vSegs;
+                    const th = v * Math.PI * 2;
+                    const ct = Math.cos(th), st = Math.sin(th);
+                    const rad = R + r * ct;
+                    pos.push(rad * cp, r * st, rad * sp);
+                    norm.push(ct * cp, st, ct * sp);
+                    uv.push(v, u);
+                }
+            }
+            const stride = vSegs + 1;
+            for (let iu = 0; iu < uSegs; iu++) {
+                for (let iv = 0; iv < vSegs; iv++) {
+                    const a = iu * stride + iv;
+                    const b = a + stride;
+                    idx.push(a, b, a + 1, a + 1, b, b + 1);
+                }
+            }
+            return this._buildClubMeshVao(pos, norm, uv, idx);
+        };
+
+        // 3. Faceted Crystal Mirror Disco Ball UV Sphere (radius 1.0)
+        const makeDiscoSphere = (lonSegs, latSegs) => {
+            const pos = [], norm = [], uv = [], idx = [];
+            for (let iy = 0; iy <= latSegs; iy++) {
+                const v = iy / latSegs;
+                const phi = v * Math.PI;
+                const sp = Math.sin(phi), cp = Math.cos(phi);
+                for (let ix = 0; ix <= lonSegs; ix++) {
+                    const u = ix / lonSegs;
+                    const th = u * Math.PI * 2;
+                    const nx = sp * Math.cos(th), ny = cp, nz = sp * Math.sin(th);
+                    pos.push(nx, ny, nz);
+                    norm.push(nx, ny, nz);
+                    uv.push(u, v);
+                }
+            }
+            const stride = lonSegs + 1;
+            for (let iy = 0; iy < latSegs; iy++) {
+                for (let ix = 0; ix < lonSegs; ix++) {
+                    const a = iy * stride + ix;
+                    const b = a + stride;
+                    idx.push(a, b, a + 1, a + 1, b, b + 1);
+                }
+            }
+            return this._buildClubMeshVao(pos, norm, uv, idx);
+        };
+
+        this.djClubMeshes = {
+            cone: makeTaperedTube(18, 0.06, 1.0),
+            laser: makeTaperedTube(8, 0.25, 1.0),
+            tube: makeTaperedTube(12, 1.0, 1.0),
+            ring: makeTorusRing(42, 8, 1.0, 0.022),
+            discoBall: makeDiscoSphere(24, 14),
+        };
+        this._djMatTmp = new Float32Array(16);
+    }
+
+    _mat4AimBeam(out, ox, oy, oz, dx, dy, dz, len, rad) {
+        const dLen = Math.hypot(dx, dy, dz) || 1;
+        const ux = dx / dLen, uy = dy / dLen, uz = dz / dLen;
+        let rx, ry, rz;
+        if (Math.abs(uy) > 0.92) {
+            // cross([1,0,0], u) = (0, -uz, uy)
+            rx = 0; ry = -uz; rz = uy;
+        } else {
+            // cross([0,1,0], u) = (uz, 0, -ux)
+            rx = uz; ry = 0; rz = -ux;
+        }
+        const rLen = Math.hypot(rx, ry, rz) || 1;
+        rx /= rLen; ry /= rLen; rz /= rLen;
+        // fwd = cross(u, right)
+        const fx = uy * rz - uz * ry;
+        const fy = uz * rx - ux * rz;
+        const fz = ux * ry - uy * rx;
+
+        out[0] = rx * rad;  out[1] = ry * rad;  out[2] = rz * rad;  out[3] = 0;
+        out[4] = ux * len;  out[5] = uy * len;  out[6] = uz * len;  out[7] = 0;
+        out[8] = fx * rad;  out[9] = fy * rad;  out[10] = fz * rad; out[11] = 0;
+        out[12] = ox;       out[13] = oy;       out[14] = oz;       out[15] = 1;
+        return out;
+    }
+
+    _renderDjClubLights(viewProjMat, renderCamPos, serverSec, djMix) {
+        if (!this.djClubMeshes || !this.djClubProg || djMix <= 0.01) return 0;
+        const gl = this.gl;
+        const u = this.djClubUniforms;
+        const m = this._djMatTmp;
+        let draws = 0;
+
+        const palette = [
+            [0.04, 0.90, 1.00], // Electric Cyan
+            [1.00, 0.12, 0.64], // Hot Bar Magenta
+            [0.64, 0.18, 1.00], // Neon Ultraviolet
+            [1.00, 0.76, 0.14], // Champagne Laser Gold
+            [0.08, 0.98, 0.66], // Emerald Club Mint
+            [0.18, 0.42, 1.00], // Royal Cyber Blue
+        ];
+        const samplePal = (phase) => {
+            const p = ((phase % palette.length) + palette.length) % palette.length;
+            const i0 = Math.floor(p);
+            const i1 = (i0 + 1) % palette.length;
+            const f = p - i0;
+            const c0 = palette[i0], c1 = palette[i1];
+            return [
+                c0[0] + (c1[0] - c0[0]) * f,
+                c0[1] + (c1[1] - c0[1]) * f,
+                c0[2] + (c1[2] - c0[2]) * f,
+            ];
+        };
+
+        const beatKick = Math.pow(0.5 + 0.5 * Math.sin(serverSec * 12.985), 3.0);
+        const hueCycle = serverSec * 0.42;
+
+        gl.useProgram(this.djClubProg);
+        gl.uniformMatrix4fv(u.u_viewProj, false, viewProjMat);
+        gl.uniform3fv(u.u_cameraPos, renderCamPos);
+        gl.uniform1f(u.u_time, serverSec);
+        gl.enable(gl.DEPTH_TEST);
+        gl.disable(gl.CULL_FACE);
+
+        // A. Spinning 3D Crystal Mirror Disco Ball suspended above the dance floor!
+        {
+            const ang = serverSec * 0.42;
+            const ca = Math.cos(ang), sa = Math.sin(ang);
+            const r = 0.36;
+            m.fill(0);
+            m[0] = ca * r; m[2] = -sa * r;
+            m[5] = r;
+            m[8] = sa * r; m[10] = ca * r;
+            m[12] = 0.0; m[13] = 4.25; m[14] = -1.6; m[15] = 1.0;
+
+            gl.depthMask(true);
+            gl.enable(gl.BLEND);
+            gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+            gl.uniformMatrix4fv(u.u_model, false, m);
+            gl.uniform3fv(u.u_color, samplePal(hueCycle));
+            gl.uniform3fv(u.u_color2, samplePal(hueCycle + 2.2));
+            gl.uniform1f(u.u_opacity, Math.min(1.0, djMix));
+            gl.uniform1f(u.u_phase, 0.0);
+            gl.uniform1i(u.u_style, 3);
+            gl.bindVertexArray(this.djClubMeshes.discoBall.vao);
+            gl.drawElements(gl.TRIANGLES, this.djClubMeshes.discoBall.count, gl.UNSIGNED_SHORT, 0);
+            draws++;
+        }
+
+        // Switch to true additive club light compositing (shines vividly in front of BOTH 3D scene & YouTube LED screen!)
+        gl.depthMask(false);
+        gl.enable(gl.BLEND);
+        gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE, gl.ZERO, gl.ONE);
+
+        // B. 12 VIP Sky-Bar Vertical Neon Wall Light Tubes along Left & Right dark marquee walls + 2 Front Stage Neon Bars!
+        gl.uniform1i(u.u_style, 2);
+        gl.bindVertexArray(this.djClubMeshes.tube.vao);
+        const wallZs = [-8.2, -4.6, -1.0, 2.6, 6.2, 9.8];
+        for (let side = 0; side < 2; side++) {
+            const wx = side === 0 ? -8.98 : 8.98;
+            for (let wi = 0; wi < wallZs.length; wi++) {
+                const wz = wallZs[wi];
+                const ph = wi * 0.95 + side * 2.4;
+                const c1 = samplePal(hueCycle + wi * 0.68 + side * 1.8);
+                const c2 = samplePal(hueCycle + wi * 0.68 + side * 1.8 + 1.6);
+                gl.uniform3fv(u.u_color, c1);
+                gl.uniform3fv(u.u_color2, c2);
+                gl.uniform1f(u.u_phase, ph);
+
+                // Inner crisp neon core tube
+                this._mat4AimBeam(m, wx, 0.35, wz, 0, 1, 0, 3.85, 0.036);
+                gl.uniformMatrix4fv(u.u_model, false, m);
+                gl.uniform1f(u.u_opacity, 0.92 * djMix);
+                gl.drawElements(gl.TRIANGLES, this.djClubMeshes.tube.count, gl.UNSIGNED_SHORT, 0);
+                draws++;
+
+                // Outer soft neon light halo column
+                this._mat4AimBeam(m, wx, 0.30, wz, 0, 1, 0, 3.95, 0.14);
+                gl.uniformMatrix4fv(u.u_model, false, m);
+                gl.uniform1f(u.u_opacity, (0.22 + 0.12 * beatKick) * djMix);
+                gl.drawElements(gl.TRIANGLES, this.djClubMeshes.tube.count, gl.UNSIGNED_SHORT, 0);
+                draws++;
+            }
+        }
+
+        // Front Stage Lip Horizontal Neon Accent Strips (left & right of center stairs)
+        const stageStrips = [
+            { ox: -5.65, oy: 0.64, oz: -8.25, dx: 1, len: 4.15, ph: 0.4 },
+            { ox: 1.50, oy: 0.64, oz: -8.25, dx: 1, len: 4.15, ph: 2.8 },
+        ];
+        for (const st of stageStrips) {
+            this._mat4AimBeam(m, st.ox, st.oy, st.oz, st.dx, 0, 0, st.len, 0.032);
+            gl.uniformMatrix4fv(u.u_model, false, m);
+            gl.uniform3fv(u.u_color, samplePal(hueCycle + st.ph));
+            gl.uniform3fv(u.u_color2, samplePal(hueCycle + st.ph + 1.8));
+            gl.uniform1f(u.u_phase, st.ph);
+            gl.uniform1f(u.u_opacity, (0.78 + 0.22 * beatKick) * djMix);
+            gl.drawElements(gl.TRIANGLES, this.djClubMeshes.tube.count, gl.UNSIGNED_SHORT, 0);
+            draws++;
+        }
+
+        // C. 2 Overhead Glowing Neon Ceiling Club Halo Rings!
+        gl.bindVertexArray(this.djClubMeshes.ring.vao);
+        const rings = [
+            { x: 0.0, y: 4.54, z: -1.6, r: 2.35, ph: 0.0 },
+            { x: 0.0, y: 4.62, z: 6.4, r: 2.15, ph: 2.5 },
+        ];
+        for (const rg of rings) {
+            const ang = serverSec * 0.55 + rg.ph;
+            const ca = Math.cos(ang), sa = Math.sin(ang);
+            m.fill(0);
+            m[0] = ca * rg.r; m[2] = -sa * rg.r;
+            m[5] = rg.r;
+            m[8] = sa * rg.r; m[10] = ca * rg.r;
+            m[12] = rg.x; m[13] = rg.y; m[14] = rg.z; m[15] = 1.0;
+            gl.uniformMatrix4fv(u.u_model, false, m);
+            gl.uniform3fv(u.u_color, samplePal(hueCycle + rg.ph));
+            gl.uniform3fv(u.u_color2, samplePal(hueCycle + rg.ph + 2.2));
+            gl.uniform1f(u.u_phase, rg.ph);
+            gl.uniform1f(u.u_opacity, (0.68 + 0.28 * beatKick) * djMix);
+            gl.drawElements(gl.TRIANGLES, this.djClubMeshes.ring.count, gl.UNSIGNED_SHORT, 0);
+            draws++;
+        }
+
+        // D. 8 Sweeping Volumetric Moving-Head Club Searchlight Cones (Synced 1:1 with PBR spotlight pools!)
+        gl.uniform1i(u.u_style, 0);
+        gl.bindVertexArray(this.djClubMeshes.cone.vao);
+        const searchlights = [
+            // 4 Stage Truss Moving-Heads
+            { o: [-5.0, 4.68, -9.2], t: [Math.sin(serverSec * 1.35) * 5.2, 0.0, -3.5 + Math.cos(serverSec * 0.92) * 5.5], p: 0.0, rad: 1.55 },
+            { o: [ 5.0, 4.68, -9.2], t: [-Math.sin(serverSec * 1.28 + 1.1) * 5.2, 0.0, -3.0 + Math.sin(serverSec * 0.88) * 5.5], p: 1.2, rad: 1.55 },
+            { o: [-2.2, 4.74, -9.8], t: [Math.cos(serverSec * 1.45) * 4.5, 0.0, -1.5 + Math.sin(serverSec * 1.10) * 5.2], p: 2.3, rad: 1.35 },
+            { o: [ 2.2, 4.74, -9.8], t: [-Math.cos(serverSec * 1.45) * 4.5, 0.0, -1.5 + Math.cos(serverSec * 1.05) * 5.2], p: 3.4, rad: 1.35 },
+            // 4 Mid-Ballroom Truss Moving-Heads
+            { o: [-5.2, 4.76,  1.2], t: [Math.cos(serverSec * 1.18) * 5.6, 0.0, 3.8 + Math.sin(serverSec * 1.05) * 5.2], p: 2.0, rad: 1.65 },
+            { o: [ 5.2, 4.76,  1.2], t: [-Math.cos(serverSec * 1.24 + 0.8) * 5.6, 0.0, 4.2 - Math.sin(serverSec * 0.96) * 5.2], p: 3.5, rad: 1.65 },
+            { o: [-5.4, 4.76,  7.6], t: [Math.sin(serverSec * 1.05) * 4.8, 0.0, 2.2 + Math.cos(serverSec * 0.85) * 4.2], p: 4.6, rad: 1.50 },
+            { o: [ 5.4, 4.76,  7.6], t: [-Math.sin(serverSec * 1.05 + 0.9) * 4.8, 0.0, 2.2 - Math.cos(serverSec * 0.85) * 4.2], p: 0.7, rad: 1.50 },
+        ];
+        for (let i = 0; i < searchlights.length; i++) {
+            const sl = searchlights[i];
+            const dx = sl.t[0] - sl.o[0];
+            const dy = sl.t[1] - sl.o[1];
+            const dz = sl.t[2] - sl.o[2];
+            const dist = Math.hypot(dx, dy, dz) || 1;
+            this._mat4AimBeam(m, sl.o[0], sl.o[1], sl.o[2], dx, dy, dz, Math.min(dist * 1.05, 13.5), sl.rad);
+            gl.uniformMatrix4fv(u.u_model, false, m);
+            gl.uniform3fv(u.u_color, samplePal(hueCycle + sl.p));
+            gl.uniform3fv(u.u_color2, samplePal(hueCycle + sl.p + 1.5));
+            gl.uniform1f(u.u_phase, sl.p * 1.7);
+            gl.uniform1f(u.u_opacity, (0.20 + 0.11 * beatKick) * djMix);
+            gl.drawElements(gl.TRIANGLES, this.djClubMeshes.cone.count, gl.UNSIGNED_SHORT, 0);
+            draws++;
+        }
+
+        // E. 14 Razor-Sharp Sweeping Concert Laser Fan Rays across the Ballroom Airspace!
+        gl.uniform1i(u.u_style, 1);
+        gl.bindVertexArray(this.djClubMeshes.laser.vao);
+        // 8 Center Overhead Liquid-Sky Fan Rays shooting out from above the DJ Booth
+        const fanTiltY = -0.18 + Math.sin(serverSec * 1.45) * 0.13;
+        const fanSweepX = Math.sin(serverSec * 0.92) * 0.28;
+        const cLaserMain = samplePal(hueCycle * 1.35);
+        for (let k = 0; k < 8; k++) {
+            const spread = ((k / 7) - 0.5) * 1.28 + fanSweepX;
+            const dx = Math.sin(spread);
+            const dy = fanTiltY - Math.abs(spread) * 0.04;
+            const dz = Math.cos(spread);
+            this._mat4AimBeam(m, 0.0, 4.56, -10.25, dx, dy, dz, 17.5, 0.044);
+            gl.uniformMatrix4fv(u.u_model, false, m);
+            gl.uniform3fv(u.u_color, cLaserMain);
+            gl.uniform3fv(u.u_color2, cLaserMain);
+            gl.uniform1f(u.u_phase, k * 0.85);
+            gl.uniform1f(u.u_opacity, (0.56 + 0.30 * beatKick) * djMix);
+            gl.drawElements(gl.TRIANGLES, this.djClubMeshes.laser.count, gl.UNSIGNED_SHORT, 0);
+            draws++;
+        }
+        // 3 Left + 3 Right Cross-Hatch Laser Rays
+        const sidePods = [
+            { x: -4.5, y: 4.52, z: -9.85, baseYaw: 0.38, cOff: 1.5 },
+            { x:  4.5, y: 4.52, z: -9.85, baseYaw: -0.38, cOff: 3.6 },
+        ];
+        for (const pod of sidePods) {
+            const pCol = samplePal(hueCycle * 1.35 + pod.cOff);
+            for (let j = 0; j < 3; j++) {
+                const ang = pod.baseYaw + (j - 1) * 0.24 + Math.cos(serverSec * 1.65 + j * 0.9 + pod.cOff) * 0.22;
+                const dy = -0.22 + Math.sin(serverSec * 1.8 + j * 1.2) * 0.09;
+                this._mat4AimBeam(m, pod.x, pod.y, pod.z, Math.sin(ang), dy, Math.cos(ang), 16.5, 0.042);
+                gl.uniformMatrix4fv(u.u_model, false, m);
+                gl.uniform3fv(u.u_color, pCol);
+                gl.uniform3fv(u.u_color2, pCol);
+                gl.uniform1f(u.u_phase, j * 1.3 + pod.cOff);
+                gl.uniform1f(u.u_opacity, (0.52 + 0.28 * beatKick) * djMix);
+                gl.drawElements(gl.TRIANGLES, this.djClubMeshes.laser.count, gl.UNSIGNED_SHORT, 0);
+                draws++;
+            }
+        }
+
+        gl.depthMask(true);
+        gl.disable(gl.BLEND);
+        return draws;
+    }
+
     _initLiveStreamCanvas() {
         const c = document.createElement('canvas');
         c.width = 640;
@@ -1685,21 +2269,23 @@ export class MayHenVirtualVenueViewer {
         const needsDomOverlay = (this.rightLedVideoMode === 'youtube')
             || (this.rightLedVideoMode === 'mp4' && this.rightLedMp4CorsBlocked);
 
+        const emit = (payload) => {
+            this.onUpdateRightLedScreen(payload);
+            return payload;
+        };
+
         if (this.rightLedVideoMode === 'default') {
-            this.onUpdateRightLedScreen({ visible: false, liveOverride, mode: 'default', useDomOverlay: false });
-            return;
+            return emit({ visible: false, liveOverride, mode: 'default', useDomOverlay: false });
         }
         if (liveOverride) {
             // Livestream or VIP Shoutout takes priority across BOTH LED screens!
-            this.onUpdateRightLedScreen({ visible: false, liveOverride: true, mode: this.rightLedVideoMode, useDomOverlay: needsDomOverlay });
-            return;
+            return emit({ visible: false, liveOverride: true, mode: this.rightLedVideoMode, useDomOverlay: needsDomOverlay });
         }
         if (!this.rightLedNode) {
             this.rightLedNode = this.nodes.find((n) => n.name === 'LED_Screen_Right_16x9_Surface') || null;
         }
         if (!this.rightLedNode) {
-            this.onUpdateRightLedScreen({ visible: false, liveOverride: false, mode: this.rightLedVideoMode, useDomOverlay: needsDomOverlay });
-            return;
+            return emit({ visible: false, liveOverride: false, mode: this.rightLedVideoMode, useDomOverlay: needsDomOverlay });
         }
 
         const wm = this.rightLedNode.worldMat;
@@ -1718,23 +2304,22 @@ export class MayHenVirtualVenueViewer {
         const dist = Math.hypot(vx, vy, vz) || 1;
         const facingDot = (nx * vx + ny * vy + nz * vz) / dist;
 
-        // Prevent bleeding through solid exterior marquee curtains/walls when player is outside the ballroom!
-        const insideBallroom = renderCamPos[2] < 13.45 && Math.abs(renderCamPos[0]) < 9.35;
-        const lookingThroughOpenGate = renderCamPos[2] >= 13.45 && renderCamPos[2] < 21.0 && Math.abs(renderCamPos[0]) < 1.85;
-        if (facingDot <= 0.12 || (!insideBallroom && !lookingThroughOpenGate)) {
-            this.onUpdateRightLedScreen({ visible: false, liveOverride: false, mode: this.rightLedVideoMode, useDomOverlay: needsDomOverlay, dist_m: Number(dist.toFixed(1)) });
-            return;
+        // With hardware WebGL alpha punch-through compositing behind canvas, the 3D gold bezel, walls & avatars clip cleanly!
+        const insideBallroom = renderCamPos[2] < 13.55 && Math.abs(renderCamPos[0]) < 9.45;
+        const lookingThroughOpenGate = renderCamPos[2] >= 13.55 && renderCamPos[2] < 24.5 && Math.abs(renderCamPos[0]) < 5.5;
+        if (facingDot <= 0.08 || (!insideBallroom && !lookingThroughOpenGate)) {
+            return emit({ visible: false, liveOverride: false, mode: this.rightLedVideoMode, useDomOverlay: needsDomOverlay, dist_m: Number(dist.toFixed(1)) });
         }
 
         const rect = this.canvas.getBoundingClientRect();
-        if (rect.width < 40 || rect.height < 40) return;
+        if (rect.width < 40 || rect.height < 40) return null;
 
-        // Exact 4 corners of LED_Screen_Right_16x9_Surface inset 1.5cm inside the gold frame bezel!
+        // Tuck 1.4cm behind the solid 3D gold frame bezel (hardware depth buffer clips frame & avatars with 0px gap!)
         const localCorners = [
-            [-1.535,  0.855, 0.056], // TL
-            [ 1.535,  0.855, 0.056], // TR
-            [-1.535, -0.855, 0.056], // BL
-            [ 1.535, -0.855, 0.056], // BR
+            [-1.564,  0.884, 0.054], // TL
+            [ 1.564,  0.884, 0.054], // TR
+            [-1.564, -0.884, 0.054], // BL
+            [ 1.564, -0.884, 0.054], // BR
         ];
         const scrPts = [];
         let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
@@ -1744,8 +2329,7 @@ export class MayHenVirtualVenueViewer {
             const cy = viewProjMat[1] * wx + viewProjMat[5] * wy + viewProjMat[9] * wz + viewProjMat[13];
             const cw = viewProjMat[3] * wx + viewProjMat[7] * wy + viewProjMat[11] * wz + viewProjMat[15];
             if (cw <= 0.35) {
-                this.onUpdateRightLedScreen({ visible: false, liveOverride: false, mode: this.rightLedVideoMode, useDomOverlay: needsDomOverlay, dist_m: Number(dist.toFixed(1)) });
-                return;
+                return emit({ visible: false, liveOverride: false, mode: this.rightLedVideoMode, useDomOverlay: needsDomOverlay, dist_m: Number(dist.toFixed(1)) });
             }
             const sx = ((cx / cw) * 0.5 + 0.5) * rect.width;
             const sy = (0.5 - (cy / cw) * 0.5) * rect.height;
@@ -1760,21 +2344,25 @@ export class MayHenVirtualVenueViewer {
         const spanH = maxY - minY;
         const overlapsViewport = maxX > 0 && minX < rect.width && maxY > 0 && minY < rect.height;
         if (!overlapsViewport || spanW < 28 || spanH < 18) {
-            this.onUpdateRightLedScreen({ visible: false, liveOverride: false, mode: this.rightLedVideoMode, useDomOverlay: needsDomOverlay, dist_m: Number(dist.toFixed(1)) });
-            return;
+            return emit({ visible: false, liveOverride: false, mode: this.rightLedVideoMode, useDomOverlay: needsDomOverlay, dist_m: Number(dist.toFixed(1)) });
         }
 
         const matrix3d = needsDomOverlay ? this._solveQuadHomographyMatrix3d(640, 360, scrPts) : null;
+        const topCenter = {
+            x: (scrPts[0][0] + scrPts[1][0]) * 0.5,
+            y: Math.max(66, Math.min(scrPts[0][1], scrPts[1][1]) - 8),
+        };
         const bottomCenter = {
             x: (scrPts[2][0] + scrPts[3][0]) * 0.5,
             y: Math.max(scrPts[2][1], scrPts[3][1]) + 10,
         };
-        this.onUpdateRightLedScreen({
+        return emit({
             visible: true,
             liveOverride: false,
             mode: this.rightLedVideoMode,
             useDomOverlay: needsDomOverlay && Boolean(matrix3d),
             matrix3d,
+            topCenter,
             bottomCenter,
             dist_m: Number(dist.toFixed(1)),
             spanW: Math.round(spanW),
@@ -5961,10 +6549,10 @@ export class MayHenVirtualVenueViewer {
             }
         }
 
-        // Render translucent bridal tulle veil / sheer overlays seamlessly with depth read & alpha blend
+        // Render translucent bridal tulle veil / sheer overlays seamlessly with depth read & premultiplied-safe alpha blend
         if (blendPrims.length > 0) {
             gl.enable(gl.BLEND);
-            gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+            gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
             gl.depthMask(false);
             for (const item of blendPrims) {
                 drawAvPrim(item.node, item.skin, item.prim, item.mat);
@@ -7364,7 +7952,14 @@ export class MayHenVirtualVenueViewer {
             const useShadows = this.shadowSupported && !isLowTier;
             const useBloom = this.bloomSupported && !isLowTier;
             const useRefl = this.reflSupported && (qLower === 'ultra' || qLower === 'high') && this.camera.pos[1] < 8.5;
-            const djCelebrate = (this.choreoState?.dj_mode && (serverSec % 16.0 < 4.5)) ? 0.85 : 0.0;
+            const isDjActive = Boolean(this.choreoState?.dj_mode);
+            const targetDjMix = isDjActive ? 1.0 : 0.0;
+            if (this._renderFrameId <= 2) {
+                this.djLightMix = targetDjMix;
+            } else {
+                this.djLightMix += (targetDjMix - this.djLightMix) * (1 - Math.exp(-3.2 * dt));
+            }
+            const djCelebrate = (isDjActive && (serverSec % 16.0 < 4.5)) ? 0.85 : 0.0;
             const celebrateBoost = Math.max((now < this.celebrationUntilMs) ? 1.0 : 0.0, djCelebrate);
 
             const captureReq = this._pendingPhotoCapture;
@@ -7453,6 +8048,12 @@ export class MayHenVirtualVenueViewer {
                 this.lastRenderCamPos = [renderCamPos[0], renderCamPos[1], renderCamPos[2]];
             }
 
+            // Compute Right LED projection BEFORE Pass 3 so 3D WebGL depth-tested alpha cutout & DOM matrix3d stay 0-frame synced!
+            const rightLedProj = isPhotoCapture ? null : this._projectRightLedScreen(viewProjMat, renderCamPos, now);
+            const punchRightLedHole = Boolean(
+                rightLedProj && rightLedProj.visible && rightLedProj.useDomOverlay && !rightLedProj.liveOverride && !isPhotoCapture
+            );
+
             let drawCalls = 0;
 
             const drawPrimitive = (node, skin, prim, mat, isReflPass = false) => {
@@ -7468,8 +8069,19 @@ export class MayHenVirtualVenueViewer {
                 const shoutoutLive = Boolean(this.ledShoutout && now < this.ledShoutout.untilMs);
                 const isLiveLed = (this.liveStreamActive || shoutoutLive) && isAnyLedMat;
                 const isRightLedNode = isAnyLedMat && node.name === 'LED_Screen_Right_16x9_Surface';
+                const useRightPunchHole = !isReflPass && !isLiveLed && isRightLedNode && punchRightLedHole;
                 const useRightMp4Tex = !isLiveLed && isRightLedNode && this.rightLedVideoMode === 'mp4' && this.rightLedMp4TextureReady && Boolean(this.rightLedVideoTex);
                 const useRightYtBacking = !isLiveLed && isRightLedNode && this.rightLedVideoMode === 'youtube' && Boolean(this.rightLedFallbackTex);
+
+                gl.uniform1i(this.uniforms.u_punchHole, useRightPunchHole ? 1 : 0);
+                if (useRightPunchHole) {
+                    gl.bindVertexArray(prim.vao);
+                    if (prim.hasIndices) gl.drawElements(gl.TRIANGLES, prim.indexCount, prim.indexType, 0);
+                    else gl.drawArrays(gl.TRIANGLES, 0, prim.indexCount);
+                    gl.uniform1i(this.uniforms.u_punchHole, 0);
+                    drawCalls++;
+                    return;
+                }
                 if (isAnyLedMat) {
                     gl.uniform4fv(this.uniforms.u_baseColorFactor, [0.05, 0.05, 0.05, 1.0]);
                     gl.uniform3fv(this.uniforms.u_emissiveFactor, isLiveLed ? [1.15, 1.15, 1.15] : (useRightMp4Tex ? [1.10, 1.10, 1.10] : [1.08, 1.08, 1.08]));
@@ -7580,6 +8192,9 @@ export class MayHenVirtualVenueViewer {
                 gl.uniform1i(this.uniforms.u_hasShadowMap, 0);
                 gl.uniform1i(this.uniforms.u_hasReflTex, 0);
                 gl.uniform1f(this.uniforms.u_clipPlaneY, 0.04);
+                gl.uniform1i(this.uniforms.u_punchHole, 0);
+                gl.uniform1f(this.uniforms.u_djMode, this.djLightMix);
+                gl.uniform1f(this.uniforms.u_time, serverSec);
 
                 for (const node of this.nodes) {
                     if (node.meshIdx < 0 || node.hidden || node.phaseHidden) continue;
@@ -7628,6 +8243,10 @@ export class MayHenVirtualVenueViewer {
                         this._drawSkinnedHumanAvatar(svc.avatarId, svc.animState, svc.x, svc.y, svc.z, svc.yaw);
                     }
                 }
+                // Reflect the glowing VIP Club Neon Wall Tubes, Lasers & Disco Ball onto the Glossy Mirror Runway!
+                if (this.djLightMix > 0.01) {
+                    this._renderDjClubLights(reflViewProjMat, rCamPos, serverSec, this.djLightMix * 0.80);
+                }
             }
 
             // ===== PASS 2: CAMERA & PROCEDURAL 360° ATMOSPHERIC SKY DOME =====
@@ -7643,6 +8262,7 @@ export class MayHenVirtualVenueViewer {
             gl.clear(gl.DEPTH_BUFFER_BIT);
             gl.disable(gl.DEPTH_TEST);
             gl.depthMask(false);
+            gl.disable(gl.BLEND);
             gl.useProgram(this.skyProg);
             gl.uniformMatrix4fv(this.skyUniforms.u_invViewProj, false, invViewProjMat);
             gl.uniform3fv(this.skyUniforms.u_cameraPos, renderCamPos);
@@ -7673,6 +8293,9 @@ export class MayHenVirtualVenueViewer {
             gl.uniform3fv(this.uniforms.u_sunColor, lp.sunColor);
             gl.uniform1f(this.uniforms.u_chandelierBoost, lp.chandelierBoost);
             gl.uniform1f(this.uniforms.u_clipPlaneY, -100.0);
+            gl.uniform1i(this.uniforms.u_punchHole, 0);
+            gl.uniform1f(this.uniforms.u_djMode, this.djLightMix);
+            gl.uniform1f(this.uniforms.u_time, serverSec);
 
             if (useShadows) {
                 gl.activeTexture(gl.TEXTURE4);
@@ -7715,7 +8338,7 @@ export class MayHenVirtualVenueViewer {
 
             if (blendQueue.length > 0 || this.dynamicMonograms.length > 0) {
                 gl.enable(gl.BLEND);
-                gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+                gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
                 gl.depthMask(false);
                 for (const item of blendQueue) {
                     drawPrimitive(item.node, item.skin, item.prim, item.mat, false);
@@ -7725,7 +8348,7 @@ export class MayHenVirtualVenueViewer {
                 gl.disable(gl.BLEND);
             }
 
-            // ===== PASS 3B: REAL-TIME 3D ROSE PETALS, GOLDEN BOKEH, COLD SPARKS & SKYLINE FIREWORKS =====
+            // ===== PASS 3B: REAL-TIME 3D ROSE PETALS, GOLDEN/CLUB BOKEH, COLD SPARKS & SKYLINE FIREWORKS =====
             if (this.particleVao && this.particleCount > 0) {
                 const isDj = Boolean(this.choreoState?.dj_mode);
                 const sparksOn = (this.liveStreamActive || isDj || this.choreoState?.stage_mode === 'procession' || this.timePreset === 'NIGHT_20H' || this.timePreset === 'SUNSET_17H') ? 1.0 : 0.0;
@@ -7733,7 +8356,7 @@ export class MayHenVirtualVenueViewer {
                 gl.enable(gl.DEPTH_TEST);
                 gl.depthMask(false);
                 gl.enable(gl.BLEND);
-                gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+                gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
                 gl.useProgram(this.particleProg);
                 gl.uniformMatrix4fv(this.particleUniforms.u_viewProj, false, viewProjMat);
                 gl.uniform1f(this.particleUniforms.u_time, serverSec);
@@ -7741,11 +8364,17 @@ export class MayHenVirtualVenueViewer {
                 gl.uniform1f(this.particleUniforms.u_fireworkActive, fireworksOn);
                 gl.uniform1f(this.particleUniforms.u_celebrateBoost, celebrateBoost);
                 gl.uniform1f(this.particleUniforms.u_viewportH, this.canvas.height);
+                gl.uniform1f(this.particleUniforms.u_djMode, this.djLightMix);
                 gl.bindVertexArray(this.particleVao);
                 gl.drawArrays(gl.POINTS, 0, this.particleCount);
                 drawCalls++;
                 gl.depthMask(true);
                 gl.disable(gl.BLEND);
+            }
+
+            // ===== PASS 3C: VIP NIGHTCLUB / SKY-BAR DJ VOLUMETRIC BEAMS, LASERS, NEON WALL TUBES & DISCO BALL =====
+            if (this.djLightMix > 0.01) {
+                drawCalls += this._renderDjClubLights(viewProjMat, renderCamPos, serverSec, this.djLightMix);
             }
 
             // ===== PASS 4: SELECTIVE HDR GAUSSIAN BLOOM & CINEMATIC COMPOSITE =====
@@ -7774,7 +8403,7 @@ export class MayHenVirtualVenueViewer {
                     srcTex = this.bloomTexB;
                 }
 
-                // Final Composite onto Screen
+                // Final Composite onto Screen (preserves alpha punch-through window for Right LED YouTube video!)
                 gl.bindFramebuffer(gl.FRAMEBUFFER, null);
                 gl.viewport(0, 0, this.canvas.width, this.canvas.height);
                 gl.useProgram(this.compProg);
@@ -7784,7 +8413,8 @@ export class MayHenVirtualVenueViewer {
                 gl.activeTexture(gl.TEXTURE1);
                 gl.bindTexture(gl.TEXTURE_2D, this.bloomTexB);
                 gl.uniform1i(this.compUniforms.u_bloomTex, 1);
-                const bloomAmp = (this.timePreset === 'NIGHT_20H' || this.timePreset === 'SUNSET_17H') ? 0.68 : 0.42;
+                const baseBloomAmp = (this.timePreset === 'NIGHT_20H' || this.timePreset === 'SUNSET_17H') ? 0.68 : 0.42;
+                const bloomAmp = baseBloomAmp + 0.14 * this.djLightMix;
                 gl.uniform1f(this.compUniforms.u_bloomStrength, bloomAmp);
                 gl.drawArrays(gl.TRIANGLES, 0, 3);
                 drawCalls += 5;
@@ -7793,8 +8423,6 @@ export class MayHenVirtualVenueViewer {
             // Synchronous single-frame DSLR Photobooth capture while WebGL backbuffer is fresh & bloomed!
             if (isPhotoCapture) {
                 this._finalizePhotoboothCapture(captureReq);
-            } else {
-                this._projectRightLedScreen(viewProjMat, renderCamPos, now);
             }
 
             this._renderMinimap();
