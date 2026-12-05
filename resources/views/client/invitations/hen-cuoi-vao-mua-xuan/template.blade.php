@@ -44,7 +44,9 @@
         || request()->boolean('in_modal')
         || in_array(request()->query('mode'), ['editor', 'showcase', 'home', 'preview_card', 'iframe'], true);
     $invCfgArr = isset($invitation) && is_array($invitation->custom_config) ? $invitation->custom_config : [];
-    $isCuratedSeven = !empty($isCuratedSeven) || !empty($invCfgArr['is_curated_seven']) || !empty($invCfgArr['is_curated']);
+    $isCuratedSeven = isset($isCuratedSeven)
+        ? (bool) $isCuratedSeven
+        : (array_key_exists('is_curated_seven', $invCfgArr) ? (bool) $invCfgArr['is_curated_seven'] : !empty($invCfgArr['is_curated']));
     $autoOpened = $isEmbed || request()->boolean('opened') || ($isCuratedSeven && request()->boolean('crafting'));
 
     // 1. Couple & Guest Identity

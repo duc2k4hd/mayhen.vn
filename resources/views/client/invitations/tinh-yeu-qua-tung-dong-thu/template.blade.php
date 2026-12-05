@@ -14,9 +14,11 @@
         ? $invitation->custom_config
         : (isset($invitation) ? (json_decode((string) ($invitation->custom_config ?? '{}'), true) ?: []) : []);
 
-    $isCuratedSeven = !empty($isCurated)
-        || (($template->category ?? '') === 'curated')
-        || !empty($invConfig['curated_layout']);
+    $isCuratedSeven = isset($isCuratedSeven)
+        ? (bool) $isCuratedSeven
+        : (array_key_exists('is_curated_seven', $invConfig)
+            ? (bool) $invConfig['is_curated_seven']
+            : (!empty($isCurated) || !empty($invConfig['is_curated'])));
 
     $val = function (string $key, mixed $default = '') use ($wedding, $extra, $invConfig) {
         if (isset($wedding) && isset($wedding->{$key}) && $wedding->{$key} !== '' && $wedding->{$key} !== null) {
@@ -740,7 +742,6 @@
         <div class="sg-vach sg-tt" aria-hidden="true"></div>
 
         {{-- ==================== SECTION 2: LOVE STORY — CHUYỆN TÌNH PHỐ CŨ (data-mayhen-section="story") ==================== --}}
-        @if(!$isCuratedSeven)
         <section
             id="SECTION_CHUYEN"
             data-mayhen-section="story"
@@ -792,7 +793,6 @@
             </div>
         </section>
         <div class="sg-vach sg-tt" aria-hidden="true"></div>
-        @endif
 
         {{-- ==================== SECTION 3: PARENTS & COUPLE — HAI HỌ KẾT THÔNG GIA (data-mayhen-section="parents") ==================== --}}
         <section
@@ -1213,7 +1213,6 @@
         <div class="sg-vach sg-tt" aria-hidden="true"></div>
 
         {{-- ==================== SECTION 6: TIMELINE — TRÌNH TỰ BUỔI TIỆC (data-mayhen-section="timeline") ==================== --}}
-        @if(!$isCuratedSeven)
         <section
             id="SECTION_TIMELINE"
             data-mayhen-section="timeline"
@@ -1267,7 +1266,6 @@
             </div>
         </section>
         <div class="sg-vach sg-tt" aria-hidden="true"></div>
-        @endif
 
         {{-- ==================== SECTION 7: DRESSCODE — CON TEM THƯ RĂNG CƯA (data-mayhen-section="dresscode") ==================== --}}
         @if(!$isCuratedSeven)

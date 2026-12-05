@@ -14,9 +14,11 @@
         ? $invitation->custom_config
         : (isset($invitation) ? (json_decode((string) ($invitation->custom_config ?? '{}'), true) ?: []) : []);
 
-    $isCuratedSeven = !empty($isCurated)
-        || (($template->category ?? '') === 'curated')
-        || !empty($invConfig['curated_layout']);
+    $isCuratedSeven = isset($isCuratedSeven)
+        ? (bool) $isCuratedSeven
+        : (array_key_exists('is_curated_seven', $invConfig)
+            ? (bool) $invConfig['is_curated_seven']
+            : (!empty($isCurated) || !empty($invConfig['is_curated'])));
 
     $val = function (string $key, mixed $default = '') use ($wedding, $extra, $invConfig) {
         if (isset($wedding) && isset($wedding->{$key}) && $wedding->{$key} !== '' && $wedding->{$key} !== null) {

@@ -36,12 +36,102 @@ document.addEventListener('DOMContentLoaded', () => {
         toastTimer = setTimeout(() => toast.classList.remove('is-visible'), 2800);
     }
 
-    function reloadIframeClean(withCrafting = false) {
+    function reloadIframeClean(modeOrCrafting = false, extraParams = {}) {
         if (!iframe) return;
         const baseUrl = iframe.src.split('?')[0];
         const params = new URLSearchParams({ embed: '1', palette: currentPalette, t: String(Date.now()) });
-        if (withCrafting) params.set('crafting', '1');
+        if (modeOrCrafting === true) {
+            params.set('crafting', '1');
+        } else if (typeof modeOrCrafting === 'string' && modeOrCrafting.trim() !== '') {
+            params.set('crafting_mode', modeOrCrafting.trim());
+        }
+        Object.entries(extraParams || {}).forEach(([k, v]) => {
+            if (v !== undefined && v !== null && String(v) !== '') {
+                params.set(k, String(v));
+            }
+        });
         iframe.src = `${baseUrl}?${params.toString()}`;
+    }
+
+    let isAiTransitioning = false;
+    let aiTransitionFallbackTimer = null;
+
+    function beginSoftAiTransition(statusLabel, initialPct = 10, isPrune = false) {
+        isAiTransitioning = true;
+        appEl.classList.add('is_ai_transitioning');
+        if (topbar) topbar.classList.add('is_crafting');
+        if (craftingPill && craftingText) {
+            craftingPill.classList.add('is-active');
+            craftingPill.classList.toggle('is-prune', Boolean(isPrune));
+            craftingPill.style.display = 'inline-flex';
+            craftingText.textContent = statusLabel;
+            if (progressBar) progressBar.style.width = `${initialPct}%`;
+            if (progressPct) progressPct.textContent = `${initialPct}%`;
+        }
+        clearTimeout(aiTransitionFallbackTimer);
+        aiTransitionFallbackTimer = setTimeout(() => {
+            if (isAiTransitioning) {
+                finishSoftAiTransition('✦ Đã hoàn tất cập nhật bố cục!');
+            }
+        }, 14000);
+    }
+
+    function finishSoftAiTransition(doneLabel, toastMsg = '') {
+        clearTimeout(aiTransitionFallbackTimer);
+        isAiTransitioning = false;
+        appEl.classList.remove('is_ai_transitioning');
+        if (craftingPill && craftingText) {
+            craftingText.textContent = doneLabel || '✦ Đã hoàn tất!';
+            if (progressBar) progressBar.style.width = '100%';
+            if (progressPct) progressPct.textContent = '100%';
+            setTimeout(() => {
+                if (!isCraftingLocked && !isAiTransitioning) {
+                    craftingPill.classList.remove('is-active', 'is-prune');
+                    craftingPill.style.display = 'none';
+                    if (topbar) topbar.classList.remove('is_crafting');
+                }
+            }, 1350);
+        } else if (topbar && !isCraftingLocked) {
+            topbar.classList.remove('is_crafting');
+        }
+        if (toastMsg) showToast(toastMsg);
+    }
+
+    function requestVisibleSectionsFromIframe() {
+        return new Promise((resolve) => {
+            const fallback = ['hero', 'story', 'parents', 'countdown', 'events', 'timeline', 'album'];
+            if (!iframe || !iframe.contentWindow) {
+                resolve(fallback);
+                return;
+            }
+            let settled = false;
+            const timer = setTimeout(() => {
+                if (!settled) {
+                    settled = true;
+                    window.removeEventListener('message', onMsg);
+                    resolve(fallback);
+                }
+            }, 260);
+            const onMsg = (ev) => {
+                if (ev.source !== iframe.contentWindow) return;
+                if (ev.data?.type === 'MAYHEN_VISIBLE_SECTIONS' && Array.isArray(ev.data.sections)) {
+                    if (!settled) {
+                        settled = true;
+                        clearTimeout(timer);
+                        window.removeEventListener('message', onMsg);
+                        resolve(ev.data.sections.length > 0 ? ev.data.sections : fallback);
+                    }
+                }
+            };
+            window.addEventListener('message', onMsg);
+            try {
+                iframe.contentWindow.postMessage({ type: 'MAYHEN_GET_VISIBLE_SECTIONS' }, window.location.origin);
+            } catch (_e) {
+                clearTimeout(timer);
+                window.removeEventListener('message', onMsg);
+                resolve(fallback);
+            }
+        });
     }
 
     /* =====================================================================
@@ -290,18 +380,59 @@ document.addEventListener('DOMContentLoaded', () => {
         if (e.data.type === 'MAYHEN_CRAFTING_STEP') {
             const stepNum = Number(e.data.step || 0);
             const totalNum = Number(e.data.total || 0);
-            if (totalNum > 0) totalExpectedSteps = totalNum;
-            if (stepNum >= lastVerifiedStep) {
-                lastVerifiedStep = stepNum;
+            if (isCraftingLocked) {
+                if (totalNum > 0) totalExpectedSteps = totalNum;
+                if (stepNum >= lastVerifiedStep) {
+                    lastVerifiedStep = stepNum;
+                }
             }
 
             if (craftingPill && craftingText) {
                 craftingPill.classList.add('is-active');
+                craftingPill.classList.remove('is-prune');
                 craftingPill.style.display = 'inline-flex';
                 craftingText.textContent = e.data.detailTitle || `✦ Đang hoàn thiện: ${e.data.sectionTitle || e.data.section}`;
             }
             if (progressBar) progressBar.style.width = `${e.data.percent || 0}%`;
             if (progressPct) progressPct.textContent = `${e.data.percent || 0}%`;
+            return;
+        }
+
+        if (e.data.type === 'MAYHEN_AI_PRUNE_STEP') {
+            if (craftingPill && craftingText) {
+                craftingPill.classList.add('is-active', 'is-prune');
+                craftingPill.style.display = 'inline-flex';
+                craftingText.textContent = e.data.detailTitle || '✦ AI đang thu gọn mục mở rộng...';
+            }
+            if (progressBar) progressBar.style.width = `${e.data.percent || 0}%`;
+            if (progressPct) progressPct.textContent = `${e.data.percent || 0}%`;
+            return;
+        }
+
+        if (e.data.type === 'MAYHEN_AI_TRANSITION_COMPLETE') {
+            finishSoftAiTransition(
+                '✦ Đã bổ sung trọn bộ 10 mục đầy đủ!',
+                '✦ AI đã mở rộng thêm Dresscode, VietQR & RSVP!'
+            );
+            return;
+        }
+
+        if (e.data.type === 'MAYHEN_AI_PRUNE_COMPLETE') {
+            if (e.data.fallbackReload) {
+                reloadIframeClean(false);
+            }
+            finishSoftAiTransition(
+                '✦ Đã tinh gọn về 7 mục trọng tâm!',
+                '✦ AI đã thu gọn thiệp về 7 mục tinh gọn'
+            );
+            return;
+        }
+
+        if (e.data.type === 'MAYHEN_AI_COPY_STREAM_DONE') {
+            if (e.data.updatedAny === false) {
+                reloadIframeClean('color_wave');
+            }
+            return;
         }
 
         if (e.data.type === 'MAYHEN_CRAFTING_COMPLETE') {
@@ -361,7 +492,7 @@ document.addEventListener('DOMContentLoaded', () => {
      * 4. UNIFIED CUSTOMIZE API HELPER
      * ===================================================================== */
     let isBusy = false;
-    async function callCustomize(payload, successToast) {
+    async function callCustomize(payload, successToast, options = {}) {
         if (isCraftingLocked) {
             showToast('✦ AI đang tạo từng phần tử thiệp cưới, vui lòng đợi hoàn tất 100%...');
             return null;
@@ -429,8 +560,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 b.classList.toggle('is-active', (b.dataset.curatedSeven === '1') === isCuratedSeven);
             });
 
-            reloadIframeClean(false);
-            showToast(successToast || data.message || 'Đã cập nhật thiệp!');
+            if (!options.skipReload) {
+                reloadIframeClean(options.reloadMode ?? false, options.reloadParams || {});
+            }
+            if (successToast !== null) {
+                showToast(successToast || data.message || 'Đã cập nhật thiệp!');
+            }
             return data;
         } catch (_err) {
             showToast('Lỗi kết nối máy chủ, vui lòng thử lại.');
@@ -440,43 +575,92 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // Chọn trực tiếp Bảng Màu
+    // Chọn trực tiếp Bảng Màu (kèm hiệu ứng gợn sóng màu AI)
     document.querySelectorAll('[data-pick-palette]').forEach((btn) => {
         btn.addEventListener('click', () => {
+            if (isAiTransitioning) return;
             const palette = btn.dataset.pickPalette;
             if (!palette || palette === currentPalette) return;
-            callCustomize({ palette }, '✦ Đã đổi bảng màu chủ đạo!');
+            callCustomize({ palette }, '✦ Đã đổi bảng màu chủ đạo!', { reloadMode: 'color_wave' });
         });
     });
 
     // Chọn trực tiếp Phong Cách
     document.querySelectorAll('[data-pick-style]').forEach((btn) => {
         btn.addEventListener('click', () => {
+            if (isAiTransitioning) return;
             const style = btn.dataset.pickStyle;
             if (!style || style === currentStyle) return;
-            callCustomize({ style }, '✦ Đã chuyển phong cách thẩm mỹ!');
+            callCustomize({ style }, '✦ Đã chuyển phong cách thẩm mỹ!', { reloadMode: 'color_wave' });
         });
     });
 
     // Chọn trực tiếp Mẫu Thiệp từ thư viện Thumbnail
     document.querySelectorAll('[data-pick-template]').forEach((btn) => {
         btn.addEventListener('click', () => {
+            if (isAiTransitioning) return;
             const slug = btn.dataset.pickTemplate;
             if (!slug || slug === currentTemplateSlug) return;
-            callCustomize({ template_slug: slug }, `✦ Đã áp dụng mẫu "${btn.getAttribute('title') || slug}"!`);
+            callCustomize({ template_slug: slug }, `✦ Đã áp dụng mẫu "${btn.getAttribute('title') || slug}"!`, { reloadMode: 'color_wave' });
             if (window.innerWidth <= 900) closeDrawer();
         });
     });
 
-    // Bật / Tắt chế độ 7 Mục Tinh Gọn ↔ 10 Mục Đầy Đủ
+    // Bật / Tắt chế độ 7 Mục Tinh Gọn ↔ 10 Mục Đầy Đủ với hiệu ứng AI tạo thêm / thu gọn chuyên nghiệp
     document.querySelectorAll('[data-curated-seven]').forEach((btn) => {
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', async () => {
+            if (isCraftingLocked || isAiTransitioning || isBusy) return;
             const nextSeven = btn.dataset.curatedSeven === '1';
             if (nextSeven === isCuratedSeven) return;
-            callCustomize(
-                { is_curated_seven: nextSeven },
-                nextSeven ? '✦ Đã chuyển sang chế độ 7 mục tinh gọn' : '✦ Đã mở khóa đầy đủ 10 mục (RSVP, VietQR, Dresscode)!'
-            );
+
+            if (!nextSeven) {
+                // 7 → 10 MỤC: Giữ nguyên 7 mục hiện có, AI tự phác thảo và sinh bổ sung 3 mục mở rộng!
+                const currentVisibleSections = await requestVisibleSectionsFromIframe();
+                beginSoftAiTransition('✦ AI đang kiến tạo bổ sung 3 mục mở rộng...', 10, false);
+                if (window.innerWidth <= 900) closeDrawer();
+
+                const res = await callCustomize(
+                    { is_curated_seven: false },
+                    null,
+                    { skipReload: true }
+                );
+                if (!res) {
+                    finishSoftAiTransition('Không thể mở rộng mục lúc này.');
+                    return;
+                }
+                reloadIframeClean('expand_10', {
+                    prev_sections: currentVisibleSections.join(','),
+                });
+            } else {
+                // 10 → 7 MỤC: AI cuộn tới từng mục thừa, quét laser thu gọn & làm tan biến trực tiếp (không chớp trang!)
+                beginSoftAiTransition('✦ AI đang rà soát & thu gọn về 7 mục tinh gọn...', 12, true);
+                if (window.innerWidth <= 900) closeDrawer();
+
+                // Lưu DB song song với chạy hiệu ứng AI thu gọn trong iframe hiện tại
+                const apiPromise = callCustomize(
+                    { is_curated_seven: true },
+                    null,
+                    { skipReload: true }
+                );
+
+                try {
+                    iframe?.contentWindow?.postMessage(
+                        { type: 'MAYHEN_AI_PRUNE_TO_SEVEN' },
+                        window.location.origin
+                    );
+                } catch (_e) {
+                    const res = await apiPromise;
+                    if (res) reloadIframeClean(false);
+                    finishSoftAiTransition('✦ Đã tinh gọn về 7 mục trọng tâm!');
+                    return;
+                }
+
+                const res = await apiPromise;
+                if (!res) {
+                    reloadIframeClean(false);
+                    finishSoftAiTransition('Không thể cập nhật chế độ 7 mục.');
+                }
+            }
         });
     });
 
@@ -590,8 +774,15 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (titleIn) titleIn.value = data.copy.story_title || '';
                     if (quoteIn) quoteIn.value = data.copy.couple_quote || '';
                     if (contentIn) contentIn.value = data.copy.story_content || '';
-                    reloadIframeClean(false);
-                    showToast('✦ AI đã biên soạn lời ngỏ mới!');
+                    try {
+                        iframe?.contentWindow?.postMessage(
+                            { type: 'MAYHEN_AI_STREAM_COPY', copy: data.copy },
+                            window.location.origin
+                        );
+                    } catch (_e) {
+                        reloadIframeClean('color_wave');
+                    }
+                    showToast('✦ AI đang viết lại lời ngỏ trực tiếp trên thiệp!');
                 } else {
                     showToast(data.message || 'Không thể viết lại lời ngỏ lúc này.');
                 }

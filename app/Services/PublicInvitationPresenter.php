@@ -216,13 +216,16 @@ class PublicInvitationPresenter
             $personaMessage = SmartGroupInvitationService::resolveGroupGreeting($invitation, $guest);
         }
 
+        $resolvedIsCuratedSeven = array_key_exists('is_curated_seven', $config)
+            ? (bool) $config['is_curated_seven']
+            : ! empty($config['is_curated']);
+
         $viewData = [
             'invitation' => $invitation,
             'wedding' => $wedding,
             'template' => $template,
-            'isCuratedSeven' => array_key_exists('is_curated_seven', $config)
-                ? (bool) $config['is_curated_seven']
-                : ! empty($config['is_curated']),
+            'isCuratedSeven' => $resolvedIsCuratedSeven,
+            'curatedSevenMode' => $resolvedIsCuratedSeven,
             'guest' => $guest,
             'smartEvents' => $ceremonyScope['events'],
             'ceremonyScope' => $ceremonyScope,

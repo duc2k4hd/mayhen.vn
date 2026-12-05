@@ -26,13 +26,16 @@
 
     $brandName = \App\Models\PlatformSetting::getBrandName();
     $colorTheme = $invConfig['color_theme'] ?? ($invConfig['curated_layout']['palette'] ?? request()->query('palette', ''));
+    $isFullCrafting = request()->boolean('crafting');
+    $craftingMode = (string) request()->query('crafting_mode', '');
+    $isAnyCrafting = $isFullCrafting || $craftingMode !== '' || request()->filled('recraft_section');
     $currentLocale = \App\Services\MultilingualInvitationService::resolveLocale(
         request()->query('lang', request()->cookie('mayhen_locale')),
         $invitation ?? null
     );
 @endphp
 <!DOCTYPE html>
-<html lang="{{ $currentLocale }}" class="@yield('html_class') {{ $isEmbed ? 'mayhen_embed_mode mayhen_template_auto_opened' : '' }} {{ request()->boolean('crafting') ? 'mayhen_is_crafting mayhen_crafting_preparing' : '' }} {{ !empty($colorTheme) ? 'mayhen_palette_' . $colorTheme : '' }}">
+<html lang="{{ $currentLocale }}" class="@yield('html_class') {{ $isEmbed ? 'mayhen_embed_mode mayhen_template_auto_opened' : '' }} {{ $isAnyCrafting ? 'mayhen_is_crafting' : '' }} {{ $isFullCrafting ? 'mayhen_crafting_preparing' : '' }} {{ $craftingMode === 'expand_10' ? 'mayhen_crafting_expand_preparing' : '' }} {{ !empty($colorTheme) ? 'mayhen_palette_' . $colorTheme : '' }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
@@ -171,22 +174,54 @@
         </style>
     @endif
 
-    {{-- PHÒNG VỆ HIỂN THỊ CHẾ ĐỘ DỆT THIỆP AI (ZERO FLASH OF CONTENT - CRITICAL HEAD CSS) --}}
-    @if(request()->boolean('crafting'))
+    {{-- PHÒNG VỆ HIỂN THỊ CHẾ ĐỘ KIẾN TẠO THIỆP AI V11 (ZERO HOLLOW FRAMES & FREE SCROLL - CRITICAL HEAD CSS) --}}
+    @if($isAnyCrafting)
         <style id="mayhenCraftingInitialCurtainStyles">
-            /* 1. Mở sẵn cánh cửa thiệp 3D & ẩn các dock âm thanh không cần thiết khi dệt */
+            /* 1. Mở sẵn cánh cửa thiệp 3D & ẩn các dock/nút nhạc nổi không cần thiết khi AI kiến tạo */
             .mayhen_invitation_opening,
             .mayhen_invitation_sr_cua,
             .mayhen_invitation_music_dock,
-            .mayhen_client_bottom_nav_wrapper {
+            .mayhen_client_bottom_nav_wrapper,
+            html.mayhen_is_crafting .mayhen_invitation_music_btn,
+            html.mayhen_is_crafting .mayhen_invitation_audio_btn,
+            html.mayhen_is_crafting [class*="music_btn"],
+            html.mayhen_is_crafting [class*="music-btn"],
+            html.mayhen_is_crafting [id*="musicBtn"],
+            html.mayhen_is_crafting [id*="musicToggle"],
+            html.mayhen_is_crafting [id*="audioToggle"] {
                 display: none !important;
             }
+            /* Mở khóa cuộn 100% khi AI đang tạo thiệp — chỉ đặt scroll container trên html, body để visible tránh lồng scrollbar */
             html.mayhen_is_crafting,
-            body.mayhen_is_crafting {
+            html.mayhen_is_crafting.no-scroll,
+            html.mayhen_is_crafting.is-locked,
+            html.mayhen_is_crafting.mayhen_no_scroll,
+            html.mayhen_is_crafting.sg-khoa,
+            html.mayhen_is_crafting.w21-khoa {
+                overflow-y: auto !important;
                 overflow-x: hidden !important;
+                height: auto !important;
+                min-height: 100% !important;
+                position: static !important;
+                touch-action: pan-y !important;
+                overscroll-behavior-y: contain;
                 background-color: #FAF8F5 !important;
             }
-            /* Chống FOUC tuyệt đối: Khi đang nạp trang dệt, toàn bộ section & thẻ con được khóa ẩn 100%, không bao giờ lộ ra trước */
+            body.mayhen_is_crafting,
+            body.mayhen_is_crafting.no-scroll,
+            body.mayhen_is_crafting.is-locked,
+            body.mayhen_is_crafting.mayhen_no_scroll,
+            body.mayhen_is_crafting.sg-khoa,
+            body.mayhen_is_crafting.w21-khoa {
+                overflow-y: visible !important;
+                overflow-x: clip !important;
+                height: auto !important;
+                min-height: 100% !important;
+                position: static !important;
+                touch-action: pan-y !important;
+                background-color: #FAF8F5 !important;
+            }
+            /* Chống FOUC & chống lộ khung rỗng tuyệt đối trong chế độ tạo mới từ đầu */
             html.mayhen_crafting_preparing body > *:not(#mayhenCraftingCurtain),
             html.mayhen_crafting_preparing body .mayhen_invitation_root,
             html.mayhen_crafting_preparing body [class*="mayhen_invitation_root"],
@@ -197,6 +232,18 @@
             html.mayhen_crafting_preparing body section {
                 opacity: 0 !important;
                 visibility: hidden !important;
+            }
+            /* Chống nhấp nháy 3 mục mở rộng khi chuyển từ 7 → 10 mục */
+            html.mayhen_crafting_expand_preparing [data-mayhen-section*="dresscode"],
+            html.mayhen_crafting_expand_preparing [data-mayhen-section*="gift"],
+            html.mayhen_crafting_expand_preparing [data-mayhen-section*="ending"],
+            html.mayhen_crafting_expand_preparing [data-mayhen-section*="rsvp"],
+            html.mayhen_crafting_expand_preparing [data-mayhen-section*="signature"],
+            html.mayhen_crafting_expand_preparing .mayhen_invitation_dresscode,
+            html.mayhen_crafting_expand_preparing .mayhen_invitation_gift,
+            html.mayhen_crafting_expand_preparing .mayhen_invitation_ending,
+            html.mayhen_crafting_expand_preparing .mayhen_invitation_rsvp {
+                display: none !important;
             }
             /* Khóa triệt để các section chưa tạo: TUYỆT ĐỐI KHÔNG HIỂN THỊ TRƯỚC */
             html.mayhen_is_crafting .mayhen_crafting_section_waiting,
@@ -210,69 +257,96 @@
                 margin: 0 !important;
                 padding: 0 !important;
             }
-            /* Khóa mọi phần tử con chưa đến lượt dựng bên trong section đang tạo */
+            /* Khóa tuyệt đối mọi khối con chưa được AI sinh ra (không lộ viền/khung rỗng) */
+            html.mayhen_is_crafting .mayhen_ai_block_pending,
+            body.mayhen_is_crafting .mayhen_ai_block_pending {
+                display: none !important;
+            }
+            html.mayhen_is_crafting .mayhen_ai_cell_pending,
+            body.mayhen_is_crafting .mayhen_ai_cell_pending,
             html.mayhen_is_crafting .mayhen_crafting_unit.mayhen_is_hidden,
             body.mayhen_is_crafting .mayhen_crafting_unit.mayhen_is_hidden {
                 opacity: 0 !important;
                 visibility: hidden !important;
                 pointer-events: none !important;
             }
-            /* 2. RÈM LỤA ATELIER BAN ĐẦU (SILK CURTAIN CHỐNG FOUC NHẸ NHÀNG) */
+            /* 2. MÀN KHỞI ĐỘNG AI NEURAL ATELIER (ZERO-FLASH INITIAL CURTAIN) */
             #mayhenCraftingCurtain {
                 position: fixed;
-                top: 0;
-                left: 0;
+                inset: 0;
                 width: 100vw;
                 height: 100vh;
-                background: radial-gradient(circle at 50% 40%, #FFFDF9 0%, #F5EFEB 100%);
+                background:
+                    radial-gradient(rgba(166, 134, 87, 0.14) 1px, transparent 1px),
+                    radial-gradient(circle at 50% 38%, #FFFDF9 0%, #F4EDE4 100%);
+                background-size: 20px 20px, 100% 100%;
                 z-index: 999999;
                 display: flex;
                 flex-direction: column;
                 align-items: center;
                 justify-content: center;
-                gap: 16px;
-                transition: opacity 0.25s ease, visibility 0.25s ease;
+                gap: 14px;
+                transition: opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.36s ease;
                 pointer-events: none;
             }
             #mayhenCraftingCurtain.is-hidden {
                 opacity: 0 !important;
                 visibility: hidden !important;
             }
+            .mayhen_curtain_orb {
+                position: relative;
+                width: 58px;
+                height: 58px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+            .mayhen_curtain_ring {
+                position: absolute;
+                inset: 0;
+                border-radius: 50%;
+                border: 1.5px solid rgba(197, 168, 128, 0.28);
+                border-top-color: #A68657;
+                border-right-color: #D4AF6A;
+                animation: mayhenOrbSpin 1.3s linear infinite;
+            }
             .mayhen_curtain_crest {
-                font-size: 26px;
+                font-size: 22px;
                 color: #9C7A4A;
                 line-height: 1;
-                animation: mayhenCrestPulse 2s infinite ease-in-out;
+                animation: mayhenCrestPulse 1.8s infinite ease-in-out;
             }
             .mayhen_curtain_brand {
-                font-family: 'Cormorant Garamond', Georgia, serif;
-                font-size: 20px;
+                font-family: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
+                font-size: 19px;
                 font-weight: 600;
-                letter-spacing: 4px;
+                letter-spacing: 3.6px;
                 color: #1F1D1A;
                 text-transform: uppercase;
             }
             .mayhen_curtain_line {
-                width: 48px;
+                width: 52px;
                 height: 1px;
                 background: linear-gradient(90deg, transparent, #C5A880, transparent);
             }
             .mayhen_curtain_status {
                 font-family: 'Inter', -apple-system, sans-serif;
-                font-size: 11px;
+                font-size: 11.5px;
                 font-weight: 500;
-                letter-spacing: 1.5px;
-                color: #7A726A;
-                text-transform: uppercase;
-                animation: mayhenTextBreathe 1.8s infinite ease-in-out;
+                letter-spacing: 0.6px;
+                color: #6B6258;
+                animation: mayhenTextBreathe 1.6s infinite ease-in-out;
+            }
+            @keyframes mayhenOrbSpin {
+                to { transform: rotate(360deg); }
             }
             @keyframes mayhenCrestPulse {
-                0%, 100% { transform: scale(0.92); opacity: 0.65; }
+                0%, 100% { transform: scale(0.9); opacity: 0.65; }
                 50% { transform: scale(1.18); opacity: 1; filter: drop-shadow(0 0 10px rgba(197, 168, 128, 0.75)); }
             }
             @keyframes mayhenTextBreathe {
-                0%, 100% { opacity: 0.45; }
-                50% { opacity: 0.95; }
+                0%, 100% { opacity: 0.55; }
+                50% { opacity: 1; }
             }
         </style>
     @endif
@@ -496,14 +570,17 @@
     {{-- Favicon --}}
     @include('client.components.favicon')
 </head>
-<body class="@yield('body_class') {{ $isEmbed ? 'mayhen_embed_mode mayhen_template_auto_opened' : '' }} {{ $isStudioEditorMode ? 'mayhen_studio_v3_editor' : '' }} {{ (request()->boolean('crafting') || request()->filled('recraft_section')) ? 'mayhen_is_crafting' : '' }} {{ !empty($colorTheme) ? 'mayhen_palette_' . $colorTheme : '' }}" data-mayhen-invitation-config="{{ json_encode($invConfig ?: new stdClass(), JSON_UNESCAPED_UNICODE) }}" data-palette="{{ $colorTheme }}" @yield('body_attributes')>
-    @if(request()->boolean('crafting') && !request()->filled('recraft_section'))
-        {{-- RÈM LỤA KHỞI TẠO DỆT THIỆP (INITIAL ATELIER CURTAIN) --}}
+<body class="@yield('body_class') {{ $isEmbed ? 'mayhen_embed_mode mayhen_template_auto_opened' : '' }} {{ $isStudioEditorMode ? 'mayhen_studio_v3_editor' : '' }} {{ $isAnyCrafting ? 'mayhen_is_crafting' : '' }} {{ !empty($colorTheme) ? 'mayhen_palette_' . $colorTheme : '' }}" data-mayhen-invitation-config="{{ json_encode($invConfig ?: new stdClass(), JSON_UNESCAPED_UNICODE) }}" data-palette="{{ $colorTheme }}" @yield('body_attributes')>
+    @if($isFullCrafting && !request()->filled('recraft_section'))
+        {{-- MÀN KHỞI ĐỘNG AI NEURAL ATELIER (ZERO-FLASH INITIAL CURTAIN) --}}
         <div id="mayhenCraftingCurtain" aria-hidden="true">
-            <span class="mayhen_curtain_crest">✦</span>
+            <div class="mayhen_curtain_orb">
+                <span class="mayhen_curtain_ring"></span>
+                <span class="mayhen_curtain_crest">✦</span>
+            </div>
             <div class="mayhen_curtain_brand">{{ $brandName }}</div>
             <div class="mayhen_curtain_line"></div>
-            <div class="mayhen_curtain_status">Đang dệt tác phẩm độc bản...</div>
+            <div class="mayhen_curtain_status">AI đang phân tích phong cách &amp; khởi tạo bản thiết kế...</div>
         </div>
     @endif
 
@@ -594,7 +671,7 @@
     </script>
     @stack('scripts')
     <script type="module" src="{{ asset_v('assets/client/js/common/invitation-config.js') }}"></script>
-    @if(request()->boolean('crafting') || request()->filled('recraft_section'))
+    @if($isAnyCrafting || $isEmbed)
         <script src="{{ asset_v('assets/client/js/pages/native-crafting-presenter.js') }}"></script>
     @endif
 </body>

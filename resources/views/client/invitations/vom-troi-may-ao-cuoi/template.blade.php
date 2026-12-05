@@ -32,7 +32,9 @@
         || in_array(request()->query('mode'), ['editor', 'showcase', 'home', 'preview_card', 'iframe'], true);
     $autoOpened = $isEmbed || request()->boolean('opened');
     $invCfgArr = isset($invitation) && is_array($invitation->custom_config) ? $invitation->custom_config : [];
-    $isCuratedSeven = !empty($isCuratedSeven) || !empty($invCfgArr['is_curated_seven']) || !empty($invCfgArr['is_curated']);
+    $isCuratedSeven = isset($isCuratedSeven)
+        ? (bool) $isCuratedSeven
+        : (array_key_exists('is_curated_seven', $invCfgArr) ? (bool) $invCfgArr['is_curated_seven'] : !empty($invCfgArr['is_curated']));
 
     // 1. Couple & Opening Identity
     $groomName = trim((string) ($wedding?->groom_name ?? ($extraData['groom_name'] ?? 'Minh Tiến')));

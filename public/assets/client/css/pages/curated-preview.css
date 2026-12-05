@@ -65,6 +65,8 @@ html, body.mayhen_curated_preview_body {
     align-items: center;
     gap: 10px;
     min-width: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
 }
 
 .mayhen_curated_btn_back {
@@ -140,7 +142,20 @@ html, body.mayhen_curated_preview_body {
 }
 
 @media (min-width: 1160px) {
-    .mayhen_curated_info_pill { display: flex; }
+    .mayhen_curated_info_pill { display: flex; min-width: 0; overflow: hidden; }
+}
+
+/* Tránh đè chữ giữa pill thông tin và thanh tiến trình AI ở màn hình laptop 1160px–1540px */
+@media (max-width: 1540px) {
+    .mayhen_curated_topbar.is_crafting .mayhen_curated_info_pill {
+        display: none !important;
+    }
+}
+@media (max-width: 1360px) {
+    .mayhen_curated_info_pill .info_tag,
+    .mayhen_curated_info_pill .info_sep:first-of-type {
+        display: none;
+    }
 }
 
 .mayhen_curated_info_pill .info_names {
@@ -170,10 +185,27 @@ html, body.mayhen_curated_preview_body {
     align-items: center;
     justify-content: center;
     min-width: 0;
+    flex-shrink: 0;
 }
 
 .mayhen_curated_topbar.is_crafting .mayhen_curated_viewport_switcher {
     display: none !important;
+}
+
+/* Chế độ chuyển đổi mềm 7↔10 mục: chỉ làm dịu nút chuyển quy mô, giữ nguyên khung xem trước tương tác cuộn 100% */
+.mayhen_curated_preview_page.is_ai_transitioning #layoutModeToggle {
+    opacity: 0.62;
+    pointer-events: none;
+}
+
+/* Đảm bảo khung xem thử luôn sáng rõ & cuộn tự do 100% kể cả khi AI đang tạo */
+.mayhen_curated_preview_page.is_crafting_locked .mayhen_curated_stage_area,
+.mayhen_curated_preview_page.is_crafting_locked .phone_screen,
+.mayhen_curated_preview_page.is_crafting_locked .curated_preview_iframe {
+    opacity: 1 !important;
+    filter: none !important;
+    pointer-events: auto !important;
+    cursor: auto !important;
 }
 
 /* ==========================================================================
@@ -252,6 +284,17 @@ html, body.mayhen_curated_preview_body {
     white-space: nowrap;
 }
 .mayhen_curated_crafting_pill.is-active { display: inline-flex; }
+.mayhen_curated_crafting_pill.is-prune {
+    background: #FDF2F4;
+    border-color: rgba(185, 58, 72, 0.42);
+    color: #9A2B3D;
+}
+.mayhen_curated_crafting_pill.is-prune .crafting_spinner {
+    background: #C13A51;
+}
+.mayhen_curated_crafting_pill.is-prune .crafting_progress_bar {
+    background: linear-gradient(90deg, #D9536F, #9A2B3D);
+}
 .crafting_spinner {
     width: 7px;
     height: 7px;
@@ -913,6 +956,31 @@ html, body.mayhen_curated_preview_body {
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    transition: box-shadow 0.45s ease;
+}
+
+/* Quầng sáng hào quang AI quanh khung máy khi AI đang kiến tạo hoặc mở rộng/thu gọn mục */
+.mayhen_curated_preview_page.is_crafting_locked .mayhen_curated_phone_bezel,
+.mayhen_curated_preview_page.is_ai_transitioning .mayhen_curated_phone_bezel {
+    box-shadow:
+        0 26px 64px rgba(28, 25, 23, 0.2),
+        0 0 0 2px rgba(207, 168, 96, 0.72),
+        0 0 38px rgba(197, 168, 128, 0.32);
+    animation: mayhenAiBezelPulse 2.2s ease-in-out infinite;
+}
+@keyframes mayhenAiBezelPulse {
+    0%, 100% {
+        box-shadow:
+            0 24px 60px rgba(28, 25, 23, 0.18),
+            0 0 0 1.5px rgba(207, 168, 96, 0.55),
+            0 0 26px rgba(197, 168, 128, 0.22);
+    }
+    50% {
+        box-shadow:
+            0 28px 68px rgba(28, 25, 23, 0.22),
+            0 0 0 2.5px rgba(224, 190, 122, 0.92),
+            0 0 46px rgba(207, 168, 96, 0.42);
+    }
 }
 
 .mayhen_curated_phone_wrapper.viewport-desktop .mayhen_curated_phone_bezel {
