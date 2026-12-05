@@ -700,6 +700,9 @@ Route::prefix('api/metaverse/{slug}')->name('metaverse.api.')->group(function ()
     Route::post('/emote', [MetaverseRealtimeController::class, 'emote'])
         ->middleware('throttle:60,1')
         ->name('emote');
+    Route::post('/dj-deck', [MetaverseRealtimeController::class, 'controlDjDeck'])
+        ->middleware('throttle:60,1')
+        ->name('dj_deck.control');
     Route::post('/social/request', [MetaverseRealtimeController::class, 'requestConversation'])
         ->middleware('throttle:30,1')
         ->name('social.request');

@@ -1805,12 +1805,280 @@
     border-top: 1px solid rgba(255, 240, 220, 0.10);
 }
 
+/* Contextual On-Stage DJ Dance Bar & Live Shared DJ Music Deck */
+.mayhen_mv_dock_btn--dj {
+    background: linear-gradient(135deg, rgba(109, 40, 217, 0.85), rgba(219, 39, 119, 0.82));
+    border-color: rgba(244, 114, 182, 0.65);
+    color: #ffffff;
+}
+
+.mayhen_mv_dj_stage_bar {
+    position: absolute;
+    left: 50%;
+    bottom: 78px;
+    transform: translateX(-50%);
+    z-index: 23;
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 7px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: rgba(16, 9, 24, 0.90);
+    border: 1px solid rgba(192, 132, 252, 0.68);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), 0 0 22px rgba(168, 85, 247, 0.35);
+    backdrop-filter: blur(10px);
+    max-width: calc(100% - 24px);
+}
+
+.mayhen_mv_dj_stage_status {
+    font-size: 12px;
+    font-weight: 700;
+    color: #e9d5ff;
+    padding: 0 6px;
+    white-space: nowrap;
+}
+
+.mayhen_mv_dj_btn {
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.10);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: transform 0.12s ease, background 0.15s ease;
+}
+
+.mayhen_mv_dj_btn:hover {
+    transform: translateY(-1px);
+    background: rgba(255, 255, 255, 0.18);
+}
+
+.mayhen_mv_dj_btn--neon {
+    background: linear-gradient(135deg, #06b6d4 0%, #8b5cf6 52%, #ec4899 100%);
+    border-color: rgba(255, 255, 255, 0.45);
+    box-shadow: 0 4px 16px rgba(236, 72, 153, 0.42);
+}
+
+.mayhen_mv_dj_btn--gold {
+    background: linear-gradient(135deg, #b58946, #d4af37);
+    color: #1f1408;
+    border-color: rgba(254, 243, 199, 0.6);
+}
+
+.mayhen_mv_dj_btn--stop {
+    background: rgba(220, 38, 38, 0.28);
+    border-color: rgba(248, 113, 113, 0.55);
+    color: #fecaca;
+}
+
+.mayhen_mv_dj_deck_drawer {
+    width: min(410px, calc(100vw - 24px));
+    top: 66px;
+    bottom: 132px;
+    max-height: calc(100dvh - 198px);
+    z-index: 34;
+}
+
+.mayhen_mv_dj_deck_body {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.mayhen_mv_dj_now_card {
+    padding: 14px;
+    border-radius: 14px;
+    background: linear-gradient(155deg, rgba(64, 20, 74, 0.82), rgba(22, 12, 26, 0.94));
+    border: 1px solid rgba(192, 132, 252, 0.42);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.mayhen_mv_dj_now_top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.mayhen_mv_dj_now_total {
+    font-size: 11.5px;
+    color: #d8b4fe;
+}
+
+.mayhen_mv_dj_now_title {
+    font-size: 15px;
+    color: #ffffff;
+    line-height: 1.35;
+}
+
+.mayhen_mv_dj_now_artist {
+    font-size: 12px;
+    color: #f5d0fe;
+}
+
+.mayhen_mv_dj_now_by {
+    font-size: 11px;
+    color: #cbd5e1;
+}
+
+.mayhen_mv_dj_seek_wrap {
+    margin-top: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.mayhen_mv_dj_seek {
+    width: 100%;
+    accent-color: #ec4899;
+    cursor: pointer;
+}
+
+.mayhen_mv_dj_time_row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11.5px;
+    font-family: monospace;
+    color: #f3e8ff;
+}
+
+.mayhen_mv_dj_transport {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+    flex-wrap: wrap;
+}
+
+.mayhen_mv_dj_ctrl {
+    padding: 7px 11px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.10);
+    color: #ffffff;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.mayhen_mv_dj_ctrl--play {
+    background: linear-gradient(135deg, #06b6d4, #8b5cf6);
+    border-color: rgba(255, 255, 255, 0.42);
+}
+
+.mayhen_mv_dj_vol_wrap {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 13px;
+}
+
+.mayhen_mv_dj_vol {
+    width: 72px;
+    accent-color: #38bdf8;
+    cursor: pointer;
+}
+
+.mayhen_mv_dj_list_head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12.5px;
+    color: #f5d08a;
+}
+
+.mayhen_mv_dj_list_head small {
+    font-size: 11px;
+    color: #cab9af;
+}
+
+.mayhen_mv_dj_playlist {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 44vh;
+    overflow-y: auto;
+    padding-right: 2px;
+}
+
+.mayhen_mv_dj_track_item {
+    width: 100%;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 11px;
+    border-radius: 11px;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    background: rgba(255, 255, 255, 0.04);
+    color: #fbf7f0;
+    cursor: pointer;
+    transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.mayhen_mv_dj_track_item:hover {
+    background: rgba(168, 85, 247, 0.16);
+    border-color: rgba(192, 132, 252, 0.45);
+}
+
+.mayhen_mv_dj_track_item.is-playing {
+    background: linear-gradient(135deg, rgba(6, 182, 212, 0.22), rgba(236, 72, 153, 0.22));
+    border-color: rgba(244, 114, 182, 0.72);
+}
+
+.mayhen_mv_dj_track_info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.mayhen_mv_dj_track_info strong {
+    font-size: 12.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mayhen_mv_dj_track_info small {
+    font-size: 11px;
+    color: #ccb9c4;
+}
+
+.mayhen_mv_dj_track_dur {
+    font-family: monospace;
+    font-size: 11.5px;
+    color: #f5d08a;
+    flex-shrink: 0;
+}
+
+.mayhen_mv_dj_yt_host {
+    position: fixed;
+    left: -9999px;
+    top: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    pointer-events: none;
+}
+
 @media (max-width: 860px) {
     .mayhen_mv_lobby_card { grid-template-columns: 1fr; }
     .mayhen_mv_form_row, .mayhen_mv_avatar_grid { grid-template-columns: 1fr; }
     .mayhen_mv_minimap_wrap { display: none; }
     .mayhen_mv_voice_bar { top: auto; bottom: 132px; left: 12px; right: 12px; }
-    .mayhen_mv_photobooth_bar { bottom: 118px; border-radius: 16px; }
+    .mayhen_mv_photobooth_bar,
+    .mayhen_mv_dj_stage_bar { bottom: 118px; border-radius: 16px; }
     .mayhen_mv_npc_actions { flex-wrap: wrap; justify-content: center; border-radius: 14px; }
 }
 

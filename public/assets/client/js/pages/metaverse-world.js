@@ -1,4 +1,4 @@
-import { MayHenVirtualVenueViewer } from '/assets/virtual-venues/royal-crimson-marquee/v1/mayhen-webgl-glb-viewer.js?v=20261205-ledbar11';
+import { MayHenVirtualVenueViewer } from '/assets/virtual-venues/royal-crimson-marquee/v1/mayhen-webgl-glb-viewer.js?v=20261205-djstage12';
 import { MayhenSpatialVoiceEngine } from '/assets/client/js/pages/metaverse-spatial-audio.js';
 
 const root = document.querySelector('[data-mv-world]');
@@ -103,6 +103,25 @@ if (root && bootstrapEl) {
     const rightLedExpandBtn = root.querySelector('[data-mv-right-led-expand]');
     const videoModalEl = root.querySelector('[data-mv-video-modal]');
     const videoModalStageEl = root.querySelector('[data-mv-video-modal-stage]');
+    const djStageBarEl = root.querySelector('[data-mv-dj-stage-bar]');
+    const djStageStatusEl = root.querySelector('[data-mv-dj-stage-status]');
+    const djDanceBtn = root.querySelector('[data-mv-dj-dance-btn]');
+    const djGoStageBtn = root.querySelector('[data-mv-dj-go-stage]');
+    const djStopDanceBtn = root.querySelector('[data-mv-dj-stop-dance]');
+    const djDeckDrawerEl = root.querySelector('[data-mv-dj-deck-drawer]');
+    const djNowBadgeEl = root.querySelector('[data-mv-dj-now-badge]');
+    const djTotalMetaEl = root.querySelector('[data-mv-dj-total-meta]');
+    const djNowTitleEl = root.querySelector('[data-mv-dj-now-title]');
+    const djNowArtistEl = root.querySelector('[data-mv-dj-now-artist]');
+    const djUpdatedByEl = root.querySelector('[data-mv-dj-updated-by]');
+    const djSeekEl = root.querySelector('[data-mv-dj-seek]');
+    const djCurTimeEl = root.querySelector('[data-mv-dj-cur-time]');
+    const djDurTimeEl = root.querySelector('[data-mv-dj-dur-time]');
+    const djPlayToggleBtn = root.querySelector('[data-mv-dj-play-toggle]');
+    const djVolEl = root.querySelector('[data-mv-dj-vol]');
+    const djPlaylistEl = root.querySelector('[data-mv-dj-playlist]');
+    const djYtHostEl = root.querySelector('[data-mv-dj-yt-host]');
+    const audioChipBtn = root.querySelector('[data-mv-toggle-audio]');
     let lastCapturedPhoto = null;
     let photoBusy = false;
 
@@ -303,6 +322,8 @@ if (root && bootstrapEl) {
             rightLedMp4El.play().catch(() => {});
         }
         viewer?.setAudioDuckLevel(rightLedMuted ? 1.0 : 0.25);
+        djAudioState.duckFactor = rightLedMuted ? 1.0 : 0.20;
+        applyDjVolumeNow();
         updateRightLedMuteButton();
         showWorldToast(rightLedMuted ? '🔇 Đã tắt tiếng video màn hình LED phải.' : '🔊 Đang phát tiếng video cưới từ màn hình LED phải!');
     });
@@ -383,16 +404,410 @@ if (root && bootstrapEl) {
         if (e.target === albumModalEl) albumModalEl.hidden = true;
     });
 
+    const DJ_DANCE_STYLES = [
+        { id: 'dance_01', label: 'Hip-Hop Groove', icon: '🕺' },
+        { id: 'dance_02', label: 'Club Bounce', icon: '💃' },
+        { id: 'dance_03', label: 'Rave Hands-Up', icon: '🔥' },
+        { id: 'dance_04', label: 'Disco Fever', icon: '🪩' },
+        { id: 'dance_05', label: 'Shuffle Beat', icon: '⚡' },
+        { id: 'dance_06', label: 'Funky Wave', icon: '🎵' },
+        { id: 'dance_07', label: 'Pop Freestyle', icon: '🎶' },
+        { id: 'dance_08', label: 'House Step', icon: '🌟' },
+        { id: 'dance_09', label: 'Latin Groove', icon: '💫' },
+        { id: 'dance_10', label: 'Electro Vibe', icon: '🎧' },
+        { id: 'dance_11', label: 'Party Swing', icon: '🎉' },
+        { id: 'dance_12', label: 'Starlight Spin', icon: '✨' },
+        { id: 'dance_13', label: 'Bass Drop', icon: '💥' },
+        { id: 'dance_14', label: 'Neon Flow', icon: '🌈' },
+        { id: 'dance_15', label: 'VIP Finale', icon: '🥂' },
+    ];
+    const DJ_DANCE_STYLE_MAP = new Map(DJ_DANCE_STYLES.map((s) => [s.id, s]));
+
     const EMOTE_ICONS = {
         wave: '👋',
         clap: '👏',
         handshake: '🤝',
         dance: '💃',
+        ...Object.fromEntries(DJ_DANCE_STYLES.map((s) => [s.id, s.icon])),
         bow: '🙇',
         heart: '❤️',
         toast: '🥂',
         photo: '📸',
     };
+
+    let activeDanceStyleId = null;
+    let lastPickedDanceId = null;
+
+    const pickRandomDanceStyle = () => {
+        const pool = DJ_DANCE_STYLES.filter((s) => s.id !== lastPickedDanceId);
+        let rand = Math.random();
+        try {
+            const arr = new Uint32Array(1);
+            crypto.getRandomValues(arr);
+            rand = arr[0] / 4294967296;
+        } catch {}
+        const chosen = pool[Math.floor(rand * pool.length)] || DJ_DANCE_STYLES[0];
+        lastPickedDanceId = chosen.id;
+        return chosen;
+    };
+
+    // Shared Live DJ Music Deck Engine (MP3/WAV/OGG + Multi-Hour YouTube Nonstop Sets, Synced Across ALL Guests!)
+    const fmtClockSec = (rawSec) => {
+        const s = Math.max(0, Math.floor(Number(rawSec) || 0));
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const r = s % 60;
+        if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+        return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    };
+
+    const djAudioState = {
+        snapshot: config.initial_dj_deck || null,
+        playlist: Array.isArray(config.initial_dj_deck?.playlist) ? config.initial_dj_deck.playlist : [],
+        lastRevision: -1,
+        lastTrackId: null,
+        lastPlaylistSig: '',
+        soundEnabled: false,
+        userVolume: 0.70,
+        duckFactor: 1.0,
+        scrubbing: false,
+        audioEl: null,
+        ytIframeEl: null,
+        ytLoadedId: null,
+        lastSyncAnchorLocalMs: Date.now(),
+        lastSyncPosSec: 0,
+    };
+
+    const sendDjYtCmd = (func, args = []) => {
+        if (!djAudioState.ytIframeEl?.contentWindow) return;
+        try {
+            djAudioState.ytIframeEl.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
+        } catch {}
+    };
+
+    const getEffectiveDjVolume = () => Math.max(0, Math.min(1, djAudioState.userVolume * djAudioState.duckFactor));
+
+    const applyDjVolumeNow = () => {
+        const eff = djAudioState.soundEnabled ? getEffectiveDjVolume() : 0;
+        if (djAudioState.audioEl) {
+            djAudioState.audioEl.volume = eff;
+            djAudioState.audioEl.muted = !djAudioState.soundEnabled;
+        }
+        if (djAudioState.ytIframeEl) {
+            if (!djAudioState.soundEnabled) {
+                sendDjYtCmd('mute');
+            } else {
+                sendDjYtCmd('unMute');
+                sendDjYtCmd('setVolume', [Math.round(eff * 100)]);
+            }
+        }
+    };
+
+    const updateAudioChipLabel = () => {
+        if (!audioChipBtn) return;
+        const hasDeck = Boolean(djAudioState.snapshot?.has_tracks);
+        if (hasDeck) {
+            audioChipBtn.textContent = djAudioState.soundEnabled ? '🔊 Đang phát DJ' : '🔇 Bật Nhạc DJ';
+        } else {
+            audioChipBtn.textContent = viewer?.audioEnabled ? '🔊 Đang phát' : '🔇 Tắt nhạc';
+        }
+    };
+
+    const stopDjYoutubeAudio = () => {
+        if (djYtHostEl) djYtHostEl.innerHTML = '';
+        djAudioState.ytIframeEl = null;
+        djAudioState.ytLoadedId = null;
+    };
+
+    const stopDjHtmlAudio = () => {
+        if (djAudioState.audioEl) {
+            try { djAudioState.audioEl.pause(); } catch {}
+        }
+    };
+
+    const estimateLiveDeckPosSec = () => {
+        const snap = djAudioState.snapshot;
+        if (!snap || !snap.current_track) return 0;
+        const dur = Math.max(15, Number(snap.current_track.duration_seconds || 210));
+        if (!snap.is_playing) return Math.min(dur, Math.max(0, djAudioState.lastSyncPosSec));
+        const dt = Math.max(0, (Date.now() - djAudioState.lastSyncAnchorLocalMs) / 1000);
+        return Math.min(dur, Math.max(0, djAudioState.lastSyncPosSec + dt));
+    };
+
+    const syncDjAudioPlayback = (forceSeek = false) => {
+        const snap = djAudioState.snapshot;
+        const track = snap?.current_track || null;
+        if (!snap?.has_tracks || !track) {
+            stopDjHtmlAudio();
+            stopDjYoutubeAudio();
+            viewer?.setExternalAudioActive(false);
+            updateAudioChipLabel();
+            return;
+        }
+
+        viewer?.setExternalAudioActive(true);
+        const targetPos = estimateLiveDeckPosSec();
+        const shouldPlay = Boolean(snap.is_playing) && djAudioState.soundEnabled;
+
+        if (track.source_type === 'youtube' && track.youtube_id) {
+            stopDjHtmlAudio();
+            if (!djAudioState.soundEnabled) {
+                stopDjYoutubeAudio();
+                updateAudioChipLabel();
+                return;
+            }
+            if (djAudioState.ytLoadedId !== track.youtube_id && djYtHostEl) {
+                djYtHostEl.innerHTML = '';
+                const vid = encodeURIComponent(track.youtube_id);
+                const startSec = Math.max(0, Math.floor(targetPos));
+                const origin = encodeURIComponent(window.location.origin);
+                const iframe = document.createElement('iframe');
+                iframe.src = `https://www.youtube.com/embed/${vid}?autoplay=${shouldPlay ? 1 : 0}&start=${startSec}&controls=0&playsinline=1&rel=0&enablejsapi=1&origin=${origin}`;
+                iframe.allow = 'autoplay; encrypted-media';
+                iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+                iframe.addEventListener('load', () => {
+                    applyDjVolumeNow();
+                    sendDjYtCmd(shouldPlay ? 'playVideo' : 'pauseVideo');
+                });
+                djYtHostEl.appendChild(iframe);
+                djAudioState.ytIframeEl = iframe;
+                djAudioState.ytLoadedId = track.youtube_id;
+            } else if (djAudioState.ytIframeEl) {
+                if (forceSeek) {
+                    sendDjYtCmd('seekTo', [Math.floor(targetPos), true]);
+                }
+                sendDjYtCmd(shouldPlay ? 'playVideo' : 'pauseVideo');
+                applyDjVolumeNow();
+            }
+            updateAudioChipLabel();
+            return;
+        }
+
+        // Direct MP3 / M4A / WAV / OGG Track
+        stopDjYoutubeAudio();
+        if (!djAudioState.audioEl) {
+            const a = document.createElement('audio');
+            a.preload = 'auto';
+            a.crossOrigin = 'anonymous';
+            djAudioState.audioEl = a;
+        }
+        const a = djAudioState.audioEl;
+        const resolvedUrl = new URL(track.url, window.location.origin).href;
+        const trackChanged = a.dataset.trackUrl !== resolvedUrl;
+        if (trackChanged) {
+            a.dataset.trackUrl = resolvedUrl;
+            a.src = resolvedUrl;
+            a.addEventListener('loadedmetadata', () => {
+                const dur = Number.isFinite(a.duration) && a.duration > 1 ? a.duration : targetPos + 10;
+                const clamped = Math.max(0, Math.min(dur - 0.5, estimateLiveDeckPosSec()));
+                try { a.currentTime = clamped; } catch {}
+                if (djAudioState.soundEnabled && djAudioState.snapshot?.is_playing) {
+                    a.play().catch(() => {});
+                }
+            }, { once: true });
+        } else if (a.readyState >= 1) {
+            const drift = Math.abs((a.currentTime || 0) - targetPos);
+            if (forceSeek || drift > 2.2) {
+                const dur = Number.isFinite(a.duration) && a.duration > 1 ? a.duration : targetPos + 10;
+                try { a.currentTime = Math.max(0, Math.min(dur - 0.5, targetPos)); } catch {}
+            }
+        }
+        applyDjVolumeNow();
+        if (shouldPlay) {
+            a.play().catch(() => {});
+        } else {
+            a.pause();
+        }
+        updateAudioChipLabel();
+    };
+
+    const renderDjDeckUi = () => {
+        const snap = djAudioState.snapshot;
+        const track = snap?.current_track || null;
+        if (djTotalMetaEl) {
+            djTotalMetaEl.textContent = snap?.has_tracks
+                ? `${snap.total_tracks || djAudioState.playlist.length} bài • ${snap.total_duration_formatted || '00:00'}`
+                : 'Chưa có bài nhạc';
+        }
+        if (djNowBadgeEl) {
+            djNowBadgeEl.textContent = snap?.is_playing ? '● ĐANG PHÁT ĐỒNG BỘ' : '⏸ ĐANG TẠM DỪNG';
+        }
+        if (djNowTitleEl) {
+            djNowTitleEl.textContent = track ? track.title : 'Admin chưa thêm nhạc vào danh sách';
+        }
+        if (djNowArtistEl) {
+            djNowArtistEl.textContent = track
+                ? `${track.artist || 'DJ Mây Hẹn'} • ${track.category_label || 'DJ'} • ${track.bpm || 124} BPM`
+                : 'Vào Admin -> Nhạc DJ & Sảnh 3D để thêm danh sách nhạc';
+        }
+        if (djUpdatedByEl) {
+            djUpdatedByEl.textContent = snap?.updated_by_name
+                ? `Điều khiển gần nhất: ${snap.updated_by_name}`
+                : '';
+        }
+        if (djPlayToggleBtn) {
+            djPlayToggleBtn.textContent = snap?.is_playing ? '⏸ Tạm dừng' : '▶ Phát tiếp';
+        }
+
+        const dur = Math.max(15, Number(track?.duration_seconds || 210));
+        const livePos = estimateLiveDeckPosSec();
+        if (djSeekEl && !djAudioState.scrubbing) {
+            djSeekEl.max = String(dur);
+            djSeekEl.value = String(Math.floor(livePos));
+        }
+        if (djCurTimeEl && !djAudioState.scrubbing) {
+            djCurTimeEl.textContent = fmtClockSec(livePos);
+        }
+        if (djDurTimeEl) {
+            djDurTimeEl.textContent = fmtClockSec(dur);
+        }
+
+        if (djPlaylistEl) {
+            const sig = `${track?.id || 0}|${djAudioState.playlist.map((t) => `${t.id}:${t.title}:${t.duration_seconds}`).join(',')}`;
+            if (sig !== djAudioState.lastPlaylistSig) {
+                djAudioState.lastPlaylistSig = sig;
+                djPlaylistEl.innerHTML = '';
+                if (!djAudioState.playlist.length) {
+                    const empty = document.createElement('p');
+                    empty.className = 'mayhen_mv_shop_note';
+                    empty.textContent = 'Chưa có bài nhạc nào. Admin có thể tải lên danh sách nhạc trong trang quản trị.';
+                    djPlaylistEl.appendChild(empty);
+                } else {
+                    djAudioState.playlist.forEach((item, idx) => {
+                        const isCur = track && Number(track.id) === Number(item.id);
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = `mayhen_mv_dj_track_item${isCur ? ' is-playing' : ''}`;
+
+                        const info = document.createElement('div');
+                        info.className = 'mayhen_mv_dj_track_info';
+                        const strong = document.createElement('strong');
+                        strong.textContent = `${isCur ? '▶ ' : `${idx + 1}. `}${item.title}`;
+                        const small = document.createElement('small');
+                        const srcTag = item.source_type === 'youtube' ? 'YouTube' : 'Audio';
+                        small.textContent = `${item.artist || 'DJ Mây Hẹn'} • ${srcTag}`;
+                        info.append(strong, small);
+
+                        const durSpan = document.createElement('span');
+                        durSpan.className = 'mayhen_mv_dj_track_dur';
+                        durSpan.textContent = item.duration_formatted || fmtClockSec(item.duration_seconds);
+
+                        btn.append(info, durSpan);
+                        btn.addEventListener('click', () => {
+                            djAudioState.soundEnabled = true;
+                            sendDjDeckAction('select', { track_id: item.id, position_sec: 0 });
+                        });
+                        djPlaylistEl.appendChild(btn);
+                    });
+                }
+            }
+        }
+    };
+
+    const applyDjDeckSnapshot = (snap, fromUserAction = false) => {
+        if (!snap || typeof snap !== 'object') return;
+        const prevRev = djAudioState.lastRevision;
+        const prevTrackId = djAudioState.lastTrackId;
+        djAudioState.snapshot = snap;
+        if (Array.isArray(snap.playlist)) {
+            djAudioState.playlist = snap.playlist;
+        }
+        djAudioState.lastSyncPosSec = Number(snap.position_sec || 0);
+        djAudioState.lastSyncAnchorLocalMs = Date.now();
+
+        const revChanged = Number(snap.revision || 0) !== prevRev;
+        const trackChanged = Number(snap.track_id || 0) !== prevTrackId;
+        djAudioState.lastRevision = Number(snap.revision || 0);
+        djAudioState.lastTrackId = Number(snap.track_id || 0);
+
+        if (!fromUserAction && prevRev > 0 && revChanged && snap.updated_by_name && snap.updated_by_name !== session?.display_name && snap.current_track) {
+            showWorldToast(`🎧 ${snap.updated_by_name} vừa chỉnh bàn nhạc: "${snap.current_track.title}" (${fmtClockSec(snap.position_sec)})`);
+        }
+
+        renderDjDeckUi();
+        syncDjAudioPlayback(revChanged || trackChanged || fromUserAction);
+    };
+
+    const sendDjDeckAction = async (action, extra = {}) => {
+        if (!config.endpoints?.dj_deck_control || !session?.access_token) return;
+        try {
+            const res = await fetch(config.endpoints.dj_deck_control, {
+                method: 'POST',
+                headers: authHeaders(),
+                body: JSON.stringify({ action, ...extra }),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.ok) {
+                showWorldToast(data.message || 'Không thể điều khiển bàn nhạc lúc này.');
+                return;
+            }
+            if (data.dj_deck) {
+                applyDjDeckSnapshot(data.dj_deck, true);
+            }
+            if (data.message) showWorldToast(data.message);
+        } catch {
+            showWorldToast('Lỗi kết nối khi điều khiển bàn nhạc DJ.');
+        }
+    };
+
+    setInterval(() => {
+        if (!djAudioState.snapshot?.has_tracks || !djAudioState.snapshot?.is_playing) return;
+        if (djDeckDrawerEl && !djDeckDrawerEl.hidden && !djAudioState.scrubbing) {
+            const livePos = estimateLiveDeckPosSec();
+            if (djSeekEl) djSeekEl.value = String(Math.floor(livePos));
+            if (djCurTimeEl) djCurTimeEl.textContent = fmtClockSec(livePos);
+        }
+    }, 500);
+
+    const openDjDeckDrawer = () => {
+        if (!djDeckDrawerEl) return;
+        djDeckDrawerEl.hidden = false;
+        if (!djAudioState.soundEnabled && djAudioState.snapshot?.has_tracks) {
+            djAudioState.soundEnabled = true;
+            syncDjAudioPlayback(false);
+        }
+        renderDjDeckUi();
+    };
+
+    root.querySelector('[data-mv-open-dj-deck]')?.addEventListener('click', () => {
+        if (djDeckDrawerEl && !djDeckDrawerEl.hidden) djDeckDrawerEl.hidden = true;
+        else openDjDeckDrawer();
+    });
+    root.querySelector('[data-mv-dj-stage-open-deck]')?.addEventListener('click', openDjDeckDrawer);
+    root.querySelector('[data-mv-close-dj-deck]')?.addEventListener('click', () => {
+        if (djDeckDrawerEl) djDeckDrawerEl.hidden = true;
+    });
+    root.querySelector('[data-mv-dj-prev]')?.addEventListener('click', () => {
+        djAudioState.soundEnabled = true;
+        sendDjDeckAction('prev');
+    });
+    root.querySelector('[data-mv-dj-next]')?.addEventListener('click', () => {
+        djAudioState.soundEnabled = true;
+        sendDjDeckAction('next');
+    });
+    djPlayToggleBtn?.addEventListener('click', () => {
+        djAudioState.soundEnabled = true;
+        sendDjDeckAction('toggle_play');
+    });
+    djSeekEl?.addEventListener('input', () => {
+        djAudioState.scrubbing = true;
+        if (djCurTimeEl) djCurTimeEl.textContent = fmtClockSec(djSeekEl.value);
+    });
+    djSeekEl?.addEventListener('change', () => {
+        djAudioState.scrubbing = false;
+        djAudioState.soundEnabled = true;
+        sendDjDeckAction('seek', { position_sec: Number(djSeekEl.value || 0) });
+    });
+    djVolEl?.addEventListener('input', () => {
+        djAudioState.userVolume = Math.max(0, Math.min(1, Number(djVolEl.value || 70) / 100));
+        if (djAudioState.userVolume > 0.01 && !djAudioState.soundEnabled) {
+            djAudioState.soundEnabled = true;
+            syncDjAudioPlayback(false);
+        } else {
+            applyDjVolumeNow();
+            updateAudioChipLabel();
+        }
+    });
 
     let session = null;
     let viewer = null;
@@ -558,6 +973,8 @@ if (root && bootstrapEl) {
         },
         onDuckChange: (factor) => {
             viewer?.setAudioDuckLevel(factor);
+            djAudioState.duckFactor = Number.isFinite(factor) ? factor : 1.0;
+            applyDjVolumeNow();
         },
         onStatus: (msg) => showWorldToast(msg),
     });
@@ -978,6 +1395,12 @@ if (root && bootstrapEl) {
                     ],
                 });
                 return;
+            case 'dj_open_deck':
+                openDjDeckDrawer();
+                return;
+            case 'dj_random_dance':
+                triggerRandomDance();
+                return;
             case 'dj_fireworks':
                 viewer?.triggerCelebrationBurst();
                 showWorldToast(`🔥 DJ Đêm Tiệc: "Đưa tay lên nào mọi người ơi! Chúc mừng ${coupleTitle}!"`);
@@ -986,18 +1409,15 @@ if (root && bootstrapEl) {
                 openNpcDialog({
                     avatarUrl: '/assets/virtual-venues/avatars/portraits/role_dj_artist.webp',
                     title: 'DJ Đêm Nhạc Gala Hoàng Gia',
-                    subtitle: 'After-Party • Ánh Sáng & Âm Thanh Sân Khấu',
+                    subtitle: 'After-Party • Sân Khấu Mở Rộng • 15 Điệu Nhảy & Bàn Nhạc Chung',
                     paragraphs: [
-                        `Sẵn sàng bùng nổ cùng đêm tiệc cưới của ${coupleTitle}! Hãy bấm Biểu Cảm -> 💃 Nhảy hoặc kích hoạt pháo hoa để hòa nhịp cùng đại sảnh nhé!`,
-                    ],
-                    listItems: [
-                        '🎵 Track 01: Royal Candlelight Violin Remix',
-                        '🎵 Track 02: Forever Love Deep House Sunset Mix',
-                        '🎵 Track 03: Champagne Toast Celebration Anthem',
+                        `Sẵn sàng bùng nổ cùng đêm tiệc cưới của ${coupleTitle}! Bước lên sân khấu mở rộng và bấm "💃 Nhảy Ngẫu Nhiên" — mỗi người sẽ được chọn ngẫu nhiên 1 trong 15 điệu nhảy chuyên nghiệp!`,
+                        'Đặc biệt: Ai cũng có thể mở "🎧 Bàn Nhạc DJ" để đổi bài trong danh sách nhạc Admin cài sẵn hoặc tua đến đoạn cao trào!',
                     ],
                     buttons: [
-                        { label: '🔥 Bắn Pháo Hoa Sân Khấu', primary: true, onClick: () => viewer?.triggerCelebrationBurst() },
-                        { label: '💃 Nhảy Ngay', gold: true, onClick: () => { viewer?.setLocalEmote('dance'); } },
+                        { label: '💃 Lên Sân Khấu Nhảy Ngay', primary: true, onClick: () => { viewer?.walkOntoDjStage(); triggerRandomDance(); } },
+                        { label: '🎧 Mở Bàn Nhạc (Đổi Bài / Tua)', gold: true, onClick: () => openDjDeckDrawer() },
+                        { label: '🔥 Bắn Pháo Hoa Sân Khấu', onClick: () => viewer?.triggerCelebrationBurst() },
                     ],
                 });
                 return;
@@ -1006,8 +1426,67 @@ if (root && bootstrapEl) {
         }
     };
 
-    // 4. Floating Projected 3D Peer Nameplates & Proximity Overhead NPC Action Buttons (Pooled DOM, zero innerHTML XSS)
-    const updateFloatingNameplates = (labels, photoboothStatus = null) => {
+    // 4. Floating Projected 3D Peer Nameplates, Photobooth Bar, On-Stage DJ Dance Bar & Proximity Overhead NPC Actions
+    const triggerRandomDance = async () => {
+        const style = pickRandomDanceStyle();
+        activeDanceStyleId = style.id;
+        if (viewer) {
+            if (cameraMode !== 'tpv') {
+                cameraMode = 'tpv';
+                viewer.setCameraMode('tpv');
+                if (camBtn) camBtn.textContent = '🧍 TPV';
+            }
+            viewer.setLocalAvatarMeta({ emote: style.id });
+            clearTimeout(localEmoteTimer);
+            localEmoteTimer = setTimeout(() => {
+                if (activeDanceStyleId === style.id) {
+                    activeDanceStyleId = null;
+                    viewer?.setLocalAvatarMeta({ emote: null });
+                }
+            }, 90000);
+        }
+        const styleIdx = DJ_DANCE_STYLES.findIndex((s) => s.id === style.id) + 1;
+        showWorldToast(`${style.icon} Đang nhảy: ${style.label} (${styleIdx}/${DJ_DANCE_STYLES.length}) — bấm "Đổi Điệu" để đổi kiểu!`);
+
+        if (config.endpoints?.emote && session?.access_token) {
+            try {
+                await fetch(config.endpoints.emote, {
+                    method: 'POST',
+                    headers: authHeaders(),
+                    body: JSON.stringify({ emote: style.id }),
+                });
+            } catch {}
+        }
+    };
+
+    const stopLocalDance = async (syncServer = true) => {
+        activeDanceStyleId = null;
+        clearTimeout(localEmoteTimer);
+        viewer?.setLocalAvatarMeta({ emote: null });
+        if (syncServer && config.endpoints?.emote && session?.access_token) {
+            try {
+                await fetch(config.endpoints.emote, {
+                    method: 'POST',
+                    headers: authHeaders(),
+                    body: JSON.stringify({ emote: 'stop_dance' }),
+                });
+            } catch {}
+        }
+    };
+
+    djDanceBtn?.addEventListener('click', () => triggerRandomDance());
+    djStopDanceBtn?.addEventListener('click', () => {
+        stopLocalDance(true);
+        showWorldToast('⏹ Đã dừng điệu nhảy.');
+    });
+    djGoStageBtn?.addEventListener('click', () => {
+        viewer?.walkOntoDjStage();
+        cameraMode = 'tpv';
+        if (camBtn) camBtn.textContent = '🧍 TPV';
+        showWorldToast('🪜 Đã bước lên Sân Khấu DJ mở rộng — bấm "💃 Nhảy Ngẫu Nhiên" để quẩy ngay!');
+    });
+
+    const updateFloatingNameplates = (labels, photoboothStatus = null, djStageStatus = null) => {
         if (viewer && spatialVoice.activeGroupId) {
             const nowPerf = performance.now();
             if (nowPerf - lastSpatialAudioUpdateMs > 65) {
@@ -1016,15 +1495,43 @@ if (root && bootstrapEl) {
             }
         }
         // Update contextual Photobooth Pose Bar (ONLY visible when player is physically inside Photobooth frame!)
+        const pbVisible = Boolean(photoboothStatus?.localInFrame) && (!photoModalEl || photoModalEl.hidden);
         if (photoboothBarEl && photoboothStatus) {
-            const showBar = Boolean(photoboothStatus.localInFrame) && (!photoModalEl || photoModalEl.hidden);
-            photoboothBarEl.hidden = !showBar;
-            if (showBar && photoboothCountEl) {
+            photoboothBarEl.hidden = !pbVisible;
+            if (pbVisible && photoboothCountEl) {
                 const cnt = Number(photoboothStatus.totalInFrame || 1);
                 const nextTxt = cnt > 1
                     ? `📸 Khung hình: ${cnt} người đang đứng trước ống kính`
                     : '📸 Đang trong khung hình Photobooth (có thể đứng nhiều người)';
                 if (photoboothCountEl.textContent !== nextTxt) photoboothCountEl.textContent = nextTxt;
+            }
+        }
+        // Update contextual On-Stage DJ Dance Bar during DJ Party!
+        if (djStageBarEl && djStageStatus) {
+            const showDjBar = Boolean(djStageStatus.djMode && (djStageStatus.onStage || djStageStatus.nearStage))
+                && !pbVisible
+                && (!photoModalEl || photoModalEl.hidden);
+            djStageBarEl.hidden = !showDjBar;
+            if (showDjBar) {
+                const curDance = djStageStatus.activeDance || activeDanceStyleId;
+                const styleMeta = curDance ? DJ_DANCE_STYLE_MAP.get(curDance) : null;
+                if (djStageStatusEl) {
+                    const txt = styleMeta
+                        ? `${styleMeta.icon} Đang nhảy: ${styleMeta.label}`
+                        : (djStageStatus.onStage ? '🎧 Đang trên Sân Khấu DJ' : '🎧 Đêm Nhạc DJ — Lên Sân Khấu Quẩy!');
+                    if (djStageStatusEl.textContent !== txt) djStageStatusEl.textContent = txt;
+                }
+                if (djDanceBtn) {
+                    djDanceBtn.hidden = !djStageStatus.onStage && !curDance;
+                    const btnTxt = curDance ? '🎲 Đổi Điệu Nhảy' : '💃 Nhảy Ngẫu Nhiên';
+                    if (djDanceBtn.textContent !== btnTxt) djDanceBtn.textContent = btnTxt;
+                }
+                if (djGoStageBtn) {
+                    djGoStageBtn.hidden = Boolean(djStageStatus.onStage);
+                }
+                if (djStopDanceBtn) {
+                    djStopDanceBtn.hidden = !curDance;
+                }
             }
         }
         if (!nameplatesEl) return;
@@ -1455,9 +1962,12 @@ if (root && bootstrapEl) {
                     renderConsentPrompt(data.social.incoming_requests || []);
                 }
 
-                // Phase 6 & 7: Livestream LED 3D, Choreography, Paid MC Queue & VIP 3D FX
+                // Phase 6 & 7: Livestream LED 3D, Choreography, Paid MC Queue, VIP 3D FX & Live Shared DJ Deck
                 if (data.choreography && viewer) {
                     viewer.applyChoreographyState(data.choreography);
+                }
+                if (data.dj_deck) {
+                    applyDjDeckSnapshot(data.dj_deck, false);
                 }
                 syncLivestreamState(data.livestream || null);
                 syncMcQueueState(data.mc_queue || null);
@@ -1824,8 +2334,12 @@ if (root && bootstrapEl) {
                     const fpsEl = root.querySelector('[data-mv-hud-fps]');
                     if (fpsEl) fpsEl.textContent = `${Math.round(m.fps || 0)} FPS`;
                 },
-                onRenderPeerLabels: (labels, pbStatus) => updateFloatingNameplates(labels, pbStatus),
+                onRenderPeerLabels: (labels, pbStatus, djStageStatus) => updateFloatingNameplates(labels, pbStatus, djStageStatus),
                 onUpdateRightLedScreen: (proj) => handleRightLedScreenProjection(proj),
+                onLocalDanceStopped: () => {
+                    activeDanceStyleId = null;
+                    clearTimeout(localEmoteTimer);
+                },
                 onCoupleActivity: (msg) => showWorldToast(msg),
                 onSelectHotspot: (hs) => {
                     if (hs?.type === 'peer' && hs.peer) {
@@ -1861,6 +2375,9 @@ if (root && bootstrapEl) {
             }
             await viewer.loadGLB();
             initRightLedMediaPlayer();
+            if (config.initial_dj_deck) {
+                applyDjDeckSnapshot(config.initial_dj_deck, false);
+            }
             if (config.initial_choreography) {
                 viewer.applyChoreographyState(config.initial_choreography);
             } else if (config.active_timeline?.lighting_preset) {
@@ -1976,11 +2493,19 @@ if (root && bootstrapEl) {
         }
     });
 
-    root.querySelector('[data-mv-toggle-audio]')?.addEventListener('click', (e) => {
+    audioChipBtn?.addEventListener('click', () => {
+        if (djAudioState.snapshot?.has_tracks) {
+            djAudioState.soundEnabled = !djAudioState.soundEnabled;
+            syncDjAudioPlayback(false);
+            showWorldToast(djAudioState.soundEnabled
+                ? `🔊 Đang phát nhạc: ${djAudioState.snapshot?.current_track?.title || 'Playlist DJ'}`
+                : '🔇 Đã tắt tiếng nhạc DJ.');
+            return;
+        }
         if (!viewer) return;
         const next = !viewer.audioEnabled;
         viewer.setAudioEnabled(next);
-        e.currentTarget.textContent = next ? '🔊 Đang phát' : '🔇 Tắt nhạc';
+        updateAudioChipLabel();
     });
 
     // Emotes
@@ -2001,8 +2526,14 @@ if (root && bootstrapEl) {
 
     root.querySelectorAll('[data-mv-emote]').forEach((btn) => {
         btn.addEventListener('click', async () => {
-            const emote = btn.dataset.mvEmote;
-            if (!emote || !config.endpoints?.emote) return;
+            const rawEmote = btn.dataset.mvEmote;
+            if (!rawEmote || !config.endpoints?.emote) return;
+            if (rawEmote === 'dance') {
+                if (emoteBarEl) emoteBarEl.hidden = true;
+                await triggerRandomDance();
+                return;
+            }
+            const emote = rawEmote;
             try {
                 const res = await fetch(config.endpoints.emote, {
                     method: 'POST',
@@ -2015,6 +2546,7 @@ if (root && bootstrapEl) {
                     return;
                 }
                 if (viewer) {
+                    activeDanceStyleId = null;
                     viewer.setLocalAvatarMeta({ emote });
                     clearTimeout(localEmoteTimer);
                     const durMs = EMOTE_DURATIONS_MS[emote] || 4200;

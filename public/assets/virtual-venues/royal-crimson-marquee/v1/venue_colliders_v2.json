@@ -19,15 +19,15 @@
     { "label": "Kiosk Quét Mã QR Check-In", "minX": -4.01, "maxX": -3.09, "minZ": 16.74, "maxZ": 17.46 },
     { "label": "Bảng Chào Lễ Tân Hôn", "minX": -4.175, "maxX": -2.325, "minZ": 14.375, "maxZ": 14.925 },
     { "label": "Bục Photobooth Song Hỷ & NT", "minX": 3.0, "maxX": 8.1, "minZ": 14.875, "maxZ": 16.025 },
-    { "label": "Mép Sân Khấu Trái", "minX": -5.8, "maxX": -1.4, "minZ": -8.525, "maxZ": -8.175 },
-    { "label": "Mép Sân Khấu Phải", "minX": 1.4, "maxX": 5.8, "minZ": -8.525, "maxZ": -8.175 },
-    { "label": "Bục Bánh Cưới 5 Tầng", "minX": -4.025, "maxX": -2.875, "minZ": -9.725, "maxZ": -8.675 },
-    { "label": "Tháp Ly Champagne", "minX": 2.86, "maxX": 4.04, "minZ": -9.725, "maxZ": -8.675 },
-    { "label": "Bàn 6 Tráp Mâm Quả", "minX": 1.9, "maxX": 3.8, "minZ": -8.04, "maxZ": -7.06 },
+    { "label": "Mép Sân Khấu Trái", "minX": -6.72, "maxX": -1.72, "minZ": -6.78, "maxZ": -6.48 },
+    { "label": "Mép Sân Khấu Phải", "minX": 1.72, "maxX": 6.72, "minZ": -6.78, "maxZ": -6.48 },
+    { "label": "Bục Bánh Cưới 5 Tầng", "minX": -5.72, "maxX": -4.58, "minZ": -10.08, "maxZ": -9.02 },
+    { "label": "Tháp Ly Champagne", "minX": 4.56, "maxX": 5.74, "minZ": -10.08, "maxZ": -9.02 },
+    { "label": "Bàn 6 Tráp Mâm Quả", "minX": 4.42, "maxX": 6.28, "minZ": -5.74, "maxZ": -4.76 },
     { "label": "Dàn Trống Ban Nhạc", "minX": 1.525, "maxX": 2.975, "minZ": -11.025, "maxZ": -9.875 },
     { "label": "Đàn Keyboard Ban Nhạc", "minX": -3.175, "maxX": -1.725, "minZ": -10.775, "maxZ": -9.925 },
-    { "label": "Tháp Loa Trái", "minX": -7.325, "maxX": -6.375, "minZ": -9.3, "maxZ": -8.4 },
-    { "label": "Tháp Loa Phải", "minX": 6.375, "maxX": 7.325, "minZ": -9.3, "maxZ": -8.4 },
+    { "label": "Tháp Loa Trái", "minX": -7.85, "maxX": -6.90, "minZ": -9.10, "maxZ": -8.20 },
+    { "label": "Tháp Loa Phải", "minX": 6.90, "maxX": 7.85, "minZ": -9.10, "maxZ": -8.20 },
     { "label": "Bàn Kỹ Thuật Âm Thanh FOH", "minX": -8.475, "maxX": -6.725, "minZ": 12.175, "maxZ": 13.025 }
   ],
   "circles": [
@@ -67,11 +67,11 @@
     { "x": 6.8, "z": 22.4, "r": 0.72, "label": "Khung Ảnh Cưới" }
   ],
   "elevations": [
-    { "minX": -5.75, "maxX": 5.75, "minZ": -11.4, "maxZ": -8.4, "height": 0.65, "label": "Sân Khấu Chính" },
-    { "minX": -1.45, "maxX": 1.45, "minZ": -8.65, "maxZ": -8.15, "height": 0.55, "label": "Bậc Lên Sân Khấu" },
-    { "minX": -1.45, "maxX": 1.45, "minZ": -8.15, "maxZ": -5.2, "height": 0.45, "label": "Sàn Catwalk" },
-    { "minX": -1.35, "maxX": 1.35, "minZ": -5.22, "maxZ": -4.92, "height": 0.30, "label": "Bậc 2 Lên Catwalk" },
-    { "minX": -1.35, "maxX": 1.35, "minZ": -4.92, "maxZ": -4.60, "height": 0.15, "label": "Bậc 1 Lên Catwalk" }
+    { "minX": -6.70, "maxX": 6.70, "minZ": -11.45, "maxZ": -6.65, "height": 0.65, "label": "Sân Khấu Chính Mở Rộng" },
+    { "minX": -1.72, "maxX": 1.72, "minZ": -6.88, "maxZ": -6.42, "height": 0.55, "label": "Bậc Lên Sân Khấu" },
+    { "minX": -1.72, "maxX": 1.72, "minZ": -6.42, "maxZ": -4.24, "height": 0.45, "label": "Sàn Catwalk Rộng" },
+    { "minX": -1.72, "maxX": 1.72, "minZ": -4.28, "maxZ": -3.95, "height": 0.30, "label": "Bậc 2 Lên Catwalk" },
+    { "minX": -1.72, "maxX": 1.72, "minZ": -3.95, "maxZ": -3.60, "height": 0.15, "label": "Bậc 1 Lên Catwalk" }
   ],
   "zones": [
     { "id": "plaza_gate", "label": "Cổng Quảng Trường Trung Tâm", "x": 0.0, "z": 25.4, "r": 4.2 },

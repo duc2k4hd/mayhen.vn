@@ -29,6 +29,22 @@ class MetaverseSpatialService
         'clap',
         'handshake',
         'dance',
+        'dance_01',
+        'dance_02',
+        'dance_03',
+        'dance_04',
+        'dance_05',
+        'dance_06',
+        'dance_07',
+        'dance_08',
+        'dance_09',
+        'dance_10',
+        'dance_11',
+        'dance_12',
+        'dance_13',
+        'dance_14',
+        'dance_15',
+        'stop_dance',
         'bow',
         'heart',
         'toast',
@@ -81,7 +97,8 @@ class MetaverseSpatialService
     public function syncMovementAndGetAoi(
         MetaverseEvent $event,
         MetaverseParticipant $participant,
-        array $input
+        array $input,
+        bool $allowStageForGuests = false
     ): array {
         $instanceId = $participant->last_instance_id ?: 'main-0';
         $entities = $this->getActiveEntities($event, $instanceId);
@@ -120,7 +137,7 @@ class MetaverseSpatialService
 
         // 2. Xác minh Va chạm hình học đơn giản hóa phía server (Perimeter + 18 AABBs + 34 Circles)
         if (! $isSeated) {
-            $col = $this->resolveServerCollisions($reqX, $reqZ, $participant);
+            $col = $this->resolveServerCollisions($reqX, $reqZ, $participant, $allowStageForGuests);
             if ($col['clamped']) {
                 $reqX = $col['x'];
                 $reqZ = $col['z'];
@@ -218,10 +235,12 @@ class MetaverseSpatialService
         $instanceId = $participant->last_instance_id ?: 'main-0';
         $entities = $this->getActiveEntities($event, $instanceId);
         $nowMs = (int) round(microtime(true) * 1000);
-        $expiresAt = $nowMs + 4000;
+        $isStopDance = $emote === 'stop_dance';
+        $isDance = $emote === 'dance' || str_starts_with($emote, 'dance_');
+        $expiresAt = $isStopDance ? 0 : ($nowMs + ($isDance ? 90000 : 4000));
 
         if (isset($entities[$participant->participant_uuid])) {
-            $entities[$participant->participant_uuid]['emote'] = $emote;
+            $entities[$participant->participant_uuid]['emote'] = $isStopDance ? null : $emote;
             $entities[$participant->participant_uuid]['emote_until_ms'] = $expiresAt;
             $entities[$participant->participant_uuid]['ts_ms'] = $nowMs;
             $this->saveActiveEntities($event, $instanceId, $entities);
@@ -229,8 +248,8 @@ class MetaverseSpatialService
 
         return [
             'ok' => true,
-            'message' => 'Đã phát biểu cảm.',
-            'emote' => $emote,
+            'message' => $isStopDance ? 'Đã dừng điệu nhảy.' : 'Đã phát biểu cảm.',
+            'emote' => $isStopDance ? null : $emote,
             'expires_at_ms' => $expiresAt,
         ];
     }
@@ -450,8 +469,12 @@ class MetaverseSpatialService
     /**
      * @return array{x: float, z: float, clamped: bool, reason: ?string}
      */
-    protected function resolveServerCollisions(float $nx, float $nz, MetaverseParticipant $participant): array
-    {
+    protected function resolveServerCollisions(
+        float $nx,
+        float $nz,
+        MetaverseParticipant $participant,
+        bool $allowStageForGuests = false
+    ): array {
         $col = $this->loadColliders();
         $r = (float) ($col['playerRadius'] ?? 0.34);
         $x = $nx;
@@ -481,8 +504,8 @@ class MetaverseSpatialService
             $reason = 'PERIMETER_CLAMP';
         }
 
-        // Khu vực hạn chế trên Sân khấu chính (trừ Host, Co-Host, MC, Staff)
-        if (! $participant->isStaffOrHost() && $z < -8.25 && abs($x) <= 5.85) {
+        // Khu vực hạn chế trên Sân khấu chính trong giờ nghi lễ (mở tự do cho tất cả khách lên nhảy khi đang là Đêm DJ!)
+        if (! $allowStageForGuests && ! $participant->isStaffOrHost() && $z < -8.25 && abs($x) <= 6.75) {
             $z = -8.25;
             $clamped = true;
             $reason = 'STAGE_RESTRICTED_ZONE';

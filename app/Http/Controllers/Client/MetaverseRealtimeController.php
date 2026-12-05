@@ -8,6 +8,7 @@ use App\Models\MetaverseParticipant;
 use App\Services\Metaverse\MetaverseCacheResolver;
 use App\Services\Metaverse\MetaverseChoreographyService;
 use App\Services\Metaverse\MetaverseCommerceService;
+use App\Services\Metaverse\MetaverseDjMusicService;
 use App\Services\Metaverse\MetaverseLifecycleService;
 use App\Services\Metaverse\MetaverseLivestreamService;
 use App\Services\Metaverse\MetaverseSeatLockService;
@@ -29,6 +30,7 @@ class MetaverseRealtimeController extends Controller
         protected MetaverseLivestreamService $livestream,
         protected MetaverseCommerceService $commerce,
         protected MetaverseChoreographyService $choreography,
+        protected MetaverseDjMusicService $djMusic,
         protected MetaverseCacheResolver $cache
     ) {}
 
@@ -65,9 +67,6 @@ class MetaverseRealtimeController extends Controller
             ], 403);
         }
 
-        $spatialData = $this->spatial->syncMovementAndGetAoi($event, $participant, $validated);
-        $socialState = $this->social->syncParticipantSocialState($event, $participant);
-        $voiceSignals = $this->social->drainVoiceSignals($event, $participant);
         $instanceId = $participant->last_instance_id ?: 'main-0';
         $announcement = $this->cache->store()->get("mv:evt:{$event->id}:announcement");
         $liveState = $this->livestream->getLiveState($event);
@@ -83,6 +82,12 @@ class MetaverseRealtimeController extends Controller
             is_array($announcement) ? $announcement : null,
             $seatedTables
         );
+
+        $allowStageForGuests = (bool) ($choreo['dj_mode'] ?? false);
+        $spatialData = $this->spatial->syncMovementAndGetAoi($event, $participant, $validated, $allowStageForGuests);
+        $socialState = $this->social->syncParticipantSocialState($event, $participant);
+        $voiceSignals = $this->social->drainVoiceSignals($event, $participant);
+        $djDeck = $this->djMusic->getDeckSnapshot($event, true);
 
         $activeChapter = $choreo['active_chapter'] ?? null;
         $vnTz = $event->getVietnamTimezone();
@@ -120,6 +125,7 @@ class MetaverseRealtimeController extends Controller
             'mc_queue' => $mcQueue,
             'fx_events' => $fxEvents,
             'choreography' => $choreo,
+            'dj_deck' => $djDeck,
         ]);
     }
 
@@ -160,6 +166,31 @@ class MetaverseRealtimeController extends Controller
         $res = $this->spatial->triggerEmote($event, $participant, $validated['emote']);
 
         return response()->json($res, $res['ok'] ? 200 : 429);
+    }
+
+    /**
+     * Bàn Điều Khiển Nhạc DJ Chung (ai cũng có thể đổi bài, chuyển bài tiếp/trước, tua vị trí phát hoặc tạm dừng/tiếp tục!).
+     */
+    public function controlDjDeck(Request $request, string $slug): JsonResponse
+    {
+        $event = MetaverseEvent::where('slug', $slug)->firstOrFail();
+        $participant = $this->requireParticipant($request, $event);
+
+        $validated = $request->validate([
+            'action' => ['required', Rule::in(['select', 'next', 'prev', 'seek', 'toggle_play'])],
+            'track_id' => ['nullable', 'integer', 'min:1'],
+            'position_sec' => ['nullable', 'numeric', 'min:0', 'max:86400'],
+            'is_playing' => ['nullable', 'boolean'],
+        ]);
+
+        $res = $this->djMusic->applyGuestAction($event, $participant, (string) $validated['action'], $validated);
+        $status = $res['ok'] ? 200 : match ($res['code'] ?? '') {
+            'RATE_LIMITED' => 429,
+            'TRACK_NOT_FOUND' => 404,
+            default => 422,
+        };
+
+        return response()->json($res, $status);
     }
 
     public function requestConversation(Request $request, string $slug): JsonResponse

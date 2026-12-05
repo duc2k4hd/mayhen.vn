@@ -10,6 +10,7 @@ use App\Models\MetaverseSeat;
 use App\Services\Metaverse\MetaverseAccessCodeService;
 use App\Services\Metaverse\MetaverseCacheResolver;
 use App\Services\Metaverse\MetaverseChoreographyService;
+use App\Services\Metaverse\MetaverseDjMusicService;
 use App\Services\Metaverse\MetaverseHydrationService;
 use App\Services\Metaverse\MetaverseLifecycleService;
 use App\Services\Metaverse\MetaverseSeatLockService;
@@ -31,7 +32,8 @@ class MetaversePublicController extends Controller
         protected MetaverseSeatLockService $seatLocks,
         protected MetaverseSpatialService $spatial,
         protected MetaverseCacheResolver $cache,
-        protected MetaverseChoreographyService $choreography
+        protected MetaverseChoreographyService $choreography,
+        protected MetaverseDjMusicService $djMusic
     ) {}
 
     /**
@@ -141,6 +143,7 @@ class MetaversePublicController extends Controller
                 'time_range' => $activeChapter['time_range'],
             ] : null),
             'initial_choreography' => $initialChoreo,
+            'initial_dj_deck' => $this->djMusic->getDeckSnapshot($event, true),
             'timeline_program' => $this->choreography->buildFullProgramPayload($event),
             'venue' => [
                 'slug' => $venue?->slug,
@@ -175,6 +178,7 @@ class MetaversePublicController extends Controller
                 'sync' => route('metaverse.api.sync', $event->slug),
                 'leave' => route('metaverse.api.leave', $event->slug),
                 'emote' => route('metaverse.api.emote', $event->slug),
+                'dj_deck_control' => route('metaverse.api.dj_deck.control', $event->slug),
                 'social_request' => route('metaverse.api.social.request', $event->slug),
                 'social_decide' => route('metaverse.api.social.decide', $event->slug),
                 'social_leave' => route('metaverse.api.social.leave', $event->slug),

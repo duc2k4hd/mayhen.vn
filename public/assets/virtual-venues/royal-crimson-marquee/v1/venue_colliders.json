@@ -67,38 +67,38 @@
     },
     {
       "label": "Mép Sân Khấu Trái",
-      "minX": -5.8,
-      "maxX": -1.4,
-      "minZ": -8.525,
-      "maxZ": -8.175
+      "minX": -6.72,
+      "maxX": -1.72,
+      "minZ": -6.78,
+      "maxZ": -6.48
     },
     {
       "label": "Mép Sân Khấu Phải",
-      "minX": 1.4,
-      "maxX": 5.8,
-      "minZ": -8.525,
-      "maxZ": -8.175
+      "minX": 1.72,
+      "maxX": 6.72,
+      "minZ": -6.78,
+      "maxZ": -6.48
     },
     {
       "label": "Bục Bánh Cưới 5 Tầng",
-      "minX": -4.025,
-      "maxX": -2.875,
-      "minZ": -9.725,
-      "maxZ": -8.675
+      "minX": -5.72,
+      "maxX": -4.58,
+      "minZ": -10.08,
+      "maxZ": -9.02
     },
     {
       "label": "Tháp Ly Champagne",
-      "minX": 2.86,
-      "maxX": 4.04,
-      "minZ": -9.725,
-      "maxZ": -8.675
+      "minX": 4.56,
+      "maxX": 5.74,
+      "minZ": -10.08,
+      "maxZ": -9.02
     },
     {
       "label": "Bàn 6 Tráp Mâm Quả",
-      "minX": 1.9,
-      "maxX": 3.8,
-      "minZ": -8.04,
-      "maxZ": -7.06
+      "minX": 4.42,
+      "maxX": 6.28,
+      "minZ": -5.74,
+      "maxZ": -4.76
     },
     {
       "label": "Dàn Trống Ban Nhạc",
@@ -116,17 +116,17 @@
     },
     {
       "label": "Tháp Loa Trái",
-      "minX": -7.325,
-      "maxX": -6.375,
-      "minZ": -9.3,
-      "maxZ": -8.4
+      "minX": -7.85,
+      "maxX": -6.90,
+      "minZ": -9.10,
+      "maxZ": -8.20
     },
     {
       "label": "Tháp Loa Phải",
-      "minX": 6.375,
-      "maxX": 7.325,
-      "minZ": -9.3,
-      "maxZ": -8.4
+      "minX": 6.90,
+      "maxX": 7.85,
+      "minZ": -9.10,
+      "maxZ": -8.20
     },
     {
       "label": "Bàn Kỹ Thuật Âm Thanh FOH",
@@ -344,28 +344,28 @@
   ],
   "elevations": [
     {
-      "minX": -5.75,
-      "maxX": 5.75,
-      "minZ": -11.4,
-      "maxZ": -8.4,
+      "minX": -6.70,
+      "maxX": 6.70,
+      "minZ": -11.45,
+      "maxZ": -6.65,
       "height": 0.65,
-      "label": "Sân Khấu Chính"
+      "label": "Sân Khấu Chính Mở Rộng"
     },
     {
-      "minX": -1.45,
-      "maxX": 1.45,
-      "minZ": -8.42,
-      "maxZ": -5.2,
+      "minX": -1.72,
+      "maxX": 1.72,
+      "minZ": -6.68,
+      "maxZ": -4.24,
       "height": 0.45,
-      "label": "Sàn Catwalk"
+      "label": "Sàn Catwalk Rộng"
     },
     {
-      "minX": -1.35,
-      "maxX": 1.35,
-      "minZ": -5.22,
-      "maxZ": -4.65,
+      "minX": -1.72,
+      "maxX": 1.72,
+      "minZ": -4.28,
+      "maxZ": -3.62,
       "height": 0.22,
-      "label": "Bậc Lên Catwalk"
+      "label": "Bậc Lên Sân Khấu"
     }
   ],
   "zones": [

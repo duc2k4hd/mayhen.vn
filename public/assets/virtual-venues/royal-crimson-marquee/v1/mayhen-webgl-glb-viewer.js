@@ -937,9 +937,14 @@ const AVATAR_LOCO_META = {
     f_run:  { cycles: 1, stride: 2.52, speed: 3.65, phaseOffset: 0.817 },
 };
 
+const AVATAR_DANCE_STYLE_IDS = [
+    'dance_01', 'dance_02', 'dance_03', 'dance_04', 'dance_05',
+    'dance_06', 'dance_07', 'dance_08', 'dance_09', 'dance_10',
+    'dance_11', 'dance_12', 'dance_13', 'dance_14', 'dance_15',
+];
 const AVATAR_ONESHOT_CLIPS = new Set(['jump', 'run_jump', 'wave', 'handshake', 'bow', 'heart', 'toast', 'photo', 'hug', 'kiss', 'ring_exchange', 'cheers', 'cake_cut', 'bouquet_toss']);
-const AVATAR_EMOTE_CLIPS = new Set(['wave', 'clap', 'handshake', 'dance', 'bow', 'heart', 'toast', 'photo', 'talk', 'hug', 'kiss', 'ring_exchange', 'cheers', 'hold_wave', 'dj_mix', 'dj_party', 'carry_tray', 'wipe_table', 'cake_cut', 'bouquet_toss', 'camera_shoot', 'mc_host']);
-const AVATAR_VALID_CLIPS = new Set(['idle', 'walk', 'jog', 'run', 'jump', 'run_jump', 'sit', 'talk', 'wave', 'clap', 'handshake', 'dance', 'bow', 'heart', 'toast', 'photo', 'hug', 'kiss', 'ring_exchange', 'cheers', 'hold_wave', 'dj_mix', 'dj_party', 'carry_tray', 'wipe_table', 'cake_cut', 'bouquet_toss', 'camera_shoot', 'mc_host']);
+const AVATAR_EMOTE_CLIPS = new Set(['wave', 'clap', 'handshake', 'dance', ...AVATAR_DANCE_STYLE_IDS, 'bow', 'heart', 'toast', 'photo', 'talk', 'hug', 'kiss', 'ring_exchange', 'cheers', 'hold_wave', 'dj_mix', 'dj_party', 'carry_tray', 'wipe_table', 'cake_cut', 'bouquet_toss', 'camera_shoot', 'mc_host']);
+const AVATAR_VALID_CLIPS = new Set(['idle', 'walk', 'jog', 'run', 'jump', 'run_jump', 'sit', 'talk', 'wave', 'clap', 'handshake', 'dance', ...AVATAR_DANCE_STYLE_IDS, 'bow', 'heart', 'toast', 'photo', 'hug', 'kiss', 'ring_exchange', 'cheers', 'hold_wave', 'dj_mix', 'dj_party', 'carry_tray', 'wipe_table', 'cake_cut', 'bouquet_toss', 'camera_shoot', 'mc_host']);
 const AVATAR_ARM_OVERLAY_BONES = new Set([
     'Spine2', 'Neck', 'Head',
     'LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand',
@@ -1031,6 +1036,8 @@ export class MayHenVirtualVenueViewer {
         this.onRenderPeerLabels = options.onRenderPeerLabels || (() => {});
         this.onCoupleActivity = options.onCoupleActivity || (() => {});
         this.onUpdateRightLedScreen = options.onUpdateRightLedScreen || (() => {});
+        this.onLocalDanceStopped = options.onLocalDanceStopped || (() => {});
+        this.externalAudioActive = false;
         this.audioUrl = options.audioUrl || './media/wedding-bgm.mp3';
         this.coupleTitle = options.coupleTitle || 'LỄ TÂN HÔN — MÂY HẸN';
         this.weddingProfile = options.weddingProfile || null;
@@ -1738,10 +1745,10 @@ export class MayHenVirtualVenueViewer {
             baseArr.push(px, 2.0, pz, rnd());
             metaArr.push(1.0, 0.6 + rnd() * 0.8, 0.055 + rnd() * 0.055, rnd());
         }
-        // 240 Ballistic Golden Cold Spark Fountain particles anchored at the 4 Stage Spark Machines!
+        // 240 Ballistic Golden Cold Spark Fountain particles anchored at the 4 Expanded Grand Stage Spark Machines!
         const sparkAnchors = [
-            [-1.38, 0.70, -5.25], [1.38, 0.70, -5.25],
-            [-2.38, 0.90, -8.52], [2.38, 0.90, -8.52],
+            [-1.68, 0.70, -4.32], [1.68, 0.70, -4.32],
+            [-3.25, 0.90, -6.76], [3.25, 0.90, -6.76],
         ];
         for (let i = 0; i < 240; i++) {
             const anc = sparkAnchors[i % 4];
@@ -2017,10 +2024,10 @@ export class MayHenVirtualVenueViewer {
             }
         }
 
-        // Front Stage Lip Horizontal Neon Accent Strips (left & right of center stairs)
+        // Front Stage Lip Horizontal Neon Accent Strips (flanking the widened 3.40m Grand Stage staircase!)
         const stageStrips = [
-            { ox: -5.65, oy: 0.64, oz: -8.25, dx: 1, len: 4.15, ph: 0.4 },
-            { ox: 1.50, oy: 0.64, oz: -8.25, dx: 1, len: 4.15, ph: 2.8 },
+            { ox: -6.65, oy: 0.64, oz: -6.64, dx: 1, len: 4.92, ph: 0.4 },
+            { ox: 1.73, oy: 0.64, oz: -6.64, dx: 1, len: 4.92, ph: 2.8 },
         ];
         for (const st of stageStrips) {
             this._mat4AimBeam(m, st.ox, st.oy, st.oz, st.dx, 0, 0, st.len, 0.032);
@@ -3779,7 +3786,7 @@ export class MayHenVirtualVenueViewer {
         this.interactiveHotspots = [
             { id: 'qr_kiosk', type: 'qr', label: 'Quầy Lễ Tân & Kiosk Quét Mã QR Check-In', pos: [-4.6, 1.15, 17.0], r: 2.35 },
             { id: 'stage_ceremony', type: 'stage', label: 'Sân Khấu Lễ Tân Hôn — Cô Dâu & Chú Rể', pos: [0.0, 1.85, -9.45], r: 2.65 },
-            { id: 'stage_cake', type: 'stage', label: 'Bánh Cưới 5 Tầng & Tháp Champagne', pos: [-3.45, 1.55, -9.20], r: 1.35 },
+            { id: 'stage_cake', type: 'stage', label: 'Bánh Cưới 5 Tầng & Tháp Champagne', pos: [-5.15, 1.55, -9.55], r: 1.35 },
             { id: 'photobooth', type: 'album', label: 'Khu Chụp Ảnh Photobooth & Album Cưới HD', pos: [5.2, 1.35, 16.0], r: 2.15, photoIdx: 0 },
             // 9 Clickable Wedding Portraits (Plaza, Foyer Gallery, Hall Walls & Stage!)
             { id: 'photo_1', type: 'album', label: 'Xem Album Ảnh Cưới HD #1', pos: [-6.8, 1.4, 25.4], r: 1.25, photoIdx: 0 },
@@ -5613,11 +5620,17 @@ export class MayHenVirtualVenueViewer {
             } else if (activeAct === 'DJ_PARTY' || activeAct === 'FIRST_DANCE') {
                 activePhase = 'perform';
                 const isDj = activeAct === 'DJ_PARTY';
-                bride.x = baseX - 0.46; bride.z = baseZ + (isDj ? 0.25 : 0.18); bride.y = Math.max(0.01, this._getGroundElevation(bride.x, bride.z)); bride.yaw = Math.PI - 0.18;
-                groom.x = baseX + 0.46; groom.z = baseZ + (isDj ? 0.25 : 0.18); groom.y = Math.max(0.01, this._getGroundElevation(groom.x, groom.z)); groom.yaw = Math.PI + 0.18;
-                const clip = isDj ? 'dj_party' : 'dance';
-                bCfg.action = clip; bCfg.actionTime = localT; bCfg.actionDur = slotDur; bCfg.noFadeOut = false;
-                gCfg.action = clip; gCfg.actionTime = localT; gCfg.actionDur = slotDur; gCfg.noFadeOut = false;
+                bride.x = baseX - 0.56; bride.z = baseZ + (isDj ? 0.55 : 0.18); bride.y = Math.max(0.01, this._getGroundElevation(bride.x, bride.z)); bride.yaw = Math.PI - 0.18;
+                groom.x = baseX + 0.56; groom.z = baseZ + (isDj ? 0.55 : 0.18); groom.y = Math.max(0.01, this._getGroundElevation(groom.x, groom.z)); groom.yaw = Math.PI + 0.18;
+                if (isDj) {
+                    const bClip = AVATAR_DANCE_STYLE_IDS[(slotHash * 3 + 1) % AVATAR_DANCE_STYLE_IDS.length];
+                    const gClip = AVATAR_DANCE_STYLE_IDS[(slotHash * 5 + 7) % AVATAR_DANCE_STYLE_IDS.length];
+                    bCfg.action = bClip; bCfg.actionTime = localT; bCfg.actionDur = slotDur; bCfg.noFadeOut = false;
+                    gCfg.action = gClip; gCfg.actionTime = localT; gCfg.actionDur = slotDur; gCfg.noFadeOut = false;
+                } else {
+                    bCfg.action = 'dance'; bCfg.actionTime = localT; bCfg.actionDur = slotDur; bCfg.noFadeOut = false;
+                    gCfg.action = 'dance'; gCfg.actionTime = localT; gCfg.actionDur = slotDur; gCfg.noFadeOut = false;
+                }
                 announceOnce(isDj
                     ? `🎧 ĐÊM NHẠC DJ BÙNG NỔ — ${coupleNames} cùng quan khách quẩy hết mình trên sân khấu!`
                     : `💃 Điệu Nhảy Đầu Tiên (First Dance) lãng mạn của ${coupleNames}!`);
@@ -5700,8 +5713,10 @@ export class MayHenVirtualVenueViewer {
                 cfg.actionDur = 4.0;
                 parent.holdingFlute = true;
             } else if (isDjMode && coupleAct === 'DJ_PARTY') {
-                cfg.action = (i % 2 === 0) ? 'clap' : 'dj_party';
-                cfg.actionTime = (worldSec + i * 0.5) % 4.0;
+                const pSlot = Math.floor(worldSec / 14.0);
+                const pDance = AVATAR_DANCE_STYLE_IDS[(pSlot * 3 + i * 4 + 2) % AVATAR_DANCE_STYLE_IDS.length];
+                cfg.action = (i % 2 === 0 && (pSlot % 3 === 0)) ? 'clap' : pDance;
+                cfg.actionTime = (worldSec + i * 0.7) % 14.0;
                 cfg.actionDur = 999;
                 cfg.noFadeOut = true;
             } else if (coupleRomantic || coupleAct === 'PROCESSION_ENTRANCE') {
@@ -6799,9 +6814,10 @@ export class MayHenVirtualVenueViewer {
                         };
                         projected.push(entry);
                         considerInteractiveNpc(entry, dist, 5.6, 'dj', [
-                            { id: 'dj_fireworks', label: '🔥 Bắn Pháo Hoa', primary: true },
-                            { id: 'toggle_music', label: '🎵 Bật/Tắt Nhạc' },
-                            { id: 'dj_story', label: '📜 Set Nhạc Đêm' },
+                            { id: 'dj_open_deck', label: '🎧 Đổi Nhạc / Tua', primary: true },
+                            { id: 'dj_random_dance', label: '💃 Nhảy Ngẫu Nhiên' },
+                            { id: 'dj_fireworks', label: '🔥 Pháo Hoa' },
+                            { id: 'dj_story', label: '📜 Giới Thiệu' },
                         ]);
                     }
                 }
@@ -6942,9 +6958,67 @@ export class MayHenVirtualVenueViewer {
             }
         }
         if (!isPhotoCapture) {
-            this.onRenderPeerLabels(projected, this.getPhotoboothFrameStatus());
+            this.onRenderPeerLabels(projected, this.getPhotoboothFrameStatus(), this.getDjStageStatus());
         }
         return extraDraws;
+    }
+
+    getDjStageStatus() {
+        const isDjMode = Boolean(this.choreoState?.dj_mode);
+        const px = this.camera.pos[0];
+        const pz = this.camera.pos[2];
+        const elev = this._getGroundElevation(px, pz);
+        const onStage = pz <= -3.62 && pz >= -11.45 && Math.abs(px) <= 6.75 && elev >= 0.15;
+        const nearStage = !onStage && pz <= 1.2 && Math.abs(px) <= 9.1;
+        return {
+            djMode: isDjMode,
+            onStage,
+            nearStage,
+            activeDance: (this.localAvatarMeta?.emote && (this.localAvatarMeta.emote === 'dance' || this.localAvatarMeta.emote.startsWith('dance_')))
+                ? this.localAvatarMeta.emote
+                : null,
+        };
+    }
+
+    walkOntoDjStage() {
+        // Place player onto an open front dance spot on the expanded Grand Stage (X ∈ [-3.4, +3.4], Z ∈ [-7.1, -8.2])
+        const spots = [
+            [0.0, -7.35], [-1.35, -7.45], [1.35, -7.45],
+            [-2.55, -7.55], [2.55, -7.55], [-0.75, -8.10],
+            [0.75, -8.10], [-2.10, -8.15], [2.10, -8.15],
+        ];
+        const idx = Math.floor(Math.random() * spots.length);
+        let chosen = spots[idx];
+        for (let k = 0; k < spots.length; k++) {
+            const cand = spots[(idx + k) % spots.length];
+            let busy = false;
+            for (const p of this.peerLerpMap.values()) {
+                if (Math.hypot(p.rx - cand[0], p.rz - cand[1]) < 0.85) { busy = true; break; }
+            }
+            if (!busy) { chosen = cand; break; }
+        }
+        const safe = this._resolveCollisions(chosen[0], chosen[1], true);
+        this.seatedMode = false;
+        this.camera.freeFlyOverview = false;
+        this.playerVelX = 0;
+        this.playerVelZ = 0;
+        this.playerSpeed = 0;
+        this.camera.pos[0] = safe.x;
+        this.camera.pos[2] = safe.z;
+        this.camera.pos[1] = this._getGroundElevation(safe.x, safe.z) + (this.colliders?.eyeHeight || 1.62);
+        this.setCameraMode('tpv');
+        // Face slightly toward audience & dance floor lights!
+        this.localAvatarYaw = Math.PI;
+        this.camera.yaw = Math.PI;
+        this.camera.pitch = -0.06;
+        this._detectActiveZone();
+    }
+
+    setExternalAudioActive(active) {
+        this.externalAudioActive = Boolean(active);
+        if (this.externalAudioActive && this.audioEl) {
+            try { this.audioEl.pause(); } catch (_) {}
+        }
     }
 
     applyTimelineLighting(preset) {
@@ -6986,6 +7060,14 @@ export class MayHenVirtualVenueViewer {
 
     setAudioEnabled(enabled) {
         const next = Boolean(enabled);
+        if (this.externalAudioActive) {
+            this.audioEnabled = next;
+            if (this.audioEl) {
+                try { this.audioEl.pause(); } catch (_) {}
+            }
+            this.onAudioChange(this.audioEnabled);
+            return;
+        }
         if (next && !this.audioEl) {
             try {
                 const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -7587,9 +7669,13 @@ export class MayHenVirtualVenueViewer {
 
         if (isInputMoving) {
             this.seatedMode = false;
-            // Starting to walk or run smoothly cancels any standing emote so legs & arms flow naturally
+            // Starting to walk or run smoothly cancels any standing emote/dance so legs & arms flow naturally
             if (this.localAvatarMeta?.emote) {
+                const prevEmote = this.localAvatarMeta.emote;
                 this.localAvatarMeta.emote = null;
+                if (prevEmote === 'dance' || String(prevEmote).startsWith('dance_')) {
+                    this.onLocalDanceStopped(prevEmote);
+                }
             }
             if (this.cinematicTourActive) this.setCinematicTour(false);
             if (this.camera.freeFlyOverview) {
@@ -7748,9 +7834,9 @@ export class MayHenVirtualVenueViewer {
         // Red Carpet Central Aisle
         ctx.fillStyle = '#8F162B';
         ctx.fillRect(toMx(-1.1), toMy(-8.5), 2.2 * scX, 37.0 * scY);
-        // Ceremony Stage
+        // Expanded Grand Concert Stage
         ctx.fillStyle = '#5D1020';
-        ctx.fillRect(toMx(-5.8), toMy(-11.8), 11.6 * scX, 3.4 * scY);
+        ctx.fillRect(toMx(-6.7), toMy(-11.9), 13.4 * scX, 5.25 * scY);
 
         // Bridal Car outside South Gate
         ctx.fillStyle = '#FAF6F0';

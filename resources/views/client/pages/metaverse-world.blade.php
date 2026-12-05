@@ -315,6 +315,7 @@
             <button type="button" class="mayhen_mv_dock_btn" data-mv-open-tables>🗺️ 16 Bàn</button>
             <button type="button" class="mayhen_mv_dock_btn" data-mv-stand-up hidden>🚶 Đứng Dậy</button>
             <button type="button" class="mayhen_mv_dock_btn" data-mv-toggle-emotes>✨ Biểu Cảm</button>
+            <button type="button" class="mayhen_mv_dock_btn mayhen_mv_dock_btn--dj" data-mv-open-dj-deck>🎧 Bàn Nhạc</button>
             <button type="button" class="mayhen_mv_dock_btn mayhen_mv_dock_btn--gold" data-mv-open-shop>🎁 Quà 3D &amp; MC</button>
             <button type="button" class="mayhen_mv_dock_btn" data-mv-open-chat hidden>💬 Nhóm Chat</button>
             <button type="button" class="mayhen_mv_dock_btn" data-mv-tour>🎬 Tour</button>
@@ -455,6 +456,61 @@
             <button type="button" class="mayhen_mv_pb_btn" data-mv-pb-timer>⏱️ Hẹn 3s</button>
             <button type="button" class="mayhen_mv_pb_btn" data-mv-pb-pose>🧍 Chỉnh Góc Đứng</button>
         </div>
+
+        {{-- Contextual On-Stage DJ Dance Bar (Appears automatically during DJ Party when on/near the expanded Grand Stage!) --}}
+        <div class="mayhen_mv_dj_stage_bar" data-mv-dj-stage-bar hidden role="region" aria-label="Điều khiển nhảy trên sân khấu DJ">
+            <span class="mayhen_mv_dj_stage_status" data-mv-dj-stage-status>🎧 Sân Khấu DJ • 15 Điệu Nhảy</span>
+            <button type="button" class="mayhen_mv_dj_btn mayhen_mv_dj_btn--neon" data-mv-dj-dance-btn>💃 Nhảy Ngẫu Nhiên</button>
+            <button type="button" class="mayhen_mv_dj_btn" data-mv-dj-go-stage hidden>🪜 Lên Sân Khấu</button>
+            <button type="button" class="mayhen_mv_dj_btn mayhen_mv_dj_btn--stop" data-mv-dj-stop-dance hidden>⏹ Dừng</button>
+            <button type="button" class="mayhen_mv_dj_btn mayhen_mv_dj_btn--gold" data-mv-dj-stage-open-deck>🎵 Đổi Nhạc &amp; Tua</button>
+        </div>
+
+        {{-- Shared Live DJ Music Deck & Multi-Hour Admin Playlist Drawer (Anyone can switch track & seek!) --}}
+        <aside class="mayhen_mv_drawer mayhen_mv_dj_deck_drawer" data-mv-dj-deck-drawer hidden role="dialog" aria-label="Bàn Nhạc DJ Trực Tiếp">
+            <div class="mayhen_mv_drawer_head">
+                <h3>🎧 Bàn Nhạc DJ — Đổi Bài &amp; Tua</h3>
+                <button type="button" class="mayhen_mv_drawer_close" data-mv-close-dj-deck aria-label="Đóng">&times;</button>
+            </div>
+            <div class="mayhen_mv_drawer_body mayhen_mv_dj_deck_body">
+                <div class="mayhen_mv_dj_now_card">
+                    <div class="mayhen_mv_dj_now_top">
+                        <span class="mayhen_mv_pill mayhen_mv_pill--gold" data-mv-dj-now-badge>ĐANG PHÁT ĐỒNG BỘ</span>
+                        <small class="mayhen_mv_dj_now_total" data-mv-dj-total-meta>0 bài • 00:00</small>
+                    </div>
+                    <strong class="mayhen_mv_dj_now_title" data-mv-dj-now-title>Chưa chọn bài nhạc</strong>
+                    <small class="mayhen_mv_dj_now_artist" data-mv-dj-now-artist>DJ Mây Hẹn</small>
+                    <small class="mayhen_mv_dj_now_by" data-mv-dj-updated-by></small>
+
+                    <div class="mayhen_mv_dj_seek_wrap">
+                        <input type="range" class="mayhen_mv_dj_seek" data-mv-dj-seek min="0" max="240" value="0" step="1" aria-label="Tua thời gian phát nhạc">
+                        <div class="mayhen_mv_dj_time_row">
+                            <span data-mv-dj-cur-time>00:00</span>
+                            <span data-mv-dj-dur-time>00:00</span>
+                        </div>
+                    </div>
+
+                    <div class="mayhen_mv_dj_transport">
+                        <button type="button" class="mayhen_mv_dj_ctrl" data-mv-dj-prev title="Bài trước">⏮</button>
+                        <button type="button" class="mayhen_mv_dj_ctrl mayhen_mv_dj_ctrl--play" data-mv-dj-play-toggle title="Phát / Tạm dừng">⏸ Dừng</button>
+                        <button type="button" class="mayhen_mv_dj_ctrl" data-mv-dj-next title="Bài tiếp theo">⏭</button>
+                        <label class="mayhen_mv_dj_vol_wrap" title="Âm lượng cá nhân của bạn">
+                            <span>🔊</span>
+                            <input type="range" class="mayhen_mv_dj_vol" data-mv-dj-vol min="0" max="100" value="70" aria-label="Âm lượng cá nhân">
+                        </label>
+                    </div>
+                </div>
+
+                <div class="mayhen_mv_dj_list_head">
+                    <strong>📋 Danh Sách Nhạc Từ Admin</strong>
+                    <small>Bấm bài bất kỳ để đổi nhạc cho cả sảnh</small>
+                </div>
+                <div class="mayhen_mv_dj_playlist" data-mv-dj-playlist></div>
+            </div>
+        </aside>
+
+        {{-- Hidden 1x1 YouTube Audio Engine Mount (for Admin YouTube Nonstop 1-3h DJ Sets) --}}
+        <div class="mayhen_mv_dj_yt_host" data-mv-dj-yt-host aria-hidden="true"></div>
 
         {{-- Studio Camera Speedlight Flash & 3-2-1 Countdown Overlay --}}
         <div class="mayhen_mv_photo_flash" data-mv-photo-flash hidden aria-hidden="true"></div>

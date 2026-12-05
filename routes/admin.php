@@ -25,6 +25,7 @@ use App\Http\Controllers\Admin\AdminInvitationRevisionController;
 use App\Http\Controllers\Admin\AdminInvoiceController;
 use App\Http\Controllers\Admin\AdminKeepsakeController;
 use App\Http\Controllers\Admin\AdminLifecycleAutomationController;
+use App\Http\Controllers\Admin\AdminMetaverseMusicController;
 use App\Http\Controllers\Admin\AdminNotificationGatewayController;
 use App\Http\Controllers\Admin\AdminOrderRefundController;
 use App\Http\Controllers\Admin\AdminPalmistryController;
@@ -822,5 +823,16 @@ Route::middleware('admin.auth')->group(function () {
         Route::get('/{space}/{category}/{slug}/edit', [AdminDocsManagerController::class, 'edit'])->name('edit');
         Route::put('/{space}/{category}/{slug}', [AdminDocsManagerController::class, 'update'])->name('update');
         Route::delete('/{space}/{category}/{slug}', [AdminDocsManagerController::class, 'destroy'])->name('destroy');
+    });
+
+    // Quản Lý Danh Sách Nhạc DJ & Nhạc Nền Đám Cưới 3D (Metaverse DJ Deck Playlist)
+    Route::prefix('metaverse-music')->name('metaverse_music.')->group(function () {
+        Route::get('/', [AdminMetaverseMusicController::class, 'index'])->name('index');
+        Route::post('/upload', [AdminMetaverseMusicController::class, 'storeUpload'])->name('upload');
+        Route::post('/url', [AdminMetaverseMusicController::class, 'storeUrl'])->name('url');
+        Route::put('/{id}', [AdminMetaverseMusicController::class, 'update'])->name('update');
+        Route::post('/{id}/toggle', [AdminMetaverseMusicController::class, 'toggle'])->name('toggle');
+        Route::post('/{id}/reorder', [AdminMetaverseMusicController::class, 'reorder'])->name('reorder');
+        Route::delete('/{id}', [AdminMetaverseMusicController::class, 'destroy'])->name('destroy');
     });
 });

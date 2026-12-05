@@ -1,0 +1,353 @@
+<?php
+
+namespace App\Services\Metaverse;
+
+use App\Models\MetaverseDjTrack;
+use App\Models\MetaverseEvent;
+use App\Models\MetaverseParticipant;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Schema;
+
+class MetaverseDjMusicService
+{
+    protected const PLAYLIST_CACHE_KEY = 'mv:global:dj_tracks:active_v1';
+
+    public function __construct(
+        protected MetaverseCacheResolver $cache
+    ) {}
+
+    public function clearPlaylistCache(): void
+    {
+        Cache::forget(self::PLAYLIST_CACHE_KEY);
+    }
+
+    /**
+     * Đảm bảo luôn có danh sách nhạc mặc định sẵn sàng nếu Admin chưa thêm bài nào.
+     */
+    public function ensureStarterTracksIfEmpty(): void
+    {
+        if (! Schema::hasTable('metaverse_dj_tracks')) {
+            return;
+        }
+        if (MetaverseDjTrack::query()->exists()) {
+            return;
+        }
+
+        $defaults = [
+            ['file' => 'golden-hour.mp3', 'title' => 'Golden Hour — Royal Night Club Mix', 'artist' => 'JVKE / Mayhen Lounge', 'category' => MetaverseDjTrack::CATEGORY_BOTH, 'duration' => 210, 'bpm' => 118],
+            ['file' => 'until-i-found-you.mp3', 'title' => 'Until I Found You — Sunset Gala Groove', 'artist' => 'Stephen Sanchez / Mayhen Remix', 'category' => MetaverseDjTrack::CATEGORY_BOTH, 'duration' => 180, 'bpm' => 120],
+            ['file' => 'beautiful-in-white.mp3', 'title' => 'Beautiful In White — Royal Ballroom Edition', 'artist' => 'Shane Filan', 'category' => MetaverseDjTrack::CATEGORY_WEDDING_BGM, 'duration' => 232, 'bpm' => 98],
+            ['file' => 'a-thousand-years.mp3', 'title' => 'A Thousand Years — Acoustic Champagne', 'artist' => 'Christina Perri', 'category' => MetaverseDjTrack::CATEGORY_WEDDING_BGM, 'duration' => 285, 'bpm' => 96],
+            ['file' => 'marry-me.mp3', 'title' => 'Marry Me — Starlight Dance Floor', 'artist' => 'Train', 'category' => MetaverseDjTrack::CATEGORY_BOTH, 'duration' => 206, 'bpm' => 114],
+            ['file' => 'cant-help-falling-in-love.mp3', 'title' => 'Can\'t Help Falling In Love — Slow Glow', 'artist' => 'Elvis / Wedding Strings', 'category' => MetaverseDjTrack::CATEGORY_WEDDING_BGM, 'duration' => 182, 'bpm' => 92],
+            ['file' => 'canon-in-d.mp3', 'title' => 'Canon In D — Ceremony Grand Entrance', 'artist' => 'Pachelbel Orchestra', 'category' => MetaverseDjTrack::CATEGORY_WEDDING_BGM, 'duration' => 240, 'bpm' => 90],
+            ['file' => 'river-flows-in-you.mp3', 'title' => 'River Flows In You — Midnight Piano', 'artist' => 'Yiruma', 'category' => MetaverseDjTrack::CATEGORY_WEDDING_BGM, 'duration' => 190, 'bpm' => 94],
+        ];
+
+        $order = 1;
+        foreach ($defaults as $item) {
+            $rel = '/assets/client/audio/'.$item['file'];
+            if (! file_exists(public_path(ltrim($rel, '/')))) {
+                continue;
+            }
+            MetaverseDjTrack::create([
+                'title' => $item['title'],
+                'artist' => $item['artist'],
+                'category' => $item['category'],
+                'source_type' => MetaverseDjTrack::SOURCE_UPLOAD,
+                'audio_path' => $rel,
+                'duration_seconds' => $item['duration'],
+                'bpm' => $item['bpm'],
+                'sort_order' => $order++,
+                'is_active' => true,
+            ]);
+        }
+
+        $this->clearPlaylistCache();
+    }
+
+    /**
+     * Trả về toàn bộ danh sách bài nhạc đang kích hoạt theo đúng thứ tự Admin thiết lập.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getActivePlaylist(): array
+    {
+        if (! Schema::hasTable('metaverse_dj_tracks')) {
+            return [];
+        }
+
+        $this->ensureStarterTracksIfEmpty();
+
+        /** @var array<int, array<string, mixed>> $cached */
+        $cached = Cache::remember(self::PLAYLIST_CACHE_KEY, 600, static function (): array {
+            return MetaverseDjTrack::query()
+                ->activeOrdered()
+                ->get()
+                ->map(static fn (MetaverseDjTrack $track): array => $track->toDeckPayload())
+                ->filter(static fn (array $row): bool => ! empty($row['url']) || ! empty($row['youtube_id']))
+                ->values()
+                ->all();
+        });
+
+        return $cached;
+    }
+
+    /**
+     * Tính trạng thái phát nhạc DJ chia sẻ toàn phòng tại thời điểm hiện tại (đồng bộ 100% giữa mọi tài khoản,
+     * tự động chuyển nối tiếp sang bài kế tiếp khi hết bài qua hàng giờ playlist!).
+     *
+     * @return array<string, mixed>
+     */
+    public function getDeckSnapshot(MetaverseEvent $event, bool $includePlaylist = true): array
+    {
+        $playlist = $this->getActivePlaylist();
+        $totalDuration = array_sum(array_map(static fn (array $t): int => max(15, (int) $t['duration_seconds']), $playlist));
+        $nowMs = (int) round(microtime(true) * 1000);
+
+        if ($playlist === []) {
+            return [
+                'has_tracks' => false,
+                'is_playing' => false,
+                'revision' => 0,
+                'track_id' => null,
+                'track_index' => 0,
+                'current_track' => null,
+                'position_sec' => 0.0,
+                'server_now_ms' => $nowMs,
+                'total_tracks' => 0,
+                'total_duration_seconds' => 0,
+                'total_duration_formatted' => '00:00',
+                'updated_by_name' => null,
+                'playlist' => $includePlaylist ? [] : null,
+            ];
+        }
+
+        $store = $this->cache->store();
+        $key = $this->deckStateKey($event->id);
+        $raw = $store->get($key);
+
+        if (! is_array($raw) || empty($raw['track_id'])) {
+            // Mặc định phát từ bài DJ đầu tiên (ưu tiên category dj_party / both) nối vòng vô tận theo giờ máy chủ
+            $firstDjIdx = 0;
+            foreach ($playlist as $i => $t) {
+                if (($t['category'] ?? '') === MetaverseDjTrack::CATEGORY_DJ_PARTY) {
+                    $firstDjIdx = $i;
+                    break;
+                }
+            }
+            $baseSec = max(0, (int) floor(($nowMs / 1000) % max(1, $totalDuration)));
+            [$resolvedIdx, $resolvedPos] = $this->advancePlaylistPosition($playlist, $firstDjIdx, (float) $baseSec);
+
+            $raw = [
+                'track_id' => $playlist[$resolvedIdx]['id'],
+                'is_playing' => true,
+                'anchor_position_sec' => round($resolvedPos, 2),
+                'anchor_server_ms' => $nowMs,
+                'updated_by_name' => 'Hệ thống DJ Mây Hẹn',
+                'updated_by_uuid' => null,
+                'updated_at_ms' => $nowMs,
+                'revision' => 1,
+            ];
+            $store->put($key, $raw, 86400);
+        }
+
+        // Tìm bài đang được neo trong danh sách hiện tại (fallback về bài đầu nếu Admin vừa xóa bài đó)
+        $anchorIdx = 0;
+        foreach ($playlist as $i => $t) {
+            if ((int) $t['id'] === (int) ($raw['track_id'] ?? 0)) {
+                $anchorIdx = $i;
+                break;
+            }
+        }
+
+        $isPlaying = (bool) ($raw['is_playing'] ?? true);
+        $anchorPos = max(0.0, (float) ($raw['anchor_position_sec'] ?? 0.0));
+        $anchorMs = (int) ($raw['anchor_server_ms'] ?? $nowMs);
+        $elapsed = $isPlaying ? max(0.0, ($nowMs - $anchorMs) / 1000.0) : 0.0;
+
+        [$currentIdx, $currentPos] = $this->advancePlaylistPosition($playlist, $anchorIdx, $anchorPos + $elapsed);
+        $currentTrack = $playlist[$currentIdx];
+
+        return [
+            'has_tracks' => true,
+            'is_playing' => $isPlaying,
+            'revision' => (int) ($raw['revision'] ?? 1),
+            'track_id' => $currentTrack['id'],
+            'track_index' => $currentIdx,
+            'current_track' => $currentTrack,
+            'position_sec' => round($currentPos, 2),
+            'server_now_ms' => $nowMs,
+            'total_tracks' => count($playlist),
+            'total_duration_seconds' => $totalDuration,
+            'total_duration_formatted' => MetaverseDjTrack::formatSeconds($totalDuration),
+            'updated_by_name' => $raw['updated_by_name'] ?? null,
+            'updated_at_ms' => (int) ($raw['updated_at_ms'] ?? $nowMs),
+            'playlist' => $includePlaylist ? $playlist : null,
+        ];
+    }
+
+    /**
+     * Mọi người tham dự đều có thể đổi bài nhạc, chuyển bài kế tiếp/trước, tua vị trí phát hoặc tạm dừng/phát tiếp!
+     * Trạng thái mới được đồng bộ ngay cho toàn bộ người đang ở trong đám cưới 3D.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    public function applyGuestAction(
+        MetaverseEvent $event,
+        MetaverseParticipant $participant,
+        string $action,
+        array $payload = []
+    ): array {
+        $playlist = $this->getActivePlaylist();
+        if ($playlist === []) {
+            return [
+                'ok' => false,
+                'code' => 'EMPTY_PLAYLIST',
+                'message' => 'Danh sách nhạc DJ chưa có bài hát nào. Admin có thể thêm nhạc trong mục Quản Lý Nhạc DJ.',
+            ];
+        }
+
+        $store = $this->cache->store();
+        $rlKey = "mv:rl:djdeck:{$event->id}:{$participant->participant_uuid}";
+        $nowMs = (int) round(microtime(true) * 1000);
+        $lastActionMs = (int) ($store->get($rlKey) ?? 0);
+        if (($nowMs - $lastActionMs) < 350) {
+            return [
+                'ok' => false,
+                'code' => 'RATE_LIMITED',
+                'message' => 'Bạn thao tác bàn nhạc quá nhanh, vui lòng chờ giây lát.',
+            ];
+        }
+        $store->put($rlKey, $nowMs, 5);
+
+        $current = $this->getDeckSnapshot($event, false);
+        $count = count($playlist);
+        $curIdx = max(0, min($count - 1, (int) ($current['track_index'] ?? 0)));
+        $curPos = max(0.0, (float) ($current['position_sec'] ?? 0.0));
+        $isPlaying = (bool) ($current['is_playing'] ?? true);
+        $nextRev = ((int) ($current['revision'] ?? 0)) + 1;
+
+        $targetIdx = $curIdx;
+        $targetPos = $curPos;
+        $targetPlaying = $isPlaying;
+        $actionSummary = '';
+
+        switch ($action) {
+            case 'select':
+                $reqId = (int) ($payload['track_id'] ?? 0);
+                $foundIdx = null;
+                foreach ($playlist as $i => $t) {
+                    if ((int) $t['id'] === $reqId) {
+                        $foundIdx = $i;
+                        break;
+                    }
+                }
+                if ($foundIdx === null) {
+                    return [
+                        'ok' => false,
+                        'code' => 'TRACK_NOT_FOUND',
+                        'message' => 'Bài hát đã chọn không còn trong danh sách phát.',
+                    ];
+                }
+                $targetIdx = $foundIdx;
+                $targetPos = isset($payload['position_sec']) ? max(0.0, (float) $payload['position_sec']) : 0.0;
+                $targetPlaying = true;
+                $actionSummary = "đã chọn bài \"{$playlist[$targetIdx]['title']}\"";
+                break;
+
+            case 'next':
+                $targetIdx = ($curIdx + 1) % $count;
+                $targetPos = 0.0;
+                $targetPlaying = true;
+                $actionSummary = "đã chuyển sang bài \"{$playlist[$targetIdx]['title']}\"";
+                break;
+
+            case 'prev':
+                $targetIdx = ($curIdx - 1 + $count) % $count;
+                $targetPos = 0.0;
+                $targetPlaying = true;
+                $actionSummary = "đã quay lại bài \"{$playlist[$targetIdx]['title']}\"";
+                break;
+
+            case 'seek':
+                $dur = max(15, (int) ($playlist[$curIdx]['duration_seconds'] ?? 210));
+                $targetPos = max(0.0, min($dur - 1.0, (float) ($payload['position_sec'] ?? 0.0)));
+                $actionSummary = 'đã tua nhạc tới '.MetaverseDjTrack::formatSeconds((int) round($targetPos));
+                break;
+
+            case 'toggle_play':
+                $targetPlaying = isset($payload['is_playing']) ? (bool) $payload['is_playing'] : ! $isPlaying;
+                $actionSummary = $targetPlaying ? 'đã tiếp tục phát nhạc DJ' : 'đã tạm dừng nhạc DJ';
+                break;
+
+            default:
+                return [
+                    'ok' => false,
+                    'code' => 'INVALID_ACTION',
+                    'message' => 'Thao tác bàn nhạc không hợp lệ.',
+                ];
+        }
+
+        $targetTrack = $playlist[$targetIdx];
+        $maxPos = max(0.0, (float) max(15, (int) $targetTrack['duration_seconds']) - 0.5);
+        $targetPos = min($targetPos, $maxPos);
+
+        $newState = [
+            'track_id' => $targetTrack['id'],
+            'is_playing' => $targetPlaying,
+            'anchor_position_sec' => round($targetPos, 2),
+            'anchor_server_ms' => $nowMs,
+            'updated_by_name' => $participant->display_name,
+            'updated_by_uuid' => $participant->participant_uuid,
+            'updated_at_ms' => $nowMs,
+            'revision' => $nextRev,
+        ];
+        $store->put($this->deckStateKey($event->id), $newState, 86400);
+
+        return [
+            'ok' => true,
+            'message' => "🎧 {$participant->display_name} {$actionSummary}!",
+            'dj_deck' => $this->getDeckSnapshot($event, true),
+        ];
+    }
+
+    /**
+     * Tự động cuộn vị trí phát qua các bài kế tiếp trong danh sách nhiều giờ và lặp vô tận.
+     *
+     * @param  array<int, array<string, mixed>>  $playlist
+     * @return array{0: int, 1: float}
+     */
+    protected function advancePlaylistPosition(array $playlist, int $startIdx, float $rawPosSec): array
+    {
+        $count = count($playlist);
+        if ($count === 0) {
+            return [0, 0.0];
+        }
+
+        $totalDur = 0.0;
+        foreach ($playlist as $t) {
+            $totalDur += max(15.0, (float) ($t['duration_seconds'] ?? 210));
+        }
+
+        $remaining = max(0.0, fmod($rawPosSec, max(15.0, $totalDur)));
+        $idx = $startIdx % $count;
+
+        for ($step = 0; $step < $count + 1; $step++) {
+            $dur = max(15.0, (float) ($playlist[$idx]['duration_seconds'] ?? 210));
+            if ($remaining < $dur) {
+                return [$idx, $remaining];
+            }
+            $remaining -= $dur;
+            $idx = ($idx + 1) % $count;
+        }
+
+        return [$idx, 0.0];
+    }
+
+    protected function deckStateKey(int $eventId): string
+    {
+        return "mv:evt:{$eventId}:dj_deck_v1";
+    }
+}

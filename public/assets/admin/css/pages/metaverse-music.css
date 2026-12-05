@@ -1,0 +1,348 @@
+/* Mayhen Admin — Metaverse DJ Music Playlist Manager (Pure Vanilla CSS) */
+.mayhen_admin_mvmusic_wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.mayhen_admin_mvmusic_stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 16px;
+}
+
+.mayhen_admin_mvmusic_stat {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    padding: 18px 20px;
+    box-shadow: 0 2px 6px rgba(17, 24, 39, 0.04);
+}
+
+.mayhen_admin_mvmusic_stat_label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #6b7280;
+    margin-bottom: 6px;
+}
+
+.mayhen_admin_mvmusic_stat_val {
+    font-size: 24px;
+    font-weight: 700;
+    color: #111827;
+}
+
+.mayhen_admin_mvmusic_stat_val--accent {
+    color: #7c2d3c;
+}
+
+.mayhen_admin_mvmusic_stat_val--emerald {
+    color: #059669;
+}
+
+.mayhen_admin_mvmusic_forms {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.mayhen_admin_mvmusic_card {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    padding: 20px 22px;
+    box-shadow: 0 2px 8px rgba(17, 24, 39, 0.04);
+}
+
+.mayhen_admin_mvmusic_card_title {
+    margin: 0 0 6px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #111827;
+}
+
+.mayhen_admin_mvmusic_card_desc {
+    margin: 0 0 16px;
+    font-size: 13px;
+    color: #6b7280;
+    line-height: 1.5;
+}
+
+.mayhen_admin_mvmusic_form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.mayhen_admin_mvmusic_row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.mayhen_admin_mvmusic_field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #374151;
+}
+
+.mayhen_admin_mvmusic_input,
+.mayhen_admin_mvmusic_select {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 9px;
+    border: 1px solid #d1d5db;
+    background: #ffffff;
+    color: #111827;
+    font-size: 13px;
+    box-sizing: border-box;
+}
+
+.mayhen_admin_mvmusic_input:focus,
+.mayhen_admin_mvmusic_select:focus {
+    outline: none;
+    border-color: #7c2d3c;
+    box-shadow: 0 0 0 3px rgba(124, 45, 60, 0.12);
+}
+
+.mayhen_admin_mvmusic_file_preview {
+    padding: 10px 12px;
+    border-radius: 9px;
+    background: #faf7f4;
+    border: 1px dashed #d6c5b3;
+    font-size: 12px;
+    color: #4b5563;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.mayhen_admin_mvmusic_file_preview[hidden] {
+    display: none;
+}
+
+.mayhen_admin_mvmusic_btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 9px 16px;
+    border-radius: 9px;
+    border: 1px solid transparent;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.mayhen_admin_mvmusic_btn--primary {
+    background: #7c2d3c;
+    color: #ffffff;
+}
+
+.mayhen_admin_mvmusic_btn--primary:hover {
+    background: #63212e;
+}
+
+.mayhen_admin_mvmusic_btn--gold {
+    background: #b58946;
+    color: #ffffff;
+}
+
+.mayhen_admin_mvmusic_btn--gold:hover {
+    background: #9a7134;
+}
+
+.mayhen_admin_mvmusic_btn--ghost {
+    background: #f9fafb;
+    border-color: #e5e7eb;
+    color: #374151;
+    padding: 6px 10px;
+    font-size: 12px;
+}
+
+.mayhen_admin_mvmusic_btn--ghost:hover {
+    background: #f3f4f6;
+}
+
+.mayhen_admin_mvmusic_btn--danger {
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: #b91c1c;
+    padding: 6px 10px;
+    font-size: 12px;
+}
+
+.mayhen_admin_mvmusic_btn--danger:hover {
+    background: #fee2e2;
+}
+
+.mayhen_admin_mvmusic_player_bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: #1f1418;
+    color: #fef3c7;
+}
+
+.mayhen_admin_mvmusic_player_bar[hidden] {
+    display: none;
+}
+
+.mayhen_admin_mvmusic_player_bar audio {
+    height: 36px;
+    flex: 1;
+    min-width: 220px;
+}
+
+.mayhen_admin_mvmusic_table_wrap {
+    overflow-x: auto;
+}
+
+.mayhen_admin_mvmusic_table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    text-align: left;
+}
+
+.mayhen_admin_mvmusic_table th {
+    padding: 12px 14px;
+    background: #f9fafb;
+    border-bottom: 1px solid #e5e7eb;
+    color: #4b5563;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.mayhen_admin_mvmusic_table td {
+    padding: 12px 14px;
+    border-bottom: 1px solid #f3f4f6;
+    vertical-align: middle;
+}
+
+.mayhen_admin_mvmusic_track_title {
+    font-weight: 700;
+    color: #111827;
+    margin-bottom: 2px;
+}
+
+.mayhen_admin_mvmusic_track_sub {
+    font-size: 12px;
+    color: #6b7280;
+}
+
+.mayhen_admin_mvmusic_badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.mayhen_admin_mvmusic_badge--dj {
+    background: #f5f3ff;
+    color: #6d28d9;
+    border: 1px solid #ddd6fe;
+}
+
+.mayhen_admin_mvmusic_badge--bgm {
+    background: #fdf2f8;
+    color: #9d174d;
+    border: 1px solid #fbcfe8;
+}
+
+.mayhen_admin_mvmusic_badge--both {
+    background: #ecfdf5;
+    color: #047857;
+    border: 1px solid #a7f3d0;
+}
+
+.mayhen_admin_mvmusic_badge--yt {
+    background: #fef2f2;
+    color: #dc2626;
+    border: 1px solid #fecaca;
+}
+
+.mayhen_admin_mvmusic_badge--off {
+    background: #f3f4f6;
+    color: #6b7280;
+}
+
+.mayhen_admin_mvmusic_actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.mayhen_admin_mvmusic_inline_form {
+    display: inline;
+}
+
+.mayhen_admin_mvmusic_modal {
+    position: fixed;
+    inset: 0;
+    z-index: 900;
+    background: rgba(17, 24, 39, 0.58);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.mayhen_admin_mvmusic_modal[hidden] {
+    display: none;
+}
+
+.mayhen_admin_mvmusic_modal_card {
+    width: min(520px, 100%);
+    background: #ffffff;
+    border-radius: 16px;
+    padding: 22px 24px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+}
+
+.mayhen_admin_mvmusic_modal_head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+}
+
+.mayhen_admin_mvmusic_alert {
+    padding: 12px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.mayhen_admin_mvmusic_alert--ok {
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    color: #065f46;
+}
+
+.mayhen_admin_mvmusic_alert--err {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #991b1b;
+}
+
+@media (max-width: 960px) {
+    .mayhen_admin_mvmusic_forms,
+    .mayhen_admin_mvmusic_row {
+        grid-template-columns: 1fr;
+    }
+}

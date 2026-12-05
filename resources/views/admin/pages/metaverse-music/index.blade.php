@@ -1,0 +1,316 @@
+@extends('admin.layouts.master')
+
+@section('title', 'Quản Lý Danh Sách Nhạc DJ & Sảnh Cưới 3D')
+@section('page_title', 'Nhạc DJ & Danh Sách Phát Sảnh Cưới 3D')
+
+@push('styles')
+    <link rel="stylesheet" href="{{ asset_v('assets/admin/css/pages/metaverse-music.css') }}">
+@endpush
+
+@section('content')
+<div class="mayhen_admin_mvmusic_wrap">
+    @if (session('success'))
+        <div class="mayhen_admin_mvmusic_alert mayhen_admin_mvmusic_alert--ok">{{ session('success') }}</div>
+    @endif
+
+    @if ($errors->any())
+        <div class="mayhen_admin_mvmusic_alert mayhen_admin_mvmusic_alert--err">
+            @foreach ($errors->all() as $err)
+                <div>{{ $err }}</div>
+            @endforeach
+        </div>
+    @endif
+
+    <!-- Thống kê tổng quan Playlist -->
+    <div class="mayhen_admin_mvmusic_stats">
+        <div class="mayhen_admin_mvmusic_stat">
+            <div class="mayhen_admin_mvmusic_stat_label">🎵 Tổng Thời Lượng Phát Liên Tục</div>
+            <div class="mayhen_admin_mvmusic_stat_val mayhen_admin_mvmusic_stat_val--accent">{{ $stats['total_duration_human'] }}</div>
+        </div>
+        <div class="mayhen_admin_mvmusic_stat">
+            <div class="mayhen_admin_mvmusic_stat_label">🟢 Bài Đang Bật Trong List</div>
+            <div class="mayhen_admin_mvmusic_stat_val mayhen_admin_mvmusic_stat_val--emerald">{{ $stats['active_count'] }} / {{ $stats['total_count'] }}</div>
+        </div>
+        <div class="mayhen_admin_mvmusic_stat">
+            <div class="mayhen_admin_mvmusic_stat_label">🎧 Nhạc Đêm DJ / Quán Bar</div>
+            <div class="mayhen_admin_mvmusic_stat_val">{{ $stats['dj_count'] }} bài</div>
+        </div>
+        <div class="mayhen_admin_mvmusic_stat">
+            <div class="mayhen_admin_mvmusic_stat_label">🌐 Quyền Đổi Bài &amp; Tua Trong 3D</div>
+            <div class="mayhen_admin_mvmusic_stat_val">Mở cho tất cả khách</div>
+        </div>
+    </div>
+
+    <!-- 2 Biểu mẫu thêm nhạc nhanh: Tải nhiều file MP3/WAV hoặc Dán Link MP3 / YouTube Nonstop 1-3 tiếng -->
+    <div class="mayhen_admin_mvmusic_forms">
+        <div class="mayhen_admin_mvmusic_card">
+            <h2 class="mayhen_admin_mvmusic_card_title">📤 Tải Lên Nhiều File Nhạc (MP3 / WAV / M4A / OGG)</h2>
+            <p class="mayhen_admin_mvmusic_card_desc">
+                Chọn cùng lúc nhiều bài hát hoặc Set DJ Nonstop dài (tối đa 150MB/file). Hệ thống tự đọc thời lượng từng bài để khách mời kéo tua chuẩn xác.
+            </p>
+            <form method="POST" action="{{ route('admin.metaverse_music.upload') }}" enctype="multipart/form-data" class="mayhen_admin_mvmusic_form">
+                @csrf
+                <label class="mayhen_admin_mvmusic_field">
+                    <span>Chọn tệp âm thanh (có thể chọn nhiều bài 1 lúc) *</span>
+                    <input type="file" name="audio_files[]" multiple accept=".mp3,.wav,.ogg,.m4a,.aac,audio/*" required class="mayhen_admin_mvmusic_input" data-mvmusic-files>
+                </label>
+                <div class="mayhen_admin_mvmusic_file_preview" data-mvmusic-file-preview hidden></div>
+                <div data-mvmusic-durations></div>
+
+                <div class="mayhen_admin_mvmusic_row">
+                    <label class="mayhen_admin_mvmusic_field">
+                        <span>DJ / Ca sĩ mặc định</span>
+                        <input type="text" name="artist" placeholder="VD: DJ Mây Hẹn / Vinahouse Remix" class="mayhen_admin_mvmusic_input">
+                    </label>
+                    <label class="mayhen_admin_mvmusic_field">
+                        <span>Phân loại phát</span>
+                        <select name="category" class="mayhen_admin_mvmusic_select">
+                            <option value="dj_party">🎧 Đêm Nhạc DJ / Quán Bar</option>
+                            <option value="both">✨ Cả Đêm DJ &amp; Sảnh Cưới</option>
+                            <option value="wedding_bgm">🎻 Nhạc Nền Lễ Cưới</option>
+                        </select>
+                    </label>
+                </div>
+
+                <button type="submit" class="mayhen_admin_mvmusic_btn mayhen_admin_mvmusic_btn--primary">
+                    ⬆️ Tải Lên Danh Sách Phát DJ
+                </button>
+            </form>
+        </div>
+
+        <div class="mayhen_admin_mvmusic_card">
+            <h2 class="mayhen_admin_mvmusic_card_title">🔗 Thêm Từ Link MP3 Trực Tiếp Hoặc Link YouTube (Set Dài 1–3 Tiếng)</h2>
+            <p class="mayhen_admin_mvmusic_card_desc">
+                Dán link file <code>.mp3</code> hoặc link YouTube Set nhạc DJ Nonstop 1–3 tiếng (không tốn dung lượng ổ cứng). Nhập thời lượng kiểu <code>45:00</code> hoặc <code>1:30:00</code> để thanh tua hoạt động chính xác.
+            </p>
+            <form method="POST" action="{{ route('admin.metaverse_music.url') }}" class="mayhen_admin_mvmusic_form">
+                @csrf
+                <label class="mayhen_admin_mvmusic_field">
+                    <span>Tên bài hát / Tên Set nhạc DJ *</span>
+                    <input type="text" name="title" required placeholder="VD: Nonstop Vinahouse Wedding Party 2026 (60 Phút)" class="mayhen_admin_mvmusic_input">
+                </label>
+
+                <label class="mayhen_admin_mvmusic_field">
+                    <span>Đường dẫn Link MP3 hoặc Link YouTube *</span>
+                    <input type="url" name="external_url" required placeholder="https://youtu.be/... hoặc https://domain.com/set-dj.mp3" class="mayhen_admin_mvmusic_input">
+                </label>
+
+                <div class="mayhen_admin_mvmusic_row">
+                    <label class="mayhen_admin_mvmusic_field">
+                        <span>DJ / Ca sĩ</span>
+                        <input type="text" name="artist" placeholder="VD: DJ Hoàng Anh" class="mayhen_admin_mvmusic_input">
+                    </label>
+                    <label class="mayhen_admin_mvmusic_field">
+                        <span>Thời lượng (mm:ss hoặc h:mm:ss)</span>
+                        <input type="text" name="duration_input" value="30:00" placeholder="VD: 04:20 hoặc 1:15:00" class="mayhen_admin_mvmusic_input">
+                    </label>
+                </div>
+
+                <div class="mayhen_admin_mvmusic_row">
+                    <label class="mayhen_admin_mvmusic_field">
+                        <span>Phân loại phát</span>
+                        <select name="category" class="mayhen_admin_mvmusic_select">
+                            <option value="dj_party">🎧 Đêm Nhạc DJ / Quán Bar</option>
+                            <option value="both">✨ Cả Đêm DJ &amp; Sảnh Cưới</option>
+                            <option value="wedding_bgm">🎻 Nhạc Nền Lễ Cưới</option>
+                        </select>
+                    </label>
+                    <label class="mayhen_admin_mvmusic_field">
+                        <span>Nhịp BPM</span>
+                        <input type="number" name="bpm" value="126" min="60" max="200" class="mayhen_admin_mvmusic_input">
+                    </label>
+                </div>
+
+                <button type="submit" class="mayhen_admin_mvmusic_btn mayhen_admin_mvmusic_btn--gold">
+                    ➕ Thêm Vào List Nhạc DJ
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Thanh nghe thử trực tiếp trong Admin -->
+    <div class="mayhen_admin_mvmusic_player_bar" data-mvmusic-player-bar hidden>
+        <strong data-mvmusic-player-title>🎧 Đang nghe thử</strong>
+        <audio controls data-mvmusic-player-audio></audio>
+        <button type="button" class="mayhen_admin_mvmusic_btn mayhen_admin_mvmusic_btn--ghost" data-mvmusic-player-close>Đóng</button>
+    </div>
+
+    <!-- Bảng danh sách Playlist -->
+    <div class="mayhen_admin_mvmusic_card">
+        <h2 class="mayhen_admin_mvmusic_card_title">📋 Danh Sách Nhạc Đang Cài Đặt ({{ $tracks->count() }} bài • {{ $stats['total_duration_human'] }})</h2>
+        <p class="mayhen_admin_mvmusic_card_desc">
+            Khi diễn ra đám cưới 3D, nhạc tự động chạy nối tiếp hết bài này sang bài khác theo đúng thứ tự bên dưới và lặp vô tận. Mọi khách mời đều có thể mở <strong>🎧 Bàn Nhạc DJ</strong> để chọn bất kỳ bài nào trong danh sách và kéo thanh tua trực tiếp.
+        </p>
+
+        <div class="mayhen_admin_mvmusic_table_wrap">
+            <table class="mayhen_admin_mvmusic_table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Tên Bài Hát / Set DJ</th>
+                        <th>Nguồn</th>
+                        <th>Phân Loại</th>
+                        <th>Thời Lượng</th>
+                        <th>Trạng Thái</th>
+                        <th style="text-align: right;">Thao Tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($tracks as $idx => $track)
+                        @php
+                            $catClass = match ($track->category) {
+                                'wedding_bgm' => 'mayhen_admin_mvmusic_badge--bgm',
+                                'both' => 'mayhen_admin_mvmusic_badge--both',
+                                default => 'mayhen_admin_mvmusic_badge--dj',
+                            };
+                            $playable = $track->resolvePlayableUrl();
+                        @endphp
+                        <tr>
+                            <td><strong>{{ $idx + 1 }}</strong></td>
+                            <td>
+                                <div class="mayhen_admin_mvmusic_track_title">{{ $track->title }}</div>
+                                <div class="mayhen_admin_mvmusic_track_sub">{{ $track->artist ?: 'DJ Mây Hẹn' }} • {{ $track->bpm }} BPM</div>
+                            </td>
+                            <td>
+                                @if ($track->source_type === 'youtube')
+                                    <span class="mayhen_admin_mvmusic_badge mayhen_admin_mvmusic_badge--yt">▶ YouTube</span>
+                                @elseif ($track->source_type === 'url')
+                                    <span class="mayhen_admin_mvmusic_badge mayhen_admin_mvmusic_badge--both">🔗 Link MP3</span>
+                                @else
+                                    <span class="mayhen_admin_mvmusic_badge mayhen_admin_mvmusic_badge--dj">💿 File Nội Bộ</span>
+                                @endif
+                            </td>
+                            <td>
+                                <span class="mayhen_admin_mvmusic_badge {{ $catClass }}">{{ $track->category_label }}</span>
+                            </td>
+                            <td><strong>{{ $track->duration_formatted }}</strong></td>
+                            <td>
+                                @if ($track->is_active)
+                                    <span class="mayhen_admin_mvmusic_badge mayhen_admin_mvmusic_badge--both">● Đang phát</span>
+                                @else
+                                    <span class="mayhen_admin_mvmusic_badge mayhen_admin_mvmusic_badge--off">Tạm ẩn</span>
+                                @endif
+                            </td>
+                            <td>
+                                <div class="mayhen_admin_mvmusic_actions">
+                                    @if ($track->source_type !== 'youtube' && $playable)
+                                        <button type="button"
+                                            class="mayhen_admin_mvmusic_btn mayhen_admin_mvmusic_btn--ghost"
+                                            data-mvmusic-preview-url="{{ $playable }}"
+                                            data-mvmusic-preview-title="{{ $track->title }}">
+                                            ▶ Nghe
+                                        </button>
+                                    @elseif ($track->source_type === 'youtube' && $playable)
+                                        <a href="{{ $playable }}" target="_blank" rel="noopener" class="mayhen_admin_mvmusic_btn mayhen_admin_mvmusic_btn--ghost">
+                                            ↗ YT
+                                        </a>
+                                    @endif
+
+                                    <form method="POST" action="{{ route('admin.metaverse_music.reorder', $track->id) }}" class="mayhen_admin_mvmusic_inline_form">
+                                        @csrf
+                                        <input type="hidden" name="direction" value="up">
+                                        <button type="submit" class="mayhen_admin_mvmusic_btn mayhen_admin_mvmusic_btn--ghost" title="Đưa lên">↑</button>
+                                    </form>
+                                    <form method="POST" action="{{ route('admin.metaverse_music.reorder', $track->id) }}" class="mayhen_admin_mvmusic_inline_form">
+                                        @csrf
+                                        <input type="hidden" name="direction" value="down">
+                                        <button type="submit" class="mayhen_admin_mvmusic_btn mayhen_admin_mvmusic_btn--ghost" title="Đưa xuống">↓</button>
+                                    </form>
+
+                                    <button type="button"
+                                        class="mayhen_admin_mvmusic_btn mayhen_admin_mvmusic_btn--ghost"
+                                        data-mvmusic-edit-btn
+                                        data-update-url="{{ route('admin.metaverse_music.update', $track->id) }}"
+                                        data-title="{{ $track->title }}"
+                                        data-artist="{{ $track->artist }}"
+                                        data-category="{{ $track->category }}"
+                                        data-duration="{{ $track->duration_formatted }}"
+                                        data-bpm="{{ $track->bpm }}"
+                                        data-sort-order="{{ $track->sort_order }}"
+                                        data-source-type="{{ $track->source_type }}"
+                                        data-external-url="{{ $track->external_url }}">
+                                        ✎ Sửa
+                                    </button>
+
+                                    <form method="POST" action="{{ route('admin.metaverse_music.toggle', $track->id) }}" class="mayhen_admin_mvmusic_inline_form">
+                                        @csrf
+                                        <button type="submit" class="mayhen_admin_mvmusic_btn mayhen_admin_mvmusic_btn--ghost">
+                                            {{ $track->is_active ? 'Ẩn' : 'Bật' }}
+                                        </button>
+                                    </form>
+
+                                    <form method="POST" action="{{ route('admin.metaverse_music.destroy', $track->id) }}" class="mayhen_admin_mvmusic_inline_form" onsubmit="return confirm('Xóa bài nhạc này khỏi danh sách DJ 3D?');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="mayhen_admin_mvmusic_btn mayhen_admin_mvmusic_btn--danger">Xóa</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="7" style="text-align: center; padding: 28px; color: #6b7280;">
+                                Chưa có bài nhạc nào. Hãy tải file MP3 hoặc dán link nhạc DJ ở phía trên.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal chỉnh sửa nhanh bài nhạc -->
+<div class="mayhen_admin_mvmusic_modal" data-mvmusic-edit-modal hidden>
+    <div class="mayhen_admin_mvmusic_modal_card">
+        <div class="mayhen_admin_mvmusic_modal_head">
+            <h3 class="mayhen_admin_mvmusic_card_title">✎ Chỉnh Sửa Bản Nhạc DJ</h3>
+            <button type="button" class="mayhen_admin_mvmusic_btn mayhen_admin_mvmusic_btn--ghost" data-mvmusic-edit-close>✕</button>
+        </div>
+        <form method="POST" action="" class="mayhen_admin_mvmusic_form" data-mvmusic-edit-form>
+            @csrf
+            @method('PUT')
+            <label class="mayhen_admin_mvmusic_field">
+                <span>Tên bài hát / Set DJ *</span>
+                <input type="text" name="title" required class="mayhen_admin_mvmusic_input">
+            </label>
+            <div class="mayhen_admin_mvmusic_row">
+                <label class="mayhen_admin_mvmusic_field">
+                    <span>DJ / Ca sĩ</span>
+                    <input type="text" name="artist" class="mayhen_admin_mvmusic_input">
+                </label>
+                <label class="mayhen_admin_mvmusic_field">
+                    <span>Thời lượng (mm:ss hoặc h:mm:ss)</span>
+                    <input type="text" name="duration_input" class="mayhen_admin_mvmusic_input">
+                </label>
+            </div>
+            <div class="mayhen_admin_mvmusic_row">
+                <label class="mayhen_admin_mvmusic_field">
+                    <span>Phân loại</span>
+                    <select name="category" class="mayhen_admin_mvmusic_select">
+                        <option value="dj_party">🎧 Đêm Nhạc DJ / Quán Bar</option>
+                        <option value="both">✨ Cả Đêm DJ &amp; Sảnh Cưới</option>
+                        <option value="wedding_bgm">🎻 Nhạc Nền Lễ Cưới</option>
+                    </select>
+                </label>
+                <label class="mayhen_admin_mvmusic_field">
+                    <span>BPM / Thứ tự</span>
+                    <div class="mayhen_admin_mvmusic_row">
+                        <input type="number" name="bpm" min="60" max="200" class="mayhen_admin_mvmusic_input">
+                        <input type="number" name="sort_order" min="0" max="9999" class="mayhen_admin_mvmusic_input">
+                    </div>
+                </label>
+            </div>
+            <label class="mayhen_admin_mvmusic_field" data-mvmusic-edit-url-wrap>
+                <span>Đường dẫn Link MP3 / YouTube</span>
+                <input type="url" name="external_url" class="mayhen_admin_mvmusic_input">
+            </label>
+            <button type="submit" class="mayhen_admin_mvmusic_btn mayhen_admin_mvmusic_btn--primary">💾 Lưu Thay Đổi</button>
+        </form>
+    </div>
+</div>
+@endsection
+
+@push('scripts')
+    <script src="{{ asset_v('assets/admin/js/pages/metaverse-music.js') }}" defer></script>
+@endpush
