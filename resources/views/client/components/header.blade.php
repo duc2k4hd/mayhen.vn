@@ -14,9 +14,9 @@
                  loading="eager">
         </a>
 
-        <!-- Desktop Navigation (Tinh gọn trên 1 dòng: Mẫu Thiệp, Thiệp Sự Kiện, Gieo Quẻ, Tử Vi, Thần Số Học, Công Cụ, Bảng Giá) -->
+        <!-- Desktop Navigation (Tinh gọn trên 1 dòng: Mẫu Thiệp Cưới, Thiệp Sự Kiện, Tạo Thiệp AI, Gieo Quẻ, Tử Vi, Công Cụ, Bảng Giá) -->
         @php
-            $isToolsMenuActive = request()->routeIs('personality.*', 'family_tree.*', 'tarot.*', 'calendar.*', 'bazi.*', 'marriage.*', 'wedding.*', 'palmistry.*');
+            $isToolsMenuActive = request()->routeIs('numerology.*', 'personality.*', 'family_tree.*', 'tarot.*', 'calendar.*', 'bazi.*', 'marriage.*', 'wedding.*', 'palmistry.*');
         @endphp
         <nav class="mayhen_client_header_nav" aria-label="Điều hướng chính">
             <a href="{{ route('templates.index') }}" class="mayhen_client_header_nav_link {{ request()->routeIs('templates.*') ? 'mayhen_client_header_nav_link_active' : '' }}">Mẫu Thiệp Cưới</a>
@@ -24,9 +24,9 @@
                 <span>Thiệp Sự Kiện</span>
                 <span class="mayhen_client_header_pro_tag">PRO</span>
             </a>
+            <a href="{{ route('curated.create') }}" class="mayhen_client_header_nav_link {{ request()->routeIs('curated.*') ? 'mayhen_client_header_nav_link_active' : '' }}">Tạo Thiệp AI</a>
             <a href="{{ route('iching.index') }}" class="mayhen_client_header_nav_link {{ request()->routeIs('iching.*') ? 'mayhen_client_header_nav_link_active' : '' }}">Gieo Quẻ</a>
             <a href="{{ route('tuvi.index') }}" class="mayhen_client_header_nav_link {{ request()->routeIs('tuvi.*') ? 'mayhen_client_header_nav_link_active' : '' }}">Tử Vi</a>
-            <a href="{{ route('numerology.index') }}" class="mayhen_client_header_nav_link {{ request()->routeIs('numerology.*') ? 'mayhen_client_header_nav_link_active' : '' }}">Thần Số Học</a>
             <div class="mayhen_client_header_nav_dropdown" data-mayhen-component="tools-menu">
                 <button type="button" class="mayhen_client_header_nav_link mayhen_client_header_nav_dropdown_trigger {{ $isToolsMenuActive ? 'mayhen_client_header_nav_link_active' : '' }}" data-mayhen-action="toggle-tools-menu" aria-expanded="false" aria-haspopup="true">
                     <span>Công Cụ</span>
@@ -35,6 +35,10 @@
                     </svg>
                 </button>
                 <div class="mayhen_client_header_nav_dropdown_menu" role="menu" aria-label="Danh sách công cụ">
+                    <a href="{{ route('numerology.index') }}" class="mayhen_client_header_nav_dropdown_item {{ request()->routeIs('numerology.*') ? 'is-active' : '' }}" role="menuitem">
+                        <span class="mayhen_client_header_nav_dropdown_title">Thần Số Học</span>
+                        <span class="mayhen_client_header_nav_dropdown_sub">Tra cứu số chủ đạo, biểu đồ ngày sinh &amp; năm cá nhân</span>
+                    </a>
                     <a href="{{ route('personality.index') }}" class="mayhen_client_header_nav_dropdown_item {{ request()->routeIs('personality.*') ? 'is-active' : '' }}" role="menuitem">
                         <span class="mayhen_client_header_nav_dropdown_title">Trắc Nghiệm Tính Cách</span>
                         <span class="mayhen_client_header_nav_dropdown_sub">Khám phá 16 nhóm tính cách, Big Five &amp; AI Coach</span>
@@ -324,7 +328,7 @@
             <div class="mayhen_client_drawer_cta_sublinks">
                 <a href="{{ route('curated.create') }}" class="mayhen_client_drawer_cta_sublink">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z"/></svg>
-                    <span>Tạo Thiệp Tự Động</span>
+                    <span>Tạo Thiệp AI</span>
                 </a>
                 <a href="{{ route('pricing.advisor') }}" class="mayhen_client_drawer_cta_sublink">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l2.5 2.5"/></svg>
