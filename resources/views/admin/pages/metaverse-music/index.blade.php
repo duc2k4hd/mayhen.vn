@@ -139,7 +139,7 @@
     <div class="mayhen_admin_mvmusic_card">
         <h2 class="mayhen_admin_mvmusic_card_title">📋 Danh Sách Nhạc Đang Cài Đặt ({{ $tracks->count() }} bài • {{ $stats['total_duration_human'] }})</h2>
         <p class="mayhen_admin_mvmusic_card_desc">
-            Khi diễn ra đám cưới 3D, nhạc tự động chạy nối tiếp theo đúng thứ tự bên dưới và lặp vô tận. Để chống phá rối, <strong>chỉ khách có Mã VIP hoặc Chủ tiệc</strong> mới có quyền đổi bài, tạm dừng và tua nhạc trong <strong>🎧 Bàn Nhạc DJ</strong>; khách thường vẫn nghe đồng bộ và tự chỉnh âm lượng cá nhân.
+            <strong>Quy tắc 1 bài đang bật / mỗi phân loại:</strong> Mỗi phân loại (<em>Đêm Nhạc DJ</em>, <em>Nhạc Nền Lễ Cưới</em>, <em>Cả Hai</em>) chỉ được phép bật tối đa <strong>1 bài</strong> cùng lúc — khi bật hoặc tải bài mới cùng loại, hệ thống tự động tắt bài cũ và <strong>chỉ phát bài được bật sau cùng</strong>. Khi hết khung giờ Đêm Nhạc DJ, hệ thống tự động tắt và ẩn hoàn toàn Bàn Nhạc DJ trong phòng cưới 3D. Trong giờ DJ, <strong>chỉ khách có Mã VIP hoặc Chủ tiệc</strong> mới có quyền đổi bài, tạm dừng và tua nhạc.
         </p>
 
         <div class="mayhen_admin_mvmusic_table_wrap">

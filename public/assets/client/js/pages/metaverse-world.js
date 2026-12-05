@@ -112,6 +112,8 @@ if (root && bootstrapEl) {
     const djGoStageBtn = root.querySelector('[data-mv-dj-go-stage]');
     const djStopDanceBtn = root.querySelector('[data-mv-dj-stop-dance]');
     const djDeckDrawerEl = root.querySelector('[data-mv-dj-deck-drawer]');
+    const djOpenDockBtn = root.querySelector('[data-mv-open-dj-deck]');
+    const djOpenMenuBtn = root.querySelector('[data-mv-open-dj-deck-menu]');
     const djPermNoteEl = root.querySelector('[data-mv-dj-perm-note]');
     const djListHintEl = root.querySelector('[data-mv-dj-list-hint]');
     const djNowBadgeEl = root.querySelector('[data-mv-dj-now-badge]');
@@ -327,35 +329,58 @@ if (root && bootstrapEl) {
 
     rightLedMuteBtn?.addEventListener('click', (e) => {
         e.stopPropagation();
-        rightLedMuted = !rightLedMuted;
-        if (rightLedMedia.type === 'youtube') {
-            sendYoutubeCommand(rightLedMuted ? 'mute' : 'unMute');
-            sendYoutubeCommand('playVideo');
-        } else if (rightLedMp4El) {
-            rightLedMp4El.muted = rightLedMuted;
-            rightLedMp4El.play().catch(() => {});
+        const turningOn = rightLedMuted;
+        if (turningOn) {
+            // Quy tắc chỉ 1 nguồn nhạc bật tại 1 thời điểm (nhạc bật sau cùng thắng) -> tắt toàn bộ DJ / Nhạc nền / Live khác!
+            activateExclusiveAudio('right_led_video');
+            rightLedMuted = false;
+            if (rightLedMedia.type === 'youtube') {
+                sendYoutubeCommand('unMute');
+                sendYoutubeCommand('playVideo');
+            } else if (rightLedMp4El) {
+                rightLedMp4El.muted = false;
+                rightLedMp4El.play().catch(() => {});
+            }
+            updateRightLedMuteButton();
+            showWorldToast('🔊 Đang phát tiếng video cưới từ màn hình LED phải (đã tạm tắt các nhạc khác)!');
+        } else {
+            rightLedMuted = true;
+            if (rightLedMedia.type === 'youtube') {
+                sendYoutubeCommand('mute');
+            } else if (rightLedMp4El) {
+                rightLedMp4El.muted = true;
+            }
+            if (exclusiveAudioState.activeChannel === 'right_led_video') {
+                exclusiveAudioState.activeChannel = 'none';
+            }
+            updateRightLedMuteButton();
+            updateAudioChipLabel();
+            showWorldToast('🔇 Đã tắt tiếng video màn hình LED phải.');
         }
-        viewer?.setAudioDuckLevel(rightLedMuted ? 1.0 : 0.25);
-        djAudioState.duckFactor = rightLedMuted ? 1.0 : 0.20;
-        applyDjVolumeNow();
-        updateRightLedMuteButton();
-        showWorldToast(rightLedMuted ? '🔇 Đã tắt tiếng video màn hình LED phải.' : '🔊 Đang phát tiếng video cưới từ màn hình LED phải!');
     });
 
     const closeVideoModal = () => {
         if (!videoModalEl) return;
         videoModalEl.hidden = true;
         if (videoModalStageEl) videoModalStageEl.innerHTML = '';
+        if (exclusiveAudioState.activeChannel === 'video_modal') {
+            exclusiveAudioState.activeChannel = 'none';
+        }
         if (rightLedMedia.type === 'youtube' && !rightLedPausedForLive) {
             sendYoutubeCommand('playVideo');
+            sendYoutubeCommand(rightLedMuted ? 'mute' : 'unMute');
         } else if (rightLedMp4El && !rightLedPausedForLive) {
+            rightLedMp4El.muted = rightLedMuted;
             rightLedMp4El.play().catch(() => {});
         }
+        updateAudioChipLabel();
     };
 
     rightLedExpandBtn?.addEventListener('click', (e) => {
         e.stopPropagation();
         if (!videoModalEl || !videoModalStageEl || rightLedMedia.type === 'default') return;
+        // Quy tắc 1 nguồn nhạc duy nhất: khi mở video phóng to có tiếng, tắt toàn bộ DJ / Nhạc nền khác!
+        activateExclusiveAudio('video_modal');
         videoModalStageEl.innerHTML = '';
         if (rightLedMedia.type === 'youtube' && rightLedMedia.youtubeId) {
             sendYoutubeCommand('pauseVideo');
@@ -517,6 +542,217 @@ if (root && bootstrapEl) {
         fetchingChunk: false,
     };
 
+    const bgmAudioState = {
+        track: config.initial_dj_deck?.wedding_bgm_track || null,
+        soundEnabled: false,
+        audioEl: null,
+        loadedTrackId: null,
+        ytIframeEl: null,
+        ytLoadedId: null,
+    };
+
+    // Bộ trọng tài âm thanh độc quyền (Last-Activated Wins):
+    // Chỉ cho phép ĐÚNG 1 nguồn nhạc duy nhất được bật tại mọi thời điểm ('livestream' | 'dj' | 'wedding_bgm' | 'right_led_video' | 'video_modal' | 'none').
+    const exclusiveAudioState = {
+        activeChannel: 'none',
+    };
+
+    const sendBgmYtCmd = (func, args = []) => {
+        if (!bgmAudioState.ytIframeEl?.contentWindow) return;
+        try {
+            bgmAudioState.ytIframeEl.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
+        } catch {}
+    };
+
+    const stopWeddingBgmAudio = () => {
+        if (bgmAudioState.audioEl) {
+            try { bgmAudioState.audioEl.pause(); } catch {}
+        }
+        if (bgmAudioState.ytIframeEl) {
+            try { bgmAudioState.ytIframeEl.remove(); } catch {}
+            bgmAudioState.ytIframeEl = null;
+            bgmAudioState.ytLoadedId = null;
+        }
+        if (viewer) {
+            viewer.setExternalAudioActive(true);
+            if (viewer.audioEnabled) {
+                viewer.setAudioEnabled(false);
+            }
+        }
+    };
+
+    const applyWeddingBgmVolumeNow = () => {
+        const audible = bgmAudioState.soundEnabled
+            && exclusiveAudioState.activeChannel === 'wedding_bgm'
+            && !djAudioState.isDjPartyActive
+            && !liveAudioState.active;
+        const eff = audible ? getEffectiveDjVolume() : 0;
+        if (bgmAudioState.audioEl) {
+            bgmAudioState.audioEl.volume = eff;
+            bgmAudioState.audioEl.muted = !audible;
+        }
+        if (bgmAudioState.ytIframeEl) {
+            if (!audible) {
+                sendBgmYtCmd('mute');
+            } else {
+                sendBgmYtCmd('unMute');
+                sendBgmYtCmd('setVolume', [Math.round(eff * 100)]);
+            }
+        }
+    };
+
+    const ensureWeddingBgmAudioEl = () => {
+        if (bgmAudioState.audioEl) return bgmAudioState.audioEl;
+        const a = document.createElement('audio');
+        a.preload = 'metadata';
+        a.loop = true;
+        a.playsInline = true;
+        bgmAudioState.audioEl = a;
+        return a;
+    };
+
+    const syncWeddingBgmPlayback = () => {
+        if (!bgmAudioState.soundEnabled || exclusiveAudioState.activeChannel !== 'wedding_bgm' || djAudioState.isDjPartyActive || liveAudioState.active) {
+            stopWeddingBgmAudio();
+            updateAudioChipLabel();
+            return;
+        }
+
+        const track = bgmAudioState.track;
+        if (!track) {
+            // Không có bài wedding_bgm/both đang bật trong Admin -> phát nhạc nền mặc định của viewer
+            if (bgmAudioState.audioEl) {
+                try { bgmAudioState.audioEl.pause(); } catch {}
+            }
+            if (bgmAudioState.ytIframeEl) {
+                try { bgmAudioState.ytIframeEl.remove(); } catch {}
+                bgmAudioState.ytIframeEl = null;
+                bgmAudioState.ytLoadedId = null;
+            }
+            if (viewer) {
+                viewer.setExternalAudioActive(false);
+                viewer.setAudioEnabled(true);
+            }
+            updateAudioChipLabel();
+            return;
+        }
+
+        // Có bài nhạc nền Admin bật (bài bật cuối cùng!) -> tắt hẳn nhạc nền mặc định của viewer để chỉ phát 1 bài duy nhất!
+        if (viewer) {
+            viewer.setExternalAudioActive(true);
+            if (viewer.audioEnabled) viewer.setAudioEnabled(false);
+        }
+
+        if (track.source_type === 'youtube' && track.youtube_id) {
+            if (bgmAudioState.audioEl) {
+                try { bgmAudioState.audioEl.pause(); } catch {}
+            }
+            if (bgmAudioState.ytLoadedId !== track.youtube_id && djYtHostEl) {
+                if (bgmAudioState.ytIframeEl) {
+                    try { bgmAudioState.ytIframeEl.remove(); } catch {}
+                }
+                const vid = encodeURIComponent(track.youtube_id);
+                const origin = encodeURIComponent(window.location.origin);
+                const iframe = document.createElement('iframe');
+                iframe.src = `https://www.youtube.com/embed/${vid}?autoplay=1&loop=1&playlist=${vid}&controls=0&playsinline=1&rel=0&enablejsapi=1&origin=${origin}`;
+                iframe.allow = 'autoplay; encrypted-media';
+                iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+                iframe.addEventListener('load', () => {
+                    applyWeddingBgmVolumeNow();
+                    sendBgmYtCmd('playVideo');
+                });
+                djYtHostEl.appendChild(iframe);
+                bgmAudioState.ytIframeEl = iframe;
+                bgmAudioState.ytLoadedId = track.youtube_id;
+            } else if (bgmAudioState.ytIframeEl) {
+                sendBgmYtCmd('playVideo');
+                applyWeddingBgmVolumeNow();
+            }
+            updateAudioChipLabel();
+            return;
+        }
+
+        if (bgmAudioState.ytIframeEl) {
+            try { bgmAudioState.ytIframeEl.remove(); } catch {}
+            bgmAudioState.ytIframeEl = null;
+            bgmAudioState.ytLoadedId = null;
+        }
+        const streamUrl = resolveDjTrackStreamUrl(track);
+        if (!streamUrl) {
+            updateAudioChipLabel();
+            return;
+        }
+        const a = ensureWeddingBgmAudioEl();
+        const tid = Number(track.id || 0);
+        if (bgmAudioState.loadedTrackId !== tid) {
+            bgmAudioState.loadedTrackId = tid;
+            a.src = streamUrl;
+            a.load();
+        }
+        applyWeddingBgmVolumeNow();
+        a.play().catch(() => {});
+        updateAudioChipLabel();
+    };
+
+    const muteRightLedAudioQuietly = () => {
+        if (!rightLedMuted) {
+            rightLedMuted = true;
+            if (rightLedMedia.type === 'youtube') {
+                sendYoutubeCommand('mute');
+            } else if (rightLedMp4El) {
+                rightLedMp4El.muted = true;
+            }
+            updateRightLedMuteButton();
+        }
+    };
+
+    const activateExclusiveAudio = (channel) => {
+        const target = (channel === 'dj' && !djAudioState.isDjPartyActive) ? 'none' : channel;
+        exclusiveAudioState.activeChannel = target;
+        djAudioState.duckFactor = 1.0;
+        viewer?.setAudioDuckLevel(1.0);
+
+        if (target !== 'dj') {
+            stopDjHtmlAudio();
+            stopDjYoutubeAudio();
+            djAudioState.soundEnabled = false;
+            djAudioState.autoPlayPendingUnlock = false;
+        }
+        if (target !== 'wedding_bgm') {
+            bgmAudioState.soundEnabled = false;
+            stopWeddingBgmAudio();
+        }
+        if (target !== 'right_led_video') {
+            muteRightLedAudioQuietly();
+        }
+        if (target !== 'livestream' && liveAudioState.active) {
+            applyLivestreamVolumeNow(true);
+        }
+    };
+
+    const syncDjModeVisibility = (prevDjActive = null) => {
+        const active = Boolean(djAudioState.isDjPartyActive);
+        if (djOpenDockBtn) djOpenDockBtn.hidden = !active;
+        if (djOpenMenuBtn) djOpenMenuBtn.hidden = !active;
+
+        if (!active) {
+            if (djDeckDrawerEl) djDeckDrawerEl.hidden = true;
+            if (djStageBarEl) djStageBarEl.hidden = true;
+            stopDjHtmlAudio();
+            stopDjYoutubeAudio();
+            djAudioState.soundEnabled = false;
+            djAudioState.autoPlayPendingUnlock = false;
+            djAudioState.didAutoPlayToast = false;
+            if (exclusiveAudioState.activeChannel === 'dj') {
+                exclusiveAudioState.activeChannel = 'none';
+            }
+            if (prevDjActive === true) {
+                showWorldToast('⏰ Đã hết khung giờ Đêm Nhạc DJ — hệ thống đã tự động tắt và ẩn Bàn Nhạc DJ.');
+            }
+        }
+        updateAudioChipLabel();
+    };
+
     const djAudioState = {
         snapshot: config.initial_dj_deck || null,
         playlist: Array.isArray(config.initial_dj_deck?.playlist) ? config.initial_dj_deck.playlist : [],
@@ -584,9 +820,9 @@ if (root && bootstrapEl) {
 
     const getEffectiveLiveVolume = () => Math.max(0, Math.min(1, djAudioState.userVolume * djAudioState.duckFactor * stageAudioState.gain));
 
-    const applyLivestreamVolumeNow = () => {
+    const applyLivestreamVolumeNow = (forceMute = false) => {
         if (!liveAudioState.active) return;
-        const muted = djAudioState.userMutedManually;
+        const muted = forceMute || djAudioState.userMutedManually || exclusiveAudioState.activeChannel !== 'livestream';
         const eff = muted ? 0 : getEffectiveLiveVolume();
         if (livePipVideoEl && liveExternalUrlAttached) {
             livePipVideoEl.volume = eff;
@@ -609,7 +845,11 @@ if (root && bootstrapEl) {
     };
 
     const applyDjVolumeNow = () => {
-        const audible = djAudioState.soundEnabled && !djAudioState.pausedForLivestream && !liveAudioState.active;
+        const audible = djAudioState.isDjPartyActive
+            && djAudioState.soundEnabled
+            && exclusiveAudioState.activeChannel === 'dj'
+            && !djAudioState.pausedForLivestream
+            && !liveAudioState.active;
         const eff = audible ? getEffectiveDjVolume() : 0;
         if (djAudioState.audioEl) {
             djAudioState.audioEl.volume = eff;
@@ -622,6 +862,9 @@ if (root && bootstrapEl) {
                 sendDjYtCmd('unMute');
                 sendDjYtCmd('setVolume', [Math.round(eff * 100)]);
             }
+        }
+        if (bgmAudioState.soundEnabled) {
+            applyWeddingBgmVolumeNow();
         }
         if (liveAudioState.active) {
             applyLivestreamVolumeNow();
@@ -664,24 +907,28 @@ if (root && bootstrapEl) {
         let fullLabel = '🔇 Tắt nhạc';
         let shortIcon = '🔇';
         if (liveAudioState.active) {
-            if (liveAudioState.needsGestureUnlock && !djAudioState.userMutedManually) {
+            const livePlaying = exclusiveAudioState.activeChannel === 'livestream' && !djAudioState.userMutedManually;
+            if (liveAudioState.needsGestureUnlock && livePlaying) {
                 fullLabel = '🔴 Bật tiếng Live';
                 shortIcon = '🔴';
             } else {
-                fullLabel = djAudioState.userMutedManually ? '🔇 Tắt Live' : '🔴 Loa Live';
-                shortIcon = djAudioState.userMutedManually ? '🔇' : '🔴';
+                fullLabel = livePlaying ? '🔴 Loa Live' : '🔇 Tắt Live';
+                shortIcon = livePlaying ? '🔴' : '🔇';
             }
-        } else if (djAudioState.snapshot?.has_tracks) {
+        } else if (djAudioState.isDjPartyActive && djAudioState.snapshot?.has_tracks) {
             if (djAudioState.autoPlayPendingUnlock && djAudioState.soundEnabled) {
                 fullLabel = '🔇 Bấm bật DJ';
                 shortIcon = '🔇';
             } else {
-                fullLabel = djAudioState.soundEnabled ? '🔊 Đang phát DJ' : '🔇 Bật Nhạc DJ';
-                shortIcon = djAudioState.soundEnabled ? '🔊' : '🔇';
+                const djAudible = djAudioState.soundEnabled && exclusiveAudioState.activeChannel === 'dj';
+                fullLabel = djAudible ? '🔊 Đang phát DJ' : '🔇 Bật Nhạc DJ';
+                shortIcon = djAudible ? '🔊' : '🔇';
             }
         } else {
-            fullLabel = viewer?.audioEnabled ? '🔊 Đang phát' : '🔇 Tắt nhạc';
-            shortIcon = viewer?.audioEnabled ? '🔊' : '🔇';
+            const bgmAudible = (bgmAudioState.soundEnabled && exclusiveAudioState.activeChannel === 'wedding_bgm')
+                || Boolean(viewer?.audioEnabled && !viewer?.externalAudioActive);
+            fullLabel = bgmAudible ? '🔊 Đang phát nhạc' : '🔇 Bật nhạc nền';
+            shortIcon = bgmAudible ? '🔊' : '🔇';
         }
         if (audioChipBtn) audioChipBtn.textContent = fullLabel;
         if (mobAudioBtn) {
@@ -715,7 +962,7 @@ if (root && bootstrapEl) {
             return;
         }
 
-        if (djAudioState.autoPlayPendingUnlock && djAudioState.soundEnabled && !djAudioState.userMutedManually && !liveAudioState.active) {
+        if (djAudioState.autoPlayPendingUnlock && djAudioState.isDjPartyActive && djAudioState.soundEnabled && !djAudioState.userMutedManually && !liveAudioState.active) {
             djAudioState.autoPlayPendingUnlock = false;
             syncDjAudioPlayback({ forceSeek: true });
         }
@@ -745,7 +992,8 @@ if (root && bootstrapEl) {
         if (!djAudioState.isDjPartyActive) return;
 
         if (djAudioState.snapshot?.has_tracks) {
-            if (!djAudioState.soundEnabled) {
+            if (!djAudioState.soundEnabled || exclusiveAudioState.activeChannel !== 'dj') {
+                activateExclusiveAudio('dj');
                 djAudioState.soundEnabled = true;
                 syncDjAudioPlayback({ forceSeek: true });
                 if (!djAudioState.didAutoPlayToast) {
@@ -755,9 +1003,6 @@ if (root && bootstrapEl) {
                         : '🎧 Đã vào khung giờ DJ — nhạc đang tự động phát đồng bộ toàn sảnh!');
                 }
             }
-        } else if (viewer && !viewer.audioEnabled) {
-            viewer.setAudioEnabled(true);
-            updateAudioChipLabel();
         }
     };
 
@@ -848,7 +1093,15 @@ if (root && bootstrapEl) {
                 applySafeDjSeek(a, liveTarget);
             }
             applyDjVolumeNow();
-            if (djAudioState.soundEnabled && !djAudioState.pausedForLivestream && !liveAudioState.active && snap.is_playing && a.paused) {
+            if (
+                djAudioState.isDjPartyActive
+                && djAudioState.soundEnabled
+                && exclusiveAudioState.activeChannel === 'dj'
+                && !djAudioState.pausedForLivestream
+                && !liveAudioState.active
+                && snap.is_playing
+                && a.paused
+            ) {
                 const p = a.play();
                 if (p && typeof p.catch === 'function') {
                     p.then(() => {
@@ -878,6 +1131,19 @@ if (root && bootstrapEl) {
         const snap = djAudioState.snapshot;
         const track = snap?.current_track || null;
 
+        // Priority #0: Hết giờ DJ -> TẮT & KHÔNG BAO GIỜ phát nhạc DJ ngoài khung giờ DJ!
+        if (!djAudioState.isDjPartyActive) {
+            stopDjHtmlAudio();
+            stopDjYoutubeAudio();
+            djAudioState.soundEnabled = false;
+            djAudioState.autoPlayPendingUnlock = false;
+            if (exclusiveAudioState.activeChannel === 'dj') {
+                exclusiveAudioState.activeChannel = 'none';
+            }
+            updateAudioChipLabel();
+            return;
+        }
+
         // Priority #1: Livestream ALWAYS owns the venue audio! Pause & mute DJ + Wedding BGM completely while Live!
         if (liveAudioState.active || djAudioState.pausedForLivestream) {
             stopDjHtmlAudio();
@@ -890,11 +1156,17 @@ if (root && bootstrapEl) {
         if (!snap?.has_tracks || !track) {
             stopDjHtmlAudio();
             stopDjYoutubeAudio();
-            viewer?.setExternalAudioActive(false);
+            if (!bgmAudioState.soundEnabled) {
+                viewer?.setExternalAudioActive(false);
+            }
             updateAudioChipLabel();
             return;
         }
 
+        if (djAudioState.soundEnabled && exclusiveAudioState.activeChannel !== 'dj') {
+            activateExclusiveAudio('dj');
+            djAudioState.soundEnabled = true;
+        }
         viewer?.setExternalAudioActive(true);
         const serverTargetPos = Math.max(
             0,
@@ -1099,10 +1371,16 @@ if (root && bootstrapEl) {
 
                         btn.append(info, durSpan);
                         btn.addEventListener('click', () => {
+                            if (!djAudioState.isDjPartyActive) {
+                                syncDjModeVisibility(false);
+                                showWorldToast('⏰ Đã hết khung giờ Đêm Nhạc DJ.');
+                                return;
+                            }
                             if (!canControlDjDeck()) {
                                 showWorldToast('🔒 Chỉ khách có mã VIP hoặc Chủ tiệc mới có quyền đổi bài & tua nhạc!');
                                 return;
                             }
+                            activateExclusiveAudio('dj');
                             djAudioState.soundEnabled = true;
                             sendDjDeckAction('select', { track_id: item.id, position_sec: 0 });
                         });
@@ -1129,6 +1407,20 @@ if (root && bootstrapEl) {
         }
         if (Array.isArray(snap.playlist)) {
             djAudioState.playlist = snap.playlist;
+        }
+        if ('wedding_bgm_track' in snap) {
+            const prevBgmId = Number(bgmAudioState.track?.id || 0);
+            const nextBgm = snap.wedding_bgm_track || null;
+            const nextBgmId = Number(nextBgm?.id || 0);
+            bgmAudioState.track = nextBgm;
+            if (bgmAudioState.soundEnabled && !djAudioState.isDjPartyActive && !liveAudioState.active && prevBgmId !== nextBgmId) {
+                syncWeddingBgmPlayback();
+            }
+        }
+        if (typeof snap.dj_mode_active === 'boolean' && snap.dj_mode_active !== djAudioState.isDjPartyActive) {
+            const prevDj = djAudioState.isDjPartyActive;
+            djAudioState.isDjPartyActive = snap.dj_mode_active;
+            syncDjModeVisibility(prevDj);
         }
 
         const revChanged = prevRev >= 0 && incomingRev !== prevRev;
@@ -1157,6 +1449,11 @@ if (root && bootstrapEl) {
     };
 
     const sendDjDeckAction = async (action, extra = {}) => {
+        if (!djAudioState.isDjPartyActive) {
+            syncDjModeVisibility(false);
+            showWorldToast('⏰ Đã hết khung giờ Đêm Nhạc DJ — bàn nhạc DJ đã tự động tắt và ẩn.');
+            return;
+        }
         if (!canControlDjDeck()) {
             showWorldToast('🔒 Chỉ khách có mã VIP hoặc Chủ tiệc mới có quyền đổi nhạc, tạm dừng và tua nhạc!');
             return;
@@ -1194,11 +1491,17 @@ if (root && bootstrapEl) {
 
     const openDjDeckDrawer = () => {
         if (!djDeckDrawerEl) return;
+        if (!djAudioState.isDjPartyActive) {
+            syncDjModeVisibility(false);
+            showWorldToast('⏰ Hiện không phải khung giờ Đêm Nhạc DJ — Bàn Nhạc DJ sẽ tự mở lại khi tới giờ DJ.');
+            return;
+        }
         setMoreMenuOpen(false);
         if (emoteBarEl) emoteBarEl.hidden = true;
         djDeckDrawerEl.hidden = false;
-        if (!liveAudioState.active && !djAudioState.soundEnabled && djAudioState.snapshot?.has_tracks) {
+        if (!liveAudioState.active && (!djAudioState.soundEnabled || exclusiveAudioState.activeChannel !== 'dj') && djAudioState.snapshot?.has_tracks) {
             djAudioState.userMutedManually = false;
+            activateExclusiveAudio('dj');
             djAudioState.soundEnabled = true;
             syncDjAudioPlayback({ forceSeek: true });
         }
@@ -1219,41 +1522,61 @@ if (root && bootstrapEl) {
         if (djDeckDrawerEl) djDeckDrawerEl.hidden = true;
     });
     djPrevBtn?.addEventListener('click', () => {
+        if (!djAudioState.isDjPartyActive) {
+            syncDjModeVisibility(false);
+            return;
+        }
         if (!canControlDjDeck()) {
             showWorldToast('🔒 Chỉ khách có mã VIP hoặc Chủ tiệc mới có quyền đổi bài & tua nhạc!');
             return;
         }
+        activateExclusiveAudio('dj');
         djAudioState.soundEnabled = true;
         sendDjDeckAction('prev');
     });
     djNextBtn?.addEventListener('click', () => {
+        if (!djAudioState.isDjPartyActive) {
+            syncDjModeVisibility(false);
+            return;
+        }
         if (!canControlDjDeck()) {
             showWorldToast('🔒 Chỉ khách có mã VIP hoặc Chủ tiệc mới có quyền đổi bài & tua nhạc!');
             return;
         }
+        activateExclusiveAudio('dj');
         djAudioState.soundEnabled = true;
         sendDjDeckAction('next');
     });
     djPlayToggleBtn?.addEventListener('click', () => {
+        if (!djAudioState.isDjPartyActive) {
+            syncDjModeVisibility(false);
+            return;
+        }
         if (!canControlDjDeck()) {
             showWorldToast('🔒 Chỉ khách có mã VIP hoặc Chủ tiệc mới có quyền tạm dừng / phát tiếp nhạc DJ!');
             return;
         }
+        activateExclusiveAudio('dj');
         djAudioState.soundEnabled = true;
         const curAudiblePos = estimateLiveDeckPosSec();
         sendDjDeckAction('toggle_play', { position_sec: Math.round(curAudiblePos * 10) / 10 });
     });
     djSeekEl?.addEventListener('input', () => {
-        if (!canControlDjDeck()) return;
+        if (!djAudioState.isDjPartyActive || !canControlDjDeck()) return;
         djAudioState.scrubbing = true;
         if (djCurTimeEl) djCurTimeEl.textContent = fmtClockSec(djSeekEl.value);
     });
     djSeekEl?.addEventListener('change', () => {
         djAudioState.scrubbing = false;
+        if (!djAudioState.isDjPartyActive) {
+            syncDjModeVisibility(false);
+            return;
+        }
         if (!canControlDjDeck()) {
             showWorldToast('🔒 Chỉ khách có mã VIP hoặc Chủ tiệc mới có quyền tua nhạc DJ!');
             return;
         }
+        activateExclusiveAudio('dj');
         djAudioState.soundEnabled = true;
         sendDjDeckAction('seek', { position_sec: Number(djSeekEl.value || 0) });
     });
@@ -1261,7 +1584,8 @@ if (root && bootstrapEl) {
         djAudioState.userVolume = Math.max(0, Math.min(1, Number(djVolEl.value || 78) / 100));
         if (djAudioState.userVolume > 0.01) {
             djAudioState.userMutedManually = false;
-            if (!liveAudioState.active && !djAudioState.soundEnabled) {
+            if (!liveAudioState.active && djAudioState.isDjPartyActive && (!djAudioState.soundEnabled || exclusiveAudioState.activeChannel !== 'dj')) {
+                activateExclusiveAudio('dj');
                 djAudioState.soundEnabled = true;
                 syncDjAudioPlayback({ forceSeek: true });
                 return;
@@ -2461,6 +2785,7 @@ if (root && bootstrapEl) {
                 if (data.choreography) {
                     const wasDj = djAudioState.isDjPartyActive;
                     djAudioState.isDjPartyActive = Boolean(data.choreography.dj_mode);
+                    syncDjModeVisibility(wasDj);
                     if (viewer) {
                         viewer.applyChoreographyState(data.choreography);
                     }
@@ -2528,6 +2853,7 @@ if (root && bootstrapEl) {
 
         renderTablesDrawer();
         renderGiftCatalog();
+        syncDjModeVisibility(null);
         syncStopped = false;
         await runSyncTick();
         // Auto-start DJ music immediately if entering during DJ party hours (unless Livestream is active)
@@ -2648,12 +2974,19 @@ if (root && bootstrapEl) {
             }
             lastLiveFrameSeq = 0;
 
-            // Restore DJ / Wedding BGM cleanly when Livestream finishes
+            // Restore DJ (ONLY during DJ hours!) or silence cleanly when Livestream finishes
             if (wasLive) {
-                if (djAudioState.snapshot?.has_tracks && (djAudioState.soundEnabled || (djAudioState.isDjPartyActive && !djAudioState.userMutedManually))) {
-                    djAudioState.soundEnabled = !djAudioState.userMutedManually;
+                if (exclusiveAudioState.activeChannel === 'livestream') {
+                    exclusiveAudioState.activeChannel = 'none';
+                }
+                if (djAudioState.isDjPartyActive && djAudioState.snapshot?.has_tracks && !djAudioState.userMutedManually) {
+                    activateExclusiveAudio('dj');
+                    djAudioState.soundEnabled = true;
                     syncDjAudioPlayback({ forceSeek: true });
                 } else {
+                    stopDjHtmlAudio();
+                    stopDjYoutubeAudio();
+                    djAudioState.soundEnabled = false;
                     viewer?.setExternalAudioActive(false);
                 }
                 renderDjDeckUi();
@@ -2667,11 +3000,10 @@ if (root && bootstrapEl) {
         liveAudioState.mode = live.mode || 'mobile_camera';
         liveAudioState.title = live.title || 'Trực Tiếp Sân Khấu';
 
-        // Pause & mute DJ Deck + Default Wedding BGM immediately so 100% of audio comes directly from Livestream!
+        // Pause & mute DJ Deck + Wedding BGM + Right LED video immediately so 100% of audio comes directly from Livestream!
         if (!djAudioState.pausedForLivestream) {
             djAudioState.pausedForLivestream = true;
-            stopDjHtmlAudio();
-            stopDjYoutubeAudio();
+            activateExclusiveAudio('livestream');
             viewer?.setExternalAudioActive(true);
             renderDjDeckUi();
             if (enteringLive) {
@@ -3092,6 +3424,7 @@ if (root && bootstrapEl) {
             } else if (config.active_timeline?.lighting_preset) {
                 viewer.applyTimelineLighting(config.active_timeline.lighting_preset);
             }
+            syncDjModeVisibility(null);
             if (config.initial_livestream) {
                 syncLivestreamState(config.initial_livestream);
             }
@@ -3216,37 +3549,63 @@ if (root && bootstrapEl) {
         if (liveAudioState.active) {
             if (liveAudioState.needsGestureUnlock) {
                 djAudioState.userMutedManually = false;
+                activateExclusiveAudio('livestream');
                 handleDeferredAudioUnlock();
                 showWorldToast('🔴 Đã bật âm thanh trực tiếp từ Livestream!');
                 return;
             }
-            djAudioState.userMutedManually = !djAudioState.userMutedManually;
+            const nextMute = !(djAudioState.userMutedManually || exclusiveAudioState.activeChannel !== 'livestream');
+            djAudioState.userMutedManually = nextMute;
+            if (nextMute) {
+                activateExclusiveAudio('none');
+            } else {
+                activateExclusiveAudio('livestream');
+            }
             applyLivestreamVolumeNow();
             updateAudioChipLabel();
-            showWorldToast(djAudioState.userMutedManually ? '🔇 Đã tắt tiếng Livestream.' : '🔴 Đang phát âm thanh trực tiếp từ Livestream.');
+            showWorldToast(nextMute ? '🔇 Đã tắt tiếng Livestream.' : '🔴 Đang phát âm thanh trực tiếp từ Livestream.');
             return;
         }
-        if (djAudioState.snapshot?.has_tracks) {
+        if (djAudioState.isDjPartyActive && djAudioState.snapshot?.has_tracks) {
             if (djAudioState.autoPlayPendingUnlock && djAudioState.soundEnabled) {
                 djAudioState.userMutedManually = false;
                 djAudioState.autoPlayPendingUnlock = false;
+                activateExclusiveAudio('dj');
+                djAudioState.soundEnabled = true;
                 syncDjAudioPlayback({ forceSeek: true });
-                showWorldToast(`🔊 Đang phát nhạc: ${djAudioState.snapshot?.current_track?.title || 'Playlist DJ'}`);
+                showWorldToast(`🔊 Đang phát nhạc DJ: ${djAudioState.snapshot?.current_track?.title || 'Playlist DJ'}`);
                 return;
             }
-            djAudioState.soundEnabled = !djAudioState.soundEnabled;
-            djAudioState.userMutedManually = !djAudioState.soundEnabled;
-            syncDjAudioPlayback({ forceSeek: djAudioState.soundEnabled });
-            showWorldToast(djAudioState.soundEnabled
-                ? `🔊 Đang phát nhạc: ${djAudioState.snapshot?.current_track?.title || 'Playlist DJ'}`
-                : '🔇 Đã tắt tiếng nhạc DJ.');
+            const nextPlay = !(djAudioState.soundEnabled && exclusiveAudioState.activeChannel === 'dj');
+            djAudioState.userMutedManually = !nextPlay;
+            if (nextPlay) {
+                activateExclusiveAudio('dj');
+                djAudioState.soundEnabled = true;
+                syncDjAudioPlayback({ forceSeek: true });
+                showWorldToast(`🔊 Đang phát nhạc DJ: ${djAudioState.snapshot?.current_track?.title || 'Playlist DJ'}`);
+            } else {
+                activateExclusiveAudio('none');
+                syncDjAudioPlayback({ forceSeek: false });
+                showWorldToast('🔇 Đã tắt tiếng nhạc DJ.');
+            }
             return;
         }
-        if (!viewer) return;
-        const next = !viewer.audioEnabled;
-        djAudioState.userMutedManually = !next;
-        viewer.setAudioEnabled(next);
-        updateAudioChipLabel();
+        // Ngoài khung giờ DJ -> chỉ điều khiển Nhạc Nền Lễ Cưới (bài wedding_bgm / both bật sau cùng hoặc nhạc nền mặc định)
+        const bgmCurrentlyOn = (bgmAudioState.soundEnabled && exclusiveAudioState.activeChannel === 'wedding_bgm')
+            || Boolean(viewer?.audioEnabled && !viewer?.externalAudioActive);
+        const nextBgm = !bgmCurrentlyOn;
+        djAudioState.userMutedManually = !nextBgm;
+        if (nextBgm) {
+            activateExclusiveAudio('wedding_bgm');
+            bgmAudioState.soundEnabled = true;
+            syncWeddingBgmPlayback();
+            const bgmTitle = bgmAudioState.track?.title || 'Nhạc nền lễ cưới';
+            showWorldToast(`🔊 Đang phát nhạc nền: ${bgmTitle}`);
+        } else {
+            activateExclusiveAudio('none');
+            updateAudioChipLabel();
+            showWorldToast('🔇 Đã tắt nhạc nền lễ cưới.');
+        }
     });
 
     // Mobile Top Bar quick icon buttons + collapsible ⚙️ settings sheet

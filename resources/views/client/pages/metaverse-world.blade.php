@@ -339,9 +339,13 @@
                 <button type="button" class="mayhen_mv_emote_btn" data-mv-emote="photo">📸 Chụp ảnh</button>
             </div>
 
-            {{-- Compact "More" Popover (Secondary Utilities; on mobile also hosts DJ Deck cleanly) --}}
+            @php
+                $isInitialDjMode = (bool) ($bootstrap['initial_choreography']['dj_mode'] ?? false);
+            @endphp
+
+            {{-- Compact "More" Popover (Secondary Utilities; on mobile also hosts DJ Deck cleanly during DJ hours) --}}
             <div class="mayhen_mv_more_menu" data-mv-more-menu hidden role="menu" aria-label="Tiện ích mở rộng">
-                <button type="button" class="mayhen_mv_more_item mayhen_mv_more_item--mobile-only" data-mv-open-dj-deck-menu role="menuitem">🎧 Bàn nhạc DJ</button>
+                <button type="button" class="mayhen_mv_more_item mayhen_mv_more_item--mobile-only" data-mv-open-dj-deck-menu role="menuitem"@if(! $isInitialDjMode) hidden @endif>🎧 Bàn nhạc DJ</button>
                 <button type="button" class="mayhen_mv_more_item" data-mv-find-seat role="menuitem">🪑 Tìm bàn của tôi</button>
                 <button type="button" class="mayhen_mv_more_item" data-mv-tour role="menuitem">🎬 Tour 3D</button>
                 <button type="button" class="mayhen_mv_more_item" data-mv-fireworks role="menuitem">🎆 Pháo hoa</button>
@@ -354,7 +358,7 @@
                 <button type="button" class="mayhen_mv_dock_btn" data-mv-open-tables title="Sơ đồ 16 bàn tiệc &amp; chọn ghế">🗺️ <span class="mayhen_mv_lbl_full">Bàn tiệc</span><span class="mayhen_mv_lbl_short">Bàn</span></button>
                 <button type="button" class="mayhen_mv_dock_btn" data-mv-stand-up hidden title="Đứng dậy khỏi ghế">🚶 Đứng</button>
                 <button type="button" class="mayhen_mv_dock_btn" data-mv-toggle-emotes title="Biểu cảm nhân vật">✨ <span class="mayhen_mv_lbl_full">Biểu cảm</span><span class="mayhen_mv_lbl_short">Vẫy</span></button>
-                <button type="button" class="mayhen_mv_dock_btn mayhen_mv_dock_btn--dj mayhen_mv_dock_btn--desktop-only" data-mv-open-dj-deck title="Bàn nhạc DJ &amp; danh sách phát">🎧 Nhạc</button>
+                <button type="button" class="mayhen_mv_dock_btn mayhen_mv_dock_btn--dj mayhen_mv_dock_btn--desktop-only" data-mv-open-dj-deck title="Bàn nhạc DJ &amp; danh sách phát"@if(! $isInitialDjMode) hidden @endif>🎧 Nhạc</button>
                 <button type="button" class="mayhen_mv_dock_btn mayhen_mv_dock_btn--gold" data-mv-open-shop title="Quà 3D, đăng ký MC &amp; gửi lời chúc">🎁 <span class="mayhen_mv_lbl_full">Quà &amp; MC</span><span class="mayhen_mv_lbl_short">Quà</span></button>
                 <button type="button" class="mayhen_mv_dock_btn" data-mv-open-chat hidden title="Mở nhóm chat gần">💬 Chat</button>
                 <button type="button" class="mayhen_mv_dock_btn mayhen_mv_dock_btn--more" data-mv-toggle-more aria-expanded="false" title="Thêm tiện ích (Nhạc DJ, Tìm bàn, Tour 3D, Pháo hoa, Thiệp gốc)"><span class="mayhen_mv_lbl_full">⋯ Thêm</span><span class="mayhen_mv_lbl_short">☰ Menu</span></button>

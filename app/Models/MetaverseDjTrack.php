@@ -328,6 +328,7 @@ class MetaverseDjTrack extends Model
             'duration_formatted' => $this->duration_formatted,
             'bpm' => (int) ($this->bpm ?: 124),
             'sort_order' => (int) $this->sort_order,
+            'updated_at_ms' => $this->updated_at ? (int) round($this->updated_at->getTimestamp() * 1000) : 0,
         ];
     }
 }

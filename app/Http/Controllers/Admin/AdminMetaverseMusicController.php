@@ -73,12 +73,26 @@ class AdminMetaverseMusicController extends Controller
 
         $maxOrder = (int) MetaverseDjTrack::query()->max('sort_order');
         $durations = $validated['durations'] ?? [];
-        $added = 0;
-
+        $validFiles = [];
         foreach ($request->file('audio_files', []) as $idx => $file) {
-            if (! $file instanceof UploadedFile || ! $file->isValid()) {
-                continue;
+            if ($file instanceof UploadedFile && $file->isValid()) {
+                $validFiles[] = ['idx' => $idx, 'file' => $file];
             }
+        }
+
+        if ($validFiles !== []) {
+            // Quy tắc: chỉ được phép 1 nhạc của 1 loại được bật — tắt toàn bộ bài cũ cùng phân loại trước khi bật bài cuối cùng
+            $this->djMusic->deactivateOtherTracksInCategory((string) $validated['category']);
+        }
+
+        $added = 0;
+        $lastValidIndex = count($validFiles) - 1;
+
+        foreach ($validFiles as $pos => $entry) {
+            $idx = $entry['idx'];
+            /** @var UploadedFile $file */
+            $file = $entry['file'];
+
             $origName = pathinfo((string) $file->getClientOriginalName(), PATHINFO_FILENAME);
             $cleanTitle = trim(preg_replace('/[_-]+/', ' ', $origName) ?? $origName);
             if ($cleanTitle === '') {
@@ -91,6 +105,9 @@ class AdminMetaverseMusicController extends Controller
                 ? (int) $durations[$idx]
                 : 240;
 
+            // Nếu tải lên nhiều bài cùng lúc -> chỉ bật duy nhất bài cuối cùng (nếu có nhiều nhạc thì chỉ phát nhạc bật cuối!)
+            $shouldActivate = $pos === $lastValidIndex;
+
             MetaverseDjTrack::create([
                 'title' => Str::limit($cleanTitle, 175, ''),
                 'artist' => trim((string) ($validated['artist'] ?? '')) ?: 'DJ Mây Hẹn',
@@ -100,7 +117,7 @@ class AdminMetaverseMusicController extends Controller
                 'duration_seconds' => $durSec,
                 'bpm' => (int) ($validated['bpm'] ?? 124),
                 'sort_order' => ++$maxOrder,
-                'is_active' => true,
+                'is_active' => $shouldActivate,
                 'created_by' => auth()->id(),
             ]);
             $added++;
@@ -108,8 +125,12 @@ class AdminMetaverseMusicController extends Controller
 
         $this->djMusic->clearPlaylistCache();
 
+        $msg = $added > 1
+            ? "Đã tải lên an toàn {$added} bản nhạc vào kho Private Storage (chỉ bật bài cuối cùng theo quy tắc tối đa 1 bài đang bật cho mỗi loại)."
+            : "Đã tải lên an toàn {$added} bản nhạc vào kho Private Storage và đặt làm bài đang bật duy nhất của phân loại này!";
+
         return redirect()->route('admin.metaverse_music.index')
-            ->with('success', "Đã tải lên an toàn {$added} bản nhạc vào kho Private Storage DJ 3D!");
+            ->with('success', $msg);
     }
 
     /**
@@ -140,6 +161,9 @@ class AdminMetaverseMusicController extends Controller
         $durationSec = MetaverseDjTrack::parseDurationInput($validated['duration_input'] ?? null, $ytId ? 1800 : 240);
         $maxOrder = (int) MetaverseDjTrack::query()->max('sort_order');
 
+        // Quy tắc 1 bài/loại: tắt các bài đang bật cũ cùng phân loại trước khi bật bài mới
+        $this->djMusic->deactivateOtherTracksInCategory((string) $validated['category']);
+
         MetaverseDjTrack::create([
             'title' => trim((string) $validated['title']),
             'artist' => trim((string) ($validated['artist'] ?? '')) ?: 'DJ Mây Hẹn',
@@ -157,7 +181,7 @@ class AdminMetaverseMusicController extends Controller
         $this->djMusic->clearPlaylistCache();
 
         return redirect()->route('admin.metaverse_music.index')
-            ->with('success', 'Đã thêm bản nhạc mới vào danh sách phát DJ 3D!');
+            ->with('success', 'Đã thêm và kích hoạt bản nhạc mới (tự động tắt các bài cũ cùng phân loại).');
     }
 
     /**
@@ -220,6 +244,10 @@ class AdminMetaverseMusicController extends Controller
         }
 
         $track->update($updateData);
+        if ($track->is_active) {
+            // Nếu bài đang bật và vừa đổi sang phân loại khác -> tắt các bài khác trong phân loại đích
+            $this->djMusic->deactivateOtherTracksInCategory((string) $track->category, $track->id);
+        }
         $this->djMusic->clearPlaylistCache();
 
         return redirect()->route('admin.metaverse_music.index')
@@ -243,11 +271,25 @@ class AdminMetaverseMusicController extends Controller
     public function toggle(int $id): RedirectResponse
     {
         $track = MetaverseDjTrack::findOrFail($id);
-        $track->update(['is_active' => ! $track->is_active]);
+        $nextActive = ! $track->is_active;
+
+        if ($nextActive) {
+            // Quy tắc: chỉ được phép 1 nhạc của 1 loại được bật; bài bật cuối cùng sẽ là bài phát chính!
+            $this->djMusic->deactivateOtherTracksInCategory((string) $track->category, $track->id);
+            $track->is_active = true;
+            $track->updated_at = now();
+            $track->save();
+            $this->djMusic->clearPlaylistCache();
+
+            return redirect()->route('admin.metaverse_music.index')
+                ->with('success', "Đã bật phát bài \"{$track->title}\" (tự động tắt các bài khác cùng phân loại — mỗi loại chỉ bật 1 bài).");
+        }
+
+        $track->update(['is_active' => false]);
         $this->djMusic->clearPlaylistCache();
 
         return redirect()->route('admin.metaverse_music.index')
-            ->with('success', $track->is_active ? "Đã bật phát bài \"{$track->title}\"." : "Đã tạm ẩn bài \"{$track->title}\".");
+            ->with('success', "Đã tạm ẩn bài \"{$track->title}\".");
     }
 
     public function reorder(Request $request, int $id): RedirectResponse

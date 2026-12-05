@@ -145,7 +145,13 @@ class MetaversePublicController extends Controller
                 'time_range' => $activeChapter['time_range'],
             ] : null),
             'initial_choreography' => $initialChoreo,
-            'initial_dj_deck' => $this->djMusic->getDeckSnapshot($event, true, null, $isHostPreview),
+            'initial_dj_deck' => $this->djMusic->getDeckSnapshot(
+                $event,
+                true,
+                null,
+                $isHostPreview,
+                (bool) ($initialChoreo['dj_mode'] ?? false)
+            ),
             'initial_livestream' => $this->livestream->getLiveState($event),
             'timeline_program' => $this->choreography->buildFullProgramPayload($event),
             'venue' => [

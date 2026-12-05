@@ -97,7 +97,7 @@ class MetaverseRealtimeController extends Controller
         // Chỉ gửi lại mảng playlist đầy đủ khi client chưa có hoặc Admin vừa sửa danh sách nhạc (tiết kiệm băng thông cực lớn!)
         $clientPlaylistVer = isset($validated['dj_playlist_ver']) ? trim((string) $validated['dj_playlist_ver']) : '';
         $includePlaylist = $clientPlaylistVer === '' || $clientPlaylistVer !== $this->djMusic->getPlaylistVersion();
-        $djDeck = $this->djMusic->getDeckSnapshot($event, $includePlaylist, $participant);
+        $djDeck = $this->djMusic->getDeckSnapshot($event, $includePlaylist, $participant, false, $allowStageForGuests);
 
         $activeChapter = $choreo['active_chapter'] ?? null;
         $vnTz = $event->getVietnamTimezone();
@@ -193,9 +193,23 @@ class MetaverseRealtimeController extends Controller
             'is_playing' => ['nullable', 'boolean'],
         ]);
 
-        $res = $this->djMusic->applyGuestAction($event, $participant, (string) $validated['action'], $validated);
+        // Kiểm tra theo đồng hồ máy chủ: hết khung giờ DJ thì đóng hoàn toàn quyền điều khiển Bàn Nhạc DJ
+        $sync = $this->lifecycle->syncEventStateHotPath($event);
+        $liveState = $this->livestream->getLiveState($event);
+        $mcQueue = $this->commerce->getMcQueueSnapshot($event);
+        $announcement = $this->cache->store()->get("mv:evt:{$event->id}:announcement");
+        $choreo = $this->choreography->buildSnapshot(
+            $event,
+            $sync['active_item'],
+            $liveState,
+            $mcQueue,
+            is_array($announcement) ? $announcement : null
+        );
+        $djModeActive = (bool) ($choreo['dj_mode'] ?? false);
+
+        $res = $this->djMusic->applyGuestAction($event, $participant, (string) $validated['action'], $validated, $djModeActive);
         $status = $res['ok'] ? 200 : match ($res['code'] ?? '') {
-            'VIP_REQUIRED' => 403,
+            'VIP_REQUIRED', 'DJ_HOURS_ENDED' => 403,
             'RATE_LIMITED' => 429,
             'TRACK_NOT_FOUND' => 404,
             default => 422,

@@ -32,9 +32,88 @@ class MetaverseDjMusicService
         $playlist = $this->getActivePlaylist();
 
         return substr(md5((string) json_encode(array_map(
-            static fn (array $t): string => ($t['id'] ?? 0).':'.($t['title'] ?? '').':'.($t['duration_seconds'] ?? 0).':'.($t['format'] ?? ''),
+            static fn (array $t): string => ($t['id'] ?? 0).':'.($t['category'] ?? '').':'.($t['title'] ?? '').':'.($t['duration_seconds'] ?? 0).':'.($t['format'] ?? '').':'.($t['updated_at_ms'] ?? 0),
             $playlist
         ))), 0, 12);
+    }
+
+    /**
+     * Tắt toàn bộ bài nhạc đang bật khác trong cùng 1 phân loại để đảm bảo
+     * quy tắc: "chỉ được phép 1 nhạc của 1 loại được bật".
+     */
+    public function deactivateOtherTracksInCategory(string $category, ?int $keepTrackId = null): int
+    {
+        if (! Schema::hasTable('metaverse_dj_tracks')) {
+            return 0;
+        }
+
+        $query = MetaverseDjTrack::query()
+            ->where('category', $category)
+            ->where('is_active', true);
+
+        if ($keepTrackId !== null) {
+            $query->where('id', '!=', $keepTrackId);
+        }
+
+        $affectedIds = $query->pluck('id')->all();
+        if ($affectedIds === []) {
+            return 0;
+        }
+
+        $updated = MetaverseDjTrack::query()
+            ->whereIn('id', $affectedIds)
+            ->update(['is_active' => false]);
+
+        foreach ($affectedIds as $oldId) {
+            Cache::forget("mv:global:dj_track_row:{$oldId}");
+        }
+        $this->clearPlaylistCache();
+
+        return $updated;
+    }
+
+    /**
+     * Chuẩn hóa dữ liệu cũ trong DB: mỗi phân loại chỉ giữ lại duy nhất bài được bật sau cùng
+     * (updated_at DESC, id DESC), tự động tắt mọi bài cũ hơn cùng phân loại.
+     */
+    public function enforceSingleActivePerCategory(): int
+    {
+        if (! Schema::hasTable('metaverse_dj_tracks')) {
+            return 0;
+        }
+
+        $activeTracks = MetaverseDjTrack::query()
+            ->where('is_active', true)
+            ->orderByDesc('updated_at')
+            ->orderByDesc('id')
+            ->get();
+
+        $seenCategories = [];
+        $disableIds = [];
+
+        foreach ($activeTracks as $track) {
+            $cat = (string) $track->category;
+            if (isset($seenCategories[$cat])) {
+                $disableIds[] = (int) $track->id;
+            } else {
+                $seenCategories[$cat] = (int) $track->id;
+            }
+        }
+
+        if ($disableIds === []) {
+            return 0;
+        }
+
+        $updated = MetaverseDjTrack::query()
+            ->whereIn('id', $disableIds)
+            ->update(['is_active' => false]);
+
+        foreach ($disableIds as $oldId) {
+            Cache::forget("mv:global:dj_track_row:{$oldId}");
+        }
+        $this->clearPlaylistCache();
+
+        return $updated;
     }
 
     /**
@@ -126,11 +205,22 @@ class MetaverseDjMusicService
         ];
 
         $order = 1;
-        foreach ($defaults as $item) {
+        $lastIdxPerCategory = [];
+        foreach ($defaults as $idx => $item) {
             $rel = '/assets/client/audio/'.$item['file'];
             if (! file_exists(public_path(ltrim($rel, '/')))) {
                 continue;
             }
+            $lastIdxPerCategory[$item['category']] = $idx;
+        }
+
+        foreach ($defaults as $idx => $item) {
+            $rel = '/assets/client/audio/'.$item['file'];
+            if (! file_exists(public_path(ltrim($rel, '/')))) {
+                continue;
+            }
+            // Quy tắc 1 bài/loại được bật: chỉ kích hoạt bài cuối cùng cho mỗi phân loại
+            $isActiveDefault = ($lastIdxPerCategory[$item['category']] ?? -1) === $idx;
             MetaverseDjTrack::create([
                 'title' => $item['title'],
                 'artist' => $item['artist'],
@@ -140,7 +230,7 @@ class MetaverseDjMusicService
                 'duration_seconds' => $item['duration'],
                 'bpm' => $item['bpm'],
                 'sort_order' => $order++,
-                'is_active' => true,
+                'is_active' => $isActiveDefault,
             ]);
         }
 
@@ -148,7 +238,10 @@ class MetaverseDjMusicService
     }
 
     /**
-     * Trả về toàn bộ danh sách bài nhạc đang kích hoạt theo đúng thứ tự Admin thiết lập (0 SQL trên Cache Hit!).
+     * Trả về danh sách bài nhạc đang kích hoạt theo đúng quy tắc:
+     * - Chỉ tối đa 1 bài đang bật cho mỗi phân loại (category).
+     * - Nếu có nhiều bài đang bật (giữa các phân loại khác nhau hoặc dữ liệu cũ), luôn ưu tiên bài được bật sau cùng (updated_at DESC, id DESC) lên đầu!
+     * (0 SQL trên Cache Hit!)
      *
      * @return array<int, array<string, mixed>>
      */
@@ -167,16 +260,67 @@ class MetaverseDjMusicService
 
         /** @var array<int, array<string, mixed>> $cached */
         $cached = Cache::remember(self::PLAYLIST_CACHE_KEY, 600, static function (): array {
-            return MetaverseDjTrack::query()
-                ->activeOrdered()
-                ->get()
-                ->map(static fn (MetaverseDjTrack $track): array => $track->toDeckPayload())
-                ->filter(static fn (array $row): bool => ! empty($row['has_stream']) || ! empty($row['url']) || ! empty($row['youtube_id']))
-                ->values()
-                ->all();
+            $rows = MetaverseDjTrack::query()
+                ->where('is_active', true)
+                ->orderByDesc('updated_at')
+                ->orderByDesc('id')
+                ->get();
+
+            $pickedByCategory = [];
+            foreach ($rows as $track) {
+                $cat = (string) $track->category;
+                if (isset($pickedByCategory[$cat])) {
+                    continue;
+                }
+                $payload = $track->toDeckPayload();
+                if (empty($payload['has_stream']) && empty($payload['url']) && empty($payload['youtube_id'])) {
+                    continue;
+                }
+                $pickedByCategory[$cat] = $payload;
+            }
+
+            // Đã sắp theo updated_at DESC, id DESC -> phần tử đầu tiên luôn là bài bật sau cùng!
+            return array_values($pickedByCategory);
         });
 
         return $cached;
+    }
+
+    /**
+     * Danh sách bài nhạc hợp lệ cho khung giờ Đêm Nhạc DJ (category = dj_party hoặc both).
+     * Đã sắp sẵn theo bài bật sau cùng đứng đầu (0 SQL trên Cache Hit).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getDjPlaylist(): array
+    {
+        return array_values(array_filter(
+            $this->getActivePlaylist(),
+            static fn (array $t): bool => in_array($t['category'] ?? '', [
+                MetaverseDjTrack::CATEGORY_DJ_PARTY,
+                MetaverseDjTrack::CATEGORY_BOTH,
+            ], true)
+        ));
+    }
+
+    /**
+     * Bài nhạc nền Lễ Cưới duy nhất được phát ngoài giờ DJ (category = wedding_bgm hoặc both).
+     * Nếu có nhiều bài hợp lệ đang bật (vd: 1 wedding_bgm và 1 both), chỉ chọn bài được bật SAU CÙNG!
+     *
+     * @return array<string, mixed>|null
+     */
+    public function getActiveWeddingBgmTrack(): ?array
+    {
+        foreach ($this->getActivePlaylist() as $track) {
+            if (in_array($track['category'] ?? '', [
+                MetaverseDjTrack::CATEGORY_WEDDING_BGM,
+                MetaverseDjTrack::CATEGORY_BOTH,
+            ], true)) {
+                return $track;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -189,9 +333,12 @@ class MetaverseDjMusicService
         MetaverseEvent $event,
         bool $includePlaylist = true,
         ?MetaverseParticipant $participant = null,
-        bool $defaultCanControl = false
+        bool $defaultCanControl = false,
+        bool $djModeActive = true
     ): array {
-        $playlist = $this->getActivePlaylist();
+        $playlist = $this->getDjPlaylist();
+        $weddingBgmTrack = $this->getActiveWeddingBgmTrack();
+        $playlistVer = $this->getPlaylistVersion();
         $totalDuration = array_sum(array_map(static fn (array $t): int => max(15, (int) $t['duration_seconds']), $playlist));
         $nowMs = (int) round(microtime(true) * 1000);
         $canControl = $participant ? $participant->canControlDjDeck() : $defaultCanControl;
@@ -199,13 +346,16 @@ class MetaverseDjMusicService
         if ($playlist === []) {
             return [
                 'has_tracks' => false,
+                'dj_mode_active' => $djModeActive,
                 'is_playing' => false,
                 'can_control' => $canControl,
                 'last_action' => 'init',
                 'revision' => 0,
+                'playlist_ver' => $playlistVer,
                 'track_id' => null,
                 'track_index' => 0,
                 'current_track' => null,
+                'wedding_bgm_track' => $weddingBgmTrack,
                 'position_sec' => 0.0,
                 'server_now_ms' => $nowMs,
                 'total_tracks' => 0,
@@ -216,63 +366,70 @@ class MetaverseDjMusicService
             ];
         }
 
+        // Quy tắc "nếu có nhiều nhạc thì chỉ phát nhạc bật cuối":
+        // $playlist đã sắp theo updated_at DESC, id DESC nên $playlist[0] luôn là bài DJ được bật sau cùng!
+        $latestDjTrack = $playlist[0];
+        $latestActivatedMs = (int) ($latestDjTrack['updated_at_ms'] ?? 0);
+
         $store = $this->cache->store();
         $key = $this->deckStateKey($event->id);
         $raw = $store->get($key);
 
-        if (! is_array($raw) || empty($raw['track_id'])) {
-            // Mặc định phát từ bài DJ đầu tiên (ưu tiên category dj_party) nối vòng vô tận theo giờ máy chủ
-            $firstDjIdx = 0;
+        // Kiểm tra xem bài đang neo có còn nằm trong danh sách DJ đang bật không
+        $anchorIdx = null;
+        if (is_array($raw) && ! empty($raw['track_id'])) {
             foreach ($playlist as $i => $t) {
-                if (($t['category'] ?? '') === MetaverseDjTrack::CATEGORY_DJ_PARTY) {
-                    $firstDjIdx = $i;
+                if ((int) $t['id'] === (int) $raw['track_id']) {
+                    $anchorIdx = $i;
                     break;
                 }
             }
-            $baseSec = max(0, (int) floor(($nowMs / 1000) % max(1, $totalDuration)));
-            [$resolvedIdx, $resolvedPos] = $this->advancePlaylistPosition($playlist, $firstDjIdx, (float) $baseSec);
+        }
 
+        // Nếu chưa khởi tạo, hoặc bài cũ đã bị tắt/xóa, hoặc Admin vừa bật bài mới hơn sau thao tác cuối -> tự chuyển sang bài bật cuối!
+        $rawUpdatedMs = is_array($raw) ? (int) ($raw['updated_at_ms'] ?? 0) : 0;
+        $shouldSwitchToLatest = $anchorIdx === null
+            || ($latestActivatedMs > 0 && $latestActivatedMs > $rawUpdatedMs && (int) ($raw['track_id'] ?? 0) !== (int) $latestDjTrack['id']);
+
+        if ($shouldSwitchToLatest) {
+            $prevRev = is_array($raw) ? (int) ($raw['revision'] ?? 0) : 0;
             $raw = [
-                'track_id' => $playlist[$resolvedIdx]['id'],
+                'track_id' => $latestDjTrack['id'],
                 'is_playing' => true,
-                'anchor_position_sec' => round($resolvedPos, 2),
+                'anchor_position_sec' => 0.0,
                 'anchor_server_ms' => $nowMs,
                 'last_action' => 'init',
                 'updated_by_name' => 'Hệ thống DJ Mây Hẹn',
                 'updated_by_uuid' => null,
-                'updated_at_ms' => $nowMs,
-                'revision' => 1,
+                'updated_at_ms' => max($nowMs, $latestActivatedMs),
+                'revision' => $prevRev + 1,
             ];
             $store->put($key, $raw, 86400);
+            $anchorIdx = 0;
         }
 
-        // Tìm bài đang được neo trong danh sách hiện tại (fallback về bài đầu nếu Admin vừa xóa bài đó)
-        $anchorIdx = 0;
-        foreach ($playlist as $i => $t) {
-            if ((int) $t['id'] === (int) ($raw['track_id'] ?? 0)) {
-                $anchorIdx = $i;
-                break;
-            }
-        }
-
-        $isPlaying = (bool) ($raw['is_playing'] ?? true);
+        $isPlaying = $djModeActive && (bool) ($raw['is_playing'] ?? true);
         $anchorPos = max(0.0, (float) ($raw['anchor_position_sec'] ?? 0.0));
         $anchorMs = (int) ($raw['anchor_server_ms'] ?? $nowMs);
         $elapsed = $isPlaying ? max(0.0, ($nowMs - $anchorMs) / 1000.0) : 0.0;
 
-        [$currentIdx, $currentPos] = $this->advancePlaylistPosition($playlist, $anchorIdx, $anchorPos + $elapsed);
-        $currentTrack = $playlist[$currentIdx];
+        // Phát lặp bài hiện tại (nếu chỉ có 1 bài) hoặc nối tiếp trong danh sách đang bật
+        $currentTrack = $playlist[$anchorIdx];
+        $trackDur = max(15.0, (float) ($currentTrack['duration_seconds'] ?? 210));
+        $currentPos = fmod($anchorPos + $elapsed, $trackDur);
 
         return [
             'has_tracks' => true,
+            'dj_mode_active' => $djModeActive,
             'is_playing' => $isPlaying,
             'can_control' => $canControl,
             'last_action' => (string) ($raw['last_action'] ?? 'init'),
             'revision' => (int) ($raw['revision'] ?? 1),
-            'playlist_ver' => $this->getPlaylistVersion(),
+            'playlist_ver' => $playlistVer,
             'track_id' => $currentTrack['id'],
-            'track_index' => $currentIdx,
+            'track_index' => $anchorIdx,
             'current_track' => $currentTrack,
+            'wedding_bgm_track' => $weddingBgmTrack,
             'position_sec' => round($currentPos, 2),
             'server_now_ms' => $nowMs,
             'total_tracks' => count($playlist),
@@ -285,8 +442,8 @@ class MetaverseDjMusicService
     }
 
     /**
-     * Chỉ khách có mã VIP (is_vip / role vip) hoặc Chủ tiệc (host / cohost) mới có quyền đổi bài, tua nhạc hoặc tạm dừng/phát tiếp!
-     * Trạng thái mới được đồng bộ ngay cho toàn bộ người đang ở trong đám cưới 3D.
+     * Chỉ khách có mã VIP (is_vip / role vip) hoặc Chủ tiệc (host / cohost) mới có quyền đổi bài, tua nhạc hoặc tạm dừng/phát tiếp
+     * và chỉ được phép điều khiển khi đang trong khung giờ Đêm Nhạc DJ!
      *
      * @param  array<string, mixed>  $payload
      * @return array<string, mixed>
@@ -295,8 +452,17 @@ class MetaverseDjMusicService
         MetaverseEvent $event,
         MetaverseParticipant $participant,
         string $action,
-        array $payload = []
+        array $payload = [],
+        bool $djModeActive = true
     ): array {
+        if (! $djModeActive) {
+            return [
+                'ok' => false,
+                'code' => 'DJ_HOURS_ENDED',
+                'message' => 'Đã hết khung giờ Đêm Nhạc DJ — bàn nhạc DJ đã tự động tắt và ẩn.',
+            ];
+        }
+
         if (! $participant->canControlDjDeck()) {
             return [
                 'ok' => false,
@@ -305,12 +471,12 @@ class MetaverseDjMusicService
             ];
         }
 
-        $playlist = $this->getActivePlaylist();
+        $playlist = $this->getDjPlaylist();
         if ($playlist === []) {
             return [
                 'ok' => false,
                 'code' => 'EMPTY_PLAYLIST',
-                'message' => 'Danh sách nhạc DJ chưa có bài hát nào. Admin có thể thêm nhạc trong mục Quản Lý Nhạc DJ.',
+                'message' => 'Danh sách nhạc DJ chưa có bài hát nào đang bật. Admin có thể bật nhạc trong mục Quản Lý Nhạc DJ.',
             ];
         }
 
@@ -327,7 +493,7 @@ class MetaverseDjMusicService
         }
         $store->put($rlKey, $nowMs, 5);
 
-        $current = $this->getDeckSnapshot($event, false, $participant);
+        $current = $this->getDeckSnapshot($event, false, $participant, false, $djModeActive);
         $count = count($playlist);
         $curIdx = max(0, min($count - 1, (int) ($current['track_index'] ?? 0)));
         $curPos = max(0.0, (float) ($current['position_sec'] ?? 0.0));
@@ -423,7 +589,7 @@ class MetaverseDjMusicService
         return [
             'ok' => true,
             'message' => "🎧 {$participant->display_name} {$actionSummary}!",
-            'dj_deck' => $this->getDeckSnapshot($event, true, $participant),
+            'dj_deck' => $this->getDeckSnapshot($event, true, $participant, false, $djModeActive),
         ];
     }
 
