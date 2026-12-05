@@ -186,14 +186,16 @@ class MetaverseHydrationService
         $sourceSnapshot = is_array($event->hydrated_snapshot_json) ? $event->hydrated_snapshot_json : [];
 
         foreach ($profilePatch as $field => $value) {
-            if ($field === 'wedding_date'
-                && ! in_array('wedding_date', $customized, true)
-                && (string) $value === (string) ($sourceSnapshot['wedding_date'] ?? '')
-            ) {
+            $alreadyCustomized = in_array($field, $customized, true);
+            $sourceVal = $sourceSnapshot[$field] ?? null;
+
+            // Chỉ đánh dấu là tùy chỉnh riêng nếu người dùng THỰC SỰ nhập khác với dữ liệu gốc từ thiệp
+            if (! $alreadyCustomized && (string) $value === (string) ($sourceVal ?? '')) {
                 continue;
             }
+
             $overrides[$field] = $value;
-            if (! in_array($field, $customized, true)) {
+            if (! $alreadyCustomized) {
                 $customized[] = $field;
             }
         }
@@ -296,6 +298,74 @@ class MetaverseHydrationService
             'skipped_customized_fields' => $skippedFields,
             'tables_synced' => $tablesSynced,
         ];
+    }
+
+    /**
+     * Tự động đối soát & làm mới toàn bộ dữ liệu từ thiệp gốc (tên, ngày, địa điểm, gia đình, ảnh cưới,
+     * nhạc nền, QR...) vào hydrated_snapshot_json mà KHÔNG ghi đè các trường chủ thiệp đã cố ý tùy chỉnh riêng.
+     */
+    public function syncSnapshotFromSourceInvitationIfNeeded(MetaverseEvent $event, bool $force = false): bool
+    {
+        if (in_array($event->status, [MetaverseEvent::STATUS_CANCELLED, MetaverseEvent::STATUS_ARCHIVED], true)) {
+            return false;
+        }
+
+        $invitation = $event->relationLoaded('invitation') && $event->invitation
+            ? $event->invitation
+            : $event->invitation()->with(['wedding.tables', 'wedding.guests', 'wedding.wishes', 'wedding.keepsake', 'template'])->first();
+
+        $wedding = $event->relationLoaded('wedding') && $event->wedding
+            ? $event->wedding
+            : $invitation?->wedding;
+
+        if (! $invitation || ! $wedding) {
+            return $this->syncDateFromSourceWeddingIfNeeded($event, $force);
+        }
+
+        $wedding->loadMissing(['tables', 'guests', 'wishes', 'keepsake']);
+        $invitation->loadMissing(['template']);
+
+        $freshSnapshot = $this->buildSnapshotFromInvitation($invitation, $wedding);
+        $currentSnapshot = is_array($event->hydrated_snapshot_json) ? $event->hydrated_snapshot_json : [];
+
+        // Dọn các override dư thừa do bản cũ vô tình lưu trùng giá trị snapshot cũ (hoặc fallback rỗng "Trung Tâm Tiệc Cưới")
+        $overrides = is_array($event->custom_overrides_json) ? $event->custom_overrides_json : [];
+        $customized = is_array($event->customized_fields_json) ? $event->customized_fields_json : [];
+        $overridesCleaned = false;
+
+        foreach ($customized as $idx => $field) {
+            if (! array_key_exists($field, $overrides)) {
+                unset($customized[$idx]);
+                $overridesCleaned = true;
+
+                continue;
+            }
+            $ovVal = (string) $overrides[$field];
+            $prevSnapVal = (string) ($currentSnapshot[$field] ?? '');
+            $isGenericDefaultVenue = $field === 'venue_name'
+                && in_array(trim($ovVal), ['Trung Tâm Tiệc Cưới', 'Cung Điện Rạp Đỏ Hoàng Gia', ''], true)
+                && ! empty($freshSnapshot['venue_name'])
+                && $freshSnapshot['venue_name'] !== $ovVal;
+
+            if (($prevSnapVal !== '' && $ovVal === $prevSnapVal && $field !== 'wedding_video_url') || $isGenericDefaultVenue) {
+                unset($overrides[$field], $customized[$idx]);
+                $overridesCleaned = true;
+            }
+        }
+
+        $changed = $force || $overridesCleaned || ($currentSnapshot !== $freshSnapshot);
+        if ($changed) {
+            $event->forceFill([
+                'hydrated_snapshot_json' => $freshSnapshot,
+                'custom_overrides_json' => $overrides,
+                'customized_fields_json' => array_values($customized),
+                'last_synced_from_invitation_at' => now(),
+            ])->save();
+        }
+
+        $dateChanged = $this->syncDateFromSourceWeddingIfNeeded($event, $force);
+
+        return $changed || $dateChanged;
     }
 
     /**
@@ -411,42 +481,158 @@ class MetaverseHydrationService
     {
         $extra = is_array($wedding->extra_data) ? $wedding->extra_data : [];
         $customConfig = is_array($invitation->custom_config) ? $invitation->custom_config : [];
-        $photos = $this->slideshowService->extractInvitationPhotos($invitation);
+        $slideshowPhotos = $this->slideshowService->extractInvitationPhotos($invitation);
 
-        $photoUrls = array_values(array_filter(array_map(
-            static fn ($item) => is_array($item) ? ($item['url'] ?? null) : (is_string($item) ? $item : null),
-            $photos
-        )));
+        $photoPool = [];
+        $pushPhoto = static function (?string $url) use (&$photoPool): void {
+            $clean = trim((string) $url);
+            if ($clean === '') {
+                return;
+            }
+            if (! str_starts_with($clean, '/') && ! str_starts_with($clean, 'http://') && ! str_starts_with($clean, 'https://')) {
+                return;
+            }
+            if (! in_array($clean, $photoPool, true)) {
+                $photoPool[] = $clean;
+            }
+        };
+
+        $isTemplateThumb = static fn (string $u): bool => str_ends_with(strtolower(strtok($u, '?') ?: $u), '/thumbnail.webp');
+
+        // Ưu tiên ảnh cưới thật của cặp đôi: ảnh bìa người dùng upload -> hero_photo -> album_photo_1..10 -> gallery -> chân dung
+        $rawCover = trim((string) ($wedding->cover_photo_url ?? ''));
+        $rawHero = trim((string) ($extra['hero_photo'] ?? ($extra['hero_photo_url'] ?? '')));
+        if ($rawCover !== '' && ! $isTemplateThumb($rawCover)) {
+            $pushPhoto($rawCover);
+        }
+        if ($rawHero !== '' && ! $isTemplateThumb($rawHero)) {
+            $pushPhoto($rawHero);
+        }
+
+        for ($i = 1; $i <= 12; $i++) {
+            $slotKey = "album_photo_{$i}";
+            if (is_string($extra[$slotKey] ?? null)) {
+                $pushPhoto($extra[$slotKey]);
+            }
+        }
+
+        if (is_array($extra['gallery'] ?? null)) {
+            foreach ($extra['gallery'] as $gItem) {
+                $pushPhoto(is_array($gItem) ? ($gItem['url'] ?? $gItem['src'] ?? null) : (is_string($gItem) ? $gItem : null));
+            }
+        }
+
+        foreach (['save_date_photo', 'groom_portrait', 'bride_portrait', 'couple_photo', 'story_photo'] as $pKey) {
+            if (is_string($extra[$pKey] ?? null) && ! $isTemplateThumb($extra[$pKey])) {
+                $pushPhoto($extra[$pKey]);
+            }
+        }
+
+        foreach ($slideshowPhotos as $item) {
+            $u = is_array($item) ? ($item['url'] ?? null) : (is_string($item) ? $item : null);
+            if (is_string($u) && ! $isTemplateThumb($u)) {
+                $pushPhoto($u);
+            }
+        }
+
+        // Chỉ giữ thumbnail.webp nếu thiệp chưa có bất kỳ ảnh thật nào khác
+        if (empty($photoPool) && $rawCover !== '') {
+            $pushPhoto($rawCover);
+        }
+
+        $effectiveCover = $photoPool[0] ?? ($rawCover !== '' ? $rawCover : '/assets/virtual-venues/royal-crimson-marquee/v1/media/hero-couple.webp');
 
         $musicConfig = is_array($customConfig['music'] ?? null) ? $customConfig['music'] : [];
-        $musicUrl = $musicConfig['url'] ?? $wedding->music_url ?? '/assets/virtual-venues/royal-crimson-marquee/v1/media/wedding-bgm.mp3';
+        $musicUrl = trim((string) ($musicConfig['url'] ?? $wedding->music_url ?? ''));
+        if ($musicUrl === '') {
+            $musicUrl = '/assets/virtual-venues/royal-crimson-marquee/v1/media/wedding-bgm.mp3';
+        }
 
         $vipGuestCount = $wedding->guests->filter(
             fn (Guest $g): bool => $this->accessCodes->isGuestMarkedVip($g)
         )->count();
 
+        $groomName = trim((string) $wedding->groom_name) ?: 'Chú Rể';
+        $brideName = trim((string) $wedding->bride_name) ?: 'Cô Dâu';
+        $ceremonyType = trim((string) ($extra['ceremony_title'] ?? ($extra['ceremony_type'] ?? 'Lễ Thành Hôn'))) ?: 'Lễ Thành Hôn';
+
+        $extraVenueName = trim((string) ($extra['venue_name'] ?? ''))
+            ?: trim((string) ($extra['party_venue'] ?? ''))
+            ?: trim((string) ($extra['ceremony_venue'] ?? ''));
+        $colVenueName = trim((string) ($wedding->venue_name ?? ''));
+        $venueName = ($extraVenueName !== '' && $extraVenueName !== 'Trung Tâm Tiệc Cưới')
+            ? $extraVenueName
+            : ($colVenueName !== '' ? $colVenueName : ($extraVenueName !== '' ? $extraVenueName : 'Cung Điện Rạp Đỏ Hoàng Gia'));
+
+        $extraVenueAddress = trim((string) ($extra['venue_address'] ?? ''))
+            ?: trim((string) ($extra['event_party_address'] ?? ''))
+            ?: trim((string) ($extra['ceremony_address'] ?? ''));
+        $venueAddress = $extraVenueAddress !== ''
+            ? $extraVenueAddress
+            : trim((string) ($wedding->venue_address ?? ''));
+
+        $cleanParents = static function (?string $raw, ?string $father, ?string $mother): string {
+            $f = trim((string) $father);
+            $m = trim((string) $mother);
+            if ($f !== '' || $m !== '') {
+                return trim($f.($f !== '' && $m !== '' ? ' & ' : '').$m);
+            }
+            $s = trim((string) $raw);
+            $s = preg_replace('/\bÔNG:\s*(Ông\b)/iu', '$1', $s) ?? $s;
+            $s = preg_replace('/\bBÀ:\s*(Bà\b)/iu', '$1', $s) ?? $s;
+
+            return trim($s);
+        };
+
+        $groomParents = $cleanParents($wedding->groom_parents, $extra['groom_father'] ?? null, $extra['groom_mother'] ?? null);
+        $brideParents = $cleanParents($wedding->bride_parents, $extra['bride_father'] ?? null, $extra['bride_mother'] ?? null);
+
+        $lunarDate = trim((string) ($extra['wedding_lunar_date'] ?? ($extra['lunar_date'] ?? '')));
+        $lunarDate = trim($lunarDate, "() \t\n\r\0\x0B");
+
+        $filterRealQr = static function (?string $url): string {
+            $clean = trim((string) $url);
+            if ($clean === '') {
+                return '';
+            }
+            $path = strtolower(strtok($clean, '?') ?: $clean);
+            if (str_contains($path, '/mau-thiep/') && str_contains($path, '/qr-')) {
+                return '';
+            }
+
+            return $clean;
+        };
+
         return [
-            'event_title' => trim((string) ($invitation->title ?: "Lễ Thành Hôn {$wedding->groom_name} & {$wedding->bride_name}")),
-            'groom_name' => (string) $wedding->groom_name,
-            'bride_name' => (string) $wedding->bride_name,
-            'cover_photo_url' => (string) ($wedding->cover_photo_url ?: ($photoUrls[0] ?? '/assets/virtual-venues/royal-crimson-marquee/v1/media/hero-couple.webp')),
-            'groom_photo_url' => (string) ($extra['groom_photo_url'] ?? ''),
-            'bride_photo_url' => (string) ($extra['bride_photo_url'] ?? ''),
-            'gallery_photos' => array_slice($photoUrls, 0, 12),
+            'event_title' => trim((string) ($invitation->title ?: "{$ceremonyType} {$groomName} & {$brideName}")),
+            'ceremony_type' => $ceremonyType,
+            'groom_name' => $groomName,
+            'bride_name' => $brideName,
+            'monogram' => $this->buildCoupleMonogram($groomName, $brideName),
+            'cover_photo_url' => (string) $effectiveCover,
+            'groom_photo_url' => (string) ($extra['groom_portrait'] ?? ($extra['groom_photo_url'] ?? '')),
+            'bride_photo_url' => (string) ($extra['bride_portrait'] ?? ($extra['bride_photo_url'] ?? '')),
+            'gallery_photos' => array_slice($photoPool, 0, 12),
             'wedding_video_url' => (string) ($wedding->keepsake?->video_url ?? ''),
             'wedding_date' => $wedding->wedding_date ? Carbon::parse($wedding->wedding_date)->format('Y-m-d') : null,
-            'party_time' => (string) ($extra['party_time'] ?? ($extra['event_party_time'] ?? '11:00')),
-            'ceremony_time' => (string) ($extra['ceremony_time'] ?? '09:00'),
-            'venue_name' => (string) ($wedding->venue_name ?: ($extra['party_venue'] ?? 'Cung Điện Rạp Đỏ Hoàng Gia')),
-            'venue_address' => (string) ($wedding->venue_address ?: ($extra['event_party_address'] ?? '')),
-            'groom_parents' => (string) ($wedding->groom_parents ?: trim(($extra['groom_father'] ?? '').' & '.($extra['groom_mother'] ?? ''), ' &')),
-            'bride_parents' => (string) ($wedding->bride_parents ?: trim(($extra['bride_father'] ?? '').' & '.($extra['bride_mother'] ?? ''), ' &')),
+            'wedding_lunar_date' => $lunarDate,
+            'party_time' => (string) ($extra['party_time'] ?? ($extra['reception_time'] ?? ($extra['event_party_time'] ?? ($extra['wedding_time'] ?? '18:00')))),
+            'ceremony_time' => (string) ($extra['ceremony_time'] ?? ($extra['ceremony_groom_time'] ?? '09:00')),
+            'venue_name' => $venueName,
+            'venue_address' => $venueAddress,
+            'groom_parents' => $groomParents,
+            'bride_parents' => $brideParents,
             'story' => (string) ($wedding->story ?: ($extra['story_content'] ?? '')),
-            'music_url' => (string) $musicUrl,
+            'love_quote' => (string) ($extra['love_quote'] ?? ($extra['slogan'] ?? '')),
+            'thank_you_message' => (string) ($extra['thank_you_message'] ?? ($extra['thank_you_quote'] ?? '')),
+            'music_url' => $musicUrl,
             'music_title' => (string) ($musicConfig['title'] ?? 'Nhạc lễ đường Mây Hẹn'),
-            'bank_name' => (string) ($wedding->bank_name ?? ($extra['groom_bank_name'] ?? '')),
-            'bank_account_number' => (string) ($wedding->bank_account_number ?? ($extra['groom_bank_account'] ?? '')),
-            'bank_account_name' => (string) ($wedding->bank_account_name ?? ($extra['groom_account_name'] ?? '')),
+            'bank_name' => (string) ($wedding->bank_name ?: ($extra['groom_bank_name'] ?? ($extra['bride_bank_name'] ?? ''))),
+            'bank_account_number' => (string) ($wedding->bank_account_number ?: ($extra['groom_bank_account'] ?? ($extra['bride_bank_account'] ?? ''))),
+            'bank_account_name' => (string) ($wedding->bank_account_name ?: ($extra['groom_bank_holder'] ?? ($extra['groom_account_name'] ?? ($extra['bride_bank_holder'] ?? '')))),
+            'groom_qr_url' => $filterRealQr($extra['qr_groom_image'] ?? ($extra['groom_qr'] ?? '')),
+            'bride_qr_url' => $filterRealQr($extra['qr_bride_image'] ?? ($extra['bride_qr'] ?? '')),
+            'invitation_url' => route('invitation.show', $invitation->slug),
             'stats_snapshot' => [
                 'guests_count' => $wedding->guests->count(),
                 'vip_guests_count' => $vipGuestCount,
@@ -454,6 +640,27 @@ class MetaverseHydrationService
                 'wishes_count' => $wedding->wishes->where('is_approved', true)->count(),
             ],
         ];
+    }
+
+    /**
+     * Tạo chữ lồng Monogram theo thông lệ tiệc cưới Việt Nam (chữ cái đầu tên gọi Chú Rể + Cô Dâu, VD: Minh Tuấn & Thu Hà -> TH).
+     */
+    public function buildCoupleMonogram(string $groomName, string $brideName): string
+    {
+        $pickInitial = static function (string $name, string $fallback): string {
+            $clean = trim(preg_replace('/\s+/', ' ', $name) ?? '');
+            if ($clean === '') {
+                return $fallback;
+            }
+            $parts = explode(' ', $clean);
+            $lastWord = end($parts) ?: $clean;
+            $ascii = Str::ascii($lastWord);
+            $ch = strtoupper(substr(preg_replace('/[^A-Za-z0-9]/', '', $ascii) ?: $ascii, 0, 1));
+
+            return $ch !== '' ? $ch : $fallback;
+        };
+
+        return $pickInitial($groomName, 'M').$pickInitial($brideName, 'H');
     }
 
     protected function hydrateTablesAndSeats(MetaverseEvent $event, MetaverseVenue $venue, Wedding $wedding): void

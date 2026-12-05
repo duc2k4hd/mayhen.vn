@@ -47,7 +47,13 @@ class Wedding extends Model
     protected static function booted(): void
     {
         static::updated(function (self $wedding): void {
-            if (! $wedding->wasChanged('wedding_date') || ! $wedding->wedding_date) {
+            $syncableColumns = [
+                'groom_name', 'bride_name', 'groom_parents', 'bride_parents',
+                'wedding_date', 'venue_name', 'venue_address', 'story',
+                'cover_photo_url', 'music_url', 'bank_name', 'bank_account_number',
+                'bank_account_name', 'extra_data',
+            ];
+            if (! $wedding->wasChanged($syncableColumns)) {
                 return;
             }
 
@@ -59,7 +65,7 @@ class Wedding extends Model
             $hydration = app(MetaverseHydrationService::class);
             foreach ($events as $mvEvent) {
                 $mvEvent->setRelation('wedding', $wedding);
-                $hydration->syncDateFromSourceWeddingIfNeeded($mvEvent, true);
+                $hydration->syncSnapshotFromSourceInvitationIfNeeded($mvEvent, true);
             }
         });
     }

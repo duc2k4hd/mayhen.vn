@@ -160,7 +160,26 @@ class MetaverseEvent extends Model
         $base = is_array($this->hydrated_snapshot_json) ? $this->hydrated_snapshot_json : [];
         $overrides = is_array($this->custom_overrides_json) ? $this->custom_overrides_json : [];
 
-        return array_replace_recursive($base, $overrides);
+        $merged = array_replace_recursive($base, $overrides);
+
+        // Luôn tính lại Monogram khớp với tên Chú Rể & Cô Dâu thực tế sau khi gộp override
+        if (! empty($merged['groom_name']) || ! empty($merged['bride_name'])) {
+            $pick = static function (string $name, string $fallback): string {
+                $clean = trim(preg_replace('/\s+/', ' ', $name) ?? '');
+                if ($clean === '') {
+                    return $fallback;
+                }
+                $parts = explode(' ', $clean);
+                $last = end($parts) ?: $clean;
+                $ch = strtoupper(substr(preg_replace('/[^A-Za-z0-9]/', '', Str::ascii($last)) ?: '', 0, 1));
+
+                return $ch !== '' ? $ch : $fallback;
+            };
+            $merged['monogram'] = $pick((string) ($merged['groom_name'] ?? ''), 'M')
+                .$pick((string) ($merged['bride_name'] ?? ''), 'H');
+        }
+
+        return $merged;
     }
 
     public function isGuestEnterable(): bool

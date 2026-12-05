@@ -718,6 +718,11 @@ export class MayHenVirtualVenueViewer {
         this.onRenderPeerLabels = options.onRenderPeerLabels || (() => {});
         this.audioUrl = options.audioUrl || './media/wedding-bgm.mp3';
         this.coupleTitle = options.coupleTitle || 'LỄ TÂN HÔN — MÂY HẸN';
+        this.weddingProfile = options.weddingProfile || null;
+        this.dynamicMonograms = [];
+        this._monogramQuadVao = null;
+        this._monogramTex = null;
+        this._coupleHeroImg = null;
         this.lastLiveCanvasUpdateMs = 0;
         this.sprintActive = false;
         this.verticalVel = 0;
@@ -1262,6 +1267,920 @@ export class MayHenVirtualVenueViewer {
         }
     }
 
+    // ==================== DYNAMIC 3D WEDDING PERSONALIZATION (100% INVITATION SYNC) ====================
+
+    _computeMonogramFromNames(groomName, brideName) {
+        const pick = (name, fb) => {
+            const cleaned = String(name || '').trim().replace(/\s+/g, ' ');
+            if (!cleaned) return fb;
+            const parts = cleaned.split(' ');
+            const last = parts[parts.length - 1] || cleaned;
+            const norm = last.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'D').replace(/[^A-Za-z0-9]/g, '');
+            return (norm[0] || fb).toUpperCase();
+        };
+        return `${pick(groomName, 'M')}${pick(brideName, 'H')}`;
+    }
+
+    _formatWeddingDateParts(dateStr) {
+        const raw = String(dateStr || '').trim();
+        const m = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (m) {
+            return {
+                spaced: `${m[3]} . ${m[2]} . ${m[1]}`,
+                compact: `${m[3]}.${m[2]}.${m[1]}`,
+            };
+        }
+        const m2 = raw.match(/^(\d{2})[\/.\-](\d{2})[\/.\-](\d{4})/);
+        if (m2) {
+            return {
+                spaced: `${m2[1]} . ${m2[2]} . ${m2[3]}`,
+                compact: `${m2[1]}.${m2[2]}.${m2[3]}`,
+            };
+        }
+        return { spaced: 'NGÀY CHUNG ĐÔI', compact: 'MÂY HẸN' };
+    }
+
+    _fitCanvasFont(ctx, text, maxWidth, fontBuilder, startPx, minPx = 22) {
+        let size = startPx;
+        while (size > minPx) {
+            ctx.font = fontBuilder(size);
+            if (ctx.measureText(text).width <= maxWidth) break;
+            size -= 3;
+        }
+        ctx.font = fontBuilder(size);
+        return size;
+    }
+
+    _uploadCanvasToNamedMaterial(matName, canvas, updateEmissive = true, emissiveCap = null) {
+        if (!this.materials || !this.materials.length) return;
+        const gl = this.gl;
+        const matched = this.materials.filter((m) => m.name === matName || m.name.startsWith(`${matName}.`));
+        if (!matched.length) return;
+
+        const tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        const anisoExt = gl.getExtension('EXT_texture_filter_anisotropic');
+        if (anisoExt) {
+            const maxA = Math.min(8, gl.getParameter(anisoExt.MAX_TEXTURE_MAX_ANISOTROPY_EXT));
+            if (maxA > 1) gl.texParameterf(gl.TEXTURE_2D, anisoExt.TEXTURE_MAX_ANISOTROPY_EXT, maxA);
+        }
+
+        for (const m of matched) {
+            m.baseTex = tex;
+            if (updateEmissive) {
+                m.emissiveTex = tex;
+            }
+            if (typeof emissiveCap === 'number' && m.emissiveFactor) {
+                m.emissiveFactor[0] = Math.min(m.emissiveFactor[0], emissiveCap);
+                m.emissiveFactor[1] = Math.min(m.emissiveFactor[1], emissiveCap);
+                m.emissiveFactor[2] = Math.min(m.emissiveFactor[2], emissiveCap);
+            }
+        }
+    }
+
+    _drawDeterministicQr(ctx, x, y, size, seedStr, monogram) {
+        const n = 29;
+        const grid = Array.from({ length: n }, () => new Uint8Array(n));
+        let seed = 2166136261 >>> 0;
+        const src = String(seedStr || 'mayhen.vn');
+        for (let i = 0; i < src.length; i++) {
+            seed ^= src.charCodeAt(i);
+            seed = Math.imul(seed, 16777619) >>> 0;
+        }
+        const nextRand = () => {
+            seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+            return (seed >>> 24) & 1;
+        };
+        for (let r = 0; r < n; r++) {
+            for (let c = 0; c < n; c++) grid[r][c] = nextRand();
+        }
+        const clearRect = (r0, c0, h, w) => {
+            for (let r = r0; r < r0 + h; r++) {
+                for (let c = c0; c < c0 + w; c++) {
+                    if (r >= 0 && r < n && c >= 0 && c < n) grid[r][c] = 0;
+                }
+            }
+        };
+        const drawFinder = (r0, c0) => {
+            clearRect(r0 - 1, c0 - 1, 9, 9);
+            for (let r = 0; r < 7; r++) {
+                for (let c = 0; c < 7; c++) {
+                    const border = r === 0 || r === 6 || c === 0 || c === 6;
+                    const inner = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+                    grid[r0 + r][c0 + c] = (border || inner) ? 1 : 0;
+                }
+            }
+        };
+        drawFinder(0, 0);
+        drawFinder(0, n - 7);
+        drawFinder(n - 7, 0);
+        for (let r = 20; r < 25; r++) {
+            for (let c = 20; c < 25; c++) {
+                const b = r === 20 || r === 24 || c === 20 || c === 24 || (r === 22 && c === 22);
+                grid[r][c] = b ? 1 : 0;
+            }
+        }
+        for (let i = 8; i < n - 8; i++) {
+            grid[6][i] = (i + 1) % 2;
+            grid[i][6] = (i + 1) % 2;
+        }
+        clearRect(11, 11, 7, 7);
+
+        ctx.fillStyle = '#FFFDF9';
+        ctx.fillRect(x, y, size, size);
+        const cell = size / n;
+        ctx.fillStyle = '#2A070D';
+        for (let r = 0; r < n; r++) {
+            for (let c = 0; c < n; c++) {
+                if (grid[r][c]) {
+                    ctx.fillRect(x + c * cell, y + r * cell, cell + 0.4, cell + 0.4);
+                }
+            }
+        }
+        const cx = x + size / 2, cy = y + size / 2;
+        const bs = size * 0.2;
+        ctx.fillStyle = '#6E0D1D';
+        ctx.fillRect(cx - bs / 2, cy - bs / 2, bs, bs);
+        ctx.strokeStyle = '#D4AF37';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(cx - bs / 2, cy - bs / 2, bs, bs);
+        ctx.fillStyle = '#FBF5EA';
+        ctx.font = `700 ${Math.round(bs * 0.44)}px "Times New Roman", Georgia, serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(monogram, cx, cy + 2);
+        ctx.textBaseline = 'alphabetic';
+    }
+
+    _renderPersonalizedLedIdle(info, heroImg = null) {
+        const c = document.createElement('canvas');
+        c.width = 1280;
+        c.height = 720;
+        const ctx = c.getContext('2d');
+        const w = c.width, h = c.height;
+
+        const bg = ctx.createRadialGradient(w * 0.55, h * 0.44, 40, w * 0.5, h * 0.5, w * 0.72);
+        bg.addColorStop(0, '#621020');
+        bg.addColorStop(0.56, '#2D070F');
+        bg.addColorStop(1, '#120307');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        // Ornate double gold frame
+        const gold = ctx.createLinearGradient(0, 0, w, h);
+        gold.addColorStop(0, '#F6E3B0');
+        gold.addColorStop(0.5, '#CFA24B');
+        gold.addColorStop(1, '#F8E9C1');
+        ctx.strokeStyle = gold;
+        ctx.lineWidth = 5;
+        ctx.strokeRect(28, 28, w - 56, h - 56);
+        ctx.strokeStyle = 'rgba(232,198,128,0.42)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(42, 42, w - 84, h - 84);
+
+        const hasPhoto = Boolean(heroImg && heroImg.naturalWidth > 10);
+        const textCx = hasPhoto ? w * 0.66 : w * 0.5;
+        const maxTextW = hasPhoto ? w * 0.54 : w * 0.82;
+
+        if (hasPhoto) {
+            const px = 84, py = 92, pw = 360, ph = 536;
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(px, py, pw, ph);
+            ctx.clip();
+            const scale = Math.max(pw / heroImg.naturalWidth, ph / heroImg.naturalHeight);
+            const dw = heroImg.naturalWidth * scale;
+            const dh = heroImg.naturalHeight * scale;
+            ctx.drawImage(heroImg, px + (pw - dw) * 0.5, py + (ph - dh) * 0.22, dw, dh);
+            ctx.restore();
+            ctx.strokeStyle = gold;
+            ctx.lineWidth = 4;
+            ctx.strokeRect(px, py, pw, ph);
+        }
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#E7C882';
+        ctx.font = '600 20px "Segoe UI", system-ui, sans-serif';
+        ctx.fillText('MÂY HẸN  •  KHÔNG GIAN TIỆC CƯỚI 3D', textCx, 148);
+
+        ctx.fillStyle = '#FFF8EC';
+        this._fitCanvasFont(ctx, info.ceremonyUpper, maxTextW, (s) => `700 ${s}px "Times New Roman", Georgia, serif`, 58, 34);
+        ctx.fillText(info.ceremonyUpper, textCx, 232);
+
+        ctx.fillStyle = '#F5DA9A';
+        this._fitCanvasFont(ctx, info.coupleLine, maxTextW, (s) => `italic 700 ${s}px "Times New Roman", Georgia, serif`, 66, 36);
+        ctx.fillText(info.coupleLine, textCx, 326);
+
+        const lineGrad = ctx.createLinearGradient(textCx - 210, 0, textCx + 210, 0);
+        lineGrad.addColorStop(0, 'rgba(229,193,108,0)');
+        lineGrad.addColorStop(0.5, '#E5C16C');
+        lineGrad.addColorStop(1, 'rgba(229,193,108,0)');
+        ctx.fillStyle = lineGrad;
+        ctx.fillRect(textCx - 210, 366, 420, 2);
+
+        ctx.fillStyle = '#FFF5E0';
+        ctx.font = '700 38px "Times New Roman", Georgia, serif';
+        ctx.fillText(info.dateSpaced, textCx, 434);
+
+        if (info.lunarDate) {
+            ctx.fillStyle = '#E8CC95';
+            this._fitCanvasFont(ctx, info.lunarDate, maxTextW, (s) => `italic ${s}px "Times New Roman", Georgia, serif`, 26, 18);
+            ctx.fillText(info.lunarDate, textCx, 484);
+        }
+
+        ctx.fillStyle = '#E7C882';
+        this._fitCanvasFont(ctx, info.venueUpper, maxTextW, (s) => `600 ${s}px "Segoe UI", system-ui, sans-serif`, 23, 15);
+        ctx.fillText(info.venueUpper, textCx, 558);
+
+        if (info.venueAddress) {
+            ctx.fillStyle = 'rgba(255,243,225,0.82)';
+            this._fitCanvasFont(ctx, info.venueAddress, maxTextW, (s) => `${s}px "Segoe UI", system-ui, sans-serif`, 19, 13);
+            ctx.fillText(info.venueAddress, textCx, 598);
+        }
+
+        this._uploadCanvasToNamedMaterial('Mat_LED_Screen', c, true);
+    }
+
+    _renderPersonalizedQrStandee(info, qrImg = null) {
+        const c = document.createElement('canvas');
+        c.width = 1024;
+        c.height = 1536;
+        const ctx = c.getContext('2d');
+        const w = c.width, h = c.height;
+
+        const bg = ctx.createLinearGradient(0, 0, w * 0.25, h);
+        bg.addColorStop(0, '#5C0B1B');
+        bg.addColorStop(0.55, '#34060F');
+        bg.addColorStop(1, '#1E0409');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.strokeStyle = '#D9B15E';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(24, 24, w - 48, h - 48);
+        ctx.strokeStyle = 'rgba(242,216,158,0.45)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(40, 40, w - 80, h - 80);
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#E7C882';
+        ctx.font = '600 24px "Segoe UI", system-ui, sans-serif';
+        ctx.fillText('MÂY HẸN  •  CỔNG ĐÓN KHÁCH', w / 2, 118);
+
+        ctx.fillStyle = '#FFF9EE';
+        ctx.font = '700 54px "Times New Roman", Georgia, serif';
+        ctx.fillText('QUÉT MÃ QR CHECK-IN', w / 2, 198);
+
+        ctx.fillStyle = '#F0D391';
+        ctx.font = 'italic 32px "Times New Roman", Georgia, serif';
+        ctx.fillText('& Gửi Lời Chúc Mừng Cưới Trực Tuyến', w / 2, 250);
+
+        ctx.fillStyle = '#E5C16C';
+        ctx.fillRect(w / 2 - 210, 290, 420, 2);
+
+        const boxS = 588;
+        const bx = (w - boxS) / 2, by = 334;
+        ctx.fillStyle = '#FFFDF9';
+        ctx.fillRect(bx, by, boxS, boxS);
+        ctx.strokeStyle = '#D4AF37';
+        ctx.lineWidth = 7;
+        ctx.strokeRect(bx, by, boxS, boxS);
+
+        if (qrImg && qrImg.naturalWidth > 20) {
+            const pad = 28;
+            const inner = boxS - pad * 2;
+            const sc = Math.min(inner / qrImg.naturalWidth, inner / qrImg.naturalHeight);
+            const dw = qrImg.naturalWidth * sc, dh = qrImg.naturalHeight * sc;
+            ctx.drawImage(qrImg, bx + (boxS - dw) / 2, by + (boxS - dh) / 2, dw, dh);
+        } else {
+            this._drawDeterministicQr(ctx, bx + 34, by + 34, boxS - 68, info.invitationUrl || info.coupleLine, info.monogram);
+        }
+
+        ctx.fillStyle = '#FFF6E5';
+        this._fitCanvasFont(ctx, info.coupleLine, w - 120, (s) => `italic 700 ${s}px "Times New Roman", Georgia, serif`, 56, 34);
+        ctx.fillText(info.coupleLine, w / 2, 1020);
+
+        ctx.fillStyle = '#E7C882';
+        const subMeta = `${info.dateCompact}  •  ${info.venueUpper}`;
+        this._fitCanvasFont(ctx, subMeta, w - 130, (s) => `600 ${s}px "Segoe UI", system-ui, sans-serif`, 25, 16);
+        ctx.fillText(subMeta, w / 2, 1076);
+
+        ctx.fillStyle = 'rgba(229,193,108,0.45)';
+        ctx.fillRect(130, 1122, w - 260, 1.5);
+
+        ctx.fillStyle = '#F9EFE0';
+        ctx.font = '27px "Segoe UI", system-ui, sans-serif';
+        ctx.fillText('✦  Bước 1: Quét mã để xem sơ đồ & số bàn tiệc', w / 2, 1206);
+        ctx.fillText('✦  Bước 2: Ký sổ lưu bút & gửi mừng cưới VietQR', w / 2, 1266);
+
+        if (info.venueAddress) {
+            ctx.fillStyle = 'rgba(247,223,179,0.82)';
+            this._fitCanvasFont(ctx, info.venueAddress, w - 140, (s) => `${s}px "Segoe UI", system-ui, sans-serif`, 24, 16);
+            ctx.fillText(info.venueAddress, w / 2, 1384);
+        }
+
+        this._uploadCanvasToNamedMaterial('Mat_QR_Checkin_Standee', c, true);
+    }
+
+    _initMonogramOverlayQuad(monogramText) {
+        const gl = this.gl;
+        if (!this._monogramQuadVao) {
+            const pos = new Float32Array([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0]);
+            const nrm = new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]);
+            const uv = new Float32Array([0, 1, 1, 1, 1, 0, 0, 0]);
+            const idx = new Uint16Array([0, 1, 2, 0, 2, 3]);
+            const vao = gl.createVertexArray();
+            gl.bindVertexArray(vao);
+            const bind = (loc, data, size) => {
+                const b = gl.createBuffer();
+                gl.bindBuffer(gl.ARRAY_BUFFER, b);
+                gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+                gl.enableVertexAttribArray(loc);
+                gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
+            };
+            bind(0, pos, 3);
+            bind(1, nrm, 3);
+            bind(2, uv, 2);
+            const ib = gl.createBuffer();
+            gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+            gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
+            gl.bindVertexArray(null);
+            this._monogramQuadVao = vao;
+        }
+
+        // Paint luminous royal golden monogram medallion on transparent canvas
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+        const cx = 256, cy = 256;
+
+        // Soft glowing golden halo
+        const halo = ctx.createRadialGradient(cx, cy, 40, cx, cy, 240);
+        halo.addColorStop(0, 'rgba(255, 242, 200, 0.35)');
+        halo.addColorStop(0.55, 'rgba(218, 175, 76, 0.16)');
+        halo.addColorStop(1, 'rgba(218, 175, 76, 0.0)');
+        ctx.fillStyle = halo;
+        ctx.fillRect(0, 0, 512, 512);
+
+        // Double ornamental gold circle wreath
+        const gold = ctx.createLinearGradient(60, 60, 452, 452);
+        gold.addColorStop(0, '#FFF5D1');
+        gold.addColorStop(0.5, '#E2B85B');
+        gold.addColorStop(1, '#FFF3C4');
+        ctx.strokeStyle = gold;
+        ctx.lineWidth = 9;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 204, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(255, 244, 212, 0.72)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 184, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Top tiny crown diamond
+        ctx.fillStyle = '#FFEAA8';
+        ctx.beginPath();
+        ctx.moveTo(cx, 30);
+        ctx.lineTo(cx + 14, 48);
+        ctx.lineTo(cx, 66);
+        ctx.lineTo(cx - 14, 48);
+        ctx.closePath();
+        ctx.fill();
+
+        // Crisp glowing calligraphic couple initials (e.g. "T & H" or "TH")
+        const chars = String(monogramText || 'MH').slice(0, 2);
+        ctx.save();
+        ctx.shadowColor = 'rgba(255, 224, 140, 0.85)';
+        ctx.shadowBlur = 22;
+        ctx.fillStyle = '#FFFDF5';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        if (chars.length === 2) {
+            ctx.font = 'italic 700 178px "Times New Roman", Georgia, serif';
+            ctx.fillText(chars[0], cx - 64, cy + 4);
+            ctx.fillText(chars[1], cx + 68, cy + 12);
+            ctx.fillStyle = '#F3CF7A';
+            ctx.font = 'italic 700 74px "Times New Roman", Georgia, serif';
+            ctx.fillText('&', cx + 2, cy + 10);
+        } else {
+            ctx.font = 'italic 700 185px "Times New Roman", Georgia, serif';
+            ctx.fillText(chars, cx, cy + 6);
+        }
+        ctx.restore();
+
+        const tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        this._monogramTex = tex;
+
+        // Replace static hardcoded "NT" 3D meshes with dynamic personalized medallions at exact world positions
+        this.dynamicMonograms = [];
+        const targets = [
+            { nodeName: 'Stage_Monogram_NT', fallbackPos: [0.0, 3.68, -11.52], fallbackRot: [0, 0, 0, 1], size: 1.24 },
+            { nodeName: 'Foyer_Photobooth_NT', fallbackPos: [5.65, 0.86, 15.38], fallbackRot: [0, -0.09, 0, 1], size: 1.32 },
+        ];
+        for (const t of targets) {
+            const node = this.nodes.find((n) => n.name === t.nodeName);
+            if (node) {
+                node.hidden = true;
+            }
+            const pos = node ? [node.worldMat[12], node.worldMat[13], node.worldMat[14]] : t.fallbackPos;
+            const rot = node ? node.rotation : new Float32Array(t.fallbackRot);
+            const m = mat4Identity();
+            mat4FromTRS(m, pos, rot, [t.size, t.size, 1.0]);
+            const nm = new Float32Array(9);
+            mat3FromMat4(nm, m);
+            this.dynamicMonograms.push({ worldMat: m, normalMat: nm });
+        }
+    }
+
+    _renderDynamicMonograms() {
+        if (!this.dynamicMonograms.length || !this._monogramQuadVao || !this._monogramTex) return 0;
+        const gl = this.gl;
+        gl.uniform1i(this.uniforms.u_isSkinned, 0);
+        gl.uniform1i(this.uniforms.u_hasBaseTex, 1);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, this._monogramTex);
+        gl.uniform1i(this.uniforms.u_baseTex, 0);
+        gl.uniform1i(this.uniforms.u_hasEmissiveTex, 1);
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, this._monogramTex);
+        gl.uniform1i(this.uniforms.u_emissiveTex, 1);
+        gl.uniform1i(this.uniforms.u_hasNormalTex, 0);
+        gl.uniform1i(this.uniforms.u_hasMrTex, 0);
+        gl.uniform4fv(this.uniforms.u_baseColorFactor, [1.0, 0.98, 0.92, 1.0]);
+        gl.uniform3fv(this.uniforms.u_emissiveFactor, [1.15, 0.96, 0.62]);
+        gl.uniform1f(this.uniforms.u_metallic, 0.1);
+        gl.uniform1f(this.uniforms.u_roughness, 0.45);
+        gl.uniform1i(this.uniforms.u_alphaMode, 2);
+        gl.uniform1f(this.uniforms.u_emissiveScale, 1.0);
+        gl.uniform1i(this.uniforms.u_isMirrorFloor, 0);
+        gl.bindVertexArray(this._monogramQuadVao);
+
+        for (const item of this.dynamicMonograms) {
+            gl.uniformMatrix4fv(this.uniforms.u_model, false, item.worldMat);
+            gl.uniformMatrix3fv(this.uniforms.u_normalMat, false, item.normalMat);
+            gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, 0);
+        }
+        return this.dynamicMonograms.length;
+    }
+
+    applyWeddingPersonalization(profile) {
+        if (!profile || typeof profile !== 'object') return;
+        this.weddingProfile = profile;
+        if (!this.materials || !this.materials.length) return;
+
+        const groomName = String(profile.groom_name || 'Chú Rể').trim();
+        const brideName = String(profile.bride_name || 'Cô Dâu').trim();
+        const coupleLine = `${groomName} & ${brideName}`;
+        const ceremonyType = String(profile.ceremony_type || 'Lễ Thành Hôn').trim();
+        const ceremonyUpper = ceremonyType.toUpperCase();
+        const venueName = String(profile.venue_name || 'Cung Điện Tiệc Cưới Hoàng Gia').trim();
+        const venueUpper = venueName.toUpperCase();
+        const venueAddress = String(profile.venue_address || '').trim();
+        const lunarDate = String(profile.wedding_lunar_date || '').trim();
+        const groomParents = String(profile.groom_parents || '').trim();
+        const brideParents = String(profile.bride_parents || '').trim();
+        const monogram = String(profile.monogram || this._computeMonogramFromNames(groomName, brideName)).toUpperCase().slice(0, 3);
+        const dateParts = this._formatWeddingDateParts(profile.wedding_date);
+
+        this.coupleTitle = `${ceremonyUpper} — ${groomName.toUpperCase()} & ${brideName.toUpperCase()}`;
+
+        const info = {
+            groomName, brideName, coupleLine, ceremonyType, ceremonyUpper,
+            venueName, venueUpper, venueAddress, lunarDate, groomParents, brideParents,
+            monogram, dateSpaced: dateParts.spaced, dateCompact: dateParts.compact,
+            invitationUrl: String(profile.invitation_url || window.location.href),
+        };
+
+        // 1. Front Marquee Fascia (Mat_Marquee_Front_Fascia — 2048x440)
+        {
+            const c = document.createElement('canvas');
+            c.width = 2048; c.height = 440;
+            const ctx = c.getContext('2d');
+            const bg = ctx.createRadialGradient(1024, 200, 40, 1024, 220, 1100);
+            bg.addColorStop(0, '#6B0F21');
+            bg.addColorStop(0.65, '#3E0611');
+            bg.addColorStop(1, '#220308');
+            ctx.fillStyle = bg;
+            ctx.fillRect(0, 0, 2048, 440);
+
+            const gold = ctx.createLinearGradient(0, 0, 2048, 440);
+            gold.addColorStop(0, '#F7E5B4');
+            gold.addColorStop(0.5, '#D4A64A');
+            gold.addColorStop(1, '#FAEAC0');
+            ctx.strokeStyle = gold;
+            ctx.lineWidth = 6;
+            ctx.strokeRect(20, 20, 2008, 400);
+            ctx.strokeStyle = 'rgba(244,218,154,0.52)';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(36, 36, 1976, 368);
+
+            // Side Lotus Crests & Circular Monograms
+            for (const cx of [210, 1838]) {
+                ctx.strokeStyle = 'rgba(236,198,116,0.38)';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(cx - 120, 220);
+                ctx.bezierCurveTo(cx - 50, 120, cx + 50, 120, cx + 120, 220);
+                ctx.bezierCurveTo(cx + 50, 320, cx - 50, 320, cx - 120, 220);
+                ctx.stroke();
+
+                ctx.fillStyle = 'rgba(120,18,36,0.72)';
+                ctx.beginPath();
+                ctx.arc(cx, 220, 64, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = gold;
+                ctx.lineWidth = 4;
+                ctx.stroke();
+
+                ctx.fillStyle = '#F8E3B0';
+                ctx.font = '700 54px "Times New Roman", Georgia, serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(monogram, cx, 222);
+                ctx.textBaseline = 'alphabetic';
+            }
+
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#EED18B';
+            const topLine = `${ceremonyUpper}  •  ${venueUpper}`;
+            this._fitCanvasFont(ctx, topLine, 1340, (s) => `600 ${s}px "Segoe UI", system-ui, sans-serif`, 28, 18);
+            ctx.fillText(topLine, 1024, 108);
+
+            ctx.save();
+            ctx.shadowColor = 'rgba(0,0,0,0.55)';
+            ctx.shadowBlur = 18;
+            ctx.shadowOffsetY = 6;
+            ctx.fillStyle = '#FFFDF8';
+            this._fitCanvasFont(ctx, coupleLine, 1340, (s) => `italic 700 ${s}px "Times New Roman", Georgia, serif`, 112, 56);
+            ctx.fillText(coupleLine, 1024, 250);
+            ctx.restore();
+
+            ctx.fillStyle = '#F5DDA2';
+            ctx.font = '600 32px "Segoe UI", system-ui, sans-serif';
+            ctx.fillText(info.dateSpaced, 1024, 344);
+
+            const lgL = ctx.createLinearGradient(680, 0, 845, 0);
+            lgL.addColorStop(0, 'rgba(230,195,116,0)');
+            lgL.addColorStop(1, '#E6C374');
+            ctx.fillStyle = lgL;
+            ctx.fillRect(680, 333, 165, 2.5);
+            const lgR = ctx.createLinearGradient(1203, 0, 1368, 0);
+            lgR.addColorStop(0, '#E6C374');
+            lgR.addColorStop(1, 'rgba(230,195,116,0)');
+            ctx.fillStyle = lgR;
+            ctx.fillRect(1203, 333, 165, 2.5);
+
+            this._uploadCanvasToNamedMaterial('Mat_Marquee_Front_Fascia', c, true);
+        }
+
+        // 2. Reception & Gate Couple Crest Plaque (Mat_Gate_Monogram_Plaque — 1400x460)
+        {
+            const c = document.createElement('canvas');
+            c.width = 1400; c.height = 460;
+            const ctx = c.getContext('2d');
+            const bg = ctx.createRadialGradient(700, 230, 30, 700, 230, 760);
+            bg.addColorStop(0, '#640D1D');
+            bg.addColorStop(0.75, '#36060F');
+            bg.addColorStop(1, '#1F0308');
+            ctx.fillStyle = bg;
+            ctx.fillRect(0, 0, 1400, 460);
+
+            ctx.strokeStyle = '#DFB864';
+            ctx.lineWidth = 6;
+            ctx.strokeRect(18, 18, 1364, 424);
+            ctx.strokeStyle = 'rgba(245,222,168,0.5)';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(30, 30, 1340, 400);
+
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#ECCE8A';
+            ctx.font = '600 30px "Segoe UI", system-ui, sans-serif';
+            ctx.fillText(`${ceremonyUpper}  •  ${info.dateCompact}`, 700, 122);
+
+            ctx.fillStyle = '#FFFDF8';
+            this._fitCanvasFont(ctx, coupleLine, 1220, (s) => `italic 700 ${s}px "Times New Roman", Georgia, serif`, 96, 48);
+            ctx.fillText(coupleLine, 700, 266);
+
+            ctx.fillStyle = '#E5C277';
+            const bottomPlaque = venueUpper.length <= 42 ? venueUpper : 'TRÂN TRỌNG ĐÓN TIẾP QUÝ KHÁCH';
+            this._fitCanvasFont(ctx, bottomPlaque, 1220, (s) => `600 ${s}px "Segoe UI", system-ui, sans-serif`, 26, 16);
+            ctx.fillText(bottomPlaque, 700, 366);
+
+            this._uploadCanvasToNamedMaterial('Mat_Gate_Monogram_Plaque', c, true);
+        }
+
+        // 3. Foyer Left Welcome Standee (Mat_Welcome_Left — 1024x1792)
+        {
+            const c = document.createElement('canvas');
+            c.width = 1024; c.height = 1792;
+            const ctx = c.getContext('2d');
+            const bg = ctx.createLinearGradient(0, 0, 140, 1792);
+            bg.addColorStop(0, '#B84A3E');
+            bg.addColorStop(0.52, '#8C2926');
+            bg.addColorStop(1, '#5C1418');
+            ctx.fillStyle = bg;
+            ctx.fillRect(0, 0, 1024, 1792);
+
+            ctx.strokeStyle = 'rgba(250,235,205,0.85)';
+            ctx.lineWidth = 5;
+            ctx.strokeRect(34, 34, 956, 1724);
+            ctx.strokeStyle = 'rgba(250,235,205,0.45)';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(52, 52, 920, 1688);
+
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#F8E1B4';
+            ctx.font = '600 30px "Segoe UI", system-ui, sans-serif';
+            ctx.fillText('TRÂN TRỌNG KÍNH MỜI', 512, 270);
+
+            ctx.fillStyle = '#FFF8EE';
+            this._fitCanvasFont(ctx, ceremonyUpper, 820, (s) => `700 ${s}px "Times New Roman", Georgia, serif`, 86, 48);
+            ctx.fillText(ceremonyUpper, 512, 392);
+
+            ctx.fillStyle = '#F3D9A4';
+            ctx.fillRect(352, 466, 320, 3);
+
+            ctx.fillStyle = '#FFFDF8';
+            this._fitCanvasFont(ctx, groomName, 820, (s) => `italic 700 ${s}px "Times New Roman", Georgia, serif`, 108, 56);
+            ctx.fillText(groomName, 512, 650);
+
+            ctx.fillStyle = '#F4D695';
+            ctx.font = 'italic 76px "Times New Roman", Georgia, serif';
+            ctx.fillText('&', 512, 770);
+
+            ctx.fillStyle = '#FFFDF8';
+            this._fitCanvasFont(ctx, brideName, 820, (s) => `italic 700 ${s}px "Times New Roman", Georgia, serif`, 108, 56);
+            ctx.fillText(brideName, 512, 920);
+
+            ctx.fillStyle = '#F3D9A4';
+            ctx.fillRect(282, 1030, 460, 2.5);
+
+            ctx.fillStyle = '#FFF5E2';
+            ctx.font = '700 62px "Times New Roman", Georgia, serif';
+            ctx.fillText(info.dateSpaced, 512, 1170);
+
+            if (lunarDate) {
+                ctx.fillStyle = '#F7DFB3';
+                this._fitCanvasFont(ctx, lunarDate, 820, (s) => `${s}px "Segoe UI", system-ui, sans-serif`, 32, 20);
+                ctx.fillText(lunarDate, 512, 1248);
+            }
+
+            ctx.fillStyle = 'rgba(255,244,225,0.92)';
+            this._fitCanvasFont(ctx, venueUpper, 820, (s) => `600 ${s}px "Segoe UI", system-ui, sans-serif`, 28, 18);
+            ctx.fillText(venueUpper, 512, 1412);
+
+            if (venueAddress) {
+                ctx.fillStyle = 'rgba(255,244,225,0.78)';
+                this._fitCanvasFont(ctx, venueAddress, 820, (s) => `${s}px "Segoe UI", system-ui, sans-serif`, 24, 16);
+                ctx.fillText(venueAddress, 512, 1474);
+            }
+
+            this._uploadCanvasToNamedMaterial('Mat_Welcome_Left', c, true);
+        }
+
+        // 4. Foyer Right Family & Song Hy Standee (Mat_Welcome_Right — 1024x2048)
+        {
+            const c = document.createElement('canvas');
+            c.width = 1024; c.height = 2048;
+            const ctx = c.getContext('2d');
+            const bg = ctx.createLinearGradient(0, 0, 140, 2048);
+            bg.addColorStop(0, '#BD4E41');
+            bg.addColorStop(0.55, '#8E2B27');
+            bg.addColorStop(1, '#5A1317');
+            ctx.fillStyle = bg;
+            ctx.fillRect(0, 0, 1024, 2048);
+
+            ctx.strokeStyle = 'rgba(250,235,205,0.85)';
+            ctx.lineWidth = 5;
+            ctx.strokeRect(34, 34, 956, 1980);
+            ctx.strokeStyle = 'rgba(250,235,205,0.45)';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(52, 52, 920, 1944);
+
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#FFF8EE';
+            ctx.font = '700 120px "Times New Roman", Georgia, serif';
+            ctx.fillText('NHÀ', 512, 270);
+            ctx.fillText('CÓ', 512, 410);
+            ctx.fillText('HỶ', 512, 550);
+
+            // Geometric Song Hy diamond emblem
+            ctx.save();
+            ctx.translate(512, 845);
+            ctx.strokeStyle = '#FFF6E6';
+            ctx.lineWidth = 10;
+            ctx.beginPath(); ctx.moveTo(0, -230); ctx.lineTo(0, -140); ctx.stroke();
+            ctx.rotate(Math.PI / 4);
+            ctx.lineWidth = 12;
+            ctx.strokeRect(-96, -96, 192, 192);
+            ctx.strokeRect(-58, -58, 116, 116);
+            ctx.beginPath();
+            ctx.moveTo(-96, -32); ctx.lineTo(96, -32);
+            ctx.moveTo(-96, 32); ctx.lineTo(96, 32);
+            ctx.moveTo(-32, -96); ctx.lineTo(-32, 96);
+            ctx.moveTo(32, -96); ctx.lineTo(32, 96);
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.fillStyle = '#F2D186';
+            ctx.beginPath(); ctx.arc(512, 1020, 16, 0, Math.PI * 2); ctx.fill();
+
+            // Two Families (Nhà Trai & Nhà Gái synced directly from invitation!)
+            if (groomParents || brideParents) {
+                ctx.fillStyle = '#F8E2B4';
+                ctx.font = '700 28px "Segoe UI", system-ui, sans-serif';
+                if (groomParents) {
+                    ctx.fillText('NHÀ TRAI', 512, 1170);
+                    ctx.fillStyle = '#FFFDF8';
+                    this._fitCanvasFont(ctx, groomParents, 820, (s) => `italic ${s}px "Times New Roman", Georgia, serif`, 38, 22);
+                    ctx.fillText(groomParents, 512, 1230);
+                }
+                if (brideParents) {
+                    ctx.fillStyle = '#F8E2B4';
+                    ctx.font = '700 28px "Segoe UI", system-ui, sans-serif';
+                    ctx.fillText('NHÀ GÁI', 512, 1360);
+                    ctx.fillStyle = '#FFFDF8';
+                    this._fitCanvasFont(ctx, brideParents, 820, (s) => `italic ${s}px "Times New Roman", Georgia, serif`, 38, 22);
+                    ctx.fillText(brideParents, 512, 1420);
+                }
+            }
+
+            ctx.fillStyle = '#FFF5E0';
+            this._fitCanvasFont(ctx, coupleLine, 820, (s) => `italic 700 ${s}px "Times New Roman", Georgia, serif`, 54, 32);
+            ctx.fillText(coupleLine, 512, 1630);
+
+            ctx.fillStyle = '#F8E2B4';
+            ctx.font = '600 32px "Segoe UI", system-ui, sans-serif';
+            ctx.fillText('CHÀO MỪNG QUÝ KHÁCH', 512, 1790);
+
+            this._uploadCanvasToNamedMaterial('Mat_Welcome_Right', c, true);
+        }
+
+        // 5. QR Check-in Floor Kiosk (Mat_QR_Checkin_Standee)
+        this._renderPersonalizedQrStandee(info, null);
+        const qrUrl = String(profile.groom_qr_url || profile.bride_qr_url || '').trim();
+        const isPlaceholderTemplateQr = qrUrl.toLowerCase().includes('/mau-thiep/') && qrUrl.toLowerCase().includes('/qr-');
+        if (qrUrl && !isPlaceholderTemplateQr) {
+            const qImg = new Image();
+            qImg.crossOrigin = 'anonymous';
+            qImg.onload = () => this._renderPersonalizedQrStandee(info, qImg);
+            qImg.src = qrUrl;
+        }
+
+        // 6. Stage LED Screens Idle Slate (Mat_LED_Screen)
+        this._renderPersonalizedLedIdle(info, this._coupleHeroImg);
+
+        // 7. Banquet Table Menu (Mat_Table_Menu — 768x1152)
+        {
+            const c = document.createElement('canvas');
+            c.width = 768; c.height = 1152;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#FBF7F0';
+            ctx.fillRect(0, 0, 768, 1152);
+            ctx.strokeStyle = '#C89F49';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(22, 22, 724, 1108);
+            ctx.strokeStyle = 'rgba(160,118,48,0.45)';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(34, 34, 700, 1084);
+
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#7C1022';
+            ctx.font = '700 34px "Times New Roman", Georgia, serif';
+            ctx.fillText('THỰC ĐƠN TIỆC CƯỚI', 384, 118);
+
+            ctx.fillStyle = '#9B6E2A';
+            const sub = `${coupleLine} • ${info.dateCompact}`;
+            this._fitCanvasFont(ctx, sub, 640, (s) => `italic ${s}px "Times New Roman", Georgia, serif`, 28, 18);
+            ctx.fillText(sub, 384, 166);
+
+            ctx.fillStyle = '#C89F49';
+            ctx.fillRect(234, 198, 300, 2);
+
+            const courses = [
+                ['01. Khai Vị Hoàng Gia', 'Gỏi ngó sen tôm thịt • Chả giò hải sản'],
+                ['02. Súp Bào Ngư Vi Cá', 'Nấm đông cô & thịt cua tươi'],
+                ['03. Tôm Hùm Nướng Phô Mai', 'Dùng kèm salad dầu giấm Pháp'],
+                ['04. Bò Wagyu Hầm Rượu Vang Đỏ', 'Bánh mì bơ tỏi nướng giòn'],
+                ['05. Cá Tầm Hấp Xì Dầu Hồng Kông', 'Cơm chiên dương châu lá sen'],
+                ['06. Tráng Miệng Chè Yến Hạt Sen', 'Rượu vang Pháp & Nước giải khát'],
+            ];
+            let cy = 280;
+            for (const [title, desc] of courses) {
+                ctx.fillStyle = '#2E1619';
+                ctx.font = '700 28px "Times New Roman", Georgia, serif';
+                ctx.fillText(title, 384, cy);
+                ctx.fillStyle = '#6A4B4E';
+                ctx.font = '22px "Times New Roman", Georgia, serif';
+                ctx.fillText(desc, 384, cy + 34);
+                cy += 126;
+            }
+            ctx.fillStyle = '#8D172B';
+            ctx.font = '700 24px "Times New Roman", Georgia, serif';
+            ctx.fillText('CHÚC QUÝ KHÁCH NGON MIỆNG', 384, 1084);
+            this._uploadCanvasToNamedMaterial('Mat_Table_Menu', c, true);
+        }
+
+        // 8. Banquet Table VIP Number Stand (Mat_Table_Number — 512x680)
+        {
+            const c = document.createElement('canvas');
+            c.width = 512; c.height = 680;
+            const ctx = c.getContext('2d');
+            const bg = ctx.createLinearGradient(0, 0, 512, 680);
+            bg.addColorStop(0, '#5E0B1B');
+            bg.addColorStop(1, '#2E050D');
+            ctx.fillStyle = bg;
+            ctx.fillRect(0, 0, 512, 680);
+            ctx.strokeStyle = '#D8B058';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(18, 18, 476, 644);
+
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#E6C57D';
+            ctx.font = '600 30px "Segoe UI", system-ui, sans-serif';
+            ctx.fillText('BÀN TIỆC', 256, 138);
+            ctx.fillStyle = '#FFF9EE';
+            ctx.font = '700 156px "Times New Roman", Georgia, serif';
+            ctx.fillText('VIP', 256, 360);
+            ctx.fillStyle = '#D8B058';
+            ctx.fillRect(156, 430, 200, 2.5);
+            ctx.fillStyle = '#F2D593';
+            this._fitCanvasFont(ctx, coupleLine, 420, (s) => `italic 700 ${s}px "Times New Roman", Georgia, serif`, 34, 20);
+            ctx.fillText(coupleLine, 256, 518);
+            this._uploadCanvasToNamedMaterial('Mat_Table_Number', c, true);
+        }
+
+        // 9. Replace Both Hardcoded 3D "NT" Monograms on Stage & Photobooth with Real Glowing Couple Monogram
+        this._initMonogramOverlayQuad(monogram);
+
+        // 10. Swap ALL 7 3D Wedding Portrait Materials with the Couple's REAL Invitation Photos!
+        const photoUrls = [];
+        const addUrl = (u) => {
+            const s = String(u || '').trim();
+            if (!s) return;
+            if (!photoUrls.includes(s)) photoUrls.push(s);
+        };
+        addUrl(profile.cover_photo_url);
+        if (Array.isArray(profile.gallery_photos)) {
+            profile.gallery_photos.forEach(addUrl);
+        }
+        addUrl(profile.groom_photo_url);
+        addUrl(profile.bride_photo_url);
+
+        if (photoUrls.length > 0) {
+            const slotMatNames = [
+                'Mat_Couple_Canvas',
+                'Mat_Wedding_Photo_01',
+                'Mat_Wedding_Photo_02',
+                'Mat_Wedding_Photo_03',
+                'Mat_Wedding_Photo_04',
+                'Mat_Wedding_Photo_05',
+                'Mat_Wedding_Photo_06',
+            ];
+            slotMatNames.forEach((matName, slotIdx) => {
+                const url = photoUrls[slotIdx % photoUrls.length];
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                img.onload = () => {
+                    const pc = document.createElement('canvas');
+                    pc.width = 768;
+                    pc.height = 1152;
+                    const pctx = pc.getContext('2d');
+                    pctx.fillStyle = '#1d1216';
+                    pctx.fillRect(0, 0, pc.width, pc.height);
+                    // Smart face-safe object-fit: cover (bias top 22% so couple's faces are never cut off!)
+                    const sc = Math.max(pc.width / img.naturalWidth, pc.height / img.naturalHeight);
+                    const dw = img.naturalWidth * sc;
+                    const dh = img.naturalHeight * sc;
+                    pctx.drawImage(img, (pc.width - dw) * 0.5, (pc.height - dh) * 0.22, dw, dh);
+                    this._uploadCanvasToNamedMaterial(matName, pc, true, 0.24);
+
+                    if (slotIdx === 0) {
+                        this._coupleHeroImg = img;
+                        this._renderPersonalizedLedIdle(info, img);
+                    }
+                };
+                img.src = url;
+            });
+        }
+    }
+
     async loadGLB() {
         const t0 = performance.now();
         this.onStatus('Đang tải Thành phố Trung tâm & Không gian Tiệc cưới 3D (.glb)...');
@@ -1297,6 +2216,9 @@ export class MayHenVirtualVenueViewer {
         this._buildSkins(gltf, binBuffer);
         this._buildAnimations(gltf, binBuffer);
         this._applyBusinessPhaseVisibility();
+        if (this.weddingProfile) {
+            this.applyWeddingPersonalization(this.weddingProfile);
+        }
 
         this.metrics.loadTimeMs = Math.round(performance.now() - t0);
         this.onStatus('Sẵn sàng — Di chuyển bằng W/A/S/D trong khuôn viên tiệc cưới (đã bật giới hạn & va chạm)');
@@ -3531,13 +4453,14 @@ export class MayHenVirtualVenueViewer {
             // Render 3D Photorealistic 67-Bone Remote Avatars (+ Local Avatar in TPV) & project nameplates
             drawCalls += this._renderRemoteAvatarsAndLabels(viewProjMat, now / 1000);
 
-            if (blendQueue.length > 0) {
+            if (blendQueue.length > 0 || this.dynamicMonograms.length > 0) {
                 gl.enable(gl.BLEND);
                 gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
                 gl.depthMask(false);
                 for (const item of blendQueue) {
                     drawPrimitive(item.node, item.skin, item.prim, item.mat, false);
                 }
+                drawCalls += this._renderDynamicMonograms();
                 gl.depthMask(true);
                 gl.disable(gl.BLEND);
             }

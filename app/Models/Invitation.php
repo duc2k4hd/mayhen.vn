@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Metaverse\MetaverseHydrationService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -67,6 +68,18 @@ class Invitation extends Model
             }
             if (empty($invitation->plan_slug)) {
                 $invitation->plan_slug = 'free';
+            }
+        });
+
+        static::updated(function (Invitation $invitation): void {
+            if (! $invitation->wasChanged(['title', 'custom_config', 'slug'])) {
+                return;
+            }
+
+            $mvEvent = MetaverseEvent::where('invitation_id', $invitation->id)->first();
+            if ($mvEvent) {
+                $mvEvent->setRelation('invitation', $invitation);
+                app(MetaverseHydrationService::class)->syncSnapshotFromSourceInvitationIfNeeded($mvEvent, true);
             }
         });
     }

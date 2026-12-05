@@ -403,6 +403,22 @@
             </form>
         </aside>
 
+        {{-- Real Wedding Album Lightbox Modal (Click any 3D wedding portrait or Photobooth) --}}
+        <div class="mayhen_mv_album_modal" data-mv-album-modal hidden role="dialog" aria-modal="true" aria-label="Album Ảnh Cưới HD">
+            <div class="mayhen_mv_album_card">
+                <div class="mayhen_mv_drawer_head">
+                    <h3 data-mv-album-title>📸 Album Ảnh Cưới — {{ $groomName }} &amp; {{ $brideName }}</h3>
+                    <button type="button" class="mayhen_mv_drawer_close" data-mv-album-close aria-label="Đóng">&times;</button>
+                </div>
+                <div class="mayhen_mv_album_stage">
+                    <button type="button" class="mayhen_mv_album_nav" data-mv-album-prev aria-label="Ảnh trước">&lsaquo;</button>
+                    <img class="mayhen_mv_album_img" data-mv-album-img alt="Ảnh cưới {{ $groomName }} &amp; {{ $brideName }}">
+                    <button type="button" class="mayhen_mv_album_nav" data-mv-album-next aria-label="Ảnh tiếp">&rsaquo;</button>
+                </div>
+                <p class="mayhen_mv_album_counter" data-mv-album-counter>1 / 1</p>
+            </div>
+        </div>
+
         {{-- Toast Notifications --}}
         <div class="mayhen_mv_world_toast" data-mv-world-toast hidden role="status" aria-live="polite"></div>
     </section>

@@ -65,7 +65,11 @@ class MetaverseStudioController extends Controller
         $event = $invitation->metaverseEvent;
 
         if ($event) {
-            $this->hydration->syncDateFromSourceWeddingIfNeeded($event);
+            $event->setRelation('invitation', $invitation);
+            if ($invitation->wedding) {
+                $event->setRelation('wedding', $invitation->wedding);
+            }
+            $this->hydration->syncSnapshotFromSourceInvitationIfNeeded($event);
             $this->lifecycle->syncEventState($event);
             $event->load([
                 'venue',

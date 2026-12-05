@@ -41,7 +41,7 @@ class MetaversePublicController extends Controller
             ->where('slug', $slug)
             ->firstOrFail();
 
-        $this->hydration->syncDateFromSourceWeddingIfNeeded($event);
+        $this->hydration->syncSnapshotFromSourceInvitationIfNeeded($event);
         $sync = $this->lifecycle->syncEventState($event);
         $user = $request->user();
         $isHostPreview = $user !== null && Gate::forUser($user)->allows('preview', $event);
@@ -169,8 +169,8 @@ class MetaversePublicController extends Controller
      */
     public function lobby(Request $request, string $slug): JsonResponse
     {
-        $event = MetaverseEvent::with(['venue', 'wedding'])->where('slug', $slug)->firstOrFail();
-        $this->hydration->syncDateFromSourceWeddingIfNeeded($event);
+        $event = MetaverseEvent::with(['venue', 'invitation', 'wedding'])->where('slug', $slug)->firstOrFail();
+        $this->hydration->syncSnapshotFromSourceInvitationIfNeeded($event);
         $sync = $this->lifecycle->syncEventState($event);
         $profile = $event->getEffectiveProfile();
 

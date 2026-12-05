@@ -77,6 +77,44 @@ if (root && bootstrapEl) {
     const mcQrMeta = root.querySelector('[data-mv-mc-qr-meta]');
     const wishFormEl = root.querySelector('[data-mv-wish-form]');
     const wishInputEl = root.querySelector('[data-mv-wish-input]');
+    const albumModalEl = root.querySelector('[data-mv-album-modal]');
+    const albumImgEl = root.querySelector('[data-mv-album-img]');
+    const albumCounterEl = root.querySelector('[data-mv-album-counter]');
+    let albumPhotoIdx = 0;
+
+    const realAlbumPhotos = (() => {
+        const list = [];
+        const add = (u) => {
+            const s = String(u || '').trim();
+            if (s && !list.includes(s)) list.push(s);
+        };
+        add(config.profile?.cover_photo_url);
+        if (Array.isArray(config.profile?.gallery_photos)) {
+            config.profile.gallery_photos.forEach(add);
+        }
+        add(config.profile?.groom_photo_url);
+        add(config.profile?.bride_photo_url);
+        return list;
+    })();
+
+    const openAlbumLightbox = (startIdx = 0) => {
+        if (!albumModalEl || !albumImgEl || !realAlbumPhotos.length) return;
+        albumPhotoIdx = ((Number(startIdx) || 0) % realAlbumPhotos.length + realAlbumPhotos.length) % realAlbumPhotos.length;
+        albumImgEl.src = realAlbumPhotos[albumPhotoIdx];
+        if (albumCounterEl) {
+            albumCounterEl.textContent = `${albumPhotoIdx + 1} / ${realAlbumPhotos.length}`;
+        }
+        albumModalEl.hidden = false;
+    };
+
+    root.querySelector('[data-mv-album-close]')?.addEventListener('click', () => {
+        if (albumModalEl) albumModalEl.hidden = true;
+    });
+    root.querySelector('[data-mv-album-prev]')?.addEventListener('click', () => openAlbumLightbox(albumPhotoIdx - 1));
+    root.querySelector('[data-mv-album-next]')?.addEventListener('click', () => openAlbumLightbox(albumPhotoIdx + 1));
+    albumModalEl?.addEventListener('click', (e) => {
+        if (e.target === albumModalEl) albumModalEl.hidden = true;
+    });
 
     const EMOTE_ICONS = {
         wave: '👋',
@@ -1000,7 +1038,10 @@ if (root && bootstrapEl) {
                 colliderUrl: config.venue?.colliders_url,
                 audioUrl: config.venue?.bgm_url,
                 minimapCanvas: minimapEl,
-                coupleTitle: `${(config.profile?.groom_name || 'CHÚ RỂ').toUpperCase()} & ${(config.profile?.bride_name || 'CÔ DÂU').toUpperCase()}`,
+                coupleTitle: `${(config.profile?.ceremony_type || 'LỄ THÀNH HÔN').toUpperCase()} — ${(config.profile?.groom_name || 'CHÚ RỂ').toUpperCase()} & ${(config.profile?.bride_name || 'CÔ DÂU').toUpperCase()}`,
+                weddingProfile: Object.assign({}, config.profile || {}, {
+                    invitation_url: config.profile?.invitation_url || config.endpoints?.invitation_url || window.location.href,
+                }),
                 onStatus: (msg) => {
                     if (loaderTextEl) loaderTextEl.textContent = msg;
                 },
@@ -1021,6 +1062,14 @@ if (root && bootstrapEl) {
                         const drawer = root.querySelector('[data-mv-tables-drawer]');
                         if (drawer) drawer.hidden = false;
                         showWorldToast(`Đã chọn Bàn Tiệc số ${hs.tableNum} — Hãy chọn ghế trống để ngồi!`);
+                    } else if (hs?.type === 'album') {
+                        openAlbumLightbox(hs.photoIdx || 0);
+                    } else if (hs?.type === 'qr') {
+                        if (shopDrawerEl) shopDrawerEl.hidden = false;
+                        showWorldToast('💌 Mở Quầy Lưu Bút & Mừng Cưới 3D — hãy gửi lời chúc tốt đẹp đến đôi uyên ương!');
+                    } else if (hs?.type === 'stage') {
+                        viewer?.triggerCelebrationBurst();
+                        showWorldToast(`🎆 Chúc phúc ${config.profile?.groom_name || 'Chú Rể'} & ${config.profile?.bride_name || 'Cô Dâu'} trăm năm hạnh phúc!`);
                     }
                 },
             });

@@ -1285,6 +1285,72 @@
     gap: 10px;
 }
 
+/* Wedding Album Lightbox Modal (Real Invitation Photos) */
+.mayhen_mv_album_modal {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgba(12, 6, 9, 0.84);
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.mayhen_mv_album_card {
+    width: min(820px, 100%);
+    background: rgba(30, 18, 22, 0.96);
+    border: 1px solid rgba(212, 175, 55, 0.45);
+    border-radius: 18px;
+    padding: 16px 18px 14px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.mayhen_mv_album_stage {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.mayhen_mv_album_img {
+    flex: 1;
+    max-height: 68vh;
+    width: 100%;
+    object-fit: contain;
+    border-radius: 12px;
+    background: #12090c;
+    border: 1px solid rgba(255, 240, 215, 0.16);
+}
+
+.mayhen_mv_album_nav {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    border: 1px solid rgba(212, 175, 55, 0.48);
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff6e0;
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.mayhen_mv_album_nav:hover {
+    background: rgba(212, 175, 55, 0.25);
+}
+
+.mayhen_mv_album_counter {
+    margin: 0;
+    text-align: center;
+    font-size: 12.5px;
+    color: #dfcec4;
+}
+
 @media (max-width: 860px) {
     .mayhen_mv_lobby_card { grid-template-columns: 1fr; }
     .mayhen_mv_form_row, .mayhen_mv_avatar_grid { grid-template-columns: 1fr; }
