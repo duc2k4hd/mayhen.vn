@@ -119,7 +119,7 @@ class SeoService
             [
                 'name' => 'Trang Chủ',
                 'url' => route('home'),
-                'title' => "Tạo Thiệp Cưới Online Miễn Phí, Đẹp & Sang Trọng | {$brandName}",
+                'title' => "Thiệp Cưới Online Đẹp & Tạo Thiệp Cưới Online Miễn Phí | {$brandName}",
                 'description' => "{$brandName} — Nền tảng tạo thiệp cưới online cao cấp, phong cách Quiet Luxury, hiệu ứng mở phong bì hoàng gia, tối ưu điện thoại và quản lý khách mời chu đáo.",
                 'canonical' => route('home'),
                 'og_image' => asset('storage/images/client/banners/banner-home.webp'),
