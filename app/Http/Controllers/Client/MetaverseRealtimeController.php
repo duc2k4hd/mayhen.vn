@@ -73,13 +73,18 @@ class MetaverseRealtimeController extends Controller
         $liveState = $this->livestream->getLiveState($event);
         $mcQueue = $this->commerce->getMcQueueSnapshot($event);
         $fxEvents = $this->commerce->getActiveFxEvents($event);
+        $occupiedSeats = $this->seatLocks->getOccupiedSeats($event, $instanceId);
+        $seatedTables = $this->spatial->extractAuthoritativeSeatedTables($event, $instanceId, $occupiedSeats);
         $choreo = $this->choreography->buildSnapshot(
             $event,
             $sync['active_item'],
             $liveState,
             $mcQueue,
-            is_array($announcement) ? $announcement : null
+            is_array($announcement) ? $announcement : null,
+            $seatedTables
         );
+
+        $activeChapter = $choreo['active_chapter'] ?? null;
 
         return response()->json([
             'success' => true,
@@ -90,9 +95,18 @@ class MetaverseRealtimeController extends Controller
                 'title' => $sync['active_item']->title,
                 'activity_type' => $sync['active_item']->activity_type,
                 'lighting_preset' => $sync['active_item']->lighting_preset,
-            ] : null,
+                'day_label' => $activeChapter['day_label'] ?? null,
+                'time_range' => $activeChapter['time_range'] ?? null,
+            ] : ($activeChapter ? [
+                'id' => $activeChapter['id'],
+                'title' => $activeChapter['title'],
+                'activity_type' => $activeChapter['activity_type'],
+                'lighting_preset' => $activeChapter['lighting_preset'],
+                'day_label' => $activeChapter['day_label'],
+                'time_range' => $activeChapter['time_range'],
+            ] : null),
             'announcement' => $announcement,
-            'occupied_seats' => $this->seatLocks->getOccupiedSeats($event, $instanceId),
+            'occupied_seats' => $occupiedSeats,
             'spatial' => $spatialData,
             'social' => $socialState,
             'voice_signals' => $voiceSignals,
@@ -100,6 +114,31 @@ class MetaverseRealtimeController extends Controller
             'mc_queue' => $mcQueue,
             'fx_events' => $fxEvents,
             'choreography' => $choreo,
+        ]);
+    }
+
+    /**
+     * Rời khỏi không gian 3D tức thì (gọi khi đóng tab / đóng trình duyệt qua sendBeacon hoặc fetch keepalive):
+     * - Xóa ngay nhân vật khỏi Spatial Cache & Presence List để mọi tài khoản khác thấy biến mất ngay lập tức.
+     * - Trả lại ghế tiệc đang ngồi & rời nhóm Voice/Chat để không để lại nhân vật bóng ma.
+     */
+    public function leaveWorld(Request $request, string $slug): JsonResponse
+    {
+        $event = MetaverseEvent::where('slug', $slug)->firstOrFail();
+        $participant = $this->requireParticipant($request, $event);
+        $instanceId = $participant->last_instance_id ?: 'main-0';
+
+        $this->spatial->removeParticipantFromWorld($event, $participant);
+        $this->seatLocks->releaseParticipantSeat($event, $participant, $instanceId);
+        $this->social->leaveGroup($event, $participant, 'voice');
+        $this->social->leaveGroup($event, $participant, 'text');
+
+        $participant->forceFill(['last_seen_at' => now()])->saveQuietly();
+
+        return response()->json([
+            'success' => true,
+            'left' => true,
+            'participant_uuid' => $participant->participant_uuid,
         ]);
     }
 
@@ -269,7 +308,9 @@ class MetaverseRealtimeController extends Controller
 
     protected function requireParticipant(Request $request, MetaverseEvent $event): MetaverseParticipant
     {
-        $bearer = $request->bearerToken() ?: (string) $request->header('X-Metaverse-Token', '');
+        $bearer = $request->bearerToken()
+            ?: (string) $request->header('X-Metaverse-Token', '')
+            ?: (string) $request->input('token', '');
         $participant = $this->tokens->resolveParticipantFromToken($bearer, $event);
 
         if (! $participant) {

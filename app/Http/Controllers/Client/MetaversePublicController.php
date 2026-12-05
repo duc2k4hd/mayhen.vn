@@ -9,6 +9,7 @@ use App\Models\MetaverseParticipant;
 use App\Models\MetaverseSeat;
 use App\Services\Metaverse\MetaverseAccessCodeService;
 use App\Services\Metaverse\MetaverseCacheResolver;
+use App\Services\Metaverse\MetaverseChoreographyService;
 use App\Services\Metaverse\MetaverseHydrationService;
 use App\Services\Metaverse\MetaverseLifecycleService;
 use App\Services\Metaverse\MetaverseSeatLockService;
@@ -29,7 +30,8 @@ class MetaversePublicController extends Controller
         protected MetaverseTokenService $tokens,
         protected MetaverseSeatLockService $seatLocks,
         protected MetaverseSpatialService $spatial,
-        protected MetaverseCacheResolver $cache
+        protected MetaverseCacheResolver $cache,
+        protected MetaverseChoreographyService $choreography
     ) {}
 
     /**
@@ -81,6 +83,17 @@ class MetaversePublicController extends Controller
             ];
         })->values()->all();
 
+        $occupiedInitial = $this->seatLocks->getOccupiedSeats($event, 'main-0');
+        $initialChoreo = $this->choreography->buildSnapshot(
+            $event,
+            $sync['active_item'],
+            [],
+            [],
+            null,
+            $this->spatial->extractAuthoritativeSeatedTables($event, 'main-0', $occupiedInitial)
+        );
+        $activeChapter = $initialChoreo['active_chapter'] ?? null;
+
         $bootstrap = [
             'event' => [
                 'id' => $event->id,
@@ -105,7 +118,18 @@ class MetaversePublicController extends Controller
                 'lighting_preset' => $sync['active_item']->lighting_preset,
                 'starts_at_utc' => $sync['active_item']->starts_at->toIso8601String(),
                 'ends_at_utc' => $sync['active_item']->ends_at->toIso8601String(),
-            ] : null,
+                'day_label' => $activeChapter['day_label'] ?? null,
+                'time_range' => $activeChapter['time_range'] ?? null,
+            ] : ($activeChapter ? [
+                'id' => $activeChapter['id'],
+                'title' => $activeChapter['title'],
+                'activity_type' => $activeChapter['activity_type'],
+                'lighting_preset' => $activeChapter['lighting_preset'],
+                'day_label' => $activeChapter['day_label'],
+                'time_range' => $activeChapter['time_range'],
+            ] : null),
+            'initial_choreography' => $initialChoreo,
+            'timeline_program' => $this->choreography->buildFullProgramPayload($event),
             'venue' => [
                 'slug' => $venue?->slug,
                 'name' => $venue?->name,
@@ -137,6 +161,7 @@ class MetaversePublicController extends Controller
                 'state' => route('metaverse.api.state', $event->slug),
                 'presence' => route('metaverse.api.presence', $event->slug),
                 'sync' => route('metaverse.api.sync', $event->slug),
+                'leave' => route('metaverse.api.leave', $event->slug),
                 'emote' => route('metaverse.api.emote', $event->slug),
                 'social_request' => route('metaverse.api.social.request', $event->slug),
                 'social_decide' => route('metaverse.api.social.decide', $event->slug),
@@ -518,7 +543,7 @@ class MetaversePublicController extends Controller
 
         $presenceMap = $store->get("mv:evt:{$event->id}:presence_list", []);
         $nowTs = time();
-        $ttl = max(15, (int) config('metaverse.presence_ttl_seconds', 45));
+        $ttl = max(6, (int) config('metaverse.presence_ttl_seconds', 8));
         $activePeers = [];
 
         if (is_array($presenceMap)) {
@@ -590,7 +615,7 @@ class MetaversePublicController extends Controller
         }
 
         $nowTs = time();
-        $ttl = max(15, (int) config('metaverse.presence_ttl_seconds', 45));
+        $ttl = max(6, (int) config('metaverse.presence_ttl_seconds', 8));
         $list[$participant->participant_uuid] = [
             'display_name' => $participant->display_name,
             'role' => $participant->role,

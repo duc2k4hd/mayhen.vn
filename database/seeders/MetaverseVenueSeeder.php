@@ -63,32 +63,7 @@ class MetaverseVenueSeeder extends Seeder
             ];
         }
 
-        $defaultSchedule = [
-            // Ngày trước lễ cưới (D - 1)
-            ['day_offset' => -1, 'start' => '05:00', 'end' => '07:00', 'type' => 'open_doors', 'title' => 'Mở cửa khu vực Cung Điện Đám Cưới', 'lighting' => 'dawn', 'priority' => 40, 'zones' => ['plaza_gate', 'banquet_hall']],
-            ['day_offset' => -1, 'start' => '07:00', 'end' => '08:00', 'type' => 'staff_prep', 'title' => 'Nhân viên bắt đầu chuẩn bị không gian', 'lighting' => 'morning', 'priority' => 45, 'zones' => ['banquet_hall', 'qr_checkin']],
-            ['day_offset' => -1, 'start' => '08:00', 'end' => '10:00', 'type' => 'table_setup', 'title' => 'Sắp xếp 16 bàn tiệc, hoa tươi & trang trí', 'lighting' => 'morning', 'priority' => 45, 'zones' => ['banquet_hall']],
-            ['day_offset' => -1, 'start' => '10:00', 'end' => '14:00', 'type' => 'stage_check', 'title' => 'Kiểm tra sân khấu, màn LED & ánh sáng', 'lighting' => 'noon', 'priority' => 45, 'zones' => ['ceremony_stage']],
-            ['day_offset' => -1, 'start' => '14:00', 'end' => '18:00', 'type' => 'food_service', 'title' => 'Chuẩn bị thực đơn tiệc cưới & hoa lễ đường', 'lighting' => 'noon', 'priority' => 45, 'zones' => ['banquet_hall']],
-            ['day_offset' => -1, 'start' => '18:00', 'end' => '22:00', 'type' => 'guest_welcome', 'title' => 'Bật nhạc nhẹ hoàng hôn, đón khách tham quan sớm', 'lighting' => 'sunset', 'priority' => 50, 'zones' => ['plaza_gate', 'photobooth', 'banquet_hall']],
-            ['day_offset' => -1, 'start' => '22:00', 'end' => '23:59', 'type' => 'wind_down', 'title' => 'Chế độ lung linh ban đêm & ánh đèn đô thị', 'lighting' => 'night', 'priority' => 40, 'zones' => ['plaza_gate', 'banquet_hall']],
-
-            // Ngày tổ chức hôn lễ chính thức (D0)
-            ['day_offset' => 0, 'start' => '05:00', 'end' => '07:00', 'type' => 'staff_prep', 'title' => 'Đội ngũ phục vụ rà soát không gian ngày cưới', 'lighting' => 'dawn', 'priority' => 50, 'zones' => ['banquet_hall']],
-            ['day_offset' => 0, 'start' => '07:00', 'end' => '08:00', 'type' => 'table_setup', 'title' => 'Hoàn thiện bàn tiệc VIP & khu vực đón khách', 'lighting' => 'morning', 'priority' => 50, 'zones' => ['banquet_hall', 'qr_checkin']],
-            ['day_offset' => 0, 'start' => '08:00', 'end' => '09:00', 'type' => 'food_service', 'title' => 'Nhân viên bưng bê khai vị & đồ uống lên bàn', 'lighting' => 'morning', 'priority' => 55, 'zones' => ['banquet_hall']],
-            ['day_offset' => 0, 'start' => '09:00', 'end' => '10:00', 'type' => 'guest_welcome', 'title' => 'Đón khách, check-in QR & dẫn về đúng bàn tiệc', 'lighting' => 'morning', 'priority' => 65, 'zones' => ['plaza_gate', 'qr_checkin', 'photobooth']],
-            ['day_offset' => 0, 'start' => '10:00', 'end' => '11:00', 'type' => 'photo_session', 'title' => 'Chụp ảnh Photobooth & giao lưu cùng Dâu Rể', 'lighting' => 'morning', 'priority' => 70, 'zones' => ['photobooth', 'dragon_gate']],
-            ['day_offset' => 0, 'start' => '11:00', 'end' => '11:30', 'type' => 'ceremony_start', 'title' => 'Khai mạc nghi thức hôn lễ & ban nhạc hòa tấu', 'lighting' => 'noon', 'priority' => 85, 'zones' => ['ceremony_stage', 'banquet_hall']],
-            ['day_offset' => 0, 'start' => '11:30', 'end' => '12:00', 'type' => 'couple_entrance', 'title' => 'Cô dâu & Chú rể tiến vào lễ đường — Pháo điện sân khấu', 'lighting' => 'noon', 'priority' => 95, 'zones' => ['dragon_gate', 'ceremony_stage', 'banquet_hall']],
-            ['day_offset' => 0, 'start' => '12:00', 'end' => '13:00', 'type' => 'mc_speech', 'title' => 'MC phát biểu chúc mừng, nâng ly & nhân viên phục vụ dọn bàn', 'lighting' => 'noon', 'priority' => 80, 'zones' => ['ceremony_stage', 'banquet_hall']],
-            ['day_offset' => 0, 'start' => '13:00', 'end' => '15:00', 'type' => 'wishes_exchange', 'title' => 'Giao lưu bàn tiệc, gửi lời chúc & ký sổ lưu bút', 'lighting' => 'noon', 'priority' => 65, 'zones' => ['banquet_hall', 'qr_checkin']],
-            ['day_offset' => 0, 'start' => '15:00', 'end' => '18:00', 'type' => 'entertainment', 'title' => 'Hoạt động giải trí, ngắm ảnh cưới & trò chuyện', 'lighting' => 'sunset', 'priority' => 55, 'zones' => ['banquet_hall', 'photobooth']],
-            ['day_offset' => 0, 'start' => '18:00', 'end' => '19:00', 'type' => 'gala_dinner', 'title' => 'Khai tiệc Gala buổi tối lung linh ánh nến', 'lighting' => 'sunset', 'priority' => 75, 'zones' => ['banquet_hall', 'ceremony_stage']],
-            ['day_offset' => 0, 'start' => '19:00', 'end' => '20:00', 'type' => 'entertainment', 'title' => 'Âm nhạc, ánh sáng & sân khấu sôi động', 'lighting' => 'night', 'priority' => 80, 'zones' => ['ceremony_stage', 'banquet_hall']],
-            ['day_offset' => 0, 'start' => '20:00', 'end' => '22:00', 'type' => 'dj_dance', 'title' => 'DJ, khiêu vũ, pháo hoa & tương tác trực tiếp', 'lighting' => 'night', 'priority' => 85, 'zones' => ['ceremony_stage', 'banquet_hall', 'plaza_gate']],
-            ['day_offset' => 0, 'start' => '22:00', 'end' => '23:00', 'type' => 'wind_down', 'title' => 'Giảm dần âm nhạc & lời tri ân cuối ngày', 'lighting' => 'night', 'priority' => 55, 'zones' => ['banquet_hall', 'ceremony_stage']],
-        ];
+        $defaultSchedule = self::default72HourSchedule();
 
         MetaverseVenue::updateOrCreate(
             ['slug' => 'royal-crimson-marquee-v1'],
@@ -126,5 +101,64 @@ class MetaverseVenueSeeder extends Seeder
                 'is_active' => true,
             ]
         );
+    }
+
+    /**
+     * Toàn bộ kịch bản 72 giờ đám cưới Việt Nam liên tục không đứt quãng (40 chương: 05:00 D-1 -> 05:00 D+2).
+     * Đầy đủ: Dọn dẹp, dựng rạp, bày bàn, tổng duyệt, tiệc nhóm họ, đón dâu, lễ gia tiên, đón khách,
+     * khai tiệc, tiến vào lễ đường, trao nhẫn ôm hôn, cắt bánh & rót tháp champagne, mời rượu từng bàn,
+     * tung hoa, thu dọn giữa buổi, dạ tiệc tối, first dance, nhạc DJ quẩy đêm, lại mặt, after-party & tiễn khách.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function default72HourSchedule(): array
+    {
+        return [
+            // ===== NGÀY 1 (D-1): DỌN DẸP, DỰNG RẠP, TỔNG DUYỆT & TIỆC NHÓM HỌ (05:00 -> 24:00) =====
+            ['day_offset' => -1, 'start' => '05:00', 'end' => '07:00', 'type' => 'open_doors', 'title' => 'Mở cổng Cung Điện & tổng vệ sinh sảnh tiệc sáng sớm', 'lighting' => 'dawn', 'priority' => 40, 'zones' => ['plaza_gate', 'banquet_hall']],
+            ['day_offset' => -1, 'start' => '07:00', 'end' => '09:00', 'type' => 'staff_prep', 'title' => 'Dựng rạp cưới, cắm hoa tươi & trải thảm đỏ lễ đường', 'lighting' => 'morning', 'priority' => 45, 'zones' => ['banquet_hall', 'qr_checkin']],
+            ['day_offset' => -1, 'start' => '09:00', 'end' => '11:30', 'type' => 'table_setup', 'title' => 'Bày biện 16 bàn tiệc, chén đĩa, khăn ăn & biển VIP', 'lighting' => 'morning', 'priority' => 45, 'zones' => ['banquet_hall']],
+            ['day_offset' => -1, 'start' => '11:30', 'end' => '13:30', 'type' => 'lunch_prep', 'title' => 'Bữa trưa thân mật gia đình & kiểm tra khu vực sảnh', 'lighting' => 'noon', 'priority' => 45, 'zones' => ['banquet_hall', 'qr_checkin']],
+            ['day_offset' => -1, 'start' => '13:30', 'end' => '16:00', 'type' => 'stage_check', 'title' => 'Tổng duyệt sân khấu, thử âm thanh, đèn LED & bước thảm đỏ', 'lighting' => 'noon', 'priority' => 50, 'zones' => ['ceremony_stage']],
+            ['day_offset' => -1, 'start' => '16:00', 'end' => '18:00', 'type' => 'pre_wedding_welcome', 'title' => 'Đón họ hàng ở xa & tiệc trà chiều nhóm họ tại Tiền sảnh', 'lighting' => 'sunset', 'priority' => 55, 'zones' => ['plaza_gate', 'photobooth', 'banquet_hall']],
+            ['day_offset' => -1, 'start' => '18:00', 'end' => '20:00', 'type' => 'rehearsal_dinner', 'title' => 'Bữa tối nhóm họ ấm cúng & nâng ly tri ân gia đình', 'lighting' => 'sunset', 'priority' => 60, 'zones' => ['banquet_hall', 'ceremony_stage']],
+            ['day_offset' => -1, 'start' => '20:00', 'end' => '22:00', 'type' => 'acoustic_evening', 'title' => 'Đêm nhạc Acoustic lãng mạn & khiêu vũ tập dượt', 'lighting' => 'night', 'priority' => 60, 'zones' => ['ceremony_stage', 'banquet_hall']],
+            ['day_offset' => -1, 'start' => '22:00', 'end' => '24:00', 'type' => 'night_cleanup_d1', 'title' => 'Nhân viên thu dọn tiệc nhóm họ & chuẩn bị cho ngày cưới', 'lighting' => 'night', 'priority' => 40, 'zones' => ['banquet_hall']],
+
+            // ===== NGÀY 2 (D0 — NGÀY CƯỚI CHÍNH THỨC): ĐÓN DÂU, LÀM LỄ, TIỆC TRƯA, TIỆC TỐI & NHẠC DJ =====
+            ['day_offset' => 0, 'start' => '00:00', 'end' => '05:00', 'type' => 'night_watch', 'title' => 'Sảnh cưới yên bình về đêm — Ánh đèn đô thị rực rỡ', 'lighting' => 'night', 'priority' => 35, 'zones' => ['plaza_gate', 'banquet_hall']],
+            ['day_offset' => 0, 'start' => '05:00', 'end' => '06:30', 'type' => 'dawn_prep', 'title' => 'Nhân viên rà soát mặt sảnh, xịt sương hoa tươi ngày cưới', 'lighting' => 'dawn', 'priority' => 50, 'zones' => ['banquet_hall']],
+            ['day_offset' => 0, 'start' => '06:30', 'end' => '07:30', 'type' => 'breakfast_family', 'title' => 'Bữa sáng gia đình hai họ & chuẩn bị nghi thức đón dâu', 'lighting' => 'morning', 'priority' => 55, 'zones' => ['plaza_gate', 'banquet_hall']],
+            ['day_offset' => 0, 'start' => '07:30', 'end' => '08:30', 'type' => 'bride_procession', 'title' => 'Lễ Rước Dâu — Chú Rể đón Cô Dâu qua Cổng Rồng Phượng', 'lighting' => 'morning', 'priority' => 80, 'zones' => ['plaza_gate', 'dragon_gate', 'ceremony_stage']],
+            ['day_offset' => 0, 'start' => '08:30', 'end' => '09:30', 'type' => 'ancestral_blessing', 'title' => 'Bái kiến Song Thân hai họ & chụp ảnh đại gia đình', 'lighting' => 'morning', 'priority' => 75, 'zones' => ['ceremony_stage', 'photobooth']],
+            ['day_offset' => 0, 'start' => '09:30', 'end' => '10:30', 'type' => 'guest_welcome', 'title' => 'Đón khách dự tiệc trưa, Check-in QR & chụp ảnh Photobooth', 'lighting' => 'morning', 'priority' => 70, 'zones' => ['plaza_gate', 'qr_checkin', 'photobooth']],
+            ['day_offset' => 0, 'start' => '10:30', 'end' => '11:00', 'type' => 'food_service_lunch', 'title' => 'Phục vụ bưng món khai vị, đồ uống & dẫn khách vào 16 bàn', 'lighting' => 'noon', 'priority' => 75, 'zones' => ['banquet_hall']],
+            ['day_offset' => 0, 'start' => '11:00', 'end' => '11:30', 'type' => 'couple_entrance', 'title' => 'Khai mạc Hôn Lễ — Cô Dâu Chú Rể dắt tay tiến vào lễ đường', 'lighting' => 'noon', 'priority' => 95, 'zones' => ['dragon_gate', 'ceremony_stage', 'banquet_hall']],
+            ['day_offset' => 0, 'start' => '11:30', 'end' => '12:00', 'type' => 'ceremony_vows', 'title' => 'Nghi thức Trao Nhẫn Cưới, lời thề nguyện, ôm & hôn ngọt ngào', 'lighting' => 'noon', 'priority' => 95, 'zones' => ['ceremony_stage', 'banquet_hall']],
+            ['day_offset' => 0, 'start' => '12:00', 'end' => '12:30', 'type' => 'champagne_cake', 'title' => 'Rót tháp Champagne, cắt bánh cưới 5 tầng & nâng ly toàn sảnh', 'lighting' => 'noon', 'priority' => 90, 'zones' => ['ceremony_stage', 'banquet_hall']],
+            ['day_offset' => 0, 'start' => '12:30', 'end' => '14:00', 'type' => 'banquet_lunch_toast', 'title' => 'Tiệc trưa hôn lễ — Phục vụ bưng món & Dâu Rể mời rượu từng bàn', 'lighting' => 'noon', 'priority' => 85, 'zones' => ['banquet_hall', 'ceremony_stage']],
+            ['day_offset' => 0, 'start' => '14:00', 'end' => '15:00', 'type' => 'bouquet_photos', 'title' => 'Tung hoa cưới, tráng miệng & chụp ảnh kỷ niệm cùng quan khách', 'lighting' => 'noon', 'priority' => 75, 'zones' => ['ceremony_stage', 'photobooth']],
+            ['day_offset' => 0, 'start' => '15:00', 'end' => '16:30', 'type' => 'midday_cleanup', 'title' => 'Nhân viên thu dọn tiệc trưa, thay khăn bàn & bày nến tiệc tối', 'lighting' => 'noon', 'priority' => 50, 'zones' => ['banquet_hall']],
+            ['day_offset' => 0, 'start' => '16:30', 'end' => '17:30', 'type' => 'sunset_welcome', 'title' => 'Đón khách Dạ tiệc hoàng hôn & chụp ảnh chiều tà cùng Dâu Rể', 'lighting' => 'sunset', 'priority' => 70, 'zones' => ['plaza_gate', 'photobooth', 'qr_checkin']],
+            ['day_offset' => 0, 'start' => '17:30', 'end' => '19:00', 'type' => 'gala_dinner', 'title' => 'Khai tiệc Gala tối 5 sao — Phục vụ bưng món & Dâu Rể mời rượu', 'lighting' => 'sunset', 'priority' => 85, 'zones' => ['banquet_hall', 'ceremony_stage']],
+            ['day_offset' => 0, 'start' => '19:00', 'end' => '20:00', 'type' => 'first_dance_show', 'title' => 'Điệu nhảy đầu tiên (First Dance), ca nhạc sân khấu & pháo điện', 'lighting' => 'night', 'priority' => 90, 'zones' => ['ceremony_stage', 'banquet_hall']],
+            ['day_offset' => 0, 'start' => '20:00', 'end' => '22:30', 'type' => 'dj_party_night', 'title' => 'Đêm nhạc DJ bùng nổ — Đèn laser concert, khiêu vũ & pháo hoa đêm', 'lighting' => 'night', 'priority' => 95, 'zones' => ['ceremony_stage', 'banquet_hall', 'plaza_gate']],
+            ['day_offset' => 0, 'start' => '22:30', 'end' => '23:30', 'type' => 'late_night_snack', 'title' => 'Tiệc khuya nhẹ, lời tri ân & tiễn quan khách ra về', 'lighting' => 'night', 'priority' => 65, 'zones' => ['banquet_hall', 'photobooth']],
+            ['day_offset' => 0, 'start' => '23:30', 'end' => '24:00', 'type' => 'night_cleanup_d0', 'title' => 'Đội ngũ phục vụ dọn dẹp bàn tiệc sau đêm hội DJ', 'lighting' => 'night', 'priority' => 45, 'zones' => ['banquet_hall']],
+
+            // ===== NGÀY 3 (D+1 -> D+2): DỌN DẸP, LỄ LẠI MẶT, TIỆC HỌ HÀNG, DJ AFTER-PARTY & KHÉP CỔNG =====
+            ['day_offset' => 1, 'start' => '00:00', 'end' => '05:00', 'type' => 'night_watch', 'title' => 'Cung điện tĩnh lặng sau đêm hội — Đèn đêm thành phố', 'lighting' => 'night', 'priority' => 35, 'zones' => ['plaza_gate', 'banquet_hall']],
+            ['day_offset' => 1, 'start' => '05:00', 'end' => '07:00', 'type' => 'morning_cleanup_d1', 'title' => 'Tổng vệ sinh sáng hôm sau, thay hoa tươi & chỉnh trang bàn tiệc', 'lighting' => 'dawn', 'priority' => 45, 'zones' => ['banquet_hall']],
+            ['day_offset' => 1, 'start' => '07:00', 'end' => '09:00', 'type' => 'morning_tea_d1', 'title' => 'Tiệc trà sáng & đón họ hàng ghé thăm dịp Lễ Lại Mặt', 'lighting' => 'morning', 'priority' => 60, 'zones' => ['plaza_gate', 'photobooth', 'banquet_hall']],
+            ['day_offset' => 1, 'start' => '09:00', 'end' => '11:30', 'type' => 'family_reunion_d1', 'title' => 'Lễ Lại Mặt, bái lễ Song Thân & dắt tay chào khách chúc mừng muộn', 'lighting' => 'morning', 'priority' => 70, 'zones' => ['ceremony_stage', 'banquet_hall']],
+            ['day_offset' => 1, 'start' => '11:30', 'end' => '13:30', 'type' => 'family_lunch_d1', 'title' => 'Bữa cơm trưa thân mật hậu lễ cưới — Phục vụ & mời rượu họ hàng', 'lighting' => 'noon', 'priority' => 75, 'zones' => ['banquet_hall', 'ceremony_stage']],
+            ['day_offset' => 1, 'start' => '13:30', 'end' => '16:30', 'type' => 'afternoon_gallery_d1', 'title' => 'Triển lãm ảnh cưới, đọc sổ lưu bút & chụp ảnh cùng bạn bè', 'lighting' => 'noon', 'priority' => 60, 'zones' => ['photobooth', 'ceremony_stage', 'banquet_hall']],
+            ['day_offset' => 1, 'start' => '16:30', 'end' => '18:30', 'type' => 'sunset_cocktail_d1', 'title' => 'Tiệc Cocktail hoàng hôn, nâng ly & khiêu vũ nhẹ nhàng', 'lighting' => 'sunset', 'priority' => 65, 'zones' => ['ceremony_stage', 'banquet_hall']],
+            ['day_offset' => 1, 'start' => '18:30', 'end' => '20:30', 'type' => 'farewell_dinner_d1', 'title' => 'Bữa tối tri ân bạn bè thân thiết & gia đình hai họ', 'lighting' => 'sunset', 'priority' => 75, 'zones' => ['banquet_hall', 'ceremony_stage']],
+            ['day_offset' => 1, 'start' => '20:30', 'end' => '22:30', 'type' => 'afterparty_dj_d1', 'title' => 'Đêm nhạc DJ After-Party chia tay — Quẩy nhạc & pháo hoa rực rỡ', 'lighting' => 'night', 'priority' => 85, 'zones' => ['ceremony_stage', 'banquet_hall', 'plaza_gate']],
+            ['day_offset' => 1, 'start' => '22:30', 'end' => '24:00', 'type' => 'final_cleanup', 'title' => 'Nhân viên thu dọn không gian sảnh tiệc khuya ngày cuối', 'lighting' => 'night', 'priority' => 45, 'zones' => ['banquet_hall']],
+            ['day_offset' => 2, 'start' => '00:00', 'end' => '04:00', 'type' => 'final_cleanup', 'title' => 'Thu dọn trang thiết bị & bảo toàn kỷ niệm 72 giờ cưới', 'lighting' => 'night', 'priority' => 40, 'zones' => ['banquet_hall', 'plaza_gate']],
+            ['day_offset' => 2, 'start' => '04:00', 'end' => '05:00', 'type' => 'closing_farewell', 'title' => 'Nghi thức tri ân cuối cùng & khép cổng Cung Điện 72 Giờ', 'lighting' => 'dawn', 'priority' => 80, 'zones' => ['plaza_gate', 'photobooth', 'ceremony_stage']],
+        ];
     }
 }

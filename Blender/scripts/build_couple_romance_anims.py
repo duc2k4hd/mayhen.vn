@@ -478,11 +478,225 @@ def build_hold_wave(gender: str):
     export_anim_glb(arm, f"{gender}_hold_wave.glb", N)
 
 
+# ==================== 6. DJ MIXING AT TURNTABLE CONSOLE (4.0s SEAMLESS LOOP) ====================
+def build_dj_mix(gender: str):
+    """Energetic wedding DJ mixing tracks: right hand working mixer/turntable deck, left fist pumping to beat!"""
+    arm = _import_armature_only(gender)
+    N = 96  # 4.0s @ 24fps (8 beats @ 120 BPM!)
+    base_q, base_hips = _prepare_action(arm, f"{gender}_dj_mix", N)
+
+    for f in range(N + 1):
+        u = f / N
+        beat = u * 2.0 * math.pi * 8.0
+        half_beat = u * 2.0 * math.pi * 4.0
+        bounce = math.sin(beat)
+        groove = math.sin(half_beat)
+
+        _reset_frame(arm, base_q, base_hips)
+        arm.pose.bones["Hips"].location = base_hips + Vector((0.025 * groove, 0.0, -0.022 * abs(bounce)))
+        rotate_bone_world_euler(arm, "Hips", 2.0, groove * 4.5, groove * 6.0)
+        rotate_bone_world_euler(arm, "Spine1", 8.0 + 3.0 * bounce, groove * 3.0, groove * 4.0)
+        rotate_bone_world_euler(arm, "Spine2", 6.0 + 2.5 * bounce, -groove * 2.0, -groove * 4.0)
+        rotate_bone_world_euler(arm, "Head", 9.0 * bounce + 4.0, groove * 7.0, groove * 5.0)
+
+        # Right hand scratching / tweaking DJ platter & mixer faders at deck height z=1.08, y=-0.36
+        r_deck = Vector((-0.18 + 0.07 * math.sin(u * 2.0 * math.pi * 6.0), -0.36 + 0.04 * math.cos(beat), 1.08 + 0.02 * bounce))
+        rp_deck = Vector((-0.34, -0.10, 1.18))
+        pose_arm_ik(arm, "Right", r_deck, rp_deck, r_deck + Vector((0.0, -0.10, -0.05)), hand_up=Vector((0.0, 0.0, 1.0)), finger_curl_deg=34.0)
+
+        # Left hand alternates: half cycle holding headphones on ear / working left deck, half cycle pumping hype arm UP!
+        pump_w = smoothstep(0.32, 0.44, u) * smoothstep(0.92, 0.80, u)
+        l_deck = Vector((0.18, -0.34, 1.09 + 0.02 * bounce))
+        l_pump = Vector((0.32 + 0.05 * groove, -0.22, 1.66 + 0.11 * max(0.0, bounce)))
+        lt = _lerp_v(l_deck, l_pump, pump_w)
+        lp = _lerp_v(Vector((0.34, -0.10, 1.18)), Vector((0.40, -0.10, 1.32)), pump_w)
+        pose_arm_ik(arm, "Left", lt, lp, lt + Vector((0.0, -0.06, 0.10 * pump_w - 0.04 * (1.0 - pump_w))), hand_up=Vector((0.0, -1.0, 0.0)), finger_curl_deg=24.0 + 48.0 * pump_w)
+        keyframe_all_bones(arm, f)
+
+    export_anim_glb(arm, f"{gender}_dj_mix.glb", N)
+
+
+# ==================== 7. DJ NIGHT PARTY DANCE (4.0s SEAMLESS LOOP) ====================
+def build_dj_party(gender: str):
+    """Joyful modern Vietnamese wedding DJ party groove — rhythmic knee/hip bounce, raised arms swaying to music!"""
+    arm = _import_armature_only(gender)
+    N = 96  # 4.0s @ 24fps (8 beats @ 120 BPM)
+    base_q, base_hips = _prepare_action(arm, f"{gender}_dj_party", N)
+    is_f = gender == "f"
+
+    for f in range(N + 1):
+        u = f / N
+        beat = u * 2.0 * math.pi * 8.0
+        sway = math.sin(u * 2.0 * math.pi * 4.0)
+        bounce = math.sin(beat)
+        step_alt = math.sin(u * 2.0 * math.pi * 4.0)
+
+        _reset_frame(arm, base_q, base_hips)
+        arm.pose.bones["Hips"].location = base_hips + Vector((0.045 * sway, 0.0, -0.032 * (0.5 - 0.5 * bounce)))
+        rotate_bone_world_euler(arm, "Hips", 2.0 * bounce, sway * 7.0, sway * 11.0)
+        rotate_bone_world_euler(arm, "Spine1", 3.5 * bounce, -sway * 4.5, -sway * 6.0)
+        rotate_bone_world_euler(arm, "Spine2", 2.5 * bounce, sway * 4.0, sway * 7.0)
+        rotate_bone_world_euler(arm, "Head", 5.5 * bounce, sway * 6.0, -sway * 5.0)
+        # Subtle rhythmic knee bend so whole body dances realistically with feet planted!
+        rotate_bone_world_euler(arm, "LeftUpLeg", -6.0 * (0.5 - 0.5 * bounce) - 4.0 * max(0.0, step_alt), 0.0, 0.0)
+        rotate_bone_world_euler(arm, "LeftLeg", 12.0 * (0.5 - 0.5 * bounce) + 6.0 * max(0.0, step_alt), 0.0, 0.0)
+        rotate_bone_world_euler(arm, "RightUpLeg", -6.0 * (0.5 - 0.5 * bounce) - 4.0 * max(0.0, -step_alt), 0.0, 0.0)
+        rotate_bone_world_euler(arm, "RightLeg", 12.0 * (0.5 - 0.5 * bounce) + 6.0 * max(0.0, -step_alt), 0.0, 0.0)
+
+        h_base = 1.48 if is_f else 1.56
+        lt = Vector((0.28 + 0.08 * sway, -0.24 - 0.04 * bounce, h_base + 0.09 * math.sin(beat + 0.4)))
+        rt = Vector((-0.28 + 0.08 * sway, -0.24 + 0.04 * bounce, h_base + 0.09 * math.sin(beat - 0.4)))
+        lp = Vector((0.36, -0.06, h_base - 0.24))
+        rp = Vector((-0.36, -0.06, h_base - 0.24))
+        pose_arm_ik(arm, "Left", lt, lp, lt + Vector((0.04 * sway, -0.06, 0.10)), hand_up=Vector((0.0, -1.0, 0.0)), finger_curl_deg=18.0)
+        pose_arm_ik(arm, "Right", rt, rp, rt + Vector((0.04 * sway, -0.06, 0.10)), hand_up=Vector((0.0, -1.0, 0.0)), finger_curl_deg=18.0)
+        keyframe_all_bones(arm, f)
+
+    export_anim_glb(arm, f"{gender}_dj_party.glb", N)
+
+
+# ==================== 8. WAITER CARRYING SILVER BANQUET TRAY (2.0s UPPER-BODY OVERLAY) ====================
+def build_carry_tray(gender: str):
+    """Upper-body overlay for 5-star banquet waiters walking with a silver tray poised gracefully on right palm!"""
+    arm = _import_armature_only(gender)
+    N = 48  # 2.0s seamless loop
+    base_q, base_hips = _prepare_action(arm, f"{gender}_carry_tray", N)
+    is_f = gender == "f"
+
+    for f in range(N + 1):
+        u = f / N
+        bob = math.sin(u * 2.0 * math.pi * 2.0) * 0.008
+        _reset_frame(arm, base_q, base_hips)
+        # Right hand elevated steadily beside right shoulder supporting banquet serving tray!
+        rt = Vector((-0.26 if is_f else -0.28, -0.24, (1.28 if is_f else 1.35) + bob))
+        rp = Vector((-0.34, -0.04, 1.08 if is_f else 1.14))
+        pose_arm_ik(arm, "Right", rt, rp, rt + Vector((0.0, -0.10, 0.01)), hand_up=Vector((0.0, 0.0, 1.0)), finger_curl_deg=10.0)
+        # Left hand tucked politely behind waist / lower back (5-star hotel butler posture!)
+        lt = Vector((0.12, 0.13, 0.96 if is_f else 1.00))
+        lp = Vector((0.29, 0.12, 1.14))
+        pose_arm_ik(arm, "Left", lt, lp, lt + Vector((-0.08, 0.04, -0.04)), hand_up=Vector((0.0, 0.0, 1.0)), finger_curl_deg=20.0)
+        keyframe_all_bones(arm, f)
+
+    export_anim_glb(arm, f"{gender}_carry_tray.glb", N)
+
+
+# ==================== 9. TABLE SETUP / CLEANUP WIPING (3.0s SEAMLESS LOOP) ====================
+def build_wipe_table(gender: str):
+    """Realistic 5-star staff setting & wiping banquet tables during setup and cleanup hours!"""
+    arm = _import_armature_only(gender)
+    N = 72  # 3.0s @ 24fps
+    base_q, base_hips = _prepare_action(arm, f"{gender}_wipe_table", N)
+    is_f = gender == "f"
+
+    for f in range(N + 1):
+        u = f / N
+        ph = u * 2.0 * math.pi * 3.0
+        sweep_x = math.sin(ph) * 0.14
+        sweep_y = math.cos(ph) * 0.06
+        _reset_frame(arm, base_q, base_hips)
+        rotate_bone_world_euler(arm, "Spine1", 11.0, 0.0, sweep_x * 20.0)
+        rotate_bone_world_euler(arm, "Spine2", 9.0, 0.0, sweep_x * 16.0)
+        rotate_bone_world_euler(arm, "Head", 14.0, 0.0, sweep_x * 14.0)
+
+        z_tbl = 0.96 if is_f else 0.99
+        rt = Vector((-0.14 + sweep_x, -0.36 + sweep_y, z_tbl))
+        rp = Vector((-0.34, -0.12, z_tbl + 0.16))
+        lt = Vector((0.18 + sweep_x * 0.35, -0.30 - sweep_y * 0.35, z_tbl + 0.02))
+        lp = Vector((0.34, -0.10, z_tbl + 0.16))
+        pose_arm_ik(arm, "Right", rt, rp, rt + Vector((0.0, -0.10, -0.04)), hand_up=Vector((0.0, 0.0, 1.0)), finger_curl_deg=32.0)
+        pose_arm_ik(arm, "Left", lt, lp, lt + Vector((0.0, -0.10, -0.04)), hand_up=Vector((0.0, 0.0, 1.0)), finger_curl_deg=26.0)
+        keyframe_all_bones(arm, f)
+
+    export_anim_glb(arm, f"{gender}_wipe_table.glb", N)
+
+
+# ==================== 10. WEDDING CAKE CUTTING / CHAMPAGNE POURING (4.5s) ====================
+def build_cake_cut(gender: str):
+    """Romantic joint cake cutting & champagne pouring gesture!"""
+    arm = _import_armature_only(gender)
+    N = 108  # 4.5s @ 24fps
+    base_q, base_hips = _prepare_action(arm, f"{gender}_cake_cut", N)
+    is_f = gender == "f"
+
+    l_rest = Vector((0.25 if is_f else 0.24, -0.04, 0.89 if is_f else 0.87))
+    r_rest = Vector((-0.25 if is_f else -0.24, -0.04, 0.89 if is_f else 0.87))
+    lp_rest = Vector((0.34, 0.08, 1.16))
+    rp_rest = Vector((-0.34, 0.08, 1.16))
+
+    for f in range(N + 1):
+        u = f / N
+        w = smoothstep(0.0, 0.20, u) * smoothstep(1.0, 0.82, u)
+        slice_dn = smoothstep(0.28, 0.62, u) * smoothstep(0.84, 0.72, u)
+        _reset_frame(arm, base_q, base_hips)
+        rotate_bone_world_euler(arm, "Spine1", 6.5 * w, 0.0, (5.0 if is_f else -5.0) * w)
+        rotate_bone_world_euler(arm, "Spine2", 5.5 * w, 0.0, (4.0 if is_f else -4.0) * w)
+        rotate_bone_world_euler(arm, "Head", 11.0 * w, 0.0, (8.0 if is_f else -8.0) * w)
+
+        # Both reach gently forward & slice downward together over the 5-tier cake / champagne tower!
+        z_cut = (1.16 if is_f else 1.20) - 0.14 * slice_dn
+        rt = _lerp_v(r_rest, Vector((-0.08 if is_f else -0.14, -0.40, z_cut)), w)
+        lt = _lerp_v(l_rest, Vector((0.12 if is_f else 0.08, -0.34, z_cut + 0.02)), w)
+        rp = _lerp_v(rp_rest, Vector((-0.34, -0.14, 1.16)), w)
+        lp = _lerp_v(lp_rest, Vector((0.34, -0.14, 1.16)), w)
+        pose_arm_ik(arm, "Right", rt, rp, rt + Vector((0.0, -0.10, -0.06 * slice_dn)), hand_up=Vector((0.0, 0.0, 1.0)), finger_curl_deg=42.0)
+        pose_arm_ik(arm, "Left", lt, lp, lt + Vector((-0.03, -0.10, -0.04 * slice_dn)), hand_up=Vector((0.0, 0.0, 1.0)), finger_curl_deg=34.0)
+        keyframe_all_bones(arm, f)
+
+    export_anim_glb(arm, f"{gender}_cake_cut.glb", N)
+
+
+# ==================== 11. BRIDAL BOUQUET TOSS (3.5s) ====================
+def build_bouquet_toss(gender: str):
+    """Joyful bridal bouquet toss: squat wind-up -> exuberant overhead arc toss -> happy cheer!"""
+    arm = _import_armature_only(gender)
+    N = 84  # 3.5s @ 24fps
+    base_q, base_hips = _prepare_action(arm, f"{gender}_bouquet_toss", N)
+
+    l_rest = Vector((0.25, -0.04, 0.89))
+    r_rest = Vector((-0.25, -0.04, 0.89))
+    lp_rest = Vector((0.34, 0.08, 1.16))
+    rp_rest = Vector((-0.34, 0.08, 1.16))
+
+    for f in range(N + 1):
+        u = f / N
+        w_wind = smoothstep(0.05, 0.30, u) * smoothstep(0.44, 0.34, u)
+        w_throw = smoothstep(0.32, 0.52, u) * smoothstep(0.95, 0.78, u)
+        _reset_frame(arm, base_q, base_hips)
+        arm.pose.bones["Hips"].location = base_hips + Vector((0.0, 0.0, -0.05 * w_wind + 0.025 * w_throw))
+        rotate_bone_world_euler(arm, "Spine1", 10.0 * w_wind - 7.0 * w_throw, 0.0, 0.0)
+        rotate_bone_world_euler(arm, "Spine2", 8.0 * w_wind - 8.0 * w_throw, 0.0, 0.0)
+        rotate_bone_world_euler(arm, "Head", 6.0 * w_wind - 12.0 * w_throw, 0.0, 0.0)
+
+        l_wind = Vector((0.10, -0.28, 0.96))
+        r_wind = Vector((-0.10, -0.28, 0.96))
+        l_up = Vector((0.22, -0.18, 1.72))
+        r_up = Vector((-0.22, -0.18, 1.72))
+        lt = _lerp_v(_lerp_v(l_rest, l_wind, w_wind), l_up, w_throw)
+        rt = _lerp_v(_lerp_v(r_rest, r_wind, w_wind), r_up, w_throw)
+        lp = _lerp_v(lp_rest, Vector((0.34, -0.10, 1.38)), max(w_wind, w_throw))
+        rp = _lerp_v(rp_rest, Vector((-0.34, -0.10, 1.38)), max(w_wind, w_throw))
+        pose_arm_ik(arm, "Left", lt, lp, lt + Vector((0.0, -0.05, 0.10)), hand_up=Vector((0.0, -1.0, 0.0)), finger_curl_deg=12.0 + 30.0 * w_wind)
+        pose_arm_ik(arm, "Right", rt, rp, rt + Vector((0.0, -0.05, 0.10)), hand_up=Vector((0.0, -1.0, 0.0)), finger_curl_deg=12.0 + 30.0 * w_wind)
+        keyframe_all_bones(arm, f)
+
+    export_anim_glb(arm, f"{gender}_bouquet_toss.glb", N)
+
+
 if __name__ == "__main__":
+    import sys
+    only_new = "--only-new" in sys.argv
+    if not only_new:
+        for g in ("f", "m"):
+            build_hug(g)
+            build_kiss(g)
+            build_ring_exchange(g)
+            build_cheers(g)
+            build_hold_wave(g)
+    build_dj_mix("m")
     for g in ("f", "m"):
-        build_hug(g)
-        build_kiss(g)
-        build_ring_exchange(g)
-        build_cheers(g)
-        build_hold_wave(g)
-    print("[DONE COUPLE ANIMS] All 10 romantic 24fps 2-Bone-IK couple animations built!")
+        build_dj_party(g)
+        build_carry_tray(g)
+        build_wipe_table(g)
+        build_cake_cut(g)
+    build_bouquet_toss("f")
+    print("[DONE WEDDING WORLD ANIMS] All romantic, DJ party, banquet staff, cake & bouquet 24fps 2-Bone-IK animations built!")

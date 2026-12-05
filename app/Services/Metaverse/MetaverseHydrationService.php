@@ -794,7 +794,11 @@ class MetaverseHydrationService
             [$eh, $em] = array_pad(explode(':', (string) ($tpl['end'] ?? '09:00')), 2, '00');
 
             $startsLocal = $weddingDate->copy()->setTimezone($tz)->addDays($dayOffset)->setTime((int) $sh, (int) $sm, 0);
-            $endsLocal = $weddingDate->copy()->setTimezone($tz)->addDays($dayOffset)->setTime((int) $eh, (int) $em, 0);
+            if ((int) $eh >= 24) {
+                $endsLocal = $weddingDate->copy()->setTimezone($tz)->addDays($dayOffset + 1)->setTime(0, 0, 0);
+            } else {
+                $endsLocal = $weddingDate->copy()->setTimezone($tz)->addDays($dayOffset)->setTime((int) $eh, (int) $em, 0);
+            }
             if ($endsLocal->lte($startsLocal)) {
                 $endsLocal = $startsLocal->copy()->addMinutes(30);
             }

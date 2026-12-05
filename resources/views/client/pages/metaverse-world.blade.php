@@ -188,7 +188,7 @@
                 <span class="mayhen_mv_hud_zone" data-mv-hud-zone>Quảng Trường Trung Tâm</span>
             </div>
             <div class="mayhen_mv_hud_live_chips">
-                <span class="mayhen_mv_chip" data-mv-hud-phase>Lịch trình: Đang đồng bộ</span>
+                <button type="button" class="mayhen_mv_chip_btn mayhen_mv_chip_btn--schedule" data-mv-hud-phase title="Bấm để xem toàn bộ Lịch Trình 72 Giờ Đám Cưới">📅 Lịch trình: Đang đồng bộ</button>
                 <span class="mayhen_mv_chip" data-mv-hud-online>1 đang online</span>
                 <span class="mayhen_mv_chip" data-mv-hud-fps>-- FPS</span>
                 <select class="mayhen_mv_quality_select" data-mv-quality-select aria-label="Chất lượng đồ họa">
@@ -329,6 +329,18 @@
                 <button type="button" class="mayhen_mv_drawer_close" data-mv-close-drawer>&times;</button>
             </div>
             <div class="mayhen_mv_drawer_body" data-mv-tables-list></div>
+        </aside>
+
+        {{-- 72-Hour Synchronized Wedding Program Drawer (3 Days / 40 Events) --}}
+        <aside class="mayhen_mv_drawer mayhen_mv_schedule_drawer" data-mv-schedule-drawer hidden>
+            <div class="mayhen_mv_drawer_head">
+                <h3>📅 Lịch Trình 72 Giờ Đám Cưới</h3>
+                <button type="button" class="mayhen_mv_drawer_close" data-mv-close-schedule aria-label="Đóng">&times;</button>
+            </div>
+            <div class="mayhen_mv_drawer_body">
+                <p class="mayhen_mv_shop_note">Toàn bộ không gian 3D (Cô Dâu, Chú Rể, Song Thân hai họ, Phục vụ, DJ &amp; Ánh sáng) vận hành đồng bộ 100% theo đồng hồ máy chủ suốt 72 giờ.</p>
+                <div class="mayhen_mv_schedule_list" data-mv-schedule-list></div>
+            </div>
         </aside>
 
         {{-- Phase 6: Paid 3D Gifts, Paid MC Queue (SePay VietQR) & Memory Wish Drawer --}}

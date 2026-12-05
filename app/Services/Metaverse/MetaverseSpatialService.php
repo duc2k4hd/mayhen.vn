@@ -249,13 +249,20 @@ class MetaverseSpatialService
         }
 
         $nowMs = (int) round(microtime(true) * 1000);
-        $ttlMs = max(15000, (int) config('metaverse.presence_ttl_seconds', 45) * 1000);
+        $ttlMs = max(6000, (int) config('metaverse.presence_ttl_seconds', 8) * 1000);
         $active = [];
+        $hadStale = false;
 
         foreach ($raw as $uuid => $state) {
             if (is_array($state) && ($nowMs - (int) ($state['ts_ms'] ?? 0)) <= $ttlMs) {
                 $active[(string) $uuid] = $state;
+            } else {
+                $hadStale = true;
             }
+        }
+
+        if ($hadStale) {
+            $this->saveActiveEntities($event, $instanceId, $active);
         }
 
         return $active;
@@ -289,6 +296,69 @@ class MetaverseSpatialService
             unset($entities[$participant->participant_uuid]);
             $this->saveActiveEntities($event, $instanceId, $entities);
         }
+
+        // Dọn luôn cache presence cũ để /state và /sync đồng bộ tức thì 100%
+        $store = $this->cache->store();
+        $legacyKey = "mv:evt:{$event->id}:presence_list";
+        $legacy = $store->get($legacyKey, []);
+        if (is_array($legacy) && isset($legacy[$participant->participant_uuid])) {
+            unset($legacy[$participant->participant_uuid]);
+            $store->put($legacyKey, $legacy, 120);
+        }
+    }
+
+    /**
+     * Trích xuất danh sách số bàn (1..16) đang có khách thật ngồi (sắp xếp tất định) để
+     * mọi tài khoản cùng thấy Cô Dâu & Chú Rể đi mời rượu ĐÚNG CÙNG MỘT BÀN tại cùng thời điểm!
+     *
+     * @param  array<int, array<string, mixed>>  $occupiedSeats
+     * @return array<int, int>
+     */
+    public function extractAuthoritativeSeatedTables(
+        MetaverseEvent $event,
+        string $instanceId,
+        array $occupiedSeats
+    ): array {
+        $tables = [];
+        foreach ($occupiedSeats as $seat) {
+            $slotKey = (string) ($seat['venue_slot_key'] ?? '');
+            if (preg_match('/(\d+)$/', $slotKey, $m)) {
+                $num = (int) $m[1];
+                if ($num >= 1 && $num <= 16) {
+                    $tables[$num] = $num;
+                }
+            }
+        }
+
+        // Bổ sung khách đang ngồi theo tọa độ (is_seated / anim=sit) ngay cả khi không khóa ghế VIP
+        $tableCoords = [
+            1 => [-6.65, 10.40], 2 => [-3.15, 10.40], 3 => [3.15, 10.40], 4 => [6.65, 10.40],
+            5 => [-6.65, 6.50], 6 => [-3.15, 6.50], 7 => [3.15, 6.50], 8 => [6.65, 6.50],
+            9 => [-6.65, 2.60], 10 => [-3.15, 2.60], 11 => [3.15, 2.60], 12 => [6.65, 2.60],
+            13 => [-6.65, -1.30], 14 => [-3.15, -1.30], 15 => [3.15, -1.30], 16 => [6.65, -1.30],
+        ];
+        foreach ($this->getActiveEntities($event, $instanceId) as $entity) {
+            if (! empty($entity['is_seated']) || ($entity['anim'] ?? '') === 'sit') {
+                $ex = (float) ($entity['x'] ?? 0.0);
+                $ez = (float) ($entity['z'] ?? 0.0);
+                $bestNum = null;
+                $bestDist = 3.5;
+                foreach ($tableCoords as $tNum => [$tx, $tz]) {
+                    $d = hypot($ex - $tx, $ez - $tz);
+                    if ($d < $bestDist) {
+                        $bestDist = $d;
+                        $bestNum = $tNum;
+                    }
+                }
+                if ($bestNum !== null) {
+                    $tables[$bestNum] = $bestNum;
+                }
+            }
+        }
+
+        ksort($tables);
+
+        return array_values($tables);
     }
 
     /**

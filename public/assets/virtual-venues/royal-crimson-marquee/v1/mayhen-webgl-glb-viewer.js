@@ -728,9 +728,9 @@ const AVATAR_LOCO_META = {
     f_run:  { cycles: 1, stride: 2.52, speed: 3.65, phaseOffset: 0.817 },
 };
 
-const AVATAR_ONESHOT_CLIPS = new Set(['jump', 'run_jump', 'wave', 'handshake', 'bow', 'heart', 'toast', 'photo', 'hug', 'kiss', 'ring_exchange', 'cheers']);
-const AVATAR_EMOTE_CLIPS = new Set(['wave', 'clap', 'handshake', 'dance', 'bow', 'heart', 'toast', 'photo', 'talk', 'hug', 'kiss', 'ring_exchange', 'cheers', 'hold_wave']);
-const AVATAR_VALID_CLIPS = new Set(['idle', 'walk', 'jog', 'run', 'jump', 'run_jump', 'sit', 'talk', 'wave', 'clap', 'handshake', 'dance', 'bow', 'heart', 'toast', 'photo', 'hug', 'kiss', 'ring_exchange', 'cheers', 'hold_wave']);
+const AVATAR_ONESHOT_CLIPS = new Set(['jump', 'run_jump', 'wave', 'handshake', 'bow', 'heart', 'toast', 'photo', 'hug', 'kiss', 'ring_exchange', 'cheers', 'cake_cut', 'bouquet_toss']);
+const AVATAR_EMOTE_CLIPS = new Set(['wave', 'clap', 'handshake', 'dance', 'bow', 'heart', 'toast', 'photo', 'talk', 'hug', 'kiss', 'ring_exchange', 'cheers', 'hold_wave', 'dj_mix', 'dj_party', 'carry_tray', 'wipe_table', 'cake_cut', 'bouquet_toss']);
+const AVATAR_VALID_CLIPS = new Set(['idle', 'walk', 'jog', 'run', 'jump', 'run_jump', 'sit', 'talk', 'wave', 'clap', 'handshake', 'dance', 'bow', 'heart', 'toast', 'photo', 'hug', 'kiss', 'ring_exchange', 'cheers', 'hold_wave', 'dj_mix', 'dj_party', 'carry_tray', 'wipe_table', 'cake_cut', 'bouquet_toss']);
 const AVATAR_ARM_OVERLAY_BONES = new Set([
     'Spine2', 'Neck', 'Head',
     'LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand',
@@ -976,8 +976,121 @@ export class MayHenVirtualVenueViewer {
             },
         ];
         this.champagneFluteAsset = null;
+        this.djBoothAsset = null;
+        this.servingTrayAsset = null;
         this._propModelMat = mat4Identity();
         this._propNormalMat = new Float32Array(9);
+        // 100% Authoritative Server-Clock & 72-Hour Synchronized World Simulation State
+        this.serverClockOffsetMs = 0;
+        this.eventOpensAtMs = Number(options.eventOpensAtMs) || (Date.now() - 3600000);
+        this.worldSeed = Number(options.worldSeed) || 20261205;
+        this.manualChoreoOverride = null;
+        this.choreoState = {
+            stage_mode: 'ceremony',
+            phase: 'ceremony',
+            activity_type: 'ceremony_vows',
+            waiter_mode: 'standby',
+            couple_location: 'stage_altar',
+            couple_visible: true,
+            parents_visible: true,
+            dj_mode: false,
+            seated_tables: [],
+            active_chapter: null,
+        };
+        this._lastAnnouncedSlotKey = null;
+        // Live 67-Bone Evening DJ Performer (appears with glowing 3D DJ Booth during evening DJ party hours!)
+        this.djArtistNpc = {
+            id: 'royal_stage_dj',
+            avatarId: 'role_dj_artist',
+            gender: 'm',
+            animState: this._createAvatarAnimState(0.42),
+            x: 0.0, y: 0.65, z: -10.55, yaw: Math.PI,
+            visible: false,
+            activeEmote: 'dj_mix',
+        };
+        // 4 Live 67-Bone 5-Star Banquet Waiters patrolling clean cross-aisles around all 16 tables!
+        this.staffWaiterNpcs = [
+            {
+                id: 'staff_waiter_1',
+                label: 'Phục Vụ Tiệc • Khu Sân Khấu Trái',
+                avatarId: 'staff_waiter_male',
+                gender: 'm',
+                animState: this._createAvatarAnimState(0.15),
+                phaseOffset: 0.0,
+                x: -4.90, y: 0.01, z: -3.35, yaw: Math.PI,
+                holdingTray: false,
+                visible: true,
+                stops: [
+                    { x: -4.90, z: -3.35, faceX: -3.15, faceZ: -1.30, table: 14 },
+                    { x: -3.15, z: -3.35, faceX: -3.15, faceZ: -1.30, table: 14 },
+                    { x: -6.65, z: -3.35, faceX: -6.65, faceZ: -1.30, table: 13 },
+                    { x: -4.90, z: 0.65, faceX: -3.15, faceZ: 2.60, table: 10 },
+                    { x: -3.15, z: 0.65, faceX: -3.15, faceZ: 2.60, table: 10 },
+                    { x: -6.65, z: 0.65, faceX: -6.65, faceZ: 2.60, table: 9 },
+                    { x: -4.90, z: -3.35, faceX: -3.15, faceZ: -1.30, table: 14 },
+                ],
+            },
+            {
+                id: 'staff_waiter_2',
+                label: 'Phục Vụ Tiệc • Khu Sân Khấu Phải',
+                avatarId: 'staff_waiter_female',
+                gender: 'f',
+                animState: this._createAvatarAnimState(0.41),
+                phaseOffset: 11.5,
+                x: 4.90, y: 0.01, z: -3.35, yaw: Math.PI,
+                holdingTray: false,
+                visible: true,
+                stops: [
+                    { x: 4.90, z: -3.35, faceX: 3.15, faceZ: -1.30, table: 15 },
+                    { x: 3.15, z: -3.35, faceX: 3.15, faceZ: -1.30, table: 15 },
+                    { x: 6.65, z: -3.35, faceX: 6.65, faceZ: -1.30, table: 16 },
+                    { x: 4.90, z: 0.65, faceX: 3.15, faceZ: 2.60, table: 11 },
+                    { x: 3.15, z: 0.65, faceX: 3.15, faceZ: 2.60, table: 11 },
+                    { x: 6.65, z: 0.65, faceX: 6.65, faceZ: 2.60, table: 12 },
+                    { x: 4.90, z: -3.35, faceX: 3.15, faceZ: -1.30, table: 15 },
+                ],
+            },
+            {
+                id: 'staff_waiter_3',
+                label: 'Phục Vụ Tiệc • Khu Sảnh Sau Trái',
+                avatarId: 'staff_waiter_female',
+                gender: 'f',
+                animState: this._createAvatarAnimState(0.67),
+                phaseOffset: 22.0,
+                x: -4.90, y: 0.01, z: 4.55, yaw: Math.PI,
+                holdingTray: false,
+                visible: true,
+                stops: [
+                    { x: -4.90, z: 4.55, faceX: -3.15, faceZ: 6.50, table: 6 },
+                    { x: -3.15, z: 4.55, faceX: -3.15, faceZ: 6.50, table: 6 },
+                    { x: -6.65, z: 4.55, faceX: -6.65, faceZ: 6.50, table: 5 },
+                    { x: -4.90, z: 8.45, faceX: -3.15, faceZ: 10.40, table: 2 },
+                    { x: -3.15, z: 8.45, faceX: -3.15, faceZ: 10.40, table: 2 },
+                    { x: -6.65, z: 8.45, faceX: -6.65, faceZ: 10.40, table: 1 },
+                    { x: -4.90, z: 4.55, faceX: -3.15, faceZ: 6.50, table: 6 },
+                ],
+            },
+            {
+                id: 'staff_waiter_4',
+                label: 'Phục Vụ Tiệc • Khu Sảnh Sau Phải',
+                avatarId: 'staff_waiter_male',
+                gender: 'm',
+                animState: this._createAvatarAnimState(0.89),
+                phaseOffset: 33.5,
+                x: 4.90, y: 0.01, z: 4.55, yaw: Math.PI,
+                holdingTray: false,
+                visible: true,
+                stops: [
+                    { x: 4.90, z: 4.55, faceX: 3.15, faceZ: 6.50, table: 7 },
+                    { x: 3.15, z: 4.55, faceX: 3.15, faceZ: 6.50, table: 7 },
+                    { x: 6.65, z: 4.55, faceX: 6.65, faceZ: 6.50, table: 8 },
+                    { x: 4.90, z: 8.45, faceX: 3.15, faceZ: 10.40, table: 3 },
+                    { x: 3.15, z: 8.45, faceX: 3.15, faceZ: 10.40, table: 3 },
+                    { x: 6.65, z: 8.45, faceX: 6.65, faceZ: 10.40, table: 4 },
+                    { x: 4.90, z: 4.55, faceX: 3.15, faceZ: 6.50, table: 7 },
+                ],
+            },
+        ];
         this.targetBeacon = null;
         this.remotePeers = [];
         this.peerLerpMap = new Map();
@@ -1508,18 +1621,58 @@ export class MayHenVirtualVenueViewer {
         this._playSparkleChime();
     }
 
+    syncServerWorldClock(serverNowMs, opensAtMs = null, worldSeed = null) {
+        if (Number.isFinite(serverNowMs) && serverNowMs > 1e12) {
+            const targetOffset = serverNowMs - Date.now();
+            if (!this._clockInitialized || Math.abs(targetOffset - this.serverClockOffsetMs) > 250) {
+                this.serverClockOffsetMs = targetOffset;
+                this._clockInitialized = true;
+            } else {
+                this.serverClockOffsetMs += (targetOffset - this.serverClockOffsetMs) * 0.25;
+            }
+        }
+        if (Number.isFinite(opensAtMs) && opensAtMs > 1e11) {
+            this.eventOpensAtMs = opensAtMs;
+        }
+        if (Number.isFinite(worldSeed) && worldSeed > 0) {
+            this.worldSeed = Math.floor(worldSeed);
+        }
+    }
+
+    getServerTimeSec() {
+        return (Date.now() + this.serverClockOffsetMs) / 1000;
+    }
+
+    getWorldElapsedSec() {
+        return Math.max(0, (Date.now() + this.serverClockOffsetMs - this.eventOpensAtMs) / 1000);
+    }
+
     applyChoreographyState(choreo) {
         if (!choreo || typeof choreo !== 'object') return;
+        this.syncServerWorldClock(choreo.server_now_ms, choreo.opens_at_ms, choreo.world_seed);
         if (choreo.lighting_preset) {
             this.applyTimelineLighting(choreo.lighting_preset);
         }
         if (typeof choreo.bgm_duck_factor === 'number') {
             this.choreoDuckFactor = Math.max(0.1, Math.min(1.0, choreo.bgm_duck_factor));
         }
-        const suppressNpcMc = Boolean(choreo.npc_mc_suppressed);
+        this.choreoState = {
+            stage_mode: String(choreo.stage_mode || this.choreoState.stage_mode || 'ceremony'),
+            phase: String(choreo.phase || this.choreoState.phase || 'ceremony'),
+            activity_type: String(choreo.activity_type || this.choreoState.activity_type || 'ceremony_vows'),
+            waiter_mode: String(choreo.waiter_mode || 'standby'),
+            couple_location: String(choreo.couple_location || 'stage_altar'),
+            couple_visible: choreo.couple_visible !== undefined ? Boolean(choreo.couple_visible) : true,
+            parents_visible: choreo.parents_visible !== undefined ? Boolean(choreo.parents_visible) : true,
+            dj_mode: Boolean(choreo.dj_mode),
+            seated_tables: Array.isArray(choreo.seated_tables) ? choreo.seated_tables.map((n) => Number(n)).filter((n) => n >= 1 && n <= 16) : [],
+            active_chapter: choreo.active_chapter || null,
+        };
+        this._applyBusinessPhaseVisibility();
+        const suppressNpcMc = Boolean(choreo.npc_mc_suppressed) || this.choreoState.dj_mode || !this.choreoState.couple_visible;
         for (const n of this.nodes) {
             if (n.name && n.name.startsWith('NPC_Ceremony_MC')) {
-                n.phaseHidden = suppressNpcMc || (this.timePreset === 'DAWN_05H' || this.timePreset === 'MORNING_08H');
+                n.phaseHidden = suppressNpcMc || this.choreoState.stage_mode === 'foyer_welcome' || this.choreoState.stage_mode === 'farewell';
             }
         }
     }
@@ -2787,9 +2940,12 @@ export class MayHenVirtualVenueViewer {
             if (tc.axis === 'x') tc.node.translation[0] = val;
             else tc.node.translation[2] = val;
         }
-        // 2. Smoothly sweep 4 Moving-Head Stage Concert Beams across the Starlight Ceiling!
+        // 2. Smoothly sweep 4 Moving-Head Stage Concert Beams across the Starlight Ceiling (Energized neon mode during DJ Party!)
+        const isDjMode = Boolean(this.choreoState?.dj_mode);
+        const beamSpeed = isDjMode ? 2.45 : 0.72;
+        const beamAmp = isDjMode ? 0.44 : 0.22;
         for (const mb of this.movingBeamNodes) {
-            const swing = Math.sin(nowSec * 0.72 + mb.idx * 1.45) * 0.22;
+            const swing = Math.sin(nowSec * beamSpeed + mb.idx * 1.45) * beamAmp;
             const half = swing * 0.5;
             const sz = Math.sin(half), cz = Math.cos(half);
             // Multiply base quaternion by small local Z-swing
@@ -2798,6 +2954,24 @@ export class MayHenVirtualVenueViewer {
             mb.node.rotation[1] = by * cz + bx * sz;
             mb.node.rotation[2] = bz * cz + bw * sz;
             mb.node.rotation[3] = bw * cz - bz * sz;
+
+            if (mb.node.meshIdx >= 0) {
+                const mesh = this.meshes[mb.node.meshIdx];
+                const prim = mesh?.primitives?.[0];
+                const mat = prim ? this.materials[prim.materialIdx] : null;
+                if (mat) {
+                    if (!mat._origEmissive) mat._origEmissive = new Float32Array(mat.emissiveFactor);
+                    if (isDjMode) {
+                        const huePhase = nowSec * 1.65 + mb.idx * 1.57;
+                        const pulse = 0.78 + 0.22 * Math.sin(nowSec * 12.566 + mb.idx);
+                        mat.emissiveFactor[0] = (0.55 + 0.45 * Math.sin(huePhase)) * pulse * 1.4;
+                        mat.emissiveFactor[1] = (0.35 + 0.55 * Math.sin(huePhase + 2.09)) * pulse * 1.3;
+                        mat.emissiveFactor[2] = (0.60 + 0.40 * Math.sin(huePhase + 4.18)) * pulse * 1.5;
+                    } else {
+                        mat.emissiveFactor.set(mat._origEmissive);
+                    }
+                }
+            }
         }
     }
 
@@ -3019,6 +3193,9 @@ export class MayHenVirtualVenueViewer {
             'parent_bride_father',
             'parent_groom_mother',
             'parent_bride_mother',
+            'role_dj_artist',
+            'staff_waiter_male',
+            'staff_waiter_female',
         ]);
         const key = String(rawId || '').trim();
         if (valid.has(key)) return key;
@@ -3028,7 +3205,7 @@ export class MayHenVirtualVenueViewer {
 
     _getAvatarGender(rawId) {
         const id = this._resolveAvatarId(rawId);
-        return (id.startsWith('lady_') || id === 'role_bride_royal' || id.endsWith('_mother')) ? 'f' : 'm';
+        return (id.startsWith('lady_') || id === 'role_bride_royal' || id.endsWith('_mother') || id === 'staff_waiter_female') ? 'f' : 'm';
     }
 
     _preloadCoreAvatarAssets() {
@@ -3051,18 +3228,69 @@ export class MayHenVirtualVenueViewer {
             this._ensureAvatarAnim(g, 'ring_exchange');
             this._ensureAvatarAnim(g, 'cheers');
             this._ensureAvatarAnim(g, 'hold_wave');
+            this._ensureAvatarAnim(g, 'dj_party');
+            this._ensureAvatarAnim(g, 'carry_tray');
+            this._ensureAvatarAnim(g, 'wipe_table');
+            this._ensureAvatarAnim(g, 'cake_cut');
         }
-        // Preload Royal Bride & Groom + Song Thân 2 Họ (4 Vietnamese Wedding Parents) + 3D Crystal Champagne Flute!
+        this._ensureAvatarAnim('m', 'dj_mix');
+        this._ensureAvatarAnim('f', 'bouquet_toss');
+        // Preload Royal Couple + Song Thân 2 Họ + DJ Artist + Banquet Staff Waiters + 3D Props!
         this._ensureAvatarAsset('role_bride_royal');
         this._ensureAvatarAsset('role_groom_royal');
         this._ensureAvatarAsset('parent_bride_mother');
         this._ensureAvatarAsset('parent_bride_father');
         this._ensureAvatarAsset('parent_groom_mother');
         this._ensureAvatarAsset('parent_groom_father');
+        this._ensureAvatarAsset('role_dj_artist');
+        this._ensureAvatarAsset('staff_waiter_male');
+        this._ensureAvatarAsset('staff_waiter_female');
         this._ensureChampagneFluteAsset();
+        this._ensureDjBoothAsset();
+        this._ensureServingTrayAsset();
         if (this.localAvatarMeta?.avatar_id) {
             this._ensureAvatarAsset(this.localAvatarMeta.avatar_id);
         }
+    }
+
+    _ensureDjBoothAsset() {
+        if (this.djBoothAsset) {
+            return this.djBoothAsset.status === 'ready' ? this.djBoothAsset : null;
+        }
+        this.djBoothAsset = { status: 'loading' };
+        fetch(`${this.avatarBaseUrl}/props/dj_booth.glb?v=1`)
+            .then((r) => {
+                if (!r.ok) throw new Error(`PROP_HTTP_${r.status}`);
+                return r.arrayBuffer();
+            })
+            .then((buf) => this._parseAvatarGlb(buf))
+            .then((asset) => {
+                this.djBoothAsset = { status: 'ready', ...asset };
+            })
+            .catch(() => {
+                this.djBoothAsset = { status: 'error' };
+            });
+        return null;
+    }
+
+    _ensureServingTrayAsset() {
+        if (this.servingTrayAsset) {
+            return this.servingTrayAsset.status === 'ready' ? this.servingTrayAsset : null;
+        }
+        this.servingTrayAsset = { status: 'loading' };
+        fetch(`${this.avatarBaseUrl}/props/serving_tray.glb?v=1`)
+            .then((r) => {
+                if (!r.ok) throw new Error(`PROP_HTTP_${r.status}`);
+                return r.arrayBuffer();
+            })
+            .then((buf) => this._parseAvatarGlb(buf))
+            .then((asset) => {
+                this.servingTrayAsset = { status: 'ready', ...asset };
+            })
+            .catch(() => {
+                this.servingTrayAsset = { status: 'error' };
+            });
+        return null;
     }
 
     _ensureChampagneFluteAsset() {
@@ -3385,6 +3613,7 @@ export class MayHenVirtualVenueViewer {
     _createAvatarAnimState(phaseSeed = 0) {
         return {
             _uid: this._nextAnimStateUid++,
+            _phaseSeed: phaseSeed,
             idleTime: (phaseSeed * 2.3) % 20.0,
             stridePhase: (phaseSeed * 0.41) % 6.0,
             smoothSpeed: 0,
@@ -3889,52 +4118,90 @@ export class MayHenVirtualVenueViewer {
         } catch (_) {}
     }
 
-    _findSeatedGuestTarget() {
-        const tables = this.interactiveHotspots.filter((h) => h.type === 'table');
-        if (!tables.length) return null;
-        const findNearestTable = (gx, gz) => {
-            let best = null, bestD = Infinity;
-            for (const t of tables) {
-                const d = Math.hypot(t.pos[0] - gx, t.pos[2] - gz);
-                if (d < bestD) { bestD = d; best = t; }
-            }
-            return (best && bestD < 3.6) ? best : null;
-        };
+    _hashUint32(n) {
+        let x = (n | 0) >>> 0;
+        x = Math.imul(x ^ (x >>> 16), 0x45d9f3b) >>> 0;
+        x = Math.imul(x ^ (x >>> 16), 0x45d9f3b) >>> 0;
+        return (x ^ (x >>> 16)) >>> 0;
+    }
 
-        const candidates = [];
-        if (this.seatedMode) {
-            const gx = this.camera.pos[0], gz = this.camera.pos[2];
-            const t = findNearestTable(gx, gz);
-            if (t) {
-                candidates.push({
-                    tableNum: t.tableNum,
-                    tx: t.pos[0],
-                    tz: t.pos[2],
-                    guestX: gx,
-                    guestZ: gz,
-                    guestName: this.localAvatarMeta?.display_name || 'Quý Khách',
-                    priority: true,
-                });
-            }
+    _evalPolylineAtDist(pts, distMeters) {
+        if (!pts || pts.length === 0) return { x: 0, z: 0, yaw: Math.PI, moving: false, totalLen: 0, progress: 1 };
+        if (pts.length === 1) return { x: pts[0].x, z: pts[0].z, yaw: Math.PI, moving: false, totalLen: 0, progress: 1 };
+        let totalLen = 0;
+        const segLens = [];
+        for (let i = 0; i < pts.length - 1; i++) {
+            const len = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].z - pts[i].z);
+            segLens.push(len);
+            totalLen += len;
         }
-        for (const p of this.peerLerpMap.values()) {
-            if (p.anim === 'sit') {
-                const t = findNearestTable(p.rx, p.rz);
-                if (t) {
-                    candidates.push({
-                        tableNum: t.tableNum,
-                        tx: t.pos[0],
-                        tz: t.pos[2],
-                        guestX: p.rx,
-                        guestZ: p.rz,
-                        guestName: p.display_name || 'Khách Mời',
-                        priority: false,
-                    });
-                }
+        if (totalLen <= 1e-4) return { x: pts[0].x, z: pts[0].z, yaw: Math.PI, moving: false, totalLen: 0, progress: 1 };
+        const clamped = Math.max(0, Math.min(totalLen, distMeters));
+        let acc = 0;
+        for (let i = 0; i < segLens.length; i++) {
+            const len = segLens[i];
+            if (clamped <= acc + len || i === segLens.length - 1) {
+                const u = len > 1e-4 ? Math.max(0, Math.min(1, (clamped - acc) / len)) : 1;
+                const a = pts[i], b = pts[i + 1];
+                const dx = b.x - a.x, dz = b.z - a.z;
+                const yaw = Math.hypot(dx, dz) > 1e-4 ? Math.atan2(-dx, -dz) : Math.PI;
+                return {
+                    x: a.x + dx * u,
+                    z: a.z + dz * u,
+                    yaw,
+                    moving: clamped > 0.01 && clamped < totalLen - 0.01,
+                    totalLen,
+                    progress: clamped / totalLen,
+                };
             }
+            acc += len;
         }
-        if (!candidates.length) return null;
-        return candidates[Math.floor(Math.random() * candidates.length)];
+        const last = pts[pts.length - 1];
+        return { x: last.x, z: last.z, yaw: Math.PI, moving: false, totalLen, progress: 1 };
+    }
+
+    _applyDeterministicAnim(st, gender, worldSec, cfg) {
+        const seed = st._phaseSeed || 0;
+        st.idleTime = ((worldSec + seed * 2.3) % 20.0 + 20.0) % 20.0;
+        st.smoothSpeed = Math.max(0, Number(cfg.speed || 0));
+        st.smoothBank = 0;
+        st.smoothHeadYaw = Math.max(-0.42, Math.min(0.42, Number(cfg.headYaw || 0)));
+        if (Number.isFinite(cfg.strideMeters)) {
+            st.stridePhase = (((cfg.strideMeters / 1.48) + seed * 0.41) % 6.0 + 6.0) % 6.0;
+        }
+        st.prevAction = null;
+        st.prevActionWeight = 0;
+        st.prevActionTime = 0;
+
+        if (cfg.action && AVATAR_VALID_CLIPS.has(cfg.action)) {
+            this._ensureAvatarAnim(gender, cfg.action);
+            const t = Math.max(0, Number(cfg.actionTime || 0));
+            const dur = Math.max(0.4, Number(cfg.actionDur || 4.0));
+            const isLoop = !AVATAR_ONESHOT_CLIPS.has(cfg.action);
+            const fadeIn = Math.min(1, t / 0.22);
+            const fadeOut = cfg.noFadeOut ? 1 : Math.min(1, Math.max(0, (dur - t) / 0.24));
+            st.activeAction = cfg.action;
+            st.actionTime = isLoop ? t : Math.min(dur, t);
+            st.actionWeight = Math.max(0, Math.min(1, Number.isFinite(cfg.actionWeight) ? cfg.actionWeight : (fadeIn * fadeOut)));
+        } else {
+            st.activeAction = null;
+            st.actionTime = 0;
+            st.actionWeight = 0;
+        }
+
+        if (cfg.overlay && AVATAR_VALID_CLIPS.has(cfg.overlay)) {
+            this._ensureAvatarAnim(gender, cfg.overlay);
+            const ot = Math.max(0, Number(cfg.overlayTime || 0));
+            const oDur = Math.max(0.5, Number(cfg.overlayDur || 999));
+            const oFade = Math.min(1, ot / 0.22) * Math.min(1, Math.max(0, (oDur - ot) / 0.22));
+            st.upperBodyOverlay = cfg.overlay;
+            st.upperBodyTime = ot;
+            st.upperBodyWeight = Math.max(0, Math.min(1, Number.isFinite(cfg.overlayWeight) ? cfg.overlayWeight : oFade));
+        } else {
+            st.upperBodyOverlay = null;
+            st.upperBodyTime = 0;
+            st.upperBodyWeight = 0;
+        }
     }
 
     _buildCoupleToastPathTo(tx, tz, guestX, guestZ) {
@@ -3947,18 +4214,19 @@ export class MayHenVirtualVenueViewer {
                 ? validLanes[1]
                 : validLanes[0];
         }
-        // Stand right beside the table on the clean cross-aisle (minimum 1.95m clearance from table center!)
         const standX = Math.abs(tx) > 4.5
             ? (tx < 0 ? tx + 0.55 : tx - 0.55)
             : (tx < 0 ? Math.max(tx - 0.15, -3.20) : Math.min(tx + 0.15, 3.20));
 
         const down = [
+            { x: 0.0, z: -9.45 },
             { x: 0.0, z: -8.50 },
             { x: 0.0, z: -4.55 },
             { x: 0.0, z: zLane },
             { x: standX, z: zLane },
         ];
         const back = [
+            { x: standX, z: zLane },
             { x: 0.0, z: zLane },
             { x: 0.0, z: -4.55 },
             { x: 0.0, z: -8.50 },
@@ -3967,606 +4235,720 @@ export class MayHenVirtualVenueViewer {
         return { down, back, standX, standZ: zLane };
     }
 
-    _placeCouplePairAt(centerX, centerZ, moveYaw, halfSep, dt, snap = false) {
+    _placePairExact(cx, cz, moveYaw, halfSep) {
         const bride = this.royalCoupleNpcs[0];
         const groom = this.royalCoupleNpcs[1];
         const fy = moveYaw + Math.PI;
         const lx = Math.cos(fy), lz = -Math.sin(fy);
         // Bride on Groom's right (-leftVec) so Bride's LeftHand meets Groom's RightHand seamlessly in BOTH directions!
-        const bTx = centerX - lx * halfSep, bTz = centerZ - lz * halfSep;
-        const gTx = centerX + lx * halfSep, gTz = centerZ + lz * halfSep;
-        const k = snap ? 1.0 : (1 - Math.exp(-8.5 * dt));
-        for (const [npc, tx, tz] of [[bride, bTx, bTz], [groom, gTx, gTz]]) {
-            const prevX = npc.x, prevZ = npc.z, prevYaw = npc.yaw;
-            npc.x += (tx - npc.x) * k;
-            npc.z += (tz - npc.z) * k;
-            const gy = Math.max(0.01, this._getGroundElevation(npc.x, npc.z));
-            npc.y = snap ? gy : (npc.y + (gy - npc.y) * (1 - Math.exp(-12.0 * dt)));
-            npc.yaw = snap ? moveYaw : (npc.yaw + wrapAngleDiff(moveYaw, npc.yaw) * k);
-            npc.speed = snap ? 0 : Math.hypot(npc.x - prevX, npc.z - prevZ) / Math.max(0.001, dt);
-            npc.turnRate = snap ? 0 : wrapAngleDiff(npc.yaw, prevYaw) / Math.max(0.001, dt);
-        }
+        bride.x = cx - lx * halfSep;
+        bride.z = cz - lz * halfSep;
+        bride.y = Math.max(0.01, this._getGroundElevation(bride.x, bride.z));
+        bride.yaw = moveYaw;
+        groom.x = cx + lx * halfSep;
+        groom.z = cz + lz * halfSep;
+        groom.y = Math.max(0.01, this._getGroundElevation(groom.x, groom.z));
+        groom.yaw = moveYaw;
     }
 
-    _moveCoupleNpcToward(npc, tx, tz, tYaw, dt, maxSpeed = 1.25) {
-        const prevX = npc.x, prevZ = npc.z, prevYaw = npc.yaw;
-        const dx = tx - npc.x, dz = tz - npc.z;
-        const dist = Math.hypot(dx, dz);
-        if (dist > 0.025) {
-            const step = Math.min(dist, maxSpeed * dt);
-            npc.x += (dx / dist) * step;
-            npc.z += (dz / dist) * step;
-        } else {
-            npc.x = tx;
-            npc.z = tz;
-        }
-        const gy = Math.max(0.01, this._getGroundElevation(npc.x, npc.z));
-        npc.y += (gy - npc.y) * (1 - Math.exp(-12.0 * dt));
-        const faceTarget = dist > 0.16 ? Math.atan2(-dx, -dz) : tYaw;
-        const ky = 1 - Math.exp(-7.5 * dt);
-        npc.yaw += wrapAngleDiff(faceTarget, npc.yaw) * ky;
-        npc.speed = Math.hypot(npc.x - prevX, npc.z - prevZ) / Math.max(0.001, dt);
-        npc.turnRate = wrapAngleDiff(npc.yaw, prevYaw) / Math.max(0.001, dt);
-        return dist < 0.07 && Math.abs(wrapAngleDiff(tYaw, npc.yaw)) < 0.12;
+    _getStageModeProgram(stageMode) {
+        const programs = {
+            procession: [
+                { act: 'PROCESSION_ENTRANCE', dur: 28 },
+                { act: 'GREET_PARENTS', dur: 11 },
+                { act: 'HUG', dur: 9 },
+                { act: 'KISS', dur: 9 },
+                { act: 'GREET_STAGE', dur: 9 },
+            ],
+            ceremony: [
+                { act: 'RING_EXCHANGE', dur: 11 },
+                { act: 'KISS', dur: 9 },
+                { act: 'HUG', dur: 9 },
+                { act: 'GREET_PARENTS', dur: 11 },
+                { act: 'AISLE_WALK', dur: 30 },
+                { act: 'PHOTO_POSE', dur: 9 },
+                { act: 'GREET_STAGE', dur: 9 },
+            ],
+            cake_champagne: [
+                { act: 'CAKE_CUT', dur: 15 },
+                { act: 'CHAMPAGNE_TOWER', dur: 15 },
+                { act: 'KISS', dur: 9 },
+                { act: 'BOUQUET_TOSS', dur: 10 },
+                { act: 'HUG', dur: 9 },
+                { act: 'PHOTO_POSE', dur: 9 },
+            ],
+            banquet_toast: [
+                { act: 'TABLE_TOAST', dur: 30 },
+                { act: 'GREET_STAGE', dur: 8 },
+                { act: 'AISLE_WALK', dur: 28 },
+                { act: 'HUG', dur: 9 },
+                { act: 'TABLE_TOAST', dur: 30 },
+                { act: 'KISS', dur: 9 },
+                { act: 'GREET_PARENTS', dur: 10 },
+            ],
+            first_dance: [
+                { act: 'FIRST_DANCE', dur: 14 },
+                { act: 'KISS', dur: 9 },
+                { act: 'HUG', dur: 9 },
+                { act: 'AISLE_WALK', dur: 28 },
+                { act: 'TABLE_TOAST', dur: 30 },
+                { act: 'PHOTO_POSE', dur: 9 },
+            ],
+            dj_party: [
+                { act: 'DJ_PARTY', dur: 16 },
+                { act: 'CHEERS_STAGE', dur: 10 },
+                { act: 'KISS', dur: 9 },
+                { act: 'DJ_PARTY', dur: 16 },
+                { act: 'AISLE_WALK', dur: 28 },
+                { act: 'HUG', dur: 9 },
+            ],
+            foyer_welcome: [
+                { act: 'GREET_STAGE', dur: 10 },
+                { act: 'PHOTO_POSE', dur: 9 },
+                { act: 'HUG', dur: 9 },
+                { act: 'GREET_PARENTS', dur: 11 },
+                { act: 'KISS', dur: 9 },
+            ],
+            farewell: [
+                { act: 'GREET_STAGE', dur: 10 },
+                { act: 'GREET_PARENTS', dur: 11 },
+                { act: 'HUG', dur: 9 },
+                { act: 'KISS', dur: 9 },
+            ],
+        };
+        return programs[stageMode] || programs.ceremony;
     }
 
+    /**
+     * QA / Preview inspection helper — overrides server choreography deterministically when explicitly requested.
+     * Pass null to immediately resume 100% server-authoritative 72-hour synchronization!
+     */
     triggerCoupleAct(actName, opts = {}) {
-        const d = this.coupleDirector;
-        const bride = this.royalCoupleNpcs[0];
-        const groom = this.royalCoupleNpcs[1];
-        const isArrival = this.timePreset === 'MORNING_08H';
-        const baseX = isArrival ? 2.64 : 0.0;
-        const baseZ = isArrival ? 17.90 : -9.45;
-        const snap = Boolean(opts.snap);
-
-        d.act = actName;
-        d.timer = 0;
-        d.lastAct = actName;
-        d.celebrationFired = false;
-        d.targetTableNum = null;
-        d.targetGuestPos = null;
-        d.waypoints = [];
-        d.wpIdx = 0;
-        bride.activeEmote = null;
-        groom.activeEmote = null;
-        bride.upperBodyOverlay = null;
-        groom.upperBodyOverlay = null;
-        bride.holdingFlute = false;
-        groom.holdingFlute = false;
-
-        const prof = this.weddingProfile || {};
-        const coupleNames = `${String(prof.groom_name || 'Chú Rể').trim()} & ${String(prof.bride_name || 'Cô Dâu').trim()}`;
-
-        if (actName === 'HUG' || actName === 'KISS' || actName === 'RING_EXCHANGE') {
-            d.phase = snap ? 'perform' : 'approach';
-            d.duration = actName === 'RING_EXCHANGE' ? 5.0 : 4.0;
-            if (snap) {
-                const sep = actName === 'KISS' ? 0.18 : (actName === 'HUG' ? 0.21 : 0.36);
-                const gy = Math.max(0.01, this._getGroundElevation(baseX, baseZ));
-                bride.x = baseX - sep; bride.y = gy; bride.z = baseZ; bride.yaw = -Math.PI * 0.5;
-                groom.x = baseX + sep; groom.y = gy; groom.z = baseZ; groom.yaw = Math.PI * 0.5;
-                const clip = actName === 'HUG' ? 'hug' : (actName === 'KISS' ? 'kiss' : 'ring_exchange');
-                bride.activeEmote = clip; groom.activeEmote = clip;
-                bride.animState.activeAction = clip; groom.animState.activeAction = clip;
-                bride.animState.actionTime = Number(opts.actionTime ?? (d.duration * 0.48));
-                groom.animState.actionTime = Number(opts.actionTime ?? (d.duration * 0.48));
-                bride.animState.actionWeight = 1.0; groom.animState.actionWeight = 1.0;
-                d.timer = bride.animState.actionTime;
-            }
-        } else if (actName === 'AISLE_WALK' && !isArrival) {
-            const targetZ = Number.isFinite(opts.targetZ) ? opts.targetZ : (3.5 + Math.random() * 4.5);
-            d.phase = snap ? 'walk_down' : 'join';
-            d.waypoints = [{ x: 0.0, z: -8.50 }, { x: 0.0, z: -4.55 }, { x: 0.0, z: targetZ }];
-            d.wpIdx = 0;
-            d.centerX = 0.0;
-            d.centerZ = snap ? (opts.snapZ ?? 1.8) : -9.45;
-            d.moveYaw = Math.PI;
-            if (snap) {
-                d.wpIdx = 2;
-                this._placeCouplePairAt(d.centerX, d.centerZ, Math.PI, 0.275, 0.016, true);
-                bride.upperBodyOverlay = 'hold_wave';
-                groom.upperBodyOverlay = 'hold_wave';
-                bride.animState.smoothSpeed = 1.15;
-                groom.animState.smoothSpeed = 1.15;
-                bride.animState.upperBodyOverlay = 'hold_wave';
-                groom.animState.upperBodyOverlay = 'hold_wave';
-                bride.animState.upperBodyTime = Number(opts.actionTime ?? 0.65);
-                groom.animState.upperBodyTime = Number(opts.actionTime ?? 0.65);
-                bride.animState.upperBodyWeight = 1.0;
-                groom.animState.upperBodyWeight = 1.0;
-            }
-            this._notifyCoupleMoment(`💕 ${coupleNames} đang dắt tay nhau bước xuống lễ đường chào quan khách!`, performance.now());
-        } else if (actName === 'TABLE_TOAST' && !isArrival) {
-            let target = opts.target || this._findSeatedGuestTarget();
-            if (!target) {
-                const vipNums = [14, 15, 10, 11];
-                const pickNum = Number(opts.tableNum) || vipNums[Math.floor(Math.random() * vipNums.length)];
-                const hs = this.interactiveHotspots.find((h) => h.type === 'table' && h.tableNum === pickNum);
-                if (hs) {
-                    target = {
-                        tableNum: hs.tableNum,
-                        tx: hs.pos[0],
-                        tz: hs.pos[2],
-                        guestX: hs.pos[0],
-                        guestZ: hs.pos[2] + 0.8,
-                        guestName: `Bàn VIP #${String(hs.tableNum).padStart(2, '0')}`,
-                    };
-                }
-            }
-            if (!target) {
-                d.act = 'GREET_STAGE'; d.phase = 'perform'; d.duration = 4.2;
-                return;
-            }
-            const path = this._buildCoupleToastPathTo(target.tx, target.tz, target.guestX, target.guestZ);
-            d.targetTableNum = target.tableNum;
-            d.targetGuestPos = [target.tx, target.tz, target.guestName];
-            d.toastBackWaypoints = path.back;
-            d.waypoints = path.down;
-            d.wpIdx = 0;
-            d.centerX = 0.0;
-            d.centerZ = -9.45;
-            d.moveYaw = Math.PI;
-            d.phase = snap ? 'toast' : 'join';
-            d.duration = 4.2;
-            if (snap) {
-                const lookYaw = Math.atan2(-(target.tx - path.standX), -(target.tz - path.standZ));
-                d.centerX = path.standX; d.centerZ = path.standZ; d.moveYaw = lookYaw;
-                this._placeCouplePairAt(path.standX, path.standZ, lookYaw, 0.34, 0.016, true);
-                bride.activeEmote = 'cheers'; groom.activeEmote = 'cheers';
-                bride.holdingFlute = true; groom.holdingFlute = true;
-                bride.animState.activeAction = 'cheers'; groom.animState.activeAction = 'cheers';
-                bride.animState.actionTime = Number(opts.actionTime ?? 1.9);
-                groom.animState.actionTime = Number(opts.actionTime ?? 1.9);
-                bride.animState.actionWeight = 1.0; groom.animState.actionWeight = 1.0;
-                d.timer = bride.animState.actionTime;
-            }
-            this._notifyCoupleMoment(`🥂 ${coupleNames} đang tới Bàn VIP #${String(target.tableNum).padStart(2, '0')} nâng ly mời rượu chúc sức khỏe!`, performance.now());
-        } else if (actName === 'DANCE') {
-            d.phase = 'approach';
-            d.duration = 5.6;
-        } else if (actName === 'PHOTO_POSE') {
-            d.phase = 'perform';
-            d.duration = 4.2;
-            bride.activeEmote = 'heart';
-            groom.activeEmote = 'photo';
-            bride.animState.forceRestartAction = true;
-            groom.animState.forceRestartAction = true;
-        } else if (actName === 'GREET_PARENTS') {
-            d.phase = 'left_family';
-            d.duration = 3.6;
-            this._notifyCoupleMoment(`💐 ${coupleNames} cúi chào cảm ơn công ơn sinh thành của Song Thân hai họ!`, performance.now());
-        } else if (actName === 'GREET_STAGE') {
-            d.phase = 'perform';
-            d.duration = 4.6;
-            const pairs = [['wave', 'wave'], ['heart', 'bow'], ['bow', 'wave']];
-            const pair = pairs[d.greetSubIdx % pairs.length];
-            d.greetSubIdx++;
-            bride.activeEmote = pair[0];
-            groom.activeEmote = pair[1];
-            bride.animState.forceRestartAction = true;
-            groom.animState.forceRestartAction = true;
-        } else {
-            d.act = 'IDLE';
-            d.phase = 'idle';
-            d.cooldown = 3.2;
+        if (!actName || actName === 'AUTO') {
+            this.manualChoreoOverride = null;
+            return;
         }
+        this.manualChoreoOverride = {
+            act: actName,
+            localT: Number.isFinite(opts.localT) ? opts.localT : null,
+            actionTime: Number.isFinite(opts.actionTime) ? opts.actionTime : null,
+            tableNum: Number(opts.tableNum) || 14,
+            snapZ: Number.isFinite(opts.snapZ) ? opts.snapZ : null,
+            stageMode: opts.stageMode || null,
+            djMode: opts.djMode !== undefined ? Boolean(opts.djMode) : null,
+            waiterMode: opts.waiterMode || null,
+            startedAtWorldSec: this.getWorldElapsedSec(),
+        };
     }
 
     _stepRoyalCoupleNpcs(dt, nowMs) {
-        if (!this.royalCoupleNpcs || this.timePreset === 'DAWN_05H') return;
-        const clampedDt = Math.max(0.001, Math.min(0.08, dt));
-        const isArrival = this.timePreset === 'MORNING_08H';
-        const isCelebrating = nowMs < this.celebrationUntilMs;
-        const camX = this.camera.pos[0], camZ = this.camera.pos[2];
+        if (!this.royalCoupleNpcs) return;
+        const worldSec = this.getWorldElapsedSec();
+        const ov = this.manualChoreoOverride;
+        const mode = ov?.stageMode || this.choreoState?.stage_mode || 'ceremony';
+        const isDjMode = ov?.djMode !== null && ov?.djMode !== undefined ? ov.djMode : Boolean(this.choreoState?.dj_mode);
+        const coupleVisible = ov ? true : Boolean(this.choreoState?.couple_visible ?? (this.timePreset !== 'DAWN_05H'));
+        const parentsVisible = ov ? true : Boolean(this.choreoState?.parents_visible ?? (this.timePreset !== 'DAWN_05H'));
+        const isFoyer = (mode === 'foyer_welcome' || mode === 'farewell') && !ov?.stageMode;
+
         const bride = this.royalCoupleNpcs[0];
         const groom = this.royalCoupleNpcs[1];
-        const d = this.coupleDirector;
-        const prof = this.weddingProfile || {};
-        const coupleNames = `${String(prof.groom_name || 'Chú Rể').trim()} & ${String(prof.bride_name || 'Cô Dâu').trim()}`;
+        bride.visible = coupleVisible;
+        groom.visible = coupleVisible;
+        bride.holdingFlute = false;
+        groom.holdingFlute = false;
 
-        const bHome = isArrival ? bride.arrivalPos : bride.stagePos;
-        const gHome = isArrival ? groom.arrivalPos : groom.stagePos;
-        const bHomeYaw = isArrival ? bride.arrivalYaw : bride.stageYaw;
-        const gHomeYaw = isArrival ? groom.arrivalYaw : groom.stageYaw;
-        const baseX = (bHome[0] + gHome[0]) * 0.5;
-        const baseZ = (bHome[2] + gHome[2]) * 0.5;
+        let activeAct = 'IDLE';
+        let activePhase = 'idle';
+        let slotKey = `${mode}:idle`;
 
-        // If timePreset switched between Foyer & Stage, cleanly relocate home
-        if (d._lastPreset !== this.timePreset) {
-            d._lastPreset = this.timePreset;
-            bride.x = bHome[0]; bride.y = bHome[1]; bride.z = bHome[2]; bride.yaw = bHomeYaw;
-            groom.x = gHome[0]; groom.y = gHome[1]; groom.z = gHome[2]; groom.yaw = gHomeYaw;
-            d.act = 'IDLE'; d.phase = 'idle'; d.cooldown = 2.6;
-            bride.activeEmote = null; groom.activeEmote = null;
-            bride.upperBodyOverlay = null; groom.upperBodyOverlay = null;
-            bride.holdingFlute = false; groom.holdingFlute = false;
-        }
+        if (coupleVisible) {
+            const bHome = isFoyer ? bride.arrivalPos : (isDjMode ? [-0.55, 0.65, -8.72] : bride.stagePos);
+            const gHome = isFoyer ? groom.arrivalPos : (isDjMode ? [0.55, 0.65, -8.72] : groom.stagePos);
+            const bHomeYaw = isFoyer ? bride.arrivalYaw : (Math.PI - 0.12);
+            const gHomeYaw = isFoyer ? groom.arrivalYaw : (Math.PI + 0.12);
+            const baseX = (bHome[0] + gHome[0]) * 0.5;
+            const baseZ = (bHome[2] + gHome[2]) * 0.5;
 
-        if (d.toastCooldown > 0) d.toastCooldown = Math.max(0, d.toastCooldown - clampedDt);
+            let slotDur = 10.0;
+            let localT = 0.0;
+            let slotHash = this._hashUint32(this.worldSeed);
 
-        const advancePairWaypoints = (waypoints, speedMps) => {
-            const wp = waypoints[d.wpIdx];
-            if (!wp) return true;
-            const dx = wp.x - d.centerX;
-            const dz = wp.z - d.centerZ;
-            const dist = Math.hypot(dx, dz);
-            if (dist < 0.14) {
-                d.centerX = wp.x;
-                d.centerZ = wp.z;
-                d.wpIdx++;
-                return d.wpIdx >= waypoints.length;
-            }
-            const targetYaw = Math.atan2(-dx, -dz);
-            d.moveYaw += wrapAngleDiff(targetYaw, d.moveYaw) * (1 - Math.exp(-5.5 * clampedDt));
-            const step = Math.min(dist, speedMps * clampedDt);
-            d.centerX += (dx / dist) * step;
-            d.centerZ += (dz / dist) * step;
-            this._placeCouplePairAt(d.centerX, d.centerZ, d.moveYaw, 0.275, clampedDt, false);
-            return false;
-        };
-
-        // Pick next autonomous wedding act when idle
-        if (d.act === 'IDLE') {
-            bride.upperBodyOverlay = null;
-            groom.upperBodyOverlay = null;
-            bride.holdingFlute = false;
-            groom.holdingFlute = false;
-            this._moveCoupleNpcToward(bride, bHome[0], bHome[2], bHomeYaw, clampedDt, 1.15);
-            this._moveCoupleNpcToward(groom, gHome[0], gHome[2], gHomeYaw, clampedDt, 1.15);
-
-            if (isCelebrating) {
-                bride.activeEmote = 'heart';
-                groom.activeEmote = 'clap';
-            } else {
-                bride.activeEmote = null;
-                groom.activeEmote = null;
-                d.cooldown -= clampedDt;
-                if (d.cooldown <= 0) {
-                    const seatedTarget = !isArrival ? this._findSeatedGuestTarget() : null;
-                    if (seatedTarget && d.toastCooldown <= 0 && Math.random() < 0.55) {
-                        this.triggerCoupleAct('TABLE_TOAST', { target: seatedTarget });
-                        d.toastCooldown = 26.0;
+            if (ov) {
+                activeAct = ov.act;
+                slotDur = 30.0;
+                if (ov.localT !== null) {
+                    localT = ov.localT;
+                } else if (ov.actionTime !== null) {
+                    // Map actionTime into peak performance instant for crisp QA inspection
+                    if (['HUG', 'KISS', 'RING_EXCHANGE', 'CAKE_CUT', 'CHAMPAGNE_TOWER', 'BOUQUET_TOSS'].includes(activeAct)) {
+                        localT = 2.0 + ov.actionTime;
+                    } else if (activeAct === 'TABLE_TOAST') {
+                        localT = 13.0 + ov.actionTime;
+                    } else if (activeAct === 'AISLE_WALK') {
+                        localT = 10.5;
                     } else {
-                        const pool = isArrival
-                            ? [
-                                { a: 'GREET_STAGE', w: 30 },
-                                { a: 'HUG', w: 24 },
-                                { a: 'KISS', w: 20 },
-                                { a: 'PHOTO_POSE', w: 16 },
-                                { a: 'GREET_PARENTS', w: 10 },
-                            ]
-                            : [
-                                { a: 'HUG', w: 16 },
-                                { a: 'KISS', w: 15 },
-                                { a: 'RING_EXCHANGE', w: 14 },
-                                { a: 'AISLE_WALK', w: 16 },
-                                { a: 'TABLE_TOAST', w: seatedTarget ? 26 : 11 },
-                                { a: 'GREET_STAGE', w: 12 },
-                                { a: 'DANCE', w: 9 },
-                                { a: 'PHOTO_POSE', w: 8 },
-                                { a: 'GREET_PARENTS', w: 10 },
-                            ];
-                        const filtered = pool.filter((item) => item.a !== d.lastAct);
-                        const totalW = filtered.reduce((s, item) => s + item.w, 0);
-                        let r = Math.random() * totalW;
-                        let chosen = filtered[0].a;
-                        for (const item of filtered) {
-                            r -= item.w;
-                            if (r <= 0) { chosen = item.a; break; }
-                        }
-                        if (chosen === 'TABLE_TOAST') d.toastCooldown = 28.0;
-                        this.triggerCoupleAct(chosen);
+                        localT = ov.actionTime;
+                    }
+                } else {
+                    localT = Math.max(0, worldSec - ov.startedAtWorldSec) % slotDur;
+                }
+                slotKey = `manual:${activeAct}`;
+            } else {
+                const program = this._getStageModeProgram(mode);
+                const cycleDur = program.reduce((s, it) => s + it.dur, 0);
+                const cycleIdx = Math.floor(worldSec / cycleDur);
+                const inCycle = ((worldSec % cycleDur) + cycleDur) % cycleDur;
+                let cursor = 0;
+                let slotIdx = 0;
+                for (let i = 0; i < program.length; i++) {
+                    if (inCycle < cursor + program[i].dur || i === program.length - 1) {
+                        slotIdx = i;
+                        break;
+                    }
+                    cursor += program[i].dur;
+                }
+                const slot = program[slotIdx];
+                activeAct = slot.act;
+                slotDur = slot.dur;
+                localT = inCycle - cursor;
+                slotHash = this._hashUint32(this.worldSeed ^ (cycleIdx * 2654435761) ^ (slotIdx * 40503));
+                slotKey = `${mode}:${cycleIdx}:${slotIdx}:${activeAct}`;
+            }
+
+            const prof = this.weddingProfile || {};
+            const coupleNames = `${String(prof.groom_name || 'Chú Rể').trim()} & ${String(prof.bride_name || 'Cô Dâu').trim()}`;
+            const announceOnce = (msg) => {
+                if (this._lastAnnouncedSlotKey !== slotKey) {
+                    this._lastAnnouncedSlotKey = slotKey;
+                    this._notifyCoupleMoment(msg, nowMs);
+                }
+            };
+
+            const bCfg = { speed: 0, action: null, actionTime: 0, actionDur: 4.0, overlay: null, overlayTime: 0, strideMeters: 0, headYaw: 0 };
+            const gCfg = { speed: 0, action: null, actionTime: 0, actionDur: 4.0, overlay: null, overlayTime: 0, strideMeters: 0, headYaw: 0 };
+
+            const lerpAngle = (a, b, u) => a + wrapAngleDiff(b, a) * u;
+            const movePairLinear = (b0, g0, b1, g1, by0, gy0, by1, gy1, u, walkSpd = 0.95) => {
+                const su = smoothstep01(u);
+                bride.x = b0[0] + (b1[0] - b0[0]) * su;
+                bride.z = b0[1] + (b1[1] - b0[1]) * su;
+                bride.y = Math.max(0.01, this._getGroundElevation(bride.x, bride.z));
+                bride.yaw = lerpAngle(by0, by1, su);
+                groom.x = g0[0] + (g1[0] - g0[0]) * su;
+                groom.z = g0[1] + (g1[1] - g0[1]) * su;
+                groom.y = Math.max(0.01, this._getGroundElevation(groom.x, groom.z));
+                groom.yaw = lerpAngle(gy0, gy1, su);
+                const dMove = Math.hypot(b1[0] - b0[0], b1[1] - b0[1]);
+                const moving = u > 0.04 && u < 0.96 && dMove > 0.14;
+                bCfg.speed = moving ? walkSpd * Math.sin(u * Math.PI) : 0;
+                gCfg.speed = bCfg.speed;
+                bCfg.strideMeters = dMove * su;
+                gCfg.strideMeters = dMove * su;
+            };
+
+            if (activeAct === 'HUG' || activeAct === 'KISS' || activeAct === 'RING_EXCHANGE') {
+                const halfSep = activeAct === 'KISS' ? 0.18 : (activeAct === 'HUG' ? 0.21 : 0.36);
+                const perfDur = activeAct === 'RING_EXCHANGE' ? 5.0 : 4.0;
+                const tIn = 2.0, tOut = tIn + perfDur;
+                const clip = activeAct === 'HUG' ? 'hug' : (activeAct === 'KISS' ? 'kiss' : 'ring_exchange');
+                if (localT < tIn) {
+                    activePhase = 'approach';
+                    movePairLinear([bHome[0], bHome[2]], [gHome[0], gHome[2]], [baseX - halfSep, baseZ], [baseX + halfSep, baseZ], bHomeYaw, gHomeYaw, -Math.PI * 0.5, Math.PI * 0.5, localT / tIn, 0.85);
+                } else if (localT < tOut) {
+                    activePhase = 'perform';
+                    bride.x = baseX - halfSep; bride.z = baseZ; bride.y = Math.max(0.01, this._getGroundElevation(bride.x, bride.z)); bride.yaw = -Math.PI * 0.5;
+                    groom.x = baseX + halfSep; groom.z = baseZ; groom.y = Math.max(0.01, this._getGroundElevation(groom.x, groom.z)); groom.yaw = Math.PI * 0.5;
+                    bCfg.action = clip; bCfg.actionTime = localT - tIn; bCfg.actionDur = perfDur;
+                    gCfg.action = clip; gCfg.actionTime = localT - tIn; gCfg.actionDur = perfDur;
+                    if (activeAct === 'HUG') announceOnce(`💕 ${coupleNames} trao nhau cái ôm hạnh phúc!`);
+                    else if (activeAct === 'KISS') announceOnce(`💋 Khoảnh khắc lãng mạn — ${coupleNames} trao nhau nụ hôn ngọt ngào!`);
+                    else announceOnce(`💍 Nghi thức Trao Nhẫn Cưới — ${coupleNames} gắn kết trọn đời!`);
+                } else {
+                    activePhase = 'return';
+                    movePairLinear([baseX - halfSep, baseZ], [baseX + halfSep, baseZ], [bHome[0], bHome[2]], [gHome[0], gHome[2]], -Math.PI * 0.5, Math.PI * 0.5, bHomeYaw, gHomeYaw, Math.min(1, (localT - tOut) / Math.max(1.2, slotDur - tOut)), 0.85);
+                }
+            } else if (activeAct === 'AISLE_WALK') {
+                const targetZ = ov?.snapZ ?? (3.8 + (slotHash % 4) * 1.1);
+                const downPts = [{ x: 0.0, z: baseZ }, { x: 0.0, z: -8.45 }, { x: 0.0, z: -4.55 }, { x: 0.0, z: targetZ }];
+                const upPts = [{ x: 0.0, z: targetZ }, { x: 0.0, z: -4.55 }, { x: 0.0, z: -8.45 }, { x: 0.0, z: baseZ }];
+                const walkSpeed = 1.25;
+                const legLen = Math.abs(targetZ - baseZ);
+                const tWalkDown = legLen / walkSpeed;
+                const tGreet = 4.2;
+                const tTurn = 1.3;
+                const tWalkUp = legLen / walkSpeed;
+                announceOnce(`💕 ${coupleNames} đang dắt tay nhau bước xuống thảm đỏ lễ đường chào quan khách!`);
+
+                if (ov?.snapZ !== null && ov?.snapZ !== undefined) {
+                    activePhase = 'walk_down';
+                    this._placePairExact(0.0, ov.snapZ, Math.PI, 0.275);
+                    bCfg.speed = 1.18; gCfg.speed = 1.18;
+                    bCfg.strideMeters = 0.52; gCfg.strideMeters = 1.26;
+                    bCfg.overlay = 'hold_wave'; bCfg.overlayTime = ov.actionTime ?? 0.72; bCfg.overlayWeight = 1.0;
+                    gCfg.overlay = 'hold_wave'; gCfg.overlayTime = ov.actionTime ?? 0.72; gCfg.overlayWeight = 1.0;
+                } else if (localT < tWalkDown) {
+                    activePhase = 'walk_down';
+                    const d = localT * walkSpeed;
+                    const p = this._evalPolylineAtDist(downPts, d);
+                    this._placePairExact(p.x, p.z, p.yaw, 0.275);
+                    bCfg.speed = walkSpeed; gCfg.speed = walkSpeed;
+                    bCfg.strideMeters = d; gCfg.strideMeters = d;
+                    bCfg.overlay = 'hold_wave'; bCfg.overlayTime = localT; bCfg.overlayDur = tWalkDown;
+                    gCfg.overlay = 'hold_wave'; gCfg.overlayTime = localT; gCfg.overlayDur = tWalkDown;
+                } else if (localT < tWalkDown + tGreet) {
+                    activePhase = 'greet_mid';
+                    const gt = localT - tWalkDown;
+                    this._placePairExact(0.0, targetZ, Math.PI, 0.34);
+                    bCfg.action = (slotHash % 2 === 0) ? 'heart' : 'wave'; bCfg.actionTime = gt; bCfg.actionDur = tGreet;
+                    gCfg.action = (slotHash % 2 === 0) ? 'bow' : 'wave'; gCfg.actionTime = gt; gCfg.actionDur = tGreet;
+                } else if (localT < tWalkDown + tGreet + tTurn) {
+                    activePhase = 'turn_back';
+                    const u = (localT - tWalkDown - tGreet) / tTurn;
+                    const yaw = lerpAngle(Math.PI, 0.0, smoothstep01(u));
+                    this._placePairExact(0.0, targetZ, yaw, 0.275);
+                    bCfg.speed = 0.45 * Math.sin(u * Math.PI); gCfg.speed = bCfg.speed;
+                    bCfg.strideMeters = u * 0.7; gCfg.strideMeters = u * 0.7;
+                } else {
+                    activePhase = 'walk_up';
+                    const ut = localT - (tWalkDown + tGreet + tTurn);
+                    const d = Math.min(legLen, ut * walkSpeed);
+                    const p = this._evalPolylineAtDist(upPts, d);
+                    const finishU = Math.max(0, (ut - tWalkUp) / 1.4);
+                    if (ut < tWalkUp) {
+                        this._placePairExact(p.x, p.z, p.yaw, 0.275);
+                        bCfg.speed = walkSpeed; gCfg.speed = walkSpeed;
+                        bCfg.strideMeters = d; gCfg.strideMeters = d;
+                        bCfg.overlay = 'hold_wave'; bCfg.overlayTime = ut; bCfg.overlayDur = tWalkUp;
+                        gCfg.overlay = 'hold_wave'; gCfg.overlayTime = ut; gCfg.overlayDur = tWalkUp;
+                    } else {
+                        this._placePairExact(0.0, baseZ, lerpAngle(0.0, Math.PI, smoothstep01(Math.min(1, finishU))), 0.46);
                     }
                 }
-            }
-        } else if (d.act === 'HUG' || d.act === 'KISS' || d.act === 'RING_EXCHANGE') {
-            const halfSep = d.act === 'KISS' ? 0.18 : (d.act === 'HUG' ? 0.21 : 0.36);
-            if (d.phase === 'approach') {
-                const bOk = this._moveCoupleNpcToward(bride, baseX - halfSep, baseZ, -Math.PI * 0.5, clampedDt, 1.05);
-                const gOk = this._moveCoupleNpcToward(groom, baseX + halfSep, baseZ, Math.PI * 0.5, clampedDt, 1.05);
-                if (bOk && gOk) {
-                    d.phase = 'perform';
-                    d.timer = 0;
-                    const clip = d.act === 'HUG' ? 'hug' : (d.act === 'KISS' ? 'kiss' : 'ring_exchange');
-                    bride.activeEmote = clip;
-                    groom.activeEmote = clip;
-                    bride.animState.forceRestartAction = true;
-                    groom.animState.forceRestartAction = true;
-                    if (d.act === 'HUG') {
-                        this._notifyCoupleMoment(`💕 ${coupleNames} trao nhau cái ôm hạnh phúc trên sân khấu!`, nowMs);
-                    } else if (d.act === 'KISS') {
-                        this._notifyCoupleMoment(`💋 Khoảnh khắc lãng mạn — ${coupleNames} trao nhau nụ hôn ngọt ngào!`, nowMs);
-                    } else {
-                        this._notifyCoupleMoment(`💍 Nghi thức Trao Nhẫn Cưới — ${coupleNames} gắn kết trọn đời!`, nowMs);
+            } else if (activeAct === 'PROCESSION_ENTRANCE') {
+                // Lễ Rước Dâu / Tiến Vào Lễ Đường: Dắt tay nhau đi từ Cổng Rồng Phượng (Z=+12.5) lên Sân Khấu (Z=-9.45)!
+                const procPts = [{ x: 0.0, z: 12.40 }, { x: 0.0, z: 4.0 }, { x: 0.0, z: -4.55 }, { x: 0.0, z: -8.45 }, { x: 0.0, z: -9.45 }];
+                const totalLen = 21.85;
+                const walkSpeed = 1.05;
+                const tWalk = totalLen / walkSpeed;
+                announceOnce(`🎺 Nghi thức Rước Dâu — ${coupleNames} dắt tay nhau tiến vào lễ đường trong tiếng pháo điện!`);
+                if (localT < tWalk) {
+                    activePhase = 'procession';
+                    const d = localT * walkSpeed;
+                    const p = this._evalPolylineAtDist(procPts, d);
+                    this._placePairExact(p.x, p.z, p.yaw, 0.275);
+                    bCfg.speed = walkSpeed; gCfg.speed = walkSpeed;
+                    bCfg.strideMeters = d; gCfg.strideMeters = d;
+                    bCfg.overlay = 'hold_wave'; bCfg.overlayTime = localT; bCfg.overlayDur = tWalk;
+                    gCfg.overlay = 'hold_wave'; gCfg.overlayTime = localT; gCfg.overlayDur = tWalk;
+                } else {
+                    activePhase = 'perform';
+                    const rt = localT - tWalk;
+                    const turnU = Math.min(1, rt / 1.4);
+                    this._placePairExact(0.0, -9.45, lerpAngle(0.0, Math.PI, smoothstep01(turnU)), 0.50);
+                    if (rt > 1.4) {
+                        bCfg.action = 'bow'; bCfg.actionTime = rt - 1.4; bCfg.actionDur = 4.2;
+                        gCfg.action = 'bow'; gCfg.actionTime = rt - 1.4; gCfg.actionDur = 4.2;
                     }
                 }
-            } else if (d.phase === 'perform') {
-                bride.speed = 0; groom.speed = 0;
-                bride.turnRate = 0; groom.turnRate = 0;
-                d.timer += clampedDt;
-                if (d.act === 'KISS' && !d.celebrationFired && d.timer > 1.35) {
-                    d.celebrationFired = true;
-                    this.celebrationUntilMs = Math.max(this.celebrationUntilMs, nowMs + 3600);
-                    this._playSparkleChime();
+            } else if (activeAct === 'TABLE_TOAST') {
+                // 100% Authoritative Seated Table selection (ALL clients pick the EXACT same table!)
+                const authSeated = this.choreoState?.seated_tables || [];
+                const fallbackTables = [14, 15, 10, 11, 6, 7, 13, 16];
+                const pickNum = ov?.tableNum
+                    || (authSeated.length > 0 ? authSeated[slotHash % authSeated.length] : fallbackTables[slotHash % fallbackTables.length]);
+                const hs = this.interactiveHotspots.find((h) => h.type === 'table' && h.tableNum === pickNum)
+                    || { tableNum: 14, pos: [-3.15, 0.92, -1.30] };
+                const path = this._buildCoupleToastPathTo(hs.pos[0], hs.pos[2], hs.pos[0], hs.pos[2] + 0.8);
+                const downInfo = this._evalPolylineAtDist(path.down, 999);
+                const legLen = Math.max(2.0, downInfo.totalLen);
+                const walkSpeed = 1.38;
+                const tDown = legLen / walkSpeed;
+                const tToast = 4.5;
+                const lookYaw = Math.atan2(-(hs.pos[0] - path.standX), -(hs.pos[2] - path.standZ));
+                announceOnce(`🥂 ${coupleNames} tới Bàn VIP #${String(hs.tableNum).padStart(2, '0')} nâng ly Champagne mời rượu chúc sức khỏe!`);
+
+                if (ov && ov.actionTime !== null) {
+                    activePhase = 'toast';
+                    this._placePairExact(path.standX, path.standZ, lookYaw, 0.34);
+                    bride.holdingFlute = true; groom.holdingFlute = true;
+                    bCfg.action = 'cheers'; bCfg.actionTime = ov.actionTime; bCfg.actionDur = 4.0; bCfg.actionWeight = 1.0;
+                    gCfg.action = 'cheers'; gCfg.actionTime = ov.actionTime; gCfg.actionDur = 4.0; gCfg.actionWeight = 1.0;
+                } else if (localT < tDown) {
+                    activePhase = 'walk_to_table';
+                    const d = localT * walkSpeed;
+                    const p = this._evalPolylineAtDist(path.down, d);
+                    this._placePairExact(p.x, p.z, p.yaw, 0.275);
+                    bCfg.speed = walkSpeed; gCfg.speed = walkSpeed;
+                    bCfg.strideMeters = d; gCfg.strideMeters = d;
+                    bCfg.overlay = 'hold_wave'; bCfg.overlayTime = localT; bCfg.overlayDur = tDown;
+                    gCfg.overlay = 'hold_wave'; gCfg.overlayTime = localT; gCfg.overlayDur = tDown;
+                } else if (localT < tDown + tToast) {
+                    activePhase = 'toast';
+                    const tt = localT - tDown;
+                    this._placePairExact(path.standX, path.standZ, lookYaw, 0.34);
+                    bride.holdingFlute = true; groom.holdingFlute = true;
+                    bCfg.action = 'cheers'; bCfg.actionTime = tt; bCfg.actionDur = 4.0;
+                    gCfg.action = 'cheers'; gCfg.actionTime = tt; gCfg.actionDur = 4.0;
+                } else {
+                    activePhase = 'walk_home';
+                    const bt = localT - (tDown + tToast);
+                    const d = Math.min(legLen, bt * walkSpeed);
+                    const p = this._evalPolylineAtDist(path.back, d);
+                    if (bt < tDown) {
+                        this._placePairExact(p.x, p.z, p.yaw, 0.275);
+                        bCfg.speed = walkSpeed; gCfg.speed = walkSpeed;
+                        bCfg.strideMeters = d; gCfg.strideMeters = d;
+                        bCfg.overlay = 'hold_wave'; bCfg.overlayTime = bt; bCfg.overlayDur = tDown;
+                        gCfg.overlay = 'hold_wave'; gCfg.overlayTime = bt; gCfg.overlayDur = tDown;
+                    } else {
+                        this._placePairExact(0.0, baseZ, Math.PI, 0.50);
+                    }
                 }
-                if (d.timer >= d.duration) {
-                    bride.activeEmote = null;
-                    groom.activeEmote = null;
-                    d.phase = 'return';
+            } else if (activeAct === 'CAKE_CUT' || activeAct === 'CHAMPAGNE_TOWER') {
+                // Pedestals occupy X=[±2.86..±4.04], Z=[-9.725..-8.675] -> Stand cleanly at inner-front corner facing 3/4 toward cake/tower & guests!
+                const isCake = activeAct === 'CAKE_CUT';
+                const sgn = isCake ? -1 : 1;
+                const bPt = [sgn * 2.66, -8.86];
+                const gPt = [sgn * 2.22, -8.66];
+                const faceYaw = isCake ? (Math.PI + 0.85) : (Math.PI - 0.85);
+                const tWalk = 3.2, tPerf = 4.6;
+                announceOnce(isCake
+                    ? `🎂 Nghi thức Cắt Bánh Cưới 5 Tầng — ${coupleNames} chung tay xây dựng tổ ấm!`
+                    : `🍾 Nghi thức Rót Tháp Champagne & Nâng Ly Toàn Sảnh cùng Song Thân hai họ!`);
+                if (localT < tWalk) {
+                    activePhase = 'approach';
+                    movePairLinear([bHome[0], bHome[2]], [gHome[0], gHome[2]], bPt, gPt, bHomeYaw, gHomeYaw, faceYaw, faceYaw, localT / tWalk, 1.0);
+                } else if (localT < tWalk + tPerf) {
+                    activePhase = 'perform';
+                    const pt = localT - tWalk;
+                    bride.x = bPt[0]; bride.z = bPt[1]; bride.y = 0.65; bride.yaw = faceYaw;
+                    groom.x = gPt[0]; groom.z = gPt[1]; groom.y = 0.65; groom.yaw = faceYaw;
+                    const clip = isCake ? 'cake_cut' : 'cheers';
+                    if (!isCake) { bride.holdingFlute = true; groom.holdingFlute = true; }
+                    bCfg.action = clip; bCfg.actionTime = pt; bCfg.actionDur = isCake ? 4.5 : 4.0;
+                    gCfg.action = clip; gCfg.actionTime = pt; gCfg.actionDur = isCake ? 4.5 : 4.0;
+                } else {
+                    activePhase = 'return';
+                    movePairLinear(bPt, gPt, [bHome[0], bHome[2]], [gHome[0], gHome[2]], faceYaw, faceYaw, bHomeYaw, gHomeYaw, Math.min(1, (localT - tWalk - tPerf) / 3.2), 1.0);
                 }
-            } else {
-                const bOk = this._moveCoupleNpcToward(bride, bHome[0], bHome[2], bHomeYaw, clampedDt, 1.05);
-                const gOk = this._moveCoupleNpcToward(groom, gHome[0], gHome[2], gHomeYaw, clampedDt, 1.05);
-                if (bOk && gOk) {
-                    d.act = 'IDLE'; d.phase = 'idle'; d.cooldown = 3.8 + Math.random() * 2.8;
-                }
-            }
-        } else if (d.act === 'AISLE_WALK') {
-            if (d.phase === 'join') {
-                const bOk = this._moveCoupleNpcToward(bride, -0.275, -8.50, Math.PI, clampedDt, 1.15);
-                const gOk = this._moveCoupleNpcToward(groom, 0.275, -8.50, Math.PI, clampedDt, 1.15);
-                if (bOk && gOk) {
-                    d.centerX = 0.0; d.centerZ = -8.50; d.moveYaw = Math.PI;
-                    d.wpIdx = 1;
-                    d.phase = 'walk_down';
-                    bride.upperBodyOverlay = 'hold_wave';
-                    groom.upperBodyOverlay = 'hold_wave';
-                }
-            } else if (d.phase === 'walk_down') {
-                bride.upperBodyOverlay = 'hold_wave';
-                groom.upperBodyOverlay = 'hold_wave';
-                if (advancePairWaypoints(d.waypoints, 1.08)) {
-                    d.phase = 'greet_mid';
-                    d.timer = 0;
-                    bride.upperBodyOverlay = null;
-                    groom.upperBodyOverlay = null;
-                    bride.speed = 0; groom.speed = 0;
-                    bride.activeEmote = Math.random() < 0.5 ? 'heart' : 'wave';
-                    groom.activeEmote = Math.random() < 0.5 ? 'bow' : 'wave';
-                    bride.animState.forceRestartAction = true;
-                    groom.animState.forceRestartAction = true;
-                }
-            } else if (d.phase === 'greet_mid') {
-                bride.speed = 0; groom.speed = 0;
-                d.timer += clampedDt;
-                if (d.timer >= 3.8) {
-                    bride.activeEmote = null;
-                    groom.activeEmote = null;
-                    d.phase = 'turn_back';
-                    d.timer = 0;
-                }
-            } else if (d.phase === 'turn_back') {
-                // Smoothly turn 180° keeping Bride on Groom's right so palms join cleanly walking back up!
-                d.moveYaw += wrapAngleDiff(0.0, d.moveYaw) * (1 - Math.exp(-5.0 * clampedDt));
-                this._placeCouplePairAt(d.centerX, d.centerZ, d.moveYaw, 0.275, clampedDt, false);
-                d.timer += clampedDt;
-                if (Math.abs(wrapAngleDiff(0.0, d.moveYaw)) < 0.14 || d.timer > 1.6) {
-                    d.waypoints = [{ x: 0.0, z: -4.55 }, { x: 0.0, z: -8.50 }, { x: 0.0, z: -9.45 }];
-                    d.wpIdx = 0;
-                    d.phase = 'walk_up';
-                    bride.upperBodyOverlay = 'hold_wave';
-                    groom.upperBodyOverlay = 'hold_wave';
-                }
-            } else if (d.phase === 'walk_up') {
-                bride.upperBodyOverlay = 'hold_wave';
-                groom.upperBodyOverlay = 'hold_wave';
-                if (advancePairWaypoints(d.waypoints, 1.12)) {
-                    bride.upperBodyOverlay = null;
-                    groom.upperBodyOverlay = null;
-                    d.phase = 'return_stage';
-                }
-            } else {
-                const bOk = this._moveCoupleNpcToward(bride, bHome[0], bHome[2], bHomeYaw, clampedDt, 1.10);
-                const gOk = this._moveCoupleNpcToward(groom, gHome[0], gHome[2], gHomeYaw, clampedDt, 1.10);
-                if (bOk && gOk) {
-                    d.act = 'IDLE'; d.phase = 'idle'; d.cooldown = 4.2 + Math.random() * 2.5;
-                }
-            }
-        } else if (d.act === 'TABLE_TOAST') {
-            if (d.phase === 'join') {
-                const bOk = this._moveCoupleNpcToward(bride, -0.275, -8.50, Math.PI, clampedDt, 1.18);
-                const gOk = this._moveCoupleNpcToward(groom, 0.275, -8.50, Math.PI, clampedDt, 1.18);
-                if (bOk && gOk) {
-                    d.centerX = 0.0; d.centerZ = -8.50; d.moveYaw = Math.PI;
-                    d.wpIdx = 1;
-                    d.phase = 'walk_to_table';
-                    bride.upperBodyOverlay = 'hold_wave';
-                    groom.upperBodyOverlay = 'hold_wave';
-                }
-            } else if (d.phase === 'walk_to_table') {
-                bride.upperBodyOverlay = 'hold_wave';
-                groom.upperBodyOverlay = 'hold_wave';
-                if (advancePairWaypoints(d.waypoints, 1.18)) {
-                    d.phase = 'align_toast';
-                    d.timer = 0;
-                    bride.upperBodyOverlay = null;
-                    groom.upperBodyOverlay = null;
-                }
-            } else if (d.phase === 'align_toast') {
-                const [tx, tz] = d.targetGuestPos || [0, 0];
-                const lookYaw = Math.atan2(-(tx - d.centerX), -(tz - d.centerZ));
-                d.moveYaw += wrapAngleDiff(lookYaw, d.moveYaw) * (1 - Math.exp(-7.0 * clampedDt));
-                this._placeCouplePairAt(d.centerX, d.centerZ, d.moveYaw, 0.34, clampedDt, false);
-                d.timer += clampedDt;
-                if (Math.abs(wrapAngleDiff(lookYaw, d.moveYaw)) < 0.14 || d.timer > 1.1) {
-                    d.phase = 'toast';
-                    d.timer = 0;
-                    bride.activeEmote = 'cheers';
-                    groom.activeEmote = 'cheers';
-                    bride.holdingFlute = true;
-                    groom.holdingFlute = true;
-                    bride.animState.forceRestartAction = true;
-                    groom.animState.forceRestartAction = true;
-                    this._playSparkleChime();
-                }
-            } else if (d.phase === 'toast') {
-                bride.speed = 0; groom.speed = 0;
+            } else if (activeAct === 'BOUQUET_TOSS') {
+                activePhase = 'perform';
+                bride.x = baseX - 0.45; bride.z = baseZ + 0.35; bride.y = Math.max(0.01, this._getGroundElevation(bride.x, bride.z)); bride.yaw = Math.PI;
+                groom.x = baseX + 0.55; groom.z = baseZ + 0.15; groom.y = Math.max(0.01, this._getGroundElevation(groom.x, groom.z)); groom.yaw = Math.PI + 0.25;
+                bCfg.action = 'bouquet_toss'; bCfg.actionTime = Math.max(0, localT - 1.2); bCfg.actionDur = 3.5;
+                gCfg.action = 'clap'; gCfg.actionTime = localT; gCfg.actionDur = slotDur;
+                announceOnce(`💐 Nghi thức Tung Hoa Cưới — Cô Dâu ${prof.bride_name || ''} gửi lời chúc hạnh phúc tới hội độc thân!`);
+            } else if (activeAct === 'DJ_PARTY' || activeAct === 'FIRST_DANCE') {
+                activePhase = 'perform';
+                const isDj = activeAct === 'DJ_PARTY';
+                bride.x = baseX - 0.46; bride.z = baseZ + (isDj ? 0.25 : 0.18); bride.y = Math.max(0.01, this._getGroundElevation(bride.x, bride.z)); bride.yaw = Math.PI - 0.18;
+                groom.x = baseX + 0.46; groom.z = baseZ + (isDj ? 0.25 : 0.18); groom.y = Math.max(0.01, this._getGroundElevation(groom.x, groom.z)); groom.yaw = Math.PI + 0.18;
+                const clip = isDj ? 'dj_party' : 'dance';
+                bCfg.action = clip; bCfg.actionTime = localT; bCfg.actionDur = slotDur; bCfg.noFadeOut = false;
+                gCfg.action = clip; gCfg.actionTime = localT; gCfg.actionDur = slotDur; gCfg.noFadeOut = false;
+                announceOnce(isDj
+                    ? `🎧 ĐÊM NHẠC DJ BÙNG NỔ — ${coupleNames} cùng quan khách quẩy hết mình trên sân khấu!`
+                    : `💃 Điệu Nhảy Đầu Tiên (First Dance) lãng mạn của ${coupleNames}!`);
+            } else if (activeAct === 'CHEERS_STAGE') {
+                activePhase = 'toast';
+                bride.x = bHome[0]; bride.z = bHome[2]; bride.y = bHome[1]; bride.yaw = bHomeYaw;
+                groom.x = gHome[0]; groom.z = gHome[2]; groom.y = gHome[1]; groom.yaw = gHomeYaw;
                 bride.holdingFlute = true; groom.holdingFlute = true;
-                d.timer += clampedDt;
-                if (d.timer >= d.duration) {
-                    bride.activeEmote = null;
-                    groom.activeEmote = null;
-                    bride.holdingFlute = false;
-                    groom.holdingFlute = false;
-                    d.waypoints = d.toastBackWaypoints || [{ x: 0.0, z: -4.55 }, { x: 0.0, z: -8.50 }, { x: 0.0, z: -9.45 }];
-                    d.wpIdx = 0;
-                    d.phase = 'walk_home';
-                    bride.upperBodyOverlay = 'hold_wave';
-                    groom.upperBodyOverlay = 'hold_wave';
-                }
-            } else if (d.phase === 'walk_home') {
-                bride.upperBodyOverlay = 'hold_wave';
-                groom.upperBodyOverlay = 'hold_wave';
-                if (advancePairWaypoints(d.waypoints, 1.18)) {
-                    bride.upperBodyOverlay = null;
-                    groom.upperBodyOverlay = null;
-                    d.phase = 'return_stage';
-                }
+                bCfg.action = 'cheers'; bCfg.actionTime = (localT % 4.0); bCfg.actionDur = 4.0;
+                gCfg.action = 'cheers'; gCfg.actionTime = (localT % 4.0); gCfg.actionDur = 4.0;
+                announceOnce(`🥂 ${coupleNames} nâng ly Champagne chúc mừng đêm tiệc rực rỡ!`);
+            } else if (activeAct === 'GREET_PARENTS') {
+                activePhase = 'greet_parents';
+                const pLeftYaw = isFoyer ? (Math.PI + 1.15) : (Math.PI - 1.18);
+                const pRightYaw = isFoyer ? (Math.PI - 1.15) : (Math.PI + 1.18);
+                const half = slotDur * 0.5;
+                const yawTarget = localT < half ? pLeftYaw : pRightYaw;
+                const subT = localT < half ? localT : (localT - half);
+                bride.x = bHome[0]; bride.z = bHome[2]; bride.y = bHome[1]; bride.yaw = yawTarget;
+                groom.x = gHome[0]; groom.z = gHome[2]; groom.y = gHome[1]; groom.yaw = yawTarget;
+                bCfg.action = 'bow'; bCfg.actionTime = subT; bCfg.actionDur = 4.2;
+                gCfg.action = 'bow'; gCfg.actionTime = subT; gCfg.actionDur = 4.2;
+                announceOnce(`💐 ${coupleNames} cúi chào cảm ơn công ơn sinh thành của Song Thân hai họ!`);
+            } else if (activeAct === 'PHOTO_POSE') {
+                activePhase = 'perform';
+                bride.x = baseX - 0.36; bride.z = baseZ; bride.y = bHome[1]; bride.yaw = Math.PI - 0.08;
+                groom.x = baseX + 0.36; groom.z = baseZ; groom.y = gHome[1]; groom.yaw = Math.PI + 0.08;
+                bCfg.action = 'heart'; bCfg.actionTime = localT % 4.0; bCfg.actionDur = 4.0;
+                gCfg.action = 'photo'; gCfg.actionTime = localT % 4.0; gCfg.actionDur = 4.0;
             } else {
-                const bOk = this._moveCoupleNpcToward(bride, bHome[0], bHome[2], bHomeYaw, clampedDt, 1.10);
-                const gOk = this._moveCoupleNpcToward(groom, gHome[0], gHome[2], gHomeYaw, clampedDt, 1.10);
-                if (bOk && gOk) {
-                    d.act = 'IDLE'; d.phase = 'idle'; d.cooldown = 4.2 + Math.random() * 2.5;
-                }
+                // GREET_STAGE / IDLE
+                activePhase = 'perform';
+                bride.x = bHome[0]; bride.z = bHome[2]; bride.y = bHome[1]; bride.yaw = bHomeYaw;
+                groom.x = gHome[0]; groom.z = gHome[2]; groom.y = gHome[1]; groom.yaw = gHomeYaw;
+                const pairs = [['wave', 'wave'], ['heart', 'bow'], ['bow', 'wave']];
+                const pair = pairs[slotHash % pairs.length];
+                bCfg.action = pair[0]; bCfg.actionTime = localT % 4.6; bCfg.actionDur = 4.6;
+                gCfg.action = pair[1]; gCfg.actionTime = localT % 4.6; gCfg.actionDur = 4.6;
             }
-        } else if (d.act === 'DANCE') {
-            if (d.phase === 'approach') {
-                const bOk = this._moveCoupleNpcToward(bride, baseX - 0.44, baseZ + 0.15, Math.PI - 0.35, clampedDt, 1.05);
-                const gOk = this._moveCoupleNpcToward(groom, baseX + 0.44, baseZ + 0.15, Math.PI + 0.35, clampedDt, 1.05);
-                if (bOk && gOk) {
-                    d.phase = 'perform'; d.timer = 0;
-                    bride.activeEmote = 'dance'; groom.activeEmote = 'dance';
-                    bride.animState.forceRestartAction = true; groom.animState.forceRestartAction = true;
-                }
-            } else if (d.phase === 'perform') {
-                bride.speed = 0; groom.speed = 0;
-                d.timer += clampedDt;
-                if (d.timer >= d.duration) {
-                    bride.activeEmote = null; groom.activeEmote = null;
-                    d.phase = 'return';
-                }
-            } else {
-                const bOk = this._moveCoupleNpcToward(bride, bHome[0], bHome[2], bHomeYaw, clampedDt, 1.05);
-                const gOk = this._moveCoupleNpcToward(groom, gHome[0], gHome[2], gHomeYaw, clampedDt, 1.05);
-                if (bOk && gOk) { d.act = 'IDLE'; d.phase = 'idle'; d.cooldown = 4.0 + Math.random() * 2.5; }
-            }
-        } else if (d.act === 'GREET_PARENTS') {
-            const pLeftYaw = isArrival ? (Math.PI + 1.15) : (Math.PI - 1.18);
-            const pRightYaw = isArrival ? (Math.PI - 1.15) : (Math.PI + 1.18);
-            if (d.phase === 'left_family') {
-                const bOk = this._moveCoupleNpcToward(bride, bHome[0], bHome[2], pLeftYaw, clampedDt, 1.0);
-                const gOk = this._moveCoupleNpcToward(groom, gHome[0], gHome[2], pLeftYaw, clampedDt, 1.0);
-                if (bOk && gOk && !bride.activeEmote) {
-                    bride.activeEmote = 'bow'; groom.activeEmote = 'bow';
-                    bride.animState.forceRestartAction = true; groom.animState.forceRestartAction = true;
-                }
-                d.timer += clampedDt;
-                if (d.timer >= 3.2) {
-                    bride.activeEmote = null; groom.activeEmote = null;
-                    d.phase = 'right_family'; d.timer = 0;
-                }
-            } else if (d.phase === 'right_family') {
-                const bOk = this._moveCoupleNpcToward(bride, bHome[0], bHome[2], pRightYaw, clampedDt, 1.0);
-                const gOk = this._moveCoupleNpcToward(groom, gHome[0], gHome[2], pRightYaw, clampedDt, 1.0);
-                if (bOk && gOk && !bride.activeEmote) {
-                    bride.activeEmote = 'bow'; groom.activeEmote = 'bow';
-                    bride.animState.forceRestartAction = true; groom.animState.forceRestartAction = true;
-                }
-                d.timer += clampedDt;
-                if (d.timer >= 3.2) {
-                    bride.activeEmote = null; groom.activeEmote = null;
-                    d.act = 'IDLE'; d.phase = 'idle'; d.cooldown = 4.0 + Math.random() * 2.5;
-                }
-            }
-        } else {
-            // GREET_STAGE / PHOTO_POSE
-            this._moveCoupleNpcToward(bride, bHome[0], bHome[2], bHomeYaw, clampedDt, 1.05);
-            this._moveCoupleNpcToward(groom, gHome[0], gHome[2], gHomeYaw, clampedDt, 1.05);
-            d.timer += clampedDt;
-            if (d.timer >= d.duration) {
-                bride.activeEmote = null; groom.activeEmote = null;
-                d.act = 'IDLE'; d.phase = 'idle'; d.cooldown = 3.6 + Math.random() * 2.6;
-            }
+
+            bride.activeEmote = bCfg.action;
+            groom.activeEmote = gCfg.action;
+            this._applyDeterministicAnim(bride.animState, bride.gender, worldSec, bCfg);
+            this._applyDeterministicAnim(groom.animState, groom.gender, worldSec, gCfg);
         }
 
-        // Step 67-bone animation state machines for Bride & Groom with living eye-contact
-        for (const npc of this.royalCoupleNpcs) {
-            const dx = camX - npc.x, dz = camZ - npc.z;
-            const dist = Math.hypot(dx, dz);
-            let lookHead = 0;
-            if (dist < 14.0 && dist > 0.35 && !['HUG', 'KISS', 'RING_EXCHANGE'].includes(d.act)) {
-                const faceYaw = npc.yaw + Math.PI;
-                const rel = wrapAngleDiff(Math.atan2(dx, dz), faceYaw);
-                if (Math.abs(rel) < 1.25) lookHead = Math.max(-0.38, Math.min(0.38, rel));
-            }
-            this._stepAvatarAnimState(
-                npc.animState, npc.gender, clampedDt,
-                npc.speed || 0, npc.turnRate || 0,
-                npc.activeEmote, lookHead, npc.upperBodyOverlay
-            );
-        }
-
-        // Also step all 4 Living Vietnamese Wedding Parents (Song Thân 2 Họ)!
-        this._stepWeddingParentNpcs(clampedDt, nowMs);
+        // Step 4 Living Parents, Evening DJ Artist + Neon Booth, and 4 Patrolling Banquet Waiters (100% deterministic!)
+        this._stepWeddingParentNpcs(worldSec, activeAct, activePhase, parentsVisible, isFoyer, isDjMode);
+        this._stepDjAndStaffNpcs(worldSec, isDjMode, ov?.waiterMode || this.choreoState?.waiter_mode || 'standby');
     }
 
-    _stepWeddingParentNpcs(clampedDt, nowMs) {
-        if (!this.weddingParentNpcs || this.timePreset === 'DAWN_05H') return;
-        const isArrival = this.timePreset === 'MORNING_08H';
-        const isCelebrating = nowMs < this.celebrationUntilMs;
-        const camX = this.camera.pos[0], camZ = this.camera.pos[2];
-        const d = this.coupleDirector;
-        const bride = this.royalCoupleNpcs[0];
-        const coupleRomantic = (d.act === 'HUG' || d.act === 'KISS' || d.act === 'RING_EXCHANGE' || d.act === 'DANCE') && d.phase === 'perform';
-        const coupleGreetingParents = d.act === 'GREET_PARENTS';
-        const coupleToasting = d.act === 'TABLE_TOAST' && d.phase === 'toast';
+    _stepWeddingParentNpcs(worldSec, coupleAct, couplePhase, visible, isFoyer, isDjMode) {
+        if (!this.weddingParentNpcs) return;
+        const coupleRomantic = ['HUG', 'KISS', 'RING_EXCHANGE', 'FIRST_DANCE', 'CAKE_CUT', 'BOUQUET_TOSS'].includes(coupleAct) && couplePhase === 'perform';
+        const coupleGreetingParents = coupleAct === 'GREET_PARENTS';
+        const coupleToasting = (coupleAct === 'TABLE_TOAST' && couplePhase === 'toast')
+            || coupleAct === 'CHEERS_STAGE'
+            || (coupleAct === 'CHAMPAGNE_TOWER' && couplePhase === 'perform');
 
-        for (const parent of this.weddingParentNpcs) {
-            const p = isArrival ? parent.arrivalPos : parent.stagePos;
-            parent.x = p[0]; parent.y = p[1]; parent.z = p[2];
-            parent.yaw = isArrival ? parent.arrivalYaw : parent.stageYaw;
+        for (let i = 0; i < this.weddingParentNpcs.length; i++) {
+            const parent = this.weddingParentNpcs[i];
+            parent.visible = visible;
+            if (!visible) continue;
+
+            const p = isFoyer ? parent.arrivalPos : parent.stagePos;
+            parent.x = p[0];
+            parent.y = p[1];
+            parent.z = isDjMode && !isFoyer ? (p[2] + 0.35) : p[2];
+            parent.yaw = isFoyer ? parent.arrivalYaw : parent.stageYaw;
             parent.holdingFlute = false;
 
-            // Natural eye-contact toward Couple during romantic moments, or toward nearby guests!
-            let lookHead = 0;
-            const targetX = coupleRomantic && bride ? ((bride.x + this.royalCoupleNpcs[1].x) * 0.5) : camX;
-            const targetZ = coupleRomantic && bride ? ((bride.z + this.royalCoupleNpcs[1].z) * 0.5) : camZ;
-            const dx = targetX - parent.x, dz = targetZ - parent.z;
-            const dist = Math.hypot(dx, dz);
-            if (dist < 15.0 && dist > 0.35) {
-                const rel = wrapAngleDiff(Math.atan2(dx, dz), parent.yaw + Math.PI);
-                if (Math.abs(rel) < 1.35) lookHead = Math.max(-0.42, Math.min(0.42, rel));
-            }
-
+            const cfg = { speed: 0, action: null, actionTime: 0, actionDur: 4.0, headYaw: 0 };
             if (coupleGreetingParents) {
-                parent.activeEmote = 'bow';
-                parent.emoteRemain = 1.4;
-            } else if (coupleRomantic || isCelebrating) {
-                parent.activeEmote = 'clap';
-                parent.emoteRemain = 1.0;
+                cfg.action = 'bow';
+                cfg.actionTime = worldSec % 4.2;
+                cfg.actionDur = 4.2;
             } else if (coupleToasting) {
-                parent.activeEmote = 'cheers';
+                cfg.action = 'cheers';
+                cfg.actionTime = worldSec % 4.0;
+                cfg.actionDur = 4.0;
                 parent.holdingFlute = true;
-                parent.emoteRemain = 1.2;
-            } else if (parent.activeEmote) {
-                parent.emoteRemain -= clampedDt;
-                if (parent.emoteRemain <= 0) {
-                    parent.activeEmote = null;
-                    parent.nextActionIn = 6.5 + Math.random() * 6.0;
-                }
+            } else if (isDjMode && coupleAct === 'DJ_PARTY') {
+                cfg.action = (i % 2 === 0) ? 'clap' : 'dj_party';
+                cfg.actionTime = (worldSec + i * 0.5) % 4.0;
+                cfg.actionDur = 999;
+                cfg.noFadeOut = true;
+            } else if (coupleRomantic || coupleAct === 'PROCESSION_ENTRANCE') {
+                cfg.action = 'clap';
+                cfg.actionTime = (worldSec + i * 0.35) % 4.0;
+                cfg.actionDur = 999;
+                cfg.noFadeOut = true;
+                // Proudly look inward toward Couple at center!
+                cfg.headYaw = parent.side === 'bride' ? 0.32 : -0.32;
             } else {
-                parent.nextActionIn -= clampedDt;
-                if (parent.nextActionIn <= 0) {
+                // Deterministic natural periodic gestures staggered per parent (identical across all accounts!)
+                const cycleT = ((worldSec + i * 3.7) % 14.0 + 14.0) % 14.0;
+                if (cycleT < 4.2) {
                     const gestures = parent.parentKind === 'mother' ? ['wave', 'bow', 'clap'] : ['bow', 'wave', 'clap'];
-                    const pick = gestures[Math.floor(Math.random() * gestures.length)];
-                    parent.activeEmote = pick;
-                    parent.emoteRemain = pick === 'wave' ? 4.8 : 4.0;
-                    parent.animState.forceRestartAction = true;
+                    const h = this._hashUint32(this.worldSeed ^ (Math.floor((worldSec + i * 3.7) / 14.0) * 193) ^ (i * 7919));
+                    cfg.action = gestures[h % gestures.length];
+                    cfg.actionTime = cycleT;
+                    cfg.actionDur = 4.2;
                 }
             }
 
-            this._stepAvatarAnimState(parent.animState, parent.gender, clampedDt, 0, 0, parent.activeEmote, lookHead);
+            parent.activeEmote = cfg.action;
+            this._applyDeterministicAnim(parent.animState, parent.gender, worldSec, cfg);
         }
+    }
+
+    _stepDjAndStaffNpcs(worldSec, isDjMode, waiterMode) {
+        // 1. Live 67-Bone Evening DJ Performer + Glowing 3D Neon DJ Booth on Stage!
+        if (this.djArtistNpc) {
+            this.djArtistNpc.visible = Boolean(isDjMode);
+            if (isDjMode) {
+                this.djArtistNpc.x = 0.0;
+                this.djArtistNpc.y = 0.65;
+                this.djArtistNpc.z = -10.52;
+                this.djArtistNpc.yaw = Math.PI;
+                this._applyDeterministicAnim(this.djArtistNpc.animState, 'm', worldSec, {
+                    speed: 0,
+                    action: 'dj_mix',
+                    actionTime: worldSec % 4.0,
+                    actionDur: 999,
+                    actionWeight: 1.0,
+                    noFadeOut: true,
+                });
+            }
+        }
+
+        // 2. 4 Living 67-Bone 5-Star Banquet Waiters patrolling clean cross-aisles around all 16 tables!
+        if (!this.staffWaiterNpcs) return;
+        const isServing = waiterMode === 'serving_dishes' || waiterMode === 'serving_drinks';
+        const isCleaning = waiterMode === 'cleaning' || waiterMode === 'setting_tables' || waiterMode === 'clearing';
+        const isWelcoming = waiterMode === 'welcoming';
+
+        for (let i = 0; i < this.staffWaiterNpcs.length; i++) {
+            const w = this.staffWaiterNpcs[i];
+            w.visible = true;
+            w.holdingTray = false;
+
+            if (isWelcoming) {
+                // Polite hospitality stance flanking the Red Carpet Entrance during Guest Arrival!
+                const spots = [
+                    [-2.25, 13.8, Math.PI - 0.55],
+                    [2.25, 13.8, Math.PI + 0.55],
+                    [-3.60, 15.8, Math.PI - 0.40],
+                    [3.60, 15.8, Math.PI + 0.40],
+                ];
+                const [sx, sz, syaw] = spots[i];
+                w.x = sx; w.z = sz; w.y = 0.01; w.yaw = syaw;
+                const cyc = (worldSec + i * 2.5) % 10.0;
+                this._applyDeterministicAnim(w.animState, w.gender, worldSec, {
+                    speed: 0,
+                    action: cyc < 4.0 ? 'bow' : null,
+                    actionTime: cyc,
+                    actionDur: 4.0,
+                });
+                continue;
+            }
+
+            if (waiterMode === 'standby' && !isServing && !isCleaning) {
+                // Quietly stationed at banquet hall side aisles during solemn ceremony vows (not distracting!)
+                const sideSpots = [
+                    [-8.45, -1.30, -Math.PI * 0.5],
+                    [8.45, -1.30, Math.PI * 0.5],
+                    [-8.45, 6.50, -Math.PI * 0.5],
+                    [8.45, 6.50, Math.PI * 0.5],
+                ];
+                const [sx, sz, syaw] = sideSpots[i];
+                w.x = sx; w.z = sz; w.y = 0.01; w.yaw = syaw;
+                this._applyDeterministicAnim(w.animState, w.gender, worldSec, { speed: 0, action: null });
+                continue;
+            }
+
+            // Active Meal Serving (carrying 3D Silver Banquet Tray) OR Table Setup/Cleanup (wiping & arranging tables)!
+            const stops = w.stops;
+            const segCount = stops.length - 1;
+            const speedMps = isServing ? 1.12 : 0.98;
+            const pauseDur = isCleaning ? 4.8 : 3.2;
+
+            // Compute exact deterministic periodic cycle across all quadrant stops
+            let cycleDur = 0;
+            const segDurs = [];
+            for (let s = 0; s < segCount; s++) {
+                const len = Math.hypot(stops[s + 1].x - stops[s].x, stops[s + 1].z - stops[s].z);
+                const walkT = Math.max(0.4, len / speedMps);
+                segDurs.push({ walkT, len });
+                cycleDur += walkT + pauseDur;
+            }
+            const tInCycle = ((worldSec + w.phaseOffset) % cycleDur + cycleDur) % cycleDur;
+            let accT = 0;
+            let accDist = 0;
+            for (let s = 0; s < segCount; s++) {
+                const { walkT, len } = segDurs[s];
+                const a = stops[s], b = stops[s + 1];
+                if (tInCycle < accT + walkT) {
+                    const wt = tInCycle - accT;
+                    const u = wt / walkT;
+                    w.x = a.x + (b.x - a.x) * u;
+                    w.z = a.z + (b.z - a.z) * u;
+                    w.y = 0.01;
+                    w.yaw = Math.atan2(-(b.x - a.x), -(b.z - a.z));
+                    w.holdingTray = isServing;
+                    this._applyDeterministicAnim(w.animState, w.gender, worldSec, {
+                        speed: speedMps,
+                        strideMeters: accDist + len * u,
+                        overlay: isServing ? 'carry_tray' : null,
+                        overlayTime: worldSec % 2.0,
+                        overlayWeight: isServing ? 1.0 : 0,
+                    });
+                    break;
+                }
+                accT += walkT;
+                accDist += len;
+                if (tInCycle < accT + pauseDur || s === segCount - 1) {
+                    const pt = tInCycle - accT;
+                    w.x = b.x;
+                    w.z = b.z;
+                    w.y = 0.01;
+                    w.yaw = Math.atan2(-(b.faceX - b.x), -(b.faceZ - b.z));
+                    w.holdingTray = isServing;
+                    this._applyDeterministicAnim(w.animState, w.gender, worldSec, {
+                        speed: 0,
+                        action: isCleaning ? 'wipe_table' : 'bow',
+                        actionTime: isCleaning ? (pt % 3.0) : Math.min(3.2, pt),
+                        actionDur: isCleaning ? 999 : pauseDur,
+                        noFadeOut: isCleaning,
+                        overlay: isServing ? 'carry_tray' : null,
+                        overlayTime: worldSec % 2.0,
+                        overlayWeight: isServing ? 0.85 : 0,
+                    });
+                    break;
+                }
+                accT += pauseDur;
+            }
+        }
+    }
+
+    _drawStaticWorldProp(propAsset, x, y, z, yaw, scale = 1.0) {
+        if (!propAsset || propAsset.status !== 'ready') return 0;
+        const gl = this.gl;
+        const faceYaw = yaw + Math.PI;
+        const cY = Math.cos(faceYaw) * scale, sY = Math.sin(faceYaw) * scale;
+        const m = this._propModelMat;
+        m[0] = cY;  m[1] = 0;     m[2] = -sY; m[3] = 0;
+        m[4] = 0;   m[5] = scale; m[6] = 0;   m[7] = 0;
+        m[8] = sY;  m[9] = 0;     m[10] = cY; m[11] = 0;
+        m[12] = x;  m[13] = y;    m[14] = z;  m[15] = 1;
+        mat3FromMat4(this._propNormalMat, m);
+
+        gl.uniform1i(this.uniforms.u_isSkinned, 0);
+        gl.uniformMatrix4fv(this.uniforms.u_model, false, m);
+        gl.uniformMatrix3fv(this.uniforms.u_normalMat, false, this._propNormalMat);
+        gl.uniform1i(this.uniforms.u_hasBaseTex, 0);
+        gl.uniform1i(this.uniforms.u_hasEmissiveTex, 0);
+        gl.uniform1i(this.uniforms.u_hasNormalTex, 0);
+        gl.uniform1i(this.uniforms.u_hasMrTex, 0);
+        gl.uniform1i(this.uniforms.u_isMirrorFloor, 0);
+        gl.uniform1f(this.uniforms.u_emissiveScale, 1.0);
+
+        let draws = 0;
+        for (const node of propAsset.nodes) {
+            if (node.meshIdx < 0) continue;
+            const mesh = propAsset.meshes[node.meshIdx];
+            if (!mesh) continue;
+            for (const prim of mesh.primitives) {
+                const mat = propAsset.materials[prim.materialIdx] || this.defaultMaterial;
+                gl.uniform4fv(this.uniforms.u_baseColorFactor, mat.baseColorFactor);
+                gl.uniform3fv(this.uniforms.u_emissiveFactor, mat.emissiveFactor);
+                gl.uniform1f(this.uniforms.u_metallic, mat.metallic);
+                gl.uniform1f(this.uniforms.u_roughness, mat.roughness);
+                gl.uniform1f(this.uniforms.u_normalScale, mat.normalScale);
+                gl.uniform1f(this.uniforms.u_alphaCutoff, mat.alphaCutoff);
+                gl.uniform1i(this.uniforms.u_alphaMode, mat.alphaMode);
+                gl.bindVertexArray(prim.vao);
+                if (prim.hasIndices) gl.drawElements(gl.TRIANGLES, prim.indexCount, prim.indexType, 0);
+                else gl.drawArrays(gl.TRIANGLES, 0, prim.indexCount);
+                draws++;
+            }
+        }
+        return draws;
+    }
+
+    _drawHeldServingTray(rawAvatarId, yaw) {
+        const prop = this._ensureServingTrayAsset();
+        if (!prop) return 0;
+        const resolvedId = this._resolveAvatarId(rawAvatarId);
+        const avAsset = this.avatarAssetCache.get(resolvedId);
+        if (!avAsset || avAsset.status !== 'ready') return 0;
+        const rHand = avAsset.nodeByName.get('RightHand');
+        const rMid = avAsset.nodeByName.get('RightHandMiddle1');
+        if (!rHand) return 0;
+        const hm = rHand.worldMat;
+        let gx = hm[12], gy = hm[13] + 0.03, gz = hm[14];
+        if (rMid) {
+            const km = rMid.worldMat;
+            gx = hm[12] * 0.4 + km[12] * 0.6;
+            gy = Math.max(hm[13], km[13]) + 0.032;
+            gz = hm[14] * 0.4 + km[14] * 0.6;
+        }
+        return this._drawStaticWorldProp(prop, gx, gy, gz, yaw, 1.0);
     }
 
     _drawHeldChampagneFlute(rawAvatarId, animState, yaw) {
@@ -4836,15 +5218,27 @@ export class MayHenVirtualVenueViewer {
                 this.localAvatarYaw
             );
         }
-        // Cast real-time 67-bone shadows for the live Haute-Couture Royal Couple + Song Thân 2 Họ!
-        if (this.royalCoupleNpcs && this.timePreset !== 'DAWN_05H') {
+        // Cast real-time 67-bone shadows for the live Haute-Couture Royal Couple + Song Thân 2 Họ + DJ + 4 Waiters!
+        if (this.royalCoupleNpcs) {
             for (const npc of this.royalCoupleNpcs) {
+                if (npc.visible === false) continue;
                 drawShadowFor(npc.avatarId, npc.animState, npc.x, npc.y, npc.z, npc.yaw);
             }
         }
-        if (this.weddingParentNpcs && this.timePreset !== 'DAWN_05H') {
+        if (this.weddingParentNpcs) {
             for (const parent of this.weddingParentNpcs) {
+                if (parent.visible === false) continue;
                 drawShadowFor(parent.avatarId, parent.animState, parent.x, parent.y, parent.z, parent.yaw);
+            }
+        }
+        if (this.djArtistNpc && this.djArtistNpc.visible) {
+            const dj = this.djArtistNpc;
+            drawShadowFor(dj.avatarId, dj.animState, dj.x, dj.y, dj.z, dj.yaw);
+        }
+        if (this.staffWaiterNpcs) {
+            for (const w of this.staffWaiterNpcs) {
+                if (w.visible === false) continue;
+                drawShadowFor(w.avatarId, w.animState, w.x, w.y, w.z, w.yaw);
             }
         }
         let shadowCount = 0;
@@ -4887,11 +5281,12 @@ export class MayHenVirtualVenueViewer {
         }
 
         // Render live 67-bone Haute-Couture Royal Bride & Groom + 3D Champagne Flutes + subtle royal badges!
-        if (this.royalCoupleNpcs && this.timePreset !== 'DAWN_05H') {
+        if (this.royalCoupleNpcs) {
             const prof = this.weddingProfile || {};
             const brideTitle = `👰 Cô Dâu ${String(prof.bride_name || 'Cô Dâu').trim()}`;
             const groomTitle = `🤵 Chú Rể ${String(prof.groom_name || 'Chú Rể').trim()}`;
             for (const npc of this.royalCoupleNpcs) {
+                if (npc.visible === false) continue;
                 extraDraws += this._drawSkinnedHumanAvatar(
                     npc.avatarId, npc.animState, npc.x, npc.y, npc.z, npc.yaw
                 );
@@ -4918,7 +5313,7 @@ export class MayHenVirtualVenueViewer {
         }
 
         // Render 4 Living Vietnamese Wedding Parents (Song Thân 2 Họ — Bố Mẹ Cô Dâu & Bố Mẹ Chú Rể)!
-        if (this.weddingParentNpcs && this.timePreset !== 'DAWN_05H') {
+        if (this.weddingParentNpcs) {
             const prof = this.weddingProfile || {};
             const brideFam = this._parseParentNames(prof.bride_parents, 'Bố Cô Dâu', 'Mẹ Cô Dâu');
             const groomFam = this._parseParentNames(prof.groom_parents, 'Bố Chú Rể', 'Mẹ Chú Rể');
@@ -4929,6 +5324,7 @@ export class MayHenVirtualVenueViewer {
                 parent_groom_mother: `💐 Mẹ Chú Rể${groomFam.mother !== 'Mẹ Chú Rể' ? ' • ' + groomFam.mother : ''}`,
             };
             for (const parent of this.weddingParentNpcs) {
+                if (parent.visible === false) continue;
                 extraDraws += this._drawSkinnedHumanAvatar(
                     parent.avatarId, parent.animState, parent.x, parent.y, parent.z, parent.yaw
                 );
@@ -4950,6 +5346,43 @@ export class MayHenVirtualVenueViewer {
                             screenY: scr.y,
                         });
                     }
+                }
+            }
+        }
+
+        // Render Live 67-Bone Evening DJ Performer + Glowing 3D Neon DJ Turntable Console during DJ Party hours!
+        if (this.djArtistNpc && this.djArtistNpc.visible) {
+            const dj = this.djArtistNpc;
+            extraDraws += this._drawSkinnedHumanAvatar(dj.avatarId, dj.animState, dj.x, dj.y, dj.z, dj.yaw);
+            const booth = this._ensureDjBoothAsset();
+            if (booth) {
+                extraDraws += this._drawStaticWorldProp(booth, 0.0, 0.65, -9.88, Math.PI, 1.0);
+            }
+            const dist = Math.hypot(this.camera.pos[0] - dj.x, this.camera.pos[2] - dj.z);
+            if (dist < 16.0) {
+                const scr = projectHead(dj.x, dj.y + 2.02, dj.z);
+                if (scr) {
+                    projected.push({
+                        participant_uuid: dj.id,
+                        display_name: '🎧 DJ Đêm Tiệc Cưới',
+                        is_vip: true,
+                        role: 'host',
+                        emote: 'dance',
+                        dist_m: Number(dist.toFixed(1)),
+                        screenX: scr.x,
+                        screenY: scr.y,
+                    });
+                }
+            }
+        }
+
+        // Render 4 Living 67-Bone 5-Star Banquet Waiters patrolling clean aisles (serving trays / setting / wiping tables!)
+        if (this.staffWaiterNpcs) {
+            for (const w of this.staffWaiterNpcs) {
+                if (w.visible === false) continue;
+                extraDraws += this._drawSkinnedHumanAvatar(w.avatarId, w.animState, w.x, w.y, w.z, w.yaw);
+                if (w.holdingTray) {
+                    extraDraws += this._drawHeldServingTray(w.avatarId, w.yaw);
                 }
             }
         }
@@ -5143,14 +5576,20 @@ export class MayHenVirtualVenueViewer {
         };
         this.metrics.businessPhase = phaseTitles[this.timePreset] || phaseTitles.NIGHT_20H;
 
-        const sparksOn = this.liveStreamActive || this.timePreset === 'NIGHT_20H' || this.timePreset === 'SUNSET_17H';
+        const cs = this.choreoState || {};
+        const sparksOn = this.liveStreamActive
+            || Boolean(cs.dj_mode)
+            || cs.stage_mode === 'procession'
+            || this.timePreset === 'NIGHT_20H'
+            || this.timePreset === 'SUNSET_17H';
         for (const n of this.nodes) {
-            // Permanently hide old low-detail static baked Bride & Groom (replaced by live 67-bone Royal Couple!)
+            // Permanently hide old low-detail static baked Bride, Groom & frozen Waiters (replaced by live 67-bone actors!)
             if (n.name.startsWith('NPC_Ceremony_Bride') || n.name.startsWith('NPC_Ceremony_Groom')
-                || n.name.startsWith('NPC_Arrival_Bride') || n.name.startsWith('NPC_Arrival_Groom')) {
+                || n.name.startsWith('NPC_Arrival_Bride') || n.name.startsWith('NPC_Arrival_Groom')
+                || n.name.startsWith('NPC_Always_Waiter_L') || n.name.startsWith('NPC_Always_Waiter_R')) {
                 n.phaseHidden = true;
             } else if (n.name.startsWith('NPC_Ceremony_')) {
-                n.phaseHidden = !isCeremony;
+                n.phaseHidden = !isCeremony || !cs.couple_visible || Boolean(cs.dj_mode);
                 // Shift MC cleanly to far Stage Left so Song Thân 2 Họ stand symmetrically beside Cô Dâu & Chú Rể!
                 if (n.name === 'NPC_Ceremony_MC_Armature' && n.translation) {
                     n.translation[0] = -4.65;
@@ -5883,13 +6322,14 @@ export class MayHenVirtualVenueViewer {
             } else {
                 this._stepMovement(dt);
             }
+            const serverSec = this.getServerTimeSec() % 86400;
             this._stepPeerInterpolation(dt);
             this._stepRoyalCoupleNpcs(dt, now);
-            this._evaluateAnimations(now / 1000);
-            this._updateLivingWorld(now / 1000);
+            this._evaluateAnimations(serverSec);
+            this._updateLivingWorld(serverSec);
             this._updateWorldMatrices();
             this._updateSkins();
-            this._updateLiveStreamTexture(now / 1000);
+            this._updateLiveStreamTexture(serverSec);
             this._updateSpatialAudio();
 
             const lp = this._getLightingParams();
@@ -5898,7 +6338,8 @@ export class MayHenVirtualVenueViewer {
             const useShadows = this.shadowSupported && !isLowTier;
             const useBloom = this.bloomSupported && !isLowTier;
             const useRefl = this.reflSupported && (qLower === 'ultra' || qLower === 'high') && this.camera.pos[1] < 8.5;
-            const celebrateBoost = (now < this.celebrationUntilMs) ? 1.0 : 0.0;
+            const djCelebrate = (this.choreoState?.dj_mode && (serverSec % 16.0 < 4.5)) ? 0.85 : 0.0;
+            const celebrateBoost = Math.max((now < this.celebrationUntilMs) ? 1.0 : 0.0, djCelebrate);
 
             // ===== PASS 1: DIRECTIONAL SHADOW DEPTH MAP (2048x2048) =====
             if (useShadows) {
@@ -6108,18 +6549,32 @@ export class MayHenVirtualVenueViewer {
                         drawPrimitive(node, skin, prim, mat, true);
                     }
                 }
-                // Reflect the live 67-bone Royal Couple + Song Thân 2 Họ in the glossy mirror runway!
-                if (this.royalCoupleNpcs && this.timePreset !== 'DAWN_05H') {
+                // Reflect the live 67-bone Royal Couple + Song Thân 2 Họ + DJ + Waiters in the glossy mirror runway!
+                if (this.royalCoupleNpcs) {
                     for (const npc of this.royalCoupleNpcs) {
+                        if (npc.visible === false) continue;
                         this._drawSkinnedHumanAvatar(npc.avatarId, npc.animState, npc.x, npc.y, npc.z, npc.yaw);
                         if (npc.holdingFlute || npc.animState.activeAction === 'cheers') {
                             this._drawHeldChampagneFlute(npc.avatarId, npc.animState, npc.yaw);
                         }
                     }
                 }
-                if (this.weddingParentNpcs && this.timePreset !== 'DAWN_05H') {
+                if (this.weddingParentNpcs) {
                     for (const parent of this.weddingParentNpcs) {
+                        if (parent.visible === false) continue;
                         this._drawSkinnedHumanAvatar(parent.avatarId, parent.animState, parent.x, parent.y, parent.z, parent.yaw);
+                    }
+                }
+                if (this.djArtistNpc && this.djArtistNpc.visible) {
+                    const dj = this.djArtistNpc;
+                    this._drawSkinnedHumanAvatar(dj.avatarId, dj.animState, dj.x, dj.y, dj.z, dj.yaw);
+                    const booth = this._ensureDjBoothAsset();
+                    if (booth) this._drawStaticWorldProp(booth, 0.0, 0.65, -9.88, Math.PI, 1.0);
+                }
+                if (this.staffWaiterNpcs) {
+                    for (const w of this.staffWaiterNpcs) {
+                        if (w.visible === false) continue;
+                        this._drawSkinnedHumanAvatar(w.avatarId, w.animState, w.x, w.y, w.z, w.yaw);
                     }
                 }
             }
@@ -6221,15 +6676,16 @@ export class MayHenVirtualVenueViewer {
 
             // ===== PASS 3B: REAL-TIME 3D ROSE PETALS, GOLDEN BOKEH, COLD SPARKS & SKYLINE FIREWORKS =====
             if (this.particleVao && this.particleCount > 0) {
-                const sparksOn = (this.liveStreamActive || this.timePreset === 'NIGHT_20H' || this.timePreset === 'SUNSET_17H') ? 1.0 : 0.0;
-                const fireworksOn = (this.liveStreamActive || this.timePreset === 'NIGHT_20H') ? 1.0 : 0.0;
+                const isDj = Boolean(this.choreoState?.dj_mode);
+                const sparksOn = (this.liveStreamActive || isDj || this.choreoState?.stage_mode === 'procession' || this.timePreset === 'NIGHT_20H' || this.timePreset === 'SUNSET_17H') ? 1.0 : 0.0;
+                const fireworksOn = (this.liveStreamActive || isDj || this.timePreset === 'NIGHT_20H') ? 1.0 : 0.0;
                 gl.enable(gl.DEPTH_TEST);
                 gl.depthMask(false);
                 gl.enable(gl.BLEND);
                 gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
                 gl.useProgram(this.particleProg);
                 gl.uniformMatrix4fv(this.particleUniforms.u_viewProj, false, viewProjMat);
-                gl.uniform1f(this.particleUniforms.u_time, now / 1000);
+                gl.uniform1f(this.particleUniforms.u_time, serverSec);
                 gl.uniform1f(this.particleUniforms.u_sparkActive, sparksOn);
                 gl.uniform1f(this.particleUniforms.u_fireworkActive, fireworksOn);
                 gl.uniform1f(this.particleUniforms.u_celebrateBoost, celebrateBoost);

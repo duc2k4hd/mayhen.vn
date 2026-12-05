@@ -24,7 +24,7 @@ return [
     */
     'cache_store' => env('METAVERSE_CACHE_STORE', null),
     'seat_grace_seconds' => (int) env('METAVERSE_SEAT_GRACE_SECONDS', 120),
-    'presence_ttl_seconds' => (int) env('METAVERSE_PRESENCE_TTL_SECONDS', 45),
+    'presence_ttl_seconds' => (int) env('METAVERSE_PRESENCE_TTL_SECONDS', 8),
     'max_instance_capacity' => (int) env('METAVERSE_MAX_INSTANCE_CAPACITY', 300),
 
     /*

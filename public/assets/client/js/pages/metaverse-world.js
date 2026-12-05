@@ -1,4 +1,4 @@
-import { MayHenVirtualVenueViewer } from '/assets/virtual-venues/royal-crimson-marquee/v1/mayhen-webgl-glb-viewer.js?v=20261205-royalstory5';
+import { MayHenVirtualVenueViewer } from '/assets/virtual-venues/royal-crimson-marquee/v1/mayhen-webgl-glb-viewer.js?v=20261205-sync72h6';
 import { MayhenSpatialVoiceEngine } from '/assets/client/js/pages/metaverse-spatial-audio.js';
 
 const root = document.querySelector('[data-mv-world]');
@@ -355,9 +355,11 @@ if (root && bootstrapEl) {
                 el.append(nameSpan, distSpan, emoteSpan);
                 el.addEventListener('click', (e) => {
                     e.stopPropagation();
-                    if (uuid === 'royal_stage_bride' || uuid === 'royal_stage_groom' || uuid.startsWith('parent_')) {
+                    if (uuid === 'royal_stage_bride' || uuid === 'royal_stage_groom' || uuid.startsWith('parent_') || uuid === 'royal_stage_dj') {
                         viewer?.triggerCelebrationBurst();
-                        showWorldToast(`🎆 Gia đình hai họ & ${config.profile?.groom_name || 'Chú Rể'} – ${config.profile?.bride_name || 'Cô Dâu'} trân trọng cảm ơn lời chúc phúc của bạn!`);
+                        showWorldToast(uuid === 'royal_stage_dj'
+                            ? `🎧 DJ Đêm Tiệc Cưới đang khuấy động sân khấu cùng ${config.profile?.groom_name || 'Chú Rể'} & ${config.profile?.bride_name || 'Cô Dâu'}!`
+                            : `🎆 Gia đình hai họ & ${config.profile?.groom_name || 'Chú Rể'} – ${config.profile?.bride_name || 'Cô Dâu'} trân trọng cảm ơn lời chúc phúc của bạn!`);
                         return;
                     }
                     const peer = activePeersMap.get(uuid);
@@ -661,11 +663,13 @@ if (root && bootstrapEl) {
                 const phaseEl = root.querySelector('[data-mv-hud-phase]');
                 const v2dPhase = root.querySelector('[data-mv-viewer2d-phase]');
                 if (data.active_timeline) {
-                    if (phaseEl) phaseEl.textContent = `Lịch trình: ${data.active_timeline.title}`;
+                    const timeTag = data.active_timeline.time_range ? ` (${data.active_timeline.time_range})` : '';
+                    if (phaseEl) phaseEl.textContent = `📅 ${data.active_timeline.title}${timeTag}`;
                     if (v2dPhase) v2dPhase.textContent = data.active_timeline.title;
                     if (viewer && data.active_timeline.lighting_preset) {
                         viewer.applyTimelineLighting(data.active_timeline.lighting_preset);
                     }
+                    renderScheduleDrawer(data.active_timeline.activity_type, data.active_timeline.title);
                 }
 
                 if (data.announcement && data.announcement.message && annEl) {
@@ -1057,6 +1061,8 @@ if (root && bootstrapEl) {
                 colliderUrl: config.venue?.colliders_url,
                 audioUrl: config.venue?.bgm_url,
                 minimapCanvas: minimapEl,
+                eventOpensAtMs: config.initial_choreography?.opens_at_ms || Date.parse(config.event?.opens_at_utc || ''),
+                worldSeed: config.initial_choreography?.world_seed || Number(config.event?.id || 20261205),
                 coupleTitle: `${(config.profile?.ceremony_type || 'LỄ THÀNH HÔN').toUpperCase()} — ${(config.profile?.groom_name || 'CHÚ RỂ').toUpperCase()} & ${(config.profile?.bride_name || 'CÔ DÂU').toUpperCase()}`,
                 weddingProfile: Object.assign({}, config.profile || {}, {
                     invitation_url: config.profile?.invitation_url || config.endpoints?.invitation_url || window.location.href,
@@ -1108,7 +1114,9 @@ if (root && bootstrapEl) {
                 });
             }
             await viewer.loadGLB();
-            if (config.active_timeline?.lighting_preset) {
+            if (config.initial_choreography) {
+                viewer.applyChoreographyState(config.initial_choreography);
+            } else if (config.active_timeline?.lighting_preset) {
                 viewer.applyTimelineLighting(config.active_timeline.lighting_preset);
             }
             if (assignedSeat?.seat_coords) {
@@ -1558,9 +1566,101 @@ if (root && bootstrapEl) {
     }
     root.querySelector('[data-mv-mob-jump]')?.addEventListener('click', () => viewer?.jump());
 
-    window.addEventListener('beforeunload', () => {
+    // 72-Hour Synchronized Wedding Schedule Drawer
+    const scheduleDrawerEl = root.querySelector('[data-mv-schedule-drawer]');
+    const scheduleListEl = root.querySelector('[data-mv-schedule-list]');
+    let lastScheduleSig = '';
+    const renderScheduleDrawer = (activeType = null, activeTitle = null, force = false) => {
+        if (!scheduleListEl) return;
+        const rows = Array.isArray(config.timeline_program) ? config.timeline_program : [];
+        const sig = `${activeType || ''}|${activeTitle || ''}|${rows.length}`;
+        if (!force && sig === lastScheduleSig && scheduleListEl.childElementCount > 0) return;
+        lastScheduleSig = sig;
+        scheduleListEl.innerHTML = '';
+
+        let lastDayKey = null;
+        rows.forEach((row) => {
+            const dayKey = `${row.day_offset}:${row.date_label}`;
+            if (dayKey !== lastDayKey) {
+                lastDayKey = dayKey;
+                const h = document.createElement('div');
+                h.className = 'mayhen_mv_schedule_day_head';
+                h.textContent = `${row.day_label} • ${row.date_label}`;
+                scheduleListEl.appendChild(h);
+            }
+            const isLive = activeTitle
+                ? (row.title === activeTitle || (row.activity_type === activeType && row.is_active))
+                : Boolean(row.is_active);
+            const item = document.createElement('div');
+            item.className = `mayhen_mv_schedule_item${isLive ? ' is-live' : (row.is_past ? ' is-past' : '')}`;
+            const top = document.createElement('div');
+            top.className = 'mayhen_mv_schedule_item_top';
+            const timeSpan = document.createElement('span');
+            timeSpan.textContent = `${row.dj_mode ? '🎧 ' : ''}${row.start} – ${row.end}`;
+            top.appendChild(timeSpan);
+            if (isLive) {
+                const badge = document.createElement('span');
+                badge.className = 'mayhen_mv_schedule_live_badge';
+                badge.textContent = 'ĐANG DIỄN RA';
+                top.appendChild(badge);
+            }
+            const titleEl = document.createElement('strong');
+            titleEl.textContent = row.title;
+            item.append(top, titleEl);
+            scheduleListEl.appendChild(item);
+        });
+    };
+
+    root.querySelector('[data-mv-hud-phase]')?.addEventListener('click', () => {
+        if (!scheduleDrawerEl) return;
+        scheduleDrawerEl.hidden = !scheduleDrawerEl.hidden;
+        if (!scheduleDrawerEl.hidden) {
+            renderScheduleDrawer(config.active_timeline?.activity_type, config.active_timeline?.title, true);
+            const liveItem = scheduleDrawerEl.querySelector('.is-live');
+            liveItem?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        }
+    });
+    root.querySelector('[data-mv-close-schedule]')?.addEventListener('click', () => {
+        if (scheduleDrawerEl) scheduleDrawerEl.hidden = true;
+    });
+
+    // Instant Tab/Browser Close Cleanup (so Account B immediately sees Account C vanish!)
+    let leaveDispatched = false;
+    const dispatchInstantLeave = () => {
+        if (leaveDispatched) return;
+        leaveDispatched = true;
         syncStopped = true;
         clearTimeout(syncTimer);
         spatialVoice.disconnectAll();
+
+        if (!session?.access_token || !config.endpoints?.leave) return;
+        try {
+            if (typeof navigator.sendBeacon === 'function') {
+                const fd = new FormData();
+                fd.append('_token', csrf);
+                fd.append('token', session.access_token);
+                fd.append('reason', 'tab_close');
+                navigator.sendBeacon(config.endpoints.leave, fd);
+                return;
+            }
+        } catch {}
+        try {
+            fetch(config.endpoints.leave, {
+                method: 'POST',
+                headers: authHeaders(),
+                keepalive: true,
+                body: JSON.stringify({ reason: 'tab_close' }),
+            }).catch(() => {});
+        } catch {}
+    };
+
+    window.addEventListener('pagehide', dispatchInstantLeave);
+    window.addEventListener('beforeunload', dispatchInstantLeave);
+    window.addEventListener('pageshow', (e) => {
+        if (e.persisted) {
+            leaveDispatched = false;
+            syncStopped = false;
+            scheduleNextSync(200);
+        }
     });
 }

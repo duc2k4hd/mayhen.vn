@@ -690,10 +690,13 @@ Route::prefix('api/metaverse/{slug}')->name('metaverse.api.')->group(function ()
         ->middleware('throttle:120,1')
         ->name('presence');
 
-    // Phase 4 & 5: Authoritative Spatial Sync, Emotes, Proximity Voice/Text Unanimous Consent & WebRTC Signaling
+    // Phase 4 & 5: Authoritative Spatial Sync, Instant Leave, Emotes, Proximity Voice/Text & WebRTC Signaling
     Route::post('/sync', [MetaverseRealtimeController::class, 'syncTick'])
         ->middleware('throttle:240,1')
         ->name('sync');
+    Route::post('/leave', [MetaverseRealtimeController::class, 'leaveWorld'])
+        ->middleware('throttle:120,1')
+        ->name('leave');
     Route::post('/emote', [MetaverseRealtimeController::class, 'emote'])
         ->middleware('throttle:60,1')
         ->name('emote');

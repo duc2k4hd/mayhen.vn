@@ -1930,6 +1930,33 @@ AVATAR_SPECS = [
         "hair_color": (0.042, 0.028, 0.022, 1.0),
         "style": "mother_aodai_emerald",
     },
+    # --- DJ TIỆC TỐI & ĐỘI NGŨ PHỤC VỤ 5 SAO (BƯNG BÊ BỮA ĂN, DỌN DẸP, QUẨY NHẠC DJ!) ---
+    {
+        "id": "role_dj_artist",
+        "gender": "male",
+        "base": "rpm_char_2.glb",
+        "head_donor": "rpm_char_3.glb",
+        "hair_donor": "rpm_avatar_b.glb",
+        "hair_color": (0.018, 0.016, 0.022, 1.0),
+        "style": "dj_artist_neon",
+    },
+    {
+        "id": "staff_waiter_male",
+        "gender": "male",
+        "base": "rpm_char_1.glb",
+        "head_donor": "rpm_char_2.glb",
+        "hair_donor": "rpm_avatar_b.glb",
+        "hair_color": (0.018, 0.016, 0.018, 1.0),
+        "style": "waiter_male_royal",
+    },
+    {
+        "id": "staff_waiter_female",
+        "gender": "female",
+        "base": "rpm_avatar_c.glb",
+        "hair_donor": "rpm_avatar_a.glb",
+        "hair_color": (0.024, 0.018, 0.016, 1.0),
+        "style": "waiter_female_royal",
+    },
 ]
 
 
@@ -1948,10 +1975,10 @@ def _style_avatar(arm, meshes, spec):
     elif style == "groom_royal" and "Wolf3D_Head" in meshes:
         _bake_smile_expression(meshes, smile_val=0.48, open_val=0.04)
         _paint_handsome_groom_features(meshes["Wolf3D_Head"], body)
-    elif style in ("father_navy_suit", "father_charcoal_suit") and "Wolf3D_Head" in meshes:
-        _bake_smile_expression(meshes, smile_val=0.42, open_val=0.02)
+    elif style in ("father_navy_suit", "father_charcoal_suit", "dj_artist_neon", "waiter_male_royal") and "Wolf3D_Head" in meshes:
+        _bake_smile_expression(meshes, smile_val=0.44, open_val=0.02)
         _paint_handsome_groom_features(meshes["Wolf3D_Head"], body)
-    elif style in ("mother_aodai_ruby", "mother_aodai_emerald") and "Wolf3D_Head" in meshes:
+    elif style in ("mother_aodai_ruby", "mother_aodai_emerald", "waiter_female_royal") and "Wolf3D_Head" in meshes:
         _bake_smile_expression(meshes, smile_val=0.50, open_val=0.03)
         _paint_royal_bridal_beauty_makeup(meshes["Wolf3D_Head"], body)
     elif spec["gender"] == "female" and "Wolf3D_Head" in meshes:
@@ -2427,6 +2454,102 @@ def _style_avatar(arm, meshes, spec):
         _build_aodai_mandarin_collar_and_flaps(f"{aid}_AoDaiPanels", arm, m_aodai, m_aodai_gold, pearl_mat)
         earrings = _build_bridal_earrings(f"{aid}_MotherEarrings", gold_mat, crystal_mat, pearl_mat)
         _bind_to_single_bone(earrings, arm, "Head")
+
+    elif style == "dj_artist_neon":
+        # Nghệ sĩ DJ tiệc tối: Áo khoác bomber đen ánh neon tím-cyan, quần đen, tai nghe DJ 3D kim loại phát sáng!
+        m_dj_top = _make_pbr_mat(f"{aid}_DjBomber", (0.028, 0.026, 0.038, 1.0), roughness=0.42, sheen=0.10, spec=0.28)
+        m_dj_pants = _make_pbr_mat(f"{aid}_DjPants", (0.018, 0.018, 0.024, 1.0), roughness=0.58, spec=0.14)
+        m_dj_shoe = _make_pbr_mat(f"{aid}_DjSneaker", (0.90, 0.90, 0.93, 1.0), roughness=0.32, spec=0.25)
+        m_hp_metal = _make_pbr_mat(f"{aid}_HpMetal", (0.14, 0.14, 0.18, 1.0), roughness=0.22, metallic=0.88, spec=0.60)
+        m_hp_neon = _make_pbr_mat(
+            f"{aid}_HpNeon", (0.12, 0.88, 0.98, 1.0), roughness=0.14, metallic=0.2,
+            emission_rgb=(0.15, 0.90, 1.0), emission_strength=1.45
+        )
+        if "Wolf3D_Outfit_Top" in meshes:
+            _recolor_fabric_preserving_folds(meshes["Wolf3D_Outfit_Top"], (0.030, 0.028, 0.042), roughness=0.42, sheen=0.08, spec=0.26)
+        if "Wolf3D_Outfit_Bottom" in meshes:
+            _assign_mat(meshes["Wolf3D_Outfit_Bottom"], m_dj_pants)
+        if "Wolf3D_Outfit_Footwear" in meshes:
+            _assign_mat(meshes["Wolf3D_Outfit_Footwear"], m_dj_shoe)
+
+        # Sculpt 3D Over-Ear Pro DJ Headphones bound cleanly to Head bone!
+        bm_hp = bmesh.new()
+        # Headband arc over top of skull (z = 1.66..1.77, y = -0.01)
+        hb_segs = 18
+        for i in range(hb_segs):
+            a0 = -0.45 * math.pi + (0.90 * math.pi) * (i / hb_segs)
+            a1 = -0.45 * math.pi + (0.90 * math.pi) * ((i + 1) / hb_segs)
+            p0 = Vector((0.098 * math.sin(a0), -0.008, 1.708 + 0.098 * math.cos(a0)))
+            p1 = Vector((0.098 * math.sin(a1), -0.008, 1.708 + 0.098 * math.cos(a1)))
+            mid = (p0 + p1) * 0.5
+            seg_len = (p1 - p0).length + 0.004
+            rot_y = math.atan2(p1.x - p0.x, p1.z - p0.z)
+            ret = bmesh.ops.create_cube(bm_hp, size=1.0)
+            for v in ret["verts"]:
+                v.co.x *= 0.011
+                v.co.y *= 0.026
+                v.co.z *= seg_len
+                v.co = Matrix.Rotation(rot_y, 3, "Y") @ v.co + mid
+        # Left & Right earcups + glowing cyan LED rings
+        for sx in (-1.0, 1.0):
+            cup = bmesh.ops.create_cone(
+                bm_hp, cap_ends=True, cap_tris=False, segments=20,
+                radius1=0.044, radius2=0.038, depth=0.032,
+                matrix=Matrix.Translation((sx * 0.096, -0.008, 1.704)) @ Matrix.Rotation(math.pi * 0.5 * sx, 4, "Y")
+            )
+            ring = bmesh.ops.create_cone(
+                bm_hp, cap_ends=True, cap_tris=False, segments=20,
+                radius1=0.030, radius2=0.030, depth=0.007,
+                matrix=Matrix.Translation((sx * 0.112, -0.008, 1.704)) @ Matrix.Rotation(math.pi * 0.5 * sx, 4, "Y")
+            )
+            for v in ring["verts"]:
+                for f in v.link_faces:
+                    f.material_index = 1
+        bmesh.ops.recalc_face_normals(bm_hp, faces=bm_hp.faces)
+        hp_mesh = bpy.data.meshes.new(f"{aid}_DjHeadphones")
+        bm_hp.to_mesh(hp_mesh)
+        bm_hp.free()
+        hp_mesh.materials.append(m_hp_metal)
+        hp_mesh.materials.append(m_hp_neon)
+        hp_obj = bpy.data.objects.new(f"{aid}_DjHeadphones", hp_mesh)
+        bpy.context.collection.objects.link(hp_obj)
+        _bind_to_single_bone(hp_obj, arm, "Head")
+
+    elif style == "waiter_male_royal":
+        # Nhân viên phục vụ tiệc 5 sao (Nam): Sơ mi trắng tinh + Gile đen hoàng gia + Nơ cổ đỏ rượu + Quần tây đen!
+        def _waiter_top_fn(arr):
+            r, g, b = arr[:, :, 0], arr[:, :, 1], arr[:, :, 2]
+            lum = 0.299 * r + 0.587 * g + 0.114 * b
+            is_tie = (r > g + 0.08) & (r > b + 0.05)
+            is_shirt = (lum > 0.54) & (np.abs(r - b) < 0.08)
+            out = arr.copy()
+            out[:, :, 0] = np.where(is_shirt, np.clip(0.84 + lum * 0.10, 0.84, 0.92), np.where(is_tie, 0.58, lum * 0.10))
+            out[:, :, 1] = np.where(is_shirt, np.clip(0.84 + lum * 0.10, 0.84, 0.92), np.where(is_tie, 0.08, lum * 0.10))
+            out[:, :, 2] = np.where(is_shirt, np.clip(0.83 + lum * 0.10, 0.83, 0.91), np.where(is_tie, 0.12, lum * 0.12))
+            return out
+
+        if "Wolf3D_Outfit_Top" in meshes:
+            _edit_mesh_base_image(meshes["Wolf3D_Outfit_Top"], _waiter_top_fn, roughness=0.48, sheen=0.05, spec=0.18)
+        if "Wolf3D_Outfit_Bottom" in meshes:
+            _recolor_fabric_preserving_folds(meshes["Wolf3D_Outfit_Bottom"], (0.022, 0.022, 0.026), roughness=0.56, spec=0.14)
+        if "Wolf3D_Outfit_Footwear" in meshes:
+            _recolor_fabric_preserving_folds(meshes["Wolf3D_Outfit_Footwear"], (0.024, 0.024, 0.028), roughness=0.22, spec=0.48)
+
+    elif style == "waiter_female_royal":
+        # Nhân viên phục vụ tiệc 5 sao (Nữ): Áo sơ mi trắng + chân váy chữ A đỏ rượu vang sang trọng + giày đen!
+        m_burgundy = _make_pbr_mat(f"{aid}_HostessSkirt", (0.36, 0.045, 0.095, 1.0), roughness=0.54, sheen=0.08, spec=0.16)
+        m_black_shoe = _make_pbr_mat(f"{aid}_HostessShoe", (0.024, 0.024, 0.028, 1.0), roughness=0.26, spec=0.40)
+        _transplant_replace(arm, meshes, "rpm_char_2.glb", ["Wolf3D_Outfit_Top"], feminine_fit=True, inflate=0.003)
+        _recolor_fabric_preserving_folds(meshes["Wolf3D_Outfit_Top"], (0.94, 0.93, 0.90), roughness=0.38, sheen=0.12, spec=0.20)
+        if "Wolf3D_Outfit_Footwear" in meshes:
+            _assign_mat(meshes["Wolf3D_Outfit_Footwear"], m_black_shoe)
+        _cull_body_under_garment(body, z_min=0.56, z_max=0.98, also_arms_above="long_sleeve")
+        skirt = _build_skirt(
+            f"{aid}_WaitressSkirt",
+            [(0.54, 0.238, 0.204), (0.76, 0.200, 0.166), (0.92, 0.184, 0.146), (1.09, 0.136, 0.108)],
+            [m_burgundy]
+        )
+        _bind_skirt_to_armature(skirt, arm)
 
 
 def build_single_avatar(spec):

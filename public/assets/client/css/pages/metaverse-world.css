@@ -1351,6 +1351,77 @@
     color: #dfcec4;
 }
 
+.mayhen_mv_chip_btn--schedule {
+    border-color: rgba(212, 175, 55, 0.52);
+    background: rgba(139, 30, 49, 0.55);
+    color: #fef3c7;
+    max-width: 340px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mayhen_mv_schedule_list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.mayhen_mv_schedule_day_head {
+    margin-top: 8px;
+    padding: 5px 10px;
+    border-radius: 8px;
+    background: rgba(212, 175, 55, 0.16);
+    border: 1px solid rgba(212, 175, 55, 0.36);
+    color: #fde68a;
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.mayhen_mv_schedule_item {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 240, 220, 0.10);
+    font-size: 12px;
+    color: #f3e8df;
+}
+
+.mayhen_mv_schedule_item.is-past {
+    opacity: 0.56;
+}
+
+.mayhen_mv_schedule_item.is-live {
+    background: linear-gradient(135deg, rgba(139, 30, 49, 0.62), rgba(181, 137, 70, 0.34));
+    border-color: rgba(252, 211, 77, 0.78);
+    box-shadow: 0 0 18px rgba(212, 175, 55, 0.22);
+    opacity: 1;
+}
+
+.mayhen_mv_schedule_item_top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11px;
+    color: #fcd34d;
+    font-weight: 600;
+}
+
+.mayhen_mv_schedule_live_badge {
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: #dc2626;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+}
+
 @media (max-width: 860px) {
     .mayhen_mv_lobby_card { grid-template-columns: 1fr; }
     .mayhen_mv_form_row, .mayhen_mv_avatar_grid { grid-template-columns: 1fr; }
