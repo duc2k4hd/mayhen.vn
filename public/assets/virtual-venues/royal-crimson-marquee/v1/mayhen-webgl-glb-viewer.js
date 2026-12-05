@@ -3000,8 +3000,8 @@ export class MayHenVirtualVenueViewer {
         ctx.closePath();
         ctx.fill();
 
-        // Crisp glowing calligraphic couple initials (e.g. "T & H" or "TH")
-        const chars = String(monogramText || 'MH').slice(0, 2);
+        // Crisp glowing calligraphic couple initials (handles "TH", "T&H", or "T & H" cleanly -> "T & H")
+        const chars = String(monogramText || 'MH').replace(/[^A-Za-zÀ-ỹ0-9]/g, '').slice(0, 2) || 'MH';
         ctx.save();
         ctx.shadowColor = 'rgba(255, 224, 140, 0.85)';
         ctx.shadowBlur = 22;
@@ -3035,7 +3035,7 @@ export class MayHenVirtualVenueViewer {
         this.dynamicMonograms = [];
         const targets = [
             { nodeName: 'Stage_Monogram_NT', fallbackPos: [0.0, 3.68, -11.52], fallbackRot: [0, 0, 0, 1], size: 1.24 },
-            { nodeName: 'Foyer_Photobooth_NT', fallbackPos: [5.65, 0.86, 15.38], fallbackRot: [0, -0.09, 0, 1], size: 1.32 },
+            { nodeName: 'Foyer_Photobooth_NT', fallbackPos: [5.55, 2.44, 15.16], fallbackRot: [0, -0.026, 0, 1], size: 1.04 },
         ];
         for (const t of targets) {
             const node = this.nodes.find((n) => n.name === t.nodeName);
@@ -6719,12 +6719,12 @@ export class MayHenVirtualVenueViewer {
         const photoNpc = this.venueServiceNpcs?.find((n) => n.kind === 'photographer');
         const camX = photoNpc ? photoNpc.x : 5.20;
         const camZ = photoNpc ? photoNpc.z : 19.75;
-        const target = [5.55, 1.12, 15.65];
+        const target = [5.55, 1.28, 15.55];
         const dx = target[0] - camX;
         const dz = target[2] - camZ;
         const dLen = Math.hypot(dx, dz) || 1;
-        // Position virtual DSLR front lens cleanly ahead of photographer body for generous full-body group framing
-        const eye = [camX + (dx / dLen) * 0.25, 1.44, camZ + (dz / dLen) * 0.25];
+        // Position virtual DSLR front lens cleanly ahead of photographer body for generous full-body group & arch framing
+        const eye = [camX + (dx / dLen) * 0.25, 1.46, camZ + (dz / dLen) * 0.25];
         const fovDeg = Number(options.fovDeg) || 55;
         this._photographerFlashUntilMs = performance.now() + 950;
         this.playShutterSound();

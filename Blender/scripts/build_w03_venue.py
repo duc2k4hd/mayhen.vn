@@ -534,15 +534,19 @@ def add_gold_easel_wedding_portrait(name, loc_xyz, yaw_deg, width, height, photo
     lx, ly, lz = loc_xyz
     yaw_rad = math.radians(yaw_deg)
     sin_y, cos_y = math.sin(yaw_rad), math.cos(yaw_rad)
+    # Local +Y (back of frame) maps to (-sin_y, +cos_y); Local -Y (front photo face) maps to (+sin_y, -cos_y)
     if with_easel:
         add_cylinder(f"{name}_EaselPole", 0.020, lz + height * 0.60, (lx, ly, (lz + height * 0.60) * 0.5), vertices=10, mat=mats["Gold_Brass"], col=col)
         add_box(f"{name}_EaselLedge", (width + 0.14, 0.11, 0.036), (lx, ly, lz - height * 0.5 - 0.03), (0, 0, yaw_rad), mat=mats["Gold_Brass"], col=col)
-        bx, by = lx + sin_y * 0.30, ly + cos_y * 0.30
-        add_cylinder(f"{name}_EaselBackStrut", 0.016, lz + height * 0.28, (bx, by, (lz + height * 0.28) * 0.48), (math.radians(-14) * cos_y, math.radians(14) * sin_y, yaw_rad), vertices=8, mat=mats["Gold_Brass"], col=col)
+        # Rear kickstand leg strictly BEHIND frame (+Y local = (-sin_y, +cos_y)) leaning TOP toward frame, BOTTOM splayed backward!
+        strut_len = lz + height * 0.28
+        bx, by = lx - sin_y * 0.34, ly + cos_y * 0.34
+        add_cylinder(f"{name}_EaselBackStrut", 0.016, strut_len, (bx, by, strut_len * 0.48), (math.radians(15), 0.0, yaw_rad), vertices=8, mat=mats["Gold_Brass"], col=col)
 
     board = add_textured_board_panel(name, width, height, (lx, ly, lz), (0, 0, yaw_rad), photo_mat, mats["Gold_Brass"], col, thickness=0.05)
     add_box(f"{name}_PicLightArm", (0.035, 0.20, 0.025), (lx, ly, lz + height * 0.5 + 0.06), (0, 0, yaw_rad), mat=mats["Gold_Brass"], col=col)
-    add_cylinder(f"{name}_PicLightBar", 0.020, width * 0.52, (lx - sin_y * 0.11, ly - cos_y * 0.11, lz + height * 0.5 + 0.06), (0, math.radians(90), yaw_rad), vertices=10, mat=mats["Chandelier_Bulb"], col=col)
+    # Picture light bar strictly IN FRONT of photo (-Y local = (+sin_y, -cos_y))
+    add_cylinder(f"{name}_PicLightBar", 0.020, width * 0.52, (lx + sin_y * 0.12, ly - cos_y * 0.12, lz + height * 0.5 + 0.06), (0, math.radians(90), yaw_rad), vertices=10, mat=mats["Chandelier_Bulb"], col=col)
     return board
 
 
@@ -715,11 +719,11 @@ def build_w03_venue():
         add_illuminated_crystal_floral_pedestal(f"Plaza_CrystalCol_L_{ext_i+1}", (-ext_x, ext_y), mats, cols["ORNAMENTS"], cols["FLOWERS"], proto_floral_mesh, height=1.20)
         add_illuminated_crystal_floral_pedestal(f"Plaza_CrystalCol_R_{ext_i+1}", (ext_x, ext_y), mats, cols["ORNAMENTS"], cols["FLOWERS"], proto_floral_mesh, height=1.20)
 
-    # 4 Grand Gold-Framed Pre-Wedding Portraits neatly arranged along Exterior Plaza Garden Wings!
-    add_gold_easel_wedding_portrait("Plaza_GrandPortrait_L1", (-6.80, -25.40, 1.30), 26.0, 1.38, 2.04, mats["Wedding_Photo_02"], mats, cols["ENTRANCE"])
-    add_gold_easel_wedding_portrait("Plaza_GrandPortrait_L2", (-6.80, -22.40, 1.30), 22.0, 1.38, 2.04, mats["Wedding_Photo_04"], mats, cols["ENTRANCE"])
-    add_gold_easel_wedding_portrait("Plaza_GrandPortrait_R1", (6.80, -25.40, 1.30), -26.0, 1.38, 2.04, mats["Wedding_Photo_05"], mats, cols["ENTRANCE"])
-    add_gold_easel_wedding_portrait("Plaza_GrandPortrait_R2", (6.80, -22.40, 1.30), -22.0, 1.38, 2.04, mats["Wedding_Photo_06"], mats, cols["ENTRANCE"])
+    # 4 Grand Gold-Framed Pre-Wedding Portraits neatly angled inward along Exterior Plaza Garden Wings!
+    add_gold_easel_wedding_portrait("Plaza_GrandPortrait_L1", (-6.80, -25.40, 1.30), 46.0, 1.38, 2.04, mats["Wedding_Photo_02"], mats, cols["ENTRANCE"])
+    add_gold_easel_wedding_portrait("Plaza_GrandPortrait_L2", (-6.80, -22.40, 1.30), 40.0, 1.38, 2.04, mats["Wedding_Photo_04"], mats, cols["ENTRANCE"])
+    add_gold_easel_wedding_portrait("Plaza_GrandPortrait_R1", (6.80, -25.40, 1.30), -46.0, 1.38, 2.04, mats["Wedding_Photo_05"], mats, cols["ENTRANCE"])
+    add_gold_easel_wedding_portrait("Plaza_GrandPortrait_R2", (6.80, -22.40, 1.30), -40.0, 1.38, 2.04, mats["Wedding_Photo_06"], mats, cols["ENTRANCE"])
 
     # 5. GRAND BANQUET HALL CEILING SILK CANOPY, 14-PETAL CRIMSON LOTUS DOME & 8 TRUE CRYSTAL CHANDELIERS
     dome_cx, dome_cy, dome_cz = 0.0, 0.40, 5.05

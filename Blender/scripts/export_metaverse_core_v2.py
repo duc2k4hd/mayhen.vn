@@ -50,6 +50,10 @@ from build_imperial_gate_phoenix import (
     build_imperial_gate_phoenix,
     retint_center_arch_garland_white,
 )
+from build_photobooth_studio import (
+    fix_all_venue_easels_and_piclights,
+    build_luxury_photobooth_studio,
+)
 
 OUT_GLB = r"d:\Project\Laravel\mayhen.vn\public\assets\virtual-venues\royal-crimson-marquee\v1\mayhen_royal_crimson_core_v2.glb"
 
@@ -902,6 +906,10 @@ shared_gate_mats = build_shared_sculpture_materials()
 build_imperial_gate_dragon(y_gate=-13.50, collection=col_ent, shared_mats=shared_gate_mats)
 build_imperial_gate_phoenix(y_gate=-13.50, collection=col_ent, shared_mats=shared_gate_mats)
 retint_center_arch_garland_white()
+
+# ==================== 3H. ARCHITECTURALLY ACCURATE GALLERY EASELS & 5-STAR PHOTOBOOTH STUDIO ====================
+fix_all_venue_easels_and_piclights()
+build_luxury_photobooth_studio(new_mats=new_mats, proto_floral_mesh=proto_floral_mesh)
 
 
 # ==================== 4. MOBILE VRAM NORMAL-MAP DOWNSCALE & GLB EXPORT ====================
