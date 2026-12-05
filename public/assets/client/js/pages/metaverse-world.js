@@ -1,4 +1,4 @@
-import { MayHenVirtualVenueViewer } from '/assets/virtual-venues/royal-crimson-marquee/v1/mayhen-webgl-glb-viewer.js?v=20261205-runfix2';
+import { MayHenVirtualVenueViewer } from '/assets/virtual-venues/royal-crimson-marquee/v1/mayhen-webgl-glb-viewer.js?v=20261205-butter3';
 import { MayhenSpatialVoiceEngine } from '/assets/client/js/pages/metaverse-spatial-audio.js';
 
 const root = document.querySelector('[data-mv-world]');
@@ -491,9 +491,23 @@ if (root && bootstrapEl) {
         return mem >= 8 ? 'high' : 'medium';
     };
 
-    const renderTablesDrawer = () => {
+    let lastTablesRenderSig = '';
+    const renderTablesDrawer = (force = false) => {
+        const drawerEl = root.querySelector('[data-mv-tables-drawer]');
         const listEl = root.querySelector('[data-mv-tables-list]');
         if (!listEl) return;
+        // Skip expensive 128-button DOM rebuild while running if drawer is hidden & occupancy unchanged
+        const occSig = Array.from(occupiedSeatMap.entries())
+            .sort((a, b) => a[0] - b[0])
+            .map(([id, o]) => `${id}:${o.participant_uuid || ''}`)
+            .join('|');
+        if (!force && drawerEl && drawerEl.hidden) {
+            return;
+        }
+        if (!force && occSig === lastTablesRenderSig && listEl.childElementCount > 0) {
+            return;
+        }
+        lastTablesRenderSig = occSig;
         listEl.innerHTML = '';
 
         (config.tables || []).forEach((tbl) => {
@@ -1060,7 +1074,10 @@ if (root && bootstrapEl) {
                         openPeerMenu(hs.peer);
                     } else if (hs?.type === 'table' && hs.tableNum) {
                         const drawer = root.querySelector('[data-mv-tables-drawer]');
-                        if (drawer) drawer.hidden = false;
+                        if (drawer) {
+                            drawer.hidden = false;
+                            renderTablesDrawer(true);
+                        }
                         showWorldToast(`Đã chọn Bàn Tiệc số ${hs.tableNum} — Hãy chọn ghế trống để ngồi!`);
                     } else if (hs?.type === 'album') {
                         openAlbumLightbox(hs.photoIdx || 0);
@@ -1443,7 +1460,10 @@ if (root && bootstrapEl) {
                 showWorldToast(`Bàn của bạn: ${s.table_name} — Ghế ${s.seat_index}. Đã đánh dấu trên bản đồ!`);
             } else {
                 const drawer = root.querySelector('[data-mv-tables-drawer]');
-                if (drawer) drawer.hidden = false;
+                if (drawer) {
+                    drawer.hidden = false;
+                    renderTablesDrawer(true);
+                }
                 showWorldToast('Bạn là khách tự do — hãy chọn bất kỳ ghế trống nào trong Sơ Đồ 16 Bàn.');
             }
         } catch {
@@ -1453,7 +1473,10 @@ if (root && bootstrapEl) {
 
     root.querySelector('[data-mv-open-tables]')?.addEventListener('click', () => {
         const drawer = root.querySelector('[data-mv-tables-drawer]');
-        if (drawer) drawer.hidden = !drawer.hidden;
+        if (drawer) {
+            drawer.hidden = !drawer.hidden;
+            if (!drawer.hidden) renderTablesDrawer(true);
+        }
     });
 
     root.querySelector('[data-mv-close-drawer]')?.addEventListener('click', () => {
