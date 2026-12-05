@@ -6741,6 +6741,7 @@ export class MayHenVirtualVenueViewer {
                 target,
                 fovDeg,
                 watermark: options.watermark !== false,
+                showNames: options.showNames !== false,
                 resolve: (result) => {
                     clearTimeout(timeout);
                     resolve(result);
@@ -6753,7 +6754,178 @@ export class MayHenVirtualVenueViewer {
         });
     }
 
-    _finalizePhotoboothCapture(req) {
+    _drawPhotoboothNameplates(ctx, outW, outH, viewProjMat, eye) {
+        if (!viewProjMat) return;
+        const projectHeadToOut = (wx, wy, wz) => {
+            const cx = viewProjMat[0] * wx + viewProjMat[4] * wy + viewProjMat[8] * wz + viewProjMat[12];
+            const cy = viewProjMat[1] * wx + viewProjMat[5] * wy + viewProjMat[9] * wz + viewProjMat[13];
+            const cw = viewProjMat[3] * wx + viewProjMat[7] * wy + viewProjMat[11] * wz + viewProjMat[15];
+            if (cw <= 0.25) return null;
+            const nx = cx / cw;
+            const ny = cy / cw;
+            if (nx < -0.96 || nx > 0.96 || ny < -0.92 || ny > 0.96) return null;
+            return {
+                x: (nx * 0.5 + 0.5) * outW,
+                y: (0.5 - ny * 0.5) * outH,
+                depth: cw,
+            };
+        };
+
+        const getAvatarHeadOffset = (avatarId) => {
+            const id = String(avatarId || '').toLowerCase();
+            if (id.startsWith('lady_') || id.includes('bride') || id.includes('female')) return 1.79;
+            return 1.94;
+        };
+
+        const candidates = [];
+        // 1. Local player posing in front of the DSLR camera
+        if (!this.camera.freeFlyOverview) {
+            const localName = String(this.localAvatarMeta?.display_name || '').trim();
+            if (localName) {
+                const lx = this.camera.pos[0];
+                const lz = this.camera.pos[2];
+                const groundY = this._getGroundElevation(lx, lz) + this.jumpOffsetY;
+                const dEye = Math.hypot(lx - eye[0], lz - eye[2]);
+                if (dEye <= 8.5) {
+                    const headOff = getAvatarHeadOffset(this.localAvatarMeta?.avatar_id || 'lady_tweed_cream_maxi');
+                    const scr = projectHeadToOut(lx, groundY + headOff, lz);
+                    if (scr) {
+                        candidates.push({
+                            name: localName,
+                            isVip: Boolean(this.localAvatarMeta?.is_vip),
+                            x: scr.x,
+                            y: scr.y,
+                            depth: scr.depth,
+                        });
+                    }
+                }
+            }
+        }
+
+        // 2. Remote guests/friends standing inside the Photobooth shot
+        for (const p of this.peerLerpMap.values()) {
+            const peerName = String(p.display_name || '').trim();
+            if (!peerName) continue;
+            const dEye = Math.hypot(p.rx - eye[0], p.rz - eye[2]);
+            if (dEye > 8.5) continue;
+            const peerAvId = p.avatar_id || p.avatar_config?.avatar_id || 'gentleman_vest_navy';
+            const scr = projectHeadToOut(p.rx, p.ry + getAvatarHeadOffset(peerAvId), p.rz);
+            if (scr) {
+                candidates.push({
+                    name: peerName,
+                    isVip: Boolean(p.is_vip),
+                    x: scr.x,
+                    y: scr.y,
+                    depth: scr.depth,
+                });
+            }
+        }
+
+        // 3. Royal Bride & Groom NPCs when greeting/posing directly at the Photobooth riser
+        if (this.royalCoupleNpcs) {
+            const prof = this.weddingProfile || {};
+            const brideLabel = `👰 Cô Dâu ${String(prof.bride_name || 'Cô Dâu').trim()}`;
+            const groomLabel = `🤵 Chú Rể ${String(prof.groom_name || 'Chú Rể').trim()}`;
+            for (const npc of this.royalCoupleNpcs) {
+                if (npc.visible === false) continue;
+                const dPb = Math.hypot(npc.x - 5.55, npc.z - 16.40);
+                if (dPb > 3.6) continue;
+                const scr = projectHeadToOut(npc.x, npc.y + (npc.role === 'groom' ? 2.02 : 1.94), npc.z);
+                if (scr) {
+                    candidates.push({
+                        name: npc.role === 'bride' ? brideLabel : groomLabel,
+                        isVip: true,
+                        noCrownPrefix: true,
+                        x: scr.x,
+                        y: scr.y,
+                        depth: scr.depth,
+                    });
+                }
+            }
+        }
+
+        if (!candidates.length) return;
+
+        // Draw farthest first so closer guests sit cleanly on top
+        candidates.sort((a, b) => b.depth - a.depth);
+
+        const fontSize = Math.max(13, Math.round(outH * 0.022));
+        const padX = Math.round(fontSize * 0.82);
+        const pillH = Math.round(fontSize * 1.78);
+        const radius = Math.round(pillH * 0.5);
+        const margin = Math.round(outW * 0.022);
+        const placedBoxes = [];
+
+        ctx.save();
+        ctx.font = `600 ${fontSize}px "Segoe UI", system-ui, -apple-system, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        const drawRoundedPill = (rx, ry, rw, rh, rad) => {
+            const r = Math.min(rad, rw * 0.5, rh * 0.5);
+            ctx.beginPath();
+            ctx.moveTo(rx + r, ry);
+            ctx.lineTo(rx + rw - r, ry);
+            ctx.arcTo(rx + rw, ry, rx + rw, ry + r, r);
+            ctx.lineTo(rx + rw, ry + rh - r);
+            ctx.arcTo(rx + rw, ry + rh, rx + rw - r, ry + rh, r);
+            ctx.lineTo(rx + r, ry + rh);
+            ctx.arcTo(rx, ry + rh, rx, ry + rh - r, r);
+            ctx.lineTo(rx, ry + r);
+            ctx.arcTo(rx, ry, rx + r, ry, r);
+            ctx.closePath();
+        };
+
+        for (const item of candidates) {
+            const label = (item.isVip && !item.noCrownPrefix && !item.name.startsWith('👑'))
+                ? `👑 ${item.name}`
+                : item.name;
+            const textW = Math.ceil(ctx.measureText(label).width);
+            const pillW = Math.min(Math.round(outW * 0.42), textW + padX * 2);
+
+            let cx = Math.max(margin + pillW * 0.5, Math.min(outW - margin - pillW * 0.5, item.x));
+            let topY = Math.max(margin, Math.min(outH - margin - pillH, item.y - pillH * 0.65));
+
+            // Smart vertical anti-overlap stacking when 2 guests pose shoulder-to-shoulder
+            for (let attempt = 0; attempt < 5; attempt++) {
+                const overlaps = placedBoxes.some((b) => (
+                    Math.abs(cx - b.cx) < (pillW + b.w) * 0.5 + 6
+                    && topY < b.bottom + 5
+                    && (topY + pillH) > b.top - 5
+                ));
+                if (!overlaps) break;
+                topY = Math.max(margin, topY - (pillH + 6));
+            }
+
+            const leftX = Math.round(cx - pillW * 0.5);
+            topY = Math.round(topY);
+            placedBoxes.push({ cx, w: pillW, top: topY, bottom: topY + pillH });
+
+            // Soft luxury shadow + dark velvet glass backdrop
+            ctx.save();
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.52)';
+            ctx.shadowBlur = Math.round(fontSize * 0.75);
+            ctx.shadowOffsetY = 2;
+            drawRoundedPill(leftX, topY, pillW, pillH, radius);
+            ctx.fillStyle = item.isVip ? 'rgba(38, 16, 22, 0.80)' : 'rgba(18, 13, 18, 0.74)';
+            ctx.fill();
+            ctx.restore();
+
+            // Crisp champagne-gold or ivory border
+            drawRoundedPill(leftX, topY, pillW, pillH, radius);
+            ctx.lineWidth = Math.max(1.2, outW * 0.0012);
+            ctx.strokeStyle = item.isVip ? 'rgba(244, 206, 124, 0.88)' : 'rgba(255, 245, 228, 0.52)';
+            ctx.stroke();
+
+            // Crisp text centered inside pill
+            ctx.fillStyle = item.isVip ? '#FDE9B6' : '#FFFDF9';
+            ctx.fillText(label, cx, topY + pillH * 0.5 + 0.5, pillW - padX * 1.4);
+        }
+
+        ctx.restore();
+    }
+
+    _finalizePhotoboothCapture(req, viewProjMat = null) {
         try {
             const srcW = this.canvas.width || 1280;
             const srcH = this.canvas.height || 720;
@@ -6767,6 +6939,10 @@ export class MayHenVirtualVenueViewer {
             outCanvas.height = outH;
             const ctx = outCanvas.getContext('2d');
             ctx.drawImage(this.canvas, 0, 0, outW, outH);
+
+            if (req.showNames !== false) {
+                this._drawPhotoboothNameplates(ctx, outW, outH, viewProjMat, req.eye);
+            }
 
             if (req.watermark) {
                 // Tasteful Quiet Luxury corner signature ribbon (clean, unobtrusive, keeps 95% of photo untouched!)
@@ -9131,7 +9307,7 @@ export class MayHenVirtualVenueViewer {
 
             // Synchronous single-frame DSLR Photobooth capture while WebGL backbuffer is fresh & bloomed!
             if (isPhotoCapture) {
-                this._finalizePhotoboothCapture(captureReq);
+                this._finalizePhotoboothCapture(captureReq, viewProjMat);
             }
 
             this._renderMinimap(now);
