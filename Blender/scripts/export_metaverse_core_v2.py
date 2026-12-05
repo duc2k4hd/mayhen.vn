@@ -54,6 +54,9 @@ from build_photobooth_studio import (
     fix_all_venue_easels_and_piclights,
     build_luxury_photobooth_studio,
 )
+from build_entrance_gallery_wall import (
+    build_interior_entrance_gallery_wall,
+)
 
 OUT_GLB = r"d:\Project\Laravel\mayhen.vn\public\assets\virtual-venues\royal-crimson-marquee\v1\mayhen_royal_crimson_core_v2.glb"
 
@@ -583,16 +586,12 @@ for side_sign in (-1.0, 1.0):
         _bm_add_box(bm_hall, (0.045, 0.022, (z_spring + arch_r) - z_bot - 0.04), (mx + inw * 0.03, my, 0.5 * (z_bot + z_spring + arch_r)), mat_idx=1)
         _bm_add_cyl(bm_hall, 0.065, 0.065, 0.05, segs=10, center=(mx + inw * 0.045, my, z_spring + arch_r + 0.02), rot=(0, math.radians(90), 0), mat_idx=1)
 
-# Interior Entrance Wall Luxury Wainscoting & 4 Brass Sconces flanking the inside of Dragon-Phoenix Gate (Y = -13.18)!
+# Interior Entrance Wall Luxury Baseboard, Dado & Crown Cornice (flanking Dragon-Phoenix Gate Y = -13.18; pilasters, sconces, portraits & consoles built in Section 3H!)
 for side_sign in (-1.0, 1.0):
     _bm_add_box(bm_hall, (7.30, 0.12, 0.28), (side_sign * 5.45, -13.18, 0.14), mat_idx=0)
     _bm_add_box(bm_hall, (7.30, 0.14, 0.055), (side_sign * 5.45, -13.18, 1.06), mat_idx=1)
     _bm_add_box(bm_hall, (7.30, 0.16, 0.12), (side_sign * 5.45, -13.18, 4.46), mat_idx=0)
     _bm_add_box(bm_hall, (7.20, 0.06, 0.04), (side_sign * 5.45, -13.12, 4.42), mat_idx=3)
-    for gx_s in (3.2, 6.2):
-        sx = side_sign * gx_s
-        _bm_add_cyl(bm_hall, 0.08, 0.08, 0.035, segs=10, center=(sx, -13.12, 2.68), rot=(math.radians(90), 0, 0), mat_idx=1)
-        _bm_add_lathe(bm_hall, [(0.035, 2.68), (0.065, 2.84), (0.042, 2.95), (0.008, 2.96)], segs=10, center=(sx, -13.00, 0.0), mat_idx=2)
 
 # Rear Stage Wing Gold Cornice & Illuminated Crown Arch Frames behind BOTH Left & Right LED Screens (Y = +11.80)!
 _bm_add_box(bm_hall, (18.4, 0.18, 0.14), (0.0, 11.88, 4.94), mat_idx=1)
@@ -859,14 +858,6 @@ if proto_floral_mesh:
         fl_w.scale = (1.05, 0.85, 0.95)
         col_fl.objects.link(fl_w)
 
-    # 4. 2 Interior Dragon-Phoenix Gate Top Floral Swags (Y = -13.05, Z = 4.25)
-    for side_idx, sx in enumerate((-3.20, 3.20)):
-        fl_g = bpy.data.objects.new(f"Hall_InteriorGate_Rose_{side_idx+1}", proto_floral_mesh)
-        fl_g.location = (sx, -13.02, 4.22)
-        fl_g.scale = (0.92, 0.75, 0.82)
-        fl_g.rotation_euler = (math.radians(-45.0), 0.0, 0.0)
-        col_fl.objects.link(fl_g)
-
 if proto_chandelier_mesh:
     # 4 Extra Hanging Crystal Chandeliers illuminating the Stage Side Wings & Rear Hall Corners!
     for idx_c, (cx, cy, cz) in enumerate([(-6.40, 5.20, 4.18), (6.40, 5.20, 4.18), (-6.40, -11.95, 4.18), (6.40, -11.95, 4.18)]):
@@ -907,9 +898,10 @@ build_imperial_gate_dragon(y_gate=-13.50, collection=col_ent, shared_mats=shared
 build_imperial_gate_phoenix(y_gate=-13.50, collection=col_ent, shared_mats=shared_gate_mats)
 retint_center_arch_garland_white()
 
-# ==================== 3H. ARCHITECTURALLY ACCURATE GALLERY EASELS & 5-STAR PHOTOBOOTH STUDIO ====================
+# ==================== 3H. ARCHITECTURALLY ACCURATE GALLERY EASELS, 5-STAR PHOTOBOOTH & INTERIOR ENTRANCE GALLERY WALL ====================
 fix_all_venue_easels_and_piclights()
 build_luxury_photobooth_studio(new_mats=new_mats, proto_floral_mesh=proto_floral_mesh)
+build_interior_entrance_gallery_wall(new_mats=new_mats, proto_floral_mesh=proto_floral_mesh)
 
 
 # ==================== 4. MOBILE VRAM NORMAL-MAP DOWNSCALE & GLB EXPORT ====================
