@@ -5,12 +5,15 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\MetaverseDjTrack;
 use App\Services\Metaverse\MetaverseDjMusicService;
+use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Http\Response;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdminMetaverseMusicController extends Controller
 {
@@ -19,7 +22,7 @@ class AdminMetaverseMusicController extends Controller
     ) {}
 
     /**
-     * Trang quản trị danh sách nhạc DJ & Nhạc nền Đám Cưới 3D (hỗ trợ nhiều bài dài hàng tiếng).
+     * Trang quản trị danh sách nhạc DJ & Nhạc nền Đám Cưới 3D (lưu trữ an toàn trong storage/app/private/metaverse/dj-tracks).
      */
     public function index(): View
     {
@@ -37,6 +40,7 @@ class AdminMetaverseMusicController extends Controller
             'total_count' => $tracks->count(),
             'active_count' => $activeTracks->count(),
             'dj_count' => $activeTracks->whereIn('category', [MetaverseDjTrack::CATEGORY_DJ_PARTY, MetaverseDjTrack::CATEGORY_BOTH])->count(),
+            'private_count' => $tracks->filter(static fn (MetaverseDjTrack $t): bool => $t->isPrivateStoragePath())->count(),
             'total_duration_seconds' => $totalActiveSec,
             'total_duration_human' => $this->formatHumanHours($totalActiveSec),
         ];
@@ -45,13 +49,14 @@ class AdminMetaverseMusicController extends Controller
     }
 
     /**
-     * Tải lên 1 hoặc nhiều file nhạc (MP3 / M4A / OGG / WAV / AAC — tối đa 150MB/file cho set DJ nonstop dài hàng tiếng).
+     * Tải lên 1 hoặc nhiều file nhạc (MP3 / M4A / MP4 / WAV / OGG / AAC — tối đa 300MB/file),
+     * lưu trữ tập trung trong storage/app/private/metaverse/dj-tracks (KHÔNG public ra ngoài).
      */
     public function storeUpload(Request $request): RedirectResponse
     {
         $validated = $request->validate([
             'audio_files' => ['required', 'array', 'min:1', 'max:20'],
-            'audio_files.*' => ['required', 'file', 'mimes:mp3,wav,ogg,m4a,aac,webm', 'max:153600'],
+            'audio_files.*' => array_merge(['required'], $this->audioFileValidationRules()),
             'artist' => ['nullable', 'string', 'max:160'],
             'category' => ['required', Rule::in([
                 MetaverseDjTrack::CATEGORY_DJ_PARTY,
@@ -63,8 +68,7 @@ class AdminMetaverseMusicController extends Controller
             'durations.*' => ['nullable', 'integer', 'min:5', 'max:86400'],
         ], [
             'audio_files.required' => 'Vui lòng chọn ít nhất 1 tệp âm thanh để tải lên.',
-            'audio_files.*.mimes' => 'Chỉ hỗ trợ định dạng âm thanh MP3, WAV, OGG, M4A, AAC.',
-            'audio_files.*.max' => 'Mỗi tệp nhạc không được vượt quá 150MB.',
+            'audio_files.*.max' => 'Mỗi tệp nhạc không được vượt quá 300MB.',
         ]);
 
         $maxOrder = (int) MetaverseDjTrack::query()->max('sort_order');
@@ -72,7 +76,7 @@ class AdminMetaverseMusicController extends Controller
         $added = 0;
 
         foreach ($request->file('audio_files', []) as $idx => $file) {
-            if (! $file || ! $file->isValid()) {
+            if (! $file instanceof UploadedFile || ! $file->isValid()) {
                 continue;
             }
             $origName = pathinfo((string) $file->getClientOriginalName(), PATHINFO_FILENAME);
@@ -81,9 +85,7 @@ class AdminMetaverseMusicController extends Controller
                 $cleanTitle = 'Bản nhạc DJ #'.($maxOrder + 1);
             }
 
-            $ext = strtolower((string) ($file->getClientOriginalExtension() ?: 'mp3'));
-            $safeFilename = date('Ymd_His').'_'.Str::random(6).'_'.Str::slug(Str::limit($cleanTitle, 60, '')).'.'.$ext;
-            $storedPath = $file->storeAs('metaverse/dj-tracks', $safeFilename, 'public');
+            $storedPath = $this->storePrivateAudioFile($file, $cleanTitle);
 
             $durSec = isset($durations[$idx]) && (int) $durations[$idx] >= 5
                 ? (int) $durations[$idx]
@@ -107,11 +109,11 @@ class AdminMetaverseMusicController extends Controller
         $this->djMusic->clearPlaylistCache();
 
         return redirect()->route('admin.metaverse_music.index')
-            ->with('success', "Đã tải lên thành công {$added} bản nhạc vào danh sách phát DJ 3D!");
+            ->with('success', "Đã tải lên an toàn {$added} bản nhạc vào kho Private Storage DJ 3D!");
     }
 
     /**
-     * Thêm bài nhạc / Set DJ Nonstop dài hàng tiếng từ Link MP3 trực tiếp hoặc Link YouTube.
+     * Thêm bài nhạc / Set DJ Nonstop dài hàng tiếng từ Link trực tiếp hoặc Link YouTube.
      */
     public function storeUrl(Request $request): RedirectResponse
     {
@@ -128,7 +130,7 @@ class AdminMetaverseMusicController extends Controller
             'bpm' => ['nullable', 'integer', 'min:60', 'max:200'],
         ], [
             'title.required' => 'Vui lòng nhập tên bài hát hoặc tên Set nhạc DJ.',
-            'external_url.required' => 'Vui lòng dán đường dẫn MP3 trực tiếp hoặc link YouTube.',
+            'external_url.required' => 'Vui lòng dán đường dẫn nhạc trực tiếp hoặc link YouTube.',
             'external_url.url' => 'Đường dẫn nhạc không đúng định dạng URL hợp lệ.',
         ]);
 
@@ -158,6 +160,10 @@ class AdminMetaverseMusicController extends Controller
             ->with('success', 'Đã thêm bản nhạc mới vào danh sách phát DJ 3D!');
     }
 
+    /**
+     * Cập nhật thông tin bài nhạc và hỗ trợ thay thế trực tiếp file nhạc mới (.mp3 / .m4a / .mp4) vào kho Private Storage
+     * đồng thời tự động xóa sạch file cũ để không gây rác bộ nhớ.
+     */
     public function update(Request $request, int $id): RedirectResponse
     {
         $track = MetaverseDjTrack::findOrFail($id);
@@ -171,21 +177,41 @@ class AdminMetaverseMusicController extends Controller
                 MetaverseDjTrack::CATEGORY_BOTH,
             ])],
             'duration_input' => ['nullable', 'string', 'max:20'],
+            'replacement_duration' => ['nullable', 'integer', 'min:5', 'max:86400'],
             'bpm' => ['nullable', 'integer', 'min:60', 'max:200'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
             'external_url' => ['nullable', 'url', 'max:1000'],
+            'replacement_file' => array_merge(['nullable'], $this->audioFileValidationRules()),
+        ], [
+            'replacement_file.max' => 'Tệp nhạc thay thế không được vượt quá 300MB.',
         ]);
+
+        $fallbackDur = isset($validated['replacement_duration']) && (int) $validated['replacement_duration'] >= 5
+            ? (int) $validated['replacement_duration']
+            : (int) $track->duration_seconds;
 
         $updateData = [
             'title' => trim((string) $validated['title']),
             'artist' => trim((string) ($validated['artist'] ?? '')) ?: 'DJ Mây Hẹn',
             'category' => $validated['category'],
-            'duration_seconds' => MetaverseDjTrack::parseDurationInput($validated['duration_input'] ?? null, (int) $track->duration_seconds),
+            'duration_seconds' => MetaverseDjTrack::parseDurationInput($validated['duration_input'] ?? null, $fallbackDur),
             'bpm' => (int) ($validated['bpm'] ?? $track->bpm),
             'sort_order' => isset($validated['sort_order']) ? (int) $validated['sort_order'] : (int) $track->sort_order,
         ];
 
-        if ($track->source_type !== MetaverseDjTrack::SOURCE_UPLOAD && ! empty($validated['external_url'])) {
+        $replacement = $request->file('replacement_file');
+        if ($replacement instanceof UploadedFile && $replacement->isValid()) {
+            $newStoredPath = $this->storePrivateAudioFile($replacement, $updateData['title']);
+            // Dọn sạch file cũ trong storage/app/private trước khi gán file mới để tránh rác
+            $this->djMusic->deleteStoredAudioFile($track);
+            $updateData['source_type'] = MetaverseDjTrack::SOURCE_UPLOAD;
+            $updateData['audio_path'] = $newStoredPath;
+            $updateData['external_url'] = null;
+            $updateData['youtube_id'] = null;
+            if (isset($validated['replacement_duration']) && (int) $validated['replacement_duration'] >= 5) {
+                $updateData['duration_seconds'] = (int) $validated['replacement_duration'];
+            }
+        } elseif ($track->source_type !== MetaverseDjTrack::SOURCE_UPLOAD && ! empty($validated['external_url'])) {
             $url = trim((string) $validated['external_url']);
             $ytId = MetaverseDjTrack::extractYoutubeId($url);
             $updateData['external_url'] = $url;
@@ -198,6 +224,20 @@ class AdminMetaverseMusicController extends Controller
 
         return redirect()->route('admin.metaverse_music.index')
             ->with('success', "Đã cập nhật bài \"{$track->title}\".");
+    }
+
+    /**
+     * Nghe thử nhạc bảo mật trong trang Quản Trị (chuẩn HTTP 206 Byte-Range, chỉ Admin đã đăng nhập được phép đọc).
+     */
+    public function stream(Request $request, int $id): StreamedResponse|Response
+    {
+        $track = MetaverseDjTrack::findOrFail($id);
+
+        if ($request->hasSession()) {
+            $request->session()->save();
+        }
+
+        return $this->djMusic->streamTrackResponse($track, $request);
     }
 
     public function toggle(int $id): RedirectResponse
@@ -241,19 +281,112 @@ class AdminMetaverseMusicController extends Controller
         $track = MetaverseDjTrack::findOrFail($id);
         $title = $track->title;
 
-        // Xóa tệp nhạc do Admin tải lên trong storage (không xóa tài nguyên tĩnh dùng chung trong /assets/)
-        if ($track->source_type === MetaverseDjTrack::SOURCE_UPLOAD
-            && ! empty($track->audio_path)
-            && ! str_starts_with($track->audio_path, '/')
-            && ! str_starts_with($track->audio_path, 'http')) {
-            Storage::disk('public')->delete($track->audio_path);
-        }
+        // Xóa sạch tệp nhạc trong storage/app/private (không chạm tài nguyên tĩnh dùng chung trong /assets/)
+        $this->djMusic->deleteStoredAudioFile($track);
 
         $track->delete();
         $this->djMusic->clearPlaylistCache();
 
         return redirect()->route('admin.metaverse_music.index')
-            ->with('success', "Đã xóa bài \"{$title}\" khỏi danh sách nhạc DJ 3D.");
+            ->with('success', "Đã xóa bài \"{$title}\" và dọn sạch tệp khỏi kho Private Storage.");
+    }
+
+    /**
+     * Quy tắc kiểm duyệt tệp âm thanh/video DJ (.mp3, .m4a, .mp4, .wav, .ogg, .aac, .webm),
+     * tương thích hoàn hảo với M4A/MP4 từ mọi trình biên tập và chặn tuyệt đối tệp mã độc giả mạo đuôi.
+     *
+     * @return array<int, mixed>
+     */
+    protected function audioFileValidationRules(): array
+    {
+        return [
+            'file',
+            'max:307200',
+            static function (string $attribute, mixed $value, Closure $fail): void {
+                if (! $value instanceof UploadedFile) {
+                    $fail('Tệp tải lên không hợp lệ.');
+
+                    return;
+                }
+
+                $ext = strtolower((string) $value->getClientOriginalExtension());
+                if (! in_array($ext, MetaverseDjTrack::ALLOWED_EXTENSIONS, true)) {
+                    $fail('Chỉ hỗ trợ định dạng MP3, M4A, MP4, WAV, OGG, AAC, WEBM.');
+
+                    return;
+                }
+
+                $detectedMime = strtolower((string) ($value->getMimeType() ?: ''));
+                $clientMime = strtolower((string) ($value->getClientMimeType() ?: ''));
+
+                $blockedMimes = [
+                    'text/html',
+                    'text/x-php',
+                    'application/x-php',
+                    'application/x-httpd-php',
+                    'application/javascript',
+                    'text/javascript',
+                    'image/svg+xml',
+                    'application/x-executable',
+                    'application/x-dosexec',
+                    'application/x-sh',
+                ];
+                if (in_array($detectedMime, $blockedMimes, true) || in_array($clientMime, $blockedMimes, true)) {
+                    $fail('Tệp tải lên không đúng định dạng âm thanh/video an toàn.');
+
+                    return;
+                }
+
+                $allowedPrefixes = [
+                    'audio/',
+                    'video/mp4',
+                    'video/webm',
+                    'video/quicktime',
+                    'application/mp4',
+                    'application/ogg',
+                    'application/octet-stream',
+                ];
+
+                $matchesAllowed = static function (string $mime) use ($allowedPrefixes): bool {
+                    foreach ($allowedPrefixes as $prefix) {
+                        if (str_starts_with($mime, $prefix)) {
+                            return true;
+                        }
+                    }
+
+                    return false;
+                };
+
+                if ($matchesAllowed($detectedMime)) {
+                    return;
+                }
+
+                if (in_array($detectedMime, ['', 'inode/x-empty', 'application/x-empty'], true) && $matchesAllowed($clientMime)) {
+                    return;
+                }
+
+                $fail('Nội dung tệp không khớp định dạng âm thanh/video hợp lệ (.mp3, .m4a, .mp4, .wav, .ogg, .aac).');
+            },
+        ];
+    }
+
+    /**
+     * Lưu tệp nhạc tập trung vào 1 thư mục duy nhất: storage/app/private/metaverse/dj-tracks/
+     */
+    protected function storePrivateAudioFile(UploadedFile $file, string $title): string
+    {
+        $ext = strtolower((string) ($file->getClientOriginalExtension() ?: 'mp3'));
+        if (! in_array($ext, MetaverseDjTrack::ALLOWED_EXTENSIONS, true)) {
+            $ext = 'mp3';
+        }
+        $slug = Str::slug(Str::limit($title, 60, ''));
+        $safeFilename = date('Ymd_His').'_'.Str::random(6).'_'.($slug !== '' ? $slug : 'dj-track').'.'.$ext;
+
+        return (string) $file->storeAs(
+            MetaverseDjTrack::PRIVATE_DIR,
+            $safeFilename,
+            MetaverseDjTrack::PRIVATE_DISK
+        );
     }
 
     protected function formatHumanHours(int $totalSeconds): string

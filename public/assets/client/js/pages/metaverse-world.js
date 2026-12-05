@@ -109,6 +109,8 @@ if (root && bootstrapEl) {
     const djGoStageBtn = root.querySelector('[data-mv-dj-go-stage]');
     const djStopDanceBtn = root.querySelector('[data-mv-dj-stop-dance]');
     const djDeckDrawerEl = root.querySelector('[data-mv-dj-deck-drawer]');
+    const djPermNoteEl = root.querySelector('[data-mv-dj-perm-note]');
+    const djListHintEl = root.querySelector('[data-mv-dj-list-hint]');
     const djNowBadgeEl = root.querySelector('[data-mv-dj-now-badge]');
     const djTotalMetaEl = root.querySelector('[data-mv-dj-total-meta]');
     const djNowTitleEl = root.querySelector('[data-mv-dj-now-title]');
@@ -117,7 +119,9 @@ if (root && bootstrapEl) {
     const djSeekEl = root.querySelector('[data-mv-dj-seek]');
     const djCurTimeEl = root.querySelector('[data-mv-dj-cur-time]');
     const djDurTimeEl = root.querySelector('[data-mv-dj-dur-time]');
+    const djPrevBtn = root.querySelector('[data-mv-dj-prev]');
     const djPlayToggleBtn = root.querySelector('[data-mv-dj-play-toggle]');
+    const djNextBtn = root.querySelector('[data-mv-dj-next]');
     const djVolEl = root.querySelector('[data-mv-dj-vol]');
     const djPlaylistEl = root.querySelector('[data-mv-dj-playlist]');
     const djYtHostEl = root.querySelector('[data-mv-dj-yt-host]');
@@ -472,10 +476,36 @@ if (root && bootstrapEl) {
         duckFactor: 1.0,
         scrubbing: false,
         audioEl: null,
+        loadedTrackId: null,
+        pendingSeekSec: null,
+        lastSeekAppliedAtMs: 0,
+        lastUserActionAtMs: 0,
         ytIframeEl: null,
         ytLoadedId: null,
         lastSyncAnchorLocalMs: Date.now(),
         lastSyncPosSec: 0,
+    };
+
+    const canControlDjDeck = () => {
+        if (typeof djAudioState.snapshot?.can_control === 'boolean' && session) {
+            return djAudioState.snapshot.can_control;
+        }
+        if (session) {
+            return Boolean(
+                session.can_control_dj_deck
+                || session.is_vip
+                || ['vip', 'host', 'cohost'].includes(String(session.role || ''))
+            );
+        }
+        return Boolean(djAudioState.snapshot?.can_control);
+    };
+
+    const resolveDjTrackStreamUrl = (track) => {
+        if (!track) return '';
+        if (track.has_stream && config.endpoints?.dj_deck_stream_base && session?.access_token) {
+            return `${config.endpoints.dj_deck_stream_base}/${encodeURIComponent(track.id)}?token=${encodeURIComponent(session.access_token)}`;
+        }
+        return track.url || '';
     };
 
     const sendDjYtCmd = (func, args = []) => {
@@ -529,12 +559,94 @@ if (root && bootstrapEl) {
         const snap = djAudioState.snapshot;
         if (!snap || !snap.current_track) return 0;
         const dur = Math.max(15, Number(snap.current_track.duration_seconds || 210));
+        const a = djAudioState.audioEl;
+        // Khi trình duyệt đang phát đúng bài hiện tại, ưu tiên đồng hồ âm thanh thực tế để thanh tua chạy mượt 100%
+        if (
+            a
+            && djAudioState.soundEnabled
+            && djAudioState.loadedTrackId === Number(snap.track_id || 0)
+            && a.readyState >= 2
+            && !a.seeking
+            && Number.isFinite(a.currentTime)
+            && ((snap.is_playing && !a.paused) || (!snap.is_playing && a.paused && Math.abs(a.currentTime - djAudioState.lastSyncPosSec) < 3.5))
+        ) {
+            return Math.min(dur, Math.max(0, a.currentTime));
+        }
         if (!snap.is_playing) return Math.min(dur, Math.max(0, djAudioState.lastSyncPosSec));
         const dt = Math.max(0, (Date.now() - djAudioState.lastSyncAnchorLocalMs) / 1000);
         return Math.min(dur, Math.max(0, djAudioState.lastSyncPosSec + dt));
     };
 
-    const syncDjAudioPlayback = (forceSeek = false) => {
+    const getSeekableEndSec = (a) => {
+        if (!a || !a.seekable || a.seekable.length === 0) return 0;
+        try {
+            return Number(a.seekable.end(a.seekable.length - 1) || 0);
+        } catch {
+            return 0;
+        }
+    };
+
+    const applySafeDjSeek = (a, rawTargetSec) => {
+        if (!a || a.readyState < 1 || a.seeking) {
+            djAudioState.pendingSeekSec = Math.max(0, Number(rawTargetSec || 0));
+            return false;
+        }
+        const seekEnd = getSeekableEndSec(a);
+        const mediaDur = Number.isFinite(a.duration) && a.duration > 1 ? a.duration : seekEnd;
+        const maxBound = Math.max(0, (mediaDur > 1 ? mediaDur : seekEnd) - 0.5);
+        // Nếu server/trình duyệt chưa báo vùng seekable hợp lệ cho vị trí mong muốn -> hoãn tới khi canplay, KHÔNG bao giờ ép nhảy về 0!
+        if (rawTargetSec > 1.5 && seekEnd < Math.min(rawTargetSec, 5)) {
+            djAudioState.pendingSeekSec = Math.max(0, Number(rawTargetSec || 0));
+            return false;
+        }
+        const clamped = Math.max(0, Math.min(maxBound, Number(rawTargetSec || 0)));
+        if (Math.abs((a.currentTime || 0) - clamped) < 0.65) {
+            djAudioState.pendingSeekSec = null;
+            return true;
+        }
+        djAudioState.lastSeekAppliedAtMs = Date.now();
+        djAudioState.pendingSeekSec = null;
+        try {
+            a.currentTime = clamped;
+            return true;
+        } catch {
+            return false;
+        }
+    };
+
+    const ensureDjAudioElement = () => {
+        if (djAudioState.audioEl) return djAudioState.audioEl;
+        const a = document.createElement('audio');
+        a.preload = 'metadata';
+        a.playsInline = true;
+
+        const handleReady = () => {
+            const snap = djAudioState.snapshot;
+            if (!snap || djAudioState.loadedTrackId !== Number(snap.track_id || 0)) return;
+            if (djAudioState.pendingSeekSec !== null) {
+                const liveTarget = snap.is_playing
+                    ? Math.max(djAudioState.pendingSeekSec, djAudioState.lastSyncPosSec + Math.max(0, (Date.now() - djAudioState.lastSyncAnchorLocalMs) / 1000))
+                    : djAudioState.pendingSeekSec;
+                applySafeDjSeek(a, liveTarget);
+            }
+            applyDjVolumeNow();
+            if (djAudioState.soundEnabled && snap.is_playing && a.paused) {
+                a.play().catch(() => {});
+            }
+        };
+
+        a.addEventListener('loadedmetadata', handleReady);
+        a.addEventListener('canplay', handleReady);
+        a.addEventListener('ended', () => {
+            if (!syncStopped) scheduleNextSync(100);
+        });
+        djAudioState.audioEl = a;
+        return a;
+    };
+
+    const syncDjAudioPlayback = (opts = false) => {
+        const forceSeek = typeof opts === 'boolean' ? opts : Boolean(opts?.forceSeek);
+        const fromTogglePlay = typeof opts === 'object' && Boolean(opts?.fromTogglePlay);
         const snap = djAudioState.snapshot;
         const track = snap?.current_track || null;
         if (!snap?.has_tracks || !track) {
@@ -546,7 +658,12 @@ if (root && bootstrapEl) {
         }
 
         viewer?.setExternalAudioActive(true);
-        const targetPos = estimateLiveDeckPosSec();
+        const serverTargetPos = Math.max(
+            0,
+            snap.is_playing
+                ? djAudioState.lastSyncPosSec + Math.max(0, (Date.now() - djAudioState.lastSyncAnchorLocalMs) / 1000)
+                : djAudioState.lastSyncPosSec
+        );
         const shouldPlay = Boolean(snap.is_playing) && djAudioState.soundEnabled;
 
         if (track.source_type === 'youtube' && track.youtube_id) {
@@ -559,7 +676,7 @@ if (root && bootstrapEl) {
             if (djAudioState.ytLoadedId !== track.youtube_id && djYtHostEl) {
                 djYtHostEl.innerHTML = '';
                 const vid = encodeURIComponent(track.youtube_id);
-                const startSec = Math.max(0, Math.floor(targetPos));
+                const startSec = Math.max(0, Math.floor(serverTargetPos));
                 const origin = encodeURIComponent(window.location.origin);
                 const iframe = document.createElement('iframe');
                 iframe.src = `https://www.youtube.com/embed/${vid}?autoplay=${shouldPlay ? 1 : 0}&start=${startSec}&controls=0&playsinline=1&rel=0&enablejsapi=1&origin=${origin}`;
@@ -573,8 +690,8 @@ if (root && bootstrapEl) {
                 djAudioState.ytIframeEl = iframe;
                 djAudioState.ytLoadedId = track.youtube_id;
             } else if (djAudioState.ytIframeEl) {
-                if (forceSeek) {
-                    sendDjYtCmd('seekTo', [Math.floor(targetPos), true]);
+                if (forceSeek && !fromTogglePlay) {
+                    sendDjYtCmd('seekTo', [Math.floor(serverTargetPos), true]);
                 }
                 sendDjYtCmd(shouldPlay ? 'playVideo' : 'pauseVideo');
                 applyDjVolumeNow();
@@ -583,39 +700,58 @@ if (root && bootstrapEl) {
             return;
         }
 
-        // Direct MP3 / M4A / WAV / OGG Track
+        // Private Storage HTTP 206 Byte-Range Stream / Direct MP3 / M4A / MP4 / WAV / OGG Track
         stopDjYoutubeAudio();
-        if (!djAudioState.audioEl) {
-            const a = document.createElement('audio');
-            a.preload = 'auto';
-            a.crossOrigin = 'anonymous';
-            djAudioState.audioEl = a;
+        const streamUrl = resolveDjTrackStreamUrl(track);
+        if (!streamUrl) {
+            updateAudioChipLabel();
+            return;
         }
-        const a = djAudioState.audioEl;
-        const resolvedUrl = new URL(track.url, window.location.origin).href;
-        const trackChanged = a.dataset.trackUrl !== resolvedUrl;
+
+        // Chỉ tải dữ liệu âm thanh lớn khi người dùng đã bật loa (tránh tải ngầm 69MB khi đang tắt tiếng)
+        if (!djAudioState.soundEnabled && djAudioState.loadedTrackId !== Number(track.id)) {
+            updateAudioChipLabel();
+            return;
+        }
+
+        const a = ensureDjAudioElement();
+        const trackIdNum = Number(track.id || 0);
+        const trackChanged = djAudioState.loadedTrackId !== trackIdNum;
+
         if (trackChanged) {
-            a.dataset.trackUrl = resolvedUrl;
-            a.src = resolvedUrl;
-            a.addEventListener('loadedmetadata', () => {
-                const dur = Number.isFinite(a.duration) && a.duration > 1 ? a.duration : targetPos + 10;
-                const clamped = Math.max(0, Math.min(dur - 0.5, estimateLiveDeckPosSec()));
-                try { a.currentTime = clamped; } catch {}
-                if (djAudioState.soundEnabled && djAudioState.snapshot?.is_playing) {
-                    a.play().catch(() => {});
+            djAudioState.loadedTrackId = trackIdNum;
+            djAudioState.pendingSeekSec = serverTargetPos > 1.2 ? serverTargetPos : null;
+            djAudioState.lastSeekAppliedAtMs = Date.now();
+            a.preload = 'auto';
+            a.src = streamUrl;
+            a.load();
+        } else if (a.readyState >= 1 && !a.seeking) {
+            const drift = Math.abs((a.currentTime || 0) - serverTargetPos);
+            const cooldownElapsed = (Date.now() - djAudioState.lastSeekAppliedAtMs) > 4500;
+            const hasFullRangeSeek = getSeekableEndSec(a) > 5;
+
+            if (fromTogglePlay) {
+                // TẠM DỪNG -> PHÁT TIẾP: Tuyệt đối KHÔNG gọi currentTime nếu đang ở đúng đoạn vừa dừng (chống giật lặp đoạn đầu 100%!)
+                if (shouldPlay && drift > 5.0 && hasFullRangeSeek) {
+                    applySafeDjSeek(a, serverTargetPos);
                 }
-            }, { once: true });
-        } else if (a.readyState >= 1) {
-            const drift = Math.abs((a.currentTime || 0) - targetPos);
-            if (forceSeek || drift > 2.2) {
-                const dur = Number.isFinite(a.duration) && a.duration > 1 ? a.duration : targetPos + 10;
-                try { a.currentTime = Math.max(0, Math.min(dur - 0.5, targetPos)); } catch {}
+            } else if (forceSeek) {
+                // Tua tường minh (seek) hoặc vừa đổi bài từ máy khác
+                applySafeDjSeek(a, serverTargetPos);
+            } else if (shouldPlay && drift > 6.5 && cooldownElapsed && hasFullRangeSeek) {
+                // Chỉ bù lệch nhẹ khi lệch quá 6.5 giây và máy chủ hỗ trợ Byte-Range đầy đủ
+                applySafeDjSeek(a, serverTargetPos);
             }
         }
+
         applyDjVolumeNow();
         if (shouldPlay) {
-            a.play().catch(() => {});
-        } else {
+            // Nếu đang chờ seek tới đoạn giữa bài mới load, đợi loadedmetadata seek xong rồi mới play (tránh lọt 0.1s đầu bài!)
+            const waitingInitialSeek = djAudioState.pendingSeekSec !== null && a.readyState < 1;
+            if (!waitingInitialSeek && a.paused) {
+                a.play().catch(() => {});
+            }
+        } else if (!a.paused) {
             a.pause();
         }
         updateAudioChipLabel();
@@ -624,6 +760,24 @@ if (root && bootstrapEl) {
     const renderDjDeckUi = () => {
         const snap = djAudioState.snapshot;
         const track = snap?.current_track || null;
+        const allowed = canControlDjDeck();
+
+        if (djPermNoteEl) {
+            djPermNoteEl.classList.toggle('is-vip', allowed);
+            djPermNoteEl.textContent = allowed
+                ? '👑 Quyền VIP / Chủ Tiệc — Bạn có thể đổi bài, tạm dừng và tua nhạc đồng bộ cho cả sảnh.'
+                : '🔒 Chỉ khách có mã VIP hoặc Chủ tiệc mới có quyền đổi bài & tua nhạc. Bạn vẫn nghe đồng bộ và tự chỉnh âm lượng cá nhân.';
+        }
+        if (djListHintEl) {
+            djListHintEl.textContent = allowed
+                ? 'Bấm bài bất kỳ để đổi nhạc cho cả sảnh'
+                : 'Chỉ Mã VIP / Chủ tiệc được đổi bài';
+        }
+        if (djPrevBtn) djPrevBtn.disabled = !allowed;
+        if (djPlayToggleBtn) djPlayToggleBtn.disabled = !allowed;
+        if (djNextBtn) djNextBtn.disabled = !allowed;
+        if (djSeekEl) djSeekEl.disabled = !allowed;
+
         if (djTotalMetaEl) {
             djTotalMetaEl.textContent = snap?.has_tracks
                 ? `${snap.total_tracks || djAudioState.playlist.length} bài • ${snap.total_duration_formatted || '00:00'}`
@@ -663,7 +817,7 @@ if (root && bootstrapEl) {
         }
 
         if (djPlaylistEl) {
-            const sig = `${track?.id || 0}|${djAudioState.playlist.map((t) => `${t.id}:${t.title}:${t.duration_seconds}`).join(',')}`;
+            const sig = `${allowed ? 1 : 0}|${track?.id || 0}|${djAudioState.playlist.map((t) => `${t.id}:${t.title}:${t.duration_seconds}:${t.format || ''}`).join(',')}`;
             if (sig !== djAudioState.lastPlaylistSig) {
                 djAudioState.lastPlaylistSig = sig;
                 djPlaylistEl.innerHTML = '';
@@ -677,14 +831,15 @@ if (root && bootstrapEl) {
                         const isCur = track && Number(track.id) === Number(item.id);
                         const btn = document.createElement('button');
                         btn.type = 'button';
-                        btn.className = `mayhen_mv_dj_track_item${isCur ? ' is-playing' : ''}`;
+                        btn.className = `mayhen_mv_dj_track_item${isCur ? ' is-playing' : ''}${allowed ? '' : ' is-locked'}`;
+                        btn.setAttribute('aria-disabled', allowed ? 'false' : 'true');
 
                         const info = document.createElement('div');
                         info.className = 'mayhen_mv_dj_track_info';
                         const strong = document.createElement('strong');
                         strong.textContent = `${isCur ? '▶ ' : `${idx + 1}. `}${item.title}`;
                         const small = document.createElement('small');
-                        const srcTag = item.source_type === 'youtube' ? 'YouTube' : 'Audio';
+                        const srcTag = item.source_type === 'youtube' ? 'YouTube' : (item.format || 'Audio');
                         small.textContent = `${item.artist || 'DJ Mây Hẹn'} • ${srcTag}`;
                         info.append(strong, small);
 
@@ -694,6 +849,10 @@ if (root && bootstrapEl) {
 
                         btn.append(info, durSpan);
                         btn.addEventListener('click', () => {
+                            if (!canControlDjDeck()) {
+                                showWorldToast('🔒 Chỉ khách có mã VIP hoặc Chủ tiệc mới có quyền đổi bài & tua nhạc!');
+                                return;
+                            }
                             djAudioState.soundEnabled = true;
                             sendDjDeckAction('select', { track_id: item.id, position_sec: 0 });
                         });
@@ -706,18 +865,31 @@ if (root && bootstrapEl) {
 
     const applyDjDeckSnapshot = (snap, fromUserAction = false) => {
         if (!snap || typeof snap !== 'object') return;
+        const incomingRev = Number(snap.revision || 0);
+        // Bỏ qua các gói /sync đến trễ mang revision cũ hơn thao tác vừa thực hiện (tránh nhảy giật ngược!)
+        if (!fromUserAction && djAudioState.lastRevision > 0 && incomingRev < djAudioState.lastRevision) {
+            return;
+        }
+
         const prevRev = djAudioState.lastRevision;
         const prevTrackId = djAudioState.lastTrackId;
         djAudioState.snapshot = snap;
         if (Array.isArray(snap.playlist)) {
             djAudioState.playlist = snap.playlist;
         }
-        djAudioState.lastSyncPosSec = Number(snap.position_sec || 0);
-        djAudioState.lastSyncAnchorLocalMs = Date.now();
 
-        const revChanged = Number(snap.revision || 0) !== prevRev;
+        const revChanged = prevRev >= 0 && incomingRev !== prevRev;
         const trackChanged = Number(snap.track_id || 0) !== prevTrackId;
-        djAudioState.lastRevision = Number(snap.revision || 0);
+        const lastAction = String(snap.last_action || '');
+        const isPlayToggleOnly = revChanged && !trackChanged && lastAction === 'toggle_play';
+        const isExplicitSeek = revChanged && !isPlayToggleOnly && ['seek', 'select', 'next', 'prev'].includes(lastAction);
+
+        if (fromUserAction || revChanged || trackChanged || (Date.now() - djAudioState.lastUserActionAtMs) > 2500) {
+            djAudioState.lastSyncPosSec = Number(snap.position_sec || 0);
+            djAudioState.lastSyncAnchorLocalMs = Date.now();
+        }
+
+        djAudioState.lastRevision = incomingRev;
         djAudioState.lastTrackId = Number(snap.track_id || 0);
 
         if (!fromUserAction && prevRev > 0 && revChanged && snap.updated_by_name && snap.updated_by_name !== session?.display_name && snap.current_track) {
@@ -725,11 +897,19 @@ if (root && bootstrapEl) {
         }
 
         renderDjDeckUi();
-        syncDjAudioPlayback(revChanged || trackChanged || fromUserAction);
+        syncDjAudioPlayback({
+            forceSeek: trackChanged || isExplicitSeek,
+            fromTogglePlay: isPlayToggleOnly,
+        });
     };
 
     const sendDjDeckAction = async (action, extra = {}) => {
+        if (!canControlDjDeck()) {
+            showWorldToast('🔒 Chỉ khách có mã VIP hoặc Chủ tiệc mới có quyền đổi nhạc, tạm dừng và tua nhạc!');
+            return;
+        }
         if (!config.endpoints?.dj_deck_control || !session?.access_token) return;
+        djAudioState.lastUserActionAtMs = Date.now();
         try {
             const res = await fetch(config.endpoints.dj_deck_control, {
                 method: 'POST',
@@ -764,7 +944,7 @@ if (root && bootstrapEl) {
         djDeckDrawerEl.hidden = false;
         if (!djAudioState.soundEnabled && djAudioState.snapshot?.has_tracks) {
             djAudioState.soundEnabled = true;
-            syncDjAudioPlayback(false);
+            syncDjAudioPlayback({ forceSeek: true });
         }
         renderDjDeckUi();
     };
@@ -777,24 +957,42 @@ if (root && bootstrapEl) {
     root.querySelector('[data-mv-close-dj-deck]')?.addEventListener('click', () => {
         if (djDeckDrawerEl) djDeckDrawerEl.hidden = true;
     });
-    root.querySelector('[data-mv-dj-prev]')?.addEventListener('click', () => {
+    djPrevBtn?.addEventListener('click', () => {
+        if (!canControlDjDeck()) {
+            showWorldToast('🔒 Chỉ khách có mã VIP hoặc Chủ tiệc mới có quyền đổi bài & tua nhạc!');
+            return;
+        }
         djAudioState.soundEnabled = true;
         sendDjDeckAction('prev');
     });
-    root.querySelector('[data-mv-dj-next]')?.addEventListener('click', () => {
+    djNextBtn?.addEventListener('click', () => {
+        if (!canControlDjDeck()) {
+            showWorldToast('🔒 Chỉ khách có mã VIP hoặc Chủ tiệc mới có quyền đổi bài & tua nhạc!');
+            return;
+        }
         djAudioState.soundEnabled = true;
         sendDjDeckAction('next');
     });
     djPlayToggleBtn?.addEventListener('click', () => {
+        if (!canControlDjDeck()) {
+            showWorldToast('🔒 Chỉ khách có mã VIP hoặc Chủ tiệc mới có quyền tạm dừng / phát tiếp nhạc DJ!');
+            return;
+        }
         djAudioState.soundEnabled = true;
-        sendDjDeckAction('toggle_play');
+        const curAudiblePos = estimateLiveDeckPosSec();
+        sendDjDeckAction('toggle_play', { position_sec: Math.round(curAudiblePos * 10) / 10 });
     });
     djSeekEl?.addEventListener('input', () => {
+        if (!canControlDjDeck()) return;
         djAudioState.scrubbing = true;
         if (djCurTimeEl) djCurTimeEl.textContent = fmtClockSec(djSeekEl.value);
     });
     djSeekEl?.addEventListener('change', () => {
         djAudioState.scrubbing = false;
+        if (!canControlDjDeck()) {
+            showWorldToast('🔒 Chỉ khách có mã VIP hoặc Chủ tiệc mới có quyền tua nhạc DJ!');
+            return;
+        }
         djAudioState.soundEnabled = true;
         sendDjDeckAction('seek', { position_sec: Number(djSeekEl.value || 0) });
     });
@@ -802,7 +1000,7 @@ if (root && bootstrapEl) {
         djAudioState.userVolume = Math.max(0, Math.min(1, Number(djVolEl.value || 70) / 100));
         if (djAudioState.userVolume > 0.01 && !djAudioState.soundEnabled) {
             djAudioState.soundEnabled = true;
-            syncDjAudioPlayback(false);
+            syncDjAudioPlayback({ forceSeek: true });
         } else {
             applyDjVolumeNow();
             updateAudioChipLabel();
@@ -1412,7 +1610,7 @@ if (root && bootstrapEl) {
                     subtitle: 'After-Party • Sân Khấu Mở Rộng • 15 Điệu Nhảy & Bàn Nhạc Chung',
                     paragraphs: [
                         `Sẵn sàng bùng nổ cùng đêm tiệc cưới của ${coupleTitle}! Bước lên sân khấu mở rộng và bấm "💃 Nhảy Ngẫu Nhiên" — mỗi người sẽ được chọn ngẫu nhiên 1 trong 15 điệu nhảy chuyên nghiệp!`,
-                        'Đặc biệt: Ai cũng có thể mở "🎧 Bàn Nhạc DJ" để đổi bài trong danh sách nhạc Admin cài sẵn hoặc tua đến đoạn cao trào!',
+                        'Đặc biệt: Khách có Mã VIP hoặc Chủ tiệc có thể mở "🎧 Bàn Nhạc DJ" để đổi bài trong danh sách nhạc hoặc tua đến đoạn cao trào!',
                     ],
                     buttons: [
                         { label: '💃 Lên Sân Khấu Nhảy Ngay', primary: true, onClick: () => { viewer?.walkOntoDjStage(); triggerRandomDance(); } },
@@ -2496,7 +2694,7 @@ if (root && bootstrapEl) {
     audioChipBtn?.addEventListener('click', () => {
         if (djAudioState.snapshot?.has_tracks) {
             djAudioState.soundEnabled = !djAudioState.soundEnabled;
-            syncDjAudioPlayback(false);
+            syncDjAudioPlayback({ forceSeek: djAudioState.soundEnabled });
             showWorldToast(djAudioState.soundEnabled
                 ? `🔊 Đang phát nhạc: ${djAudioState.snapshot?.current_track?.title || 'Playlist DJ'}`
                 : '🔇 Đã tắt tiếng nhạc DJ.');

@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Storage;
 
 class MetaverseDjTrack extends Model
 {
@@ -19,6 +20,13 @@ class MetaverseDjTrack extends Model
     public const SOURCE_URL = 'url';
 
     public const SOURCE_YOUTUBE = 'youtube';
+
+    public const PRIVATE_DISK = 'local';
+
+    public const PRIVATE_DIR = 'metaverse/dj-tracks';
+
+    /** @var array<int, string> */
+    public const ALLOWED_EXTENSIONS = ['mp3', 'm4a', 'mp4', 'wav', 'ogg', 'aac', 'webm'];
 
     protected $table = 'metaverse_dj_tracks';
 
@@ -61,6 +69,110 @@ class MetaverseDjTrack extends Model
             ->orderBy('id');
     }
 
+    public function isPrivateStoragePath(): bool
+    {
+        if ($this->source_type !== self::SOURCE_UPLOAD) {
+            return false;
+        }
+
+        $path = trim((string) ($this->audio_path ?? ''));
+
+        return $path !== ''
+            && ! str_starts_with($path, '/')
+            && ! str_starts_with($path, 'http://')
+            && ! str_starts_with($path, 'https://');
+    }
+
+    /**
+     * Trả về đường dẫn vật lý an toàn trên ổ cứng (chỉ cho phép đọc từ storage/app/private hoặc public/assets).
+     */
+    public function resolveAbsoluteFilePath(): ?string
+    {
+        if ($this->source_type !== self::SOURCE_UPLOAD) {
+            return null;
+        }
+
+        $path = trim((string) ($this->audio_path ?? ''));
+        if ($path === '' || str_contains($path, '..')) {
+            return null;
+        }
+
+        if ($this->isPrivateStoragePath()) {
+            $cleanRel = ltrim(str_replace('\\', '/', $path), '/');
+            $privateDisk = Storage::disk(self::PRIVATE_DISK);
+            if ($privateDisk->exists($cleanRel)) {
+                $abs = $privateDisk->path($cleanRel);
+                $realFile = realpath($abs);
+                $realRoot = realpath($privateDisk->path(''));
+                if ($realFile !== false && $realRoot !== false && str_starts_with($realFile, $realRoot) && is_file($realFile)) {
+                    return $realFile;
+                }
+            }
+
+            // Fallback an toàn cho dữ liệu cũ nếu từng nằm ở disk public trước khi chuyển sang private
+            $publicDisk = Storage::disk('public');
+            if ($publicDisk->exists($cleanRel)) {
+                $abs = $publicDisk->path($cleanRel);
+                $realFile = realpath($abs);
+                $realRoot = realpath($publicDisk->path(''));
+                if ($realFile !== false && $realRoot !== false && str_starts_with($realFile, $realRoot) && is_file($realFile)) {
+                    return $realFile;
+                }
+            }
+
+            return null;
+        }
+
+        if (str_starts_with($path, '/assets/')) {
+            $abs = public_path(ltrim($path, '/'));
+            $realFile = realpath($abs);
+            $realRoot = realpath(public_path('assets'));
+            if ($realFile !== false && $realRoot !== false && str_starts_with($realFile, $realRoot) && is_file($realFile)) {
+                return $realFile;
+            }
+        }
+
+        return null;
+    }
+
+    public function canStreamLocally(): bool
+    {
+        return $this->source_type === self::SOURCE_UPLOAD && $this->resolveAbsoluteFilePath() !== null;
+    }
+
+    public function resolveMimeType(): string
+    {
+        $source = (string) ($this->audio_path ?? $this->external_url ?? '');
+        $ext = strtolower((string) pathinfo($source, PATHINFO_EXTENSION));
+
+        return match ($ext) {
+            'mp3' => 'audio/mpeg',
+            'm4a' => 'audio/mp4',
+            'mp4' => 'video/mp4',
+            'wav' => 'audio/wav',
+            'ogg' => 'audio/ogg',
+            'aac' => 'audio/aac',
+            'webm' => 'audio/webm',
+            default => 'application/octet-stream',
+        };
+    }
+
+    public function getFormatBadgeAttribute(): string
+    {
+        if ($this->source_type === self::SOURCE_YOUTUBE) {
+            return 'YOUTUBE';
+        }
+        if ($this->source_type === self::SOURCE_URL) {
+            $ext = strtoupper((string) pathinfo((string) parse_url((string) $this->external_url, PHP_URL_PATH), PATHINFO_EXTENSION));
+
+            return $ext !== '' ? $ext : 'URL';
+        }
+
+        $ext = strtoupper((string) pathinfo((string) $this->audio_path, PATHINFO_EXTENSION));
+
+        return $ext !== '' ? $ext : 'AUDIO';
+    }
+
     public function resolvePlayableUrl(): ?string
     {
         if ($this->source_type === self::SOURCE_YOUTUBE) {
@@ -69,6 +181,11 @@ class MetaverseDjTrack extends Model
 
         if ($this->source_type === self::SOURCE_URL && ! empty($this->external_url)) {
             return (string) $this->external_url;
+        }
+
+        // File upload lưu trong storage/app/private KHÔNG bao giờ có URL công khai — chỉ phát qua route stream có xác thực!
+        if ($this->isPrivateStoragePath()) {
+            return null;
         }
 
         $path = trim((string) ($this->audio_path ?? ''));
@@ -80,7 +197,7 @@ class MetaverseDjTrack extends Model
             return $path;
         }
 
-        return '/storage/'.ltrim($path, '/');
+        return null;
     }
 
     public function getDurationFormattedAttribute(): string
@@ -178,6 +295,8 @@ class MetaverseDjTrack extends Model
      */
     public function toDeckPayload(): array
     {
+        $hasStream = $this->canStreamLocally();
+
         return [
             'id' => $this->id,
             'title' => $this->title,
@@ -185,7 +304,11 @@ class MetaverseDjTrack extends Model
             'category' => $this->category,
             'category_label' => $this->category_label,
             'source_type' => $this->source_type,
-            'url' => $this->resolvePlayableUrl(),
+            'format' => $this->format_badge,
+            'has_stream' => $hasStream,
+            'is_private' => $this->isPrivateStoragePath(),
+            // Không bao giờ để lộ đường dẫn file trong storage/app/private ra JSON API!
+            'url' => $this->source_type === self::SOURCE_UPLOAD ? null : $this->resolvePlayableUrl(),
             'youtube_id' => $this->youtube_id,
             'duration_seconds' => max(15, (int) $this->duration_seconds),
             'duration_formatted' => $this->duration_formatted,

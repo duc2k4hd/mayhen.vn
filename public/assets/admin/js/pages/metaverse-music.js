@@ -15,15 +15,16 @@
     const probeFileDuration = (file) => new Promise((resolve) => {
         try {
             const url = URL.createObjectURL(file);
-            const audio = new Audio();
-            audio.preload = 'metadata';
+            // Dùng <video> để đọc chuẩn thời lượng cả MP3, M4A lẫn MP4 container
+            const media = document.createElement('video');
+            media.preload = 'metadata';
             const done = (val) => {
                 URL.revokeObjectURL(url);
                 resolve(Number.isFinite(val) && val > 2 ? Math.round(val) : 240);
             };
-            audio.addEventListener('loadedmetadata', () => done(audio.duration), { once: true });
-            audio.addEventListener('error', () => done(240), { once: true });
-            audio.src = url;
+            media.addEventListener('loadedmetadata', () => done(media.duration), { once: true });
+            media.addEventListener('error', () => done(240), { once: true });
+            media.src = url;
         } catch {
             resolve(240);
         }
@@ -92,14 +93,41 @@
         if (playerBar) playerBar.hidden = true;
     });
 
-    // Inline Edit Modal
+    // Inline Edit Modal (hỗ trợ thay file .mp3 / .m4a / .mp4 lưu thẳng vào kho Private Storage)
     const modal = document.querySelector('[data-mvmusic-edit-modal]');
     const form = document.querySelector('[data-mvmusic-edit-form]');
     const closeBtn = document.querySelector('[data-mvmusic-edit-close]');
+    const replaceInput = form?.querySelector('[data-mvmusic-replace-file]');
+    const replacePreview = form?.querySelector('[data-mvmusic-replace-preview]');
+    const replaceDurHidden = form?.querySelector('[data-mvmusic-replace-dur]');
 
     const closeModal = () => {
         if (modal) modal.hidden = true;
     };
+
+    replaceInput?.addEventListener('change', async () => {
+        const f = replaceInput.files?.[0] || null;
+        if (!f) {
+            if (replacePreview) {
+                replacePreview.hidden = true;
+                replacePreview.textContent = '';
+            }
+            if (replaceDurHidden) replaceDurHidden.value = '';
+            return;
+        }
+        if (replacePreview) {
+            replacePreview.hidden = false;
+            replacePreview.textContent = `Đang đọc thời lượng tệp "${f.name}"...`;
+        }
+        const dur = await probeFileDuration(f);
+        const mb = (f.size / (1024 * 1024)).toFixed(1);
+        if (replaceDurHidden) replaceDurHidden.value = String(dur);
+        const durInput = form?.querySelector('[name="duration_input"]');
+        if (durInput) durInput.value = fmtSec(dur);
+        if (replacePreview) {
+            replacePreview.textContent = `🔒 File thay thế: ${f.name} (${mb} MB • ${fmtSec(dur)}) — sẽ thay thế file cũ trong kho Private Storage`;
+        }
+    });
 
     document.querySelectorAll('[data-mvmusic-edit-btn]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -115,6 +143,12 @@
             setVal('[name="duration_input"]', btn.dataset.duration || '03:30');
             setVal('[name="bpm"]', btn.dataset.bpm || '124');
             setVal('[name="sort_order"]', btn.dataset.sortOrder || '1');
+            if (replaceInput) replaceInput.value = '';
+            if (replaceDurHidden) replaceDurHidden.value = '';
+            if (replacePreview) {
+                replacePreview.hidden = true;
+                replacePreview.textContent = '';
+            }
 
             const urlField = form.querySelector('[data-mvmusic-edit-url-wrap]');
             const isUpload = btn.dataset.sourceType === 'upload';

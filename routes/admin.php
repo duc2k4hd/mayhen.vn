@@ -825,11 +825,12 @@ Route::middleware('admin.auth')->group(function () {
         Route::delete('/{space}/{category}/{slug}', [AdminDocsManagerController::class, 'destroy'])->name('destroy');
     });
 
-    // Quản Lý Danh Sách Nhạc DJ & Nhạc Nền Đám Cưới 3D (Metaverse DJ Deck Playlist)
+    // Quản Lý Danh Sách Nhạc DJ & Nhạc Nền Đám Cưới 3D (Metaverse DJ Deck Playlist — Private Storage)
     Route::prefix('metaverse-music')->name('metaverse_music.')->group(function () {
         Route::get('/', [AdminMetaverseMusicController::class, 'index'])->name('index');
         Route::post('/upload', [AdminMetaverseMusicController::class, 'storeUpload'])->name('upload');
         Route::post('/url', [AdminMetaverseMusicController::class, 'storeUrl'])->name('url');
+        Route::match(['get', 'head'], '/{id}/stream', [AdminMetaverseMusicController::class, 'stream'])->whereNumber('id')->name('stream');
         Route::put('/{id}', [AdminMetaverseMusicController::class, 'update'])->name('update');
         Route::post('/{id}/toggle', [AdminMetaverseMusicController::class, 'toggle'])->name('toggle');
         Route::post('/{id}/reorder', [AdminMetaverseMusicController::class, 'reorder'])->name('reorder');

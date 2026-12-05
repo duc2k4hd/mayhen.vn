@@ -5,12 +5,16 @@ namespace App\Services\Metaverse;
 use App\Models\MetaverseDjTrack;
 use App\Models\MetaverseEvent;
 use App\Models\MetaverseParticipant;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class MetaverseDjMusicService
 {
-    protected const PLAYLIST_CACHE_KEY = 'mv:global:dj_tracks:active_v1';
+    protected const PLAYLIST_CACHE_KEY = 'mv:global:dj_tracks:active_v2';
 
     public function __construct(
         protected MetaverseCacheResolver $cache
@@ -19,6 +23,35 @@ class MetaverseDjMusicService
     public function clearPlaylistCache(): void
     {
         Cache::forget(self::PLAYLIST_CACHE_KEY);
+        Cache::forget('mv:global:dj_tracks:active_v1');
+    }
+
+    public function resetEventDeckState(int $eventId): void
+    {
+        $this->cache->store()->forget($this->deckStateKey($eventId));
+    }
+
+    /**
+     * Xóa sạch file nhạc lưu trong storage/app/private (và dọn luôn disk public cũ nếu còn tồn tại).
+     * Không bao giờ xóa tài nguyên tĩnh dùng chung trong /assets/.
+     */
+    public function deleteStoredAudioFile(MetaverseDjTrack $track): void
+    {
+        if (! $track->isPrivateStoragePath()) {
+            return;
+        }
+
+        $rel = ltrim(str_replace('\\', '/', (string) $track->audio_path), '/');
+        if ($rel === '' || str_contains($rel, '..')) {
+            return;
+        }
+
+        if (Storage::disk(MetaverseDjTrack::PRIVATE_DISK)->exists($rel)) {
+            Storage::disk(MetaverseDjTrack::PRIVATE_DISK)->delete($rel);
+        }
+        if (Storage::disk('public')->exists($rel)) {
+            Storage::disk('public')->delete($rel);
+        }
     }
 
     /**
@@ -85,7 +118,7 @@ class MetaverseDjMusicService
                 ->activeOrdered()
                 ->get()
                 ->map(static fn (MetaverseDjTrack $track): array => $track->toDeckPayload())
-                ->filter(static fn (array $row): bool => ! empty($row['url']) || ! empty($row['youtube_id']))
+                ->filter(static fn (array $row): bool => ! empty($row['has_stream']) || ! empty($row['url']) || ! empty($row['youtube_id']))
                 ->values()
                 ->all();
         });
@@ -99,16 +132,23 @@ class MetaverseDjMusicService
      *
      * @return array<string, mixed>
      */
-    public function getDeckSnapshot(MetaverseEvent $event, bool $includePlaylist = true): array
-    {
+    public function getDeckSnapshot(
+        MetaverseEvent $event,
+        bool $includePlaylist = true,
+        ?MetaverseParticipant $participant = null,
+        bool $defaultCanControl = false
+    ): array {
         $playlist = $this->getActivePlaylist();
         $totalDuration = array_sum(array_map(static fn (array $t): int => max(15, (int) $t['duration_seconds']), $playlist));
         $nowMs = (int) round(microtime(true) * 1000);
+        $canControl = $participant ? $participant->canControlDjDeck() : $defaultCanControl;
 
         if ($playlist === []) {
             return [
                 'has_tracks' => false,
                 'is_playing' => false,
+                'can_control' => $canControl,
+                'last_action' => 'init',
                 'revision' => 0,
                 'track_id' => null,
                 'track_index' => 0,
@@ -128,7 +168,7 @@ class MetaverseDjMusicService
         $raw = $store->get($key);
 
         if (! is_array($raw) || empty($raw['track_id'])) {
-            // Mặc định phát từ bài DJ đầu tiên (ưu tiên category dj_party / both) nối vòng vô tận theo giờ máy chủ
+            // Mặc định phát từ bài DJ đầu tiên (ưu tiên category dj_party) nối vòng vô tận theo giờ máy chủ
             $firstDjIdx = 0;
             foreach ($playlist as $i => $t) {
                 if (($t['category'] ?? '') === MetaverseDjTrack::CATEGORY_DJ_PARTY) {
@@ -144,6 +184,7 @@ class MetaverseDjMusicService
                 'is_playing' => true,
                 'anchor_position_sec' => round($resolvedPos, 2),
                 'anchor_server_ms' => $nowMs,
+                'last_action' => 'init',
                 'updated_by_name' => 'Hệ thống DJ Mây Hẹn',
                 'updated_by_uuid' => null,
                 'updated_at_ms' => $nowMs,
@@ -172,6 +213,8 @@ class MetaverseDjMusicService
         return [
             'has_tracks' => true,
             'is_playing' => $isPlaying,
+            'can_control' => $canControl,
+            'last_action' => (string) ($raw['last_action'] ?? 'init'),
             'revision' => (int) ($raw['revision'] ?? 1),
             'track_id' => $currentTrack['id'],
             'track_index' => $currentIdx,
@@ -188,7 +231,7 @@ class MetaverseDjMusicService
     }
 
     /**
-     * Mọi người tham dự đều có thể đổi bài nhạc, chuyển bài kế tiếp/trước, tua vị trí phát hoặc tạm dừng/phát tiếp!
+     * Chỉ khách có mã VIP (is_vip / role vip) hoặc Chủ tiệc (host / cohost) mới có quyền đổi bài, tua nhạc hoặc tạm dừng/phát tiếp!
      * Trạng thái mới được đồng bộ ngay cho toàn bộ người đang ở trong đám cưới 3D.
      *
      * @param  array<string, mixed>  $payload
@@ -200,6 +243,14 @@ class MetaverseDjMusicService
         string $action,
         array $payload = []
     ): array {
+        if (! $participant->canControlDjDeck()) {
+            return [
+                'ok' => false,
+                'code' => 'VIP_REQUIRED',
+                'message' => 'Chỉ khách có mã VIP hoặc Chủ tiệc mới có quyền đổi nhạc, tạm dừng và tua nhạc DJ.',
+            ];
+        }
+
         $playlist = $this->getActivePlaylist();
         if ($playlist === []) {
             return [
@@ -222,7 +273,7 @@ class MetaverseDjMusicService
         }
         $store->put($rlKey, $nowMs, 5);
 
-        $current = $this->getDeckSnapshot($event, false);
+        $current = $this->getDeckSnapshot($event, false, $participant);
         $count = count($playlist);
         $curIdx = max(0, min($count - 1, (int) ($current['track_index'] ?? 0)));
         $curPos = max(0.0, (float) ($current['position_sec'] ?? 0.0));
@@ -279,6 +330,14 @@ class MetaverseDjMusicService
 
             case 'toggle_play':
                 $targetPlaying = isset($payload['is_playing']) ? (bool) $payload['is_playing'] : ! $isPlaying;
+                // Nếu tạm dừng, giữ đúng mốc thời gian đang nghe thực tế để lúc phát tiếp chạy mượt không bị nhảy về đầu
+                if (! $targetPlaying && isset($payload['position_sec'])) {
+                    $reportedPos = max(0.0, (float) $payload['position_sec']);
+                    $dur = max(15, (int) ($playlist[$curIdx]['duration_seconds'] ?? 210));
+                    if ($reportedPos < ($dur - 0.5) && abs($reportedPos - $curPos) <= 8.0) {
+                        $targetPos = $reportedPos;
+                    }
+                }
                 $actionSummary = $targetPlaying ? 'đã tiếp tục phát nhạc DJ' : 'đã tạm dừng nhạc DJ';
                 break;
 
@@ -299,6 +358,7 @@ class MetaverseDjMusicService
             'is_playing' => $targetPlaying,
             'anchor_position_sec' => round($targetPos, 2),
             'anchor_server_ms' => $nowMs,
+            'last_action' => $action,
             'updated_by_name' => $participant->display_name,
             'updated_by_uuid' => $participant->participant_uuid,
             'updated_at_ms' => $nowMs,
@@ -309,8 +369,118 @@ class MetaverseDjMusicService
         return [
             'ok' => true,
             'message' => "🎧 {$participant->display_name} {$actionSummary}!",
-            'dj_deck' => $this->getDeckSnapshot($event, true),
+            'dj_deck' => $this->getDeckSnapshot($event, true, $participant),
         ];
+    }
+
+    /**
+     * Phát luồng âm thanh chuẩn RFC 7233 HTTP 206 Partial Content (Byte-Range) trực tiếp từ storage/app/private
+     * giúp HTML5 <audio> tua tức thì mọi giây trên file .m4a / .mp4 / .mp3 dài hàng giờ mà không bao giờ bị giật hay lặp lại đoạn đầu!
+     */
+    public function streamTrackResponse(MetaverseDjTrack $track, Request $request): StreamedResponse|Response
+    {
+        $absPath = $track->resolveAbsoluteFilePath();
+        if ($absPath === null || ! is_file($absPath) || ! is_readable($absPath)) {
+            abort(404, 'Không tìm thấy tệp âm thanh trong kho lưu trữ bảo mật.');
+        }
+
+        $fileSize = (int) filesize($absPath);
+        if ($fileSize <= 0) {
+            abort(404, 'Tệp âm thanh trống hoặc bị lỗi.');
+        }
+
+        $mime = $track->resolveMimeType();
+        $mtime = (int) (filemtime($absPath) ?: time());
+        $etag = '"'.sha1($absPath.'|'.$fileSize.'|'.$mtime).'"';
+
+        $status = 200;
+        $start = 0;
+        $end = $fileSize - 1;
+
+        $rangeHeader = trim((string) $request->header('Range', ''));
+        if ($rangeHeader !== '' && preg_match('/^bytes=(\d*)-(\d*)/i', $rangeHeader, $m) === 1) {
+            $rawStart = $m[1];
+            $rawEnd = $m[2];
+
+            if ($rawStart === '' && $rawEnd !== '') {
+                $suffix = (int) $rawEnd;
+                $start = max(0, $fileSize - $suffix);
+                $end = $fileSize - 1;
+            } else {
+                $start = $rawStart !== '' ? (int) $rawStart : 0;
+                $end = $rawEnd !== '' ? (int) $rawEnd : ($fileSize - 1);
+            }
+
+            if ($end >= $fileSize) {
+                $end = $fileSize - 1;
+            }
+
+            if ($start < 0 || $start > $end || $start >= $fileSize) {
+                return response('', 416, [
+                    'Content-Range' => "bytes */{$fileSize}",
+                    'Accept-Ranges' => 'bytes',
+                ]);
+            }
+
+            $status = 206;
+        }
+
+        $length = $end - $start + 1;
+        $headers = [
+            'Content-Type' => $mime,
+            'Content-Length' => (string) $length,
+            'Accept-Ranges' => 'bytes',
+            'Cache-Control' => 'private, max-age=3600',
+            'ETag' => $etag,
+            'X-Content-Type-Options' => 'nosniff',
+        ];
+
+        if ($status === 206) {
+            $headers['Content-Range'] = "bytes {$start}-{$end}/{$fileSize}";
+        }
+
+        if ($request->isMethod('HEAD')) {
+            return response('', $status, $headers);
+        }
+
+        $isTesting = app()->runningUnitTests();
+
+        return response()->stream(static function () use ($absPath, $start, $length, $isTesting): void {
+            $handle = fopen($absPath, 'rb');
+            if ($handle === false) {
+                return;
+            }
+
+            try {
+                if ($start > 0) {
+                    fseek($handle, $start);
+                }
+
+                $remaining = $length;
+                $chunkSize = 65536;
+
+                while ($remaining > 0 && ! feof($handle)) {
+                    if (! $isTesting && connection_aborted()) {
+                        break;
+                    }
+
+                    $readLen = (int) min($chunkSize, $remaining);
+                    $buffer = fread($handle, $readLen);
+                    if ($buffer === false || $buffer === '') {
+                        break;
+                    }
+
+                    echo $buffer;
+                    $remaining -= strlen($buffer);
+
+                    if (! $isTesting) {
+                        flush();
+                    }
+                }
+            } finally {
+                fclose($handle);
+            }
+        }, $status, $headers);
     }
 
     /**

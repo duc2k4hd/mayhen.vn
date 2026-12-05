@@ -81,4 +81,13 @@ class MetaverseParticipant extends Model
     {
         return in_array($this->role, ['host', 'cohost', 'mc', 'staff'], true);
     }
+
+    /**
+     * Chỉ khách có mã VIP (is_vip / role vip) hoặc Chủ tiệc (host / cohost) mới có quyền đổi bài, tạm dừng và tua nhạc DJ.
+     */
+    public function canControlDjDeck(): bool
+    {
+        return (bool) $this->is_vip
+            || in_array($this->role, ['vip', 'host', 'cohost'], true);
+    }
 }

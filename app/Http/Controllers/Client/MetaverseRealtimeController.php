@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
+use App\Models\MetaverseDjTrack;
 use App\Models\MetaverseEvent;
 use App\Models\MetaverseParticipant;
 use App\Services\Metaverse\MetaverseCacheResolver;
@@ -17,7 +18,9 @@ use App\Services\Metaverse\MetaverseSpatialService;
 use App\Services\Metaverse\MetaverseTokenService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class MetaverseRealtimeController extends Controller
 {
@@ -87,7 +90,7 @@ class MetaverseRealtimeController extends Controller
         $spatialData = $this->spatial->syncMovementAndGetAoi($event, $participant, $validated, $allowStageForGuests);
         $socialState = $this->social->syncParticipantSocialState($event, $participant);
         $voiceSignals = $this->social->drainVoiceSignals($event, $participant);
-        $djDeck = $this->djMusic->getDeckSnapshot($event, true);
+        $djDeck = $this->djMusic->getDeckSnapshot($event, true, $participant);
 
         $activeChapter = $choreo['active_chapter'] ?? null;
         $vnTz = $event->getVietnamTimezone();
@@ -169,7 +172,7 @@ class MetaverseRealtimeController extends Controller
     }
 
     /**
-     * Bàn Điều Khiển Nhạc DJ Chung (ai cũng có thể đổi bài, chuyển bài tiếp/trước, tua vị trí phát hoặc tạm dừng/tiếp tục!).
+     * Bàn Điều Khiển Nhạc DJ Chung (chỉ khách có mã VIP hoặc Chủ tiệc mới có quyền đổi bài, tạm dừng và tua nhạc).
      */
     public function controlDjDeck(Request $request, string $slug): JsonResponse
     {
@@ -185,12 +188,30 @@ class MetaverseRealtimeController extends Controller
 
         $res = $this->djMusic->applyGuestAction($event, $participant, (string) $validated['action'], $validated);
         $status = $res['ok'] ? 200 : match ($res['code'] ?? '') {
+            'VIP_REQUIRED' => 403,
             'RATE_LIMITED' => 429,
             'TRACK_NOT_FOUND' => 404,
             default => 422,
         };
 
         return response()->json($res, $status);
+    }
+
+    /**
+     * Phát luồng nhạc DJ bảo mật từ storage/app/private chuẩn HTTP 206 Partial Content (Byte-Range),
+     * chỉ phục vụ cho khách đã xác thực phiên tham dự đám cưới 3D (không public link file ra ngoài).
+     */
+    public function streamDjTrack(Request $request, string $slug, int $trackId): StreamedResponse|Response
+    {
+        $event = MetaverseEvent::where('slug', $slug)->firstOrFail();
+        $this->requireParticipant($request, $event);
+
+        $track = MetaverseDjTrack::query()
+            ->where('id', $trackId)
+            ->where('is_active', true)
+            ->firstOrFail();
+
+        return $this->djMusic->streamTrackResponse($track, $request);
     }
 
     public function requestConversation(Request $request, string $slug): JsonResponse

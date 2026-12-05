@@ -660,7 +660,7 @@ Route::get('/dam-cuoi-online/{slug}', [MetaversePublicController::class, 'show']
     ->name('metaverse.world.show');
 Route::get('/dam-cuoi-online/{slug}/ky-niem', [MetaverseCommerceController::class, 'memoryArchive'])
     ->name('metaverse.memory.show');
-Route::prefix('api/metaverse/{slug}')->name('metaverse.api.')->group(function () {
+Route::prefix('api/metaverse/{slug}')->name('metaverse.api.')->group(function () use ($statelessAssetExcludedMiddleware) {
     Route::get('/lobby', [MetaversePublicController::class, 'lobby'])
         ->middleware('throttle:public_browse')
         ->name('lobby');
@@ -703,6 +703,11 @@ Route::prefix('api/metaverse/{slug}')->name('metaverse.api.')->group(function ()
     Route::post('/dj-deck', [MetaverseRealtimeController::class, 'controlDjDeck'])
         ->middleware('throttle:60,1')
         ->name('dj_deck.control');
+    Route::match(['get', 'head'], '/dj-deck/stream/{trackId}', [MetaverseRealtimeController::class, 'streamDjTrack'])
+        ->whereNumber('trackId')
+        ->withoutMiddleware($statelessAssetExcludedMiddleware)
+        ->middleware('throttle:600,1')
+        ->name('dj_deck.stream');
     Route::post('/social/request', [MetaverseRealtimeController::class, 'requestConversation'])
         ->middleware('throttle:30,1')
         ->name('social.request');

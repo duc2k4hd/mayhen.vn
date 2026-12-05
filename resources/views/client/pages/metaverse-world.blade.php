@@ -466,13 +466,17 @@
             <button type="button" class="mayhen_mv_dj_btn mayhen_mv_dj_btn--gold" data-mv-dj-stage-open-deck>🎵 Đổi Nhạc &amp; Tua</button>
         </div>
 
-        {{-- Shared Live DJ Music Deck & Multi-Hour Admin Playlist Drawer (Anyone can switch track & seek!) --}}
+        {{-- Shared Live DJ Music Deck & Multi-Hour Admin Playlist Drawer (VIP Code / Host can switch track & seek!) --}}
         <aside class="mayhen_mv_drawer mayhen_mv_dj_deck_drawer" data-mv-dj-deck-drawer hidden role="dialog" aria-label="Bàn Nhạc DJ Trực Tiếp">
             <div class="mayhen_mv_drawer_head">
-                <h3>🎧 Bàn Nhạc DJ — Đổi Bài &amp; Tua</h3>
+                <h3>🎧 Bàn Nhạc DJ — Danh Sách Phát</h3>
                 <button type="button" class="mayhen_mv_drawer_close" data-mv-close-dj-deck aria-label="Đóng">&times;</button>
             </div>
             <div class="mayhen_mv_drawer_body mayhen_mv_dj_deck_body">
+                <div class="mayhen_mv_dj_perm_banner" data-mv-dj-perm-note>
+                    🔒 Chỉ khách có mã VIP hoặc Chủ tiệc mới có quyền đổi bài &amp; tua nhạc.
+                </div>
+
                 <div class="mayhen_mv_dj_now_card">
                     <div class="mayhen_mv_dj_now_top">
                         <span class="mayhen_mv_pill mayhen_mv_pill--gold" data-mv-dj-now-badge>ĐANG PHÁT ĐỒNG BỘ</span>
@@ -502,8 +506,8 @@
                 </div>
 
                 <div class="mayhen_mv_dj_list_head">
-                    <strong>📋 Danh Sách Nhạc Từ Admin</strong>
-                    <small>Bấm bài bất kỳ để đổi nhạc cho cả sảnh</small>
+                    <strong>📋 Danh Sách Nhạc DJ</strong>
+                    <small data-mv-dj-list-hint>Bấm bài bất kỳ để đổi nhạc (Mã VIP)</small>
                 </div>
                 <div class="mayhen_mv_dj_playlist" data-mv-dj-playlist></div>
             </div>
