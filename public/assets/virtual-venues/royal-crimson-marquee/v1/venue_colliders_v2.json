@@ -28,7 +28,9 @@
     { "label": "Đàn Keyboard Ban Nhạc", "minX": -3.175, "maxX": -1.725, "minZ": -10.775, "maxZ": -9.925 },
     { "label": "Tháp Loa Trái", "minX": -7.85, "maxX": -6.90, "minZ": -9.10, "maxZ": -8.20 },
     { "label": "Tháp Loa Phải", "minX": 6.90, "maxX": 7.85, "minZ": -9.10, "maxZ": -8.20 },
-    { "label": "Bàn Kỹ Thuật Âm Thanh FOH", "minX": -8.475, "maxX": -6.725, "minZ": 12.175, "maxZ": 13.025 }
+    { "label": "Bàn Kỹ Thuật Âm Thanh FOH", "minX": -8.475, "maxX": -6.725, "minZ": 12.175, "maxZ": 13.025 },
+    { "label": "Quầy Champagne & Bánh Ngọt Trái", "minX": -9.05, "maxX": -8.25, "minZ": -6.05, "maxZ": -3.85 },
+    { "label": "Quầy Champagne & Bánh Ngọt Phải", "minX": 8.25, "maxX": 9.05, "minZ": -6.05, "maxZ": -3.85 }
   ],
   "circles": [
     { "x": -6.65, "z": 10.4, "r": 1.36, "label": "Bàn Tiệc 01", "slot": "Banquet_Table_01" },
@@ -64,7 +66,11 @@
     { "x": -6.8, "z": 25.4, "r": 0.72, "label": "Khung Ảnh Cưới" },
     { "x": -6.8, "z": 22.4, "r": 0.72, "label": "Khung Ảnh Cưới" },
     { "x": 6.8, "z": 25.4, "r": 0.72, "label": "Khung Ảnh Cưới" },
-    { "x": 6.8, "z": 22.4, "r": 0.72, "label": "Khung Ảnh Cưới" }
+    { "x": 6.8, "z": 22.4, "r": 0.72, "label": "Khung Ảnh Cưới" },
+    { "x": -8.55, "z": 11.55, "r": 0.42, "label": "Cây Hoa Anh Đào Hoàng Gia" },
+    { "x": 8.55, "z": 11.55, "r": 0.42, "label": "Cây Hoa Anh Đào Hoàng Gia" },
+    { "x": -8.55, "z": -6.35, "r": 0.42, "label": "Cây Hoa Anh Đào Hoàng Gia" },
+    { "x": 8.55, "z": -6.35, "r": 0.42, "label": "Cây Hoa Anh Đào Hoàng Gia" }
   ],
   "elevations": [
     { "minX": -6.70, "maxX": 6.70, "minZ": -11.45, "maxZ": -6.65, "height": 0.65, "label": "Sân Khấu Chính Mở Rộng" },
@@ -78,7 +84,7 @@
     { "id": "qr_checkin", "label": "Quầy Lễ Tân & Quét Mã QR Check-In", "x": -3.4, "z": 18.2, "r": 3.8 },
     { "id": "photobooth", "label": "Khu Photobooth Song Hỷ & NT", "x": 3.4, "z": 18.2, "r": 3.8 },
     { "id": "dragon_gate", "label": "Cổng Rồng Phượng Bạch Ngọc 3D", "x": 0.0, "z": 15.6, "r": 3.2 },
-    { "id": "banquet_hall", "label": "Đại Sảnh Tiệc Bầu Trời Sao", "x": 0.0, "z": 5.5, "r": 6.4 },
+    { "id": "banquet_hall", "label": "Đại Sảnh Cung Điện Hoàng Gia", "x": 0.0, "z": 5.5, "r": 6.4 },
     { "id": "ceremony_stage", "label": "Sân Khấu Nghi Lễ & Livestream LED", "x": 0.0, "z": -5.5, "r": 5.8 }
   ]
 }

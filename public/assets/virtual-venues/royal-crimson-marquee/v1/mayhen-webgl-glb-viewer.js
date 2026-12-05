@@ -602,20 +602,21 @@ void main() {
     // For the Mirror Runway, dampen point-light hot-spot oval glare and let Real-Time Planar Reflection shine!
     float roughEff = (u_isMirrorFloor == 1) ? max(rough, 0.52) : rough;
 
-    // Smooth indoor Grand Ballroom mask for VIP Sky-Bar / Nightclub DJ concert lighting (never bleeds to exterior plaza!)
-    float djInHall = u_djMode
-        * smoothstep(14.5, 11.8, v_worldPos.z)
+    // Smooth indoor Grand Ballroom mask (separates luminous 5-star Cream-Gold Wedding Hall from outdoor night sky!)
+    float inHall = smoothstep(14.5, 11.8, v_worldPos.z)
         * smoothstep(10.6, 9.1, abs(v_worldPos.x));
-    float houseDim = mix(1.0, 0.24, djInHall);
+    float djInHall = u_djMode * inHall;
+    // Keep the wedding hall luminous, warm-champagne & colorful even during DJ Party (never crush walls to black, yet let bar lights pop!)
+    float houseDim = mix(1.0, 0.42, djInHall);
 
-    // 1. Directional Sun / Moon Light with PCF Soft Shadows (dimmed indoors during DJ club show for rich bar contrast!)
+    // 1. Directional Sun / Moon Light with PCF Soft Shadows
     vec3 L_sun = normalize(u_sunDir);
     float ndlSun = max(dot(N, L_sun), 0.0);
     float shadow = computeShadow(v_lightSpacePos, ndlSun);
-    vec3 Lo = evalPBR(N, V, L_sun, u_sunColor * 2.15 * shadow * mix(1.0, 0.35, djInHall), albedo, metallic, roughEff, F0);
+    vec3 Lo = evalPBR(N, V, L_sun, u_sunColor * 2.10 * shadow * mix(1.0, 0.45, djInHall), albedo, metallic, roughEff, F0);
 
-    // 2. 8 Warm Wedding Chandelier, Dragon-Phoenix Gate, Foyer & Plaza Point Lights (glTF Y-up: X, Y=up, Z=-blenderY)
-    vec3 ptPos[8];
+    // 2. 10 Warm Wedding Chandelier, Wall-Sconce, Dragon-Phoenix Gate, Foyer & Plaza Point Lights (glTF Y-up: X, Y=up, Z=-blenderY)
+    vec3 ptPos[10];
     ptPos[0] = vec3(0.0, 4.10, 9.2);     // South Hall Chandelier
     ptPos[1] = vec3(0.0, 4.05, -0.4);    // Center Lotus Dome Chandelier
     ptPos[2] = vec3(0.0, 3.35, -6.8);    // Stage Front-3/4 Royal Couple Hero Spotlight (Rembrandt portrait angle!)
@@ -623,17 +624,19 @@ void main() {
     ptPos[4] = vec3(-5.4, 3.85, 17.5);   // Sheltered Foyer QR Reception
     ptPos[5] = vec3(5.4, 3.85, 17.5);    // Sheltered Foyer Photobooth
     ptPos[6] = vec3(0.0, 5.20, 26.5);    // Central Wedding Plaza Gate & Bridal Car Wash
-    ptPos[7] = vec3(-4.8, 4.00, 4.6);    // Banquet Wing Fill
+    ptPos[7] = vec3(-6.2, 3.85, 3.2);    // West Banquet Wing & Cream Wall Sconce Fill
+    ptPos[8] = vec3(6.2, 3.85, 3.2);     // East Banquet Wing & Cream Wall Sconce Fill
+    ptPos[9] = vec3(0.0, 4.15, -9.8);    // Stage Back Wings & Marble Platform Warm Wash
 
-    vec3 warmCol = vec3(1.0, 0.86, 0.64);
-    for (int i = 0; i < 8; i++) {
+    vec3 warmCol = vec3(1.0, 0.87, 0.66);
+    for (int i = 0; i < 10; i++) {
         vec3 toL = ptPos[i] - v_worldPos;
         float dist = length(toL);
         if (dist > 34.0) continue;
         vec3 pL = toL / max(dist, 0.001);
-        float atten = 1.0 / (1.0 + 0.055 * dist + 0.011 * dist * dist);
-        float boost = (i == 3 || i == 6) ? (u_chandelierBoost * 1.45) : (u_chandelierBoost * 1.25 * houseDim);
-        Lo += evalPBR(N, V, pL, warmCol * (3.4 * boost * atten), albedo, metallic, roughEff, F0);
+        float atten = 1.0 / (1.0 + 0.062 * dist + 0.0135 * dist * dist);
+        float boost = (i == 3 || i == 6) ? (u_chandelierBoost * 1.40) : (u_chandelierBoost * 1.06 * houseDim);
+        Lo += evalPBR(N, V, pL, warmCol * (2.65 * boost * atten), albedo, metallic, roughEff, F0);
     }
 
     // 2B. VIP NIGHTCLUB / BAR DJ LIGHTING (124 BPM Beat-Synced Moving Spotlights, Neon Wall Wash & Mirror Disco Ball!)
@@ -728,14 +731,17 @@ void main() {
         }
     }
 
-    // 3. Hemisphere Diffuse IBL + Specular Environment Reflection (Makes 24K Gold, Crystal & Glass Gleam!)
+    // 3. Hemisphere Diffuse IBL + Specular Environment Reflection (Balanced Champagne-Gold Ballroom Bounce — zero overexposure!)
     float hemi = 0.5 + 0.5 * N.y;
-    vec3 clubAmbientTint = mix(u_ambientColor, vec3(0.085, 0.065, 0.175), djInHall * 0.78);
-    vec3 diffuseEnv = mix(clubAmbientTint * 0.42, clubAmbientTint * 1.15, hemi);
+    vec3 palaceWarmAmbient = max(u_ambientColor, vec3(0.30, 0.24, 0.18));
+    vec3 baseIndoorAmbient = mix(u_ambientColor, palaceWarmAmbient, inHall);
+    vec3 clubAmbientTint = mix(baseIndoorAmbient, vec3(0.24, 0.16, 0.30), djInHall * 0.52);
+    // Warm ceiling bounce lifts downward-facing cream silk canopy while keeping crisp shadows on tables & chairs!
+    vec3 diffuseEnv = mix(clubAmbientTint * 0.82, clubAmbientTint * 1.06, hemi);
     vec3 F_ibl = fresnelSchlick(max(dot(N, V), 0.0), F0);
     vec3 kD_ibl = (vec3(1.0) - F_ibl) * (1.0 - metallic);
     vec3 R = reflect(-V, N);
-    vec3 envSpec = sampleEnvIBL(R, roughEff) * F_ibl * mix(1.15, 0.22, roughEff);
+    vec3 envSpec = mix(sampleEnvIBL(R, roughEff), vec3(0.95, 0.82, 0.62) * (0.36 + 0.22 * hemi), inHall * 0.46) * F_ibl * mix(1.05, 0.20, roughEff);
     vec3 ambient = kD_ibl * albedo * diffuseEnv + envSpec;
 
     vec3 color = ambient + Lo + discoSparkleEmissive;
@@ -763,15 +769,15 @@ void main() {
     vec3 emHdr = emSample * u_emissiveFactor * u_emissiveScale;
     color += emHdr;
 
-    // 5. Atmospheric Distance Fog (Seamless blend into Downtown City Horizon)
+    // 5. Atmospheric Distance Fog (Seamless outdoor City Horizon; keep interior Wedding Palace crystal-clear!)
     float camDist = length(u_cameraPos - v_worldPos);
-    float fogFactor = clamp(1.0 - exp(-pow(camDist * u_fogDensity, 2.0)), 0.0, 0.88);
+    float fogFactor = clamp(1.0 - exp(-pow(camDist * u_fogDensity, 2.0)), 0.0, 0.88) * mix(1.0, 0.16, inHall);
     color = mix(color, u_fogColor, fogFactor);
 
-    // 5B. Selective HDR Bloom Extraction (Captures Chandeliers, Fairy Lights, Cold Sparks, Street Lamps & Skyscraper Windows!)
-    vec3 bloomHdr = max(color - vec3(1.22), vec3(0.0)) + max(emHdr - vec3(0.95), vec3(0.0)) * 0.55;
+    // 5B. Selective HDR Bloom Extraction (Crisp glow on Chandeliers, Fairy Lights, Cold Sparks & Lasers without washing out white linen!)
+    vec3 bloomHdr = max(color - vec3(1.42), vec3(0.0)) + max(emHdr - vec3(1.05), vec3(0.0)) * 0.50;
     bloomHdr *= (1.0 - fogFactor * 0.65);
-    vec3 bloomOut = bloomHdr / (bloomHdr + vec3(1.45));
+    vec3 bloomOut = bloomHdr / (bloomHdr + vec3(1.55));
 
     // 6. ACES Filmic Tone Mapping & sRGB Output Encoding
     vec3 a = color * (2.51 * color + 0.03);
@@ -1993,12 +1999,12 @@ export class MayHenVirtualVenueViewer {
         gl.enable(gl.BLEND);
         gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE, gl.ZERO, gl.ONE);
 
-        // B. 12 VIP Sky-Bar Vertical Neon Wall Light Tubes along Left & Right dark marquee walls + 2 Front Stage Neon Bars!
+        // B. 12 VIP Sky-Bar Vertical Neon Wall Light Tubes cleanly aligned with the Fluted Gold Pilaster Columns!
         gl.uniform1i(u.u_style, 2);
         gl.bindVertexArray(this.djClubMeshes.tube.vao);
-        const wallZs = [-8.2, -4.6, -1.0, 2.6, 6.2, 9.8];
+        const wallZs = [-6.80, -3.65, 0.80, 3.20, 6.00, 8.40];
         for (let side = 0; side < 2; side++) {
-            const wx = side === 0 ? -8.98 : 8.98;
+            const wx = side === 0 ? -8.94 : 8.94;
             for (let wi = 0; wi < wallZs.length; wi++) {
                 const wz = wallZs[wi];
                 const ph = wi * 0.95 + side * 2.4;
