@@ -8,6 +8,7 @@ use App\Models\PalmistryAiLog;
 use App\Models\PalmistryImage;
 use App\Models\PalmistryRequest;
 use App\Services\Intelligence\AiGovernanceService;
+use App\Services\Intelligence\UpstreamAiErrorDetector;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -251,6 +252,20 @@ class PalmistryAiGatewayService
 
             $latencyMs = (int) round((microtime(true) - $startedAt) * 1000);
             if ($res->successful()) {
+                $jsonArr = is_array($res->json()) ? $res->json() : [];
+                $payloadError = UpstreamAiErrorDetector::detectInPayload($jsonArr, $res->body());
+                $replyText = $this->extractText($jsonArr);
+                $textError = UpstreamAiErrorDetector::detectInText($replyText);
+
+                if ($payloadError !== null || $textError !== null) {
+                    return [
+                        'ok' => false,
+                        'status' => $res->status(),
+                        'latency_ms' => $latencyMs,
+                        'error' => 'Model trả thông báo lỗi/ngừng hỗ trợ từ nhà cung cấp: '.mb_substr($replyText !== '' ? $replyText : (string) $payloadError, 0, 160),
+                    ];
+                }
+
                 return [
                     'ok' => true,
                     'status' => $res->status(),
@@ -382,11 +397,33 @@ class PalmistryAiGatewayService
                     ];
                 }
 
-                $this->resetCircuit();
-
                 $json = $response->json();
                 $jsonArr = is_array($json) ? $json : [];
+                $payloadError = UpstreamAiErrorDetector::detectInPayload($jsonArr, $response->body());
                 $rawText = $this->extractText($jsonArr);
+                $textError = UpstreamAiErrorDetector::detectInText($rawText);
+
+                if ($payloadError !== null || $textError !== null) {
+                    $softErrCode = 'UPSTREAM_SOFT_ERROR';
+                    $log = $this->writeAiLog($request->id, $stage, $modelAlias, null, $promptVersion, null, 'FAILED', null, 0, 0, $latencyMs, 0.0, $softErrCode);
+                    if ($attempt <= $retryMax) {
+                        usleep($retryDelayMs * 1000);
+
+                        continue;
+                    }
+
+                    return [
+                        'ok' => false,
+                        'raw_text' => '',
+                        'decoded' => null,
+                        'error_code' => $softErrCode,
+                        'provider_request_id' => null,
+                        'resolved_model' => $modelAlias,
+                        'ai_log' => $log,
+                    ];
+                }
+
+                $this->resetCircuit();
                 $finishReason = strtolower(trim((string) ($jsonArr['choices'][0]['finish_reason'] ?? '')));
                 $resolvedModel = (string) ($jsonArr['model'] ?? $modelAlias);
                 $providerReqId = isset($jsonArr['id']) ? mb_substr((string) $jsonArr['id'], 0, 128) : null;

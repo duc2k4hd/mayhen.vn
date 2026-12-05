@@ -367,6 +367,13 @@ class SecurityPolicyGate
             $flags[] = 'policy:internal_tag_leak';
         }
 
+        // 4.5. Chặn tuyệt đối thông báo lỗi / ngừng hỗ trợ model từ nhà cung cấp AI (HTTP 200 disguised errors)
+        // Dùng tiền tố `upstream:` (không dùng `policy:`) để khách hàng vô tội không bao giờ bị tính điểm phạt Abuse Guard khi nhà cung cấp AI lỗi
+        $upstreamErr = UpstreamAiErrorDetector::detectInText($clean);
+        if ($upstreamErr !== null) {
+            $flags[] = 'upstream:provider_error_leak';
+        }
+
         // 5. Chặn Brand Safety (từ khóa tiêu cực/nhạy cảm ngày cưới)
         $brandSafety = AiQualityAndCostObservatoryService::checkSafetyGuardrails($clean);
         if (! $brandSafety['is_safe']) {

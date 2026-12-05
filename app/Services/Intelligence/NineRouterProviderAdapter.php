@@ -7,6 +7,7 @@ namespace App\Services\Intelligence;
 use App\Services\Intelligence\Contracts\LlmProviderInterface;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 class NineRouterProviderAdapter implements LlmProviderInterface
@@ -95,10 +96,18 @@ class NineRouterProviderAdapter implements LlmProviderInterface
             trim((string) config('services.ninerouter.reviewer_model', '')),
         ], fn (string $m): bool => $m !== '')));
 
+        // Nếu chỉ cấu hình 1 model/combo (ví dụ my-combo xoay vòng nhiều nhánh trên 9Router),
+        // cho phép thử lại tối đa 1 lần khi gặp lỗi mềm 200 OK (model nhánh bị deprecated) để chuyển sang nhánh kế tiếp
+        $attemptQueue = $candidateModels;
+        if (count($attemptQueue) === 1) {
+            $attemptQueue[] = $attemptQueue[0];
+        }
+
         $lastFailure = null;
         $fallbackFloor = $timeout >= 30 ? min(45, max(15, (int) ceil($timeout * 0.4))) : 5;
 
-        foreach ($candidateModels as $idx => $activeModel) {
+        foreach ($attemptQueue as $idx => $activeModel) {
+            $isSameModelRetry = $idx > 0 && $activeModel === $attemptQueue[$idx - 1];
             $elapsed = (int) floor(microtime(true) - $startedAt);
             $remainingTimeout = $timeout - $elapsed;
             $attemptTimeout = $idx === 0
@@ -131,8 +140,13 @@ class NineRouterProviderAdapter implements LlmProviderInterface
 
                     $lastFailure = $this->failChat($activeModel, $shortReason);
 
-                    // Nếu model đầu tiên bị lỗi 500/502/503/504/429/404 và còn model dự phòng khác (ví dụ my-combo lỗi 503 -> tự chuyển sang nobi/gpt-6.1-sol)
-                    if (in_array($status, [404, 429, 500, 502, 503, 504], true) && isset($candidateModels[$idx + 1])) {
+                    // Chỉ retry sang ứng viên kế tiếp nếu là model dự phòng khác (hoặc combo xoay vòng gặp 429/502/503/504)
+                    $nextModel = $attemptQueue[$idx + 1] ?? null;
+                    $canRetryNext = $nextModel !== null && (
+                        ($nextModel !== $activeModel && in_array($status, [404, 429, 500, 502, 503, 504], true))
+                        || ($nextModel === $activeModel && in_array($status, [429, 502, 503, 504], true))
+                    );
+                    if ($canRetryNext) {
                         continue;
                     }
 
@@ -143,15 +157,63 @@ class NineRouterProviderAdapter implements LlmProviderInterface
                     return $lastFailure;
                 }
 
-                $this->resetCircuit();
-
                 $json = $response->json();
-                $text = $this->extractText(is_array($json) ? $json : []);
-                $finishReason = strtolower(trim((string) ($json['choices'][0]['finish_reason'] ?? '')));
-                $promptTokens = (int) ($json['usage']['prompt_tokens'] ?? $json['usage']['input_tokens'] ?? 0);
-                $completionTokens = (int) ($json['usage']['completion_tokens'] ?? $json['usage']['output_tokens'] ?? 0);
+                $jsonArr = is_array($json) ? $json : [];
+                $rawBody = $response->body();
+
+                // Kiểm tra lỗi ẩn ở HTTP 200 OK trong payload JSON/HTML (ví dụ error envelope hoặc trang lỗi proxy)
+                $payloadError = UpstreamAiErrorDetector::detectInPayload($jsonArr, $rawBody);
+                if ($payloadError !== null) {
+                    Log::warning('NineRouter returned HTTP 200 disguised payload error', [
+                        'model' => $activeModel,
+                        'reason' => $payloadError,
+                        'attempt' => $idx + 1,
+                    ]);
+                    $lastFailure = $this->failChat($activeModel, 'upstream_soft_error_'.$payloadError);
+                    $lastFailure['latency_ms'] = (int) round((microtime(true) - $attemptStartedAt) * 1000);
+
+                    if (isset($attemptQueue[$idx + 1])) {
+                        continue;
+                    }
+
+                    return $lastFailure;
+                }
+
+                $text = $this->extractText($jsonArr);
+                $finishReason = strtolower(trim((string) ($jsonArr['choices'][0]['finish_reason'] ?? '')));
+                $promptTokens = (int) ($jsonArr['usage']['prompt_tokens'] ?? $jsonArr['usage']['input_tokens'] ?? 0);
+                $completionTokens = (int) ($jsonArr['usage']['completion_tokens'] ?? $jsonArr['usage']['output_tokens'] ?? 0);
                 $latencyMs = (int) round((microtime(true) - $attemptStartedAt) * 1000);
 
+                // Kiểm tra thông báo lỗi/ngừng hỗ trợ model nằm ngay trong nội dung văn bản HTTP 200 OK
+                // (ví dụ: "Claude Sonnet 4.6 is no longer available. Please switch to Claude Sonnet 5.5.")
+                $textError = UpstreamAiErrorDetector::detectInText($text);
+                if ($textError !== null) {
+                    Log::warning('NineRouter returned HTTP 200 disguised provider/model error text', [
+                        'model' => $activeModel,
+                        'reason' => $textError,
+                        'attempt' => $idx + 1,
+                        'snippet' => mb_substr($text, 0, 160, 'UTF-8'),
+                    ]);
+                    $lastFailure = [
+                        'ok' => false,
+                        'text' => '',
+                        'model' => $activeModel,
+                        'status' => 'upstream_soft_error_'.$textError,
+                        'finish_reason' => $finishReason,
+                        'latency_ms' => $latencyMs,
+                        'prompt_tokens' => $promptTokens,
+                        'completion_tokens' => $completionTokens,
+                    ];
+
+                    if (isset($attemptQueue[$idx + 1])) {
+                        continue;
+                    }
+
+                    return $lastFailure;
+                }
+
+                $this->resetCircuit();
                 $this->governance->recordDailyTokens($promptTokens + $completionTokens);
 
                 if ($text === '') {
@@ -166,7 +228,7 @@ class NineRouterProviderAdapter implements LlmProviderInterface
                         'completion_tokens' => $completionTokens,
                     ];
 
-                    if (isset($candidateModels[$idx + 1])) {
+                    if (isset($attemptQueue[$idx + 1]) && ! $isSameModelRetry) {
                         continue;
                     }
 
@@ -189,7 +251,8 @@ class NineRouterProviderAdapter implements LlmProviderInterface
                 $lastFailure = $this->failChat($activeModel, $isTimeout ? 'request_timeout' : 'connection_error');
                 $lastFailure['latency_ms'] = (int) round((microtime(true) - $attemptStartedAt) * 1000);
 
-                if (isset($candidateModels[$idx + 1])) {
+                $nextModel = $attemptQueue[$idx + 1] ?? null;
+                if ($nextModel !== null && $nextModel !== $activeModel) {
                     continue;
                 }
 
@@ -516,7 +579,31 @@ class NineRouterProviderAdapter implements LlmProviderInterface
             }
 
             $json = $response->json();
-            $reply = $this->extractText(is_array($json) ? $json : []);
+            $jsonArr = is_array($json) ? $json : [];
+            $payloadError = UpstreamAiErrorDetector::detectInPayload($jsonArr, $response->body());
+            if ($payloadError !== null) {
+                return [
+                    'ok' => false,
+                    'model' => $model,
+                    'http_status' => $status,
+                    'latency_ms' => $latency,
+                    'reply' => '',
+                    'message' => "Mô hình trả về lỗi ẩn từ nhà cung cấp ({$payloadError}). Vui lòng chuyển sang mô hình khác.",
+                ];
+            }
+
+            $reply = $this->extractText($jsonArr);
+            $textError = UpstreamAiErrorDetector::detectInText($reply);
+            if ($textError !== null) {
+                return [
+                    'ok' => false,
+                    'model' => $model,
+                    'http_status' => $status,
+                    'latency_ms' => $latency,
+                    'reply' => mb_substr($reply, 0, 120, 'UTF-8'),
+                    'message' => 'Mô hình ngừng hỗ trợ hoặc trả thông báo lỗi từ nhà cung cấp: "'.mb_substr($reply, 0, 110, 'UTF-8').'" — Vui lòng đổi sang mô hình khả dụng khác.',
+                ];
+            }
 
             return [
                 'ok' => true,

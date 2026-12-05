@@ -7,6 +7,7 @@ use App\Models\InvitationTemplate;
 use App\Models\PlatformSetting;
 use App\Models\User;
 use App\Models\Wedding;
+use App\Services\Intelligence\UpstreamAiErrorDetector;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -961,18 +962,33 @@ class CuratedInvitationService
 
             if ($response->successful()) {
                 $raw = $response->json();
-                $contentJson = $raw['choices'][0]['message']['content'] ?? null;
-                if ($contentJson) {
+                $rawArr = is_array($raw) ? $raw : [];
+                if (UpstreamAiErrorDetector::detectInPayload($rawArr, $response->body()) !== null) {
+                    return null;
+                }
+                $contentJson = $rawArr['choices'][0]['message']['content'] ?? null;
+                if (is_string($contentJson) && UpstreamAiErrorDetector::detectInText($contentJson) === null) {
                     $parsed = json_decode($contentJson, true);
                     if (is_array($parsed) && ! empty($parsed['story_content']) && ! empty($parsed['couple_quote'])) {
-                        return [
-                            'content_source' => 'ai_generated',
-                            'ceremony_type' => 'Lễ Thành Hôn',
-                            'couple_quote' => trim((string) $parsed['couple_quote']),
-                            'story_title' => trim((string) ($parsed['story_title'] ?? 'Chuyện Tình Chúng Mình')),
-                            'story_subtitle' => trim((string) ($parsed['story_subtitle'] ?? 'Hành Trình Gặp Gỡ & Kết Duyên')),
-                            'story_content' => trim((string) $parsed['story_content']),
-                        ];
+                        $coupleQuote = trim((string) $parsed['couple_quote']);
+                        $storyTitle = trim((string) ($parsed['story_title'] ?? 'Chuyện Tình Chúng Mình'));
+                        $storySubtitle = trim((string) ($parsed['story_subtitle'] ?? 'Hành Trình Gặp Gỡ & Kết Duyên'));
+                        $storyContent = trim((string) $parsed['story_content']);
+
+                        if (
+                            UpstreamAiErrorDetector::detectInText($coupleQuote) === null
+                            && UpstreamAiErrorDetector::detectInText($storyTitle) === null
+                            && UpstreamAiErrorDetector::detectInText($storyContent) === null
+                        ) {
+                            return [
+                                'content_source' => 'ai_generated',
+                                'ceremony_type' => 'Lễ Thành Hôn',
+                                'couple_quote' => $coupleQuote,
+                                'story_title' => $storyTitle,
+                                'story_subtitle' => $storySubtitle,
+                                'story_content' => $storyContent,
+                            ];
+                        }
                     }
                 }
             }

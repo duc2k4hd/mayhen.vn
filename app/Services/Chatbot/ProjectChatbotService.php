@@ -12,6 +12,7 @@ use App\Services\AiQualityAndCostObservatoryService;
 use App\Services\Intelligence\AiGovernanceService;
 use App\Services\Intelligence\CustomerMemoryService;
 use App\Services\Intelligence\SecurityPolicyGate;
+use App\Services\Intelligence\UpstreamAiErrorDetector;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -183,6 +184,12 @@ class ProjectChatbotService
 
         if ($publicCacheKey !== null) {
             $cachedPublic = Cache::get($publicCacheKey);
+            if (is_array($cachedPublic) && ! empty($cachedPublic['reply'])) {
+                if (UpstreamAiErrorDetector::isUpstreamErrorText((string) $cachedPublic['reply'])) {
+                    Cache::forget($publicCacheKey);
+                    $cachedPublic = null;
+                }
+            }
             if (is_array($cachedPublic) && ! empty($cachedPublic['reply'])) {
                 $log = $this->storeLog([
                     'user_id' => $userId,
@@ -552,6 +559,7 @@ class ProjectChatbotService
             $publicCacheKey !== null
             && ! $isOutOfScope
             && $outputFlags === []
+            && ! UpstreamAiErrorDetector::isUpstreamErrorText($reply)
             && in_array($mode, [AiChatbotLog::MODE_LLM_GROUNDED, AiChatbotLog::MODE_LLM_REVIEWED], true)
         ) {
             Cache::put($publicCacheKey, [
@@ -680,9 +688,14 @@ class ProjectChatbotService
 
         $history = [];
         foreach ($rows as $row) {
+            $botReplyText = $this->securityGuard->sanitizePlainText((string) $row->bot_reply, 420);
+            // Bỏ qua các bản ghi lịch sử bị nhiễm thông báo lỗi nhà cung cấp cũ để không làm nhiễu ngữ cảnh lượt chat tiếp theo
+            if (UpstreamAiErrorDetector::isUpstreamErrorText($botReplyText)) {
+                continue;
+            }
             $history[] = [
                 'user' => $this->securityGuard->sanitizePlainText((string) $row->user_message, 300),
-                'bot' => $this->securityGuard->sanitizePlainText((string) $row->bot_reply, 420),
+                'bot' => $botReplyText,
                 'intent' => (string) ($row->intent ?? 'general'),
             ];
         }

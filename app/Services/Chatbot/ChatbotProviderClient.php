@@ -6,6 +6,7 @@ namespace App\Services\Chatbot;
 
 use App\Services\Intelligence\AiGovernanceService;
 use App\Services\Intelligence\Contracts\LlmProviderInterface;
+use App\Services\Intelligence\UpstreamAiErrorDetector;
 use Illuminate\Support\Str;
 
 /**
@@ -151,7 +152,39 @@ class ChatbotProviderClient
             ]);
         }
 
-        $parsed = $this->parseStructuredChatOutput((string) $raw['text']);
+        $rawText = (string) $raw['text'];
+        $rawErrorCode = UpstreamAiErrorDetector::detectInText($rawText);
+        if ($rawErrorCode !== null) {
+            return [
+                'ok' => false,
+                'text' => '',
+                'structured' => false,
+                'out_of_scope' => false,
+                'selected_template_slugs' => [],
+                'selected_doc_urls' => [],
+                'model' => (string) $raw['model'],
+                'status' => 'upstream_error_blocked_'.$rawErrorCode,
+                'prompt_tokens' => (int) $raw['prompt_tokens'],
+                'completion_tokens' => (int) $raw['completion_tokens'],
+            ];
+        }
+
+        $parsed = $this->parseStructuredChatOutput($rawText);
+        $replyErrorCode = UpstreamAiErrorDetector::detectInText($parsed['reply']);
+        if ($replyErrorCode !== null) {
+            return [
+                'ok' => false,
+                'text' => '',
+                'structured' => false,
+                'out_of_scope' => false,
+                'selected_template_slugs' => [],
+                'selected_doc_urls' => [],
+                'model' => (string) $raw['model'],
+                'status' => 'upstream_error_blocked_'.$replyErrorCode,
+                'prompt_tokens' => (int) $raw['prompt_tokens'],
+                'completion_tokens' => (int) $raw['completion_tokens'],
+            ];
+        }
 
         return [
             'ok' => $parsed['reply'] !== '' || $parsed['out_of_scope'],
@@ -422,7 +455,15 @@ class ChatbotProviderClient
         );
 
         if ($res['ok']) {
-            $res['text'] = $this->stripLeakedJsonArtifacts((string) $res['text']);
+            $cleanedRevised = $this->stripLeakedJsonArtifacts((string) $res['text']);
+            $revisedErrorCode = UpstreamAiErrorDetector::detectInText($cleanedRevised);
+            if ($revisedErrorCode !== null) {
+                $res['ok'] = false;
+                $res['text'] = '';
+                $res['status'] = 'upstream_error_blocked_'.$revisedErrorCode;
+            } else {
+                $res['text'] = $cleanedRevised;
+            }
         }
 
         return $res;
