@@ -3845,6 +3845,27 @@ if (root && bootstrapEl) {
     pttHoldBtn?.addEventListener('pointerup', () => setPttActive(false));
     pttHoldBtn?.addEventListener('pointercancel', () => setPttActive(false));
 
+    // Silent right-click & F12/DevTools shortcut guard — active ONLY while inside the 3D wedding world (zero notifications)
+    const isInsideWeddingWorld = () => Boolean(stageEl && !stageEl.hidden);
+
+    document.addEventListener('contextmenu', (e) => {
+        if (!isInsideWeddingWorld()) return;
+        e.preventDefault();
+    }, true);
+
+    window.addEventListener('keydown', (e) => {
+        if (!isInsideWeddingWorld()) return;
+        const key = String(e.key || '').toLowerCase();
+        const isF12 = e.key === 'F12' || e.code === 'F12' || e.keyCode === 123;
+        const isDevToolsCombo = (e.ctrlKey || e.metaKey) && e.shiftKey && ['i', 'j', 'c'].includes(key);
+        const isViewSource = (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && key === 'u';
+        const isMacDevTools = e.metaKey && e.altKey && ['i', 'j', 'c', 'u'].includes(key);
+        if (isF12 || isDevToolsCombo || isViewSource || isMacDevTools) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+    }, true);
+
     window.addEventListener('keydown', (e) => {
         if (e.code === 'KeyV' && !e.repeat && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
             setPttActive(true);
