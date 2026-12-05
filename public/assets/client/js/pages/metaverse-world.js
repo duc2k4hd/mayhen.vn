@@ -1,4 +1,4 @@
-import { MayHenVirtualVenueViewer } from '/assets/virtual-venues/royal-crimson-marquee/v1/mayhen-webgl-glb-viewer.js?v=20261205-npcphoto8';
+import { MayHenVirtualVenueViewer } from '/assets/virtual-venues/royal-crimson-marquee/v1/mayhen-webgl-glb-viewer.js?v=20261205-tzsync9';
 import { MayhenSpatialVoiceEngine } from '/assets/client/js/pages/metaverse-spatial-audio.js';
 
 const root = document.querySelector('[data-mv-world]');
@@ -456,10 +456,47 @@ if (root && bootstrapEl) {
         }
     };
 
+    const formatVietnamClock = (epochMs) => {
+        try {
+            const parts = new Intl.DateTimeFormat('en-GB', {
+                timeZone: 'Asia/Ho_Chi_Minh',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false,
+            }).formatToParts(new Date(epochMs));
+            const get = (t) => parts.find((p) => p.type === t)?.value || '00';
+            return `${get('hour')}:${get('minute')} • ${get('day')}/${get('month')}/${get('year')} (GMT+7)`;
+        } catch {
+            return '';
+        }
+    };
+
+    const formatVietnamFilenameStamp = (epochMs) => {
+        try {
+            const parts = new Intl.DateTimeFormat('en-GB', {
+                timeZone: 'Asia/Ho_Chi_Minh',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false,
+            }).formatToParts(new Date(epochMs));
+            const get = (t) => parts.find((p) => p.type === t)?.value || '00';
+            return `${get('year')}${get('month')}${get('day')}_${get('hour')}${get('minute')}${get('second')}`;
+        } catch {
+            return String(Math.floor(epochMs / 1000));
+        }
+    };
+
     const saveCapturedPhotoToDevice = async () => {
         if (!lastCapturedPhoto?.dataUrl) return;
         const slug = String(config.event?.slug || 'mayhen').replace(/[^a-z0-9-_]/gi, '').slice(0, 32) || 'mayhen';
-        const stamp = new Date().toISOString().replace(/[-:T.Z]/g, '').slice(0, 14);
+        const stamp = formatVietnamFilenameStamp(serverNowMs());
         const filename = `anh-cuoi-${slug}-${stamp}.png`;
 
         try {
@@ -1120,13 +1157,14 @@ if (root && bootstrapEl) {
                 const phaseEl = root.querySelector('[data-mv-hud-phase]');
                 const v2dPhase = root.querySelector('[data-mv-viewer2d-phase]');
                 if (data.active_timeline) {
+                    latestActiveTimeline = data.active_timeline;
                     const timeTag = data.active_timeline.time_range ? ` (${data.active_timeline.time_range})` : '';
                     if (phaseEl) phaseEl.textContent = `📅 ${data.active_timeline.title}${timeTag}`;
                     if (v2dPhase) v2dPhase.textContent = data.active_timeline.title;
                     if (viewer && data.active_timeline.lighting_preset) {
                         viewer.applyTimelineLighting(data.active_timeline.lighting_preset);
                     }
-                    renderScheduleDrawer(data.active_timeline.activity_type, data.active_timeline.title);
+                    renderScheduleDrawer(data.active_timeline);
                 }
 
                 if (data.announcement && data.announcement.message && annEl) {
@@ -2023,14 +2061,24 @@ if (root && bootstrapEl) {
     }
     root.querySelector('[data-mv-mob-jump]')?.addEventListener('click', () => viewer?.jump());
 
-    // 72-Hour Synchronized Wedding Schedule Drawer
+    // 72-Hour Synchronized Wedding Schedule Drawer (100% Asia/Ho_Chi_Minh Vietnam Time!)
     const scheduleDrawerEl = root.querySelector('[data-mv-schedule-drawer]');
     const scheduleListEl = root.querySelector('[data-mv-schedule-list]');
+    const scheduleClockEl = root.querySelector('[data-mv-schedule-clock]');
+    let latestActiveTimeline = config.active_timeline || null;
     let lastScheduleSig = '';
-    const renderScheduleDrawer = (activeType = null, activeTitle = null, force = false) => {
+    const renderScheduleDrawer = (activeTimeline = null, force = false) => {
+        if (scheduleClockEl) {
+            const vnNow = formatVietnamClock(serverNowMs());
+            if (vnNow) scheduleClockEl.textContent = vnNow;
+        }
         if (!scheduleListEl) return;
         const rows = Array.isArray(config.timeline_program) ? config.timeline_program : [];
-        const sig = `${activeType || ''}|${activeTitle || ''}|${rows.length}`;
+        const actId = activeTimeline?.id ?? null;
+        const actDay = activeTimeline?.day_offset ?? null;
+        const actRange = activeTimeline?.time_range ?? '';
+        const actTitle = activeTimeline?.title ?? '';
+        const sig = `${actId || ''}|${actDay ?? ''}|${actRange}|${actTitle}|${rows.length}`;
         if (!force && sig === lastScheduleSig && scheduleListEl.childElementCount > 0) return;
         lastScheduleSig = sig;
         scheduleListEl.innerHTML = '';
@@ -2045,15 +2093,22 @@ if (root && bootstrapEl) {
                 h.textContent = `${row.day_label} • ${row.date_label}`;
                 scheduleListEl.appendChild(h);
             }
-            const isLive = activeTitle
-                ? (row.title === activeTitle || (row.activity_type === activeType && row.is_active))
-                : Boolean(row.is_active);
+            let isLive = Boolean(row.is_active);
+            if (activeTimeline) {
+                if (actId !== null && row.id !== null && row.id !== undefined) {
+                    isLive = Number(row.id) === Number(actId);
+                } else if (actDay !== null && actRange) {
+                    isLive = Number(row.day_offset) === Number(actDay) && `${row.start} – ${row.end}` === actRange;
+                } else if (actTitle) {
+                    isLive = row.title === actTitle && (actDay === null || Number(row.day_offset) === Number(actDay));
+                }
+            }
             const item = document.createElement('div');
             item.className = `mayhen_mv_schedule_item${isLive ? ' is-live' : (row.is_past ? ' is-past' : '')}`;
             const top = document.createElement('div');
             top.className = 'mayhen_mv_schedule_item_top';
             const timeSpan = document.createElement('span');
-            timeSpan.textContent = `${row.dj_mode ? '🎧 ' : ''}${row.start} – ${row.end}`;
+            timeSpan.textContent = `${row.dj_mode ? '🎧 ' : ''}${row.start} – ${row.end} (GMT+7)`;
             top.appendChild(timeSpan);
             if (isLive) {
                 const badge = document.createElement('span');
@@ -2072,7 +2127,7 @@ if (root && bootstrapEl) {
         if (!scheduleDrawerEl) return;
         scheduleDrawerEl.hidden = !scheduleDrawerEl.hidden;
         if (!scheduleDrawerEl.hidden) {
-            renderScheduleDrawer(config.active_timeline?.activity_type, config.active_timeline?.title, true);
+            renderScheduleDrawer(latestActiveTimeline || config.active_timeline, true);
             const liveItem = scheduleDrawerEl.querySelector('.is-live');
             liveItem?.scrollIntoView({ block: 'center', behavior: 'smooth' });
         }

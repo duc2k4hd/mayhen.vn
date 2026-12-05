@@ -117,13 +117,15 @@ class MetaverseChoreographyService
         ?MetaverseTimelineItem $activeTimeline,
         ?Carbon $now = null
     ): array {
-        $tz = $event->timezone ?: (string) config('metaverse.timezone', 'Asia/Ho_Chi_Minh');
+        $tz = $event->getVietnamTimezone();
         $clockLocal = ($now ?? now())->copy()->setTimezone($tz);
 
         if ($activeTimeline !== null) {
             $dayOffset = (int) ($activeTimeline->day_offset ?? 0);
-            $startStr = $activeTimeline->starts_at->copy()->setTimezone($tz)->format('H:i');
-            $endStr = $activeTimeline->ends_at->copy()->setTimezone($tz)->format('H:i');
+            $startLocal = $activeTimeline->starts_at->copy()->setTimezone($tz);
+            $endLocal = $activeTimeline->ends_at->copy()->setTimezone($tz);
+            $startStr = $startLocal->format('H:i');
+            $endStr = ($endLocal->format('H:i') === '00:00' && $endLocal->gt($startLocal)) ? '24:00' : $endLocal->format('H:i');
             $profile = $this->mapActivityToStageProfile((string) $activeTimeline->activity_type);
 
             return [
@@ -133,15 +135,14 @@ class MetaverseChoreographyService
                 'lighting_preset' => (string) ($activeTimeline->lighting_preset ?: 'night'),
                 'day_offset' => $dayOffset,
                 'day_label' => $this->formatDayLabel($dayOffset),
+                'date_label' => $startLocal->format('d/m/Y'),
                 'time_range' => "{$startStr} – {$endStr}",
                 'stage_mode' => $profile['stage_mode'],
             ];
         }
 
-        // Fallback chuẩn 72 giờ (không bao giờ trả null giữa chừng 72 tiếng, kể cả với event tạo trước đây!)
-        $weddingLocal = $event->wedding_date
-            ? Carbon::parse($event->wedding_date->format('Y-m-d'), $tz)
-            : ($event->opens_at ? $event->opens_at->copy()->setTimezone($tz)->addDay()->startOfDay() : $clockLocal->copy()->startOfDay());
+        // Fallback chuẩn 72 giờ theo đúng Ngày Cưới giờ Việt Nam (không bao giờ trả null giữa chừng 72 tiếng!)
+        $weddingLocal = $event->getCanonicalWeddingDate();
 
         $schedule = MetaverseVenueSeeder::default72HourSchedule();
         foreach ($schedule as $tpl) {
@@ -163,6 +164,7 @@ class MetaverseChoreographyService
                     'lighting_preset' => (string) ($tpl['lighting'] ?? 'night'),
                     'day_offset' => $dOff,
                     'day_label' => $this->formatDayLabel($dOff),
+                    'date_label' => $sAt->format('d/m/Y'),
                     'time_range' => "{$tpl['start']} – {$tpl['end']}",
                     'stage_mode' => $profile['stage_mode'],
                 ];
@@ -189,6 +191,7 @@ class MetaverseChoreographyService
                     'lighting_preset' => (string) ($tpl['lighting'] ?? 'night'),
                     'day_offset' => 0,
                     'day_label' => 'Ngày Cưới Chính Thức (Xem Trước)',
+                    'date_label' => $weddingLocal->format('d/m/Y'),
                     'time_range' => "{$tpl['start']} – {$tpl['end']}",
                     'stage_mode' => $profile['stage_mode'],
                 ];
@@ -202,23 +205,70 @@ class MetaverseChoreographyService
             'lighting_preset' => 'night',
             'day_offset' => 0,
             'day_label' => 'Ngày Cưới Chính Thức',
+            'date_label' => $weddingLocal->format('d/m/Y'),
             'time_range' => '11:30 – 12:00',
             'stage_mode' => 'ceremony',
         ];
     }
 
     /**
-     * Xuất toàn bộ bảng lịch trình 72 giờ (3 ngày cưới) cho HUD Drawer của khách mời.
+     * Xuất toàn bộ bảng lịch trình 72 giờ (giờ Việt Nam Asia/Ho_Chi_Minh) thống nhất 100% giữa
+     * Bảng Điều Hành (Control Center) và Ngăn Lịch Trình 3D của khách mời.
      *
      * @return array<int, array<string, mixed>>
      */
     public function buildFullProgramPayload(MetaverseEvent $event, ?Carbon $now = null): array
     {
-        $tz = $event->timezone ?: (string) config('metaverse.timezone', 'Asia/Ho_Chi_Minh');
+        $tz = $event->getVietnamTimezone();
         $clockLocal = ($now ?? now())->copy()->setTimezone($tz);
-        $weddingLocal = $event->wedding_date
-            ? Carbon::parse($event->wedding_date->format('Y-m-d'), $tz)
-            : ($event->opens_at ? $event->opens_at->copy()->setTimezone($tz)->addDay()->startOfDay() : $clockLocal->copy()->startOfDay());
+        $weddingLocal = $event->getCanonicalWeddingDate();
+
+        $dbItems = $event->relationLoaded('timelineItems')
+            ? $event->timelineItems
+            : $event->timelineItems()->get();
+
+        // Ưu tiên tuyệt đối dữ liệu timelineItems đã đồng bộ trong DB (Single Source of Truth với Control Center!)
+        if ($dbItems->isNotEmpty()) {
+            $activeWinnerId = null;
+            $bestPriority = -1;
+            foreach ($dbItems as $ti) {
+                $sAt = $ti->starts_at->copy()->setTimezone($tz);
+                $eAt = $ti->ends_at->copy()->setTimezone($tz);
+                if ($clockLocal->gte($sAt) && $clockLocal->lt($eAt) && (int) $ti->priority > $bestPriority) {
+                    $bestPriority = (int) $ti->priority;
+                    $activeWinnerId = (int) $ti->id;
+                }
+            }
+
+            $rows = [];
+            foreach ($dbItems->values() as $idx => $ti) {
+                $sAt = $ti->starts_at->copy()->setTimezone($tz);
+                $eAt = $ti->ends_at->copy()->setTimezone($tz);
+                $dOff = (int) ($ti->day_offset ?? 0);
+                $startStr = $sAt->format('H:i');
+                $endStr = ($eAt->format('H:i') === '00:00' && $eAt->gt($sAt)) ? '24:00' : $eAt->format('H:i');
+                $profile = $this->mapActivityToStageProfile((string) $ti->activity_type);
+
+                $rows[] = [
+                    'id' => (int) $ti->id,
+                    'idx' => $idx + 1,
+                    'day_offset' => $dOff,
+                    'day_label' => $this->formatDayLabel($dOff),
+                    'date_label' => $sAt->format('d/m/Y'),
+                    'start' => $startStr,
+                    'end' => $endStr,
+                    'time_range' => "{$startStr} – {$endStr}",
+                    'title' => (string) $ti->title,
+                    'activity_type' => (string) $ti->activity_type,
+                    'stage_mode' => $profile['stage_mode'],
+                    'dj_mode' => $profile['dj_mode'],
+                    'is_active' => $activeWinnerId !== null && (int) $ti->id === $activeWinnerId,
+                    'is_past' => $clockLocal->gte($eAt),
+                ];
+            }
+
+            return $rows;
+        }
 
         $active = $this->resolveEffectiveChapter($event, null, $now);
         $rows = [];
@@ -239,12 +289,14 @@ class MetaverseChoreographyService
             }
 
             $rows[] = [
+                'id' => null,
                 'idx' => $idx + 1,
                 'day_offset' => $dOff,
                 'day_label' => $this->formatDayLabel($dOff),
-                'date_label' => $sAt->format('d/m'),
+                'date_label' => $sAt->format('d/m/Y'),
                 'start' => (string) $tpl['start'],
                 'end' => (string) $tpl['end'],
+                'time_range' => "{$tpl['start']} – {$tpl['end']}",
                 'title' => (string) $tpl['title'],
                 'activity_type' => (string) $tpl['type'],
                 'stage_mode' => $profile['stage_mode'],

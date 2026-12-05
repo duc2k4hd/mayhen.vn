@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -151,6 +152,52 @@ class MetaverseEvent extends Model
     }
 
     /**
+     * Luôn chuẩn hóa múi giờ Việt Nam (Asia/Ho_Chi_Minh) cho toàn bộ sự kiện Đám cưới 3D.
+     */
+    public function getVietnamTimezone(): string
+    {
+        $configured = trim((string) config('metaverse.timezone', 'Asia/Ho_Chi_Minh'));
+
+        return $configured !== '' ? $configured : 'Asia/Ho_Chi_Minh';
+    }
+
+    /**
+     * Trả về Ngày Tổ Chức Hôn Lễ chuẩn (00:00:00 theo giờ Việt Nam) làm nguồn chân lý duy nhất
+     * cho khung 72 giờ, bảng lịch trình, biển bảng 3D và trung tâm điều hành.
+     */
+    public function getCanonicalWeddingDate(): Carbon
+    {
+        $tz = $this->getVietnamTimezone();
+
+        $overrides = is_array($this->custom_overrides_json) ? $this->custom_overrides_json : [];
+        $snapshot = is_array($this->hydrated_snapshot_json) ? $this->hydrated_snapshot_json : [];
+        $candidates = [
+            $overrides['wedding_date'] ?? null,
+            $snapshot['wedding_date'] ?? null,
+            $this->wedding_date?->format('Y-m-d'),
+            $this->attributes['wedding_date'] ?? null,
+        ];
+
+        foreach ($candidates as $raw) {
+            $str = is_string($raw) ? trim($raw) : '';
+            if (preg_match('/^(\d{4}-\d{2}-\d{2})/', $str, $m)) {
+                $parsed = Carbon::createFromFormat('Y-m-d', $m[1], $tz);
+                if ($parsed) {
+                    return $parsed->startOfDay();
+                }
+            }
+        }
+
+        if ($this->opens_at) {
+            $dayOffset = (int) config('metaverse.open_day_offset', -1);
+
+            return $this->opens_at->copy()->setTimezone($tz)->subDays($dayOffset)->startOfDay();
+        }
+
+        return now($tz)->startOfDay();
+    }
+
+    /**
      * Hợp nhất dữ liệu gốc đã hút từ thiệp với các trường chủ thiệp đã tùy chỉnh riêng cho 3D.
      *
      * @return array<string, mixed>
@@ -161,6 +208,13 @@ class MetaverseEvent extends Model
         $overrides = is_array($this->custom_overrides_json) ? $this->custom_overrides_json : [];
 
         $merged = array_replace_recursive($base, $overrides);
+
+        // Luôn đồng bộ định dạng ngày cưới chuẩn Việt Nam từ nguồn ngày cưới thống nhất
+        $canonicalDate = $this->getCanonicalWeddingDate();
+        $merged['wedding_date'] = $canonicalDate->format('Y-m-d');
+        $merged['wedding_date_text'] = $canonicalDate->format('d.m.Y');
+        $merged['wedding_date_display'] = $canonicalDate->format('d/m/Y');
+        $merged['timezone'] = $this->getVietnamTimezone();
 
         // Luôn tính lại Monogram khớp với tên Chú Rể & Cô Dâu thực tế sau khi gộp override
         if (! empty($merged['groom_name']) || ! empty($merged['bride_name'])) {

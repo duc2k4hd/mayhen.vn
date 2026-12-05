@@ -5420,7 +5420,7 @@ export class MayHenVirtualVenueViewer {
                 // Tasteful Quiet Luxury corner signature ribbon (clean, unobtrusive, keeps 95% of photo untouched!)
                 const prof = this.weddingProfile || {};
                 const coupleLabel = `${prof.groom_name || 'Chú Rể'} & ${prof.bride_name || 'Cô Dâu'}`.trim();
-                const dateLabel = prof.wedding_date_text || 'Mayhen Wedding 3D';
+                const dateLabel = prof.wedding_date_text || this._formatWeddingDateParts(prof.wedding_date).compact || 'Mayhen Wedding 3D';
                 const grad = ctx.createLinearGradient(0, outH - Math.round(outH * 0.14), 0, outH);
                 grad.addColorStop(0, 'rgba(18, 12, 16, 0.0)');
                 grad.addColorStop(1, 'rgba(18, 12, 16, 0.56)');

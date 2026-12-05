@@ -4,6 +4,8 @@
     $groomName = $profile['groom_name'] ?? 'Chú Rể';
     $brideName = $profile['bride_name'] ?? 'Cô Dâu';
     $eventTitle = $profile['event_title'] ?? "Kỷ Niệm Đám Cưới 3D — {$groomName} & {$brideName}";
+    $vnTz = $event->getVietnamTimezone();
+    $canonicalWeddingDate = $event->getCanonicalWeddingDate();
 @endphp
 
 @section('page_title', 'Kỷ Niệm Đám Cưới 3D — ' . $groomName . ' & ' . $brideName)
@@ -27,7 +29,8 @@
             <p class="mayhen_mv_memory_sub">{{ $eventTitle }}</p>
             <p class="mayhen_mv_memory_meta">
                 {{ $profile['venue_name'] ?? 'Cung Điện Tiệc Cưới Hoàng Gia' }} &bull;
-                {{ $event->opens_at->copy()->setTimezone($event->timezone)->format('d/m/Y') }} – {{ $event->closes_at->copy()->setTimezone($event->timezone)->format('d/m/Y') }}
+                Ngày cưới: <strong>{{ $canonicalWeddingDate->format('d/m/Y') }}</strong> &bull;
+                72h (Giờ VN): {{ $event->opens_at->copy()->setTimezone($vnTz)->format('H:i d/m') }} – {{ $event->closes_at->copy()->setTimezone($vnTz)->format('H:i d/m/Y') }}
             </p>
             <div class="mayhen_mv_memory_stats">
                 <div class="mayhen_mv_memory_stat">
@@ -62,7 +65,7 @@
                     <article class="mayhen_mv_memory_card">
                         <div class="mayhen_mv_memory_card_head">
                             <strong>{{ $gift->sender_name }}</strong>
-                            <span>{{ $gift->paid_at?->setTimezone($event->timezone)->format('H:i d/m') }}</span>
+                            <span>{{ $gift->paid_at?->copy()->setTimezone($vnTz)->format('H:i d/m/Y') }}</span>
                         </div>
                         <span class="mayhen_mv_memory_tag">{{ strtoupper(str_replace('_', ' ', $gift->gift_type)) }}</span>
                         @if($gift->wish_message)
@@ -84,7 +87,7 @@
                     <article class="mayhen_mv_memory_card">
                         <div class="mayhen_mv_memory_card_head">
                             <strong>{{ $w->guest_name }}</strong>
-                            <span>{{ $w->created_at?->setTimezone($event->timezone)->format('H:i d/m/Y') }}</span>
+                            <span>{{ $w->created_at?->copy()->setTimezone($vnTz)->format('H:i d/m/Y') }}</span>
                         </div>
                         <p class="mayhen_mv_memory_quote">{{ $w->message }}</p>
                     </article>

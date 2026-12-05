@@ -90,9 +90,11 @@ class MetaverseHydrationService
             }
 
             $snapshot = $this->buildSnapshotFromInvitation($invitation, $wedding);
-            $weddingDate = $wedding->wedding_date
-                ? Carbon::parse($wedding->wedding_date, (string) config('metaverse.timezone', 'Asia/Ho_Chi_Minh'))
-                : now((string) config('metaverse.timezone', 'Asia/Ho_Chi_Minh'))->addDays(7);
+            $vnTz = (string) config('metaverse.timezone', 'Asia/Ho_Chi_Minh');
+            $rawDate = $wedding->wedding_date?->format('Y-m-d') ?: ($wedding->getAttributes()['wedding_date'] ?? null);
+            $weddingDate = (is_string($rawDate) && preg_match('/^(\d{4}-\d{2}-\d{2})/', trim($rawDate), $dm))
+                ? Carbon::createFromFormat('Y-m-d', $dm[1], $vnTz)->startOfDay()
+                : now($vnTz)->addDays(7)->startOfDay();
 
             $window = $this->lifecycle->computeEventWindow($weddingDate);
             $nowServer = now();
@@ -211,9 +213,10 @@ class MetaverseHydrationService
         ])->save();
 
         if (! empty($profilePatch['wedding_date']) && is_string($profilePatch['wedding_date'])) {
-            $parsedDate = Carbon::createFromFormat('Y-m-d', $profilePatch['wedding_date'], $event->timezone ?: config('metaverse.timezone', 'Asia/Ho_Chi_Minh'));
+            $tz = $event->getVietnamTimezone();
+            $parsedDate = Carbon::createFromFormat('Y-m-d', trim($profilePatch['wedding_date']), $tz);
             if ($parsedDate) {
-                $this->applyWeddingDateWindow($event, $parsedDate);
+                $this->applyWeddingDateWindow($event, $parsedDate->startOfDay());
             }
         }
 
@@ -271,8 +274,11 @@ class MetaverseHydrationService
 
         $shouldSyncWindow = $mode === 'force_overwrite' || ! in_array('wedding_date', $customized, true);
         if ($shouldSyncWindow && ! empty($freshSnapshot['wedding_date'])) {
-            $parsedDate = Carbon::parse((string) $freshSnapshot['wedding_date'], $event->timezone ?: config('metaverse.timezone', 'Asia/Ho_Chi_Minh'));
-            $this->applyWeddingDateWindow($event, $parsedDate);
+            $tz = $event->getVietnamTimezone();
+            $parsedDate = Carbon::createFromFormat('Y-m-d', (string) $freshSnapshot['wedding_date'], $tz);
+            if ($parsedDate) {
+                $this->applyWeddingDateWindow($event, $parsedDate->startOfDay());
+            }
         }
 
         $tablesSynced = $this->syncExistingTablesAndGuests($event, $wedding);
@@ -369,7 +375,8 @@ class MetaverseHydrationService
     }
 
     /**
-     * Tự động đối soát ngày tổ chức từ thiệp gốc nếu chủ thiệp chưa tùy chỉnh riêng ngày cưới cho 3D.
+     * Tự động đối soát ngày tổ chức từ thiệp gốc, chuẩn hóa múi giờ Việt Nam (Asia/Ho_Chi_Minh),
+     * đồng bộ cột wedding_date + khung 72 giờ + 40 chương lịch trình để KHÔNG BAO GIỜ lệch ngày.
      */
     public function syncDateFromSourceWeddingIfNeeded(MetaverseEvent $event, bool $forceOnDateChange = false): bool
     {
@@ -377,99 +384,214 @@ class MetaverseHydrationService
             return false;
         }
 
+        $tz = $event->getVietnamTimezone();
         $customized = is_array($event->customized_fields_json) ? $event->customized_fields_json : [];
-        if (in_array('wedding_date', $customized, true)) {
-            return false;
-        }
-
-        $wedding = $event->relationLoaded('wedding') ? $event->wedding : $event->wedding()->first();
-        if (! $wedding || ! $wedding->wedding_date) {
-            return false;
-        }
-
-        $tz = $event->timezone ?: (string) config('metaverse.timezone', 'Asia/Ho_Chi_Minh');
-        $sourceDateStr = $wedding->wedding_date->format('Y-m-d');
+        $overrides = is_array($event->custom_overrides_json) ? $event->custom_overrides_json : [];
         $snapshot = is_array($event->hydrated_snapshot_json) ? $event->hydrated_snapshot_json : [];
+        $dateIsCustomized = in_array('wedding_date', $customized, true) && ! empty($overrides['wedding_date']);
+
+        $targetDateStr = null;
+        if ($dateIsCustomized) {
+            $rawOv = trim((string) $overrides['wedding_date']);
+            if (preg_match('/^(\d{4}-\d{2}-\d{2})/', $rawOv, $m)) {
+                $targetDateStr = $m[1];
+            }
+        } else {
+            $wedding = $event->relationLoaded('wedding') ? $event->wedding : $event->wedding()->first();
+            $rawWed = $wedding ? ($wedding->wedding_date?->format('Y-m-d') ?: ($wedding->getAttributes()['wedding_date'] ?? null)) : null;
+            if (is_string($rawWed) && preg_match('/^(\d{4}-\d{2}-\d{2})/', trim($rawWed), $m)) {
+                $targetDateStr = $m[1];
+            }
+        }
+
+        if ($targetDateStr === null) {
+            $targetDateStr = $event->getCanonicalWeddingDate()->format('Y-m-d');
+        }
+
+        $parsedDate = Carbon::createFromFormat('Y-m-d', $targetDateStr, $tz)?->startOfDay();
+        if (! $parsedDate) {
+            return false;
+        }
+
+        $eventDateStr = $event->wedding_date?->format('Y-m-d') ?? '';
         $snapshotDateStr = (string) ($snapshot['wedding_date'] ?? '');
 
-        $expectedOpenTime = (string) config('metaverse.open_time', '05:00');
-        $currentOpenTime = $event->opens_at?->copy()->setTimezone($tz)->format('H:i');
-        $isLegacyOffsetRow = $event->status !== MetaverseEvent::STATUS_EXPIRED
-            && $expectedOpenTime === '05:00'
-            && $currentOpenTime === '22:00';
+        // Không tự ý mở lại một sự kiện ĐÃ HẾT HẠN nếu ngày cưới trên thiệp không thực sự thay đổi
+        if ($event->status === MetaverseEvent::STATUS_EXPIRED && ! $forceOnDateChange && $snapshotDateStr === $targetDateStr) {
+            return false;
+        }
+
+        $expectedWindow = $this->lifecycle->computeEventWindow($parsedDate, $tz);
+        $appTz = (string) config('app.timezone', 'Asia/Ho_Chi_Minh');
+        $windowMismatch = ! $event->opens_at
+            || ! $event->ending_starts_at
+            || ! $event->closes_at
+            || ! $event->opens_at->copy()->setTimezone($appTz)->equalTo($expectedWindow['opens_at'])
+            || ! $event->ending_starts_at->copy()->setTimezone($appTz)->equalTo($expectedWindow['ending_starts_at'])
+            || ! $event->closes_at->copy()->setTimezone($appTz)->equalTo($expectedWindow['closes_at']);
+
+        $tzMismatch = (string) $event->timezone !== $tz;
+        $dateColMismatch = $eventDateStr !== $targetDateStr;
+        $timelineNeedsRepair = $this->timelineNeedsRepair($event, $expectedWindow['opens_at'], $expectedWindow['closes_at']);
+
         $needsSync = $forceOnDateChange
-            || $snapshotDateStr !== $sourceDateStr
-            || $isLegacyOffsetRow;
+            || $dateColMismatch
+            || $tzMismatch
+            || $windowMismatch
+            || $timelineNeedsRepair
+            || (! $dateIsCustomized && $snapshotDateStr !== $targetDateStr);
 
         if (! $needsSync) {
             return false;
         }
 
-        $parsedDate = Carbon::createFromFormat('Y-m-d', $sourceDateStr, $tz);
-        if (! $parsedDate) {
-            return false;
-        }
+        $changed = $this->applyWeddingDateWindow($event, $parsedDate);
 
-        $windowChanged = $this->applyWeddingDateWindow($event, $parsedDate);
-
-        if ($snapshotDateStr !== $sourceDateStr) {
-            $snapshot['wedding_date'] = $sourceDateStr;
+        if (! $dateIsCustomized && ($snapshotDateStr !== $targetDateStr || ($snapshot['wedding_date_text'] ?? '') !== $parsedDate->format('d.m.Y'))) {
+            $snapshot['wedding_date'] = $targetDateStr;
+            $snapshot['wedding_date_text'] = $parsedDate->format('d.m.Y');
+            $snapshot['wedding_date_display'] = $parsedDate->format('d/m/Y');
             $event->forceFill([
                 'hydrated_snapshot_json' => $snapshot,
                 'last_synced_from_invitation_at' => now(),
             ])->save();
-            $windowChanged = true;
+            $changed = true;
         }
 
-        return $windowChanged;
+        return $changed;
     }
 
     /**
-     * Tính lại chính xác khung hoạt động 72 giờ (05:00 D-1 -> 05:00 D+2), dịch toàn bộ mục lịch trình
-     * tương ứng và cập nhật trạng thái hiện tại theo đồng hồ server.
+     * Tính lại chính xác khung hoạt động 72 giờ (05:00 D-1 -> 05:00 D+2 theo giờ Việt Nam),
+     * CẬP NHẬT ĐỒNG BỘ cột `wedding_date` + `timezone`, và căn chỉnh toàn bộ lịch trình 40 chương.
      */
     public function applyWeddingDateWindow(MetaverseEvent $event, Carbon $weddingDate): bool
     {
-        $tz = $event->timezone ?: (string) config('metaverse.timezone', 'Asia/Ho_Chi_Minh');
+        $tz = $event->getVietnamTimezone();
         $appTz = (string) config('app.timezone', 'Asia/Ho_Chi_Minh');
-        $window = $this->lifecycle->computeEventWindow($weddingDate, $tz);
+        $weddingDateStr = $weddingDate->format('Y-m-d');
+        $weddingLocal = Carbon::createFromFormat('Y-m-d', $weddingDateStr, $tz)->startOfDay();
+        $window = $this->lifecycle->computeEventWindow($weddingLocal, $tz);
 
         $newOpens = $window['opens_at']->copy()->setTimezone($appTz);
         $newEnding = $window['ending_starts_at']->copy()->setTimezone($appTz);
         $newCloses = $window['closes_at']->copy()->setTimezone($appTz);
 
+        $currentDateStr = $event->wedding_date?->format('Y-m-d') ?? '';
+
         $oldOpens = $event->opens_at?->copy()->setTimezone($appTz);
-        $changed = ! $oldOpens
+        $headerChanged = $currentDateStr !== $weddingDateStr
+            || (string) $event->timezone !== $tz
+            || ! $oldOpens
             || ! $oldOpens->equalTo($newOpens)
             || ! $event->ending_starts_at?->copy()->setTimezone($appTz)->equalTo($newEnding)
             || ! $event->closes_at?->copy()->setTimezone($appTz)->equalTo($newCloses);
 
-        if (! $changed) {
-            return false;
+        if ($headerChanged) {
+            $event->forceFill([
+                'timezone' => $tz,
+                'wedding_date' => $weddingDateStr,
+                'opens_at' => $newOpens,
+                'ending_starts_at' => $newEnding,
+                'closes_at' => $newCloses,
+            ])->save();
         }
 
-        $deltaSec = $oldOpens ? $oldOpens->diffInSeconds($newOpens, false) : 0;
+        $timelineChanged = $this->ensureConsistentTimelineForWindow($event, $weddingLocal, $newOpens, $newCloses);
 
-        $event->forceFill([
-            'opens_at' => $newOpens,
-            'ending_starts_at' => $newEnding,
-            'closes_at' => $newCloses,
-        ])->save();
+        if ($headerChanged || $timelineChanged) {
+            $this->lifecycle->syncEventState($event);
 
-        if ($deltaSec !== 0) {
-            $items = $event->timelineItems()->get();
-            foreach ($items as $item) {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Kiểm tra bảng lịch trình DB có bị rỗng, là bản 21 mục cũ chưa phủ đủ 72h, hoặc bị lệch ngày ngoài khung [opens_at, closes_at] hay không.
+     */
+    protected function timelineNeedsRepair(MetaverseEvent $event, Carbon $expectedOpens, Carbon $expectedCloses): bool
+    {
+        $items = $event->timelineItems()->get(['id', 'day_offset', 'starts_at', 'ends_at', 'npc_script_json']);
+        if ($items->isEmpty()) {
+            return true;
+        }
+
+        $hasOutOfBounds = $items->contains(fn (MetaverseTimelineItem $item): bool => ! $item->starts_at
+            || ! $item->ends_at
+            || $item->starts_at->lt($expectedOpens)
+            || $item->ends_at->gt($expectedCloses)
+        );
+        if ($hasOutOfBounds) {
+            return true;
+        }
+
+        $hasDayAfter = $items->contains(fn (MetaverseTimelineItem $item): bool => (int) $item->day_offset >= 1);
+        $hasCustom = $items->contains(fn (MetaverseTimelineItem $item): bool => ! empty($item->npc_script_json['custom']));
+
+        // Nâng cấp tự động các sự kiện cũ chỉ có 21 mục (chưa có lịch Ngày 3 D+1 / D+2) lên chuẩn 40 chương 72h
+        return ! $hasDayAfter && ! $hasCustom && $items->count() < 30;
+    }
+
+    /**
+     * Đồng bộ lịch trình DB theo đúng ngày cưới giờ Việt Nam:
+     * - Nếu là lịch cũ (<30 mục không có mục tự thêm) hoặc chưa có lịch: dựng đủ 40 chương 72h chuẩn VN.
+     * - Nếu đã có lịch chuẩn / mục tự thêm của chủ thiệp: giữ nguyên giờ Việt Nam (H:i) của từng mục và neo đúng vào weddingDate mới!
+     */
+    protected function ensureConsistentTimelineForWindow(
+        MetaverseEvent $event,
+        Carbon $weddingLocal,
+        Carbon $expectedOpens,
+        Carbon $expectedCloses
+    ): bool {
+        $tz = $event->getVietnamTimezone();
+        $appTz = (string) config('app.timezone', 'Asia/Ho_Chi_Minh');
+        $items = $event->timelineItems()->get();
+
+        $hasDayAfter = $items->contains(fn (MetaverseTimelineItem $item): bool => (int) $item->day_offset >= 1);
+        $hasCustom = $items->contains(fn (MetaverseTimelineItem $item): bool => ! empty($item->npc_script_json['custom']));
+        $isLegacyOrEmpty = $items->isEmpty() || (! $hasDayAfter && ! $hasCustom && $items->count() < 30);
+
+        if ($isLegacyOrEmpty) {
+            if ($items->isNotEmpty()) {
+                $event->timelineItems()->delete();
+            }
+            $venue = $event->relationLoaded('venue') && $event->venue ? $event->venue : $event->venue()->first();
+            $this->hydrateDefaultTimeline($event, $venue, $weddingLocal);
+
+            return true;
+        }
+
+        $changed = false;
+        foreach ($items as $item) {
+            if (! $item->starts_at || ! $item->ends_at) {
+                continue;
+            }
+            $startVn = $item->starts_at->copy()->setTimezone($tz);
+            $endVn = $item->ends_at->copy()->setTimezone($tz);
+            $dayOffset = (int) ($item->day_offset ?? 0);
+            $durSec = max(1800, $startVn->diffInSeconds($endVn, false));
+
+            $rebuiltStartVn = $weddingLocal->copy()
+                ->addDays($dayOffset)
+                ->setTime($startVn->hour, $startVn->minute, $startVn->second);
+            $rebuiltEndVn = $rebuiltStartVn->copy()->addSeconds($durSec);
+
+            $rebuiltStartApp = $rebuiltStartVn->copy()->setTimezone($appTz);
+            $rebuiltEndApp = $rebuiltEndVn->copy()->setTimezone($appTz);
+
+            if (! $item->starts_at->equalTo($rebuiltStartApp) || ! $item->ends_at->equalTo($rebuiltEndApp)) {
                 $item->forceFill([
-                    'starts_at' => $item->starts_at?->copy()->addSeconds($deltaSec),
-                    'ends_at' => $item->ends_at?->copy()->addSeconds($deltaSec),
+                    'starts_at' => $rebuiltStartApp,
+                    'ends_at' => $rebuiltEndApp,
                     'execution_state' => MetaverseTimelineItem::STATE_PENDING,
                 ])->save();
+                $changed = true;
             }
         }
 
-        $this->lifecycle->syncEventState($event);
-
-        return true;
+        return $changed;
     }
 
     /**
@@ -603,6 +725,12 @@ class MetaverseHydrationService
             return $clean;
         };
 
+        $vnTz = (string) config('metaverse.timezone', 'Asia/Ho_Chi_Minh');
+        $rawWedDate = $wedding->wedding_date?->format('Y-m-d') ?: ($wedding->getAttributes()['wedding_date'] ?? null);
+        $parsedWedDate = (is_string($rawWedDate) && preg_match('/^(\d{4}-\d{2}-\d{2})/', trim($rawWedDate), $wdm))
+            ? Carbon::createFromFormat('Y-m-d', $wdm[1], $vnTz)->startOfDay()
+            : null;
+
         return [
             'event_title' => trim((string) ($invitation->title ?: "{$ceremonyType} {$groomName} & {$brideName}")),
             'ceremony_type' => $ceremonyType,
@@ -614,7 +742,9 @@ class MetaverseHydrationService
             'bride_photo_url' => (string) ($extra['bride_portrait'] ?? ($extra['bride_photo_url'] ?? '')),
             'gallery_photos' => array_slice($photoPool, 0, 12),
             'wedding_video_url' => (string) ($wedding->keepsake?->video_url ?? ''),
-            'wedding_date' => $wedding->wedding_date ? Carbon::parse($wedding->wedding_date)->format('Y-m-d') : null,
+            'wedding_date' => $parsedWedDate?->format('Y-m-d'),
+            'wedding_date_text' => $parsedWedDate?->format('d.m.Y'),
+            'wedding_date_display' => $parsedWedDate?->format('d/m/Y'),
             'wedding_lunar_date' => $lunarDate,
             'party_time' => (string) ($extra['party_time'] ?? ($extra['reception_time'] ?? ($extra['event_party_time'] ?? ($extra['wedding_time'] ?? '18:00')))),
             'ceremony_time' => (string) ($extra['ceremony_time'] ?? ($extra['ceremony_groom_time'] ?? '09:00')),
@@ -782,22 +912,31 @@ class MetaverseHydrationService
         return $synced;
     }
 
-    protected function hydrateDefaultTimeline(MetaverseEvent $event, MetaverseVenue $venue, Carbon $weddingDate): void
+    protected function hydrateDefaultTimeline(MetaverseEvent $event, ?MetaverseVenue $venue, Carbon $weddingDate): void
     {
-        $tz = $event->timezone ?: (string) config('metaverse.timezone', 'Asia/Ho_Chi_Minh');
+        $tz = $event->getVietnamTimezone();
         $appTz = (string) config('app.timezone', 'Asia/Ho_Chi_Minh');
-        $templates = is_array($venue->default_schedule_json) ? $venue->default_schedule_json : [];
+        $weddingLocal = Carbon::createFromFormat('Y-m-d', $weddingDate->format('Y-m-d'), $tz)->startOfDay();
+        $venueTemplates = is_array($venue?->default_schedule_json) ? $venue->default_schedule_json : [];
+        // Luôn dùng kịch bản 40 chương 72 giờ chuẩn VN nếu venue đang giữ bản cũ (<30 mục)
+        $templates = count($venueTemplates) >= 30
+            ? $venueTemplates
+            : MetaverseVenueSeeder::default72HourSchedule();
+
+        if ($venue && count($venueTemplates) < 30) {
+            $venue->forceFill(['default_schedule_json' => $templates])->save();
+        }
 
         foreach ($templates as $idx => $tpl) {
             $dayOffset = (int) ($tpl['day_offset'] ?? 0);
             [$sh, $sm] = array_pad(explode(':', (string) ($tpl['start'] ?? '08:00')), 2, '00');
             [$eh, $em] = array_pad(explode(':', (string) ($tpl['end'] ?? '09:00')), 2, '00');
 
-            $startsLocal = $weddingDate->copy()->setTimezone($tz)->addDays($dayOffset)->setTime((int) $sh, (int) $sm, 0);
+            $startsLocal = $weddingLocal->copy()->addDays($dayOffset)->setTime((int) $sh, (int) $sm, 0);
             if ((int) $eh >= 24) {
-                $endsLocal = $weddingDate->copy()->setTimezone($tz)->addDays($dayOffset + 1)->setTime(0, 0, 0);
+                $endsLocal = $weddingLocal->copy()->addDays($dayOffset + 1)->setTime(0, 0, 0);
             } else {
-                $endsLocal = $weddingDate->copy()->setTimezone($tz)->addDays($dayOffset)->setTime((int) $eh, (int) $em, 0);
+                $endsLocal = $weddingLocal->copy()->addDays($dayOffset)->setTime((int) $eh, (int) $em, 0);
             }
             if ($endsLocal->lte($startsLocal)) {
                 $endsLocal = $startsLocal->copy()->addMinutes(30);
@@ -811,7 +950,7 @@ class MetaverseHydrationService
                 'starts_at' => $startsLocal->copy()->setTimezone($appTz),
                 'ends_at' => $endsLocal->copy()->setTimezone($appTz),
                 'priority' => (int) ($tpl['priority'] ?? 50),
-                'npc_script_json' => ['mode' => (string) ($tpl['type'] ?? 'idle')],
+                'npc_script_json' => ['mode' => (string) ($tpl['type'] ?? 'idle'), 'custom' => false],
                 'lighting_preset' => (string) ($tpl['lighting'] ?? 'noon'),
                 'audio_cue_json' => ['bgm_gain' => 0.7],
                 'transition_sec' => 8,

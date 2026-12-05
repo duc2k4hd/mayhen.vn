@@ -45,6 +45,7 @@ class MetaversePublicController extends Controller
 
         $this->hydration->syncSnapshotFromSourceInvitationIfNeeded($event);
         $sync = $this->lifecycle->syncEventState($event);
+        $event->load('timelineItems');
         $user = $request->user();
         $isHostPreview = $user !== null && Gate::forUser($user)->allows('preview', $event);
 
@@ -94,6 +95,10 @@ class MetaversePublicController extends Controller
         );
         $activeChapter = $initialChoreo['active_chapter'] ?? null;
 
+        $vnTz = $event->getVietnamTimezone();
+        $nowVn = now($vnTz);
+        $canonicalDate = $event->getCanonicalWeddingDate();
+
         $bootstrap = [
             'event' => [
                 'id' => $event->id,
@@ -101,11 +106,14 @@ class MetaversePublicController extends Controller
                 'slug' => $event->slug,
                 'status' => $event->status,
                 'status_label' => $event->status_label,
-                'timezone' => $event->timezone,
-                'opens_at_utc' => $event->opens_at->toIso8601String(),
-                'ending_starts_at_utc' => $event->ending_starts_at->toIso8601String(),
-                'closes_at_utc' => $event->closes_at->toIso8601String(),
-                'server_now_utc' => now()->utc()->toIso8601String(),
+                'timezone' => $vnTz,
+                'wedding_date' => $canonicalDate->format('Y-m-d'),
+                'wedding_date_display' => $canonicalDate->format('d/m/Y'),
+                'opens_at_utc' => $event->opens_at->copy()->setTimezone($vnTz)->toIso8601String(),
+                'ending_starts_at_utc' => $event->ending_starts_at->copy()->setTimezone($vnTz)->toIso8601String(),
+                'closes_at_utc' => $event->closes_at->copy()->setTimezone($vnTz)->toIso8601String(),
+                'server_now_utc' => $nowVn->toIso8601String(),
+                'server_now_vn_label' => $nowVn->format('H:i • d/m/Y'),
                 'can_enter_world' => $event->isGuestEnterable() || ($isHostPreview && $event->isHostPreviewable()),
                 'is_host_preview' => $isHostPreview,
                 'allow_public_access' => (bool) ($event->settings_json['allow_public_access'] ?? false),
@@ -116,16 +124,20 @@ class MetaversePublicController extends Controller
                 'title' => $sync['active_item']->title,
                 'activity_type' => $sync['active_item']->activity_type,
                 'lighting_preset' => $sync['active_item']->lighting_preset,
-                'starts_at_utc' => $sync['active_item']->starts_at->toIso8601String(),
-                'ends_at_utc' => $sync['active_item']->ends_at->toIso8601String(),
+                'day_offset' => (int) ($sync['active_item']->day_offset ?? 0),
+                'starts_at_utc' => $sync['active_item']->starts_at->copy()->setTimezone($vnTz)->toIso8601String(),
+                'ends_at_utc' => $sync['active_item']->ends_at->copy()->setTimezone($vnTz)->toIso8601String(),
                 'day_label' => $activeChapter['day_label'] ?? null,
+                'date_label' => $activeChapter['date_label'] ?? null,
                 'time_range' => $activeChapter['time_range'] ?? null,
             ] : ($activeChapter ? [
                 'id' => $activeChapter['id'],
                 'title' => $activeChapter['title'],
                 'activity_type' => $activeChapter['activity_type'],
                 'lighting_preset' => $activeChapter['lighting_preset'],
+                'day_offset' => $activeChapter['day_offset'] ?? 0,
                 'day_label' => $activeChapter['day_label'],
+                'date_label' => $activeChapter['date_label'] ?? null,
                 'time_range' => $activeChapter['time_range'],
             ] : null),
             'initial_choreography' => $initialChoreo,
@@ -199,6 +211,8 @@ class MetaversePublicController extends Controller
         $sync = $this->lifecycle->syncEventState($event);
         $profile = $event->getEffectiveProfile();
 
+        $vnTz = $event->getVietnamTimezone();
+
         return response()->json([
             'success' => true,
             'event' => [
@@ -206,11 +220,12 @@ class MetaversePublicController extends Controller
                 'slug' => $event->slug,
                 'status' => $event->status,
                 'status_label' => $event->status_label,
-                'timezone' => $event->timezone,
-                'opens_at_utc' => $event->opens_at->toIso8601String(),
-                'ending_starts_at_utc' => $event->ending_starts_at->toIso8601String(),
-                'closes_at_utc' => $event->closes_at->toIso8601String(),
-                'server_now_utc' => now()->utc()->toIso8601String(),
+                'timezone' => $vnTz,
+                'wedding_date' => $event->getCanonicalWeddingDate()->format('Y-m-d'),
+                'opens_at_utc' => $event->opens_at->copy()->setTimezone($vnTz)->toIso8601String(),
+                'ending_starts_at_utc' => $event->ending_starts_at->copy()->setTimezone($vnTz)->toIso8601String(),
+                'closes_at_utc' => $event->closes_at->copy()->setTimezone($vnTz)->toIso8601String(),
+                'server_now_utc' => now($vnTz)->toIso8601String(),
                 'allow_public_access' => (bool) ($event->settings_json['allow_public_access'] ?? false),
             ],
             'couple' => [

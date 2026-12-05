@@ -23,9 +23,14 @@ class MetaverseLifecycleService
         $durationHours = max(1, (int) config('metaverse.duration_hours', 72));
         $endingMinutes = max(5, (int) config('metaverse.ending_window_minutes', 60));
 
-        $dateString = $weddingDate instanceof Carbon
-            ? $weddingDate->format('Y-m-d')
-            : Carbon::parse($weddingDate, $tz)->format('Y-m-d');
+        if ($weddingDate instanceof Carbon) {
+            $dateString = $weddingDate->format('Y-m-d');
+        } else {
+            $raw = trim($weddingDate);
+            $dateString = preg_match('/^(\d{4}-\d{2}-\d{2})/', $raw, $m)
+                ? $m[1]
+                : Carbon::parse($raw, $tz)->setTimezone($tz)->format('Y-m-d');
+        }
 
         [$hour, $minute] = array_pad(explode(':', $openTime), 2, '00');
 
@@ -39,6 +44,7 @@ class MetaverseLifecycleService
 
         return [
             'timezone' => $tz,
+            'wedding_date' => $dateString,
             'opens_at' => $opensLocal->copy()->setTimezone($appTz),
             'ending_starts_at' => $endingLocal->copy()->setTimezone($appTz),
             'closes_at' => $closesLocal->copy()->setTimezone($appTz),

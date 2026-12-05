@@ -85,24 +85,30 @@ class MetaverseRealtimeController extends Controller
         );
 
         $activeChapter = $choreo['active_chapter'] ?? null;
+        $vnTz = $event->getVietnamTimezone();
 
         return response()->json([
             'success' => true,
             'status' => $event->status,
-            'server_now_utc' => now()->utc()->toIso8601String(),
+            'timezone' => $vnTz,
+            'server_now_utc' => now($vnTz)->toIso8601String(),
             'active_timeline' => $sync['active_item'] ? [
                 'id' => $sync['active_item']->id,
                 'title' => $sync['active_item']->title,
                 'activity_type' => $sync['active_item']->activity_type,
                 'lighting_preset' => $sync['active_item']->lighting_preset,
+                'day_offset' => (int) ($sync['active_item']->day_offset ?? 0),
                 'day_label' => $activeChapter['day_label'] ?? null,
+                'date_label' => $activeChapter['date_label'] ?? null,
                 'time_range' => $activeChapter['time_range'] ?? null,
             ] : ($activeChapter ? [
                 'id' => $activeChapter['id'],
                 'title' => $activeChapter['title'],
                 'activity_type' => $activeChapter['activity_type'],
                 'lighting_preset' => $activeChapter['lighting_preset'],
+                'day_offset' => $activeChapter['day_offset'] ?? 0,
                 'day_label' => $activeChapter['day_label'],
+                'date_label' => $activeChapter['date_label'] ?? null,
                 'time_range' => $activeChapter['time_range'],
             ] : null),
             'announcement' => $announcement,

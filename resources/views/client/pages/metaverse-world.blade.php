@@ -4,6 +4,8 @@
     $groomName = $profile['groom_name'] ?? 'Chú Rể';
     $brideName = $profile['bride_name'] ?? 'Cô Dâu';
     $eventTitle = $profile['event_title'] ?? "Đám Cưới 3D Online — {$groomName} & {$brideName}";
+    $vnTz = $event->getVietnamTimezone();
+    $canonicalWeddingDate = $event->getCanonicalWeddingDate();
 @endphp
 
 @section('page_title', $eventTitle . ' — Mayhen Wedding Metaverse')
@@ -39,8 +41,9 @@
                 <p class="mayhen_mv_lobby_couple">{{ $groomName }} &amp; {{ $brideName }}</p>
                 <p class="mayhen_mv_lobby_meta">
                     {{ $profile['venue_name'] ?? 'Cung Điện Rạp Đỏ Hoàng Gia' }} &bull;
-                    Hoạt động 72h: {{ $event->opens_at->copy()->setTimezone($event->timezone)->format('H:i d/m') }}
-                    → {{ $event->closes_at->copy()->setTimezone($event->timezone)->format('H:i d/m/Y') }}
+                    Ngày cưới: <strong>{{ $canonicalWeddingDate->format('d/m/Y') }}</strong> &bull;
+                    Mở cửa 72h (Giờ VN): {{ $event->opens_at->copy()->setTimezone($vnTz)->format('H:i d/m') }}
+                    → {{ $event->closes_at->copy()->setTimezone($vnTz)->format('H:i d/m/Y') }}
                 </p>
 
                 {{-- Server-Synced Countdown Block --}}
@@ -55,7 +58,7 @@
                     <div class="mayhen_mv_waiting_notice">
                         @if($event->status === \App\Models\MetaverseEvent::STATUS_SCHEDULED)
                             <h2>Sảnh Đám Cưới 3D Sắp Mở Cửa</h2>
-                            <p>Đúng <strong>{{ $event->opens_at->copy()->setTimezone($event->timezone)->format('H:i \n\g\à\y d/m/Y') }}</strong> (giờ Việt Nam), cánh cổng Cung Điện Tiệc Cưới 3D sẽ tự động mở đón khách mời.</p>
+                            <p>Đúng <strong>{{ $event->opens_at->copy()->setTimezone($vnTz)->format('H:i \n\g\à\y d/m/Y') }}</strong> (giờ Việt Nam • GMT+7), cánh cổng Cung Điện Tiệc Cưới 3D sẽ tự động mở đón khách mời.</p>
                         @else
                             <h2>Sự Kiện Đám Cưới 3D Đã Kết Thúc</h2>
                             <p>Cảm ơn Quý khách đã tham dự và lưu giữ những kỷ niệm đẹp cùng {{ $groomName }} &amp; {{ $brideName }}.</p>
@@ -338,7 +341,11 @@
                 <button type="button" class="mayhen_mv_drawer_close" data-mv-close-schedule aria-label="Đóng">&times;</button>
             </div>
             <div class="mayhen_mv_drawer_body">
-                <p class="mayhen_mv_shop_note">Toàn bộ không gian 3D (Cô Dâu, Chú Rể, Song Thân hai họ, Phục vụ, DJ &amp; Ánh sáng) vận hành đồng bộ 100% theo đồng hồ máy chủ suốt 72 giờ.</p>
+                <p class="mayhen_mv_shop_note">
+                    Ngày chính lễ: <strong>{{ $canonicalWeddingDate->format('d/m/Y') }}</strong> &bull;
+                    Giờ Việt Nam hiện tại: <strong data-mv-schedule-clock>{{ now($vnTz)->format('H:i • d/m/Y') }} (GMT+7)</strong>.
+                    Toàn bộ không gian 3D (Cô Dâu, Chú Rể, Song Thân, Phục vụ, DJ &amp; Ánh sáng) vận hành đồng bộ 100% theo đồng hồ máy chủ Việt Nam.
+                </p>
                 <div class="mayhen_mv_schedule_list" data-mv-schedule-list></div>
             </div>
         </aside>

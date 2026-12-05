@@ -26,7 +26,6 @@ use App\Services\Metaverse\MetaverseLivestreamService;
 use App\Services\Metaverse\MetaverseSeatLockService;
 use App\Services\Metaverse\MetaverseTokenService;
 use App\Services\PlanAccessService;
-use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -238,12 +237,17 @@ class MetaverseStudioController extends Controller
             $this->audit->record($updated, 'event.cancelled', 'Chủ thiệp đã hủy sự kiện Đám cưới 3D Online.', 'host', $request->user()->id);
         }
 
+        $tz = $updated->getVietnamTimezone();
+
         return response()->json([
             'success' => true,
             'message' => 'Đã lưu tùy chỉnh Đám cưới 3D Online (không làm thay đổi thiệp gốc).',
             'customized_fields' => $updated->customized_fields_json ?? [],
             'effective_profile' => $updated->getEffectiveProfile(),
             'settings' => $updated->settings_json,
+            'wedding_date' => $updated->getCanonicalWeddingDate()->format('Y-m-d'),
+            'opens_at_vn' => $updated->opens_at?->copy()->setTimezone($tz)->toIso8601String(),
+            'closes_at_vn' => $updated->closes_at?->copy()->setTimezone($tz)->toIso8601String(),
         ]);
     }
 
@@ -372,14 +376,16 @@ class MetaverseStudioController extends Controller
             'interrupt_policy' => ['nullable', Rule::in(['pause_and_resume', 'yield_to_livestream', 'never_interrupt', 'skip_if_missed'])],
         ]);
 
-        $tz = $event->timezone ?: 'Asia/Ho_Chi_Minh';
+        $tz = $event->getVietnamTimezone();
         $appTz = (string) config('app.timezone', 'Asia/Ho_Chi_Minh');
-        $baseDate = Carbon::parse($event->wedding_date, $tz)->addDays((int) $validated['day_offset']);
+        $baseDate = $event->getCanonicalWeddingDate()->addDays((int) $validated['day_offset']);
         [$sh, $sm] = explode(':', $validated['start_time']);
         [$eh, $em] = explode(':', $validated['end_time']);
 
         $startsAt = $baseDate->copy()->setTime((int) $sh, (int) $sm, 0)->setTimezone($appTz);
-        $endsAt = $baseDate->copy()->setTime((int) $eh, (int) $em, 0)->setTimezone($appTz);
+        $endsAt = ((int) $eh >= 24)
+            ? $baseDate->copy()->addDay()->setTime(0, 0, 0)->setTimezone($appTz)
+            : $baseDate->copy()->setTime((int) $eh, (int) $em, 0)->setTimezone($appTz);
         if ($endsAt->lte($startsAt)) {
             $endsAt = $startsAt->copy()->addMinutes(30);
         }
@@ -392,6 +398,7 @@ class MetaverseStudioController extends Controller
             'starts_at' => $startsAt,
             'ends_at' => $endsAt,
             'priority' => (int) ($validated['priority'] ?? 60),
+            'npc_script_json' => ['mode' => $validated['activity_type'], 'custom' => true],
             'lighting_preset' => $validated['lighting_preset'] ?? 'noon',
             'interrupt_policy' => $validated['interrupt_policy'] ?? 'yield_to_livestream',
             'display_order' => (int) $event->timelineItems()->max('display_order') + 1,
@@ -423,23 +430,28 @@ class MetaverseStudioController extends Controller
         ]);
 
         $patch = array_intersect_key($validated, array_flip(['title', 'activity_type', 'day_offset', 'priority', 'lighting_preset']));
-        if (isset($validated['start_time']) || isset($validated['end_time'])) {
-            $tz = $event->timezone ?: 'Asia/Ho_Chi_Minh';
+        if (isset($validated['start_time']) || isset($validated['end_time']) || isset($validated['day_offset'])) {
+            $tz = $event->getVietnamTimezone();
             $appTz = (string) config('app.timezone', 'Asia/Ho_Chi_Minh');
             $dayOffset = (int) ($validated['day_offset'] ?? $item->day_offset);
-            $baseDate = Carbon::parse($event->wedding_date, $tz)->addDays($dayOffset);
+            $baseDate = $event->getCanonicalWeddingDate()->addDays($dayOffset);
             $startStr = $validated['start_time'] ?? $item->starts_at->copy()->setTimezone($tz)->format('H:i');
             $endStr = $validated['end_time'] ?? $item->ends_at->copy()->setTimezone($tz)->format('H:i');
             [$sh, $sm] = explode(':', $startStr);
             [$eh, $em] = explode(':', $endStr);
             $startsAt = $baseDate->copy()->setTime((int) $sh, (int) $sm, 0)->setTimezone($appTz);
-            $endsAt = $baseDate->copy()->setTime((int) $eh, (int) $em, 0)->setTimezone($appTz);
+            $endsAt = ((int) $eh >= 24)
+                ? $baseDate->copy()->addDay()->setTime(0, 0, 0)->setTimezone($appTz)
+                : $baseDate->copy()->setTime((int) $eh, (int) $em, 0)->setTimezone($appTz);
             if ($endsAt->lte($startsAt)) {
                 $endsAt = $startsAt->copy()->addMinutes(30);
             }
             $patch['starts_at'] = $startsAt;
             $patch['ends_at'] = $endsAt;
         }
+        $script = is_array($item->npc_script_json) ? $item->npc_script_json : [];
+        $script['custom'] = true;
+        $patch['npc_script_json'] = $script;
 
         $item->update($patch);
         $this->lifecycle->syncTimelineItems($event);

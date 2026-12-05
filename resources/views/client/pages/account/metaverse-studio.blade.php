@@ -4,6 +4,8 @@
     $groomName = $wedding->groom_name ?? 'Chú Rể';
     $brideName = $wedding->bride_name ?? 'Cô Dâu';
     $pageTitle = 'Wedding Control Center 3D — ' . $groomName . ' & ' . $brideName;
+    $vnTz = $event ? $event->getVietnamTimezone() : (string) config('metaverse.timezone', 'Asia/Ho_Chi_Minh');
+    $canonicalWeddingDate = $event ? $event->getCanonicalWeddingDate() : ($wedding?->wedding_date ? \Carbon\Carbon::createFromFormat('Y-m-d', $wedding->wedding_date->format('Y-m-d'), $vnTz) : null);
 @endphp
 
 @section('page_title', $pageTitle)
@@ -129,13 +131,15 @@
                 <span class="mayhen_metaverse_kpi_sub">Mã: {{ strtoupper($event->status) }}</span>
             </article>
             <article class="mayhen_metaverse_kpi">
-                <span class="mayhen_metaverse_kpi_label">Khung Hoạt Động (72 Giờ)</span>
+                <span class="mayhen_metaverse_kpi_label">Khung Hoạt Động (72 Giờ • Giờ VN)</span>
                 <strong class="mayhen_metaverse_kpi_value">
-                    {{ $event->opens_at->copy()->setTimezone($event->timezone)->format('H:i d/m') }}
+                    {{ $event->opens_at->copy()->setTimezone($vnTz)->format('H:i d/m') }}
                     →
-                    {{ $event->closes_at->copy()->setTimezone($event->timezone)->format('H:i d/m') }}
+                    {{ $event->closes_at->copy()->setTimezone($vnTz)->format('H:i d/m') }}
                 </strong>
-                <span class="mayhen_metaverse_kpi_sub">Múi giờ {{ $event->timezone }} (Đồng hồ server)</span>
+                <span class="mayhen_metaverse_kpi_sub">
+                    Chính lễ: <strong>{{ $canonicalWeddingDate?->format('d/m/Y') ?? '—' }}</strong> &bull; GMT+7 (Asia/Ho_Chi_Minh)
+                </span>
             </article>
             <article class="mayhen_metaverse_kpi">
                 <span class="mayhen_metaverse_kpi_label">Khách Đang Online / Ghế Đang Ngồi</span>
@@ -200,8 +204,8 @@
                             </label>
                         </div>
                         <label class="mayhen_metaverse_field">
-                            <span>Ngày Tổ Chức Hôn Lễ (tự tính khung mở cửa 72 giờ từ 05:00 ngày trước lễ)</span>
-                            <input type="date" name="wedding_date" class="mayhen_metaverse_input" value="{{ $effectiveProfile['wedding_date'] ?? $wedding?->wedding_date?->format('Y-m-d') }}">
+                            <span>Ngày Tổ Chức Hôn Lễ (tự tính khung mở cửa 72 giờ từ 05:00 ngày trước lễ, giờ Việt Nam)</span>
+                            <input type="date" name="wedding_date" class="mayhen_metaverse_input" value="{{ $canonicalWeddingDate?->format('Y-m-d') ?? ($effectiveProfile['wedding_date'] ?? '') }}">
                         </label>
                         <label class="mayhen_metaverse_field">
                             <span>Tên Địa Điểm / Sảnh</span>
@@ -232,7 +236,7 @@
                 <div class="mayhen_metaverse_card">
                     <h2 class="mayhen_metaverse_card_title">Đồng Bộ Dữ Liệu Từ Thiệp Cưới Gốc</h2>
                     <p class="mayhen_metaverse_card_hint">
-                        Lần đồng bộ gần nhất: <strong>{{ $event->last_synced_from_invitation_at?->setTimezone($event->timezone)->format('H:i d/m/Y') ?? 'Chưa đồng bộ' }}</strong>
+                        Lần đồng bộ gần nhất: <strong>{{ $event->last_synced_from_invitation_at?->copy()->setTimezone($vnTz)->format('H:i d/m/Y') ?? 'Chưa đồng bộ' }}</strong> (Giờ Việt Nam)
                     </p>
                     <p class="mayhen_metaverse_card_hint">
                         Trường đã tùy chỉnh riêng (được bảo vệ):
@@ -376,9 +380,10 @@
                 <h2 class="mayhen_metaverse_card_title">Lịch Trình Tự Động (Wedding Timeline Engine)</h2>
                 <form class="mayhen_metaverse_inline_form" data-mv-timeline-form>
                     <select name="day_offset" class="mayhen_metaverse_input">
-                        <option value="-1">Ngày Trước Lễ (D-1)</option>
-                        <option value="0" selected>Ngày Chính Lễ (D0)</option>
-                        <option value="1">Ngày Sau Lễ (D+1)</option>
+                        <option value="-1">Ngày Trước Lễ (D-1 • {{ $canonicalWeddingDate?->copy()->subDay()->format('d/m') }})</option>
+                        <option value="0" selected>Ngày Chính Lễ (D0 • {{ $canonicalWeddingDate?->format('d/m') }})</option>
+                        <option value="1">Ngày Sau Lễ (D+1 • {{ $canonicalWeddingDate?->copy()->addDay()->format('d/m') }})</option>
+                        <option value="2">Rạng Sáng Khép Cổng (D+2 • {{ $canonicalWeddingDate?->copy()->addDays(2)->format('d/m') }})</option>
                     </select>
                     <input type="time" name="start_time" class="mayhen_metaverse_input" value="11:30" required>
                     <input type="time" name="end_time" class="mayhen_metaverse_input" value="12:30" required>
@@ -405,8 +410,8 @@
                     <table class="mayhen_metaverse_table">
                         <thead>
                             <tr>
-                                <th>Ngày</th>
-                                <th>Khung Giờ ({{ $event->timezone }})</th>
+                                <th>Ngày (Giờ VN)</th>
+                                <th>Khung Giờ (GMT+7)</th>
                                 <th>Hoạt Động</th>
                                 <th>Ánh Sáng</th>
                                 <th>Ưu Tiên</th>
@@ -416,9 +421,19 @@
                         </thead>
                         <tbody>
                             @foreach($event->timelineItems as $ti)
+                                @php
+                                    $tiStartVn = $ti->starts_at->copy()->setTimezone($vnTz);
+                                    $tiEndVn = $ti->ends_at->copy()->setTimezone($vnTz);
+                                    $tiEndLabel = ($tiEndVn->format('H:i') === '00:00' && $tiEndVn->gt($tiStartVn)) ? '24:00' : $tiEndVn->format('H:i');
+                                    $tiDayText = match ((int) $ti->day_offset) {
+                                        -1 => 'D-1',
+                                        0 => 'Chính lễ',
+                                        default => 'D+'.$ti->day_offset,
+                                    };
+                                @endphp
                                 <tr>
-                                    <td>{{ $ti->day_offset === -1 ? 'D-1' : ($ti->day_offset === 0 ? 'Chính lễ' : 'D+'.$ti->day_offset) }}</td>
-                                    <td>{{ $ti->starts_at->copy()->setTimezone($event->timezone)->format('H:i') }} – {{ $ti->ends_at->copy()->setTimezone($event->timezone)->format('H:i') }}</td>
+                                    <td>{{ $tiDayText }} ({{ $tiStartVn->format('d/m') }})</td>
+                                    <td>{{ $tiStartVn->format('H:i') }} – {{ $tiEndLabel }}</td>
                                     <td>{{ $ti->title }}</td>
                                     <td><code>{{ $ti->lighting_preset }}</code></td>
                                     <td>{{ $ti->priority }}</td>
@@ -631,7 +646,7 @@
                         <tbody>
                             @forelse($event->auditLogs as $log)
                                 <tr>
-                                    <td>{{ $log->created_at?->setTimezone($event->timezone)->format('H:i:s d/m/Y') }}</td>
+                                    <td>{{ $log->created_at?->copy()->setTimezone($vnTz)->format('H:i:s d/m/Y') }}</td>
                                     <td><code>{{ $log->actor_type }}</code></td>
                                     <td><code>{{ $log->action }}</code></td>
                                     <td>{{ $log->description }}</td>
