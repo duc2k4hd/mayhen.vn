@@ -721,7 +721,7 @@ def _cull_body_under_garment(body_obj, z_min=0.10, z_max=0.97, also_arms_above=N
         elif also_arms_above is not None:
             # For long-sleeve tops: cull torso + arms ONLY up to mid-forearm (keep wrists & hands 100% solid!)
             if also_arms_above == "long_sleeve":
-                if (0.98 <= co.z <= 1.44 and abs(co.x) < 0.165) or (1.06 <= co.z <= 1.46 and 0.14 <= abs(co.x) <= 0.365):
+                if (0.98 <= co.z <= 1.49 and abs(co.x) < 0.185) or (1.06 <= co.z <= 1.50 and 0.12 <= abs(co.x) <= 0.365):
                     to_del.append(v)
             elif also_arms_above == "short_sleeve":
                 if (0.98 <= co.z <= 1.43 and abs(co.x) < 0.165) or (1.27 <= co.z <= 1.46 and 0.13 <= abs(co.x) <= 0.235):
@@ -1499,6 +1499,121 @@ def _build_royal_cathedral_veil(name, veil_mat, pearl_mat):
     return _finalize_mesh(name, bm, [veil_mat, pearl_mat])
 
 
+def _build_aodai_mandarin_collar_and_flaps(name, arm, velvet_mat, gold_mat, pearl_mat):
+    """
+    Authentic Vietnamese Sui Gia Royal Velvet Áo Dài:
+    - Fitted traditional high mandarin collar (cổ trụ 3.2cm) with 24K gold floral rim
+    - Twin graceful flowing front & back Áo Dài silk-velvet panels (tà trước & tà sau) splitting cleanly at hips!
+    - Double-strand luminous pearl necklace resting gracefully over the Áo Dài neckline!
+    """
+    bm = bmesh.new()
+    # 1. Traditional Mandarin Collar (z = 1.448..1.484)
+    segs = 28
+    cy_n = -0.014
+    r_bot, r_top = [], []
+    for s in range(segs):
+        ang = 2.0 * math.pi * s / segs
+        r_bot.append(bm.verts.new((0.068 * math.cos(ang), 0.064 * math.sin(ang) + cy_n, 1.444)))
+        r_top.append(bm.verts.new((0.062 * math.cos(ang), 0.058 * math.sin(ang) + cy_n, 1.482)))
+    for s in range(segs):
+        sn = (s + 1) % segs
+        try:
+            f = bm.faces.new((r_bot[s], r_bot[sn], r_top[sn], r_top[s]))
+            f.material_index = 0
+        except ValueError:
+            pass
+
+    # 2. Flowing Front & Back Áo Dài Panels (tà trước & tà sau proud +2.4cm over trousers -> ZERO pants poke-through!)
+    cy_h = -0.028
+    levels = [
+        (0.18, 0.268, 0.215),
+        (0.22, 0.262, 0.210),  # Slim 4cm delicate 24K gold embroidered hem trim!
+        (0.48, 0.236, 0.192),
+        (0.76, 0.218, 0.178),
+        (0.94, 0.205, 0.168),
+        (1.09, 0.162, 0.138),
+    ]
+    for is_front in (True, False):
+        # Front panel spans ang ∈ [-152°, -28°], Back panel spans [+28°, +152°] -> authentic side slits showing silk trousers!
+        a0 = math.radians(-152.0 if is_front else 28.0)
+        a1 = math.radians(-28.0 if is_front else 152.0)
+        cols = 14
+        grid = []
+        for (z, rx, ry) in levels:
+            t_down = 1.0 - (z - 0.18) / (1.09 - 0.18)
+            row = []
+            for c in range(cols):
+                uc = c / (cols - 1)
+                ang = a0 + (a1 - a0) * uc
+                wave = 0.006 * math.sin(uc * math.pi * 4.0) * t_down
+                x = (rx + wave) * math.cos(ang)
+                y = (ry + wave) * math.sin(ang) + cy_h
+                row.append(bm.verts.new((x, y, z)))
+            grid.append(row)
+        for r in range(len(grid) - 1):
+            for c in range(cols - 1):
+                try:
+                    f = bm.faces.new((grid[r][c], grid[r][c + 1], grid[r + 1][c + 1], grid[r + 1][c]))
+                    f.material_index = 1 if r == 0 else 0  # slim 4cm gold hem border!
+                except ValueError:
+                    pass
+
+    # 3. Dignified Royal Double-Strand Pearl Necklace resting cleanly proud in front of the Áo Dài velvet neckline!
+    for strand, (z_off, y_push, rad) in enumerate([(0.0, -0.008, 0.0052), (-0.024, -0.016, 0.0058)]):
+        for i in range(18):
+            ang = math.radians(-155.0 + 130.0 * (i / 17.0))
+            px = 0.095 * math.cos(ang)
+            py = 0.108 * math.sin(ang) - 0.036 + y_push * max(0.0, -math.sin(ang))
+            pz = 1.432 + z_off - 0.042 * max(0.0, -math.sin(ang))
+            res = bmesh.ops.create_icosphere(bm, subdivisions=1, radius=rad, matrix=Matrix.Translation((px, py, pz)))
+            verts = set(res["verts"])
+            for f in bm.faces:
+                if any(v in verts for v in f.verts):
+                    f.material_index = 2
+
+    obj = _finalize_mesh(name, bm, [velvet_mat, gold_mat, pearl_mat])
+    _bind_skirt_to_armature(obj, arm, waist_z=1.02, hip_z=0.84)
+    # Re-weight upper collar & pearls (> 1.15m) solidly to Spine2/Neck!
+    vg_s2 = obj.vertex_groups.get("Spine2") or obj.vertex_groups.new(name="Spine2")
+    vg_nk = obj.vertex_groups.get("Neck") or obj.vertex_groups.new(name="Neck")
+    for v in obj.data.vertices:
+        if v.co.z > 1.20:
+            for vg in obj.vertex_groups:
+                vg.remove([v.index])
+            if v.co.z > 1.45:
+                vg_nk.add([v.index], 0.45, "REPLACE")
+                vg_s2.add([v.index], 0.55, "REPLACE")
+            else:
+                vg_s2.add([v.index], 1.0, "REPLACE")
+    return obj
+
+
+def _make_aodai_brocade_texture(name, size=256, base_rgb=(0.42, 0.04, 0.09), gold_rgb=(0.86, 0.68, 0.30)):
+    """Refined Quiet-Luxury Royal Vietnamese Velvet Áo Dài Silk Jacquard Texture (subtle tone-on-tone & fine gold weave!)."""
+    img = bpy.data.images.new(name, width=size, height=size, alpha=False)
+    yy, xx = np.mgrid[0:size, 0:size]
+    u = xx / float(size)
+    v = yy / float(size)
+    # Fine woven brocade silk medallions (subtle aristocratic shimmer, never loud giant flowers!)
+    fx = (u * 26.0) % 1.0 - 0.5
+    fy = (v * 26.0) % 1.0 - 0.5
+    fr = np.hypot(fx, fy)
+    ang = np.arctan2(fy, fx)
+    lotus = np.clip(1.0 - np.abs(fr - (0.26 + 0.08 * np.cos(ang * 6.0))) * 14.0, 0.0, 1.0)
+    dot = np.clip(1.0 - fr * 9.0, 0.0, 1.0)
+    gold_w = np.clip(np.maximum(lotus * 0.22, dot * 0.34), 0.0, 0.36)
+    velvet_grain = 0.90 + 0.10 * np.sin((u + v) * 2.0 * math.pi * 12.0)
+    br, bg, bb = base_rgb
+    gr, gg, gb = gold_rgb
+    rgba = np.ones((size, size, 4), dtype=np.float32)
+    rgba[:, :, 0] = np.clip(br * velvet_grain * (1.0 - gold_w) + gr * gold_w, 0.0, 1.0)
+    rgba[:, :, 1] = np.clip(bg * velvet_grain * (1.0 - gold_w) + gg * gold_w, 0.0, 1.0)
+    rgba[:, :, 2] = np.clip(bb * velvet_grain * (1.0 - gold_w) + gb * gold_w, 0.0, 1.0)
+    img.pixels.foreach_set(rgba.ravel())
+    img.pack()
+    return img
+
+
 def _build_groom_royal_accents(name, arm, gold_mat, white_silk_mat, crystal_mat):
     """
     Bespoke Royal Prince Tuxedo metallic & silk accents fitted flush (+4mm) onto rpm_char_3's measured surface:
@@ -1780,6 +1895,41 @@ AVATAR_SPECS = [
         "hair_color": (0.016, 0.015, 0.018, 1.0),
         "style": "groom_royal",
     },
+    # --- SONG THÂN 2 HỌ (BỐ MẸ CÔ DÂU & BỐ MẸ CHÚ RỂ — TRANG PHỤC SUI GIA SANG TRỌNG!) ---
+    {
+        "id": "parent_groom_father",
+        "gender": "male",
+        "base": "rpm_char_1.glb",
+        "head_donor": "rpm_char_1.glb",
+        "hair_donor": "rpm_char_1.glb",
+        "hair_color": (0.048, 0.046, 0.050, 1.0),
+        "style": "father_navy_suit",
+    },
+    {
+        "id": "parent_bride_father",
+        "gender": "male",
+        "base": "rpm_char_1.glb",
+        "head_donor": "rpm_char_2.glb",
+        "hair_donor": "rpm_char_2.glb",
+        "hair_color": (0.055, 0.050, 0.048, 1.0),
+        "style": "father_charcoal_suit",
+    },
+    {
+        "id": "parent_groom_mother",
+        "gender": "female",
+        "base": "rpm_avatar_c.glb",
+        "hair_donor": "rpm_avatar_a.glb",
+        "hair_color": (0.030, 0.022, 0.020, 1.0),
+        "style": "mother_aodai_ruby",
+    },
+    {
+        "id": "parent_bride_mother",
+        "gender": "female",
+        "base": "rpm_avatar_c.glb",
+        "hair_donor": "rpm_avatar_a.glb",
+        "hair_color": (0.042, 0.028, 0.022, 1.0),
+        "style": "mother_aodai_emerald",
+    },
 ]
 
 
@@ -1798,6 +1948,12 @@ def _style_avatar(arm, meshes, spec):
     elif style == "groom_royal" and "Wolf3D_Head" in meshes:
         _bake_smile_expression(meshes, smile_val=0.48, open_val=0.04)
         _paint_handsome_groom_features(meshes["Wolf3D_Head"], body)
+    elif style in ("father_navy_suit", "father_charcoal_suit") and "Wolf3D_Head" in meshes:
+        _bake_smile_expression(meshes, smile_val=0.42, open_val=0.02)
+        _paint_handsome_groom_features(meshes["Wolf3D_Head"], body)
+    elif style in ("mother_aodai_ruby", "mother_aodai_emerald") and "Wolf3D_Head" in meshes:
+        _bake_smile_expression(meshes, smile_val=0.50, open_val=0.03)
+        _paint_royal_bridal_beauty_makeup(meshes["Wolf3D_Head"], body)
     elif spec["gender"] == "female" and "Wolf3D_Head" in meshes:
         _paint_vietnamese_female_brows_and_makeup(meshes["Wolf3D_Head"])
 
@@ -2183,6 +2339,94 @@ def _style_avatar(arm, meshes, spec):
         if "Wolf3D_Outfit_Footwear" in meshes:
             _recolor_fabric_preserving_folds(meshes["Wolf3D_Outfit_Footwear"], (0.020, 0.020, 0.025), roughness=0.14, sheen=0.0, spec=0.65)
         _build_groom_royal_accents(f"{aid}_RoyalAccents", arm, gold_mat, m_pocket_silk, crystal_mat)
+
+    elif style in ("father_navy_suit", "father_charcoal_suit"):
+        # Bố Chú Rể (Vest Royal Navy + cà vạt đỏ rượu) / Bố Cô Dâu (Vest Charcoal-Espresso + cà vạt vàng champagne)
+        is_navy = style == "father_navy_suit"
+        suit_tint = (0.18, 0.26, 0.48) if is_navy else (0.24, 0.21, 0.22)
+        tie_rgb = (0.62, 0.08, 0.14) if is_navy else (0.76, 0.58, 0.24)
+
+        def _father_suit_fn(arr):
+            r, g, b = arr[:, :, 0], arr[:, :, 1], arr[:, :, 2]
+            lum = 0.299 * r + 0.587 * g + 0.114 * b
+            is_tie = (r > g + 0.08) & (r > b + 0.05)
+            is_shirt = (lum > 0.56) & (np.abs(r - b) < 0.08)
+            is_gold = (r > 0.50) & (g > 0.38) & (b < 0.28)
+            out = arr.copy()
+            out[:, :, 0] = np.where(is_shirt | is_gold, np.clip(r * 0.94, 0.0, 0.90), np.where(is_tie, tie_rgb[0] * (0.65 + lum * 0.6), lum * suit_tint[0]))
+            out[:, :, 1] = np.where(is_shirt | is_gold, np.clip(g * 0.94, 0.0, 0.90), np.where(is_tie, tie_rgb[1] * (0.65 + lum * 0.6), lum * suit_tint[1]))
+            out[:, :, 2] = np.where(is_shirt | is_gold, np.clip(b * 0.94, 0.0, 0.90), np.where(is_tie, tie_rgb[2] * (0.65 + lum * 0.6), lum * suit_tint[2]))
+            return out
+
+        if "Wolf3D_Outfit_Top" in meshes:
+            _edit_mesh_base_image(meshes["Wolf3D_Outfit_Top"], _father_suit_fn, roughness=0.52, sheen=0.05, spec=0.18)
+        if "Wolf3D_Outfit_Bottom" in meshes:
+            _edit_mesh_base_image(meshes["Wolf3D_Outfit_Bottom"], _father_suit_fn, roughness=0.56, sheen=0.03, spec=0.15)
+        if "Wolf3D_Outfit_Footwear" in meshes:
+            _recolor_fabric_preserving_folds(meshes["Wolf3D_Outfit_Footwear"], (0.04, 0.03, 0.025), roughness=0.22, spec=0.50)
+        # Subtle 24K gold lapel brooch & pearl pin for distinguished Father of Bride/Groom!
+        pin = _build_gold_buttons(f"{aid}_LapelPin", [(0.082, -0.128, 1.412)], gold_mat, radius=0.0085)
+        _bind_torso_collar(pin, arm)
+
+    elif style in ("mother_aodai_ruby", "mother_aodai_emerald"):
+        # Mẹ Chú Rể (Áo Dài Nhung Đỏ Ruby thêu sen vàng 24K + quần lụa trắng ngà)
+        # Mẹ Cô Dâu (Áo Dài Nhung Xanh Ngọc Lục Bảo thêu hoa vàng 24K + quần lụa kem ngọc trai)
+        is_ruby = style == "mother_aodai_ruby"
+        base_col = (0.44, 0.045, 0.10) if is_ruby else (0.045, 0.28, 0.24)
+        tex_ad = _make_aodai_brocade_texture(f"Tex_RoyalCouture_{aid}_AoDai", size=256, base_rgb=base_col, gold_rgb=(0.86, 0.68, 0.30))
+        m_aodai = _make_pbr_mat(f"{aid}_AoDaiVelvet", (1.0, 1.0, 1.0, 1.0), roughness=0.44, sheen=0.22, spec=0.20, custom_image=tex_ad)
+        m_aodai_gold = _make_pbr_mat(f"{aid}_AoDaiGoldTrim", (0.86, 0.68, 0.32, 1.0), roughness=0.30, metallic=0.65, spec=0.40)
+        m_silk_pants = _make_pbr_mat(f"{aid}_SilkPants", (0.90, 0.87, 0.80, 1.0), roughness=0.36, sheen=0.22, spec=0.22)
+        m_heel = _make_pbr_mat(f"{aid}_PearlHeel", (0.86, 0.74, 0.44, 1.0), roughness=0.26, metallic=0.35)
+
+        # Graft sleek long-sleeve bodice for authentic Vietnamese Áo Dài upper torso + sleeves!
+        _transplant_replace(arm, meshes, "rpm_char_2.glb", ["Wolf3D_Outfit_Top"], feminine_fit=True, inflate=0.004)
+        top_obj = meshes["Wolf3D_Outfit_Top"]
+        # Pure-Python Laplacian shoulder weight smoothing (zero mode/context issues, silky raglan deformation during clap!)
+        _bm_w = bmesh.new()
+        _bm_w.from_mesh(top_obj.data)
+        _bm_w.verts.ensure_lookup_table()
+        _adj = {v.index: [e.other_vert(v).index for e in v.link_edges] for v in _bm_w.verts}
+        _sh_verts = {v.index for v in _bm_w.verts if 1.28 <= v.co.z <= 1.52 and 0.09 <= abs(v.co.x) <= 0.29}
+        _bm_w.free()
+        _vg_map = {vg.index: vg for vg in top_obj.vertex_groups}
+        for _ in range(4):
+            _cur = {}
+            for vi in _sh_verts:
+                _cur[vi] = {g.group: g.weight for g in top_obj.data.vertices[vi].groups if g.weight > 1e-4}
+            for vi in _sh_verts:
+                nbrs = [ni for ni in _adj.get(vi, ()) if ni in _cur]
+                if not nbrs:
+                    continue
+                blended = {}
+                for gi, w in _cur[vi].items():
+                    blended[gi] = w * 0.45
+                inv_n = 0.55 / len(nbrs)
+                for ni in nbrs:
+                    for gi, w in _cur[ni].items():
+                        blended[gi] = blended.get(gi, 0.0) + w * inv_n
+                w_tot = sum(blended.values()) or 1.0
+                for gi, w in blended.items():
+                    if gi in _vg_map:
+                        _vg_map[gi].add([vi], w / w_tot, "REPLACE")
+        _assign_mat(top_obj, m_aodai)
+        # Graft flowing silk Áo Dài wide trousers trimmed cleanly below waist so front velvet tà drapes 100% smoothly!
+        pants_g = _retarget_and_graft_parts(
+            arm, meshes, "rpm_char_2.glb", ["Wolf3D_Outfit_Bottom"],
+            feminine_fit=True, inflate=-0.002,
+            keep_predicate=lambda co: 0.11 <= co.z <= 0.94
+        )
+        if "Wolf3D_Outfit_Bottom" in pants_g:
+            pants = pants_g["Wolf3D_Outfit_Bottom"]
+            pants.name = f"{aid}_AoDaiSilkTrousers"
+            _assign_mat(pants, m_silk_pants)
+        if "Wolf3D_Outfit_Footwear" in meshes:
+            _assign_mat(meshes["Wolf3D_Outfit_Footwear"], m_heel)
+
+        _cull_body_under_garment(body, z_min=0.11, z_max=0.98, also_arms_above="long_sleeve")
+        _build_aodai_mandarin_collar_and_flaps(f"{aid}_AoDaiPanels", arm, m_aodai, m_aodai_gold, pearl_mat)
+        earrings = _build_bridal_earrings(f"{aid}_MotherEarrings", gold_mat, crystal_mat, pearl_mat)
+        _bind_to_single_bone(earrings, arm, "Head")
 
 
 def build_single_avatar(spec):
