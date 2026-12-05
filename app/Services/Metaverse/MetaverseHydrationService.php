@@ -191,6 +191,24 @@ class MetaverseHydrationService
             $alreadyCustomized = in_array($field, $customized, true);
             $sourceVal = $sourceSnapshot[$field] ?? null;
 
+            // Khi người dùng xóa trống Link Video Cưới: lưu chuỗi rỗng để màn LED phải quay về mặc định (và gỡ override nếu thiệp gốc cũng trống)
+            if ($field === 'wedding_video_url') {
+                $cleanUrl = trim((string) ($value ?? ''));
+                $cleanSrc = trim((string) ($sourceVal ?? ''));
+                if ($cleanUrl === '' && $cleanSrc === '') {
+                    unset($overrides[$field]);
+                    $customized = array_values(array_diff($customized, [$field]));
+
+                    continue;
+                }
+                $overrides[$field] = $cleanUrl;
+                if (! $alreadyCustomized) {
+                    $customized[] = $field;
+                }
+
+                continue;
+            }
+
             // Chỉ đánh dấu là tùy chỉnh riêng nếu người dùng THỰC SỰ nhập khác với dữ liệu gốc từ thiệp
             if (! $alreadyCustomized && (string) $value === (string) ($sourceVal ?? '')) {
                 continue;

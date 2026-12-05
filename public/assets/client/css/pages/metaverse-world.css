@@ -752,6 +752,100 @@
     text-align: center;
 }
 
+/* 3D Perspective-Locked Right Stage LED Screen (YouTube / MP4 Auto-Loop) */
+.mayhen_mv_right_led_layer {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.mayhen_mv_right_led_layer[hidden] {
+    display: none;
+}
+
+.mayhen_mv_right_led_quad {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 640px;
+    height: 360px;
+    transform-origin: 0 0;
+    background: #0d070a;
+    overflow: hidden;
+    pointer-events: none;
+    will-change: transform;
+    backface-visibility: hidden;
+}
+
+.mayhen_mv_right_led_quad iframe,
+.mayhen_mv_right_led_quad video {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+    object-fit: cover;
+    pointer-events: none;
+}
+
+.mayhen_mv_right_led_bar {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform: translate(-50%, 0);
+    z-index: 15;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px;
+    border-radius: 999px;
+    background: rgba(18, 10, 14, 0.86);
+    border: 1px solid rgba(232, 198, 130, 0.58);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(8px);
+}
+
+.mayhen_mv_right_led_bar[hidden] {
+    display: none;
+}
+
+.mayhen_mv_right_led_btn {
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 240, 220, 0.22);
+    background: rgba(255, 255, 255, 0.08);
+    color: #fffaf0;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.mayhen_mv_right_led_btn:hover,
+.mayhen_mv_right_led_btn.is-active {
+    background: rgba(212, 175, 55, 0.30);
+    border-color: #f5d08a;
+}
+
+.mayhen_mv_video_modal_stage {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #0a0608;
+    border: 1px solid rgba(232, 198, 130, 0.35);
+}
+
+.mayhen_mv_video_modal_stage iframe,
+.mayhen_mv_video_modal_stage video {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+}
+
 /* Phase 4 & 5: Projected 3D Peer Nameplates & Proximity Overhead NPC Action Strips */
 .mayhen_mv_nameplates {
     position: absolute;

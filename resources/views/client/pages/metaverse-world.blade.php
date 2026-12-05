@@ -162,6 +162,15 @@
     <section class="mayhen_mv_stage" data-mv-stage hidden>
         <canvas class="mayhen_mv_canvas" data-mv-canvas></canvas>
 
+        {{-- 3D Perspective-Locked Right Stage LED Screen Layer (YouTube / MP4 Auto-Loop; Hidden Automatically During Livestream!) --}}
+        <div class="mayhen_mv_right_led_layer" data-mv-right-led-layer hidden aria-hidden="true">
+            <div class="mayhen_mv_right_led_quad" data-mv-right-led-quad></div>
+        </div>
+        <div class="mayhen_mv_right_led_bar" data-mv-right-led-bar hidden>
+            <button type="button" class="mayhen_mv_right_led_btn" data-mv-right-led-mute>🔇 Bật tiếng Video</button>
+            <button type="button" class="mayhen_mv_right_led_btn" data-mv-right-led-expand>⛶ Xem lớn</button>
+        </div>
+
         {{-- Projected 3D Remote Peer Nameplates & Emote Bubbles --}}
         <div class="mayhen_mv_nameplates" data-mv-nameplates aria-hidden="false"></div>
 
@@ -485,6 +494,17 @@
                 </div>
                 <div class="mayhen_mv_npc_body" data-mv-npc-body></div>
                 <div class="mayhen_mv_npc_footer" data-mv-npc-footer></div>
+            </div>
+        </div>
+
+        {{-- Fullscreen Wedding Video Modal (Optional Expand From Right Stage LED Screen) --}}
+        <div class="mayhen_mv_album_modal" data-mv-video-modal hidden role="dialog" aria-modal="true" aria-label="Xem video cưới màn hình lớn">
+            <div class="mayhen_mv_photo_card">
+                <div class="mayhen_mv_drawer_head">
+                    <h3>🎬 Video Cưới — {{ $groomName }} &amp; {{ $brideName }}</h3>
+                    <button type="button" class="mayhen_mv_drawer_close" data-mv-video-close aria-label="Đóng">&times;</button>
+                </div>
+                <div class="mayhen_mv_video_modal_stage" data-mv-video-modal-stage></div>
             </div>
         </div>
 

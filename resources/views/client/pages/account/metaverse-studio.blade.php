@@ -212,8 +212,9 @@
                             <input type="text" name="venue_name" class="mayhen_metaverse_input" value="{{ $effectiveProfile['venue_name'] ?? '' }}">
                         </label>
                         <label class="mayhen_metaverse_field">
-                            <span>Link Video Cưới (tùy chọn, YouTube/MP4)</span>
-                            <input type="url" name="wedding_video_url" class="mayhen_metaverse_input" value="{{ $effectiveProfile['wedding_video_url'] ?? '' }}" placeholder="https://...">
+                            <span>Link Video Cưới (tùy chọn, YouTube / MP4)</span>
+                            <input type="url" name="wedding_video_url" class="mayhen_metaverse_input" value="{{ $effectiveProfile['wedding_video_url'] ?? '' }}" placeholder="https://youtu.be/... hoặc link .mp4">
+                            <small class="mayhen_metaverse_card_hint">Gắn link YouTube/MP4 sẽ phát &amp; lặp tự động trên <strong>màn hình LED bên phải</strong> sân khấu. Để trống: cả 2 màn hiển thị ảnh cưới mặc định. Khi phát <strong>Livestream</strong>: cả 2 màn tự động chuyển sang Livestream.</small>
                         </label>
                         <div class="mayhen_metaverse_toggles">
                             <label class="mayhen_metaverse_check">

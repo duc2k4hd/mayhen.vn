@@ -215,6 +215,7 @@ class MetaverseEvent extends Model
         $merged['wedding_date_text'] = $canonicalDate->format('d.m.Y');
         $merged['wedding_date_display'] = $canonicalDate->format('d/m/Y');
         $merged['timezone'] = $this->getVietnamTimezone();
+        $merged['wedding_video_url'] = trim((string) ($merged['wedding_video_url'] ?? ''));
 
         // Luôn tính lại Monogram khớp với tên Chú Rể & Cô Dâu thực tế sau khi gộp override
         if (! empty($merged['groom_name']) || ! empty($merged['bride_name'])) {

@@ -821,6 +821,7 @@ export class MayHenVirtualVenueViewer {
         this.onAudioChange = options.onAudioChange || (() => {});
         this.onRenderPeerLabels = options.onRenderPeerLabels || (() => {});
         this.onCoupleActivity = options.onCoupleActivity || (() => {});
+        this.onUpdateRightLedScreen = options.onUpdateRightLedScreen || (() => {});
         this.audioUrl = options.audioUrl || './media/wedding-bgm.mp3';
         this.coupleTitle = options.coupleTitle || 'LỄ TÂN HÔN — MÂY HẸN';
         this.weddingProfile = options.weddingProfile || null;
@@ -1235,6 +1236,14 @@ export class MayHenVirtualVenueViewer {
         this.textures = [];
         this.animations = [];
         this.ledMaterialIndices = [];
+        this.rightLedNode = null;
+        this.rightLedVideoMode = 'default'; // 'default' | 'youtube' | 'mp4'
+        this.rightLedVideoEl = null;
+        this.rightLedVideoTex = null;
+        this.rightLedFallbackTex = null;
+        this.rightLedMp4TextureReady = false;
+        this.rightLedMp4CorsBlocked = false;
+        this.lastRightLedVideoUpdateMs = 0;
         this.colliders = null;
         this.activeZoneId = '';
         this.lastBoundaryToastAt = 0;
@@ -1554,6 +1563,222 @@ export class MayHenVirtualVenueViewer {
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+        // Dedicated Right LED 16:9 Cinema Backdrop & Direct MP4 Texture (Left LED stays default unless Livestream!)
+        this.rightLedVideoTex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, this.rightLedVideoTex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+        const fb = document.createElement('canvas');
+        fb.width = 640;
+        fb.height = 360;
+        const fctx = fb.getContext('2d');
+        const fg = fctx.createLinearGradient(0, 0, 640, 360);
+        fg.addColorStop(0, '#14080d');
+        fg.addColorStop(0.5, '#260d17');
+        fg.addColorStop(1, '#12070c');
+        fctx.fillStyle = fg;
+        fctx.fillRect(0, 0, 640, 360);
+        fctx.strokeStyle = 'rgba(228, 191, 110, 0.55)';
+        fctx.lineWidth = 4;
+        fctx.strokeRect(14, 14, 612, 332);
+        fctx.fillStyle = 'rgba(248, 226, 174, 0.85)';
+        fctx.font = '600 22px "Times New Roman", serif';
+        fctx.textAlign = 'center';
+        fctx.fillText('▶  VIDEO KỶ NIỆM ĐÁM CƯỚI', 320, 186);
+        this.rightLedFallbackTex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, this.rightLedFallbackTex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, fb);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    }
+
+    setRightLedVideoSource(mode, videoEl = null) {
+        const nextMode = (mode === 'youtube' || mode === 'mp4') ? mode : 'default';
+        this.rightLedVideoMode = nextMode;
+        this.rightLedVideoEl = nextMode === 'mp4' ? videoEl : null;
+        this.rightLedMp4TextureReady = false;
+        this.rightLedMp4CorsBlocked = false;
+        if (nextMode === 'default') {
+            this.onUpdateRightLedScreen({
+                visible: false,
+                liveOverride: Boolean(this.liveStreamActive),
+                mode: 'default',
+                useDomOverlay: false,
+            });
+        }
+    }
+
+    _updateRightLedMp4Texture() {
+        if (this.rightLedVideoMode !== 'mp4' || !this.rightLedVideoEl || this.rightLedMp4CorsBlocked) return;
+        if (this.liveStreamActive) return;
+        if (this.rightLedVideoEl.readyState < 2) return;
+        const nowMs = performance.now();
+        if (nowMs - this.lastRightLedVideoUpdateMs < 33) return;
+        this.lastRightLedVideoUpdateMs = nowMs;
+        try {
+            const gl = this.gl;
+            gl.bindTexture(gl.TEXTURE_2D, this.rightLedVideoTex);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.rightLedVideoEl);
+            this.rightLedMp4TextureReady = true;
+        } catch (_) {
+            // External MP4 lacks CORS headers -> seamlessly fall back to exact 3D matrix3d <video> projection!
+            this.rightLedMp4CorsBlocked = true;
+            this.rightLedMp4TextureReady = false;
+        }
+    }
+
+    _solveQuadHomographyMatrix3d(w, h, pts) {
+        // Exact 8-DOF planar projective homography mapping (0,0),(w,0),(0,h),(w,h) -> 4 viewport pixels via partial-pivot Gaussian elimination
+        const src = [[0, 0], [w, 0], [0, h], [w, h]];
+        const A = [];
+        const b = [];
+        for (let i = 0; i < 4; i++) {
+            const [u, v] = src[i];
+            const [x, y] = pts[i];
+            A.push([u, v, 1, 0, 0, 0, -u * x, -v * x]);
+            b.push(x);
+            A.push([0, 0, 0, u, v, 1, -u * y, -v * y]);
+            b.push(y);
+        }
+        const n = 8;
+        for (let col = 0; col < n; col++) {
+            let maxRow = col;
+            let maxVal = Math.abs(A[col][col]);
+            for (let r = col + 1; r < n; r++) {
+                const av = Math.abs(A[r][col]);
+                if (av > maxVal) { maxVal = av; maxRow = r; }
+            }
+            if (maxVal < 1e-9) return null;
+            if (maxRow !== col) {
+                const tmpR = A[col]; A[col] = A[maxRow]; A[maxRow] = tmpR;
+                const tmpB = b[col]; b[col] = b[maxRow]; b[maxRow] = tmpB;
+            }
+            const piv = A[col][col];
+            for (let r = col + 1; r < n; r++) {
+                const factor = A[r][col] / piv;
+                if (Math.abs(factor) < 1e-12) continue;
+                for (let c = col; c < n; c++) A[r][c] -= factor * A[col][c];
+                b[r] -= factor * b[col];
+            }
+        }
+        const x = new Float64Array(n);
+        for (let r = n - 1; r >= 0; r--) {
+            let sum = b[r];
+            for (let c = r + 1; c < n; c++) sum -= A[r][c] * x[c];
+            x[r] = sum / A[r][r];
+            if (!Number.isFinite(x[r])) return null;
+        }
+        // Column-major CSS matrix3d for 3x3 homography [[x0,x1,x2],[x3,x4,x5],[x6,x7,1]]
+        const f = (v) => v.toFixed(7);
+        return `matrix3d(${f(x[0])},${f(x[3])},0,${f(x[6])},${f(x[1])},${f(x[4])},0,${f(x[7])},0,0,1,0,${f(x[2])},${f(x[5])},0,1)`;
+    }
+
+    _projectRightLedScreen(viewProjMat, renderCamPos, nowMs) {
+        const shoutoutLive = Boolean(this.ledShoutout && nowMs < this.ledShoutout.untilMs);
+        const liveOverride = Boolean(this.liveStreamActive || shoutoutLive);
+        const needsDomOverlay = (this.rightLedVideoMode === 'youtube')
+            || (this.rightLedVideoMode === 'mp4' && this.rightLedMp4CorsBlocked);
+
+        if (this.rightLedVideoMode === 'default') {
+            this.onUpdateRightLedScreen({ visible: false, liveOverride, mode: 'default', useDomOverlay: false });
+            return;
+        }
+        if (liveOverride) {
+            // Livestream or VIP Shoutout takes priority across BOTH LED screens!
+            this.onUpdateRightLedScreen({ visible: false, liveOverride: true, mode: this.rightLedVideoMode, useDomOverlay: needsDomOverlay });
+            return;
+        }
+        if (!this.rightLedNode) {
+            this.rightLedNode = this.nodes.find((n) => n.name === 'LED_Screen_Right_16x9_Surface') || null;
+        }
+        if (!this.rightLedNode) {
+            this.onUpdateRightLedScreen({ visible: false, liveOverride: false, mode: this.rightLedVideoMode, useDomOverlay: needsDomOverlay });
+            return;
+        }
+
+        const wm = this.rightLedNode.worldMat;
+        const transformPt = (lx, ly, lz) => [
+            wm[0] * lx + wm[4] * ly + wm[8] * lz + wm[12],
+            wm[1] * lx + wm[5] * ly + wm[9] * lz + wm[13],
+            wm[2] * lx + wm[6] * ly + wm[10] * lz + wm[14],
+        ];
+        const center = transformPt(0, 0, 0.056);
+        // Front face normal (+Z local)
+        const nLen = Math.hypot(wm[8], wm[9], wm[10]) || 1;
+        const nx = wm[8] / nLen, ny = wm[9] / nLen, nz = wm[10] / nLen;
+        const vx = renderCamPos[0] - center[0];
+        const vy = renderCamPos[1] - center[1];
+        const vz = renderCamPos[2] - center[2];
+        const dist = Math.hypot(vx, vy, vz) || 1;
+        const facingDot = (nx * vx + ny * vy + nz * vz) / dist;
+
+        // Prevent bleeding through solid exterior marquee curtains/walls when player is outside the ballroom!
+        const insideBallroom = renderCamPos[2] < 13.45 && Math.abs(renderCamPos[0]) < 9.35;
+        const lookingThroughOpenGate = renderCamPos[2] >= 13.45 && renderCamPos[2] < 21.0 && Math.abs(renderCamPos[0]) < 1.85;
+        if (facingDot <= 0.12 || (!insideBallroom && !lookingThroughOpenGate)) {
+            this.onUpdateRightLedScreen({ visible: false, liveOverride: false, mode: this.rightLedVideoMode, useDomOverlay: needsDomOverlay, dist_m: Number(dist.toFixed(1)) });
+            return;
+        }
+
+        const rect = this.canvas.getBoundingClientRect();
+        if (rect.width < 40 || rect.height < 40) return;
+
+        // Exact 4 corners of LED_Screen_Right_16x9_Surface inset 1.5cm inside the gold frame bezel!
+        const localCorners = [
+            [-1.535,  0.855, 0.056], // TL
+            [ 1.535,  0.855, 0.056], // TR
+            [-1.535, -0.855, 0.056], // BL
+            [ 1.535, -0.855, 0.056], // BR
+        ];
+        const scrPts = [];
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        for (const [lx, ly, lz] of localCorners) {
+            const [wx, wy, wz] = transformPt(lx, ly, lz);
+            const cx = viewProjMat[0] * wx + viewProjMat[4] * wy + viewProjMat[8] * wz + viewProjMat[12];
+            const cy = viewProjMat[1] * wx + viewProjMat[5] * wy + viewProjMat[9] * wz + viewProjMat[13];
+            const cw = viewProjMat[3] * wx + viewProjMat[7] * wy + viewProjMat[11] * wz + viewProjMat[15];
+            if (cw <= 0.35) {
+                this.onUpdateRightLedScreen({ visible: false, liveOverride: false, mode: this.rightLedVideoMode, useDomOverlay: needsDomOverlay, dist_m: Number(dist.toFixed(1)) });
+                return;
+            }
+            const sx = ((cx / cw) * 0.5 + 0.5) * rect.width;
+            const sy = (0.5 - (cy / cw) * 0.5) * rect.height;
+            scrPts.push([sx, sy]);
+            if (sx < minX) minX = sx;
+            if (sx > maxX) maxX = sx;
+            if (sy < minY) minY = sy;
+            if (sy > maxY) maxY = sy;
+        }
+
+        const spanW = maxX - minX;
+        const spanH = maxY - minY;
+        const overlapsViewport = maxX > 0 && minX < rect.width && maxY > 0 && minY < rect.height;
+        if (!overlapsViewport || spanW < 28 || spanH < 18) {
+            this.onUpdateRightLedScreen({ visible: false, liveOverride: false, mode: this.rightLedVideoMode, useDomOverlay: needsDomOverlay, dist_m: Number(dist.toFixed(1)) });
+            return;
+        }
+
+        const matrix3d = needsDomOverlay ? this._solveQuadHomographyMatrix3d(640, 360, scrPts) : null;
+        const bottomCenter = {
+            x: (scrPts[2][0] + scrPts[3][0]) * 0.5,
+            y: Math.max(scrPts[2][1], scrPts[3][1]) + 10,
+        };
+        this.onUpdateRightLedScreen({
+            visible: true,
+            liveOverride: false,
+            mode: this.rightLedVideoMode,
+            useDomOverlay: needsDomOverlay && Boolean(matrix3d),
+            matrix3d,
+            bottomCenter,
+            dist_m: Number(dist.toFixed(1)),
+            spanW: Math.round(spanW),
+        });
     }
 
     _updateLiveStreamTexture(nowSec) {
@@ -7130,6 +7355,7 @@ export class MayHenVirtualVenueViewer {
             this._updateWorldMatrices();
             this._updateSkins();
             this._updateLiveStreamTexture(serverSec);
+            this._updateRightLedMp4Texture();
             this._updateSpatialAudio();
 
             const lp = this._getLightingParams();
@@ -7241,9 +7467,12 @@ export class MayHenVirtualVenueViewer {
                 const isAnyLedMat = this.ledMaterialIndices.includes(prim.materialIdx);
                 const shoutoutLive = Boolean(this.ledShoutout && now < this.ledShoutout.untilMs);
                 const isLiveLed = (this.liveStreamActive || shoutoutLive) && isAnyLedMat;
+                const isRightLedNode = isAnyLedMat && node.name === 'LED_Screen_Right_16x9_Surface';
+                const useRightMp4Tex = !isLiveLed && isRightLedNode && this.rightLedVideoMode === 'mp4' && this.rightLedMp4TextureReady && Boolean(this.rightLedVideoTex);
+                const useRightYtBacking = !isLiveLed && isRightLedNode && this.rightLedVideoMode === 'youtube' && Boolean(this.rightLedFallbackTex);
                 if (isAnyLedMat) {
                     gl.uniform4fv(this.uniforms.u_baseColorFactor, [0.05, 0.05, 0.05, 1.0]);
-                    gl.uniform3fv(this.uniforms.u_emissiveFactor, isLiveLed ? [1.15, 1.15, 1.15] : [1.08, 1.08, 1.08]);
+                    gl.uniform3fv(this.uniforms.u_emissiveFactor, isLiveLed ? [1.15, 1.15, 1.15] : (useRightMp4Tex ? [1.10, 1.10, 1.10] : [1.08, 1.08, 1.08]));
                     gl.uniform1f(this.uniforms.u_metallic, 0.0);
                     gl.uniform1f(this.uniforms.u_roughness, 0.88);
                 } else {
@@ -7258,7 +7487,9 @@ export class MayHenVirtualVenueViewer {
                 gl.uniform1f(this.uniforms.u_emissiveScale, mat.isCityNightMat ? lp.cityNightScale : 1.0);
                 gl.uniform1i(this.uniforms.u_isMirrorFloor, (!isReflPass && mat.isMirrorFloor) ? 1 : 0);
 
-                const activeBase = isLiveLed ? this.liveTex : mat.baseTex;
+                const activeBase = isLiveLed
+                    ? this.liveTex
+                    : (useRightMp4Tex ? this.rightLedVideoTex : (useRightYtBacking ? this.rightLedFallbackTex : mat.baseTex));
                 if (activeBase) {
                     gl.activeTexture(gl.TEXTURE0);
                     gl.bindTexture(gl.TEXTURE_2D, activeBase);
@@ -7268,7 +7499,9 @@ export class MayHenVirtualVenueViewer {
                     gl.uniform1i(this.uniforms.u_hasBaseTex, 0);
                 }
 
-                const activeEm = isLiveLed ? this.liveTex : (isAnyLedMat ? (mat.emissiveTex || mat.baseTex) : mat.emissiveTex);
+                const activeEm = isLiveLed
+                    ? this.liveTex
+                    : (useRightMp4Tex ? this.rightLedVideoTex : (useRightYtBacking ? this.rightLedFallbackTex : (isAnyLedMat ? (mat.emissiveTex || mat.baseTex) : mat.emissiveTex)));
                 if (activeEm) {
                     gl.activeTexture(gl.TEXTURE1);
                     gl.bindTexture(gl.TEXTURE_2D, activeEm);
@@ -7560,6 +7793,8 @@ export class MayHenVirtualVenueViewer {
             // Synchronous single-frame DSLR Photobooth capture while WebGL backbuffer is fresh & bloomed!
             if (isPhotoCapture) {
                 this._finalizePhotoboothCapture(captureReq);
+            } else {
+                this._projectRightLedScreen(viewProjMat, renderCamPos, now);
             }
 
             this._renderMinimap();

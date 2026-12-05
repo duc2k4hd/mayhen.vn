@@ -1,4 +1,4 @@
-import { MayHenVirtualVenueViewer } from '/assets/virtual-venues/royal-crimson-marquee/v1/mayhen-webgl-glb-viewer.js?v=20261205-tzsync9';
+import { MayHenVirtualVenueViewer } from '/assets/virtual-venues/royal-crimson-marquee/v1/mayhen-webgl-glb-viewer.js?v=20261205-ledyt10';
 import { MayhenSpatialVoiceEngine } from '/assets/client/js/pages/metaverse-spatial-audio.js';
 
 const root = document.querySelector('[data-mv-world]');
@@ -96,8 +96,257 @@ if (root && bootstrapEl) {
     const npcSubEl = root.querySelector('[data-mv-npc-sub]');
     const npcBodyEl = root.querySelector('[data-mv-npc-body]');
     const npcFooterEl = root.querySelector('[data-mv-npc-footer]');
+    const rightLedLayerEl = root.querySelector('[data-mv-right-led-layer]');
+    const rightLedQuadEl = root.querySelector('[data-mv-right-led-quad]');
+    const rightLedBarEl = root.querySelector('[data-mv-right-led-bar]');
+    const rightLedMuteBtn = root.querySelector('[data-mv-right-led-mute]');
+    const rightLedExpandBtn = root.querySelector('[data-mv-right-led-expand]');
+    const videoModalEl = root.querySelector('[data-mv-video-modal]');
+    const videoModalStageEl = root.querySelector('[data-mv-video-modal-stage]');
     let lastCapturedPhoto = null;
     let photoBusy = false;
+
+    // Right Stage LED Screen Media Engine (YouTube Auto-Loop / Direct MP4 / Default / Livestream Priority Override)
+    const parseWeddingVideoSource = (rawUrl) => {
+        const clean = String(rawUrl || '').trim();
+        if (!clean) return { type: 'default', url: '', youtubeId: null };
+        try {
+            const u = new URL(clean);
+            const host = u.hostname.replace(/^www\./i, '').toLowerCase();
+            let ytId = null;
+            if (host === 'youtu.be') {
+                ytId = u.pathname.replace(/^\/+/, '').split('/')[0] || null;
+            } else if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'youtube-nocookie.com') {
+                if (u.pathname === '/watch') {
+                    ytId = u.searchParams.get('v');
+                } else {
+                    const m = u.pathname.match(/^\/(embed|shorts|live|v)\/([A-Za-z0-9_-]{6,20})/);
+                    if (m) ytId = m[2];
+                }
+            }
+            if (ytId && /^[A-Za-z0-9_-]{6,20}$/.test(ytId)) {
+                return { type: 'youtube', url: clean, youtubeId: ytId };
+            }
+            if (u.protocol === 'https:' || u.protocol === 'http:') {
+                return { type: 'mp4', url: clean, youtubeId: null };
+            }
+        } catch {
+            return { type: 'default', url: '', youtubeId: null };
+        }
+        return { type: 'default', url: '', youtubeId: null };
+    };
+
+    const rightLedMedia = parseWeddingVideoSource(config.profile?.wedding_video_url || '');
+    let rightLedIframeEl = null;
+    let rightLedMp4El = null;
+    let rightLedMuted = true;
+    let rightLedPausedForLive = false;
+    let rightLedLastMatrix = '';
+
+    const sendYoutubeCommand = (func, args = []) => {
+        if (!rightLedIframeEl?.contentWindow) return;
+        try {
+            rightLedIframeEl.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
+        } catch {}
+    };
+
+    const updateRightLedMuteButton = () => {
+        if (!rightLedMuteBtn) return;
+        rightLedMuteBtn.textContent = rightLedMuted ? '🔇 Bật tiếng Video' : '🔊 Đang phát tiếng';
+        rightLedMuteBtn.classList.toggle('is-active', !rightLedMuted);
+    };
+
+    const initRightLedMediaPlayer = () => {
+        if (!viewer) return;
+        if (rightLedMedia.type === 'default') {
+            if (rightLedLayerEl) rightLedLayerEl.hidden = true;
+            if (rightLedBarEl) rightLedBarEl.hidden = true;
+            viewer.setRightLedVideoSource('default', null);
+            return;
+        }
+
+        if (rightLedMedia.type === 'youtube' && rightLedMedia.youtubeId && rightLedQuadEl) {
+            if (!rightLedIframeEl) {
+                const vid = encodeURIComponent(rightLedMedia.youtubeId);
+                const origin = encodeURIComponent(window.location.origin);
+                const iframe = document.createElement('iframe');
+                iframe.src = `https://www.youtube.com/embed/${vid}?autoplay=1&mute=1&loop=1&playlist=${vid}&controls=0&rel=0&playsinline=1&modestbranding=1&iv_load_policy=3&fs=0&disablekb=1&enablejsapi=1&origin=${origin}`;
+                iframe.title = `Video cưới ${config.profile?.groom_name || ''} & ${config.profile?.bride_name || ''}`;
+                iframe.allow = 'autoplay; encrypted-media; picture-in-picture';
+                iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+                iframe.addEventListener('load', () => {
+                    // Register YouTube IFrame postMessage listener so ENDED state (0) triggers bulletproof backup loop!
+                    try {
+                        iframe.contentWindow?.postMessage(JSON.stringify({ event: 'listening' }), '*');
+                        if (rightLedPausedForLive) {
+                            sendYoutubeCommand('pauseVideo');
+                        } else {
+                            sendYoutubeCommand('playVideo');
+                        }
+                    } catch {}
+                });
+                rightLedQuadEl.innerHTML = '';
+                rightLedQuadEl.appendChild(iframe);
+                rightLedIframeEl = iframe;
+            }
+            viewer.setRightLedVideoSource('youtube', null);
+            updateRightLedMuteButton();
+            return;
+        }
+
+        if (rightLedMedia.type === 'mp4' && rightLedMedia.url) {
+            if (!rightLedMp4El) {
+                const v = document.createElement('video');
+                v.src = rightLedMedia.url;
+                v.crossOrigin = 'anonymous';
+                v.autoplay = true;
+                v.loop = true;
+                v.muted = true;
+                v.playsInline = true;
+                v.preload = 'auto';
+                v.addEventListener('ended', () => {
+                    v.currentTime = 0;
+                    v.play().catch(() => {});
+                });
+                v.play().catch(() => {});
+                rightLedMp4El = v;
+            }
+            viewer.setRightLedVideoSource('mp4', rightLedMp4El);
+            updateRightLedMuteButton();
+        }
+    };
+
+    // Bulletproof infinite-loop listener for YouTube ENDED (info === 0)
+    window.addEventListener('message', (ev) => {
+        if (!rightLedIframeEl || rightLedMedia.type !== 'youtube') return;
+        if (typeof ev.origin === 'string' && !ev.origin.includes('youtube')) return;
+        try {
+            const payload = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data;
+            const state = payload?.event === 'onStateChange' ? payload.info : payload?.info?.playerState;
+            if (state === 0 && !rightLedPausedForLive) {
+                sendYoutubeCommand('seekTo', [0, true]);
+                sendYoutubeCommand('playVideo');
+            }
+        } catch {}
+    });
+
+    const handleRightLedScreenProjection = (proj) => {
+        if (!proj || rightLedMedia.type === 'default') {
+            if (rightLedLayerEl && !rightLedLayerEl.hidden) rightLedLayerEl.hidden = true;
+            if (rightLedBarEl && !rightLedBarEl.hidden) rightLedBarEl.hidden = true;
+            return;
+        }
+
+        // Priority 1: Livestream (or VIP LED Shoutout) takes over BOTH screens -> pause & hide Right LED video!
+        if (proj.liveOverride) {
+            if (!rightLedPausedForLive) {
+                rightLedPausedForLive = true;
+                if (rightLedMedia.type === 'youtube') {
+                    sendYoutubeCommand('mute');
+                    sendYoutubeCommand('pauseVideo');
+                } else if (rightLedMp4El) {
+                    rightLedMp4El.pause();
+                }
+            }
+            if (rightLedLayerEl && !rightLedLayerEl.hidden) rightLedLayerEl.hidden = true;
+            if (rightLedBarEl && !rightLedBarEl.hidden) rightLedBarEl.hidden = true;
+            return;
+        }
+
+        // Resume video automatically when Livestream ends!
+        if (rightLedPausedForLive) {
+            rightLedPausedForLive = false;
+            if (rightLedMedia.type === 'youtube') {
+                sendYoutubeCommand('playVideo');
+                sendYoutubeCommand(rightLedMuted ? 'mute' : 'unMute');
+            } else if (rightLedMp4El) {
+                rightLedMp4El.muted = rightLedMuted;
+                rightLedMp4El.play().catch(() => {});
+            }
+        }
+
+        // Handle CORS-blocked MP4 fallback into 3D quad DOM smoothly if needed
+        if (rightLedMedia.type === 'mp4' && proj.useDomOverlay && rightLedMp4El && rightLedQuadEl && rightLedMp4El.parentElement !== rightLedQuadEl) {
+            rightLedQuadEl.innerHTML = '';
+            rightLedQuadEl.appendChild(rightLedMp4El);
+        }
+
+        const showDom = Boolean(proj.visible && proj.useDomOverlay && proj.matrix3d && (!videoModalEl || videoModalEl.hidden));
+        if (rightLedLayerEl && rightLedQuadEl) {
+            rightLedLayerEl.hidden = !showDom;
+            if (showDom && proj.matrix3d !== rightLedLastMatrix) {
+                rightLedLastMatrix = proj.matrix3d;
+                rightLedQuadEl.style.transform = proj.matrix3d;
+            }
+        }
+
+        // Show sleek floating mute/expand pill beneath Right LED Screen only when viewing clearly inside the hall!
+        const showBar = Boolean(proj.visible && proj.bottomCenter && (proj.dist_m || 99) < 18.5 && (proj.spanW || 0) > 110 && (!videoModalEl || videoModalEl.hidden));
+        if (rightLedBarEl) {
+            rightLedBarEl.hidden = !showBar;
+            if (showBar) {
+                rightLedBarEl.style.left = `${Math.round(proj.bottomCenter.x)}px`;
+                rightLedBarEl.style.top = `${Math.round(proj.bottomCenter.y)}px`;
+            }
+        }
+    };
+
+    rightLedMuteBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        rightLedMuted = !rightLedMuted;
+        if (rightLedMedia.type === 'youtube') {
+            sendYoutubeCommand(rightLedMuted ? 'mute' : 'unMute');
+            sendYoutubeCommand('playVideo');
+        } else if (rightLedMp4El) {
+            rightLedMp4El.muted = rightLedMuted;
+            rightLedMp4El.play().catch(() => {});
+        }
+        viewer?.setAudioDuckLevel(rightLedMuted ? 1.0 : 0.25);
+        updateRightLedMuteButton();
+        showWorldToast(rightLedMuted ? '🔇 Đã tắt tiếng video màn hình LED phải.' : '🔊 Đang phát tiếng video cưới từ màn hình LED phải!');
+    });
+
+    const closeVideoModal = () => {
+        if (!videoModalEl) return;
+        videoModalEl.hidden = true;
+        if (videoModalStageEl) videoModalStageEl.innerHTML = '';
+        if (rightLedMedia.type === 'youtube' && !rightLedPausedForLive) {
+            sendYoutubeCommand('playVideo');
+        } else if (rightLedMp4El && !rightLedPausedForLive) {
+            rightLedMp4El.play().catch(() => {});
+        }
+    };
+
+    rightLedExpandBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!videoModalEl || !videoModalStageEl || rightLedMedia.type === 'default') return;
+        videoModalStageEl.innerHTML = '';
+        if (rightLedMedia.type === 'youtube' && rightLedMedia.youtubeId) {
+            sendYoutubeCommand('pauseVideo');
+            const vid = encodeURIComponent(rightLedMedia.youtubeId);
+            const iframe = document.createElement('iframe');
+            iframe.src = `https://www.youtube.com/embed/${vid}?autoplay=1&loop=1&playlist=${vid}&rel=0&playsinline=1`;
+            iframe.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
+            iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+            iframe.allowFullscreen = true;
+            videoModalStageEl.appendChild(iframe);
+        } else if (rightLedMedia.type === 'mp4' && rightLedMedia.url) {
+            if (rightLedMp4El) rightLedMp4El.pause();
+            const v = document.createElement('video');
+            v.src = rightLedMedia.url;
+            v.controls = true;
+            v.autoplay = true;
+            v.loop = true;
+            v.playsInline = true;
+            videoModalStageEl.appendChild(v);
+        }
+        videoModalEl.hidden = false;
+    });
+
+    root.querySelector('[data-mv-video-close]')?.addEventListener('click', closeVideoModal);
+    videoModalEl?.addEventListener('click', (e) => {
+        if (e.target === videoModalEl) closeVideoModal();
+    });
 
     const realAlbumPhotos = (() => {
         const list = [];
@@ -1575,6 +1824,7 @@ if (root && bootstrapEl) {
                     if (fpsEl) fpsEl.textContent = `${Math.round(m.fps || 0)} FPS`;
                 },
                 onRenderPeerLabels: (labels, pbStatus) => updateFloatingNameplates(labels, pbStatus),
+                onUpdateRightLedScreen: (proj) => handleRightLedScreenProjection(proj),
                 onCoupleActivity: (msg) => showWorldToast(msg),
                 onSelectHotspot: (hs) => {
                     if (hs?.type === 'peer' && hs.peer) {
@@ -1609,6 +1859,7 @@ if (root && bootstrapEl) {
                 });
             }
             await viewer.loadGLB();
+            initRightLedMediaPlayer();
             if (config.initial_choreography) {
                 viewer.applyChoreographyState(config.initial_choreography);
             } else if (config.active_timeline?.lighting_preset) {
