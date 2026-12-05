@@ -1957,6 +1957,32 @@ AVATAR_SPECS = [
         "hair_color": (0.024, 0.018, 0.016, 1.0),
         "style": "waiter_female_royal",
     },
+    # --- NHIẾP ẢNH GIA CHUYÊN NGHIỆP, LỄ TÂN QUẦY QR & NHÂN VIÊN ĐÓN KHÁCH CỔNG ---
+    {
+        "id": "role_photographer_pro",
+        "gender": "male",
+        "base": "rpm_char_2.glb",
+        "head_donor": "rpm_char_3.glb",
+        "hair_donor": "rpm_avatar_b.glb",
+        "hair_color": (0.020, 0.018, 0.020, 1.0),
+        "style": "photographer_pro_studio",
+    },
+    {
+        "id": "role_receptionist_aodai",
+        "gender": "female",
+        "base": "rpm_avatar_c.glb",
+        "hair_donor": "rpm_avatar_a.glb",
+        "hair_color": (0.022, 0.016, 0.014, 1.0),
+        "style": "receptionist_aodai_rose",
+    },
+    {
+        "id": "role_usher_hostess",
+        "gender": "female",
+        "base": "rpm_avatar_c.glb",
+        "hair_donor": "rpm_avatar_c.glb",
+        "hair_color": (0.042, 0.026, 0.018, 1.0),
+        "style": "usher_aodai_champagne",
+    },
 ]
 
 
@@ -1975,10 +2001,10 @@ def _style_avatar(arm, meshes, spec):
     elif style == "groom_royal" and "Wolf3D_Head" in meshes:
         _bake_smile_expression(meshes, smile_val=0.48, open_val=0.04)
         _paint_handsome_groom_features(meshes["Wolf3D_Head"], body)
-    elif style in ("father_navy_suit", "father_charcoal_suit", "dj_artist_neon", "waiter_male_royal") and "Wolf3D_Head" in meshes:
+    elif style in ("father_navy_suit", "father_charcoal_suit", "dj_artist_neon", "waiter_male_royal", "photographer_pro_studio") and "Wolf3D_Head" in meshes:
         _bake_smile_expression(meshes, smile_val=0.44, open_val=0.02)
         _paint_handsome_groom_features(meshes["Wolf3D_Head"], body)
-    elif style in ("mother_aodai_ruby", "mother_aodai_emerald", "waiter_female_royal") and "Wolf3D_Head" in meshes:
+    elif style in ("mother_aodai_ruby", "mother_aodai_emerald", "waiter_female_royal", "receptionist_aodai_rose", "usher_aodai_champagne") and "Wolf3D_Head" in meshes:
         _bake_smile_expression(meshes, smile_val=0.50, open_val=0.03)
         _paint_royal_bridal_beauty_makeup(meshes["Wolf3D_Head"], body)
     elif spec["gender"] == "female" and "Wolf3D_Head" in meshes:
@@ -2550,6 +2576,108 @@ def _style_avatar(arm, meshes, spec):
             [m_burgundy]
         )
         _bind_skirt_to_armature(skirt, arm)
+
+    elif style == "photographer_pro_studio":
+        # Nhiếp ảnh gia đám cưới chuyên nghiệp: Áo gile/khoác studio màu than nâu lịch lãm, sơ mi kem, quần tây đen, dây đeo máy ảnh da bò khóa đồng & thẻ studio VIP!
+        m_charcoal = _make_pbr_mat(f"{aid}_StudioJacket", (0.075, 0.072, 0.082, 1.0), roughness=0.46, sheen=0.08, spec=0.22)
+        m_trouser = _make_pbr_mat(f"{aid}_StudioTrouser", (0.026, 0.026, 0.032, 1.0), roughness=0.56, spec=0.14)
+        m_boot = _make_pbr_mat(f"{aid}_StudioBoot", (0.045, 0.028, 0.020, 1.0), roughness=0.26, spec=0.44)
+        m_leather_strap = _make_pbr_mat(f"{aid}_CameraStrap", (0.28, 0.13, 0.06, 1.0), roughness=0.42, spec=0.26)
+        m_badge = _make_pbr_mat(
+            f"{aid}_PressBadge", (0.95, 0.88, 0.72, 1.0), roughness=0.24, metallic=0.12,
+            emission_rgb=(0.95, 0.82, 0.45), emission_strength=0.25
+        )
+        if "Wolf3D_Outfit_Top" in meshes:
+            _recolor_fabric_preserving_folds(meshes["Wolf3D_Outfit_Top"], (0.085, 0.080, 0.092), roughness=0.46, sheen=0.08, spec=0.22)
+        if "Wolf3D_Outfit_Bottom" in meshes:
+            _assign_mat(meshes["Wolf3D_Outfit_Bottom"], m_trouser)
+        if "Wolf3D_Outfit_Footwear" in meshes:
+            _assign_mat(meshes["Wolf3D_Outfit_Footwear"], m_boot)
+
+        # Sculpt 3D Leather Camera Neck Strap (true V-drape right over shirt collar!) + Brass Clips + VIP Badge
+        bm_acc = bmesh.new()
+        for sx in (-1.0, 1.0):
+            pts = [
+                Vector((sx * 0.058, 0.022, 1.540)),
+                Vector((sx * 0.070, -0.048, 1.515)),
+                Vector((sx * 0.072, -0.106, 1.445)),
+                Vector((sx * 0.062, -0.136, 1.355)),
+                Vector((sx * 0.048, -0.146, 1.268)),
+            ]
+            for i in range(len(pts) - 1):
+                p0, p1 = pts[i], pts[i + 1]
+                mid = (p0 + p1) * 0.5
+                seg = p1 - p0
+                seg_len = seg.length + 0.008
+                ret = bmesh.ops.create_cube(bm_acc, size=1.0)
+                q = Vector((0.0, 0.0, 1.0)).rotation_difference(seg.normalized()).to_matrix()
+                for v in ret["verts"]:
+                    v.co.x *= 0.020
+                    v.co.y *= 0.006
+                    v.co.z *= seg_len
+                    v.co = (q @ v.co) + mid
+            # Brass snap ring at strap end
+            clip = bmesh.ops.create_cube(bm_acc, size=1.0)
+            for v in clip["verts"]:
+                v.co.x = v.co.x * 0.022 + sx * 0.048
+                v.co.y = v.co.y * 0.011 - 0.148
+                v.co.z = v.co.z * 0.018 + 1.258
+                for f in v.link_faces:
+                    f.material_index = 1
+
+        # Back-of-neck strap arc wrapping snugly behind shirt collar
+        for i in range(6):
+            t0, t1 = i / 6.0, (i + 1) / 6.0
+            a0 = -0.5 * math.pi + math.pi * t0
+            a1 = -0.5 * math.pi + math.pi * t1
+            p0 = Vector((0.058 * math.sin(a0), 0.022 + 0.044 * math.cos(a0), 1.540))
+            p1 = Vector((0.058 * math.sin(a1), 0.022 + 0.044 * math.cos(a1), 1.540))
+            mid = (p0 + p1) * 0.5
+            seg = p1 - p0
+            ret = bmesh.ops.create_cube(bm_acc, size=1.0)
+            q = Vector((0.0, 0.0, 1.0)).rotation_difference(seg.normalized()).to_matrix()
+            for v in ret["verts"]:
+                v.co.x *= 0.020
+                v.co.y *= 0.006
+                v.co.z *= (seg.length + 0.006)
+                v.co = (q @ v.co) + mid
+
+        # Sleek Gold-Trimmed Studio Credential Pin on left chest pocket (well clear of camera strap!)
+        bd = bmesh.ops.create_cube(bm_acc, size=1.0)
+        for v in bd["verts"]:
+            v.co.x = v.co.x * 0.044 + 0.122
+            v.co.y = v.co.y * 0.006 - 0.132
+            v.co.z = v.co.z * 0.054 + 1.352
+            for f in v.link_faces:
+                f.material_index = 2
+
+        acc_obj = _finalize_mesh(f"{aid}_PhotoStrapBadge", bm_acc, [m_leather_strap, gold_mat, m_badge])
+        _bind_torso_collar(acc_obj, arm)
+
+    elif style in ("receptionist_aodai_rose", "usher_aodai_champagne"):
+        # Lễ Tân Quầy QR (Áo Dài Lụa Hồng Phấn) & Nhân Viên Đón Khách Cổng (Áo Dài Lụa Kem Vàng Hoàng Gia)
+        is_rose = style == "receptionist_aodai_rose"
+        # Linear RGBA matched tightly to sRGB baked shirt texture so top & silk flaps flow seamlessly!
+        silk_rgba = (0.64, 0.25, 0.30, 1.0) if is_rose else (0.76, 0.60, 0.38, 1.0)
+        silk_tint = (0.84, 0.54, 0.59) if is_rose else (0.90, 0.80, 0.65)
+        trim_rgba = (0.92, 0.74, 0.30, 1.0) if is_rose else (0.58, 0.07, 0.11, 1.0)
+        pants_rgba = (0.94, 0.89, 0.85, 1.0) if is_rose else (0.94, 0.90, 0.82, 1.0)
+
+        m_aodai = _make_pbr_mat(f"{aid}_AoDaiSilk", silk_rgba, roughness=0.34, sheen=0.22, spec=0.28)
+        m_trim = _make_pbr_mat(f"{aid}_AoDaiTrim", trim_rgba, roughness=0.24, metallic=0.65 if is_rose else 0.25, spec=0.52)
+        m_pants = _make_pbr_mat(f"{aid}_AoDaiPants", pants_rgba, roughness=0.40, sheen=0.14, spec=0.18)
+        m_heel = _make_pbr_mat(f"{aid}_AoDaiHeel", (0.88, 0.76, 0.52, 1.0), roughness=0.26, metallic=0.35, spec=0.42)
+
+        _transplant_replace(arm, meshes, "rpm_char_2.glb", ["Wolf3D_Outfit_Top", "Wolf3D_Outfit_Bottom"], feminine_fit=True, inflate=0.003)
+        _recolor_fabric_preserving_folds(meshes["Wolf3D_Outfit_Top"], silk_tint, roughness=0.34, sheen=0.20, spec=0.26)
+        _assign_mat(meshes["Wolf3D_Outfit_Bottom"], m_pants)
+        if "Wolf3D_Outfit_Footwear" in meshes:
+            _assign_mat(meshes["Wolf3D_Outfit_Footwear"], m_heel)
+
+        _cull_body_under_garment(body, z_min=0.11, z_max=0.98, also_arms_above="long_sleeve")
+        _build_aodai_mandarin_collar_and_flaps(f"{aid}_AoDaiPanels", arm, m_aodai, m_trim, pearl_mat)
+        earrings = _build_bridal_earrings(f"{aid}_StaffEarrings", gold_mat, crystal_mat, pearl_mat)
+        _bind_to_single_bone(earrings, arm, "Head")
 
 
 def build_single_avatar(spec):

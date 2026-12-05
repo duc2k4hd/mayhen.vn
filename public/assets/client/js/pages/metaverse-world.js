@@ -1,4 +1,4 @@
-import { MayHenVirtualVenueViewer } from '/assets/virtual-venues/royal-crimson-marquee/v1/mayhen-webgl-glb-viewer.js?v=20261205-sitfix7';
+import { MayHenVirtualVenueViewer } from '/assets/virtual-venues/royal-crimson-marquee/v1/mayhen-webgl-glb-viewer.js?v=20261205-npcphoto8';
 import { MayhenSpatialVoiceEngine } from '/assets/client/js/pages/metaverse-spatial-audio.js';
 
 const root = document.querySelector('[data-mv-world]');
@@ -81,6 +81,23 @@ if (root && bootstrapEl) {
     const albumImgEl = root.querySelector('[data-mv-album-img]');
     const albumCounterEl = root.querySelector('[data-mv-album-counter]');
     let albumPhotoIdx = 0;
+
+    // Photobooth Live Capture, Flash, Preview/Save & NPC Story Dialog Elements
+    const photoboothBarEl = root.querySelector('[data-mv-photobooth-bar]');
+    const photoboothCountEl = root.querySelector('[data-mv-photobooth-count]');
+    const photoFlashEl = root.querySelector('[data-mv-photo-flash]');
+    const photoCountdownEl = root.querySelector('[data-mv-photo-countdown]');
+    const photoModalEl = root.querySelector('[data-mv-photo-modal]');
+    const photoPreviewImg = root.querySelector('[data-mv-photo-preview]');
+    const photoPromptEl = root.querySelector('[data-mv-photo-prompt]');
+    const npcDialogEl = root.querySelector('[data-mv-npc-dialog]');
+    const npcAvatarEl = root.querySelector('[data-mv-npc-avatar]');
+    const npcTitleEl = root.querySelector('[data-mv-npc-title]');
+    const npcSubEl = root.querySelector('[data-mv-npc-sub]');
+    const npcBodyEl = root.querySelector('[data-mv-npc-body]');
+    const npcFooterEl = root.querySelector('[data-mv-npc-footer]');
+    let lastCapturedPhoto = null;
+    let photoBusy = false;
 
     const realAlbumPhotos = (() => {
         const list = [];
@@ -324,13 +341,403 @@ if (root && bootstrapEl) {
         dndBtn.classList.toggle('is-dnd', dndEnabled);
     };
 
-    // 4. Floating Projected 3D Peer Nameplates (Pooled DOM nodes, zero innerHTML XSS)
-    const updateFloatingNameplates = (labels) => {
+    const openShopTab = (tabName = 'gifts') => {
+        if (!shopDrawerEl) return;
+        shopDrawerEl.hidden = false;
+        root.querySelectorAll('[data-mv-shop-tab]').forEach((b) => b.classList.toggle('is-active', b.dataset.mvShopTab === tabName));
+        root.querySelectorAll('[data-mv-shop-pane]').forEach((p) => p.classList.toggle('is-active', p.dataset.mvShopPane === tabName));
+    };
+
+    const closeNpcDialog = () => {
+        if (npcDialogEl) npcDialogEl.hidden = true;
+    };
+
+    const openNpcDialog = ({ avatarUrl, title, subtitle, paragraphs = [], quote = '', listItems = [], buttons = [] }) => {
+        if (!npcDialogEl) return;
+        if (npcAvatarEl) {
+            npcAvatarEl.src = avatarUrl || '/assets/virtual-venues/avatars/portraits/role_photographer_pro.webp';
+            npcAvatarEl.alt = title || 'Nhân vật lễ cưới';
+        }
+        if (npcTitleEl) npcTitleEl.textContent = title || 'Nhân Vật Lễ Cưới';
+        if (npcSubEl) npcSubEl.textContent = subtitle || '';
+        if (npcBodyEl) {
+            npcBodyEl.innerHTML = '';
+            paragraphs.forEach((txt) => {
+                const p = document.createElement('p');
+                p.textContent = txt;
+                npcBodyEl.appendChild(p);
+            });
+            if (quote) {
+                const q = document.createElement('blockquote');
+                q.className = 'mayhen_mv_npc_quote';
+                q.textContent = `“${quote}”`;
+                npcBodyEl.appendChild(q);
+            }
+            if (listItems.length) {
+                const ul = document.createElement('ul');
+                ul.className = 'mayhen_mv_npc_list';
+                listItems.forEach((line) => {
+                    const li = document.createElement('li');
+                    li.textContent = line;
+                    ul.appendChild(li);
+                });
+                npcBodyEl.appendChild(ul);
+            }
+        }
+        if (npcFooterEl) {
+            npcFooterEl.innerHTML = '';
+            buttons.forEach((cfg) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `mayhen_mv_btn ${cfg.primary ? 'mayhen_mv_btn--primary' : (cfg.gold ? 'mayhen_mv_btn--gold' : 'mayhen_mv_btn--ghost')}`;
+                btn.textContent = cfg.label;
+                btn.addEventListener('click', () => {
+                    closeNpcDialog();
+                    cfg.onClick?.();
+                });
+                npcFooterEl.appendChild(btn);
+            });
+            const closeBtn = document.createElement('button');
+            closeBtn.type = 'button';
+            closeBtn.className = 'mayhen_mv_btn mayhen_mv_btn--ghost';
+            closeBtn.textContent = 'Đóng';
+            closeBtn.addEventListener('click', closeNpcDialog);
+            npcFooterEl.appendChild(closeBtn);
+        }
+        npcDialogEl.hidden = false;
+    };
+
+    const triggerCameraFlash = () => {
+        if (!photoFlashEl) return;
+        photoFlashEl.hidden = false;
+        photoFlashEl.classList.add('is-flashing');
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+                photoFlashEl.classList.remove('is-flashing');
+                setTimeout(() => {
+                    photoFlashEl.hidden = true;
+                }, 360);
+            });
+        });
+    };
+
+    const runPhotoboothSnap = async (withCountdown = false) => {
+        if (!viewer || photoBusy) return;
+        photoBusy = true;
+        try {
+            if (withCountdown && photoCountdownEl) {
+                for (const num of ['3', '2', '1']) {
+                    photoCountdownEl.textContent = num;
+                    photoCountdownEl.hidden = false;
+                    await new Promise((r) => setTimeout(r, 850));
+                }
+                photoCountdownEl.hidden = true;
+            }
+            triggerCameraFlash();
+            const result = await viewer.capturePhotoboothPhoto({ watermark: true });
+            lastCapturedPhoto = result;
+            if (photoPreviewImg) {
+                photoPreviewImg.src = result.dataUrl;
+            }
+            if (photoPromptEl) {
+                const countTxt = result.peopleCount > 1
+                    ? `Đã chụp trọn khung hình ${result.peopleCount} khách mời trước ống kính Photobooth! `
+                    : (result.peopleCount === 1
+                        ? 'Đã chụp thành công bức ảnh kỷ niệm của bạn tại Photobooth 3D! '
+                        : 'Đã ghi lại khoảnh khắc trực tiếp từ ống kính Photobooth 3D! ');
+                photoPromptEl.textContent = `${countTxt}Bạn có muốn lưu bức ảnh này về máy tính hoặc điện thoại không?`;
+            }
+            if (photoModalEl) photoModalEl.hidden = false;
+        } catch {
+            showWorldToast('Không thể chụp ảnh lúc này — vui lòng thử lại sau giây lát.');
+        } finally {
+            if (photoCountdownEl) photoCountdownEl.hidden = true;
+            photoBusy = false;
+        }
+    };
+
+    const saveCapturedPhotoToDevice = async () => {
+        if (!lastCapturedPhoto?.dataUrl) return;
+        const slug = String(config.event?.slug || 'mayhen').replace(/[^a-z0-9-_]/gi, '').slice(0, 32) || 'mayhen';
+        const stamp = new Date().toISOString().replace(/[-:T.Z]/g, '').slice(0, 14);
+        const filename = `anh-cuoi-${slug}-${stamp}.png`;
+
+        try {
+            const resp = await fetch(lastCapturedPhoto.dataUrl);
+            const blob = await resp.blob();
+            const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+            if (isMobile && typeof navigator.share === 'function' && typeof File === 'function') {
+                const file = new File([blob], filename, { type: 'image/png' });
+                if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+                    try {
+                        await navigator.share({
+                            files: [file],
+                            title: `Ảnh kỷ niệm đám cưới ${config.profile?.groom_name || ''} & ${config.profile?.bride_name || ''}`,
+                        });
+                        showWorldToast('💾 Đã mở hộp thoại lưu/chia sẻ ảnh về điện thoại!');
+                        if (photoModalEl) photoModalEl.hidden = true;
+                        return;
+                    } catch (shareErr) {
+                        if (shareErr?.name === 'AbortError') return;
+                    }
+                }
+            }
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 4000);
+            showWorldToast(`💾 Đã lưu ảnh "${filename}" về thiết bị của bạn!`);
+            if (photoModalEl) photoModalEl.hidden = true;
+        } catch {
+            showWorldToast('Không thể tải ảnh tự động — bạn có thể nhấn giữ vào ảnh để lưu.');
+        }
+    };
+
+    root.querySelector('[data-mv-pb-snap]')?.addEventListener('click', () => runPhotoboothSnap(false));
+    root.querySelector('[data-mv-pb-timer]')?.addEventListener('click', () => runPhotoboothSnap(true));
+    root.querySelector('[data-mv-pb-pose]')?.addEventListener('click', () => {
+        viewer?.moveToPhotoboothPoseSpot();
+        cameraMode = 'tpv';
+        if (camBtn) camBtn.textContent = '🧍 TPV';
+        showWorldToast('🧍 Đã đứng vào vị trí đẹp trước bục Song Hỷ — hãy bấm Chụp Ngay hoặc gọi thêm bạn bè vào cùng khung hình!');
+    });
+    root.querySelector('[data-mv-photo-save]')?.addEventListener('click', () => saveCapturedPhotoToDevice());
+    root.querySelector('[data-mv-photo-retake]')?.addEventListener('click', () => {
+        if (photoModalEl) photoModalEl.hidden = true;
+        runPhotoboothSnap(true);
+    });
+    root.querySelector('[data-mv-photo-discard]')?.addEventListener('click', () => {
+        if (photoModalEl) photoModalEl.hidden = true;
+    });
+    root.querySelector('[data-mv-photo-close]')?.addEventListener('click', () => {
+        if (photoModalEl) photoModalEl.hidden = true;
+    });
+    photoModalEl?.addEventListener('click', (e) => {
+        if (e.target === photoModalEl) photoModalEl.hidden = true;
+    });
+    root.querySelector('[data-mv-npc-close]')?.addEventListener('click', closeNpcDialog);
+    npcDialogEl?.addEventListener('click', (e) => {
+        if (e.target === npcDialogEl) closeNpcDialog();
+    });
+
+    const handleNpcAction = (actionId, item) => {
+        const prof = config.profile || {};
+        const groomName = prof.groom_name || 'Chú Rể';
+        const brideName = prof.bride_name || 'Cô Dâu';
+        const coupleTitle = `${groomName} & ${brideName}`;
+
+        switch (actionId) {
+            case 'photo_snap':
+                runPhotoboothSnap(false);
+                return;
+            case 'photo_pose':
+                viewer?.moveToPhotoboothPoseSpot();
+                cameraMode = 'tpv';
+                if (camBtn) camBtn.textContent = '🧍 TPV';
+                showWorldToast('🧍 Đã đứng vào đúng vị trí Photobooth — bấm "📸 Chụp Ảnh" để nhiếp ảnh gia bấm máy nhé!');
+                return;
+            case 'photo_story':
+                openNpcDialog({
+                    avatarUrl: '/assets/virtual-venues/avatars/portraits/role_photographer_pro.webp',
+                    title: 'Nhiếp Ảnh Gia Studio Mây Hẹn',
+                    subtitle: 'Góc Photobooth Song Hỷ • Tiền Sảnh Hoàng Gia',
+                    paragraphs: [
+                        `Xin chào! Tôi phụ trách ghi lại những khung hình kỷ niệm đẹp nhất trong ngày trọng đại của ${coupleTitle}.`,
+                        'Bạn có thể rủ thêm người thân, bạn bè cùng bước lên bục Song Hỷ trước ống kính — mọi người đứng trước máy ảnh đều sẽ xuất hiện trọn vẹn trong bức ảnh kỷ niệm!',
+                    ],
+                    listItems: [
+                        '📸 Chụp Ngay: Ống kính DSLR 3D bấm tách 1 phát, cho xem trước và hỏi lưu ảnh về máy tính / điện thoại.',
+                        '⏱️ Hẹn 3 giây: Đếm ngược 3–2–1 để cả nhóm kịp tạo dáng hoặc thả biểu cảm (❤️, 👋, 🥂).',
+                        '🖼️ Album Cưới HD: Xem trọn bộ ảnh cưới thật của Cô Dâu & Chú Rể.',
+                    ],
+                    buttons: [
+                        { label: '📸 Chụp Ảnh Ngay', primary: true, onClick: () => runPhotoboothSnap(false) },
+                        { label: '🖼️ Xem Album Cưới', gold: true, onClick: () => openAlbumLightbox(0) },
+                    ],
+                });
+                return;
+            case 'open_wish':
+                openShopTab('wish');
+                showWorldToast('💌 Mở Sổ Lưu Bút — lời chúc của bạn sẽ bay nổi trong đại sảnh 3D!');
+                return;
+            case 'open_gifts':
+                openShopTab('gifts');
+                return;
+            case 'open_mc':
+                openShopTab('mc');
+                return;
+            case 'open_tables': {
+                const drawer = root.querySelector('[data-mv-tables-drawer]');
+                if (drawer) {
+                    drawer.hidden = false;
+                    renderTablesDrawer(true);
+                }
+                return;
+            }
+            case 'open_schedule':
+                root.querySelector('[data-mv-hud-phase]')?.click();
+                return;
+            case 'find_seat':
+                root.querySelector('[data-mv-find-seat]')?.click();
+                return;
+            case 'toggle_music':
+                root.querySelector('[data-mv-toggle-audio]')?.click();
+                return;
+            case 'reception_story':
+                openNpcDialog({
+                    avatarUrl: '/assets/virtual-venues/avatars/portraits/role_receptionist_aodai.webp',
+                    title: 'Lễ Tân Quầy Check-In & Lưu Bút',
+                    subtitle: 'Đón Tiếp Quan Khách • Tiền Sảnh Rạp Đỏ',
+                    paragraphs: [
+                        `Kính chào quý khách đến chung vui cùng lễ thành hôn của ${coupleTitle}!`,
+                        'Tại quầy lễ tân, quý khách có thể gửi lời chúc lưu bút miễn phí (được lưu giữ vĩnh viễn tại Phòng Kỷ Niệm) hoặc gửi tặng hiệu ứng quà 3D rực rỡ ngay trong đại sảnh.',
+                    ],
+                    listItems: [
+                        '💌 Ký Sổ Lưu Bút: Lời chúc hiển thị trực tiếp và lưu tại Phòng Kỷ Niệm.',
+                        '🎁 Tặng Quà 3D: Mưa cánh hồng, pháo hoa hoàng gia, lời chúc màn hình LED.',
+                        '📸 Góc Photobooth đối diện bên phải luôn có Nhiếp Ảnh Gia chờ chụp hình miễn phí.',
+                    ],
+                    buttons: [
+                        { label: '💌 Ký Sổ Lưu Bút', primary: true, onClick: () => openShopTab('wish') },
+                        { label: '🎁 Gửi Quà 3D', gold: true, onClick: () => openShopTab('gifts') },
+                    ],
+                });
+                return;
+            case 'mc_story': {
+                const activeCh = config.initial_choreography?.active_chapter;
+                openNpcDialog({
+                    avatarUrl: '/assets/virtual-venues/avatars/portraits/role_mc_host.webp',
+                    title: 'MC Lễ Đường Hoàng Gia',
+                    subtitle: 'Điều Phối Nghi Thức Cưới & Chương Trình 72 Giờ',
+                    paragraphs: [
+                        `Nhiệt liệt chào mừng quý quan khách đã hội tụ về Cung Điện Tiệc Cưới Hoàng Gia để chúc phúc cho ${coupleTitle}!`,
+                        activeCh
+                            ? `Nghi thức hiện tại: ${activeCh.title} (${activeCh.time_range}).`
+                            : 'Suốt 72 giờ mở cửa, lễ cưới diễn ra liên tục đầy đủ nghi thức: Đón dâu, Trao nhẫn, Cắt bánh, Rót rượu Champagne, Đại tiệc và Đêm nhạc DJ sôi động!',
+                    ],
+                    quote: prof.love_quote || 'Trăm năm tình viên mãn, bạc đầu nghĩa phu thê.',
+                    buttons: [
+                        { label: '🎙️ Đăng Ký Làm MC', primary: true, onClick: () => openShopTab('mc') },
+                        { label: '📅 Xem Lịch Trình 72h', gold: true, onClick: () => root.querySelector('[data-mv-hud-phase]')?.click() },
+                    ],
+                });
+                return;
+            }
+            case 'couple_bless':
+                viewer?.triggerCelebrationBurst();
+                showWorldToast(`💐 ${coupleTitle} hạnh phúc gửi lời cảm ơn chân thành tới lời chúc phúc của bạn!`);
+                return;
+            case 'couple_story':
+                openNpcDialog({
+                    avatarUrl: item?.participant_uuid === 'royal_stage_groom'
+                        ? '/assets/virtual-venues/avatars/portraits/role_groom_royal.webp'
+                        : '/assets/virtual-venues/avatars/portraits/role_bride_royal.webp',
+                    title: `Câu Chuyện Tình Yêu — ${coupleTitle}`,
+                    subtitle: `${prof.ceremony_type || 'Lễ Thành Hôn'} • ${prof.wedding_date_text || 'Ngày Trọng Đại'}`,
+                    paragraphs: [
+                        `Cảm ơn bạn đã dành thời gian quý báu đến tham dự ngày vui trọng đại của chúng mình tại ${prof.venue_name || 'Cung Điện Tiệc Cưới Hoàng Gia'}.`,
+                    ],
+                    quote: prof.love_quote || 'Từ khoảnh khắc gặp nhau cho đến giây phút nắm tay bước lên lễ đường, mỗi ngày bên nhau đều là một món quà tuyệt vời.',
+                    buttons: [
+                        { label: '💐 Bắn Pháo Hoa Chúc Phúc', primary: true, onClick: () => viewer?.triggerCelebrationBurst() },
+                        { label: '💌 Viết Lời Chúc', gold: true, onClick: () => openShopTab('wish') },
+                    ],
+                });
+                return;
+            case 'parent_greet':
+                viewer?.triggerCelebrationBurst();
+                showWorldToast(`🙏 Song thân hai họ trân trọng cảm ơn lời chúc sức khỏe và sự hiện diện quý báu của bạn!`);
+                return;
+            case 'parent_thanks': {
+                const isGroom = String(item?.participant_uuid || '').includes('groom');
+                const parentAvatar = item?.participant_uuid
+                    ? `/assets/virtual-venues/avatars/portraits/${item.participant_uuid}.webp`
+                    : '/assets/virtual-venues/avatars/portraits/parent_groom_father.webp';
+                openNpcDialog({
+                    avatarUrl: parentAvatar,
+                    title: isGroom ? 'Lời Cảm Ơn Từ Gia Đình Nhà Trai' : 'Lời Cảm Ơn Từ Gia Đình Nhà Gái',
+                    subtitle: isGroom ? (prof.groom_parents || 'Song Thân Chú Rể') : (prof.bride_parents || 'Song Thân Cô Dâu'),
+                    paragraphs: [
+                        prof.thank_you_message || `Thay mặt hai bên gia đình, chúng tôi xin trân trọng cảm ơn quý quan khách, họ hàng và bạn bè đã đến chung vui và chúc phúc cho hai cháu ${coupleTitle}.`,
+                        'Kính chúc quý vị luôn mạnh khỏe, bình an và có một buổi tiệc thật ấm cúng, trọn vẹn niềm vui!',
+                    ],
+                    buttons: [
+                        { label: '🙏 Gửi Lời Chúc Gia Đình', primary: true, onClick: () => openShopTab('wish') },
+                    ],
+                });
+                return;
+            }
+            case 'waiter_menu':
+                openNpcDialog({
+                    avatarUrl: '/assets/virtual-venues/avatars/portraits/staff_waiter_male.webp',
+                    title: 'Thực Đơn Đại Tiệc Hoàng Gia 5 Sao',
+                    subtitle: 'Đội Ngũ Phục Vụ Bàn Tiệc • 16 Bàn Đại Sảnh',
+                    paragraphs: [
+                        'Xin kính chào quý khách! Đội ngũ phục vụ luôn sẵn sàng dọn món nóng hổi và rót rượu vang chúc mừng tại 16 bàn tiệc.',
+                    ],
+                    listItems: [
+                        '🥗 Khai Vị: Súp Bào Ngư Hải Sâm & Gỏi Ngó Sen Tôm Thịt Hoàng Gia',
+                        '🦞 Món Chính 1: Tôm Hùm Nướng Bơ Tỏi Phô Mai Pháp',
+                        '🥩 Món Chính 2: Bò Wagyu Sốt Tiêu Đen Kèm Bánh Mì Bơ Tỏi',
+                        '🍲 Món Chính 3: Cá Song Hấp Xì Dầu Hồng Kông & Lẩu Nấm Đông Trùng',
+                        '🍮 Tráng Miệng: Chè Yến Hạt Sen Long Nhãn & Rượu Champagne Thượng Hạng',
+                    ],
+                    buttons: [
+                        { label: '🪑 Chọn Ghế Ngồi Tiệc', primary: true, onClick: () => handleNpcAction('open_tables') },
+                    ],
+                });
+                return;
+            case 'dj_fireworks':
+                viewer?.triggerCelebrationBurst();
+                showWorldToast(`🔥 DJ Đêm Tiệc: "Đưa tay lên nào mọi người ơi! Chúc mừng ${coupleTitle}!"`);
+                return;
+            case 'dj_story':
+                openNpcDialog({
+                    avatarUrl: '/assets/virtual-venues/avatars/portraits/role_dj_artist.webp',
+                    title: 'DJ Đêm Nhạc Gala Hoàng Gia',
+                    subtitle: 'After-Party • Ánh Sáng & Âm Thanh Sân Khấu',
+                    paragraphs: [
+                        `Sẵn sàng bùng nổ cùng đêm tiệc cưới của ${coupleTitle}! Hãy bấm Biểu Cảm -> 💃 Nhảy hoặc kích hoạt pháo hoa để hòa nhịp cùng đại sảnh nhé!`,
+                    ],
+                    listItems: [
+                        '🎵 Track 01: Royal Candlelight Violin Remix',
+                        '🎵 Track 02: Forever Love Deep House Sunset Mix',
+                        '🎵 Track 03: Champagne Toast Celebration Anthem',
+                    ],
+                    buttons: [
+                        { label: '🔥 Bắn Pháo Hoa Sân Khấu', primary: true, onClick: () => viewer?.triggerCelebrationBurst() },
+                        { label: '💃 Nhảy Ngay', gold: true, onClick: () => { viewer?.setLocalEmote('dance'); } },
+                    ],
+                });
+                return;
+            default:
+                break;
+        }
+    };
+
+    // 4. Floating Projected 3D Peer Nameplates & Proximity Overhead NPC Action Buttons (Pooled DOM, zero innerHTML XSS)
+    const updateFloatingNameplates = (labels, photoboothStatus = null) => {
         if (viewer && spatialVoice.activeGroupId) {
             const nowPerf = performance.now();
             if (nowPerf - lastSpatialAudioUpdateMs > 65) {
                 lastSpatialAudioUpdateMs = nowPerf;
                 spatialVoice.updateSpatialPositions(viewer.getCameraTransform(), Array.from(activePeersMap.values()));
+            }
+        }
+        // Update contextual Photobooth Pose Bar (ONLY visible when player is physically inside Photobooth frame!)
+        if (photoboothBarEl && photoboothStatus) {
+            const showBar = Boolean(photoboothStatus.localInFrame) && (!photoModalEl || photoModalEl.hidden);
+            photoboothBarEl.hidden = !showBar;
+            if (showBar && photoboothCountEl) {
+                const cnt = Number(photoboothStatus.totalInFrame || 1);
+                const nextTxt = cnt > 1
+                    ? `📸 Khung hình: ${cnt} người đang đứng trước ống kính`
+                    : '📸 Đang trong khung hình Photobooth (có thể đứng nhiều người)';
+                if (photoboothCountEl.textContent !== nextTxt) photoboothCountEl.textContent = nextTxt;
             }
         }
         if (!nameplatesEl) return;
@@ -341,54 +748,104 @@ if (root && bootstrapEl) {
             if (!uuid) continue;
             seen.add(uuid);
 
-            let el = nameplateNodes.get(uuid);
-            if (!el) {
-                el = document.createElement('button');
-                el.type = 'button';
-                el.className = 'mayhen_mv_nameplate';
+            let nodeObj = nameplateNodes.get(uuid);
+            if (!nodeObj) {
+                const anchor = document.createElement('div');
+                anchor.className = 'mayhen_mv_nameplate_anchor';
+
+                const actionsStrip = document.createElement('div');
+                actionsStrip.className = 'mayhen_mv_npc_actions';
+                actionsStrip.hidden = true;
+
+                const badge = document.createElement('button');
+                badge.type = 'button';
+                badge.className = 'mayhen_mv_nameplate';
                 const nameSpan = document.createElement('span');
                 nameSpan.className = 'mayhen_mv_nameplate_name';
                 const distSpan = document.createElement('span');
                 distSpan.className = 'mayhen_mv_nameplate_dist';
                 const emoteSpan = document.createElement('span');
                 emoteSpan.className = 'mayhen_mv_nameplate_emote';
-                el.append(nameSpan, distSpan, emoteSpan);
-                el.addEventListener('click', (e) => {
+                badge.append(nameSpan, distSpan, emoteSpan);
+
+                badge.addEventListener('click', (e) => {
                     e.stopPropagation();
-                    if (uuid === 'royal_stage_bride' || uuid === 'royal_stage_groom' || uuid.startsWith('parent_') || uuid === 'royal_stage_dj') {
-                        viewer?.triggerCelebrationBurst();
-                        showWorldToast(uuid === 'royal_stage_dj'
-                            ? `🎧 DJ Đêm Tiệc Cưới đang khuấy động sân khấu cùng ${config.profile?.groom_name || 'Chú Rể'} & ${config.profile?.bride_name || 'Cô Dâu'}!`
-                            : `🎆 Gia đình hai họ & ${config.profile?.groom_name || 'Chú Rể'} – ${config.profile?.bride_name || 'Cô Dâu'} trân trọng cảm ơn lời chúc phúc của bạn!`);
+                    const cur = nodeObj.lastItem;
+                    if (cur?.role === 'npc') {
+                        const firstAct = Array.isArray(cur.actions) && cur.actions[0] ? cur.actions[0].id : null;
+                        if (firstAct) {
+                            handleNpcAction(firstAct, cur);
+                        } else if (cur.npc_kind === 'photographer') {
+                            handleNpcAction('photo_story', cur);
+                        } else if (cur.npc_kind === 'receptionist') {
+                            handleNpcAction('reception_story', cur);
+                        } else if (cur.npc_kind === 'usher') {
+                            handleNpcAction('find_seat', cur);
+                        } else if (cur.npc_kind === 'mc') {
+                            handleNpcAction('mc_story', cur);
+                        } else if (cur.npc_kind === 'couple') {
+                            handleNpcAction('couple_story', cur);
+                        } else if (cur.npc_kind === 'parent') {
+                            handleNpcAction('parent_thanks', cur);
+                        } else if (cur.npc_kind === 'waiter') {
+                            handleNpcAction('waiter_menu', cur);
+                        } else if (cur.npc_kind === 'dj') {
+                            handleNpcAction('dj_story', cur);
+                        }
                         return;
                     }
                     const peer = activePeersMap.get(uuid);
                     if (peer) openPeerMenu(peer);
                 });
-                nameplatesEl.appendChild(el);
-                nameplateNodes.set(uuid, el);
+
+                anchor.append(actionsStrip, badge);
+                nameplatesEl.appendChild(anchor);
+                nodeObj = { anchor, actionsStrip, badge, nameSpan, distSpan, emoteSpan, actionSig: '', lastItem: item };
+                nameplateNodes.set(uuid, nodeObj);
             }
 
-            el.classList.toggle('mayhen_mv_nameplate--vip', Boolean(item.is_vip));
-            const nameSpan = el.children[0];
-            const distSpan = el.children[1];
-            const emoteSpan = el.children[2];
-            const prefix = item.is_vip ? '👑 ' : '';
+            nodeObj.lastItem = item;
+            nodeObj.badge.classList.toggle('mayhen_mv_nameplate--vip', Boolean(item.is_vip));
+            const prefix = item.is_vip && item.role !== 'npc' ? '👑 ' : '';
             const nextName = `${prefix}${item.display_name || 'Khách mời'}`;
-            if (nameSpan.textContent !== nextName) nameSpan.textContent = nextName;
+            if (nodeObj.nameSpan.textContent !== nextName) nodeObj.nameSpan.textContent = nextName;
             const nextDist = `${Number(item.dist_m || 0).toFixed(1)}m`;
-            if (distSpan.textContent !== nextDist) distSpan.textContent = nextDist;
+            if (nodeObj.distSpan.textContent !== nextDist) nodeObj.distSpan.textContent = nextDist;
             const nextEmote = item.emote && EMOTE_ICONS[item.emote] ? EMOTE_ICONS[item.emote] : '';
-            if (emoteSpan.textContent !== nextEmote) emoteSpan.textContent = nextEmote;
+            if (nodeObj.emoteSpan.textContent !== nextEmote) nodeObj.emoteSpan.textContent = nextEmote;
 
-            el.style.left = `${Math.round(item.screenX)}px`;
-            el.style.top = `${Math.round(item.screenY)}px`;
-            el.hidden = false;
+            // Render sleek overhead action buttons ONLY when player walks close to this NPC!
+            const acts = Array.isArray(item.actions) ? item.actions : [];
+            const nextSig = acts.map((a) => `${a.id}:${a.label}`).join('|');
+            if (nextSig !== nodeObj.actionSig) {
+                nodeObj.actionSig = nextSig;
+                nodeObj.actionsStrip.innerHTML = '';
+                if (acts.length > 0) {
+                    for (const act of acts) {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = `mayhen_mv_npc_act_btn${act.primary ? ' mayhen_mv_npc_act_btn--primary' : ''}`;
+                        btn.textContent = act.label;
+                        btn.addEventListener('click', (ev) => {
+                            ev.stopPropagation();
+                            handleNpcAction(act.id, nodeObj.lastItem);
+                        });
+                        nodeObj.actionsStrip.appendChild(btn);
+                    }
+                    nodeObj.actionsStrip.hidden = false;
+                } else {
+                    nodeObj.actionsStrip.hidden = true;
+                }
+            }
+
+            nodeObj.anchor.style.left = `${Math.round(item.screenX)}px`;
+            nodeObj.anchor.style.top = `${Math.round(item.screenY)}px`;
+            nodeObj.anchor.hidden = false;
         }
 
-        for (const [uuid, el] of nameplateNodes.entries()) {
+        for (const [uuid, nodeObj] of nameplateNodes.entries()) {
             if (!seen.has(uuid)) {
-                el.remove();
+                nodeObj.anchor.remove();
                 nameplateNodes.delete(uuid);
             }
         }
@@ -1079,7 +1536,7 @@ if (root && bootstrapEl) {
                     const fpsEl = root.querySelector('[data-mv-hud-fps]');
                     if (fpsEl) fpsEl.textContent = `${Math.round(m.fps || 0)} FPS`;
                 },
-                onRenderPeerLabels: (labels) => updateFloatingNameplates(labels),
+                onRenderPeerLabels: (labels, pbStatus) => updateFloatingNameplates(labels, pbStatus),
                 onCoupleActivity: (msg) => showWorldToast(msg),
                 onSelectHotspot: (hs) => {
                     if (hs?.type === 'peer' && hs.peer) {

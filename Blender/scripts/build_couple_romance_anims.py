@@ -682,9 +682,106 @@ def build_bouquet_toss(gender: str):
     export_anim_glb(arm, f"{gender}_bouquet_toss.glb", N)
 
 
+# ==================== 12. PRO WEDDING PHOTOGRAPHER DSLR SHOOTING (4.8s LOOP) ====================
+def build_camera_shoot(gender: str = "m"):
+    """
+    Authentic professional wedding photographer holding full-frame DSLR + 70-200mm lens:
+    - Holds camera poised at chest -> raises smoothly to right eye with left hand cradling telephoto barrel
+    - Slight athletic photographer knee-dip & forward framing lean -> shutter press -> lowers & smiles warmly!
+    """
+    arm = _import_armature_only(gender)
+    N = 115  # 4.8s @ 24fps seamless loop
+    base_q, base_hips = _prepare_action(arm, f"{gender}_camera_shoot", N)
+
+    # Chest-ready hold vs eye-level viewfinder shooting grip
+    r_ready = Vector((-0.095, -0.25, 1.24))
+    l_ready = Vector((0.065, -0.34, 1.23))
+    r_shoot = Vector((-0.082, -0.24, 1.545))
+    l_shoot = Vector((0.055, -0.36, 1.535))
+
+    for f in range(N + 1):
+        u = f / N
+        # Smoothly raise camera to eye during [0.16..0.72], steady hold around [0.30..0.60], lower gracefully
+        w_aim = smoothstep(0.14, 0.30, u) * smoothstep(0.78, 0.62, u)
+        # Subtle micro-focus & shutter press click near u=0.48
+        w_click = smoothstep(0.44, 0.48, u) * smoothstep(0.55, 0.50, u)
+        # Warm head nod when inviting guests to smile during ready phase
+        w_nod = math.sin(u * 2.0 * math.pi * 2.0) * (1.0 - w_aim) * 4.0
+
+        _reset_frame(arm, base_q, base_hips)
+        # Athletic slight crouch & steady forward framing lean when looking through viewfinder!
+        arm.pose.bones["Hips"].location = base_hips + Vector((0.0, -0.025 * w_aim, -0.045 * w_aim))
+        rotate_bone_world_euler(arm, "LeftUpLeg", -10.0 * w_aim, 0.0, 2.0)
+        rotate_bone_world_euler(arm, "LeftLeg", 20.0 * w_aim, 0.0, 0.0)
+        rotate_bone_world_euler(arm, "LeftFoot", -9.0 * w_aim, 0.0, 0.0)
+        rotate_bone_world_euler(arm, "RightUpLeg", -10.0 * w_aim, 0.0, -2.0)
+        rotate_bone_world_euler(arm, "RightLeg", 20.0 * w_aim, 0.0, 0.0)
+        rotate_bone_world_euler(arm, "RightFoot", -9.0 * w_aim, 0.0, 0.0)
+
+        rotate_bone_world_euler(arm, "Spine1", 5.5 * w_aim, 0.0, -3.5 * w_aim)
+        rotate_bone_world_euler(arm, "Spine2", 4.5 * w_aim, 0.0, -3.0 * w_aim)
+        rotate_bone_world_euler(arm, "Neck", 3.0 * w_aim, 0.0, 3.0 * w_aim)
+        rotate_bone_world_euler(arm, "Head", 5.5 * w_aim + w_nod, -4.0 * w_aim, 4.0 * w_aim)
+
+        rt = _lerp_v(r_ready, r_shoot, w_aim) + Vector((0.0, -0.008 * w_click, -0.005 * w_click))
+        lt = _lerp_v(l_ready, l_shoot, w_aim) + Vector((0.0, -0.006 * w_click, 0.0))
+        rp = _lerp_v(Vector((-0.34, -0.08, 1.12)), Vector((-0.34, -0.12, 1.32)), w_aim)
+        lp = _lerp_v(Vector((0.26, -0.14, 1.10)), Vector((0.22, -0.22, 1.28)), w_aim)
+
+        # Right hand grips camera right side; Left palm cradles underneath the 70-200mm lens barrel!
+        pose_arm_ik(arm, "Right", rt, rp, rt + Vector((0.02, -0.11, 0.02)), hand_up=Vector((-1.0, 0.0, 0.25)), finger_curl_deg=42.0)
+        pose_arm_ik(arm, "Left", lt, lp, lt + Vector((-0.02, -0.12, 0.01)), hand_up=Vector((0.15, 0.0, 1.0)), finger_curl_deg=26.0)
+        keyframe_all_bones(arm, f)
+
+    export_anim_glb(arm, f"{gender}_camera_shoot.glb", N)
+
+
+# ==================== 13. CHARISMATIC WEDDING MC HOLDING MIC (4.5s LOOP) ====================
+def build_mc_host(gender: str = "m"):
+    """
+    Charismatic Vietnamese Wedding Ceremony MC:
+    - Right hand holds wireless microphone smoothly near chin/chest
+    - Left hand makes warm expressive hosting gestures toward guests & couple!
+    """
+    arm = _import_armature_only(gender)
+    N = 108  # 4.5s @ 24fps seamless loop
+    base_q, base_hips = _prepare_action(arm, f"{gender}_mc_host", N)
+
+    for f in range(N + 1):
+        u = f / N
+        ph = u * 2.0 * math.pi
+        talk_sway = math.sin(ph)
+        gesture_wave = math.sin(ph * 2.0 - 0.5)
+        emph = 0.5 + 0.5 * math.sin(ph * 2.0)
+
+        _reset_frame(arm, base_q, base_hips)
+        rotate_bone_world_euler(arm, "Spine1", 1.5 * emph, 0.0, 5.5 * talk_sway)
+        rotate_bone_world_euler(arm, "Spine2", 2.0 * emph, 0.0, 5.0 * talk_sway)
+        rotate_bone_world_euler(arm, "Head", 3.0 * math.sin(ph * 3.0), 2.5 * talk_sway, 10.0 * talk_sway)
+
+        # Right hand holds wireless mic near chin
+        rt = Vector((-0.075, -0.25, 1.38 + 0.045 * emph))
+        rp = Vector((-0.31, -0.06, 1.14))
+        pose_arm_ik(arm, "Right", rt, rp, rt + Vector((0.06, -0.04, 0.08)), hand_up=Vector((-0.8, -0.4, 0.2)), finger_curl_deg=48.0)
+
+        # Left hand sweeps gracefully outward addressing guests and couple
+        lt = Vector((0.26 + 0.14 * emph, -0.24 - 0.08 * emph, 1.12 + 0.12 * gesture_wave))
+        lp = Vector((0.38, 0.04, 1.16))
+        pose_arm_ik(arm, "Left", lt, lp, lt + Vector((0.06, -0.10, 0.03)), hand_up=Vector((0.2, 0.0, 1.0)), finger_curl_deg=14.0)
+        keyframe_all_bones(arm, f)
+
+    export_anim_glb(arm, f"{gender}_mc_host.glb", N)
+
+
 if __name__ == "__main__":
     import sys
     only_new = "--only-new" in sys.argv
+    only_service = "--only-service" in sys.argv
+    if only_service:
+        build_camera_shoot("m")
+        build_mc_host("m")
+        print("[DONE SERVICE ANIMS] m_camera_shoot.glb & m_mc_host.glb built!")
+        sys.exit(0)
     if not only_new:
         for g in ("f", "m"):
             build_hug(g)
@@ -699,4 +796,6 @@ if __name__ == "__main__":
         build_wipe_table(g)
         build_cake_cut(g)
     build_bouquet_toss("f")
-    print("[DONE WEDDING WORLD ANIMS] All romantic, DJ party, banquet staff, cake & bouquet 24fps 2-Bone-IK animations built!")
+    build_camera_shoot("m")
+    build_mc_host("m")
+    print("[DONE WEDDING WORLD ANIMS] All romantic, DJ party, banquet staff, service NPC, cake & bouquet 24fps 2-Bone-IK animations built!")

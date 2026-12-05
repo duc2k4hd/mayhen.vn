@@ -729,8 +729,8 @@ const AVATAR_LOCO_META = {
 };
 
 const AVATAR_ONESHOT_CLIPS = new Set(['jump', 'run_jump', 'wave', 'handshake', 'bow', 'heart', 'toast', 'photo', 'hug', 'kiss', 'ring_exchange', 'cheers', 'cake_cut', 'bouquet_toss']);
-const AVATAR_EMOTE_CLIPS = new Set(['wave', 'clap', 'handshake', 'dance', 'bow', 'heart', 'toast', 'photo', 'talk', 'hug', 'kiss', 'ring_exchange', 'cheers', 'hold_wave', 'dj_mix', 'dj_party', 'carry_tray', 'wipe_table', 'cake_cut', 'bouquet_toss']);
-const AVATAR_VALID_CLIPS = new Set(['idle', 'walk', 'jog', 'run', 'jump', 'run_jump', 'sit', 'talk', 'wave', 'clap', 'handshake', 'dance', 'bow', 'heart', 'toast', 'photo', 'hug', 'kiss', 'ring_exchange', 'cheers', 'hold_wave', 'dj_mix', 'dj_party', 'carry_tray', 'wipe_table', 'cake_cut', 'bouquet_toss']);
+const AVATAR_EMOTE_CLIPS = new Set(['wave', 'clap', 'handshake', 'dance', 'bow', 'heart', 'toast', 'photo', 'talk', 'hug', 'kiss', 'ring_exchange', 'cheers', 'hold_wave', 'dj_mix', 'dj_party', 'carry_tray', 'wipe_table', 'cake_cut', 'bouquet_toss', 'camera_shoot', 'mc_host']);
+const AVATAR_VALID_CLIPS = new Set(['idle', 'walk', 'jog', 'run', 'jump', 'run_jump', 'sit', 'talk', 'wave', 'clap', 'handshake', 'dance', 'bow', 'heart', 'toast', 'photo', 'hug', 'kiss', 'ring_exchange', 'cheers', 'hold_wave', 'dj_mix', 'dj_party', 'carry_tray', 'wipe_table', 'cake_cut', 'bouquet_toss', 'camera_shoot', 'mc_host']);
 const AVATAR_ARM_OVERLAY_BONES = new Set([
     'Spine2', 'Neck', 'Head',
     'LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand',
@@ -978,6 +978,11 @@ export class MayHenVirtualVenueViewer {
         this.champagneFluteAsset = null;
         this.djBoothAsset = null;
         this.servingTrayAsset = null;
+        this.dslrCameraAsset = null;
+        this.wirelessMicAsset = null;
+        this._pendingPhotoCapture = null;
+        this._photographerFlashUntilMs = 0;
+        this._shutterAudioCtx = null;
         this._propModelMat = mat4Identity();
         this._propNormalMat = new Float32Array(9);
         // 100% Authoritative Server-Clock & 72-Hour Synchronized World Simulation State
@@ -1089,6 +1094,67 @@ export class MayHenVirtualVenueViewer {
                     { x: 6.65, z: 8.45, faceX: 6.65, faceZ: 10.40, table: 4 },
                     { x: 4.90, z: 4.55, faceX: 3.15, faceZ: 6.50, table: 7 },
                 ],
+            },
+        ];
+        // 4 Living 67-Bone Venue Service NPCs (Replacing ALL remaining static GLB mannequins!)
+        // 1. Pro Wedding Photographer at Foyer Photobooth with live 3D DSLR + real camera capture!
+        // 2. Receptionist (Blush-Rose Silk Áo Dài) behind QR Check-in & Guestbook Desk
+        // 3. Gate Usher Hostess (Champagne-Ivory Silk Áo Dài) welcoming guests at Dragon-Phoenix Gate
+        // 4. Wedding Ceremony MC (Burgundy Royal Tuxedo + 3D Wireless Mic) on Stage Left
+        this.venueServiceNpcs = [
+            {
+                id: 'royal_photographer',
+                kind: 'photographer',
+                displayName: '📸 Nhiếp Ảnh Gia Cưới',
+                avatarId: 'role_photographer_pro',
+                gender: 'm',
+                animState: this._createAvatarAnimState(0.08),
+                x: 5.20, y: 0.01, z: 19.75,
+                yaw: Math.atan2(-(5.55 - 5.20), -(15.60 - 19.75)),
+                headHeight: 1.98,
+                visible: true,
+                triggerDist: 5.8,
+                poseZoneCenter: [5.55, 16.90],
+                poseZoneRadius: 3.6,
+            },
+            {
+                id: 'royal_receptionist',
+                kind: 'receptionist',
+                displayName: '💁‍♀️ Lễ Tân Quầy Check-In',
+                avatarId: 'role_receptionist_aodai',
+                gender: 'f',
+                animState: this._createAvatarAnimState(0.24),
+                x: -5.55, y: 0.01, z: 15.95,
+                yaw: Math.PI,
+                headHeight: 1.88,
+                visible: true,
+                triggerDist: 4.5,
+            },
+            {
+                id: 'royal_usher',
+                kind: 'usher',
+                displayName: '🎀 Đón Khách Cổng Hỷ',
+                avatarId: 'role_usher_hostess',
+                gender: 'f',
+                animState: this._createAvatarAnimState(0.51),
+                x: -2.05, y: 0.01, z: 15.05,
+                yaw: Math.PI - 0.42,
+                headHeight: 1.88,
+                visible: true,
+                triggerDist: 4.5,
+            },
+            {
+                id: 'royal_mc',
+                kind: 'mc',
+                displayName: '🎤 MC Lễ Đường',
+                avatarId: 'role_mc_host',
+                gender: 'm',
+                animState: this._createAvatarAnimState(0.73),
+                x: -4.45, y: 0.65, z: -8.90,
+                yaw: Math.PI - 0.25,
+                headHeight: 2.02,
+                visible: true,
+                triggerDist: 5.4,
             },
         ];
         this.targetBeacon = null;
@@ -3176,6 +3242,12 @@ export class MayHenVirtualVenueViewer {
         }
     }
 
+    setLocalEmote(emote) {
+        const next = emote ? String(emote).trim() : null;
+        this.localAnimState.forceRestartAction = Boolean(next);
+        this.setLocalAvatarMeta({ emote: next });
+    }
+
     setAudioDuckLevel(factor) {
         this.audioDuckFactor = Math.max(0.15, Math.min(1.0, Number(factor) || 1.0));
     }
@@ -3199,7 +3271,7 @@ export class MayHenVirtualVenueViewer {
             male_aodai_emerald: 'male_polo_black_cream',
             elder_formal_silk: 'male_shirt_white_black',
             youth_modern_pastel: 'lady_offshoulder_pink_skirt',
-            role_photographer: 'male_polo_cream_indigo',
+            role_photographer: 'role_photographer_pro',
         };
         const valid = new Set([
             'lady_tweed_cream_maxi',
@@ -3224,6 +3296,9 @@ export class MayHenVirtualVenueViewer {
             'role_dj_artist',
             'staff_waiter_male',
             'staff_waiter_female',
+            'role_photographer_pro',
+            'role_receptionist_aodai',
+            'role_usher_hostess',
         ]);
         const key = String(rawId || '').trim();
         if (valid.has(key)) return key;
@@ -3233,7 +3308,12 @@ export class MayHenVirtualVenueViewer {
 
     _getAvatarGender(rawId) {
         const id = this._resolveAvatarId(rawId);
-        return (id.startsWith('lady_') || id === 'role_bride_royal' || id.endsWith('_mother') || id === 'staff_waiter_female') ? 'f' : 'm';
+        return (id.startsWith('lady_')
+            || id === 'role_bride_royal'
+            || id.endsWith('_mother')
+            || id === 'staff_waiter_female'
+            || id === 'role_receptionist_aodai'
+            || id === 'role_usher_hostess') ? 'f' : 'm';
     }
 
     _preloadCoreAvatarAssets() {
@@ -3262,8 +3342,12 @@ export class MayHenVirtualVenueViewer {
             this._ensureAvatarAnim(g, 'cake_cut');
         }
         this._ensureAvatarAnim('m', 'dj_mix');
+        this._ensureAvatarAnim('m', 'camera_shoot');
+        this._ensureAvatarAnim('m', 'mc_host');
         this._ensureAvatarAnim('f', 'bouquet_toss');
-        // Preload Royal Couple + Song Thân 2 Họ + DJ Artist + Banquet Staff Waiters + 3D Props!
+        this._ensureAvatarAnim('f', 'talk');
+        this._ensureAvatarAnim('m', 'talk');
+        // Preload Royal Couple + Song Thân 2 Họ + DJ Artist + Banquet Staff Waiters + 4 Venue Service NPCs + 3D Props!
         this._ensureAvatarAsset('role_bride_royal');
         this._ensureAvatarAsset('role_groom_royal');
         this._ensureAvatarAsset('parent_bride_mother');
@@ -3273,12 +3357,58 @@ export class MayHenVirtualVenueViewer {
         this._ensureAvatarAsset('role_dj_artist');
         this._ensureAvatarAsset('staff_waiter_male');
         this._ensureAvatarAsset('staff_waiter_female');
+        this._ensureAvatarAsset('role_photographer_pro');
+        this._ensureAvatarAsset('role_receptionist_aodai');
+        this._ensureAvatarAsset('role_usher_hostess');
+        this._ensureAvatarAsset('role_mc_host');
         this._ensureChampagneFluteAsset();
         this._ensureDjBoothAsset();
         this._ensureServingTrayAsset();
+        this._ensureDslrCameraAsset();
+        this._ensureWirelessMicAsset();
         if (this.localAvatarMeta?.avatar_id) {
             this._ensureAvatarAsset(this.localAvatarMeta.avatar_id);
         }
+    }
+
+    _ensureDslrCameraAsset() {
+        if (this.dslrCameraAsset) {
+            return this.dslrCameraAsset.status === 'ready' ? this.dslrCameraAsset : null;
+        }
+        this.dslrCameraAsset = { status: 'loading' };
+        fetch(`${this.avatarBaseUrl}/props/pro_dslr_camera.glb?v=2`)
+            .then((r) => {
+                if (!r.ok) throw new Error(`PROP_HTTP_${r.status}`);
+                return r.arrayBuffer();
+            })
+            .then((buf) => this._parseAvatarGlb(buf))
+            .then((asset) => {
+                this.dslrCameraAsset = { status: 'ready', ...asset };
+            })
+            .catch(() => {
+                this.dslrCameraAsset = { status: 'error' };
+            });
+        return null;
+    }
+
+    _ensureWirelessMicAsset() {
+        if (this.wirelessMicAsset) {
+            return this.wirelessMicAsset.status === 'ready' ? this.wirelessMicAsset : null;
+        }
+        this.wirelessMicAsset = { status: 'loading' };
+        fetch(`${this.avatarBaseUrl}/props/wireless_mic.glb?v=1`)
+            .then((r) => {
+                if (!r.ok) throw new Error(`PROP_HTTP_${r.status}`);
+                return r.arrayBuffer();
+            })
+            .then((buf) => this._parseAvatarGlb(buf))
+            .then((asset) => {
+                this.wirelessMicAsset = { status: 'ready', ...asset };
+            })
+            .catch(() => {
+                this.wirelessMicAsset = { status: 'error' };
+            });
+        return null;
     }
 
     _ensureDjBoothAsset() {
@@ -4912,6 +5042,424 @@ export class MayHenVirtualVenueViewer {
                 accT += pauseDur;
             }
         }
+
+        // 3. 4 Living 67-Bone Venue Service NPCs (Photographer + Receptionist + Gate Usher + Ceremony MC)
+        this._stepVenueServiceNpcs(worldSec, isDjMode);
+    }
+
+    _stepVenueServiceNpcs(worldSec, isDjMode) {
+        if (!this.venueServiceNpcs) return;
+        const isPrep = this.timePreset === 'DAWN_05H';
+        const cs = this.choreoState || {};
+
+        for (let i = 0; i < this.venueServiceNpcs.length; i++) {
+            const npc = this.venueServiceNpcs[i];
+            if (npc.kind === 'photographer') {
+                npc.visible = true;
+                // Deterministic 4.8s pro DSLR shooting cycle (raises camera to eye, kneels slightly to frame, checks shot & smiles!)
+                const loopT = ((worldSec % 4.79) + 4.79) % 4.79;
+                this._applyDeterministicAnim(npc.animState, 'm', worldSec, {
+                    speed: 0,
+                    action: 'camera_shoot',
+                    actionTime: loopT,
+                    actionDur: 999,
+                    actionWeight: 1.0,
+                    noFadeOut: true,
+                });
+            } else if (npc.kind === 'receptionist') {
+                npc.visible = true;
+                const cyc = ((worldSec + 1.4) % 13.0 + 13.0) % 13.0;
+                let act = null;
+                let actT = 0;
+                let actDur = 4.0;
+                if (cyc < 3.6) {
+                    act = 'wave';
+                    actT = cyc;
+                    actDur = 3.6;
+                } else if (cyc >= 5.5 && cyc < 9.5) {
+                    act = 'talk';
+                    actT = cyc - 5.5;
+                    actDur = 4.0;
+                } else if (cyc >= 10.2 && cyc < 13.0) {
+                    act = 'bow';
+                    actT = cyc - 10.2;
+                    actDur = 2.8;
+                }
+                this._applyDeterministicAnim(npc.animState, 'f', worldSec, {
+                    speed: 0,
+                    action: act,
+                    actionTime: actT,
+                    actionDur: actDur,
+                });
+            } else if (npc.kind === 'usher') {
+                npc.visible = true;
+                const cyc = ((worldSec + 4.8) % 12.0 + 12.0) % 12.0;
+                let act = null;
+                let actT = 0;
+                let actDur = 3.6;
+                if (cyc < 3.8) {
+                    act = 'bow';
+                    actT = cyc;
+                    actDur = 3.8;
+                } else if (cyc >= 6.0 && cyc < 9.6) {
+                    act = 'wave';
+                    actT = cyc - 6.0;
+                    actDur = 3.6;
+                }
+                this._applyDeterministicAnim(npc.animState, 'f', worldSec, {
+                    speed: 0,
+                    action: act,
+                    actionTime: actT,
+                    actionDur: actDur,
+                });
+            } else if (npc.kind === 'mc') {
+                // Ceremony MC hosts on stage during Ceremony/Banquet/Gala (steps aside during Dawn Prep or DJ Night Takeover)
+                npc.visible = !isPrep && !isDjMode && cs.couple_visible !== false;
+                if (npc.visible) {
+                    const loopT = ((worldSec % 4.50) + 4.50) % 4.50;
+                    this._applyDeterministicAnim(npc.animState, 'm', worldSec, {
+                        speed: 0,
+                        action: 'mc_host',
+                        actionTime: loopT,
+                        actionDur: 999,
+                        actionWeight: 1.0,
+                        noFadeOut: true,
+                    });
+                }
+            }
+        }
+    }
+
+    _drawHeldDslrCamera(rawAvatarId, yaw, flashBoost = 1.0) {
+        const prop = this._ensureDslrCameraAsset();
+        if (!prop) return 0;
+        const resolvedId = this._resolveAvatarId(rawAvatarId);
+        const avAsset = this.avatarAssetCache.get(resolvedId);
+        if (!avAsset || avAsset.status !== 'ready') return 0;
+        const rHand = avAsset.nodeByName.get('RightHand');
+        const lHand = avAsset.nodeByName.get('LeftHand');
+        if (!rHand) return 0;
+        const rm = rHand.worldMat;
+        let gx = rm[12], gy = rm[13] + 0.025, gz = rm[14];
+        if (lHand) {
+            const lm = lHand.worldMat;
+            gx = rm[12] * 0.62 + lm[12] * 0.38;
+            gy = rm[13] * 0.58 + lm[13] * 0.42 + 0.026;
+            gz = rm[14] * 0.62 + lm[14] * 0.38;
+        }
+        // Nudge slightly forward along lens aim direction so grip nests cleanly into both hands!
+        const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+        gx += fx * 0.025;
+        gz += fz * 0.025;
+
+        const gl = this.gl;
+        const faceYaw = yaw + Math.PI;
+        const scale = 1.08;
+        const cY = Math.cos(faceYaw) * scale, sY = Math.sin(faceYaw) * scale;
+        const m = this._propModelMat;
+        m[0] = cY;  m[1] = 0;     m[2] = -sY; m[3] = 0;
+        m[4] = 0;   m[5] = scale; m[6] = 0;   m[7] = 0;
+        m[8] = sY;  m[9] = 0;     m[10] = cY; m[11] = 0;
+        m[12] = gx; m[13] = gy;   m[14] = gz; m[15] = 1;
+        mat3FromMat4(this._propNormalMat, m);
+
+        gl.uniform1i(this.uniforms.u_isSkinned, 0);
+        gl.uniformMatrix4fv(this.uniforms.u_model, false, m);
+        gl.uniformMatrix3fv(this.uniforms.u_normalMat, false, this._propNormalMat);
+        gl.uniform1i(this.uniforms.u_hasBaseTex, 0);
+        gl.uniform1i(this.uniforms.u_hasEmissiveTex, 0);
+        gl.uniform1i(this.uniforms.u_hasNormalTex, 0);
+        gl.uniform1i(this.uniforms.u_hasMrTex, 0);
+        gl.uniform1i(this.uniforms.u_isMirrorFloor, 0);
+
+        let draws = 0;
+        for (const node of prop.nodes) {
+            if (node.meshIdx < 0) continue;
+            const mesh = prop.meshes[node.meshIdx];
+            if (!mesh) continue;
+            for (const prim of mesh.primitives) {
+                const mat = prop.materials[prim.materialIdx] || this.defaultMaterial;
+                const isFlash = mat.name && mat.name.includes('SpeedlightDiffuser');
+                gl.uniform1f(this.uniforms.u_emissiveScale, isFlash ? flashBoost : 1.0);
+                gl.uniform4fv(this.uniforms.u_baseColorFactor, mat.baseColorFactor);
+                gl.uniform3fv(this.uniforms.u_emissiveFactor, mat.emissiveFactor);
+                gl.uniform1f(this.uniforms.u_metallic, mat.metallic);
+                gl.uniform1f(this.uniforms.u_roughness, mat.roughness);
+                gl.uniform1f(this.uniforms.u_normalScale, mat.normalScale);
+                gl.uniform1f(this.uniforms.u_alphaCutoff, mat.alphaCutoff);
+                gl.uniform1i(this.uniforms.u_alphaMode, mat.alphaMode);
+                gl.bindVertexArray(prim.vao);
+                if (prim.hasIndices) gl.drawElements(gl.TRIANGLES, prim.indexCount, prim.indexType, 0);
+                else gl.drawArrays(gl.TRIANGLES, 0, prim.indexCount);
+                draws++;
+            }
+        }
+        gl.uniform1f(this.uniforms.u_emissiveScale, 1.0);
+        return draws;
+    }
+
+    _drawHeldWirelessMic(rawAvatarId, yaw) {
+        const prop = this._ensureWirelessMicAsset();
+        if (!prop) return 0;
+        const resolvedId = this._resolveAvatarId(rawAvatarId);
+        const avAsset = this.avatarAssetCache.get(resolvedId);
+        if (!avAsset || avAsset.status !== 'ready') return 0;
+        const rHand = avAsset.nodeByName.get('RightHand');
+        const rMid = avAsset.nodeByName.get('RightHandMiddle1');
+        if (!rHand) return 0;
+        const hm = rHand.worldMat;
+        let gx = hm[12], gy = hm[13] + 0.015, gz = hm[14];
+        if (rMid) {
+            const km = rMid.worldMat;
+            gx = hm[12] * 0.40 + km[12] * 0.60;
+            gy = hm[13] * 0.40 + km[13] * 0.60 + 0.015;
+            gz = hm[14] * 0.40 + km[14] * 0.60;
+        }
+        // Upright stage mic angled gently toward MC's chin (-0.34 rad backward tilt)
+        const scale = 1.05;
+        const faceYaw = yaw + Math.PI;
+        const fx = Math.sin(faceYaw), fz = Math.cos(faceYaw);
+        const tilt = -0.34;
+        const st = Math.sin(tilt), ct = Math.cos(tilt);
+        const m = this._propModelMat;
+        m[0] = fz * scale;      m[1] = 0;           m[2] = -fx * scale;      m[3] = 0;
+        m[4] = fx * st * scale; m[5] = ct * scale;  m[6] = fz * st * scale;  m[7] = 0;
+        m[8] = fx * ct * scale; m[9] = -st * scale; m[10] = fz * ct * scale; m[11] = 0;
+        m[12] = gx;             m[13] = gy;         m[14] = gz;              m[15] = 1;
+        mat3FromMat4(this._propNormalMat, m);
+
+        const gl = this.gl;
+        gl.uniform1i(this.uniforms.u_isSkinned, 0);
+        gl.uniformMatrix4fv(this.uniforms.u_model, false, m);
+        gl.uniformMatrix3fv(this.uniforms.u_normalMat, false, this._propNormalMat);
+        gl.uniform1i(this.uniforms.u_hasBaseTex, 0);
+        gl.uniform1i(this.uniforms.u_hasEmissiveTex, 0);
+        gl.uniform1i(this.uniforms.u_hasNormalTex, 0);
+        gl.uniform1i(this.uniforms.u_hasMrTex, 0);
+        gl.uniform1i(this.uniforms.u_isMirrorFloor, 0);
+        gl.uniform1f(this.uniforms.u_emissiveScale, 1.0);
+
+        let draws = 0;
+        for (const node of prop.nodes) {
+            if (node.meshIdx < 0) continue;
+            const mesh = prop.meshes[node.meshIdx];
+            if (!mesh) continue;
+            for (const prim of mesh.primitives) {
+                const mat = prop.materials[prim.materialIdx] || this.defaultMaterial;
+                gl.uniform4fv(this.uniforms.u_baseColorFactor, mat.baseColorFactor);
+                gl.uniform3fv(this.uniforms.u_emissiveFactor, mat.emissiveFactor);
+                gl.uniform1f(this.uniforms.u_metallic, mat.metallic);
+                gl.uniform1f(this.uniforms.u_roughness, mat.roughness);
+                gl.uniform1f(this.uniforms.u_normalScale, mat.normalScale);
+                gl.uniform1f(this.uniforms.u_alphaCutoff, mat.alphaCutoff);
+                gl.uniform1i(this.uniforms.u_alphaMode, mat.alphaMode);
+                gl.bindVertexArray(prim.vao);
+                if (prim.hasIndices) gl.drawElements(gl.TRIANGLES, prim.indexCount, prim.indexType, 0);
+                else gl.drawArrays(gl.TRIANGLES, 0, prim.indexCount);
+                draws++;
+            }
+        }
+        return draws;
+    }
+
+    // ==================== LIVE 3D PHOTOBOOTH STUDIO CAMERA & SHUTTER SFX ====================
+
+    playShutterSound() {
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            if (!this._shutterAudioCtx) this._shutterAudioCtx = new AudioCtx();
+            const ctx = this._shutterAudioCtx;
+            if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+            const now = ctx.currentTime;
+
+            // Crisp realistic dual-curtain DSLR mechanical shutter "Tách!"
+            const mkClick = (offsetSec, freqHz, durSec, amp) => {
+                const len = Math.max(1, Math.floor(ctx.sampleRate * durSec));
+                const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+                const ch = buf.getChannelData(0);
+                for (let i = 0; i < len; i++) {
+                    const env = Math.exp(-i / (len * 0.24));
+                    ch[i] = (Math.random() * 2 - 1) * env;
+                }
+                const src = ctx.createBufferSource();
+                src.buffer = buf;
+                const bp = ctx.createBiquadFilter();
+                bp.type = 'bandpass';
+                bp.frequency.setValueAtTime(freqHz, now + offsetSec);
+                bp.Q.setValueAtTime(1.8, now + offsetSec);
+                const g = ctx.createGain();
+                g.gain.setValueAtTime(amp, now + offsetSec);
+                src.connect(bp);
+                bp.connect(g);
+                g.connect(ctx.destination);
+                src.start(now + offsetSec);
+            };
+            mkClick(0.0, 2800, 0.042, 0.52);   // Mirror slap + front curtain
+            mkClick(0.052, 4200, 0.036, 0.42); // Rear curtain crisp snap
+        } catch (_) {}
+    }
+
+    getPhotoboothFrameStatus() {
+        // Photobooth pose region directly in front of glowing T&H backdrop & Photographer's 52° lens
+        const inFrame = (x, z) => x >= 2.8 && x <= 8.2 && z >= 15.6 && z <= 18.95;
+        const localInFrame = inFrame(this.camera.pos[0], this.camera.pos[2]);
+        let peerCount = 0;
+        for (const p of this.peerLerpMap.values()) {
+            if (inFrame(p.rx, p.rz)) peerCount++;
+        }
+        return {
+            localInFrame,
+            peerCount,
+            totalInFrame: (localInFrame ? 1 : 0) + peerCount,
+        };
+    }
+
+    moveToPhotoboothPoseSpot() {
+        // Smart multi-guest posing grid right in front of the glowing T&H backdrop facing the DSLR lens!
+        const candidateSpots = [
+            [5.52, 16.82],
+            [4.72, 16.92],
+            [6.32, 16.92],
+            [3.96, 17.08],
+            [7.08, 17.08],
+            [5.12, 17.60],
+            [5.95, 17.60],
+        ];
+        let chosen = candidateSpots[0];
+        for (const [sx, sz] of candidateSpots) {
+            let clear = true;
+            for (const p of this.peerLerpMap.values()) {
+                if (Math.hypot(p.rx - sx, p.rz - sz) < 0.72) {
+                    clear = false;
+                    break;
+                }
+            }
+            if (clear) {
+                chosen = [sx, sz];
+                break;
+            }
+        }
+        const safe = this._resolveCollisions(chosen[0], chosen[1], true);
+        const groundY = this._getGroundElevation(safe.x, safe.z);
+        this.seatedMode = false;
+        this.camera.freeFlyOverview = false;
+        this.camera.pos[0] = safe.x;
+        this.camera.pos[2] = safe.z;
+        this.camera.pos[1] = groundY + (this.colliders?.eyeHeight || 1.62);
+        // Switch gently to TPV FIRST (before setting localAvatarYaw so setCameraMode never overwrites poseYaw!)
+        if (this.cameraMode !== 'tpv') this.setCameraMode('tpv');
+        // Aim avatar directly toward Photographer's DSLR lens at (5.20, 19.75)!
+        const poseYaw = Math.atan2(-(5.20 - safe.x), -(19.75 - safe.z));
+        this.localAvatarYaw = poseYaw;
+        // Place TPV camera in the open Foyer front-angle looking cleanly at your smiling face & friends + T&H backdrop!
+        this.camera.yaw = poseYaw + Math.PI - 0.24;
+        this.camera.pitch = -0.05;
+        this.playerVelX = 0;
+        this.playerVelZ = 0;
+        this.playerSpeed = 0;
+        this.setLocalEmote('photo');
+        this._detectActiveZone();
+        return { x: safe.x, z: safe.z, yaw: poseYaw };
+    }
+
+    capturePhotoboothPhoto(options = {}) {
+        const photoNpc = this.venueServiceNpcs?.find((n) => n.kind === 'photographer');
+        const camX = photoNpc ? photoNpc.x : 5.20;
+        const camZ = photoNpc ? photoNpc.z : 19.75;
+        const target = [5.55, 1.12, 15.65];
+        const dx = target[0] - camX;
+        const dz = target[2] - camZ;
+        const dLen = Math.hypot(dx, dz) || 1;
+        // Position virtual DSLR front lens cleanly ahead of photographer body for generous full-body group framing
+        const eye = [camX + (dx / dLen) * 0.25, 1.44, camZ + (dz / dLen) * 0.25];
+        const fovDeg = Number(options.fovDeg) || 55;
+        this._photographerFlashUntilMs = performance.now() + 950;
+        this.playShutterSound();
+
+        return new Promise((resolve, reject) => {
+            const timeout = setTimeout(() => {
+                if (this._pendingPhotoCapture) {
+                    this._pendingPhotoCapture = null;
+                    reject(new Error('PHOTO_CAPTURE_TIMEOUT'));
+                }
+            }, 8000);
+            this._pendingPhotoCapture = {
+                eye,
+                target,
+                fovDeg,
+                watermark: options.watermark !== false,
+                resolve: (result) => {
+                    clearTimeout(timeout);
+                    resolve(result);
+                },
+                reject: (err) => {
+                    clearTimeout(timeout);
+                    reject(err);
+                },
+            };
+        });
+    }
+
+    _finalizePhotoboothCapture(req) {
+        try {
+            const srcW = this.canvas.width || 1280;
+            const srcH = this.canvas.height || 720;
+            const maxW = 1600;
+            const scale = srcW > maxW ? (maxW / srcW) : 1.0;
+            const outW = Math.max(640, Math.round(srcW * scale));
+            const outH = Math.max(360, Math.round(srcH * scale));
+
+            const outCanvas = document.createElement('canvas');
+            outCanvas.width = outW;
+            outCanvas.height = outH;
+            const ctx = outCanvas.getContext('2d');
+            ctx.drawImage(this.canvas, 0, 0, outW, outH);
+
+            if (req.watermark) {
+                // Tasteful Quiet Luxury corner signature ribbon (clean, unobtrusive, keeps 95% of photo untouched!)
+                const prof = this.weddingProfile || {};
+                const coupleLabel = `${prof.groom_name || 'Chú Rể'} & ${prof.bride_name || 'Cô Dâu'}`.trim();
+                const dateLabel = prof.wedding_date_text || 'Mayhen Wedding 3D';
+                const grad = ctx.createLinearGradient(0, outH - Math.round(outH * 0.14), 0, outH);
+                grad.addColorStop(0, 'rgba(18, 12, 16, 0.0)');
+                grad.addColorStop(1, 'rgba(18, 12, 16, 0.56)');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, outH - Math.round(outH * 0.14), outW, Math.round(outH * 0.14));
+
+                const padX = Math.round(outW * 0.028);
+                const padY = Math.round(outH * 0.032);
+                const titleSz = Math.max(15, Math.round(outH * 0.028));
+                const subSz = Math.max(11, Math.round(outH * 0.017));
+
+                ctx.textBaseline = 'bottom';
+                ctx.textAlign = 'left';
+                ctx.font = `600 ${titleSz}px "Times New Roman", "Noto Serif", serif`;
+                ctx.fillStyle = '#f8e6be';
+                ctx.fillText(`✦ ${coupleLabel}`, padX, outH - padY - subSz - 4);
+
+                ctx.font = `500 ${subSz}px system-ui, -apple-system, sans-serif`;
+                ctx.fillStyle = 'rgba(248, 240, 224, 0.85)';
+                ctx.fillText(`${dateLabel} • Photobooth 3D Mây Hẹn`, padX, outH - padY);
+
+                // Subtle fine gold inner frame border
+                ctx.strokeStyle = 'rgba(232, 198, 130, 0.34)';
+                ctx.lineWidth = Math.max(1.5, outW * 0.0014);
+                const inset = Math.round(outW * 0.012);
+                ctx.strokeRect(inset, inset, outW - inset * 2, outH - inset * 2);
+            }
+
+            const dataUrl = outCanvas.toDataURL('image/png');
+            const frameStatus = this.getPhotoboothFrameStatus();
+            req.resolve({
+                dataUrl,
+                width: outW,
+                height: outH,
+                peopleCount: frameStatus.totalInFrame,
+            });
+        } catch (err) {
+            req.reject(err);
+        }
     }
 
     _drawStaticWorldProp(propAsset, x, y, z, yaw, scale = 1.0) {
@@ -5204,7 +5752,7 @@ export class MayHenVirtualVenueViewer {
         return draws;
     }
 
-    _renderAvatarsShadowPass() {
+    _renderAvatarsShadowPass(forceShowLocalAvatar = false) {
         const gl = this.gl;
         const drawShadowFor = (rawAvatarId, animState, x, y, z, yaw) => {
             const resolvedId = this._resolveAvatarId(rawAvatarId);
@@ -5235,7 +5783,7 @@ export class MayHenVirtualVenueViewer {
             }
         };
 
-        if (this.cameraMode === 'tpv' && !this.camera.freeFlyOverview) {
+        if ((this.cameraMode === 'tpv' || forceShowLocalAvatar) && !this.camera.freeFlyOverview) {
             const groundY = this._getGroundElevation(this.camera.pos[0], this.camera.pos[2]) + this.jumpOffsetY;
             drawShadowFor(
                 this.localAvatarMeta.avatar_id,
@@ -5246,7 +5794,7 @@ export class MayHenVirtualVenueViewer {
                 this.localAvatarYaw
             );
         }
-        // Cast real-time 67-bone shadows for the live Haute-Couture Royal Couple + Song Thân 2 Họ + DJ + 4 Waiters!
+        // Cast real-time 67-bone shadows for the live Haute-Couture Royal Couple + Song Thân 2 Họ + DJ + 4 Waiters + 4 Venue Service NPCs!
         if (this.royalCoupleNpcs) {
             for (const npc of this.royalCoupleNpcs) {
                 if (npc.visible === false) continue;
@@ -5269,6 +5817,12 @@ export class MayHenVirtualVenueViewer {
                 drawShadowFor(w.avatarId, w.animState, w.x, w.y, w.z, w.yaw);
             }
         }
+        if (this.venueServiceNpcs) {
+            for (const svc of this.venueServiceNpcs) {
+                if (svc.visible === false) continue;
+                drawShadowFor(svc.avatarId, svc.animState, svc.x, svc.y, svc.z, svc.yaw);
+            }
+        }
         let shadowCount = 0;
         for (const p of this.peerLerpMap.values()) {
             if (shadowCount >= 12) break;
@@ -5280,7 +5834,8 @@ export class MayHenVirtualVenueViewer {
         }
     }
 
-    _renderRemoteAvatarsAndLabels(viewProjMat) {
+    _renderRemoteAvatarsAndLabels(viewProjMat, nowSec = 0, renderOpts = null) {
+        const isPhotoCapture = Boolean(renderOpts?.isPhotoCapture);
         const rect = this.canvas.getBoundingClientRect();
         const projected = [];
         let extraDraws = 0;
@@ -5295,8 +5850,8 @@ export class MayHenVirtualVenueViewer {
             return { x: (nx * 0.5 + 0.5) * rect.width, y: (0.5 - ny * 0.5) * rect.height };
         };
 
-        // Render local photorealistic 67-bone human avatar in Third-Person View (TPV)
-        if (this.cameraMode === 'tpv' && !this.camera.freeFlyOverview) {
+        // Render local photorealistic 67-bone human avatar in TPV OR during a Photobooth DSLR Capture Frame (even if user is in FPV!)
+        if ((this.cameraMode === 'tpv' || isPhotoCapture) && !this.camera.freeFlyOverview) {
             const groundY = this._getGroundElevation(this.camera.pos[0], this.camera.pos[2]) + this.jumpOffsetY;
             extraDraws += this._drawSkinnedHumanAvatar(
                 this.localAvatarMeta.avatar_id || 'lady_tweed_cream_maxi',
@@ -5308,7 +5863,17 @@ export class MayHenVirtualVenueViewer {
             );
         }
 
-        // Render live 67-bone Haute-Couture Royal Bride & Groom + 3D Champagne Flutes + subtle royal badges!
+        // Track ONLY the single closest in-range interactive NPC so overhead action pills stay ultra-clean & uncluttered!
+        let bestInteractEntry = null;
+        let bestInteractScore = Infinity;
+        const considerInteractiveNpc = (entry, effectiveDist, triggerRadius, npcKind, actions) => {
+            if (effectiveDist <= triggerRadius && effectiveDist < bestInteractScore) {
+                bestInteractScore = effectiveDist;
+                bestInteractEntry = { entry, npcKind, actions };
+            }
+        };
+
+        // 1. Live 67-bone Haute-Couture Royal Bride & Groom + 3D Champagne Flutes
         if (this.royalCoupleNpcs) {
             const prof = this.weddingProfile || {};
             const brideTitle = `👰 Cô Dâu ${String(prof.bride_name || 'Cô Dâu').trim()}`;
@@ -5321,26 +5886,35 @@ export class MayHenVirtualVenueViewer {
                 if (npc.holdingFlute || npc.animState.activeAction === 'cheers') {
                     extraDraws += this._drawHeldChampagneFlute(npc.avatarId, npc.animState, npc.yaw);
                 }
-                const dist = Math.hypot(this.camera.pos[0] - npc.x, this.camera.pos[2] - npc.z);
-                if (dist < 14.5) {
-                    const scr = projectHead(npc.x, npc.y + (npc.role === 'groom' ? 2.02 : 1.94), npc.z);
-                    if (scr) {
-                        projected.push({
-                            participant_uuid: npc.id,
-                            display_name: npc.role === 'bride' ? brideTitle : groomTitle,
-                            is_vip: true,
-                            role: 'host',
-                            emote: npc.activeEmote || null,
-                            dist_m: Number(dist.toFixed(1)),
-                            screenX: scr.x,
-                            screenY: scr.y,
-                        });
+                if (!isPhotoCapture) {
+                    const dist = Math.hypot(this.camera.pos[0] - npc.x, this.camera.pos[2] - npc.z);
+                    if (dist < 14.5) {
+                        const scr = projectHead(npc.x, npc.y + (npc.role === 'groom' ? 2.02 : 1.94), npc.z);
+                        if (scr) {
+                            const entry = {
+                                participant_uuid: npc.id,
+                                display_name: npc.role === 'bride' ? brideTitle : groomTitle,
+                                is_vip: true,
+                                role: 'npc',
+                                npc_kind: 'couple',
+                                emote: npc.activeEmote || null,
+                                dist_m: Number(dist.toFixed(1)),
+                                screenX: scr.x,
+                                screenY: scr.y,
+                            };
+                            projected.push(entry);
+                            considerInteractiveNpc(entry, dist, 4.6, 'couple', [
+                                { id: 'couple_bless', label: '💐 Chúc Phúc', primary: true },
+                                { id: 'couple_story', label: '💑 Chuyện Tình' },
+                                { id: 'open_wish', label: '💌 Lưu Bút' },
+                            ]);
+                        }
                     }
                 }
             }
         }
 
-        // Render 4 Living Vietnamese Wedding Parents (Song Thân 2 Họ — Bố Mẹ Cô Dâu & Bố Mẹ Chú Rể)!
+        // 2. 4 Living Vietnamese Wedding Parents (Song Thân 2 Họ)
         if (this.weddingParentNpcs) {
             const prof = this.weddingProfile || {};
             const brideFam = this._parseParentNames(prof.bride_parents, 'Bố Cô Dâu', 'Mẹ Cô Dâu');
@@ -5359,26 +5933,34 @@ export class MayHenVirtualVenueViewer {
                 if (parent.holdingFlute || parent.animState.activeAction === 'cheers') {
                     extraDraws += this._drawHeldChampagneFlute(parent.avatarId, parent.animState, parent.yaw);
                 }
-                const dist = Math.hypot(this.camera.pos[0] - parent.x, this.camera.pos[2] - parent.z);
-                if (dist < 12.5) {
-                    const scr = projectHead(parent.x, parent.y + (parent.parentKind === 'father' ? 1.98 : 1.88), parent.z);
-                    if (scr) {
-                        projected.push({
-                            participant_uuid: parent.id,
-                            display_name: labelMap[parent.id] || 'Song Thân',
-                            is_vip: true,
-                            role: 'host',
-                            emote: parent.activeEmote || null,
-                            dist_m: Number(dist.toFixed(1)),
-                            screenX: scr.x,
-                            screenY: scr.y,
-                        });
+                if (!isPhotoCapture) {
+                    const dist = Math.hypot(this.camera.pos[0] - parent.x, this.camera.pos[2] - parent.z);
+                    if (dist < 12.5) {
+                        const scr = projectHead(parent.x, parent.y + (parent.parentKind === 'father' ? 1.98 : 1.88), parent.z);
+                        if (scr) {
+                            const entry = {
+                                participant_uuid: parent.id,
+                                display_name: labelMap[parent.id] || 'Song Thân',
+                                is_vip: true,
+                                role: 'npc',
+                                npc_kind: 'parent',
+                                emote: parent.activeEmote || null,
+                                dist_m: Number(dist.toFixed(1)),
+                                screenX: scr.x,
+                                screenY: scr.y,
+                            };
+                            projected.push(entry);
+                            considerInteractiveNpc(entry, dist, 4.2, 'parent', [
+                                { id: 'parent_greet', label: '🙏 Chúc Sức Khỏe', primary: true },
+                                { id: 'parent_thanks', label: '📜 Lời Cảm Ơn' },
+                            ]);
+                        }
                     }
                 }
             }
         }
 
-        // Render Live 67-Bone Evening DJ Performer + Glowing 3D Neon DJ Turntable Console during DJ Party hours!
+        // 3. Live 67-Bone Evening DJ Performer + Glowing 3D Neon DJ Booth
         if (this.djArtistNpc && this.djArtistNpc.visible) {
             const dj = this.djArtistNpc;
             extraDraws += this._drawSkinnedHumanAvatar(dj.avatarId, dj.animState, dj.x, dj.y, dj.z, dj.yaw);
@@ -5386,25 +5968,34 @@ export class MayHenVirtualVenueViewer {
             if (booth) {
                 extraDraws += this._drawStaticWorldProp(booth, 0.0, 0.65, -9.88, Math.PI, 1.0);
             }
-            const dist = Math.hypot(this.camera.pos[0] - dj.x, this.camera.pos[2] - dj.z);
-            if (dist < 16.0) {
-                const scr = projectHead(dj.x, dj.y + 2.02, dj.z);
-                if (scr) {
-                    projected.push({
-                        participant_uuid: dj.id,
-                        display_name: '🎧 DJ Đêm Tiệc Cưới',
-                        is_vip: true,
-                        role: 'host',
-                        emote: 'dance',
-                        dist_m: Number(dist.toFixed(1)),
-                        screenX: scr.x,
-                        screenY: scr.y,
-                    });
+            if (!isPhotoCapture) {
+                const dist = Math.hypot(this.camera.pos[0] - dj.x, this.camera.pos[2] - dj.z);
+                if (dist < 16.0) {
+                    const scr = projectHead(dj.x, dj.y + 2.02, dj.z);
+                    if (scr) {
+                        const entry = {
+                            participant_uuid: dj.id,
+                            display_name: '🎧 DJ Đêm Tiệc Cưới',
+                            is_vip: true,
+                            role: 'npc',
+                            npc_kind: 'dj',
+                            emote: 'dance',
+                            dist_m: Number(dist.toFixed(1)),
+                            screenX: scr.x,
+                            screenY: scr.y,
+                        };
+                        projected.push(entry);
+                        considerInteractiveNpc(entry, dist, 5.6, 'dj', [
+                            { id: 'dj_fireworks', label: '🔥 Bắn Pháo Hoa', primary: true },
+                            { id: 'toggle_music', label: '🎵 Bật/Tắt Nhạc' },
+                            { id: 'dj_story', label: '📜 Set Nhạc Đêm' },
+                        ]);
+                    }
                 }
             }
         }
 
-        // Render 4 Living 67-Bone 5-Star Banquet Waiters patrolling clean aisles (serving trays / setting / wiping tables!)
+        // 4. 4 Living 67-Bone 5-Star Banquet Waiters patrolling clean aisles (only project nameplate when close!)
         if (this.staffWaiterNpcs) {
             for (const w of this.staffWaiterNpcs) {
                 if (w.visible === false) continue;
@@ -5412,7 +6003,107 @@ export class MayHenVirtualVenueViewer {
                 if (w.holdingTray) {
                     extraDraws += this._drawHeldServingTray(w.avatarId, w.yaw);
                 }
+                if (!isPhotoCapture) {
+                    const dist = Math.hypot(this.camera.pos[0] - w.x, this.camera.pos[2] - w.z);
+                    if (dist < 5.2) {
+                        const scr = projectHead(w.x, w.y + (w.gender === 'm' ? 1.96 : 1.86), w.z);
+                        if (scr) {
+                            const entry = {
+                                participant_uuid: w.id,
+                                display_name: '🍽️ Phục Vụ Tiệc 5 Sao',
+                                is_vip: false,
+                                role: 'npc',
+                                npc_kind: 'waiter',
+                                emote: null,
+                                dist_m: Number(dist.toFixed(1)),
+                                screenX: scr.x,
+                                screenY: scr.y,
+                            };
+                            projected.push(entry);
+                            considerInteractiveNpc(entry, dist, 3.8, 'waiter', [
+                                { id: 'waiter_menu', label: '🍽️ Thực Đơn Tiệc', primary: true },
+                                { id: 'open_tables', label: '🪑 Chọn Ghế' },
+                            ]);
+                        }
+                    }
+                }
             }
+        }
+
+        // 5. 4 Living 67-Bone Venue Service NPCs (Photographer + Receptionist + Gate Usher + Ceremony MC)
+        if (this.venueServiceNpcs) {
+            const flashActive = performance.now() < this._photographerFlashUntilMs;
+            for (const svc of this.venueServiceNpcs) {
+                if (svc.visible === false) continue;
+                // Hide the Photographer himself ONLY on the single frame captured FROM his DSLR lens!
+                if (isPhotoCapture && svc.kind === 'photographer') continue;
+
+                extraDraws += this._drawSkinnedHumanAvatar(svc.avatarId, svc.animState, svc.x, svc.y, svc.z, svc.yaw);
+                if (svc.kind === 'photographer') {
+                    extraDraws += this._drawHeldDslrCamera(svc.avatarId, svc.yaw, flashActive ? 6.5 : 1.0);
+                } else if (svc.kind === 'mc') {
+                    extraDraws += this._drawHeldWirelessMic(svc.avatarId, svc.yaw);
+                }
+
+                if (!isPhotoCapture) {
+                    const dist = Math.hypot(this.camera.pos[0] - svc.x, this.camera.pos[2] - svc.z);
+                    let effDist = dist;
+                    if (svc.kind === 'photographer' && svc.poseZoneCenter) {
+                        const dPose = Math.hypot(this.camera.pos[0] - svc.poseZoneCenter[0], this.camera.pos[2] - svc.poseZoneCenter[1]);
+                        if (dPose <= (svc.poseZoneRadius || 3.6)) {
+                            effDist = Math.min(effDist, Math.max(0.4, dPose * 0.65));
+                        }
+                    }
+                    if (dist < 13.5) {
+                        const scr = projectHead(svc.x, svc.y + (svc.headHeight || 1.94), svc.z);
+                        if (scr) {
+                            const entry = {
+                                participant_uuid: svc.id,
+                                display_name: svc.displayName,
+                                is_vip: svc.kind === 'photographer' || svc.kind === 'mc',
+                                role: 'npc',
+                                npc_kind: svc.kind,
+                                emote: null,
+                                dist_m: Number(dist.toFixed(1)),
+                                screenX: scr.x,
+                                screenY: scr.y,
+                            };
+                            projected.push(entry);
+
+                            if (svc.kind === 'photographer') {
+                                considerInteractiveNpc(entry, effDist, svc.triggerDist || 5.8, 'photographer', [
+                                    { id: 'photo_snap', label: '📸 Chụp Ảnh', primary: true },
+                                    { id: 'photo_pose', label: '🧍 Vào Vị Trí' },
+                                    { id: 'photo_story', label: '🖼️ Album & Mẹo' },
+                                ]);
+                            } else if (svc.kind === 'receptionist') {
+                                considerInteractiveNpc(entry, effDist, svc.triggerDist || 4.5, 'receptionist', [
+                                    { id: 'open_wish', label: '💌 Ký Lưu Bút', primary: true },
+                                    { id: 'open_gifts', label: '🎁 Gửi Quà 3D' },
+                                    { id: 'reception_story', label: '📖 Hướng Dẫn' },
+                                ]);
+                            } else if (svc.kind === 'usher') {
+                                considerInteractiveNpc(entry, effDist, svc.triggerDist || 4.5, 'usher', [
+                                    { id: 'find_seat', label: '🪑 Dẫn Về Bàn', primary: true },
+                                    { id: 'open_tables', label: '🗺️ 16 Bàn' },
+                                    { id: 'open_schedule', label: '📅 Lịch 72h' },
+                                ]);
+                            } else if (svc.kind === 'mc') {
+                                considerInteractiveNpc(entry, effDist, svc.triggerDist || 5.4, 'mc', [
+                                    { id: 'open_mc', label: '🎙️ Đăng Ký MC', primary: true },
+                                    { id: 'mc_story', label: '📜 Kịch Bản Lễ' },
+                                    { id: 'open_schedule', label: '📅 Lịch 72h' },
+                                ]);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Attach proximity action pills strictly to the single closest NPC so UI is always clean & uncluttered!
+        if (bestInteractEntry && !isPhotoCapture) {
+            bestInteractEntry.entry.actions = bestInteractEntry.actions;
         }
 
         for (const p of this.peerLerpMap.values()) {
@@ -5421,21 +6112,25 @@ export class MayHenVirtualVenueViewer {
             extraDraws += this._drawSkinnedHumanAvatar(
                 avId, p.animState, p.rx, p.ry, p.rz, p.ryaw
             );
-            const scr = projectHead(p.rx, p.ry + 1.92, p.rz);
-            if (scr) {
-                projected.push({
-                    participant_uuid: p.participant_uuid,
-                    display_name: p.display_name,
-                    is_vip: Boolean(p.is_vip),
-                    role: p.role || 'guest',
-                    emote: p.emote || null,
-                    dist_m: p.dist_m ?? 0,
-                    screenX: scr.x,
-                    screenY: scr.y,
-                });
+            if (!isPhotoCapture) {
+                const scr = projectHead(p.rx, p.ry + 1.92, p.rz);
+                if (scr) {
+                    projected.push({
+                        participant_uuid: p.participant_uuid,
+                        display_name: p.display_name,
+                        is_vip: Boolean(p.is_vip),
+                        role: p.role || 'guest',
+                        emote: p.emote || null,
+                        dist_m: p.dist_m ?? 0,
+                        screenX: scr.x,
+                        screenY: scr.y,
+                    });
+                }
             }
         }
-        this.onRenderPeerLabels(projected);
+        if (!isPhotoCapture) {
+            this.onRenderPeerLabels(projected, this.getPhotoboothFrameStatus());
+        }
         return extraDraws;
     }
 
@@ -5616,18 +6311,17 @@ export class MayHenVirtualVenueViewer {
             || this.timePreset === 'NIGHT_20H'
             || this.timePreset === 'SUNSET_17H';
         for (const n of this.nodes) {
-            // Permanently hide old low-detail static baked Bride, Groom & frozen Waiters (replaced by live 67-bone actors!)
+            // Permanently hide ALL old low-detail static baked mannequins (100% replaced by live 67-bone animated actors!)
             if (n.name.startsWith('NPC_Ceremony_Bride') || n.name.startsWith('NPC_Ceremony_Groom')
                 || n.name.startsWith('NPC_Arrival_Bride') || n.name.startsWith('NPC_Arrival_Groom')
-                || n.name.startsWith('NPC_Always_Waiter_L') || n.name.startsWith('NPC_Always_Waiter_R')) {
+                || n.name.startsWith('NPC_Always_Waiter_L') || n.name.startsWith('NPC_Always_Waiter_R')
+                || n.name.startsWith('NPC_Always_Photographer')
+                || n.name.startsWith('NPC_Always_Receptionist_QR')
+                || n.name.startsWith('NPC_Always_Usher_Gate')
+                || n.name.startsWith('NPC_Ceremony_MC')) {
                 n.phaseHidden = true;
             } else if (n.name.startsWith('NPC_Ceremony_')) {
                 n.phaseHidden = !isCeremony || !cs.couple_visible || Boolean(cs.dj_mode);
-                // Shift MC cleanly to far Stage Left so Song Thân 2 Họ stand symmetrically beside Cô Dâu & Chú Rể!
-                if (n.name === 'NPC_Ceremony_MC_Armature' && n.translation) {
-                    n.translation[0] = -4.65;
-                    n.translation[2] = -8.90;
-                }
             } else if (n.name.startsWith('NPC_Arrival_')) {
                 n.phaseHidden = !isArrival;
             } else if (n.name.startsWith('Stage_SparkPlume_')) {
@@ -5889,7 +6583,7 @@ export class MayHenVirtualVenueViewer {
     }
 
     // ==================== EXACT 2D SPATIAL COLLISION & BOUNDARY ENFORCEMENT ====================
-    _resolveCollisions(nx, nz) {
+    _resolveCollisions(nx, nz, includeCharacters = true) {
         const col = this.colliders;
         if (!col) {
             return { x: Math.max(-13.2, Math.min(13.2, nx)), z: Math.max(-11.2, Math.min(28.0, nz)), hitLabel: null };
@@ -5897,60 +6591,119 @@ export class MayHenVirtualVenueViewer {
         const r = col.playerRadius || 0.34;
         let x = nx, z = nz;
         let hitLabel = null;
+        const myGroundY = this._getGroundElevation(x, z);
 
-        // 1. Hard Wedding Plaza Perimeter Fence Boundary (Never walk out into downtown city traffic!)
-        const per = col.perimeter;
-        if (x < per.minX) { x = per.minX; hitLabel = 'Ranh giới Hàng rào Tây khuôn viên tiệc cưới'; }
-        if (x > per.maxX) { x = per.maxX; hitLabel = 'Ranh giới Hàng rào Đông khuôn viên tiệc cưới'; }
-        if (z < per.minZ) { z = per.minZ; hitLabel = 'Ranh giới Phông hậu Sân khấu'; }
-        if (z > per.maxZ) { z = per.maxZ; hitLabel = 'Ranh giới Cổng Quảng trường (giáp Đại lộ Thành phố)'; }
+        // Build dynamic character & prop colliders list once per resolution pass (only when moving player, skipped for orbit camera!)
+        const dynCircles = [];
+        let djBox = null;
+        if (includeCharacters && !this.seatedMode && !this.camera.freeFlyOverview) {
+            const pushChar = (cx, cy, cz, cr, label) => {
+                if (Math.abs((cy || 0) - myGroundY) > 0.55) return;
+                dynCircles.push({ x: cx, z: cz, r: cr, label });
+            };
+            // Remote live players (prevents ever walking inside another guest!)
+            if (this.peerLerpMap) {
+                for (const p of this.peerLerpMap.values()) {
+                    if (p.anim === 'sit') continue;
+                    pushChar(p.rx, p.ry || 0, p.rz, 0.34, null);
+                }
+            }
+            // Royal Couple (give Bride wider skirt clearance!)
+            if (this.royalCoupleNpcs) {
+                for (const npc of this.royalCoupleNpcs) {
+                    if (npc.visible === false) continue;
+                    pushChar(npc.x, npc.y, npc.z, npc.role === 'bride' ? 0.44 : 0.34, null);
+                }
+            }
+            // 4 Wedding Parents (Song Thân 2 Họ)
+            if (this.weddingParentNpcs) {
+                for (const parent of this.weddingParentNpcs) {
+                    if (parent.visible === false) continue;
+                    pushChar(parent.x, parent.y, parent.z, 0.34, null);
+                }
+            }
+            // Evening DJ Artist + 3D Neon DJ Booth Console
+            if (this.djArtistNpc && this.djArtistNpc.visible) {
+                pushChar(this.djArtistNpc.x, this.djArtistNpc.y, this.djArtistNpc.z, 0.36, null);
+                if (myGroundY > 0.35) {
+                    djBox = { minX: -0.92, maxX: 0.92, minZ: -10.30, maxZ: -9.46, label: 'Bàn DJ Đêm Tiệc' };
+                }
+            }
+            // 4 Living 5-Star Banquet Waiters
+            if (this.staffWaiterNpcs) {
+                for (const w of this.staffWaiterNpcs) {
+                    if (w.visible === false) continue;
+                    pushChar(w.x, w.y, w.z, 0.32, null);
+                }
+            }
+            // 4 Living Venue Service NPCs (Photographer, Receptionist, Usher, MC)
+            if (this.venueServiceNpcs) {
+                for (const svc of this.venueServiceNpcs) {
+                    if (svc.visible === false) continue;
+                    pushChar(svc.x, svc.y, svc.z, 0.35, null);
+                }
+            }
+        }
 
-        // 2. Circle-vs-AABB Solid Obstacle Resolution (2 iterations for clean corner sliding)
+        const resolveBox = (box) => {
+            const closestX = Math.max(box.minX, Math.min(x, box.maxX));
+            const closestZ = Math.max(box.minZ, Math.min(z, box.maxZ));
+            const dx = x - closestX;
+            const dz = z - closestZ;
+            const d2 = dx * dx + dz * dz;
+            if (d2 < r * r) {
+                const dist = Math.sqrt(d2);
+                if (dist > 1e-5) {
+                    const push = r - dist;
+                    x += (dx / dist) * push;
+                    z += (dz / dist) * push;
+                } else {
+                    const dl = Math.abs(x - box.minX), dr = Math.abs(box.maxX - x);
+                    const dt = Math.abs(z - box.minZ), db = Math.abs(box.maxZ - z);
+                    const m = Math.min(dl, dr, dt, db);
+                    if (m === dl) x = box.minX - r;
+                    else if (m === dr) x = box.maxX + r;
+                    else if (m === dt) z = box.minZ - r;
+                    else z = box.maxZ + r;
+                }
+                if (!hitLabel && box.label) hitLabel = box.label;
+            }
+        };
+
+        const resolveCircle = (cir) => {
+            const dx = x - cir.x;
+            const dz = z - cir.z;
+            const minD = r + cir.r;
+            const d2 = dx * dx + dz * dz;
+            if (d2 < minD * minD) {
+                const dist = Math.sqrt(d2);
+                if (dist > 1e-4) {
+                    const push = minD - dist;
+                    x += (dx / dist) * push;
+                    z += (dz / dist) * push;
+                } else {
+                    // Deterministic smooth side eject if two people spawn on identical coordinates
+                    const ang = ((this._renderFrameId % 2) === 0) ? 0.35 : -2.75;
+                    x = cir.x + Math.cos(ang) * minD;
+                    z = cir.z + Math.sin(ang) * minD;
+                }
+                if (!hitLabel && cir.label) hitLabel = cir.label;
+            }
+        };
+
+        // 2 iterations: resolve dynamic characters FIRST, then solid walls/tables so characters can NEVER push player outside walls!
         for (let iter = 0; iter < 2; iter++) {
-            for (const box of (col.aabbs || [])) {
-                const closestX = Math.max(box.minX, Math.min(x, box.maxX));
-                const closestZ = Math.max(box.minZ, Math.min(z, box.maxZ));
-                const dx = x - closestX;
-                const dz = z - closestZ;
-                const d2 = dx * dx + dz * dz;
-                if (d2 < r * r) {
-                    const dist = Math.sqrt(d2);
-                    if (dist > 1e-5) {
-                        const push = r - dist;
-                        x += (dx / dist) * push;
-                        z += (dz / dist) * push;
-                    } else {
-                        // Inside box fallback: push out nearest edge
-                        const dl = Math.abs(x - box.minX), dr = Math.abs(box.maxX - x);
-                        const dt = Math.abs(z - box.minZ), db = Math.abs(box.maxZ - z);
-                        const m = Math.min(dl, dr, dt, db);
-                        if (m === dl) x = box.minX - r;
-                        else if (m === dr) x = box.maxX + r;
-                        else if (m === dt) z = box.minZ - r;
-                        else z = box.maxZ + r;
-                    }
-                    if (!hitLabel) hitLabel = box.label;
-                }
-            }
-            // 3. Circle-vs-Circle Resolution (16 Banquet Tables + Chairs, Aisle Columns, Photo Easels)
-            for (const cir of (col.circles || [])) {
-                const dx = x - cir.x;
-                const dz = z - cir.z;
-                const minD = r + cir.r;
-                const d2 = dx * dx + dz * dz;
-                if (d2 < minD * minD) {
-                    const dist = Math.sqrt(d2);
-                    if (dist > 1e-4) {
-                        const push = minD - dist;
-                        x += (dx / dist) * push;
-                        z += (dz / dist) * push;
-                    } else {
-                        // Dead-center fallback: eject cleanly along +X
-                        x = cir.x + minD;
-                    }
-                    if (!hitLabel) hitLabel = cir.label;
-                }
-            }
+            for (const cir of dynCircles) resolveCircle(cir);
+            if (djBox) resolveBox(djBox);
+            for (const box of (col.aabbs || [])) resolveBox(box);
+            for (const cir of (col.circles || [])) resolveCircle(cir);
+
+            // Hard Wedding Plaza Perimeter Fence Boundary (always clamped last!)
+            const per = col.perimeter;
+            if (x < per.minX) { x = per.minX; hitLabel = 'Ranh giới Hàng rào Tây khuôn viên tiệc cưới'; }
+            if (x > per.maxX) { x = per.maxX; hitLabel = 'Ranh giới Hàng rào Đông khuôn viên tiệc cưới'; }
+            if (z < per.minZ) { z = per.minZ; hitLabel = 'Ranh giới Phông hậu Sân khấu'; }
+            if (z > per.maxZ) { z = per.maxZ; hitLabel = 'Ranh giới Cổng Quảng trường (giáp Đại lộ Thành phố)'; }
         }
         return { x, z, hitLabel };
     }
@@ -6060,7 +6813,7 @@ export class MayHenVirtualVenueViewer {
         const prevZ = this.camera.pos[2];
 
         if (Math.abs(stepX) > 1e-5 || Math.abs(stepZ) > 1e-5) {
-            const resolved = this._resolveCollisions(prevX + stepX, prevZ + stepZ);
+            const resolved = this._resolveCollisions(prevX + stepX, prevZ + stepZ, true);
             this.camera.pos[0] = resolved.x;
             this.camera.pos[2] = resolved.z;
 
@@ -6083,6 +6836,17 @@ export class MayHenVirtualVenueViewer {
             this._detectActiveZone();
         } else {
             this.playerSpeed = 0;
+            // Even when standing idle, gently separate if another guest spawns or an autonomous NPC walks right into us!
+            if (!this.seatedMode && !this.camera.freeFlyOverview) {
+                const sep = this._resolveCollisions(prevX, prevZ, true);
+                const sdx = sep.x - prevX;
+                const sdz = sep.z - prevZ;
+                if (sdx * sdx + sdz * sdz > 1e-5) {
+                    const smoothK = Math.min(1.0, clampedDt * 14.0);
+                    this.camera.pos[0] = prevX + sdx * smoothK;
+                    this.camera.pos[2] = prevZ + sdz * smoothK;
+                }
+            }
         }
 
         // True 3rd-person directional body turning (while seated, lock torso cleanly facing table so turning camera never twists body backward!)
@@ -6377,6 +7141,12 @@ export class MayHenVirtualVenueViewer {
             const djCelebrate = (this.choreoState?.dj_mode && (serverSec % 16.0 < 4.5)) ? 0.85 : 0.0;
             const celebrateBoost = Math.max((now < this.celebrationUntilMs) ? 1.0 : 0.0, djCelebrate);
 
+            const captureReq = this._pendingPhotoCapture;
+            if (captureReq) {
+                this._pendingPhotoCapture = null;
+            }
+            const isPhotoCapture = Boolean(captureReq);
+
             // ===== PASS 1: DIRECTIONAL SHADOW DEPTH MAP (2048x2048) =====
             if (useShadows) {
                 const sLen = Math.hypot(lp.sunDir[0], lp.sunDir[1], lp.sunDir[2]) || 1;
@@ -6416,14 +7186,15 @@ export class MayHenVirtualVenueViewer {
                         else gl.drawArrays(gl.TRIANGLES, 0, prim.indexCount);
                     }
                 }
-                this._renderAvatarsShadowPass(now / 1000);
+                this._renderAvatarsShadowPass(isPhotoCapture);
                 gl.bindFramebuffer(gl.FRAMEBUFFER, null);
                 gl.viewport(0, 0, this.canvas.width, this.canvas.height);
             }
 
-            // ===== COMPUTE MAIN CAMERA MATRICES =====
+            // ===== COMPUTE MAIN CAMERA MATRICES (OR PHOTOBOOTH DSLR LENS VIEWPOINT FOR 1 CAPTURE FRAME!) =====
             const aspect = this.canvas.width / Math.max(1, this.canvas.height);
-            mat4Perspective(projMat, (this.camera.fovDeg * Math.PI) / 180, aspect, 0.14, 380.0);
+            const activeFovDeg = isPhotoCapture ? captureReq.fovDeg : this.camera.fovDeg;
+            mat4Perspective(projMat, (activeFovDeg * Math.PI) / 180, aspect, 0.14, 380.0);
             const cosP = Math.cos(this.camera.pitch), sinP = Math.sin(this.camera.pitch);
             const sinY = Math.sin(this.camera.yaw), cosY = Math.cos(this.camera.yaw);
             let renderCamPos = this.camera.pos;
@@ -6432,7 +7203,10 @@ export class MayHenVirtualVenueViewer {
                 this.camera.pos[1] + sinP,
                 this.camera.pos[2] - cosY * cosP,
             ];
-            if (this.cameraMode === 'tpv' && !this.camera.freeFlyOverview) {
+            if (isPhotoCapture) {
+                renderCamPos = captureReq.eye;
+                target = captureReq.target;
+            } else if (this.cameraMode === 'tpv' && !this.camera.freeFlyOverview) {
                 // Smooth wall-safe 3rd-Person orbit camera with pitch elevation & dynamic sprint pullback
                 const pivotY = this.camera.pos[1] - (this.seatedMode ? 0.25 : 0.30);
                 const orbPitch = Math.max(-0.42, Math.min(0.48, -this.camera.pitch + 0.14));
@@ -6440,7 +7214,7 @@ export class MayHenVirtualVenueViewer {
                 const vertOff = this.tpvSmoothDist * Math.sin(orbPitch);
                 const desiredBackX = this.camera.pos[0] + sinY * horizDist;
                 const desiredBackZ = this.camera.pos[2] + cosY * horizDist;
-                const safeBack = this._resolveCollisions(desiredBackX, desiredBackZ);
+                const safeBack = this._resolveCollisions(desiredBackX, desiredBackZ, false);
                 const camY = Math.max(0.55, pivotY + vertOff);
                 renderCamPos = [safeBack.x, camY, safeBack.z];
                 target = [this.camera.pos[0], pivotY, this.camera.pos[2]];
@@ -6448,8 +7222,10 @@ export class MayHenVirtualVenueViewer {
             mat4LookAt(viewMat, renderCamPos, target, [0, 1, 0]);
             mat4Multiply(viewProjMat, projMat, viewMat);
             mat4Invert(invViewProjMat, viewProjMat);
-            this.lastInvViewProj.set(invViewProjMat);
-            this.lastRenderCamPos = [renderCamPos[0], renderCamPos[1], renderCamPos[2]];
+            if (!isPhotoCapture) {
+                this.lastInvViewProj.set(invViewProjMat);
+                this.lastRenderCamPos = [renderCamPos[0], renderCamPos[1], renderCamPos[2]];
+            }
 
             let drawCalls = 0;
 
@@ -6613,6 +7389,12 @@ export class MayHenVirtualVenueViewer {
                         this._drawSkinnedHumanAvatar(w.avatarId, w.animState, w.x, w.y, w.z, w.yaw);
                     }
                 }
+                if (this.venueServiceNpcs) {
+                    for (const svc of this.venueServiceNpcs) {
+                        if (svc.visible === false) continue;
+                        this._drawSkinnedHumanAvatar(svc.avatarId, svc.animState, svc.x, svc.y, svc.z, svc.yaw);
+                    }
+                }
             }
 
             // ===== PASS 2: CAMERA & PROCEDURAL 360° ATMOSPHERIC SKY DOME =====
@@ -6695,8 +7477,8 @@ export class MayHenVirtualVenueViewer {
                 }
             }
 
-            // Render 3D Photorealistic 67-Bone Remote Avatars (+ Local Avatar in TPV) & project nameplates
-            drawCalls += this._renderRemoteAvatarsAndLabels(viewProjMat, now / 1000);
+            // Render 3D Photorealistic 67-Bone Remote Avatars (+ Local Avatar in TPV/Photobooth) & project nameplates/actions
+            drawCalls += this._renderRemoteAvatarsAndLabels(viewProjMat, now / 1000, { isPhotoCapture });
 
             if (blendQueue.length > 0 || this.dynamicMonograms.length > 0) {
                 gl.enable(gl.BLEND);
@@ -6773,6 +7555,11 @@ export class MayHenVirtualVenueViewer {
                 gl.uniform1f(this.compUniforms.u_bloomStrength, bloomAmp);
                 gl.drawArrays(gl.TRIANGLES, 0, 3);
                 drawCalls += 5;
+            }
+
+            // Synchronous single-frame DSLR Photobooth capture while WebGL backbuffer is fresh & bloomed!
+            if (isPhotoCapture) {
+                this._finalizePhotoboothCapture(captureReq);
             }
 
             this._renderMinimap();

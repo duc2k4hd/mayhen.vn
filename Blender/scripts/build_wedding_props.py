@@ -170,7 +170,120 @@ def build_serving_tray():
     print(f"[PROP] serving_tray.glb -> {os.path.getsize(out_path)/1024:.1f} KB")
 
 
+def build_pro_dslr_camera():
+    """
+    Professional Full-Frame Wedding DSLR Camera + 70-200mm Telephoto Lens + Top Speedlight Flash!
+    Origin (0, 0, 0) sits at center of camera body.
+    Lens aims toward -Y in Blender (+Z in glTF, character forward!), +Z is Up in Blender (+Y in glTF).
+    """
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bm = bmesh.new()
+
+    m_body = _mat("Cam_MagnesiumBlack", (0.028, 0.028, 0.032, 1.0), metallic=0.35, roughness=0.34)
+    m_grip = _mat("Cam_RubberGrip", (0.018, 0.018, 0.020, 1.0), metallic=0.02, roughness=0.72)
+    m_metal = _mat("Cam_BrushedMetal", (0.72, 0.74, 0.78, 1.0), metallic=0.92, roughness=0.20)
+    m_red_ring = _mat("Cam_RedLRing", (0.86, 0.08, 0.08, 1.0), metallic=0.45, roughness=0.22, emission_rgb=(0.65, 0.06, 0.06), emission_strength=0.22)
+    m_glass = _mat("Cam_LensSapphire", (0.04, 0.12, 0.28, 1.0), metallic=0.65, roughness=0.05, emission_rgb=(0.08, 0.22, 0.45), emission_strength=0.28)
+    m_flash = _mat("Cam_SpeedlightDiffuser", (0.98, 0.96, 0.90, 1.0), metallic=0.05, roughness=0.14, emission_rgb=(1.0, 0.97, 0.88), emission_strength=0.75)
+    m_lcd = _mat("Cam_RearLcd", (0.14, 0.20, 0.28, 1.0), metallic=0.10, roughness=0.12, emission_rgb=(0.24, 0.36, 0.50), emission_strength=0.42)
+    mats = [m_body, m_grip, m_metal, m_red_ring, m_glass, m_flash, m_lcd]
+
+    # 1. Main Full-Frame DSLR Body + Ergonomic Right-Hand Grip (Blender -X is photographer's right!)
+    _box(bm, 0.154, 0.068, 0.116, 0.0, 0.0, 0.0, 0)
+    # Right-hand vertical grip bulge + silver mode dial + red-ring shutter button
+    _box(bm, 0.038, 0.082, 0.114, -0.064, -0.012, -0.002, 1)
+    _cyl(bm, 0.013, 0.013, 0.014, 16, -0.052, -0.022, 0.064, 2)
+    _cyl(bm, 0.009, 0.009, 0.009, 14, -0.062, -0.032, 0.064, 3)
+    # Left mode dial
+    _cyl(bm, 0.014, 0.014, 0.015, 16, 0.048, -0.004, 0.064, 2)
+
+    # 2. Pentaprism Viewfinder Housing + Eyepiece (+Y rear toward eye!)
+    _box(bm, 0.064, 0.064, 0.034, 0.0, 0.002, 0.070, 0)
+    _box(bm, 0.032, 0.022, 0.024, 0.0, 0.038, 0.066, 1)
+    # Glowing rear LCD monitor facing photographer (+Y)
+    _box(bm, 0.082, 0.006, 0.058, 0.008, 0.035, -0.012, 6)
+
+    # 3. Hot-Shoe Mounted Pro Speedlight Flash Unit on top of pentaprism!
+    _box(bm, 0.038, 0.032, 0.012, 0.0, 0.002, 0.092, 2)
+    _box(bm, 0.056, 0.046, 0.072, 0.0, 0.000, 0.132, 0)
+    _box(bm, 0.068, 0.058, 0.044, 0.0, -0.018, 0.184, 0)
+    # Glowing frosted white flash diffuser window pointing straight forward (-Y)!
+    _box(bm, 0.058, 0.010, 0.034, 0.0, -0.048, 0.184, 5)
+
+    # 4. Pro 70-200mm Telephoto Lens Barrel along -Y (rotate cylinders +90° around X!)
+    def _lens_cyl(r1, r2, length, y_center, mat_i, segs=24, cap=True):
+        ret = bmesh.ops.create_cone(
+            bm, cap_ends=cap, cap_tris=False, segments=segs,
+            radius1=r1, radius2=r2, depth=length,
+            matrix=Matrix.Translation((0.0, y_center, -0.004)) @ Matrix.Rotation(math.pi * 0.5, 4, "X")
+        )
+        for v in ret["verts"]:
+            for f in v.link_faces:
+                f.material_index = mat_i
+
+    _lens_cyl(0.042, 0.042, 0.018, -0.040, 2)  # Chrome lens mount ring
+    _lens_cyl(0.040, 0.042, 0.052, -0.074, 0)  # Rear lens barrel
+    _lens_cyl(0.043, 0.043, 0.038, -0.118, 1)  # Ribbed zoom grip ring
+    _lens_cyl(0.042, 0.045, 0.034, -0.152, 0)  # Mid lens barrel
+    _lens_cyl(0.047, 0.047, 0.010, -0.172, 3)  # Iconic Red Luxury L-Series Ring!
+    _lens_cyl(0.046, 0.052, 0.038, -0.194, 1, cap=False)  # Open Hollow Flared Lens Hood!
+    _lens_cyl(0.039, 0.039, 0.008, -0.179, 4)  # Deep Sapphire Front Optical Glass Element (visible inside hood!)
+    _lens_cyl(0.016, 0.016, 0.004, -0.184, 5)  # Subtle Optical Glass Specular Reflection Core
+
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    mesh = bpy.data.meshes.new("ProWeddingDSLR")
+    bm.to_mesh(mesh)
+    bm.free()
+    for m in mats:
+        mesh.materials.append(m)
+    obj = bpy.data.objects.new("ProWeddingDSLR", mesh)
+    bpy.context.collection.objects.link(obj)
+    out_path = os.path.join(OUT_PROPS, "pro_dslr_camera.glb")
+    bpy.ops.export_scene.gltf(filepath=out_path, export_format="GLB", export_yup=True)
+    print(f"[PROP] pro_dslr_camera.glb -> {os.path.getsize(out_path)/1024:.1f} KB")
+
+
+def build_wireless_mic():
+    """
+    Luxury Stage Wireless Microphone for Ceremony MC!
+    Origin (0, 0, 0) at hand grip center, capsule top along +Z (Blender) -> +Y (glTF).
+    """
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bm = bmesh.new()
+
+    m_handle = _mat("Mic_Obsidian", (0.032, 0.032, 0.038, 1.0), metallic=0.45, roughness=0.28)
+    m_gold = _mat("Mic_GoldRing", (0.94, 0.78, 0.34, 1.0), metallic=0.92, roughness=0.16)
+    m_grille = _mat("Mic_SilverMesh", (0.86, 0.87, 0.90, 1.0), metallic=0.95, roughness=0.22)
+    m_led = _mat("Mic_PowerLed", (0.12, 0.95, 0.45, 1.0), metallic=0.10, roughness=0.15, emission_rgb=(0.14, 0.98, 0.48), emission_strength=1.5)
+    mats = [m_handle, m_gold, m_grille, m_led]
+
+    _cyl(bm, 0.015, 0.018, 0.19, 18, 0.0, 0.0, 0.0, 0)
+    _cyl(bm, 0.019, 0.019, 0.012, 18, 0.0, 0.0, 0.088, 1)
+    _cyl(bm, 0.016, 0.016, 0.010, 18, 0.0, 0.0, -0.092, 1)
+    _box(bm, 0.008, 0.006, 0.014, 0.0, -0.018, 0.020, 3)
+    # Rounded capsule grille sphere
+    cap = bmesh.ops.create_uvsphere(bm, u_segments=18, v_segments=12, radius=0.027, matrix=Matrix.Translation((0.0, 0.0, 0.118)))
+    for v in cap["verts"]:
+        for f in v.link_faces:
+            f.material_index = 2
+    _cyl(bm, 0.0275, 0.0275, 0.006, 18, 0.0, 0.0, 0.118, 1)
+
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    mesh = bpy.data.meshes.new("WirelessStageMic")
+    bm.to_mesh(mesh)
+    bm.free()
+    for m in mats:
+        mesh.materials.append(m)
+    obj = bpy.data.objects.new("WirelessStageMic", mesh)
+    bpy.context.collection.objects.link(obj)
+    out_path = os.path.join(OUT_PROPS, "wireless_mic.glb")
+    bpy.ops.export_scene.gltf(filepath=out_path, export_format="GLB", export_yup=True)
+    print(f"[PROP] wireless_mic.glb -> {os.path.getsize(out_path)/1024:.1f} KB")
+
+
 if __name__ == "__main__":
     build_dj_booth()
     build_serving_tray()
-    print("[DONE PROPS] DJ Booth & Banquet Serving Tray built!")
+    build_pro_dslr_camera()
+    build_wireless_mic()
+    print("[DONE PROPS] DJ Booth, Serving Tray, Pro DSLR Camera & Wireless Mic built!")

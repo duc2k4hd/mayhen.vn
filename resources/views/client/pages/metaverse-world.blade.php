@@ -432,6 +432,55 @@
             </div>
         </div>
 
+        {{-- Contextual Photobooth Pose Bar (Only appears while standing in front of the DSLR lens!) --}}
+        <div class="mayhen_mv_photobooth_bar" data-mv-photobooth-bar hidden role="region" aria-label="Điều khiển chụp ảnh Photobooth">
+            <span class="mayhen_mv_photobooth_count" data-mv-photobooth-count>📸 Trong khung hình: 1 người</span>
+            <button type="button" class="mayhen_mv_pb_btn mayhen_mv_pb_btn--primary" data-mv-pb-snap>📸 Chụp Ngay</button>
+            <button type="button" class="mayhen_mv_pb_btn" data-mv-pb-timer>⏱️ Hẹn 3s</button>
+            <button type="button" class="mayhen_mv_pb_btn" data-mv-pb-pose>🧍 Chỉnh Góc Đứng</button>
+        </div>
+
+        {{-- Studio Camera Speedlight Flash & 3-2-1 Countdown Overlay --}}
+        <div class="mayhen_mv_photo_flash" data-mv-photo-flash hidden aria-hidden="true"></div>
+        <div class="mayhen_mv_photo_countdown" data-mv-photo-countdown hidden aria-live="assertive">3</div>
+
+        {{-- Captured 3D Photobooth Photo Preview & Save Confirmation Modal --}}
+        <div class="mayhen_mv_album_modal" data-mv-photo-modal hidden role="dialog" aria-modal="true" aria-label="Xem trước ảnh kỷ niệm Photobooth 3D">
+            <div class="mayhen_mv_photo_card">
+                <div class="mayhen_mv_drawer_head">
+                    <h3>📸 Ảnh Kỷ Niệm Photobooth 3D</h3>
+                    <button type="button" class="mayhen_mv_drawer_close" data-mv-photo-close aria-label="Đóng">&times;</button>
+                </div>
+                <div class="mayhen_mv_photo_preview_wrap">
+                    <img class="mayhen_mv_photo_preview_img" data-mv-photo-preview alt="Ảnh chụp từ ống kính Photobooth 3D">
+                </div>
+                <p class="mayhen_mv_photo_prompt" data-mv-photo-prompt>Bạn có muốn lưu bức ảnh kỷ niệm này về máy tính hoặc điện thoại không?</p>
+                <div class="mayhen_mv_photo_actions">
+                    <button type="button" class="mayhen_mv_btn mayhen_mv_btn--primary" data-mv-photo-save>💾 Lưu Ảnh Về Máy</button>
+                    <button type="button" class="mayhen_mv_btn mayhen_mv_btn--gold" data-mv-photo-retake>📸 Chụp Lại (3s)</button>
+                    <button type="button" class="mayhen_mv_btn mayhen_mv_btn--ghost" data-mv-photo-discard>Không Lưu</button>
+                </div>
+            </div>
+        </div>
+
+        {{-- Clean Reusable NPC Story, Menu & Wedding Guide Dialog --}}
+        <div class="mayhen_mv_album_modal" data-mv-npc-dialog hidden role="dialog" aria-modal="true" aria-label="Thông tin từ nhân vật lễ cưới">
+            <div class="mayhen_mv_npc_card">
+                <div class="mayhen_mv_drawer_head">
+                    <div class="mayhen_mv_npc_head_info">
+                        <img class="mayhen_mv_npc_avatar" data-mv-npc-avatar alt="" width="48" height="48">
+                        <div>
+                            <h3 data-mv-npc-title>Nhân Vật Lễ Cưới</h3>
+                            <small class="mayhen_mv_npc_sub" data-mv-npc-sub></small>
+                        </div>
+                    </div>
+                    <button type="button" class="mayhen_mv_drawer_close" data-mv-npc-close aria-label="Đóng">&times;</button>
+                </div>
+                <div class="mayhen_mv_npc_body" data-mv-npc-body></div>
+                <div class="mayhen_mv_npc_footer" data-mv-npc-footer></div>
+            </div>
+        </div>
+
         {{-- Toast Notifications --}}
         <div class="mayhen_mv_world_toast" data-mv-world-toast hidden role="status" aria-live="polite"></div>
     </section>
