@@ -12,42 +12,62 @@ document.addEventListener('DOMContentLoaded', () => {
      * ===================================================================== */
     const stage3d = document.getElementById('mayhenEvent3dStage');
     const sheetElMetric = document.getElementById('mayhenEventStationerySheet');
+    const pageRootEl = document.getElementById('mayhenEventPreviewRoot');
+    const floatingToastEl = document.getElementById('mayhenEventFloatingToast');
     let envelopeAnimEndTimer = null;
     let envelopeClosePhaseTimer = null;
+    let floatingToastTimer = null;
+    let metricsRafId = null;
 
-    function syncEnvelopeStageMetrics() {
+    function showFloatingToast(msg) {
+        if (!floatingToastEl || !msg) return;
+        floatingToastEl.textContent = msg;
+        floatingToastEl.classList.add('is-visible');
+        if (floatingToastTimer) window.clearTimeout(floatingToastTimer);
+        floatingToastTimer = window.setTimeout(() => {
+            floatingToastEl.classList.remove('is-visible');
+            floatingToastTimer = null;
+        }, 2400);
+    }
+
+    function syncEnvelopeStageMetricsNow() {
+        metricsRafId = null;
         if (!stage3d || !sheetElMetric) return;
 
         const isMobile = window.innerWidth <= 580
             || stage3d.closest('.mayhen_event_studio_viewport_frame')?.getAttribute('data-viewport') === 'mobile';
 
-        const envW = isMobile ? 344 : 510;
-        const envH = isMobile ? 232 : 336;
-        const envClosedY = isMobile ? 120 : 146;
-        const envOpenY = isMobile ? 162 : 204;
-        const envPullY = isMobile ? 198 : 254;
-        const restScale = isMobile ? 1.07 : 1.06;
-        const restCardY = isMobile ? 12 : 16;
-        const bottomPeek = isMobile ? 38 : 44;
-        const minStageH = isMobile ? 482 : 585;
+        const stageWidth = stage3d.clientWidth || window.innerWidth;
+        const envW = isMobile ? Math.min(stageWidth + 4, 382) : 500;
+        const envH = isMobile ? Math.round(envW * 0.625) : 326;
+        const envClosedY = isMobile ? 128 : 146;
+        const envOpenY = isMobile ? 168 : 204;
+        const envPullY = isMobile ? 202 : 254;
+        const restScale = isMobile ? 1.02 : 1.04;
+        const restCardY = isMobile ? 40 : 14;
+        const bottomPeek = isMobile ? 16 : 24;
+        const minStageH = isMobile ? 496 : 566;
 
-        const cardW = sheetElMetric.offsetWidth || (isMobile ? 296 : 386);
-        const cardH = sheetElMetric.offsetHeight || (isMobile ? 432 : 525);
+        const cardW = sheetElMetric.offsetWidth || (isMobile ? Math.min(window.innerWidth - 20, 372) : 396);
+        const cardH = sheetElMetric.offsetHeight || (isMobile ? 446 : 528);
 
         const targetStageH = Math.max(minStageH, cardH + restCardY + bottomPeek);
-        const targetEnvRestY = targetStageH - 2;
+        const targetEnvRestY = Math.round(cardH + restCardY + 4);
 
-        const insideScale = Math.min(isMobile ? 0.69 : 0.73, (envW - 44) / Math.max(1, cardH));
-        const pullScale = Math.min(insideScale + 0.04, (envW - 30) / Math.max(1, cardH));
+        const insideScale = Math.min(isMobile ? 0.66 : 0.72, (envW - 40) / Math.max(1, cardH));
+        const pullScale = Math.min(insideScale + 0.05, (envW - 24) / Math.max(1, cardH));
 
         const cardInsideY = (envClosedY + envH / 2) - (cardH / 2);
         const cardOpenY = (envOpenY + envH / 2) - (cardH / 2);
-        const cardPullCenterY = envPullY + 26 - (cardW * pullScale) / 2;
+        const cardPullCenterY = envPullY + 24 - (cardW * pullScale) / 2;
         const cardPullY = cardPullCenterY - (cardH / 2);
 
         stage3d.style.setProperty('--mh-stage-h', `${targetStageH}px`);
+        stage3d.style.setProperty('--mh-env-w', `${envW}px`);
+        stage3d.style.setProperty('--mh-env-h', `${envH}px`);
         stage3d.style.setProperty('--mh-env-rest-scale', restScale.toFixed(2));
         stage3d.style.setProperty('--mh-env-y-rest', `${targetEnvRestY}px`);
+        stage3d.style.setProperty('--mh-card-y-rest', `${restCardY}px`);
         stage3d.style.setProperty('--mh-card-inside-scale', insideScale.toFixed(3));
         stage3d.style.setProperty('--mh-card-pull-scale', pullScale.toFixed(3));
         stage3d.style.setProperty('--mh-card-y-inside', `${cardInsideY.toFixed(1)}px`);
@@ -55,12 +75,62 @@ document.addEventListener('DOMContentLoaded', () => {
         stage3d.style.setProperty('--mh-card-y-pull', `${cardPullY.toFixed(1)}px`);
     }
 
-    syncEnvelopeStageMetrics();
-    window.addEventListener('resize', syncEnvelopeStageMetrics);
+    function syncEnvelopeStageMetrics() {
+        if (metricsRafId) return;
+        metricsRafId = window.requestAnimationFrame(syncEnvelopeStageMetricsNow);
+    }
+
+    syncEnvelopeStageMetricsNow();
+    window.addEventListener('resize', syncEnvelopeStageMetrics, { passive: true });
 
     if (typeof ResizeObserver !== 'undefined' && sheetElMetric) {
         const sheetObserver = new ResizeObserver(() => syncEnvelopeStageMetrics());
         sheetObserver.observe(sheetElMetric);
+    }
+
+    // Sinh hạt không khí (hoa mai/đào/sao vàng/bông tuyết) 100% GPU theo chủ đề sự kiện
+    const ambientLayer = document.getElementById('mayhenEventAmbientLayer');
+    if (ambientLayer && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const motif = (pageRootEl?.getAttribute('data-event-motif') || '').toLowerCase();
+        const isFestive = motif.includes('tet') || motif.includes('lunar') || motif.includes('elder');
+        const isWinter = motif.includes('christmas') || motif.includes('holly') || motif.includes('woodland');
+        const isSpace = motif.includes('moon') || motif.includes('space') || motif.includes('graduation');
+
+        const palette = isFestive
+            ? ['#E57373', '#FFD54F', '#F48FB1', '#D84315']
+            : isWinter
+                ? ['#FFFFFF', '#E3F2FD', '#C8E6C9', '#FFE082']
+                : isSpace
+                    ? ['#FFE082', '#FFF8E1', '#90CAF9', '#CFA860']
+                    : ['#CFA860', '#E8B4B8', '#F3D19C', '#D4A373'];
+
+        const count = window.innerWidth <= 580 ? 10 : 14;
+        for (let i = 0; i < count; i += 1) {
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            svg.setAttribute('viewBox', '0 0 24 24');
+            svg.setAttribute('class', 'mayhen_event_ambient_particle');
+            const sz = 10 + (i % 4) * 3;
+            svg.setAttribute('width', String(sz));
+            svg.setAttribute('height', String(sz));
+            svg.style.left = `${(i * 9.1 + 3) % 94}%`;
+            svg.style.setProperty('--mh-p-dur', `${12 + (i % 5) * 2.4}s`);
+            svg.style.setProperty('--mh-p-delay', `${(i % 7) * -2.1}s`);
+            svg.style.setProperty('--mh-p-sway', `${i % 2 === 0 ? 24 : -22}px`);
+            svg.style.setProperty('--mh-p-opacity', isWinter ? '0.82' : '0.68');
+            svg.style.color = palette[i % palette.length];
+
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            path.setAttribute('fill', 'currentColor');
+            if (isSpace || i % 3 === 0) {
+                path.setAttribute('d', 'M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2L12 2z');
+            } else if (isWinter) {
+                path.setAttribute('d', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z');
+            } else {
+                path.setAttribute('d', 'M12 3c2.4 3.4 4.5 6.4 4.5 9.6A4.5 4.5 0 0 1 12 17.5a4.5 4.5 0 0 1-4.5-4.9C7.5 9.4 9.6 6.4 12 3z');
+            }
+            svg.appendChild(path);
+            ambientLayer.appendChild(svg);
+        }
     }
 
     function clearEnvelopeTimers() {
@@ -76,18 +146,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function startExtractionRun() {
         if (!stage3d) return;
-        syncEnvelopeStageMetrics();
+        syncEnvelopeStageMetricsNow();
         stage3d.classList.remove('is-sealed', 'is-replay-resetting', 'is-extracted', 'is-playing-extract', 'is-envelope-hidden');
-        // Force reflow để CSS Animation chạy lại chuẩn xác từ frame 0%
-        void stage3d.offsetWidth;
-        stage3d.classList.add('is-playing-extract');
-
-        envelopeAnimEndTimer = window.setTimeout(() => {
+        window.requestAnimationFrame(() => {
             if (!stage3d) return;
-            stage3d.classList.remove('is-playing-extract');
-            stage3d.classList.add('is-extracted');
-            envelopeAnimEndTimer = null;
-        }, 2560);
+            stage3d.classList.add('is-playing-extract');
+            envelopeAnimEndTimer = window.setTimeout(() => {
+                if (!stage3d) return;
+                stage3d.classList.remove('is-playing-extract');
+                stage3d.classList.add('is-extracted');
+                envelopeAnimEndTimer = null;
+            }, 2360);
+        });
     }
 
     function playEnvelopeExtractionAnimation(needResetFade = true) {
@@ -101,17 +171,17 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        // Nếu đang ở trạng thái mở (.is-extracted) và bấm Replay: mờ nhẹ 160ms về đúng phong bì đóng kín sạch sẽ rồi bật mở mượt mà y hệt Video mẫu
         if (needResetFade && stage3d.classList.contains('is-extracted')) {
             stage3d.classList.add('is-replay-resetting');
 
             envelopeClosePhaseTimer = window.setTimeout(() => {
                 if (!stage3d) return;
-                syncEnvelopeStageMetrics();
+                syncEnvelopeStageMetricsNow();
                 stage3d.classList.remove('is-playing-extract', 'is-extracted', 'is-envelope-hidden');
                 stage3d.classList.add('is-sealed');
-                void stage3d.offsetWidth;
-                stage3d.classList.remove('is-replay-resetting');
+                window.requestAnimationFrame(() => {
+                    stage3d.classList.remove('is-replay-resetting');
+                });
 
                 envelopeClosePhaseTimer = window.setTimeout(() => {
                     envelopeClosePhaseTimer = null;
@@ -124,12 +194,12 @@ document.addEventListener('DOMContentLoaded', () => {
         startExtractionRun();
     }
 
-    // Trang xem thiệp / link công khai: khởi đầu đang đóng kín (.is-sealed), tự động mở nắp & rút thiệp sau 140ms
+    // Trang xem thiệp / link công khai: khởi đầu đóng kín (.is-sealed), tự động mở nắp & rút thiệp sau 160ms
     if (stage3d && !document.getElementById('mayhenEventStudioForm') && stage3d.dataset.initialState === 'is-sealed') {
         envelopeClosePhaseTimer = window.setTimeout(() => {
             envelopeClosePhaseTimer = null;
             playEnvelopeExtractionAnimation(false);
-        }, 140);
+        }, 160);
     }
 
     document.querySelectorAll('[data-event-toggle-envelope]').forEach((btn) => {
@@ -138,14 +208,95 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Mở / đóng Popup RSVP, Popup Lì xì VietQR & Popup Đổi mẫu nhanh
+    // Nút bật/tắt hiệu ứng hạt bay (Ambient Particles)
+    document.querySelectorAll('[data-event-toggle-ambient]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            if (!pageRootEl) return;
+            const isOff = pageRootEl.classList.toggle('is-ambient-off');
+            btn.classList.toggle('is-active', !isOff);
+            btn.setAttribute('aria-pressed', String(!isOff));
+            showFloatingToast(isOff ? 'Đã tạm tắt hiệu ứng hoa rơi' : '✦ Đã bật hiệu ứng hoa rơi mượt mà');
+        });
+    });
+
+    // Nút bật/tắt chế độ Chữ Lớn (Aa) dễ đọc cho người lớn tuổi
+    document.querySelectorAll('[data-event-toggle-large-text]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            if (!pageRootEl) return;
+            const isLarge = pageRootEl.classList.toggle('is-large-text');
+            btn.classList.toggle('is-active', isLarge);
+            btn.setAttribute('aria-pressed', String(isLarge));
+            syncEnvelopeStageMetrics();
+            showFloatingToast(isLarge ? 'Aa Đã bật cỡ chữ lớn dễ đọc' : 'Aa Đã về cỡ chữ tiêu chuẩn');
+        });
+    });
+
+    // Nút Chia Sẻ / Sao Chép Link 1 chạm
+    async function copyTextSafely(text) {
+        try {
+            if (navigator.clipboard && window.isSecureContext) {
+                await navigator.clipboard.writeText(text);
+                return true;
+            }
+        } catch (_e) {}
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch (_e) {}
+        document.body.removeChild(ta);
+        return ok;
+    }
+
+    document.querySelectorAll('[data-event-share-card]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            const url = pageRootEl?.getAttribute('data-event-share-url') || window.location.href;
+            const title = pageRootEl?.getAttribute('data-event-share-title') || document.title;
+            if (navigator.share) {
+                try {
+                    await navigator.share({ title, url });
+                    return;
+                } catch (_e) {}
+            }
+            const copied = await copyTextSafely(url);
+            showFloatingToast(copied ? '✓ Đã sao chép đường dẫn thiệp để gửi Zalo!' : 'Không thể sao chép tự động, vui lòng chép từ thanh địa chỉ.');
+        });
+    });
+
+    // Nút Sao Chép Số Tài Khoản trong Popup Lì Xì / VietQR
+    document.querySelectorAll('[data-copy-event-bank]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            const stkEl = document.querySelector('#mayhenEventGiftPopup [data-event-sync="bank_account_number"]');
+            const stk = (stkEl?.textContent || '').trim();
+            if (!stk) return;
+            const ok = await copyTextSafely(stk);
+            const orig = btn.textContent;
+            btn.textContent = ok ? '✓ Đã Sao Chép STK!' : 'Vui lòng chép thủ công';
+            showFloatingToast(ok ? `✓ Đã sao chép số tài khoản ${stk}` : 'Không thể sao chép số tài khoản.');
+            window.setTimeout(() => {
+                btn.textContent = orig || 'Sao Chép Số Tài Khoản';
+            }, 2200);
+        });
+    });
+
+    // Mở / đóng Popup RSVP, Popup Lì xì VietQR & Popup Đổi mẫu nhanh (hỗ trợ click nền + phím Esc)
     const rsvpPopup = document.getElementById('mayhenEventRsvpPopup');
     const giftPopup = document.getElementById('mayhenEventGiftPopup');
     const switcherModal = document.getElementById('mayhenEventTemplateSwitcherModal');
+    const allPopups = [rsvpPopup, giftPopup, switcherModal].filter(Boolean);
+
+    function closeAllEventPopups() {
+        allPopups.forEach((m) => m.classList.remove('is-open'));
+    }
 
     document.querySelectorAll('[data-open-event-popup]').forEach((btn) => {
         btn.addEventListener('click', () => {
             const type = btn.getAttribute('data-open-event-popup');
+            closeAllEventPopups();
             if (type === 'rsvp' && rsvpPopup) rsvpPopup.classList.add('is-open');
             if (type === 'gift' && giftPopup) giftPopup.classList.add('is-open');
         });
@@ -154,17 +305,39 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnOpenSwitcher = document.getElementById('btnOpenTemplateSwitcherModal');
     if (btnOpenSwitcher && switcherModal) {
         btnOpenSwitcher.addEventListener('click', () => {
+            closeAllEventPopups();
             switcherModal.classList.add('is-open');
+            const searchIn = document.getElementById('evtSwitcherSearchInput');
+            if (searchIn) window.setTimeout(() => searchIn.focus(), 120);
         });
     }
 
     document.querySelectorAll('[data-close-event-popup]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-            rsvpPopup?.classList.remove('is-open');
-            giftPopup?.classList.remove('is-open');
-            switcherModal?.classList.remove('is-open');
+        btn.addEventListener('click', closeAllEventPopups);
+    });
+
+    allPopups.forEach((overlay) => {
+        overlay.addEventListener('click', (e) => {
+            if (e.target === overlay) closeAllEventPopups();
         });
     });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeAllEventPopups();
+    });
+
+    // Tìm kiếm tức thì không dấu trong Modal Đổi Mẫu Studio
+    const switcherSearch = document.getElementById('evtSwitcherSearchInput');
+    if (switcherSearch) {
+        const foldVn = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'd').toLowerCase();
+        switcherSearch.addEventListener('input', () => {
+            const q = foldVn(switcherSearch.value.trim());
+            document.querySelectorAll('#mayhenEventSwitcherGrid [data-switcher-search]').forEach((item) => {
+                const hay = foldVn(item.getAttribute('data-switcher-search'));
+                item.style.display = (!q || hay.includes(q)) ? '' : 'none';
+            });
+        });
+    }
 
     /* =====================================================================
      * 2. DEDICATED STANDALONE 6-TAB STUDIO & REALTIME STATIONERY SYNC
@@ -421,19 +594,32 @@ document.addEventListener('DOMContentLoaded', () => {
         { palette: 'ruby', env: 'crimson-red', liner: 'candy-stripe', border: 'candy-stripe', backdrop: 'silk-cream' },
     ];
     let comboIndex = 0;
+    function triggerMagicShuffle() {
+        const combo = curatedCombos[comboIndex % curatedCombos.length];
+        comboIndex += 1;
+        applyPalette(combo.palette);
+        applyEnvelopeColor(combo.env);
+        applyEnvelopeLiner(combo.liner);
+        applyCardBorder(combo.border);
+        applyBackdrop(combo.backdrop);
+        showStudioMessage('✦ Đã phối bộ Phong bì & Mặt thiệp hài hòa mới!');
+    }
     const btnMagicShuffle = document.getElementById('btnStudioMagicShuffle');
     if (btnMagicShuffle) {
-        btnMagicShuffle.addEventListener('click', () => {
-            const combo = curatedCombos[comboIndex % curatedCombos.length];
-            comboIndex += 1;
-            applyPalette(combo.palette);
-            applyEnvelopeColor(combo.env);
-            applyEnvelopeLiner(combo.liner);
-            applyCardBorder(combo.border);
-            applyBackdrop(combo.backdrop);
-            showStudioMessage('✦ Đã phối bộ Phong bì & Mặt thiệp hài hòa mới!');
-        });
+        btnMagicShuffle.addEventListener('click', triggerMagicShuffle);
     }
+    document.querySelectorAll('[data-trigger-magic-shuffle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            triggerMagicShuffle();
+            if (studioApp && window.innerWidth <= 980) {
+                studioApp.setAttribute('data-mobile-mode', 'stage');
+                document.querySelectorAll('[data-mobile-view-btn]').forEach((mb) => {
+                    mb.classList.toggle('is-active', mb.getAttribute('data-mobile-view-btn') === 'stage');
+                });
+                syncEnvelopeStageMetrics();
+            }
+        });
+    });
 
     // 9. Tải ảnh riêng lên mặt thiệp (Custom Photo Upload)
     const photoFileInput = document.getElementById('evtCustomPhotoFile');

@@ -14,16 +14,43 @@
      id="mayhenEvent3dStage"
      data-initial-state="{{ $initialStateClass }}">
 
-    {{-- Nút tròn Play/Replay (▷) bên trái tấm thiệp giống hệt 00:06 trong Video mẫu --}}
-    <button type="button"
-            class="mayhen_event_replay_circle_btn"
-            data-event-toggle-envelope
-            title="Xem lại hiệu ứng mở phong bì & rút thiệp"
-            aria-label="Xem lại hiệu ứng rút thiệp">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polygon points="6 4 20 12 6 20 6 4"></polygon>
-        </svg>
-    </button>
+    {{-- Nút tròn Play/Replay (▷) và dải thao tác nhanh trên sân khấu --}}
+    <div class="mayhen_event_stage_quick_rail" aria-label="Điều khiển nhanh sân khấu thiệp">
+        <button type="button"
+                class="mayhen_event_replay_circle_btn"
+                data-event-toggle-envelope
+                title="Xem lại hiệu ứng mở phong bì & rút thiệp"
+                aria-label="Xem lại hiệu ứng rút thiệp">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="6 4 20 12 6 20 6 4"></polygon>
+            </svg>
+            <span class="mayhen_event_rail_pill_text">Xem lại</span>
+        </button>
+
+        @if(! $isStudio)
+            <button type="button"
+                    class="mayhen_event_stage_mini_btn is-active"
+                    data-event-toggle-ambient
+                    aria-pressed="true"
+                    title="Bật hoặc tắt hiệu ứng hoa & ánh sao rơi"
+                    aria-label="Bật hoặc tắt hiệu ứng rơi">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/>
+                </svg>
+                <span class="mayhen_event_rail_pill_text">Hiệu ứng</span>
+            </button>
+
+            <button type="button"
+                    class="mayhen_event_stage_mini_btn"
+                    data-event-toggle-large-text
+                    aria-pressed="false"
+                    title="Phóng to cỡ chữ trên mặt thiệp cho dễ đọc"
+                    aria-label="Bật hoặc tắt chế độ chữ lớn">
+                <span class="mayhen_event_aa_glyph" aria-hidden="true">Aa</span>
+                <span class="mayhen_event_rail_pill_text">Chữ lớn</span>
+            </button>
+        @endif
+    </div>
 
     {{-- LỚP 1 (SAU CÙNG z:2): THÂN LƯNG PHONG BÌ + NỀN LÓT MIỆNG TÚI --}}
     <div class="mayhen_event_env_layer_back" id="mayhenEventStudioEnvelopeBack" aria-hidden="true">

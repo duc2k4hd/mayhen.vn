@@ -15,6 +15,25 @@
     --mh-env-flap: #7D1218;
 }
 
+.mayhen_event_card_page,
+.mayhen_event_card_page *,
+.mayhen_event_card_page *::before,
+.mayhen_event_card_page *::after,
+.mayhen_event_studio_app,
+.mayhen_event_studio_app *,
+.mayhen_event_studio_app *::before,
+.mayhen_event_studio_app *::after,
+.mayhen_event_modal_overlay,
+.mayhen_event_modal_overlay *,
+.mayhen_event_modal_overlay *::before,
+.mayhen_event_modal_overlay *::after,
+.mayhen_event_hub_wrapper,
+.mayhen_event_hub_wrapper *,
+.mayhen_event_hub_wrapper *::before,
+.mayhen_event_hub_wrapper *::after {
+    box-sizing: border-box;
+}
+
 /* ==========================================================================
    1. PALETTES & ENVELOPE COLORS & BACKDROPS
    ========================================================================== */
@@ -562,21 +581,109 @@
    6. SINGLE-SCREEN 1-PAGE CARD + 3D ENVELOPE EXTRACTION STAGE (CHUẨN VIDEO PAPERLESS POST)
    ========================================================================== */
 .mayhen_event_card_page {
-    min-height: 100vh;
+    position: relative;
+    min-height: 100dvh;
     color: var(--mh-evt-ink);
     font-family: var(--mayhen-font-sans, 'Inter', -apple-system, sans-serif);
-    padding-bottom: 24px;
-    transition: background 0.35s ease;
-    overflow-x: hidden;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    transition: background-color 0.35s ease;
+    overflow-x: clip;
     display: flex;
     flex-direction: column;
 }
 
+/* Lớp hạt / cánh hoa / ánh sao bay 60fps GPU theo chủ đề sự kiện */
+.mayhen_event_ambient_layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 3;
+    overflow: hidden;
+    transition: opacity 0.4s ease;
+}
+
+.mayhen_event_card_page.is-ambient-off .mayhen_event_ambient_layer {
+    opacity: 0;
+}
+
+.mayhen_event_ambient_particle {
+    position: absolute;
+    top: -28px;
+    will-change: transform, opacity;
+    opacity: 0;
+    animation: mayhenEventParticleDrift var(--mh-p-dur, 13s) linear var(--mh-p-delay, 0s) infinite;
+}
+
+@keyframes mayhenEventParticleDrift {
+    0% {
+        transform: translate3d(0, -10px, 0) rotate(0deg) scale(0.8);
+        opacity: 0;
+    }
+    12% {
+        opacity: var(--mh-p-opacity, 0.72);
+    }
+    50% {
+        transform: translate3d(var(--mh-p-sway, 26px), 52vh, 0) rotate(170deg) scale(1);
+        opacity: var(--mh-p-opacity, 0.65);
+    }
+    88% {
+        opacity: 0.45;
+    }
+    100% {
+        transform: translate3d(calc(var(--mh-p-sway, 26px) * -0.45), 106vh, 0) rotate(330deg) scale(0.82);
+        opacity: 0;
+    }
+}
+
+/* Toast nổi êm ái khi sao chép link / STK / đổi chế độ */
+.mayhen_event_floating_toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    z-index: 10020;
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: rgba(28, 25, 23, 0.94);
+    border: 1px solid rgba(207, 168, 96, 0.55);
+    color: #F4E2B8;
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
+    pointer-events: none;
+    opacity: 0;
+    transform: translate3d(-50%, 16px, 0) scale(0.95);
+    transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    max-width: calc(100vw - 28px);
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mayhen_event_floating_toast.is-visible {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0) scale(1);
+}
+
+@media (max-width: 640px) {
+    .mayhen_event_floating_toast {
+        top: calc(56px + env(safe-area-inset-top, 0px));
+        bottom: auto;
+        transform: translate3d(-50%, -14px, 0) scale(0.95);
+    }
+    .mayhen_event_floating_toast.is-visible {
+        transform: translate3d(-50%, 0, 0) scale(1);
+    }
+}
+
 .mayhen_event_single_stage_viewport {
+    position: relative;
+    z-index: 5;
     width: 100%;
     max-width: 820px;
     margin: auto;
-    padding: 20px 16px 26px;
+    padding: 16px 14px 20px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -585,12 +692,12 @@
 }
 
 .mayhen_event_toast_banner {
-    padding: 11px 18px;
+    padding: 10px 16px;
     border-radius: 999px;
     background: #E8F5E9;
     border: 1px solid #C8E6C9;
     color: #2E7D32;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
     font-size: 13px;
     font-weight: 600;
 }
@@ -607,173 +714,337 @@
     font-style: italic;
 }
 
+/* Topbar 1 hàng duy nhất, gọn và bám sát mép trên mọi màn hình */
 .mayhen_event_card_topbar {
     position: sticky;
     top: 0;
     z-index: 90;
-    background: rgba(255, 253, 249, 0.94);
-    backdrop-filter: blur(12px);
-    border-bottom: 1px solid #E8DFD2;
-    padding: 9px 18px;
+    height: 50px;
+    background: rgba(255, 253, 249, 0.9);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(207, 168, 96, 0.28);
+    padding: 0 12px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
+    gap: 8px;
+    flex-wrap: nowrap;
+}
+
+.mayhen_event_topbar_left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.mayhen_event_topbar_title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #2C2520;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mayhen_event_topbar_actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.mayhen_event_topbar_icon_btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 34px;
+    padding: 0 11px;
+    border-radius: 999px;
+    background: #FFFFFF;
+    border: 1px solid #DFD5C6;
+    color: #2C2520;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+}
+
+.mayhen_event_topbar_icon_btn:hover {
+    border-color: var(--mh-evt-primary);
+    color: var(--mh-evt-primary);
+    background: #FFF9F5;
+}
+
+.mayhen_event_topbar_icon_btn:active {
+    transform: scale(0.95);
+}
+
+.mayhen_event_topbar_cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    height: 34px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #2C2520 0%, #1C1917 100%);
+    border: 1px solid #CFA860;
+    color: #F4E2B8;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(28, 25, 23, 0.18);
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+}
+
+.mayhen_event_topbar_cta:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(28, 25, 23, 0.24);
+}
+
+.mayhen_event_topbar_cta:active {
+    transform: scale(0.96);
+}
+
+@media (max-width: 600px) {
+    .mayhen_event_card_topbar {
+        height: 48px;
+        padding: 0 8px;
+        gap: 6px;
+    }
+    .mayhen_event_topbar_icon_btn {
+        min-width: 34px;
+        padding: 0 9px;
+    }
+    .mayhen_event_topbar_back_label,
+    .mayhen_event_topbar_btn_text,
+    .mayhen_event_topbar_cta_ext {
+        display: none;
+    }
+    .mayhen_event_topbar_cta {
+        padding: 0 12px;
+        font-size: 11.5px;
+    }
+    .mayhen_event_single_stage_viewport {
+        padding: 8px 10px 14px;
+    }
 }
 
 /* ==========================================================================
-   SÂN KHẤU 3D VẬT LÝ CHUẨN PAPERLESS POST (4 LỚP ĐỘC LẬP & XOAY THIỆP NGANG -> ĐỨNG)
-   1. Back Wall (z:2) -> 2. Flap 2 mặt 3D (z:20 đóng -> z:3 mở)
-   3. Card xoay -90deg trong túi (z:6) -> xoay 0deg (z:14) -> 4. Front V-Pocket (z:10 -> z:4)
+   SÂN KHẤU 3D VẬT LÝ 60FPS GPU — 4 LỚP ĐỘC LẬP & XOAY THIỆP NGANG -> ĐỨNG
    ========================================================================== */
 .mayhen_event_3d_stage {
-    --mh-stage-h: 585px;
-    --mh-card-w: 386px;
-    --mh-card-h: 525px;
-    --mh-env-w: 510px;
-    --mh-env-h: 336px;
-    --mh-flap-h: 256px;
-    --mh-env-rest-scale: 1.06;
+    --mh-stage-h: 590px;
+    --mh-card-w: 396px;
+    --mh-card-h: 528px;
+    --mh-env-w: 500px;
+    --mh-env-h: 326px;
+    --mh-flap-h: 246px;
+    --mh-env-rest-scale: 1.04;
 
     --mh-env-y-closed: 146px;
     --mh-env-y-open: 204px;
     --mh-env-y-pull: 254px;
-    --mh-env-y-rest: 583px;
+    --mh-env-y-rest: 540px;
 
     --mh-card-y-inside: 52px;
     --mh-card-y-open: 110px;
-    --mh-card-y-pull: -98px;
-    --mh-card-y-hover: -24px;
-    --mh-card-y-rest: 16px;
-    --mh-card-inside-scale: 0.73;
+    --mh-card-y-pull: -92px;
+    --mh-card-y-hover: -20px;
+    --mh-card-y-rest: 14px;
+    --mh-card-inside-scale: 0.72;
     --mh-card-pull-scale: 0.77;
 
     position: relative;
     width: 100%;
     max-width: 560px;
     height: var(--mh-stage-h);
-    margin: 6px auto 12px;
-    clip-path: inset(-480px -240px 0px -240px);
+    margin: 4px auto 12px;
+    overflow: visible;
+    transition: opacity 0.22s ease;
 }
 
 @media (max-width: 580px) {
     .mayhen_event_3d_stage {
-        --mh-stage-h: 482px;
-        --mh-card-w: 296px;
-        --mh-card-h: 432px;
-        --mh-env-w: 344px;
-        --mh-env-h: 232px;
+        --mh-stage-h: 504px;
+        --mh-card-w: min(calc(100vw - 20px), 372px);
+        --mh-card-h: 442px;
+        --mh-env-w: min(calc(100vw - 12px), 382px);
+        --mh-env-h: 238px;
         --mh-flap-h: 192px;
-        --mh-env-rest-scale: 1.07;
+        --mh-env-rest-scale: 1.02;
 
-        --mh-env-y-closed: 120px;
-        --mh-env-y-open: 162px;
+        --mh-env-y-closed: 126px;
+        --mh-env-y-open: 164px;
         --mh-env-y-pull: 198px;
-        --mh-env-y-rest: 480px;
+        --mh-env-y-rest: 482px;
 
-        --mh-card-y-inside: 20px;
-        --mh-card-y-open: 62px;
-        --mh-card-y-pull: -78px;
-        --mh-card-y-hover: -18px;
-        --mh-card-y-rest: 12px;
-        --mh-card-inside-scale: 0.69;
-        --mh-card-pull-scale: 0.73;
+        --mh-card-y-inside: 26px;
+        --mh-card-y-open: 64px;
+        --mh-card-y-pull: -66px;
+        --mh-card-y-hover: -10px;
+        --mh-card-y-rest: 40px;
+        --mh-card-inside-scale: 0.66;
+        --mh-card-pull-scale: 0.71;
+        margin: 2px auto 6px;
     }
 }
 
 .mayhen_event_studio_viewport_frame[data-viewport="mobile"] .mayhen_event_3d_stage {
-    --mh-stage-h: 482px;
-    --mh-card-w: 296px;
-    --mh-card-h: 432px;
-    --mh-env-w: 344px;
-    --mh-env-h: 232px;
-    --mh-flap-h: 192px;
-    --mh-env-rest-scale: 1.07;
+    --mh-stage-h: 510px;
+    --mh-card-w: 344px;
+    --mh-card-h: 438px;
+    --mh-env-w: 360px;
+    --mh-env-h: 230px;
+    --mh-flap-h: 186px;
+    --mh-env-rest-scale: 1.02;
 
-    --mh-env-y-closed: 120px;
-    --mh-env-y-open: 162px;
+    --mh-env-y-closed: 126px;
+    --mh-env-y-open: 164px;
     --mh-env-y-pull: 198px;
-    --mh-env-y-rest: 480px;
+    --mh-env-y-rest: 472px;
 
-    --mh-card-y-inside: 20px;
+    --mh-card-y-inside: 24px;
     --mh-card-y-open: 62px;
-    --mh-card-y-pull: -78px;
-    --mh-card-y-hover: -18px;
-    --mh-card-y-rest: 12px;
-    --mh-card-inside-scale: 0.69;
-    --mh-card-pull-scale: 0.73;
+    --mh-card-y-pull: -64px;
+    --mh-card-y-hover: -10px;
+    --mh-card-y-rest: 38px;
+    --mh-card-inside-scale: 0.66;
+    --mh-card-pull-scale: 0.71;
 }
 
-/* Nút tròn Replay (▷) nổi bên trái tấm thiệp giống hệt 00:06 trong Video 1 */
-.mayhen_event_replay_circle_btn {
+/* Cụm nút nhanh trên sân khấu (Desktop: xếp dọc bên trái thiệp | Mobile: thanh pill đối xứng ngay phía trên thiệp) */
+.mayhen_event_stage_quick_rail {
     position: absolute;
-    left: calc(50% - var(--mh-card-w) / 2 - 60px);
-    top: calc(var(--mh-card-y-rest) + var(--mh-card-h) * 0.48);
-    transform: translateY(-50%);
+    left: calc(50% - var(--mh-card-w) / 2 - 58px);
+    top: calc(var(--mh-card-y-rest) + 18px);
     z-index: 25;
-    width: 44px;
-    height: 44px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mayhen_event_replay_circle_btn,
+.mayhen_event_stage_mini_btn {
+    width: 42px;
+    height: 42px;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.94);
-    border: 1px solid rgba(28, 25, 23, 0.12);
-    color: #5C5349;
+    background: rgba(255, 253, 249, 0.94);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(207, 168, 96, 0.42);
+    color: #4A423B;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 5px;
     cursor: pointer;
-    box-shadow: 0 8px 22px rgba(28, 25, 23, 0.16);
-    transition: transform 0.22s ease, opacity 0.3s ease, background 0.2s ease, color 0.2s ease;
+    box-shadow: 0 6px 18px rgba(28, 25, 23, 0.14);
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    padding: 0;
 }
 
-.mayhen_event_replay_circle_btn:hover {
-    transform: translateY(-50%) scale(1.08);
+.mayhen_event_replay_circle_btn:hover,
+.mayhen_event_stage_mini_btn:hover {
+    transform: scale(1.07);
     background: #FFFFFF;
     color: var(--mh-evt-primary);
+    border-color: var(--mh-evt-primary);
 }
 
-.mayhen_event_3d_stage.is-sealed .mayhen_event_replay_circle_btn,
-.mayhen_event_3d_stage.is-playing-extract .mayhen_event_replay_circle_btn {
+.mayhen_event_replay_circle_btn:active,
+.mayhen_event_stage_mini_btn:active {
+    transform: scale(0.93);
+}
+
+.mayhen_event_stage_mini_btn.is-active {
+    background: var(--mh-evt-primary);
+    border-color: var(--mh-evt-primary);
+    color: #FFFDF9;
+}
+
+.mayhen_event_aa_glyph {
+    font-family: 'MayhenV3EditorialSerif', 'Playfair Display', Georgia, serif;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.mayhen_event_rail_pill_text {
+    display: none;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.mayhen_event_3d_stage.is-sealed .mayhen_event_stage_quick_rail,
+.mayhen_event_3d_stage.is-playing-extract .mayhen_event_stage_quick_rail {
     opacity: 0;
     pointer-events: none;
-    transform: translateY(-50%) scale(0.84);
+    transform: translate3d(0, -6px, 0) scale(0.92);
 }
 
 @media (max-width: 620px) {
-    .mayhen_event_replay_circle_btn {
-        left: 6px;
-        top: 12px;
-        transform: none;
-        width: 38px;
-        height: 38px;
+    .mayhen_event_stage_quick_rail {
+        left: 50%;
+        top: 2px;
+        transform: translate3d(-50%, 0, 0);
+        flex-direction: row;
+        justify-content: center;
+        gap: 6px;
+        width: max-content;
+        max-width: 100%;
     }
-    .mayhen_event_replay_circle_btn:hover {
-        transform: scale(1.06);
+    .mayhen_event_3d_stage.is-sealed .mayhen_event_stage_quick_rail,
+    .mayhen_event_3d_stage.is-playing-extract .mayhen_event_stage_quick_rail {
+        transform: translate3d(-50%, -6px, 0) scale(0.92);
     }
-    .mayhen_event_3d_stage.is-sealed .mayhen_event_replay_circle_btn,
-    .mayhen_event_3d_stage.is-playing-extract .mayhen_event_replay_circle_btn {
-        transform: scale(0.84);
+    .mayhen_event_replay_circle_btn,
+    .mayhen_event_stage_mini_btn {
+        width: auto;
+        height: 31px;
+        padding: 0 11px;
+        border-radius: 999px;
+        box-shadow: 0 4px 12px rgba(28, 25, 23, 0.1);
+    }
+    .mayhen_event_rail_pill_text {
+        display: inline;
     }
 }
 
 .mayhen_event_studio_viewport_frame .mayhen_event_card_page {
     min-height: auto;
-    padding-bottom: 22px;
+    padding-bottom: 18px;
 }
 
-.mayhen_event_studio_viewport_frame[data-viewport="mobile"] .mayhen_event_replay_circle_btn {
-    left: 6px;
-    top: 12px;
-    transform: none;
-    width: 38px;
-    height: 38px;
+.mayhen_event_studio_viewport_frame[data-viewport="mobile"] .mayhen_event_stage_quick_rail {
+    left: 50%;
+    top: 2px;
+    transform: translate3d(-50%, 0, 0);
+    flex-direction: row;
+    gap: 6px;
 }
-.mayhen_event_studio_viewport_frame[data-viewport="mobile"] .mayhen_event_3d_stage.is-sealed .mayhen_event_replay_circle_btn,
-.mayhen_event_studio_viewport_frame[data-viewport="mobile"] .mayhen_event_3d_stage.is-playing-extract .mayhen_event_replay_circle_btn {
-    transform: scale(0.84);
+.mayhen_event_studio_viewport_frame[data-viewport="mobile"] .mayhen_event_replay_circle_btn,
+.mayhen_event_studio_viewport_frame[data-viewport="mobile"] .mayhen_event_stage_mini_btn {
+    width: auto;
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 999px;
+}
+.mayhen_event_studio_viewport_frame[data-viewport="mobile"] .mayhen_event_rail_pill_text {
+    display: inline;
 }
 
-/* TỜ THIỆP 1 TRANG DUY NHẤT (STATIONERY CARD) */
+/* TỜ THIỆP 1 TRANG DUY NHẤT (STATIONERY CARD) — SAFE-ZONE CHỐNG ĐÈ TRANH SVG + ÁNH LỤA SHEEN */
 .mayhen_event_stationery_sheet {
     position: absolute;
     top: 0;
@@ -781,7 +1052,7 @@
     width: var(--mh-card-w);
     min-height: var(--mh-card-h);
     background: #FFFDF9;
-    padding: 50px 42px 54px;
+    padding: 60px 44px 62px;
     text-align: center;
     display: flex;
     flex-direction: column;
@@ -791,17 +1062,42 @@
     box-sizing: border-box;
     transform-origin: center center;
     will-change: transform;
-    box-shadow: 0 22px 54px rgba(18, 12, 10, 0.28), 0 4px 14px rgba(18, 12, 10, 0.14);
+    box-shadow: 0 22px 54px rgba(18, 12, 10, 0.24), 0 4px 14px rgba(18, 12, 10, 0.12);
+}
+
+/* Hiệu ứng ánh lụa lướt chéo mặt giấy khi thiệp hạ cánh (100% GPU transform) */
+.mayhen_event_stationery_sheet::after {
+    content: '';
+    position: absolute;
+    inset: -20% -60%;
+    background: linear-gradient(112deg, transparent 36%, rgba(255, 255, 255, 0.56) 50%, transparent 64%);
+    transform: translate3d(-120%, 0, 0);
+    pointer-events: none;
+    z-index: 4;
+    will-change: transform;
+}
+
+.mayhen_event_3d_stage.is-extracted .mayhen_event_stationery_sheet::after {
+    animation: mayhenEventPaperSheen 1.25s cubic-bezier(0.22, 1, 0.36, 1) 0.1s 1 forwards;
+}
+
+@keyframes mayhenEventPaperSheen {
+    0% {
+        transform: translate3d(-120%, 0, 0);
+    }
+    100% {
+        transform: translate3d(120%, 0, 0);
+    }
 }
 
 @media (max-width: 580px) {
     .mayhen_event_stationery_sheet {
-        padding: 38px 24px 42px;
+        padding: 62px 36px 58px;
     }
 }
 
 .mayhen_event_studio_viewport_frame[data-viewport="mobile"] .mayhen_event_stationery_sheet {
-    padding: 38px 24px 42px;
+    padding: 52px 34px 54px;
 }
 
 /* Lớp khung tranh minh họa sự kiện bao quanh 4 cạnh mặt thiệp */
@@ -810,6 +1106,16 @@
     inset: 0;
     z-index: 1;
     pointer-events: none;
+    will-change: transform;
+}
+
+.mayhen_event_3d_stage.is-extracted .mayhen_event_card_scene_layer {
+    animation: mayhenEventSceneBreathe 8s ease-in-out infinite;
+}
+
+@keyframes mayhenEventSceneBreathe {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.012); }
 }
 
 .mayhen_event_scene_svg {
@@ -818,18 +1124,59 @@
     display: block;
 }
 
-/* Nội dung chữ nằm gọn gàng ở trung tâm của tờ thiệp 1 trang */
+/* Nội dung chữ nằm gọn gàng trong vùng an toàn trung tâm, kèm hiệu ứng Cascade mượt mà */
 .mayhen_event_card_inner_content {
     position: relative;
     z-index: 2;
-    max-width: 274px;
+    width: 100%;
+    max-width: 286px;
     margin: 0 auto;
-    padding: 6px 8px;
-    border-radius: 24px;
-    background: radial-gradient(ellipse at center, rgba(255, 253, 249, 0.96) 55%, rgba(255, 253, 249, 0) 100%);
+    padding: 8px 6px;
+    border-radius: 20px;
+    background: radial-gradient(ellipse 68% 72% at 50% 50%, rgba(255, 253, 249, 0.94) 50%, rgba(255, 253, 249, 0.62) 78%, rgba(255, 253, 249, 0) 100%);
     display: flex;
     flex-direction: column;
     align-items: center;
+}
+
+.mayhen_event_3d_stage.is-extracted .mayhen_event_card_inner_content > * {
+    animation: mayhenEventContentCascade 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.mayhen_event_3d_stage.is-extracted .mayhen_event_card_inner_content > *:nth-child(1) { animation-delay: 0.04s; }
+.mayhen_event_3d_stage.is-extracted .mayhen_event_card_inner_content > *:nth-child(2) { animation-delay: 0.1s; }
+.mayhen_event_3d_stage.is-extracted .mayhen_event_card_inner_content > *:nth-child(3) { animation-delay: 0.15s; }
+.mayhen_event_3d_stage.is-extracted .mayhen_event_card_inner_content > *:nth-child(4) { animation-delay: 0.2s; }
+.mayhen_event_3d_stage.is-extracted .mayhen_event_card_inner_content > *:nth-child(5) { animation-delay: 0.25s; }
+.mayhen_event_3d_stage.is-extracted .mayhen_event_card_inner_content > *:nth-child(6) { animation-delay: 0.3s; }
+.mayhen_event_3d_stage.is-extracted .mayhen_event_card_inner_content > *:nth-child(7) { animation-delay: 0.36s; }
+
+@keyframes mayhenEventContentCascade {
+    0% {
+        opacity: 0;
+        transform: translate3d(0, 10px, 0);
+    }
+    100% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
+}
+
+/* Chế độ Chữ Lớn (Aa) dễ đọc cho người lớn tuổi */
+.mayhen_event_card_page.is-large-text .mayhen_event_host_heading {
+    font-size: clamp(25px, 6.2vw, 35px);
+}
+.mayhen_event_card_page.is-large-text .mayhen_event_message_body {
+    font-size: 15px;
+    line-height: 1.65;
+}
+.mayhen_event_card_page.is-large-text .mayhen_event_oncard_datetime {
+    font-size: 14px;
+}
+.mayhen_event_card_page.is-large-text .mayhen_event_oncard_venue {
+    font-size: 17px;
+}
+.mayhen_event_card_page.is-large-text .mayhen_event_oncard_address {
+    font-size: 13px;
 }
 
 /* Chạm trực tiếp vào chữ trên thiệp để sửa trong Studio */
@@ -979,14 +1326,18 @@
     opacity: 0;
 }
 
-/* Trạng thái nghỉ sau khi mở xong: Thiệp đứng chính giữa màn hình, phong bì hạ xuống chân lộ chóp nắp lót hoa văn */
+/* Trạng thái nghỉ sau khi mở xong: Thiệp đứng chính giữa màn hình tinh gọn, phong bì lùi dần êm ái không còn vết cắt ngang */
 .mayhen_event_3d_stage.is-extracted .mayhen_event_env_layer_back,
-.mayhen_event_3d_stage.is-extracted .mayhen_event_env_layer_flap,
-.mayhen_event_3d_stage.is-extracted .mayhen_event_env_layer_pocket {
-    transform: translate3d(-50%, var(--mh-env-y-rest), 0) scale(var(--mh-env-rest-scale, 1.06));
+.mayhen_event_3d_stage.is-extracted .mayhen_event_env_layer_pocket,
+.mayhen_event_3d_stage.is-extracted .mayhen_event_env_layer_flap {
+    transform: translate3d(-50%, var(--mh-env-y-rest), 0) scale(var(--mh-env-rest-scale, 1.04));
+    opacity: 0;
+    transition: opacity 0.4s ease;
+}
+.mayhen_event_3d_stage.is-extracted .mayhen_event_env_layer_flap {
+    z-index: 3;
 }
 .mayhen_event_3d_stage.is-extracted .mayhen_event_env_layer_back { z-index: 2; }
-.mayhen_event_3d_stage.is-extracted .mayhen_event_env_layer_flap { z-index: 3; }
 .mayhen_event_3d_stage.is-extracted .mayhen_event_env_layer_pocket { z-index: 4; }
 .mayhen_event_3d_stage.is-extracted .mayhen_event_3d_flap_pivot {
     transform: rotateX(180deg);
@@ -999,127 +1350,160 @@
 }
 
 /* ==========================================================================
-   KEYFRAMES 60FPS CHUẨN VIDEO MẪU (2.55s: ĐÓNG KÍN -> MỞ NẮP -> RÚT NGANG -> XOAY ĐỨNG & TỤT TÚI)
+   KEYFRAMES 60FPS 100% GPU COMPOSITED (CHỈ DÙNG transform & opacity — 0 GIẬT CỤC!)
    ========================================================================== */
 @keyframes mayhenPaperEnvelopeGlide {
-    0%, 8% {
-        transform: translate3d(-50%, var(--mh-env-y-closed), 0) scale(0.98);
+    0%, 7% {
+        transform: translate3d(-50%, var(--mh-env-y-closed), 0) scale(0.985);
+        opacity: 1;
     }
-    30% {
+    28% {
         transform: translate3d(-50%, var(--mh-env-y-open), 0) scale(1);
+        opacity: 1;
     }
-    58% {
+    56% {
         transform: translate3d(-50%, var(--mh-env-y-pull), 0) scale(1);
+        opacity: 1;
     }
-    88%, 100% {
-        transform: translate3d(-50%, var(--mh-env-y-rest), 0) scale(var(--mh-env-rest-scale, 1.06));
+    76% {
+        transform: translate3d(-50%, var(--mh-env-y-pull), 0) scale(1);
+        opacity: 0.92;
+    }
+    92%, 100% {
+        transform: translate3d(-50%, var(--mh-env-y-rest), 0) scale(var(--mh-env-rest-scale, 1.04));
+        opacity: 0;
+    }
+}
+
+@keyframes mayhenPaperEnvelopeBodyFade {
+    0%, 7% {
+        transform: translate3d(-50%, var(--mh-env-y-closed), 0) scale(0.985);
+        opacity: 1;
+    }
+    28% {
+        transform: translate3d(-50%, var(--mh-env-y-open), 0) scale(1);
+        opacity: 1;
+    }
+    56% {
+        transform: translate3d(-50%, var(--mh-env-y-pull), 0) scale(1);
+        opacity: 1;
+    }
+    74% {
+        transform: translate3d(-50%, var(--mh-env-y-pull), 0) scale(1);
+        opacity: 0.88;
+    }
+    90%, 100% {
+        transform: translate3d(-50%, var(--mh-env-y-rest), 0) scale(var(--mh-env-rest-scale, 1.04));
+        opacity: 0;
     }
 }
 
 @keyframes mayhenPaperFlapUnfold3D {
-    0%, 8% {
+    0%, 7% {
         transform: rotateX(0deg);
-        animation-timing-function: cubic-bezier(0.45, 0.05, 0.55, 0.95);
+        animation-timing-function: cubic-bezier(0.42, 0, 0.2, 1);
     }
-    30%, 100% {
+    29%, 100% {
         transform: rotateX(180deg);
     }
 }
 
 @keyframes mayhenPaperFlapOuterVis {
-    0%, 18.5% { opacity: 1; }
-    19%, 100% { opacity: 0; }
+    0%, 17.5% { opacity: 1; }
+    18%, 100% { opacity: 0; }
 }
 
 @keyframes mayhenPaperFlapInnerVis {
-    0%, 18.5% { opacity: 0; }
-    19%, 100% { opacity: 1; }
+    0%, 17.5% { opacity: 0; }
+    18%, 100% { opacity: 1; }
 }
 
 @keyframes mayhenPaperFlapZ {
-    0%, 18.5% { z-index: 20; }
-    19%, 100% { z-index: 3; }
+    0%, 17.5% { z-index: 20; }
+    18%, 100% { z-index: 3; }
 }
 
 @keyframes mayhenPaperPocketZ {
-    0%, 58.5% { z-index: 10; }
-    59%, 100% { z-index: 4; }
+    0%, 56.5% { z-index: 10; }
+    57%, 100% { z-index: 4; }
 }
 
 @keyframes mayhenPaperCardZ {
-    0%, 58.5% { z-index: 6; }
-    59%, 100% { z-index: 14; }
+    0%, 56.5% { z-index: 6; }
+    57%, 100% { z-index: 14; }
 }
 
 @keyframes mayhenPaperCardExtractAndRotate {
-    0%, 8% {
+    0%, 7% {
         transform: translate3d(-50%, var(--mh-card-y-inside), 0) rotate(-90deg) scale(var(--mh-card-inside-scale));
-        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
     }
-    30% {
-        transform: translate3d(-50%, var(--mh-card-y-open), 0) rotate(-90deg) scale(calc(var(--mh-card-inside-scale) + 0.01));
-        box-shadow: 0 8px 18px rgba(0, 0, 0, 0.12);
+    28% {
+        transform: translate3d(-50%, var(--mh-card-y-open), 0) rotate(-90deg) scale(calc(var(--mh-card-inside-scale) + 0.015));
     }
-    58% {
+    56% {
         transform: translate3d(-50%, var(--mh-card-y-pull), 0) rotate(-90deg) scale(var(--mh-card-pull-scale));
-        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.22);
     }
     74% {
-        transform: translate3d(-50%, var(--mh-card-y-hover), 0) rotate(-22deg) scale(0.92);
-        box-shadow: 0 26px 56px rgba(18, 12, 10, 0.3);
+        transform: translate3d(-50%, var(--mh-card-y-hover), 0) rotate(-18deg) scale(0.94);
     }
-    88% {
-        transform: translate3d(-50%, var(--mh-card-y-rest), 0) rotate(1.1deg) scale(1.004);
-        box-shadow: 0 24px 56px rgba(18, 12, 10, 0.29);
+    89% {
+        transform: translate3d(-50%, var(--mh-card-y-rest), 0) rotate(0.9deg) scale(1.012);
     }
     100% {
         transform: translate3d(-50%, var(--mh-card-y-rest), 0) rotate(0deg) scale(1);
-        box-shadow: 0 22px 54px rgba(18, 12, 10, 0.28), 0 4px 14px rgba(18, 12, 10, 0.14);
     }
 }
 
 .mayhen_event_3d_stage.is-playing-extract .mayhen_event_env_layer_back {
-    animation: mayhenPaperEnvelopeGlide 2.55s cubic-bezier(0.25, 0.85, 0.35, 1) forwards;
+    animation: mayhenPaperEnvelopeBodyFade 2.35s cubic-bezier(0.22, 0.9, 0.32, 1) forwards;
 }
 
 .mayhen_event_3d_stage.is-playing-extract .mayhen_event_env_layer_flap {
     animation:
-        mayhenPaperEnvelopeGlide 2.55s cubic-bezier(0.25, 0.85, 0.35, 1) forwards,
-        mayhenPaperFlapZ 2.55s steps(1, end) forwards;
+        mayhenPaperEnvelopeGlide 2.35s cubic-bezier(0.22, 0.9, 0.32, 1) forwards,
+        mayhenPaperFlapZ 2.35s steps(1, end) forwards;
 }
 
 .mayhen_event_3d_stage.is-playing-extract .mayhen_event_3d_flap_pivot {
-    animation: mayhenPaperFlapUnfold3D 2.55s cubic-bezier(0.25, 0.85, 0.35, 1) forwards;
+    animation: mayhenPaperFlapUnfold3D 2.35s cubic-bezier(0.22, 0.9, 0.32, 1) forwards;
 }
 
 .mayhen_event_3d_stage.is-playing-extract .mayhen_event_flap_outer {
-    animation: mayhenPaperFlapOuterVis 2.55s steps(1, end) forwards;
+    animation: mayhenPaperFlapOuterVis 2.35s steps(1, end) forwards;
 }
 
 .mayhen_event_3d_stage.is-playing-extract .mayhen_event_flap_inner {
-    animation: mayhenPaperFlapInnerVis 2.55s steps(1, end) forwards;
+    animation: mayhenPaperFlapInnerVis 2.35s steps(1, end) forwards;
 }
 
 .mayhen_event_3d_stage.is-playing-extract .mayhen_event_env_layer_pocket {
     animation:
-        mayhenPaperEnvelopeGlide 2.55s cubic-bezier(0.25, 0.85, 0.35, 1) forwards,
-        mayhenPaperPocketZ 2.55s steps(1, end) forwards;
+        mayhenPaperEnvelopeBodyFade 2.35s cubic-bezier(0.22, 0.9, 0.32, 1) forwards,
+        mayhenPaperPocketZ 2.35s steps(1, end) forwards;
 }
 
 .mayhen_event_3d_stage.is-playing-extract .mayhen_event_stationery_sheet {
     animation:
-        mayhenPaperCardExtractAndRotate 2.55s cubic-bezier(0.25, 0.85, 0.35, 1) forwards,
-        mayhenPaperCardZ 2.55s steps(1, end) forwards;
+        mayhenPaperCardExtractAndRotate 2.35s cubic-bezier(0.22, 0.9, 0.32, 1) forwards,
+        mayhenPaperCardZ 2.35s steps(1, end) forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .mayhen_event_3d_stage.is-sealed .mayhen_event_env_layer_back,
-    .mayhen_event_3d_stage.is-sealed .mayhen_event_env_layer_flap,
-    .mayhen_event_3d_stage.is-sealed .mayhen_event_env_layer_pocket {
-        transform: translate3d(-50%, var(--mh-env-y-rest), 0) scale(var(--mh-env-rest-scale, 1.06));
+    .mayhen_event_ambient_particle,
+    .mayhen_event_stationery_sheet::after,
+    .mayhen_event_card_scene_layer,
+    .mayhen_event_card_inner_content > *,
+    .mayhen_event_dock_pill_primary::after {
+        animation: none !important;
     }
-    .mayhen_event_3d_stage.is-sealed .mayhen_event_env_layer_flap { z-index: 3; }
-    .mayhen_event_3d_stage.is-sealed .mayhen_event_env_layer_pocket { z-index: 4; }
+    .mayhen_event_3d_stage.is-sealed .mayhen_event_env_layer_back,
+    .mayhen_event_3d_stage.is-sealed .mayhen_event_env_layer_pocket {
+        opacity: 0;
+    }
+    .mayhen_event_3d_stage.is-sealed .mayhen_event_env_layer_flap {
+        transform: translate3d(-50%, var(--mh-env-y-rest), 0) scale(var(--mh-env-rest-scale, 1.04));
+        z-index: 3;
+    }
     .mayhen_event_3d_stage.is-sealed .mayhen_event_flap_outer { opacity: 0; }
     .mayhen_event_3d_stage.is-sealed .mayhen_event_flap_inner { opacity: 1; }
     .mayhen_event_3d_stage.is-sealed .mayhen_event_3d_flap_pivot { transform: rotateX(180deg); }
@@ -1240,53 +1624,156 @@
     line-height: 1.4;
 }
 
-/* THANH DOCK TIỆN ÍCH NỔI GỌN GÀNG DƯỚI CHÂN SÂN KHẤU 1 TRANG */
+/* BẢNG NÚT CHỨC NĂNG NHANH GỌN ĐẸP DƯỚI CHÂN SÂN KHẤU (ZERO OVAL PHÌNH TO!) */
 .mayhen_event_floating_dock {
     position: relative;
-    z-index: 15;
+    z-index: 18;
+    width: min(100%, 404px);
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    margin-top: 8px;
-    padding: 8px 14px;
-    border-radius: 999px;
-    background: rgba(255, 253, 249, 0.92);
-    backdrop-filter: blur(10px);
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    margin-top: 6px;
+    padding: 10px;
+    border-radius: 20px;
+    background: rgba(255, 253, 249, 0.94);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
     border: 1px solid rgba(207, 168, 96, 0.45);
-    box-shadow: 0 12px 30px rgba(28, 25, 23, 0.14);
+    box-shadow: 0 14px 34px rgba(28, 25, 23, 0.14);
 }
 
 .mayhen_event_dock_pill {
+    position: relative;
+    overflow: hidden;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 8px 15px;
-    border-radius: 999px;
+    justify-content: center;
+    gap: 7px;
+    width: 100%;
+    padding: 11px 16px;
+    border-radius: 13px;
     border: 1px solid #DFD4C4;
     background: #FFFFFF;
     color: #2C2520;
-    font-size: 12.5px;
-    font-weight: 600;
+    font-size: 13px;
+    font-weight: 700;
     text-decoration: none;
     cursor: pointer;
-    transition: all 0.2s ease;
+    white-space: nowrap;
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, background-color 0.2s ease;
 }
 
-.mayhen_event_dock_pill:hover {
+.mayhen_event_dock_pill:active {
+    transform: scale(0.97);
+}
+
+.mayhen_event_dock_pill_primary {
+    background: linear-gradient(135deg, var(--mh-evt-primary) 0%, color-mix(in srgb, var(--mh-evt-primary) 68%, #0F0D0C) 100%);
     border-color: var(--mh-evt-primary);
+    color: #FFFDF9;
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--mh-evt-primary) 34%, transparent);
+}
+
+.mayhen_event_dock_pill_primary::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.28) 50%, transparent 70%);
+    transform: translate3d(-120%, 0, 0);
+    animation: mayhenEventBtnSheen 4.4s ease-in-out 1.6s infinite;
+    pointer-events: none;
+}
+
+@keyframes mayhenEventBtnSheen {
+    0%, 72% { transform: translate3d(-120%, 0, 0); }
+    100% { transform: translate3d(120%, 0, 0); }
+}
+
+.mayhen_event_dock_pill_primary:hover {
+    transform: translateY(-1px);
+    color: #F4E2B8;
+}
+
+.mayhen_event_dock_count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.22);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.mayhen_event_dock_quick_grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(70px, 1fr));
+    gap: 7px;
+}
+
+.mayhen_event_dock_tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 8px 4px;
+    border-radius: 12px;
+    border: 1px solid #EAE0D2;
+    background: #FFFFFF;
+    color: #2C2520;
+    text-decoration: none;
+    cursor: pointer;
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+}
+
+.mayhen_event_dock_tile:hover {
+    border-color: var(--mh-evt-primary);
+    background: #FFF9F5;
     color: var(--mh-evt-primary);
     transform: translateY(-1px);
 }
 
-.mayhen_event_dock_pill_primary {
-    background: var(--mh-evt-primary);
-    border-color: var(--mh-evt-primary);
-    color: #FFFDF9;
+.mayhen_event_dock_tile:active {
+    transform: scale(0.95);
 }
-.mayhen_event_dock_pill_primary:hover {
-    color: #F4E2B8;
+
+.mayhen_event_dock_tile_ico {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--mh-evt-primary);
+}
+
+.mayhen_event_dock_tile_label {
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.mayhen_event_copy_stk_btn {
+    margin-top: 12px;
+    padding: 9px 18px;
+    border-radius: 999px;
+    border: 1px solid var(--mh-evt-primary);
+    background: var(--mh-evt-primary);
+    color: #FFFDF9;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.18s ease, background-color 0.2s ease;
+}
+
+.mayhen_event_copy_stk_btn:active {
+    transform: scale(0.96);
+}
+
+.mayhen_event_switcher_search_wrap {
+    margin-bottom: 12px;
 }
 
 .mayhen_event_section_card {
@@ -1744,31 +2231,75 @@
 @media (max-width: 980px) {
     .mayhen_event_studio_app {
         height: auto;
-        min-height: 100vh;
+        min-height: 100dvh;
         overflow-y: visible;
     }
 
     .mayhen_event_studio_topbar {
-        height: auto;
-        padding: 10px 12px;
-        flex-wrap: wrap;
+        height: 50px;
+        padding: 0 8px;
+        flex-wrap: nowrap;
+        gap: 6px;
     }
 
+    .mayhen_event_studio_topbar_left {
+        min-width: 0;
+        flex: 1 1 auto;
+        gap: 6px;
+    }
+
+    .mayhen_event_studio_topbar_right {
+        flex-shrink: 0;
+        gap: 5px;
+    }
+
+    .mayhen_event_studio_back_btn {
+        padding: 6px 8px;
+    }
+
+    .mayhen_event_studio_back_btn span,
+    .mayhen_event_studio_topbar_divider,
     .mayhen_event_studio_save_status,
     .mayhen_event_studio_plan_chip {
         display: none;
     }
 
-    .mayhen_event_studio_tpl_meta strong {
-        max-width: 145px;
+    .mayhen_event_studio_tpl_trigger {
+        min-width: 0;
+        flex: 1 1 auto;
+        overflow: hidden;
+        padding: 4px 8px;
+        gap: 6px;
     }
 
-    /* Thanh chuyển đổi giữa Chỉnh sửa và Xem Sân Khấu 3D trên Mobile */
+    .mayhen_event_studio_tpl_meta {
+        min-width: 0;
+        overflow: hidden;
+    }
+
+    .mayhen_event_studio_tpl_meta small {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-size: 8.5px;
+    }
+
+    .mayhen_event_studio_tpl_meta strong {
+        max-width: 100%;
+        font-size: 11.5px;
+    }
+
+    .mayhen_event_studio_top_action {
+        padding: 6px 9px;
+        font-size: 11px;
+    }
+
+    /* Thanh chuyển đổi & thao tác nhanh 4 nút 1 chạm trên Mobile */
     .mayhen_event_studio_mobile_modebar {
         display: grid;
-        grid-template-columns: 1fr 1.15fr auto;
-        gap: 6px;
-        padding: 8px 12px;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 5px;
+        padding: 7px 8px;
         background: #2A2522;
         border-bottom: 1px solid rgba(207, 168, 96, 0.25);
         position: sticky;
@@ -1777,15 +2308,22 @@
     }
 
     .mayhen_event_studio_mobile_mode_btn {
-        padding: 8px 10px;
+        padding: 8px 4px;
         border-radius: 9px;
         border: 1px solid rgba(255, 255, 255, 0.14);
         background: rgba(255, 255, 255, 0.06);
         color: #E5DDD3;
-        font-size: 12px;
+        font-size: 11px;
         font-weight: 600;
         cursor: pointer;
         text-align: center;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        transition: transform 0.16s ease, background-color 0.2s ease;
+    }
+    .mayhen_event_studio_mobile_mode_btn:active {
+        transform: scale(0.95);
     }
     .mayhen_event_studio_mobile_mode_btn.is-active {
         background: #CFA860;
@@ -1835,8 +2373,29 @@
     }
 
     .mayhen_event_studio_canvas_area {
-        padding: 12px 10px 32px;
+        padding: 10px 8px 28px;
         overflow: visible;
+    }
+
+    .mayhen_event_studio_stage_Hint {
+        font-size: 10.5px;
+        padding: 5px 11px;
+        margin-bottom: 8px;
+        text-align: center;
+        line-height: 1.35;
+    }
+
+    .mayhen_event_studio_viewport_frame {
+        border-radius: 20px;
+    }
+
+    .mayhen_event_studio_viewport_frame .mayhen_event_3d_stage {
+        --mh-card-w: min(calc(100vw - 36px), 360px);
+        --mh-env-w: min(calc(100vw - 24px), 372px);
+    }
+
+    .mayhen_event_studio_viewport_frame .mayhen_event_floating_dock {
+        width: min(100%, 360px);
     }
 
     /* Khi người dùng chọn chế độ chỉ xem sân khấu trên mobile */
@@ -1915,29 +2474,78 @@
     box-shadow: 0 0 0 2px rgba(133, 24, 42, 0.12);
 }
 
-/* Pro Plan Upgrade Modal */
+/* Smooth GPU Modal & Mobile Bottom Sheet */
 .mayhen_event_modal_overlay {
-    display: none;
+    display: flex;
     position: fixed;
     inset: 0;
     z-index: 9999;
-    background: rgba(24, 20, 18, 0.72);
+    background: rgba(24, 20, 18, 0.68);
     backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     align-items: center;
     justify-content: center;
-    padding: 18px;
+    padding: 16px;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.26s ease, visibility 0.26s ease;
 }
-.mayhen_event_modal_overlay.is-open { display: flex; }
+.mayhen_event_modal_overlay.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
 .mayhen_event_modal_dialog {
     width: 100%;
     max-width: 500px;
+    max-height: 88dvh;
+    overflow-y: auto;
     background: #FFFDF9;
     border: 1.5px solid #CFA860;
     border-radius: 24px;
-    padding: 30px 26px;
+    padding: 26px 22px;
     text-align: center;
     box-shadow: 0 28px 65px rgba(0, 0, 0, 0.35);
     position: relative;
+    transform: translate3d(0, 24px, 0) scale(0.96);
+    opacity: 0;
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+    will-change: transform, opacity;
+}
+.mayhen_event_modal_overlay.is-open .mayhen_event_modal_dialog {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+}
+
+@media (max-width: 640px) {
+    .mayhen_event_modal_overlay {
+        align-items: flex-end;
+        padding: 0;
+    }
+    .mayhen_event_modal_dialog {
+        max-width: 100% !important;
+        max-height: 88dvh;
+        border-radius: 24px 24px 0 0;
+        border-left: none;
+        border-right: none;
+        border-bottom: none;
+        padding: 22px 16px calc(22px + env(safe-area-inset-bottom, 0px));
+        transform: translate3d(0, 100%, 0);
+        opacity: 1;
+    }
+    .mayhen_event_modal_dialog::before {
+        content: '';
+        display: block;
+        width: 40px;
+        height: 4px;
+        border-radius: 999px;
+        background: #DCD2C4;
+        margin: -6px auto 14px;
+    }
+    .mayhen_event_modal_overlay.is-open .mayhen_event_modal_dialog {
+        transform: translate3d(0, 0, 0);
+    }
 }
 .mayhen_event_modal_close {
     position: absolute;

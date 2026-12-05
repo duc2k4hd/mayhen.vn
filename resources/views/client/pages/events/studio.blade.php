@@ -99,16 +99,19 @@
         </div>
     </header>
 
-    {{-- Thanh chuyển đổi nhanh Sân Khấu / Bảng Chỉnh Sửa dành riêng cho Mobile & Tablet --}}
-    <div class="mayhen_event_studio_mobile_modebar" aria-label="Chuyển chế độ trên điện thoại">
+    {{-- Thanh chuyển đổi & nút chức năng nhanh dành riêng cho Mobile & Tablet --}}
+    <div class="mayhen_event_studio_mobile_modebar" aria-label="Chuyển chế độ và thao tác nhanh trên điện thoại">
         <button type="button" class="mayhen_event_studio_mobile_mode_btn is-active" data-mobile-view-btn="edit">
-            ✎ Bảng Chỉnh Sửa
+            ✎ Sửa Thiệp
         </button>
         <button type="button" class="mayhen_event_studio_mobile_mode_btn" data-mobile-view-btn="stage">
-            👁 Xem Thiệp &amp; Phong Bì 3D
+            👁 Xem Thiệp
         </button>
-        <button type="button" class="mayhen_event_studio_mobile_mode_btn" data-event-toggle-envelope>
+        <button type="button" class="mayhen_event_studio_mobile_mode_btn" data-event-toggle-envelope title="Xem hiệu ứng rút thiệp 3D">
             &#9655; Rút Thiệp
+        </button>
+        <button type="button" class="mayhen_event_studio_mobile_mode_btn" data-trigger-magic-shuffle title="Phối ngẫu nhiên màu đẹp">
+            🎲 Phối Màu
         </button>
     </div>
 
@@ -515,15 +518,17 @@ Quý Đối Tác & Khách Hàng VIP</textarea>
 
                         {{-- Thanh nút tiện ích nổi dưới chân thiệp 1 trang (Bấm được ngay trong Studio để test Popup!) --}}
                         <nav class="mayhen_event_floating_dock" aria-label="Nút tiện ích dưới chân thiệp">
-                            <a href="{{ $state['map_url'] }}" target="_blank" rel="noopener noreferrer" class="mayhen_event_dock_pill" id="evtPreviewVenueSection" data-event-sync="map_url" style="{{ !$state['show_datetime_venue'] ? 'display: none;' : '' }}">
-                                📍 Chỉ Đường Bản Đồ
-                            </a>
                             <button type="button" class="mayhen_event_dock_pill mayhen_event_dock_pill_primary" id="evtPreviewRsvpBox" data-open-event-popup="rsvp" style="{{ !$state['enable_rsvp'] ? 'display: none;' : '' }}">
                                 ✉ Xác Nhận Tham Dự &amp; Lời Chúc
                             </button>
-                            <button type="button" class="mayhen_event_dock_pill" id="evtPreviewGiftQrBox" data-open-event-popup="gift" style="{{ !$state['enable_gift_qr'] ? 'display: none;' : '' }}">
-                                🧧 {{ $giftHeading }}
-                            </button>
+                            <div class="mayhen_event_dock_quick_grid mayhen_event_dock_quick_grid--studio">
+                                <a href="{{ $state['map_url'] }}" target="_blank" rel="noopener noreferrer" class="mayhen_event_dock_tile" id="evtPreviewVenueSection" data-event-sync="map_url" style="{{ !$state['show_datetime_venue'] ? 'display: none;' : '' }}">
+                                    <span class="mayhen_event_dock_tile_label">📍 Bản Đồ</span>
+                                </a>
+                                <button type="button" class="mayhen_event_dock_tile" id="evtPreviewGiftQrBox" data-open-event-popup="gift" style="{{ !$state['enable_gift_qr'] ? 'display: none;' : '' }}">
+                                    <span class="mayhen_event_dock_tile_label">🧧 Lì Xì / QR</span>
+                                </button>
+                            </div>
                         </nav>
 
                     </div>
@@ -543,11 +548,15 @@ Quý Đối Tác & Khách Hàng VIP</textarea>
     <div class="mayhen_event_modal_dialog" style="max-width: 780px; text-align: left; max-height: 86vh; overflow-y: auto;">
         <button type="button" class="mayhen_event_modal_close" data-close-event-popup>&times;</button>
         <span class="mayhen_event_badge_kicker">30+ Mẫu Thiệp Sự Kiện &amp; Lễ Hội Việt Nam</span>
-        <h2 class="mayhen_event_venue_title" style="margin-bottom: 14px;">Chuyển Nhanh Sang Mẫu Thiệp Khác</h2>
-        <div class="mayhen_event_studio_switcher_grid">
+        <h2 class="mayhen_event_venue_title" style="margin-bottom: 10px;">Chuyển Nhanh Sang Mẫu Thiệp Khác</h2>
+        <div class="mayhen_event_switcher_search_wrap">
+            <input type="search" id="evtSwitcherSearchInput" class="mayhen_event_input" placeholder="Tìm nhanh mẫu Tết, Sinh nhật, Tân gia, Trung thu..." aria-label="Tìm nhanh mẫu thiệp sự kiện">
+        </div>
+        <div class="mayhen_event_studio_switcher_grid" id="mayhenEventSwitcherGrid">
             @foreach($allTemplates as $tplItem)
                 <a href="{{ route('event_invitations.studio', $tplItem['slug']) }}"
-                   class="mayhen_event_studio_switcher_item {{ $tplItem['slug'] === $template['slug'] ? 'is-current' : '' }}">
+                   class="mayhen_event_studio_switcher_item {{ $tplItem['slug'] === $template['slug'] ? 'is-current' : '' }}"
+                   data-switcher-search="{{ mb_strtolower($tplItem['name'] . ' ' . $tplItem['tagline'] . ' ' . ($tplItem['category_slug'] ?? ''), 'UTF-8') }}">
                     <span class="mayhen_event_studio_switcher_icon">{{ $tplItem['seal_icon'] ?? '✦' }}</span>
                     <div>
                         <strong>{{ $tplItem['name'] }}</strong>

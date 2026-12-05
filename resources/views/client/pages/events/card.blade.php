@@ -14,8 +14,18 @@
     $rsvpQuestion = $custom['rsvp_question'] ?? '';
     $customPhotoData = $custom['custom_photo_data'] ?? '';
 
-    $eventDateDisplay = $inv->event_date ? \Illuminate\Support\Carbon::parse($inv->event_date)->format('d . m . Y') : now()->addDays(15)->format('d . m . Y');
+    $eventDateCarbon = $inv->event_date ? \Illuminate\Support\Carbon::parse($inv->event_date, 'Asia/Ho_Chi_Minh') : now('Asia/Ho_Chi_Minh')->addDays(15);
+    $eventDateDisplay = $eventDateCarbon->format('d . m . Y');
+    $partyTimeClean = preg_match('/^\d{2}:\d{2}$/', (string) ($inv->party_time ?? '')) ? $inv->party_time : '18:00';
+    $gcalStart = \Illuminate\Support\Carbon::parse($eventDateCarbon->format('Y-m-d') . ' ' . $partyTimeClean, 'Asia/Ho_Chi_Minh')->utc()->format('Ymd\THis\Z');
+    $gcalEnd = \Illuminate\Support\Carbon::parse($eventDateCarbon->format('Y-m-d') . ' ' . $partyTimeClean, 'Asia/Ho_Chi_Minh')->addHours(3)->utc()->format('Ymd\THis\Z');
+    $googleCalendarUrl = 'https://calendar.google.com/calendar/render?action=TEMPLATE'
+        . '&text=' . urlencode(trim(($inv->event_badge ? $inv->event_badge . ': ' : '') . $inv->host_name))
+        . '&dates=' . $gcalStart . '/' . $gcalEnd
+        . '&details=' . urlencode((string) $inv->invitation_message)
+        . '&location=' . urlencode(trim($inv->venue_name . ($inv->venue_address ? ', ' . $inv->venue_address : '')));
     $giftHeading = $category['field_labels']['gift_title'] ?? 'Phong Bao Lì Xì & Mừng Quà (VietQR)';
+    $shareUrl = url()->current();
 @endphp
 <!DOCTYPE html>
 <html lang="vi">
@@ -40,23 +50,67 @@
 </head>
 <body style="margin: 0; padding: 0;">
 
-<div class="mayhen_event_card_page mayhen_event_single_screen_mode mayhen_event_palette_{{ $inv->color_palette ?: 'ruby' }} mayhen_event_env_{{ $envColor }} mayhen_event_backdrop_{{ $backdrop }} mayhen_event_font_{{ $fontStyle }}" id="mayhenEventPreviewRoot" @if(!empty($backdropImg)) style="background-image: url('{{ asset($backdropImg) }}'); background-size: cover; background-position: center;" @endif>
+<div class="mayhen_event_card_page mayhen_event_single_screen_mode mayhen_event_palette_{{ $inv->color_palette ?: 'ruby' }} mayhen_event_env_{{ $envColor }} mayhen_event_backdrop_{{ $backdrop }} mayhen_event_font_{{ $fontStyle }}"
+     id="mayhenEventPreviewRoot"
+     data-event-motif="{{ $artworkMotif }}"
+     data-event-share-title="{{ $inv->title }}"
+     data-event-share-url="{{ $shareUrl }}"
+     @if(!empty($backdropImg)) style="background-image: url('{{ asset($backdropImg) }}'); background-size: cover; background-position: center;" @endif>
 
-    {{-- Thanh điều hướng gọn trên cùng khi khách đang xem mẫu Demo --}}
+    {{-- Lớp hiệu ứng hạt/hoa/ánh sao rơi 60fps GPU theo chủ đề sự kiện --}}
+    <div class="mayhen_event_ambient_layer" id="mayhenEventAmbientLayer" aria-hidden="true"></div>
+
+    {{-- Toast thông báo thao tác nhanh (Copy STK / Copy Link / Chế độ đọc) --}}
+    <div class="mayhen_event_floating_toast" id="mayhenEventFloatingToast" role="status" aria-live="polite"></div>
+
+    {{-- Thanh điều hướng 1 hàng gọn đẹp trên cùng khi khách đang xem mẫu Demo --}}
     @if(!empty($isDemoPreview) && empty($isEmbed))
-        <div class="mayhen_event_card_topbar">
-            <a href="{{ route('event_invitations.category', $template['category_slug']) }}" class="mayhen_event_btn_outline" style="padding: 7px 14px;">
-                &larr; Quay lại danh mục
-            </a>
-            <div style="display: flex; align-items: center; gap: 10px;">
-                <button type="button" class="mayhen_event_btn_outline" data-event-toggle-envelope style="padding: 7px 13px;">
-                    &#9655; Xem Lại Hiệu Ứng Rút Thiệp
+        <header class="mayhen_event_card_topbar" aria-label="Điều hướng nhanh mẫu thiệp sự kiện">
+            <div class="mayhen_event_topbar_left">
+                <a href="{{ route('event_invitations.category', $template['category_slug']) }}"
+                   class="mayhen_event_topbar_icon_btn"
+                   title="Quay lại danh mục {{ $category['short_name'] ?? '' }}"
+                   aria-label="Quay lại danh mục">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="19" y1="12" x2="5" y2="12"></line>
+                        <polyline points="12 19 5 12 12 5"></polyline>
+                    </svg>
+                    <span class="mayhen_event_topbar_back_label">Danh mục</span>
+                </a>
+                <span class="mayhen_event_topbar_title">{{ $template['name'] }}</span>
+            </div>
+
+            <div class="mayhen_event_topbar_actions">
+                <button type="button"
+                        class="mayhen_event_topbar_icon_btn"
+                        data-event-toggle-envelope
+                        title="Xem lại hiệu ứng mở phong bì & rút thiệp"
+                        aria-label="Xem lại hiệu ứng rút thiệp">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polygon points="6 4 20 12 6 20 6 4"></polygon>
+                    </svg>
+                    <span class="mayhen_event_topbar_btn_text">Rút thiệp</span>
                 </button>
-                <a href="{{ route('event_invitations.studio', $template['slug']) }}" class="mayhen_event_btn_primary" style="padding: 8px 18px;">
-                    ✦ Vào Tạo Thử &amp; Tùy Chỉnh Mẫu Này &rarr;
+                <button type="button"
+                        class="mayhen_event_topbar_icon_btn"
+                        data-event-share-card
+                        title="Sao chép link hoặc chia sẻ thiệp"
+                        aria-label="Chia sẻ thiệp">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="18" cy="5" r="3"></circle>
+                        <circle cx="6" cy="12" r="3"></circle>
+                        <circle cx="18" cy="19" r="3"></circle>
+                        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                        <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+                    </svg>
+                </button>
+                <a href="{{ route('event_invitations.studio', $template['slug']) }}" class="mayhen_event_topbar_cta">
+                    <span>✦ Tạo Thử</span>
+                    <span class="mayhen_event_topbar_cta_ext"> &amp; Tùy Chỉnh</span>
+                    <span aria-hidden="true">&rarr;</span>
                 </a>
             </div>
-        </div>
+        </header>
     @endif
 
     <div class="mayhen_event_single_stage_viewport">
@@ -112,36 +166,68 @@
             </div>
         @endcomponent
 
-        {{-- THANH NÚT TIỆN ÍCH NỔI GỌN GÀNG DƯỚI CHÂN SÂN KHẤU (MỞ POPUP KHI BẤM, TUYỆT ĐỐI KHÔNG KÉO DÀI TRANG) --}}
+        {{-- BẢNG NÚT CHỨC NĂNG NHANH DƯỚI CHÂN SÂN KHẤU (TẬN DỤNG KHOẢNG TRẮNG, 1 CHẠM MỞ CHỨC NĂNG NHANH) --}}
         <nav class="mayhen_event_floating_dock" aria-label="Tác vụ nhanh của khách mời">
-            <a href="{{ $inv->map_url ?: '#' }}"
-               target="_blank"
-               rel="noopener noreferrer"
-               class="mayhen_event_dock_pill"
-               id="evtPreviewVenueSection"
-               data-event-sync="map_url"
-               style="{{ !$showDatetimeVenue ? 'display: none;' : '' }}">
-                📍 Chỉ Đường Bản Đồ
-            </a>
-
             <button type="button"
                     class="mayhen_event_dock_pill mayhen_event_dock_pill_primary"
                     id="evtPreviewRsvpBox"
                     data-open-event-popup="rsvp"
                     style="{{ !$inv->enable_rsvp ? 'display: none;' : '' }}">
-                ✉ Xác Nhận Tham Dự &amp; Lời Chúc
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                    <polyline points="22,6 12,13 2,6"></polyline>
+                </svg>
+                <span>Xác Nhận Tham Dự &amp; Lời Chúc</span>
                 @if(isset($responses) && $responses->isNotEmpty())
-                    <span>({{ $responses->count() }})</span>
+                    <span class="mayhen_event_dock_count">{{ $responses->count() }}</span>
                 @endif
             </button>
 
-            <button type="button"
-                    class="mayhen_event_dock_pill"
-                    id="evtPreviewGiftQrBox"
-                    data-open-event-popup="gift"
-                    style="{{ !$inv->enable_gift_qr ? 'display: none;' : '' }}">
-                🧧 {{ $giftHeading }}
-            </button>
+            <div class="mayhen_event_dock_quick_grid">
+                <a href="{{ $inv->map_url ?: '#' }}"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   class="mayhen_event_dock_tile"
+                   id="evtPreviewVenueSection"
+                   data-event-sync="map_url"
+                   style="{{ !$showDatetimeVenue ? 'display: none;' : '' }}">
+                    <span class="mayhen_event_dock_tile_ico" aria-hidden="true">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                    </span>
+                    <span class="mayhen_event_dock_tile_label">Bản Đồ</span>
+                </a>
+
+                <button type="button"
+                        class="mayhen_event_dock_tile"
+                        id="evtPreviewGiftQrBox"
+                        data-open-event-popup="gift"
+                        style="{{ !$inv->enable_gift_qr ? 'display: none;' : '' }}">
+                    <span class="mayhen_event_dock_tile_ico" aria-hidden="true">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"></polyline><rect x="2" y="7" width="20" height="5"></rect><line x1="12" y1="22" x2="12" y2="7"></line><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path></svg>
+                    </span>
+                    <span class="mayhen_event_dock_tile_label">Lì Xì / QR</span>
+                </button>
+
+                <a href="{{ $googleCalendarUrl }}"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   class="mayhen_event_dock_tile"
+                   style="{{ !$showDatetimeVenue ? 'display: none;' : '' }}">
+                    <span class="mayhen_event_dock_tile_ico" aria-hidden="true">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                    </span>
+                    <span class="mayhen_event_dock_tile_label">Lưu Lịch</span>
+                </a>
+
+                <button type="button"
+                        class="mayhen_event_dock_tile"
+                        data-event-share-card>
+                    <span class="mayhen_event_dock_tile_ico" aria-hidden="true">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
+                    </span>
+                    <span class="mayhen_event_dock_tile_label">Chia Sẻ</span>
+                </button>
+            </div>
         </nav>
 
     </div>
@@ -228,6 +314,9 @@
                 <div style="font-size: 13px; font-weight: 600; color: #1F1D1A;" data-event-sync="bank_account_holder">
                     {{ $inv->bank_account_holder ?: 'CHU TAI KHOAN' }}
                 </div>
+                <button type="button" class="mayhen_event_copy_stk_btn" data-copy-event-bank>
+                    Sao Chép Số Tài Khoản
+                </button>
             </div>
         </div>
     </div>
