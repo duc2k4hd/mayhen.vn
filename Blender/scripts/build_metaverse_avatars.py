@@ -548,11 +548,21 @@ def _bind_to_single_bone(obj, arm, bone_name):
     _ensure_armature_modifier(obj, arm)
 
 
-def _bind_skirt_to_armature(obj, arm, waist_z=1.01, hip_z=0.82):
+def _bind_skirt_to_armature(obj, arm, waist_z=1.01, hip_z=0.84):
+    """
+    AAA cloth-like skirt weighting:
+    - Keeps waist & upper hip anchored cleanly to Spine/Hips so dresses never twist into sideways lumps.
+    - Uses wide, smooth cosine leg blending with Hips-dominant drape (especially on mini-skirts above the knee)
+      so walking & running look graceful and natural with zero triangular leg tearing!
+    """
     obj.vertex_groups.clear()
     vgs = {b: obj.vertex_groups.new(name=b) for b in ("Spine", "Hips", "LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg")}
+    zs = [v.co.z for v in obj.data.vertices]
+    z_min = min(zs) if zs else 0.05
+    is_mini = z_min >= 0.50  # Mini/above-knee skirt: NEVER bind to lower calf (LeftLeg/RightLeg)!
+
     for v in obj.data.vertices:
-        x, z = v.co.x, v.co.z
+        x, y, z = v.co.x, v.co.y, v.co.z
         if z >= waist_z:
             vgs["Spine"].add([v.index], 0.72, "REPLACE")
             vgs["Hips"].add([v.index], 0.28, "REPLACE")
@@ -561,13 +571,27 @@ def _bind_skirt_to_armature(obj, arm, waist_z=1.01, hip_z=0.82):
             vgs["Spine"].add([v.index], 0.55 * t, "REPLACE")
             vgs["Hips"].add([v.index], 1.0 - 0.55 * t, "REPLACE")
         else:
-            leg_blend = min(1.0, (hip_z - z) / 0.34)
-            hips_w = max(0.18, 0.74 * (1.0 - leg_blend * 0.76))
+            # Smooth progression from hip down to hem
+            span = max(0.22, hip_z - z_min)
+            down_t = max(0.0, min(1.0, (hip_z - z) / span))
+            down_s = down_t * down_t * (3.0 - 2.0 * down_t)
+
+            if is_mini:
+                # Mini skirt: strong Hips stability (54% even at hem!) + gentle thigh follow -> zero bumpy wings!
+                hips_w = 0.88 - 0.34 * down_s
+                knee_blend = 0.0
+            else:
+                # Midi / Maxi / Ballgown skirt: graceful flowing drape following legs smoothly without tearing center
+                hips_w = 0.82 - 0.44 * down_s
+                knee_blend = 0.0 if z > 0.50 else max(0.0, min(0.32, (0.50 - z) / 0.48))
+
             rem = 1.0 - hips_w
-            side_t = max(0.0, min(1.0, (x + 0.14) / 0.28))
-            knee_blend = max(0.0, min(0.42, (0.48 - z) / 0.46))
+            # Wider cosine smoothstep across X so center-front & center-back stay evenly draped between both legs
+            u = max(0.0, min(1.0, (x + 0.19) / 0.38))
+            side_t = 0.5 - 0.5 * math.cos(u * math.pi)
             l_total = rem * side_t
             r_total = rem * (1.0 - side_t)
+
             vgs["Hips"].add([v.index], hips_w, "REPLACE")
             if l_total > 0.005:
                 vgs["LeftUpLeg"].add([v.index], l_total * (1.0 - knee_blend), "REPLACE")
@@ -1094,7 +1118,7 @@ def _style_avatar(arm, meshes, spec):
         _cull_body_under_garment(body, z_min=0.63, z_max=0.97, also_arms_above="short_sleeve")
         skirt = _build_skirt(
             f"{aid}_BlackMiniSkirt",
-            [(0.59, 0.230, 0.186), (0.78, 0.196, 0.156), (0.92, 0.182, 0.142), (1.10, 0.136, 0.108)],
+            [(0.59, 0.236, 0.204), (0.78, 0.200, 0.168), (0.92, 0.184, 0.146), (1.10, 0.136, 0.108)],
             [m_black]
         )
         _bind_skirt_to_armature(skirt, arm)
@@ -1139,7 +1163,7 @@ def _style_avatar(arm, meshes, spec):
         _cull_body_under_garment(body, z_min=0.61, z_max=0.97, also_arms_above="long_sleeve")
         skirt = _build_skirt(
             f"{aid}_PinkMiniSkirt",
-            [(0.57, 0.232, 0.188), (0.76, 0.198, 0.158), (0.90, 0.186, 0.145), (1.09, 0.138, 0.112)],
+            [(0.57, 0.238, 0.206), (0.76, 0.202, 0.170), (0.90, 0.188, 0.148), (1.09, 0.138, 0.112)],
             [m_pink]
         )
         _bind_skirt_to_armature(skirt, arm)
@@ -1177,7 +1201,7 @@ def _style_avatar(arm, meshes, spec):
         _cull_body_under_garment(body, z_min=0.61, z_max=0.97, also_arms_above="long_sleeve")
         skirt = _build_skirt(
             f"{aid}_TweedSkirt",
-            [(0.58, 0.228, 0.184), (0.63, 0.220, 0.178), (0.82, 0.194, 0.154), (1.09, 0.136, 0.110)],
+            [(0.58, 0.234, 0.202), (0.63, 0.224, 0.190), (0.82, 0.196, 0.162), (1.09, 0.136, 0.110)],
             [m_tweed_blk, m_pearl_trim], trim_hem_mat=1
         )
         _bind_skirt_to_armature(skirt, arm)

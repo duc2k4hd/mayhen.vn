@@ -685,10 +685,10 @@ function smoothstep01(x) {
 const AVATAR_LOCO_META = {
     m_walk: { cycles: 2, stride: 1.60, speed: 1.67, phaseOffset: 0.825 },
     m_jog:  { cycles: 1, stride: 2.55, speed: 3.60, phaseOffset: 0.825 },
-    m_run:  { cycles: 1, stride: 3.38, speed: 5.79, phaseOffset: 0.783 },
+    m_run:  { cycles: 2, stride: 3.08, speed: 4.34, phaseOffset: 0.825 },
     f_walk: { cycles: 3, stride: 1.46, speed: 1.40, phaseOffset: 0.800 },
-    f_jog:  { cycles: 1, stride: 2.40, speed: 3.60, phaseOffset: 0.817 },
-    f_run:  { cycles: 1, stride: 3.21, speed: 5.49, phaseOffset: 0.783 },
+    f_jog:  { cycles: 1, stride: 2.55, speed: 3.60, phaseOffset: 0.825 },
+    f_run:  { cycles: 2, stride: 3.08, speed: 4.34, phaseOffset: 0.825 },
 };
 
 const AVATAR_ONESHOT_CLIPS = new Set(['jump', 'run_jump', 'wave', 'handshake', 'bow', 'heart', 'toast', 'photo']);
@@ -2859,7 +2859,7 @@ export class MayHenVirtualVenueViewer {
 
         const entry = { status: 'loading', id };
         this.avatarAssetCache.set(id, entry);
-        fetch(`${this.avatarBaseUrl}/${id}.glb`)
+        fetch(`${this.avatarBaseUrl}/${id}.glb?v=5`)
             .then((r) => {
                 if (!r.ok) throw new Error(`AVATAR_HTTP_${r.status}`);
                 return r.arrayBuffer();
@@ -2882,7 +2882,7 @@ export class MayHenVirtualVenueViewer {
         if (existing) return existing.status === 'ready' ? existing : null;
 
         this.avatarAnimCache.set(key, { status: 'loading', key });
-        fetch(`${this.avatarBaseUrl}/anims/${key}.glb?v=4`)
+        fetch(`${this.avatarBaseUrl}/anims/${key}.glb?v=6`)
             .then((r) => {
                 if (!r.ok) throw new Error(`ANIM_HTTP_${r.status}`);
                 return r.arrayBuffer();
@@ -3389,8 +3389,8 @@ export class MayHenVirtualVenueViewer {
                     }
                 }
             } else {
-                // Phase-synchronized Jog <-> Full Athletic Run blend!
-                const wRun = smoothstep01((v - mJog.speed) / Math.max(0.35, 4.75 - mJog.speed));
+                // Phase-synchronized Jog <-> Symmetrical Upright Run blend
+                const wRun = smoothstep01((v - mJog.speed) / Math.max(0.30, 4.15 - mJog.speed));
                 const jogY = this._sampleSyncedLocoClip(gender, 'jog', st.stridePhase, poseB);
                 const runY = this._sampleSyncedLocoClip(gender, 'run', st.stridePhase, poseC);
                 if (poseB.size > 0) {
@@ -3451,8 +3451,17 @@ export class MayHenVirtualVenueViewer {
             hipsNode.translation[1] = baseHipsY;
         }
 
-        // 6. Subtle Procedural Biomechanical Polish Layer (Turn Banking + Natural Living Head Look-At)
+        // 6. Subtle Procedural Biomechanical Polish Layer (Relaxed Idle Arms + Turn Banking + Living Head Look-At)
         const actionSuppress = Math.min(1, st.actionWeight * 1.4);
+        const idleFactor = (1 - smoothstep01(v / 0.85)) * (1 - actionSuppress);
+        if (idleFactor > 0.01) {
+            // Gently relax arms inward beside dresses & tailored suits so hands never hover awkwardly wide
+            const relaxRad = (gender === 'f' ? 0.115 : 0.095) * idleFactor;
+            const lArm = asset.nodeByName.get('LeftArm');
+            const rArm = asset.nodeByName.get('RightArm');
+            if (lArm) quatPostAxisAngle(lArm.rotation, 1, 0, 0, relaxRad);
+            if (rArm) quatPostAxisAngle(rArm.rotation, 1, 0, 0, relaxRad);
+        }
         if (Math.abs(st.smoothBank) > 0.005 && actionSuppress < 0.8) {
             const bankAmt = st.smoothBank * (1 - actionSuppress);
             if (hipsNode) quatPostAxisAngle(hipsNode.rotation, 0, 0, 1, bankAmt * 0.11);
@@ -3779,8 +3788,8 @@ export class MayHenVirtualVenueViewer {
         let anim = 'idle';
         if (this.seatedMode) anim = 'sit';
         else if (this.jumpOffsetY > 0.05) anim = 'jump';
-        else if (this.playerSpeed > 3.65) anim = 'run';
-        else if (this.playerSpeed > 2.35) anim = 'jog';
+        else if (this.playerSpeed > 3.15) anim = 'run';
+        else if (this.playerSpeed > 2.15) anim = 'jog';
         else if (this.playerSpeed > 0.14) anim = 'walk';
 
         const reportYaw = this.cameraMode === 'tpv' ? this.localAvatarYaw : this.camera.yaw;
@@ -4341,8 +4350,8 @@ export class MayHenVirtualVenueViewer {
             || this.keys.has('ShiftLeft')
             || this.keys.has('ShiftRight');
 
-        // Exact biomechanical target velocity: natural wedding stroll (1.62 m/s) -> athletic full run (4.80 m/s)
-        const maxSpeed = isSprint ? 4.80 : 1.62;
+        // Exact biomechanical target velocity: natural wedding stroll (1.60 m/s) -> graceful athletic run (3.85 m/s)
+        const maxSpeed = isSprint ? 3.85 : 1.60;
         const sinY = Math.sin(this.camera.yaw);
         const cosY = Math.cos(this.camera.yaw);
         const desiredVx = isInputMoving ? (-sinY * fwd + cosY * right) * (maxSpeed * inputMag) : 0;
@@ -4421,7 +4430,7 @@ export class MayHenVirtualVenueViewer {
         }
 
         // Smooth dynamic TPV camera distance pullback when breaking into a run
-        const desiredDist = this.seatedMode ? 2.45 : (2.72 + Math.min(0.62, Math.max(0, (this.playerSpeed - 1.6) * 0.20)));
+        const desiredDist = this.seatedMode ? 2.45 : (2.78 + Math.min(0.55, Math.max(0, (this.playerSpeed - 1.55) * 0.24)));
         this.tpvSmoothDist += (desiredDist - this.tpvSmoothDist) * (1 - Math.exp(-5.5 * clampedDt));
 
         // Step local human avatar animation state machine ONCE per frame
