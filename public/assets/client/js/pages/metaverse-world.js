@@ -1,4 +1,4 @@
-import { MayHenVirtualVenueViewer } from '/assets/virtual-venues/royal-crimson-marquee/v1/mayhen-webgl-glb-viewer.js?v=20261205-butter3';
+import { MayHenVirtualVenueViewer } from '/assets/virtual-venues/royal-crimson-marquee/v1/mayhen-webgl-glb-viewer.js?v=20261205-royalcouple4';
 import { MayhenSpatialVoiceEngine } from '/assets/client/js/pages/metaverse-spatial-audio.js';
 
 const root = document.querySelector('[data-mv-world]');
@@ -355,6 +355,11 @@ if (root && bootstrapEl) {
                 el.append(nameSpan, distSpan, emoteSpan);
                 el.addEventListener('click', (e) => {
                     e.stopPropagation();
+                    if (uuid === 'royal_stage_bride' || uuid === 'royal_stage_groom') {
+                        viewer?.triggerCelebrationBurst();
+                        showWorldToast(`🎆 ${config.profile?.groom_name || 'Chú Rể'} & ${config.profile?.bride_name || 'Cô Dâu'} trân trọng cảm ơn lời chúc phúc của bạn!`);
+                        return;
+                    }
                     const peer = activePeersMap.get(uuid);
                     if (peer) openPeerMenu(peer);
                 });

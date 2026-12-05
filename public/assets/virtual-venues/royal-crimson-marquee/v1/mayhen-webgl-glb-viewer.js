@@ -502,7 +502,7 @@ void main() {
     vec3 ptPos[8];
     ptPos[0] = vec3(0.0, 4.10, 9.2);     // South Hall Chandelier
     ptPos[1] = vec3(0.0, 4.05, -0.4);    // Center Lotus Dome Chandelier
-    ptPos[2] = vec3(0.0, 4.25, -8.8);    // Stage Main Warm Wash
+    ptPos[2] = vec3(0.0, 3.35, -6.8);    // Stage Front-3/4 Royal Couple Hero Spotlight (Rembrandt portrait angle!)
     ptPos[3] = vec3(0.0, 3.80, 16.5);    // Dragon-Phoenix Gate Front Illumination
     ptPos[4] = vec3(-5.4, 3.85, 17.5);   // Sheltered Foyer QR Reception
     ptPos[5] = vec3(5.4, 3.85, 17.5);    // Sheltered Foyer Photobooth
@@ -827,7 +827,46 @@ export class MayHenVirtualVenueViewer {
         this.localAvatarYaw = 0;
         this.localTurnRate = 0;
         this.tpvSmoothDist = 2.85;
+        this._nextAnimStateUid = 1;
+        this._renderFrameId = 0;
         this.localAnimState = this._createAvatarAnimState(0);
+        // Live 67-bone Haute-Couture Royal Couple NPCs (replaces old static venue GLB couple on Stage & Foyer!)
+        this.royalCoupleNpcs = [
+            {
+                id: 'royal_stage_bride',
+                role: 'bride',
+                avatarId: 'role_bride_royal',
+                gender: 'f',
+                animState: this._createAvatarAnimState(0.18),
+                stagePos: [-0.50, 0.65, -9.45],
+                stageYaw: Math.PI - 0.14,
+                arrivalPos: [2.20, 0.01, 17.90],
+                arrivalYaw: Math.PI + 0.24,
+                x: -0.50, y: 0.65, z: -9.45, yaw: Math.PI - 0.14,
+                emoteSeq: ['wave', 'heart', 'bow'],
+                emoteIdx: 0,
+                nextActionIn: 4.0,
+                activeEmote: null,
+                emoteRemain: 0,
+            },
+            {
+                id: 'royal_stage_groom',
+                role: 'groom',
+                avatarId: 'role_groom_royal',
+                gender: 'm',
+                animState: this._createAvatarAnimState(0.64),
+                stagePos: [0.50, 0.65, -9.45],
+                stageYaw: Math.PI + 0.14,
+                arrivalPos: [3.08, 0.01, 17.90],
+                arrivalYaw: Math.PI - 0.20,
+                x: 0.50, y: 0.65, z: -9.45, yaw: Math.PI + 0.14,
+                emoteSeq: ['wave', 'bow', 'clap'],
+                emoteIdx: 0,
+                nextActionIn: 8.5,
+                activeEmote: null,
+                emoteRemain: 0,
+            },
+        ];
         this.targetBeacon = null;
         this.remotePeers = [];
         this.peerLerpMap = new Map();
@@ -843,8 +882,6 @@ export class MayHenVirtualVenueViewer {
         this._poseScratchAct = { map: new Map(), pool: new Map() };
         this._poseScratchPrev = { map: new Map(), pool: new Map() };
         this._quatTmp = new Float32Array(4);
-        this._nextAnimStateUid = 1;
-        this._renderFrameId = 0;
         this.localAvatarMeta = {
             display_name: 'Bạn',
             avatar_id: 'lady_tweed_cream_maxi',
@@ -2887,7 +2924,14 @@ export class MayHenVirtualVenueViewer {
             this._ensureAvatarAnim(g, 'jump');
             this._ensureAvatarAnim(g, 'run_jump');
             this._ensureAvatarAnim(g, 'sit');
+            this._ensureAvatarAnim(g, 'wave');
+            this._ensureAvatarAnim(g, 'heart');
+            this._ensureAvatarAnim(g, 'bow');
+            this._ensureAvatarAnim(g, 'clap');
         }
+        // Always preload our Haute-Couture Royal Bride & Groom for live Ceremony Stage & Foyer Welcome!
+        this._ensureAvatarAsset('role_bride_royal');
+        this._ensureAvatarAsset('role_groom_royal');
         if (this.localAvatarMeta?.avatar_id) {
             this._ensureAvatarAsset(this.localAvatarMeta.avatar_id);
         }
@@ -2900,7 +2944,7 @@ export class MayHenVirtualVenueViewer {
 
         const entry = { status: 'loading', id };
         this.avatarAssetCache.set(id, entry);
-        fetch(`${this.avatarBaseUrl}/${id}.glb?v=5`)
+        fetch(`${this.avatarBaseUrl}/${id}.glb?v=6`)
             .then((r) => {
                 if (!r.ok) throw new Error(`AVATAR_HTTP_${r.status}`);
                 return r.arrayBuffer();
@@ -3624,6 +3668,57 @@ export class MayHenVirtualVenueViewer {
         return null;
     }
 
+    _stepRoyalCoupleNpcs(dt, nowMs) {
+        if (!this.royalCoupleNpcs || this.timePreset === 'DAWN_05H') return;
+        const clampedDt = Math.max(0.001, Math.min(0.08, dt));
+        const isArrival = this.timePreset === 'MORNING_08H';
+        const isCelebrating = nowMs < this.celebrationUntilMs;
+        const camX = this.camera.pos[0], camZ = this.camera.pos[2];
+
+        for (const npc of this.royalCoupleNpcs) {
+            const p = isArrival ? npc.arrivalPos : npc.stagePos;
+            npc.x = p[0]; npc.y = p[1]; npc.z = p[2];
+            npc.yaw = isArrival ? npc.arrivalYaw : npc.stageYaw;
+
+            // Warm living eye-contact when a guest walks up near the Stage / Photobooth!
+            const dx = camX - npc.x;
+            const dz = camZ - npc.z;
+            const dist = Math.hypot(dx, dz);
+            let lookHead = 0;
+            if (dist < 14.0 && dist > 0.35) {
+                const faceYaw = npc.yaw + Math.PI;
+                const toGuestYaw = Math.atan2(dx, dz);
+                const rel = wrapAngleDiff(toGuestYaw, faceYaw);
+                if (Math.abs(rel) < 1.25) {
+                    lookHead = Math.max(-0.40, Math.min(0.40, rel));
+                }
+            }
+
+            // Joyful, energetic staggered wedding gestures (wave, heart, bow, clap)
+            if (isCelebrating) {
+                npc.activeEmote = npc.role === 'bride' ? 'heart' : 'clap';
+                npc.emoteRemain = 1.2;
+            } else if (npc.activeEmote) {
+                npc.emoteRemain -= clampedDt;
+                if (npc.emoteRemain <= 0) {
+                    npc.activeEmote = null;
+                    npc.nextActionIn = (dist < 7.5) ? 5.5 : (8.5 + (npc.role === 'groom' ? 2.5 : 0.0));
+                }
+            } else {
+                npc.nextActionIn -= clampedDt;
+                if (npc.nextActionIn <= 0) {
+                    const nextClip = npc.emoteSeq[npc.emoteIdx % npc.emoteSeq.length];
+                    npc.emoteIdx++;
+                    npc.activeEmote = nextClip;
+                    npc.emoteRemain = nextClip === 'wave' ? 5.6 : (nextClip === 'bow' ? 4.5 : (nextClip === 'clap' ? 4.2 : 3.6));
+                    npc.animState.forceRestartAction = true;
+                }
+            }
+
+            this._stepAvatarAnimState(npc.animState, npc.gender, clampedDt, 0, 0, npc.activeEmote, lookHead);
+        }
+    }
+
     _stepPeerInterpolation(dt) {
         const clampedDt = Math.max(0.001, Math.min(0.1, dt));
         const k = 1 - Math.exp(-10.0 * clampedDt);
@@ -3804,6 +3899,12 @@ export class MayHenVirtualVenueViewer {
                 this.localAvatarYaw
             );
         }
+        // Cast real-time 67-bone shadows for the live Haute-Couture Royal Couple on Stage / Foyer!
+        if (this.royalCoupleNpcs && this.timePreset !== 'DAWN_05H') {
+            for (const npc of this.royalCoupleNpcs) {
+                drawShadowFor(npc.avatarId, npc.animState, npc.x, npc.y, npc.z, npc.yaw);
+            }
+        }
         let shadowCount = 0;
         for (const p of this.peerLerpMap.values()) {
             if (shadowCount >= 12) break;
@@ -3841,6 +3942,34 @@ export class MayHenVirtualVenueViewer {
                 this.camera.pos[2],
                 this.localAvatarYaw
             );
+        }
+
+        // Render live 67-bone Haute-Couture Royal Bride & Groom on Stage / Foyer + subtle royal badges!
+        if (this.royalCoupleNpcs && this.timePreset !== 'DAWN_05H') {
+            const prof = this.weddingProfile || {};
+            const brideTitle = `👰 Cô Dâu ${String(prof.bride_name || 'Cô Dâu').trim()}`;
+            const groomTitle = `🤵 Chú Rể ${String(prof.groom_name || 'Chú Rể').trim()}`;
+            for (const npc of this.royalCoupleNpcs) {
+                extraDraws += this._drawSkinnedHumanAvatar(
+                    npc.avatarId, npc.animState, npc.x, npc.y, npc.z, npc.yaw
+                );
+                const dist = Math.hypot(this.camera.pos[0] - npc.x, this.camera.pos[2] - npc.z);
+                if (dist < 13.5) {
+                    const scr = projectHead(npc.x, npc.y + (npc.role === 'groom' ? 2.02 : 1.94), npc.z);
+                    if (scr) {
+                        projected.push({
+                            participant_uuid: npc.id,
+                            display_name: npc.role === 'bride' ? brideTitle : groomTitle,
+                            is_vip: true,
+                            role: 'host',
+                            emote: npc.activeEmote || null,
+                            dist_m: Number(dist.toFixed(1)),
+                            screenX: scr.x,
+                            screenY: scr.y,
+                        });
+                    }
+                }
+            }
         }
 
         for (const p of this.peerLerpMap.values()) {
@@ -4034,7 +4163,11 @@ export class MayHenVirtualVenueViewer {
 
         const sparksOn = this.liveStreamActive || this.timePreset === 'NIGHT_20H' || this.timePreset === 'SUNSET_17H';
         for (const n of this.nodes) {
-            if (n.name.startsWith('NPC_Ceremony_')) {
+            // Permanently hide old low-detail static baked Bride & Groom (replaced by live 67-bone Royal Couple!)
+            if (n.name.startsWith('NPC_Ceremony_Bride') || n.name.startsWith('NPC_Ceremony_Groom')
+                || n.name.startsWith('NPC_Arrival_Bride') || n.name.startsWith('NPC_Arrival_Groom')) {
+                n.phaseHidden = true;
+            } else if (n.name.startsWith('NPC_Ceremony_')) {
                 n.phaseHidden = !isCeremony;
             } else if (n.name.startsWith('NPC_Arrival_')) {
                 n.phaseHidden = !isArrival;
@@ -4764,6 +4897,7 @@ export class MayHenVirtualVenueViewer {
                 this._stepMovement(dt);
             }
             this._stepPeerInterpolation(dt);
+            this._stepRoyalCoupleNpcs(dt, now);
             this._evaluateAnimations(now / 1000);
             this._updateLivingWorld(now / 1000);
             this._updateWorldMatrices();
@@ -4985,6 +5119,12 @@ export class MayHenVirtualVenueViewer {
                         const mat = this.materials[prim.materialIdx] || this.defaultMaterial;
                         if (mat.alphaMode === 2 || mat.isMirrorFloor) continue;
                         drawPrimitive(node, skin, prim, mat, true);
+                    }
+                }
+                // Reflect the live 67-bone Royal Couple in the glossy mirror runway!
+                if (this.royalCoupleNpcs && this.timePreset !== 'DAWN_05H') {
+                    for (const npc of this.royalCoupleNpcs) {
+                        this._drawSkinnedHumanAvatar(npc.avatarId, npc.animState, npc.x, npc.y, npc.z, npc.yaw);
                     }
                 }
             }

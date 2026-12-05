@@ -100,7 +100,7 @@
                                             <span class="mayhen_mv_avatar_thumb_wrap">
                                                 <img
                                                     class="mayhen_mv_avatar_portrait"
-                                                    src="{{ $av['portrait_url'] ?? '/assets/virtual-venues/avatars/portraits/' . $av['id'] . '.webp' }}"
+                                                    src="{{ asset_v(ltrim($av['portrait_url'] ?? 'assets/virtual-venues/avatars/portraits/' . $av['id'] . '.webp', '/')) }}"
                                                     alt="{{ $av['label'] }}"
                                                     loading="lazy"
                                                     width="180"
