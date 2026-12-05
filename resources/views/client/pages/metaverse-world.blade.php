@@ -125,11 +125,11 @@
                             <label class="mayhen_mv_field">
                                 <span>Mức Chất Lượng Đồ Họa</span>
                                 <select name="preferred_quality" class="mayhen_mv_input">
-                                    <option value="auto" selected>Tự động theo thiết bị (Khuyên dùng)</option>
-                                    <option value="ultra">Ultra — Siêu nét, Phản chiếu &amp; Bloom</option>
-                                    <option value="high">High — Sắc nét, Đổ bóng mượt</option>
-                                    <option value="medium">Medium — Cân bằng điện thoại phổ thông</option>
-                                    <option value="low">Low — Tối ưu máy yếu / 4G</option>
+                                    <option value="auto" selected>Tự động — Mặc định Medium mượt mà (máy rất yếu tự về Low)</option>
+                                    <option value="medium">Medium — Đẹp chuẩn 60 FPS, tối ưu mọi thiết bị (Khuyên dùng)</option>
+                                    <option value="high">High — Sắc nét, Phản chiếu gương &amp; Đổ bóng</option>
+                                    <option value="ultra">Ultra — Siêu nét 2K, Phản chiếu &amp; Bloom tối đa</option>
+                                    <option value="low">Low — Tối ưu máy cấu hình rất yếu / mạng 4G</option>
                                     <option value="viewer">Ultra Low — Chế độ Xem 2D &amp; Livestream</option>
                                 </select>
                             </label>
@@ -205,8 +205,8 @@
                 <span class="mayhen_mv_chip" data-mv-hud-fps>-- FPS</span>
                 <select class="mayhen_mv_quality_select" data-mv-quality-select aria-label="Chất lượng đồ họa">
                     <option value="ultra">Ultra</option>
-                    <option value="high" selected>High</option>
-                    <option value="medium">Medium</option>
+                    <option value="high">High</option>
+                    <option value="medium" selected>Medium</option>
                     <option value="low">Low</option>
                     <option value="viewer">2D Viewer</option>
                 </select>

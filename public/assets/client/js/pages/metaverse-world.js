@@ -1,4 +1,4 @@
-import { MayHenVirtualVenueViewer } from '/assets/virtual-venues/royal-crimson-marquee/v1/mayhen-webgl-glb-viewer.js?v=20261205-royalcream14';
+import { MayHenVirtualVenueViewer } from '/assets/virtual-venues/royal-crimson-marquee/v1/mayhen-webgl-glb-viewer.js?v=20261205-perf16';
 import { MayhenSpatialVoiceEngine } from '/assets/client/js/pages/metaverse-spatial-audio.js';
 
 const root = document.querySelector('[data-mv-world]');
@@ -514,6 +514,7 @@ if (root && bootstrapEl) {
     const djAudioState = {
         snapshot: config.initial_dj_deck || null,
         playlist: Array.isArray(config.initial_dj_deck?.playlist) ? config.initial_dj_deck.playlist : [],
+        playlistVer: String(config.initial_dj_deck?.playlist_ver || ''),
         lastRevision: -1,
         lastTrackId: null,
         lastPlaylistSig: '',
@@ -1108,6 +1109,9 @@ if (root && bootstrapEl) {
         const prevRev = djAudioState.lastRevision;
         const prevTrackId = djAudioState.lastTrackId;
         djAudioState.snapshot = snap;
+        if (typeof snap.playlist_ver === 'string' && snap.playlist_ver !== '') {
+            djAudioState.playlistVer = snap.playlist_ver;
+        }
         if (Array.isArray(snap.playlist)) {
             djAudioState.playlist = snap.playlist;
         }
@@ -2040,7 +2044,7 @@ if (root && bootstrapEl) {
 
                 anchor.append(actionsStrip, badge);
                 nameplatesEl.appendChild(anchor);
-                nodeObj = { anchor, actionsStrip, badge, nameSpan, distSpan, emoteSpan, actionSig: '', lastItem: item };
+                nodeObj = { anchor, actionsStrip, badge, nameSpan, distSpan, emoteSpan, actionSig: '', lastItem: item, lastX: -99999, lastY: -99999 };
                 nameplateNodes.set(uuid, nodeObj);
             }
 
@@ -2078,9 +2082,14 @@ if (root && bootstrapEl) {
                 }
             }
 
-            nodeObj.anchor.style.left = `${Math.round(item.screenX)}px`;
-            nodeObj.anchor.style.top = `${Math.round(item.screenY)}px`;
-            nodeObj.anchor.hidden = false;
+            const sx = Math.round(item.screenX);
+            const sy = Math.round(item.screenY);
+            if (sx !== nodeObj.lastX || sy !== nodeObj.lastY) {
+                nodeObj.lastX = sx;
+                nodeObj.lastY = sy;
+                nodeObj.anchor.style.transform = `translate3d(${sx}px, ${sy}px, 0) translate(-50%, -100%)`;
+            }
+            if (nodeObj.anchor.hidden) nodeObj.anchor.hidden = false;
         }
 
         for (const [uuid, nodeObj] of nameplateNodes.entries()) {
@@ -2186,13 +2195,31 @@ if (root && bootstrapEl) {
         }
     };
 
-    // 5. Auto-detect optimal graphics tier when 'auto'
+    // 5. Smart Default Quality Tier: Medium for everyone, auto-drop to Low ONLY on genuinely very weak hardware (High/Ultra always freely selectable!)
+    const detectVeryWeakHardware = () => {
+        const mem = Number(navigator.deviceMemory || 0);
+        const cores = Number(navigator.hardwareConcurrency || 0);
+        if (mem > 0 && mem <= 2) return true;
+        if (cores > 0 && cores <= 2) return true;
+        const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+        if (isMobile && mem > 0 && mem <= 3 && cores > 0 && cores <= 4) return true;
+        try {
+            const probeCanvas = document.createElement('canvas');
+            const glProbe = probeCanvas.getContext('webgl2') || probeCanvas.getContext('webgl');
+            if (glProbe) {
+                const dbg = glProbe.getExtension('WEBGL_debug_renderer_info');
+                const renderer = dbg ? String(glProbe.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '') : '';
+                if (/swiftshader|llvmpipe|software|microsoft basic render|adreno\s*\(tm\)\s*[34]\d\d|mali-4\d\d|mali-t720|powervr\s*sgx/i.test(renderer)) {
+                    return true;
+                }
+            }
+        } catch {}
+        return false;
+    };
+
     const resolveEffectiveQuality = (pref) => {
         if (pref && pref !== 'auto') return pref;
-        const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-        const mem = navigator.deviceMemory || 4;
-        if (isMobile) return mem <= 3 ? 'low' : 'medium';
-        return mem >= 8 ? 'high' : 'medium';
+        return detectVeryWeakHardware() ? 'low' : 'medium';
     };
 
     let lastTablesRenderSig = '';
@@ -2321,6 +2348,7 @@ if (root && bootstrapEl) {
                     seq: ++inputSeq,
                     is_seated: activeSeatId !== null,
                     seat_id: activeSeatId,
+                    dj_playlist_ver: djAudioState.playlistVer || undefined,
                 }),
             });
 
@@ -2435,7 +2463,14 @@ if (root && bootstrapEl) {
                     || Boolean(activeConsentReq)
                     || data.livestream?.status === 'live'
                     || (data.social?.outgoing_requests?.length || 0) > 0;
-                nextDelay = highActivity ? 700 : 1600;
+                // Adaptive polling + randomized jitter prevents thundering-herd spikes across 1,000-5,000+ concurrent guests!
+                if (document.hidden) {
+                    nextDelay = 5200 + Math.floor(Math.random() * 600);
+                } else if (highActivity) {
+                    nextDelay = 850 + Math.floor(Math.random() * 180);
+                } else {
+                    nextDelay = 2100 + Math.floor(Math.random() * 350);
+                }
             }
         } catch {
             nextDelay = 2000;
@@ -3677,6 +3712,11 @@ if (root && bootstrapEl) {
             leaveDispatched = false;
             syncStopped = false;
             scheduleNextSync(200);
+        }
+    });
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && session?.access_token && !syncStopped) {
+            scheduleNextSync(150);
         }
     });
 }

@@ -24,6 +24,54 @@ class MetaverseDjMusicService
     {
         Cache::forget(self::PLAYLIST_CACHE_KEY);
         Cache::forget('mv:global:dj_tracks:active_v1');
+        Cache::forget('mv:global:dj_tracks:ver_v2');
+    }
+
+    public function getPlaylistVersion(): string
+    {
+        $playlist = $this->getActivePlaylist();
+
+        return substr(md5((string) json_encode(array_map(
+            static fn (array $t): string => ($t['id'] ?? 0).':'.($t['title'] ?? '').':'.($t['duration_seconds'] ?? 0).':'.($t['format'] ?? ''),
+            $playlist
+        ))), 0, 12);
+    }
+
+    /**
+     * Tra cứu bài nhạc DJ đang bật qua bộ đệm Cache (0 SQL khi phát luồng HTTP 206 Byte-Range).
+     */
+    public function findCachedActiveTrack(int $trackId): ?MetaverseDjTrack
+    {
+        $playlist = $this->getActivePlaylist();
+        $inPlaylist = false;
+        foreach ($playlist as $row) {
+            if ((int) ($row['id'] ?? 0) === $trackId) {
+                $inPlaylist = true;
+                break;
+            }
+        }
+        if (! $inPlaylist) {
+            return null;
+        }
+
+        $key = "mv:global:dj_track_row:{$trackId}";
+        $cached = Cache::get($key);
+        if (is_array($cached) && ! empty($cached['id'])) {
+            $m = new MetaverseDjTrack;
+            $m->setRawAttributes($cached, true);
+            $m->exists = true;
+
+            return $m;
+        }
+
+        $found = MetaverseDjTrack::query()->where('id', $trackId)->where('is_active', true)->first();
+        if (! $found) {
+            return null;
+        }
+
+        Cache::put($key, $found->getAttributes(), 120);
+
+        return $found;
     }
 
     public function resetEventDeckState(int $eventId): void
@@ -100,12 +148,17 @@ class MetaverseDjMusicService
     }
 
     /**
-     * Trả về toàn bộ danh sách bài nhạc đang kích hoạt theo đúng thứ tự Admin thiết lập.
+     * Trả về toàn bộ danh sách bài nhạc đang kích hoạt theo đúng thứ tự Admin thiết lập (0 SQL trên Cache Hit!).
      *
      * @return array<int, array<string, mixed>>
      */
     public function getActivePlaylist(): array
     {
+        $existing = Cache::get(self::PLAYLIST_CACHE_KEY);
+        if (is_array($existing)) {
+            return $existing;
+        }
+
         if (! Schema::hasTable('metaverse_dj_tracks')) {
             return [];
         }
@@ -216,6 +269,7 @@ class MetaverseDjMusicService
             'can_control' => $canControl,
             'last_action' => (string) ($raw['last_action'] ?? 'init'),
             'revision' => (int) ($raw['revision'] ?? 1),
+            'playlist_ver' => $this->getPlaylistVersion(),
             'track_id' => $currentTrack['id'],
             'track_index' => $currentIdx,
             'current_track' => $currentTrack,

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Metaverse\MetaverseCacheResolver;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -82,6 +83,58 @@ class MetaverseEvent extends Model
                 $event->uuid = (string) Str::uuid();
             }
         });
+
+        $invalidate = static function (self $event): void {
+            $store = app(MetaverseCacheResolver::class)->store();
+            $store->forget(self::slugCacheKey((string) $event->slug));
+            $origSlug = (string) $event->getOriginal('slug');
+            if ($origSlug !== '' && $origSlug !== (string) $event->slug) {
+                $store->forget(self::slugCacheKey($origSlug));
+            }
+            $store->forget("mv:evt:{$event->id}:timeline_rows");
+            $store->forget("mv:evt:{$event->id}:tl_db_sync");
+        };
+
+        static::saved($invalidate);
+        static::deleted($invalidate);
+    }
+
+    public static function slugCacheKey(string $slug): string
+    {
+        return 'mv:evt_slug:'.hash('sha256', strtolower(trim($slug)));
+    }
+
+    /**
+     * Tra cứu MetaverseEvent từ bộ đệm Cache (0 truy vấn SQL trên đường nóng /sync, /livestream/*, /dj-deck/*).
+     * Tự động hủy cache tức thì mỗi khi sự kiện được lưu/cập nhật/xóa.
+     */
+    public static function findCachedBySlug(string $slug): ?self
+    {
+        $clean = trim($slug);
+        if ($clean === '') {
+            return null;
+        }
+
+        $store = app(MetaverseCacheResolver::class)->store();
+        $key = self::slugCacheKey($clean);
+        $cached = $store->get($key);
+
+        if (is_array($cached) && ! empty($cached['id'])) {
+            $model = new self;
+            $model->setRawAttributes($cached, true);
+            $model->exists = true;
+
+            return $model;
+        }
+
+        $found = self::where('slug', $clean)->first();
+        if (! $found) {
+            return null;
+        }
+
+        $store->put($key, $found->getAttributes(), 30);
+
+        return $found;
     }
 
     public function invitation(): BelongsTo

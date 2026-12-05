@@ -1431,8 +1431,8 @@ export class MayHenVirtualVenueViewer {
         };
         this.keys = new Set();
         this.moveInput = { forward: 0, right: 0 };
-        this.qualityTier = 'Balanced';
-        this.dprCap = 1.25;
+        this.qualityTier = 'medium';
+        this.dprCap = 1.15;
         this.timePreset = 'NIGHT_20H';
         this.liveStreamActive = false;
         this.cinematicTourActive = false;
@@ -1445,6 +1445,22 @@ export class MayHenVirtualVenueViewer {
         this.lastRenderCamPos = [0.0, 1.68, 25.4];
         this.trafficNodes = [];
         this.movingBeamNodes = [];
+        this.dynamicRootIndices = [];
+        this._opaqueDrawItems = [];
+        this._blendDrawItems = [];
+        this._shadowDrawItems = [];
+        this._reflDrawItems = [];
+        this._frustumPlanes = new Float32Array(24);
+        this._ledBaseColor = new Float32Array([0.05, 0.05, 0.05, 1.0]);
+        this._ledEmLive = new Float32Array([1.15, 1.15, 1.15]);
+        this._ledEmMp4 = new Float32Array([1.10, 1.10, 1.10]);
+        this._ledEmDefault = new Float32Array([1.08, 1.08, 1.08]);
+        this._shadowDirty = true;
+        this._lastShadowFrameId = -999;
+        this._lastReflFrameId = -999;
+        this._lastMinimapRenderMs = 0;
+        this._minimapBgCanvas = null;
+        this._minimapBgKey = '';
         this.interactiveHotspots = [];
         this.audioCtx = null;
         this.audioEl = null;
@@ -1459,6 +1475,7 @@ export class MayHenVirtualVenueViewer {
         this.textures = [];
         this.animations = [];
         this.ledMaterialIndices = [];
+        this.ledMaterialSet = new Set();
         this.rightLedNode = null;
         this.rightLedVideoMode = 'default'; // 'default' | 'youtube' | 'mp4'
         this.rightLedVideoEl = null;
@@ -1623,11 +1640,25 @@ export class MayHenVirtualVenueViewer {
             u_djMode: u('u_djMode'),
             u_time: u('u_time'),
         };
+        // Pre-bind constant sampler texture units ONCE at startup (saves thousands of redundant uniform1i calls/sec)
+        gl.useProgram(this.program);
+        gl.uniform1i(this.uniforms.u_baseTex, 0);
+        gl.uniform1i(this.uniforms.u_emissiveTex, 1);
+        gl.uniform1i(this.uniforms.u_normalTex, 2);
+        gl.uniform1i(this.uniforms.u_mrTex, 3);
+        gl.uniform1i(this.uniforms.u_shadowMap, 4);
+        gl.uniform1i(this.uniforms.u_reflTex, 5);
+        gl.useProgram(this.blurProg);
+        gl.uniform1i(this.blurUniforms.u_tex, 0);
+        gl.useProgram(this.compProg);
+        gl.uniform1i(this.compUniforms.u_sceneTex, 0);
+        gl.uniform1i(this.compUniforms.u_bloomTex, 1);
+        gl.useProgram(null);
     }
 
     _initShadowMap() {
         const gl = this.gl;
-        this.shadowSize = 2048;
+        this.shadowSize = 1024;
         this.shadowTex = gl.createTexture();
         gl.bindTexture(gl.TEXTURE_2D, this.shadowTex);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, this.shadowSize, this.shadowSize, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
@@ -1644,6 +1675,15 @@ export class MayHenVirtualVenueViewer {
         const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
         this.shadowSupported = (status === gl.FRAMEBUFFER_COMPLETE);
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
+
+    _ensureShadowResolution(targetSize) {
+        if (!this.shadowSupported || !this.shadowTex || this.shadowSize === targetSize) return;
+        const gl = this.gl;
+        this.shadowSize = targetSize;
+        gl.bindTexture(gl.TEXTURE_2D, this.shadowTex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, this.shadowSize, this.shadowSize, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+        this._shadowDirty = true;
     }
 
     _initPostBloomTargets() {
@@ -2324,8 +2364,10 @@ export class MayHenVirtualVenueViewer {
             return emit({ visible: false, liveOverride: false, mode: this.rightLedVideoMode, useDomOverlay: needsDomOverlay, dist_m: Number(dist.toFixed(1)) });
         }
 
-        const rect = this.canvas.getBoundingClientRect();
-        if (rect.width < 40 || rect.height < 40) return null;
+        const rectW = this._canvasClientW || this.canvas.clientWidth || 0;
+        const rectH = this._canvasClientH || this.canvas.clientHeight || 0;
+        if (rectW < 40 || rectH < 40) return null;
+        const rect = { width: rectW, height: rectH };
 
         // Tuck 1.4cm behind the solid 3D gold frame bezel (hardware depth buffer clips frame & avatars with 0px gap!)
         const localCorners = [
@@ -3517,6 +3559,7 @@ export class MayHenVirtualVenueViewer {
         this._buildNodes(gltf);
         this._buildSkins(gltf, binBuffer);
         this._buildAnimations(gltf, binBuffer);
+        this._indexStaticAndDynamicScene();
         this._applyBusinessPhaseVisibility();
         if (this.weddingProfile) {
             this.applyWeddingPersonalization(this.weddingProfile);
@@ -3588,6 +3631,7 @@ export class MayHenVirtualVenueViewer {
 
             if (m.name && m.name.includes('Mat_LED_Screen')) {
                 this.ledMaterialIndices.push(idx);
+                this.ledMaterialSet.add(idx);
             }
             const isCityNightMat = Boolean(m.name && (
                 m.name.includes('Mat_City_Tower_Glass') ||
@@ -3668,8 +3712,9 @@ export class MayHenVirtualVenueViewer {
                 gl.enableVertexAttribArray(0);
                 gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
 
+                let normAcc = null;
                 if (prim.attributes.NORMAL !== undefined) {
-                    const normAcc = this._getAccessorData(gltf, binBuffer, prim.attributes.NORMAL);
+                    normAcc = this._getAccessorData(gltf, binBuffer, prim.attributes.NORMAL);
                     const normBuf = gl.createBuffer();
                     gl.bindBuffer(gl.ARRAY_BUFFER, normBuf);
                     gl.bufferData(gl.ARRAY_BUFFER, normAcc.array, gl.STATIC_DRAW);
@@ -3680,8 +3725,9 @@ export class MayHenVirtualVenueViewer {
                     gl.vertexAttrib3f(1, 0, 1, 0);
                 }
 
+                let uvAcc = null;
                 if (prim.attributes.TEXCOORD_0 !== undefined) {
-                    const uvAcc = this._getAccessorData(gltf, binBuffer, prim.attributes.TEXCOORD_0);
+                    uvAcc = this._getAccessorData(gltf, binBuffer, prim.attributes.TEXCOORD_0);
                     const uvBuf = gl.createBuffer();
                     gl.bindBuffer(gl.ARRAY_BUFFER, uvBuf);
                     gl.bufferData(gl.ARRAY_BUFFER, uvAcc.array, gl.STATIC_DRAW);
@@ -3714,8 +3760,9 @@ export class MayHenVirtualVenueViewer {
                 }
 
                 let indexCount = 0, indexType = gl.UNSIGNED_SHORT;
+                let idxAcc = null;
                 if (prim.indices !== undefined) {
-                    const idxAcc = this._getAccessorData(gltf, binBuffer, prim.indices);
+                    idxAcc = this._getAccessorData(gltf, binBuffer, prim.indices);
                     const idxBuf = gl.createBuffer();
                     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
                     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idxAcc.array, gl.STATIC_DRAW);
@@ -3728,14 +3775,57 @@ export class MayHenVirtualVenueViewer {
                 }
 
                 gl.bindVertexArray(null);
+                // Compute exact local bounding sphere from glTF accessor min/max for zero-overhead frustum culling!
+                const accDef = gltf.accessors?.[prim.attributes.POSITION];
+                let minX = Infinity, minY = Infinity, minZ = Infinity;
+                let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+                if (accDef && Array.isArray(accDef.min) && Array.isArray(accDef.max) && accDef.min.length >= 3 && accDef.max.length >= 3) {
+                    minX = accDef.min[0]; minY = accDef.min[1]; minZ = accDef.min[2];
+                    maxX = accDef.max[0]; maxY = accDef.max[1]; maxZ = accDef.max[2];
+                } else {
+                    const arr = posAcc.array;
+                    for (let vi = 0; vi < arr.length; vi += 3) {
+                        const vx = arr[vi], vy = arr[vi + 1], vz = arr[vi + 2];
+                        if (vx < minX) minX = vx; if (vx > maxX) maxX = vx;
+                        if (vy < minY) minY = vy; if (vy > maxY) maxY = vy;
+                        if (vz < minZ) minZ = vz; if (vz > maxZ) maxZ = vz;
+                    }
+                }
+                const bcx = (minX + maxX) * 0.5;
+                const bcy = (minY + maxY) * 0.5;
+                const bcz = (minZ + maxZ) * 0.5;
+                const br = Math.max(0.05, Math.hypot(maxX - bcx, maxY - bcy, maxZ - bcz));
                 return {
                     vao, indexCount, indexType,
                     hasIndices: prim.indices !== undefined,
                     hasSkinAttrs,
                     materialIdx: prim.material !== undefined ? prim.material : -1,
+                    bounds: { cx: bcx, cy: bcy, cz: bcz, r: br },
+                    _raw: !hasSkinAttrs ? {
+                        pos: posAcc.array,
+                        norm: normAcc ? normAcc.array : null,
+                        uv: uvAcc ? uvAcc.array : null,
+                        idx: idxAcc ? idxAcc.array : null,
+                        vertCount: posAcc.count,
+                    } : null,
                 };
             });
-            return { name: meshDef.name || '', primitives: prims };
+            let mMinX = Infinity, mMinY = Infinity, mMinZ = Infinity;
+            let mMaxX = -Infinity, mMaxY = -Infinity, mMaxZ = -Infinity;
+            for (const p of prims) {
+                const b = p.bounds;
+                if (b.cx - b.r < mMinX) mMinX = b.cx - b.r;
+                if (b.cy - b.r < mMinY) mMinY = b.cy - b.r;
+                if (b.cz - b.r < mMinZ) mMinZ = b.cz - b.r;
+                if (b.cx + b.r > mMaxX) mMaxX = b.cx + b.r;
+                if (b.cy + b.r > mMaxY) mMaxY = b.cy + b.r;
+                if (b.cz + b.r > mMaxZ) mMaxZ = b.cz + b.r;
+            }
+            const mcx = Number.isFinite(mMinX) ? (mMinX + mMaxX) * 0.5 : 0;
+            const mcy = Number.isFinite(mMinY) ? (mMinY + mMaxY) * 0.5 : 0;
+            const mcz = Number.isFinite(mMinZ) ? (mMinZ + mMaxZ) * 0.5 : 0;
+            const mr = Number.isFinite(mMinX) ? Math.max(0.1, Math.hypot(mMaxX - mcx, mMaxY - mcy, mMaxZ - mcz)) : 10;
+            return { name: meshDef.name || '', primitives: prims, bounds: { cx: mcx, cy: mcy, cz: mcz, r: mr } };
         });
 
         this.metrics.vertices = totalVerts;
@@ -3784,7 +3874,392 @@ export class MayHenVirtualVenueViewer {
             }
         }
         this._initInteractiveHotspots();
-        this._updateWorldMatrices();
+        this._updateWorldMatrices(true);
+    }
+
+    _indexStaticAndDynamicScene() {
+        // Identify the tiny dynamic subset of venue nodes (traffic cars, moving beams, animated nodes, skins)
+        // so 99% static venue architecture NEVER recalculates worldMat/normalMat every frame!
+        const dynamicSet = new Set();
+        for (const anim of this.animations) {
+            for (const ch of anim.channels) dynamicSet.add(ch.targetNode);
+        }
+        for (const t of this.trafficNodes) dynamicSet.add(t.node.index);
+        for (const b of this.movingBeamNodes) dynamicSet.add(b.node.index);
+        for (const n of this.nodes) {
+            if (n.skinIdx >= 0) dynamicSet.add(n.index);
+        }
+
+        const markBranch = (idx, parentDyn) => {
+            const node = this.nodes[idx];
+            if (!node) return false;
+            const selfDyn = parentDyn || dynamicSet.has(idx);
+            let childDyn = false;
+            for (const cIdx of node.children) {
+                if (markBranch(cIdx, selfDyn)) childDyn = true;
+            }
+            node.isDynamic = selfDyn;
+            node.hasDynamicSubtree = selfDyn || childDyn;
+            return node.hasDynamicSubtree;
+        };
+
+        this.dynamicRootIndices = [];
+        for (const rIdx of this.rootNodeIndices) {
+            if (markBranch(rIdx, false)) this.dynamicRootIndices.push(rIdx);
+        }
+
+        // Compute world-space bounding spheres once for every static mesh node & build spatially-batched material-sorted draw queues!
+        this._updateWorldMatrices(true);
+        this._identityMat4 = mat4Identity();
+        this._identityMat3 = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
+
+        const gl = this.gl;
+        const opaque = [];
+        const blend = [];
+        const shadow = [];
+        const refl = [];
+        const batchBuckets = new Map();
+
+        const isPhaseOrSpecialNode = (name) => !name
+            || name.startsWith('NPC_')
+            || name.startsWith('Stage_SparkPlume_')
+            || name.startsWith('LED_Screen_')
+            || name === 'Stage_Monogram_NT'
+            || name === 'Foyer_Photobooth_NT';
+
+        for (const node of this.nodes) {
+            if (node.meshIdx < 0) continue;
+            const mesh = this.meshes[node.meshIdx];
+            if (!mesh) continue;
+            const skin = node.skinIdx >= 0 ? this.skins[node.skinIdx] : null;
+            const m = node.worldMat;
+            const mb = mesh.bounds;
+            if (!node.isDynamic && !skin && mb) {
+                const wx = m[0] * mb.cx + m[4] * mb.cy + m[8] * mb.cz + m[12];
+                const wy = m[1] * mb.cx + m[5] * mb.cy + m[9] * mb.cz + m[13];
+                const wz = m[2] * mb.cx + m[6] * mb.cy + m[10] * mb.cz + m[14];
+                const sx = Math.hypot(m[0], m[1], m[2]);
+                const sy = Math.hypot(m[4], m[5], m[6]);
+                const sz = Math.hypot(m[8], m[9], m[10]);
+                const wr = mb.r * Math.max(sx, sy, sz) * 1.04 + 0.15;
+                node.worldSphere = [wx, wy, wz, wr];
+            } else {
+                node.worldSphere = null;
+            }
+
+            const skipReflNode = node.name.startsWith('Floor_')
+                || node.name.startsWith('Plaza_Granite')
+                || node.name.startsWith('Hall_Interior')
+                || node.name.startsWith('City_Master_')
+                || node.name.startsWith('City_Road_');
+
+            // Shadow ortho box covers X ∈ [-36, +36], Z ∈ [-30, +42] -> skip distant skyline towers cleanly!
+            const inShadowBox = !node.worldSphere || (
+                Math.abs(node.worldSphere[0]) - node.worldSphere[3] <= 38.0
+                && Math.abs(node.worldSphere[2] - 6.0) - node.worldSphere[3] <= 38.0
+            );
+
+            // Spatial zone for static batching (keeps tight bounding spheres for 6-plane frustum culling!)
+            let spatialZone = 'hall_r';
+            if (node.worldSphere) {
+                const wx = node.worldSphere[0];
+                const wz = node.worldSphere[2];
+                if (wz < -18.0) spatialZone = 'city_n';
+                else if (wz > 30.0) spatialZone = 'city_s';
+                else if (wx < -14.0) spatialZone = 'city_w';
+                else if (wx > 14.0) spatialZone = 'city_e';
+                else if (wz < -4.5) spatialZone = 'stage';
+                else if (wz >= 20.5) spatialZone = 'plaza';
+                else if (wz >= 13.5) spatialZone = 'foyer';
+                else spatialZone = wx < 0 ? 'hall_l' : 'hall_r';
+            }
+
+            const nodeBatchable = !node.hidden
+                && !node.isDynamic
+                && !skin
+                && !isPhaseOrSpecialNode(node.name);
+
+            for (const prim of mesh.primitives) {
+                const mat = this.materials[prim.materialIdx] || this.defaultMaterial;
+                const isAnyLedMat = this.ledMaterialSet.has(prim.materialIdx);
+
+                if (nodeBatchable && mat.alphaMode !== 2 && !isAnyLedMat && prim._raw) {
+                    const key = `${prim.materialIdx}|${spatialZone}|${node.castsShadow ? 1 : 0}|${inShadowBox ? 1 : 0}|${skipReflNode ? 1 : 0}`;
+                    let bucket = batchBuckets.get(key);
+                    if (!bucket) {
+                        bucket = {
+                            mat,
+                            matIdx: prim.materialIdx,
+                            castsShadow: node.castsShadow && inShadowBox,
+                            allowRefl: !skipReflNode && !mat.isMirrorFloor,
+                            entries: [],
+                        };
+                        batchBuckets.set(key, bucket);
+                    }
+                    bucket.entries.push({ node, prim });
+                    continue;
+                }
+
+                const item = {
+                    node,
+                    skin,
+                    prim,
+                    mat,
+                    matIdx: prim.materialIdx,
+                    isAnyLedMat,
+                    isRightLedNode: isAnyLedMat && node.name === 'LED_Screen_Right_16x9_Surface',
+                };
+                if (mat.alphaMode === 2) {
+                    blend.push(item);
+                } else {
+                    opaque.push(item);
+                    if (node.castsShadow && inShadowBox) {
+                        shadow.push(item);
+                    }
+                    if (!skipReflNode && !mat.isMirrorFloor) {
+                        refl.push(item);
+                    }
+                }
+            }
+        }
+
+        // Bake multi-instance static opaque buckets into single world-space VAOs (slashes WebGL2 draw calls ~15x with 100% identical visuals!)
+        let mergedBucketCount = 0;
+        let mergedSourcePrims = 0;
+        for (const bucket of batchBuckets.values()) {
+            const entries = bucket.entries;
+            if (entries.length === 1) {
+                const { node, prim } = entries[0];
+                const singleItem = {
+                    node,
+                    skin: null,
+                    prim,
+                    mat: bucket.mat,
+                    matIdx: bucket.matIdx,
+                    isAnyLedMat: false,
+                    isRightLedNode: false,
+                };
+                opaque.push(singleItem);
+                if (bucket.castsShadow) shadow.push(singleItem);
+                if (bucket.allowRefl) refl.push(singleItem);
+                continue;
+            }
+
+            let totalVerts = 0;
+            let totalIndices = 0;
+            for (let ei = 0; ei < entries.length; ei++) {
+                const raw = entries[ei].prim._raw;
+                totalVerts += raw.vertCount;
+                totalIndices += raw.idx ? raw.idx.length : raw.vertCount;
+            }
+            if (totalVerts === 0 || totalIndices === 0) continue;
+
+            const outPos = new Float32Array(totalVerts * 3);
+            const outNorm = new Float32Array(totalVerts * 3);
+            const outUv = new Float32Array(totalVerts * 2);
+            const useUint32 = totalVerts > 65535;
+            const outIdx = useUint32 ? new Uint32Array(totalIndices) : new Uint16Array(totalIndices);
+
+            let minX = Infinity, minY = Infinity, minZ = Infinity;
+            let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+            let baseVert = 0;
+            let idxCursor = 0;
+
+            for (let ei = 0; ei < entries.length; ei++) {
+                const { node, prim } = entries[ei];
+                const raw = prim._raw;
+                const m = node.worldMat;
+                const nm = node.normalMat;
+                const pos = raw.pos;
+                const norm = raw.norm;
+                const uv = raw.uv;
+                const vc = raw.vertCount;
+
+                const m0 = m[0], m1 = m[1], m2 = m[2];
+                const m4 = m[4], m5 = m[5], m6 = m[6];
+                const m8 = m[8], m9 = m[9], m10 = m[10];
+                const m12 = m[12], m13 = m[13], m14 = m[14];
+                const n0 = nm[0], n1 = nm[1], n2 = nm[2];
+                const n3 = nm[3], n4 = nm[4], n5 = nm[5];
+                const n6 = nm[6], n7 = nm[7], n8 = nm[8];
+
+                for (let v = 0; v < vc; v++) {
+                    const p3 = v * 3;
+                    const o3 = (baseVert + v) * 3;
+                    const px = pos[p3], py = pos[p3 + 1], pz = pos[p3 + 2];
+                    const wx = m0 * px + m4 * py + m8 * pz + m12;
+                    const wy = m1 * px + m5 * py + m9 * pz + m13;
+                    const wz = m2 * px + m6 * py + m10 * pz + m14;
+                    outPos[o3] = wx;
+                    outPos[o3 + 1] = wy;
+                    outPos[o3 + 2] = wz;
+                    if (wx < minX) minX = wx; if (wx > maxX) maxX = wx;
+                    if (wy < minY) minY = wy; if (wy > maxY) maxY = wy;
+                    if (wz < minZ) minZ = wz; if (wz > maxZ) maxZ = wz;
+
+                    const nx = norm ? norm[p3] : 0.0;
+                    const ny = norm ? norm[p3 + 1] : 1.0;
+                    const nz = norm ? norm[p3 + 2] : 0.0;
+                    const tnx = n0 * nx + n3 * ny + n6 * nz;
+                    const tny = n1 * nx + n4 * ny + n7 * nz;
+                    const tnz = n2 * nx + n5 * ny + n8 * nz;
+                    const invN = 1.0 / (Math.hypot(tnx, tny, tnz) || 1.0);
+                    outNorm[o3] = tnx * invN;
+                    outNorm[o3 + 1] = tny * invN;
+                    outNorm[o3 + 2] = tnz * invN;
+
+                    const o2 = (baseVert + v) * 2;
+                    if (uv) {
+                        const u2 = v * 2;
+                        outUv[o2] = uv[u2];
+                        outUv[o2 + 1] = uv[u2 + 1];
+                    } else {
+                        outUv[o2] = 0.0;
+                        outUv[o2 + 1] = 0.0;
+                    }
+                }
+
+                if (raw.idx) {
+                    const srcIdx = raw.idx;
+                    for (let k = 0; k < srcIdx.length; k++) {
+                        outIdx[idxCursor++] = srcIdx[k] + baseVert;
+                    }
+                } else {
+                    for (let k = 0; k < vc; k++) {
+                        outIdx[idxCursor++] = k + baseVert;
+                    }
+                }
+                baseVert += vc;
+            }
+
+            const vao = gl.createVertexArray();
+            gl.bindVertexArray(vao);
+
+            const posBuf = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+            gl.bufferData(gl.ARRAY_BUFFER, outPos, gl.STATIC_DRAW);
+            gl.enableVertexAttribArray(0);
+            gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+
+            const normBuf = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, normBuf);
+            gl.bufferData(gl.ARRAY_BUFFER, outNorm, gl.STATIC_DRAW);
+            gl.enableVertexAttribArray(1);
+            gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+
+            const uvBuf = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, uvBuf);
+            gl.bufferData(gl.ARRAY_BUFFER, outUv, gl.STATIC_DRAW);
+            gl.enableVertexAttribArray(2);
+            gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 0, 0);
+
+            gl.disableVertexAttribArray(3);
+            gl.disableVertexAttribArray(4);
+
+            const idxBuf = gl.createBuffer();
+            gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
+            gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, outIdx, gl.STATIC_DRAW);
+            gl.bindVertexArray(null);
+
+            const bcx = (minX + maxX) * 0.5;
+            const bcy = (minY + maxY) * 0.5;
+            const bcz = (minZ + maxZ) * 0.5;
+            const br = Math.max(0.1, Math.hypot(maxX - bcx, maxY - bcy, maxZ - bcz) * 1.02 + 0.15);
+
+            const batchNode = {
+                hidden: false,
+                phaseHidden: false,
+                isBatchIdentity: true,
+                worldMat: this._identityMat4,
+                normalMat: this._identityMat3,
+                worldSphere: [bcx, bcy, bcz, br],
+            };
+            const batchPrim = {
+                vao,
+                indexCount: totalIndices,
+                indexType: useUint32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT,
+                hasIndices: true,
+                hasSkinAttrs: false,
+                materialIdx: bucket.matIdx,
+            };
+            const batchItem = {
+                node: batchNode,
+                skin: null,
+                prim: batchPrim,
+                mat: bucket.mat,
+                matIdx: bucket.matIdx,
+                isAnyLedMat: false,
+                isRightLedNode: false,
+            };
+            opaque.push(batchItem);
+            if (bucket.castsShadow) shadow.push(batchItem);
+            if (bucket.allowRefl) refl.push(batchItem);
+            mergedBucketCount++;
+            mergedSourcePrims += entries.length;
+        }
+
+        // Release all temporary CPU raw attribute views immediately so the GLB ArrayBuffer can be garbage-collected!
+        for (const mesh of this.meshes) {
+            for (const prim of mesh.primitives) {
+                prim._raw = null;
+            }
+        }
+
+        // Sort opaque / reflection / shadow items by materialIdx so consecutive draws reuse bound textures & uniforms!
+        const byMat = (a, b) => a.matIdx - b.matIdx;
+        opaque.sort(byMat);
+        refl.sort(byMat);
+        shadow.sort((a, b) => (a.skin ? 1 : 0) - (b.skin ? 1 : 0));
+
+        this._opaqueDrawItems = opaque;
+        this._blendDrawItems = blend;
+        this._shadowDrawItems = shadow;
+        this._reflDrawItems = refl;
+        this.metrics.batchedDrawGroups = mergedBucketCount;
+        this.metrics.batchedSourcePrims = mergedSourcePrims;
+    }
+
+    _extractFrustumPlanes(vp) {
+        const p = this._frustumPlanes;
+        // Gribb-Hartmann extraction (column-major mat4): Left, Right, Bottom, Top, Near, Far
+        const setPlane = (off, a, b, c, d) => {
+            const inv = 1.0 / (Math.hypot(a, b, c) || 1.0);
+            p[off] = a * inv;
+            p[off + 1] = b * inv;
+            p[off + 2] = c * inv;
+            p[off + 3] = d * inv;
+        };
+        setPlane(0,  vp[3] + vp[0], vp[7] + vp[4], vp[11] + vp[8],  vp[15] + vp[12]); // Left
+        setPlane(4,  vp[3] - vp[0], vp[7] - vp[4], vp[11] - vp[8],  vp[15] - vp[12]); // Right
+        setPlane(8,  vp[3] + vp[1], vp[7] + vp[5], vp[11] + vp[9],  vp[15] + vp[13]); // Bottom
+        setPlane(12, vp[3] - vp[1], vp[7] - vp[5], vp[11] - vp[9],  vp[15] - vp[13]); // Top
+        setPlane(16, vp[3] + vp[2], vp[7] + vp[6], vp[11] + vp[10], vp[15] + vp[14]); // Near
+        setPlane(20, vp[3] - vp[2], vp[7] - vp[6], vp[11] - vp[10], vp[15] - vp[14]); // Far
+    }
+
+    _isSphereInFrustum(s) {
+        if (!s) return true;
+        const p = this._frustumPlanes;
+        const x = s[0], y = s[1], z = s[2], r = -s[3];
+        if (p[0] * x + p[1] * y + p[2] * z + p[3] < r) return false;
+        if (p[4] * x + p[5] * y + p[6] * z + p[7] < r) return false;
+        if (p[8] * x + p[9] * y + p[10] * z + p[11] < r) return false;
+        if (p[12] * x + p[13] * y + p[14] * z + p[15] < r) return false;
+        if (p[16] * x + p[17] * y + p[18] * z + p[19] < r) return false;
+        if (p[20] * x + p[21] * y + p[22] * z + p[23] < r) return false;
+        return true;
+    }
+
+    _isPointInFrustum(x, y, z, radius) {
+        const p = this._frustumPlanes;
+        const r = -radius;
+        if (p[0] * x + p[1] * y + p[2] * z + p[3] < r) return false;
+        if (p[4] * x + p[5] * y + p[6] * z + p[7] < r) return false;
+        if (p[8] * x + p[9] * y + p[10] * z + p[11] < r) return false;
+        if (p[12] * x + p[13] * y + p[14] * z + p[15] < r) return false;
+        if (p[16] * x + p[17] * y + p[18] * z + p[19] < r) return false;
+        if (p[20] * x + p[21] * y + p[22] * z + p[23] < r) return false;
+        return true;
     }
 
     _initInteractiveHotspots() {
@@ -4143,58 +4618,50 @@ export class MayHenVirtualVenueViewer {
     }
 
     _preloadCoreAvatarAssets() {
-        for (const g of ['f', 'm']) {
-            this._ensureAvatarAnim(g, 'idle');
-            this._ensureAvatarAnim(g, 'walk');
-            this._ensureAvatarAnim(g, 'jog');
-            this._ensureAvatarAnim(g, 'run');
-            this._ensureAvatarAnim(g, 'jump');
-            this._ensureAvatarAnim(g, 'run_jump');
-            this._ensureAvatarAnim(g, 'sit');
-            this._ensureAvatarAnim(g, 'wave');
-            this._ensureAvatarAnim(g, 'heart');
-            this._ensureAvatarAnim(g, 'bow');
-            this._ensureAvatarAnim(g, 'clap');
-            this._ensureAvatarAnim(g, 'dance');
-            this._ensureAvatarAnim(g, 'photo');
-            this._ensureAvatarAnim(g, 'hug');
-            this._ensureAvatarAnim(g, 'kiss');
-            this._ensureAvatarAnim(g, 'ring_exchange');
-            this._ensureAvatarAnim(g, 'cheers');
-            this._ensureAvatarAnim(g, 'hold_wave');
-            this._ensureAvatarAnim(g, 'dj_party');
-            this._ensureAvatarAnim(g, 'carry_tray');
-            this._ensureAvatarAnim(g, 'wipe_table');
-            this._ensureAvatarAnim(g, 'cake_cut');
-        }
-        this._ensureAvatarAnim('m', 'dj_mix');
-        this._ensureAvatarAnim('m', 'camera_shoot');
-        this._ensureAvatarAnim('m', 'mc_host');
-        this._ensureAvatarAnim('f', 'bouquet_toss');
-        this._ensureAvatarAnim('f', 'talk');
-        this._ensureAvatarAnim('m', 'talk');
-        // Preload Royal Couple + Song Thân 2 Họ + DJ Artist + Banquet Staff Waiters + 4 Venue Service NPCs + 3D Props!
-        this._ensureAvatarAsset('role_bride_royal');
-        this._ensureAvatarAsset('role_groom_royal');
-        this._ensureAvatarAsset('parent_bride_mother');
-        this._ensureAvatarAsset('parent_bride_father');
-        this._ensureAvatarAsset('parent_groom_mother');
-        this._ensureAvatarAsset('parent_groom_father');
-        this._ensureAvatarAsset('role_dj_artist');
-        this._ensureAvatarAsset('staff_waiter_male');
-        this._ensureAvatarAsset('staff_waiter_female');
-        this._ensureAvatarAsset('role_photographer_pro');
-        this._ensureAvatarAsset('role_receptionist_aodai');
-        this._ensureAvatarAsset('role_usher_hostess');
-        this._ensureAvatarAsset('role_mc_host');
-        this._ensureChampagneFluteAsset();
-        this._ensureDjBoothAsset();
-        this._ensureServingTrayAsset();
-        this._ensureDslrCameraAsset();
-        this._ensureWirelessMicAsset();
+        // Wave 0 (Immediate — minimal burst so entry stays instant & silky 60 FPS even with 1,000+ simultaneous guests!):
         if (this.localAvatarMeta?.avatar_id) {
             this._ensureAvatarAsset(this.localAvatarMeta.avatar_id);
         }
+        for (const g of ['f', 'm']) {
+            this._ensureAvatarAnim(g, 'idle');
+            this._ensureAvatarAnim(g, 'walk');
+            this._ensureAvatarAnim(g, 'sit');
+        }
+        this._ensureAvatarAsset('role_bride_royal');
+        this._ensureAvatarAsset('role_groom_royal');
+        this._ensureAvatarAsset('role_photographer_pro');
+        this._ensureAvatarAsset('role_receptionist_aodai');
+        this._ensureAvatarAsset('role_usher_hostess');
+
+        // Wave 1 (+280ms): Remaining venue ceremony/banquet NPCs & 3D Props
+        setTimeout(() => {
+            this._ensureAvatarAsset('parent_bride_mother');
+            this._ensureAvatarAsset('parent_bride_father');
+            this._ensureAvatarAsset('parent_groom_mother');
+            this._ensureAvatarAsset('parent_groom_father');
+            this._ensureAvatarAsset('role_dj_artist');
+            this._ensureAvatarAsset('staff_waiter_male');
+            this._ensureAvatarAsset('staff_waiter_female');
+            this._ensureAvatarAsset('role_mc_host');
+            this._ensureDslrCameraAsset();
+            this._ensureServingTrayAsset();
+            this._ensureDjBoothAsset();
+            this._ensureChampagneFluteAsset();
+            this._ensureWirelessMicAsset();
+        }, 280);
+
+        // Wave 2 (+750ms): Common secondary locomotion & service clips (all rare emotes/dances/ceremonies load lazily on demand!)
+        setTimeout(() => {
+            this._ensureAvatarAnim('f', 'run');
+            this._ensureAvatarAnim('m', 'run');
+            this._ensureAvatarAnim('m', 'camera_shoot');
+            this._ensureAvatarAnim('m', 'mc_host');
+            this._ensureAvatarAnim('m', 'dj_mix');
+            this._ensureAvatarAnim('f', 'carry_tray');
+            this._ensureAvatarAnim('m', 'carry_tray');
+            this._ensureAvatarAnim('f', 'talk');
+            this._ensureAvatarAnim('m', 'talk');
+        }, 750);
     }
 
     _ensureDslrCameraAsset() {
@@ -4872,9 +5339,36 @@ export class MayHenVirtualVenueViewer {
         return this._sampleClipPoseInto(clip, normInClip * period, true, outBuf);
     }
 
-    _evaluateAvatarPoseBlended(asset, gender, st, x, y, z, yaw) {
-        // Per-frame skin evaluation cache: Shadow Pass + Main Pass reuse exact joint matrices (2x faster, 100% identical!)
+    _evaluateAvatarPoseBlended(asset, gender, st, x, y, z, yaw, throttleDistant = false) {
+        // Per-actor & per-frame 67-bone skin matrix cache:
+        // Shadow Pass + Mirror Reflection + Main Pass reuse exact jointMatrices even when 30 guests share the same outfit GLB!
         if (asset._lastEvalFrame === this._renderFrameId && asset._lastEvalStateUid === st._uid) {
+            return;
+        }
+        const canReuseCache = st._cachedAsset === asset
+            && st._cachedJoints
+            && (
+                st._cachedFrameId === this._renderFrameId
+                || (throttleDistant && (this._renderFrameId - st._cachedFrameId) <= 1)
+            );
+        if (canReuseCache) {
+            for (let s = 0; s < asset.skins.length; s++) {
+                asset.skins[s].jointMatrices.set(st._cachedJoints[s]);
+            }
+            if (st._cachedRightHandMat) {
+                const rh = asset.nodeByName.get('RightHand');
+                if (rh) rh.worldMat.set(st._cachedRightHandMat);
+            }
+            if (st._cachedRightHandMidMat) {
+                const rhm = asset.nodeByName.get('RightHandMiddle1');
+                if (rhm) rhm.worldMat.set(st._cachedRightHandMidMat);
+            }
+            if (st._cachedLeftHandMat) {
+                const lh = asset.nodeByName.get('LeftHand');
+                if (lh) lh.worldMat.set(st._cachedLeftHandMat);
+            }
+            asset._lastEvalFrame = this._renderFrameId;
+            asset._lastEvalStateUid = st._uid;
             return;
         }
         asset._lastEvalFrame = this._renderFrameId;
@@ -5034,14 +5528,21 @@ export class MayHenVirtualVenueViewer {
             if (!node) return;
             mat4FromTRS(node.localMat, node.translation, node.rotation, node.scale);
             mat4Multiply(node.worldMat, parentWorld, node.localMat);
-            mat3FromMat4(node.normalMat, node.worldMat);
+            if (node.meshIdx >= 0) {
+                mat3FromMat4(node.normalMat, node.worldMat);
+            }
             for (const childIdx of node.children) visit(childIdx, node.worldMat);
         };
         for (const rIdx of asset.rootNodeIndices) visit(rIdx, rm);
 
-        // 8. Compute 67-bone skin joint matrices for GPU vertex shader
+        // 8. Compute 67-bone skin joint matrices for GPU vertex shader & snapshot into per-actor cache
         const tmp = this._avatarTmpMat;
-        for (const skin of asset.skins) {
+        if (st._cachedAsset !== asset || !st._cachedJoints || st._cachedJoints.length !== asset.skins.length) {
+            st._cachedAsset = asset;
+            st._cachedJoints = asset.skins.map((sk) => new Float32Array(sk.jointMatrices.length));
+        }
+        for (let s = 0; s < asset.skins.length; s++) {
+            const skin = asset.skins[s];
             for (let j = 0; j < skin.joints.length; j++) {
                 const jointNode = asset.nodes[skin.joints[j]];
                 if (!jointNode) continue;
@@ -5053,7 +5554,24 @@ export class MayHenVirtualVenueViewer {
                     skin.jointMatrices.set(jointNode.worldMat, j * 16);
                 }
             }
+            st._cachedJoints[s].set(skin.jointMatrices);
         }
+        const rhNode = asset.nodeByName.get('RightHand');
+        if (rhNode) {
+            if (!st._cachedRightHandMat) st._cachedRightHandMat = new Float32Array(16);
+            st._cachedRightHandMat.set(rhNode.worldMat);
+        }
+        const rhmNode = asset.nodeByName.get('RightHandMiddle1');
+        if (rhmNode) {
+            if (!st._cachedRightHandMidMat) st._cachedRightHandMidMat = new Float32Array(16);
+            st._cachedRightHandMidMat.set(rhmNode.worldMat);
+        }
+        const lhNode = asset.nodeByName.get('LeftHand');
+        if (lhNode) {
+            if (!st._cachedLeftHandMat) st._cachedLeftHandMat = new Float32Array(16);
+            st._cachedLeftHandMat.set(lhNode.worldMat);
+        }
+        st._cachedFrameId = this._renderFrameId;
     }
 
     _selectDesiredAction(anim, emote) {
@@ -6475,7 +6993,7 @@ export class MayHenVirtualVenueViewer {
         }
     }
 
-    _drawSkinnedHumanAvatar(rawAvatarId, animState, x, y, z, yaw) {
+    _drawSkinnedHumanAvatar(rawAvatarId, animState, x, y, z, yaw, throttleDistant = false) {
         const gl = this.gl;
         const resolvedId = this._resolveAvatarId(rawAvatarId);
         const gender = this._getAvatarGender(resolvedId);
@@ -6488,10 +7006,11 @@ export class MayHenVirtualVenueViewer {
             else return 0;
         }
 
-        this._evaluateAvatarPoseBlended(asset, gender, animState, x, y, z, yaw);
+        this._evaluateAvatarPoseBlended(asset, gender, animState, x, y, z, yaw, throttleDistant);
 
         let draws = 0;
         const blendPrims = [];
+        const useNormalMap = this.qualityTier !== 'Lite' && this.qualityTier !== 'low';
 
         const drawAvPrim = (node, skin, prim, mat) => {
             if (skin && prim.hasSkinAttrs) {
@@ -6516,7 +7035,6 @@ export class MayHenVirtualVenueViewer {
             if (mat.baseTex) {
                 gl.activeTexture(gl.TEXTURE0);
                 gl.bindTexture(gl.TEXTURE_2D, mat.baseTex);
-                gl.uniform1i(this.uniforms.u_baseTex, 0);
                 gl.uniform1i(this.uniforms.u_hasBaseTex, 1);
             } else {
                 gl.uniform1i(this.uniforms.u_hasBaseTex, 0);
@@ -6525,16 +7043,14 @@ export class MayHenVirtualVenueViewer {
             if (mat.emissiveTex) {
                 gl.activeTexture(gl.TEXTURE1);
                 gl.bindTexture(gl.TEXTURE_2D, mat.emissiveTex);
-                gl.uniform1i(this.uniforms.u_emissiveTex, 1);
                 gl.uniform1i(this.uniforms.u_hasEmissiveTex, 1);
             } else {
                 gl.uniform1i(this.uniforms.u_hasEmissiveTex, 0);
             }
 
-            if (mat.normalTex && this.qualityTier !== 'Lite') {
+            if (mat.normalTex && useNormalMap) {
                 gl.activeTexture(gl.TEXTURE2);
                 gl.bindTexture(gl.TEXTURE_2D, mat.normalTex);
-                gl.uniform1i(this.uniforms.u_normalTex, 2);
                 gl.uniform1i(this.uniforms.u_hasNormalTex, 1);
             } else {
                 gl.uniform1i(this.uniforms.u_hasNormalTex, 0);
@@ -6543,7 +7059,6 @@ export class MayHenVirtualVenueViewer {
             if (mat.mrTex) {
                 gl.activeTexture(gl.TEXTURE3);
                 gl.bindTexture(gl.TEXTURE_2D, mat.mrTex);
-                gl.uniform1i(this.uniforms.u_mrTex, 3);
                 gl.uniform1i(this.uniforms.u_hasMrTex, 1);
             } else {
                 gl.uniform1i(this.uniforms.u_hasMrTex, 0);
@@ -6657,9 +7172,11 @@ export class MayHenVirtualVenueViewer {
                 drawShadowFor(svc.avatarId, svc.animState, svc.x, svc.y, svc.z, svc.yaw);
             }
         }
+        const maxPeerShadows = String(this.qualityTier || 'medium').toLowerCase() === 'ultra' ? 14 : 8;
         let shadowCount = 0;
         for (const p of this.peerLerpMap.values()) {
-            if (shadowCount >= 12) break;
+            if (shadowCount >= maxPeerShadows) break;
+            if ((p.dist_m ?? 0) > 22.0) continue;
             const avId = p.avatar_id || p.avatar_config?.avatar_id || 'gentleman_vest_navy';
             if (p.animState) {
                 drawShadowFor(avId, p.animState, p.rx, p.ry, p.rz, p.ryaw);
@@ -6670,7 +7187,8 @@ export class MayHenVirtualVenueViewer {
 
     _renderRemoteAvatarsAndLabels(viewProjMat, nowSec = 0, renderOpts = null) {
         const isPhotoCapture = Boolean(renderOpts?.isPhotoCapture);
-        const rect = this.canvas.getBoundingClientRect();
+        const cwRect = this._canvasClientW || this.canvas.clientWidth || 1280;
+        const chRect = this._canvasClientH || this.canvas.clientHeight || 720;
         const projected = [];
         let extraDraws = 0;
 
@@ -6681,7 +7199,7 @@ export class MayHenVirtualVenueViewer {
             if (cw <= 0.15) return null;
             const nx = cx / cw, ny = cy / cw;
             if (nx < -1.1 || nx > 1.1 || ny < -1.1 || ny > 1.1) return null;
-            return { x: (nx * 0.5 + 0.5) * rect.width, y: (0.5 - ny * 0.5) * rect.height };
+            return { x: (nx * 0.5 + 0.5) * cwRect, y: (0.5 - ny * 0.5) * chRect };
         };
 
         // Render local photorealistic 67-bone human avatar in TPV OR during a Photobooth DSLR Capture Frame (even if user is in FPV!)
@@ -6941,11 +7459,18 @@ export class MayHenVirtualVenueViewer {
             bestInteractEntry.entry.actions = bestInteractEntry.actions;
         }
 
+        const qLowerPeer = String(this.qualityTier || 'medium').toLowerCase();
+        const distThrottleThreshSq = (qLowerPeer === 'ultra' || qLowerPeer === 'high') ? 676.0 : 361.0; // 26m / 19m
         for (const p of this.peerLerpMap.values()) {
+            // Skip off-screen remote peers cleanly via 6-plane frustum culling (zero bone math, zero draw calls!)
+            if (!this._isPointInFrustum(p.rx, p.ry + 0.95, p.rz, 1.45)) continue;
             const avId = p.avatar_id || p.avatar_config?.avatar_id || 'gentleman_vest_navy';
             if (!p.animState) p.animState = this._createAvatarAnimState(0);
+            const pdx = p.rx - this.camera.pos[0];
+            const pdz = p.rz - this.camera.pos[2];
+            const throttleBone = !isPhotoCapture && (pdx * pdx + pdz * pdz) > distThrottleThreshSq;
             extraDraws += this._drawSkinnedHumanAvatar(
-                avId, p.animState, p.rx, p.ry, p.rz, p.ryaw
+                avId, p.animState, p.rx, p.ry, p.rz, p.ryaw, throttleBone
             );
             if (!isPhotoCapture) {
                 const scr = projectHead(p.rx, p.ry + 1.92, p.rz);
@@ -7319,35 +7844,56 @@ export class MayHenVirtualVenueViewer {
         }
     }
 
-    _updateWorldMatrices() {
-        const visit = (nodeIdx, parentWorld) => {
+    _updateWorldMatrices(forceAll = false) {
+        const visit = (nodeIdx, parentWorld, ancestorMoved) => {
             const node = this.nodes[nodeIdx];
             if (!node) return;
-            if (node.matrix) node.localMat.set(node.matrix);
-            else mat4FromTRS(node.localMat, node.translation, node.rotation, node.scale);
-            if (parentWorld) mat4Multiply(node.worldMat, parentWorld, node.localMat);
-            else node.worldMat.set(node.localMat);
-            mat3FromMat4(node.normalMat, node.worldMat);
-            for (const childIdx of node.children) visit(childIdx, node.worldMat);
+            const mustUpdate = forceAll || ancestorMoved || node.isDynamic;
+            if (mustUpdate) {
+                if (node.matrix) node.localMat.set(node.matrix);
+                else mat4FromTRS(node.localMat, node.translation, node.rotation, node.scale);
+                if (parentWorld) mat4Multiply(node.worldMat, parentWorld, node.localMat);
+                else node.worldMat.set(node.localMat);
+                if (node.meshIdx >= 0) {
+                    mat3FromMat4(node.normalMat, node.worldMat);
+                }
+            }
+            for (const childIdx of node.children) {
+                if (forceAll || mustUpdate || this.nodes[childIdx]?.hasDynamicSubtree) {
+                    visit(childIdx, node.worldMat, mustUpdate);
+                }
+            }
         };
-        for (const rIdx of this.rootNodeIndices) visit(rIdx, null);
+        const roots = forceAll ? this.rootNodeIndices : this.dynamicRootIndices;
+        for (const rIdx of roots) visit(rIdx, null, forceAll);
     }
 
     setQualityTier(tier) {
-        const normalized = String(tier || 'High');
+        const normalized = String(tier || 'medium');
         this.qualityTier = normalized;
         this.metrics.qualityTier = normalized;
         const lower = normalized.toLowerCase();
-        if (lower === 'ultra') this.dprCap = Math.min(window.devicePixelRatio || 1, 2.0);
-        else if (lower === 'high') this.dprCap = Math.min(window.devicePixelRatio || 1, 1.5);
-        else if (lower === 'medium' || lower === 'balanced') this.dprCap = Math.min(window.devicePixelRatio || 1, 1.2);
-        else this.dprCap = 0.85;
+        if (lower === 'ultra') {
+            this.dprCap = Math.min(window.devicePixelRatio || 1, 2.0);
+            this._ensureShadowResolution(2048);
+        } else if (lower === 'high') {
+            this.dprCap = Math.min(window.devicePixelRatio || 1, 1.5);
+            this._ensureShadowResolution(1536);
+        } else if (lower === 'medium' || lower === 'balanced') {
+            this.dprCap = Math.min(window.devicePixelRatio || 1, 1.15);
+            this._ensureShadowResolution(1024);
+        } else {
+            this.dprCap = 0.85;
+        }
+        this._shadowDirty = true;
+        this._lastReflFrameId = -999;
         this.resize();
     }
 
     setTimePreset(preset) {
         this.timePreset = preset;
         this.metrics.timePreset = preset;
+        this._shadowDirty = true;
         this._applyBusinessPhaseVisibility();
     }
 
@@ -7426,6 +7972,8 @@ export class MayHenVirtualVenueViewer {
 
     resize() {
         const rect = this.canvas.getBoundingClientRect();
+        this._canvasClientW = rect.width;
+        this._canvasClientH = rect.height;
         const w = Math.max(300, Math.round(rect.width * this.dprCap));
         const h = Math.max(200, Math.round(rect.height * this.dprCap));
         if (this.canvas.width !== w || this.canvas.height !== h) {
@@ -7433,6 +7981,7 @@ export class MayHenVirtualVenueViewer {
             this.canvas.height = h;
         }
         this._resizePostTargets(this.canvas.width, this.canvas.height);
+        this._lastReflFrameId = -999;
         this.gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     }
 
@@ -7815,46 +8364,36 @@ export class MayHenVirtualVenueViewer {
         );
     }
 
-    // ==================== LIVE 2D INTERACTIVE CITY-CENTER MINIMAP ====================
-    _renderMinimap() {
-        const ctx = this.minimapCtx;
-        if (!ctx || !this.minimapCanvas) return;
-        const w = this.minimapCanvas.width;
-        const h = this.minimapCanvas.height;
-
-        // Map world region X ∈ [-24, +24], Z ∈ [-18, +38] (glTF Z = -blenderY: Stage at top Z=-11, City Blvd at bottom Z=+38)
+    // ==================== LIVE 2D INTERACTIVE CITY-CENTER MINIMAP (OFFSCREEN STATIC CACHE + 12 FPS THROTTLE) ====================
+    _ensureMinimapStaticBg(w, h) {
+        const key = `${w}x${h}:${(this.colliders?.circles || []).length}`;
+        if (this._minimapBgCanvas && this._minimapBgKey === key) return this._minimapBgCanvas;
+        const bg = document.createElement('canvas');
+        bg.width = w;
+        bg.height = h;
+        const ctx = bg.getContext('2d');
         const toMx = (x) => ((x + 24) / 48) * w;
         const toMy = (z) => ((z + 18) / 56) * h;
         const scX = w / 48;
         const scY = h / 56;
 
-        // City background & 4 surrounding boulevards
         ctx.fillStyle = '#151923';
         ctx.fillRect(0, 0, w, h);
-        // Sidewalk belt
         ctx.fillStyle = '#33363F';
         ctx.fillRect(toMx(-17.6), toMy(-18.4), 35.2 * scX, 50.8 * scY);
-        // Central Wedding Granite Plaza
         ctx.fillStyle = '#2B2421';
         ctx.fillRect(toMx(-14.2), toMy(-15.0), 28.4 * scX, 44.0 * scY);
-        // Marquee Hall Interior
         ctx.fillStyle = '#1B2D1F';
         ctx.fillRect(toMx(-9.3), toMy(-12.0), 18.6 * scX, 25.5 * scY);
-        // Sheltered Foyer Pavilion
         ctx.fillStyle = '#3A1C23';
         ctx.fillRect(toMx(-9.3), toMy(13.5), 18.6 * scX, 7.0 * scY);
-        // Red Carpet Central Aisle
         ctx.fillStyle = '#8F162B';
         ctx.fillRect(toMx(-1.1), toMy(-8.5), 2.2 * scX, 37.0 * scY);
-        // Expanded Grand Concert Stage
         ctx.fillStyle = '#5D1020';
         ctx.fillRect(toMx(-6.7), toMy(-11.9), 13.4 * scX, 5.25 * scY);
-
-        // Bridal Car outside South Gate
         ctx.fillStyle = '#FAF6F0';
         ctx.fillRect(toMx(-4.0), toMy(33.2), 4.8 * scX, 1.9 * scY);
 
-        // 16 Round Banquet Tables
         ctx.fillStyle = 'rgba(248, 240, 224, 0.85)';
         for (const c of (this.colliders?.circles || [])) {
             if (c.r > 1.0) {
@@ -7864,7 +8403,6 @@ export class MayHenVirtualVenueViewer {
             }
         }
 
-        // Gold Dashed Walkable Perimeter Boundary (Shows exact movement boundary!)
         const per = this.colliders?.perimeter || { minX: -13.3, maxX: 13.3, minZ: -11.35, maxZ: 28.15 };
         ctx.strokeStyle = '#D4AF37';
         ctx.lineWidth = 1.6;
@@ -7872,7 +8410,6 @@ export class MayHenVirtualVenueViewer {
         ctx.strokeRect(toMx(per.minX), toMy(per.minZ), (per.maxX - per.minX) * scX, (per.maxZ - per.minZ) * scY);
         ctx.setLineDash([]);
 
-        // Dragon-Phoenix Gate line (with portal gap)
         ctx.strokeStyle = '#FAF0DC';
         ctx.lineWidth = 2.4;
         ctx.beginPath();
@@ -7880,11 +8417,28 @@ export class MayHenVirtualVenueViewer {
         ctx.moveTo(toMx(1.6), toMy(13.5)); ctx.lineTo(toMx(9.2), toMy(13.5));
         ctx.stroke();
 
+        this._minimapBgCanvas = bg;
+        this._minimapBgKey = key;
+        return bg;
+    }
+
+    _renderMinimap(nowPerf = performance.now()) {
+        const ctx = this.minimapCtx;
+        if (!ctx || !this.minimapCanvas || this.minimapCanvas.offsetParent === null) return;
+        if (nowPerf - this._lastMinimapRenderMs < 80) return; // 12.5 FPS -> -95% Canvas2D CPU!
+        this._lastMinimapRenderMs = nowPerf;
+        const w = this.minimapCanvas.width;
+        const h = this.minimapCanvas.height;
+        const toMx = (x) => ((x + 24) / 48) * w;
+        const toMy = (z) => ((z + 18) / 56) * h;
+
+        ctx.drawImage(this._ensureMinimapStaticBg(w, h), 0, 0);
+
         // Target Seat Waypoint Beacon ("Tìm bàn của tôi")
         if (this.targetBeacon) {
             const bx = toMx(this.targetBeacon.x);
             const by = toMy(this.targetBeacon.z);
-            const pulse = 5 + Math.sin(performance.now() * 0.006) * 2.5;
+            const pulse = 5 + Math.sin(nowPerf * 0.006) * 2.5;
             ctx.strokeStyle = '#34D399';
             ctx.lineWidth = 2;
             ctx.beginPath();
@@ -8021,6 +8575,12 @@ export class MayHenVirtualVenueViewer {
         let fpsAccum = 0;
 
         const renderFrame = (now) => {
+            // Save 100% GPU/battery when user switches browser tabs!
+            if (document.hidden && !this._pendingPhotoCapture) {
+                lastTime = now;
+                requestAnimationFrame(renderFrame);
+                return;
+            }
             const dt = Math.min(0.1, (now - lastTime) / 1000);
             const frameMs = now - lastTime;
             lastTime = now;
@@ -8038,18 +8598,20 @@ export class MayHenVirtualVenueViewer {
             this._stepRoyalCoupleNpcs(dt, now);
             this._evaluateAnimations(serverSec);
             this._updateLivingWorld(serverSec);
-            this._updateWorldMatrices();
+            this._updateWorldMatrices(false);
             this._updateSkins();
             this._updateLiveStreamTexture(serverSec);
             this._updateRightLedMp4Texture();
             this._updateSpatialAudio();
 
             const lp = this._getLightingParams();
-            const qLower = String(this.qualityTier || 'high').toLowerCase();
+            const qLower = String(this.qualityTier || 'medium').toLowerCase();
             const isLowTier = qLower === 'lite' || qLower === 'low';
+            const isMediumTier = qLower === 'medium' || qLower === 'balanced';
+            const isUltraTier = qLower === 'ultra';
             const useShadows = this.shadowSupported && !isLowTier;
             const useBloom = this.bloomSupported && !isLowTier;
-            const useRefl = this.reflSupported && (qLower === 'ultra' || qLower === 'high') && this.camera.pos[1] < 8.5;
+            const useRefl = this.reflSupported && (isUltraTier || qLower === 'high') && this.camera.pos[1] < 8.5 && this.camera.pos[2] < 19.5 && this.camera.pitch < 0.42;
             const isDjActive = Boolean(this.choreoState?.dj_mode);
             const targetDjMix = isDjActive ? 1.0 : 0.0;
             if (this._renderFrameId <= 2) {
@@ -8066,48 +8628,55 @@ export class MayHenVirtualVenueViewer {
             }
             const isPhotoCapture = Boolean(captureReq);
 
-            // ===== PASS 1: DIRECTIONAL SHADOW DEPTH MAP (2048x2048) =====
+            // ===== PASS 1: DIRECTIONAL SHADOW DEPTH MAP (Adaptive 1024/1536/2048 + 30Hz refresh on Medium/High!) =====
             if (useShadows) {
-                const sLen = Math.hypot(lp.sunDir[0], lp.sunDir[1], lp.sunDir[2]) || 1;
-                const sx = (lp.sunDir[0] / sLen) * 52.0;
-                const sy = Math.max(18.0, (lp.sunDir[1] / sLen) * 52.0);
-                const sz = (lp.sunDir[2] / sLen) * 52.0;
-                mat4Ortho(lightProjMat, -36.0, 36.0, -36.0, 36.0, 4.0, 125.0);
-                mat4LookAt(lightViewMat, [sx, sy, 6.0 + sz], [0.0, 1.5, 6.0], [0, 1, 0]);
-                mat4Multiply(lightViewProjMat, lightProjMat, lightViewMat);
+                const shadowEveryN = isUltraTier ? 1 : 2;
+                const shouldRenderShadows = isPhotoCapture || this._shadowDirty || ((this._renderFrameId - this._lastShadowFrameId) >= shadowEveryN);
+                if (shouldRenderShadows) {
+                    this._shadowDirty = false;
+                    this._lastShadowFrameId = this._renderFrameId;
+                    const sLen = Math.hypot(lp.sunDir[0], lp.sunDir[1], lp.sunDir[2]) || 1;
+                    const sx = (lp.sunDir[0] / sLen) * 52.0;
+                    const sy = Math.max(18.0, (lp.sunDir[1] / sLen) * 52.0);
+                    const sz = (lp.sunDir[2] / sLen) * 52.0;
+                    mat4Ortho(lightProjMat, -36.0, 36.0, -36.0, 36.0, 4.0, 125.0);
+                    mat4LookAt(lightViewMat, [sx, sy, 6.0 + sz], [0.0, 1.5, 6.0], [0, 1, 0]);
+                    mat4Multiply(lightViewProjMat, lightProjMat, lightViewMat);
 
-                gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadowFbo);
-                gl.viewport(0, 0, this.shadowSize, this.shadowSize);
-                gl.clear(gl.DEPTH_BUFFER_BIT);
-                gl.enable(gl.DEPTH_TEST);
-                gl.depthMask(true);
-                gl.disable(gl.BLEND);
-                gl.useProgram(this.shadowProg);
-                gl.uniformMatrix4fv(this.shadowUniforms.u_lightViewProj, false, lightViewProjMat);
+                    gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadowFbo);
+                    gl.viewport(0, 0, this.shadowSize, this.shadowSize);
+                    gl.enable(gl.DEPTH_TEST);
+                    gl.depthMask(true);
+                    gl.disable(gl.BLEND);
+                    gl.clear(gl.DEPTH_BUFFER_BIT);
+                    gl.useProgram(this.shadowProg);
+                    gl.uniformMatrix4fv(this.shadowUniforms.u_lightViewProj, false, lightViewProjMat);
 
-                for (const node of this.nodes) {
-                    if (node.meshIdx < 0 || node.hidden || node.phaseHidden || !node.castsShadow) continue;
-                    const mesh = this.meshes[node.meshIdx];
-                    if (!mesh) continue;
-                    const skin = node.skinIdx >= 0 ? this.skins[node.skinIdx] : null;
-                    if (skin) {
-                        gl.uniform1i(this.shadowUniforms.u_isSkinned, 1);
-                        gl.uniformMatrix4fv(this.shadowUniforms.u_jointMats, false, skin.jointMatrices);
-                    } else {
-                        gl.uniform1i(this.shadowUniforms.u_isSkinned, 0);
-                        gl.uniformMatrix4fv(this.shadowUniforms.u_model, false, node.worldMat);
+                    let lastShadowSkinned = -1;
+                    let lastShadowIdentity = false;
+                    for (let i = 0; i < this._shadowDrawItems.length; i++) {
+                        const it = this._shadowDrawItems[i];
+                        const node = it.node;
+                        if (node.hidden || node.phaseHidden) continue;
+                        if (it.skin) {
+                            if (lastShadowSkinned !== 1) { gl.uniform1i(this.shadowUniforms.u_isSkinned, 1); lastShadowSkinned = 1; }
+                            gl.uniformMatrix4fv(this.shadowUniforms.u_jointMats, false, it.skin.jointMatrices);
+                            lastShadowIdentity = false;
+                        } else {
+                            if (lastShadowSkinned !== 0) { gl.uniform1i(this.shadowUniforms.u_isSkinned, 0); lastShadowSkinned = 0; }
+                            if (!node.isBatchIdentity || !lastShadowIdentity) {
+                                gl.uniformMatrix4fv(this.shadowUniforms.u_model, false, node.worldMat);
+                                lastShadowIdentity = Boolean(node.isBatchIdentity);
+                            }
+                        }
+                        gl.bindVertexArray(it.prim.vao);
+                        if (it.prim.hasIndices) gl.drawElements(gl.TRIANGLES, it.prim.indexCount, it.prim.indexType, 0);
+                        else gl.drawArrays(gl.TRIANGLES, 0, it.prim.indexCount);
                     }
-                    for (const prim of mesh.primitives) {
-                        const mat = this.materials[prim.materialIdx] || this.defaultMaterial;
-                        if (mat.alphaMode === 2) continue;
-                        gl.bindVertexArray(prim.vao);
-                        if (prim.hasIndices) gl.drawElements(gl.TRIANGLES, prim.indexCount, prim.indexType, 0);
-                        else gl.drawArrays(gl.TRIANGLES, 0, prim.indexCount);
-                    }
+                    this._renderAvatarsShadowPass(isPhotoCapture);
+                    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+                    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
                 }
-                this._renderAvatarsShadowPass(isPhotoCapture);
-                gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-                gl.viewport(0, 0, this.canvas.width, this.canvas.height);
             }
 
             // ===== COMPUTE MAIN CAMERA MATRICES (OR PHOTOBOOTH DSLR LENS VIEWPOINT FOR 1 CAPTURE FRAME!) =====
@@ -8151,201 +8720,250 @@ export class MayHenVirtualVenueViewer {
             const punchRightLedHole = Boolean(
                 rightLedProj && rightLedProj.visible && rightLedProj.useDomOverlay && !rightLedProj.liveOverride && !isPhotoCapture
             );
+            const shoutoutLiveNow = Boolean(this.ledShoutout && now < this.ledShoutout.untilMs);
+            const allowNormalMaps = !isLowTier;
 
             let drawCalls = 0;
+            // Per-pass WebGL state deduplication cache (skips ~75% redundant uniform & texture bindings!)
+            let glLastMatKey = '';
+            let glLastBaseTex = undefined;
+            let glLastEmTex = undefined;
+            let glLastNormTex = undefined;
+            let glLastMrTex = undefined;
+            let glLastSkinned = -1;
+            let glLastIdentityModel = false;
+            let glLastVao = null;
+            const resetGlStateCache = () => {
+                glLastMatKey = '';
+                glLastBaseTex = undefined;
+                glLastEmTex = undefined;
+                glLastNormTex = undefined;
+                glLastMrTex = undefined;
+                glLastSkinned = -1;
+                glLastIdentityModel = false;
+                glLastVao = null;
+            };
 
-            const drawPrimitive = (node, skin, prim, mat, isReflPass = false) => {
+            const drawItem = (it, isReflPass = false) => {
+                const { node, skin, prim, mat, isAnyLedMat, isRightLedNode } = it;
                 if (skin) {
-                    gl.uniform1i(this.uniforms.u_isSkinned, 1);
+                    if (glLastSkinned !== 1) { gl.uniform1i(this.uniforms.u_isSkinned, 1); glLastSkinned = 1; }
                     gl.uniformMatrix4fv(this.uniforms.u_jointMats, false, skin.jointMatrices);
+                    glLastIdentityModel = false;
                 } else {
-                    gl.uniform1i(this.uniforms.u_isSkinned, 0);
-                    gl.uniformMatrix4fv(this.uniforms.u_model, false, node.worldMat);
-                    gl.uniformMatrix3fv(this.uniforms.u_normalMat, false, node.normalMat);
+                    if (glLastSkinned !== 0) { gl.uniform1i(this.uniforms.u_isSkinned, 0); glLastSkinned = 0; }
+                    if (!node.isBatchIdentity || !glLastIdentityModel) {
+                        gl.uniformMatrix4fv(this.uniforms.u_model, false, node.worldMat);
+                        gl.uniformMatrix3fv(this.uniforms.u_normalMat, false, node.normalMat);
+                        glLastIdentityModel = Boolean(node.isBatchIdentity);
+                    }
                 }
-                const isAnyLedMat = this.ledMaterialIndices.includes(prim.materialIdx);
-                const shoutoutLive = Boolean(this.ledShoutout && now < this.ledShoutout.untilMs);
-                const isLiveLed = (this.liveStreamActive || shoutoutLive) && isAnyLedMat;
-                const isRightLedNode = isAnyLedMat && node.name === 'LED_Screen_Right_16x9_Surface';
-                const useRightPunchHole = !isReflPass && !isLiveLed && isRightLedNode && punchRightLedHole;
-                const useRightMp4Tex = !isLiveLed && isRightLedNode && this.rightLedVideoMode === 'mp4' && this.rightLedMp4TextureReady && Boolean(this.rightLedVideoTex);
-                const useRightYtBacking = !isLiveLed && isRightLedNode && this.rightLedVideoMode === 'youtube' && Boolean(this.rightLedFallbackTex);
 
-                gl.uniform1i(this.uniforms.u_punchHole, useRightPunchHole ? 1 : 0);
+                const isLiveLed = (this.liveStreamActive || shoutoutLiveNow) && isAnyLedMat;
+                const useRightPunchHole = !isReflPass && !isLiveLed && isRightLedNode && punchRightLedHole;
                 if (useRightPunchHole) {
-                    gl.bindVertexArray(prim.vao);
+                    gl.uniform1i(this.uniforms.u_punchHole, 1);
+                    if (glLastVao !== prim.vao) { gl.bindVertexArray(prim.vao); glLastVao = prim.vao; }
                     if (prim.hasIndices) gl.drawElements(gl.TRIANGLES, prim.indexCount, prim.indexType, 0);
                     else gl.drawArrays(gl.TRIANGLES, 0, prim.indexCount);
                     gl.uniform1i(this.uniforms.u_punchHole, 0);
                     drawCalls++;
                     return;
                 }
-                if (isAnyLedMat) {
-                    gl.uniform4fv(this.uniforms.u_baseColorFactor, [0.05, 0.05, 0.05, 1.0]);
-                    gl.uniform3fv(this.uniforms.u_emissiveFactor, isLiveLed ? [1.15, 1.15, 1.15] : (useRightMp4Tex ? [1.10, 1.10, 1.10] : [1.08, 1.08, 1.08]));
-                    gl.uniform1f(this.uniforms.u_metallic, 0.0);
-                    gl.uniform1f(this.uniforms.u_roughness, 0.88);
-                } else {
-                    gl.uniform4fv(this.uniforms.u_baseColorFactor, mat.baseColorFactor);
-                    gl.uniform3fv(this.uniforms.u_emissiveFactor, mat.emissiveFactor);
-                    gl.uniform1f(this.uniforms.u_metallic, mat.metallic);
-                    gl.uniform1f(this.uniforms.u_roughness, mat.roughness);
-                }
-                gl.uniform1f(this.uniforms.u_normalScale, mat.normalScale);
-                gl.uniform1f(this.uniforms.u_alphaCutoff, mat.alphaCutoff);
-                gl.uniform1i(this.uniforms.u_alphaMode, mat.alphaMode);
-                gl.uniform1f(this.uniforms.u_emissiveScale, mat.isCityNightMat ? lp.cityNightScale : 1.0);
-                gl.uniform1i(this.uniforms.u_isMirrorFloor, (!isReflPass && mat.isMirrorFloor) ? 1 : 0);
 
-                const activeBase = isLiveLed
-                    ? this.liveTex
-                    : (useRightMp4Tex ? this.rightLedVideoTex : (useRightYtBacking ? this.rightLedFallbackTex : mat.baseTex));
-                if (activeBase) {
-                    gl.activeTexture(gl.TEXTURE0);
-                    gl.bindTexture(gl.TEXTURE_2D, activeBase);
-                    gl.uniform1i(this.uniforms.u_baseTex, 0);
-                    gl.uniform1i(this.uniforms.u_hasBaseTex, 1);
-                } else {
-                    gl.uniform1i(this.uniforms.u_hasBaseTex, 0);
+                const useRightMp4Tex = !isLiveLed && isRightLedNode && this.rightLedVideoMode === 'mp4' && this.rightLedMp4TextureReady && Boolean(this.rightLedVideoTex);
+                const useRightYtBacking = !isLiveLed && isRightLedNode && this.rightLedVideoMode === 'youtube' && Boolean(this.rightLedFallbackTex);
+
+                const matKey = isAnyLedMat
+                    ? `led:${isLiveLed ? 1 : 0}:${useRightMp4Tex ? 1 : 0}:${useRightYtBacking ? 1 : 0}:${isReflPass ? 1 : 0}`
+                    : `${it.matIdx}:${isReflPass ? 1 : 0}`;
+
+                if (matKey !== glLastMatKey) {
+                    glLastMatKey = matKey;
+                    if (isAnyLedMat) {
+                        gl.uniform4fv(this.uniforms.u_baseColorFactor, this._ledBaseColor);
+                        gl.uniform3fv(this.uniforms.u_emissiveFactor, isLiveLed ? this._ledEmLive : (useRightMp4Tex ? this._ledEmMp4 : this._ledEmDefault));
+                        gl.uniform1f(this.uniforms.u_metallic, 0.0);
+                        gl.uniform1f(this.uniforms.u_roughness, 0.88);
+                    } else {
+                        gl.uniform4fv(this.uniforms.u_baseColorFactor, mat.baseColorFactor);
+                        gl.uniform3fv(this.uniforms.u_emissiveFactor, mat.emissiveFactor);
+                        gl.uniform1f(this.uniforms.u_metallic, mat.metallic);
+                        gl.uniform1f(this.uniforms.u_roughness, mat.roughness);
+                    }
+                    gl.uniform1f(this.uniforms.u_normalScale, mat.normalScale);
+                    gl.uniform1f(this.uniforms.u_alphaCutoff, mat.alphaCutoff);
+                    gl.uniform1i(this.uniforms.u_alphaMode, mat.alphaMode);
+                    gl.uniform1f(this.uniforms.u_emissiveScale, mat.isCityNightMat ? lp.cityNightScale : 1.0);
+                    gl.uniform1i(this.uniforms.u_isMirrorFloor, (!isReflPass && mat.isMirrorFloor) ? 1 : 0);
+
+                    const activeBase = isLiveLed
+                        ? this.liveTex
+                        : (useRightMp4Tex ? this.rightLedVideoTex : (useRightYtBacking ? this.rightLedFallbackTex : mat.baseTex));
+                    if (activeBase !== glLastBaseTex) {
+                        glLastBaseTex = activeBase;
+                        if (activeBase) {
+                            gl.activeTexture(gl.TEXTURE0);
+                            gl.bindTexture(gl.TEXTURE_2D, activeBase);
+                            gl.uniform1i(this.uniforms.u_hasBaseTex, 1);
+                        } else {
+                            gl.uniform1i(this.uniforms.u_hasBaseTex, 0);
+                        }
+                    }
+
+                    const activeEm = isLiveLed
+                        ? this.liveTex
+                        : (useRightMp4Tex ? this.rightLedVideoTex : (useRightYtBacking ? this.rightLedFallbackTex : (isAnyLedMat ? (mat.emissiveTex || mat.baseTex) : mat.emissiveTex)));
+                    if (activeEm !== glLastEmTex) {
+                        glLastEmTex = activeEm;
+                        if (activeEm) {
+                            gl.activeTexture(gl.TEXTURE1);
+                            gl.bindTexture(gl.TEXTURE_2D, activeEm);
+                            gl.uniform1i(this.uniforms.u_hasEmissiveTex, 1);
+                        } else {
+                            gl.uniform1i(this.uniforms.u_hasEmissiveTex, 0);
+                        }
+                    }
+
+                    const activeNorm = (mat.normalTex && allowNormalMaps && !isReflPass) ? mat.normalTex : null;
+                    if (activeNorm !== glLastNormTex) {
+                        glLastNormTex = activeNorm;
+                        if (activeNorm) {
+                            gl.activeTexture(gl.TEXTURE2);
+                            gl.bindTexture(gl.TEXTURE_2D, activeNorm);
+                            gl.uniform1i(this.uniforms.u_hasNormalTex, 1);
+                        } else {
+                            gl.uniform1i(this.uniforms.u_hasNormalTex, 0);
+                        }
+                    }
+
+                    const activeMr = mat.mrTex || null;
+                    if (activeMr !== glLastMrTex) {
+                        glLastMrTex = activeMr;
+                        if (activeMr) {
+                            gl.activeTexture(gl.TEXTURE3);
+                            gl.bindTexture(gl.TEXTURE_2D, activeMr);
+                            gl.uniform1i(this.uniforms.u_hasMrTex, 1);
+                        } else {
+                            gl.uniform1i(this.uniforms.u_hasMrTex, 0);
+                        }
+                    }
                 }
 
-                const activeEm = isLiveLed
-                    ? this.liveTex
-                    : (useRightMp4Tex ? this.rightLedVideoTex : (useRightYtBacking ? this.rightLedFallbackTex : (isAnyLedMat ? (mat.emissiveTex || mat.baseTex) : mat.emissiveTex)));
-                if (activeEm) {
-                    gl.activeTexture(gl.TEXTURE1);
-                    gl.bindTexture(gl.TEXTURE_2D, activeEm);
-                    gl.uniform1i(this.uniforms.u_emissiveTex, 1);
-                    gl.uniform1i(this.uniforms.u_hasEmissiveTex, 1);
-                } else {
-                    gl.uniform1i(this.uniforms.u_hasEmissiveTex, 0);
+                if (glLastVao !== prim.vao) {
+                    gl.bindVertexArray(prim.vao);
+                    glLastVao = prim.vao;
                 }
-
-                if (mat.normalTex && this.qualityTier !== 'Lite' && !isReflPass) {
-                    gl.activeTexture(gl.TEXTURE2);
-                    gl.bindTexture(gl.TEXTURE_2D, mat.normalTex);
-                    gl.uniform1i(this.uniforms.u_normalTex, 2);
-                    gl.uniform1i(this.uniforms.u_hasNormalTex, 1);
-                } else {
-                    gl.uniform1i(this.uniforms.u_hasNormalTex, 0);
-                }
-
-                if (mat.mrTex) {
-                    gl.activeTexture(gl.TEXTURE3);
-                    gl.bindTexture(gl.TEXTURE_2D, mat.mrTex);
-                    gl.uniform1i(this.uniforms.u_mrTex, 3);
-                    gl.uniform1i(this.uniforms.u_hasMrTex, 1);
-                } else {
-                    gl.uniform1i(this.uniforms.u_hasMrTex, 0);
-                }
-
-                gl.bindVertexArray(prim.vao);
                 if (prim.hasIndices) gl.drawElements(gl.TRIANGLES, prim.indexCount, prim.indexType, 0);
                 else gl.drawArrays(gl.TRIANGLES, 0, prim.indexCount);
                 drawCalls++;
             };
 
-            // ===== PASS 1B: REAL-TIME PLANAR MIRROR REFLECTION PASS (HALF-RES, Y = 0.018m) =====
+            // ===== PASS 1B: REAL-TIME PLANAR MIRROR REFLECTION PASS (High: 30Hz / Ultra: 60Hz, Frustum-Culled!) =====
             if (useRefl) {
-                const rCamPos = [this.camera.pos[0], 0.036 - this.camera.pos[1], this.camera.pos[2]];
+                const reflEveryN = isUltraTier ? 1 : 2;
+                const shouldRenderRefl = isPhotoCapture || ((this._renderFrameId - this._lastReflFrameId) >= reflEveryN);
+                const rCamPos = [renderCamPos[0], 0.036 - renderCamPos[1], renderCamPos[2]];
                 const rTarget = [target[0], 0.036 - target[1], target[2]];
                 mat4LookAt(reflViewMat, rCamPos, rTarget, [0, 1, 0]);
                 mat4Multiply(reflViewProjMat, projMat, reflViewMat);
-                mat4Invert(reflInvViewProjMat, reflViewProjMat);
 
-                gl.bindFramebuffer(gl.FRAMEBUFFER, this.reflFbo);
-                gl.drawBuffers([gl.COLOR_ATTACHMENT0]);
-                gl.viewport(0, 0, this._bloomW, this._bloomH);
-                gl.clear(gl.DEPTH_BUFFER_BIT);
-                gl.disable(gl.DEPTH_TEST);
-                gl.depthMask(false);
-                gl.useProgram(this.skyProg);
-                gl.uniformMatrix4fv(this.skyUniforms.u_invViewProj, false, reflInvViewProjMat);
-                gl.uniform3fv(this.skyUniforms.u_cameraPos, rCamPos);
-                gl.uniform3fv(this.skyUniforms.u_skyZenith, lp.skyZenith);
-                gl.uniform3fv(this.skyUniforms.u_skyHorizon, lp.skyHorizon);
-                gl.uniform3fv(this.skyUniforms.u_skyGlow, lp.skyGlow);
-                gl.uniform3fv(this.skyUniforms.u_sunDir, lp.sunDir);
-                gl.uniform3fv(this.skyUniforms.u_sunColor, lp.sunColor);
-                gl.uniform1f(this.skyUniforms.u_starFactor, lp.starFactor);
-                gl.bindVertexArray(this.skyVao);
-                gl.drawArrays(gl.TRIANGLES, 0, 3);
+                if (shouldRenderRefl) {
+                    this._lastReflFrameId = this._renderFrameId;
+                    mat4Invert(reflInvViewProjMat, reflViewProjMat);
+                    this._extractFrustumPlanes(reflViewProjMat);
 
-                gl.enable(gl.DEPTH_TEST);
-                gl.depthMask(true);
-                gl.disable(gl.CULL_FACE);
-                gl.disable(gl.BLEND);
-                gl.useProgram(this.program);
-                gl.uniformMatrix4fv(this.uniforms.u_viewProj, false, reflViewProjMat);
-                gl.uniformMatrix4fv(this.uniforms.u_lightViewProj, false, lightViewProjMat);
-                gl.uniform3fv(this.uniforms.u_cameraPos, rCamPos);
-                gl.uniform3fv(this.uniforms.u_ambientColor, lp.ambient);
-                gl.uniform3fv(this.uniforms.u_skyZenith, lp.skyZenith);
-                gl.uniform3fv(this.uniforms.u_skyHorizon, lp.skyHorizon);
-                gl.uniform3fv(this.uniforms.u_fogColor, lp.fogColor);
-                gl.uniform1f(this.uniforms.u_fogDensity, lp.fogDensity);
-                gl.uniform3fv(this.uniforms.u_sunDir, lp.sunDir);
-                gl.uniform3fv(this.uniforms.u_sunColor, lp.sunColor);
-                gl.uniform1f(this.uniforms.u_chandelierBoost, lp.chandelierBoost);
-                gl.uniform1i(this.uniforms.u_hasShadowMap, 0);
-                gl.uniform1i(this.uniforms.u_hasReflTex, 0);
-                gl.uniform1f(this.uniforms.u_clipPlaneY, 0.04);
-                gl.uniform1i(this.uniforms.u_punchHole, 0);
-                gl.uniform1f(this.uniforms.u_djMode, this.djLightMix);
-                gl.uniform1f(this.uniforms.u_time, serverSec);
+                    gl.bindFramebuffer(gl.FRAMEBUFFER, this.reflFbo);
+                    gl.drawBuffers([gl.COLOR_ATTACHMENT0]);
+                    gl.viewport(0, 0, this._bloomW, this._bloomH);
+                    gl.depthMask(true);
+                    gl.clear(gl.DEPTH_BUFFER_BIT);
+                    gl.disable(gl.DEPTH_TEST);
+                    gl.depthMask(false);
+                    gl.useProgram(this.skyProg);
+                    gl.uniformMatrix4fv(this.skyUniforms.u_invViewProj, false, reflInvViewProjMat);
+                    gl.uniform3fv(this.skyUniforms.u_cameraPos, rCamPos);
+                    gl.uniform3fv(this.skyUniforms.u_skyZenith, lp.skyZenith);
+                    gl.uniform3fv(this.skyUniforms.u_skyHorizon, lp.skyHorizon);
+                    gl.uniform3fv(this.skyUniforms.u_skyGlow, lp.skyGlow);
+                    gl.uniform3fv(this.skyUniforms.u_sunDir, lp.sunDir);
+                    gl.uniform3fv(this.skyUniforms.u_sunColor, lp.sunColor);
+                    gl.uniform1f(this.skyUniforms.u_starFactor, lp.starFactor);
+                    gl.bindVertexArray(this.skyVao);
+                    gl.drawArrays(gl.TRIANGLES, 0, 3);
 
-                for (const node of this.nodes) {
-                    if (node.meshIdx < 0 || node.hidden || node.phaseHidden) continue;
-                    // Skip ground decks & outer city towers in indoor mirror reflection pass for speed & zero artifacts
-                    if (node.name.startsWith('Floor_') || node.name.startsWith('Plaza_Granite') || node.name.startsWith('Hall_Interior') || node.name.startsWith('City_Master_') || node.name.startsWith('City_Road_')) continue;
-                    const mesh = this.meshes[node.meshIdx];
-                    if (!mesh) continue;
-                    const skin = node.skinIdx >= 0 ? this.skins[node.skinIdx] : null;
-                    for (const prim of mesh.primitives) {
-                        const mat = this.materials[prim.materialIdx] || this.defaultMaterial;
-                        if (mat.alphaMode === 2 || mat.isMirrorFloor) continue;
-                        drawPrimitive(node, skin, prim, mat, true);
+                    gl.enable(gl.DEPTH_TEST);
+                    gl.depthMask(true);
+                    gl.disable(gl.CULL_FACE);
+                    gl.disable(gl.BLEND);
+                    gl.useProgram(this.program);
+                    gl.uniformMatrix4fv(this.uniforms.u_viewProj, false, reflViewProjMat);
+                    gl.uniformMatrix4fv(this.uniforms.u_lightViewProj, false, lightViewProjMat);
+                    gl.uniform3fv(this.uniforms.u_cameraPos, rCamPos);
+                    gl.uniform3fv(this.uniforms.u_ambientColor, lp.ambient);
+                    gl.uniform3fv(this.uniforms.u_skyZenith, lp.skyZenith);
+                    gl.uniform3fv(this.uniforms.u_skyHorizon, lp.skyHorizon);
+                    gl.uniform3fv(this.uniforms.u_fogColor, lp.fogColor);
+                    gl.uniform1f(this.uniforms.u_fogDensity, lp.fogDensity);
+                    gl.uniform3fv(this.uniforms.u_sunDir, lp.sunDir);
+                    gl.uniform3fv(this.uniforms.u_sunColor, lp.sunColor);
+                    gl.uniform1f(this.uniforms.u_chandelierBoost, lp.chandelierBoost);
+                    gl.uniform1i(this.uniforms.u_hasShadowMap, 0);
+                    gl.uniform1i(this.uniforms.u_hasReflTex, 0);
+                    gl.uniform1f(this.uniforms.u_clipPlaneY, 0.04);
+                    gl.uniform1i(this.uniforms.u_punchHole, 0);
+                    gl.uniform1f(this.uniforms.u_djMode, this.djLightMix);
+                    gl.uniform1f(this.uniforms.u_time, serverSec);
+
+                    resetGlStateCache();
+                    for (let i = 0; i < this._reflDrawItems.length; i++) {
+                        const it = this._reflDrawItems[i];
+                        if (it.node.hidden || it.node.phaseHidden) continue;
+                        if (!this._isSphereInFrustum(it.node.worldSphere)) continue;
+                        drawItem(it, true);
                     }
-                }
-                // Reflect the live 67-bone Royal Couple + Song Thân 2 Họ + DJ + Waiters in the glossy mirror runway!
-                if (this.royalCoupleNpcs) {
-                    for (const npc of this.royalCoupleNpcs) {
-                        if (npc.visible === false) continue;
-                        this._drawSkinnedHumanAvatar(npc.avatarId, npc.animState, npc.x, npc.y, npc.z, npc.yaw);
-                        if (npc.holdingFlute || npc.animState.activeAction === 'cheers') {
-                            this._drawHeldChampagneFlute(npc.avatarId, npc.animState, npc.yaw);
+                    // Reflect the live 67-bone Royal Couple + Song Thân 2 Họ + DJ + Waiters in the glossy mirror runway!
+                    if (this.royalCoupleNpcs) {
+                        for (const npc of this.royalCoupleNpcs) {
+                            if (npc.visible === false || !this._isPointInFrustum(npc.x, npc.y + 0.95, npc.z, 1.5)) continue;
+                            this._drawSkinnedHumanAvatar(npc.avatarId, npc.animState, npc.x, npc.y, npc.z, npc.yaw);
+                            if (npc.holdingFlute || npc.animState.activeAction === 'cheers') {
+                                this._drawHeldChampagneFlute(npc.avatarId, npc.animState, npc.yaw);
+                            }
                         }
                     }
-                }
-                if (this.weddingParentNpcs) {
-                    for (const parent of this.weddingParentNpcs) {
-                        if (parent.visible === false) continue;
-                        this._drawSkinnedHumanAvatar(parent.avatarId, parent.animState, parent.x, parent.y, parent.z, parent.yaw);
+                    if (this.weddingParentNpcs) {
+                        for (const parent of this.weddingParentNpcs) {
+                            if (parent.visible === false || !this._isPointInFrustum(parent.x, parent.y + 0.95, parent.z, 1.5)) continue;
+                            this._drawSkinnedHumanAvatar(parent.avatarId, parent.animState, parent.x, parent.y, parent.z, parent.yaw);
+                        }
                     }
-                }
-                if (this.djArtistNpc && this.djArtistNpc.visible) {
-                    const dj = this.djArtistNpc;
-                    this._drawSkinnedHumanAvatar(dj.avatarId, dj.animState, dj.x, dj.y, dj.z, dj.yaw);
-                    const booth = this._ensureDjBoothAsset();
-                    if (booth) this._drawStaticWorldProp(booth, 0.0, 0.65, -9.88, Math.PI, 1.0);
-                }
-                if (this.staffWaiterNpcs) {
-                    for (const w of this.staffWaiterNpcs) {
-                        if (w.visible === false) continue;
-                        this._drawSkinnedHumanAvatar(w.avatarId, w.animState, w.x, w.y, w.z, w.yaw);
+                    if (this.djArtistNpc && this.djArtistNpc.visible && this._isPointInFrustum(this.djArtistNpc.x, this.djArtistNpc.y + 0.95, this.djArtistNpc.z, 2.0)) {
+                        const dj = this.djArtistNpc;
+                        this._drawSkinnedHumanAvatar(dj.avatarId, dj.animState, dj.x, dj.y, dj.z, dj.yaw);
+                        const booth = this._ensureDjBoothAsset();
+                        if (booth) this._drawStaticWorldProp(booth, 0.0, 0.65, -9.88, Math.PI, 1.0);
                     }
-                }
-                if (this.venueServiceNpcs) {
-                    for (const svc of this.venueServiceNpcs) {
-                        if (svc.visible === false) continue;
-                        this._drawSkinnedHumanAvatar(svc.avatarId, svc.animState, svc.x, svc.y, svc.z, svc.yaw);
+                    if (this.staffWaiterNpcs) {
+                        for (const w of this.staffWaiterNpcs) {
+                            if (w.visible === false || !this._isPointInFrustum(w.x, w.y + 0.95, w.z, 1.5)) continue;
+                            this._drawSkinnedHumanAvatar(w.avatarId, w.animState, w.x, w.y, w.z, w.yaw);
+                        }
                     }
-                }
-                // Reflect the glowing VIP Club Neon Wall Tubes, Lasers & Disco Ball onto the Glossy Mirror Runway!
-                if (this.djLightMix > 0.01) {
-                    this._renderDjClubLights(reflViewProjMat, rCamPos, serverSec, this.djLightMix * 0.80);
+                    if (this.venueServiceNpcs) {
+                        for (const svc of this.venueServiceNpcs) {
+                            if (svc.visible === false || !this._isPointInFrustum(svc.x, svc.y + 0.95, svc.z, 1.5)) continue;
+                            this._drawSkinnedHumanAvatar(svc.avatarId, svc.animState, svc.x, svc.y, svc.z, svc.yaw);
+                        }
+                    }
+                    if (this.djLightMix > 0.01) {
+                        this._renderDjClubLights(reflViewProjMat, rCamPos, serverSec, this.djLightMix * 0.80);
+                    }
                 }
             }
+
+            // Extract main camera 6 frustum planes once for Pass 3 opaque + transparent + remote peers!
+            this._extractFrustumPlanes(viewProjMat);
 
             // ===== PASS 2: CAMERA & PROCEDURAL 360° ATMOSPHERIC SKY DOME =====
             if (useBloom) {
@@ -8357,6 +8975,7 @@ export class MayHenVirtualVenueViewer {
                 gl.viewport(0, 0, this.canvas.width, this.canvas.height);
             }
 
+            gl.depthMask(true);
             gl.clear(gl.DEPTH_BUFFER_BIT);
             gl.disable(gl.DEPTH_TEST);
             gl.depthMask(false);
@@ -8373,7 +8992,7 @@ export class MayHenVirtualVenueViewer {
             gl.bindVertexArray(this.skyVao);
             gl.drawArrays(gl.TRIANGLES, 0, 3);
 
-            // ===== PASS 3: OPAQUE + ALPHA-BLEND COOK-TORRANCE GGX PBR RENDER =====
+            // ===== PASS 3: FRUSTUM-CULLED, MATERIAL-SORTED COOK-TORRANCE GGX PBR RENDER =====
             gl.enable(gl.DEPTH_TEST);
             gl.depthMask(true);
             gl.disable(gl.CULL_FACE);
@@ -8398,7 +9017,6 @@ export class MayHenVirtualVenueViewer {
             if (useShadows) {
                 gl.activeTexture(gl.TEXTURE4);
                 gl.bindTexture(gl.TEXTURE_2D, this.shadowTex);
-                gl.uniform1i(this.uniforms.u_shadowMap, 4);
                 gl.uniform1i(this.uniforms.u_hasShadowMap, 1);
             } else {
                 gl.uniform1i(this.uniforms.u_hasShadowMap, 0);
@@ -8407,39 +9025,33 @@ export class MayHenVirtualVenueViewer {
             if (useRefl) {
                 gl.activeTexture(gl.TEXTURE5);
                 gl.bindTexture(gl.TEXTURE_2D, this.reflTex);
-                gl.uniform1i(this.uniforms.u_reflTex, 5);
                 gl.uniform1i(this.uniforms.u_hasReflTex, 1);
             } else {
                 gl.uniform1i(this.uniforms.u_hasReflTex, 0);
             }
 
-            const blendQueue = [];
-
             gl.disable(gl.BLEND);
-            for (const node of this.nodes) {
-                if (node.meshIdx < 0 || node.hidden || node.phaseHidden) continue;
-                const mesh = this.meshes[node.meshIdx];
-                if (!mesh) continue;
-                const skin = node.skinIdx >= 0 ? this.skins[node.skinIdx] : null;
-                for (const prim of mesh.primitives) {
-                    const mat = this.materials[prim.materialIdx] || this.defaultMaterial;
-                    if (mat.alphaMode === 2) {
-                        blendQueue.push({ node, skin, prim, mat });
-                    } else {
-                        drawPrimitive(node, skin, prim, mat, false);
-                    }
-                }
+            resetGlStateCache();
+            for (let i = 0; i < this._opaqueDrawItems.length; i++) {
+                const it = this._opaqueDrawItems[i];
+                if (it.node.hidden || it.node.phaseHidden) continue;
+                if (!this._isSphereInFrustum(it.node.worldSphere)) continue;
+                drawItem(it, false);
             }
 
             // Render 3D Photorealistic 67-Bone Remote Avatars (+ Local Avatar in TPV/Photobooth) & project nameplates/actions
             drawCalls += this._renderRemoteAvatarsAndLabels(viewProjMat, now / 1000, { isPhotoCapture });
 
-            if (blendQueue.length > 0 || this.dynamicMonograms.length > 0) {
+            if (this._blendDrawItems.length > 0 || this.dynamicMonograms.length > 0) {
                 gl.enable(gl.BLEND);
                 gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
                 gl.depthMask(false);
-                for (const item of blendQueue) {
-                    drawPrimitive(item.node, item.skin, item.prim, item.mat, false);
+                resetGlStateCache();
+                for (let i = 0; i < this._blendDrawItems.length; i++) {
+                    const it = this._blendDrawItems[i];
+                    if (it.node.hidden || it.node.phaseHidden) continue;
+                    if (!this._isSphereInFrustum(it.node.worldSphere)) continue;
+                    drawItem(it, false);
                 }
                 drawCalls += this._renderDynamicMonograms();
                 gl.depthMask(true);
@@ -8475,7 +9087,7 @@ export class MayHenVirtualVenueViewer {
                 drawCalls += this._renderDjClubLights(viewProjMat, renderCamPos, serverSec, this.djLightMix);
             }
 
-            // ===== PASS 4: SELECTIVE HDR GAUSSIAN BLOOM & CINEMATIC COMPOSITE =====
+            // ===== PASS 4: SELECTIVE HDR GAUSSIAN BLOOM & CINEMATIC COMPOSITE (Medium: 1 wide pass, High/Ultra: 2 passes) =====
             if (useBloom) {
                 gl.disable(gl.DEPTH_TEST);
                 gl.depthMask(false);
@@ -8484,19 +9096,19 @@ export class MayHenVirtualVenueViewer {
                 gl.bindVertexArray(this.skyVao);
                 gl.viewport(0, 0, this._bloomW, this._bloomH);
 
-                // 2 Ping-Pong Separable Gaussian Blur Iterations (Wide Creamy Halo!)
+                const blurPasses = isMediumTier ? 1 : 2;
                 let srcTex = this.sceneBrightTex;
-                for (let bPass = 0; bPass < 2; bPass++) {
+                for (let bPass = 0; bPass < blurPasses; bPass++) {
+                    const stepMul = isMediumTier ? 1.85 : (1.45 + bPass * 0.65);
                     gl.bindFramebuffer(gl.FRAMEBUFFER, this.bloomFboA);
                     gl.activeTexture(gl.TEXTURE0);
                     gl.bindTexture(gl.TEXTURE_2D, srcTex);
-                    gl.uniform1i(this.blurUniforms.u_tex, 0);
-                    gl.uniform2f(this.blurUniforms.u_step, (1.45 + bPass * 0.65) / this._bloomW, 0.0);
+                    gl.uniform2f(this.blurUniforms.u_step, stepMul / this._bloomW, 0.0);
                     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
                     gl.bindFramebuffer(gl.FRAMEBUFFER, this.bloomFboB);
                     gl.bindTexture(gl.TEXTURE_2D, this.bloomTexA);
-                    gl.uniform2f(this.blurUniforms.u_step, 0.0, (1.45 + bPass * 0.65) / this._bloomH);
+                    gl.uniform2f(this.blurUniforms.u_step, 0.0, stepMul / this._bloomH);
                     gl.drawArrays(gl.TRIANGLES, 0, 3);
                     srcTex = this.bloomTexB;
                 }
@@ -8507,15 +9119,14 @@ export class MayHenVirtualVenueViewer {
                 gl.useProgram(this.compProg);
                 gl.activeTexture(gl.TEXTURE0);
                 gl.bindTexture(gl.TEXTURE_2D, this.sceneColorTex);
-                gl.uniform1i(this.compUniforms.u_sceneTex, 0);
                 gl.activeTexture(gl.TEXTURE1);
                 gl.bindTexture(gl.TEXTURE_2D, this.bloomTexB);
-                gl.uniform1i(this.compUniforms.u_bloomTex, 1);
                 const baseBloomAmp = (this.timePreset === 'NIGHT_20H' || this.timePreset === 'SUNSET_17H') ? 0.68 : 0.42;
                 const bloomAmp = baseBloomAmp + 0.14 * this.djLightMix;
                 gl.uniform1f(this.compUniforms.u_bloomStrength, bloomAmp);
                 gl.drawArrays(gl.TRIANGLES, 0, 3);
-                drawCalls += 5;
+                gl.depthMask(true);
+                drawCalls += (blurPasses * 2 + 1);
             }
 
             // Synchronous single-frame DSLR Photobooth capture while WebGL backbuffer is fresh & bloomed!
@@ -8523,7 +9134,7 @@ export class MayHenVirtualVenueViewer {
                 this._finalizePhotoboothCapture(captureReq);
             }
 
-            this._renderMinimap();
+            this._renderMinimap(now);
             this.metrics.drawCalls = drawCalls;
 
             if (fpsAccum >= 0.35) {

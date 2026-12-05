@@ -120,9 +120,24 @@ class MetaverseTokenService
             return null;
         }
 
-        $participant = MetaverseParticipant::where('metaverse_event_id', $event->id)
-            ->where('participant_uuid', (string) $claims['sub'])
-            ->first();
+        $uuid = (string) $claims['sub'];
+        $cacheKey = MetaverseParticipant::sessionCacheKey((int) $event->id, $uuid);
+        $store = $this->cache->store();
+        $cached = $store->get($cacheKey);
+        $participant = null;
+
+        if (is_array($cached) && ! empty($cached['id'])) {
+            $participant = new MetaverseParticipant;
+            $participant->setRawAttributes($cached, true);
+            $participant->exists = true;
+        } else {
+            $participant = MetaverseParticipant::where('metaverse_event_id', $event->id)
+                ->where('participant_uuid', $uuid)
+                ->first();
+            if ($participant) {
+                $store->put($cacheKey, $participant->getAttributes(), 60);
+            }
+        }
 
         if (! $participant || $participant->isBanned()) {
             return null;

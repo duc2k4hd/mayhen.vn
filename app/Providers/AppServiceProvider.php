@@ -123,6 +123,21 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(45)->by($key);
         });
 
+        // Rate limiter theo từng phiên khách Metaverse (dựa trên Bearer JWT thay vì IP chung Wi-Fi sảnh cưới -> chịu tải hàng nghìn khách cùng 1 mạng!)
+        RateLimiter::for('metaverse_sync', function (Request $request) {
+            $token = $request->bearerToken() ?: (string) $request->header('X-Metaverse-Token', '') ?: (string) $request->input('token', '');
+            $key = $token !== '' ? 'mv_tok:'.hash('xxh64', $token) : 'mv_ip:'.$request->ip();
+
+            return Limit::perMinute(180)->by($key);
+        });
+
+        RateLimiter::for('metaverse_action', function (Request $request) {
+            $token = $request->bearerToken() ?: (string) $request->header('X-Metaverse-Token', '') ?: (string) $request->input('token', '');
+            $key = $token !== '' ? 'mv_act:'.hash('xxh64', $token) : 'mv_ip:'.$request->ip();
+
+            return Limit::perMinute(90)->by($key);
+        });
+
         // Blade Directives cho Cờ Tính Năng (Feature Flags)
         Blade::if('feature', function (string $key) {
             return app(FeatureFlagService::class)->isEnabled($key);

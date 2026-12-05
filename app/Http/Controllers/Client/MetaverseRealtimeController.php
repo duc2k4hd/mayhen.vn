@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
-use App\Models\MetaverseDjTrack;
 use App\Models\MetaverseEvent;
 use App\Models\MetaverseParticipant;
 use App\Services\Metaverse\MetaverseCacheResolver;
@@ -46,7 +45,7 @@ class MetaverseRealtimeController extends Controller
      */
     public function syncTick(Request $request, string $slug): JsonResponse
     {
-        $event = MetaverseEvent::where('slug', $slug)->firstOrFail();
+        $event = $this->resolveEventBySlug($slug);
         $participant = $this->requireParticipant($request, $event);
 
         $validated = $request->validate([
@@ -58,9 +57,11 @@ class MetaverseRealtimeController extends Controller
             'seq' => ['nullable', 'integer', 'min:0'],
             'is_seated' => ['nullable', 'boolean'],
             'seat_id' => ['nullable', 'integer'],
+            'dj_playlist_ver' => ['nullable', 'string', 'max:32'],
         ]);
 
-        $sync = $this->lifecycle->syncEventState($event);
+        // Đường nóng 0 SQL: tự động dùng lịch trình đã đệm trong Cache, chỉ chạm DB khi đổi pha sự kiện
+        $sync = $this->lifecycle->syncEventStateHotPath($event);
         if (! $event->isGuestEnterable() && $participant->role !== 'host') {
             return response()->json([
                 'success' => false,
@@ -76,7 +77,9 @@ class MetaverseRealtimeController extends Controller
         $mcQueue = $this->commerce->getMcQueueSnapshot($event);
         $fxEvents = $this->commerce->getActiveFxEvents($event);
         $occupiedSeats = $this->seatLocks->getOccupiedSeats($event, $instanceId);
-        $seatedTables = $this->spatial->extractAuthoritativeSeatedTables($event, $instanceId, $occupiedSeats);
+        // Đọc danh sách nhân vật 1 lần duy nhất cho cả seatedTables & syncMovementAndGetAoi (giảm 50% đọc Cache!)
+        $activeEntities = $this->spatial->getActiveEntities($event, $instanceId);
+        $seatedTables = $this->spatial->extractAuthoritativeSeatedTables($event, $instanceId, $occupiedSeats, $activeEntities);
         $choreo = $this->choreography->buildSnapshot(
             $event,
             $sync['active_item'],
@@ -87,10 +90,14 @@ class MetaverseRealtimeController extends Controller
         );
 
         $allowStageForGuests = (bool) ($choreo['dj_mode'] ?? false);
-        $spatialData = $this->spatial->syncMovementAndGetAoi($event, $participant, $validated, $allowStageForGuests);
+        $spatialData = $this->spatial->syncMovementAndGetAoi($event, $participant, $validated, $allowStageForGuests, $activeEntities);
         $socialState = $this->social->syncParticipantSocialState($event, $participant);
         $voiceSignals = $this->social->drainVoiceSignals($event, $participant);
-        $djDeck = $this->djMusic->getDeckSnapshot($event, true, $participant);
+
+        // Chỉ gửi lại mảng playlist đầy đủ khi client chưa có hoặc Admin vừa sửa danh sách nhạc (tiết kiệm băng thông cực lớn!)
+        $clientPlaylistVer = isset($validated['dj_playlist_ver']) ? trim((string) $validated['dj_playlist_ver']) : '';
+        $includePlaylist = $clientPlaylistVer === '' || $clientPlaylistVer !== $this->djMusic->getPlaylistVersion();
+        $djDeck = $this->djMusic->getDeckSnapshot($event, $includePlaylist, $participant);
 
         $activeChapter = $choreo['active_chapter'] ?? null;
         $vnTz = $event->getVietnamTimezone();
@@ -139,7 +146,7 @@ class MetaverseRealtimeController extends Controller
      */
     public function leaveWorld(Request $request, string $slug): JsonResponse
     {
-        $event = MetaverseEvent::where('slug', $slug)->firstOrFail();
+        $event = $this->resolveEventBySlug($slug);
         $participant = $this->requireParticipant($request, $event);
         $instanceId = $participant->last_instance_id ?: 'main-0';
 
@@ -159,7 +166,7 @@ class MetaverseRealtimeController extends Controller
 
     public function emote(Request $request, string $slug): JsonResponse
     {
-        $event = MetaverseEvent::where('slug', $slug)->firstOrFail();
+        $event = $this->resolveEventBySlug($slug);
         $participant = $this->requireParticipant($request, $event);
 
         $validated = $request->validate([
@@ -176,7 +183,7 @@ class MetaverseRealtimeController extends Controller
      */
     public function controlDjDeck(Request $request, string $slug): JsonResponse
     {
-        $event = MetaverseEvent::where('slug', $slug)->firstOrFail();
+        $event = $this->resolveEventBySlug($slug);
         $participant = $this->requireParticipant($request, $event);
 
         $validated = $request->validate([
@@ -203,20 +210,20 @@ class MetaverseRealtimeController extends Controller
      */
     public function streamDjTrack(Request $request, string $slug, int $trackId): StreamedResponse|Response
     {
-        $event = MetaverseEvent::where('slug', $slug)->firstOrFail();
+        $event = $this->resolveEventBySlug($slug);
         $this->requireParticipant($request, $event);
 
-        $track = MetaverseDjTrack::query()
-            ->where('id', $trackId)
-            ->where('is_active', true)
-            ->firstOrFail();
+        $track = $this->djMusic->findCachedActiveTrack($trackId);
+        if (! $track) {
+            abort(404, 'Không tìm thấy bài nhạc đang kích hoạt.');
+        }
 
         return $this->djMusic->streamTrackResponse($track, $request);
     }
 
     public function requestConversation(Request $request, string $slug): JsonResponse
     {
-        $event = MetaverseEvent::where('slug', $slug)->firstOrFail();
+        $event = $this->resolveEventBySlug($slug);
         $participant = $this->requireParticipant($request, $event);
 
         $validated = $request->validate([
@@ -236,7 +243,7 @@ class MetaverseRealtimeController extends Controller
 
     public function decideConsent(Request $request, string $slug): JsonResponse
     {
-        $event = MetaverseEvent::where('slug', $slug)->firstOrFail();
+        $event = $this->resolveEventBySlug($slug);
         $participant = $this->requireParticipant($request, $event);
 
         $validated = $request->validate([
@@ -256,7 +263,7 @@ class MetaverseRealtimeController extends Controller
 
     public function leaveGroup(Request $request, string $slug): JsonResponse
     {
-        $event = MetaverseEvent::where('slug', $slug)->firstOrFail();
+        $event = $this->resolveEventBySlug($slug);
         $participant = $this->requireParticipant($request, $event);
 
         $validated = $request->validate([
@@ -270,7 +277,7 @@ class MetaverseRealtimeController extends Controller
 
     public function sendChat(Request $request, string $slug): JsonResponse
     {
-        $event = MetaverseEvent::where('slug', $slug)->firstOrFail();
+        $event = $this->resolveEventBySlug($slug);
         $participant = $this->requireParticipant($request, $event);
 
         $validated = $request->validate([
@@ -290,7 +297,7 @@ class MetaverseRealtimeController extends Controller
 
     public function relayVoiceSignal(Request $request, string $slug): JsonResponse
     {
-        $event = MetaverseEvent::where('slug', $slug)->firstOrFail();
+        $event = $this->resolveEventBySlug($slug);
         $participant = $this->requireParticipant($request, $event);
 
         $validated = $request->validate([
@@ -312,7 +319,7 @@ class MetaverseRealtimeController extends Controller
 
     public function toggleDnd(Request $request, string $slug): JsonResponse
     {
-        $event = MetaverseEvent::where('slug', $slug)->firstOrFail();
+        $event = $this->resolveEventBySlug($slug);
         $participant = $this->requireParticipant($request, $event);
 
         $validated = $request->validate([
@@ -326,7 +333,7 @@ class MetaverseRealtimeController extends Controller
 
     public function blockUser(Request $request, string $slug): JsonResponse
     {
-        $event = MetaverseEvent::where('slug', $slug)->firstOrFail();
+        $event = $this->resolveEventBySlug($slug);
         $participant = $this->requireParticipant($request, $event);
 
         $validated = $request->validate([
@@ -340,7 +347,7 @@ class MetaverseRealtimeController extends Controller
 
     public function reportUser(Request $request, string $slug): JsonResponse
     {
-        $event = MetaverseEvent::where('slug', $slug)->firstOrFail();
+        $event = $this->resolveEventBySlug($slug);
         $participant = $this->requireParticipant($request, $event);
 
         $validated = $request->validate([
@@ -362,6 +369,16 @@ class MetaverseRealtimeController extends Controller
             'report_id' => $reportId,
             'message' => 'Đã gửi báo cáo tới Chủ thiệp để xử lý.',
         ], 201);
+    }
+
+    protected function resolveEventBySlug(string $slug): MetaverseEvent
+    {
+        $event = MetaverseEvent::findCachedBySlug($slug);
+        if (! $event) {
+            abort(404, 'Không tìm thấy sự kiện đám cưới 3D.');
+        }
+
+        return $event;
     }
 
     protected function requireParticipant(Request $request, MetaverseEvent $event): MetaverseParticipant

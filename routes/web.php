@@ -694,18 +694,22 @@ Route::prefix('api/metaverse/{slug}')->name('metaverse.api.')->group(function ()
         ->middleware('throttle:120,1')
         ->name('presence');
 
-    // Phase 4 & 5: Authoritative Spatial Sync, Instant Leave, Emotes, Proximity Voice/Text & WebRTC Signaling
+    // Phase 4 & 5: Stateless Bearer-JWT Hot-Path Endpoints (0 Session Lock + Per-Participant Rate Limit cho 1.000-5.000+ khách cùng lúc!)
     Route::post('/sync', [MetaverseRealtimeController::class, 'syncTick'])
-        ->middleware('throttle:240,1')
+        ->withoutMiddleware($statelessAssetExcludedMiddleware)
+        ->middleware('throttle:metaverse_sync')
         ->name('sync');
     Route::post('/leave', [MetaverseRealtimeController::class, 'leaveWorld'])
-        ->middleware('throttle:120,1')
+        ->withoutMiddleware($statelessAssetExcludedMiddleware)
+        ->middleware('throttle:metaverse_action')
         ->name('leave');
     Route::post('/emote', [MetaverseRealtimeController::class, 'emote'])
-        ->middleware('throttle:60,1')
+        ->withoutMiddleware($statelessAssetExcludedMiddleware)
+        ->middleware('throttle:metaverse_action')
         ->name('emote');
     Route::post('/dj-deck', [MetaverseRealtimeController::class, 'controlDjDeck'])
-        ->middleware('throttle:60,1')
+        ->withoutMiddleware($statelessAssetExcludedMiddleware)
+        ->middleware('throttle:metaverse_action')
         ->name('dj_deck.control');
     Route::match(['get', 'head'], '/dj-deck/stream/{trackId}', [MetaverseRealtimeController::class, 'streamDjTrack'])
         ->whereNumber('trackId')
@@ -713,36 +717,46 @@ Route::prefix('api/metaverse/{slug}')->name('metaverse.api.')->group(function ()
         ->middleware('throttle:600,1')
         ->name('dj_deck.stream');
     Route::post('/social/request', [MetaverseRealtimeController::class, 'requestConversation'])
-        ->middleware('throttle:30,1')
+        ->withoutMiddleware($statelessAssetExcludedMiddleware)
+        ->middleware('throttle:metaverse_action')
         ->name('social.request');
     Route::post('/social/decide', [MetaverseRealtimeController::class, 'decideConsent'])
-        ->middleware('throttle:60,1')
+        ->withoutMiddleware($statelessAssetExcludedMiddleware)
+        ->middleware('throttle:metaverse_action')
         ->name('social.decide');
     Route::post('/social/leave', [MetaverseRealtimeController::class, 'leaveGroup'])
-        ->middleware('throttle:60,1')
+        ->withoutMiddleware($statelessAssetExcludedMiddleware)
+        ->middleware('throttle:metaverse_action')
         ->name('social.leave');
     Route::post('/social/chat', [MetaverseRealtimeController::class, 'sendChat'])
-        ->middleware('throttle:120,1')
+        ->withoutMiddleware($statelessAssetExcludedMiddleware)
+        ->middleware('throttle:metaverse_sync')
         ->name('social.chat');
     Route::post('/voice/signal', [MetaverseRealtimeController::class, 'relayVoiceSignal'])
-        ->middleware('throttle:240,1')
+        ->withoutMiddleware($statelessAssetExcludedMiddleware)
+        ->middleware('throttle:metaverse_sync')
         ->name('voice.signal');
     Route::post('/social/dnd', [MetaverseRealtimeController::class, 'toggleDnd'])
-        ->middleware('throttle:30,1')
+        ->withoutMiddleware($statelessAssetExcludedMiddleware)
+        ->middleware('throttle:metaverse_action')
         ->name('social.dnd');
     Route::post('/social/block', [MetaverseRealtimeController::class, 'blockUser'])
-        ->middleware('throttle:30,1')
+        ->withoutMiddleware($statelessAssetExcludedMiddleware)
+        ->middleware('throttle:metaverse_action')
         ->name('social.block');
     Route::post('/social/report', [MetaverseRealtimeController::class, 'reportUser'])
-        ->middleware('throttle:15,1')
+        ->withoutMiddleware($statelessAssetExcludedMiddleware)
+        ->middleware('throttle:metaverse_action')
         ->name('social.report');
 
-    // Phase 6 & 7: Livestream LED Frame & Audio, Paid 3D Gifts, Paid MC Queue & Memory Wishes
+    // Phase 6 & 7: Livestream LED Frame & Audio (0 Session Lock + 0 SQL!), Paid 3D Gifts, Paid MC Queue & Memory Wishes
     Route::get('/livestream/frame', [MetaverseCommerceController::class, 'latestLivestreamFrame'])
-        ->middleware('throttle:240,1')
+        ->withoutMiddleware($statelessAssetExcludedMiddleware)
+        ->middleware('throttle:300,1')
         ->name('livestream.frame');
     Route::get('/livestream/audio', [MetaverseCommerceController::class, 'latestLivestreamAudio'])
-        ->middleware('throttle:240,1')
+        ->withoutMiddleware($statelessAssetExcludedMiddleware)
+        ->middleware('throttle:300,1')
         ->name('livestream.audio');
     Route::post('/gifts/checkout', [MetaverseCommerceController::class, 'checkoutGift'])
         ->middleware('throttle:30,1')

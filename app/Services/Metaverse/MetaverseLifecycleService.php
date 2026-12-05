@@ -8,7 +8,10 @@ use Carbon\Carbon;
 
 class MetaverseLifecycleService
 {
-    public function __construct(protected MetaverseAuditService $audit) {}
+    public function __construct(
+        protected MetaverseAuditService $audit,
+        protected MetaverseCacheResolver $cache
+    ) {}
 
     /**
      * Tính cửa sổ hoạt động chuẩn 72 giờ theo giờ Việt Nam (mặc định 05:00 ngày D-1 -> 05:00 ngày D+2).
@@ -115,6 +118,77 @@ class MetaverseLifecycleService
         }
 
         $activeItem = $this->syncTimelineItems($event, $clock);
+
+        return [
+            'previous_status' => $previous,
+            'current_status' => $event->status,
+            'active_item' => $activeItem,
+        ];
+    }
+
+    /**
+     * Phiên bản siêu nhẹ (0 truy vấn SQL trong trạng thái ổn định) dành cho đường nóng /sync của hàng nghìn khách:
+     * - Kiểm tra chuyển pha sự kiện tức thì trong RAM; chỉ ghi DB đúng khoảnh khắc sự kiện đổi trạng thái.
+     * - Đọc danh sách lịch trình 40 chương từ Cache và chọn chương đang diễn ra ngay trong RAM theo mốc giờ thực.
+     * - Chỉ cập nhật cột `execution_state` trong DB tối đa 1 lần mỗi 30 giây / sự kiện (thay vì 1.500 lần/giây).
+     *
+     * @return array{previous_status: string, current_status: string, active_item: ?MetaverseTimelineItem}
+     */
+    public function syncEventStateHotPath(MetaverseEvent $event, ?Carbon $now = null): array
+    {
+        $clock = ($now ?? now())->copy();
+        $previous = $event->status;
+
+        if (! in_array($previous, [MetaverseEvent::STATUS_CANCELLED, MetaverseEvent::STATUS_ARCHIVED, MetaverseEvent::STATUS_DRAFT], true)) {
+            $next = $this->evaluateStatusForTime($event->opens_at, $event->ending_starts_at, $event->closes_at, $clock);
+            if ($next !== $previous) {
+                return $this->syncEventState($event, $clock);
+            }
+        }
+
+        $store = $this->cache->store();
+        $rowsKey = "mv:evt:{$event->id}:timeline_rows";
+        $cachedRows = $store->get($rowsKey);
+
+        if (! is_array($cachedRows)) {
+            // Làm mới DB state một lần và lưu toàn bộ 40 chương vào Cache (TTL 60s)
+            $active = $this->syncTimelineItems($event, $clock);
+            $freshRows = $event->timelineItems()->get()->map(static fn (MetaverseTimelineItem $ti): array => $ti->getAttributes())->all();
+            $store->put($rowsKey, $freshRows, 60);
+            $store->put("mv:evt:{$event->id}:tl_db_sync", 1, 30);
+
+            return [
+                'previous_status' => $previous,
+                'current_status' => $event->status,
+                'active_item' => $active,
+            ];
+        }
+
+        // Chọn chương đang diễn ra hoàn toàn trong RAM (0 SQL queries!)
+        $clockTs = $clock->getTimestamp();
+        $winnerAttrs = null;
+        $winnerPriority = PHP_INT_MIN;
+        foreach ($cachedRows as $attrs) {
+            if (! is_array($attrs) || empty($attrs['starts_at']) || empty($attrs['ends_at'])) {
+                continue;
+            }
+            $sTs = strtotime((string) $attrs['starts_at']);
+            $eTs = strtotime((string) $attrs['ends_at']);
+            if ($sTs !== false && $eTs !== false && $sTs <= $clockTs && $eTs > $clockTs) {
+                $prio = (int) ($attrs['priority'] ?? 0);
+                if ($winnerAttrs === null || $prio > $winnerPriority) {
+                    $winnerAttrs = $attrs;
+                    $winnerPriority = $prio;
+                }
+            }
+        }
+
+        $activeItem = null;
+        if ($winnerAttrs !== null) {
+            $activeItem = new MetaverseTimelineItem;
+            $activeItem->setRawAttributes($winnerAttrs, true);
+            $activeItem->exists = true;
+        }
 
         return [
             'previous_status' => $previous,

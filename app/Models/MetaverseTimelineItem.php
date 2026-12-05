@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Metaverse\MetaverseCacheResolver;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -51,6 +52,20 @@ class MetaverseTimelineItem extends Model
         'display_order' => 'integer',
         'last_executed_at' => 'datetime',
     ];
+
+    protected static function booted(): void
+    {
+        $invalidate = static function (self $item): void {
+            if ($item->metaverse_event_id) {
+                $store = app(MetaverseCacheResolver::class)->store();
+                $store->forget("mv:evt:{$item->metaverse_event_id}:timeline_rows");
+                $store->forget("mv:evt:{$item->metaverse_event_id}:tl_db_sync");
+            }
+        };
+
+        static::saved($invalidate);
+        static::deleted($invalidate);
+    }
 
     public function event(): BelongsTo
     {

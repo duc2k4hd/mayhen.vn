@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 
 class MetaverseDjTrack extends Model
@@ -52,6 +53,19 @@ class MetaverseDjTrack extends Model
         'is_active' => 'boolean',
         'created_by' => 'integer',
     ];
+
+    protected static function booted(): void
+    {
+        $invalidate = static function (self $track): void {
+            if ($track->id) {
+                Cache::forget("mv:global:dj_track_row:{$track->id}");
+            }
+            Cache::forget('mv:global:dj_tracks:active_v2');
+        };
+
+        static::saved($invalidate);
+        static::deleted($invalidate);
+    }
 
     public function creator(): BelongsTo
     {

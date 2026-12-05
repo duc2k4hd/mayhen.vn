@@ -140,7 +140,7 @@ class MetaverseCommerceController extends Controller
      */
     public function latestLivestreamFrame(string $slug): Response
     {
-        $event = MetaverseEvent::where('slug', $slug)->firstOrFail();
+        $event = MetaverseEvent::findCachedBySlug($slug) ?? abort(404);
         $frame = $this->livestream->getLatestFrame($event);
 
         if (! $frame) {
@@ -159,7 +159,7 @@ class MetaverseCommerceController extends Controller
      */
     public function latestLivestreamAudio(Request $request, string $slug): Response
     {
-        $event = MetaverseEvent::where('slug', $slug)->firstOrFail();
+        $event = MetaverseEvent::findCachedBySlug($slug) ?? abort(404);
         $seq = $request->query('seq');
         $requestedSeq = is_numeric($seq) && (int) $seq > 0 ? (int) $seq : null;
         $chunk = $this->livestream->getLatestAudioChunk($event, $requestedSeq);

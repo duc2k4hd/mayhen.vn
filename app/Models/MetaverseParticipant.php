@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Metaverse\MetaverseCacheResolver;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
@@ -50,6 +51,22 @@ class MetaverseParticipant extends Model
                 $participant->session_id = bin2hex(random_bytes(16));
             }
         });
+
+        $invalidate = static function (self $participant): void {
+            if ($participant->metaverse_event_id && $participant->participant_uuid) {
+                app(MetaverseCacheResolver::class)->store()->forget(
+                    self::sessionCacheKey((int) $participant->metaverse_event_id, (string) $participant->participant_uuid)
+                );
+            }
+        };
+
+        static::saved($invalidate);
+        static::deleted($invalidate);
+    }
+
+    public static function sessionCacheKey(int $eventId, string $participantUuid): string
+    {
+        return "mv:part:{$eventId}:{$participantUuid}";
     }
 
     public function event(): BelongsTo
