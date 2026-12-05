@@ -70,7 +70,7 @@ class CuratedInvitationFlowTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('Tạo Thiệp Cưới Độc Bản Dành Riêng Cho Bạn');
-        $response->assertSee('AI CURATED INVITATION');
+        $response->assertSee('TẠO THIỆP CƯỚI BẰNG AI');
 
         // Kiểm tra các phong cách chuẩn
         $styles = $this->curatedService->getStyles();

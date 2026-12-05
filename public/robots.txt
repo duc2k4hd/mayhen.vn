@@ -3,6 +3,7 @@ Allow: /
 Allow: /assets/
 Allow: /storage/
 Allow: /mau-thiep
+Allow: /tao-thiep-tu-dong
 Allow: /cam-nang-cuoi/
 Allow: /bang-gia
 Allow: /dich-vu

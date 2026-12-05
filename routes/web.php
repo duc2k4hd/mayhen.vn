@@ -471,9 +471,9 @@ Route::get('/mau-thiep/{slug}/{path}', [TemplateController::class, 'asset'])
 Route::post('/xem-thu/{slug}/wishes', [GuestController::class, 'submitDemoWish'])->middleware('throttle:guest_interactions')->name('templates.preview.wish');
 Route::post('/xem-thu/{slug}/rsvp', [GuestController::class, 'submitDemoRsvp'])->middleware('throttle:guest_interactions')->name('templates.preview.rsvp');
 
-// AI Curated Invitation System (7-Section Auto Design — Bắt buộc đăng nhập & quyền gói Plus/Pro)
+// AI Curated Invitation System — Trang landing /tao-thiep-tu-dong công khai chuẩn SEO; mọi hành động khởi tạo & API vẫn bắt buộc đăng nhập & gói Plus/Pro
+Route::get('/tao-thiep-tu-dong', [CuratedInvitationController::class, 'create'])->name('curated.create');
 Route::middleware('auth')->group(function () {
-    Route::get('/tao-thiep-tu-dong', [CuratedInvitationController::class, 'create'])->name('curated.create');
     Route::get('/tao-thiep-tu-dong/khoi-tao', [CuratedInvitationController::class, 'create'])->name('curated.create.alias');
     Route::post('/tao-thiep-tu-dong/khoi-tao', [CuratedInvitationController::class, 'generate'])->middleware('throttle:editor_actions')->name('curated.generate');
     Route::get('/tao-thiep-tu-dong/xem-thu/{slug}', [CuratedInvitationController::class, 'preview'])->name('curated.preview');

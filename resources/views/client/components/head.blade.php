@@ -66,7 +66,9 @@
     $isNoFollowRoute = request()->is(
         'xem-thu*',
         'admin*',
-        'tao-thiep*',
+        'tao-thiep',
+        'tao-thiep/*',
+        'tao-thiep-tu-dong/*',
         'thiep/*',
         'loi-moi/*',
         'gia-pha/*',

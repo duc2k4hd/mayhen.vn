@@ -91,8 +91,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const selectedMode = form.querySelector('input[name="layout_mode"]:checked');
         if (summaryLayout && selectedMode) {
             summaryLayout.textContent = selectedMode.value === 'full_10'
-                ? '10 Section Đầy Đủ (Có RSVP & QR)'
-                : '7 Section Tinh Gọn (Có Album 10 Ảnh)';
+                ? '10 Mục Đầy Đủ (Có Xác Nhận & QR)'
+                : '7 Mục Tinh Gọn (Có Album 10 Ảnh)';
         }
     }
 
@@ -142,6 +142,12 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
+        if (form.dataset.isGuest === 'true' && form.dataset.loginUrl) {
+            e.preventDefault();
+            window.location.href = form.dataset.loginUrl;
+            return;
+        }
+
         e.preventDefault();
         isSubmitting = true;
         submitBtn.disabled = true;
@@ -149,24 +155,24 @@ document.addEventListener('DOMContentLoaded', () => {
         const brandName = document.querySelector('meta[name="application-name"]')?.content?.trim() || 'Mây Hẹn';
         const selectedStyleEl = form.querySelector('input[name="style"]:checked');
         const selectedPaletteEl = form.querySelector('input[name="palette"]:checked');
-        const styleLabel = (selectedStyleEl && styleNames[selectedStyleEl.value]) ? styleNames[selectedStyleEl.value] : 'Quiet Luxury';
+        const styleLabel = (selectedStyleEl && styleNames[selectedStyleEl.value]) ? styleNames[selectedStyleEl.value] : 'Sang Trọng & Tinh Tế';
         const paletteLabel = selectedPaletteEl?.dataset?.name || 'Bảng màu cao cấp';
 
         const overlay = document.createElement('div');
         overlay.className = 'mayhen_curated_ai_stage_overlay';
         overlay.innerHTML = `
             <div class="ai_stage_dialog" role="status" aria-live="polite">
-                <div class="ai_stage_crest">✦ ${brandName.toUpperCase()} &bull; AI ATELIER ✦</div>
-                <h2 class="ai_stage_title">Đang Khởi Tạo Thiệp Cưới Độc Bản</h2>
+                <div class="ai_stage_crest">✦ ${brandName.toUpperCase()} &bull; TẠO THIỆP BẰNG AI ✦</div>
+                <h2 class="ai_stage_title">Đang Khởi Tạo Thiệp Cưới Dành Riêng Cho Hai Bạn</h2>
                 <p class="ai_stage_couple">${groomName} <span>&amp;</span> ${brideName}</p>
                 <div class="ai_stage_progress_track">
                     <div class="ai_stage_progress_fill" id="aiStageProgressFill" style="width: 12%;"></div>
                 </div>
                 <ul class="ai_stage_checklist" id="aiStageChecklist">
-                    <li class="is-active" data-stage-idx="0"><span class="stage_icon">✦</span><span>Phân tích phong cách <strong>${styleLabel}</strong> &amp; hòa sắc <strong>${paletteLabel}</strong>...</span></li>
-                    <li data-stage-idx="1"><span class="stage_icon">○</span><span>Khởi tạo các lớp giao diện nền (Canvas) &amp; khung mỹ thuật...</span></li>
-                    <li data-stage-idx="2"><span class="stage_icon">○</span><span>AI chắp bút lời ngỏ, trích dẫn tình yêu &amp; cấu trúc từng phần tử...</span></li>
-                    <li data-stage-idx="3"><span class="stage_icon">○</span><span>Chuẩn bị sân khấu dựng thiệp trực tiếp từng phần tử...</span></li>
+                    <li class="is-active" data-stage-idx="0"><span class="stage_icon">✦</span><span>Phân tích phong cách <strong>${styleLabel}</strong> &amp; tông màu <strong>${paletteLabel}</strong>...</span></li>
+                    <li data-stage-idx="1"><span class="stage_icon">○</span><span>Phối hợp nền thiệp và bố cục khung hình cân đối...</span></li>
+                    <li data-stage-idx="2"><span class="stage_icon">○</span><span>AI viết lời ngỏ, câu trích dẫn tình yêu và sắp xếp nội dung...</span></li>
+                    <li data-stage-idx="3"><span class="stage_icon">○</span><span>Chuẩn bị màn hình xem trước trực tiếp cho hai bạn...</span></li>
                 </ul>
             </div>
         `;

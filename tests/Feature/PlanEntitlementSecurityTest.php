@@ -51,8 +51,10 @@ function grantPaidPlan(User $user, Plan $plan, ?Invitation $invitation = null): 
     ]);
 }
 
-it('blocks unauthenticated guests from accessing AI Curated wizard, generate, and all curated APIs', function () {
-    $this->get(route('curated.create'))->assertRedirect(route('login'));
+it('allows guests to view public AI landing page but blocks unauthenticated generate and all curated APIs', function () {
+    $this->get(route('curated.create'))
+        ->assertOk()
+        ->assertSee('Đăng nhập để lưu và khởi tạo thiệp cưới bằng AI');
     $this->post(route('curated.generate'), [
         'groom_name' => 'Minh Tuấn',
         'bride_name' => 'Thu Hà',

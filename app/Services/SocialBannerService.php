@@ -29,6 +29,7 @@ class SocialBannerService
         // 1. Nhóm Trang SEO Chính & Marketing
         'home' => ['group' => 'Trang Chính & Thương Hiệu', 'label' => 'Trang Chủ Mây Hẹn', 'path_hint' => '/', 'prefixes' => ['']],
         'templates' => ['group' => 'Trang Chính & Thương Hiệu', 'label' => 'Kho Mẫu Thiệp Cưới Online', 'path_hint' => '/mau-thiep', 'prefixes' => ['mau-thiep']],
+        'curated_ai' => ['group' => 'Trang Chính & Thương Hiệu', 'label' => 'Tạo Thiệp Cưới Bằng AI Nhanh', 'path_hint' => '/tao-thiep-tu-dong', 'prefixes' => ['tao-thiep-tu-dong']],
         'event_invitations' => ['group' => 'Trang Chính & Thương Hiệu', 'label' => 'Thiệp Sự Kiện PRO (Đầy Tháng, Tân Gia, Lễ Hội)', 'path_hint' => '/thiep-su-kien', 'prefixes' => ['thiep-su-kien']],
         'pricing' => ['group' => 'Trang Chính & Thương Hiệu', 'label' => 'Bảng Giá Dịch Vụ', 'path_hint' => '/bang-gia', 'prefixes' => ['bang-gia', 'tu-van-goi-cuoi']],
         'services' => ['group' => 'Trang Chính & Thương Hiệu', 'label' => 'Dịch Vụ & Tiện Ích', 'path_hint' => '/dich-vu', 'prefixes' => ['dich-vu']],
