@@ -14,9 +14,9 @@
                  loading="eager">
         </a>
 
-        <!-- Desktop Navigation (Tinh gọn trên 1 dòng: Mẫu Thiệp Cưới, Thiệp Sự Kiện, Tạo Thiệp AI, Gieo Quẻ, Tử Vi, Công Cụ, Bảng Giá) -->
+        <!-- Desktop Navigation (6 mục cân đối: Mẫu Thiệp Cưới, Thiệp Sự Kiện, Tạo Thiệp AI, Cộng Đồng, Công Cụ, Bảng Giá) -->
         @php
-            $isToolsMenuActive = request()->routeIs('numerology.*', 'personality.*', 'family_tree.*', 'tarot.*', 'calendar.*', 'bazi.*', 'marriage.*', 'wedding.*', 'palmistry.*');
+            $isToolsMenuActive = request()->routeIs('iching.*', 'tuvi.*', 'numerology.*', 'personality.*', 'family_tree.*', 'tarot.*', 'calendar.*', 'bazi.*', 'marriage.*', 'wedding.*', 'palmistry.*');
         @endphp
         <nav class="mayhen_client_header_nav" aria-label="Điều hướng chính">
             <a href="{{ route('templates.index') }}" class="mayhen_client_header_nav_link {{ request()->routeIs('templates.*') ? 'mayhen_client_header_nav_link_active' : '' }}">Mẫu Thiệp Cưới</a>
@@ -25,8 +25,8 @@
                 <span class="mayhen_client_header_pro_tag">PRO</span>
             </a>
             <a href="{{ route('curated.create') }}" class="mayhen_client_header_nav_link {{ request()->routeIs('curated.*') ? 'mayhen_client_header_nav_link_active' : '' }}">Tạo Thiệp AI</a>
-            <a href="{{ route('iching.index') }}" class="mayhen_client_header_nav_link {{ request()->routeIs('iching.*') ? 'mayhen_client_header_nav_link_active' : '' }}">Gieo Quẻ</a>
-            <a href="{{ route('tuvi.index') }}" class="mayhen_client_header_nav_link {{ request()->routeIs('tuvi.*') ? 'mayhen_client_header_nav_link_active' : '' }}">Tử Vi</a>
+            <a href="{{ route('community.index') }}" class="mayhen_client_header_nav_link {{ request()->routeIs('community.*', 'reels.*') ? 'mayhen_client_header_nav_link_active' : '' }}">Cộng Đồng</a>
+
             <div class="mayhen_client_header_nav_dropdown" data-mayhen-component="tools-menu">
                 <button type="button" class="mayhen_client_header_nav_link mayhen_client_header_nav_dropdown_trigger {{ $isToolsMenuActive ? 'mayhen_client_header_nav_link_active' : '' }}" data-mayhen-action="toggle-tools-menu" aria-expanded="false" aria-haspopup="true">
                     <span>Công Cụ</span>
@@ -34,54 +34,168 @@
                         <path d="M2.5 4.5L6 8L9.5 4.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
                     </svg>
                 </button>
-                <div class="mayhen_client_header_nav_dropdown_menu" role="menu" aria-label="Danh sách công cụ">
-                    <a href="{{ route('numerology.index') }}" class="mayhen_client_header_nav_dropdown_item {{ request()->routeIs('numerology.*') ? 'is-active' : '' }}" role="menuitem">
-                        <span class="mayhen_client_header_nav_dropdown_title">Thần Số Học</span>
-                        <span class="mayhen_client_header_nav_dropdown_sub">Tra cứu số chủ đạo, biểu đồ ngày sinh &amp; năm cá nhân</span>
-                    </a>
-                    <a href="{{ route('personality.index') }}" class="mayhen_client_header_nav_dropdown_item {{ request()->routeIs('personality.*') ? 'is-active' : '' }}" role="menuitem">
-                        <span class="mayhen_client_header_nav_dropdown_title">Trắc Nghiệm Tính Cách</span>
-                        <span class="mayhen_client_header_nav_dropdown_sub">Khám phá 16 nhóm tính cách, Big Five &amp; AI Coach</span>
-                    </a>
-                    <a href="{{ route('family_tree.index') }}" class="mayhen_client_header_nav_dropdown_item {{ request()->routeIs('family_tree.*') ? 'is-active' : '' }}" role="menuitem">
-                        <span class="mayhen_client_header_nav_dropdown_title">Dựng Gia Phả</span>
-                        <span class="mayhen_client_header_nav_dropdown_sub">Cây gia phả dòng họ trực quan miễn phí</span>
-                    </a>
-                    <a href="{{ route('tarot.index') }}" class="mayhen_client_header_nav_dropdown_item {{ request()->routeIs('tarot.*') ? 'is-active' : '' }}" role="menuitem">
-                        <span class="mayhen_client_header_nav_dropdown_title">Xem Tarot</span>
-                        <span class="mayhen_client_header_nav_dropdown_sub">Trải bài 78 lá Rider–Waite–Smith 3D</span>
-                    </a>
-                    <a href="{{ route('palmistry.index') }}" class="mayhen_client_header_nav_dropdown_item {{ request()->routeIs('palmistry.*') ? 'is-active' : '' }}" role="menuitem">
-                        <span class="mayhen_client_header_nav_dropdown_title">Xem Chỉ Tay AI</span>
-                        <span class="mayhen_client_header_nav_dropdown_sub">Dấu Ấn Bàn Tay 2D, 3D &amp; Báo cáo có căn cứ</span>
-                    </a>
-                    <a href="{{ route('calendar.index') }}" class="mayhen_client_header_nav_dropdown_item {{ request()->routeIs('calendar.*') ? 'is-active' : '' }}" role="menuitem">
-                        <span class="mayhen_client_header_nav_dropdown_title">Xem Lịch Âm</span>
-                        <span class="mayhen_client_header_nav_dropdown_sub">Vạn Niên Lịch UTC+7 &amp; ngày Hoàng Đạo</span>
-                    </a>
-                    <a href="{{ route('bazi.index') }}" class="mayhen_client_header_nav_dropdown_item {{ request()->routeIs('bazi.*') ? 'is-active' : '' }}" role="menuitem">
-                        <span class="mayhen_client_header_nav_dropdown_title">Tra Cứu Bát Tự</span>
-                        <span class="mayhen_client_header_nav_dropdown_sub">Lập lá số Tứ Trụ &amp; Dụng Thần chuẩn Tử Bình</span>
-                    </a>
-                    <a href="{{ route('marriage.caoly.index') }}" class="mayhen_client_header_nav_dropdown_item {{ request()->routeIs('marriage.caoly.*') ? 'is-active' : '' }}" role="menuitem">
-                        <span class="mayhen_client_header_nav_dropdown_title">Cao Ly Đầu Hình</span>
-                        <span class="mayhen_client_header_nav_dropdown_sub">Vòng Can Chi 120 tổ hợp &amp; Lục Cảnh</span>
-                    </a>
-                    <a href="{{ route('marriage.compatibility.index') }}" class="mayhen_client_header_nav_dropdown_item {{ request()->routeIs('marriage.compatibility.*', 'marriage.book.*') ? 'is-active' : '' }}" role="menuitem">
-                        <span class="mayhen_client_header_nav_dropdown_title">Xem Tuổi Vợ Chồng</span>
-                        <span class="mayhen_client_header_nav_dropdown_sub">Hai Vòng Kết Duyên, Nạp Âm &amp; Bát Trạch</span>
-                    </a>
-                    <a href="{{ route('wedding.dates.index') }}" class="mayhen_client_header_nav_dropdown_item {{ request()->routeIs('wedding.dates.*') ? 'is-active' : '' }}" role="menuitem">
-                        <span class="mayhen_client_header_nav_dropdown_title">Xem Ngày Cưới</span>
-                        <span class="mayhen_client_header_nav_dropdown_sub">Chọn ngày lành, giờ đón dâu &amp; so sánh 3+ ngày</span>
-                    </a>
-                    <a href="{{ route('wedding.planner.index') }}" class="mayhen_client_header_nav_dropdown_item {{ request()->routeIs('wedding.planner.*', 'wedding.workspace.*', 'wedding.ceremonies') ? 'is-active' : '' }}" role="menuitem">
-                        <span class="mayhen_client_header_nav_dropdown_title">Tổ Chức Đám Cưới</span>
-                        <span class="mayhen_client_header_nav_dropdown_sub">Checklist, Ngân sách VND, Sơ đồ bàn 2D &amp; Kịch bản</span>
-                    </a>
+
+                <div class="mayhen_client_header_nav_dropdown_menu mayhen_client_header_mega_panel" role="menu" aria-label="Hệ sinh thái công cụ Mây Hẹn">
+                    <div class="mayhen_client_header_mega_body">
+                        {{-- Nhóm 1: Khám Phá Bản Mệnh & Tâm Linh (Gieo Quẻ & Tử Vi ở đầu nổi bật) --}}
+                        <div class="mayhen_client_header_mega_col mayhen_client_header_mega_col_wide">
+                            <div class="mayhen_client_header_mega_heading">Khám Phá Bản Mệnh &amp; Tâm Linh</div>
+                            <div class="mayhen_client_header_mega_grid_2">
+                                <a href="{{ route('iching.index') }}" class="mayhen_client_header_mega_card mayhen_client_header_mega_card_featured {{ request()->routeIs('iching.*') ? 'is-active' : '' }}" role="menuitem">
+                                    <span class="mayhen_client_header_mega_icon" aria-hidden="true">
+                                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="9"/><path d="M12 3a4.5 4.5 0 0 1 0 9 4.5 4.5 0 0 0 0 9"/><circle cx="12" cy="7.5" r="1" fill="currentColor"/><circle cx="12" cy="16.5" r="1" fill="currentColor"/></svg>
+                                    </span>
+                                    <span class="mayhen_client_header_mega_text">
+                                        <span class="mayhen_client_header_mega_title_row">
+                                            <span class="mayhen_client_header_nav_dropdown_title">Gieo Quẻ</span>
+                                            <span class="mayhen_client_header_mega_badge">Nổi bật</span>
+                                        </span>
+                                        <span class="mayhen_client_header_nav_dropdown_sub">Xin quẻ Kinh Dịch 64 quẻ &amp; luận giải chi tiết</span>
+                                    </span>
+                                </a>
+
+                                <a href="{{ route('tuvi.index') }}" class="mayhen_client_header_mega_card mayhen_client_header_mega_card_featured {{ request()->routeIs('tuvi.*') ? 'is-active' : '' }}" role="menuitem">
+                                    <span class="mayhen_client_header_mega_icon" aria-hidden="true">
+                                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><polygon points="12 2 14.8 9.2 22 12 14.8 14.8 12 22 9.2 14.8 2 12 9.2 9.2 12 2"/></svg>
+                                    </span>
+                                    <span class="mayhen_client_header_mega_text">
+                                        <span class="mayhen_client_header_mega_title_row">
+                                            <span class="mayhen_client_header_nav_dropdown_title">Tử Vi</span>
+                                            <span class="mayhen_client_header_mega_badge">Nổi bật</span>
+                                        </span>
+                                        <span class="mayhen_client_header_nav_dropdown_sub">Lập lá số Tử Vi Đẩu Số 12 cung &amp; đại vận</span>
+                                    </span>
+                                </a>
+
+                                <a href="{{ route('numerology.index') }}" class="mayhen_client_header_mega_card {{ request()->routeIs('numerology.*') ? 'is-active' : '' }}" role="menuitem">
+                                    <span class="mayhen_client_header_mega_icon" aria-hidden="true">
+                                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><polygon points="12 3 21 19 3 19"/><circle cx="12" cy="14" r="2.2"/></svg>
+                                    </span>
+                                    <span class="mayhen_client_header_mega_text">
+                                        <span class="mayhen_client_header_nav_dropdown_title">Thần Số Học</span>
+                                        <span class="mayhen_client_header_nav_dropdown_sub">Số chủ đạo, biểu đồ ngày sinh &amp; năm cá nhân</span>
+                                    </span>
+                                </a>
+
+                                <a href="{{ route('tarot.index') }}" class="mayhen_client_header_mega_card {{ request()->routeIs('tarot.*') ? 'is-active' : '' }}" role="menuitem">
+                                    <span class="mayhen_client_header_mega_icon" aria-hidden="true">
+                                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M12 8l1.8 4-1.8 4-1.8-4L12 8Z"/></svg>
+                                    </span>
+                                    <span class="mayhen_client_header_mega_text">
+                                        <span class="mayhen_client_header_nav_dropdown_title">Xem Tarot</span>
+                                        <span class="mayhen_client_header_nav_dropdown_sub">Trải bài 78 lá Rider–Waite–Smith 3D</span>
+                                    </span>
+                                </a>
+
+                                <a href="{{ route('palmistry.index') }}" class="mayhen_client_header_mega_card {{ request()->routeIs('palmistry.*') ? 'is-active' : '' }}" role="menuitem">
+                                    <span class="mayhen_client_header_mega_icon" aria-hidden="true">
+                                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M18 11V6a2 2 0 0 0-4 0v4"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
+                                    </span>
+                                    <span class="mayhen_client_header_mega_text">
+                                        <span class="mayhen_client_header_nav_dropdown_title">Xem Chỉ Tay AI</span>
+                                        <span class="mayhen_client_header_nav_dropdown_sub">Dấu Ấn Bàn Tay 2D, 3D &amp; báo cáo có căn cứ</span>
+                                    </span>
+                                </a>
+
+                                <a href="{{ route('bazi.index') }}" class="mayhen_client_header_mega_card {{ request()->routeIs('bazi.*') ? 'is-active' : '' }}" role="menuitem">
+                                    <span class="mayhen_client_header_mega_icon" aria-hidden="true">
+                                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="3.5" height="16" rx="0.8"/><rect x="8.2" y="4" width="3.5" height="16" rx="0.8"/><rect x="13.4" y="4" width="3.5" height="16" rx="0.8"/><rect x="18.5" y="4" width="2.5" height="16" rx="0.8"/></svg>
+                                    </span>
+                                    <span class="mayhen_client_header_mega_text">
+                                        <span class="mayhen_client_header_nav_dropdown_title">Tra Cứu Bát Tự</span>
+                                        <span class="mayhen_client_header_nav_dropdown_sub">Lập lá số Tứ Trụ &amp; Dụng Thần chuẩn Tử Bình</span>
+                                    </span>
+                                </a>
+
+                                <a href="{{ route('personality.index') }}" class="mayhen_client_header_mega_card {{ request()->routeIs('personality.*') ? 'is-active' : '' }}" role="menuitem">
+                                    <span class="mayhen_client_header_mega_icon" aria-hidden="true">
+                                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><polygon points="12 2.5 20.5 7.5 20.5 16.5 12 21.5 3.5 16.5 3.5 7.5 12 2.5"/><circle cx="12" cy="12" r="3"/></svg>
+                                    </span>
+                                    <span class="mayhen_client_header_mega_text">
+                                        <span class="mayhen_client_header_nav_dropdown_title">Trắc Nghiệm Tính Cách</span>
+                                        <span class="mayhen_client_header_nav_dropdown_sub">Khám phá 16 nhóm tính cách, Big Five &amp; AI</span>
+                                    </span>
+                                </a>
+
+                                <a href="{{ route('calendar.index') }}" class="mayhen_client_header_mega_card {{ request()->routeIs('calendar.*') ? 'is-active' : '' }}" role="menuitem">
+                                    <span class="mayhen_client_header_mega_icon" aria-hidden="true">
+                                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/><circle cx="12" cy="15" r="2"/></svg>
+                                    </span>
+                                    <span class="mayhen_client_header_mega_text">
+                                        <span class="mayhen_client_header_nav_dropdown_title">Xem Lịch Âm</span>
+                                        <span class="mayhen_client_header_nav_dropdown_sub">Vạn Niên Lịch UTC+7 &amp; ngày Hoàng Đạo</span>
+                                    </span>
+                                </a>
+                            </div>
+                        </div>
+
+                        {{-- Nhóm 2: Chuẩn Bị Cưới & Gia Đình --}}
+                        <div class="mayhen_client_header_mega_col mayhen_client_header_mega_col_side">
+                            <div class="mayhen_client_header_mega_heading">Chuẩn Bị Cưới &amp; Gia Đình</div>
+                            <div class="mayhen_client_header_mega_stack">
+                                <a href="{{ route('wedding.dates.index') }}" class="mayhen_client_header_mega_card {{ request()->routeIs('wedding.dates.*') ? 'is-active' : '' }}" role="menuitem">
+                                    <span class="mayhen_client_header_mega_icon" aria-hidden="true">
+                                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                                    </span>
+                                    <span class="mayhen_client_header_mega_text">
+                                        <span class="mayhen_client_header_nav_dropdown_title">Xem Ngày Cưới</span>
+                                        <span class="mayhen_client_header_nav_dropdown_sub">Ngày lành, giờ đón dâu &amp; so sánh 3+ ngày</span>
+                                    </span>
+                                </a>
+
+                                <a href="{{ route('wedding.planner.index') }}" class="mayhen_client_header_mega_card {{ request()->routeIs('wedding.planner.*', 'wedding.workspace.*', 'wedding.ceremonies') ? 'is-active' : '' }}" role="menuitem">
+                                    <span class="mayhen_client_header_mega_icon" aria-hidden="true">
+                                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                                    </span>
+                                    <span class="mayhen_client_header_mega_text">
+                                        <span class="mayhen_client_header_nav_dropdown_title">Tổ Chức Đám Cưới</span>
+                                        <span class="mayhen_client_header_nav_dropdown_sub">Checklist, Ngân sách VND &amp; Sơ đồ bàn 2D</span>
+                                    </span>
+                                </a>
+
+                                <a href="{{ route('marriage.compatibility.index') }}" class="mayhen_client_header_mega_card {{ request()->routeIs('marriage.compatibility.*', 'marriage.book.*') ? 'is-active' : '' }}" role="menuitem">
+                                    <span class="mayhen_client_header_mega_icon" aria-hidden="true">
+                                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/></svg>
+                                    </span>
+                                    <span class="mayhen_client_header_mega_text">
+                                        <span class="mayhen_client_header_nav_dropdown_title">Xem Tuổi Vợ Chồng</span>
+                                        <span class="mayhen_client_header_nav_dropdown_sub">Hai Vòng Kết Duyên, Nạp Âm &amp; Bát Trạch</span>
+                                    </span>
+                                </a>
+
+                                <a href="{{ route('marriage.caoly.index') }}" class="mayhen_client_header_mega_card {{ request()->routeIs('marriage.caoly.*') ? 'is-active' : '' }}" role="menuitem">
+                                    <span class="mayhen_client_header_mega_icon" aria-hidden="true">
+                                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="9"/><polygon points="12 7 14 12 12 17 10 12 12 7"/></svg>
+                                    </span>
+                                    <span class="mayhen_client_header_mega_text">
+                                        <span class="mayhen_client_header_nav_dropdown_title">Cao Ly Đầu Hình</span>
+                                        <span class="mayhen_client_header_nav_dropdown_sub">Vòng Can Chi 120 tổ hợp &amp; Lục Cảnh</span>
+                                    </span>
+                                </a>
+
+                                <a href="{{ route('family_tree.index') }}" class="mayhen_client_header_mega_card {{ request()->routeIs('family_tree.*') ? 'is-active' : '' }}" role="menuitem">
+                                    <span class="mayhen_client_header_mega_icon" aria-hidden="true">
+                                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M12 3v6M12 9H6v6M12 9h6v6M6 15v6M18 15v6"/></svg>
+                                    </span>
+                                    <span class="mayhen_client_header_mega_text">
+                                        <span class="mayhen_client_header_nav_dropdown_title">Dựng Gia Phả</span>
+                                        <span class="mayhen_client_header_nav_dropdown_sub">Cây gia phả dòng họ trực quan miễn phí</span>
+                                    </span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mayhen_client_header_mega_foot">
+                        <span class="mayhen_client_header_mega_foot_note">Hệ sinh thái 13 công cụ văn hóa &amp; chuẩn bị cưới miễn phí trên Mây Hẹn</span>
+                        <div class="mayhen_client_header_mega_foot_links">
+                            <a href="{{ route('reels.index') }}" class="mayhen_client_header_mega_foot_link">Reels Khoảnh Khắc Cưới &rarr;</a>
+                            <a href="{{ route('community.index') }}" class="mayhen_client_header_mega_foot_link">Cộng Đồng Đối Tác &rarr;</a>
+                        </div>
+                    </div>
                 </div>
             </div>
-            <a href="{{ route('community.index') }}" class="mayhen_client_header_nav_link {{ request()->routeIs('community.*') ? 'mayhen_client_header_nav_link_active' : '' }}">Cộng Đồng</a>
+
             <a href="{{ route('pricing') }}" class="mayhen_client_header_nav_link {{ request()->routeIs('pricing') ? 'mayhen_client_header_nav_link_active' : '' }}">Bảng Giá</a>
         </nav>
 
@@ -381,125 +495,173 @@
                 </a>
             </div>
 
-            <a href="{{ route('community.index') }}" class="mayhen_client_drawer_feature_row {{ request()->routeIs('community.*') ? 'is-active' : '' }}">
-                <span class="mayhen_client_drawer_icon_box">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                </span>
-                <div class="mayhen_client_drawer_row_text">
-                    <span class="mayhen_client_drawer_row_title">Cộng Đồng Đối Tác Cưới Hỏi</span>
-                    <span class="mayhen_client_drawer_row_sub">Tìm bê tráp, thuê rạp, bát đũa gần bạn</span>
-                </div>
-                <span class="mayhen_client_drawer_tag">Mới</span>
-                <svg class="mayhen_client_drawer_card_chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m9 18 6-6-6-6"/></svg>
-            </a>
-        </div>
-
-        {{-- 4. Công Cụ Chuẩn Bị Đám Cưới (Lưới 2 cột có icon đường mảnh) --}}
-        <div class="mayhen_client_drawer_section">
-            <span class="mayhen_client_drawer_section_title">Công Cụ Chuẩn Bị Cưới</span>
             <div class="mayhen_client_drawer_cards_2">
-                <a href="{{ route('wedding.planner.index') }}" class="mayhen_client_drawer_icon_card {{ request()->routeIs('wedding.planner.*', 'wedding.workspace.*', 'wedding.ceremonies') ? 'is-active' : '' }}">
+                <a href="{{ route('community.index') }}" class="mayhen_client_drawer_icon_card {{ request()->routeIs('community.*') ? 'is-active' : '' }}">
                     <span class="mayhen_client_drawer_icon_box">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                     </span>
                     <div class="mayhen_client_drawer_row_text">
-                        <span class="mayhen_client_drawer_row_title">Tổ Chức Cưới</span>
-                        <span class="mayhen_client_drawer_row_sub">Checklist &amp; ngân sách</span>
+                        <span class="mayhen_client_drawer_row_title">Cộng Đồng</span>
+                        <span class="mayhen_client_drawer_row_sub">Bê tráp, rạp cưới</span>
                     </div>
                 </a>
-                <a href="{{ route('wedding.dates.index') }}" class="mayhen_client_drawer_icon_card {{ request()->routeIs('wedding.dates.*') ? 'is-active' : '' }}">
+                <a href="{{ route('reels.index') }}" class="mayhen_client_drawer_icon_card {{ request()->routeIs('reels.*') ? 'is-active' : '' }}">
                     <span class="mayhen_client_drawer_icon_box">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="2" width="20" height="20" rx="4"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
                     </span>
                     <div class="mayhen_client_drawer_row_text">
-                        <span class="mayhen_client_drawer_row_title">Xem Ngày Cưới</span>
-                        <span class="mayhen_client_drawer_row_sub">Ngày lành &amp; giờ đón</span>
-                    </div>
-                </a>
-                <a href="{{ route('marriage.compatibility.index') }}" class="mayhen_client_drawer_icon_card {{ request()->routeIs('marriage.compatibility.*', 'marriage.book.*') ? 'is-active' : '' }}">
-                    <span class="mayhen_client_drawer_icon_box">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/></svg>
-                    </span>
-                    <div class="mayhen_client_drawer_row_text">
-                        <span class="mayhen_client_drawer_row_title">Tuổi Vợ Chồng</span>
-                        <span class="mayhen_client_drawer_row_sub">Nạp Âm &amp; Bát Trạch</span>
-                    </div>
-                </a>
-                <a href="{{ route('marriage.caoly.index') }}" class="mayhen_client_drawer_icon_card {{ request()->routeIs('marriage.caoly.*') ? 'is-active' : '' }}">
-                    <span class="mayhen_client_drawer_icon_box">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><polygon points="12 7 14 12 12 17 10 12 12 7"/></svg>
-                    </span>
-                    <div class="mayhen_client_drawer_row_text">
-                        <span class="mayhen_client_drawer_row_title">Cao Ly Đầu Hình</span>
-                        <span class="mayhen_client_drawer_row_sub">120 tổ hợp Can Chi</span>
+                        <span class="mayhen_client_drawer_row_title">Reels Cưới</span>
+                        <span class="mayhen_client_drawer_row_sub">Ảnh &amp; video &lt; 1p</span>
                     </div>
                 </a>
             </div>
         </div>
 
-        {{-- 5. Văn Hóa & Khám Phá (1 hàng nổi bật Gia Phả + lưới 3×2 icon gọn đẹp) --}}
-        <div class="mayhen_client_drawer_section">
-            <span class="mayhen_client_drawer_section_title">Văn Hóa &amp; Khám Phá</span>
-            <a href="{{ route('family_tree.index') }}" class="mayhen_client_drawer_feature_row {{ request()->routeIs('family_tree.*') ? 'is-active' : '' }}">
-                <span class="mayhen_client_drawer_icon_box">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v6M12 9H6v6M12 9h6v6M6 15v6M18 15v6"/></svg>
-                </span>
-                <div class="mayhen_client_drawer_row_text">
-                    <span class="mayhen_client_drawer_row_title">Dựng Gia Phả Dòng Họ Online</span>
-                    <span class="mayhen_client_drawer_row_sub">Sơ đồ cây trực quan, chia sẻ gia đình</span>
+        {{-- 4. Hệ Sinh Thái Công Cụ (Tab lọc gọn gàng — Gieo Quẻ & Tử Vi ngay đầu, lưới 2 cột sắc nét trên Mobile) --}}
+        <div class="mayhen_client_drawer_section" data-mayhen-component="mobile-tools-panel">
+            <div class="mayhen_client_drawer_tools_head">
+                <span class="mayhen_client_drawer_section_title">Công Cụ Mây Hẹn</span>
+                <div class="mayhen_client_drawer_tools_tabs" role="tablist" aria-label="Lọc nhóm công cụ">
+                    <button type="button" class="mayhen_client_drawer_tools_tab is-active" data-mayhen-tool-tab="all" role="tab" aria-selected="true">Tất cả</button>
+                    <button type="button" class="mayhen_client_drawer_tools_tab" data-mayhen-tool-tab="spiritual" role="tab" aria-selected="false">Bản mệnh</button>
+                    <button type="button" class="mayhen_client_drawer_tools_tab" data-mayhen-tool-tab="wedding" role="tab" aria-selected="false">Cưới hỏi</button>
                 </div>
-                <span class="mayhen_client_drawer_tag">Miễn phí</span>
-                <svg class="mayhen_client_drawer_card_chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m9 18 6-6-6-6"/></svg>
-            </a>
-            <a href="{{ route('personality.index') }}" class="mayhen_client_drawer_feature_row {{ request()->routeIs('personality.*') ? 'is-active' : '' }}">
-                <span class="mayhen_client_drawer_icon_box">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="12 2.5 20.5 7.5 20.5 16.5 12 21.5 3.5 16.5 3.5 7.5 12 2.5"/><circle cx="12" cy="12" r="3"/></svg>
-                </span>
-                <div class="mayhen_client_drawer_row_text">
-                    <span class="mayhen_client_drawer_row_title">Trắc Nghiệm Tính Cách</span>
-                    <span class="mayhen_client_drawer_row_sub">16 nhóm tính cách, Big Five &amp; AI Coach</span>
-                </div>
-                <span class="mayhen_client_drawer_tag">Mới</span>
-                <svg class="mayhen_client_drawer_card_chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m9 18 6-6-6-6"/></svg>
-            </a>
+            </div>
 
-            <div class="mayhen_client_drawer_grid_3">
-                <a href="{{ route('calendar.index') }}" class="mayhen_client_drawer_mini_tile {{ request()->routeIs('calendar.*') ? 'is-active' : '' }}">
-                    <span class="mayhen_client_drawer_mini_icon">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/><circle cx="12" cy="15" r="2"/></svg>
-                    </span>
-                    <span class="mayhen_client_drawer_mini_label">Lịch Âm</span>
-                </a>
-                <a href="{{ route('iching.index') }}" class="mayhen_client_drawer_mini_tile {{ request()->routeIs('iching.*') ? 'is-active' : '' }}">
-                    <span class="mayhen_client_drawer_mini_icon">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 3a4.5 4.5 0 0 1 0 9 4.5 4.5 0 0 0 0 9"/></svg>
-                    </span>
-                    <span class="mayhen_client_drawer_mini_label">Gieo Quẻ</span>
-                </a>
-                <a href="{{ route('tuvi.index') }}" class="mayhen_client_drawer_mini_tile {{ request()->routeIs('tuvi.*') ? 'is-active' : '' }}">
-                    <span class="mayhen_client_drawer_mini_icon">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="12 2 14.8 9.2 22 12 14.8 14.8 12 22 9.2 14.8 2 12 9.2 9.2 12 2"/></svg>
-                    </span>
-                    <span class="mayhen_client_drawer_mini_label">Tử Vi</span>
-                </a>
-                <a href="{{ route('numerology.index') }}" class="mayhen_client_drawer_mini_tile {{ request()->routeIs('numerology.*') ? 'is-active' : '' }}">
-                    <span class="mayhen_client_drawer_mini_icon">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="12 3 21 19 3 19"/><circle cx="12" cy="14" r="2.2"/></svg>
-                    </span>
-                    <span class="mayhen_client_drawer_mini_label">Thần Số Học</span>
-                </a>
-                <a href="{{ route('tarot.index') }}" class="mayhen_client_drawer_mini_tile {{ request()->routeIs('tarot.*') ? 'is-active' : '' }}">
-                    <span class="mayhen_client_drawer_mini_icon">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M12 8l1.8 4-1.8 4-1.8-4L12 8Z"/></svg>
-                    </span>
-                    <span class="mayhen_client_drawer_mini_label">Xem Tarot</span>
-                </a>
-                <a href="{{ route('bazi.index') }}" class="mayhen_client_drawer_mini_tile {{ request()->routeIs('bazi.*') ? 'is-active' : '' }}">
-                    <span class="mayhen_client_drawer_mini_icon">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="3.5" height="16" rx="0.8"/><rect x="8.2" y="4" width="3.5" height="16" rx="0.8"/><rect x="13.4" y="4" width="3.5" height="16" rx="0.8"/><rect x="18.5" y="4" width="2.5" height="16" rx="0.8"/></svg>
-                    </span>
-                    <span class="mayhen_client_drawer_mini_label">Bát Tự</span>
-                </a>
+            <div class="mayhen_client_drawer_tools_panel">
+                <div class="mayhen_client_drawer_tools_grid">
+                    {{-- 1 & 2: Gieo Quẻ & Tử Vi ở ngay đầu nổi bật --}}
+                    <a href="{{ route('iching.index') }}" class="mayhen_client_drawer_tool_card mayhen_client_drawer_tool_card_featured {{ request()->routeIs('iching.*') ? 'is-active' : '' }}" data-tool-group="spiritual">
+                        <span class="mayhen_client_drawer_icon_box">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 3a4.5 4.5 0 0 1 0 9 4.5 4.5 0 0 0 0 9"/></svg>
+                        </span>
+                        <div class="mayhen_client_drawer_row_text">
+                            <span class="mayhen_client_drawer_row_title">Gieo Quẻ</span>
+                            <span class="mayhen_client_drawer_row_sub">64 quẻ Kinh Dịch</span>
+                        </div>
+                    </a>
+
+                    <a href="{{ route('tuvi.index') }}" class="mayhen_client_drawer_tool_card mayhen_client_drawer_tool_card_featured {{ request()->routeIs('tuvi.*') ? 'is-active' : '' }}" data-tool-group="spiritual">
+                        <span class="mayhen_client_drawer_icon_box">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="12 2 14.8 9.2 22 12 14.8 14.8 12 22 9.2 14.8 2 12 9.2 9.2 12 2"/></svg>
+                        </span>
+                        <div class="mayhen_client_drawer_row_text">
+                            <span class="mayhen_client_drawer_row_title">Tử Vi</span>
+                            <span class="mayhen_client_drawer_row_sub">Lá số 12 cung</span>
+                        </div>
+                    </a>
+
+                    <a href="{{ route('numerology.index') }}" class="mayhen_client_drawer_tool_card {{ request()->routeIs('numerology.*') ? 'is-active' : '' }}" data-tool-group="spiritual">
+                        <span class="mayhen_client_drawer_icon_box">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="12 3 21 19 3 19"/><circle cx="12" cy="14" r="2.2"/></svg>
+                        </span>
+                        <div class="mayhen_client_drawer_row_text">
+                            <span class="mayhen_client_drawer_row_title">Thần Số Học</span>
+                            <span class="mayhen_client_drawer_row_sub">Số chủ đạo &amp; năm</span>
+                        </div>
+                    </a>
+
+                    <a href="{{ route('tarot.index') }}" class="mayhen_client_drawer_tool_card {{ request()->routeIs('tarot.*') ? 'is-active' : '' }}" data-tool-group="spiritual">
+                        <span class="mayhen_client_drawer_icon_box">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M12 8l1.8 4-1.8 4-1.8-4L12 8Z"/></svg>
+                        </span>
+                        <div class="mayhen_client_drawer_row_text">
+                            <span class="mayhen_client_drawer_row_title">Xem Tarot</span>
+                            <span class="mayhen_client_drawer_row_sub">Trải bài 78 lá 3D</span>
+                        </div>
+                    </a>
+
+                    <a href="{{ route('palmistry.index') }}" class="mayhen_client_drawer_tool_card {{ request()->routeIs('palmistry.*') ? 'is-active' : '' }}" data-tool-group="spiritual">
+                        <span class="mayhen_client_drawer_icon_box">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 11V6a2 2 0 0 0-4 0v4"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
+                        </span>
+                        <div class="mayhen_client_drawer_row_text">
+                            <span class="mayhen_client_drawer_row_title">Xem Chỉ Tay AI</span>
+                            <span class="mayhen_client_drawer_row_sub">Bàn tay 2D &amp; 3D</span>
+                        </div>
+                    </a>
+
+                    <a href="{{ route('bazi.index') }}" class="mayhen_client_drawer_tool_card {{ request()->routeIs('bazi.*') ? 'is-active' : '' }}" data-tool-group="spiritual">
+                        <span class="mayhen_client_drawer_icon_box">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="3.5" height="16" rx="0.8"/><rect x="8.2" y="4" width="3.5" height="16" rx="0.8"/><rect x="13.4" y="4" width="3.5" height="16" rx="0.8"/><rect x="18.5" y="4" width="2.5" height="16" rx="0.8"/></svg>
+                        </span>
+                        <div class="mayhen_client_drawer_row_text">
+                            <span class="mayhen_client_drawer_row_title">Tra Cứu Bát Tự</span>
+                            <span class="mayhen_client_drawer_row_sub">Tứ Trụ &amp; Dụng Thần</span>
+                        </div>
+                    </a>
+
+                    <a href="{{ route('personality.index') }}" class="mayhen_client_drawer_tool_card {{ request()->routeIs('personality.*') ? 'is-active' : '' }}" data-tool-group="spiritual">
+                        <span class="mayhen_client_drawer_icon_box">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="12 2.5 20.5 7.5 20.5 16.5 12 21.5 3.5 16.5 3.5 7.5 12 2.5"/><circle cx="12" cy="12" r="3"/></svg>
+                        </span>
+                        <div class="mayhen_client_drawer_row_text">
+                            <span class="mayhen_client_drawer_row_title">Tính Cách</span>
+                            <span class="mayhen_client_drawer_row_sub">16 nhóm &amp; Big Five</span>
+                        </div>
+                    </a>
+
+                    <a href="{{ route('calendar.index') }}" class="mayhen_client_drawer_tool_card {{ request()->routeIs('calendar.*') ? 'is-active' : '' }}" data-tool-group="spiritual">
+                        <span class="mayhen_client_drawer_icon_box">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/><circle cx="12" cy="15" r="2"/></svg>
+                        </span>
+                        <div class="mayhen_client_drawer_row_text">
+                            <span class="mayhen_client_drawer_row_title">Xem Lịch Âm</span>
+                            <span class="mayhen_client_drawer_row_sub">Vạn Niên &amp; Hoàng Đạo</span>
+                        </div>
+                    </a>
+
+                    <a href="{{ route('wedding.dates.index') }}" class="mayhen_client_drawer_tool_card {{ request()->routeIs('wedding.dates.*') ? 'is-active' : '' }}" data-tool-group="wedding">
+                        <span class="mayhen_client_drawer_icon_box">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                        </span>
+                        <div class="mayhen_client_drawer_row_text">
+                            <span class="mayhen_client_drawer_row_title">Xem Ngày Cưới</span>
+                            <span class="mayhen_client_drawer_row_sub">Ngày lành &amp; giờ đón</span>
+                        </div>
+                    </a>
+
+                    <a href="{{ route('wedding.planner.index') }}" class="mayhen_client_drawer_tool_card {{ request()->routeIs('wedding.planner.*', 'wedding.workspace.*', 'wedding.ceremonies') ? 'is-active' : '' }}" data-tool-group="wedding">
+                        <span class="mayhen_client_drawer_icon_box">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                        </span>
+                        <div class="mayhen_client_drawer_row_text">
+                            <span class="mayhen_client_drawer_row_title">Tổ Chức Cưới</span>
+                            <span class="mayhen_client_drawer_row_sub">Checklist &amp; ngân sách</span>
+                        </div>
+                    </a>
+
+                    <a href="{{ route('marriage.compatibility.index') }}" class="mayhen_client_drawer_tool_card {{ request()->routeIs('marriage.compatibility.*', 'marriage.book.*') ? 'is-active' : '' }}" data-tool-group="wedding">
+                        <span class="mayhen_client_drawer_icon_box">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/></svg>
+                        </span>
+                        <div class="mayhen_client_drawer_row_text">
+                            <span class="mayhen_client_drawer_row_title">Tuổi Vợ Chồng</span>
+                            <span class="mayhen_client_drawer_row_sub">Nạp Âm &amp; Bát Trạch</span>
+                        </div>
+                    </a>
+
+                    <a href="{{ route('marriage.caoly.index') }}" class="mayhen_client_drawer_tool_card {{ request()->routeIs('marriage.caoly.*') ? 'is-active' : '' }}" data-tool-group="wedding">
+                        <span class="mayhen_client_drawer_icon_box">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><polygon points="12 7 14 12 12 17 10 12 12 7"/></svg>
+                        </span>
+                        <div class="mayhen_client_drawer_row_text">
+                            <span class="mayhen_client_drawer_row_title">Cao Ly Đầu Hình</span>
+                            <span class="mayhen_client_drawer_row_sub">120 tổ hợp Can Chi</span>
+                        </div>
+                    </a>
+
+                    <a href="{{ route('family_tree.index') }}" class="mayhen_client_drawer_tool_card mayhen_client_drawer_tool_card_full {{ request()->routeIs('family_tree.*') ? 'is-active' : '' }}" data-tool-group="wedding">
+                        <span class="mayhen_client_drawer_icon_box">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v6M12 9H6v6M12 9h6v6M6 15v6M18 15v6"/></svg>
+                        </span>
+                        <div class="mayhen_client_drawer_row_text">
+                            <span class="mayhen_client_drawer_row_title">Dựng Gia Phả Dòng Họ Online</span>
+                            <span class="mayhen_client_drawer_row_sub">Sơ đồ cây trực quan, chia sẻ gia đình miễn phí</span>
+                        </div>
+                        <span class="mayhen_client_drawer_tag">Miễn phí</span>
+                    </a>
+                </div>
             </div>
         </div>
 

@@ -51,23 +51,45 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
 
-        // Đóng menu khi resize lên desktop (>= 860px)
+        // Đóng menu khi resize lên desktop (>= 960px)
         on(window, 'resize', () => {
-            if (window.innerWidth >= 860 && drawer.classList.contains('mayhen_client_header_drawer_open')) {
+            if (window.innerWidth >= 960 && drawer.classList.contains('mayhen_client_header_drawer_open')) {
                 closeMenu();
             }
         });
     }
 
-    // Desktop "Công Cụ" Dropdown Controller
+    // Desktop "Công Cụ" Mega-Menu Controller (Click + Hover grace delay chống tắt nhầm khi lia chuột)
     const toolsMenu = $('[data-mayhen-component="tools-menu"]');
     const toolsTrigger = $('[data-mayhen-action="toggle-tools-menu"]');
 
     if (toolsMenu && toolsTrigger) {
+        let hoverCloseTimer = null;
+
+        const openToolsMenu = () => {
+            clearTimeout(hoverCloseTimer);
+            toolsMenu.classList.add('mayhen_client_header_nav_dropdown_open');
+            toolsTrigger.setAttribute('aria-expanded', 'true');
+        };
+
         const closeToolsMenu = () => {
+            clearTimeout(hoverCloseTimer);
             toolsMenu.classList.remove('mayhen_client_header_nav_dropdown_open');
             toolsTrigger.setAttribute('aria-expanded', 'false');
         };
+
+        on(toolsMenu, 'mouseenter', () => {
+            if (window.innerWidth >= 960) {
+                openToolsMenu();
+            }
+        });
+
+        on(toolsMenu, 'mouseleave', () => {
+            if (window.innerWidth >= 960) {
+                clearTimeout(hoverCloseTimer);
+                hoverCloseTimer = setTimeout(closeToolsMenu, 170);
+            }
+        });
 
         on(toolsTrigger, 'click', (e) => {
             e.stopPropagation();
@@ -75,8 +97,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (isOpen) {
                 closeToolsMenu();
             } else {
-                toolsMenu.classList.add('mayhen_client_header_nav_dropdown_open');
-                toolsTrigger.setAttribute('aria-expanded', 'true');
+                openToolsMenu();
             }
         });
 
@@ -90,6 +111,28 @@ document.addEventListener('DOMContentLoaded', () => {
             if (e.key === 'Escape' && toolsMenu.classList.contains('mayhen_client_header_nav_dropdown_open')) {
                 closeToolsMenu();
             }
+        });
+    }
+
+    // Mobile Drawer "Công Cụ" Category Filter Tabs (Tất cả / Bản mệnh / Cưới hỏi)
+    const mobileToolsPanel = $('[data-mayhen-component="mobile-tools-panel"]');
+    if (mobileToolsPanel) {
+        const toolTabs = $$('[data-mayhen-tool-tab]', mobileToolsPanel);
+        const toolCards = $$('[data-tool-group]', mobileToolsPanel);
+
+        toolTabs.forEach((tabBtn) => {
+            on(tabBtn, 'click', () => {
+                const selected = tabBtn.getAttribute('data-mayhen-tool-tab') || 'all';
+                toolTabs.forEach((t) => {
+                    const active = t === tabBtn;
+                    t.classList.toggle('is-active', active);
+                    t.setAttribute('aria-selected', active ? 'true' : 'false');
+                });
+                toolCards.forEach((card) => {
+                    const group = card.getAttribute('data-tool-group') || '';
+                    card.hidden = selected !== 'all' && group !== selected;
+                });
+            });
         });
     }
 

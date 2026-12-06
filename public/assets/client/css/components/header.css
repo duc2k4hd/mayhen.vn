@@ -96,7 +96,8 @@
     .mayhen_client_header_nav {
         display: flex;
         align-items: center;
-        gap: clamp(18px, 2.2vw, 20px);
+        height: 100%;
+        gap: clamp(18px, 2.3vw, 28px);
         flex-wrap: nowrap;
     }
 }
@@ -145,18 +146,55 @@
     background-color: var(--mayhen-color-primary);
 }
 
-/* Desktop Dropdown "Công Cụ" */
+/* Desktop Attached-Tab Mega-Menu "Công Cụ" */
 .mayhen_client_header_nav_dropdown {
-    position: relative;
+    position: static;
+    height: 100%;
     display: inline-flex;
-    align-items: center;
+    align-items: flex-end;
 }
 
 .mayhen_client_header_nav_dropdown_trigger {
+    position: relative;
+    z-index: 10025;
+    height: 57px;
+    margin-bottom: -1px;
+    padding: 0 15px 17px;
     background: transparent;
-    border: none;
+    border: 1px solid transparent;
+    border-bottom: none;
+    border-radius: 14px 14px 0 0;
     cursor: pointer;
     font-family: inherit;
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.mayhen_client_header_nav_dropdown_trigger.mayhen_client_header_nav_link_active::after {
+    bottom: 14px;
+    left: 15px;
+    right: 15px;
+}
+
+.mayhen_client_header_nav_dropdown:hover .mayhen_client_header_nav_dropdown_trigger,
+.mayhen_client_header_nav_dropdown:focus-within .mayhen_client_header_nav_dropdown_trigger,
+.mayhen_client_header_nav_dropdown.mayhen_client_header_nav_dropdown_open .mayhen_client_header_nav_dropdown_trigger {
+    background: #FFFDF9;
+    border-color: rgba(197, 168, 128, 0.55);
+    color: var(--mayhen-color-text-main, #26211D);
+    box-shadow: 0 -6px 18px -8px rgba(28, 25, 23, 0.08);
+}
+
+/* Mảnh nối phẳng che đường viền trên panel ngay dưới tab Công Cụ -> ghép liền khối như tab hồ sơ */
+.mayhen_client_header_nav_dropdown:hover .mayhen_client_header_nav_dropdown_trigger::after,
+.mayhen_client_header_nav_dropdown:focus-within .mayhen_client_header_nav_dropdown_trigger::after,
+.mayhen_client_header_nav_dropdown.mayhen_client_header_nav_dropdown_open .mayhen_client_header_nav_dropdown_trigger::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -2px;
+    height: 4px;
+    background: #FFFDF9;
 }
 
 .mayhen_client_header_nav_chevron {
@@ -166,71 +204,214 @@
 }
 
 .mayhen_client_header_nav_dropdown:hover .mayhen_client_header_nav_chevron,
+.mayhen_client_header_nav_dropdown:focus-within .mayhen_client_header_nav_chevron,
 .mayhen_client_header_nav_dropdown.mayhen_client_header_nav_dropdown_open .mayhen_client_header_nav_chevron {
     transform: rotate(180deg);
 }
 
-.mayhen_client_header_nav_dropdown_menu {
+.mayhen_client_header_nav_dropdown_menu.mayhen_client_header_mega_panel {
     position: absolute;
-    top: calc(100% + 10px);
-    left: 50%;
-    transform: translateX(-50%) translateY(6px);
-    min-width: 264px;
-    padding: 8px;
+    top: calc(100% - 1px);
+    left: 16px;
+    right: 16px;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 0;
     background: #FFFDF9;
-    border: 1px solid rgba(197, 168, 128, 0.42);
-    border-radius: 14px;
-    box-shadow: 0 18px 42px rgba(28, 25, 23, 0.12);
+    border: 1px solid rgba(197, 168, 128, 0.55);
+    border-radius: 18px;
+    box-shadow: 0 24px 56px -12px rgba(28, 25, 23, 0.16), 0 6px 18px rgba(28, 25, 23, 0.06);
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease;
+    transform: translateY(4px);
+    transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
     z-index: 10020;
+    overflow: hidden;
 }
 
-.mayhen_client_header_nav_dropdown_menu::before {
-    content: '';
-    position: absolute;
-    top: -12px;
-    left: 0;
-    right: 0;
-    height: 12px;
-}
-
-.mayhen_client_header_nav_dropdown:hover .mayhen_client_header_nav_dropdown_menu,
-.mayhen_client_header_nav_dropdown:focus-within .mayhen_client_header_nav_dropdown_menu,
-.mayhen_client_header_nav_dropdown.mayhen_client_header_nav_dropdown_open .mayhen_client_header_nav_dropdown_menu {
+.mayhen_client_header_nav_dropdown:hover .mayhen_client_header_mega_panel,
+.mayhen_client_header_nav_dropdown:focus-within .mayhen_client_header_mega_panel,
+.mayhen_client_header_nav_dropdown.mayhen_client_header_nav_dropdown_open .mayhen_client_header_mega_panel {
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
-    transform: translateX(-50%) translateY(0);
+    transform: translateY(0);
 }
 
-.mayhen_client_header_nav_dropdown_item {
+.mayhen_client_header_mega_body {
+    display: grid;
+    grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr);
+    gap: 20px;
+    padding: 20px 22px 18px;
+}
+
+.mayhen_client_header_mega_col_side {
+    border-left: 1px solid rgba(216, 206, 189, 0.55);
+    padding-left: 20px;
+}
+
+.mayhen_client_header_mega_heading {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: #8C6E45;
+    margin-bottom: 11px;
+    padding-left: 4px;
+}
+
+.mayhen_client_header_mega_grid_2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.mayhen_client_header_mega_stack {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.mayhen_client_header_mega_card {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    padding: 9px 11px;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    text-decoration: none;
+    transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+}
+
+.mayhen_client_header_mega_card:hover,
+.mayhen_client_header_mega_card.is-active {
+    background: rgba(197, 168, 128, 0.14);
+    border-color: rgba(197, 168, 128, 0.36);
+}
+
+.mayhen_client_header_mega_card_featured {
+    background: linear-gradient(135deg, rgba(248, 242, 232, 0.92) 0%, rgba(255, 253, 249, 0.98) 100%);
+    border-color: rgba(197, 168, 128, 0.44);
+}
+
+.mayhen_client_header_mega_card_featured:hover,
+.mayhen_client_header_mega_card_featured.is-active {
+    background: linear-gradient(135deg, rgba(243, 234, 219, 0.96) 0%, rgba(255, 251, 243, 0.98) 100%);
+    border-color: rgba(168, 134, 84, 0.6);
+}
+
+.mayhen_client_header_mega_icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: #F5EFE6;
+    border: 1px solid rgba(197, 168, 128, 0.34);
+    color: #8C6A3B;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+    transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.mayhen_client_header_mega_card_featured .mayhen_client_header_mega_icon,
+.mayhen_client_header_mega_card:hover .mayhen_client_header_mega_icon,
+.mayhen_client_header_mega_card.is-active .mayhen_client_header_mega_icon {
+    background: #8C6A3B;
+    border-color: #8C6A3B;
+    color: #FFFDF9;
+}
+
+.mayhen_client_header_mega_text {
     display: flex;
     flex-direction: column;
     gap: 2px;
-    padding: 9px 12px;
-    border-radius: 10px;
-    text-decoration: none;
-    transition: background-color 0.16s ease;
+    min-width: 0;
+    flex: 1;
 }
 
-.mayhen_client_header_nav_dropdown_item:hover,
-.mayhen_client_header_nav_dropdown_item.is-active {
-    background: rgba(197, 168, 128, 0.16);
+.mayhen_client_header_mega_title_row {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.mayhen_client_header_mega_badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(159, 18, 57, 0.09);
+    border: 1px solid rgba(159, 18, 57, 0.22);
+    color: #9F1239;
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    line-height: 1.3;
 }
 
 .mayhen_client_header_nav_dropdown_title {
     font-size: 13.5px;
     font-weight: 600;
-    color: var(--mayhen-color-text-main, #2C2824);
+    color: var(--mayhen-color-text-main, #26211D);
+    line-height: 1.25;
 }
 
 .mayhen_client_header_nav_dropdown_sub {
     font-size: 11.5px;
     color: var(--mayhen-color-text-muted, #6E685F);
     line-height: 1.35;
+}
+
+.mayhen_client_header_mega_foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 11px 22px;
+    background: #F8F4ED;
+    border-top: 1px solid rgba(216, 206, 189, 0.52);
+}
+
+.mayhen_client_header_mega_foot_note {
+    font-size: 12px;
+    color: #78716C;
+}
+
+.mayhen_client_header_mega_foot_links {
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.mayhen_client_header_mega_foot_link {
+    font-size: 12px;
+    font-weight: 600;
+    color: #7D5E33;
+    text-decoration: none;
+    transition: color 0.15s ease;
+}
+
+.mayhen_client_header_mega_foot_link:hover {
+    color: #26211D;
+}
+
+@media (max-width: 1120px) {
+    .mayhen_client_header_mega_body {
+        gap: 14px;
+        padding: 16px;
+    }
+
+    .mayhen_client_header_mega_col_side {
+        padding-left: 14px;
+    }
+
+    .mayhen_client_header_mega_card {
+        padding: 8px 9px;
+        gap: 9px;
+    }
 }
 
 /* Actions Group */
@@ -1282,6 +1463,94 @@ body.mayhen_no_scroll {
         width: 28px;
         height: 28px;
     }
+}
+
+/* Mobile Drawer Tabbed Công Cụ Panel */
+.mayhen_client_drawer_tools_head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.mayhen_client_drawer_tools_tabs {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px;
+    border-radius: 9px;
+    background: #EFE9DF;
+    border: 1px solid #E5DCCD;
+    gap: 2px;
+}
+
+.mayhen_client_drawer_tools_tab {
+    height: 24px;
+    padding: 0 9px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: #6B6258;
+    font-size: 0.7rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.mayhen_client_drawer_tools_tab.is-active {
+    background: #FFFFFF;
+    color: #26211D;
+    box-shadow: 0 1px 3px rgba(28, 25, 23, 0.1);
+}
+
+.mayhen_client_drawer_tools_panel {
+    padding: 8px;
+    background: #FFFFFF;
+    border: 1px solid #EAE3D8;
+    border-radius: 12px;
+}
+
+.mayhen_client_drawer_tools_grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.mayhen_client_drawer_tool_card {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 9px;
+    background: #FAF8F4;
+    border: 1px solid #EFE8DC;
+    border-radius: 9px;
+    text-decoration: none;
+    min-width: 0;
+    transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.mayhen_client_drawer_tool_card.is-active,
+.mayhen_client_drawer_tool_card:active {
+    background: #F4ECE0;
+    border-color: #D7C3A5;
+}
+
+.mayhen_client_drawer_tool_card_featured {
+    background: linear-gradient(135deg, #FBF5EB 0%, #FFFDF9 100%);
+    border-color: rgba(197, 168, 128, 0.52);
+}
+
+.mayhen_client_drawer_tool_card_featured .mayhen_client_drawer_icon_box {
+    background: #8C6A3B;
+    color: #FFFDF9;
+}
+
+.mayhen_client_drawer_tool_card_full {
+    grid-column: 1 / -1;
+}
+
+.mayhen_client_drawer_tool_card[hidden] {
+    display: none !important;
 }
 
 @media (max-width: 480px) {
