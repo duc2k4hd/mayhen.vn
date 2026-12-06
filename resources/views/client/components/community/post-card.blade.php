@@ -25,14 +25,17 @@
          data-post-id="{{ $card['id'] }}"
          data-post-uuid="{{ $card['uuid'] }}"
          data-post-url="{{ $card['url'] }}"
-         data-post-title="{{ $card['title'] }}">
+         data-post-title="{{ $card['title'] }}"
+         data-synced-reaction="{{ $activeReaction ?? '' }}"
+         data-synced-saved="{{ ! empty($viewerState['saved']) ? '1' : '0' }}"
+         data-base-reactions="{{ (int) ($stats['reactions'] ?? 0) }}">
     {{-- Card Header --}}
     <header class="mayhen_community_card_head">
         <div class="mayhen_community_card_author_wrap">
             @if (! empty($partner['profile_url']))
-                <a href="{{ $partner['profile_url'] }}" class="mayhen_community_avatar" aria-label="{{ $partner['name'] ?? 'Đối tác' }}">
+                <a href="{{ $partner['profile_url'] }}" class="mayhen_community_avatar" aria-label="{{ $partner['name'] ?? 'Thành viên' }}">
                     @if (! empty($partner['logo_url']))
-                        <img src="{{ asset($partner['logo_url']) }}" alt="{{ $partner['name'] ?? 'Đối tác' }}" loading="lazy" width="42" height="42">
+                        <img src="{{ asset($partner['logo_url']) }}" alt="{{ $partner['name'] ?? 'Thành viên' }}" loading="lazy" width="40" height="40">
                     @else
                         <span>{{ $partner['initial'] ?? 'Đ' }}</span>
                     @endif
@@ -49,13 +52,16 @@
                         <span class="mayhen_community_card_author_name">{{ $partner['name'] ?? 'Đối tác Mây Hẹn' }}</span>
                     @endif
                     @if (! empty($partner['verified']))
-                        <span class="mayhen_community_verified_badge" title="Đối tác xác thực Mây Hẹn">
+                        <span class="mayhen_community_verified_badge" title="Đối tác xác thực">
                             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
                             <span>Đối tác</span>
                         </span>
                     @endif
                     @if (! empty($card['is_urgent']))
-                        <span class="mayhen_community_badge_urgent">Cần gấp</span>
+                        <span class="mayhen_community_badge_urgent">
+                            <span class="mayhen_community_urgent_dot" aria-hidden="true"></span>
+                            <span>Cần gấp</span>
+                        </span>
                     @elseif (! empty($card['is_featured']))
                         <span class="mayhen_community_badge_featured">Nổi bật</span>
                     @endif
@@ -65,10 +71,9 @@
                     <a href="{{ $card['url'] }}" class="mayhen_community_card_time">{{ $card['published_human'] ?? 'Mới đăng' }}</a>
                     <span aria-hidden="true">&middot;</span>
                     <span class="mayhen_community_card_loc">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
                         <span>{{ $card['location_text'] ?? $card['province_name'] ?? 'Toàn quốc' }}</span>
                         @if (! empty($card['distance_label']))
-                            <strong class="mayhen_community_card_dist">({{ $card['distance_label'] }})</strong>
+                            <span class="mayhen_community_card_dist">&bull; {{ $card['distance_label'] }}</span>
                         @endif
                     </span>
                 </div>
@@ -77,7 +82,7 @@
 
         <div class="mayhen_community_card_menu_wrap">
             <button type="button" class="mayhen_community_icon_btn" data-action="toggle-post-menu" aria-label="Tùy chọn bài viết" aria-expanded="false">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
             </button>
             <div class="mayhen_community_dropdown_menu" data-post-menu hidden>
                 <button type="button" class="mayhen_community_dropdown_item" data-action="toggle-save">
@@ -87,7 +92,7 @@
                     <span>Sao chép liên kết</span>
                 </button>
                 <a href="{{ $card['url'] }}" class="mayhen_community_dropdown_item">
-                    <span>Xem chi tiết bài viết</span>
+                    <span>Xem chi tiết</span>
                 </a>
                 @if (! empty($viewerState['can_manage']))
                     <button type="button" class="mayhen_community_dropdown_item mayhen_community_dropdown_danger" data-action="delete-post">
@@ -102,12 +107,12 @@
         </div>
     </header>
 
-    {{-- Category & Need Type Pills --}}
+    {{-- Category & Type Sub-Row (Tinh gọn, trung tính không rối màu) --}}
     <div class="mayhen_community_card_pills">
         <a href="{{ route('community.index', ['category' => $card['category']]) }}" class="mayhen_community_pill_cat">
             {{ $card['category_label'] ?? 'Dịch vụ cưới' }}
         </a>
-        <span class="mayhen_community_pill_type">{{ $card['post_type_label'] ?? 'Tin đối tác' }}</span>
+        <span class="mayhen_community_pill_type">{{ $card['post_type_label'] ?? 'Tin cộng đồng' }}</span>
     </div>
 
     {{-- Title & Body --}}
@@ -126,18 +131,33 @@
         @endif
     </div>
 
+    {{-- Verified External Link Card (Chỉ hiển thị cho gói cho phép 1 link an toàn) --}}
+    @if (! empty($card['external_url']))
+        <div class="mayhen_community_ext_link_wrap">
+            <a href="{{ $card['external_url'] }}" target="_blank" rel="noopener noreferrer nofollow ugc" class="mayhen_community_ext_link_card">
+                <span class="mayhen_community_ext_link_ico" aria-hidden="true">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                </span>
+                <span class="mayhen_community_ext_link_text">
+                    <strong>{{ $card['external_url_domain'] ?? 'Liên kết ngoài' }}</strong>
+                    <small>{{ \Illuminate\Support\Str::limit($card['external_url'], 72) }}</small>
+                </span>
+            </a>
+        </div>
+    @endif
+
     {{-- Key Facts & Direct Contact Bar --}}
     @if (! empty($card['budget_label']) || ! empty($card['event_date']) || $cleanPhone !== '' || $zaloDigits !== '')
         <div class="mayhen_community_card_facts">
             <div class="mayhen_community_card_facts_info">
                 @if (! empty($card['budget_label']))
                     <span class="mayhen_community_fact_chip mayhen_community_fact_budget">
-                        <strong>Ngân sách:</strong> {{ $card['budget_label'] }}
+                        Ngân sách: <strong>{{ $card['budget_label'] }}</strong>
                     </span>
                 @endif
                 @if (! empty($card['event_date']))
                     <span class="mayhen_community_fact_chip">
-                        <strong>Ngày lễ:</strong> {{ $card['event_date'] }}
+                        Ngày lễ: <strong>{{ $card['event_date'] }}</strong>
                     </span>
                 @endif
             </div>
@@ -151,7 +171,7 @@
                         </a>
                     @endif
                     @if ($zaloDigits !== '')
-                        <a href="https://zalo.me/{{ $zaloDigits }}" target="_blank" rel="noopener noreferrer nofollow" class="mayhen_community_contact_btn mayhen_community_contact_zalo">
+                        <a href="https://zalo.me/{{ $zaloDigits }}" target="_blank" rel="noopener noreferrer nofollow" class="mayhen_community_contact_btn">
                             <span>Zalo</span>
                         </a>
                     @endif
@@ -191,7 +211,7 @@
     <div class="mayhen_community_card_stats">
         <div class="mayhen_community_stats_left">
             <span class="mayhen_community_stat_react_pill" data-stat-reactions-wrap {{ ((int) ($stats['reactions'] ?? 0)) === 0 ? 'hidden' : '' }}>
-                <span aria-hidden="true">❤️👍</span>
+                <span class="mayhen_community_stat_dot_ico" aria-hidden="true">👍</span>
                 <span data-stat-reactions>{{ (int) ($stats['reactions'] ?? 0) }}</span>
             </span>
         </div>
@@ -199,32 +219,39 @@
             <button type="button" class="mayhen_community_stat_link" data-action="toggle-comments">
                 <span data-stat-comments>{{ (int) ($stats['comments'] ?? 0) }}</span> bình luận
             </button>
-            <span class="mayhen_community_stat_dot" aria-hidden="true">&middot;</span>
-            <span class="mayhen_community_stat_text">
-                <span data-stat-shares>{{ (int) ($stats['shares'] ?? 0) }}</span> chia sẻ
-            </span>
+            <span aria-hidden="true">&middot;</span>
+            <span><span data-stat-shares>{{ (int) ($stats['shares'] ?? 0) }}</span> chia sẻ</span>
         </div>
     </div>
 
-    {{-- 4-Button Facebook Action Bar --}}
+    {{-- 4-Button Facebook Action Bar (Có cầu hover liền mạch — không bao giờ tụt mất khi di chuột lên!) --}}
     <footer class="mayhen_community_card_actions">
-        <div class="mayhen_community_react_slot">
+        <div class="mayhen_community_react_slot" data-react-slot>
             <button type="button"
                     class="mayhen_community_action_btn {{ $activeReaction ? 'is-reacted is-react-'.$activeReaction : '' }}"
                     data-action="quick-react"
                     data-current-reaction="{{ $activeReaction ?? '' }}">
-                <span class="mayhen_community_action_icon" data-react-icon>{{ $activeReactionInfo['icon'] ?? '👍' }}</span>
+                <span class="mayhen_community_action_icon" data-react-icon>
+                    @if ($activeReactionInfo)
+                        {{ $activeReactionInfo['icon'] }}
+                    @else
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>
+                    @endif
+                </span>
                 <span data-react-label>{{ $activeReactionInfo['label'] ?? 'Thích' }}</span>
             </button>
-            <div class="mayhen_community_react_tray" role="group" aria-label="Chọn cảm xúc">
-                @foreach ($reactionMap as $rKey => $rInfo)
-                    <button type="button"
-                            class="mayhen_community_react_pick"
-                            data-action="pick-react"
-                            data-reaction="{{ $rKey }}"
-                            title="{{ $rInfo['label'] }}"
-                            aria-label="{{ $rInfo['label'] }}">{{ $rInfo['icon'] }}</button>
-                @endforeach
+
+            <div class="mayhen_community_react_tray_bridge" data-react-tray-wrap>
+                <div class="mayhen_community_react_tray" role="group" aria-label="Chọn cảm xúc">
+                    @foreach ($reactionMap as $rKey => $rInfo)
+                        <button type="button"
+                                class="mayhen_community_react_pick"
+                                data-action="pick-react"
+                                data-reaction="{{ $rKey }}"
+                                title="{{ $rInfo['label'] }}"
+                                aria-label="{{ $rInfo['label'] }}">{{ $rInfo['icon'] }}</button>
+                    @endforeach
+                </div>
             </div>
         </div>
 
@@ -241,13 +268,14 @@
         <button type="button"
                 class="mayhen_community_action_btn {{ ! empty($viewerState['saved']) ? 'is-saved' : '' }}"
                 data-action="toggle-save"
+                data-current-saved="{{ ! empty($viewerState['saved']) ? '1' : '0' }}"
                 aria-pressed="{{ ! empty($viewerState['saved']) ? 'true' : 'false' }}">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="{{ ! empty($viewerState['saved']) ? 'currentColor' : 'none' }}" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
             <span data-save-label>{{ ! empty($viewerState['saved']) ? 'Đã lưu' : 'Lưu' }}</span>
         </button>
     </footer>
 
-    {{-- Inline Comments Drawer (Desktop & Detail Page) --}}
+    {{-- Inline Comments Drawer --}}
     <div class="mayhen_community_comments_box" data-comments-box {{ $isDetail ? '' : 'hidden' }}>
         <div class="mayhen_community_comments_list" data-comments-list>
             @if ($isDetail && ! empty($comments))
@@ -328,7 +356,7 @@
             </form>
         @else
             <div class="mayhen_community_comment_login_hint">
-                <a href="{{ route('login', ['redirect' => request()->fullUrl()]) }}">Đăng nhập</a> để bình luận, thả cảm xúc và trao đổi trực tiếp với đối tác.
+                <a href="{{ route('login', ['redirect' => request()->fullUrl()]) }}">Đăng nhập</a> để bình luận và trao đổi trực tiếp.
             </div>
         @endauth
     </div>

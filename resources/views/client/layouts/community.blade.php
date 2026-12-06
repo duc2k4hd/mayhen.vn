@@ -1,0 +1,182 @@
+@php
+    $brandName = \App\Models\PlatformSetting::getBrandName();
+    $rawPageTitle = trim((string) $__env->yieldContent('title'));
+    $decodedRawTitle = html_entity_decode($rawPageTitle, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    if ($decodedRawTitle === '') {
+        $resolvedSeoTitle = 'Cộng Đồng Đối Tác Cưới Hỏi | ' . $brandName;
+    } elseif ($brandName !== '' && mb_stripos($decodedRawTitle, $brandName, 0, 'UTF-8') !== false) {
+        $resolvedSeoTitle = $decodedRawTitle;
+    } else {
+        $resolvedSeoTitle = $decodedRawTitle . ' | ' . $brandName;
+    }
+
+    $explicitRobots = trim((string) $__env->yieldContent('robots'));
+    $resolvedRobots = $explicitRobots !== '' ? $explicitRobots : 'noindex, follow';
+    $resolvedCanonical = trim((string) $__env->yieldContent('canonical')) ?: url()->current();
+    $resolvedDesc = trim((string) $__env->yieldContent('meta_description'))
+        ?: 'Cộng đồng kết nối đối tác cưới hỏi 34 tỉnh thành Việt Nam: tìm người bê tráp, thuê rạp cưới, bát đũa, trang trí gia tiên, chụp ảnh, MC và dịch vụ tiệc cưới gần bạn.';
+    $resolvedOgImage = View::hasSection('og_image')
+        ? trim(View::yieldContent('og_image'))
+        : asset('storage/images/client/banners/banner-home.webp');
+
+    $navUser = auth()->user();
+    $navUserName = $navUser?->name ?: 'Tài khoản';
+    $navInitial = mb_strtoupper(mb_substr(trim($navUserName), 0, 1, 'UTF-8'), 'UTF-8') ?: 'T';
+    $navSort = $filters['sort'] ?? 'smart';
+    $isHomeFeed = request()->routeIs('community.index');
+    $navLocationLabel = $feed['active_location']['province_name'] ?? 'Toàn quốc';
+@endphp
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="application-name" content="{{ $brandName }}">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+
+    <title>{{ $resolvedSeoTitle }}</title>
+    <meta name="description" content="{{ $resolvedDesc }}">
+    @hasSection('meta_keywords')
+        <meta name="keywords" content="@yield('meta_keywords')">
+    @endif
+    <meta name="robots" content="{{ $resolvedRobots }}">
+    <link rel="canonical" href="{{ $resolvedCanonical }}">
+
+    {{-- Open Graph / Twitter --}}
+    <meta property="og:type" content="@yield('og_type', 'website')">
+    <meta property="og:url" content="{{ $resolvedCanonical }}">
+    <meta property="og:site_name" content="{{ $brandName }}">
+    <meta property="og:locale" content="vi_VN">
+    <meta property="og:title" content="{{ $resolvedSeoTitle }}">
+    <meta property="og:description" content="{{ $resolvedDesc }}">
+    <meta property="og:image" content="{{ $resolvedOgImage }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ $resolvedSeoTitle }}">
+    <meta name="twitter:description" content="{{ $resolvedDesc }}">
+    <meta name="twitter:image" content="{{ $resolvedOgImage }}">
+
+    @include('client.components.favicon')
+    @include('client.components.gtm')
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="{{ asset_v('assets/client/css/pages/community.css') }}">
+    @stack('styles')
+    @stack('structured_data')
+</head>
+<body class="mayhen_community_body">
+    {{-- Dedicated Clean Facebook-Style App Bar (Độc lập hoàn toàn với layout web chính) --}}
+    <header class="mayhen_community_topbar" role="banner">
+        <div class="mayhen_community_topbar_inner">
+            {{-- Left: Brand + Quick Search --}}
+            <div class="mayhen_community_topbar_left">
+                <a href="{{ route('community.index') }}" class="mayhen_community_brand" aria-label="Cộng Đồng {{ $brandName }}">
+                    <span class="mayhen_community_brand_mark" aria-hidden="true">M</span>
+                    <span class="mayhen_community_brand_text">
+                        <strong>Cộng Đồng</strong>
+                        <small>{{ $brandName }}</small>
+                    </span>
+                </a>
+
+                @if ($isHomeFeed)
+                    <form class="mayhen_community_topbar_search" data-search-form>
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        <input type="search"
+                               name="q"
+                               value="{{ $filters['q'] ?? '' }}"
+                               placeholder="Tìm bê tráp, thuê rạp, bát đũa, tỉnh/thành..."
+                               autocomplete="off"
+                               aria-label="Tìm kiếm tin cộng đồng">
+                    </form>
+                @endif
+            </div>
+
+            {{-- Center: Clean Facebook-Style Navigation Tabs (Desktop) --}}
+            <nav class="mayhen_community_topbar_tabs" aria-label="Điều hướng bảng tin">
+                @if ($isHomeFeed)
+                    <button type="button" class="mayhen_community_tab {{ $navSort === 'smart' ? 'is-active' : '' }}" data-action="filter-sort" data-sort="smart" title="Bảng tin đề xuất">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5z"/><polyline points="9 21 9 13 15 13 15 21"/></svg>
+                        <span>Bảng tin</span>
+                    </button>
+                    <button type="button" class="mayhen_community_tab {{ $navSort === 'nearby' ? 'is-active' : '' }}" data-action="filter-sort" data-sort="nearby" title="Gần khu vực của bạn">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                        <span>Gần bạn</span>
+                    </button>
+                    <button type="button" class="mayhen_community_tab {{ $navSort === 'featured' ? 'is-active' : '' }}" data-action="filter-sort" data-sort="featured" title="Tin nổi bật">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                        <span>Nổi bật</span>
+                    </button>
+                @else
+                    <a href="{{ route('community.index') }}" class="mayhen_community_tab">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5z"/><polyline points="9 21 9 13 15 13 15 21"/></svg>
+                        <span>Bảng tin</span>
+                    </a>
+                @endif
+                @auth
+                    <a href="{{ route('community.saved_posts') }}" class="mayhen_community_tab {{ request()->routeIs('community.saved_posts') ? 'is-active' : '' }}">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                        <span>Đã lưu</span>
+                    </a>
+                @endauth
+            </nav>
+
+            {{-- Right: Location, Create Post CTA, Account Menu & Back to Main Site --}}
+            <div class="mayhen_community_topbar_right">
+                @if ($isHomeFeed)
+                    <button type="button" class="mayhen_community_top_loc_btn" data-action="open-sheet" data-sheet="location" title="Chọn khu vực 34 tỉnh/TP">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                        <span data-active-location-label>{{ $navLocationLabel }}</span>
+                    </button>
+                @endif
+
+                @auth
+                    @if ($isHomeFeed)
+                        <button type="button" class="mayhen_community_primary_btn mayhen_community_btn_sm" data-action="open-sheet" data-sheet="composer">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                            <span>Đăng bài</span>
+                        </button>
+                    @else
+                        <a href="{{ route('community.index') }}" class="mayhen_community_primary_btn mayhen_community_btn_sm">Đăng bài</a>
+                    @endif
+
+                    <div class="mayhen_community_user_menu_wrap">
+                        <button type="button" class="mayhen_community_user_btn" data-action="toggle-user-menu" aria-label="Menu tài khoản" aria-expanded="false">
+                            <span class="mayhen_community_user_avatar">{{ $navInitial }}</span>
+                        </button>
+                        <div class="mayhen_community_dropdown_menu" data-user-menu hidden>
+                            <div class="mayhen_community_user_menu_head">
+                                <strong>{{ $navUserName }}</strong>
+                                <span>{{ $quota['active_mode_label'] ?? ($navUser->email ?? '') }}</span>
+                            </div>
+                            <a href="{{ route('community.my_posts') }}" class="mayhen_community_dropdown_item">Tin đăng của tôi</a>
+                            <a href="{{ route('community.saved_posts') }}" class="mayhen_community_dropdown_item">Bài viết đã lưu</a>
+                            <button type="button" class="mayhen_community_dropdown_item" data-action="subscribe-partner">Gói Đối tác 299k / tháng</button>
+                            <a href="{{ route('home') }}" class="mayhen_community_dropdown_item">Về trang chủ {{ $brandName }}</a>
+                            @if ($navUser->isAdmin())
+                                <a href="{{ route('admin.community.index') }}" class="mayhen_community_dropdown_item">Quản trị Cộng đồng</a>
+                            @endif
+                            <form action="{{ route('logout') }}" method="POST">
+                                @csrf
+                                <button type="submit" class="mayhen_community_dropdown_item mayhen_community_dropdown_danger">Đăng xuất</button>
+                            </form>
+                        </div>
+                    </div>
+                @else
+                    <a href="{{ route('home') }}" class="mayhen_community_top_back_link">Về {{ $brandName }}</a>
+                    <a href="{{ route('login', ['redirect' => request()->fullUrl()]) }}" class="mayhen_community_primary_btn mayhen_community_btn_sm">Đăng nhập</a>
+                @endauth
+            </div>
+        </div>
+    </header>
+
+    <main class="mayhen_community_main">
+        @yield('content')
+    </main>
+
+    @stack('scripts')
+</body>
+</html>

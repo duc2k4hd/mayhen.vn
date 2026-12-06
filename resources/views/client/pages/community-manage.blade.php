@@ -1,28 +1,25 @@
-@extends('client.layouts.master')
+@extends('client.layouts.community')
 
 @php
     $pageTitle = match ($mode) {
         'partner_profile' => ($partner?->business_name ?? 'Đối tác') . ' — Cộng Đồng Cưới Hỏi',
-        'my_posts' => 'Tin Đối Tác Của Tôi — Cộng Đồng Mây Hẹn',
-        default => 'Bài Viết Đã Lưu — Cộng Đồng Mây Hẹn',
+        'my_posts' => 'Tin Đăng & Gói Của Tôi — Cộng Đồng',
+        default => 'Bài Viết Đã Lưu — Cộng Đồng',
     };
 @endphp
 
 @section('title', $pageTitle)
 @section('robots', $robotsDirective)
-@section('body_class', 'mayhen_community_body')
-
-@push('styles')
-    <link rel="stylesheet" href="{{ asset_v('assets/client/css/pages/community.css') }}">
-@endpush
 
 @section('content')
 @php
     $clientConfig = [
         'isAuth' => auth()->check(),
         'canCreatePost' => (bool) ($canCreatePost ?? false),
+        'hasIncludedQuota' => ! empty($quota['can_publish_now']),
+        'debounceMs' => (int) config('community.interaction_shield.client_debounce_ms', 2000),
         'loginUrl' => route('login', ['redirect' => request()->fullUrl()]),
-        'partnerRegisterUrl' => route('partner.register'),
+        'partnerSubscribeUrl' => route('community.partner_subscribe'),
         'feedUrl' => route('community.feed'),
         'storePostUrl' => route('community.posts.store'),
         'locationUrl' => route('community.viewer_location'),
@@ -40,7 +37,7 @@
         <div class="mayhen_community_manage_top">
             <a href="{{ route('community.index') }}" class="mayhen_community_back_link">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
-                <span>Quay lại Cộng Đồng</span>
+                <span>Quay lại Bảng tin</span>
             </a>
 
             @if ($mode === 'partner_profile' && $partner)
@@ -59,10 +56,15 @@
             @elseif ($mode === 'my_posts')
                 <div class="mayhen_community_manage_head">
                     <div>
-                        <h1 class="mayhen_community_manage_h1">Tin Đối Tác Của Tôi</h1>
-                        <p class="mayhen_community_rail_muted">Theo dõi trạng thái thanh toán 299.000đ, lượt hiển thị và tương tác trên từng bài viết.</p>
+                        <h1 class="mayhen_community_manage_h1">Tin Đăng &amp; Hạn Mức Của Tôi</h1>
+                        <p class="mayhen_community_rail_muted">{{ $quota['active_mode_label'] ?? '' }}</p>
                     </div>
-                    <a href="{{ route('community.index') }}" class="mayhen_community_primary_btn mayhen_community_btn_sm">+ Tạo tin mới</a>
+                    <div class="mayhen_community_mypost_actions">
+                        <button type="button" class="mayhen_community_ghost_btn mayhen_community_btn_sm" data-action="subscribe-partner">
+                            {{ ! empty($quota['has_partner_monthly']) ? 'Gia hạn Đối tác 299k' : 'Gói Đối tác 299k/tháng' }}
+                        </button>
+                        <a href="{{ route('community.index') }}" class="mayhen_community_primary_btn mayhen_community_btn_sm">+ Tạo tin mới</a>
+                    </div>
                 </div>
             @else
                 <div class="mayhen_community_manage_head">
@@ -84,7 +86,7 @@
                                 <span class="mayhen_community_status_pill is-{{ $item->status }}">
                                     @switch($item->status)
                                         @case('published') Đang hiển thị @break
-                                        @case('pending_payment') Chờ thanh toán 299k @break
+                                        @case('pending_payment') Chờ thanh toán ({{ number_format((int) $item->fee_amount, 0, ',', '.') }}đ) @break
                                         @case('hidden') Đang tạm ẩn @break
                                         @case('rejected') Bị từ chối @break
                                         @default Hết hạn
@@ -96,19 +98,22 @@
                                 <a href="{{ route('community.show', $item->slug) }}">{{ $item->title }}</a>
                             </h2>
                             <div class="mayhen_community_mypost_metrics">
-                                <span>📍 {{ $item->province_name }}</span>
-                                <span>👁 {{ number_format($item->unique_views_count) }} người xem</span>
-                                <span>❤️ {{ number_format($item->reactions_count) }} cảm xúc</span>
-                                <span>💬 {{ number_format($item->comments_count) }} bình luận</span>
+                                <span>{{ $item->province_name }}</span>
+                                <span>&middot;</span>
+                                <span>{{ number_format($item->unique_views_count) }} người xem</span>
+                                <span>&middot;</span>
+                                <span>{{ number_format($item->reactions_count) }} cảm xúc</span>
+                                <span>&middot;</span>
+                                <span>{{ number_format($item->comments_count) }} bình luận</span>
                                 @if ($item->expires_at)
-                                    <span>Hạn đến {{ $item->expires_at->format('d/m/Y') }}</span>
+                                    <span>&middot; Hạn {{ $item->expires_at->format('d/m/Y') }}</span>
                                 @endif
                             </div>
                         </div>
 
                         <div class="mayhen_community_mypost_actions">
                             @if (! $item->isPaid() && $item->payment_checkout_token)
-                                <a href="{{ route('community.checkout', ['orderCode' => $item->payment_order_code, 'token' => $item->payment_checkout_token]) }}" class="mayhen_community_primary_btn mayhen_community_btn_sm">Thanh toán 299k</a>
+                                <a href="{{ route('community.checkout', ['orderCode' => $item->payment_order_code, 'token' => $item->payment_checkout_token]) }}" class="mayhen_community_primary_btn mayhen_community_btn_sm">Thanh toán {{ number_format((int) $item->fee_amount, 0, ',', '.') }}đ</a>
                             @else
                                 <a href="{{ route('community.show', $item->slug) }}" class="mayhen_community_ghost_btn mayhen_community_btn_sm">Xem tin</a>
                             @endif
@@ -117,9 +122,9 @@
                     </article>
                 @empty
                     <div class="mayhen_community_empty_state">
-                        <h2 class="mayhen_community_empty_title">Bạn chưa có tin đối tác nào</h2>
-                        <p class="mayhen_community_empty_sub">Đăng tin đầu tiên để tiếp cận hàng nghìn cặp đôi và đối tác cưới hỏi theo đúng khu vực của bạn.</p>
-                        <a href="{{ route('community.index') }}" class="mayhen_community_primary_btn">Về Cộng Đồng đăng tin</a>
+                        <h2 class="mayhen_community_empty_title">Bạn chưa có tin đăng nào</h2>
+                        <p class="mayhen_community_empty_sub">Đăng bài ngay để kết nối với cộng đồng cưới hỏi 34 tỉnh/thành.</p>
+                        <a href="{{ route('community.index') }}" class="mayhen_community_primary_btn">Về Bảng tin đăng bài</a>
                     </div>
                 @endforelse
             </div>
@@ -130,8 +135,8 @@
                 @empty
                     <div class="mayhen_community_empty_state">
                         <h2 class="mayhen_community_empty_title">Chưa có bài viết nào</h2>
-                        <p class="mayhen_community_empty_sub">Khám phá bảng tin cộng đồng để tìm đối tác bê tráp, rạp cưới, bát đũa và dịch vụ gần bạn.</p>
-                        <a href="{{ route('community.index') }}" class="mayhen_community_primary_btn">Khám phá Cộng Đồng</a>
+                        <p class="mayhen_community_empty_sub">Khám phá bảng tin cộng đồng để tìm đối tác bê tráp, rạp cưới và bát đũa gần bạn.</p>
+                        <a href="{{ route('community.index') }}" class="mayhen_community_primary_btn">Khám phá Bảng tin</a>
                     </div>
                 @endforelse
             </div>
@@ -147,10 +152,10 @@
         <div class="mayhen_community_sheet_body">
             <p class="mayhen_community_share_title" data-share-title></p>
             <div class="mayhen_community_share_grid">
-                <button type="button" class="mayhen_community_share_btn" data-action="do-share" data-channel="copy_link"><span>🔗</span><span>Sao chép link</span></button>
-                <button type="button" class="mayhen_community_share_btn" data-action="do-share" data-channel="zalo"><span>💬</span><span>Zalo</span></button>
-                <button type="button" class="mayhen_community_share_btn" data-action="do-share" data-channel="facebook"><span>📘</span><span>Facebook</span></button>
-                <button type="button" class="mayhen_community_share_btn" data-action="do-share" data-channel="native"><span>📤</span><span>Khác</span></button>
+                <button type="button" class="mayhen_community_share_btn" data-action="do-share" data-channel="copy_link">Sao chép link</button>
+                <button type="button" class="mayhen_community_share_btn" data-action="do-share" data-channel="zalo">Zalo</button>
+                <button type="button" class="mayhen_community_share_btn" data-action="do-share" data-channel="facebook">Facebook</button>
+                <button type="button" class="mayhen_community_share_btn" data-action="do-share" data-channel="native">Ứng dụng khác</button>
             </div>
         </div>
     </div>

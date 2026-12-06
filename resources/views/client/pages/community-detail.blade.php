@@ -1,24 +1,21 @@
-@extends('client.layouts.master')
+@extends('client.layouts.community')
 
 @section('title', $post->title . ' — Cộng Đồng Đối Tác')
 @section('meta_description', \Illuminate\Support\Str::limit(strip_tags($post->content), 155))
 @section('robots', 'noindex, follow')
-@section('body_class', 'mayhen_community_body')
 @if (! empty($postCard['media'][0]))
     @section('og_image', asset($postCard['media'][0]))
 @endif
-
-@push('styles')
-    <link rel="stylesheet" href="{{ asset_v('assets/client/css/pages/community.css') }}">
-@endpush
 
 @section('content')
 @php
     $clientConfig = [
         'isAuth' => auth()->check(),
         'canCreatePost' => false,
+        'hasIncludedQuota' => ! empty($quota['can_publish_now']),
+        'debounceMs' => (int) config('community.interaction_shield.client_debounce_ms', 2000),
         'loginUrl' => route('login', ['redirect' => request()->fullUrl()]),
-        'partnerRegisterUrl' => route('partner.register'),
+        'partnerSubscribeUrl' => route('community.partner_subscribe'),
         'feedUrl' => route('community.feed'),
         'storePostUrl' => route('community.posts.store'),
         'locationUrl' => route('community.viewer_location'),
@@ -36,16 +33,15 @@
         <nav class="mayhen_community_breadcrumb" aria-label="Đường dẫn">
             <a href="{{ route('community.index') }}" class="mayhen_community_back_link">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
-                <span>Quay lại Cộng Đồng Cưới Hỏi</span>
+                <span>Quay lại Bảng tin Cộng Đồng</span>
             </a>
         </nav>
 
         @if (! $post->isPublished())
             <div class="mayhen_community_status_alert">
-                <strong>Trạng thái tin ({{ $post->status }} / {{ $post->payment_status }}):</strong>
-                Tin này hiện chỉ hiển thị cho chính chủ &amp; Quản trị viên.
+                <span><strong>Trạng thái tin:</strong> {{ $post->status }} / {{ $post->payment_status }} (chỉ hiển thị với chính chủ &amp; Admin).</span>
                 @if (! $post->isPaid() && $post->payment_checkout_token)
-                    <a href="{{ route('community.checkout', ['orderCode' => $post->payment_order_code, 'token' => $post->payment_checkout_token]) }}" class="mayhen_community_alert_cta">Hoàn tất thanh toán 299.000đ</a>
+                    <a href="{{ route('community.checkout', ['orderCode' => $post->payment_order_code, 'token' => $post->payment_checkout_token]) }}" class="mayhen_community_alert_cta">Hoàn tất thanh toán {{ number_format((int) $post->fee_amount, 0, ',', '.') }}đ</a>
                 @endif
             </div>
         @endif
@@ -77,12 +73,12 @@
                             @foreach ($relatedPosts as $rel)
                                 <a href="{{ $rel['url'] }}" class="mayhen_community_highlight_item">
                                     <div class="mayhen_community_highlight_top">
-                                        <span class="mayhen_community_hl_cat">{{ $rel['category_short'] }}</span>
+                                        <span>{{ $rel['category_short'] }}</span>
                                         <span class="mayhen_community_hl_loc">{{ $rel['province_name'] }}</span>
                                     </div>
                                     <div class="mayhen_community_highlight_title">{{ $rel['title'] }}</div>
                                     <div class="mayhen_community_highlight_sub">
-                                        <span>{{ $rel['partner']['name'] ?? 'Đối tác' }}</span>
+                                        <span>{{ $rel['partner']['name'] ?? 'Thành viên' }}</span>
                                         <span>&middot;</span>
                                         <span>{{ $rel['published_human'] }}</span>
                                     </div>
@@ -95,7 +91,6 @@
         </div>
     </div>
 
-    {{-- Reuse Share, Report, Lightbox & Toast --}}
     <div class="mayhen_community_backdrop" data-sheet-backdrop hidden></div>
     <div class="mayhen_community_sheet" data-sheet-panel="share" role="dialog" aria-modal="true" hidden>
         <div class="mayhen_community_sheet_head">
@@ -105,10 +100,10 @@
         <div class="mayhen_community_sheet_body">
             <p class="mayhen_community_share_title" data-share-title></p>
             <div class="mayhen_community_share_grid">
-                <button type="button" class="mayhen_community_share_btn" data-action="do-share" data-channel="copy_link"><span>🔗</span><span>Sao chép link</span></button>
-                <button type="button" class="mayhen_community_share_btn" data-action="do-share" data-channel="zalo"><span>💬</span><span>Zalo</span></button>
-                <button type="button" class="mayhen_community_share_btn" data-action="do-share" data-channel="facebook"><span>📘</span><span>Facebook</span></button>
-                <button type="button" class="mayhen_community_share_btn" data-action="do-share" data-channel="native"><span>📤</span><span>Khác</span></button>
+                <button type="button" class="mayhen_community_share_btn" data-action="do-share" data-channel="copy_link">Sao chép link</button>
+                <button type="button" class="mayhen_community_share_btn" data-action="do-share" data-channel="zalo">Zalo</button>
+                <button type="button" class="mayhen_community_share_btn" data-action="do-share" data-channel="facebook">Facebook</button>
+                <button type="button" class="mayhen_community_share_btn" data-action="do-share" data-channel="native">Ứng dụng khác</button>
             </div>
         </div>
     </div>

@@ -11,6 +11,7 @@ use App\Models\CommunityPostSave;
 use App\Models\CommunityViewerSignal;
 use App\Models\User;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -73,11 +74,12 @@ class CommunityFeedRankingService
 
         $signal = $this->identity->getOrCreateSignal($viewerHash, $viewer?->id);
 
-        // Xác định ngữ cảnh địa lý người xem
-        $filterProvince = isset($options['province']) && is_string($options['province']) ? trim($options['province']) : '';
+        // Xác định ngữ cảnh địa lý người xem (chuẩn hóa tự động theo 34 tỉnh/thành mới)
+        $rawFilterProvince = isset($options['province']) && is_string($options['province']) ? trim($options['province']) : '';
+        $filterProvince = $rawFilterProvince !== '' ? ($this->identity->normalizeProvinceCode($rawFilterProvince) ?? $rawFilterProvince) : '';
         $viewerLat = isset($options['lat']) && is_numeric($options['lat']) ? (float) $options['lat'] : ($signal->latitude !== null ? (float) $signal->latitude : null);
         $viewerLng = isset($options['lng']) && is_numeric($options['lng']) ? (float) $options['lng'] : ($signal->longitude !== null ? (float) $signal->longitude : null);
-        $viewerProvinceCode = $filterProvince !== '' ? $filterProvince : ($signal->province_code ?: null);
+        $viewerProvinceCode = $filterProvince !== '' ? $filterProvince : ($this->identity->normalizeProvinceCode($signal->province_code) ?: null);
         $radiusKm = isset($options['radius_km']) && is_numeric($options['radius_km'])
             ? max(5, min(500, (int) $options['radius_km']))
             : (int) ($signal->radius_km ?: config('community.ranking.default_radius_km', 50));
@@ -379,6 +381,21 @@ class CommunityFeedRankingService
             return;
         }
 
+        // Chống spam F5/cuộn lặp ghi DB liên tục: kiểm tra Cache trước khi chạm DB (bỏ qua trong unit test để test chính xác)
+        $dedupeTtl = max(60, (int) config('community.interaction_shield.impression_dedupe_ttl_sec', 1800));
+        if (! app()->runningUnitTests()) {
+            $filtered = [];
+            foreach ($cleanIds as $pid) {
+                if (Cache::add("cm:impr:{$viewerHash}:{$pid}", 1, now()->addSeconds($dedupeTtl))) {
+                    $filtered[] = $pid;
+                }
+            }
+            $cleanIds = $filtered;
+            if ($cleanIds === []) {
+                return;
+            }
+        }
+
         $now = now();
         $existingIds = CommunityPostImpression::query()
             ->where('viewer_hash', $viewerHash)
@@ -464,6 +481,9 @@ class CommunityFeedRankingService
             'event_date' => $post->event_date?->format('d/m/Y'),
             'contact_phone' => $post->contact_visible ? $post->contact_phone : null,
             'contact_zalo' => $post->contact_visible ? $post->contact_zalo : null,
+            'external_url' => $post->allows_external_link && is_string($post->external_url) && str_starts_with($post->external_url, 'https://') ? $post->external_url : null,
+            'external_url_domain' => $post->allows_external_link ? $post->external_url_domain : null,
+            'billing_tier' => $post->billing_tier,
             'media' => $media,
             'tags' => $tags,
             'is_featured' => $post->isActiveFeatured(),

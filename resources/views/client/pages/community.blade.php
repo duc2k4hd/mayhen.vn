@@ -1,15 +1,10 @@
-@extends('client.layouts.master')
+@extends('client.layouts.community')
 
 @section('title', 'Cộng Đồng Đối Tác Cưới Hỏi — Tìm Người Bê Tráp, Thuê Rạp Cưới, Bát Đũa')
-@section('meta_description', 'Cộng đồng kết nối đối tác cưới hỏi toàn quốc theo khu vực gần bạn: tìm đội bê tráp ăn hỏi, thuê rạp cưới, bát đũa bàn ghế, trang trí gia tiên, chụp ảnh, MC và dịch vụ tiệc cưới uy tín.')
+@section('meta_description', 'Cộng đồng kết nối đối tác cưới hỏi 34 tỉnh thành Việt Nam: tìm đội bê tráp ăn hỏi, thuê rạp cưới, bát đũa bàn ghế, trang trí gia tiên, chụp ảnh, MC và dịch vụ tiệc cưới gần bạn.')
 @section('meta_keywords', 'cộng đồng cưới hỏi, tìm người bê tráp, thuê rạp cưới, thuê bát đũa đám cưới, trang trí gia tiên, đối tác cưới hỏi, dịch vụ đám cưới gần đây')
 @section('robots', $robotsDirective)
 @section('canonical', $canonicalUrl)
-@section('body_class', 'mayhen_community_body')
-
-@push('styles')
-    <link rel="stylesheet" href="{{ asset_v('assets/client/css/pages/community.css') }}">
-@endpush
 
 @if (! empty($schemaGraph))
     @push('structured_data')
@@ -20,14 +15,17 @@
 @section('content')
 @php
     $activeLoc = $feed['active_location'] ?? ['province_code' => null, 'province_name' => 'Toàn quốc', 'radius_km' => 50, 'has_coords' => false];
-    $feeFormatted = number_format((int) ($stats['fee_vnd'] ?? 299000), 0, ',', '.').'đ';
+    $partnerFeeFmt = number_format((int) ($stats['partner_monthly_vnd'] ?? 299000), 0, ',', '.').'đ';
     $popularProvinces = array_filter($provinces, static fn (array $p): bool => ! empty($p['popular']));
     $initialIds = array_map(static fn (array $c): int => (int) $c['id'], $feed['posts'] ?? []);
+    $hasIncludedQuota = ! empty($quota['can_publish_now']);
     $clientConfig = [
         'isAuth' => auth()->check(),
         'canCreatePost' => (bool) $canCreatePost,
+        'hasIncludedQuota' => $hasIncludedQuota,
+        'debounceMs' => (int) config('community.interaction_shield.client_debounce_ms', 2000),
         'loginUrl' => route('login', ['redirect' => request()->fullUrl()]),
-        'partnerRegisterUrl' => route('partner.register'),
+        'partnerSubscribeUrl' => route('community.partner_subscribe'),
         'feedUrl' => route('community.feed'),
         'storePostUrl' => route('community.posts.store'),
         'locationUrl' => route('community.viewer_location'),
@@ -37,97 +35,74 @@
         'hasMore' => (bool) ($feed['has_more'] ?? false),
         'filters' => $filters,
         'activeLocation' => $activeLoc,
-        'feeFormatted' => $feeFormatted,
     ];
 @endphp
 
 <div class="mayhen_community_page" id="mayhenCommunityRoot">
-    {{-- Mobile-First Compact Sticky Quick-Action Bar (Tận dụng tối đa khoảng trắng trên điện thoại nhỏ) --}}
-    <div class="mayhen_community_mobile_bar" role="region" aria-label="Điều khiển nhanh cộng đồng">
+    {{-- Mobile-First Compact Sticky Quick Bar (Tận dụng tối đa không gian màn hình nhỏ) --}}
+    <div class="mayhen_community_mobile_bar" role="region" aria-label="Điều khiển nhanh">
         <div class="mayhen_community_mobile_bar_top">
-            <button type="button" class="mayhen_community_mchip mayhen_community_mchip_loc" data-action="open-sheet" data-sheet="location">
+            <button type="button" class="mayhen_community_mchip" data-action="open-sheet" data-sheet="location">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
                 <span data-active-location-label>{{ $activeLoc['province_name'] }}</span>
                 <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.5L6 8L9.5 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
             </button>
 
             <div class="mayhen_community_mobile_bar_actions">
-                <button type="button" class="mayhen_community_micon_btn {{ ($filters['q'] !== '' || $filters['post_type'] !== '' || $filters['sort'] !== 'smart') ? 'is-active' : '' }}" data-action="open-sheet" data-sheet="filter" aria-label="Tìm kiếm và bộ lọc">
+                <button type="button" class="mayhen_community_micon_btn {{ ($filters['q'] !== '' || $filters['post_type'] !== '' || $filters['sort'] !== 'smart') ? 'is-active' : '' }}" data-action="open-sheet" data-sheet="filter" aria-label="Tìm kiếm và lọc">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                 </button>
                 @auth
-                    <a href="{{ route('community.saved_posts') }}" class="mayhen_community_micon_btn" aria-label="Bài viết đã lưu" title="Đã lưu">
+                    <a href="{{ route('community.saved_posts') }}" class="mayhen_community_micon_btn" aria-label="Bài đã lưu" title="Đã lưu">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
                     </a>
-                @endauth
-                @if ($canCreatePost)
                     <button type="button" class="mayhen_community_mchip mayhen_community_mchip_cta" data-action="open-sheet" data-sheet="composer">
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                         <span>Đăng bài</span>
                     </button>
                 @else
-                    <a href="{{ route('partner.register') }}" class="mayhen_community_mchip mayhen_community_mchip_cta">
-                        <span>Đối tác</span>
+                    <a href="{{ route('login', ['redirect' => request()->fullUrl()]) }}" class="mayhen_community_mchip mayhen_community_mchip_cta">
+                        <span>Đăng bài</span>
                     </a>
-                @endif
+                @endauth
             </div>
         </div>
 
-        {{-- Dải danh mục cuộn ngang siêu gọn cho Mobile --}}
-        <div class="mayhen_community_mobile_cats" role="tablist" aria-label="Danh mục dịch vụ cưới">
-            <button type="button"
-                    class="mayhen_community_cat_pill {{ $filters['category'] === '' ? 'is-active' : '' }}"
-                    data-action="filter-category"
-                    data-category="">Tất cả</button>
+        <div class="mayhen_community_mobile_cats" role="tablist" aria-label="Danh mục dịch vụ">
+            <button type="button" class="mayhen_community_cat_pill {{ $filters['category'] === '' ? 'is-active' : '' }}" data-action="filter-category" data-category="">Tất cả</button>
             @foreach ($categories as $catKey => $catMeta)
-                <button type="button"
-                        class="mayhen_community_cat_pill {{ $filters['category'] === $catKey ? 'is-active' : '' }}"
-                        data-action="filter-category"
-                        data-category="{{ $catKey }}">{{ $catMeta['short'] }}</button>
+                <button type="button" class="mayhen_community_cat_pill {{ $filters['category'] === $catKey ? 'is-active' : '' }}" data-action="filter-category" data-category="{{ $catKey }}">{{ $catMeta['short'] }}</button>
             @endforeach
         </div>
     </div>
 
-    {{-- Main 3-Column Facebook-Style Quiet-Luxury Shell --}}
+    {{-- Clean 3-Column Facebook-Style Shell --}}
     <div class="mayhen_community_shell">
-        {{-- LEFT STICKY RAIL (Desktop) --}}
+        {{-- LEFT STICKY RAIL --}}
         <aside class="mayhen_community_left_rail" aria-label="Điều hướng cộng đồng">
             <div class="mayhen_community_rail_card">
-                <div class="mayhen_community_brand_head">
-                    <h1 class="mayhen_community_h1">Cộng Đồng Đối Tác Cưới Hỏi</h1>
-                    <p class="mayhen_community_lead_sub">Kết nối tìm người bê tráp, thuê rạp cưới, bát đũa &amp; dịch vụ tiệc cưới gần bạn.</p>
-                </div>
+                <h1 class="mayhen_community_h1">Cộng Đồng Đối Tác Cưới Hỏi</h1>
+                <p class="mayhen_community_lead_sub">Kết nối tìm người bê tráp, thuê rạp cưới, bát đũa &amp; dịch vụ tiệc cưới 34 tỉnh/thành.</p>
 
-                @if ($canCreatePost)
-                    <button type="button" class="mayhen_community_primary_btn mayhen_community_btn_full" data-action="open-sheet" data-sheet="composer">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                        <span>Đăng Tin Đối Tác ({{ $feeFormatted }})</span>
-                    </button>
-                @else
-                    <a href="{{ route('partner.register') }}" class="mayhen_community_primary_btn mayhen_community_btn_full">
-                        <span>Trở Thành Đối Tác Đăng Tin</span>
-                    </a>
-                @endif
-
-                <nav class="mayhen_community_rail_nav" aria-label="Chế độ xem bảng tin">
+                <nav class="mayhen_community_rail_nav" aria-label="Chế độ bảng tin">
                     <button type="button" class="mayhen_community_rail_link {{ $filters['sort'] === 'smart' ? 'is-active' : '' }}" data-action="filter-sort" data-sort="smart">
-                        <span class="mayhen_community_rail_ico" aria-hidden="true">✦</span>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                         <span>Đề xuất cho bạn</span>
                     </button>
                     <button type="button" class="mayhen_community_rail_link {{ $filters['sort'] === 'nearby' ? 'is-active' : '' }}" data-action="filter-sort" data-sort="nearby">
-                        <span class="mayhen_community_rail_ico" aria-hidden="true">📍</span>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
                         <span>Gần khu vực bạn</span>
                     </button>
                     <button type="button" class="mayhen_community_rail_link {{ $filters['sort'] === 'newest' ? 'is-active' : '' }}" data-action="filter-sort" data-sort="newest">
-                        <span class="mayhen_community_rail_ico" aria-hidden="true">🕒</span>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                         <span>Tin mới nhất</span>
                     </button>
                     <button type="button" class="mayhen_community_rail_link {{ $filters['sort'] === 'featured' ? 'is-active' : '' }}" data-action="filter-sort" data-sort="featured">
-                        <span class="mayhen_community_rail_ico" aria-hidden="true">★</span>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/></svg>
                         <span>Tin nổi bật</span>
                     </button>
                     <button type="button" class="mayhen_community_rail_link {{ $filters['sort'] === 'urgent' ? 'is-active' : '' }}" data-action="filter-sort" data-sort="urgent">
-                        <span class="mayhen_community_rail_ico" aria-hidden="true">⚡</span>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
                         <span>Tuyển / Cần gấp</span>
                     </button>
                 </nav>
@@ -135,36 +110,27 @@
                 @auth
                     <div class="mayhen_community_rail_divider"></div>
                     <div class="mayhen_community_rail_shortcuts">
-                        @if ($canCreatePost)
-                            <a href="{{ route('community.my_posts') }}" class="mayhen_community_rail_link">
-                                <span class="mayhen_community_rail_ico" aria-hidden="true">📋</span>
-                                <span>Tin đăng của tôi</span>
-                            </a>
-                        @endif
+                        <a href="{{ route('community.my_posts') }}" class="mayhen_community_rail_link">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                            <span>Tin đăng của tôi</span>
+                        </a>
                         <a href="{{ route('community.saved_posts') }}" class="mayhen_community_rail_link">
-                            <span class="mayhen_community_rail_ico" aria-hidden="true">🔖</span>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
                             <span>Bài viết đã lưu</span>
                         </a>
                     </div>
                 @endauth
             </div>
 
-            {{-- Danh mục ngành cưới --}}
             <div class="mayhen_community_rail_card">
                 <div class="mayhen_community_rail_title">Danh mục dịch vụ</div>
                 <div class="mayhen_community_cat_list">
-                    <button type="button"
-                            class="mayhen_community_cat_row {{ $filters['category'] === '' ? 'is-active' : '' }}"
-                            data-action="filter-category"
-                            data-category="">
-                        <span>Tất cả dịch vụ cưới</span>
+                    <button type="button" class="mayhen_community_cat_row {{ $filters['category'] === '' ? 'is-active' : '' }}" data-action="filter-category" data-category="">
+                        <span>Tất cả dịch vụ</span>
                         <span class="mayhen_community_cat_count">{{ $stats['published_posts'] ?? 0 }}</span>
                     </button>
                     @foreach ($categories as $catKey => $catMeta)
-                        <button type="button"
-                                class="mayhen_community_cat_row {{ $filters['category'] === $catKey ? 'is-active' : '' }}"
-                                data-action="filter-category"
-                                data-category="{{ $catKey }}">
+                        <button type="button" class="mayhen_community_cat_row {{ $filters['category'] === $catKey ? 'is-active' : '' }}" data-action="filter-category" data-category="{{ $catKey }}">
                             <span>{{ $catMeta['label'] }}</span>
                             <span class="mayhen_community_cat_count">{{ (int) ($categoryCounts[$catKey] ?? 0) }}</span>
                         </button>
@@ -173,136 +139,134 @@
             </div>
         </aside>
 
-        {{-- CENTER FEED STREAM --}}
+        {{-- CENTER FEED COLUMN --}}
         <section class="mayhen_community_feed_col" aria-label="Bảng tin cộng đồng cưới hỏi">
-            {{-- Facebook-Style Quick Composer / Partner CTA Card --}}
-            @if ($canCreatePost)
-                <div class="mayhen_community_composer_card">
-                    <div class="mayhen_community_composer_top">
-                        @php
-                            $composerName = $viewer?->partner?->business_name ?: ($viewer?->name ?: 'Đối tác');
-                            $composerInitial = mb_strtoupper(mb_substr(trim($composerName), 0, 1, 'UTF-8'), 'UTF-8') ?: 'Đ';
-                        @endphp
-                        <span class="mayhen_community_avatar mayhen_community_avatar_sm" aria-hidden="true">{{ $composerInitial }}</span>
+            {{-- Facebook-Style Quick Composer --}}
+            <div class="mayhen_community_composer_card">
+                <div class="mayhen_community_composer_top">
+                    @php
+                        $composerName = $viewer?->partner?->business_name ?: ($viewer?->name ?: 'Bạn');
+                        $composerInitial = mb_strtoupper(mb_substr(trim($composerName), 0, 1, 'UTF-8'), 'UTF-8') ?: 'M';
+                    @endphp
+                    <span class="mayhen_community_avatar mayhen_community_avatar_sm" aria-hidden="true">{{ $composerInitial }}</span>
+                    @auth
                         <button type="button" class="mayhen_community_composer_prompt" data-action="open-sheet" data-sheet="composer">
-                            {{ $composerName }} ơi, hôm nay bạn cần tìm bê tráp hay đăng dịch vụ cưới gì?
+                            Bạn cần tìm đội bê tráp, thuê rạp cưới, bát đũa hay giới thiệu dịch vụ?
                         </button>
-                    </div>
-                    <div class="mayhen_community_composer_quick">
-                        <button type="button" class="mayhen_community_composer_qbtn" data-action="open-composer-preset" data-preset-cat="be_trap" data-preset-type="hiring">
-                            <span aria-hidden="true">🎎</span><span>Tìm đội bê tráp</span>
-                        </button>
-                        <button type="button" class="mayhen_community_composer_qbtn" data-action="open-composer-preset" data-preset-cat="rap_bat_dua" data-preset-type="service">
-                            <span aria-hidden="true">🎪</span><span>Rạp &amp; Bát đũa</span>
-                        </button>
-                        <button type="button" class="mayhen_community_composer_qbtn" data-action="open-composer-preset" data-preset-cat="gia_tien" data-preset-type="service">
-                            <span aria-hidden="true">💐</span><span>Gia tiên &amp; Khác</span>
-                        </button>
-                    </div>
+                    @else
+                        <a href="{{ route('login', ['redirect' => request()->fullUrl()]) }}" class="mayhen_community_composer_prompt">
+                            Đăng nhập để đăng bài (chỉ từ 10k) hoặc tương tác cùng cộng đồng...
+                        </a>
+                    @endauth
                 </div>
-            @else
-                <div class="mayhen_community_partner_banner">
-                    <div class="mayhen_community_partner_banner_text">
-                        <span class="mayhen_community_partner_eyebrow">Dành cho Đối tác Cưới hỏi &bull; {{ $feeFormatted }} / 30 ngày</span>
-                        <p class="mayhen_community_partner_desc">
-                            Đăng tin tìm đội bê tráp, cho thuê rạp cưới, bát đũa, gia tiên, chụp ảnh, MC — hiển thị ưu tiên đúng khu vực. Thành viên thường tự do thả cảm xúc, bình luận &amp; chia sẻ miễn phí.
-                        </p>
-                    </div>
-                    <div class="mayhen_community_partner_banner_cta">
-                        <a href="{{ route('partner.register') }}" class="mayhen_community_primary_btn mayhen_community_btn_sm">Đăng ký Đối tác</a>
-                    </div>
-                </div>
-            @endif
 
-            {{-- Desktop Compact Search + Area + Type Toolbar --}}
+                @auth
+                    <div class="mayhen_community_quota_strip">
+                        <span class="mayhen_community_quota_text">{{ $quota['active_mode_label'] }}</span>
+                        @if (empty($quota['has_partner_monthly']))
+                            <button type="button" class="mayhen_community_quota_upgrade" data-action="subscribe-partner">
+                                Đối tác {{ $partnerFeeFmt }}/tháng
+                            </button>
+                        @endif
+                    </div>
+                @endauth
+
+                <div class="mayhen_community_composer_quick">
+                    <button type="button" class="mayhen_community_composer_qbtn" data-action="open-composer-preset" data-preset-cat="be_trap" data-preset-type="hiring">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        <span>Tìm bê tráp</span>
+                    </button>
+                    <button type="button" class="mayhen_community_composer_qbtn" data-action="open-composer-preset" data-preset-cat="rap_bat_dua" data-preset-type="service">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 20h18L12 4 3 20z"/></svg>
+                        <span>Rạp &amp; Bát đũa</span>
+                    </button>
+                    <button type="button" class="mayhen_community_composer_qbtn" data-action="open-composer-preset" data-preset-cat="gia_tien" data-preset-type="service">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                        <span>Dịch vụ khác</span>
+                    </button>
+                </div>
+            </div>
+
+            {{-- Compact Filter Strip (Desktop) --}}
             <div class="mayhen_community_toolbar">
-                <form class="mayhen_community_search_form" data-search-form>
-                    <svg class="mayhen_community_search_ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                    <input type="search"
-                           name="q"
-                           class="mayhen_community_search_input"
-                           value="{{ $filters['q'] }}"
-                           placeholder="Tìm đội bê tráp, thuê rạp cưới, bát đũa, quận/tỉnh..."
-                           autocomplete="off">
-                    <button type="submit" class="mayhen_community_search_submit">Tìm</button>
-                </form>
-
-                <button type="button" class="mayhen_community_tool_pill" data-action="open-sheet" data-sheet="location">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-                    <span data-active-location-label>{{ $activeLoc['province_name'] }}</span>
-                </button>
-
                 <select class="mayhen_community_tool_select" data-action="filter-type" aria-label="Loại tin">
-                    <option value="">Mọi loại tin</option>
+                    <option value="">Tất cả loại tin</option>
                     @foreach ($postTypes as $typeKey => $typeLabel)
                         <option value="{{ $typeKey }}" {{ $filters['post_type'] === $typeKey ? 'selected' : '' }}>{{ $typeLabel }}</option>
                     @endforeach
                 </select>
+                <button type="button" class="mayhen_community_tool_pill" data-action="open-sheet" data-sheet="location">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                    <span data-active-location-label>{{ $activeLoc['province_name'] }}</span>
+                </button>
+                <button type="button" class="mayhen_community_tool_pill" data-action="use-gps">Định vị gần tôi</button>
             </div>
 
-            {{-- Active Filter Chips (chỉ hiển thị khi có bộ lọc đang bật) --}}
-            <div class="mayhen_community_active_filters" data-active-filters {{ ($filters['category'] === '' && $filters['province'] === '' && $filters['post_type'] === '' && $filters['q'] === '' && $filters['sort'] === 'smart') ? 'hidden' : '' }}>
-                <span class="mayhen_community_af_label">Đang lọc:</span>
+            {{-- Active Filter Chips (CHỈ hiện khi thực sự có bộ lọc đang bật) --}}
+            <div class="mayhen_community_active_filters" data-active-filters hidden>
                 <div class="mayhen_community_af_chips" data-active-filters-list></div>
                 <button type="button" class="mayhen_community_af_clear" data-action="reset-filters">Xóa lọc</button>
             </div>
 
-            {{-- Feed Posts Container --}}
+            {{-- Feed Posts Stream --}}
             <div class="mayhen_community_feed_list" data-feed-list>
                 @forelse ($feed['posts'] as $card)
                     @include('client.components.community.post-card', ['card' => $card, 'isDetail' => false])
                 @empty
                     <div class="mayhen_community_empty_state">
-                        <div class="mayhen_community_empty_icon" aria-hidden="true">💍</div>
-                        <h2 class="mayhen_community_empty_title">Chưa có tin đối tác nào trong bộ lọc này</h2>
-                        <p class="mayhen_community_empty_sub">
-                            Thử mở rộng phạm vi sang <strong>Toàn quốc</strong> hoặc đổi danh mục dịch vụ cưới khác.
-                            @if ($canCreatePost)
-                                Bạn cũng có thể trở thành đối tác đầu tiên đăng tin tại khu vực này!
-                            @endif
-                        </p>
+                        <h2 class="mayhen_community_empty_title">Chưa có tin nào trong bộ lọc này</h2>
+                        <p class="mayhen_community_empty_sub">Thử mở rộng phạm vi sang Toàn quốc hoặc đổi danh mục dịch vụ cưới khác.</p>
                         <div class="mayhen_community_empty_actions">
                             <button type="button" class="mayhen_community_ghost_btn" data-action="reset-filters">Xem toàn quốc</button>
-                            @if ($canCreatePost)
-                                <button type="button" class="mayhen_community_primary_btn" data-action="open-sheet" data-sheet="composer">Đăng tin ngay ({{ $feeFormatted }})</button>
-                            @else
-                                <a href="{{ route('partner.register') }}" class="mayhen_community_primary_btn">Đăng ký Đối tác</a>
-                            @endif
+                            @auth
+                                <button type="button" class="mayhen_community_primary_btn" data-action="open-sheet" data-sheet="composer">Đăng bài ngay</button>
+                            @endauth
                         </div>
                     </div>
                 @endforelse
             </div>
 
-            {{-- Fresh Feed Status & Load More --}}
             <div class="mayhen_community_feed_footer" data-feed-footer>
                 @if (! empty($feed['exhausted_fresh']))
-                    <p class="mayhen_community_exhausted_note">
-                        Bạn đã xem hết các tin mới nhất trong khu vực này. Hãy mở rộng phạm vi toàn quốc hoặc quay lại sau để đón tin mới!
-                    </p>
+                    <p class="mayhen_community_exhausted_note">Bạn đã xem hết tin mới trong khu vực này. Hãy mở rộng phạm vi toàn quốc hoặc quay lại sau.</p>
                 @endif
-                <button type="button"
-                        class="mayhen_community_loadmore_btn"
-                        data-action="load-more"
-                        {{ empty($feed['has_more']) ? 'hidden' : '' }}>
+                <button type="button" class="mayhen_community_loadmore_btn" data-action="load-more" {{ empty($feed['has_more']) ? 'hidden' : '' }}>
                     Xem thêm tin mới
                 </button>
             </div>
         </section>
 
-        {{-- RIGHT STICKY RAIL (Desktop) --}}
-        <aside class="mayhen_community_right_rail" aria-label="Khám phá khu vực và nổi bật">
-            {{-- Khu vực & Định vị nhanh --}}
+        {{-- RIGHT STICKY RAIL --}}
+        <aside class="mayhen_community_right_rail" aria-label="Khu vực và gói đăng tin">
+            {{-- Quyền lợi & Gói Đăng Tin Rõ Ràng --}}
+            <div class="mayhen_community_rail_card mayhen_community_plan_card">
+                <div class="mayhen_community_plan_head">
+                    <span class="mayhen_community_plan_kicker">Gói Đối tác Tháng</span>
+                    <div class="mayhen_community_plan_price">{{ $partnerFeeFmt }}<span> / 30 ngày</span></div>
+                </div>
+                <ul class="mayhen_community_plan_list">
+                    <li><strong>Đăng không giới hạn bài</strong> trong suốt 30 ngày</li>
+                    <li>Kèm <strong>1 liên kết website an toàn</strong> &amp; huy hiệu Đối tác</li>
+                    <li>Tài khoản <strong>Plus: 5 bài/tháng</strong> &bull; <strong>Pro: 20 bài/tháng</strong> (kèm 1 link)</li>
+                    <li>Đăng lẻ: <strong>10k</strong> (không link) &bull; <strong>20k</strong> (kèm 1 link)</li>
+                </ul>
+                @auth
+                    <button type="button" class="mayhen_community_primary_btn mayhen_community_btn_full" data-action="subscribe-partner">
+                        {{ ! empty($quota['has_partner_monthly']) ? 'Gia hạn thêm 30 ngày (299k)' : 'Đăng ký Đối tác 299k/tháng' }}
+                    </button>
+                @else
+                    <a href="{{ route('login', ['redirect' => request()->fullUrl()]) }}" class="mayhen_community_primary_btn mayhen_community_btn_full">
+                        Đăng nhập để đăng tin
+                    </a>
+                @endauth
+            </div>
+
+            {{-- Chọn nhanh khu vực 34 tỉnh/TP --}}
             <div class="mayhen_community_rail_card">
                 <div class="mayhen_community_rail_title_row">
-                    <span class="mayhen_community_rail_title">Khu vực hiển thị</span>
+                    <span class="mayhen_community_rail_title">Khu vực</span>
                     <button type="button" class="mayhen_community_text_btn" data-action="use-gps">Định vị GPS</button>
                 </div>
-                <p class="mayhen_community_rail_muted">
-                    Đang ưu tiên: <strong data-active-location-label>{{ $activeLoc['province_name'] }}</strong>
-                    @if (! empty($activeLoc['has_coords']))
-                        <span>&bull; bán kính {{ (int) ($activeLoc['radius_km'] ?? 50) }} km</span>
-                    @endif
-                </p>
                 <div class="mayhen_community_quick_cities">
                     <button type="button" class="mayhen_community_city_chip {{ empty($activeLoc['province_code']) ? 'is-active' : '' }}" data-action="pick-province" data-province="">Toàn quốc</button>
                     @foreach (array_slice($popularProvinces, 0, 7, true) as $pCode => $pInfo)
@@ -311,19 +275,19 @@
                                 data-action="pick-province"
                                 data-province="{{ $pCode }}">{{ $pInfo['name'] }}</button>
                     @endforeach
-                    <button type="button" class="mayhen_community_city_chip" data-action="open-sheet" data-sheet="location">+63 tỉnh</button>
+                    <button type="button" class="mayhen_community_city_chip" data-action="open-sheet" data-sheet="location">+34 tỉnh/TP</button>
                 </div>
             </div>
 
-            {{-- Tin Nổi Bật / Cần Gấp Khu Vực --}}
+            {{-- Tin Nổi Bật / Cần Gấp --}}
             @if (! empty($featuredHighlights))
                 <div class="mayhen_community_rail_card">
-                    <div class="mayhen_community_rail_title">Tin nổi bật &amp; tuyển gấp</div>
+                    <div class="mayhen_community_rail_title">Nổi bật &amp; Cần gấp</div>
                     <div class="mayhen_community_highlight_list">
                         @foreach ($featuredHighlights as $hl)
                             <a href="{{ $hl['url'] }}" class="mayhen_community_highlight_item">
                                 <div class="mayhen_community_highlight_top">
-                                    <span class="mayhen_community_hl_cat">{{ $hl['category_short'] }}</span>
+                                    <span>{{ $hl['category_short'] }}</span>
                                     @if (! empty($hl['is_urgent']))
                                         <span class="mayhen_community_hl_urgent">Gấp</span>
                                     @endif
@@ -341,26 +305,9 @@
                 </div>
             @endif
 
-            {{-- Gói Đăng Tin Đối Tác 299k --}}
-            <div class="mayhen_community_rail_card mayhen_community_perks_card">
-                <div class="mayhen_community_perks_price">{{ $feeFormatted }} <span>/ bài &bull; 30 ngày</span></div>
-                <h2 class="mayhen_community_perks_title">Quyền lợi Đối tác đăng tin</h2>
-                <ul class="mayhen_community_perks_list">
-                    <li>Ưu tiên nổi bật 3 ngày đầu ngay khi xác nhận VietQR</li>
-                    <li>Phân phối đúng tỉnh/thành &amp; bán kính khách hàng cần cưới</li>
-                    <li>Bảo đảm lượt tiếp cận đầu tiên, hạn chế chìm tin</li>
-                    <li>Gắn huy hiệu Đối tác xác thực &amp; nút Gọi / Zalo trực tiếp</li>
-                </ul>
-                @if ($canCreatePost)
-                    <button type="button" class="mayhen_community_primary_btn mayhen_community_btn_full" data-action="open-sheet" data-sheet="composer">Tạo tin ngay</button>
-                @else
-                    <a href="{{ route('partner.register') }}" class="mayhen_community_primary_btn mayhen_community_btn_full">Đăng ký Đối tác ngay</a>
-                @endif
-            </div>
-
-            {{-- Câu Hỏi Thường Gặp (khớp 100% FAQPage Schema) --}}
+            {{-- Giải Đáp Nhanh (khớp 100% FAQPage Schema) --}}
             <div class="mayhen_community_rail_card">
-                <div class="mayhen_community_rail_title">Giải đáp nhanh</div>
+                <div class="mayhen_community_rail_title">Câu hỏi thường gặp</div>
                 <div class="mayhen_community_faq_list">
                     @foreach ($faqItems as $faq)
                         <details class="mayhen_community_faq_item">
@@ -373,10 +320,10 @@
         </aside>
     </div>
 
-    {{-- ================= SLIDE-UP SHEETS / MODALS (0px khi đóng, tối ưu Mobile & Desktop) ================= --}}
+    {{-- ================= SLIDE-UP SHEETS / MODALS ================= --}}
     <div class="mayhen_community_backdrop" data-sheet-backdrop hidden></div>
 
-    {{-- Sheet 1: Chọn Khu Vực & Khoảng Cách GPS --}}
+    {{-- Sheet 1: Chọn 34 Tỉnh / Thành Phố & Khoảng Cách GPS --}}
     <div class="mayhen_community_sheet" data-sheet-panel="location" role="dialog" aria-modal="true" aria-label="Chọn khu vực hiển thị" hidden>
         <div class="mayhen_community_sheet_head">
             <h3 class="mayhen_community_sheet_title">Khu vực &amp; khoảng cách</h3>
@@ -385,35 +332,43 @@
         <div class="mayhen_community_sheet_body">
             <button type="button" class="mayhen_community_gps_btn" data-action="use-gps">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
-                <span>Dùng vị trí GPS hiện tại để tìm tin gần nhất</span>
+                <span>Dùng vị trí GPS hiện tại để ưu tiên tin gần nhất</span>
             </button>
 
             <div class="mayhen_community_field_group">
                 <label class="mayhen_community_label">Bán kính ưu tiên</label>
                 <div class="mayhen_community_radius_pills">
                     @foreach ([15, 30, 50, 100, 200] as $rad)
-                        <button type="button"
-                                class="mayhen_community_radius_btn {{ (int) ($filters['radius'] ?? 50) === $rad ? 'is-active' : '' }}"
-                                data-action="pick-radius"
-                                data-radius="{{ $rad }}">{{ $rad }} km</button>
+                        <button type="button" class="mayhen_community_radius_btn {{ (int) ($filters['radius'] ?? 50) === $rad ? 'is-active' : '' }}" data-action="pick-radius" data-radius="{{ $rad }}">{{ $rad }} km</button>
                     @endforeach
                 </div>
             </div>
 
             <div class="mayhen_community_field_group">
-                <label class="mayhen_community_label" for="cmProvinceSearch">Tìm Tỉnh / Thành phố (63 tỉnh thành)</label>
-                <input type="search" id="cmProvinceSearch" class="mayhen_community_input" placeholder="Gõ tên tỉnh/thành (vd: Hà Nội, Bình Dương...)" data-province-search>
+                <label class="mayhen_community_label" for="cmProvinceSearch">Chọn Tỉnh / Thành phố (34 đơn vị mới — tìm được cả tên cũ)</label>
+                <input type="search" id="cmProvinceSearch" class="mayhen_community_input" placeholder="Gõ tên mới hoặc cũ (vd: Hà Nội, Bình Dương, Hải Dương, Nam Định...)" data-province-search>
             </div>
 
             <div class="mayhen_community_province_grid" data-province-list>
-                <button type="button" class="mayhen_community_prov_btn {{ empty($activeLoc['province_code']) ? 'is-active' : '' }}" data-action="pick-province" data-province="" data-search-name="toan quoc tat ca">Toàn quốc</button>
+                <button type="button" class="mayhen_community_prov_btn {{ empty($activeLoc['province_code']) ? 'is-active' : '' }}" data-action="pick-province" data-province="" data-search-name="toan quoc tat ca">
+                    <span class="mayhen_community_prov_name">Toàn quốc</span>
+                    <span class="mayhen_community_prov_sub">Tất cả 34 tỉnh/TP</span>
+                </button>
                 @foreach ($provinces as $pCode => $pInfo)
+                    @php
+                        $mergedFrom = is_array($pInfo['merged_from'] ?? null) ? $pInfo['merged_from'] : [];
+                        $mergedText = $mergedFrom !== [] ? 'Gồm ' . implode(', ', $mergedFrom) : '';
+                        $searchBlob = mb_strtolower($pInfo['name'].' '.implode(' ', $mergedFrom).' '.implode(' ', $pInfo['aliases'] ?? []), 'UTF-8');
+                    @endphp
                     <button type="button"
                             class="mayhen_community_prov_btn {{ ($activeLoc['province_code'] ?? '') === $pCode ? 'is-active' : '' }}"
                             data-action="pick-province"
                             data-province="{{ $pCode }}"
-                            data-search-name="{{ mb_strtolower($pInfo['name'].' '.implode(' ', $pInfo['aliases'] ?? []), 'UTF-8') }}">
-                        {{ $pInfo['name'] }}
+                            data-search-name="{{ $searchBlob }}">
+                        <span class="mayhen_community_prov_name">{{ $pInfo['name'] }}</span>
+                        @if ($mergedText !== '')
+                            <span class="mayhen_community_prov_sub">{{ $mergedText }}</span>
+                        @endif
                     </button>
                 @endforeach
             </div>
@@ -430,13 +385,13 @@
             <form class="mayhen_community_filter_form" data-mobile-filter-form>
                 <div class="mayhen_community_field_group">
                     <label class="mayhen_community_label" for="cmMobileSearch">Từ khóa dịch vụ / khu vực</label>
-                    <input type="search" id="cmMobileSearch" name="q" class="mayhen_community_input" value="{{ $filters['q'] }}" placeholder="Vd: bê tráp Cầu Giấy, thuê rạp cưới, bát đũa...">
+                    <input type="search" id="cmMobileSearch" name="q" class="mayhen_community_input" value="{{ $filters['q'] }}" placeholder="Vd: bê tráp, thuê rạp cưới, bát đũa...">
                 </div>
 
                 <div class="mayhen_community_field_group">
                     <label class="mayhen_community_label">Chế độ hiển thị</label>
                     <div class="mayhen_community_sort_grid">
-                        @foreach (['smart' => 'Đề xuất gần bạn', 'nearby' => 'Gần nhất', 'newest' => 'Mới nhất', 'featured' => 'Nổi bật', 'urgent' => 'Cần gấp'] as $sKey => $sLabel)
+                        @foreach (['smart' => 'Đề xuất', 'nearby' => 'Gần nhất', 'newest' => 'Mới nhất', 'featured' => 'Nổi bật', 'urgent' => 'Cần gấp'] as $sKey => $sLabel)
                             <button type="button" class="mayhen_community_sort_chip {{ $filters['sort'] === $sKey ? 'is-active' : '' }}" data-action="pick-mobile-sort" data-sort="{{ $sKey }}">{{ $sLabel }}</button>
                         @endforeach
                     </div>
@@ -460,27 +415,51 @@
 
             @auth
                 <div class="mayhen_community_sheet_quicklinks">
-                    @if ($canCreatePost)
-                        <a href="{{ route('community.my_posts') }}" class="mayhen_community_sheet_link">📋 Tin đăng của tôi</a>
-                    @endif
-                    <a href="{{ route('community.saved_posts') }}" class="mayhen_community_sheet_link">🔖 Bài viết đã lưu</a>
+                    <a href="{{ route('community.my_posts') }}" class="mayhen_community_sheet_link">Tin đăng của tôi</a>
+                    <a href="{{ route('community.saved_posts') }}" class="mayhen_community_sheet_link">Bài viết đã lưu</a>
                 </div>
             @endauth
         </div>
     </div>
 
-    {{-- Sheet 3: Soạn Tin Đối Tác (Chỉ render form khi là Đối tác active / Admin) --}}
-    @if ($canCreatePost)
-        <div class="mayhen_community_sheet mayhen_community_sheet_lg" data-sheet-panel="composer" role="dialog" aria-modal="true" aria-label="Đăng tin đối tác 299.000đ" hidden>
+    {{-- Sheet 3: Soạn Tin Mới (Hỗ trợ đầy đủ Đối tác 299k/tháng, Plus 5/tháng, Pro 20/tháng, Trả lẻ 10k/20k) --}}
+    @auth
+        <div class="mayhen_community_sheet mayhen_community_sheet_lg" data-sheet-panel="composer" role="dialog" aria-modal="true" aria-label="Đăng tin cộng đồng" hidden>
             <div class="mayhen_community_sheet_head">
                 <div>
-                    <h3 class="mayhen_community_sheet_title">Đăng Tin Đối Tác Cưới Hỏi</h3>
-                    <span class="mayhen_community_sheet_sub">Phí xuất bản {{ $feeFormatted }} / 30 ngày &bull; Tự động mở hiển thị sau khi quét VietQR</span>
+                    <h3 class="mayhen_community_sheet_title">Tạo Bài Đăng Mới</h3>
+                    <span class="mayhen_community_sheet_sub">{{ $quota['active_mode_label'] }}</span>
                 </div>
                 <button type="button" class="mayhen_community_sheet_close" data-action="close-sheets" aria-label="Đóng">&times;</button>
             </div>
             <div class="mayhen_community_sheet_body">
                 <form class="mayhen_community_composer_form" data-composer-form enctype="multipart/form-data">
+                    {{-- Lựa chọn gói lẻ 10k / 20k cho tài khoản Miễn phí hoặc đã hết lượt tháng --}}
+                    @if (! $hasIncludedQuota)
+                        <div class="mayhen_community_tier_picker">
+                            <label class="mayhen_community_tier_opt">
+                                <input type="radio" name="single_package" value="single_10k" checked data-package-radio>
+                                <span>
+                                    <strong>Tin cơ bản — 10.000đ</strong>
+                                    <small>Không kèm liên kết website ngoài (hiển thị 30 ngày)</small>
+                                </span>
+                            </label>
+                            <label class="mayhen_community_tier_opt">
+                                <input type="radio" name="single_package" value="single_20k" data-package-radio>
+                                <span>
+                                    <strong>Tin kèm 1 link web — 20.000đ</strong>
+                                    <small>Gắn tối đa 1 link HTTPS an toàn đã kiểm định</small>
+                                </span>
+                            </label>
+                        </div>
+                        <div class="mayhen_community_tier_upsell">
+                            <span>Đăng nhiều bài mỗi tháng?</span>
+                            <button type="button" class="mayhen_community_text_btn" data-action="subscribe-partner">
+                                Dùng Gói Đối tác 299.000đ/tháng (Không giới hạn bài) &rarr;
+                            </button>
+                        </div>
+                    @endif
+
                     <div class="mayhen_community_form_row_2">
                         <div class="mayhen_community_field_group">
                             <label class="mayhen_community_label" for="cmCat">Danh mục dịch vụ *</label>
@@ -507,22 +486,31 @@
 
                     <div class="mayhen_community_field_group">
                         <label class="mayhen_community_label" for="cmContent">Nội dung chi tiết *</label>
-                        <textarea id="cmContent" name="content" class="mayhen_community_textarea" rows="4" minlength="25" maxlength="3500" placeholder="Mô tả yêu cầu chiều cao/trang phục, số lượng mâm rạp/bát đũa, thời gian, đãi ngộ hoặc ưu đãi gói dịch vụ..." required></textarea>
+                        <textarea id="cmContent" name="content" class="mayhen_community_textarea" rows="4" minlength="25" maxlength="3500" placeholder="Mô tả yêu cầu, thời gian, khu vực, số lượng mâm rạp/bát đũa, mức thù lao hoặc ưu đãi..." required></textarea>
+                    </div>
+
+                    <div class="mayhen_community_field_group" data-external-url-wrap {{ ! $hasIncludedQuota ? 'hidden' : '' }}>
+                        <label class="mayhen_community_label" for="cmExternalUrl">Liên kết website / fanpage (tối đa 1 link HTTPS an toàn)</label>
+                        <input type="url" id="cmExternalUrl" name="external_url" class="mayhen_community_input" maxlength="350" placeholder="https://tenmien.vn (không dùng link rút gọn)">
                     </div>
 
                     <div class="mayhen_community_form_row_2">
                         <div class="mayhen_community_field_group">
                             <label class="mayhen_community_label" for="cmProvince">Tỉnh / Thành phố *</label>
                             <select id="cmProvince" name="province_code" class="mayhen_community_input" required>
-                                <option value="">-- Chọn tỉnh/thành --</option>
+                                <option value="">-- Chọn tỉnh/thành (34 đơn vị mới) --</option>
                                 @foreach ($provinces as $pCode => $pInfo)
-                                    <option value="{{ $pCode }}" {{ ($activeLoc['province_code'] ?? '') === $pCode ? 'selected' : '' }}>{{ $pInfo['name'] }}</option>
+                                    @php
+                                        $mFrom = is_array($pInfo['merged_from'] ?? null) ? $pInfo['merged_from'] : [];
+                                        $optLabel = $pInfo['name'].($mFrom !== [] ? ' (gồm '.implode(', ', $mFrom).')' : '');
+                                    @endphp
+                                    <option value="{{ $pCode }}" {{ ($activeLoc['province_code'] ?? '') === $pCode ? 'selected' : '' }}>{{ $optLabel }}</option>
                                 @endforeach
                             </select>
                         </div>
                         <div class="mayhen_community_field_group">
-                            <label class="mayhen_community_label" for="cmDistrict">Quận / Huyện / Khu vực</label>
-                            <input type="text" id="cmDistrict" name="district_name" class="mayhen_community_input" maxlength="100" placeholder="Vd: Quận Cầu Giấy, TP. Thủ Đức...">
+                            <label class="mayhen_community_label" for="cmDistrict">Quận / Huyện / Phường</label>
+                            <input type="text" id="cmDistrict" name="district_name" class="mayhen_community_input" maxlength="100" placeholder="Vd: Cầu Giấy, Thủ Đức, Biên Hòa...">
                         </div>
                     </div>
 
@@ -553,33 +541,38 @@
                     </div>
 
                     <div class="mayhen_community_field_group">
-                        <label class="mayhen_community_label" for="cmImages">Hình ảnh thực tế (tối đa 6 ảnh, tự tối ưu WebP)</label>
+                        <label class="mayhen_community_label" for="cmImages">Hình ảnh thực tế (tối đa 6 ảnh)</label>
                         <input type="file" id="cmImages" name="images[]" class="mayhen_community_file_input" accept="image/jpeg,image/png,image/webp" multiple data-composer-files>
                         <div class="mayhen_community_upload_preview" data-composer-preview></div>
                     </div>
 
                     <label class="mayhen_community_checkbox_row">
                         <input type="checkbox" name="is_urgent" value="1">
-                        <span>Đánh dấu <strong>Cần gấp / Tuyển gấp</strong> để ưu tiên hiển thị tới khu vực gần nhất</span>
+                        <span>Đánh dấu <strong>Cần gấp</strong> để ưu tiên khu vực gần nhất</span>
                     </label>
 
                     <div class="mayhen_community_form_error" data-composer-error hidden></div>
 
                     <div class="mayhen_community_composer_submit_bar">
-                        <div class="mayhen_community_fee_summary">
-                            <span>Phí đăng tin 30 ngày:</span>
-                            <strong>{{ $feeFormatted }}</strong>
+                        <div class="mayhen_community_fee_summary" data-composer-fee-summary>
+                            @if ($hasIncludedQuota)
+                                <span>Trừ vào quyền gói hiện có</span>
+                                <strong>0đ — Xuất bản ngay</strong>
+                            @else
+                                <span>Phí đăng bài lẻ</span>
+                                <strong data-single-fee-label>10.000đ</strong>
+                            @endif
                         </div>
                         <button type="submit" class="mayhen_community_primary_btn" data-composer-submit>
-                            Tiếp tục thanh toán VietQR
+                            {{ $hasIncludedQuota ? 'Xuất bản bài viết ngay' : 'Tiếp tục thanh toán VietQR' }}
                         </button>
                     </div>
                 </form>
             </div>
         </div>
-    @endif
+    @endauth
 
-    {{-- Sheet 4: Chia Sẻ Bài Viết --}}
+    {{-- Sheet 4: Chia Sẻ --}}
     <div class="mayhen_community_sheet" data-sheet-panel="share" role="dialog" aria-modal="true" aria-label="Chia sẻ bài viết" hidden>
         <div class="mayhen_community_sheet_head">
             <h3 class="mayhen_community_sheet_title">Chia sẻ tin này</h3>
@@ -588,24 +581,16 @@
         <div class="mayhen_community_sheet_body">
             <p class="mayhen_community_share_title" data-share-title></p>
             <div class="mayhen_community_share_grid">
-                <button type="button" class="mayhen_community_share_btn" data-action="do-share" data-channel="copy_link">
-                    <span>🔗</span><span>Sao chép link</span>
-                </button>
-                <button type="button" class="mayhen_community_share_btn" data-action="do-share" data-channel="zalo">
-                    <span>💬</span><span>Chia sẻ Zalo</span>
-                </button>
-                <button type="button" class="mayhen_community_share_btn" data-action="do-share" data-channel="facebook">
-                    <span>📘</span><span>Facebook</span>
-                </button>
-                <button type="button" class="mayhen_community_share_btn" data-action="do-share" data-channel="native">
-                    <span>📤</span><span>Ứng dụng khác</span>
-                </button>
+                <button type="button" class="mayhen_community_share_btn" data-action="do-share" data-channel="copy_link">Sao chép liên kết</button>
+                <button type="button" class="mayhen_community_share_btn" data-action="do-share" data-channel="zalo">Chia sẻ Zalo</button>
+                <button type="button" class="mayhen_community_share_btn" data-action="do-share" data-channel="facebook">Chia sẻ Facebook</button>
+                <button type="button" class="mayhen_community_share_btn" data-action="do-share" data-channel="native">Ứng dụng khác</button>
             </div>
         </div>
     </div>
 
     {{-- Sheet 5: Báo Cáo Vi Phạm --}}
-    <div class="mayhen_community_sheet" data-sheet-panel="report" role="dialog" aria-modal="true" aria-label="Báo cáo bài viết vi phạm" hidden>
+    <div class="mayhen_community_sheet" data-sheet-panel="report" role="dialog" aria-modal="true" aria-label="Báo cáo vi phạm" hidden>
         <div class="mayhen_community_sheet_head">
             <h3 class="mayhen_community_sheet_title">Báo cáo vi phạm</h3>
             <button type="button" class="mayhen_community_sheet_close" data-action="close-sheets" aria-label="Đóng">&times;</button>
@@ -626,7 +611,7 @@
                 </div>
                 <div class="mayhen_community_field_group">
                     <label class="mayhen_community_label" for="cmReportDetail">Mô tả thêm (tùy chọn)</label>
-                    <textarea id="cmReportDetail" name="details" class="mayhen_community_textarea" rows="3" maxlength="450" placeholder="Cung cấp thông tin giúp ban quản trị xác minh nhanh..."></textarea>
+                    <textarea id="cmReportDetail" name="details" class="mayhen_community_textarea" rows="3" maxlength="450" placeholder="Cung cấp thông tin giúp ban quản trị xác minh..."></textarea>
                 </div>
                 <div class="mayhen_community_sheet_footer_btns">
                     <button type="button" class="mayhen_community_ghost_btn" data-action="close-sheets">Hủy</button>
@@ -636,13 +621,11 @@
         </div>
     </div>
 
-    {{-- Fullscreen Lightbox Xem Ảnh --}}
     <div class="mayhen_community_lightbox" data-lightbox hidden role="dialog" aria-modal="true" aria-label="Xem ảnh phóng to">
-        <button type="button" class="mayhen_community_lightbox_close" data-action="close-lightbox" aria-label="Đóng ảnh">&times;</button>
+        <button type="button" class="mayhen_community_lightbox_close" data-action="close-lightbox" aria-label="Đóng">&times;</button>
         <img src="" alt="Ảnh bài viết cộng đồng" data-lightbox-img>
     </div>
 
-    {{-- Toast Notification --}}
     <div class="mayhen_community_toast" data-toast role="status" aria-live="polite" hidden></div>
 </div>
 

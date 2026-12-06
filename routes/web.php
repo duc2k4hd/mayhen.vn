@@ -1273,6 +1273,7 @@ Route::prefix('community')->name('community.')->group(function () {
     Route::middleware('auth')->group(function () {
         Route::get('/cua-toi', [CommunityController::class, 'myPosts'])->name('my_posts');
         Route::get('/da-luu', [CommunityController::class, 'savedPosts'])->name('saved_posts');
+        Route::post('/goi-doi-tac/dang-ky', [CommunityController::class, 'subscribePartnerMonthly'])->middleware('throttle:community_post_create')->name('partner_subscribe');
         Route::get('/thanh-toan/{orderCode}/{token}', [CommunityController::class, 'checkout'])->name('checkout');
 
         Route::post('/posts', [CommunityController::class, 'storePost'])->middleware('throttle:community_post_create')->name('posts.store');

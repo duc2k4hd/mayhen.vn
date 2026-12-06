@@ -1,6 +1,9 @@
 /**
  * MAYHEN.VN — CỘNG ĐỒNG ĐỐI TÁC CƯỚI HỎI (/community)
- * Pure Vanilla ES Module — Zero external frameworks, XSS-safe DOM creation
+ * Pure Vanilla ES Module:
+ * - Zero external frameworks, XSS-safe DOM builders
+ * - Trailing 2-second debounce for Reactions & Saves (spam 20 lần -> chỉ ghi DB đúng 1 lần khi dừng 2s; nếu quay lại trạng thái cũ -> 0 HTTP / 0 DB write!)
+ * - Bulletproof Reaction Hover Tray (CSS flush bridge + 260ms JS grace timer — không bao giờ tụt mất khi di chuột lên chọn!)
  */
 
 const REACTION_META = {
@@ -75,7 +78,7 @@ async function apiRequest(url, options = {}) {
 }
 
 /* ============================================================
-   CHECKOUT 299K PAGE CONTROLLER
+   CHECKOUT MODE (SePay VietQR 299k / 10k / 20k)
    ============================================================ */
 function initCheckoutMode(cfg) {
     const statusBox = document.querySelector('[data-checkout-status]');
@@ -87,9 +90,7 @@ function initCheckoutMode(cfg) {
     if (qrImg) {
         qrImg.addEventListener('error', () => {
             const fb = qrImg.getAttribute('data-qr-fallback');
-            if (fb && qrImg.src !== fb) {
-                qrImg.src = fb;
-            }
+            if (fb && qrImg.src !== fb) qrImg.src = fb;
         });
     }
 
@@ -100,7 +101,7 @@ function initCheckoutMode(cfg) {
             clearInterval(pollTimer);
             pollTimer = null;
         }
-        showToast('Thanh toán 299.000đ thành công! Bài viết đã xuất bản.');
+        showToast('Thanh toán thành công! Đã kích hoạt tự động.');
     }
 
     async function checkStatus() {
@@ -112,9 +113,7 @@ function initCheckoutMode(cfg) {
                 headers: { 'X-Checkout-Token': cfg.checkoutToken || '' },
             }
         );
-        if (ok && data.is_paid) {
-            markPaidUi();
-        }
+        if (ok && data.is_paid) markPaidUi();
     }
 
     if (!cfg.isPaid) {
@@ -129,7 +128,7 @@ function initCheckoutMode(cfg) {
                 await navigator.clipboard.writeText(val);
                 showToast(`Đã sao chép: ${val}`);
             } catch {
-                showToast('Không thể sao chép tự động, vui lòng bôi đen sao chép.');
+                showToast(val);
             }
             return;
         }
@@ -159,7 +158,7 @@ function initCheckoutMode(cfg) {
 }
 
 /* ============================================================
-   SAFE DOM BUILDER FOR DYNAMIC FEED CARDS & COMMENTS
+   XSS-SAFE DOM BUILDERS FOR DYNAMIC FEED & COMMENTS
    ============================================================ */
 function buildCommentNode(cmt) {
     const item = createEl(
@@ -182,8 +181,7 @@ function buildCommentNode(cmt) {
         authorRow.appendChild(createEl('span', 'mayhen_community_comment_tag', 'Đối tác'));
     }
 
-    const body = createEl('p', 'mayhen_community_comment_body', cmt.body || '');
-    bubble.append(authorRow, body);
+    bubble.append(authorRow, createEl('p', 'mayhen_community_comment_body', cmt.body || ''));
 
     const meta = createEl('div', 'mayhen_community_comment_meta');
     meta.appendChild(createEl('span', '', cmt.created_human || 'Vừa xong'));
@@ -218,6 +216,11 @@ function buildCommentNode(cmt) {
 }
 
 function buildPostCardNode(card, cfg) {
+    const partner = card.partner || {};
+    const stats = card.stats || {};
+    const viewer = card.viewer || {};
+    const media = Array.isArray(card.media) ? card.media : [];
+
     const article = createEl(
         'article',
         card.is_featured ? 'mayhen_community_card mayhen_community_card_featured' : 'mayhen_community_card'
@@ -227,25 +230,22 @@ function buildPostCardNode(card, cfg) {
     article.dataset.postUuid = String(card.uuid);
     article.dataset.postUrl = String(card.url || '');
     article.dataset.postTitle = String(card.title || '');
-
-    const partner = card.partner || {};
-    const stats = card.stats || {};
-    const viewer = card.viewer || {};
-    const media = Array.isArray(card.media) ? card.media : [];
+    article.dataset.syncedReaction = viewer.reaction || '';
+    article.dataset.syncedSaved = viewer.saved ? '1' : '0';
+    article.dataset.baseReactions = String(stats.reactions || 0);
 
     // Header
     const head = createEl('header', 'mayhen_community_card_head');
     const authorWrap = createEl('div', 'mayhen_community_card_author_wrap');
-
     const avatarEl = partner.profile_url ? createEl('a', 'mayhen_community_avatar') : createEl('span', 'mayhen_community_avatar');
     if (partner.profile_url) avatarEl.href = partner.profile_url;
     if (partner.logo_url) {
         const img = createEl('img');
         img.src = partner.logo_url;
-        img.alt = partner.name || 'Đối tác';
+        img.alt = partner.name || 'Thành viên';
         img.loading = 'lazy';
-        img.width = 42;
-        img.height = 42;
+        img.width = 40;
+        img.height = 40;
         avatarEl.appendChild(img);
     } else {
         avatarEl.appendChild(createEl('span', '', partner.initial || 'Đ'));
@@ -253,7 +253,6 @@ function buildPostCardNode(card, cfg) {
 
     const authorMeta = createEl('div', 'mayhen_community_card_author_meta');
     const authorLine = createEl('div', 'mayhen_community_card_author_line');
-
     const nameEl = partner.profile_url
         ? createEl('a', 'mayhen_community_card_author_name', partner.name || 'Đối tác Mây Hẹn')
         : createEl('span', 'mayhen_community_card_author_name', partner.name || 'Đối tác Mây Hẹn');
@@ -264,7 +263,9 @@ function buildPostCardNode(card, cfg) {
         authorLine.appendChild(createEl('span', 'mayhen_community_verified_badge', '✓ Đối tác'));
     }
     if (card.is_urgent) {
-        authorLine.appendChild(createEl('span', 'mayhen_community_badge_urgent', 'Cần gấp'));
+        const urg = createEl('span', 'mayhen_community_badge_urgent');
+        urg.append(createEl('span', 'mayhen_community_urgent_dot'), createEl('span', '', 'Cần gấp'));
+        authorLine.appendChild(urg);
     } else if (card.is_featured) {
         authorLine.appendChild(createEl('span', 'mayhen_community_badge_featured', 'Nổi bật'));
     }
@@ -274,17 +275,15 @@ function buildPostCardNode(card, cfg) {
     timeLink.href = card.url || '#';
     subMeta.append(timeLink, createEl('span', '', '·'));
 
-    const locSpan = createEl('span', 'mayhen_community_card_loc', `📍 ${card.location_text || card.province_name || 'Toàn quốc'}`);
+    const locSpan = createEl('span', 'mayhen_community_card_loc', card.location_text || card.province_name || 'Toàn quốc');
     if (card.distance_label) {
-        const distEl = createEl('strong', 'mayhen_community_card_dist', ` (${card.distance_label})`);
-        locSpan.appendChild(distEl);
+        locSpan.appendChild(createEl('span', 'mayhen_community_card_dist', ` • ${card.distance_label}`));
     }
     subMeta.appendChild(locSpan);
 
     authorMeta.append(authorLine, subMeta);
     authorWrap.append(avatarEl, authorMeta);
 
-    // Overflow Menu
     const menuWrap = createEl('div', 'mayhen_community_card_menu_wrap');
     const menuBtn = createEl('button', 'mayhen_community_icon_btn', '•••');
     menuBtn.type = 'button';
@@ -303,9 +302,8 @@ function buildPostCardNode(card, cfg) {
     copyItem.type = 'button';
     copyItem.dataset.action = 'copy-link';
 
-    const detailItem = createEl('a', 'mayhen_community_dropdown_item', 'Xem chi tiết bài viết');
+    const detailItem = createEl('a', 'mayhen_community_dropdown_item', 'Xem chi tiết');
     detailItem.href = card.url || '#';
-
     menuDrop.append(saveItem, copyItem, detailItem);
 
     if (viewer.can_manage) {
@@ -324,11 +322,11 @@ function buildPostCardNode(card, cfg) {
     head.append(authorWrap, menuWrap);
     article.appendChild(head);
 
-    // Pills
+    // Category Pills
     const pills = createEl('div', 'mayhen_community_card_pills');
     const catPill = createEl('a', 'mayhen_community_pill_cat', card.category_label || 'Dịch vụ cưới');
     catPill.href = `/community?category=${encodeURIComponent(card.category || '')}`;
-    pills.append(catPill, createEl('span', 'mayhen_community_pill_type', card.post_type_label || 'Tin đối tác'));
+    pills.append(catPill, createEl('span', 'mayhen_community_pill_type', card.post_type_label || 'Tin cộng đồng'));
     article.appendChild(pills);
 
     // Body
@@ -356,6 +354,24 @@ function buildPostCardNode(card, cfg) {
     }
     article.appendChild(body);
 
+    // Verified Safe External Link Card
+    if (card.external_url && String(card.external_url).startsWith('https://')) {
+        const wrap = createEl('div', 'mayhen_community_ext_link_wrap');
+        const linkA = createEl('a', 'mayhen_community_ext_link_card');
+        linkA.href = card.external_url;
+        linkA.target = '_blank';
+        linkA.rel = 'noopener noreferrer nofollow ugc';
+        const ico = createEl('span', 'mayhen_community_ext_link_ico', '↗');
+        const txt = createEl('span', 'mayhen_community_ext_link_text');
+        txt.append(
+            createEl('strong', '', card.external_url_domain || 'Liên kết ngoài'),
+            createEl('small', '', String(card.external_url).slice(0, 72))
+        );
+        linkA.append(ico, txt);
+        wrap.appendChild(linkA);
+        article.appendChild(wrap);
+    }
+
     // Facts & Direct Contact
     const cleanPhone = card.contact_phone ? String(card.contact_phone).replace(/[^0-9+]/g, '') : '';
     const zaloDigits = card.contact_zalo ? String(card.contact_zalo).replace(/[^0-9]/g, '') : '';
@@ -364,12 +380,12 @@ function buildPostCardNode(card, cfg) {
         const info = createEl('div', 'mayhen_community_card_facts_info');
         if (card.budget_label) {
             const b = createEl('span', 'mayhen_community_fact_chip mayhen_community_fact_budget');
-            b.append(createEl('strong', '', 'Ngân sách: '), document.createTextNode(card.budget_label));
+            b.append(document.createTextNode('Ngân sách: '), createEl('strong', '', card.budget_label));
             info.appendChild(b);
         }
         if (card.event_date) {
             const d = createEl('span', 'mayhen_community_fact_chip');
-            d.append(createEl('strong', '', 'Ngày lễ: '), document.createTextNode(card.event_date));
+            d.append(document.createTextNode('Ngày lễ: '), createEl('strong', '', card.event_date));
             info.appendChild(d);
         }
         facts.appendChild(info);
@@ -377,13 +393,13 @@ function buildPostCardNode(card, cfg) {
         if (cleanPhone || zaloDigits) {
             const btns = createEl('div', 'mayhen_community_card_contact_btns');
             if (cleanPhone) {
-                const callA = createEl('a', 'mayhen_community_contact_btn', '📞 Gọi');
+                const callA = createEl('a', 'mayhen_community_contact_btn', 'Gọi');
                 callA.href = `tel:${cleanPhone}`;
                 callA.rel = 'nofollow';
                 btns.appendChild(callA);
             }
             if (zaloDigits) {
-                const zaloA = createEl('a', 'mayhen_community_contact_btn mayhen_community_contact_zalo', 'Zalo');
+                const zaloA = createEl('a', 'mayhen_community_contact_btn', 'Zalo');
                 zaloA.href = `https://zalo.me/${zaloDigits}`;
                 zaloA.target = '_blank';
                 zaloA.rel = 'noopener noreferrer nofollow';
@@ -431,7 +447,7 @@ function buildPostCardNode(card, cfg) {
     reactPill.hidden = !(stats.reactions > 0);
     const reactNum = createEl('span', '', String(stats.reactions || 0));
     reactNum.dataset.statReactions = '';
-    reactPill.append(createEl('span', '', '❤️👍 '), reactNum);
+    reactPill.append(createEl('span', 'mayhen_community_stat_dot_ico', '👍'), reactNum);
     statsLeft.appendChild(reactPill);
 
     const statsRight = createEl('div', 'mayhen_community_stats_right');
@@ -442,18 +458,19 @@ function buildPostCardNode(card, cfg) {
     cmtNum.dataset.statComments = '';
     cmtStatBtn.append(cmtNum, document.createTextNode(' bình luận'));
 
-    const shareStat = createEl('span', 'mayhen_community_stat_text');
+    const shareSpan = createEl('span');
     const shareNum = createEl('span', '', String(stats.shares || 0));
     shareNum.dataset.statShares = '';
-    shareStat.append(shareNum, document.createTextNode(' chia sẻ'));
+    shareSpan.append(shareNum, document.createTextNode(' chia sẻ'));
 
-    statsRight.append(cmtStatBtn, createEl('span', 'mayhen_community_stat_dot', '·'), shareStat);
+    statsRight.append(cmtStatBtn, createEl('span', '', '·'), shareSpan);
     statsRow.append(statsLeft, statsRight);
     article.appendChild(statsRow);
 
-    // 4-Button Action Bar
+    // 4-Button Action Bar with Flush Hover Bridge
     const footer = createEl('footer', 'mayhen_community_card_actions');
     const reactSlot = createEl('div', 'mayhen_community_react_slot');
+    reactSlot.dataset.reactSlot = '';
     const activeReact = viewer.reaction && REACTION_META[viewer.reaction] ? REACTION_META[viewer.reaction] : null;
     const reactBtn = createEl(
         'button',
@@ -468,6 +485,7 @@ function buildPostCardNode(card, cfg) {
     rLabel.dataset.reactLabel = '';
     reactBtn.append(rIcon, rLabel);
 
+    const bridge = createEl('div', 'mayhen_community_react_tray_bridge');
     const tray = createEl('div', 'mayhen_community_react_tray');
     Object.entries(REACTION_META).forEach(([k, meta]) => {
         const pick = createEl('button', 'mayhen_community_react_pick', meta.icon);
@@ -477,20 +495,22 @@ function buildPostCardNode(card, cfg) {
         pick.title = meta.label;
         tray.appendChild(pick);
     });
-    reactSlot.append(reactBtn, tray);
+    bridge.appendChild(tray);
+    reactSlot.append(reactBtn, bridge);
 
-    const cmtBtn = createEl('button', 'mayhen_community_action_btn', '💬 Bình luận');
+    const cmtBtn = createEl('button', 'mayhen_community_action_btn', 'Bình luận');
     cmtBtn.type = 'button';
     cmtBtn.dataset.action = 'toggle-comments';
 
-    const shareBtn = createEl('button', 'mayhen_community_action_btn', '↗ Chia sẻ');
+    const shareBtn = createEl('button', 'mayhen_community_action_btn', 'Chia sẻ');
     shareBtn.type = 'button';
     shareBtn.dataset.action = 'open-share';
 
     const saveBtn = createEl('button', viewer.saved ? 'mayhen_community_action_btn is-saved' : 'mayhen_community_action_btn');
     saveBtn.type = 'button';
     saveBtn.dataset.action = 'toggle-save';
-    const saveLbl = createEl('span', '', viewer.saved ? '🔖 Đã lưu' : '🔖 Lưu');
+    saveBtn.dataset.currentSaved = viewer.saved ? '1' : '0';
+    const saveLbl = createEl('span', '', viewer.saved ? 'Đã lưu' : 'Lưu');
     saveLbl.dataset.saveLabel = '';
     saveBtn.appendChild(saveLbl);
 
@@ -540,7 +560,7 @@ function buildPostCardNode(card, cfg) {
         const hint = createEl('div', 'mayhen_community_comment_login_hint');
         const loginA = createEl('a', '', 'Đăng nhập');
         loginA.href = cfg.loginUrl || '/dang-nhap';
-        hint.append(loginA, document.createTextNode(' để bình luận, thả cảm xúc và trao đổi trực tiếp với đối tác.'));
+        hint.append(loginA, document.createTextNode(' để bình luận và trao đổi trực tiếp.'));
         cmtBox.appendChild(hint);
     }
 
@@ -549,9 +569,15 @@ function buildPostCardNode(card, cfg) {
 }
 
 /* ============================================================
-   MAIN COMMUNITY FEED & INTERACTION ENGINE
+   MAIN COMMUNITY ENGINE (2s DEBOUNCE + BULLETPROOF HOVER TRAY)
    ============================================================ */
 function initCommunityHub(cfg) {
+    const debounceMs = Math.max(500, Number(cfg.debounceMs || 2000));
+    const pendingReactTimers = new Map(); // uuid -> { timer, desired, card }
+    const pendingSaveTimers = new Map(); // uuid -> { timer, desired, card }
+    const recentShareCooldown = new Map(); // `${uuid}:${channel}` -> timestamp
+    const trayCloseTimers = new WeakMap();
+
     const state = {
         category: cfg.filters?.category || '',
         province: cfg.filters?.province || '',
@@ -591,7 +617,7 @@ function initCommunityHub(cfg) {
     }
 
     function closeAllDropdowns() {
-        document.querySelectorAll('[data-post-menu]').forEach((m) => {
+        document.querySelectorAll('[data-post-menu], [data-user-menu]').forEach((m) => {
             m.hidden = true;
         });
     }
@@ -625,14 +651,191 @@ function initCommunityHub(cfg) {
         if (state.category) chips.push(`Danh mục: ${state.category}`);
         if (state.province) chips.push(`Khu vực: ${state.province}`);
         if (state.post_type) chips.push(`Loại: ${state.post_type}`);
-        if (state.q) chips.push(`Từ khóa: "${state.q}"`);
-        if (state.sort && state.sort !== 'smart') chips.push(`Xếp theo: ${state.sort}`);
+        if (state.q) chips.push(`Tìm: "${state.q}"`);
+        if (state.sort && state.sort !== 'smart') chips.push(`Sắp xếp: ${state.sort}`);
 
         afWrap.hidden = chips.length === 0;
         chips.forEach((label) => {
             afList.appendChild(createEl('span', 'mayhen_community_af_chip', label));
         });
     }
+
+    // Bulletproof Reaction Hover Tray using delegated mouseover / mouseout with 260ms grace timer
+    document.addEventListener('mouseover', (event) => {
+        const slot = event.target.closest('[data-react-slot]');
+        if (!slot) return;
+        const t = trayCloseTimers.get(slot);
+        if (t) {
+            clearTimeout(t);
+            trayCloseTimers.delete(slot);
+        }
+        slot.classList.add('is-tray-open');
+    });
+
+    document.addEventListener('mouseout', (event) => {
+        const slot = event.target.closest('[data-react-slot]');
+        if (!slot) return;
+        const related = event.relatedTarget;
+        if (related && slot.contains(related)) return;
+        const prev = trayCloseTimers.get(slot);
+        if (prev) clearTimeout(prev);
+        const timer = setTimeout(() => {
+            slot.classList.remove('is-tray-open');
+            trayCloseTimers.delete(slot);
+        }, 260);
+        trayCloseTimers.set(slot, timer);
+    });
+
+    // Apply optimistic UI immediately for Reactions (0ms) + trailing 2s DB sync
+    function applyReactionUi(card, nextReaction) {
+        const btn = card.querySelector('[data-action="quick-react"]');
+        const iconEl = card.querySelector('[data-react-icon]');
+        const labelEl = card.querySelector('[data-react-label]');
+        const statWrap = card.querySelector('[data-stat-reactions-wrap]');
+        const statNum = card.querySelector('[data-stat-reactions]');
+
+        const synced = card.dataset.syncedReaction || '';
+        const baseCount = Number(card.dataset.baseReactions || 0);
+        const hadSynced = synced !== '';
+        const hasNext = Boolean(nextReaction);
+        const optimisticCount = Math.max(0, baseCount + (hasNext ? 1 : 0) - (hadSynced ? 1 : 0));
+
+        if (btn) {
+            btn.dataset.currentReaction = nextReaction || '';
+            btn.className = nextReaction
+                ? `mayhen_community_action_btn is-reacted is-react-${nextReaction}`
+                : 'mayhen_community_action_btn';
+        }
+        if (iconEl) {
+            iconEl.textContent = nextReaction && REACTION_META[nextReaction] ? REACTION_META[nextReaction].icon : '👍';
+        }
+        if (labelEl) {
+            labelEl.textContent = nextReaction && REACTION_META[nextReaction] ? REACTION_META[nextReaction].label : 'Thích';
+        }
+        if (statNum) statNum.textContent = String(optimisticCount);
+        if (statWrap) statWrap.hidden = optimisticCount <= 0;
+    }
+
+    function scheduleReactionSync(card, nextReaction) {
+        if (!cfg.isAuth) {
+            window.location.href = cfg.loginUrl;
+            return;
+        }
+        const uuid = card.dataset.postUuid;
+        applyReactionUi(card, nextReaction);
+
+        const existing = pendingReactTimers.get(uuid);
+        if (existing) clearTimeout(existing.timer);
+
+        const timer = setTimeout(async () => {
+            pendingReactTimers.delete(uuid);
+            const synced = card.dataset.syncedReaction || '';
+            const desiredStr = nextReaction || '';
+            // Nếu spam Like -> Unlike quay lại trạng thái gốc -> 0 HTTP, 0 DB write!
+            if (desiredStr === synced) return;
+
+            const { ok, data } = await apiRequest(`${cfg.basePostUrl}/${uuid}/react`, {
+                method: 'POST',
+                body: JSON.stringify({ desired_reaction: nextReaction || null }),
+            });
+
+            if (ok && data.success) {
+                card.dataset.syncedReaction = data.reaction || '';
+                card.dataset.baseReactions = String(data.reactions_count ?? 0);
+                applyReactionUi(card, data.reaction || null);
+            } else if (!ok && data.message) {
+                showToast(data.message);
+                applyReactionUi(card, card.dataset.syncedReaction || null);
+            }
+        }, debounceMs);
+
+        pendingReactTimers.set(uuid, { timer, desired: nextReaction || null, card });
+    }
+
+    // Apply optimistic UI immediately for Save (0ms) + trailing 2s DB sync
+    function applySaveUi(card, isSaved) {
+        const saveBtn = card.querySelector('.mayhen_community_card_actions [data-action="toggle-save"]');
+        const saveLbl = card.querySelector('[data-save-label]');
+        if (saveBtn) {
+            saveBtn.dataset.currentSaved = isSaved ? '1' : '0';
+            saveBtn.classList.toggle('is-saved', isSaved);
+            saveBtn.setAttribute('aria-pressed', isSaved ? 'true' : 'false');
+        }
+        if (saveLbl) saveLbl.textContent = isSaved ? 'Đã lưu' : 'Lưu';
+    }
+
+    function scheduleSaveSync(card) {
+        if (!cfg.isAuth) {
+            window.location.href = cfg.loginUrl;
+            return;
+        }
+        const uuid = card.dataset.postUuid;
+        const saveBtn = card.querySelector('.mayhen_community_card_actions [data-action="toggle-save"]');
+        const curSaved = saveBtn ? saveBtn.dataset.currentSaved === '1' : card.dataset.syncedSaved === '1';
+        const nextSaved = !curSaved;
+        applySaveUi(card, nextSaved);
+
+        const existing = pendingSaveTimers.get(uuid);
+        if (existing) clearTimeout(existing.timer);
+
+        const timer = setTimeout(async () => {
+            pendingSaveTimers.delete(uuid);
+            const synced = card.dataset.syncedSaved === '1';
+            if (nextSaved === synced) return;
+
+            const { ok, data } = await apiRequest(`${cfg.basePostUrl}/${uuid}/save`, {
+                method: 'POST',
+                body: JSON.stringify({ desired_saved: nextSaved }),
+            });
+
+            if (ok && data.success) {
+                card.dataset.syncedSaved = data.saved ? '1' : '0';
+                applySaveUi(card, Boolean(data.saved));
+                showToast(data.saved ? 'Đã lưu bài viết.' : 'Đã bỏ lưu bài viết.');
+            } else if (!ok && data.message) {
+                showToast(data.message);
+                applySaveUi(card, synced);
+            }
+        }, debounceMs);
+
+        pendingSaveTimers.set(uuid, { timer, desired: nextSaved, card });
+    }
+
+    // Flush net changes if user leaves page before 2s expires
+    window.addEventListener('pagehide', () => {
+        pendingReactTimers.forEach((entry, uuid) => {
+            clearTimeout(entry.timer);
+            const synced = entry.card.dataset.syncedReaction || '';
+            if ((entry.desired || '') === synced) return;
+            fetch(`${cfg.basePostUrl}/${uuid}/react`, {
+                method: 'POST',
+                keepalive: true,
+                credentials: 'same-origin',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': getCsrfToken(),
+                },
+                body: JSON.stringify({ desired_reaction: entry.desired }),
+            }).catch(() => {});
+        });
+        pendingSaveTimers.forEach((entry, uuid) => {
+            clearTimeout(entry.timer);
+            const synced = entry.card.dataset.syncedSaved === '1';
+            if (entry.desired === synced) return;
+            fetch(`${cfg.basePostUrl}/${uuid}/save`, {
+                method: 'POST',
+                keepalive: true,
+                credentials: 'same-origin',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': getCsrfToken(),
+                },
+                body: JSON.stringify({ desired_saved: entry.desired }),
+            }).catch(() => {});
+        });
+    });
 
     async function fetchFeed(append = false) {
         if (!feedList || state.loading) return;
@@ -661,7 +864,7 @@ function initCommunityHub(cfg) {
         state.loading = false;
 
         if (!ok || !data.success) {
-            showToast('Không thể tải bảng tin lúc này. Vui lòng thử lại.');
+            showToast('Không thể tải bảng tin lúc này.');
             if (loadMoreBtn) {
                 loadMoreBtn.disabled = false;
                 loadMoreBtn.textContent = 'Xem thêm tin mới';
@@ -678,9 +881,8 @@ function initCommunityHub(cfg) {
         if (posts.length === 0 && !append) {
             const empty = createEl('div', 'mayhen_community_empty_state');
             empty.append(
-                createEl('div', 'mayhen_community_empty_icon', '💍'),
-                createEl('h2', 'mayhen_community_empty_title', 'Chưa có tin đối tác phù hợp bộ lọc này'),
-                createEl('p', 'mayhen_community_empty_sub', 'Hãy thử mở rộng phạm vi toàn quốc hoặc xóa bớt bộ lọc để khám phá thêm nhiều đối tác.')
+                createEl('h2', 'mayhen_community_empty_title', 'Chưa có tin phù hợp bộ lọc này'),
+                createEl('p', 'mayhen_community_empty_sub', 'Hãy thử mở rộng phạm vi toàn quốc hoặc xóa bớt bộ lọc.')
             );
             const resetBtn = createEl('button', 'mayhen_community_ghost_btn', 'Xem toàn quốc');
             resetBtn.type = 'button';
@@ -708,41 +910,6 @@ function initCommunityHub(cfg) {
         syncFilterUi();
     }
 
-    async function handleReact(card, reactionType) {
-        if (!cfg.isAuth) {
-            window.location.href = cfg.loginUrl;
-            return;
-        }
-        const uuid = card.dataset.postUuid;
-        const { ok, data } = await apiRequest(`${cfg.basePostUrl}/${uuid}/react`, {
-            method: 'POST',
-            body: JSON.stringify({ reaction_type: reactionType }),
-        });
-
-        if (!ok || !data.success) {
-            showToast(data.message || 'Không thể gửi cảm xúc lúc này.');
-            return;
-        }
-
-        const btn = card.querySelector('[data-action="quick-react"]');
-        const iconEl = card.querySelector('[data-react-icon]');
-        const labelEl = card.querySelector('[data-react-label]');
-        const statWrap = card.querySelector('[data-stat-reactions-wrap]');
-        const statNum = card.querySelector('[data-stat-reactions]');
-
-        const active = data.reaction;
-        if (btn) {
-            btn.dataset.currentReaction = active || '';
-            btn.className = active
-                ? `mayhen_community_action_btn is-reacted is-react-${active}`
-                : 'mayhen_community_action_btn';
-        }
-        if (iconEl) iconEl.textContent = active && REACTION_META[active] ? REACTION_META[active].icon : '👍';
-        if (labelEl) labelEl.textContent = active && REACTION_META[active] ? REACTION_META[active].label : 'Thích';
-        if (statNum) statNum.textContent = String(data.reactions_count ?? 0);
-        if (statWrap) statWrap.hidden = !(Number(data.reactions_count || 0) > 0);
-    }
-
     async function loadCommentsForCard(card) {
         const box = card.querySelector('[data-comments-box]');
         const list = card.querySelector('[data-comments-list]');
@@ -759,35 +926,11 @@ function initCommunityHub(cfg) {
 
         const comments = Array.isArray(data.comments) ? data.comments : [];
         if (comments.length === 0) {
-            list.appendChild(createEl('p', 'mayhen_community_rail_muted', 'Chưa có bình luận nào. Hãy là người đầu tiên trao đổi với đối tác!'));
+            list.appendChild(createEl('p', 'mayhen_community_rail_muted', 'Chưa có bình luận nào. Hãy là người đầu tiên trao đổi!'));
         } else {
             comments.forEach((c) => list.appendChild(buildCommentNode(c)));
         }
         box.dataset.loaded = '1';
-    }
-
-    async function handleSave(card) {
-        if (!cfg.isAuth) {
-            window.location.href = cfg.loginUrl;
-            return;
-        }
-        const uuid = card.dataset.postUuid;
-        const { ok, data } = await apiRequest(`${cfg.basePostUrl}/${uuid}/save`, { method: 'POST' });
-        if (!ok || !data.success) {
-            showToast(data.message || 'Không thể lưu bài viết.');
-            return;
-        }
-
-        const saveBtn = card.querySelector('.mayhen_community_card_actions [data-action="toggle-save"]');
-        const saveLbl = card.querySelector('[data-save-label]');
-        if (saveBtn) {
-            saveBtn.classList.toggle('is-saved', Boolean(data.saved));
-            saveBtn.setAttribute('aria-pressed', data.saved ? 'true' : 'false');
-        }
-        if (saveLbl) {
-            saveLbl.textContent = data.saved ? 'Đã lưu' : 'Lưu';
-        }
-        showToast(data.message || (data.saved ? 'Đã lưu bài viết.' : 'Đã bỏ lưu bài viết.'));
     }
 
     async function handleShare(channel) {
@@ -815,13 +958,22 @@ function initCommunityHub(cfg) {
         } else {
             try {
                 await navigator.clipboard.writeText(fullUrl);
-                showToast('Đã sao chép liên kết để chia sẻ!');
+                showToast('Đã sao chép liên kết!');
             } catch {
                 // ignore
             }
         }
 
         closeSheets();
+
+        // Client cooldown 60s chống spam HTTP share lặp trên cùng bài & kênh
+        const cdKey = `${uuid}:${channel}`;
+        const nowTs = Date.now();
+        if (nowTs - (recentShareCooldown.get(cdKey) || 0) < 60000) {
+            return;
+        }
+        recentShareCooldown.set(cdKey, nowTs);
+
         const { ok, data } = await apiRequest(`${cfg.basePostUrl}/${uuid}/share`, {
             method: 'POST',
             body: JSON.stringify({ channel }),
@@ -842,7 +994,21 @@ function initCommunityHub(cfg) {
         }
     }
 
-    // Province Search Input inside Location Sheet
+    async function startPartnerSubscription() {
+        if (!cfg.isAuth) {
+            window.location.href = cfg.loginUrl;
+            return;
+        }
+        showToast('Đang tạo mã VietQR Gói Đối tác 299.000đ/tháng...');
+        const { ok, data } = await apiRequest(cfg.partnerSubscribeUrl, { method: 'POST' });
+        if (ok && data.checkout_url) {
+            window.location.href = data.checkout_url;
+        } else {
+            showToast(data.message || 'Không thể khởi tạo phiên thanh toán lúc này.');
+        }
+    }
+
+    // Province Search inside Location Sheet
     const provSearch = document.querySelector('[data-province-search]');
     if (provSearch) {
         provSearch.addEventListener('input', () => {
@@ -854,7 +1020,30 @@ function initCommunityHub(cfg) {
         });
     }
 
-    // Composer File Preview
+    // Composer 10k vs 20k Toggle (tự hiện/ẩn ô nhập link web & đổi giá)
+    document.addEventListener('change', (event) => {
+        const pkgRadio = event.target.closest('[data-package-radio]');
+        if (pkgRadio) {
+            const is20k = pkgRadio.value === 'single_20k';
+            const urlWrap = document.querySelector('[data-external-url-wrap]');
+            const feeLbl = document.querySelector('[data-single-fee-label]');
+            if (urlWrap) urlWrap.hidden = !is20k;
+            if (!is20k) {
+                const urlInput = document.getElementById('cmExternalUrl');
+                if (urlInput) urlInput.value = '';
+            }
+            if (feeLbl) feeLbl.textContent = is20k ? '20.000đ' : '10.000đ';
+            return;
+        }
+
+        const typeSelect = event.target.closest('[data-action="filter-type"]');
+        if (typeSelect) {
+            state.post_type = typeSelect.value || '';
+            fetchFeed(false);
+        }
+    });
+
+    // Composer Image Preview
     const composerFiles = document.querySelector('[data-composer-files]');
     const composerPreview = document.querySelector('[data-composer-preview]');
     if (composerFiles && composerPreview) {
@@ -871,12 +1060,25 @@ function initCommunityHub(cfg) {
         });
     }
 
-    // Global Click Event Delegation
+    // Global Click Delegation
     document.addEventListener('click', async (event) => {
         const target = event.target;
 
-        if (!target.closest('.mayhen_community_card_menu_wrap')) {
+        if (!target.closest('.mayhen_community_card_menu_wrap') && !target.closest('.mayhen_community_user_menu_wrap')) {
             closeAllDropdowns();
+        }
+
+        if (target.closest('[data-action="toggle-user-menu"]')) {
+            const menu = document.querySelector('[data-user-menu]');
+            if (menu) menu.hidden = !menu.hidden;
+            return;
+        }
+
+        if (target.closest('[data-action="subscribe-partner"]')) {
+            closeAllDropdowns();
+            closeSheets();
+            await startPartnerSubscription();
+            return;
         }
 
         if (target === backdrop || target.closest('[data-action="close-sheets"]')) {
@@ -897,6 +1099,10 @@ function initCommunityHub(cfg) {
 
         const presetBtn = target.closest('[data-action="open-composer-preset"]');
         if (presetBtn) {
+            if (!cfg.isAuth) {
+                window.location.href = cfg.loginUrl;
+                return;
+            }
             openSheet('composer');
             const catEl = document.getElementById('cmCat');
             const typeEl = document.getElementById('cmType');
@@ -954,7 +1160,7 @@ function initCommunityHub(cfg) {
 
         if (target.closest('[data-action="use-gps"]')) {
             if (!navigator.geolocation) {
-                showToast('Trình duyệt của bạn không hỗ trợ định vị GPS.');
+                showToast('Trình duyệt không hỗ trợ định vị GPS.');
                 return;
             }
             showToast('Đang xác định khu vực gần bạn...');
@@ -1006,7 +1212,13 @@ function initCommunityHub(cfg) {
             return;
         }
 
-        // Card-Scoped Actions
+        const doShare = target.closest('[data-action="do-share"]');
+        if (doShare) {
+            await handleShare(doShare.dataset.channel || 'copy_link');
+            return;
+        }
+
+        // Card-scoped interactions
         const card = target.closest('[data-post-card]');
         if (!card) return;
 
@@ -1036,13 +1248,17 @@ function initCommunityHub(cfg) {
         const quickReact = target.closest('[data-action="quick-react"]');
         if (quickReact) {
             const cur = quickReact.dataset.currentReaction || '';
-            await handleReact(card, cur || 'like');
+            const next = cur ? null : 'like';
+            scheduleReactionSync(card, next);
             return;
         }
 
         const pickReact = target.closest('[data-action="pick-react"]');
         if (pickReact) {
-            await handleReact(card, pickReact.dataset.reaction || 'like');
+            const chosen = pickReact.dataset.reaction || 'like';
+            const slot = pickReact.closest('[data-react-slot]');
+            if (slot) slot.classList.remove('is-tray-open');
+            scheduleReactionSync(card, chosen);
             return;
         }
 
@@ -1106,7 +1322,7 @@ function initCommunityHub(cfg) {
 
         if (target.closest('[data-action="toggle-save"]')) {
             closeAllDropdowns();
-            await handleSave(card);
+            scheduleSaveSync(card);
             return;
         }
 
@@ -1161,23 +1377,6 @@ function initCommunityHub(cfg) {
             } else {
                 showToast(data.message || 'Không thể xóa bài viết.');
             }
-        }
-    });
-
-    // Share Sheet Button Clicks (outside [data-post-card])
-    document.addEventListener('click', async (event) => {
-        const doShare = event.target.closest('[data-action="do-share"]');
-        if (doShare) {
-            await handleShare(doShare.dataset.channel || 'copy_link');
-        }
-    });
-
-    // Select Change
-    document.addEventListener('change', async (event) => {
-        const typeSelect = event.target.closest('[data-action="filter-type"]');
-        if (typeSelect) {
-            state.post_type = typeSelect.value || '';
-            await fetchFeed(false);
         }
     });
 
@@ -1280,9 +1479,10 @@ function initCommunityHub(cfg) {
                 return;
             }
 
+            const prevLabel = submitBtn ? submitBtn.textContent : '';
             if (submitBtn) {
                 submitBtn.disabled = true;
-                submitBtn.textContent = 'Đang khởi tạo mã VietQR...';
+                submitBtn.textContent = 'Đang xử lý...';
             }
 
             const formData = new FormData(composerForm);
@@ -1294,20 +1494,26 @@ function initCommunityHub(cfg) {
             if (!ok || !data.success) {
                 if (submitBtn) {
                     submitBtn.disabled = false;
-                    submitBtn.textContent = 'Tiếp tục thanh toán VietQR';
+                    submitBtn.textContent = prevLabel;
                 }
                 const firstErr =
                     data.errors && typeof data.errors === 'object'
                         ? Object.values(data.errors).flat()[0]
                         : data.message;
                 if (errBox) {
-                    errBox.textContent = firstErr || 'Không thể tạo bài đăng. Vui lòng kiểm tra lại thông tin.';
+                    errBox.textContent = firstErr || 'Không thể tạo bài đăng. Vui lòng kiểm tra lại.';
                     errBox.hidden = false;
                 }
                 return;
             }
 
-            showToast('Đang chuyển tới trang thanh toán VietQR 299.000đ...');
+            if (data.published_immediately && data.post_url) {
+                showToast('Đã xuất bản bài viết thành công!');
+                window.location.href = data.post_url;
+                return;
+            }
+
+            showToast('Đang chuyển sang thanh toán VietQR...');
             window.location.href = data.checkout_url;
             return;
         }
@@ -1330,7 +1536,6 @@ function initCommunityHub(cfg) {
         }
     });
 
-    // Escape closes sheets / lightbox
     document.addEventListener('keydown', (event) => {
         if (event.key === 'Escape') {
             closeSheets();
@@ -1342,9 +1547,6 @@ function initCommunityHub(cfg) {
     syncFilterUi();
 }
 
-/* ============================================================
-   BOOTSTRAP
-   ============================================================ */
 const checkoutCfg = readJsonIsland('mayhenCommunityCheckoutConfig');
 if (checkoutCfg && checkoutCfg.mode === 'checkout') {
     initCheckoutMode(checkoutCfg);

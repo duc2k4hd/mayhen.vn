@@ -30,6 +30,18 @@ class CommunityPost extends Model
 
     public const PAY_REFUNDED = 'refunded';
 
+    public const TIER_PARTNER_MONTHLY = 'partner_monthly';
+
+    public const TIER_PLAN_PRO = 'plan_pro';
+
+    public const TIER_PLAN_PLUS = 'plan_plus';
+
+    public const TIER_SINGLE_10K = 'single_10k';
+
+    public const TIER_SINGLE_20K = 'single_20k';
+
+    public const TIER_ADMIN = 'admin';
+
     /**
      * @var list<string>
      */
@@ -55,6 +67,8 @@ class CommunityPost extends Model
         'contact_phone',
         'contact_zalo',
         'contact_visible',
+        'external_url',
+        'external_url_domain',
         'media_json',
         'tags_json',
         'status',
@@ -64,6 +78,8 @@ class CommunityPost extends Model
         'published_at',
         'expires_at',
         'fee_amount',
+        'billing_tier',
+        'allows_external_link',
         'payment_status',
         'payment_order_code',
         'payment_checkout_token',
@@ -110,6 +126,7 @@ class CommunityPost extends Model
             'budget_max' => 'integer',
             'event_date' => 'date',
             'contact_visible' => 'boolean',
+            'allows_external_link' => 'boolean',
             'media_json' => 'array',
             'tags_json' => 'array',
             'is_featured' => 'boolean',

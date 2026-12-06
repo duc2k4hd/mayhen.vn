@@ -15,6 +15,18 @@ class UpdateCommunityPostRequest extends FormRequest
         return $this->user() !== null && ! $this->user()->isLocked();
     }
 
+    protected function prepareForValidation(): void
+    {
+        $rawProvince = $this->input('province_code');
+        if (is_string($rawProvince) && trim($rawProvince) !== '') {
+            $clean = strtolower(trim($rawProvince));
+            $legacyMap = config('community.legacy_province_map', []);
+            if (isset($legacyMap[$clean])) {
+                $this->merge(['province_code' => $legacyMap[$clean]]);
+            }
+        }
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -39,6 +51,7 @@ class UpdateCommunityPostRequest extends FormRequest
             'contact_phone' => ['nullable', 'string', 'max:24', 'regex:/^[0-9+\-\s().]{8,24}$/'],
             'contact_zalo' => ['nullable', 'string', 'max:60'],
             'contact_visible' => ['nullable', 'boolean'],
+            'external_url' => ['nullable', 'string', 'max:350'],
             'is_urgent' => ['nullable', 'boolean'],
         ];
     }

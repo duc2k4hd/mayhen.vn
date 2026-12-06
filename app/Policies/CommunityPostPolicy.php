@@ -10,21 +10,14 @@ use App\Models\User;
 class CommunityPostPolicy
 {
     /**
-     * Chỉ Đối tác đã được kích hoạt (Partner active) hoặc Quản trị viên mới được tạo bài đăng trả phí 299k.
+     * Mọi tài khoản đã đăng nhập (không bị khóa) đều có thể khởi tạo bài đăng:
+     * - Đối tác gói 299k/tháng: đăng không giới hạn + 1 link, xuất bản ngay.
+     * - Pro (20 bài/tháng) & Plus (5 bài/tháng): kèm 1 link, xuất bản ngay khi còn lượt.
+     * - Miễn phí / hết lượt: trả lẻ 10k (không link) hoặc 20k (1 link) qua SePay VietQR.
      */
     public function create(User $user): bool
     {
-        if ($user->isLocked()) {
-            return false;
-        }
-
-        if ($user->isAdmin()) {
-            return true;
-        }
-
-        $partner = $user->partner;
-
-        return $partner !== null && $partner->isActive();
+        return ! $user->isLocked();
     }
 
     /**

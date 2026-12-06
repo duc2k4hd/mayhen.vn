@@ -6,7 +6,7 @@
 <div class="mayhen_admin_page_header">
     <div>
         <h1 class="mayhen_admin_page_title">Cộng Đồng Đối Tác Cưới Hỏi (/community)</h1>
-        <p class="mayhen_admin_page_subtitle">Quản lý tin đăng trả phí 299.000đ, ghim nổi bật khu vực và xử lý báo cáo vi phạm.</p>
+        <p class="mayhen_admin_page_subtitle">Quản lý tin đăng Cộng đồng (Gói Đối tác 299k/tháng, Plus/Pro, tin lẻ 10k/20k), liên kết ngoài và xử lý báo cáo vi phạm.</p>
     </div>
     <div class="mayhen_admin_page_actions">
         <a href="{{ route('community.index') }}" target="_blank" rel="noopener" class="mayhen_admin_btn mayhen_admin_btn_secondary">Mở trang /community</a>
@@ -26,11 +26,11 @@
         <strong class="mayhen_admin_kpi_value">{{ number_format($kpis['published']) }}</strong>
     </div>
     <div class="mayhen_admin_kpi_card">
-        <span class="mayhen_admin_kpi_label">Chờ thanh toán 299k</span>
+        <span class="mayhen_admin_kpi_label">Tin chờ thanh toán</span>
         <strong class="mayhen_admin_kpi_value">{{ number_format($kpis['pending_payment']) }}</strong>
     </div>
     <div class="mayhen_admin_kpi_card">
-        <span class="mayhen_admin_kpi_label">Doanh thu tin đối tác</span>
+        <span class="mayhen_admin_kpi_label">Doanh thu cộng đồng</span>
         <strong class="mayhen_admin_kpi_value">{{ number_format($kpis['paid_revenue'], 0, ',', '.') }}đ</strong>
     </div>
     <div class="mayhen_admin_kpi_card">
@@ -104,7 +104,7 @@
             </select>
             <select name="payment" class="mayhen_admin_select">
                 <option value="">Thanh toán</option>
-                <option value="paid" {{ $filters['payment'] === 'paid' ? 'selected' : '' }}>Đã thanh toán (299k)</option>
+                <option value="paid" {{ $filters['payment'] === 'paid' ? 'selected' : '' }}>Đã thanh toán / Hợp lệ</option>
                 <option value="unpaid" {{ $filters['payment'] === 'unpaid' ? 'selected' : '' }}>Chưa thanh toán</option>
             </select>
             <button type="submit" class="mayhen_admin_btn mayhen_admin_btn_primary">Lọc</button>
@@ -131,6 +131,9 @@
                                 <a href="{{ route('community.show', $p->slug) }}" target="_blank" rel="noopener">{{ $p->title }}</a>
                             </div>
                             <small>{{ $p->category_label }} &bull; {{ $p->created_at?->format('d/m/Y H:i') }}</small>
+                            @if ($p->external_url_domain)
+                                <div><small>Link ngoài: {{ $p->external_url_domain }}</small></div>
+                            @endif
                         </td>
                         <td>
                             <div><strong>{{ $p->partner?->business_name ?? $p->user?->name ?? 'N/A' }}</strong></div>
@@ -155,7 +158,7 @@
                                 @if (! $p->isPaid())
                                     <form method="POST" action="{{ route('admin.community.approve_payment', $p->id) }}">
                                         @csrf
-                                        <button type="submit" class="mayhen_admin_btn mayhen_admin_btn_primary mayhen_admin_btn_sm">Xác nhận 299k</button>
+                                        <button type="submit" class="mayhen_admin_btn mayhen_admin_btn_primary mayhen_admin_btn_sm">Xác nhận {{ number_format($p->fee_amount, 0, ',', '.') }}đ</button>
                                     </form>
                                 @else
                                     <form method="POST" action="{{ route('admin.community.toggle_featured', $p->id) }}">

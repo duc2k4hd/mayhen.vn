@@ -317,18 +317,20 @@ class SepayGatewayService
     }
 
     /**
-     * Trích xuất mã đơn đăng bài Đối tác Cộng đồng Cưới hỏi (CMPT + 8 ký tự in hoa).
+     * Trích xuất mã đơn Cộng đồng Cưới hỏi:
+     * - CMPT + 8 ký tự: Thanh toán bài đăng lẻ (10k / 20k)
+     * - CMSB + 8 ký tự: Đăng ký / gia hạn Gói Đối tác 299k/tháng (đăng không giới hạn)
      */
     public function extractCommunityOrderCode(?string $paymentCode, string $content): ?string
     {
         if (is_string($paymentCode)) {
             $trimmedCode = trim($paymentCode);
-            if (preg_match('/\ACMPT[A-Z0-9]{8}\z/i', $trimmedCode) === 1) {
+            if (preg_match('/\ACM(?:PT|SB)[A-Z0-9]{8}\z/i', $trimmedCode) === 1) {
                 return strtoupper($trimmedCode);
             }
         }
 
-        if (preg_match('/(?<![A-Z0-9])CMPT[A-Z0-9]{8}(?![A-Z0-9])/i', $content, $matches) === 1) {
+        if (preg_match('/(?<![A-Z0-9])CM(?:PT|SB)[A-Z0-9]{8}(?![A-Z0-9])/i', $content, $matches) === 1) {
             return strtoupper($matches[0]);
         }
 

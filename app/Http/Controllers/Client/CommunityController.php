@@ -9,19 +9,22 @@ use App\Http\Requests\Community\StoreCommunityCommentRequest;
 use App\Http\Requests\Community\StoreCommunityPostRequest;
 use App\Http\Requests\Community\StoreCommunityReportRequest;
 use App\Http\Requests\Community\UpdateCommunityPostRequest;
+use App\Models\CommunityPartnerSubscription;
 use App\Models\CommunityPost;
 use App\Models\CommunityPostComment;
 use App\Models\CommunityPostReaction;
 use App\Models\CommunityPostReport;
 use App\Models\CommunityPostSave;
-use App\Models\CommunityPostShare;
 use App\Models\Partner;
 use App\Models\PlatformSetting;
 use App\Models\User;
 use App\Services\Community\CommunityFeedRankingService;
 use App\Services\Community\CommunityIntelligenceService;
+use App\Services\Community\CommunityInteractionShieldService;
+use App\Services\Community\CommunityLinkSecurityService;
 use App\Services\Community\CommunityMediaService;
 use App\Services\Community\CommunityPaymentService;
+use App\Services\Community\CommunityPostingQuotaService;
 use App\Services\Community\CommunityViewerIdentityService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -51,13 +54,16 @@ class CommunityController extends Controller
         protected CommunityIntelligenceService $intelligence,
         protected CommunityFeedRankingService $ranking,
         protected CommunityPaymentService $payments,
-        protected CommunityMediaService $media
+        protected CommunityMediaService $media,
+        protected CommunityPostingQuotaService $quotaService,
+        protected CommunityLinkSecurityService $linkSecurity,
+        protected CommunityInteractionShieldService $shield
     ) {}
 
     /**
      * Trang chính Cộng Đồng Đối Tác Cưới Hỏi Mây Hẹn (/community).
      * - CHỈ lập chỉ mục (index, follow) khi URL gốc sạch không có query lọc chức năng.
-     * - Khi có bất kỳ tham số lọc/tìm kiếm (?category=, ?province=, ?q=, ?sort=, ?page=...) -> noindex, follow + canonical về /community.
+     * - Khi có bất kỳ tham số lọc/tìm kiếm -> noindex, follow + canonical về /community.
      */
     public function index(Request $request): Response
     {
@@ -65,7 +71,8 @@ class CommunityController extends Controller
         $viewer = $request->user();
 
         $category = trim((string) $request->query('category', ''));
-        $province = trim((string) $request->query('province', ''));
+        $rawProvince = trim((string) $request->query('province', ''));
+        $province = $rawProvince !== '' ? ($this->identity->normalizeProvinceCode($rawProvince) ?? $rawProvince) : '';
         $postType = trim((string) $request->query('post_type', ''));
         $sort = trim((string) $request->query('sort', 'smart'));
         $search = trim((string) $request->query('q', ''));
@@ -108,6 +115,7 @@ class CommunityController extends Controller
         $activeProvince = $feed['active_location']['province_code'] ?? null;
         $featuredHighlights = $this->ranking->getFeaturedHighlights($activeProvince, $viewer, 5);
 
+        $quota = $this->quotaService->summarizeForUser($viewer);
         $canCreatePost = $viewer !== null && $viewer->can('create', CommunityPost::class);
         $hasFunctionalQuery = $this->hasFunctionalQueryParams($request);
         $robotsDirective = $hasFunctionalQuery
@@ -122,7 +130,11 @@ class CommunityController extends Controller
         $stats = [
             'published_posts' => CommunityPost::query()->visiblePublicly()->count(),
             'active_partners' => Partner::query()->where('status', 'active')->count(),
-            'fee_vnd' => (int) config('community.post_fee_vnd', 299000),
+            'partner_monthly_vnd' => (int) config('community.partner_monthly_vnd', 299000),
+            'single_10k_vnd' => (int) config('community.single_no_link_vnd', 10000),
+            'single_20k_vnd' => (int) config('community.single_with_link_vnd', 20000),
+            'plus_quota' => (int) config('community.quotas.plus_monthly_posts', 5),
+            'pro_quota' => (int) config('community.quotas.pro_monthly_posts', 20),
             'duration_days' => (int) config('community.post_duration_days', 30),
         ];
 
@@ -135,6 +147,7 @@ class CommunityController extends Controller
                 'provinces' => $provinces,
                 'featuredHighlights' => $featuredHighlights,
                 'canCreatePost' => $canCreatePost,
+                'quota' => $quota,
                 'viewer' => $viewer,
                 'filters' => [
                     'category' => $category,
@@ -163,7 +176,8 @@ class CommunityController extends Controller
         $viewer = $request->user();
 
         $category = trim((string) $request->query('category', ''));
-        $province = trim((string) $request->query('province', ''));
+        $rawProvince = trim((string) $request->query('province', ''));
+        $province = $rawProvince !== '' ? ($this->identity->normalizeProvinceCode($rawProvince) ?? $rawProvince) : '';
         $postType = trim((string) $request->query('post_type', ''));
         $sort = trim((string) $request->query('sort', 'smart'));
         $search = trim((string) $request->query('q', ''));
@@ -217,7 +231,7 @@ class CommunityController extends Controller
     }
 
     /**
-     * Trang chi tiết bài đăng Đối tác (/community/bai-viet/{slug} — luôn noindex, follow).
+     * Trang chi tiết bài đăng (/community/bai-viet/{slug} — noindex, follow).
      */
     public function show(Request $request, string $slug): Response
     {
@@ -282,6 +296,7 @@ class CommunityController extends Controller
                 'comments' => $comments,
                 'relatedPosts' => $related,
                 'viewer' => $viewer,
+                'quota' => $this->quotaService->summarizeForUser($viewer),
                 'reportReasons' => config('community.report_reasons', []),
             ])
             ->header('X-Robots-Tag', 'noindex, follow');
@@ -328,13 +343,14 @@ class CommunityController extends Controller
                 'posts' => $posts,
                 'postCards' => $cards,
                 'viewer' => $viewer,
+                'quota' => $this->quotaService->summarizeForUser($viewer),
                 'robotsDirective' => 'noindex, follow',
             ])
             ->header('X-Robots-Tag', 'noindex, follow');
     }
 
     /**
-     * Quản lý bài đăng của chính Đối tác (/community/cua-toi — auth, noindex, nofollow).
+     * Quản lý tin đăng & trạng thái Gói Đối tác / Hạn mức tháng (/community/cua-toi — auth, noindex, nofollow).
      */
     public function myPosts(Request $request): Response
     {
@@ -355,6 +371,7 @@ class CommunityController extends Controller
                 'posts' => $posts,
                 'postCards' => [],
                 'viewer' => $user,
+                'quota' => $this->quotaService->summarizeForUser($user),
                 'canCreatePost' => $user->can('create', CommunityPost::class),
                 'robotsDirective' => 'noindex, nofollow',
             ])
@@ -363,7 +380,7 @@ class CommunityController extends Controller
     }
 
     /**
-     * Danh sách bài viết đã lưu của người dùng (/community/da-luu — auth, noindex, nofollow).
+     * Danh sách bài viết đã lưu (/community/da-luu — auth, noindex, nofollow).
      */
     public function savedPosts(Request $request): Response
     {
@@ -405,6 +422,7 @@ class CommunityController extends Controller
                 'posts' => $posts,
                 'postCards' => $cards,
                 'viewer' => $user,
+                'quota' => $this->quotaService->summarizeForUser($user),
                 'canCreatePost' => $user->can('create', CommunityPost::class),
                 'robotsDirective' => 'noindex, nofollow',
             ])
@@ -413,7 +431,36 @@ class CommunityController extends Controller
     }
 
     /**
-     * Màn hình thanh toán 299.000đ qua SePay VietQR cho bài đăng Đối tác (/community/thanh-toan/{orderCode}/{token}).
+     * Khởi tạo phiên đăng ký / gia hạn Gói Đối Tác 299.000đ / 30 ngày (đăng không giới hạn bài + 1 link).
+     */
+    public function subscribePartnerMonthly(Request $request): JsonResponse|RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User && ! $user->isLocked(), 403);
+
+        $sub = $this->payments->createOrResumePartnerSubscription($user);
+        $checkoutUrl = route('community.checkout', [
+            'orderCode' => $sub->order_code,
+            'token' => $sub->checkout_token,
+        ]);
+
+        if ($request->expectsJson()) {
+            return response()
+                ->json([
+                    'success' => true,
+                    'order_code' => $sub->order_code,
+                    'amount_vnd' => $sub->amount_vnd,
+                    'checkout_url' => $checkoutUrl,
+                    'message' => 'Đã tạo mã thanh toán VietQR 299.000đ / 30 ngày cho Gói Đối tác đăng không giới hạn.',
+                ], 201)
+                ->header('X-Robots-Tag', 'noindex, nofollow');
+        }
+
+        return redirect()->to($checkoutUrl);
+    }
+
+    /**
+     * Màn hình thanh toán SePay VietQR cho cả Gói Đối tác 299k/tháng (CMSB*) và Bài lẻ 10k/20k (CMPT*).
      */
     public function checkout(Request $request, string $orderCode, string $token): Response|RedirectResponse
     {
@@ -422,19 +469,24 @@ class CommunityController extends Controller
             return redirect()->route('login', ['redirect' => $request->fullUrl()]);
         }
 
-        $post = CommunityPost::query()
-            ->with(['partner', 'user'])
-            ->where('payment_order_code', strtoupper(trim($orderCode)))
-            ->firstOrFail();
+        $code = strtoupper(trim($orderCode));
+        $subPrefix = strtoupper((string) config('community.subscription_order_prefix', 'CMSB'));
 
-        abort_unless($user->can('viewCheckout', $post) && $post->hasValidCheckoutToken($token), 403, 'Bạn không có quyền truy cập phiên thanh toán này.');
-
-        $payload = $this->payments->buildCheckoutPayload($post);
+        if (str_starts_with($code, $subPrefix)) {
+            $sub = CommunityPartnerSubscription::query()->where('order_code', $code)->firstOrFail();
+            abort_unless(($user->id === $sub->user_id || $user->isAdmin()) && $sub->hasValidCheckoutToken($token), 403);
+            $payload = $this->payments->buildSubscriptionCheckoutPayload($sub);
+        } else {
+            $post = CommunityPost::query()->with(['partner', 'user'])->where('payment_order_code', $code)->firstOrFail();
+            abort_unless($user->can('viewCheckout', $post) && $post->hasValidCheckoutToken($token), 403);
+            $payload = $this->payments->buildCheckoutPayload($post);
+        }
 
         return response()
             ->view('client.pages.community-checkout', [
-                'post' => $post,
                 'checkout' => $payload,
+                'viewer' => $user,
+                'quota' => $this->quotaService->summarizeForUser($user),
                 'supportPhone' => PlatformSetting::getValue(PlatformSetting::GROUP_BRAND_SEO, 'hotline', '0969.888.999'),
                 'supportZaloUrl' => PlatformSetting::getValue(PlatformSetting::GROUP_BRAND_SEO, 'contact_zalo', ''),
             ])
@@ -443,7 +495,9 @@ class CommunityController extends Controller
     }
 
     /**
-     * Đối tác khởi tạo bài đăng mới (phí 299.000đ -> trạng thái pending_payment -> chuyển sang thanh toán SePay).
+     * Tạo bài đăng mới:
+     * - Đối tác 299k/tháng (không giới hạn), Pro (20/tháng), Plus (5/tháng), Admin: xuất bản NGAY + kèm tối đa 1 link web an toàn.
+     * - Miễn phí / hết lượt tháng: trả lẻ 10k (cấm link) hoặc 20k (kèm tối đa 1 link web an toàn) qua SePay VietQR.
      */
     public function storePost(StoreCommunityPostRequest $request): JsonResponse
     {
@@ -454,17 +508,44 @@ class CommunityController extends Controller
         $province = $this->identity->findProvince($validated['province_code']);
         abort_if($province === null, 422, 'Tỉnh/Thành phố không hợp lệ.');
 
-        $cleanTitle = trim(strip_tags((string) $validated['title']));
-        $cleanContent = trim(strip_tags((string) $validated['content']));
+        $rawTitle = trim((string) $validated['title']);
+        $rawContent = trim((string) $validated['content']);
+        $cleanTitle = trim(strip_tags($rawTitle));
+        $cleanContent = trim(strip_tags($rawContent));
         $cleanDistrict = isset($validated['district_name']) ? trim(strip_tags((string) $validated['district_name'])) : null;
         $cleanAddress = isset($validated['address_detail']) ? trim(strip_tags((string) $validated['address_detail'])) : null;
+        $rawExternalUrl = isset($validated['external_url']) ? trim((string) $validated['external_url']) : '';
+        $requestedPackage = (string) ($validated['single_package'] ?? CommunityPost::TIER_SINGLE_10K);
+
+        // 1. Xác định chính xác gói & quyền đăng (không tin tưởng client!)
+        $billing = $this->quotaService->resolvePostingBilling(
+            user: $user,
+            requestedSinglePackage: $requestedPackage,
+            hasExternalLinkInput: $rawExternalUrl !== ''
+        );
+
+        // 2. Kiểm tra bảo mật liên kết & chống chèn mã độc / XSS / link lách luật trên dữ liệu thô trước khi lưu
+        $linkCheck = $this->linkSecurity->validateForPost(
+            title: $rawTitle,
+            content: $rawContent,
+            rawExternalUrl: $rawExternalUrl !== '' ? $rawExternalUrl : null,
+            allowsExternalLink: $billing['allows_external_link']
+        );
+
+        if (! $linkCheck['ok']) {
+            return response()->json([
+                'success' => false,
+                'message' => $linkCheck['error'],
+                'errors' => ['external_url' => [$linkCheck['error']]],
+            ], 422)->header('X-Robots-Tag', 'noindex, nofollow');
+        }
 
         $uploadedFiles = $request->file('images', []);
         $mediaUrls = is_array($uploadedFiles) && $uploadedFiles !== []
             ? $this->media->storeUploadedImages($uploadedFiles)
             : [];
 
-        // Chạy bộ phân tích ngữ nghĩa & an toàn hoàn toàn ngầm phía server
+        // 3. Phân tích ngữ nghĩa & an toàn hoàn toàn ngầm phía server
         $analysis = $this->intelligence->analyzePost([
             'title' => $cleanTitle,
             'content' => $cleanContent,
@@ -484,7 +565,7 @@ class CommunityController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Nội dung bài viết chứa từ ngữ không phù hợp với tiêu chuẩn cộng đồng cưới hỏi. Vui lòng điều chỉnh lại.',
+                'message' => 'Nội dung bài viết chứa từ ngữ không phù hợp với tiêu chuẩn cộng đồng cưới hỏi.',
             ], 422)->header('X-Robots-Tag', 'noindex, nofollow');
         }
 
@@ -503,18 +584,21 @@ class CommunityController extends Controller
             ? trim(strip_tags((string) $validated['contact_zalo']))
             : $contactPhone;
 
-        $baseSlug = Str::slug(mb_substr($cleanTitle, 0, 80, 'UTF-8')) ?: 'tin-doi-tac';
+        $baseSlug = Str::slug(mb_substr($cleanTitle, 0, 80, 'UTF-8')) ?: 'tin-cong-dong';
         $slug = $baseSlug.'-'.strtolower(Str::random(6));
         $orderCode = $this->payments->generateUniqueOrderCode();
         $checkoutToken = bin2hex(random_bytes(32));
-        $feeVnd = (int) config('community.post_fee_vnd', 299000);
+        $durationDays = max(7, (int) config('community.post_duration_days', 30));
         $ttlMin = max(10, (int) config('community.checkout_ttl_minutes', 30));
+
+        $publishNow = ! $billing['requires_payment'];
+        $riskScore = min(100.0, (float) $analysis['risk_score'] + (float) $linkCheck['risk_delta']);
 
         $post = CommunityPost::create([
             'uuid' => (string) Str::uuid(),
             'slug' => $slug,
             'user_id' => $user->id,
-            'partner_id' => $partner?->id,
+            'partner_id' => ($partner && $partner->isActive()) ? $partner->id : null,
             'category' => $analysis['suggested_category'],
             'post_type' => $validated['post_type'],
             'title' => $cleanTitle,
@@ -532,40 +616,68 @@ class CommunityController extends Controller
             'contact_phone' => $contactPhone,
             'contact_zalo' => $contactZalo,
             'contact_visible' => (bool) ($validated['contact_visible'] ?? true),
+            'external_url' => $linkCheck['external_url'],
+            'external_url_domain' => $linkCheck['external_url_domain'],
             'media_json' => $mediaUrls,
             'tags_json' => $analysis['tags'],
-            'status' => CommunityPost::STATUS_PENDING_PAYMENT,
+            'status' => $publishNow
+                ? ($riskScore >= 80.0 ? CommunityPost::STATUS_HIDDEN : CommunityPost::STATUS_PUBLISHED)
+                : CommunityPost::STATUS_PENDING_PAYMENT,
             'is_featured' => false,
             'is_urgent' => $analysis['is_urgent'],
-            'fee_amount' => $feeVnd,
-            'payment_status' => CommunityPost::PAY_UNPAID,
+            'featured_until' => $publishNow && $billing['is_partner_featured']
+                ? now()->addDays((int) config('community.initial_featured_days', 3))
+                : null,
+            'published_at' => $publishNow ? now() : null,
+            'expires_at' => $publishNow ? now()->addDays($durationDays) : null,
+            'fee_amount' => $billing['fee_amount'],
+            'billing_tier' => $billing['billing_tier'],
+            'allows_external_link' => $billing['allows_external_link'],
+            'payment_status' => $publishNow ? CommunityPost::PAY_PAID : CommunityPost::PAY_UNPAID,
             'payment_order_code' => $orderCode,
             'payment_checkout_token' => $checkoutToken,
-            'payment_expires_at' => now()->addMinutes($ttlMin),
+            'payment_expires_at' => $publishNow ? null : now()->addMinutes($ttlMin),
+            'paid_at' => $publishNow ? now() : null,
             'quality_score' => $analysis['quality_score'],
-            'risk_score' => $analysis['risk_score'],
+            'risk_score' => $riskScore,
             'ai_signals_json' => $analysis['internal_signals'],
         ]);
+
+        if ($publishNow) {
+            return response()
+                ->json([
+                    'success' => true,
+                    'published_immediately' => true,
+                    'billing_tier' => $post->billing_tier,
+                    'post_uuid' => $post->uuid,
+                    'post_url' => route('community.show', $post->slug),
+                    'message' => 'Đã xuất bản bài viết thành công và đang phân phối tới khu vực của bạn!',
+                ], 201)
+                ->header('X-Robots-Tag', 'noindex, nofollow');
+        }
 
         $checkoutUrl = route('community.checkout', [
             'orderCode' => $post->payment_order_code,
             'token' => $post->payment_checkout_token,
         ]);
+        $feeFmt = number_format((int) $post->fee_amount, 0, ',', '.').'đ';
 
         return response()
             ->json([
                 'success' => true,
-                'message' => 'Đã tạo tin đối tác! Hoàn tất phí đăng tin 299.000đ để bài viết xuất bản ngay trên toàn cộng đồng.',
+                'published_immediately' => false,
+                'billing_tier' => $post->billing_tier,
                 'post_uuid' => $post->uuid,
                 'order_code' => $post->payment_order_code,
                 'fee_amount' => $post->fee_amount,
                 'checkout_url' => $checkoutUrl,
+                'message' => "Đã tạo tin! Quét mã VietQR {$feeFmt} để xuất bản ngay lập tức.",
             ], 201)
             ->header('X-Robots-Tag', 'noindex, nofollow');
     }
 
     /**
-     * Chủ bài đăng hoặc Admin cập nhật nội dung tin.
+     * Chủ bài đăng hoặc Admin cập nhật nội dung tin (kiểm tra lại link theo đúng quyền gói gốc).
      */
     public function updatePost(UpdateCommunityPostRequest $request, string $uuid): JsonResponse
     {
@@ -608,9 +720,31 @@ class CommunityController extends Controller
             }
         }
 
+        $rawNextTitle = array_key_exists('title', $validated) ? trim((string) $validated['title']) : $post->title;
+        $rawNextContent = array_key_exists('content', $validated) ? trim((string) $validated['content']) : $post->content;
+        $nextTitle = $updates['title'] ?? $post->title;
+        $nextContent = $updates['content'] ?? $post->content;
+        $nextExtUrl = array_key_exists('external_url', $validated)
+            ? trim((string) ($validated['external_url'] ?? ''))
+            : ($post->external_url ?? '');
+
+        $linkCheck = $this->linkSecurity->validateForPost(
+            title: $rawNextTitle,
+            content: $rawNextContent,
+            rawExternalUrl: $nextExtUrl !== '' ? $nextExtUrl : null,
+            allowsExternalLink: (bool) $post->allows_external_link
+        );
+
+        if (! $linkCheck['ok']) {
+            return response()->json([
+                'success' => false,
+                'message' => $linkCheck['error'],
+            ], 422)->header('X-Robots-Tag', 'noindex, nofollow');
+        }
+
         $analysis = $this->intelligence->analyzePost([
-            'title' => $updates['title'] ?? $post->title,
-            'content' => $updates['content'] ?? $post->content,
+            'title' => $nextTitle,
+            'content' => $nextContent,
             'category' => $updates['category'] ?? $post->category,
             'post_type' => $updates['post_type'] ?? $post->post_type,
             'province_name' => $updates['province_name'] ?? $post->province_name,
@@ -629,9 +763,11 @@ class CommunityController extends Controller
             ], 422)->header('X-Robots-Tag', 'noindex, nofollow');
         }
 
+        $updates['external_url'] = $linkCheck['external_url'];
+        $updates['external_url_domain'] = $linkCheck['external_url_domain'];
         $updates['tags_json'] = $analysis['tags'];
         $updates['quality_score'] = $analysis['quality_score'];
-        $updates['risk_score'] = $analysis['risk_score'];
+        $updates['risk_score'] = min(100.0, (float) $analysis['risk_score'] + (float) $linkCheck['risk_delta']);
         $updates['ai_signals_json'] = $analysis['internal_signals'];
 
         $post->update($updates);
@@ -640,7 +776,7 @@ class CommunityController extends Controller
         return response()
             ->json([
                 'success' => true,
-                'message' => 'Đã cập nhật nội dung tin đối tác thành công.',
+                'message' => 'Đã cập nhật bài viết thành công.',
                 'post' => $this->ranking->presentPostCard($post, $request->user()),
             ])
             ->header('X-Robots-Tag', 'noindex, nofollow');
@@ -667,7 +803,7 @@ class CommunityController extends Controller
     }
 
     /**
-     * Tương tác thả cảm xúc (Thích / Yêu thích / Ủng hộ / Ấn tượng) — Mọi tài khoản đều dùng được.
+     * Đồng bộ cảm xúc an toàn (chống spam ghi DB nhờ debounce 2s ở client + lá chắn Cache ở server).
      */
     public function toggleReaction(Request $request, string $uuid): JsonResponse
     {
@@ -678,48 +814,26 @@ class CommunityController extends Controller
         Gate::authorize('interact', $post);
 
         $allowed = array_keys(config('community.reactions', ['like' => 'Thích']));
-        $type = trim((string) $request->input('reaction_type', 'like'));
-        if (! in_array($type, $allowed, true)) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Loại tương tác không hợp lệ.',
-            ], 422)->header('X-Robots-Tag', 'noindex, nofollow');
+        $hasDesiredKey = $request->exists('desired_reaction');
+
+        if ($hasDesiredKey) {
+            $rawDesired = $request->input('desired_reaction');
+            $desired = is_string($rawDesired) && trim($rawDesired) !== '' ? trim($rawDesired) : null;
+            if ($desired !== null && ! in_array($desired, $allowed, true)) {
+                return response()->json(['success' => false, 'message' => 'Loại cảm xúc không hợp lệ.'], 422)
+                    ->header('X-Robots-Tag', 'noindex, nofollow');
+            }
+            $res = $this->shield->syncReaction($post, $user, $desired, true, null);
+        } else {
+            $type = trim((string) $request->input('reaction_type', 'like'));
+            if (! in_array($type, $allowed, true)) {
+                return response()->json(['success' => false, 'message' => 'Loại cảm xúc không hợp lệ.'], 422)
+                    ->header('X-Robots-Tag', 'noindex, nofollow');
+            }
+            $res = $this->shield->syncReaction($post, $user, null, false, $type);
         }
 
-        $result = DB::transaction(function () use ($post, $user, $type): array {
-            $existing = CommunityPostReaction::query()
-                ->where('post_id', $post->id)
-                ->where('user_id', $user->id)
-                ->lockForUpdate()
-                ->first();
-
-            $activeReaction = null;
-            if ($existing !== null) {
-                if ($existing->reaction_type === $type) {
-                    $existing->delete();
-                } else {
-                    $existing->update(['reaction_type' => $type]);
-                    $activeReaction = $type;
-                }
-            } else {
-                CommunityPostReaction::create([
-                    'post_id' => $post->id,
-                    'user_id' => $user->id,
-                    'reaction_type' => $type,
-                ]);
-                $activeReaction = $type;
-            }
-
-            $count = CommunityPostReaction::query()->where('post_id', $post->id)->count();
-            CommunityPost::query()->whereKey($post->id)->update(['reactions_count' => $count]);
-
-            return [
-                'reaction' => $activeReaction,
-                'reactions_count' => $count,
-            ];
-        });
-
-        if ($result['reaction'] !== null) {
+        if ($res['db_written'] && $res['reaction'] !== null) {
             $viewerInfo = $this->identity->resolveViewer($request);
             $this->intelligence->recordStealthBehavior($viewerInfo['viewer_hash'], $user->id, 'react', [
                 'category' => $post->category,
@@ -729,10 +843,12 @@ class CommunityController extends Controller
 
         return response()
             ->json([
-                'success' => true,
-                'reaction' => $result['reaction'],
-                'reactions_count' => $result['reactions_count'],
-            ])
+                'success' => $res['ok'],
+                'reaction' => $res['reaction'],
+                'reactions_count' => $res['reactions_count'],
+                'throttled' => $res['throttled'],
+                'message' => $res['message'] ?? null,
+            ], $res['ok'] ? 200 : 429)
             ->header('X-Robots-Tag', 'noindex, nofollow');
     }
 
@@ -753,7 +869,7 @@ class CommunityController extends Controller
     }
 
     /**
-     * Gửi bình luận hoặc trả lời (1 cấp) — Mọi tài khoản hợp lệ đều tương tác được, có kiểm duyệt từ ngữ & chống spam lặp.
+     * Gửi bình luận hoặc trả lời (1 cấp) — chống spam ở tầng Cache trước khi chạm DB.
      */
     public function storeComment(StoreCommunityCommentRequest $request, string $uuid): JsonResponse
     {
@@ -771,17 +887,12 @@ class CommunityController extends Controller
             ], 422)->header('X-Robots-Tag', 'noindex, nofollow');
         }
 
-        // Chống spam gửi lặp nội dung giống hệt trong vòng 20 giây
-        $recentDup = CommunityPostComment::query()
-            ->where('post_id', $post->id)
-            ->where('user_id', $user->id)
-            ->where('body', $cleanBody)
-            ->where('created_at', '>=', now()->subSeconds(20))
-            ->exists();
-        if ($recentDup) {
+        // Chặn spam lặp & burst hoàn toàn trong Cache trước khi mở truy vấn DB
+        $floodError = $this->shield->checkCommentFlood($user->id, $post->id, $cleanBody);
+        if ($floodError !== null) {
             return response()->json([
                 'success' => false,
-                'message' => 'Bạn vừa gửi bình luận này. Vui lòng chờ vài giây trước khi gửi tiếp.',
+                'message' => $floodError,
             ], 429)->header('X-Robots-Tag', 'noindex, nofollow');
         }
 
@@ -798,7 +909,6 @@ class CommunityController extends Controller
                     'message' => 'Bình luận gốc không tồn tại.',
                 ], 422)->header('X-Robots-Tag', 'noindex, nofollow');
             }
-            // Giữ cấu trúc tối đa 1 cấp phản hồi sạch đẹp kiểu Facebook
             $parentId = $parentComment->parent_id ?? $parentComment->id;
         }
 
@@ -868,7 +978,7 @@ class CommunityController extends Controller
     }
 
     /**
-     * Lưu / Bỏ lưu bài viết.
+     * Lưu / Bỏ lưu bài viết (idempotent + chống spam DB).
      */
     public function toggleSave(Request $request, string $uuid): JsonResponse
     {
@@ -878,31 +988,13 @@ class CommunityController extends Controller
         $post = CommunityPost::query()->where('uuid', $uuid)->firstOrFail();
         Gate::authorize('interact', $post);
 
-        $result = DB::transaction(function () use ($post, $user): array {
-            $existing = CommunityPostSave::query()
-                ->where('post_id', $post->id)
-                ->where('user_id', $user->id)
-                ->lockForUpdate()
-                ->first();
+        $desiredSaved = $request->exists('desired_saved')
+            ? filter_var($request->input('desired_saved'), FILTER_VALIDATE_BOOL)
+            : null;
 
-            if ($existing !== null) {
-                $existing->delete();
-                $saved = false;
-            } else {
-                CommunityPostSave::create([
-                    'post_id' => $post->id,
-                    'user_id' => $user->id,
-                ]);
-                $saved = true;
-            }
+        $res = $this->shield->syncSave($post, $user, $desiredSaved);
 
-            $count = CommunityPostSave::query()->where('post_id', $post->id)->count();
-            CommunityPost::query()->whereKey($post->id)->update(['saves_count' => $count]);
-
-            return ['saved' => $saved, 'saves_count' => $count];
-        });
-
-        if ($result['saved']) {
+        if ($res['db_written'] && $res['saved']) {
             $viewerInfo = $this->identity->resolveViewer($request);
             $this->intelligence->recordStealthBehavior($viewerInfo['viewer_hash'], $user->id, 'save', [
                 'category' => $post->category,
@@ -912,16 +1004,17 @@ class CommunityController extends Controller
 
         return response()
             ->json([
-                'success' => true,
-                'saved' => $result['saved'],
-                'saves_count' => $result['saves_count'],
-                'message' => $result['saved'] ? 'Đã lưu bài viết vào danh sách quan tâm.' : 'Đã bỏ lưu bài viết.',
-            ])
+                'success' => $res['ok'],
+                'saved' => $res['saved'],
+                'saves_count' => $res['saves_count'],
+                'throttled' => $res['throttled'],
+                'message' => $res['message'] ?? ($res['saved'] ? 'Đã lưu bài viết.' : 'Đã bỏ lưu bài viết.'),
+            ], $res['ok'] ? 200 : 429)
             ->header('X-Robots-Tag', 'noindex, nofollow');
     }
 
     /**
-     * Ghi nhận lượt chia sẻ (chống bơm số ảo trong cửa sổ 10 phút / người / kênh).
+     * Ghi nhận lượt chia sẻ (đệm Cache 15 phút — spam liên tục không bao giờ ghi chạm DB!).
      */
     public function recordShare(Request $request, string $uuid): JsonResponse
     {
@@ -933,40 +1026,26 @@ class CommunityController extends Controller
             $channel = 'copy_link';
         }
 
-        $recentSame = CommunityPostShare::query()
-            ->where('post_id', $post->id)
-            ->where('viewer_hash', $viewerInfo['viewer_hash'])
-            ->where('channel', $channel)
-            ->where('created_at', '>=', now()->subMinutes(10))
-            ->exists();
+        $res = $this->shield->recordShareShielded($post, $viewerInfo['viewer_hash'], $viewerInfo['user_id'], $channel);
 
-        if (! $recentSame) {
-            CommunityPostShare::create([
-                'post_id' => $post->id,
-                'user_id' => $viewerInfo['user_id'],
-                'viewer_hash' => $viewerInfo['viewer_hash'],
-                'channel' => $channel,
+        if ($res['db_written']) {
+            $this->intelligence->recordStealthBehavior($viewerInfo['viewer_hash'], $viewerInfo['user_id'], 'share', [
+                'category' => $post->category,
+                'province_code' => $post->province_code,
             ]);
-            CommunityPost::query()->whereKey($post->id)->increment('shares_count');
-            $post->refresh();
         }
-
-        $this->intelligence->recordStealthBehavior($viewerInfo['viewer_hash'], $viewerInfo['user_id'], 'share', [
-            'category' => $post->category,
-            'province_code' => $post->province_code,
-        ]);
 
         return response()
             ->json([
                 'success' => true,
-                'shares_count' => (int) $post->shares_count,
+                'shares_count' => $res['shares_count'],
                 'share_url' => route('community.show', $post->slug),
             ])
             ->header('X-Robots-Tag', 'noindex, nofollow');
     }
 
     /**
-     * Báo cáo vi phạm bài viết hoặc bình luận để Quản trị viên xử lý.
+     * Báo cáo vi phạm bài viết hoặc bình luận.
      */
     public function storeReport(StoreCommunityReportRequest $request, string $uuid): JsonResponse
     {
@@ -1009,7 +1088,6 @@ class CommunityController extends Controller
             'status' => CommunityPostReport::STATUS_PENDING,
         ]);
 
-        // Cơ chế tự vệ cộng đồng: nếu >= 5 người dùng khác nhau báo cáo cùng 1 bài -> tự tạm ẩn chờ Admin kiểm tra
         $distinctReporters = CommunityPostReport::query()
             ->where('post_id', $post->id)
             ->where('status', CommunityPostReport::STATUS_PENDING)
@@ -1032,14 +1110,17 @@ class CommunityController extends Controller
     }
 
     /**
-     * Lưu lựa chọn khu vực / GPS của người xem để tối ưu bảng tin theo khoảng cách.
+     * Lưu lựa chọn khu vực / GPS của người xem.
      */
     public function updateLocation(Request $request): JsonResponse
     {
-        $provinceCodes = array_keys(config('community.provinces', []));
+        $provinceCodes = array_merge(
+            array_keys(config('community.provinces', [])),
+            array_keys(config('community.legacy_province_map', []))
+        );
         $validated = $request->validate([
             'province_code' => ['nullable', 'string', function (string $attr, mixed $value, \Closure $fail) use ($provinceCodes): void {
-                if ($value !== null && $value !== '' && ! in_array((string) $value, $provinceCodes, true)) {
+                if ($value !== null && $value !== '' && ! in_array(strtolower((string) $value), $provinceCodes, true)) {
                     $fail('Tỉnh/Thành phố không hợp lệ.');
                 }
             }],
@@ -1089,18 +1170,32 @@ class CommunityController extends Controller
     }
 
     /**
-     * Polling trạng thái thanh toán 299k cho trang checkout đối tác.
+     * Polling trạng thái thanh toán (hỗ trợ cả CMSB* 299k/tháng và CMPT* 10k/20k).
      */
     public function paymentStatus(Request $request, string $orderCode): JsonResponse
     {
         $user = $request->user();
         abort_unless($user instanceof User, 401);
 
-        $post = CommunityPost::query()
-            ->where('payment_order_code', strtoupper(trim($orderCode)))
-            ->firstOrFail();
-
+        $code = strtoupper(trim($orderCode));
         $token = (string) ($request->header('X-Checkout-Token') ?: $request->query('token', ''));
+        $subPrefix = strtoupper((string) config('community.subscription_order_prefix', 'CMSB'));
+
+        if (str_starts_with($code, $subPrefix)) {
+            $sub = CommunityPartnerSubscription::query()->where('order_code', $code)->firstOrFail();
+            abort_unless(($user->id === $sub->user_id || $user->isAdmin()) && ($user->isAdmin() || $sub->hasValidCheckoutToken($token)), 403);
+
+            return response()->json([
+                'success' => true,
+                'order_code' => $sub->order_code,
+                'payment_status' => $sub->payment_status,
+                'is_paid' => $sub->isPaid(),
+                'success_url' => route('community.index'),
+                'last_check_message' => $sub->last_sepay_check_message,
+            ])->header('X-Robots-Tag', 'noindex, nofollow')->header('Cache-Control', 'no-store, private');
+        }
+
+        $post = CommunityPost::query()->where('payment_order_code', $code)->firstOrFail();
         abort_unless($user->can('viewCheckout', $post) && ($user->isAdmin() || $post->hasValidCheckoutToken($token)), 403);
 
         return response()
@@ -1110,7 +1205,7 @@ class CommunityController extends Controller
                 'payment_status' => $post->payment_status,
                 'post_status' => $post->status,
                 'is_paid' => $post->isPaid(),
-                'post_url' => route('community.show', $post->slug),
+                'success_url' => route('community.show', $post->slug),
                 'last_check_message' => $post->last_sepay_check_message,
             ])
             ->header('X-Robots-Tag', 'noindex, nofollow')
@@ -1118,29 +1213,68 @@ class CommunityController extends Controller
     }
 
     /**
-     * Đối tác bấm "Tôi đã chuyển khoản — Kiểm tra với SePay" (có cooldown 8s bảo vệ rate-limit SePay).
+     * Đối soát trực tiếp với SePay API (cả CMSB* và CMPT*, cooldown 8 giây).
      */
     public function verifyPayment(Request $request, string $orderCode): JsonResponse
     {
         $user = $request->user();
         abort_unless($user instanceof User, 401);
 
-        $post = CommunityPost::query()
-            ->where('payment_order_code', strtoupper(trim($orderCode)))
-            ->firstOrFail();
-
+        $code = strtoupper(trim($orderCode));
         $token = (string) ($request->header('X-Checkout-Token') ?: $request->input('checkout_token', ''));
-        abort_unless($user->can('viewCheckout', $post) && ($user->isAdmin() || $post->hasValidCheckoutToken($token)), 403);
+        $subPrefix = strtoupper((string) config('community.subscription_order_prefix', 'CMSB'));
 
-        if ($post->last_sepay_check_at !== null && $post->last_sepay_check_at->diffInSeconds(now()) < self::VERIFY_COOLDOWN_SECONDS) {
+        if (str_starts_with($code, $subPrefix)) {
+            $sub = CommunityPartnerSubscription::query()->where('order_code', $code)->firstOrFail();
+            abort_unless(($user->id === $sub->user_id || $user->isAdmin()) && ($user->isAdmin() || $sub->hasValidCheckoutToken($token)), 403);
+
+            if ($sub->isPaid()) {
+                return response()->json(['success' => true, 'is_paid' => true, 'message' => 'Gói Đối tác đã kích hoạt!', 'success_url' => route('community.index')])
+                    ->header('X-Robots-Tag', 'noindex, nofollow');
+            }
+            if ($sub->last_sepay_check_at !== null && $sub->last_sepay_check_at->diffInSeconds(now()) < self::VERIFY_COOLDOWN_SECONDS) {
+                return response()->json(['success' => false, 'is_paid' => false, 'message' => 'Vui lòng chờ vài giây trước khi kiểm tra lại.'], 429)
+                    ->header('X-Robots-Tag', 'noindex, nofollow');
+            }
+
+            $res = $this->payments->reconcileOrderCodeWithSepay(
+                $sub->order_code,
+                (int) $sub->amount_vnd,
+                $sub->created_at ? $sub->created_at->copy()->subDay() : now()->subDays(2),
+                $user,
+                'partner_sub'
+            );
+            $sub->forceFill(['last_sepay_check_at' => now(), 'last_sepay_check_message' => mb_substr($res['message'], 0, 185, 'UTF-8')])->save();
+
             return response()->json([
-                'success' => false,
-                'is_paid' => $post->isPaid(),
-                'message' => 'Vui lòng chờ vài giây trước khi bấm kiểm tra lại.',
-            ], 429)->header('X-Robots-Tag', 'noindex, nofollow');
+                'success' => $res['ok'],
+                'is_paid' => $res['is_paid'],
+                'status' => $res['status'],
+                'message' => $res['message'],
+                'success_url' => route('community.index'),
+            ], $res['http_status'])->header('X-Robots-Tag', 'noindex, nofollow')->header('Cache-Control', 'no-store, private');
         }
 
-        $res = $this->payments->reconcileWithSepay($post, $user, 'partner');
+        $post = CommunityPost::query()->where('payment_order_code', $code)->firstOrFail();
+        abort_unless($user->can('viewCheckout', $post) && ($user->isAdmin() || $post->hasValidCheckoutToken($token)), 403);
+
+        if ($post->isPaid()) {
+            return response()->json(['success' => true, 'is_paid' => true, 'message' => 'Tin đã được xuất bản!', 'success_url' => route('community.show', $post->slug)])
+                ->header('X-Robots-Tag', 'noindex, nofollow');
+        }
+        if ($post->last_sepay_check_at !== null && $post->last_sepay_check_at->diffInSeconds(now()) < self::VERIFY_COOLDOWN_SECONDS) {
+            return response()->json(['success' => false, 'is_paid' => false, 'message' => 'Vui lòng chờ vài giây trước khi kiểm tra lại.'], 429)
+                ->header('X-Robots-Tag', 'noindex, nofollow');
+        }
+
+        $res = $this->payments->reconcileOrderCodeWithSepay(
+            $post->payment_order_code,
+            (int) $post->fee_amount,
+            $post->created_at ? $post->created_at->copy()->subDay() : now()->subDays(2),
+            $user,
+            'single_post'
+        );
+        $post->forceFill(['last_sepay_check_at' => now(), 'last_sepay_check_message' => mb_substr($res['message'], 0, 185, 'UTF-8')])->save();
 
         return response()
             ->json([
@@ -1148,7 +1282,7 @@ class CommunityController extends Controller
                 'is_paid' => $res['is_paid'],
                 'status' => $res['status'],
                 'message' => $res['message'],
-                'post_url' => route('community.show', $post->slug),
+                'success_url' => route('community.show', $post->slug),
             ], $res['http_status'])
             ->header('X-Robots-Tag', 'noindex, nofollow')
             ->header('Cache-Control', 'no-store, private');
@@ -1224,38 +1358,31 @@ class CommunityController extends Controller
     }
 
     /**
-     * FAQ chuẩn ngữ nghĩa hiển thị trên trang /community và khớp 100% với JSON-LD FAQPage.
-     *
      * @return list<array{question: string, answer: string}>
      */
     protected function buildFaqItems(): array
     {
-        $feeFmt = number_format((int) config('community.post_fee_vnd', 299000), 0, ',', '.').'đ';
-        $days = (int) config('community.post_duration_days', 30);
-
         return [
             [
-                'question' => 'Ai được phép đăng bài tìm người bê tráp, thuê rạp cưới, bát đũa trên Cộng đồng Mây Hẹn?',
-                'answer' => "Chỉ tài khoản Đối tác hợp tác đã được kích hoạt tại Mây Hẹn mới có quyền tạo bài đăng dịch vụ hoặc tuyển dụng (tìm đội bê tráp, cho thuê bát đũa, rạp cưới, trang trí gia tiên, chụp ảnh, MC, xe hoa...) với mức phí {$feeFmt}/bài hiển thị {$days} ngày.",
+                'question' => 'Gói Đối tác 299.000đ/tháng khác gì với đăng bài lẻ 10.000đ và 20.000đ?',
+                'answer' => 'Gói Đối tác 299.000đ/tháng cho phép đăng không giới hạn số lượng bài trong 30 ngày (kèm 1 liên kết website an toàn, huy hiệu Đối tác xác thực và ưu tiên khu vực). Tài khoản miễn phí có thể chọn đăng lẻ trực tiếp 10.000đ/bài (không kèm link web khác) hoặc 20.000đ/bài (kèm tối đa 1 link web an toàn).',
             ],
             [
-                'question' => 'Tài khoản thành viên thường có sử dụng được Cộng đồng Cưới Hỏi Mây Hẹn không?',
-                'answer' => 'Hoàn toàn được và hoàn toàn miễn phí. Mọi thành viên có thể tìm kiếm dịch vụ cưới gần khu vực, thả cảm xúc, bình luận trao đổi trực tiếp với đối tác, lưu bài quan tâm và chia sẻ cho bạn bè hoặc gia đình.',
+                'question' => 'Tài khoản gói Plus và gói Pro của Mây Hẹn có được đăng bài miễn phí không?',
+                'answer' => 'Có. Tài khoản đang dùng gói Plus được tặng 5 bài/tháng và gói Pro được tặng 20 bài/tháng; tất cả đều được gắn tối đa 1 liên kết website hợp lệ mà không cần trả thêm phí.',
             ],
             [
-                'question' => 'Bài đăng trả phí 299.000đ của Đối tác được phân phối như thế nào để luôn có người thấy?',
-                'answer' => 'Mỗi tin đăng sau khi xác nhận thanh toán tự động qua SePay VietQR sẽ xuất bản ngay, được gắn ưu tiên nổi bật những ngày đầu, phân phối theo đúng tỉnh/thành và bán kính khoảng cách địa lý tới người dùng quan tâm và hạn chế lặp tin cũ dưới 10%.',
+                'question' => 'Thành viên không đăng bài có thể tương tác trên Cộng đồng Cưới Hỏi không?',
+                'answer' => 'Hoàn toàn miễn phí. Mọi tài khoản đều có thể tìm kiếm đội bê tráp, nhà rạp, bát đũa gần khu vực, thả cảm xúc, bình luận hỏi lịch/báo giá, lưu tin quan tâm và chia sẻ cho người thân.',
             ],
             [
-                'question' => 'Làm sao để đăng ký trở thành Đối tác Mây Hẹn và bắt đầu đăng bài?',
-                'answer' => 'Bạn chỉ cần nhấn nút Đăng ký Đối tác ngay trên trang Cộng đồng, điền thông tin đơn vị cưới hỏi hoặc đội dịch vụ của mình. Sau khi hồ sơ kích hoạt, bạn có thể tạo tin đăng, tải tối đa 6 ảnh thực tế và thanh toán quét mã VietQR chỉ trong 1 phút.',
+                'question' => 'Hệ thống hiển thị bài viết theo khu vực và chống trùng lặp như thế nào?',
+                'answer' => 'Bảng tin ưu tiên bài mới theo đúng 34 tỉnh/thành mới và khoảng cách địa lý thực tế, bảo đảm mọi tin mới đều có lượt tiếp cận đầu tiên và giữ tỷ lệ xem lại bài cũ dưới 10%.',
             ],
         ];
     }
 
     /**
-     * Xây dựng JSON-LD @graph chuẩn Google Search Central cho trang chủ /community duy nhất được index.
-     *
      * @param  array<int, array<string, mixed>>  $posts
      * @param  list<array{question: string, answer: string}>  $faqItems
      * @return array<string, mixed>
@@ -1296,7 +1423,7 @@ class CommunityController extends Controller
                     '@id' => $communityUrl.'#webpage',
                     'url' => $communityUrl,
                     'name' => 'Cộng Đồng Đối Tác Cưới Hỏi — Tìm Người Bê Tráp, Thuê Rạp Cưới, Bát Đũa | '.$brandName,
-                    'description' => 'Kết nối đối tác cưới hỏi toàn quốc theo khu vực gần bạn: tìm người bê tráp, thuê rạp cưới, bàn ghế bát đũa, trang trí gia tiên, chụp ảnh, MC và dịch vụ tiệc cưới uy tín.',
+                    'description' => 'Cộng đồng kết nối đối tác cưới hỏi 34 tỉnh thành Việt Nam: tìm người bê tráp, thuê rạp cưới, bát đũa, trang trí gia tiên, chụp ảnh, MC và dịch vụ tiệc cưới gần bạn.',
                     'inLanguage' => 'vi-VN',
                     'isPartOf' => [
                         '@type' => 'WebSite',
@@ -1304,29 +1431,15 @@ class CommunityController extends Controller
                         'name' => $brandName,
                         'url' => $siteUrl,
                     ],
-                    'breadcrumb' => [
-                        '@id' => $communityUrl.'#breadcrumb',
-                    ],
-                    'mainEntity' => [
-                        '@id' => $communityUrl.'#itemlist',
-                    ],
+                    'breadcrumb' => ['@id' => $communityUrl.'#breadcrumb'],
+                    'mainEntity' => ['@id' => $communityUrl.'#itemlist'],
                 ],
                 [
                     '@type' => 'BreadcrumbList',
                     '@id' => $communityUrl.'#breadcrumb',
                     'itemListElement' => [
-                        [
-                            '@type' => 'ListItem',
-                            'position' => 1,
-                            'name' => 'Trang chủ',
-                            'item' => route('home'),
-                        ],
-                        [
-                            '@type' => 'ListItem',
-                            'position' => 2,
-                            'name' => 'Cộng Đồng Đối Tác Cưới Hỏi',
-                            'item' => $communityUrl,
-                        ],
+                        ['@type' => 'ListItem', 'position' => 1, 'name' => 'Trang chủ', 'item' => route('home')],
+                        ['@type' => 'ListItem', 'position' => 2, 'name' => 'Cộng Đồng Đối Tác Cưới Hỏi', 'item' => $communityUrl],
                     ],
                 ],
                 [

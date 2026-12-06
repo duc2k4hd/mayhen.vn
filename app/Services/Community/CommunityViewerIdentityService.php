@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Str;
 
 /**
- * Định danh ẩn danh an toàn (HMAC SHA-256) và xử lý tọa độ địa lý 63 tỉnh thành Việt Nam.
+ * Định danh ẩn danh an toàn (HMAC SHA-256) và xử lý tọa độ địa lý 34 tỉnh/thành Việt Nam (sau sáp nhập 2025, tương thích ngược tên cũ).
  */
 class CommunityViewerIdentityService
 {
@@ -111,7 +111,7 @@ class CommunityViewerIdentityService
 
         $signal->forceFill([
             'user_id' => $userId ?? $signal->user_id,
-            'province_code' => $resolvedProvince !== null ? $provinceCode : ($provinceCode === '' ? null : ($provinceCode ?? $signal->province_code)),
+            'province_code' => $resolvedProvince !== null ? $resolvedProvince['code'] : ($provinceCode === '' ? null : ($this->normalizeProvinceCode($provinceCode) ?? $signal->province_code)),
             'latitude' => $latitude,
             'longitude' => $longitude,
             'radius_km' => $radiusKm !== null ? max(5, min(500, $radiusKm)) : $signal->radius_km,
@@ -122,9 +122,9 @@ class CommunityViewerIdentityService
     }
 
     /**
-     * @return array{code: string, name: string, region: string, lat: float, lng: float, popular?: bool, aliases?: list<string>}|null
+     * Chuẩn hóa mã tỉnh/thành (tự động chuyển đổi mã tỉnh cũ trước sáp nhập 12/6/2025 sang đúng 1 trong 34 đơn vị mới).
      */
-    public function findProvince(?string $code): ?array
+    public function normalizeProvinceCode(?string $code): ?string
     {
         if (! is_string($code) || trim($code) === '') {
             return null;
@@ -132,11 +132,34 @@ class CommunityViewerIdentityService
 
         $clean = strtolower(trim($code));
         $provinces = config('community.provinces', []);
-        if (! isset($provinces[$clean]) || ! is_array($provinces[$clean])) {
+        if (isset($provinces[$clean]) && is_array($provinces[$clean])) {
+            return $clean;
+        }
+
+        $legacyMap = config('community.legacy_province_map', []);
+        if (isset($legacyMap[$clean]) && is_string($legacyMap[$clean]) && isset($provinces[$legacyMap[$clean]])) {
+            return $legacyMap[$clean];
+        }
+
+        return null;
+    }
+
+    /**
+     * @return array{code: string, name: string, region: string, lat: float, lng: float, popular?: bool, merged_from?: list<string>, aliases?: list<string>}|null
+     */
+    public function findProvince(?string $code): ?array
+    {
+        $canonical = $this->normalizeProvinceCode($code);
+        if ($canonical === null) {
             return null;
         }
 
-        return array_merge(['code' => $clean], $provinces[$clean]);
+        $provinces = config('community.provinces', []);
+        if (! isset($provinces[$canonical]) || ! is_array($provinces[$canonical])) {
+            return null;
+        }
+
+        return array_merge(['code' => $canonical], $provinces[$canonical]);
     }
 
     /**

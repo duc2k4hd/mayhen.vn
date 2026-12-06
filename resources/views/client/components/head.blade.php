@@ -89,6 +89,7 @@
         'tai-khoan*',
         'community/cua-toi*',
         'community/da-luu*',
+        'community/goi-doi-tac*',
         'community/thanh-toan*',
         'community/feed*',
         'community/posts*',

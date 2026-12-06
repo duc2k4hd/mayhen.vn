@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\CommunityPartnerSubscription;
 use App\Models\CommunityPost;
 use App\Models\CommunityPostReport;
 use App\Services\Admin\AdminSidebarBadgeService;
@@ -60,10 +61,14 @@ class AdminCommunityController extends Controller
             ->limit(30)
             ->get();
 
+        $postRevenue = (int) CommunityPost::query()->where('payment_status', CommunityPost::PAY_PAID)->sum('fee_amount');
+        $subRevenue = (int) CommunityPartnerSubscription::query()->where('payment_status', CommunityPartnerSubscription::PAY_PAID)->sum('amount_vnd');
+
         $kpis = [
             'published' => CommunityPost::query()->where('status', CommunityPost::STATUS_PUBLISHED)->count(),
             'pending_payment' => CommunityPost::query()->where('status', CommunityPost::STATUS_PENDING_PAYMENT)->count(),
-            'paid_revenue' => (int) CommunityPost::query()->where('payment_status', CommunityPost::PAY_PAID)->sum('fee_amount'),
+            'paid_revenue' => $postRevenue + $subRevenue,
+            'active_partner_subs' => CommunityPartnerSubscription::query()->currentlyActive()->count(),
             'pending_reports' => CommunityPostReport::query()->where('status', CommunityPostReport::STATUS_PENDING)->count(),
             'high_risk' => CommunityPost::query()->where('risk_score', '>=', 50)->count(),
         ];
@@ -91,7 +96,9 @@ class AdminCommunityController extends Controller
         ]);
 
         if ($validated['status'] === CommunityPost::STATUS_PUBLISHED && ! $post->isPaid()) {
-            return back()->with('error', 'Bài đăng chưa thanh toán 299.000đ. Hãy xác nhận thanh toán trước khi xuất bản.');
+            $feeFmt = number_format((int) $post->fee_amount, 0, ',', '.').'đ';
+
+            return back()->with('error', "Bài đăng chưa thanh toán {$feeFmt}. Hãy xác nhận thanh toán trước khi xuất bản.");
         }
 
         $post->forceFill([
@@ -139,11 +146,12 @@ class AdminCommunityController extends Controller
         $admin = $request->user();
         abort_if($admin === null, 401);
 
-        $note = trim((string) $request->input('note', 'Admin xác nhận chuyển khoản thủ công 299.000đ'));
+        $feeFmt = number_format((int) $post->fee_amount, 0, ',', '.').'đ';
+        $note = trim((string) $request->input('note', "Admin xác nhận chuyển khoản thủ công {$feeFmt}"));
         $this->payments->adminApprovePayment($post, $admin, $note);
         AdminSidebarBadgeService::clearCache();
 
-        return back()->with('success', "Đã xác nhận thanh toán 299.000đ và xuất bản tin #{$post->payment_order_code}.");
+        return back()->with('success', "Đã xác nhận thanh toán {$feeFmt} và xuất bản tin #{$post->payment_order_code}.");
     }
 
     public function handleReport(Request $request, int $reportId): RedirectResponse

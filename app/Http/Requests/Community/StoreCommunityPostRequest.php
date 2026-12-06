@@ -18,6 +18,18 @@ class StoreCommunityPostRequest extends FormRequest
         return $user !== null && $user->can('create', CommunityPost::class);
     }
 
+    protected function prepareForValidation(): void
+    {
+        $rawProvince = $this->input('province_code');
+        if (is_string($rawProvince) && trim($rawProvince) !== '') {
+            $clean = strtolower(trim($rawProvince));
+            $legacyMap = config('community.legacy_province_map', []);
+            if (isset($legacyMap[$clean])) {
+                $this->merge(['province_code' => $legacyMap[$clean]]);
+            }
+        }
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -46,6 +58,8 @@ class StoreCommunityPostRequest extends FormRequest
             'contact_phone' => ['nullable', 'string', 'max:24', 'regex:/^[0-9+\-\s().]{8,24}$/'],
             'contact_zalo' => ['nullable', 'string', 'max:60'],
             'contact_visible' => ['nullable', 'boolean'],
+            'external_url' => ['nullable', 'string', 'max:350'],
+            'single_package' => ['nullable', 'string', Rule::in([CommunityPost::TIER_SINGLE_10K, CommunityPost::TIER_SINGLE_20K])],
             'is_urgent' => ['nullable', 'boolean'],
             'images' => ['nullable', 'array', 'max:'.$maxImages],
             'images.*' => ['file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:'.$maxKb],
