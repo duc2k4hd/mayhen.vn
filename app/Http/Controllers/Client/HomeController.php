@@ -161,14 +161,15 @@ class HomeController extends Controller
         // 6. Tối ưu cho khách vãng lai: ETag & HTTP 304 Not Modified + Full-Page HTML Cache (chỉ áp dụng ngoài local/testing)
         $isLocalOrTesting = app()->environment(['local', 'testing']);
 
-        $etag = '"mayhen_home_v3_'.md5(
+        $etag = '"mayhen_home_v4_'.md5(
             $request->getSchemeAndHttpHost().'_'.
             $featuredTemplates->pluck('id')->join(',').'_'.
             $galleryTemplates->count().'_'.
             $featuredReviews->pluck('id')->join(',').'_'.
             $heroBannerUrl.'_'.
             $heroBannerMobileUrl.'_'.
-            PlatformSetting::getBrandName()
+            PlatformSetting::getBrandName().'_'.
+            client_chrome_etag_salt()
         ).'"';
 
         if (! $isLocalOrTesting && $request->header('If-None-Match') === $etag) {

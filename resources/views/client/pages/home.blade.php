@@ -162,9 +162,13 @@
 @endpush
 
 @push('styles')
-    <link rel="stylesheet" href="{{ asset_v('assets/client/css/pages/home.css') }}">
+    <style id="mayhen-home-critical-css">{!! inline_core_css(['assets/client/css/pages/home-critical.css']) !!}</style>
+    <link rel="stylesheet" href="{{ asset_v('assets/client/css/pages/home.css') }}" media="print" onload="this.media='all'">
     <link rel="stylesheet" href="{{ asset_v('assets/client/css/pages/templates.css') }}" media="print" onload="this.media='all'">
-    <noscript><link rel="stylesheet" href="{{ asset_v('assets/client/css/pages/templates.css') }}"></noscript>
+    <noscript>
+        <link rel="stylesheet" href="{{ asset_v('assets/client/css/pages/home.css') }}">
+        <link rel="stylesheet" href="{{ asset_v('assets/client/css/pages/templates.css') }}">
+    </noscript>
 @endpush
 
 @section('content')
@@ -315,7 +319,7 @@
                                             : route('templates.asset', ['slug' => 'hanh-phuc-mang-ten-chung-minh', 'path' => 'hero-couple.webp']);
                                     @endphp
                                     <div class="mayhen_home_mockup_arch_frame">
-                                        <img src="{{ $heroCenterImg }}" alt="Ảnh cưới Lễ Thành Hôn" class="mayhen_home_mockup_arch_img" width="294" height="441" loading="eager" decoding="async" fetchpriority="high">
+                                        <img src="{{ $heroCenterImg }}" alt="Ảnh cưới Lễ Thành Hôn" class="mayhen_home_mockup_arch_img" width="294" height="441" loading="eager" decoding="async">
                                     </div>
 
                                     <!-- Ribbon Title -->
@@ -383,7 +387,7 @@
 
                                     <!-- Scalloped Photo Frame -->
                                     <div class="mayhen_home_mockup_scallop_frame">
-                                        <img src="{{ $heroRightImg }}" alt="Ảnh cưới Tiệc Cưới Thân Mật" class="mayhen_home_mockup_scallop_img" width="221" height="331" loading="eager" decoding="async">
+                                        <img src="{{ $heroRightImg }}" alt="Ảnh cưới Tiệc Cưới Thân Mật" class="mayhen_home_mockup_scallop_img" width="221" height="331" loading="eager" decoding="async" fetchpriority="low">
                                     </div>
 
                                     <!-- Double-Bordered Info Box -->
@@ -432,9 +436,17 @@
             <!-- Left Vignette: Polaroid, Vintage Wax Envelope & Editorial Quote (Fills Box 1) -->
             <div class="mayhen_home_showcase_vignette is-left">
                 <!-- Layer 1: Polaroid Frame -->
+                @php
+                    $vignetteLeftImg = file_exists(public_path('assets/client/images/vignette-left.webp'))
+                        ? asset_v('assets/client/images/vignette-left.webp')
+                        : route('templates.asset', ['slug' => 'ngay-tinh-yeu-dom-hoa', 'path' => 'images/hero-couple.webp']);
+                    $vignetteRightImg = file_exists(public_path('assets/client/images/vignette-right.webp'))
+                        ? asset_v('assets/client/images/vignette-right.webp')
+                        : route('templates.asset', ['slug' => 'tron-kiep-nay-ben-nhau', 'path' => 'images/hero-couple.webp']);
+                @endphp
                 <div class="mayhen_home_showcase_vignette_card is-polaroid">
                     <div class="mayhen_home_showcase_vignette_img_box">
-                        <img src="{{ route('templates.asset', ['slug' => 'ngay-tinh-yeu-dom-hoa', 'path' => 'images/hero-couple.webp']) }}" alt="Khoảnh khắc hoa cưới" loading="lazy">
+                        <img src="{{ $vignetteLeftImg }}" alt="Khoảnh khắc hoa cưới" width="180" height="220" loading="lazy" decoding="async" fetchpriority="low">
                     </div>
                     <div class="mayhen_home_showcase_vignette_polaroid_footer">
                         <span>Forever & Always • 2026</span>
@@ -476,7 +488,7 @@
                 <!-- Layer 1: French Arch Frame -->
                 <div class="mayhen_home_showcase_vignette_card is-arch">
                     <div class="mayhen_home_showcase_vignette_img_box">
-                        <img src="{{ route('templates.asset', ['slug' => 'tron-kiep-nay-ben-nhau', 'path' => 'images/hero-couple.webp']) }}" alt="Nhẫn cưới và lời hẹn ước" loading="lazy">
+                        <img src="{{ $vignetteRightImg }}" alt="Nhẫn cưới và lời hẹn ước" width="180" height="220" loading="lazy" decoding="async" fetchpriority="low">
                     </div>
                     <span class="mayhen_home_showcase_vignette_arch_bezel"></span>
                 </div>
@@ -693,24 +705,26 @@
                                         <span class="mayhen_home_showcase_card_badge">{{ $tpl['badge'] }}</span>
                                     </div>
 
-                                    <!-- Card Media: Hiển thị luôn ảnh full-page preview với loading lazy cho các thẻ ngoài màn hình -->
+                                    <!-- Card Media: Hiển thị tức thì ảnh thumbnail nhẹ, tự nâng cấp sang full-page preview khi cuộn tới showcase hoặc rê chuột -->
                                     @php
                                         $fullPageImg = $tpl['full_page_preview'] ?? $tpl['image'];
-                                        $initialPanY = ($tpl['slug'] === 'luu-but-ngay-chung-doi') ? '-9370px' : '-400px';
+                                        $thumbImg = ! empty($tpl['image']) ? $tpl['image'] : $fullPageImg;
+                                        $needsFullUpgrade = ! empty($fullPageImg) && $fullPageImg !== $thumbImg;
                                         $initialPanDur = ($tpl['slug'] === 'luu-but-ngay-chung-doi') ? '55s' : '18s';
                                     @endphp
                                     <div class="mayhen_home_showcase_card_media">
-                                        <div class="mayhen_home_showcase_pan_wrap hover-pan" data-mayhen-pan-wrap style="--pan-y: {{ $initialPanY }}; --pan-dur: {{ $initialPanDur }};">
-                                            @if (!empty($fullPageImg))
-                                                <img src="{{ $fullPageImg }}"
+                                        <div class="mayhen_home_showcase_pan_wrap hover-pan" data-mayhen-pan-wrap style="--pan-y: 0px; --pan-dur: {{ $initialPanDur }};">
+                                            @if (!empty($thumbImg))
+                                                <img src="{{ $thumbImg }}"
+                                                     @if($needsFullUpgrade) data-full-src="{{ $fullPageImg }}" @endif
                                                      alt="{{ $tpl['name'] }}"
                                                      class="mayhen_home_showcase_pan_img"
-                                                     style="--pan-y: {{ $initialPanY }}; --pan-dur: {{ $initialPanDur }};"
+                                                     style="--pan-y: 0px; --pan-dur: {{ $initialPanDur }};"
                                                      width="334"
                                                      height="500"
-                                                     loading="{{ $index === 0 ? 'eager' : 'lazy' }}"
+                                                     loading="lazy"
                                                      decoding="async"
-                                                     fetchpriority="{{ $index === 0 ? 'high' : 'low' }}">
+                                                     fetchpriority="low">
                                             @endif
                                         </div>
                                     </div>
@@ -801,7 +815,8 @@
                     @foreach (($gridTemplates ?? $galleryTemplates) as $tpl)
                         @php
                             $fullPageImg = $tpl->full_page_preview ?? $tpl->thumbnail_url;
-                            $initialPanY = ($tpl->slug === 'luu-but-ngay-chung-doi') ? '-9370px' : '-500px';
+                            $thumbImg = ! empty($tpl->thumbnail_url) ? $tpl->thumbnail_url : $fullPageImg;
+                            $needsFullUpgrade = ! empty($fullPageImg) && $fullPageImg !== $thumbImg;
                             $initialPanDur = ($tpl->slug === 'luu-but-ngay-chung-doi') ? '55s' : '18s';
                         @endphp
                         <article class="mayhen_home_template_card"
@@ -816,14 +831,16 @@
                                  title="Bấm để xem thử trực tiếp mẫu thiệp {{ $tpl->name }}">
                                 <div class="mayhen_home_showcase_pan_wrap hover-pan"
                                      data-mayhen-pan-wrap
-                                     style="--pan-y: {{ $initialPanY }}; --pan-dur: {{ $initialPanDur }};">
-                                    <img src="{{ $fullPageImg }}"
+                                     style="--pan-y: 0px; --pan-dur: {{ $initialPanDur }};">
+                                    <img src="{{ $thumbImg }}"
+                                         @if($needsFullUpgrade) data-full-src="{{ $fullPageImg }}" @endif
                                          alt="Mẫu thiệp cưới đẹp {{ $tpl->name }}"
                                          class="mayhen_home_showcase_pan_img"
                                          width="334"
                                          height="500"
                                          loading="lazy"
-                                         decoding="async">
+                                         decoding="async"
+                                         fetchpriority="low">
                                 </div>
                                 <div class="mayhen_home_template_card_badge_group">
                                     <span class="mayhen_home_template_card_tier_badge {{ $tpl->tier_badge_class }}">
@@ -1223,7 +1240,7 @@
                                                 <span>Xem Ảnh Lớn</span>
                                                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
                                             </span>
-                                            <a href="{{ route('templates.show', $tpl->slug) }}" class="mayhen_home_gallery_btn_detail" onclick="event.stopPropagation();" title="Xem chi tiết mẫu thiệp này">
+                                            <a href="{{ route('templates.show', $tpl->slug) }}" class="mayhen_home_gallery_btn_detail" title="Xem chi tiết mẫu thiệp {{ $tpl->name }}" aria-label="Xem chi tiết mẫu thiệp {{ $tpl->name }}">
                                                 <span>Chi Tiết Mẫu</span>
                                                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
                                             </a>

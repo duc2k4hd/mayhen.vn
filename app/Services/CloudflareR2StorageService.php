@@ -230,6 +230,7 @@ class CloudflareR2StorageService
         $headers = [
             'host' => $host,
             'content-type' => $mimeType,
+            'cache-control' => 'public, max-age=31536000, immutable',
         ];
 
         $signedHeaders = $this->signV4('PUT', $uri, '', $headers, $content);

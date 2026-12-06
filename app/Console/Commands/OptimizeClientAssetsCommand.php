@@ -4,8 +4,10 @@ namespace App\Console\Commands;
 
 use App\Http\Controllers\Client\HomeController;
 use App\Models\InvitationTemplate;
+use App\Services\CloudflareR2StorageService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Http;
 
 class OptimizeClientAssetsCommand extends Command
 {
@@ -18,6 +20,7 @@ class OptimizeClientAssetsCommand extends Command
      */
     private const CSS_TARGETS = [
         'assets/client/css/pages/home.css',
+        'assets/client/css/pages/home-critical.css',
         'assets/client/css/pages/templates.css',
         'assets/client/css/components/footer.css',
         'assets/client/css/components/bottom-nav.css',
@@ -25,6 +28,7 @@ class OptimizeClientAssetsCommand extends Command
         'assets/client/css/components/atelier-loader.css',
         'assets/client/css/components/forms.css',
         'assets/client/css/components/seasonal-fall.css',
+        'assets/client/css/components/cookie-consent.css',
     ];
 
     /**
@@ -36,6 +40,7 @@ class OptimizeClientAssetsCommand extends Command
         'assets/client/js/components/seasonal-fall.js',
         'assets/client/js/components/header.js',
         'assets/client/js/components/atelier-loader.js',
+        'assets/client/js/components/cookie-consent.js',
         'assets/client/js/common/dom.js',
     ];
 
@@ -68,11 +73,13 @@ class OptimizeClientAssetsCommand extends Command
         }
 
         $imgOptimized = $this->optimizeHeroAndMockupImages();
+        $logoOptimized = $this->optimizeBrandLogoImages();
         $previewOptimized = $this->optimizeTemplateFullPagePreviews();
+        $r2PreviewOptimized = $this->optimizeRemoteR2PngPreviews();
 
         HomeController::clearMemoization();
 
-        $this->info("Đã rút gọn {$cssCount} tệp CSS, {$jsCount} tệp JS, tối ưu {$imgOptimized} ảnh Hero/mockup và {$previewOptimized} ảnh full-page preview.");
+        $this->info("Đã rút gọn {$cssCount} tệp CSS, {$jsCount} tệp JS, tối ưu {$imgOptimized} ảnh Hero/mockup, {$logoOptimized} logo WebP, {$previewOptimized} ảnh preview cục bộ và {$r2PreviewOptimized} ảnh PNG trên R2.");
 
         return self::SUCCESS;
     }
@@ -149,7 +156,7 @@ class OptimizeClientAssetsCommand extends Command
 
         $count = 0;
 
-        // 1. Nén các ảnh Hero Banner quá nặng (> 180 KB) trong storage/app/public/images/client/banners/
+        // 1. Nén các ảnh Hero Banner quá nặng trong storage/app/public/images/client/banners/
         $bannerDirs = array_unique(array_filter([
             storage_path('app/public/images/client/banners'),
             public_path('storage/images/client/banners'),
@@ -157,12 +164,13 @@ class OptimizeClientAssetsCommand extends Command
 
         foreach ($bannerDirs as $dir) {
             foreach (File::glob($dir.'/banner-home*.webp') as $file) {
-                if (filesize($file) <= 180 * 1024) {
+                $isMobile = str_contains(basename($file), 'mobile');
+                $sizeLimit = $isMobile ? 70 * 1024 : 120 * 1024;
+                if (filesize($file) <= $sizeLimit) {
                     continue;
                 }
-                $isMobile = str_contains(basename($file), 'mobile');
-                $maxWidth = $isMobile ? 750 : 1440;
-                $quality = $isMobile ? 74 : 78;
+                $maxWidth = $isMobile ? 640 : 1360;
+                $quality = $isMobile ? 72 : 75;
                 if ($this->resizeAndCompressWebp($file, $file, $maxWidth, $quality)) {
                     $count++;
                 }
@@ -183,12 +191,126 @@ class OptimizeClientAssetsCommand extends Command
                 'maxW' => 320,
                 'q' => 76,
             ],
+            [
+                'src' => resource_path('views/client/invitations/ngay-tinh-yeu-dom-hoa/assets/images/hero-couple.webp'),
+                'dst' => public_path('assets/client/images/vignette-left.webp'),
+                'maxW' => 260,
+                'q' => 74,
+            ],
+            [
+                'src' => resource_path('views/client/invitations/tron-kiep-nay-ben-nhau/assets/images/hero-couple.webp'),
+                'dst' => public_path('assets/client/images/vignette-right.webp'),
+                'maxW' => 260,
+                'q' => 74,
+            ],
         ];
 
         File::ensureDirectoryExists(public_path('assets/client/images'));
         foreach ($mockupTargets as $t) {
             if (is_file($t['src']) && $this->resizeAndCompressWebp($t['src'], $t['dst'], $t['maxW'], $t['q'])) {
                 $count++;
+            }
+        }
+
+        return $count;
+    }
+
+    /**
+     * Tạo bản WebP nhẹ (~4-6 KB) song song cho các logo PNG thương hiệu (mayhen-logo.png, brand-logo-*.png)
+     * để resolve_webp_asset() tự phục vụ siêu nhẹ trên header mà giữ nguyên fallback PNG.
+     */
+    private function optimizeBrandLogoImages(): int
+    {
+        if (! extension_loaded('gd') || ! function_exists('imagewebp')) {
+            return 0;
+        }
+
+        $dirs = array_unique(array_filter([
+            storage_path('app/public/images/client/business'),
+            public_path('storage/images/client/business'),
+        ], fn (string $d): bool => File::isDirectory($d)));
+
+        $count = 0;
+        foreach ($dirs as $dir) {
+            foreach (File::glob($dir.'/*logo*.png') as $pngFile) {
+                $webpFile = preg_replace('/\.png$/i', '.webp', $pngFile);
+                if (! is_string($webpFile)) {
+                    continue;
+                }
+                if (is_file($webpFile) && filemtime($webpFile) >= filemtime($pngFile)) {
+                    continue;
+                }
+                if ($this->convertImageToWebp($pngFile, $webpFile, 272, 82)) {
+                    $count++;
+                }
+            }
+        }
+
+        return $count;
+    }
+
+    /**
+     * Tự động nén các ảnh full_page_preview dạng PNG nặng (nhiều MB) đang nằm trên Cloudflare R2 (media.mayhen.vn)
+     * sang WebP 360px có Cache-Control 1 năm và cập nhật lại URL trong DB mẫu thiệp.
+     */
+    private function optimizeRemoteR2PngPreviews(): int
+    {
+        if (! extension_loaded('gd') || ! function_exists('imagewebp')) {
+            return 0;
+        }
+
+        /** @var CloudflareR2StorageService $r2 */
+        $r2 = app(CloudflareR2StorageService::class);
+        if (! $r2->isConfigured()) {
+            return 0;
+        }
+
+        $publicBase = rtrim((string) $r2->getPublicUrl(), '/');
+        if ($publicBase === '') {
+            return 0;
+        }
+
+        $count = 0;
+        $templates = InvitationTemplate::query()->where('is_active', true)->get();
+
+        foreach ($templates as $tpl) {
+            $cfg = is_array($tpl->default_config) ? $tpl->default_config : [];
+            $previewUrl = (string) ($cfg['full_page_preview'] ?? '');
+            if ($previewUrl === '' || ! str_starts_with($previewUrl, $publicBase.'/') || ! preg_match('/\.png$/i', $previewUrl)) {
+                continue;
+            }
+
+            try {
+                $response = Http::timeout(25)->get($previewUrl);
+                if (! $response->successful() || strlen($response->body()) < 400 * 1024) {
+                    continue;
+                }
+
+                $tmpPng = tempnam(sys_get_temp_dir(), 'mh_r2_png_');
+                $tmpWebp = tempnam(sys_get_temp_dir(), 'mh_r2_webp_');
+                if ($tmpPng === false || $tmpWebp === false) {
+                    continue;
+                }
+
+                file_put_contents($tmpPng, $response->body());
+                $converted = $this->convertImageToWebp($tmpPng, $tmpWebp, 360, 76);
+
+                if ($converted && is_file($tmpWebp) && filesize($tmpWebp) > 0) {
+                    $oldStoragePath = $r2->extractStoragePath($previewUrl);
+                    $newStoragePath = preg_replace('/\.png$/i', '.webp', $oldStoragePath);
+
+                    if (is_string($newStoragePath) && $newStoragePath !== '' && $r2->putObject($newStoragePath, (string) file_get_contents($tmpWebp), 'image/webp')) {
+                        $cfg['full_page_preview'] = $r2->url($newStoragePath);
+                        $tpl->default_config = $cfg;
+                        $tpl->save();
+                        $count++;
+                    }
+                }
+
+                @unlink($tmpPng);
+                @unlink($tmpWebp);
+            } catch (\Throwable) {
+                continue;
             }
         }
 
@@ -265,37 +387,17 @@ class OptimizeClientAssetsCommand extends Command
 
     private function convertImageToWebp(string $srcPath, string $dstPath, int $maxWidth, int $quality): bool
     {
-        $img = @imagecreatefrompng($srcPath);
-        if (! $img) {
-            return false;
-        }
-
-        $origW = imagesx($img);
-        $origH = imagesy($img);
-        if ($origW <= 0 || $origH <= 0) {
-            imagedestroy($img);
-
-            return false;
-        }
-
-        $targetW = min($origW, $maxWidth);
-        $targetH = (int) round($origH * ($targetW / $origW));
-
-        $canvas = imagecreatetruecolor($targetW, $targetH);
-        imagealphablending($canvas, false);
-        imagesavealpha($canvas, true);
-        imagecopyresampled($canvas, $img, 0, 0, 0, 0, $targetW, $targetH, $origW, $origH);
-
-        $ok = @imagewebp($canvas, $dstPath, $quality);
-        imagedestroy($canvas);
-        imagedestroy($img);
-
-        return (bool) $ok;
+        return $this->resizeAndCompressWebp($srcPath, $dstPath, $maxWidth, $quality);
     }
 
     private function resizeAndCompressWebp(string $srcPath, string $dstPath, int $maxWidth, int $quality): bool
     {
-        $img = @imagecreatefromwebp($srcPath);
+        $raw = @file_get_contents($srcPath);
+        if (! is_string($raw) || $raw === '') {
+            return false;
+        }
+
+        $img = @imagecreatefromstring($raw);
         if (! $img) {
             return false;
         }
@@ -314,6 +416,8 @@ class OptimizeClientAssetsCommand extends Command
         $canvas = imagecreatetruecolor($targetW, $targetH);
         imagealphablending($canvas, false);
         imagesavealpha($canvas, true);
+        $transparent = imagecolorallocatealpha($canvas, 0, 0, 0, 127);
+        imagefilledrectangle($canvas, 0, 0, $targetW, $targetH, $transparent);
         imagecopyresampled($canvas, $img, 0, 0, 0, 0, $targetW, $targetH, $origW, $origH);
 
         $ok = @imagewebp($canvas, $dstPath, $quality);

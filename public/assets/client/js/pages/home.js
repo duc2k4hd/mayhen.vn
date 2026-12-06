@@ -1,9 +1,19 @@
 /**
  * MAYHEN.VN — HOME PAGE INTERACTIVE CONTROLLER
- * Vanilla ES Module
+ * Self-contained Vanilla ES Module (triệt tiêu chuỗi import phụ gây trễ mạng)
  */
-import { $, on } from '../common/dom.js';
-import { showAtelierLoader, hideAtelierLoader } from '../components/atelier-loader.js';
+const $ = (selector, scope = document) => scope.querySelector(selector);
+const on = (el, event, handler, options = false) => {
+    if (el) el.addEventListener(event, handler, options);
+};
+
+let atelierLoaderModulePromise = null;
+function loadAtelierLoaderModule() {
+    if (!atelierLoaderModulePromise) {
+        atelierLoaderModulePromise = import('../components/atelier-loader.js').catch(() => null);
+    }
+    return atelierLoaderModulePromise;
+}
 
 document.addEventListener('DOMContentLoaded', () => {
     const previewStamp = $('.mayhen_home_card_envelope_stamp');
@@ -109,9 +119,27 @@ function initShowcaseCoverflow() {
     let autoplayTimer = null;
     let isPaused = false;
     let isTransitioning = false;
+    let showcaseInView = false;
+    let petalsBooted = false;
 
     // Check prefers-reduced-motion
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function upgradeShowcaseCardPreview(card) {
+        if (!card) return;
+        const panImg = card.querySelector('img[data-full-src]');
+        if (!panImg) return;
+        const fullSrc = panImg.getAttribute('data-full-src');
+        if (fullSrc && panImg.getAttribute('src') !== fullSrc) {
+            panImg.addEventListener('load', () => {
+                if (typeof window.__mayhenUpdatePanMetrics === 'function') {
+                    window.__mayhenUpdatePanMetrics();
+                }
+            }, { once: true });
+            panImg.setAttribute('src', fullSrc);
+            panImg.removeAttribute('data-full-src');
+        }
+    }
 
     /**
      * Compute circular relative distance from currentIndex
@@ -132,8 +160,9 @@ function initShowcaseCoverflow() {
         const isMobile = vw <= 480;
         const isTablet = vw > 480 && vw <= 768;
 
-        // Đọc kích thước DOM 1 lần trước vòng lặp ghi style để triệt tiêu forced synchronous layout (layout thrashing)
-        const baseCardWidth = (cards[0] && cards[0].clientWidth) || 240;
+        // Dùng chiều rộng ước lượng an toàn khi chưa cuộn tới showcase để tuyệt đối không gây Forced Reflow lúc mở trang
+        const fallbackWidth = isMobile ? 240 : (isTablet ? 270 : 334);
+        const baseCardWidth = (showcaseInView && cards[0] && cards[0].clientWidth) || fallbackWidth;
         const cardScaleValue = (baseCardWidth / 375).toFixed(4);
 
         cards.forEach((card, i) => {
@@ -211,16 +240,9 @@ function initShowcaseCoverflow() {
             card.style.pointerEvents = (opacity > 0) ? 'auto' : 'none';
             card.style.setProperty('--mayhen-card-scale', cardScaleValue);
 
-            // Chỉ nâng cấp sang full_page_preview khi thẻ được chọn (isCenter) để không tải dư hàng MB ảnh PNG/WebP
-            if (isCenter) {
-                const panImg = card.querySelector('img[data-full-src]');
-                if (panImg) {
-                    const fullSrc = panImg.getAttribute('data-full-src');
-                    if (fullSrc && panImg.getAttribute('src') !== fullSrc) {
-                        panImg.setAttribute('src', fullSrc);
-                        panImg.removeAttribute('data-full-src');
-                    }
-                }
+            // Chỉ nâng cấp sang full_page_preview khi khu vực showcase đã vào tầm nhìn (hoặc khách chủ động tương tác)
+            if (isCenter && showcaseInView) {
+                upgradeShowcaseCardPreview(card);
             }
         });
 
@@ -233,8 +255,8 @@ function initShowcaseCoverflow() {
         // Update Curator Suite info
         updateCuratorInfo();
 
-        // Kích hoạt cập nhật độ dài cuộn cho mẫu chính
-        if (typeof window.__mayhenUpdatePanMetrics === 'function') {
+        // Kích hoạt cập nhật độ dài cuộn khi showcase đang trong tầm nhìn (tránh forced reflow ở màn hình đầu tiên)
+        if (showcaseInView && typeof window.__mayhenUpdatePanMetrics === 'function') {
             window.__mayhenUpdatePanMetrics();
         }
     }
@@ -280,6 +302,7 @@ function initShowcaseCoverflow() {
      */
     function goTo(index) {
         if (isTransitioning) return;
+        showcaseInView = true;
         isTransitioning = true;
         currentIndex = (index + total) % total;
         updateStage();
@@ -536,6 +559,8 @@ function initShowcaseCoverflow() {
     // CHỈ lắng nghe hover trực tiếp trên các thẻ .mayhen_home_showcase_card
     cards.forEach(card => {
         card.addEventListener('mouseenter', () => {
+            showcaseInView = true;
+            upgradeShowcaseCardPreview(card);
             pauseAutoplay();
         });
         card.addEventListener('mouseleave', () => {
@@ -562,19 +587,44 @@ function initShowcaseCoverflow() {
         resizeTimer = setTimeout(() => { updateStage(); }, 120);
     });
 
-    // Initialize Subsystems (trì hoãn canvas cánh hoa sang lúc rảnh để không tranh CPU khi mở trang)
+    // Initialize Subsystems (giữ 0ms Forced Reflow & 0 byte ảnh full-page thừa lúc mở trang)
     initRomanticAudio();
     initLivePreviewModalEvents();
     initCardImageHoverScroll();
-    if (typeof window.requestIdleCallback === 'function') {
-        window.requestIdleCallback(() => initPetalsCanvas(), { timeout: 1000 });
+
+    const activateShowcaseViewport = () => {
+        if (showcaseInView) return;
+        showcaseInView = true;
+        upgradeShowcaseCardPreview(cards[currentIndex]);
+        if (typeof window.__mayhenUpdatePanMetrics === 'function') {
+            window.__mayhenUpdatePanMetrics();
+        }
+        if (!petalsBooted) {
+            petalsBooted = true;
+            if (typeof window.requestIdleCallback === 'function') {
+                window.requestIdleCallback(() => initPetalsCanvas(), { timeout: 800 });
+            } else {
+                setTimeout(() => initPetalsCanvas(), 120);
+            }
+        }
+        startAutoplay();
+    };
+
+    const showcaseSection = document.getElementById('mayhen_home_showcase_section') || stage;
+    if (typeof window.IntersectionObserver === 'function' && showcaseSection) {
+        const showcaseObserver = new IntersectionObserver((entries) => {
+            if (entries.some((entry) => entry.isIntersecting)) {
+                showcaseObserver.disconnect();
+                activateShowcaseViewport();
+            }
+        }, { rootMargin: '60px 0px', threshold: 0.01 });
+        showcaseObserver.observe(showcaseSection);
     } else {
-        setTimeout(() => initPetalsCanvas(), 150);
+        window.addEventListener('load', () => setTimeout(activateShowcaseViewport, 600), { once: true });
     }
 
-    // Start
-    updateStage();
-    startAutoplay();
+    // Dàn thẻ 3D trong khung hình rAF đầu tiên (không ép đọc layout đồng bộ lúc DOMContentLoaded)
+    requestAnimationFrame(() => updateStage());
 }
 
 /**
@@ -648,16 +698,7 @@ function initCardImageHoverScroll() {
 
     window.__mayhenUpdatePanMetrics = schedulePanMetrics;
 
-    // Đo đạc nhẹ nhàng trong khung hình đầu tiên và khi từng ảnh tải xong (gom nhóm qua rAF)
-    schedulePanMetrics();
-
-    cards.forEach(card => {
-        const img = card.querySelector('.mayhen_home_showcase_pan_img') || card.querySelector('.mayhen_home_showcase_card_img');
-        if (!img || (img.complete && img.naturalHeight > 0)) return;
-        img.addEventListener('load', schedulePanMetrics, { once: true });
-    });
-
-    // Cập nhật lại khi thay đổi kích thước cửa sổ
+    // Cập nhật lại khi thay đổi kích thước cửa sổ (chỉ đo khi người dùng đã resize)
     let resizeTimer = null;
     window.addEventListener('resize', () => {
         clearTimeout(resizeTimer);
@@ -883,14 +924,32 @@ function initGridPeekButtons() {
     const subgrid = document.querySelector('.mayhen_home_showcase_subgrid_wrap');
     if (!subgrid) return;
 
-    // Nâng cấp sang ảnh full-page khi khách rê chuột / focus vào thẻ mẫu (giữ đẹp mà không ngốn RAM lúc đầu)
+    // Nâng cấp sang ảnh full-page khi khách rê chuột / focus / chạm vào thẻ mẫu (giữ đẹp mà không ngốn băng thông lúc đầu)
+    const applyGridPanMetrics = (card, wrap, img) => {
+        if (!wrap || !img || !img.naturalWidth || !img.naturalHeight) return;
+        const wrapWidth = wrap.clientWidth || 300;
+        const wrapHeight = wrap.clientHeight || 450;
+        const scaledH = wrapWidth * (img.naturalHeight / img.naturalWidth);
+        if (scaledH > wrapHeight + 16) {
+            const delta = Math.round(scaledH - wrapHeight);
+            const speed = delta > 5000 ? 160 : (delta > 2000 ? 110 : 75);
+            const duration = Math.max(10, Math.min(65, delta / speed));
+            wrap.style.setProperty('--pan-y', `-${delta}px`);
+            wrap.style.setProperty('--pan-dur', `${duration.toFixed(1)}s`);
+            img.style.setProperty('--pan-y', `-${delta}px`);
+            img.style.setProperty('--pan-dur', `${duration.toFixed(1)}s`);
+        }
+    };
+
     const upgradeFullPagePreview = (target) => {
-        const card = target.closest('.mayhen_home_template_card');
+        const card = target && target.closest ? target.closest('.mayhen_home_template_card') : null;
         if (!card) return;
         const img = card.querySelector('img[data-full-src]');
         if (!img) return;
+        const wrap = card.querySelector('[data-mayhen-pan-wrap]') || card.querySelector('.mayhen_home_showcase_pan_wrap');
         const fullSrc = img.getAttribute('data-full-src');
         if (fullSrc && img.getAttribute('src') !== fullSrc) {
+            img.addEventListener('load', () => requestAnimationFrame(() => applyGridPanMetrics(card, wrap, img)), { once: true });
             img.setAttribute('src', fullSrc);
             img.removeAttribute('data-full-src');
         }
@@ -898,6 +957,7 @@ function initGridPeekButtons() {
 
     subgrid.addEventListener('pointerenter', (e) => upgradeFullPagePreview(e.target), true);
     subgrid.addEventListener('focusin', (e) => upgradeFullPagePreview(e.target));
+    subgrid.addEventListener('touchstart', (e) => upgradeFullPagePreview(e.target), { passive: true });
 
     // Event delegation trên subgrid wrap
     subgrid.addEventListener('click', (e) => {
@@ -918,15 +978,23 @@ function initGridPeekButtons() {
 const PREVIEW_MODAL_LOADER_ID = 'mayhen_home_showcase_modal_loader';
 
 function showLivePreviewLoader(templateName) {
-    showAtelierLoader(PREVIEW_MODAL_LOADER_ID, {
-        title: templateName || 'Mẫu Thiệp Cưới',
-        status: 'Đang mở phong thư cưới...',
-        minDurationMs: 500,
+    loadAtelierLoaderModule().then((mod) => {
+        if (mod && typeof mod.showAtelierLoader === 'function') {
+            mod.showAtelierLoader(PREVIEW_MODAL_LOADER_ID, {
+                title: templateName || 'Mẫu Thiệp Cưới',
+                status: 'Đang mở phong thư cưới...',
+                minDurationMs: 500,
+            });
+        }
     });
 }
 
 function hideLivePreviewLoader(immediate = false) {
-    hideAtelierLoader(PREVIEW_MODAL_LOADER_ID, { immediate });
+    loadAtelierLoaderModule().then((mod) => {
+        if (mod && typeof mod.hideAtelierLoader === 'function') {
+            mod.hideAtelierLoader(PREVIEW_MODAL_LOADER_ID, { immediate });
+        }
+    });
 }
 
 let previewModalLockedScrollY = 0;

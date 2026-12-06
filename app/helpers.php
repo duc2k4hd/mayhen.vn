@@ -141,40 +141,38 @@ if (! function_exists('safe_ai_markdown_inline')) {
     }
 }
 
-if (! function_exists('client_chrome_etag_salt')) {
+if (! function_exists('resolve_webp_asset')) {
     /**
-     * Trả về mtime mới nhất của các layout/component dùng chung (head, header, footer, bottom-nav)
-     * để ETag của mọi trang client tự động làm mới mỗi khi cập nhật thanh điều hướng hoặc giao diện chung.
+     * Ưu tiên phục vụ bản nén WebP song song (nếu đã tồn tại trên đĩa) cho các ảnh PNG/JPG tĩnh như brand-logo,
+     * giữ nguyên URL gốc an toàn khi chưa có bản WebP hoặc là URL ngoài.
      */
-    function client_chrome_etag_salt(): int
+    function resolve_webp_asset(string $path): string
     {
-        static $cachedMtime = null;
-        if ($cachedMtime !== null) {
-            return $cachedMtime;
+        if ($path === '' || preg_match('#^(https?:)?//#i', $path) || str_starts_with($path, 'data:')) {
+            return $path;
         }
 
-        $files = [
-            resource_path('views/client/layouts/master.blade.php'),
-            resource_path('views/client/components/head.blade.php'),
-            resource_path('views/client/components/header.blade.php'),
-            resource_path('views/client/components/footer.blade.php'),
-            resource_path('views/client/components/bottom-nav.blade.php'),
-        ];
+        static $webpCache = [];
 
-        $max = 0;
-        foreach ($files as $file) {
-            if (is_file($file)) {
-                $t = (int) @filemtime($file);
-                if ($t > $max) {
-                    $max = $t;
-                }
+        $cleanPath = ltrim((string) (parse_url($path, PHP_URL_PATH) ?? $path), '/');
+        if (isset($webpCache[$cleanPath])) {
+            return asset($webpCache[$cleanPath]);
+        }
+
+        if (preg_match('/^(.+)\.(png|jpe?g)$/i', $cleanPath, $m)) {
+            $webpCandidate = $m[1].'.webp';
+            if (is_file(public_path($webpCandidate))) {
+                $webpCache[$cleanPath] = $webpCandidate;
+
+                return asset($webpCandidate);
             }
         }
 
-        return $cachedMtime = $max;
+        $webpCache[$cleanPath] = $cleanPath;
+
+        return asset($cleanPath);
     }
 }
-
 
 if (! function_exists('client_chrome_etag_salt')) {
     /**
@@ -194,6 +192,8 @@ if (! function_exists('client_chrome_etag_salt')) {
             resource_path('views/client/components/header.blade.php'),
             resource_path('views/client/components/footer.blade.php'),
             resource_path('views/client/components/bottom-nav.blade.php'),
+            resource_path('views/client/components/cookie-consent-banner.blade.php'),
+            public_path('assets/client/css/pages/home-critical.css'),
         ];
 
         $max = 0;

@@ -1,8 +1,13 @@
 /**
  * MAYHEN.VN — HEADER COMPONENT CONTROLLER
  * Mobile drawer toggle, scroll lock & scroll elevation
+ * Self-contained Vanilla ES Module (không tách chuỗi import phụ gây trễ mạng)
  */
-import { $, $$, on, toggleClass } from '../common/dom.js';
+const $ = (selector, scope = document) => scope.querySelector(selector);
+const $$ = (selector, scope = document) => Array.from(scope.querySelectorAll(selector));
+const on = (el, event, handler, options = false) => {
+    if (el) el.addEventListener(event, handler, options);
+};
 
 document.addEventListener('DOMContentLoaded', () => {
     const toggleBtn = $('[data-mayhen-action="toggle-mobile-menu"]');
@@ -183,44 +188,14 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Hiệu ứng bóng đổ khi cuộn trang
+    // Hiệu ứng bóng đổ khi cuộn trang (tối ưu 60fps, không gắn listener touch non-passive cản cuộn hay khóa zoom WCAG)
+    let isHeaderElevated = false;
     on(window, 'scroll', () => {
         if (!header) return;
-        if (window.scrollY > 20) {
-            header.style.boxShadow = '0 4px 20px -2px rgba(28, 25, 23, 0.06)';
-        } else {
-            header.style.boxShadow = 'none';
+        const shouldElevate = window.scrollY > 20;
+        if (shouldElevate !== isHeaderElevated) {
+            isHeaderElevated = shouldElevate;
+            header.style.boxShadow = shouldElevate ? '0 4px 20px -2px rgba(28, 25, 23, 0.06)' : 'none';
         }
     }, { passive: true });
-
-    // Chặn tuyệt đối phóng to màn hình trên Mobile (pinch-to-zoom, gesture zoom, double-tap zoom trên iOS Safari/Android)
-    const preventPinchZoom = (event) => {
-        event.preventDefault();
-    };
-    document.addEventListener('gesturestart', preventPinchZoom, { passive: false });
-    document.addEventListener('gesturechange', preventPinchZoom, { passive: false });
-    document.addEventListener('gestureend', preventPinchZoom, { passive: false });
-
-    document.addEventListener('touchstart', (event) => {
-        if (event.touches && event.touches.length > 1) {
-            event.preventDefault();
-        }
-    }, { passive: false });
-
-    document.addEventListener('touchmove', (event) => {
-        if ((event.touches && event.touches.length > 1) || (typeof event.scale === 'number' && event.scale !== 1)) {
-            event.preventDefault();
-        }
-    }, { passive: false });
-
-    let lastTouchEndTime = 0;
-    document.addEventListener('touchend', (event) => {
-        const now = Date.now();
-        const target = event.target instanceof Element ? event.target : null;
-        const isInteractive = Boolean(target && target.closest('a, button, input, textarea, select, label, summary, [role="button"], [tabindex]'));
-        if (!isInteractive && now - lastTouchEndTime <= 320) {
-            event.preventDefault();
-        }
-        lastTouchEndTime = now;
-    }, { passive: false });
 });

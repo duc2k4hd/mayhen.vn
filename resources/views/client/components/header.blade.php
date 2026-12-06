@@ -6,12 +6,13 @@
         @endphp
         <!-- Logo -->
         <a href="{{ route('home') }}" class="mayhen_client_header_brand" aria-label="{{ $headerBrandName }} - Thiệp Cưới Online">
-            <img src="{{ asset($headerBrandLogo) }}" 
+            <img src="{{ resolve_webp_asset($headerBrandLogo) }}" 
                  alt="{{ $headerBrandName }} - Thiệp Cưới Online" 
                  class="mayhen_client_header_brand_logo" 
                  width="230" 
                  height="55" 
-                 loading="eager">
+                 loading="eager"
+                 decoding="async">
         </a>
 
         <!-- Desktop Navigation (6 mục cân đối: Mẫu Thiệp Cưới, Thiệp Sự Kiện, Tạo Thiệp AI, Cộng Đồng, Công Cụ, Bảng Giá) -->

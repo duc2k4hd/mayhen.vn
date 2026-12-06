@@ -1112,6 +1112,11 @@ const initMayhenChatbot = () => {
     });
 
     syncBanState();
+    window.__mayhenChatbotReady = true;
+    window.__mayhenOpenChatbot = () => {
+        const isOpen = popup?.classList.contains('mayhen_client_chatbot_open');
+        setPopupOpen(!isOpen);
+    };
 };
 
 if (document.readyState === 'loading') {

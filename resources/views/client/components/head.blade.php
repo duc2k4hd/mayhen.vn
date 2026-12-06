@@ -15,7 +15,7 @@
     }
 @endphp
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <meta http-equiv="X-UA-Compatible" content="ie=edge">
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <meta name="application-name" content="{{ $brandName }}">
@@ -170,34 +170,31 @@
 <!-- Additional Page-Level Meta Tags -->
 @stack('meta')
 
-<!-- Google Fonts: Playfair Display & Inter (Non-blocking để không chặn FCP) -->
+<!-- Google Fonts: Playfair Display & Inter (Non-blocking để không tranh băng thông LCP & chống CLS nhờ fallback metrics) -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&display=swap">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&display=swap" rel="stylesheet"></noscript>
 
-<!-- May Hen Core Vanilla Styles (Inline Critical Core CSS — 0 render-blocking HTTP requests) -->
+<!-- May Hen Core Vanilla Styles (Inline Critical Core + Fixed Chrome CSS — 0 render-blocking, 0.000 CLS) -->
 <style id="mayhen-core-css">{!! inline_core_css([
     'assets/client/css/common/tokens.css',
     'assets/client/css/common/base.css',
     'assets/client/css/common/layout.css',
     'assets/client/css/components/buttons.css',
     'assets/client/css/components/header.css',
+    'assets/client/css/components/bottom-nav.css',
+    'assets/client/css/components/cookie-consent.css',
 ]) !!}</style>
 <link rel="stylesheet" href="{{ asset_v('assets/client/css/components/forms.css') }}" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="{{ asset_v('assets/client/css/components/footer.css') }}" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="{{ asset_v('assets/client/css/components/bottom-nav.css') }}" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="{{ asset_v('assets/client/css/components/atelier-loader.css') }}" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="{{ asset_v('assets/client/css/components/chatbot.css') }}" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="{{ asset_v('assets/client/css/components/cookie-consent.css') }}" media="print" onload="this.media='all'">
 <noscript>
     <link rel="stylesheet" href="{{ asset_v('assets/client/css/components/forms.css') }}">
     <link rel="stylesheet" href="{{ asset_v('assets/client/css/components/footer.css') }}">
-    <link rel="stylesheet" href="{{ asset_v('assets/client/css/components/bottom-nav.css') }}">
     <link rel="stylesheet" href="{{ asset_v('assets/client/css/components/atelier-loader.css') }}">
     <link rel="stylesheet" href="{{ asset_v('assets/client/css/components/chatbot.css') }}">
-    <link rel="stylesheet" href="{{ asset_v('assets/client/css/components/cookie-consent.css') }}">
 </noscript>
 @unless(View::hasSection('hide_chrome') || request()->is('diem-danh*') || request()->is('dieu-phoi-ban-tiec*') || request()->is('trinh-chieu*'))
     <link rel="stylesheet" href="{{ asset_v('assets/client/css/components/seasonal-fall.css') }}" media="print" onload="this.media='all'">

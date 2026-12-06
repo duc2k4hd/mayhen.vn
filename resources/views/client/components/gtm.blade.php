@@ -17,13 +17,13 @@
       s.src = 'https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(id);
       document.head.appendChild(s);
     }
-    ['pointerdown','keydown','scroll','touchstart'].forEach(function(evt){
+    ['pointerdown','keydown','scroll','touchstart','mousemove'].forEach(function(evt){
       window.addEventListener(evt, loadGtm, { once: true, passive: true });
     });
     if (document.readyState === 'complete') {
-      setTimeout(loadGtm, 2000);
+      setTimeout(loadGtm, 4500);
     } else {
-      window.addEventListener('load', function(){ setTimeout(loadGtm, 2000); }, { once: true });
+      window.addEventListener('load', function(){ setTimeout(loadGtm, 4500); }, { once: true });
     }
   })(@json($gtmContainerId));
 </script>

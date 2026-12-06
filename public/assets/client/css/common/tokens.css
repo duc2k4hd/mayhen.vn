@@ -2,6 +2,26 @@
  * MAYHEN.VN — DESIGN TOKENS
  * Quiet Luxury, Minimal, Romantic Aesthetic
  */
+
+/* Fallback Font Metric Overrides (Chống CLS = 0.000 khi Google Fonts tải xong) */
+@font-face {
+    font-family: 'Playfair Display Fallback';
+    src: local('Georgia'), local('Times New Roman');
+    size-adjust: 97%;
+    ascent-override: 108%;
+    descent-override: 25%;
+    line-gap-override: 0%;
+}
+
+@font-face {
+    font-family: 'Inter Fallback';
+    src: local('Arial'), local('Helvetica Neue'), local('Roboto');
+    size-adjust: 107%;
+    ascent-override: 90%;
+    descent-override: 22%;
+    line-gap-override: 0%;
+}
+
 :root {
     /* Color Palette - Core */
     --mayhen-color-bg-base: #FCFBF9;
@@ -31,8 +51,8 @@
     --mayhen-color-danger: #C0392B;
 
     /* Typography */
-    --mayhen-font-serif: 'Playfair Display', Georgia, 'Times New Roman', serif;
-    --mayhen-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --mayhen-font-serif: 'Playfair Display', 'Playfair Display Fallback', Georgia, 'Times New Roman', serif;
+    --mayhen-font-sans: 'Inter', 'Inter Fallback', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     --mayhen-font-script: var(--mayhen-font-serif);
 
     /* Fluid Typography Scale */
