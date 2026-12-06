@@ -14,6 +14,7 @@ use App\Http\Controllers\Client\CheckInController;
 use App\Http\Controllers\Client\CheckoutController;
 use App\Http\Controllers\Client\ClientDocsController;
 use App\Http\Controllers\Client\ClientSupportController;
+use App\Http\Controllers\Client\CommunityController;
 use App\Http\Controllers\Client\CompanionCardController;
 use App\Http\Controllers\Client\ContentReportController;
 use App\Http\Controllers\Client\CookieConsentController;
@@ -1259,6 +1260,40 @@ Route::post('/thiep/{slug}/tra-cuu-ban-tiec', [GuestTableFinderController::class
 // Đăng Ký Đối Tác Studio & Wedding Planner (Public)
 Route::get('/doi-tac/dang-ky', [PartnerRegistrationController::class, 'create'])->name('partner.register');
 Route::post('/doi-tac/dang-ky', [PartnerRegistrationController::class, 'store'])->middleware('throttle:10,1')->name('partner.register.store');
+
+// Cộng Đồng Đối Tác Cưới Hỏi Mây Hẹn (/community)
+// SEO Strict Policy: CHỈ /community (URL gốc sạch) được index, follow; /community/* & /community?... là noindex, follow hoặc noindex, nofollow
+Route::prefix('community')->name('community.')->group(function () {
+    Route::get('/', [CommunityController::class, 'index'])->middleware('throttle:public_browse')->name('index');
+    Route::get('/feed', [CommunityController::class, 'feed'])->middleware('throttle:public_search')->name('feed');
+    Route::get('/bai-viet/{slug}', [CommunityController::class, 'show'])->middleware('throttle:public_browse')->name('show');
+    Route::get('/doi-tac/{slug}', [CommunityController::class, 'partnerProfile'])->middleware('throttle:public_browse')->name('partner');
+
+    // Khu vực cá nhân & thanh toán 299k đối tác (noindex, nofollow + auth)
+    Route::middleware('auth')->group(function () {
+        Route::get('/cua-toi', [CommunityController::class, 'myPosts'])->name('my_posts');
+        Route::get('/da-luu', [CommunityController::class, 'savedPosts'])->name('saved_posts');
+        Route::get('/thanh-toan/{orderCode}/{token}', [CommunityController::class, 'checkout'])->name('checkout');
+
+        Route::post('/posts', [CommunityController::class, 'storePost'])->middleware('throttle:community_post_create')->name('posts.store');
+        Route::put('/posts/{uuid}', [CommunityController::class, 'updatePost'])->middleware('throttle:community_interact')->name('posts.update');
+        Route::delete('/posts/{uuid}', [CommunityController::class, 'destroyPost'])->middleware('throttle:community_interact')->name('posts.destroy');
+
+        Route::post('/posts/{uuid}/react', [CommunityController::class, 'toggleReaction'])->middleware('throttle:community_interact')->name('posts.react');
+        Route::post('/posts/{uuid}/comments', [CommunityController::class, 'storeComment'])->middleware('throttle:community_comment')->name('posts.comments.store');
+        Route::delete('/comments/{commentId}', [CommunityController::class, 'destroyComment'])->whereNumber('commentId')->middleware('throttle:community_interact')->name('comments.destroy');
+        Route::post('/posts/{uuid}/save', [CommunityController::class, 'toggleSave'])->middleware('throttle:community_interact')->name('posts.save');
+        Route::post('/posts/{uuid}/report', [CommunityController::class, 'storeReport'])->middleware('throttle:community_comment')->name('posts.report');
+
+        Route::get('/payment/{orderCode}/status', [CommunityController::class, 'paymentStatus'])->middleware('throttle:community_interact')->name('payment.status');
+        Route::post('/payment/{orderCode}/verify', [CommunityController::class, 'verifyPayment'])->middleware('throttle:community_payment_verify')->name('payment.verify');
+    });
+
+    // Tương tác công khai nhẹ (đọc bình luận, ghi nhận chia sẻ chống spam, lưu khu vực xem)
+    Route::get('/posts/{uuid}/comments', [CommunityController::class, 'listComments'])->middleware('throttle:public_browse')->name('posts.comments.index');
+    Route::post('/posts/{uuid}/share', [CommunityController::class, 'recordShare'])->middleware('throttle:community_interact')->name('posts.share');
+    Route::post('/viewer-location', [CommunityController::class, 'updateLocation'])->middleware('throttle:community_interact')->name('viewer_location');
+});
 
 // Cổng Quản Trị Đối Tác Studio B2B (Protected by partner middleware)
 Route::prefix('doi-tac')->name('partner.')->middleware('partner')->group(function () {

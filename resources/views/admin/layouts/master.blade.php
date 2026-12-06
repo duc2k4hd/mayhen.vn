@@ -558,6 +558,15 @@
                     <span>Quyết Toán Hoa Hồng</span>
                     {!! $renderMenuBadge('partner_commissions') !!}
                 </a>
+                <a href="{{ route('admin.community.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.community.*') ? 'mayhen_admin_nav_link_active' : '' }}">
+                    <span class="mayhen_admin_nav_icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+                        </svg>
+                    </span>
+                    <span>Cộng Đồng Đối Tác</span>
+                    {!! $renderMenuBadge('community_posts', 'community_reports_pending', 'mayhen_admin_nav_badge_gold', 'báo cáo chờ duyệt') !!}
+                </a>
 
                 <!-- Section 4: Người Dùng & Hỗ Trợ -->
                 <div class="mayhen_admin_menu_section">Người Dùng & Hỗ Trợ</div>

@@ -1,0 +1,1356 @@
+/**
+ * MAYHEN.VN — CỘNG ĐỒNG ĐỐI TÁC CƯỚI HỎI (/community)
+ * Pure Vanilla ES Module — Zero external frameworks, XSS-safe DOM creation
+ */
+
+const REACTION_META = {
+    like: { label: 'Thích', icon: '👍' },
+    love: { label: 'Yêu thích', icon: '❤️' },
+    care: { label: 'Ủng hộ', icon: '💐' },
+    wow: { label: 'Ấn tượng', icon: '✨' },
+};
+
+function getCsrfToken() {
+    const meta = document.querySelector('meta[name="csrf-token"]');
+    return meta ? meta.getAttribute('content') || '' : '';
+}
+
+function readJsonIsland(id) {
+    const el = document.getElementById(id);
+    if (!el) return null;
+    try {
+        return JSON.parse(el.textContent || '{}');
+    } catch {
+        return null;
+    }
+}
+
+function createEl(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (typeof text === 'string') node.textContent = text;
+    return node;
+}
+
+function showToast(message) {
+    const toast = document.querySelector('[data-toast]');
+    if (!toast || !message) return;
+    toast.textContent = message;
+    toast.hidden = false;
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(() => {
+        toast.hidden = true;
+    }, 3200);
+}
+
+async function apiRequest(url, options = {}) {
+    const headers = Object.assign(
+        {
+            Accept: 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRF-TOKEN': getCsrfToken(),
+        },
+        options.headers || {}
+    );
+
+    const isFormData = options.body instanceof FormData;
+    if (!isFormData && options.body && !headers['Content-Type']) {
+        headers['Content-Type'] = 'application/json';
+    }
+
+    const res = await fetch(url, {
+        credentials: 'same-origin',
+        ...options,
+        headers,
+    });
+
+    let data = {};
+    try {
+        data = await res.json();
+    } catch {
+        data = {};
+    }
+
+    return { ok: res.ok, status: res.status, data };
+}
+
+/* ============================================================
+   CHECKOUT 299K PAGE CONTROLLER
+   ============================================================ */
+function initCheckoutMode(cfg) {
+    const statusBox = document.querySelector('[data-checkout-status]');
+    const paidBlock = document.querySelector('[data-checkout-paid]');
+    const pendingBlock = document.querySelector('[data-checkout-pending]');
+    const qrImg = document.querySelector('[data-qr-fallback]');
+    let pollTimer = null;
+
+    if (qrImg) {
+        qrImg.addEventListener('error', () => {
+            const fb = qrImg.getAttribute('data-qr-fallback');
+            if (fb && qrImg.src !== fb) {
+                qrImg.src = fb;
+            }
+        });
+    }
+
+    function markPaidUi() {
+        if (paidBlock) paidBlock.hidden = false;
+        if (pendingBlock) pendingBlock.hidden = true;
+        if (pollTimer) {
+            clearInterval(pollTimer);
+            pollTimer = null;
+        }
+        showToast('Thanh toán 299.000đ thành công! Bài viết đã xuất bản.');
+    }
+
+    async function checkStatus() {
+        if (document.hidden) return;
+        const { ok, data } = await apiRequest(
+            `${cfg.statusUrl}?token=${encodeURIComponent(cfg.checkoutToken || '')}`,
+            {
+                method: 'GET',
+                headers: { 'X-Checkout-Token': cfg.checkoutToken || '' },
+            }
+        );
+        if (ok && data.is_paid) {
+            markPaidUi();
+        }
+    }
+
+    if (!cfg.isPaid) {
+        pollTimer = setInterval(checkStatus, 5000);
+    }
+
+    document.addEventListener('click', async (event) => {
+        const copyBtn = event.target.closest('[data-action="copy-text"]');
+        if (copyBtn) {
+            const val = copyBtn.getAttribute('data-copy') || '';
+            try {
+                await navigator.clipboard.writeText(val);
+                showToast(`Đã sao chép: ${val}`);
+            } catch {
+                showToast('Không thể sao chép tự động, vui lòng bôi đen sao chép.');
+            }
+            return;
+        }
+
+        const verifyBtn = event.target.closest('[data-action="verify-payment"]');
+        if (verifyBtn) {
+            verifyBtn.disabled = true;
+            const prevText = verifyBtn.textContent;
+            verifyBtn.textContent = 'Đang đối soát với SePay...';
+            const { ok, data } = await apiRequest(cfg.verifyUrl, {
+                method: 'POST',
+                headers: { 'X-Checkout-Token': cfg.checkoutToken || '' },
+                body: JSON.stringify({ checkout_token: cfg.checkoutToken }),
+            });
+            verifyBtn.disabled = false;
+            verifyBtn.textContent = prevText;
+
+            if (ok && data.is_paid) {
+                markPaidUi();
+            } else {
+                const msg = data.message || 'Chưa nhận thấy giao dịch chuyển khoản. Vui lòng thử lại sau ít giây.';
+                if (statusBox) statusBox.textContent = msg;
+                showToast(msg);
+            }
+        }
+    });
+}
+
+/* ============================================================
+   SAFE DOM BUILDER FOR DYNAMIC FEED CARDS & COMMENTS
+   ============================================================ */
+function buildCommentNode(cmt) {
+    const item = createEl(
+        'div',
+        cmt.parent_id ? 'mayhen_community_comment_item mayhen_community_comment_reply' : 'mayhen_community_comment_item'
+    );
+    item.dataset.commentId = String(cmt.id);
+
+    const avatar = createEl('span', 'mayhen_community_comment_avatar', cmt.author_initial || 'T');
+    avatar.setAttribute('aria-hidden', 'true');
+
+    const main = createEl('div', 'mayhen_community_comment_main');
+    const bubble = createEl('div', 'mayhen_community_comment_bubble');
+    const authorRow = createEl('div', 'mayhen_community_comment_author');
+    authorRow.appendChild(createEl('strong', '', cmt.author_name || 'Thành viên'));
+
+    if (cmt.is_post_author) {
+        authorRow.appendChild(createEl('span', 'mayhen_community_comment_tag', 'Chủ tin'));
+    } else if (cmt.is_partner) {
+        authorRow.appendChild(createEl('span', 'mayhen_community_comment_tag', 'Đối tác'));
+    }
+
+    const body = createEl('p', 'mayhen_community_comment_body', cmt.body || '');
+    bubble.append(authorRow, body);
+
+    const meta = createEl('div', 'mayhen_community_comment_meta');
+    meta.appendChild(createEl('span', '', cmt.created_human || 'Vừa xong'));
+
+    if (!cmt.parent_id) {
+        const replyBtn = createEl('button', 'mayhen_community_comment_act', 'Phản hồi');
+        replyBtn.type = 'button';
+        replyBtn.dataset.action = 'reply-comment';
+        replyBtn.dataset.parentId = String(cmt.id);
+        replyBtn.dataset.authorName = cmt.author_name || 'Thành viên';
+        meta.appendChild(replyBtn);
+    }
+
+    if (cmt.can_delete) {
+        const delBtn = createEl('button', 'mayhen_community_comment_act mayhen_community_comment_del', 'Xóa');
+        delBtn.type = 'button';
+        delBtn.dataset.action = 'delete-comment';
+        delBtn.dataset.commentId = String(cmt.id);
+        meta.appendChild(delBtn);
+    }
+
+    main.append(bubble, meta);
+
+    if (Array.isArray(cmt.replies) && cmt.replies.length > 0) {
+        const repliesWrap = createEl('div', 'mayhen_community_comment_replies');
+        cmt.replies.forEach((rep) => repliesWrap.appendChild(buildCommentNode(rep)));
+        main.appendChild(repliesWrap);
+    }
+
+    item.append(avatar, main);
+    return item;
+}
+
+function buildPostCardNode(card, cfg) {
+    const article = createEl(
+        'article',
+        card.is_featured ? 'mayhen_community_card mayhen_community_card_featured' : 'mayhen_community_card'
+    );
+    article.dataset.postCard = '';
+    article.dataset.postId = String(card.id);
+    article.dataset.postUuid = String(card.uuid);
+    article.dataset.postUrl = String(card.url || '');
+    article.dataset.postTitle = String(card.title || '');
+
+    const partner = card.partner || {};
+    const stats = card.stats || {};
+    const viewer = card.viewer || {};
+    const media = Array.isArray(card.media) ? card.media : [];
+
+    // Header
+    const head = createEl('header', 'mayhen_community_card_head');
+    const authorWrap = createEl('div', 'mayhen_community_card_author_wrap');
+
+    const avatarEl = partner.profile_url ? createEl('a', 'mayhen_community_avatar') : createEl('span', 'mayhen_community_avatar');
+    if (partner.profile_url) avatarEl.href = partner.profile_url;
+    if (partner.logo_url) {
+        const img = createEl('img');
+        img.src = partner.logo_url;
+        img.alt = partner.name || 'Đối tác';
+        img.loading = 'lazy';
+        img.width = 42;
+        img.height = 42;
+        avatarEl.appendChild(img);
+    } else {
+        avatarEl.appendChild(createEl('span', '', partner.initial || 'Đ'));
+    }
+
+    const authorMeta = createEl('div', 'mayhen_community_card_author_meta');
+    const authorLine = createEl('div', 'mayhen_community_card_author_line');
+
+    const nameEl = partner.profile_url
+        ? createEl('a', 'mayhen_community_card_author_name', partner.name || 'Đối tác Mây Hẹn')
+        : createEl('span', 'mayhen_community_card_author_name', partner.name || 'Đối tác Mây Hẹn');
+    if (partner.profile_url) nameEl.href = partner.profile_url;
+    authorLine.appendChild(nameEl);
+
+    if (partner.verified) {
+        authorLine.appendChild(createEl('span', 'mayhen_community_verified_badge', '✓ Đối tác'));
+    }
+    if (card.is_urgent) {
+        authorLine.appendChild(createEl('span', 'mayhen_community_badge_urgent', 'Cần gấp'));
+    } else if (card.is_featured) {
+        authorLine.appendChild(createEl('span', 'mayhen_community_badge_featured', 'Nổi bật'));
+    }
+
+    const subMeta = createEl('div', 'mayhen_community_card_submeta');
+    const timeLink = createEl('a', 'mayhen_community_card_time', card.published_human || 'Mới đăng');
+    timeLink.href = card.url || '#';
+    subMeta.append(timeLink, createEl('span', '', '·'));
+
+    const locSpan = createEl('span', 'mayhen_community_card_loc', `📍 ${card.location_text || card.province_name || 'Toàn quốc'}`);
+    if (card.distance_label) {
+        const distEl = createEl('strong', 'mayhen_community_card_dist', ` (${card.distance_label})`);
+        locSpan.appendChild(distEl);
+    }
+    subMeta.appendChild(locSpan);
+
+    authorMeta.append(authorLine, subMeta);
+    authorWrap.append(avatarEl, authorMeta);
+
+    // Overflow Menu
+    const menuWrap = createEl('div', 'mayhen_community_card_menu_wrap');
+    const menuBtn = createEl('button', 'mayhen_community_icon_btn', '•••');
+    menuBtn.type = 'button';
+    menuBtn.dataset.action = 'toggle-post-menu';
+    menuBtn.setAttribute('aria-label', 'Tùy chọn bài viết');
+
+    const menuDrop = createEl('div', 'mayhen_community_dropdown_menu');
+    menuDrop.dataset.postMenu = '';
+    menuDrop.hidden = true;
+
+    const saveItem = createEl('button', 'mayhen_community_dropdown_item', viewer.saved ? 'Bỏ lưu bài viết' : 'Lưu bài viết');
+    saveItem.type = 'button';
+    saveItem.dataset.action = 'toggle-save';
+
+    const copyItem = createEl('button', 'mayhen_community_dropdown_item', 'Sao chép liên kết');
+    copyItem.type = 'button';
+    copyItem.dataset.action = 'copy-link';
+
+    const detailItem = createEl('a', 'mayhen_community_dropdown_item', 'Xem chi tiết bài viết');
+    detailItem.href = card.url || '#';
+
+    menuDrop.append(saveItem, copyItem, detailItem);
+
+    if (viewer.can_manage) {
+        const delItem = createEl('button', 'mayhen_community_dropdown_item mayhen_community_dropdown_danger', 'Xóa bài viết');
+        delItem.type = 'button';
+        delItem.dataset.action = 'delete-post';
+        menuDrop.appendChild(delItem);
+    } else {
+        const repItem = createEl('button', 'mayhen_community_dropdown_item mayhen_community_dropdown_danger', 'Báo cáo vi phạm');
+        repItem.type = 'button';
+        repItem.dataset.action = 'open-report';
+        menuDrop.appendChild(repItem);
+    }
+
+    menuWrap.append(menuBtn, menuDrop);
+    head.append(authorWrap, menuWrap);
+    article.appendChild(head);
+
+    // Pills
+    const pills = createEl('div', 'mayhen_community_card_pills');
+    const catPill = createEl('a', 'mayhen_community_pill_cat', card.category_label || 'Dịch vụ cưới');
+    catPill.href = `/community?category=${encodeURIComponent(card.category || '')}`;
+    pills.append(catPill, createEl('span', 'mayhen_community_pill_type', card.post_type_label || 'Tin đối tác'));
+    article.appendChild(pills);
+
+    // Body
+    const body = createEl('div', 'mayhen_community_card_body');
+    const h2 = createEl('h2', 'mayhen_community_card_title');
+    const titleLink = createEl('a', '', card.title || '');
+    titleLink.href = card.url || '#';
+    h2.appendChild(titleLink);
+
+    const rawText = String(card.content || '');
+    const isLong = rawText.length > 260;
+    const textDiv = createEl('div', isLong ? 'mayhen_community_card_text is-clamped' : 'mayhen_community_card_text');
+    textDiv.dataset.postText = '';
+    rawText.split('\n').forEach((line, idx) => {
+        if (idx > 0) textDiv.appendChild(document.createElement('br'));
+        textDiv.appendChild(document.createTextNode(line));
+    });
+
+    body.append(h2, textDiv);
+    if (isLong) {
+        const moreBtn = createEl('button', 'mayhen_community_readmore_btn', 'Xem thêm');
+        moreBtn.type = 'button';
+        moreBtn.dataset.action = 'expand-text';
+        body.appendChild(moreBtn);
+    }
+    article.appendChild(body);
+
+    // Facts & Direct Contact
+    const cleanPhone = card.contact_phone ? String(card.contact_phone).replace(/[^0-9+]/g, '') : '';
+    const zaloDigits = card.contact_zalo ? String(card.contact_zalo).replace(/[^0-9]/g, '') : '';
+    if (card.budget_label || card.event_date || cleanPhone || zaloDigits) {
+        const facts = createEl('div', 'mayhen_community_card_facts');
+        const info = createEl('div', 'mayhen_community_card_facts_info');
+        if (card.budget_label) {
+            const b = createEl('span', 'mayhen_community_fact_chip mayhen_community_fact_budget');
+            b.append(createEl('strong', '', 'Ngân sách: '), document.createTextNode(card.budget_label));
+            info.appendChild(b);
+        }
+        if (card.event_date) {
+            const d = createEl('span', 'mayhen_community_fact_chip');
+            d.append(createEl('strong', '', 'Ngày lễ: '), document.createTextNode(card.event_date));
+            info.appendChild(d);
+        }
+        facts.appendChild(info);
+
+        if (cleanPhone || zaloDigits) {
+            const btns = createEl('div', 'mayhen_community_card_contact_btns');
+            if (cleanPhone) {
+                const callA = createEl('a', 'mayhen_community_contact_btn', '📞 Gọi');
+                callA.href = `tel:${cleanPhone}`;
+                callA.rel = 'nofollow';
+                btns.appendChild(callA);
+            }
+            if (zaloDigits) {
+                const zaloA = createEl('a', 'mayhen_community_contact_btn mayhen_community_contact_zalo', 'Zalo');
+                zaloA.href = `https://zalo.me/${zaloDigits}`;
+                zaloA.target = '_blank';
+                zaloA.rel = 'noopener noreferrer nofollow';
+                btns.appendChild(zaloA);
+            }
+            facts.appendChild(btns);
+        }
+        article.appendChild(facts);
+    }
+
+    // Media Grid
+    if (media.length > 0) {
+        const gridClass =
+            media.length === 1
+                ? 'mayhen_community_media_1'
+                : media.length === 2
+                  ? 'mayhen_community_media_2'
+                  : media.length === 3
+                    ? 'mayhen_community_media_3'
+                    : 'mayhen_community_media_4';
+        const grid = createEl('div', `mayhen_community_media_grid ${gridClass}`);
+        media.slice(0, 4).forEach((src, idx) => {
+            const tile = createEl('button', 'mayhen_community_media_tile');
+            tile.type = 'button';
+            tile.dataset.action = 'open-lightbox';
+            tile.dataset.src = src;
+            const img = createEl('img');
+            img.src = src;
+            img.alt = `${card.title || 'Ảnh'} - ${idx + 1}`;
+            img.loading = 'lazy';
+            tile.appendChild(img);
+            if (idx === 3 && media.length > 4) {
+                tile.appendChild(createEl('span', 'mayhen_community_media_more', `+${media.length - 4}`));
+            }
+            grid.appendChild(tile);
+        });
+        article.appendChild(grid);
+    }
+
+    // Stats Row
+    const statsRow = createEl('div', 'mayhen_community_card_stats');
+    const statsLeft = createEl('div', 'mayhen_community_stats_left');
+    const reactPill = createEl('span', 'mayhen_community_stat_react_pill');
+    reactPill.dataset.statReactionsWrap = '';
+    reactPill.hidden = !(stats.reactions > 0);
+    const reactNum = createEl('span', '', String(stats.reactions || 0));
+    reactNum.dataset.statReactions = '';
+    reactPill.append(createEl('span', '', '❤️👍 '), reactNum);
+    statsLeft.appendChild(reactPill);
+
+    const statsRight = createEl('div', 'mayhen_community_stats_right');
+    const cmtStatBtn = createEl('button', 'mayhen_community_stat_link');
+    cmtStatBtn.type = 'button';
+    cmtStatBtn.dataset.action = 'toggle-comments';
+    const cmtNum = createEl('span', '', String(stats.comments || 0));
+    cmtNum.dataset.statComments = '';
+    cmtStatBtn.append(cmtNum, document.createTextNode(' bình luận'));
+
+    const shareStat = createEl('span', 'mayhen_community_stat_text');
+    const shareNum = createEl('span', '', String(stats.shares || 0));
+    shareNum.dataset.statShares = '';
+    shareStat.append(shareNum, document.createTextNode(' chia sẻ'));
+
+    statsRight.append(cmtStatBtn, createEl('span', 'mayhen_community_stat_dot', '·'), shareStat);
+    statsRow.append(statsLeft, statsRight);
+    article.appendChild(statsRow);
+
+    // 4-Button Action Bar
+    const footer = createEl('footer', 'mayhen_community_card_actions');
+    const reactSlot = createEl('div', 'mayhen_community_react_slot');
+    const activeReact = viewer.reaction && REACTION_META[viewer.reaction] ? REACTION_META[viewer.reaction] : null;
+    const reactBtn = createEl(
+        'button',
+        activeReact ? `mayhen_community_action_btn is-reacted is-react-${viewer.reaction}` : 'mayhen_community_action_btn'
+    );
+    reactBtn.type = 'button';
+    reactBtn.dataset.action = 'quick-react';
+    reactBtn.dataset.currentReaction = viewer.reaction || '';
+    const rIcon = createEl('span', 'mayhen_community_action_icon', activeReact ? activeReact.icon : '👍');
+    rIcon.dataset.reactIcon = '';
+    const rLabel = createEl('span', '', activeReact ? activeReact.label : 'Thích');
+    rLabel.dataset.reactLabel = '';
+    reactBtn.append(rIcon, rLabel);
+
+    const tray = createEl('div', 'mayhen_community_react_tray');
+    Object.entries(REACTION_META).forEach(([k, meta]) => {
+        const pick = createEl('button', 'mayhen_community_react_pick', meta.icon);
+        pick.type = 'button';
+        pick.dataset.action = 'pick-react';
+        pick.dataset.reaction = k;
+        pick.title = meta.label;
+        tray.appendChild(pick);
+    });
+    reactSlot.append(reactBtn, tray);
+
+    const cmtBtn = createEl('button', 'mayhen_community_action_btn', '💬 Bình luận');
+    cmtBtn.type = 'button';
+    cmtBtn.dataset.action = 'toggle-comments';
+
+    const shareBtn = createEl('button', 'mayhen_community_action_btn', '↗ Chia sẻ');
+    shareBtn.type = 'button';
+    shareBtn.dataset.action = 'open-share';
+
+    const saveBtn = createEl('button', viewer.saved ? 'mayhen_community_action_btn is-saved' : 'mayhen_community_action_btn');
+    saveBtn.type = 'button';
+    saveBtn.dataset.action = 'toggle-save';
+    const saveLbl = createEl('span', '', viewer.saved ? '🔖 Đã lưu' : '🔖 Lưu');
+    saveLbl.dataset.saveLabel = '';
+    saveBtn.appendChild(saveLbl);
+
+    footer.append(reactSlot, cmtBtn, shareBtn, saveBtn);
+    article.appendChild(footer);
+
+    // Inline Comments Box
+    const cmtBox = createEl('div', 'mayhen_community_comments_box');
+    cmtBox.dataset.commentsBox = '';
+    cmtBox.hidden = true;
+    const cmtList = createEl('div', 'mayhen_community_comments_list');
+    cmtList.dataset.commentsList = '';
+    cmtBox.appendChild(cmtList);
+
+    if (cfg.isAuth) {
+        const form = createEl('form', 'mayhen_community_comment_form');
+        form.dataset.commentForm = '';
+        const parentInput = createEl('input');
+        parentInput.type = 'hidden';
+        parentInput.name = 'parent_id';
+        parentInput.value = '';
+
+        const replyingBar = createEl('div', 'mayhen_community_replying_bar');
+        replyingBar.dataset.replyingBar = '';
+        replyingBar.hidden = true;
+        const repStrong = createEl('strong');
+        repStrong.dataset.replyingName = '';
+        const repCancel = createEl('button', '', '×');
+        repCancel.type = 'button';
+        repCancel.dataset.action = 'cancel-reply';
+        replyingBar.append(createEl('span', '', 'Đang trả lời '), repStrong, repCancel);
+
+        const row = createEl('div', 'mayhen_community_comment_input_row');
+        const input = createEl('input', 'mayhen_community_comment_input');
+        input.type = 'text';
+        input.name = 'body';
+        input.placeholder = 'Viết bình luận hỏi lịch, báo giá hoặc nhận show...';
+        input.maxLength = 1000;
+        input.required = true;
+        const sendBtn = createEl('button', 'mayhen_community_comment_send', 'Gửi');
+        sendBtn.type = 'submit';
+
+        row.append(input, sendBtn);
+        form.append(parentInput, replyingBar, row);
+        cmtBox.appendChild(form);
+    } else {
+        const hint = createEl('div', 'mayhen_community_comment_login_hint');
+        const loginA = createEl('a', '', 'Đăng nhập');
+        loginA.href = cfg.loginUrl || '/dang-nhap';
+        hint.append(loginA, document.createTextNode(' để bình luận, thả cảm xúc và trao đổi trực tiếp với đối tác.'));
+        cmtBox.appendChild(hint);
+    }
+
+    article.appendChild(cmtBox);
+    return article;
+}
+
+/* ============================================================
+   MAIN COMMUNITY FEED & INTERACTION ENGINE
+   ============================================================ */
+function initCommunityHub(cfg) {
+    const state = {
+        category: cfg.filters?.category || '',
+        province: cfg.filters?.province || '',
+        post_type: cfg.filters?.post_type || '',
+        sort: cfg.filters?.sort || 'smart',
+        q: cfg.filters?.q || '',
+        radius: Number(cfg.filters?.radius || 50),
+        lat: null,
+        lng: null,
+        loadedIds: Array.isArray(cfg.initialIds) ? [...cfg.initialIds] : [],
+        hasMore: Boolean(cfg.hasMore),
+        loading: false,
+        shareTarget: null,
+    };
+
+    const backdrop = document.querySelector('[data-sheet-backdrop]');
+    const feedList = document.querySelector('[data-feed-list]');
+    const loadMoreBtn = document.querySelector('[data-action="load-more"]');
+    const lightbox = document.querySelector('[data-lightbox]');
+    const lightboxImg = document.querySelector('[data-lightbox-img]');
+
+    function openSheet(name) {
+        closeSheets();
+        const panel = document.querySelector(`[data-sheet-panel="${name}"]`);
+        if (!panel) return;
+        if (backdrop) backdrop.hidden = false;
+        panel.hidden = false;
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeSheets() {
+        document.querySelectorAll('[data-sheet-panel]').forEach((p) => {
+            p.hidden = true;
+        });
+        if (backdrop) backdrop.hidden = true;
+        document.body.style.overflow = '';
+    }
+
+    function closeAllDropdowns() {
+        document.querySelectorAll('[data-post-menu]').forEach((m) => {
+            m.hidden = true;
+        });
+    }
+
+    function updateLocationLabels(name) {
+        document.querySelectorAll('[data-active-location-label]').forEach((el) => {
+            el.textContent = name || 'Toàn quốc';
+        });
+    }
+
+    function syncFilterUi() {
+        document.querySelectorAll('[data-action="filter-category"]').forEach((btn) => {
+            btn.classList.toggle('is-active', (btn.dataset.category || '') === state.category);
+        });
+        document.querySelectorAll('[data-action="filter-sort"], [data-action="pick-mobile-sort"]').forEach((btn) => {
+            btn.classList.toggle('is-active', (btn.dataset.sort || 'smart') === state.sort);
+        });
+        document.querySelectorAll('[data-action="pick-province"]').forEach((btn) => {
+            btn.classList.toggle('is-active', (btn.dataset.province || '') === state.province);
+        });
+        document.querySelectorAll('[data-action="pick-radius"]').forEach((btn) => {
+            btn.classList.toggle('is-active', Number(btn.dataset.radius || 50) === state.radius);
+        });
+
+        const afWrap = document.querySelector('[data-active-filters]');
+        const afList = document.querySelector('[data-active-filters-list]');
+        if (!afWrap || !afList) return;
+        afList.textContent = '';
+
+        const chips = [];
+        if (state.category) chips.push(`Danh mục: ${state.category}`);
+        if (state.province) chips.push(`Khu vực: ${state.province}`);
+        if (state.post_type) chips.push(`Loại: ${state.post_type}`);
+        if (state.q) chips.push(`Từ khóa: "${state.q}"`);
+        if (state.sort && state.sort !== 'smart') chips.push(`Xếp theo: ${state.sort}`);
+
+        afWrap.hidden = chips.length === 0;
+        chips.forEach((label) => {
+            afList.appendChild(createEl('span', 'mayhen_community_af_chip', label));
+        });
+    }
+
+    async function fetchFeed(append = false) {
+        if (!feedList || state.loading) return;
+        state.loading = true;
+        if (loadMoreBtn) {
+            loadMoreBtn.disabled = true;
+            loadMoreBtn.textContent = 'Đang tải tin...';
+        }
+
+        const params = new URLSearchParams();
+        if (state.category) params.set('category', state.category);
+        if (state.province) params.set('province', state.province);
+        if (state.post_type) params.set('post_type', state.post_type);
+        if (state.sort) params.set('sort', state.sort);
+        if (state.q) params.set('q', state.q);
+        if (state.radius) params.set('radius', String(state.radius));
+        if (state.lat !== null && state.lng !== null) {
+            params.set('lat', String(state.lat));
+            params.set('lng', String(state.lng));
+        }
+        if (append && state.loadedIds.length > 0) {
+            params.set('exclude', state.loadedIds.join(','));
+        }
+
+        const { ok, data } = await apiRequest(`${cfg.feedUrl}?${params.toString()}`, { method: 'GET' });
+        state.loading = false;
+
+        if (!ok || !data.success) {
+            showToast('Không thể tải bảng tin lúc này. Vui lòng thử lại.');
+            if (loadMoreBtn) {
+                loadMoreBtn.disabled = false;
+                loadMoreBtn.textContent = 'Xem thêm tin mới';
+            }
+            return;
+        }
+
+        if (!append) {
+            feedList.textContent = '';
+            state.loadedIds = [];
+        }
+
+        const posts = Array.isArray(data.posts) ? data.posts : [];
+        if (posts.length === 0 && !append) {
+            const empty = createEl('div', 'mayhen_community_empty_state');
+            empty.append(
+                createEl('div', 'mayhen_community_empty_icon', '💍'),
+                createEl('h2', 'mayhen_community_empty_title', 'Chưa có tin đối tác phù hợp bộ lọc này'),
+                createEl('p', 'mayhen_community_empty_sub', 'Hãy thử mở rộng phạm vi toàn quốc hoặc xóa bớt bộ lọc để khám phá thêm nhiều đối tác.')
+            );
+            const resetBtn = createEl('button', 'mayhen_community_ghost_btn', 'Xem toàn quốc');
+            resetBtn.type = 'button';
+            resetBtn.dataset.action = 'reset-filters';
+            empty.appendChild(resetBtn);
+            feedList.appendChild(empty);
+        } else {
+            posts.forEach((p) => {
+                state.loadedIds.push(p.id);
+                feedList.appendChild(buildPostCardNode(p, cfg));
+            });
+        }
+
+        state.hasMore = Boolean(data.has_more);
+        if (data.active_location?.province_name) {
+            updateLocationLabels(data.active_location.province_name);
+        }
+
+        if (loadMoreBtn) {
+            loadMoreBtn.disabled = false;
+            loadMoreBtn.textContent = 'Xem thêm tin mới';
+            loadMoreBtn.hidden = !state.hasMore;
+        }
+
+        syncFilterUi();
+    }
+
+    async function handleReact(card, reactionType) {
+        if (!cfg.isAuth) {
+            window.location.href = cfg.loginUrl;
+            return;
+        }
+        const uuid = card.dataset.postUuid;
+        const { ok, data } = await apiRequest(`${cfg.basePostUrl}/${uuid}/react`, {
+            method: 'POST',
+            body: JSON.stringify({ reaction_type: reactionType }),
+        });
+
+        if (!ok || !data.success) {
+            showToast(data.message || 'Không thể gửi cảm xúc lúc này.');
+            return;
+        }
+
+        const btn = card.querySelector('[data-action="quick-react"]');
+        const iconEl = card.querySelector('[data-react-icon]');
+        const labelEl = card.querySelector('[data-react-label]');
+        const statWrap = card.querySelector('[data-stat-reactions-wrap]');
+        const statNum = card.querySelector('[data-stat-reactions]');
+
+        const active = data.reaction;
+        if (btn) {
+            btn.dataset.currentReaction = active || '';
+            btn.className = active
+                ? `mayhen_community_action_btn is-reacted is-react-${active}`
+                : 'mayhen_community_action_btn';
+        }
+        if (iconEl) iconEl.textContent = active && REACTION_META[active] ? REACTION_META[active].icon : '👍';
+        if (labelEl) labelEl.textContent = active && REACTION_META[active] ? REACTION_META[active].label : 'Thích';
+        if (statNum) statNum.textContent = String(data.reactions_count ?? 0);
+        if (statWrap) statWrap.hidden = !(Number(data.reactions_count || 0) > 0);
+    }
+
+    async function loadCommentsForCard(card) {
+        const box = card.querySelector('[data-comments-box]');
+        const list = card.querySelector('[data-comments-list]');
+        if (!box || !list) return;
+        const uuid = card.dataset.postUuid;
+        list.textContent = 'Đang tải bình luận...';
+
+        const { ok, data } = await apiRequest(`${cfg.basePostUrl}/${uuid}/comments`, { method: 'GET' });
+        list.textContent = '';
+        if (!ok || !data.success) {
+            list.appendChild(createEl('p', 'mayhen_community_rail_muted', 'Không tải được bình luận.'));
+            return;
+        }
+
+        const comments = Array.isArray(data.comments) ? data.comments : [];
+        if (comments.length === 0) {
+            list.appendChild(createEl('p', 'mayhen_community_rail_muted', 'Chưa có bình luận nào. Hãy là người đầu tiên trao đổi với đối tác!'));
+        } else {
+            comments.forEach((c) => list.appendChild(buildCommentNode(c)));
+        }
+        box.dataset.loaded = '1';
+    }
+
+    async function handleSave(card) {
+        if (!cfg.isAuth) {
+            window.location.href = cfg.loginUrl;
+            return;
+        }
+        const uuid = card.dataset.postUuid;
+        const { ok, data } = await apiRequest(`${cfg.basePostUrl}/${uuid}/save`, { method: 'POST' });
+        if (!ok || !data.success) {
+            showToast(data.message || 'Không thể lưu bài viết.');
+            return;
+        }
+
+        const saveBtn = card.querySelector('.mayhen_community_card_actions [data-action="toggle-save"]');
+        const saveLbl = card.querySelector('[data-save-label]');
+        if (saveBtn) {
+            saveBtn.classList.toggle('is-saved', Boolean(data.saved));
+            saveBtn.setAttribute('aria-pressed', data.saved ? 'true' : 'false');
+        }
+        if (saveLbl) {
+            saveLbl.textContent = data.saved ? 'Đã lưu' : 'Lưu';
+        }
+        showToast(data.message || (data.saved ? 'Đã lưu bài viết.' : 'Đã bỏ lưu bài viết.'));
+    }
+
+    async function handleShare(channel) {
+        if (!state.shareTarget) return;
+        const { card, uuid, url, title } = state.shareTarget;
+        const fullUrl = url.startsWith('http') ? url : `${window.location.origin}${url}`;
+
+        if (channel === 'copy_link') {
+            try {
+                await navigator.clipboard.writeText(fullUrl);
+                showToast('Đã sao chép liên kết bài viết!');
+            } catch {
+                showToast(fullUrl);
+            }
+        } else if (channel === 'facebook') {
+            window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(fullUrl)}`, '_blank', 'noopener');
+        } else if (channel === 'zalo') {
+            window.open(`https://zalo.me/share?url=${encodeURIComponent(fullUrl)}`, '_blank', 'noopener');
+        } else if (channel === 'native' && navigator.share) {
+            try {
+                await navigator.share({ title, url: fullUrl });
+            } catch {
+                return;
+            }
+        } else {
+            try {
+                await navigator.clipboard.writeText(fullUrl);
+                showToast('Đã sao chép liên kết để chia sẻ!');
+            } catch {
+                // ignore
+            }
+        }
+
+        closeSheets();
+        const { ok, data } = await apiRequest(`${cfg.basePostUrl}/${uuid}/share`, {
+            method: 'POST',
+            body: JSON.stringify({ channel }),
+        });
+        if (ok && data.success && card) {
+            const shareNum = card.querySelector('[data-stat-shares]');
+            if (shareNum) shareNum.textContent = String(data.shares_count ?? 0);
+        }
+    }
+
+    async function saveViewerLocation(payload) {
+        const { ok, data } = await apiRequest(cfg.locationUrl, {
+            method: 'POST',
+            body: JSON.stringify(payload),
+        });
+        if (ok && data.success && data.location) {
+            updateLocationLabels(data.location.province_name);
+        }
+    }
+
+    // Province Search Input inside Location Sheet
+    const provSearch = document.querySelector('[data-province-search]');
+    if (provSearch) {
+        provSearch.addEventListener('input', () => {
+            const q = provSearch.value.trim().toLowerCase();
+            document.querySelectorAll('[data-province-list] [data-search-name]').forEach((btn) => {
+                const hay = btn.getAttribute('data-search-name') || '';
+                btn.hidden = q !== '' && !hay.includes(q);
+            });
+        });
+    }
+
+    // Composer File Preview
+    const composerFiles = document.querySelector('[data-composer-files]');
+    const composerPreview = document.querySelector('[data-composer-preview]');
+    if (composerFiles && composerPreview) {
+        composerFiles.addEventListener('change', () => {
+            composerPreview.textContent = '';
+            const files = Array.from(composerFiles.files || []).slice(0, 6);
+            files.forEach((f) => {
+                if (!f.type.startsWith('image/')) return;
+                const img = createEl('img');
+                img.src = URL.createObjectURL(f);
+                img.alt = f.name;
+                composerPreview.appendChild(img);
+            });
+        });
+    }
+
+    // Global Click Event Delegation
+    document.addEventListener('click', async (event) => {
+        const target = event.target;
+
+        if (!target.closest('.mayhen_community_card_menu_wrap')) {
+            closeAllDropdowns();
+        }
+
+        if (target === backdrop || target.closest('[data-action="close-sheets"]')) {
+            closeSheets();
+            return;
+        }
+
+        if (target.closest('[data-action="close-lightbox"]') || target === lightbox) {
+            if (lightbox) lightbox.hidden = true;
+            return;
+        }
+
+        const openSheetBtn = target.closest('[data-action="open-sheet"]');
+        if (openSheetBtn) {
+            openSheet(openSheetBtn.dataset.sheet);
+            return;
+        }
+
+        const presetBtn = target.closest('[data-action="open-composer-preset"]');
+        if (presetBtn) {
+            openSheet('composer');
+            const catEl = document.getElementById('cmCat');
+            const typeEl = document.getElementById('cmType');
+            if (catEl && presetBtn.dataset.presetCat) catEl.value = presetBtn.dataset.presetCat;
+            if (typeEl && presetBtn.dataset.presetType) typeEl.value = presetBtn.dataset.presetType;
+            return;
+        }
+
+        const catBtn = target.closest('[data-action="filter-category"]');
+        if (catBtn) {
+            state.category = catBtn.dataset.category || '';
+            await fetchFeed(false);
+            return;
+        }
+
+        const sortBtn = target.closest('[data-action="filter-sort"]');
+        if (sortBtn) {
+            state.sort = sortBtn.dataset.sort || 'smart';
+            await fetchFeed(false);
+            return;
+        }
+
+        const mobileSortBtn = target.closest('[data-action="pick-mobile-sort"]');
+        if (mobileSortBtn) {
+            state.sort = mobileSortBtn.dataset.sort || 'smart';
+            syncFilterUi();
+            return;
+        }
+
+        const provBtn = target.closest('[data-action="pick-province"]');
+        if (provBtn) {
+            state.province = provBtn.dataset.province || '';
+            state.lat = null;
+            state.lng = null;
+            await saveViewerLocation(
+                state.province ? { province_code: state.province, radius_km: state.radius } : { clear: true }
+            );
+            closeSheets();
+            await fetchFeed(false);
+            return;
+        }
+
+        const radBtn = target.closest('[data-action="pick-radius"]');
+        if (radBtn) {
+            state.radius = Number(radBtn.dataset.radius || 50);
+            syncFilterUi();
+            await saveViewerLocation({
+                province_code: state.province || null,
+                latitude: state.lat,
+                longitude: state.lng,
+                radius_km: state.radius,
+            });
+            return;
+        }
+
+        if (target.closest('[data-action="use-gps"]')) {
+            if (!navigator.geolocation) {
+                showToast('Trình duyệt của bạn không hỗ trợ định vị GPS.');
+                return;
+            }
+            showToast('Đang xác định khu vực gần bạn...');
+            navigator.geolocation.getCurrentPosition(
+                async (pos) => {
+                    state.lat = Number(pos.coords.latitude.toFixed(6));
+                    state.lng = Number(pos.coords.longitude.toFixed(6));
+                    state.province = '';
+                    state.sort = 'nearby';
+                    await saveViewerLocation({
+                        latitude: state.lat,
+                        longitude: state.lng,
+                        radius_km: state.radius,
+                    });
+                    closeSheets();
+                    await fetchFeed(false);
+                    showToast('Đã bật hiển thị ưu tiên tin gần vị trí của bạn!');
+                },
+                () => {
+                    showToast('Không thể lấy GPS. Bạn có thể chọn trực tiếp Tỉnh/Thành phố.');
+                },
+                { timeout: 8000 }
+            );
+            return;
+        }
+
+        if (target.closest('[data-action="reset-filters"]')) {
+            state.category = '';
+            state.province = '';
+            state.post_type = '';
+            state.sort = 'smart';
+            state.q = '';
+            state.lat = null;
+            state.lng = null;
+            document.querySelectorAll('input[name="q"]').forEach((i) => {
+                i.value = '';
+            });
+            document.querySelectorAll('[data-action="filter-type"], #cmMobileType').forEach((s) => {
+                s.value = '';
+            });
+            await saveViewerLocation({ clear: true });
+            closeSheets();
+            await fetchFeed(false);
+            return;
+        }
+
+        if (target.closest('[data-action="load-more"]')) {
+            await fetchFeed(true);
+            return;
+        }
+
+        // Card-Scoped Actions
+        const card = target.closest('[data-post-card]');
+        if (!card) return;
+
+        if (target.closest('[data-action="toggle-post-menu"]')) {
+            const menu = card.querySelector('[data-post-menu]');
+            const wasHidden = menu ? menu.hidden : true;
+            closeAllDropdowns();
+            if (menu) menu.hidden = !wasHidden;
+            return;
+        }
+
+        const expandBtn = target.closest('[data-action="expand-text"]');
+        if (expandBtn) {
+            const textEl = card.querySelector('[data-post-text]');
+            if (textEl) textEl.classList.remove('is-clamped');
+            expandBtn.remove();
+            return;
+        }
+
+        const imgBtn = target.closest('[data-action="open-lightbox"]');
+        if (imgBtn && lightbox && lightboxImg) {
+            lightboxImg.src = imgBtn.dataset.src || '';
+            lightbox.hidden = false;
+            return;
+        }
+
+        const quickReact = target.closest('[data-action="quick-react"]');
+        if (quickReact) {
+            const cur = quickReact.dataset.currentReaction || '';
+            await handleReact(card, cur || 'like');
+            return;
+        }
+
+        const pickReact = target.closest('[data-action="pick-react"]');
+        if (pickReact) {
+            await handleReact(card, pickReact.dataset.reaction || 'like');
+            return;
+        }
+
+        if (target.closest('[data-action="toggle-comments"]')) {
+            const box = card.querySelector('[data-comments-box]');
+            if (!box) return;
+            box.hidden = !box.hidden;
+            if (!box.hidden && box.dataset.loaded !== '1') {
+                await loadCommentsForCard(card);
+            }
+            const input = box.querySelector('input[name="body"]');
+            if (!box.hidden && input) input.focus();
+            return;
+        }
+
+        const replyBtn = target.closest('[data-action="reply-comment"]');
+        if (replyBtn) {
+            const form = card.querySelector('[data-comment-form]');
+            if (!form) {
+                window.location.href = cfg.loginUrl;
+                return;
+            }
+            const parentInput = form.querySelector('input[name="parent_id"]');
+            const repBar = form.querySelector('[data-replying-bar]');
+            const repName = form.querySelector('[data-replying-name]');
+            if (parentInput) parentInput.value = replyBtn.dataset.parentId || '';
+            if (repName) repName.textContent = replyBtn.dataset.authorName || '';
+            if (repBar) repBar.hidden = false;
+            const bodyInput = form.querySelector('input[name="body"]');
+            if (bodyInput) bodyInput.focus();
+            return;
+        }
+
+        if (target.closest('[data-action="cancel-reply"]')) {
+            const form = card.querySelector('[data-comment-form]');
+            if (form) {
+                const parentInput = form.querySelector('input[name="parent_id"]');
+                const repBar = form.querySelector('[data-replying-bar]');
+                if (parentInput) parentInput.value = '';
+                if (repBar) repBar.hidden = true;
+            }
+            return;
+        }
+
+        const delCmtBtn = target.closest('[data-action="delete-comment"]');
+        if (delCmtBtn) {
+            const cid = delCmtBtn.dataset.commentId;
+            if (!cid || !window.confirm('Bạn có chắc muốn xóa bình luận này?')) return;
+            const { ok, data } = await apiRequest(`${cfg.baseCommentUrl}/${cid}`, { method: 'DELETE' });
+            if (ok && data.success) {
+                const node = card.querySelector(`[data-comment-id="${cid}"]`);
+                if (node) node.remove();
+                const statCmt = card.querySelector('[data-stat-comments]');
+                if (statCmt) statCmt.textContent = String(data.comments_count ?? 0);
+                showToast('Đã xóa bình luận.');
+            } else {
+                showToast(data.message || 'Không thể xóa bình luận.');
+            }
+            return;
+        }
+
+        if (target.closest('[data-action="toggle-save"]')) {
+            closeAllDropdowns();
+            await handleSave(card);
+            return;
+        }
+
+        if (target.closest('[data-action="copy-link"]')) {
+            closeAllDropdowns();
+            const url = card.dataset.postUrl || window.location.href;
+            try {
+                await navigator.clipboard.writeText(url);
+                showToast('Đã sao chép liên kết bài viết!');
+            } catch {
+                showToast(url);
+            }
+            return;
+        }
+
+        if (target.closest('[data-action="open-share"]')) {
+            state.shareTarget = {
+                card,
+                uuid: card.dataset.postUuid,
+                url: card.dataset.postUrl || window.location.href,
+                title: card.dataset.postTitle || document.title,
+            };
+            const st = document.querySelector('[data-share-title]');
+            if (st) st.textContent = state.shareTarget.title;
+            openSheet('share');
+            return;
+        }
+
+        if (target.closest('[data-action="open-report"]')) {
+            closeAllDropdowns();
+            if (!cfg.isAuth) {
+                window.location.href = cfg.loginUrl;
+                return;
+            }
+            const repForm = document.querySelector('[data-report-form]');
+            if (repForm) {
+                const uuidInput = repForm.querySelector('input[name="post_uuid"]');
+                if (uuidInput) uuidInput.value = card.dataset.postUuid || '';
+            }
+            openSheet('report');
+            return;
+        }
+
+        if (target.closest('[data-action="delete-post"]')) {
+            closeAllDropdowns();
+            if (!window.confirm('Bạn chắc chắn muốn xóa bài viết này khỏi cộng đồng?')) return;
+            const uuid = card.dataset.postUuid;
+            const { ok, data } = await apiRequest(`${cfg.basePostUrl}/${uuid}`, { method: 'DELETE' });
+            if (ok && data.success) {
+                card.remove();
+                showToast('Đã xóa bài viết.');
+            } else {
+                showToast(data.message || 'Không thể xóa bài viết.');
+            }
+        }
+    });
+
+    // Share Sheet Button Clicks (outside [data-post-card])
+    document.addEventListener('click', async (event) => {
+        const doShare = event.target.closest('[data-action="do-share"]');
+        if (doShare) {
+            await handleShare(doShare.dataset.channel || 'copy_link');
+        }
+    });
+
+    // Select Change
+    document.addEventListener('change', async (event) => {
+        const typeSelect = event.target.closest('[data-action="filter-type"]');
+        if (typeSelect) {
+            state.post_type = typeSelect.value || '';
+            await fetchFeed(false);
+        }
+    });
+
+    // Form Submissions
+    document.addEventListener('submit', async (event) => {
+        const searchForm = event.target.closest('[data-search-form]');
+        if (searchForm) {
+            event.preventDefault();
+            const qInput = searchForm.querySelector('input[name="q"]');
+            state.q = qInput ? qInput.value.trim() : '';
+            await fetchFeed(false);
+            return;
+        }
+
+        const mobileFilterForm = event.target.closest('[data-mobile-filter-form]');
+        if (mobileFilterForm) {
+            event.preventDefault();
+            const qInput = mobileFilterForm.querySelector('input[name="q"]');
+            const tSelect = mobileFilterForm.querySelector('select[name="post_type"]');
+            state.q = qInput ? qInput.value.trim() : '';
+            state.post_type = tSelect ? tSelect.value : '';
+            closeSheets();
+            await fetchFeed(false);
+            return;
+        }
+
+        const commentForm = event.target.closest('[data-comment-form]');
+        if (commentForm) {
+            event.preventDefault();
+            const card = commentForm.closest('[data-post-card]');
+            if (!card) return;
+            const bodyInput = commentForm.querySelector('input[name="body"]');
+            const parentInput = commentForm.querySelector('input[name="parent_id"]');
+            const bodyVal = bodyInput ? bodyInput.value.trim() : '';
+            if (bodyVal.length < 2) return;
+
+            const submitBtn = commentForm.querySelector('button[type="submit"]');
+            if (submitBtn) submitBtn.disabled = true;
+
+            const { ok, data } = await apiRequest(`${cfg.basePostUrl}/${card.dataset.postUuid}/comments`, {
+                method: 'POST',
+                body: JSON.stringify({
+                    body: bodyVal,
+                    parent_id: parentInput && parentInput.value ? Number(parentInput.value) : null,
+                }),
+            });
+
+            if (submitBtn) submitBtn.disabled = false;
+
+            if (!ok || !data.success) {
+                showToast(data.message || 'Không thể gửi bình luận.');
+                return;
+            }
+
+            if (bodyInput) bodyInput.value = '';
+            if (parentInput) parentInput.value = '';
+            const repBar = commentForm.querySelector('[data-replying-bar]');
+            if (repBar) repBar.hidden = true;
+
+            const list = card.querySelector('[data-comments-list]');
+            const statCmt = card.querySelector('[data-stat-comments]');
+            if (statCmt) statCmt.textContent = String(data.comments_count ?? 0);
+
+            if (list && data.comment) {
+                const emptyHint = list.querySelector('.mayhen_community_rail_muted');
+                if (emptyHint) emptyHint.remove();
+
+                if (data.comment.parent_id) {
+                    const parentNode = list.querySelector(`[data-comment-id="${data.comment.parent_id}"] .mayhen_community_comment_main`);
+                    if (parentNode) {
+                        let repWrap = parentNode.querySelector('.mayhen_community_comment_replies');
+                        if (!repWrap) {
+                            repWrap = createEl('div', 'mayhen_community_comment_replies');
+                            parentNode.appendChild(repWrap);
+                        }
+                        repWrap.appendChild(buildCommentNode(data.comment));
+                    } else {
+                        list.prepend(buildCommentNode(data.comment));
+                    }
+                } else {
+                    list.prepend(buildCommentNode(data.comment));
+                }
+            }
+            return;
+        }
+
+        const composerForm = event.target.closest('[data-composer-form]');
+        if (composerForm) {
+            event.preventDefault();
+            const errBox = composerForm.querySelector('[data-composer-error]');
+            const submitBtn = composerForm.querySelector('[data-composer-submit]');
+            if (errBox) errBox.hidden = true;
+
+            const fileInput = composerForm.querySelector('[data-composer-files]');
+            if (fileInput && fileInput.files && fileInput.files.length > 6) {
+                if (errBox) {
+                    errBox.textContent = 'Vui lòng chọn tối đa 6 hình ảnh.';
+                    errBox.hidden = false;
+                }
+                return;
+            }
+
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Đang khởi tạo mã VietQR...';
+            }
+
+            const formData = new FormData(composerForm);
+            const { ok, data } = await apiRequest(cfg.storePostUrl, {
+                method: 'POST',
+                body: formData,
+            });
+
+            if (!ok || !data.success) {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Tiếp tục thanh toán VietQR';
+                }
+                const firstErr =
+                    data.errors && typeof data.errors === 'object'
+                        ? Object.values(data.errors).flat()[0]
+                        : data.message;
+                if (errBox) {
+                    errBox.textContent = firstErr || 'Không thể tạo bài đăng. Vui lòng kiểm tra lại thông tin.';
+                    errBox.hidden = false;
+                }
+                return;
+            }
+
+            showToast('Đang chuyển tới trang thanh toán VietQR 299.000đ...');
+            window.location.href = data.checkout_url;
+            return;
+        }
+
+        const reportForm = event.target.closest('[data-report-form]');
+        if (reportForm) {
+            event.preventDefault();
+            const fd = new FormData(reportForm);
+            const uuid = fd.get('post_uuid');
+            const reason = fd.get('reason');
+            const details = fd.get('details');
+            if (!uuid) return;
+
+            const { ok, data } = await apiRequest(`${cfg.basePostUrl}/${uuid}/report`, {
+                method: 'POST',
+                body: JSON.stringify({ reason, details }),
+            });
+            closeSheets();
+            showToast(data.message || (ok ? 'Đã gửi báo cáo vi phạm.' : 'Không thể gửi báo cáo.'));
+        }
+    });
+
+    // Escape closes sheets / lightbox
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            closeSheets();
+            closeAllDropdowns();
+            if (lightbox) lightbox.hidden = true;
+        }
+    });
+
+    syncFilterUi();
+}
+
+/* ============================================================
+   BOOTSTRAP
+   ============================================================ */
+const checkoutCfg = readJsonIsland('mayhenCommunityCheckoutConfig');
+if (checkoutCfg && checkoutCfg.mode === 'checkout') {
+    initCheckoutMode(checkoutCfg);
+}
+
+const hubCfg = readJsonIsland('mayhenCommunityConfig');
+if (hubCfg) {
+    initCommunityHub(hubCfg);
+}

@@ -10,6 +10,7 @@ use App\Models\Order;
 use App\Models\Plan;
 use App\Models\PlatformSetting;
 use App\Models\User;
+use App\Services\Community\CommunityPaymentService;
 use App\Services\Metaverse\MetaverseCommerceService;
 use App\Services\OrderSettlementService;
 use App\Services\Payments\SepayGatewayService;
@@ -658,6 +659,41 @@ class CheckoutController extends Controller
                     'message' => $mvRes['message'],
                     'order_code' => $mvOrderCode,
                 ], $mvRes['http_status']);
+            }
+
+            $cmOrderCode = $this->sepayGateway->extractCommunityOrderCode(is_string($paymentCode) ? $paymentCode : null, $content);
+            if ($cmOrderCode) {
+                $cmRes = app(CommunityPaymentService::class)->settleFromWebhook(
+                    $cmOrderCode,
+                    (int) $amount,
+                    $providerTransId
+                );
+
+                $cmDbStatus = match (true) {
+                    $cmRes['log_level'] === 'success' => 'success',
+                    $cmRes['log_level'] === 'info' => 'duplicate',
+                    $cmRes['http_status'] === 400 => 'mismatch',
+                    $cmRes['http_status'] === 409 => 'duplicate',
+                    default => 'pending_review',
+                };
+
+                $this->sepayGateway->recordAuditLog(
+                    status: $cmRes['log_level'],
+                    dbStatus: $cmDbStatus,
+                    message: $cmRes['message'],
+                    orderCode: $cmOrderCode,
+                    amount: (int) $amount,
+                    transactionId: $providerTransId,
+                    ip: $request->ip(),
+                    content: $content,
+                    rawPayload: $request->all()
+                );
+
+                return response()->json([
+                    'success' => $cmRes['ok'],
+                    'message' => $cmRes['message'],
+                    'order_code' => $cmOrderCode,
+                ], $cmRes['http_status']);
             }
 
             $this->sepayGateway->recordAuditLog(

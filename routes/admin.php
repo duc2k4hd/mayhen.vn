@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\AdminAssetDiagnosticsController;
 use App\Http\Controllers\Admin\AdminBackupController;
 use App\Http\Controllers\Admin\AdminCannedResponseController;
 use App\Http\Controllers\Admin\AdminCheckInController;
+use App\Http\Controllers\Admin\AdminCommunityController;
 use App\Http\Controllers\Admin\AdminContentModerationController;
 use App\Http\Controllers\Admin\AdminDeveloperIntegrationController;
 use App\Http\Controllers\Admin\AdminDocsController;
@@ -528,6 +529,16 @@ Route::middleware('admin.auth')->group(function () {
     Route::prefix('moderation')->name('moderation.')->group(function () {
         Route::get('/', [AdminContentModerationController::class, 'index'])->name('index');
         Route::post('/{id}/resolve', [AdminContentModerationController::class, 'resolve'])->middleware('admin.manager')->name('resolve');
+    });
+
+    // Quản Trị Cộng Đồng Đối Tác Cưới Hỏi (Tin 299k, Kiểm Duyệt & Báo Cáo Vi Phạm)
+    Route::prefix('community')->name('community.')->group(function () {
+        Route::get('/', [AdminCommunityController::class, 'index'])->name('index');
+        Route::post('/{id}/status', [AdminCommunityController::class, 'updateStatus'])->whereNumber('id')->middleware('admin.manager')->name('status');
+        Route::post('/{id}/toggle-featured', [AdminCommunityController::class, 'toggleFeatured'])->whereNumber('id')->middleware('admin.manager')->name('toggle_featured');
+        Route::post('/{id}/approve-payment', [AdminCommunityController::class, 'approvePayment'])->whereNumber('id')->middleware('admin.manager')->name('approve_payment');
+        Route::post('/reports/{reportId}/handle', [AdminCommunityController::class, 'handleReport'])->whereNumber('reportId')->middleware('admin.manager')->name('reports.handle');
+        Route::delete('/{id}', [AdminCommunityController::class, 'destroy'])->whereNumber('id')->middleware('admin.manager')->name('destroy');
     });
 
     // Quản Lý Yêu Cầu Liên Hệ & Báo Giá (Mục 7.15 DOCX: Admin Contacts)

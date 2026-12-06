@@ -2,8 +2,12 @@
 
 namespace App\Providers;
 
+use App\Models\CommunityPost;
+use App\Models\CommunityPostComment;
 use App\Models\PalmistryRequest;
 use App\Models\PlatformSetting;
+use App\Policies\CommunityCommentPolicy;
+use App\Policies\CommunityPostPolicy;
 use App\Policies\PalmistryPolicy;
 use App\Services\Admin\AdminSidebarBadgeService;
 use App\Services\FeatureFlagService;
@@ -41,6 +45,8 @@ class AppServiceProvider extends ServiceProvider
     {
         Schema::defaultStringLength(191);
         Gate::policy(PalmistryRequest::class, PalmistryPolicy::class);
+        Gate::policy(CommunityPost::class, CommunityPostPolicy::class);
+        Gate::policy(CommunityPostComment::class, CommunityCommentPolicy::class);
         Paginator::defaultView('client.components.pagination');
         Paginator::defaultSimpleView('client.components.pagination');
 
@@ -136,6 +142,31 @@ class AppServiceProvider extends ServiceProvider
             $key = $token !== '' ? 'mv_act:'.hash('xxh64', $token) : 'mv_ip:'.$request->ip();
 
             return Limit::perMinute(90)->by($key);
+        });
+
+        // Rate limiters cho Cộng Đồng Đối Tác Cưới Hỏi (/community) — kiểm soát chặt chống spam & lạm dụng
+        RateLimiter::for('community_interact', function (Request $request) {
+            $key = 'cm_int:'.($request->user()?->id ?: $request->ip());
+
+            return Limit::perMinute(45)->by($key);
+        });
+
+        RateLimiter::for('community_comment', function (Request $request) {
+            $key = 'cm_cmt:'.($request->user()?->id ?: $request->ip());
+
+            return Limit::perMinute(15)->by($key);
+        });
+
+        RateLimiter::for('community_post_create', function (Request $request) {
+            $key = 'cm_post:'.($request->user()?->id ?: $request->ip());
+
+            return Limit::perMinute(6)->by($key);
+        });
+
+        RateLimiter::for('community_payment_verify', function (Request $request) {
+            $key = 'cm_pay:'.($request->user()?->id ?: $request->ip());
+
+            return Limit::perMinute(10)->by($key);
         });
 
         // Blade Directives cho Cờ Tính Năng (Feature Flags)

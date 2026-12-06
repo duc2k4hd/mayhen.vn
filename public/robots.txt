@@ -7,6 +7,7 @@ Allow: /tao-thiep-tu-dong
 Allow: /cam-nang-cuoi/
 Allow: /bang-gia
 Allow: /dich-vu
+Allow: /community
 Allow: /ve-may-hen
 Allow: /lien-he
 Allow: /cau-hoi-thuong-gap
@@ -35,6 +36,12 @@ Disallow: /tao-thiep-tu-dong/
 Disallow: /thiep/
 Disallow: /trinh-chieu/
 Disallow: /checkin/
+Disallow: /community/cua-toi
+Disallow: /community/da-luu
+Disallow: /community/thanh-toan/
+Disallow: /community/feed
+Disallow: /community/posts
+Disallow: /community/payment/
 Disallow: /*?*q=
 
 Sitemap: https://mayhen.vn/sitemap.xml

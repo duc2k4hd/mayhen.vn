@@ -7,6 +7,7 @@ use App\Models\PaymentWebhookLog;
 use App\Models\PlatformSetting;
 use App\Models\User;
 use App\Services\OrderSettlementService;
+use Carbon\CarbonInterface;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Http\Request;
@@ -130,32 +131,33 @@ class SepayGatewayService
     }
 
     /**
-     * Tạo liên kết mã QR thanh toán VietQR (chính) và SePay QR (dự phòng).
+     * Tạo liên kết mã QR thanh toán VietQR (chính) và SePay QR (dự phòng) cho bất kỳ mã đơn và số tiền nào.
      *
      * @return array{vietqr_url: string, sepay_qr_url: string, bank_info: array{bank_code: string, bank_name: string, account_number: string, account_name: string, content: string}}
      */
-    public function buildQrPayload(Order $order, ?array $config = null): array
+    public function buildQrPayloadForCode(string $orderCode, int $amount, ?array $config = null): array
     {
         $cfg = $config ?? $this->getConfig();
         $template = preg_match('/\A[A-Za-z0-9_-]{1,30}\z/', $cfg['qr_template']) === 1
             ? $cfg['qr_template']
             : 'compact2';
+        $cleanCode = strtoupper(trim($orderCode));
 
         $vietQrUrl = 'https://img.vietqr.io/image/'
             .rawurlencode($cfg['bank_code']).'-'
             .rawurlencode($cfg['bank_account']).'-'
             .rawurlencode($template).'.png?'
             .http_build_query([
-                'amount' => $order->amount,
-                'addInfo' => $order->order_code,
+                'amount' => $amount,
+                'addInfo' => $cleanCode,
                 'accountName' => $cfg['bank_account_name'],
             ]);
 
         $sepayQrUrl = 'https://qr.sepay.vn/img?'.http_build_query([
             'acc' => $cfg['bank_account'],
             'bank' => $cfg['bank_code'],
-            'amount' => $order->amount,
-            'des' => $order->order_code,
+            'amount' => $amount,
+            'des' => $cleanCode,
             'template' => 'compact',
         ]);
 
@@ -167,9 +169,19 @@ class SepayGatewayService
                 'bank_name' => $cfg['bank_name'],
                 'account_number' => $cfg['bank_account'],
                 'account_name' => $cfg['bank_account_name'],
-                'content' => $order->order_code,
+                'content' => $cleanCode,
             ],
         ];
+    }
+
+    /**
+     * Tạo liên kết mã QR thanh toán VietQR (chính) và SePay QR (dự phòng).
+     *
+     * @return array{vietqr_url: string, sepay_qr_url: string, bank_info: array{bank_code: string, bank_name: string, account_number: string, account_name: string, content: string}}
+     */
+    public function buildQrPayload(Order $order, ?array $config = null): array
+    {
+        return $this->buildQrPayloadForCode($order->order_code, (int) $order->amount, $config);
     }
 
     /**
@@ -305,6 +317,25 @@ class SepayGatewayService
     }
 
     /**
+     * Trích xuất mã đơn đăng bài Đối tác Cộng đồng Cưới hỏi (CMPT + 8 ký tự in hoa).
+     */
+    public function extractCommunityOrderCode(?string $paymentCode, string $content): ?string
+    {
+        if (is_string($paymentCode)) {
+            $trimmedCode = trim($paymentCode);
+            if (preg_match('/\ACMPT[A-Z0-9]{8}\z/i', $trimmedCode) === 1) {
+                return strtoupper($trimmedCode);
+            }
+        }
+
+        if (preg_match('/(?<![A-Z0-9])CMPT[A-Z0-9]{8}(?![A-Z0-9])/i', $content, $matches) === 1) {
+            return strtoupper($matches[0]);
+        }
+
+        return null;
+    }
+
+    /**
      * Parse số tiền dương VNĐ từ giao dịch SePay User API (chấp nhận "199000.00" hoặc 199000, từ chối số lẻ ".50").
      */
     public function parseApiAmountVnd(mixed $rawAmount): ?int
@@ -424,6 +455,55 @@ class SepayGatewayService
             ];
 
         return $this->executeTransactionsRequest($cfg, $query, timeoutSeconds: 12, allowRetry: true);
+    }
+
+    /**
+     * Gọi SePay API lấy giao dịch gần đây theo mã đơn bất kỳ (phục vụ đối soát tin đối tác CMPT*).
+     *
+     * @return array{ok: bool, http_status: int, retry_after: ?int, error: ?string, transactions: array<int, array<string, mixed>>, has_more: bool}
+     */
+    public function fetchRecentTransactionsByCode(string $orderCode, CarbonInterface $since, ?array $config = null): array
+    {
+        $cfg = $config ?? $this->getConfig();
+        if (! $this->canQuerySepayApi($cfg)) {
+            return [
+                'ok' => false,
+                'http_status' => 503,
+                'retry_after' => null,
+                'error' => 'Chưa cấu hình SePay User API Token hoặc Số tài khoản thụ hưởng.',
+                'transactions' => [],
+                'has_more' => false,
+            ];
+        }
+
+        $minDate = $since->format('Y-m-d');
+        $isV2 = $this->isApiV2($cfg['api_base_url']);
+
+        $query = $isV2
+            ? [
+                'q' => strtoupper(trim($orderCode)),
+                'transfer_type' => 'in',
+                'transaction_date_from' => $minDate,
+                'per_page' => 50,
+            ]
+            : [
+                'account_number' => $cfg['bank_account'],
+                'transaction_date_min' => $minDate,
+                'limit' => 100,
+            ];
+
+        return $this->executeTransactionsRequest($cfg, $query, timeoutSeconds: 12, allowRetry: true);
+    }
+
+    /**
+     * Chuẩn hóa bản ghi giao dịch thô từ SePay API (v1/v2) cho các dịch vụ đối soát mở rộng.
+     *
+     * @param  array<string, mixed>  $rawTx
+     * @return array<string, mixed>
+     */
+    public function normalizeRawTransaction(array $rawTx): array
+    {
+        return $this->normalizeApiTransaction($rawTx);
     }
 
     /**
