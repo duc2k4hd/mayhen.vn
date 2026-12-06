@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\SafeMigrationHelper;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -8,22 +9,40 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (! Schema::hasTable('metaverse_social_blocks')) {
-            Schema::create('metaverse_social_blocks', function (Blueprint $table) {
+        SafeMigrationHelper::dropEmptyHalfCreatedTables([
+            'metaverse_abuse_reports',
+            'metaverse_social_blocks',
+        ]);
+
+        if (SafeMigrationHelper::shouldCreateTable('metaverse_social_blocks')) {
+            $blockFks = [
+                ['column' => 'metaverse_event_id', 'parent' => 'metaverse_events', 'onDelete' => 'cascade'],
+            ];
+
+            Schema::create('metaverse_social_blocks', function (Blueprint $table) use ($blockFks) {
+                SafeMigrationHelper::useInnoDb($table);
                 $table->id();
-                $table->foreignId('metaverse_event_id')->constrained('metaverse_events')->cascadeOnDelete();
+                SafeMigrationHelper::foreignColumn($table, 'metaverse_event_id', 'metaverse_events');
                 $table->char('blocker_uuid', 36)->index();
                 $table->char('blocked_uuid', 36)->index();
                 $table->timestamp('created_at')->useCurrent();
 
                 $table->unique(['metaverse_event_id', 'blocker_uuid', 'blocked_uuid'], 'mv_blocks_unique');
+                SafeMigrationHelper::addInlineForeignKeysForNonMySql($table, $blockFks);
             });
+
+            SafeMigrationHelper::attachMySqlForeignKeys('metaverse_social_blocks', $blockFks);
         }
 
-        if (! Schema::hasTable('metaverse_abuse_reports')) {
-            Schema::create('metaverse_abuse_reports', function (Blueprint $table) {
+        if (SafeMigrationHelper::shouldCreateTable('metaverse_abuse_reports')) {
+            $reportFks = [
+                ['column' => 'metaverse_event_id', 'parent' => 'metaverse_events', 'onDelete' => 'cascade'],
+            ];
+
+            Schema::create('metaverse_abuse_reports', function (Blueprint $table) use ($reportFks) {
+                SafeMigrationHelper::useInnoDb($table);
                 $table->id();
-                $table->foreignId('metaverse_event_id')->constrained('metaverse_events')->cascadeOnDelete();
+                SafeMigrationHelper::foreignColumn($table, 'metaverse_event_id', 'metaverse_events');
                 $table->char('reporter_uuid', 36)->index();
                 $table->char('target_uuid', 36)->index();
                 $table->string('category', 40)->default('harassment');
@@ -32,7 +51,10 @@ return new class extends Migration
                 $table->timestamps();
 
                 $table->index(['metaverse_event_id', 'status'], 'mv_reports_event_status_idx');
+                SafeMigrationHelper::addInlineForeignKeysForNonMySql($table, $reportFks);
             });
+
+            SafeMigrationHelper::attachMySqlForeignKeys('metaverse_abuse_reports', $reportFks);
         }
     }
 
