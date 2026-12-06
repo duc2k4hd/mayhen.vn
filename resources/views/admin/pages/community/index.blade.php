@@ -4,7 +4,7 @@
 
 @section('content')
 <div class="mayhen_admin_page_header">
-    <div>
+    <div class="mayhen_admin_page_header_left">
         <h1 class="mayhen_admin_page_title">Cộng Đồng Đối Tác Cưới Hỏi (/community)</h1>
         <p class="mayhen_admin_page_subtitle">Quản lý tin đăng Cộng đồng (Gói Đối tác 299k/tháng, Plus/Pro, tin lẻ 10k/20k), liên kết ngoài và xử lý báo cáo vi phạm.</p>
     </div>

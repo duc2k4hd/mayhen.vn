@@ -964,9 +964,19 @@
                                 @yield('breadcrumb_parent')
                             </div>
                         @endif
+                        @php
+                            $rawBreadcrumbTitle = trim((string) $__env->yieldContent('page_title'));
+                            if ($rawBreadcrumbTitle === '') {
+                                $rawBreadcrumbTitle = trim((string) $__env->yieldContent('title'));
+                                $rawBreadcrumbTitle = trim((string) preg_replace('/\s*\|\s*.*$/u', '', $rawBreadcrumbTitle));
+                            }
+                            if ($rawBreadcrumbTitle === '') {
+                                $rawBreadcrumbTitle = 'Bảng Điều Khiển';
+                            }
+                        @endphp
                         <span class="mayhen_admin_breadcrumb_sep">/</span>
                         <div class="mayhen_admin_breadcrumb_item active">
-                            <span>@yield('page_title', 'Bảng Điều Khiển')</span>
+                            <span>{{ $rawBreadcrumbTitle }}</span>
                         </div>
                     </nav>
                 </div>

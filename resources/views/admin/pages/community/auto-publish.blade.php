@@ -8,7 +8,7 @@
 
 @section('content')
 <div class="mayhen_admin_page_header">
-    <div>
+    <div class="mayhen_admin_page_header_left">
         <div class="mayhen_admin_ai_title_row">
             <h1 class="mayhen_admin_page_title">AI Đăng Bài Tự Động (/community &amp; /reels)</h1>
             @if ($settings['enabled'])
@@ -66,7 +66,7 @@
 {{-- Nút Thao Tác Nhanh & Kiểm Thử Ngay --}}
 <div class="mayhen_admin_card">
     <div class="mayhen_admin_card_header">
-        <div>
+        <div class="mayhen_admin_page_header_left">
             <h2 class="mayhen_admin_card_title">Điều Khiển &amp; Chạy Thử Ngay</h2>
             <p class="mayhen_admin_ai_card_desc">Cron hệ thống tự chạy lệnh <code>mayhen:community-auto-publish</code> mỗi 5 phút. Bạn có thể bấm chạy thử thủ công 1 bài ngay dưới đây để kiểm tra chất lượng viết lại của AI.</p>
         </div>
@@ -98,7 +98,8 @@
         </div>
     </div>
 
-    <form method="POST" action="{{ route('admin.community.auto_publish.update') }}" class="mayhen_admin_ai_settings_stack">
+    <div class="mayhen_admin_card_body">
+        <form method="POST" action="{{ route('admin.community.auto_publish.update') }}" class="mayhen_admin_ai_settings_stack">
         @csrf
 
         <div class="mayhen_admin_ai_toggle_list">
@@ -189,7 +190,8 @@
         <div class="mayhen_admin_inline_actions">
             <button type="submit" class="mayhen_admin_btn mayhen_admin_btn_primary">Lưu cài đặt AI Đăng Tự Động</button>
         </div>
-    </form>
+        </form>
+    </div>
 </div>
 
 {{-- Bảng Lịch Ngẫu Nhiên Hôm Nay & Nhật Ký Gần Đây --}}

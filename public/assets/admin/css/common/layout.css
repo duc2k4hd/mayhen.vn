@@ -698,6 +698,7 @@
 /* Tables */
 .mayhen_admin_table_responsive,
 .mayhen_admin_table_wrapper,
+.mayhen_admin_table_wrap,
 .mayhen_admin_table_container {
     width: 100%;
     overflow-x: auto;
@@ -777,9 +778,53 @@
 }
 
 .mayhen_admin_badge_muted,
-.mayhen_admin_badge--neutral {
-    background-color: #ECEAE4;
-    color: #6C665D;
+.mayhen_admin_badge_neutral,
+.mayhen_admin_badge--neutral,
+.mayhen_admin_badge_secondary,
+.mayhen_admin_badge--secondary {
+    background-color: #F1F5F9;
+    color: #475569;
+    border: 1px solid #E2E8F0;
+}
+
+.mayhen_admin_badge_primary,
+.mayhen_admin_badge--primary {
+    background-color: #EFF6FF;
+    color: #1D4ED8;
+    border: 1px solid #BFDBFE;
+}
+
+.mayhen_admin_badge_gold,
+.mayhen_admin_badge--gold {
+    background-color: #FEF3C7;
+    color: #92400E;
+    border: 1px solid #FDE68A;
+}
+
+.mayhen_admin_badge--ghost,
+.mayhen_admin_badge--outline {
+    background-color: transparent;
+    color: #475569;
+    border: 1px solid #CBD5E1;
+}
+
+.mayhen_admin_badge_unverified {
+    background-color: #FFF7ED;
+    color: #C2410C;
+    border: 1px solid #FED7AA;
+}
+
+.mayhen_admin_order_code_pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background-color: #F1F5F9;
+    border: 1px solid #E2E8F0;
+    color: #0F172A;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.78rem;
+    font-weight: 600;
 }
 
 /* Buttons */
@@ -813,32 +858,90 @@
 }
 
 .mayhen_admin_btn_outline,
+.mayhen_admin_btn--outline,
+.mayhen_admin_btn_secondary,
 .mayhen_admin_btn--secondary {
     background-color: var(--mh-admin-surface);
-    border-color: var(--mh-admin-border);
+    border-color: #CBD5E1;
     color: #334155;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 .mayhen_admin_btn_outline:hover,
+.mayhen_admin_btn--outline:hover,
+.mayhen_admin_btn_secondary:hover,
 .mayhen_admin_btn--secondary:hover {
     background-color: #F8FAFC;
+    border-color: #94A3B8;
+    color: var(--mh-admin-charcoal);
+}
+
+.mayhen_admin_btn_ghost,
+.mayhen_admin_btn--ghost,
+.mayhen_admin_btn_cancel {
+    background-color: #FFFFFF;
+    border-color: var(--mh-admin-border);
+    color: #475569;
+}
+.mayhen_admin_btn_ghost:hover,
+.mayhen_admin_btn--ghost:hover,
+.mayhen_admin_btn_cancel:hover {
+    background-color: #F1F5F9;
     border-color: #CBD5E1;
     color: var(--mh-admin-charcoal);
 }
 
-.mayhen_admin_btn--ghost {
-    background-color: transparent;
-    border-color: var(--mh-admin-border);
-    color: var(--mh-admin-charcoal);
+.mayhen_admin_btn_success,
+.mayhen_admin_btn--success {
+    background-color: #059669;
+    border-color: #059669;
+    color: #FFFFFF;
 }
-.mayhen_admin_btn--ghost:hover {
-    background-color: #F1F5F9;
-    color: var(--mh-admin-charcoal);
+.mayhen_admin_btn_success:hover,
+.mayhen_admin_btn--success:hover {
+    background-color: #047857;
+    border-color: #047857;
+    color: #FFFFFF;
 }
 
-.mayhen_admin_btn_sm {
-    padding: 5px 10px;
+.mayhen_admin_btn_text {
+    height: auto;
+    padding: 4px 8px;
+    background: transparent;
+    border-color: transparent;
+    color: var(--mh-admin-primary, #2563EB);
+    font-weight: 600;
+}
+.mayhen_admin_btn_text:hover {
+    background-color: #EFF6FF;
+    color: var(--mh-admin-primary-hover, #1D4ED8);
+}
+
+.mayhen_admin_btn_sm,
+.mayhen_admin_btn--sm {
+    height: auto;
+    min-height: 30px;
+    padding: 5px 11px;
     font-size: 0.75rem;
-    border-radius: 4px;
+    border-radius: 6px;
+}
+
+.mayhen_admin_copy_btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3px 7px;
+    border-radius: 5px;
+    border: 1px solid #E2E8F0;
+    background: #FFFFFF;
+    color: #64748B;
+    font-size: 0.72rem;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+.mayhen_admin_copy_btn:hover {
+    border-color: #CBD5E1;
+    background: #F8FAFC;
+    color: #0F172A;
 }
 
 .mayhen_admin_btn_danger,
@@ -1911,6 +2014,220 @@ nav.mayhen_client_pagination .is-disabled span {
     color: #64748B !important;
     margin-top: 4px !important;
     line-height: 1.5 !important;
+}
+
+/* ==========================================================================
+   MAYHEN ADMIN — UNIFIED PAGE CONTAINERS, BREADCRUMBS, STATS & ACTIONS
+   ========================================================================== */
+.mayhen_admin_page,
+.mayhen_admin_page_wrapper,
+.mayhen_admin_content_wrap {
+    width: 100%;
+    min-width: 0;
+}
+
+.mayhen_admin_breadcrumb {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 0.78125rem;
+    color: var(--mh-admin-muted, #64748B);
+    margin-bottom: 6px;
+}
+
+.mayhen_admin_breadcrumb a {
+    color: var(--mh-admin-muted, #64748B);
+    transition: color 0.15s ease;
+}
+
+.mayhen_admin_breadcrumb a:hover {
+    color: var(--mh-admin-primary, #2563EB);
+}
+
+.mayhen_admin_page_header_left {
+    flex: 1;
+    min-width: 240px;
+}
+
+.mayhen_admin_page_actions,
+.mayhen_admin_page_header_actions,
+.mayhen_admin_page_header_right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+}
+
+.mayhen_admin_inline_actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.mayhen_admin_inline_actions form {
+    display: inline-flex;
+    margin: 0;
+}
+
+/* Unified Stat Cards & Grids (Partners, Announcements, Docs Manager, Moderation, Storage) */
+.mayhen_admin_stats_grid,
+.mayhen_admin_stat_grid,
+.mayhen_admin_grid_cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.mayhen_admin_stat_card {
+    background-color: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    min-width: 0;
+}
+
+.mayhen_admin_stat_card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+    border-color: #CBD5E1;
+}
+
+.mayhen_admin_stat_label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: #64748B;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.mayhen_admin_stat_value,
+.mayhen_admin_stat_val {
+    font-size: 24px;
+    font-weight: 700;
+    color: #0F172A;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+}
+
+.mayhen_admin_stat_meta {
+    font-size: 12px;
+    color: #64748B;
+    line-height: 1.4;
+}
+
+/* Filter Bar & Forms Placed Directly Inside Cards */
+.mayhen_admin_card_header .mayhen_admin_filter_bar,
+.mayhen_admin_card_header .mayhen_admin_filter_form {
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    padding: 0;
+    margin: 0;
+    gap: 8px;
+}
+
+.mayhen_admin_card_header .mayhen_admin_filter_bar .mayhen_admin_input {
+    width: 220px;
+    min-width: 180px;
+    height: 38px;
+}
+
+.mayhen_admin_card > .mayhen_admin_filter_form,
+.mayhen_admin_card > form[method="GET"] {
+    border: none;
+    box-shadow: none;
+    border-radius: 0;
+    margin-bottom: 0;
+    padding: 14px 18px;
+}
+
+.mayhen_admin_card > .mayhen_admin_ai_settings_stack {
+    padding: 20px;
+}
+
+.mayhen_admin_pagination_wrap {
+    padding: 14px 20px;
+    border-top: 1px solid #F1F5F9;
+}
+
+.mayhen_admin_pagination_wrap nav[role="navigation"] {
+    margin-top: 0;
+    border: none;
+    padding: 0;
+}
+
+/* Filter Tabs & Spacing/Text Utilities */
+.mayhen_admin_filter_tabs {
+    display: inline-flex;
+    align-items: center;
+    background: #F1F5F9;
+    padding: 4px;
+    border-radius: 8px;
+    gap: 4px;
+    flex-wrap: wrap;
+}
+
+.mayhen_admin_filter_tab {
+    padding: 6px 14px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #475569;
+    border-radius: 6px;
+    text-decoration: none;
+    transition: all 0.15s ease;
+}
+
+.mayhen_admin_filter_tab:hover {
+    color: #0F172A;
+}
+
+.mayhen_admin_filter_tab.is-active,
+.mayhen_admin_filter_tab.active {
+    background: #FFFFFF;
+    color: #0F172A;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.mayhen_admin_mb_4 {
+    margin-bottom: 16px;
+}
+
+.mayhen_admin_text_danger {
+    color: var(--mh-admin-danger-text, #991B1B);
+}
+
+.mayhen_admin_text_muted {
+    color: var(--mh-admin-muted, #64748B);
+}
+
+.mayhen_admin_checkbox_inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    font-size: 0.8125rem;
+    color: #334155;
+    cursor: pointer;
+    user-select: none;
+}
+
+.mayhen_admin_checkbox_inline input[type="checkbox"] {
+    width: 15px;
+    height: 15px;
+    accent-color: var(--mh-admin-primary, #2563EB);
+    cursor: pointer;
 }
 
 

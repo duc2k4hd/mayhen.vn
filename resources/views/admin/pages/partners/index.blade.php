@@ -6,7 +6,7 @@
 <div class="mayhen_admin_page">
     {{-- Header --}}
     <div class="mayhen_admin_page_header">
-        <div>
+        <div class="mayhen_admin_page_header_left">
             <div class="mayhen_admin_breadcrumb">
                 <a href="{{ route('admin.dashboard') }}">Tổng quan</a>
                 <span>/</span>
