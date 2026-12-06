@@ -2,8 +2,8 @@
 
 @php
     $pageTitle = ! empty($focusedReel)
-        ? $focusedReel['title'] . ', Reels Cưới Mây Hẹn'
-        : 'Reels Cưới Mây Hẹn, Video Cưới Ngắn & Khoảnh Khắc Ảnh Cưới Đẹp';
+        ? $focusedReel['title'] . ', Reels Cưới'
+        : 'Reels Cưới, Video Cưới Ngắn & Khoảnh Khắc Ảnh Cưới Đẹp';
     $pageDesc = ! empty($focusedReel)
         ? \Illuminate\Support\Str::limit(strip_tags((string) ($focusedReel['caption'] ?: $focusedReel['title'])), 155)
         : 'Khám phá khoảnh khắc cưới chân thật: video cưới ngắn dưới 1 phút, bộ ảnh cưới pre-wedding, phóng sự cưới, trang trí gia tiên và hậu trường ngày cưới trên Mây Hẹn.';

@@ -1,17 +1,13 @@
 @php
     $brandName = \App\Models\PlatformSetting::getBrandName();
-    $shortBrand = 'Mây Hẹn';
     $rawPageTitle = trim((string) $__env->yieldContent('title'));
     $decodedRawTitle = html_entity_decode($rawPageTitle, ENT_QUOTES | ENT_HTML5, 'UTF-8');
     if ($decodedRawTitle === '') {
-        $resolvedSeoTitle = 'Cộng Đồng Cưới Hỏi Mây Hẹn, Tìm Người Bê Tráp, Thuê Rạp & Bát Đũa';
-    } elseif (
-        mb_stripos($decodedRawTitle, $shortBrand, 0, 'UTF-8') !== false
-        || ($brandName !== '' && mb_stripos($decodedRawTitle, $brandName, 0, 'UTF-8') !== false)
-    ) {
+        $resolvedSeoTitle = 'Cộng Đồng Cưới Hỏi, Tìm Người Bê Tráp, Thuê Rạp & Bát Đũa | ' . $brandName;
+    } elseif ($brandName !== '' && mb_stripos($decodedRawTitle, $brandName, 0, 'UTF-8') !== false) {
         $resolvedSeoTitle = $decodedRawTitle;
     } else {
-        $resolvedSeoTitle = $decodedRawTitle . ', ' . $shortBrand;
+        $resolvedSeoTitle = $decodedRawTitle . ' | ' . $brandName;
     }
 
     $explicitRobots = trim((string) $__env->yieldContent('robots'));

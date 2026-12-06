@@ -1,6 +1,6 @@
 @extends('client.layouts.community')
 
-@section('title', 'Cộng Đồng Cưới Hỏi Mây Hẹn, Tìm Người Bê Tráp, Thuê Rạp & Bát Đũa')
+@section('title', 'Cộng Đồng Cưới Hỏi, Tìm Người Bê Tráp, Thuê Rạp & Bát Đũa')
 @section('meta_description', 'Cộng đồng kết nối đối tác cưới hỏi 34 tỉnh thành Việt Nam: tìm đội bê tráp ăn hỏi, thuê rạp cưới, bát đũa bàn ghế, trang trí gia tiên, chụp ảnh, MC và dịch vụ tiệc cưới gần bạn.')
 @section('meta_keywords', 'cộng đồng cưới hỏi, tìm người bê tráp, thuê rạp cưới, thuê bát đũa đám cưới, trang trí gia tiên, đối tác cưới hỏi, dịch vụ đám cưới gần đây')
 @section('robots', $robotsDirective)

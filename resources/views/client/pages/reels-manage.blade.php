@@ -4,7 +4,7 @@
     $isMine = $mode === 'my_reels';
 @endphp
 
-@section('title', $isMine ? 'Reels Của Tôi, Khoảnh Khắc Cưới Mây Hẹn' : 'Reels Đã Lưu, Khoảnh Khắc Cưới Mây Hẹn')
+@section('title', $isMine ? 'Reels Của Tôi, Khoảnh Khắc Cưới' : 'Reels Đã Lưu, Khoảnh Khắc Cưới')
 @section('robots', 'noindex, nofollow')
 
 @push('styles')

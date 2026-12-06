@@ -1,6 +1,6 @@
 @extends('client.layouts.community')
 
-@section('title', $post->title . ', Cộng Đồng Cưới Hỏi Mây Hẹn')
+@section('title', $post->title . ', Cộng Đồng Cưới Hỏi')
 @section('meta_description', \Illuminate\Support\Str::limit(strip_tags($post->content), 155))
 @section('robots', 'noindex, follow')
 @if (! empty($postCard['media'][0]))
