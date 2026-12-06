@@ -186,27 +186,11 @@ class MetaverseSpatialService
 
         $entities[$participant->participant_uuid] = $entityState;
 
-        // Tối ưu ghi Cache cho 1.000+ người:
-        // - Trên Redis: ghi nguyên tử từng nhân vật bằng HSET (0 xung đột lost-update giữa hàng nghìn kết nối!).
-        // - Trên File/Array Cache: bỏ qua ghi lại toàn bộ mảng nếu nhân vật đứng/ngồi yên và trạng thái còn mới < 2.2s.
-        $shouldPersist = true;
-        if (! $this->isRedisBacked() && $prev !== null) {
-            $moved = abs($entityState['x'] - (float) ($prev['x'] ?? 0.0)) > 0.01
-                || abs($entityState['z'] - (float) ($prev['z'] ?? 0.0)) > 0.01
-                || abs($entityState['y'] - (float) ($prev['y'] ?? 0.0)) > 0.01
-                || abs($entityState['yaw'] - (float) ($prev['yaw'] ?? 0.0)) > 0.02
-                || $entityState['anim'] !== ($prev['anim'] ?? 'idle')
-                || $entityState['is_seated'] !== (bool) ($prev['is_seated'] ?? false)
-                || $entityState['seat_id'] !== ($prev['seat_id'] ?? null)
-                || $entityState['emote'] !== ($prev['emote'] ?? null);
-            $ageMs = $nowMs - (int) ($prev['ts_ms'] ?? 0);
-            if (! $moved && $ageMs < 2200) {
-                $shouldPersist = false;
-            }
-        }
-        if ($shouldPersist) {
-            $this->upsertSingleEntity($event, $instanceId, $participant->participant_uuid, $entityState, $entities);
-        }
+        // Tối ưu ghi Cache cho cả Redis & Shared Hosting (File/Database Cache):
+        // - Trên Redis: ghi nguyên tử từng nhân vật bằng HSET.
+        // - Trên File/Database Cache: lưu MỖI nhân vật một cache key độc lập (`entity:{uuid}`) để
+        //   2 người cùng vào tuyệt đối KHÔNG BAO GIỜ ghi đè mất nhau (0 lost-update race condition!).
+        $this->upsertSingleEntity($event, $instanceId, $participant->participant_uuid, $entityState, $entities);
 
         // 3. Lọc Interest Management (AOI 4 vòng + giới hạn theo chất lượng đồ họa)
         $maxPeers = match ($participant->preferred_quality) {
@@ -239,6 +223,78 @@ class MetaverseSpatialService
     }
 
     /**
+     * Đăng ký ngay nhân vật vào không gian 3D tại điểm đón khách Quảng trường (tách nhẹ vị trí để 2 người
+     * vào cùng lúc đứng cạnh nhau nhìn thấy ngay chứ không chồng trùng lên điểm camera FPV (0, 25.4)).
+     *
+     * @return array{x: float, y: float, z: float, yaw: float}
+     */
+    public function registerInitialSpawn(MetaverseEvent $event, MetaverseParticipant $participant): array
+    {
+        $instanceId = $participant->last_instance_id ?: 'main-0';
+        $active = $this->getActiveEntities($event, $instanceId);
+
+        // 10 vị trí đón khách trải đều trên Quảng trường thảm đỏ (tránh hoàn toàn 4 Trụ Hoa ±2.15 và Khung Ảnh ±6.8):
+        // Người #2 đứng chếch phía trước-phải người #1 (2.8m, góc ~14.9°) để cả mobile dọc lẫn desktop nhìn thấy nhau ngay!
+        $plazaSlots = [
+            ['x' => 0.0, 'z' => 25.4],
+            ['x' => 0.72, 'z' => 22.7],
+            ['x' => -0.72, 'z' => 22.7],
+            ['x' => 1.05, 'z' => 24.1],
+            ['x' => -1.05, 'z' => 24.1],
+            ['x' => 0.0, 'z' => 21.6],
+            ['x' => 3.4, 'z' => 24.4],
+            ['x' => -3.4, 'z' => 24.4],
+            ['x' => 3.4, 'z' => 22.6],
+            ['x' => -3.4, 'z' => 22.6],
+        ];
+
+        $chosen = $plazaSlots[0];
+        foreach ($plazaSlots as $slot) {
+            $occupied = false;
+            foreach ($active as $uuid => $e) {
+                if ($uuid === $participant->participant_uuid) {
+                    continue;
+                }
+                if (hypot(((float) ($e['x'] ?? 0)) - $slot['x'], ((float) ($e['z'] ?? 0)) - $slot['z']) < 1.25) {
+                    $occupied = true;
+                    break;
+                }
+            }
+            if (! $occupied) {
+                $chosen = $slot;
+                break;
+            }
+        }
+
+        $spawn = [
+            'x' => (float) $chosen['x'],
+            'y' => 0.0,
+            'z' => (float) $chosen['z'],
+            'yaw' => 0.0,
+        ];
+
+        $this->syncMovementAndGetAoi($event, $participant, [
+            'x' => $spawn['x'],
+            'y' => $spawn['y'],
+            'z' => $spawn['z'],
+            'yaw' => $spawn['yaw'],
+            'anim' => 'idle',
+            'seq' => 0,
+            'is_seated' => false,
+        ], false, $active);
+
+        return $spawn;
+    }
+
+    public function isParticipantCurrentlyOnline(MetaverseEvent $event, MetaverseParticipant $participant): bool
+    {
+        $instanceId = $participant->last_instance_id ?: 'main-0';
+        $active = $this->getActiveEntities($event, $instanceId);
+
+        return isset($active[$participant->participant_uuid]);
+    }
+
+    /**
      * Kích hoạt biểu cảm / động tác xã hội (vẫy tay, vỗ tay, bắt tay, nhảy, nâng ly...) có chống spam 1s/lần.
      *
      * @return array{ok: bool, message: string, emote?: string, expires_at_ms?: int}
@@ -267,7 +323,13 @@ class MetaverseSpatialService
             $entities[$participant->participant_uuid]['emote'] = $isStopDance ? null : $emote;
             $entities[$participant->participant_uuid]['emote_until_ms'] = $expiresAt;
             $entities[$participant->participant_uuid]['ts_ms'] = $nowMs;
-            $this->saveActiveEntities($event, $instanceId, $entities);
+            $this->upsertSingleEntity(
+                $event,
+                $instanceId,
+                $participant->participant_uuid,
+                $entities[$participant->participant_uuid],
+                $entities
+            );
         }
 
         return [
@@ -286,7 +348,7 @@ class MetaverseSpatialService
     public function getActiveEntities(MetaverseEvent $event, string $instanceId = 'main-0'): array
     {
         $nowMs = (int) round(microtime(true) * 1000);
-        $ttlMs = max(6000, (int) config('metaverse.presence_ttl_seconds', 8) * 1000);
+        $ttlMs = max(6000, (int) config('metaverse.presence_ttl_seconds', 25) * 1000);
 
         // Đường siêu tốc trên Redis: HGETALL nguyên tử + HDEL các peer hết TTL (chịu tải 5.000+ khách đồng thời không race condition!)
         if ($this->isRedisBacked()) {
@@ -316,24 +378,42 @@ class MetaverseSpatialService
         }
 
         $store = $this->cache->store();
-        $raw = $store->get($this->entitiesKey($event->id, $instanceId), []);
-        if (! is_array($raw)) {
+        $uuidIndex = $store->get($this->uuidIndexKey($event->id, $instanceId), []);
+        $uuidList = is_array($uuidIndex) ? array_values(array_unique(array_filter($uuidIndex, 'is_string'))) : [];
+
+        // Tương thích ngược: hợp nhất nếu còn dữ liệu ở key legacy cũ
+        $legacyRaw = $store->get($this->entitiesKey($event->id, $instanceId), []);
+        if (is_array($legacyRaw) && $legacyRaw !== []) {
+            foreach (array_keys($legacyRaw) as $legacyUuid) {
+                $legacyUuid = (string) $legacyUuid;
+                if ($legacyUuid !== '' && ! in_array($legacyUuid, $uuidList, true)) {
+                    $uuidList[] = $legacyUuid;
+                }
+            }
+        }
+
+        if ($uuidList === []) {
             return [];
         }
 
         $active = [];
-        $hadStale = false;
+        $staleUuids = [];
 
-        foreach ($raw as $uuid => $state) {
+        foreach ($uuidList as $uuid) {
+            $state = $store->get($this->singleEntityKey($event->id, $instanceId, $uuid));
+            if (! is_array($state) && is_array($legacyRaw) && isset($legacyRaw[$uuid]) && is_array($legacyRaw[$uuid])) {
+                $state = $legacyRaw[$uuid];
+            }
+
             if (is_array($state) && ($nowMs - (int) ($state['ts_ms'] ?? 0)) <= $ttlMs) {
-                $active[(string) $uuid] = $state;
+                $active[$uuid] = $state;
             } else {
-                $hadStale = true;
+                $staleUuids[] = $uuid;
             }
         }
 
-        if ($hadStale) {
-            $this->saveActiveEntities($event, $instanceId, $active);
+        if ($staleUuids !== []) {
+            $this->pruneStaleUuidsNonRedis($event->id, $instanceId, $staleUuids);
         }
 
         return $active;
@@ -365,10 +445,14 @@ class MetaverseSpatialService
         if ($this->isRedisBacked()) {
             $this->redisConnection()->hdel($this->redisHashKey($event->id, $instanceId), $participant->participant_uuid);
         } else {
-            $entities = $this->getActiveEntities($event, $instanceId);
-            if (isset($entities[$participant->participant_uuid])) {
-                unset($entities[$participant->participant_uuid]);
-                $this->saveActiveEntities($event, $instanceId, $entities);
+            $store = $this->cache->store();
+            $store->forget($this->singleEntityKey($event->id, $instanceId, $participant->participant_uuid));
+            $this->pruneStaleUuidsNonRedis($event->id, $instanceId, [$participant->participant_uuid]);
+
+            $legacyEntities = $store->get($this->entitiesKey($event->id, $instanceId), []);
+            if (is_array($legacyEntities) && isset($legacyEntities[$participant->participant_uuid])) {
+                unset($legacyEntities[$participant->participant_uuid]);
+                $store->put($this->entitiesKey($event->id, $instanceId), $legacyEntities, 180);
             }
         }
 
@@ -458,7 +542,15 @@ class MetaverseSpatialService
             return;
         }
 
-        $this->saveActiveEntities($event, $instanceId, $entities);
+        // Non-Redis (File/Database Cache): mỗi người ghi vào key riêng -> 0% lost-update race condition!
+        $store = $this->cache->store();
+        $store->put($this->singleEntityKey($event->id, $instanceId, $uuid), $entityState, 180);
+
+        $indexKey = $this->uuidIndexKey($event->id, $instanceId);
+        $currentIndex = $store->get($indexKey, []);
+        if (! is_array($currentIndex) || ! in_array($uuid, $currentIndex, true)) {
+            $this->registerUuidNonRedis($event->id, $instanceId, $uuid);
+        }
     }
 
     /**
@@ -482,7 +574,68 @@ class MetaverseSpatialService
             return;
         }
 
-        $this->cache->store()->put($this->entitiesKey($event->id, $instanceId), $entities, 180);
+        $store = $this->cache->store();
+        $uuids = [];
+        foreach ($entities as $uuid => $state) {
+            $uuidStr = (string) $uuid;
+            $uuids[] = $uuidStr;
+            $store->put($this->singleEntityKey($event->id, $instanceId, $uuidStr), $state, 180);
+        }
+        $store->put($this->uuidIndexKey($event->id, $instanceId), array_values(array_unique($uuids)), 300);
+    }
+
+    protected function registerUuidNonRedis(int $eventId, string $instanceId, string $uuid): void
+    {
+        $store = $this->cache->store();
+        $indexKey = $this->uuidIndexKey($eventId, $instanceId);
+        $lock = $this->cache->lock("mv:evt:{$eventId}:inst:{$instanceId}:uuids_lock", 3);
+
+        try {
+            $lock->block(2, static function () use ($store, $indexKey, $uuid): void {
+                $list = $store->get($indexKey, []);
+                if (! is_array($list)) {
+                    $list = [];
+                }
+                if (! in_array($uuid, $list, true)) {
+                    $list[] = $uuid;
+                }
+                $store->put($indexKey, array_values($list), 300);
+            });
+        } catch (\Throwable) {
+            $list = $store->get($indexKey, []);
+            if (! is_array($list)) {
+                $list = [];
+            }
+            if (! in_array($uuid, $list, true)) {
+                $list[] = $uuid;
+            }
+            $store->put($indexKey, array_values($list), 300);
+        }
+    }
+
+    /**
+     * @param  array<int, string>  $staleUuids
+     */
+    protected function pruneStaleUuidsNonRedis(int $eventId, string $instanceId, array $staleUuids): void
+    {
+        $store = $this->cache->store();
+        $indexKey = $this->uuidIndexKey($eventId, $instanceId);
+        $lock = $this->cache->lock("mv:evt:{$eventId}:inst:{$instanceId}:uuids_lock", 3);
+
+        $prune = static function () use ($store, $indexKey, $staleUuids): void {
+            $list = $store->get($indexKey, []);
+            if (! is_array($list) || $list === []) {
+                return;
+            }
+            $filtered = array_values(array_diff($list, $staleUuids));
+            $store->put($indexKey, $filtered, 300);
+        };
+
+        try {
+            $lock->block(2, $prune);
+        } catch (\Throwable) {
+            $prune();
+        }
     }
 
     protected function isRedisBacked(): bool
@@ -738,5 +891,15 @@ class MetaverseSpatialService
     protected function entitiesKey(int $eventId, string $instanceId): string
     {
         return "mv:evt:{$eventId}:inst:{$instanceId}:entities";
+    }
+
+    protected function uuidIndexKey(int $eventId, string $instanceId): string
+    {
+        return "mv:evt:{$eventId}:inst:{$instanceId}:uuids";
+    }
+
+    protected function singleEntityKey(int $eventId, string $instanceId, string $uuid): string
+    {
+        return "mv:evt:{$eventId}:inst:{$instanceId}:e:{$uuid}";
     }
 }

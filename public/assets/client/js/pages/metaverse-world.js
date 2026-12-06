@@ -1,4 +1,4 @@
-import { MayHenVirtualVenueViewer } from '/assets/virtual-venues/royal-crimson-marquee/v1/mayhen-webgl-glb-viewer.js?v=20261205-perf16';
+import { MayHenVirtualVenueViewer } from '/assets/virtual-venues/royal-crimson-marquee/v1/mayhen-webgl-glb-viewer.js?v=20261206-mp17';
 import { MayhenSpatialVoiceEngine } from '/assets/client/js/pages/metaverse-spatial-audio.js';
 
 const root = document.querySelector('[data-mv-world]');
@@ -8,6 +8,7 @@ if (root && bootstrapEl) {
     const config = JSON.parse(bootstrapEl.textContent || '{}');
     const csrf = root.dataset.csrf || '';
     const storageKey = `mayhen_mv_session_${config.event?.slug || 'default'}`;
+    const tabParticipantKey = `mayhen_mv_tab_uuid_${config.event?.slug || 'default'}`;
 
     const lobbyEl = root.querySelector('[data-mv-lobby]');
     const stageEl = root.querySelector('[data-mv-stage]');
@@ -1745,7 +1746,10 @@ if (root && bootstrapEl) {
         'Accept': 'application/json',
         'Content-Type': 'application/json',
         'X-CSRF-TOKEN': csrf,
-        ...(session?.access_token ? { 'Authorization': `Bearer ${session.access_token}` } : {}),
+        ...(session?.access_token ? {
+            'Authorization': `Bearer ${session.access_token}`,
+            'X-Metaverse-Token': session.access_token,
+        } : {}),
     });
 
     // 3. 3D HRTF Spatial Audio & Zero-Eavesdrop WebRTC Voice Engine
@@ -2650,6 +2654,18 @@ if (root && bootstrapEl) {
         syncTimer = setTimeout(runSyncTick, delayMs);
     };
 
+    let consecutiveAuthFails = 0;
+
+    const persistTabSession = (nextSession) => {
+        if (!nextSession) return;
+        try {
+            sessionStorage.setItem(storageKey, JSON.stringify(nextSession));
+            if (nextSession.participant_uuid) {
+                sessionStorage.setItem(tabParticipantKey, String(nextSession.participant_uuid));
+            }
+        } catch {}
+    };
+
     const refreshAccessToken = async () => {
         if (!session?.refresh_token) return false;
         const ref = await fetch(config.endpoints.refresh, {
@@ -2660,8 +2676,12 @@ if (root && bootstrapEl) {
         if (!ref.ok) return false;
         const refData = await ref.json();
         if (refData.session) {
+            const prevSpawn = session?.spawn_position || null;
             session = refData.session;
-            localStorage.setItem(storageKey, JSON.stringify(session));
+            if (!session.spawn_position && prevSpawn) {
+                session.spawn_position = prevSpawn;
+            }
+            persistTabSession(session);
             return true;
         }
         return false;
@@ -2675,7 +2695,15 @@ if (root && bootstrapEl) {
         }
         syncInFlight = true;
 
-        const st = viewer ? viewer.getPlayerState() : { x: 0, y: 0, z: 23.4, yaw: 0, zone: 'plaza_gate', anim: 'idle' };
+        const fallbackSpawn = session?.spawn_position || { x: 0, y: 0, z: 25.4, yaw: 0 };
+        const st = viewer ? viewer.getPlayerState() : {
+            x: Number(fallbackSpawn.x) || 0,
+            y: Number(fallbackSpawn.y) || 0,
+            z: Number(fallbackSpawn.z) || 25.4,
+            yaw: Number(fallbackSpawn.yaw) || 0,
+            zone: 'plaza_gate',
+            anim: 'idle',
+        };
         let nextDelay = 1500;
 
         try {
@@ -2696,8 +2724,20 @@ if (root && bootstrapEl) {
             });
 
             if (res.status === 401) {
-                await refreshAccessToken();
-                nextDelay = 500;
+                const refreshed = await refreshAccessToken();
+                if (refreshed) {
+                    consecutiveAuthFails = 0;
+                    nextDelay = 350;
+                } else {
+                    consecutiveAuthFails += 1;
+                    if (consecutiveAuthFails >= 2) {
+                        syncStopped = true;
+                        spatialVoice.disconnectAll();
+                        showWorldToast('Phiên kết nối đã hết hạn — vui lòng tải lại trang để vào lại lễ đường 3D.');
+                        return;
+                    }
+                    nextDelay = 1000;
+                }
             } else if (res.status === 403) {
                 const errData = await res.json().catch(() => ({}));
                 if (errData.code === 'EVENT_EXPIRED') {
@@ -2707,6 +2747,7 @@ if (root && bootstrapEl) {
                     return;
                 }
             } else if (res.ok) {
+                consecutiveAuthFails = 0;
                 const data = await res.json();
 
                 // Authoritative Server Reconciliation (anti-cheat / wall / restricted stage)
@@ -2814,6 +2855,8 @@ if (root && bootstrapEl) {
                     nextDelay = 5200 + Math.floor(Math.random() * 600);
                 } else if (highActivity) {
                     nextDelay = 850 + Math.floor(Math.random() * 180);
+                } else if (onlineCount > 1) {
+                    nextDelay = 1400 + Math.floor(Math.random() * 250);
                 } else {
                     nextDelay = 2100 + Math.floor(Math.random() * 350);
                 }
@@ -2829,7 +2872,8 @@ if (root && bootstrapEl) {
     // 7. Mount Live 3D World (with Ultra-Low 2D Viewer toggle)
     const enterWorld = async (joinedSession, assignedSeat) => {
         session = joinedSession;
-        localStorage.setItem(storageKey, JSON.stringify(session));
+        consecutiveAuthFails = 0;
+        persistTabSession(session);
         spatialVoice.initIdentity(session.participant_uuid);
 
         if (micStream) {
@@ -2840,6 +2884,10 @@ if (root && bootstrapEl) {
         if (lobbyEl) lobbyEl.hidden = true;
         if (stageEl) stageEl.hidden = false;
 
+        // Start presence & peer sync immediately so guests appear online & receive peer list while GLB downloads!
+        syncStopped = false;
+        runSyncTick();
+
         const quality = resolveEffectiveQuality(session.preferred_quality);
         const qSelect = root.querySelector('[data-mv-quality-select]');
         if (qSelect) qSelect.value = quality;
@@ -2849,13 +2897,15 @@ if (root && bootstrapEl) {
             if (loaderEl) loaderEl.hidden = true;
         } else {
             await init3DViewer(quality, assignedSeat);
+            if (viewer && activePeersMap.size > 0) {
+                viewer.setRemotePeers(Array.from(activePeersMap.values()));
+            }
         }
 
         renderTablesDrawer();
         renderGiftCatalog();
         syncDjModeVisibility(null);
-        syncStopped = false;
-        await runSyncTick();
+        scheduleNextSync(120);
         // Auto-start DJ music immediately if entering during DJ party hours (unless Livestream is active)
         maybeAutoStartDjMusic(true);
     };
@@ -3351,6 +3401,7 @@ if (root && bootstrapEl) {
                 colliderUrl: config.venue?.colliders_url,
                 audioUrl: config.venue?.bgm_url,
                 minimapCanvas: minimapEl,
+                initialSpawn: session?.spawn_position || null,
                 eventOpensAtMs: config.initial_choreography?.opens_at_ms || Date.parse(config.event?.opens_at_utc || ''),
                 worldSeed: config.initial_choreography?.world_seed || Number(config.event?.id || 20261205),
                 coupleTitle: `${(config.profile?.ceremony_type || 'LỄ THÀNH HÔN').toUpperCase()} — ${(config.profile?.groom_name || 'CHÚ RỂ').toUpperCase()} & ${(config.profile?.bride_name || 'CÔ DÂU').toUpperCase()}`,
@@ -3448,17 +3499,29 @@ if (root && bootstrapEl) {
     // 8. Lobby Form Submission
     const joinForm = root.querySelector('[data-mv-join-form]');
     const joinErrEl = root.querySelector('[data-mv-join-error]');
+    const joinBtnEl = root.querySelector('[data-mv-join-btn]');
     if (joinForm) {
         joinForm.addEventListener('submit', async (e) => {
             e.preventDefault();
+            if (joinBtnEl?.disabled) return;
             // Prime HTML5 audio element inside genuine user gesture so DJ/Livestream audio auto-plays cleanly!
             primeAudioFromUserGesture();
             if (joinErrEl) joinErrEl.hidden = true;
+            if (joinBtnEl) {
+                joinBtnEl.disabled = true;
+                joinBtnEl.dataset.origLabel = joinBtnEl.textContent || '';
+                joinBtnEl.textContent = 'Đang mở cổng lễ đường...';
+            }
+            let savedTabUuid = null;
+            try {
+                savedTabUuid = sessionStorage.getItem(tabParticipantKey) || null;
+            } catch {}
             const fd = new FormData(joinForm);
             const payload = {
                 display_name: fd.get('display_name'),
                 access_code: fd.get('access_code') || null,
                 guest_token: config.prefill?.guest_token || null,
+                client_participant_uuid: savedTabUuid,
                 avatar_id: fd.get('avatar_id'),
                 preferred_quality: fd.get('preferred_quality'),
                 terms_accepted: joinForm.querySelector('[name="terms_accepted"]').checked,
@@ -3475,6 +3538,10 @@ if (root && bootstrapEl) {
                         joinErrEl.textContent = data.message || 'Không thể tham gia sự kiện.';
                         joinErrEl.hidden = false;
                     }
+                    if (joinBtnEl) {
+                        joinBtnEl.disabled = false;
+                        joinBtnEl.textContent = joinBtnEl.dataset.origLabel || 'Bước Vào Lễ Đường 3D';
+                    }
                     return;
                 }
                 await enterWorld(data.session, data.assigned_seat);
@@ -3482,6 +3549,10 @@ if (root && bootstrapEl) {
                 if (joinErrEl) {
                     joinErrEl.textContent = 'Không thể kết nối máy chủ. Vui lòng thử lại.';
                     joinErrEl.hidden = false;
+                }
+                if (joinBtnEl) {
+                    joinBtnEl.disabled = false;
+                    joinBtnEl.textContent = joinBtnEl.dataset.origLabel || 'Bước Vào Lễ Đường 3D';
                 }
             }
         });

@@ -27,25 +27,37 @@
     <section class="mayhen_mv_lobby" data-mv-lobby>
         <div class="mayhen_mv_lobby_card">
             <div class="mayhen_mv_lobby_hero">
-                <img
-                    class="mayhen_mv_lobby_cover"
-                    src="{{ $profile['cover_photo_url'] ?? '/assets/virtual-venues/royal-crimson-marquee/v1/media/hero-couple.webp' }}"
-                    alt="{{ $eventTitle }}"
-                >
-                <div class="mayhen_mv_lobby_badges">
-                    <span class="mayhen_mv_pill">{{ $event->status_label }}</span>
-                    @if($isHostPreview)
-                        <span class="mayhen_mv_pill mayhen_mv_pill--gold">Chế Độ Chủ Thiệp</span>
-                    @endif
+                <div class="mayhen_mv_lobby_cover_wrap">
+                    <img
+                        class="mayhen_mv_lobby_cover"
+                        src="{{ $profile['cover_photo_url'] ?? '/assets/virtual-venues/royal-crimson-marquee/v1/media/hero-couple.webp' }}"
+                        alt="{{ $eventTitle }}"
+                    >
                 </div>
-                <h1 class="mayhen_mv_lobby_title">{{ $eventTitle }}</h1>
-                <p class="mayhen_mv_lobby_couple">{{ $groomName }} &amp; {{ $brideName }}</p>
-                <p class="mayhen_mv_lobby_meta">
-                    {{ $profile['venue_name'] ?? 'Cung Điện Rạp Đỏ Hoàng Gia' }} &bull;
-                    Ngày cưới: <strong>{{ $canonicalWeddingDate->format('d/m/Y') }}</strong> &bull;
-                    Mở cửa 72h (Giờ VN): {{ $event->opens_at->copy()->setTimezone($vnTz)->format('H:i d/m') }}
-                    → {{ $event->closes_at->copy()->setTimezone($vnTz)->format('H:i d/m/Y') }}
-                </p>
+                <div class="mayhen_mv_lobby_hero_info">
+                    <div class="mayhen_mv_lobby_badges">
+                        <span class="mayhen_mv_pill mayhen_mv_pill--live">{{ $event->status_label }}</span>
+                        @if($isHostPreview)
+                            <span class="mayhen_mv_pill mayhen_mv_pill--gold">Chế Độ Chủ Thiệp</span>
+                        @endif
+                    </div>
+                    <h1 class="mayhen_mv_lobby_title">{{ $eventTitle }}</h1>
+                    <p class="mayhen_mv_lobby_couple">{{ $groomName }} &amp; {{ $brideName }}</p>
+                    <ul class="mayhen_mv_lobby_meta_list">
+                        <li class="mayhen_mv_lobby_meta_item">
+                            <span class="mayhen_mv_lobby_meta_label">Địa điểm</span>
+                            <span class="mayhen_mv_lobby_meta_value">{{ $profile['venue_name'] ?? 'Cung Điện Rạp Đỏ Hoàng Gia' }}</span>
+                        </li>
+                        <li class="mayhen_mv_lobby_meta_item">
+                            <span class="mayhen_mv_lobby_meta_label">Ngày cưới</span>
+                            <strong class="mayhen_mv_lobby_meta_value">{{ $canonicalWeddingDate->format('d/m/Y') }}</strong>
+                        </li>
+                        <li class="mayhen_mv_lobby_meta_item">
+                            <span class="mayhen_mv_lobby_meta_label">Mở cửa 72h (VN)</span>
+                            <span class="mayhen_mv_lobby_meta_value">{{ $event->opens_at->copy()->setTimezone($vnTz)->format('H:i d/m') }} &rarr; {{ $event->closes_at->copy()->setTimezone($vnTz)->format('H:i d/m/Y') }}</span>
+                        </li>
+                    </ul>
+                </div>
 
                 {{-- Server-Synced Countdown Block --}}
                 <div class="mayhen_mv_countdown_box" data-mv-countdown-box>
@@ -85,7 +97,10 @@
 
                         <div class="mayhen_mv_field">
                             <div class="mayhen_mv_avatar_head">
-                                <span>Chọn Nhân Vật 3D Của Bạn (Hiển thị toàn thân 3D sống động)</span>
+                                <div class="mayhen_mv_avatar_head_copy">
+                                    <span>Chọn Nhân Vật 3D Của Bạn</span>
+                                    <small class="mayhen_mv_avatar_head_sub">Hiển thị toàn thân 3D sống động</small>
+                                </div>
                                 <div class="mayhen_mv_avatar_filters" role="group" aria-label="Lọc giới tính nhân vật">
                                     <button type="button" class="mayhen_mv_avatar_filter is-active" data-mv-avatar-filter="all">Tất cả</button>
                                     <button type="button" class="mayhen_mv_avatar_filter" data-mv-avatar-filter="female">Khách Nữ</button>
@@ -125,13 +140,13 @@
                         <div class="mayhen_mv_form_row">
                             <label class="mayhen_mv_field">
                                 <span>Mức Chất Lượng Đồ Họa</span>
-                                <select name="preferred_quality" class="mayhen_mv_input">
-                                    <option value="auto" selected>Tự động — Mặc định Medium mượt mà (máy rất yếu tự về Low)</option>
-                                    <option value="medium">Medium — Đẹp chuẩn 60 FPS, tối ưu mọi thiết bị (Khuyên dùng)</option>
-                                    <option value="high">High — Sắc nét, Phản chiếu gương &amp; Đổ bóng</option>
-                                    <option value="ultra">Ultra — Siêu nét 2K, Phản chiếu &amp; Bloom tối đa</option>
-                                    <option value="low">Low — Tối ưu máy cấu hình rất yếu / mạng 4G</option>
-                                    <option value="viewer">Ultra Low — Chế độ Xem 2D &amp; Livestream</option>
+                                <select name="preferred_quality" class="mayhen_mv_input mayhen_mv_select">
+                                    <option value="auto" selected>Tự động — Khuyên dùng (Medium)</option>
+                                    <option value="medium">Medium — 60 FPS mượt mọi thiết bị</option>
+                                    <option value="high">High — Sắc nét, gương &amp; đổ bóng</option>
+                                    <option value="ultra">Ultra — Siêu nét 2K &amp; Bloom</option>
+                                    <option value="low">Low — Tối ưu máy yếu / 4G</option>
+                                    <option value="viewer">2D Viewer — Siêu nhẹ &amp; Livestream</option>
                                 </select>
                             </label>
                             <div class="mayhen_mv_field">

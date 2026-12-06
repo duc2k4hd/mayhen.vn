@@ -293,6 +293,7 @@ class MetaversePublicController extends Controller
             'avatar_id' => ['required', Rule::in($allowedAvatarIds)],
             'avatar_config' => ['nullable', 'array'],
             'preferred_quality' => ['nullable', Rule::in(['auto', 'ultra', 'high', 'medium', 'low', 'viewer'])],
+            'client_participant_uuid' => ['nullable', 'uuid'],
             'terms_accepted' => ['required', 'accepted'],
         ]);
 
@@ -336,16 +337,50 @@ class MetaversePublicController extends Controller
             ], 403);
         }
 
-        // Tái sử dụng hồ sơ participant nếu cùng guest_id hoặc user_id trong sự kiện này (tránh trùng định danh)
+        // Tái sử dụng hồ sơ participant cho CÙNG 1 tab/thiết bị khi F5 (theo client_participant_uuid),
+        // nhưng nếu thiết bị/tab khác cùng mở link (kể cả Chủ thiệp mở 2 máy hoặc 2 người dùng chung link mời)
+        // trong khi phiên cũ ĐANG ONLINE thì cấp hồ sơ nhân vật mới riêng biệt để 2 người gặp nhau được ngay
+        // mà KHÔNG đá văng phiên của người đang ở trong lễ đường!
+        $clientParticipantUuid = isset($validated['client_participant_uuid']) ? trim((string) $validated['client_participant_uuid']) : '';
         $participant = null;
-        if ($guest) {
-            $participant = MetaverseParticipant::where('metaverse_event_id', $event->id)
+
+        if ($clientParticipantUuid !== '') {
+            $candidate = MetaverseParticipant::where('metaverse_event_id', $event->id)
+                ->where('participant_uuid', $clientParticipantUuid)
+                ->first();
+
+            if ($candidate) {
+                $ownsCandidate = match (true) {
+                    $isHostPreview && $user !== null => (int) $candidate->user_id === (int) $user->id,
+                    $guest !== null => (int) $candidate->guest_id === (int) $guest->id,
+                    default => $candidate->user_id === null
+                        && $candidate->guest_id === null
+                        && $candidate->role === $role
+                        && ! $this->spatial->isParticipantCurrentlyOnline($event, $candidate),
+                };
+
+                if ($ownsCandidate) {
+                    $participant = $candidate;
+                }
+            }
+        }
+
+        if (! $participant && $guest) {
+            $candidate = MetaverseParticipant::where('metaverse_event_id', $event->id)
                 ->where('guest_id', $guest->id)
+                ->latest('id')
                 ->first();
-        } elseif ($isHostPreview && $user) {
-            $participant = MetaverseParticipant::where('metaverse_event_id', $event->id)
+            if ($candidate && ($candidate->isBanned() || ! $this->spatial->isParticipantCurrentlyOnline($event, $candidate))) {
+                $participant = $candidate;
+            }
+        } elseif (! $participant && $isHostPreview && $user) {
+            $candidate = MetaverseParticipant::where('metaverse_event_id', $event->id)
                 ->where('user_id', $user->id)
+                ->latest('id')
                 ->first();
+            if ($candidate && ($candidate->isBanned() || ! $this->spatial->isParticipantCurrentlyOnline($event, $candidate))) {
+                $participant = $candidate;
+            }
         }
 
         if ($participant && $participant->isBanned()) {
@@ -399,6 +434,7 @@ class MetaversePublicController extends Controller
 
         $issued = $this->tokens->issueTokens($event, $participant);
         $assignedSeat = $this->seatLocks->findMyAssignedSeat($event, $participant);
+        $spawnPosition = $this->spatial->registerInitialSpawn($event, $participant);
 
         return response()->json([
             'success' => true,
@@ -418,6 +454,7 @@ class MetaversePublicController extends Controller
                 'preferred_quality' => $participant->preferred_quality,
                 'instance_id' => $participant->last_instance_id,
                 'last_position' => $participant->last_position_json,
+                'spawn_position' => $spawnPosition,
             ],
             'assigned_seat' => $assignedSeat,
             'server_now_utc' => now()->utc()->toIso8601String(),

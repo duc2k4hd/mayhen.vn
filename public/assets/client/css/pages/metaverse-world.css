@@ -16,46 +16,83 @@
     display: none !important;
 }
 
-/* 1. Lobby & Onboarding */
+/* 1. Lobby & Onboarding (Quiet Luxury Royal — 100% Zero-Overflow Responsive) */
+.mayhen_mv_lobby,
+.mayhen_mv_lobby *,
+.mayhen_mv_lobby *::before,
+.mayhen_mv_lobby *::after {
+    box-sizing: border-box;
+}
+
 .mayhen_mv_lobby {
     min-height: 100dvh;
+    width: 100%;
+    max-width: 100%;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 20px;
-    background: radial-gradient(circle at top, #3b131d 0%, #170d11 58%, #0d090b 100%);
+    padding: clamp(14px, 2.6vw, 28px);
+    background:
+        radial-gradient(ellipse 75% 55% at 22% 8%, rgba(128, 30, 49, 0.44) 0%, transparent 65%),
+        radial-gradient(ellipse 60% 45% at 85% 92%, rgba(181, 137, 70, 0.16) 0%, transparent 60%),
+        linear-gradient(165deg, #1b0d12 0%, #12090c 58%, #0a0608 100%);
+    overflow-x: clip;
 }
 
 .mayhen_mv_lobby_card {
     width: 100%;
-    max-width: 1080px;
+    max-width: 1120px;
     display: grid;
-    grid-template-columns: 380px 1fr;
-    background: rgba(29, 19, 22, 0.94);
-    border: 1px solid rgba(212, 175, 55, 0.28);
-    border-radius: 20px;
+    grid-template-columns: minmax(320px, 372px) minmax(0, 1fr);
+    background: rgba(26, 16, 20, 0.94);
+    border: 1px solid rgba(212, 175, 55, 0.3);
+    border-radius: 22px;
     overflow: hidden;
-    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55);
+    box-shadow:
+        0 32px 84px rgba(0, 0, 0, 0.62),
+        inset 0 1px 0 rgba(255, 236, 196, 0.12);
 }
 
 .mayhen_mv_lobby_hero {
-    padding: 24px;
-    background: linear-gradient(180deg, rgba(84, 22, 34, 0.88) 0%, rgba(28, 15, 19, 0.96) 100%);
+    min-width: 0;
+    padding: 26px 24px 24px;
+    background:
+        radial-gradient(circle at 50% 0%, rgba(154, 41, 61, 0.42) 0%, transparent 62%),
+        linear-gradient(180deg, rgba(78, 20, 32, 0.92) 0%, rgba(27, 13, 18, 0.98) 100%);
+    border-right: 1px solid rgba(212, 175, 55, 0.18);
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 14px;
+}
+
+.mayhen_mv_lobby_cover_wrap {
+    width: 100%;
+    min-width: 0;
+    position: relative;
+    border-radius: 15px;
+    overflow: hidden;
+    border: 1px solid rgba(245, 208, 138, 0.36);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.42);
+    background: #1b0e13;
 }
 
 .mayhen_mv_lobby_cover {
     width: 100%;
     aspect-ratio: 4 / 3;
     object-fit: cover;
-    border-radius: 14px;
-    border: 1px solid rgba(245, 208, 138, 0.35);
+    display: block;
+}
+
+.mayhen_mv_lobby_hero_info {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
 }
 
 .mayhen_mv_lobby_badges {
     display: flex;
+    align-items: center;
     gap: 8px;
     flex-wrap: wrap;
 }
@@ -63,67 +100,123 @@
 .mayhen_mv_pill {
     display: inline-flex;
     align-items: center;
-    padding: 4px 10px;
+    gap: 6px;
+    padding: 4px 11px;
     border-radius: 999px;
     font-size: 11px;
     font-weight: 700;
-    letter-spacing: 0.05em;
-    background: rgba(255, 255, 255, 0.14);
+    letter-spacing: 0.04em;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 244, 224, 0.16);
     color: #fff6e5;
+    white-space: nowrap;
+}
+
+.mayhen_mv_pill--live::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #4ade80;
+    box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.24);
+    flex-shrink: 0;
 }
 
 .mayhen_mv_pill--gold {
-    background: linear-gradient(135deg, #b58946, #d4af37);
+    background: linear-gradient(135deg, #c29548, #e6c675);
+    border-color: rgba(255, 242, 204, 0.45);
     color: #1f1408;
 }
 
 .mayhen_mv_lobby_title {
-    margin: 4px 0 0;
+    margin: 2px 0 0;
     font-family: 'Playfair Display', Georgia, serif;
     font-size: 22px;
-    line-height: 1.3;
+    line-height: 1.28;
     color: #fffaf0;
+    overflow-wrap: break-word;
 }
 
 .mayhen_mv_lobby_couple {
     margin: 0;
     font-size: 15px;
-    color: #f4d692;
+    color: #f3d285;
     font-weight: 600;
+    letter-spacing: 0.01em;
 }
 
-.mayhen_mv_lobby_meta {
-    margin: 0;
+.mayhen_mv_lobby_meta_list {
+    list-style: none;
+    margin: 4px 0 0;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: rgba(12, 7, 10, 0.36);
+    border: 1px solid rgba(255, 236, 204, 0.1);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.mayhen_mv_lobby_meta_item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    padding-bottom: 7px;
+    border-bottom: 1px solid rgba(255, 236, 204, 0.08);
+}
+
+.mayhen_mv_lobby_meta_item:last-child {
+    padding-bottom: 0;
+    border-bottom: none;
+}
+
+.mayhen_mv_lobby_meta_label {
+    font-size: 10.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #bda89d;
+}
+
+.mayhen_mv_lobby_meta_value {
     font-size: 12.5px;
-    color: #d7c7bc;
-    line-height: 1.5;
+    line-height: 1.45;
+    color: #f4ebe4;
+    overflow-wrap: anywhere;
 }
 
 .mayhen_mv_countdown_box {
     margin-top: auto;
-    padding: 12px 14px;
-    border-radius: 12px;
-    background: rgba(12, 8, 10, 0.55);
-    border: 1px solid rgba(212, 175, 55, 0.3);
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: linear-gradient(145deg, rgba(16, 9, 12, 0.82), rgba(38, 16, 22, 0.72));
+    border: 1px solid rgba(212, 175, 55, 0.34);
+    box-shadow: inset 0 1px 0 rgba(255, 236, 192, 0.08);
     display: flex;
     flex-direction: column;
     gap: 4px;
+    min-width: 0;
 }
 
 .mayhen_mv_countdown_label {
     font-size: 11.5px;
     color: #d8c6b8;
+    line-height: 1.35;
 }
 
 .mayhen_mv_countdown_digits {
-    font-size: 22px;
-    font-family: monospace;
-    color: #f9df9f;
-    letter-spacing: 0.04em;
+    font-size: 24px;
+    font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+    color: #fae1a4;
+    letter-spacing: 0.05em;
+    line-height: 1.2;
 }
 
 .mayhen_mv_lobby_form_wrap {
-    padding: 26px 28px;
+    min-width: 0;
+    padding: 28px 30px;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -147,47 +240,100 @@
 }
 
 .mayhen_mv_join_form {
+    min-width: 0;
+    width: 100%;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 15px;
 }
 
 .mayhen_mv_form_title {
     margin: 0;
     font-family: 'Playfair Display', Georgia, serif;
-    font-size: 23px;
+    font-size: 24px;
+    line-height: 1.25;
     color: #fff9ee;
 }
 
 .mayhen_mv_form_hint {
-    margin: -8px 0 2px;
+    margin: -9px 0 2px;
     font-size: 13px;
-    color: #ccbcb2;
+    line-height: 1.5;
+    color: #cab9ae;
 }
 
 .mayhen_mv_form_row {
+    min-width: 0;
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
+    align-items: end;
 }
 
 .mayhen_mv_field {
+    min-width: 0;
+    width: 100%;
     display: flex;
     flex-direction: column;
     gap: 6px;
     font-size: 12.5px;
     font-weight: 600;
-    color: #eaded6;
+    color: #ebe0d8;
+}
+
+.mayhen_mv_field > span {
+    line-height: 1.35;
+    overflow-wrap: break-word;
 }
 
 .mayhen_mv_input {
     width: 100%;
-    padding: 10px 12px;
-    border-radius: 10px;
-    border: 1px solid rgba(255, 240, 220, 0.2);
-    background: rgba(16, 11, 13, 0.72);
+    max-width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    padding: 10px 13px;
+    border-radius: 11px;
+    border: 1px solid rgba(255, 240, 220, 0.18);
+    background: rgba(14, 9, 11, 0.76);
     color: #ffffff;
+    font-family: inherit;
     font-size: 13.5px;
+    line-height: 1.35;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.mayhen_mv_input::placeholder {
+    color: rgba(215, 198, 188, 0.48);
+}
+
+.mayhen_mv_input:hover {
+    border-color: rgba(212, 175, 55, 0.42);
+}
+
+.mayhen_mv_input:focus {
+    outline: none;
+    border-color: rgba(212, 175, 55, 0.78);
+    background: rgba(18, 11, 14, 0.92);
+    box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.16);
+}
+
+.mayhen_mv_select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 36px;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23e6c675' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 14px 14px;
+}
+
+.mayhen_mv_select option {
+    background-color: #1c1015;
+    color: #fbf7f0;
 }
 
 .mayhen_mv_avatar_head {
@@ -196,19 +342,36 @@
     justify-content: space-between;
     gap: 10px;
     flex-wrap: wrap;
+    min-width: 0;
+}
+
+.mayhen_mv_avatar_head_copy {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+
+.mayhen_mv_avatar_head_sub {
+    font-size: 11.5px;
+    font-weight: 400;
+    color: #b7a49a;
 }
 
 .mayhen_mv_avatar_filters {
     display: inline-flex;
+    align-items: center;
     gap: 6px;
+    flex-wrap: wrap;
 }
 
 .mayhen_mv_avatar_filter {
-    padding: 4px 10px;
+    padding: 5px 12px;
     border-radius: 999px;
-    border: 1px solid rgba(255, 240, 220, 0.22);
-    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 240, 220, 0.18);
+    background: rgba(255, 255, 255, 0.04);
     color: #e2d4cc;
+    font-family: inherit;
     font-size: 11.5px;
     font-weight: 600;
     cursor: pointer;
@@ -217,25 +380,54 @@
 
 .mayhen_mv_avatar_filter:hover {
     border-color: rgba(212, 175, 55, 0.55);
+    color: #fff6df;
 }
 
 .mayhen_mv_avatar_filter.is-active {
     border-color: #d4af37;
-    background: linear-gradient(135deg, rgba(181, 137, 70, 0.35), rgba(212, 175, 55, 0.22));
+    background: linear-gradient(135deg, rgba(181, 137, 70, 0.36), rgba(212, 175, 55, 0.2));
     color: #fff6df;
+    box-shadow: 0 2px 10px rgba(212, 175, 55, 0.16);
 }
 
 .mayhen_mv_avatar_grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 10px;
-    max-height: 312px;
+    max-height: 332px;
     overflow-y: auto;
-    padding: 2px 4px 4px 0;
+    overflow-x: hidden;
+    padding: 4px 8px 6px 2px;
+    border-radius: 14px;
+    background: rgba(11, 7, 9, 0.34);
+    border: 1px solid rgba(255, 236, 204, 0.08);
+    scrollbar-width: thin;
+    scrollbar-color: rgba(212, 175, 55, 0.45) rgba(255, 255, 255, 0.04);
+}
+
+.mayhen_mv_avatar_grid::-webkit-scrollbar {
+    width: 6px;
+}
+
+.mayhen_mv_avatar_grid::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: 999px;
+    margin: 6px 0;
+}
+
+.mayhen_mv_avatar_grid::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, rgba(212, 175, 55, 0.58), rgba(181, 137, 70, 0.36));
+    border-radius: 999px;
+}
+
+.mayhen_mv_avatar_grid::-webkit-scrollbar-thumb:hover {
+    background: rgba(230, 198, 117, 0.78);
 }
 
 .mayhen_mv_avatar_item {
     cursor: pointer;
+    min-width: 0;
+    display: block;
 }
 
 .mayhen_mv_avatar_item[hidden] {
@@ -247,25 +439,27 @@
 }
 
 .mayhen_mv_avatar_card {
+    height: 100%;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 7px;
     padding: 7px;
     border-radius: 12px;
-    border: 1px solid rgba(255, 240, 220, 0.16);
-    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 240, 220, 0.14);
+    background: rgba(255, 255, 255, 0.035);
     transition: border-color 0.2s ease, transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
 }
 
 .mayhen_mv_avatar_card:hover {
-    border-color: rgba(212, 175, 55, 0.5);
+    border-color: rgba(212, 175, 55, 0.52);
+    background: rgba(255, 255, 255, 0.06);
     transform: translateY(-2px);
 }
 
 .mayhen_mv_avatar_item input:checked + .mayhen_mv_avatar_card {
     border-color: #d4af37;
-    background: rgba(212, 175, 55, 0.16);
-    box-shadow: 0 0 0 1px rgba(212, 175, 55, 0.45), 0 8px 22px rgba(0, 0, 0, 0.35);
+    background: linear-gradient(180deg, rgba(212, 175, 55, 0.18) 0%, rgba(139, 30, 49, 0.16) 100%);
+    box-shadow: 0 0 0 1px rgba(212, 175, 55, 0.45), 0 8px 20px rgba(0, 0, 0, 0.36);
 }
 
 .mayhen_mv_avatar_thumb_wrap {
@@ -274,7 +468,7 @@
     aspect-ratio: 3 / 4;
     border-radius: 9px;
     overflow: hidden;
-    background: radial-gradient(circle at 50% 25%, #3c262d 0%, #1d1216 100%);
+    background: radial-gradient(circle at 50% 24%, #442b33 0%, #1d1216 100%);
     border: 1px solid rgba(255, 245, 230, 0.12);
 }
 
@@ -300,6 +494,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
     opacity: 0;
     transform: scale(0.75);
     transition: opacity 0.2s ease, transform 0.2s ease;
@@ -320,7 +515,7 @@
 
 .mayhen_mv_avatar_info strong {
     font-size: 12px;
-    line-height: 1.3;
+    line-height: 1.32;
     color: #fffaf0;
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -330,30 +525,36 @@
 
 .mayhen_mv_avatar_info small {
     font-size: 10.5px;
-    color: #cab9af;
+    line-height: 1.35;
+    color: #c8b6ac;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-}
-
-@media (max-width: 680px) {
-    .mayhen_mv_avatar_grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        max-height: 280px;
-    }
 }
 
 .mayhen_mv_mic_row {
     display: flex;
     align-items: center;
     gap: 10px;
+    min-height: 42px;
+    padding: 4px 10px 4px 4px;
+    border-radius: 11px;
+    background: rgba(14, 9, 11, 0.52);
+    border: 1px solid rgba(255, 240, 220, 0.14);
+}
+
+.mayhen_mv_mic_row .mayhen_mv_btn--ghost {
+    padding: 7px 12px;
+    font-size: 12.5px;
+    flex-shrink: 0;
 }
 
 .mayhen_mv_mic_meter {
     flex: 1;
-    height: 10px;
+    min-width: 0;
+    height: 8px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.12);
     overflow: hidden;
 }
 
@@ -366,11 +567,27 @@
 
 .mayhen_mv_check {
     display: flex;
-    align-items: center;
-    gap: 8px;
+    align-items: flex-start;
+    gap: 9px;
     font-size: 12.5px;
+    line-height: 1.48;
     color: #ded2ca;
     cursor: pointer;
+    min-width: 0;
+}
+
+.mayhen_mv_check input[type="checkbox"] {
+    margin-top: 2px;
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    accent-color: #d4af37;
+    cursor: pointer;
+}
+
+.mayhen_mv_check span {
+    min-width: 0;
+    overflow-wrap: break-word;
 }
 
 .mayhen_mv_form_error {
@@ -381,6 +598,7 @@
     border: 1px solid rgba(248, 113, 113, 0.45);
     color: #fecaca;
     font-size: 13px;
+    line-height: 1.45;
 }
 
 .mayhen_mv_btn {
@@ -391,26 +609,224 @@
     padding: 10px 18px;
     border-radius: 11px;
     border: 1px solid transparent;
+    font-family: inherit;
     font-size: 13.5px;
     font-weight: 700;
     cursor: pointer;
     text-decoration: none;
+    transition: transform 0.16s ease, box-shadow 0.2s ease, filter 0.2s ease, opacity 0.2s ease;
+}
+
+.mayhen_mv_btn:disabled {
+    opacity: 0.68;
+    cursor: wait;
+    transform: none;
 }
 
 .mayhen_mv_btn--primary {
-    background: linear-gradient(135deg, #8b1e31 0%, #b58946 100%);
+    background: linear-gradient(125deg, #982136 0%, #b56c3d 52%, #c99d4d 100%);
+    border-color: rgba(250, 224, 162, 0.28);
     color: #ffffff;
+    box-shadow: 0 10px 26px rgba(139, 30, 49, 0.36);
 }
+
+.mayhen_mv_btn--primary:hover:not(:disabled) {
+    filter: brightness(1.07);
+    transform: translateY(-1px);
+    box-shadow: 0 14px 32px rgba(181, 137, 70, 0.32);
+}
+
 .mayhen_mv_btn--gold {
     background: linear-gradient(135deg, #b58946, #d4af37);
     color: #1f1408;
 }
+
 .mayhen_mv_btn--ghost {
-    background: rgba(255, 255, 255, 0.1);
-    border-color: rgba(255, 255, 255, 0.2);
-    color: #ffffff;
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 240, 220, 0.18);
+    color: #fff8ee;
 }
-.mayhen_mv_btn--lg { padding: 13px 20px; font-size: 15px; }
+
+.mayhen_mv_btn--ghost:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.14);
+    border-color: rgba(212, 175, 55, 0.45);
+}
+
+.mayhen_mv_btn--lg {
+    width: 100%;
+    min-height: 48px;
+    padding: 13px 20px;
+    font-size: 15px;
+    letter-spacing: 0.01em;
+}
+
+/* Responsive Lobby Breakpoints (Tablet -> Mobile -> Compact Phone) */
+@media (max-width: 980px) {
+    .mayhen_mv_lobby {
+        align-items: flex-start;
+        padding: 16px;
+    }
+
+    .mayhen_mv_lobby_card {
+        max-width: 720px;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .mayhen_mv_lobby_hero {
+        border-right: none;
+        border-bottom: 1px solid rgba(212, 175, 55, 0.2);
+        display: grid;
+        grid-template-columns: 210px minmax(0, 1fr);
+        align-items: start;
+        gap: 14px 18px;
+        padding: 20px;
+    }
+
+    .mayhen_mv_lobby_countdown_box,
+    .mayhen_mv_countdown_box {
+        grid-column: 1 / -1;
+        margin-top: 2px;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 11px 15px;
+    }
+
+    .mayhen_mv_countdown_digits {
+        font-size: 21px;
+    }
+
+    .mayhen_mv_lobby_form_wrap {
+        padding: 22px 20px 24px;
+    }
+}
+
+@media (max-width: 640px) {
+    .mayhen_mv_lobby {
+        padding: 10px 10px 24px;
+    }
+
+    .mayhen_mv_lobby_card {
+        border-radius: 16px;
+    }
+
+    .mayhen_mv_lobby_hero {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 15px 14px 16px;
+        gap: 12px;
+    }
+
+    .mayhen_mv_lobby_cover {
+        aspect-ratio: 16 / 10;
+    }
+
+    .mayhen_mv_lobby_title {
+        font-size: 19px;
+    }
+
+    .mayhen_mv_lobby_couple {
+        font-size: 14px;
+    }
+
+    .mayhen_mv_lobby_meta_list {
+        padding: 9px 11px;
+        gap: 6px;
+    }
+
+    .mayhen_mv_countdown_box {
+        padding: 10px 12px;
+    }
+
+    .mayhen_mv_countdown_digits {
+        font-size: 19px;
+    }
+
+    .mayhen_mv_lobby_form_wrap {
+        padding: 18px 14px 20px;
+    }
+
+    .mayhen_mv_form_title {
+        font-size: 20px;
+    }
+
+    .mayhen_mv_form_hint {
+        font-size: 12.5px;
+    }
+
+    .mayhen_mv_form_row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    .mayhen_mv_input,
+    .mayhen_mv_select {
+        min-height: 44px;
+        font-size: 15px;
+    }
+
+    .mayhen_mv_avatar_head {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+
+    .mayhen_mv_avatar_filters {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+        width: 100%;
+    }
+
+    .mayhen_mv_avatar_filter {
+        min-height: 34px;
+        padding: 6px 8px;
+        text-align: center;
+    }
+
+    .mayhen_mv_avatar_grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        max-height: 356px;
+        padding: 6px 6px 6px 4px;
+    }
+
+    .mayhen_mv_avatar_card {
+        padding: 6px;
+        gap: 6px;
+    }
+
+    .mayhen_mv_avatar_info strong {
+        font-size: 11.5px;
+    }
+
+    .mayhen_mv_btn--lg {
+        min-height: 48px;
+        font-size: 14.5px;
+    }
+}
+
+@media (max-width: 380px) {
+    .mayhen_mv_lobby {
+        padding: 8px 8px 18px;
+    }
+
+    .mayhen_mv_lobby_hero,
+    .mayhen_mv_lobby_form_wrap {
+        padding: 13px 11px;
+    }
+
+    .mayhen_mv_countdown_box {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 3px;
+    }
+
+    .mayhen_mv_avatar_grid {
+        gap: 6px;
+        padding: 4px;
+    }
+}
 
 /* 2. Live 3D Stage & HUD */
 .mayhen_mv_stage {
@@ -2237,8 +2653,6 @@
 }
 
 @media (max-width: 860px) {
-    .mayhen_mv_lobby_card { grid-template-columns: 1fr; }
-    .mayhen_mv_form_row, .mayhen_mv_avatar_grid { grid-template-columns: 1fr; }
     .mayhen_mv_minimap_wrap { display: none; }
 
     /* Ultra-clean 1-row Top HUD on Mobile (~40px tall -> leaves >90% screen open!) */

@@ -1422,13 +1422,20 @@ export class MayHenVirtualVenueViewer {
         });
 
         // Default arrival camera on Central Wedding Plaza looking straight at Sheltered Foyer & Dragon-Phoenix Gate!
+        // Respect server-allocated staggered spawn_position so concurrent guests stand side-by-side and immediately see each other.
+        const initSpawn = (options.initialSpawn && typeof options.initialSpawn === 'object') ? options.initialSpawn : null;
+        const spawnX = Number.isFinite(Number(initSpawn?.x)) ? Number(initSpawn.x) : 0.0;
+        const spawnY = Number.isFinite(Number(initSpawn?.y)) ? Number(initSpawn.y) : 0.0;
+        const spawnZ = Number.isFinite(Number(initSpawn?.z)) ? Number(initSpawn.z) : 25.4;
+        const spawnYaw = Number.isFinite(Number(initSpawn?.yaw)) ? Number(initSpawn.yaw) : 0.0;
         this.camera = {
-            pos: [0.0, 1.68, 25.4],
-            yaw: 0.0,
+            pos: [spawnX, 1.68 + spawnY, spawnZ],
+            yaw: spawnYaw,
             pitch: 0.02,
             fovDeg: 58,
             freeFlyOverview: false,
         };
+        this.localAvatarYaw = spawnYaw;
         this.keys = new Set();
         this.moveInput = { forward: 0, right: 0 };
         this.qualityTier = 'medium';
@@ -1442,7 +1449,7 @@ export class MayHenVirtualVenueViewer {
         this.celebrationUntilMs = 0;
         this.seatedMode = false;
         this.lastInvViewProj = mat4Identity();
-        this.lastRenderCamPos = [0.0, 1.68, 25.4];
+        this.lastRenderCamPos = [spawnX, 1.68 + spawnY, spawnZ];
         this.trafficNodes = [];
         this.movingBeamNodes = [];
         this.dynamicRootIndices = [];
