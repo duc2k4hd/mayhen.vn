@@ -21,7 +21,7 @@ class CommunityMediaService
      */
     public function storeUploadedImages(array $files): array
     {
-        $maxImages = max(1, (int) config('community.max_images_per_post', 6));
+        $maxImages = max(1, (int) config('community.max_images_per_post', 12));
         $storedUrls = [];
         $subdir = 'community/posts/'.now()->format('Y/m');
 
@@ -90,6 +90,22 @@ class CommunityMediaService
             };
 
             if ($source !== false) {
+                // Tự xoay đúng chiều ảnh chụp dọc từ điện thoại trước khi loại bỏ toàn bộ EXIF
+                if ($mime === 'image/jpeg' && function_exists('exif_read_data') && function_exists('imagerotate')) {
+                    $exif = @exif_read_data($realPath);
+                    $orientation = is_array($exif) ? (int) ($exif['Orientation'] ?? 1) : 1;
+                    $rotated = match ($orientation) {
+                        3 => @imagerotate($source, 180, 0),
+                        6 => @imagerotate($source, -90, 0),
+                        8 => @imagerotate($source, 90, 0),
+                        default => false,
+                    };
+                    if ($rotated !== false) {
+                        imagedestroy($source);
+                        $source = $rotated;
+                    }
+                }
+
                 $origW = imagesx($source);
                 $origH = imagesy($source);
                 $maxDim = 1440;

@@ -19,10 +19,12 @@
     $popularProvinces = array_filter($provinces, static fn (array $p): bool => ! empty($p['popular']));
     $initialIds = array_map(static fn (array $c): int => (int) $c['id'], $feed['posts'] ?? []);
     $hasIncludedQuota = ! empty($quota['can_publish_now']);
+    $maxImages = (int) config('community.max_images_per_post', 12);
     $clientConfig = [
         'isAuth' => auth()->check(),
         'canCreatePost' => (bool) $canCreatePost,
         'hasIncludedQuota' => $hasIncludedQuota,
+        'maxImages' => $maxImages,
         'debounceMs' => (int) config('community.interaction_shield.client_debounce_ms', 2000),
         'loginUrl' => route('login', ['redirect' => request()->fullUrl()]),
         'partnerSubscribeUrl' => route('community.partner_subscribe'),
@@ -172,6 +174,10 @@
                 @endauth
 
                 <div class="mayhen_community_composer_quick">
+                    <button type="button" class="mayhen_community_composer_qbtn mayhen_community_composer_qbtn_photo" data-action="open-composer-photos">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                        <span>Ảnh / Album</span>
+                    </button>
                     <button type="button" class="mayhen_community_composer_qbtn" data-action="open-composer-preset" data-preset-cat="be_trap" data-preset-type="hiring">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                         <span>Tìm bê tráp</span>
@@ -541,9 +547,28 @@
                     </div>
 
                     <div class="mayhen_community_field_group">
-                        <label class="mayhen_community_label" for="cmImages">Hình ảnh thực tế (tối đa 6 ảnh)</label>
-                        <input type="file" id="cmImages" name="images[]" class="mayhen_community_file_input" accept="image/jpeg,image/png,image/webp" multiple data-composer-files>
-                        <div class="mayhen_community_upload_preview" data-composer-preview></div>
+                        <div class="mayhen_community_upload_head">
+                            <label class="mayhen_community_label" for="cmImages">Hình ảnh bài viết (tối đa {{ $maxImages }} ảnh &bull; tự ghép lưới kiểu Facebook)</label>
+                            <div class="mayhen_community_upload_head_acts">
+                                <span class="mayhen_community_upload_counter" data-composer-photo-count>0 / {{ $maxImages }} ảnh</span>
+                                <button type="button" class="mayhen_community_text_btn" data-action="clear-composer-photos" data-composer-clear-btn hidden>Xóa hết</button>
+                            </div>
+                        </div>
+
+                        <input type="file" id="cmImages" name="images[]" class="mayhen_community_file_input_sr" accept="image/jpeg,image/png,image/webp" multiple data-composer-files>
+
+                        <div class="mayhen_community_dropzone" data-composer-dropzone tabindex="0" role="button" aria-label="Chọn hoặc kéo thả ảnh bài viết">
+                            <span class="mayhen_community_dropzone_ico" aria-hidden="true">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                            </span>
+                            <strong class="mayhen_community_dropzone_title">Thêm ảnh thực tế vào bài viết</strong>
+                            <span class="mayhen_community_dropzone_sub">Bấm chọn nhiều ảnh, kéo thả hoặc dán ảnh (Ctrl+V) &bull; JPG, PNG, WebP (tối đa 6MB/ảnh)</span>
+                        </div>
+
+                        <div class="mayhen_community_composer_collage_wrap" data-composer-collage-wrap hidden>
+                            <div class="mayhen_community_media_grid" data-composer-collage></div>
+                            <div class="mayhen_community_composer_thumbs" data-composer-thumbs></div>
+                        </div>
                     </div>
 
                     <label class="mayhen_community_checkbox_row">
@@ -621,10 +646,7 @@
         </div>
     </div>
 
-    <div class="mayhen_community_lightbox" data-lightbox hidden role="dialog" aria-modal="true" aria-label="Xem ảnh phóng to">
-        <button type="button" class="mayhen_community_lightbox_close" data-action="close-lightbox" aria-label="Đóng">&times;</button>
-        <img src="" alt="Ảnh bài viết cộng đồng" data-lightbox-img>
-    </div>
+    @include('client.components.community.lightbox')
 
     <div class="mayhen_community_toast" data-toast role="status" aria-live="polite" hidden></div>
 </div>

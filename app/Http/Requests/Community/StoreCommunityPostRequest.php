@@ -71,6 +71,8 @@ class StoreCommunityPostRequest extends FormRequest
      */
     public function messages(): array
     {
+        $maxImages = (int) config('community.max_images_per_post', 12);
+
         return [
             'category.required' => 'Vui lòng chọn danh mục dịch vụ hoặc tuyển dụng phù hợp.',
             'category.in' => 'Danh mục bài viết không hợp lệ.',
@@ -86,7 +88,7 @@ class StoreCommunityPostRequest extends FormRequest
             'budget_max.gte' => 'Mức giá tối đa phải lớn hơn hoặc bằng mức giá tối thiểu.',
             'event_date.after_or_equal' => 'Ngày diễn ra sự kiện phải từ hôm nay trở đi.',
             'contact_phone.regex' => 'Số điện thoại liên hệ chưa đúng định dạng.',
-            'images.max' => 'Bạn chỉ được tải tối đa 6 ảnh cho mỗi bài viết.',
+            'images.max' => "Bạn chỉ được tải tối đa {$maxImages} ảnh cho mỗi bài viết.",
             'images.*.image' => 'Tệp tải lên phải là hình ảnh hợp lệ (JPG, PNG, WebP).',
             'images.*.max' => 'Mỗi hình ảnh không vượt quá 6MB.',
         ];

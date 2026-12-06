@@ -410,8 +410,9 @@ function buildPostCardNode(card, cfg) {
         article.appendChild(facts);
     }
 
-    // Media Grid
+    // Responsive Facebook-Style Multi-Photo Collage Grid (1, 2, 3, 4, 5_rows, 5_cols + +N)
     if (media.length > 0) {
+        const useColsLayout = Number(card.id || 0) % 2 === 1;
         const gridClass =
             media.length === 1
                 ? 'mayhen_community_media_1'
@@ -419,20 +420,32 @@ function buildPostCardNode(card, cfg) {
                   ? 'mayhen_community_media_2'
                   : media.length === 3
                     ? 'mayhen_community_media_3'
-                    : 'mayhen_community_media_4';
+                    : media.length === 4
+                      ? 'mayhen_community_media_4'
+                      : useColsLayout
+                        ? 'mayhen_community_media_5_cols'
+                        : 'mayhen_community_media_5_rows';
+        const visibleLimit = media.length >= 5 ? 5 : media.length;
         const grid = createEl('div', `mayhen_community_media_grid ${gridClass}`);
-        media.slice(0, 4).forEach((src, idx) => {
+        grid.dataset.mediaGrid = '';
+        grid.dataset.mediaList = JSON.stringify(media);
+        grid.dataset.mediaTitle = card.title || '';
+
+        media.slice(0, visibleLimit).forEach((src, idx) => {
             const tile = createEl('button', 'mayhen_community_media_tile');
             tile.type = 'button';
             tile.dataset.action = 'open-lightbox';
             tile.dataset.src = src;
+            tile.dataset.index = String(idx);
+            tile.setAttribute('aria-label', `Xem ảnh ${idx + 1} / ${media.length}`);
             const img = createEl('img');
             img.src = src;
             img.alt = `${card.title || 'Ảnh'} - ${idx + 1}`;
             img.loading = 'lazy';
+            img.decoding = 'async';
             tile.appendChild(img);
-            if (idx === 3 && media.length > 4) {
-                tile.appendChild(createEl('span', 'mayhen_community_media_more', `+${media.length - 4}`));
+            if (idx === 4 && media.length > 5) {
+                tile.appendChild(createEl('span', 'mayhen_community_media_more', `+${media.length - 5}`));
             }
             grid.appendChild(tile);
         });
@@ -598,6 +611,104 @@ function initCommunityHub(cfg) {
     const loadMoreBtn = document.querySelector('[data-action="load-more"]');
     const lightbox = document.querySelector('[data-lightbox]');
     const lightboxImg = document.querySelector('[data-lightbox-img]');
+    const lightboxCounter = document.querySelector('[data-lightbox-counter]');
+    const lightboxCaption = document.querySelector('[data-lightbox-caption]');
+    const lightboxThumbs = document.querySelector('[data-lightbox-thumbs]');
+    const lightboxPrevBtn = document.querySelector('[data-action="lightbox-prev"]');
+    const lightboxNextBtn = document.querySelector('[data-action="lightbox-next"]');
+    const lightboxStage = document.querySelector('[data-lightbox-stage]');
+
+    const maxImages = Math.max(1, Number(cfg.maxImages || 12));
+    const composerPhotos = []; // [{ file, url, key }]
+    const lbState = { items: [], index: 0, title: '', touchStartX: 0 };
+
+    function renderLightboxFrame() {
+        if (!lightbox || !lightboxImg || lbState.items.length === 0) return;
+        const total = lbState.items.length;
+        const idx = ((lbState.index % total) + total) % total;
+        lbState.index = idx;
+
+        lightboxImg.src = lbState.items[idx];
+        lightboxImg.alt = lbState.title ? `${lbState.title} — ảnh ${idx + 1}/${total}` : `Ảnh ${idx + 1}/${total}`;
+
+        if (lightboxCounter) lightboxCounter.textContent = `${idx + 1} / ${total}`;
+        if (lightboxCaption) lightboxCaption.textContent = lbState.title || '';
+        if (lightboxPrevBtn) lightboxPrevBtn.hidden = total <= 1;
+        if (lightboxNextBtn) lightboxNextBtn.hidden = total <= 1;
+
+        if (lightboxThumbs) {
+            lightboxThumbs.hidden = total <= 1;
+            lightboxThumbs.querySelectorAll('.mayhen_community_lightbox_thumb').forEach((btn, i) => {
+                btn.classList.toggle('is-active', i === idx);
+                if (i === idx) {
+                    btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+                }
+            });
+        }
+    }
+
+    function openLightbox(items, startIndex = 0, title = '') {
+        if (!lightbox || !lightboxImg || !Array.isArray(items) || items.length === 0) return;
+        lbState.items = items;
+        lbState.index = Math.max(0, Math.min(items.length - 1, Number(startIndex) || 0));
+        lbState.title = title || '';
+
+        if (lightboxThumbs) {
+            lightboxThumbs.textContent = '';
+            items.forEach((src, i) => {
+                const btn = createEl('button', 'mayhen_community_lightbox_thumb');
+                btn.type = 'button';
+                btn.dataset.action = 'lightbox-jump';
+                btn.dataset.index = String(i);
+                btn.setAttribute('aria-label', `Chuyển sang ảnh ${i + 1}`);
+                const img = createEl('img');
+                img.src = src;
+                img.alt = '';
+                img.loading = 'lazy';
+                btn.appendChild(img);
+                lightboxThumbs.appendChild(btn);
+            });
+        }
+
+        lightbox.hidden = false;
+        document.body.style.overflow = 'hidden';
+        renderLightboxFrame();
+    }
+
+    function closeLightbox() {
+        if (!lightbox || lightbox.hidden) return;
+        lightbox.hidden = true;
+        if (!document.querySelector('[data-sheet-panel]:not([hidden])')) {
+            document.body.style.overflow = '';
+        }
+    }
+
+    function stepLightbox(delta) {
+        if (!lightbox || lightbox.hidden || lbState.items.length <= 1) return;
+        lbState.index += delta;
+        renderLightboxFrame();
+    }
+
+    if (lightboxStage) {
+        lightboxStage.addEventListener(
+            'touchstart',
+            (e) => {
+                if (e.touches && e.touches[0]) lbState.touchStartX = e.touches[0].clientX;
+            },
+            { passive: true }
+        );
+        lightboxStage.addEventListener(
+            'touchend',
+            (e) => {
+                if (!e.changedTouches || !e.changedTouches[0]) return;
+                const dx = e.changedTouches[0].clientX - lbState.touchStartX;
+                if (Math.abs(dx) > 45) {
+                    stepLightbox(dx < 0 ? 1 : -1);
+                }
+            },
+            { passive: true }
+        );
+    }
 
     function openSheet(name) {
         closeSheets();
@@ -1043,22 +1154,161 @@ function initCommunityHub(cfg) {
         }
     });
 
-    // Composer Image Preview
+    // Interactive Facebook-Style Multi-Photo Composer Uploader (Append, Drag-Drop, Paste, Live Collage)
     const composerFiles = document.querySelector('[data-composer-files]');
-    const composerPreview = document.querySelector('[data-composer-preview]');
-    if (composerFiles && composerPreview) {
+    const composerDropzone = document.querySelector('[data-composer-dropzone]');
+    const composerCollageWrap = document.querySelector('[data-composer-collage-wrap]');
+    const composerCollage = document.querySelector('[data-composer-collage]');
+    const composerThumbs = document.querySelector('[data-composer-thumbs]');
+    const composerCountEl = document.querySelector('[data-composer-photo-count]');
+    const composerClearBtn = document.querySelector('[data-composer-clear-btn]');
+
+    function renderComposerPhotos() {
+        const total = composerPhotos.length;
+        if (composerCountEl) composerCountEl.textContent = `${total} / ${maxImages} ảnh`;
+        if (composerClearBtn) composerClearBtn.hidden = total === 0;
+        if (!composerCollageWrap || !composerCollage || !composerThumbs) return;
+
+        composerCollageWrap.hidden = total === 0;
+        if (composerDropzone) composerDropzone.hidden = total >= maxImages;
+        composerCollage.textContent = '';
+        composerThumbs.textContent = '';
+        if (total === 0) return;
+
+        // Live Facebook-style collage preview
+        const gridClass =
+            total === 1
+                ? 'mayhen_community_media_1'
+                : total === 2
+                  ? 'mayhen_community_media_2'
+                  : total === 3
+                    ? 'mayhen_community_media_3'
+                    : total === 4
+                      ? 'mayhen_community_media_4'
+                      : 'mayhen_community_media_5_rows';
+        composerCollage.className = `mayhen_community_media_grid ${gridClass}`;
+
+        const visibleLimit = total >= 5 ? 5 : total;
+        composerPhotos.slice(0, visibleLimit).forEach((item, idx) => {
+            const tile = createEl('div', 'mayhen_community_media_tile');
+            const img = createEl('img');
+            img.src = item.url;
+            img.alt = item.file.name || `Ảnh ${idx + 1}`;
+            tile.appendChild(img);
+            if (idx === 4 && total > 5) {
+                tile.appendChild(createEl('span', 'mayhen_community_media_more', `+${total - 5}`));
+            }
+            composerCollage.appendChild(tile);
+        });
+
+        // Removable thumbnail filmstrip + quick Add tile
+        composerPhotos.forEach((item, idx) => {
+            const chip = createEl('div', 'mayhen_community_thumb_chip');
+            const img = createEl('img');
+            img.src = item.url;
+            img.alt = item.file.name || `Ảnh ${idx + 1}`;
+            const rmBtn = createEl('button', 'mayhen_community_thumb_remove', '×');
+            rmBtn.type = 'button';
+            rmBtn.dataset.action = 'remove-composer-photo';
+            rmBtn.dataset.index = String(idx);
+            rmBtn.setAttribute('aria-label', `Xóa ảnh ${idx + 1}`);
+            chip.append(img, rmBtn);
+            composerThumbs.appendChild(chip);
+        });
+
+        if (total < maxImages) {
+            const addBtn = createEl('button', 'mayhen_community_thumb_add', '+');
+            addBtn.type = 'button';
+            addBtn.dataset.action = 'trigger-composer-files';
+            addBtn.title = 'Thêm ảnh khác';
+            addBtn.setAttribute('aria-label', 'Thêm ảnh khác');
+            composerThumbs.appendChild(addBtn);
+        }
+    }
+
+    function addComposerFiles(fileList) {
+        const incoming = Array.from(fileList || []);
+        let skippedType = 0;
+        let skippedSize = 0;
+        let hitLimit = false;
+
+        incoming.forEach((file) => {
+            if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+                skippedType++;
+                return;
+            }
+            if (file.size > 6 * 1024 * 1024) {
+                skippedSize++;
+                return;
+            }
+            if (composerPhotos.length >= maxImages) {
+                hitLimit = true;
+                return;
+            }
+            const key = `${file.name}:${file.size}:${file.lastModified}`;
+            if (composerPhotos.some((p) => p.key === key)) return;
+            composerPhotos.push({ file, url: URL.createObjectURL(file), key });
+        });
+
+        if (composerFiles) composerFiles.value = '';
+        renderComposerPhotos();
+
+        if (hitLimit) {
+            showToast(`Tối đa ${maxImages} ảnh cho mỗi bài viết.`);
+        } else if (skippedSize > 0) {
+            showToast('Một số ảnh vượt quá 6MB đã được bỏ qua.');
+        } else if (skippedType > 0) {
+            showToast('Chỉ hỗ trợ định dạng ảnh JPG, PNG, WebP.');
+        }
+    }
+
+    if (composerFiles) {
         composerFiles.addEventListener('change', () => {
-            composerPreview.textContent = '';
-            const files = Array.from(composerFiles.files || []).slice(0, 6);
-            files.forEach((f) => {
-                if (!f.type.startsWith('image/')) return;
-                const img = createEl('img');
-                img.src = URL.createObjectURL(f);
-                img.alt = f.name;
-                composerPreview.appendChild(img);
-            });
+            addComposerFiles(composerFiles.files);
         });
     }
+
+    if (composerDropzone && composerFiles) {
+        composerDropzone.addEventListener('click', () => composerFiles.click());
+        composerDropzone.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                composerFiles.click();
+            }
+        });
+        ['dragenter', 'dragover'].forEach((evName) => {
+            composerDropzone.addEventListener(evName, (e) => {
+                e.preventDefault();
+                composerDropzone.classList.add('is-dragover');
+            });
+        });
+        ['dragleave', 'drop'].forEach((evName) => {
+            composerDropzone.addEventListener(evName, (e) => {
+                e.preventDefault();
+                composerDropzone.classList.remove('is-dragover');
+            });
+        });
+        composerDropzone.addEventListener('drop', (e) => {
+            if (e.dataTransfer?.files?.length) {
+                addComposerFiles(e.dataTransfer.files);
+            }
+        });
+    }
+
+    // Paste ảnh trực tiếp (Ctrl+V) khi đang mở khung soạn bài
+    document.addEventListener('paste', (event) => {
+        const composerSheet = document.querySelector('[data-sheet-panel="composer"]');
+        if (!composerSheet || composerSheet.hidden) return;
+        const items = Array.from(event.clipboardData?.items || []);
+        const imageFiles = items
+            .filter((it) => it.kind === 'file' && it.type.startsWith('image/'))
+            .map((it) => it.getAsFile())
+            .filter(Boolean);
+        if (imageFiles.length > 0) {
+            addComposerFiles(imageFiles);
+            showToast(`Đã dán ${imageFiles.length} ảnh vào bài viết.`);
+        }
+    });
 
     // Global Click Delegation
     document.addEventListener('click', async (event) => {
@@ -1086,8 +1336,60 @@ function initCommunityHub(cfg) {
             return;
         }
 
-        if (target.closest('[data-action="close-lightbox"]') || target === lightbox) {
-            if (lightbox) lightbox.hidden = true;
+        if (target.closest('[data-action="close-lightbox"]') || target === lightbox || target === lightboxStage) {
+            closeLightbox();
+            return;
+        }
+
+        if (target.closest('[data-action="lightbox-prev"]')) {
+            stepLightbox(-1);
+            return;
+        }
+
+        if (target.closest('[data-action="lightbox-next"]')) {
+            stepLightbox(1);
+            return;
+        }
+
+        const lbJump = target.closest('[data-action="lightbox-jump"]');
+        if (lbJump) {
+            lbState.index = Number(lbJump.dataset.index || 0);
+            renderLightboxFrame();
+            return;
+        }
+
+        if (target.closest('[data-action="trigger-composer-files"]')) {
+            if (composerFiles) composerFiles.click();
+            return;
+        }
+
+        const rmPhotoBtn = target.closest('[data-action="remove-composer-photo"]');
+        if (rmPhotoBtn) {
+            const idx = Number(rmPhotoBtn.dataset.index);
+            if (!Number.isNaN(idx) && composerPhotos[idx]) {
+                URL.revokeObjectURL(composerPhotos[idx].url);
+                composerPhotos.splice(idx, 1);
+                renderComposerPhotos();
+            }
+            return;
+        }
+
+        if (target.closest('[data-action="clear-composer-photos"]')) {
+            composerPhotos.forEach((p) => URL.revokeObjectURL(p.url));
+            composerPhotos.length = 0;
+            renderComposerPhotos();
+            return;
+        }
+
+        if (target.closest('[data-action="open-composer-photos"]')) {
+            if (!cfg.isAuth) {
+                window.location.href = cfg.loginUrl;
+                return;
+            }
+            openSheet('composer');
+            if (composerFiles) {
+                setTimeout(() => composerFiles.click(), 80);
+            }
             return;
         }
 
@@ -1239,9 +1541,23 @@ function initCommunityHub(cfg) {
         }
 
         const imgBtn = target.closest('[data-action="open-lightbox"]');
-        if (imgBtn && lightbox && lightboxImg) {
-            lightboxImg.src = imgBtn.dataset.src || '';
-            lightbox.hidden = false;
+        if (imgBtn) {
+            const grid = imgBtn.closest('[data-media-grid]');
+            let list = [];
+            if (grid && grid.dataset.mediaList) {
+                try {
+                    const parsed = JSON.parse(grid.dataset.mediaList);
+                    if (Array.isArray(parsed)) list = parsed;
+                } catch {
+                    list = [];
+                }
+            }
+            if (list.length === 0 && imgBtn.dataset.src) {
+                list = [imgBtn.dataset.src];
+            }
+            const startIdx = Number(imgBtn.dataset.index || 0);
+            const title = grid?.dataset.mediaTitle || card.dataset.postTitle || '';
+            openLightbox(list, startIdx, title);
             return;
         }
 
@@ -1470,10 +1786,9 @@ function initCommunityHub(cfg) {
             const submitBtn = composerForm.querySelector('[data-composer-submit]');
             if (errBox) errBox.hidden = true;
 
-            const fileInput = composerForm.querySelector('[data-composer-files]');
-            if (fileInput && fileInput.files && fileInput.files.length > 6) {
+            if (composerPhotos.length > maxImages) {
                 if (errBox) {
-                    errBox.textContent = 'Vui lòng chọn tối đa 6 hình ảnh.';
+                    errBox.textContent = `Vui lòng chọn tối đa ${maxImages} hình ảnh.`;
                     errBox.hidden = false;
                 }
                 return;
@@ -1482,10 +1797,14 @@ function initCommunityHub(cfg) {
             const prevLabel = submitBtn ? submitBtn.textContent : '';
             if (submitBtn) {
                 submitBtn.disabled = true;
-                submitBtn.textContent = 'Đang xử lý...';
+                submitBtn.textContent = 'Đang tải lên...';
             }
 
             const formData = new FormData(composerForm);
+            formData.delete('images[]');
+            composerPhotos.forEach((item) => {
+                formData.append('images[]', item.file);
+            });
             const { ok, data } = await apiRequest(cfg.storePostUrl, {
                 method: 'POST',
                 body: formData,
@@ -1537,10 +1856,26 @@ function initCommunityHub(cfg) {
     });
 
     document.addEventListener('keydown', (event) => {
+        if (lightbox && !lightbox.hidden) {
+            if (event.key === 'ArrowLeft') {
+                event.preventDefault();
+                stepLightbox(-1);
+                return;
+            }
+            if (event.key === 'ArrowRight') {
+                event.preventDefault();
+                stepLightbox(1);
+                return;
+            }
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                closeLightbox();
+                return;
+            }
+        }
         if (event.key === 'Escape') {
             closeSheets();
             closeAllDropdowns();
-            if (lightbox) lightbox.hidden = true;
         }
     });
 

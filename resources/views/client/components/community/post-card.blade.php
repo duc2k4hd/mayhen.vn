@@ -180,27 +180,34 @@
         </div>
     @endif
 
-    {{-- Responsive Facebook-Style Media Grid --}}
+    {{-- Responsive Facebook-Style Multi-Photo Collage Grid (1, 2, 3, 4, 5+ với ô +N) --}}
     @if ($mediaCount > 0)
         @php
+            $resolvedMedia = array_values(array_map(static fn (string $u): string => asset($u), $media));
+            $visibleLimit = $mediaCount >= 5 ? 5 : $mediaCount;
+            $useColsLayout = ((int) ($card['id'] ?? 0)) % 2 === 1;
             $gridClass = match (true) {
                 $mediaCount === 1 => 'mayhen_community_media_1',
                 $mediaCount === 2 => 'mayhen_community_media_2',
                 $mediaCount === 3 => 'mayhen_community_media_3',
-                default => 'mayhen_community_media_4',
+                $mediaCount === 4 => 'mayhen_community_media_4',
+                default => $useColsLayout ? 'mayhen_community_media_5_cols' : 'mayhen_community_media_5_rows',
             };
         @endphp
-        <div class="mayhen_community_media_grid {{ $gridClass }}" data-media-grid>
-            @foreach (array_slice($media, 0, 4) as $idx => $imgUrl)
+        <div class="mayhen_community_media_grid {{ $gridClass }}"
+             data-media-grid
+             data-media-list="{{ json_encode($resolvedMedia, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) }}"
+             data-media-title="{{ $card['title'] }}">
+            @foreach (array_slice($resolvedMedia, 0, $visibleLimit) as $idx => $imgFullUrl)
                 <button type="button"
                         class="mayhen_community_media_tile"
                         data-action="open-lightbox"
-                        data-src="{{ asset($imgUrl) }}"
+                        data-src="{{ $imgFullUrl }}"
                         data-index="{{ $idx }}"
-                        aria-label="Xem ảnh {{ $idx + 1 }} của {{ $card['title'] }}">
-                    <img src="{{ asset($imgUrl) }}" alt="{{ $card['title'] }} - ảnh {{ $idx + 1 }}" loading="lazy">
-                    @if ($idx === 3 && $mediaCount > 4)
-                        <span class="mayhen_community_media_more">+{{ $mediaCount - 4 }}</span>
+                        aria-label="Xem ảnh {{ $idx + 1 }} / {{ $mediaCount }} của {{ $card['title'] }}">
+                    <img src="{{ $imgFullUrl }}" alt="{{ $card['title'] }} - ảnh {{ $idx + 1 }}" loading="lazy" decoding="async">
+                    @if ($idx === 4 && $mediaCount > 5)
+                        <span class="mayhen_community_media_more" aria-label="Còn {{ $mediaCount - 5 }} ảnh khác">+{{ $mediaCount - 5 }}</span>
                     @endif
                 </button>
             @endforeach

@@ -159,10 +159,7 @@
             </div>
         </div>
     </div>
-    <div class="mayhen_community_lightbox" data-lightbox hidden>
-        <button type="button" class="mayhen_community_lightbox_close" data-action="close-lightbox">&times;</button>
-        <img src="" alt="Ảnh bài viết" data-lightbox-img>
-    </div>
+    @include('client.components.community.lightbox')
     <div class="mayhen_community_toast" data-toast role="status" aria-live="polite" hidden></div>
 </div>
 

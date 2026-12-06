@@ -39,6 +39,16 @@ class CommunityShowcaseSeeder extends Seeder
                     'is_urgent' => true,
                     'is_featured' => true,
                     'hours_ago' => 2,
+                    'media' => [
+                        '/assets/client/images/blog/sap-xep-ban-tiec-cuoi-chinh-xac-nho-rsvp.webp',
+                        '/assets/client/images/blog/mau-loi-moi-rsvp-cuoi-tinh-te.webp',
+                        '/assets/client/images/blog/cach-tao-rsvp-cuoi-bia.webp',
+                        '/assets/client/images/blog/rsvp-dam-cuoi-la-gi-va-loi-ich.webp',
+                        '/assets/client/images/blog/moc-thoi-gian-gui-thiep-va-chot-rsvp-cuoi.webp',
+                        '/assets/client/images/blog/thiep-cuoi-giay-ket-hop-ma-qr-rsvp.webp',
+                        '/assets/client/images/blog/so-sanh-4-cach-tao-rsvp-cuoi.webp',
+                        '/assets/client/images/blog/luu-y-thiet-ke-rsvp-cho-nguoi-lon-tuoi.webp',
+                    ],
                 ],
             ],
             [
@@ -64,6 +74,15 @@ class CommunityShowcaseSeeder extends Seeder
                     'is_urgent' => false,
                     'is_featured' => true,
                     'hours_ago' => 4,
+                    'media' => [
+                        '/assets/client/images/blog/sap-xep-ban-tiec-cuoi-chinh-xac-nho-rsvp.webp',
+                        '/assets/client/images/blog/rsvp-dam-cuoi-la-gi-va-loi-ich.webp',
+                        '/assets/client/images/blog/cach-tao-rsvp-cuoi-bia.webp',
+                        '/assets/client/images/blog/mau-loi-moi-rsvp-cuoi-tinh-te.webp',
+                        '/assets/client/images/blog/thiep-cuoi-giay-ket-hop-ma-qr-rsvp.webp',
+                        '/assets/client/images/blog/moc-thoi-gian-gui-thiep-va-chot-rsvp-cuoi.webp',
+                        '/assets/client/images/blog/trai-nghiem-form-rsvp-cuoi-tren-dien-thoai.webp',
+                    ],
                 ],
             ],
             [
@@ -89,6 +108,10 @@ class CommunityShowcaseSeeder extends Seeder
                     'is_urgent' => false,
                     'is_featured' => true,
                     'hours_ago' => 7,
+                    'media' => [
+                        '/assets/client/images/blog/mau-loi-moi-rsvp-cuoi-tinh-te.webp',
+                        '/assets/client/images/blog/thiep-cuoi-giay-ket-hop-ma-qr-rsvp.webp',
+                    ],
                 ],
             ],
             [
@@ -114,6 +137,9 @@ class CommunityShowcaseSeeder extends Seeder
                     'is_urgent' => false,
                     'is_featured' => false,
                     'hours_ago' => 11,
+                    'media' => [
+                        '/assets/client/images/blog/sap-xep-ban-tiec-cuoi-chinh-xac-nho-rsvp.webp',
+                    ],
                 ],
             ],
             [
@@ -139,6 +165,11 @@ class CommunityShowcaseSeeder extends Seeder
                     'is_urgent' => false,
                     'is_featured' => false,
                     'hours_ago' => 16,
+                    'media' => [
+                        '/assets/client/images/blog/cach-tao-rsvp-cuoi-bia.webp',
+                        '/assets/client/images/blog/nhac-hen-xac-nhan-tham-du-rsvp-qua-zalo.webp',
+                        '/assets/client/images/blog/so-sanh-4-cach-tao-rsvp-cuoi.webp',
+                    ],
                 ],
             ],
             [
@@ -164,6 +195,12 @@ class CommunityShowcaseSeeder extends Seeder
                     'is_urgent' => true,
                     'is_featured' => false,
                     'hours_ago' => 5,
+                    'media' => [
+                        '/assets/client/images/blog/rsvp-dam-cuoi-la-gi-va-loi-ich.webp',
+                        '/assets/client/images/blog/moc-thoi-gian-gui-thiep-va-chot-rsvp-cuoi.webp',
+                        '/assets/client/images/blog/luu-y-thiet-ke-rsvp-cho-nguoi-lon-tuoi.webp',
+                        '/assets/client/images/blog/trai-nghiem-form-rsvp-cuoi-tren-dien-thoai.webp',
+                    ],
                 ],
             ],
         ];
@@ -198,9 +235,18 @@ class CommunityShowcaseSeeder extends Seeder
             $p = $spec['post'];
             $provMeta = config('community.provinces.'.$p['province_code'], ['name' => 'Hà Nội', 'lat' => 21.0285, 'lng' => 105.8542]);
 
-            CommunityPost::firstOrCreate(
-                ['payment_order_code' => $p['order_code']],
+            $existing = CommunityPost::where('payment_order_code', $p['order_code'])->first();
+            if ($existing !== null) {
+                if (empty($existing->media_json) && ! empty($p['media'])) {
+                    $existing->update(['media_json' => $p['media']]);
+                }
+
+                continue;
+            }
+
+            CommunityPost::create(
                 [
+                    'payment_order_code' => $p['order_code'],
                     'uuid' => (string) Str::uuid(),
                     'slug' => $p['slug'],
                     'user_id' => $user->id,
@@ -221,7 +267,7 @@ class CommunityShowcaseSeeder extends Seeder
                     'contact_phone' => $spec['phone'],
                     'contact_zalo' => $spec['phone'],
                     'contact_visible' => true,
-                    'media_json' => [],
+                    'media_json' => $p['media'] ?? [],
                     'tags_json' => [config('community.categories.'.$p['category'].'.short', 'Dịch vụ'), $provMeta['name']],
                     'status' => CommunityPost::STATUS_PUBLISHED,
                     'is_featured' => $p['is_featured'],
@@ -230,6 +276,8 @@ class CommunityShowcaseSeeder extends Seeder
                     'published_at' => now()->subHours($p['hours_ago']),
                     'expires_at' => now()->addDays(30),
                     'fee_amount' => 299000,
+                    'billing_tier' => CommunityPost::TIER_PARTNER_MONTHLY,
+                    'allows_external_link' => true,
                     'payment_status' => CommunityPost::PAY_PAID,
                     'payment_checkout_token' => bin2hex(random_bytes(32)),
                     'paid_at' => now()->subHours($p['hours_ago']),
