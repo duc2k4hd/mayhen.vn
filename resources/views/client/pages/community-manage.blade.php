@@ -60,9 +60,7 @@
                         <p class="mayhen_community_rail_muted">{{ $quota['active_mode_label'] ?? '' }}</p>
                     </div>
                     <div class="mayhen_community_mypost_actions">
-                        <button type="button" class="mayhen_community_ghost_btn mayhen_community_btn_sm" data-action="subscribe-partner">
-                            {{ ! empty($quota['has_partner_monthly']) ? 'Gia hạn Đối tác 299k' : 'Gói Đối tác 299k/tháng' }}
-                        </button>
+                        <a href="{{ route('community.partner_plans') }}" class="mayhen_community_ghost_btn mayhen_community_btn_sm">Gói Đối tác &amp; Gia hạn</a>
                         <a href="{{ route('community.index') }}" class="mayhen_community_primary_btn mayhen_community_btn_sm">+ Tạo tin mới</a>
                     </div>
                 </div>

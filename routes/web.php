@@ -1268,11 +1268,14 @@ Route::prefix('community')->name('community.')->group(function () {
     Route::get('/feed', [CommunityController::class, 'feed'])->middleware('throttle:public_search')->name('feed');
     Route::get('/bai-viet/{slug}', [CommunityController::class, 'show'])->middleware('throttle:public_browse')->name('show');
     Route::get('/doi-tac/{slug}', [CommunityController::class, 'partnerProfile'])->middleware('throttle:public_browse')->name('partner');
+    Route::get('/goi-doi-tac', [CommunityController::class, 'partnerPlans'])->middleware('throttle:public_browse')->name('partner_plans');
 
-    // Khu vực cá nhân & thanh toán 299k đối tác (noindex, nofollow + auth)
+    // Khu vực cá nhân, cài đặt vị trí & thanh toán đối tác (noindex, nofollow + auth)
     Route::middleware('auth')->group(function () {
         Route::get('/cua-toi', [CommunityController::class, 'myPosts'])->name('my_posts');
         Route::get('/da-luu', [CommunityController::class, 'savedPosts'])->name('saved_posts');
+        Route::get('/cai-dat', [CommunityController::class, 'settings'])->name('settings');
+        Route::post('/cai-dat', [CommunityController::class, 'updateSettings'])->middleware('throttle:community_interact')->name('settings.update');
         Route::post('/goi-doi-tac/dang-ky', [CommunityController::class, 'subscribePartnerMonthly'])->middleware('throttle:community_post_create')->name('partner_subscribe');
         Route::get('/thanh-toan/{orderCode}/{token}', [CommunityController::class, 'checkout'])->name('checkout');
 

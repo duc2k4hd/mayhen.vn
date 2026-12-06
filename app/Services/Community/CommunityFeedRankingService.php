@@ -74,15 +74,34 @@ class CommunityFeedRankingService
 
         $signal = $this->identity->getOrCreateSignal($viewerHash, $viewer?->id);
 
-        // Xác định ngữ cảnh địa lý người xem (chuẩn hóa tự động theo 34 tỉnh/thành mới)
+        // Xác định ngữ cảnh địa lý người xem (ưu tiên vị trí đã cấu hình trong Cài đặt của tài khoản)
         $rawFilterProvince = isset($options['province']) && is_string($options['province']) ? trim($options['province']) : '';
         $filterProvince = $rawFilterProvince !== '' ? ($this->identity->normalizeProvinceCode($rawFilterProvince) ?? $rawFilterProvince) : '';
-        $viewerLat = isset($options['lat']) && is_numeric($options['lat']) ? (float) $options['lat'] : ($signal->latitude !== null ? (float) $signal->latitude : null);
-        $viewerLng = isset($options['lng']) && is_numeric($options['lng']) ? (float) $options['lng'] : ($signal->longitude !== null ? (float) $signal->longitude : null);
-        $viewerProvinceCode = $filterProvince !== '' ? $filterProvince : ($this->identity->normalizeProvinceCode($signal->province_code) ?: null);
+
+        $accountProv = ($viewer instanceof User && ! empty($viewer->community_province_code))
+            ? $this->identity->normalizeProvinceCode($viewer->community_province_code)
+            : null;
+        $useAccountLocation = $viewer instanceof User && $accountProv !== null && (
+            $viewer->community_location_source === 'settings' || empty($signal->province_code)
+        );
+
+        $defaultLat = $useAccountLocation && $viewer->community_latitude !== null
+            ? (float) $viewer->community_latitude
+            : ($signal->latitude !== null ? (float) $signal->latitude : null);
+        $defaultLng = $useAccountLocation && $viewer->community_longitude !== null
+            ? (float) $viewer->community_longitude
+            : ($signal->longitude !== null ? (float) $signal->longitude : null);
+        $defaultProv = $useAccountLocation ? $accountProv : ($this->identity->normalizeProvinceCode($signal->province_code) ?: null);
+        $defaultRadius = $useAccountLocation && $viewer->community_radius_km
+            ? (int) $viewer->community_radius_km
+            : (int) ($signal->radius_km ?: config('community.ranking.default_radius_km', 50));
+
+        $viewerLat = isset($options['lat']) && is_numeric($options['lat']) ? (float) $options['lat'] : $defaultLat;
+        $viewerLng = isset($options['lng']) && is_numeric($options['lng']) ? (float) $options['lng'] : $defaultLng;
+        $viewerProvinceCode = $filterProvince !== '' ? $filterProvince : $defaultProv;
         $radiusKm = isset($options['radius_km']) && is_numeric($options['radius_km'])
             ? max(5, min(500, (int) $options['radius_km']))
-            : (int) ($signal->radius_km ?: config('community.ranking.default_radius_km', 50));
+            : $defaultRadius;
 
         $viewerProvinceMeta = $this->identity->findProvince($viewerProvinceCode);
         if ($viewerProvinceMeta !== null && ($viewerLat === null || $viewerLng === null)) {
@@ -103,7 +122,7 @@ class CommunityFeedRankingService
             ->visiblePublicly()
             ->with([
                 'partner:id,business_name,slug,tier,logo_url,address,phone,status',
-                'user:id,name,role',
+                'user:id,name,role,avatar',
             ]);
 
         if ($category !== '' && array_key_exists($category, config('community.categories', []))) {
@@ -495,7 +514,7 @@ class CommunityFeedRankingService
                 'initial' => $authorInitial,
                 'slug' => $partner?->slug,
                 'profile_url' => $partner?->slug ? route('community.partner', $partner->slug) : null,
-                'logo_url' => $partner?->logo_url,
+                'logo_url' => $partner?->logo_url ?: $post->user?->avatar_url,
                 'tier' => $partner?->tier ?? 'partner',
                 'verified' => $partner !== null && $partner->isActive(),
             ],

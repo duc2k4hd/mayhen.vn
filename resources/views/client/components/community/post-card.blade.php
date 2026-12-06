@@ -32,16 +32,28 @@
     {{-- Card Header --}}
     <header class="mayhen_community_card_head">
         <div class="mayhen_community_card_author_wrap">
+            @php
+                $rawLogo = $partner['logo_url'] ?? null;
+                $resolvedAvatar = is_string($rawLogo) && trim($rawLogo) !== ''
+                    ? ((str_starts_with($rawLogo, 'https://') || str_starts_with($rawLogo, 'http://')) ? $rawLogo : asset(ltrim($rawLogo, '/')))
+                    : null;
+            @endphp
             @if (! empty($partner['profile_url']))
                 <a href="{{ $partner['profile_url'] }}" class="mayhen_community_avatar" aria-label="{{ $partner['name'] ?? 'Thành viên' }}">
-                    @if (! empty($partner['logo_url']))
-                        <img src="{{ asset($partner['logo_url']) }}" alt="{{ $partner['name'] ?? 'Thành viên' }}" loading="lazy" width="40" height="40">
+                    @if ($resolvedAvatar)
+                        <img src="{{ $resolvedAvatar }}" alt="{{ $partner['name'] ?? 'Thành viên' }}" loading="lazy" width="40" height="40">
                     @else
                         <span>{{ $partner['initial'] ?? 'Đ' }}</span>
                     @endif
                 </a>
             @else
-                <span class="mayhen_community_avatar" aria-hidden="true">{{ $partner['initial'] ?? 'Đ' }}</span>
+                <span class="mayhen_community_avatar" aria-hidden="true">
+                    @if ($resolvedAvatar)
+                        <img src="{{ $resolvedAvatar }}" alt="{{ $partner['name'] ?? 'Thành viên' }}" loading="lazy" width="40" height="40">
+                    @else
+                        <span>{{ $partner['initial'] ?? 'Đ' }}</span>
+                    @endif
+                </span>
             @endif
 
             <div class="mayhen_community_card_author_meta">
@@ -288,7 +300,13 @@
             @if ($isDetail && ! empty($comments))
                 @foreach ($comments as $cmt)
                     <div class="mayhen_community_comment_item" data-comment-id="{{ $cmt['id'] }}">
-                        <span class="mayhen_community_comment_avatar" aria-hidden="true">{{ $cmt['author_initial'] }}</span>
+                        <span class="mayhen_community_comment_avatar" aria-hidden="true">
+                            @if (! empty($cmt['author_avatar']))
+                                <img src="{{ $cmt['author_avatar'] }}" alt="{{ $cmt['author_name'] }}" loading="lazy" width="30" height="30">
+                            @else
+                                <span>{{ $cmt['author_initial'] }}</span>
+                            @endif
+                        </span>
                         <div class="mayhen_community_comment_main">
                             <div class="mayhen_community_comment_bubble">
                                 <div class="mayhen_community_comment_author">
@@ -313,7 +331,13 @@
                                 <div class="mayhen_community_comment_replies">
                                     @foreach ($cmt['replies'] as $rep)
                                         <div class="mayhen_community_comment_item mayhen_community_comment_reply" data-comment-id="{{ $rep['id'] }}">
-                                            <span class="mayhen_community_comment_avatar" aria-hidden="true">{{ $rep['author_initial'] }}</span>
+                                            <span class="mayhen_community_comment_avatar" aria-hidden="true">
+                                                @if (! empty($rep['author_avatar']))
+                                                    <img src="{{ $rep['author_avatar'] }}" alt="{{ $rep['author_name'] }}" loading="lazy" width="30" height="30">
+                                                @else
+                                                    <span>{{ $rep['author_initial'] }}</span>
+                                                @endif
+                                            </span>
                                             <div class="mayhen_community_comment_main">
                                                 <div class="mayhen_community_comment_bubble">
                                                     <div class="mayhen_community_comment_author">

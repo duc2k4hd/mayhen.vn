@@ -26,6 +26,7 @@ use App\Services\Community\CommunityMediaService;
 use App\Services\Community\CommunityPaymentService;
 use App\Services\Community\CommunityPostingQuotaService;
 use App\Services\Community\CommunityViewerIdentityService;
+use App\Services\UserAvatarService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -57,7 +58,8 @@ class CommunityController extends Controller
         protected CommunityMediaService $media,
         protected CommunityPostingQuotaService $quotaService,
         protected CommunityLinkSecurityService $linkSecurity,
-        protected CommunityInteractionShieldService $shield
+        protected CommunityInteractionShieldService $shield,
+        protected UserAvatarService $avatarService
     ) {}
 
     /**
@@ -69,6 +71,8 @@ class CommunityController extends Controller
     {
         $viewerInfo = $this->identity->resolveViewer($request);
         $viewer = $request->user();
+        $signal = $this->identity->getOrCreateSignal($viewerInfo['viewer_hash'], $viewerInfo['user_id']);
+        $locationState = $this->identity->resolveLocationState($request, $viewer, $signal);
 
         $category = trim((string) $request->query('category', ''));
         $rawProvince = trim((string) $request->query('province', ''));
@@ -149,6 +153,7 @@ class CommunityController extends Controller
                 'canCreatePost' => $canCreatePost,
                 'quota' => $quota,
                 'viewer' => $viewer,
+                'locationState' => $locationState,
                 'filters' => [
                     'category' => $category,
                     'province' => $province,
@@ -174,6 +179,8 @@ class CommunityController extends Controller
     {
         $viewerInfo = $this->identity->resolveViewer($request);
         $viewer = $request->user();
+        $signal = $this->identity->getOrCreateSignal($viewerInfo['viewer_hash'], $viewerInfo['user_id']);
+        $locationState = $this->identity->resolveLocationState($request, $viewer, $signal);
 
         $category = trim((string) $request->query('category', ''));
         $rawProvince = trim((string) $request->query('province', ''));
@@ -237,9 +244,11 @@ class CommunityController extends Controller
     {
         $viewerInfo = $this->identity->resolveViewer($request);
         $viewer = $request->user();
+        $signal = $this->identity->getOrCreateSignal($viewerInfo['viewer_hash'], $viewerInfo['user_id']);
+        $locationState = $this->identity->resolveLocationState($request, $viewer, $signal);
 
         $post = CommunityPost::query()
-            ->with(['partner', 'user:id,name,role'])
+            ->with(['partner', 'user:id,name,role,avatar'])
             ->where('slug', $slug)
             ->firstOrFail();
 
@@ -277,7 +286,7 @@ class CommunityController extends Controller
 
         $related = CommunityPost::query()
             ->visiblePublicly()
-            ->with(['partner:id,business_name,slug,tier,logo_url,status', 'user:id,name,role'])
+            ->with(['partner:id,business_name,slug,tier,logo_url,status', 'user:id,name,role,avatar'])
             ->where('id', '!=', $post->id)
             ->where(function ($q) use ($post): void {
                 $q->where('province_code', $post->province_code)
@@ -315,7 +324,7 @@ class CommunityController extends Controller
 
         $posts = CommunityPost::query()
             ->visiblePublicly()
-            ->with(['partner:id,business_name,slug,tier,logo_url,status', 'user:id,name,role'])
+            ->with(['partner:id,business_name,slug,tier,logo_url,status', 'user:id,name,role,avatar'])
             ->where('partner_id', $partner->id)
             ->orderByDesc('published_at')
             ->limit(24)
@@ -397,7 +406,7 @@ class CommunityController extends Controller
         $posts = $savedPostIds !== []
             ? CommunityPost::query()
                 ->visiblePublicly()
-                ->with(['partner:id,business_name,slug,tier,logo_url,status', 'user:id,name,role'])
+                ->with(['partner:id,business_name,slug,tier,logo_url,status', 'user:id,name,role,avatar'])
                 ->whereIn('id', $savedPostIds)
                 ->get()
                 ->sortBy(static fn (CommunityPost $p): int => (int) array_search($p->id, $savedPostIds, true))
@@ -428,6 +437,151 @@ class CommunityController extends Controller
             ])
             ->header('X-Robots-Tag', 'noindex, nofollow')
             ->header('Cache-Control', 'no-store, private');
+    }
+
+    /**
+     * Trang riêng Gói Đối Tác, Bảng Giá Đăng Tin & Gia Hạn (/community/goi-doi-tac — noindex, nofollow).
+     */
+    public function partnerPlans(Request $request): Response
+    {
+        $user = $request->user();
+        $quota = $this->quotaService->summarizeForUser($user);
+
+        $subscriptions = $user instanceof User
+            ? CommunityPartnerSubscription::query()
+                ->where('user_id', $user->id)
+                ->orderByDesc('created_at')
+                ->limit(15)
+                ->get()
+            : collect();
+
+        $paidPosts = $user instanceof User
+            ? CommunityPost::query()
+                ->where('user_id', $user->id)
+                ->where('fee_amount', '>', 0)
+                ->orderByDesc('created_at')
+                ->limit(15)
+                ->get()
+            : collect();
+
+        return response()
+            ->view('client.pages.community-plans', [
+                'viewer' => $user,
+                'quota' => $quota,
+                'subscriptions' => $subscriptions,
+                'paidPosts' => $paidPosts,
+                'pricing' => [
+                    'partner_monthly_vnd' => (int) config('community.partner_monthly_vnd', 299000),
+                    'partner_monthly_days' => (int) config('community.partner_monthly_days', 30),
+                    'single_10k_vnd' => (int) config('community.single_no_link_vnd', 10000),
+                    'single_20k_vnd' => (int) config('community.single_with_link_vnd', 20000),
+                    'plus_quota' => (int) config('community.quotas.plus_monthly_posts', 5),
+                    'pro_quota' => (int) config('community.quotas.pro_monthly_posts', 20),
+                ],
+            ])
+            ->header('X-Robots-Tag', 'noindex, nofollow')
+            ->header('Cache-Control', 'no-store, private');
+    }
+
+    /**
+     * Trang Cài Đặt Vị Trí Mặc Định & Ảnh Đại Diện (/community/cai-dat — auth, noindex, nofollow).
+     */
+    public function settings(Request $request): Response
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User, 401);
+
+        $viewerInfo = $this->identity->resolveViewer($request);
+        $signal = $this->identity->getOrCreateSignal($viewerInfo['viewer_hash'], $user->id);
+        $locationState = $this->identity->resolveLocationState($request, $user, $signal);
+
+        return response()
+            ->view('client.pages.community-settings', [
+                'viewer' => $user,
+                'quota' => $this->quotaService->summarizeForUser($user),
+                'provinces' => config('community.provinces', []),
+                'locationState' => $locationState,
+            ])
+            ->header('X-Robots-Tag', 'noindex, nofollow')
+            ->header('Cache-Control', 'no-store, private');
+    }
+
+    /**
+     * Lưu Cài Đặt Vị Trí Mặc Định & Ảnh Đại Diện của tài khoản.
+     */
+    public function updateSettings(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User, 401);
+
+        $provinceCodes = array_merge(
+            array_keys(config('community.provinces', [])),
+            array_keys(config('community.legacy_province_map', []))
+        );
+
+        $validated = $request->validate([
+            'province_code' => ['nullable', 'string', function (string $attr, mixed $value, \Closure $fail) use ($provinceCodes): void {
+                if ($value !== null && $value !== '' && ! in_array(strtolower((string) $value), $provinceCodes, true)) {
+                    $fail('Tỉnh/Thành phố không hợp lệ.');
+                }
+            }],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
+            'radius_km' => ['required', 'integer', 'in:15,30,50,100,200'],
+            'lock_in_settings' => ['nullable', 'boolean'],
+            'avatar' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
+        ], [
+            'avatar.image' => 'Ảnh đại diện phải là định dạng JPG, PNG hoặc WebP.',
+            'avatar.max' => 'Ảnh đại diện tối đa 3MB.',
+        ]);
+
+        $viewerInfo = $this->identity->resolveViewer($request);
+        $provCode = isset($validated['province_code']) ? trim((string) $validated['province_code']) : '';
+        $lockInSettings = $request->boolean('lock_in_settings', true);
+
+        if ($provCode === '') {
+            $user->forceFill([
+                'community_province_code' => null,
+                'community_latitude' => null,
+                'community_longitude' => null,
+                'community_radius_km' => (int) $validated['radius_km'],
+                'community_location_source' => null,
+                'community_location_device_hash' => $viewerInfo['device_hash'],
+                'community_location_updated_at' => now(),
+            ])->save();
+
+            $this->identity->updateViewerLocation(
+                viewerHash: $viewerInfo['viewer_hash'],
+                userId: $user->id,
+                provinceCode: '',
+                latitude: null,
+                longitude: null,
+                radiusKm: (int) $validated['radius_km'],
+                source: 'manual',
+                deviceHash: $viewerInfo['device_hash'],
+                persistToAccount: false
+            );
+        } else {
+            $this->identity->updateViewerLocation(
+                viewerHash: $viewerInfo['viewer_hash'],
+                userId: $user->id,
+                provinceCode: $provCode,
+                latitude: isset($validated['latitude']) && $validated['latitude'] !== '' ? (float) $validated['latitude'] : null,
+                longitude: isset($validated['longitude']) && $validated['longitude'] !== '' ? (float) $validated['longitude'] : null,
+                radiusKm: (int) $validated['radius_km'],
+                source: $lockInSettings ? 'settings' : 'manual',
+                deviceHash: $viewerInfo['device_hash'],
+                persistToAccount: true
+            );
+        }
+
+        if ($request->hasFile('avatar')) {
+            $this->avatarService->storeUploadedAvatar($user, $request->file('avatar'));
+        }
+
+        return redirect()
+            ->route('community.settings')
+            ->with('success', 'Đã lưu cài đặt vị trí và hồ sơ Cộng đồng thành công.');
     }
 
     /**
@@ -927,7 +1081,7 @@ class CommunityController extends Controller
                 ->count();
             CommunityPost::query()->whereKey($post->id)->update(['comments_count' => $count]);
 
-            return [$created->load('user:id,name,role', 'user.partner:id,user_id,business_name,status'), $count];
+            return [$created->load('user:id,name,role,avatar', 'user.partner:id,user_id,business_name,status'), $count];
         });
 
         $viewerInfo = $this->identity->resolveViewer($request);
@@ -1110,7 +1264,7 @@ class CommunityController extends Controller
     }
 
     /**
-     * Lưu lựa chọn khu vực / GPS của người xem.
+     * Lưu lựa chọn khu vực / GPS của người xem (đồng bộ thiết bị & tài khoản).
      */
     public function updateLocation(Request $request): JsonResponse
     {
@@ -1127,12 +1281,48 @@ class CommunityController extends Controller
             'latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'radius_km' => ['nullable', 'integer', 'min:5', 'max:500'],
+            'source' => ['nullable', 'string', 'in:gps,manual,settings,keep_current'],
+            'persist' => ['nullable', 'boolean'],
             'clear' => ['nullable', 'boolean'],
         ]);
 
         $viewerInfo = $this->identity->resolveViewer($request);
+        $source = (string) ($validated['source'] ?? 'manual');
+        $persist = array_key_exists('persist', $validated) ? (bool) $validated['persist'] : true;
+
+        // Trường hợp đổi sang máy mới nhưng người dùng chọn giữ nguyên vị trí đã lưu -> gắn mã thiết bị mới để không hỏi lại
+        if ($source === 'keep_current' && $request->user() instanceof User) {
+            $u = $request->user();
+            $u->forceFill([
+                'community_location_device_hash' => $viewerInfo['device_hash'],
+                'community_location_updated_at' => now(),
+            ])->save();
+            $prov = $this->identity->findProvince($u->community_province_code);
+
+            return response()->json([
+                'success' => true,
+                'location' => [
+                    'province_code' => $u->community_province_code,
+                    'province_name' => $prov['name'] ?? 'Toàn quốc',
+                    'radius_km' => (int) ($u->community_radius_km ?: 50),
+                    'has_coords' => $u->community_latitude !== null && $u->community_longitude !== null,
+                    'source' => $u->community_location_source,
+                ],
+            ])->header('X-Robots-Tag', 'noindex, nofollow');
+        }
+
         if (! empty($validated['clear'])) {
-            $signal = $this->identity->updateViewerLocation($viewerInfo['viewer_hash'], $viewerInfo['user_id'], '', null, null, 50);
+            $signal = $this->identity->updateViewerLocation(
+                viewerHash: $viewerInfo['viewer_hash'],
+                userId: $viewerInfo['user_id'],
+                provinceCode: '',
+                latitude: null,
+                longitude: null,
+                radiusKm: 50,
+                source: 'manual',
+                deviceHash: $viewerInfo['device_hash'],
+                persistToAccount: false
+            );
 
             return response()->json([
                 'success' => true,
@@ -1151,7 +1341,10 @@ class CommunityController extends Controller
             provinceCode: isset($validated['province_code']) ? (string) $validated['province_code'] : null,
             latitude: isset($validated['latitude']) ? (float) $validated['latitude'] : null,
             longitude: isset($validated['longitude']) ? (float) $validated['longitude'] : null,
-            radiusKm: isset($validated['radius_km']) ? (int) $validated['radius_km'] : null
+            radiusKm: isset($validated['radius_km']) ? (int) $validated['radius_km'] : null,
+            source: $source,
+            deviceHash: $viewerInfo['device_hash'],
+            persistToAccount: $persist
         );
 
         $prov = $this->identity->findProvince($signal->province_code);
@@ -1164,6 +1357,7 @@ class CommunityController extends Controller
                     'province_name' => $prov['name'] ?? 'Toàn quốc',
                     'radius_km' => (int) $signal->radius_km,
                     'has_coords' => $signal->latitude !== null && $signal->longitude !== null,
+                    'source' => $source,
                 ],
             ])
             ->header('X-Robots-Tag', 'noindex, nofollow');
@@ -1298,10 +1492,10 @@ class CommunityController extends Controller
             ->whereNull('parent_id')
             ->where('status', CommunityPostComment::STATUS_VISIBLE)
             ->with([
-                'user:id,name,role',
+                'user:id,name,role,avatar',
                 'user.partner:id,user_id,business_name,status',
                 'replies' => static function ($q): void {
-                    $q->with(['user:id,name,role', 'user.partner:id,user_id,business_name,status']);
+                    $q->with(['user:id,name,role,avatar', 'user.partner:id,user_id,business_name,status']);
                 },
             ])
             ->orderByDesc('created_at')
@@ -1335,6 +1529,7 @@ class CommunityController extends Controller
             'body' => $comment->body,
             'author_name' => $displayName,
             'author_initial' => $initial,
+            'author_avatar' => $author?->avatar_url,
             'is_partner' => $partner !== null && $partner->isActive(),
             'is_post_author' => $comment->user_id === $post->user_id,
             'created_human' => $comment->created_at?->diffForHumans() ?? 'Vừa xong',
@@ -1364,20 +1559,20 @@ class CommunityController extends Controller
     {
         return [
             [
-                'question' => 'Gói Đối tác 299.000đ/tháng khác gì với đăng bài lẻ 10.000đ và 20.000đ?',
-                'answer' => 'Gói Đối tác 299.000đ/tháng cho phép đăng không giới hạn số lượng bài trong 30 ngày (kèm 1 liên kết website an toàn, huy hiệu Đối tác xác thực và ưu tiên khu vực). Tài khoản miễn phí có thể chọn đăng lẻ trực tiếp 10.000đ/bài (không kèm link web khác) hoặc 20.000đ/bài (kèm tối đa 1 link web an toàn).',
+                'question' => 'Cộng đồng Cưới Hỏi Mây Hẹn hỗ trợ kết nối những dịch vụ nào?',
+                'answer' => 'Cộng đồng quy tụ các đội hình bê tráp, nhà rạp cưới, cho thuê bàn ghế bát đũa, trang trí gia tiên, chụp ảnh quay phim, MC – âm thanh và xe hoa trên toàn quốc, giúp cặp đôi và đối tác kết nối trực tiếp nhanh chóng.',
             ],
             [
-                'question' => 'Tài khoản gói Plus và gói Pro của Mây Hẹn có được đăng bài miễn phí không?',
-                'answer' => 'Có. Tài khoản đang dùng gói Plus được tặng 5 bài/tháng và gói Pro được tặng 20 bài/tháng; tất cả đều được gắn tối đa 1 liên kết website hợp lệ mà không cần trả thêm phí.',
+                'question' => 'Làm sao để xem đúng tin tuyển dụng và dịch vụ gần khu vực của tôi?',
+                'answer' => 'Bạn có thể bật định vị tự động hoặc thiết lập Tỉnh/Thành phố mặc định trong phần Cài đặt vị trí. Bảng tin sẽ ưu tiên hiển thị các bài đăng mới nhất gần khu vực bạn chọn và hạn chế tối đa tin lặp lại.',
             ],
             [
-                'question' => 'Thành viên không đăng bài có thể tương tác trên Cộng đồng Cưới Hỏi không?',
-                'answer' => 'Hoàn toàn miễn phí. Mọi tài khoản đều có thể tìm kiếm đội bê tráp, nhà rạp, bát đũa gần khu vực, thả cảm xúc, bình luận hỏi lịch/báo giá, lưu tin quan tâm và chia sẻ cho người thân.',
+                'question' => 'Thành viên thông thường có thể tương tác trên bảng tin không?',
+                'answer' => 'Hoàn toàn miễn phí. Bạn có thể tìm kiếm dịch vụ cưới gần khu vực, bày tỏ cảm xúc, bình luận hỏi lịch hoặc báo giá, lưu lại các đối tác ưng ý và chia sẻ tin cho người thân.',
             ],
             [
-                'question' => 'Hệ thống hiển thị bài viết theo khu vực và chống trùng lặp như thế nào?',
-                'answer' => 'Bảng tin ưu tiên bài mới theo đúng 34 tỉnh/thành mới và khoảng cách địa lý thực tế, bảo đảm mọi tin mới đều có lượt tiếp cận đầu tiên và giữ tỷ lệ xem lại bài cũ dưới 10%.',
+                'question' => 'Làm thế nào để trở thành Đối tác và đăng tin thường xuyên trên Mây Hẹn?',
+                'answer' => 'Các đơn vị cung cấp dịch vụ cưới có thể đăng tin trực tiếp hoặc nâng cấp Gói Đối tác tại trang Gói Đối tác & Gia hạn để đăng tin không giới hạn, gắn liên kết website và nhận huy hiệu Đối tác xác thực.',
             ],
         ];
     }

@@ -26,6 +26,13 @@ class User extends Authenticatable
         'google_id',
         'phone',
         'avatar',
+        'community_province_code',
+        'community_latitude',
+        'community_longitude',
+        'community_radius_km',
+        'community_location_source',
+        'community_location_device_hash',
+        'community_location_updated_at',
         'email_verified_at',
         'password',
         'role',
@@ -56,6 +63,7 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'community_location_device_hash',
     ];
 
     /**
@@ -74,7 +82,28 @@ class User extends Authenticatable
             'is_locked' => 'boolean',
             'locked_at' => 'datetime',
             'last_password_reset_at' => 'datetime',
+            'community_latitude' => 'float',
+            'community_longitude' => 'float',
+            'community_radius_km' => 'integer',
+            'community_location_updated_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Đường dẫn ảnh đại diện hiển thị an toàn (ưu tiên ảnh cục bộ đã lưu từ Google hoặc tải lên).
+     */
+    public function getAvatarUrlAttribute(): ?string
+    {
+        $raw = is_string($this->avatar) ? trim($this->avatar) : '';
+        if ($raw === '') {
+            return null;
+        }
+
+        if (str_starts_with($raw, 'https://') || str_starts_with($raw, 'http://')) {
+            return $raw;
+        }
+
+        return asset(ltrim($raw, '/'));
     }
 
     public function isLocked(): bool

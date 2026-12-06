@@ -405,7 +405,7 @@ class CommunityPaymentService
                 'is_paid' => false,
                 'http_status' => $fetched['http_status'] === 429 ? 429 : 502,
                 'status' => 'api_error',
-                'message' => (string) ($fetched['error'] ?? 'Không thể kết nối SePay API lúc này.'),
+                'message' => (string) ($fetched['error'] ?? 'Hệ thống đối soát giao dịch tạm bận. Vui lòng thử lại sau ít phút.'),
             ];
         }
 

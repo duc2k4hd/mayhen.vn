@@ -21,10 +21,21 @@
 
     $navUser = auth()->user();
     $navUserName = $navUser?->name ?: 'Tài khoản';
+    $navUserAvatar = $navUser?->avatar_url;
     $navInitial = mb_strtoupper(mb_substr(trim($navUserName), 0, 1, 'UTF-8'), 'UTF-8') ?: 'T';
     $navSort = $filters['sort'] ?? 'smart';
     $isHomeFeed = request()->routeIs('community.index');
-    $navLocationLabel = $feed['active_location']['province_name'] ?? 'Toàn quốc';
+    $navLocationLabel = $feed['active_location']['province_name'] ?? ($locationState['province_name'] ?? 'Toàn quốc');
+
+    $rawFavicon = trim((string) \App\Models\PlatformSetting::getValue(\App\Models\PlatformSetting::GROUP_BRAND_SEO, 'brand_favicon', '/storage/images/client/business/mayhen-favicon.png'));
+    $brandFaviconUrl = null;
+    if ($rawFavicon !== '') {
+        if (str_starts_with($rawFavicon, 'https://') || str_starts_with($rawFavicon, 'http://')) {
+            $brandFaviconUrl = $rawFavicon;
+        } elseif (file_exists(public_path(ltrim($rawFavicon, '/')))) {
+            $brandFaviconUrl = asset(ltrim($rawFavicon, '/'));
+        }
+    }
 @endphp
 <!DOCTYPE html>
 <html lang="vi">
@@ -75,7 +86,13 @@
             {{-- Left: Brand + Quick Search --}}
             <div class="mayhen_community_topbar_left">
                 <a href="{{ route('community.index') }}" class="mayhen_community_brand" aria-label="Cộng Đồng {{ $brandName }}">
-                    <span class="mayhen_community_brand_mark" aria-hidden="true">M</span>
+                    @if ($brandFaviconUrl)
+                        <span class="mayhen_community_brand_mark mayhen_community_brand_mark_img" data-brand-mark>
+                            <img src="{{ $brandFaviconUrl }}" alt="{{ $brandName }}" width="34" height="34" data-brand-favicon>
+                        </span>
+                    @else
+                        <span class="mayhen_community_brand_mark" aria-hidden="true">M</span>
+                    @endif
                     <span class="mayhen_community_brand_text">
                         <strong>Cộng Đồng</strong>
                         <small>{{ $brandName }}</small>
@@ -124,37 +141,52 @@
                 @endauth
             </nav>
 
-            {{-- Right: Location, Create Post CTA, Account Menu & Back to Main Site --}}
+            {{-- Right: Location, Mobile Search, Single Create Post CTA & Account Menu --}}
             <div class="mayhen_community_topbar_right">
                 @if ($isHomeFeed)
-                    <button type="button" class="mayhen_community_top_loc_btn" data-action="open-sheet" data-sheet="location" title="Chọn khu vực 34 tỉnh/TP">
+                    <button type="button" class="mayhen_community_top_loc_btn" data-action="open-sheet" data-sheet="location" title="Chọn khu vực hiển thị">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
                         <span data-active-location-label>{{ $navLocationLabel }}</span>
+                    </button>
+
+                    <button type="button"
+                            class="mayhen_community_top_mobile_icon {{ (($filters['q'] ?? '') !== '' || ($filters['post_type'] ?? '') !== '' || ($filters['sort'] ?? 'smart') !== 'smart') ? 'is-active' : '' }}"
+                            data-action="open-sheet"
+                            data-sheet="filter"
+                            aria-label="Tìm kiếm và bộ lọc">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                     </button>
                 @endif
 
                 @auth
                     @if ($isHomeFeed)
-                        <button type="button" class="mayhen_community_primary_btn mayhen_community_btn_sm" data-action="open-sheet" data-sheet="composer">
+                        <button type="button" class="mayhen_community_primary_btn mayhen_community_btn_sm mayhen_community_top_create_btn" data-action="open-sheet" data-sheet="composer">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                             <span>Đăng bài</span>
                         </button>
                     @else
-                        <a href="{{ route('community.index') }}" class="mayhen_community_primary_btn mayhen_community_btn_sm">Đăng bài</a>
+                        <a href="{{ route('community.index') }}" class="mayhen_community_primary_btn mayhen_community_btn_sm mayhen_community_top_create_btn">Đăng bài</a>
                     @endif
 
                     <div class="mayhen_community_user_menu_wrap">
                         <button type="button" class="mayhen_community_user_btn" data-action="toggle-user-menu" aria-label="Menu tài khoản" aria-expanded="false">
-                            <span class="mayhen_community_user_avatar">{{ $navInitial }}</span>
+                            <span class="mayhen_community_user_avatar">
+                                @if ($navUserAvatar)
+                                    <img src="{{ $navUserAvatar }}" alt="{{ $navUserName }}" width="36" height="36">
+                                @else
+                                    <span>{{ $navInitial }}</span>
+                                @endif
+                            </span>
                         </button>
                         <div class="mayhen_community_dropdown_menu" data-user-menu hidden>
                             <div class="mayhen_community_user_menu_head">
                                 <strong>{{ $navUserName }}</strong>
-                                <span>{{ $quota['active_mode_label'] ?? ($navUser->email ?? '') }}</span>
+                                <span>{{ $navUser->email ?? '' }}</span>
                             </div>
                             <a href="{{ route('community.my_posts') }}" class="mayhen_community_dropdown_item">Tin đăng của tôi</a>
                             <a href="{{ route('community.saved_posts') }}" class="mayhen_community_dropdown_item">Bài viết đã lưu</a>
-                            <button type="button" class="mayhen_community_dropdown_item" data-action="subscribe-partner">Gói Đối tác 299k / tháng</button>
+                            <a href="{{ route('community.partner_plans') }}" class="mayhen_community_dropdown_item">Gói Đối tác &amp; Gia hạn</a>
+                            <a href="{{ route('community.settings') }}" class="mayhen_community_dropdown_item">Cài đặt vị trí &amp; Hồ sơ</a>
                             <a href="{{ route('home') }}" class="mayhen_community_dropdown_item">Về trang chủ {{ $brandName }}</a>
                             @if ($navUser->isAdmin())
                                 <a href="{{ route('admin.community.index') }}" class="mayhen_community_dropdown_item">Quản trị Cộng đồng</a>

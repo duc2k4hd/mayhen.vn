@@ -19,15 +19,15 @@
 
 <div class="mayhen_community_page mayhen_community_checkout_page" id="mayhenCommunityCheckout">
     <div class="mayhen_community_checkout_shell">
-        <a href="{{ route('community.index') }}" class="mayhen_community_back_link">
+        <a href="{{ ($checkout['checkout_kind'] ?? '') === 'partner_monthly' ? route('community.partner_plans') : route('community.index') }}" class="mayhen_community_back_link">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
-            <span>Quay lại Cộng Đồng</span>
+            <span>{{ ($checkout['checkout_kind'] ?? '') === 'partner_monthly' ? 'Quay lại Gói Đối tác' : 'Quay lại Cộng Đồng' }}</span>
         </a>
 
         <div class="mayhen_community_checkout_card">
             <header class="mayhen_community_checkout_head">
                 <div>
-                    <span class="mayhen_community_plan_kicker">SePay VietQR &bull; Kích hoạt tự động</span>
+                    <span class="mayhen_community_plan_kicker">VietQR &bull; Xác nhận tự động</span>
                     <h1 class="mayhen_community_checkout_title">{{ $checkout['headline'] }}</h1>
                 </div>
                 <span class="mayhen_community_order_badge">#{{ $checkout['order_code'] }}</span>
@@ -98,10 +98,10 @@
 
                             <div class="mayhen_community_verify_box">
                                 <div class="mayhen_community_poll_status" data-checkout-status>
-                                    Đang tự động lắng nghe xác nhận từ SePay...
+                                    Đang chờ xác nhận chuyển khoản tự động...
                                 </div>
                                 <button type="button" class="mayhen_community_primary_btn mayhen_community_btn_full" data-action="verify-payment">
-                                    Tôi đã chuyển khoản — Kiểm tra ngay với SePay
+                                    Tôi đã chuyển khoản — Kiểm tra giao dịch ngay
                                 </button>
                                 <p class="mayhen_community_support_hint">
                                     Cần hỗ trợ đối soát? Gọi <strong>{{ $supportPhone }}</strong>
@@ -114,7 +114,7 @@
                     </div>
                 @else
                     <div class="mayhen_community_status_alert">
-                        Hệ thống chưa cấu hình tài khoản ngân hàng nhận thanh toán SePay. Vui lòng liên hệ Quản trị viên ({{ $supportPhone }}).
+                        Hệ thống thanh toán chuyển khoản đang bảo trì. Vui lòng liên hệ bộ phận hỗ trợ ({{ $supportPhone }}).
                     </div>
                 @endif
             </div>

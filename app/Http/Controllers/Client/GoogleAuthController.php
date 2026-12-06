@@ -10,6 +10,7 @@ use App\Models\PlatformSetting;
 use App\Models\User;
 use App\Services\ClientDeviceProtectionService;
 use App\Services\GoogleOAuthService;
+use App\Services\UserAvatarService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -34,7 +35,8 @@ class GoogleAuthController extends Controller
 
     public function __construct(
         protected GoogleOAuthService $googleOAuth,
-        protected ClientDeviceProtectionService $deviceProtection
+        protected ClientDeviceProtectionService $deviceProtection,
+        protected UserAvatarService $avatarService
     ) {}
 
     /**
@@ -152,11 +154,16 @@ class GoogleAuthController extends Controller
             if ($user->email_verified_at === null) {
                 $updates['email_verified_at'] = now();
             }
-            if (empty($user->avatar) && $profile['avatar']) {
-                $updates['avatar'] = $profile['avatar'];
-            }
             if (! empty($updates)) {
                 $user->forceFill($updates)->save();
+            }
+
+            // Tự động tải ảnh Google về lưu cục bộ nếu chưa có ảnh cục bộ (hoặc đang là URL ngoài)
+            if (! empty($profile['avatar'])) {
+                $localAvatar = $this->avatarService->syncGoogleAvatar($user, (string) $profile['avatar']);
+                if ($localAvatar === null && empty($user->avatar)) {
+                    $user->forceFill(['avatar' => $profile['avatar']])->saveQuietly();
+                }
             }
 
             Auth::login($user, true);
@@ -288,6 +295,11 @@ class GoogleAuthController extends Controller
             return redirect()->route('login')->withErrors([
                 'email' => 'Tài khoản với email này đã tồn tại. Vui lòng đăng nhập.',
             ]);
+        }
+
+        // Tải ảnh đại diện từ tài khoản Google về lưu cục bộ trong /storage/avatars/users/
+        if (! empty($pending['avatar'])) {
+            $this->avatarService->syncGoogleAvatar($user, (string) $pending['avatar'], true);
         }
 
         Auth::login($user, true);

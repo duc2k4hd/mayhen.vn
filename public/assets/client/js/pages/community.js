@@ -137,7 +137,7 @@ function initCheckoutMode(cfg) {
         if (verifyBtn) {
             verifyBtn.disabled = true;
             const prevText = verifyBtn.textContent;
-            verifyBtn.textContent = 'Đang đối soát với SePay...';
+            verifyBtn.textContent = 'Đang kiểm tra giao dịch chuyển khoản...';
             const { ok, data } = await apiRequest(cfg.verifyUrl, {
                 method: 'POST',
                 headers: { 'X-Checkout-Token': cfg.checkoutToken || '' },
@@ -167,8 +167,19 @@ function buildCommentNode(cmt) {
     );
     item.dataset.commentId = String(cmt.id);
 
-    const avatar = createEl('span', 'mayhen_community_comment_avatar', cmt.author_initial || 'T');
+    const avatar = createEl('span', 'mayhen_community_comment_avatar');
     avatar.setAttribute('aria-hidden', 'true');
+    if (cmt.author_avatar) {
+        const avImg = createEl('img');
+        avImg.src = cmt.author_avatar;
+        avImg.alt = cmt.author_name || 'Thành viên';
+        avImg.width = 30;
+        avImg.height = 30;
+        avImg.loading = 'lazy';
+        avatar.appendChild(avImg);
+    } else {
+        avatar.textContent = cmt.author_initial || 'T';
+    }
 
     const main = createEl('div', 'mayhen_community_comment_main');
     const bubble = createEl('div', 'mayhen_community_comment_bubble');
@@ -1119,6 +1130,125 @@ function initCommunityHub(cfg) {
         }
     }
 
+    // Graceful Favicon Fallback -> Burgundy M emblem (không dùng inline onerror trong Blade)
+    const brandFaviconImg = document.querySelector('[data-brand-favicon]');
+    if (brandFaviconImg) {
+        const applyFallbackM = () => {
+            const mark = brandFaviconImg.closest('[data-brand-mark]');
+            if (!mark) return;
+            mark.classList.remove('mayhen_community_brand_mark_img');
+            mark.textContent = 'M';
+        };
+        brandFaviconImg.addEventListener('error', applyFallbackM);
+        if (brandFaviconImg.complete && brandFaviconImg.naturalWidth === 0) {
+            applyFallbackM();
+        }
+    }
+
+    // Live Avatar Preview trên trang Cài đặt (/community/cai-dat)
+    const settingsAvatarInput = document.getElementById('cmSetAvatar');
+    const settingsAvatarPreview = document.querySelector('[data-settings-avatar-preview]');
+    if (settingsAvatarInput && settingsAvatarPreview) {
+        settingsAvatarInput.addEventListener('change', () => {
+            const file = settingsAvatarInput.files?.[0];
+            if (!file || !file.type.startsWith('image/')) return;
+            settingsAvatarPreview.textContent = '';
+            const img = createEl('img');
+            img.src = URL.createObjectURL(file);
+            img.alt = 'Ảnh đại diện mới';
+            settingsAvatarPreview.appendChild(img);
+        });
+    }
+
+    // Smart Location Onboarding Prompt (Hỏi 1 lần dùng cả đời • Sang máy mới hỏi lại • Cài đặt luôn ưu tiên)
+    function maybeTriggerLocationPrompt() {
+        const lp = cfg.locationPrompt;
+        if (!lp || !lp.shouldPrompt) return;
+        if (sessionStorage.getItem('mh_cm_loc_dismissed') === '1') return;
+
+        const panel = document.querySelector('[data-sheet-panel="location-prompt"]');
+        if (!panel) return;
+
+        const titleEl = panel.querySelector('[data-loc-prompt-title]');
+        const descEl = panel.querySelector('[data-loc-prompt-desc]');
+        const gpsLbl = panel.querySelector('[data-loc-prompt-gps-label]');
+        const keepBtn = panel.querySelector('[data-loc-prompt-keep]');
+
+        if (lp.reason === 'new_device') {
+            const savedName = lp.savedProvinceName || 'khu vực cũ';
+            if (titleEl) titleEl.textContent = 'Cập nhật vị trí cho thiết bị mới';
+            if (descEl) {
+                descEl.textContent = `Tài khoản của bạn đang lưu khu vực ${savedName}. Bạn có muốn cập nhật theo vị trí hiện tại trên thiết bị này để ưu tiên tin cưới hỏi gần hơn không?`;
+            }
+            if (gpsLbl) gpsLbl.textContent = 'Cập nhật theo vị trí mới (GPS)';
+            if (keepBtn) {
+                keepBtn.textContent = `Giữ nguyên ${savedName}`;
+                keepBtn.hidden = false;
+            }
+        }
+
+        setTimeout(() => {
+            if (!document.querySelector('[data-sheet-panel]:not([hidden])')) {
+                openSheet('location-prompt');
+            }
+        }, 450);
+    }
+
+    async function requestGpsAndSave({ forSettingsForm = false } = {}) {
+        if (!navigator.geolocation) {
+            showToast('Trình duyệt không hỗ trợ định vị GPS. Bạn hãy chọn trực tiếp Tỉnh/Thành phố.');
+            return;
+        }
+        showToast('Đang xác định vị trí của bạn...');
+        navigator.geolocation.getCurrentPosition(
+            async (pos) => {
+                const lat = Number(pos.coords.latitude.toFixed(6));
+                const lng = Number(pos.coords.longitude.toFixed(6));
+
+                if (forSettingsForm) {
+                    const latIn = document.querySelector('[data-settings-lat]');
+                    const lngIn = document.querySelector('[data-settings-lng]');
+                    const provSel = document.querySelector('[data-settings-province]');
+                    if (latIn) latIn.value = String(lat);
+                    if (lngIn) lngIn.value = String(lng);
+
+                    const { ok, data } = await apiRequest(cfg.locationUrl, {
+                        method: 'POST',
+                        body: JSON.stringify({ latitude: lat, longitude: lng, radius_km: state.radius, source: 'gps', persist: false }),
+                    });
+                    if (ok && data.location?.province_code && provSel) {
+                        provSel.value = data.location.province_code;
+                    }
+                    showToast(`Đã xác định khu vực ${data.location?.province_name || 'gần bạn'} — nhấn Lưu cài đặt để cố định!`);
+                    return;
+                }
+
+                state.lat = lat;
+                state.lng = lng;
+                state.province = '';
+                state.sort = 'nearby';
+                sessionStorage.setItem('mh_cm_loc_dismissed', '1');
+                await saveViewerLocation({
+                    latitude: lat,
+                    longitude: lng,
+                    radius_km: state.radius,
+                    source: 'gps',
+                    persist: true,
+                });
+                closeSheets();
+                await fetchFeed(false);
+                showToast('Đã lưu vị trí và ưu tiên tin cưới hỏi gần bạn nhất!');
+            },
+            () => {
+                showToast('Không thể lấy GPS. Bạn có thể chọn trực tiếp Tỉnh/Thành phố.');
+                if (!forSettingsForm) {
+                    openSheet('location');
+                }
+            },
+            { timeout: 8000 }
+        );
+    }
+
     // Province Search inside Location Sheet
     const provSearch = document.querySelector('[data-province-search]');
     if (provSearch) {
@@ -1434,13 +1564,46 @@ function initCommunityHub(cfg) {
             return;
         }
 
+        if (target.closest('[data-action="dismiss-location-prompt"]')) {
+            sessionStorage.setItem('mh_cm_loc_dismissed', '1');
+            closeSheets();
+            return;
+        }
+
+        if (target.closest('[data-action="prompt-use-gps"]')) {
+            await requestGpsAndSave({ forSettingsForm: false });
+            return;
+        }
+
+        if (target.closest('[data-action="prompt-pick-manual"]')) {
+            sessionStorage.setItem('mh_cm_loc_dismissed', '1');
+            openSheet('location');
+            return;
+        }
+
+        if (target.closest('[data-action="prompt-keep-current"]')) {
+            sessionStorage.setItem('mh_cm_loc_dismissed', '1');
+            await saveViewerLocation({ source: 'keep_current' });
+            closeSheets();
+            showToast('Đã giữ nguyên khu vực ưu tiên cho thiết bị này.');
+            return;
+        }
+
+        if (target.closest('[data-action="settings-use-gps"]')) {
+            await requestGpsAndSave({ forSettingsForm: true });
+            return;
+        }
+
         const provBtn = target.closest('[data-action="pick-province"]');
         if (provBtn) {
             state.province = provBtn.dataset.province || '';
             state.lat = null;
             state.lng = null;
+            sessionStorage.setItem('mh_cm_loc_dismissed', '1');
             await saveViewerLocation(
-                state.province ? { province_code: state.province, radius_km: state.radius } : { clear: true }
+                state.province
+                    ? { province_code: state.province, radius_km: state.radius, source: 'manual', persist: true }
+                    : { clear: true }
             );
             closeSheets();
             await fetchFeed(false);
@@ -1456,36 +1619,14 @@ function initCommunityHub(cfg) {
                 latitude: state.lat,
                 longitude: state.lng,
                 radius_km: state.radius,
+                source: 'manual',
+                persist: true,
             });
             return;
         }
 
         if (target.closest('[data-action="use-gps"]')) {
-            if (!navigator.geolocation) {
-                showToast('Trình duyệt không hỗ trợ định vị GPS.');
-                return;
-            }
-            showToast('Đang xác định khu vực gần bạn...');
-            navigator.geolocation.getCurrentPosition(
-                async (pos) => {
-                    state.lat = Number(pos.coords.latitude.toFixed(6));
-                    state.lng = Number(pos.coords.longitude.toFixed(6));
-                    state.province = '';
-                    state.sort = 'nearby';
-                    await saveViewerLocation({
-                        latitude: state.lat,
-                        longitude: state.lng,
-                        radius_km: state.radius,
-                    });
-                    closeSheets();
-                    await fetchFeed(false);
-                    showToast('Đã bật hiển thị ưu tiên tin gần vị trí của bạn!');
-                },
-                () => {
-                    showToast('Không thể lấy GPS. Bạn có thể chọn trực tiếp Tỉnh/Thành phố.');
-                },
-                { timeout: 8000 }
-            );
+            await requestGpsAndSave({ forSettingsForm: false });
             return;
         }
 
@@ -1880,6 +2021,7 @@ function initCommunityHub(cfg) {
     });
 
     syncFilterUi();
+    maybeTriggerLocationPrompt();
 }
 
 const checkoutCfg = readJsonIsland('mayhenCommunityCheckoutConfig');
