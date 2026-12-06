@@ -75,7 +75,7 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="{{ asset_v('assets/client/css/pages/community.css') }}">
     @stack('styles')
@@ -97,7 +97,7 @@
                     @endif
                     <span class="mayhen_community_brand_text">
                         <strong>{{ $isReelsRoute ? 'Reels' : 'Cộng Đồng' }}</strong>
-                        <small>{{ $brandName }}</small>
+                        <small>Mây Hẹn</small>
                     </span>
                 </a>
 
