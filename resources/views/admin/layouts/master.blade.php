@@ -970,6 +970,7 @@
                                 $rawBreadcrumbTitle = trim((string) $__env->yieldContent('title'));
                                 $rawBreadcrumbTitle = trim((string) preg_replace('/\s*\|\s*.*$/u', '', $rawBreadcrumbTitle));
                             }
+                            $rawBreadcrumbTitle = html_entity_decode($rawBreadcrumbTitle, ENT_QUOTES | ENT_HTML5, 'UTF-8');
                             if ($rawBreadcrumbTitle === '') {
                                 $rawBreadcrumbTitle = 'Bảng Điều Khiển';
                             }

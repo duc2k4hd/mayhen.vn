@@ -8,6 +8,39 @@
     <link rel="stylesheet" href="{{ asset('assets/client/css/pages/marriage.css') }}?v={{ filemtime(public_path('assets/client/css/pages/marriage.css')) }}">
 @endpush
 
+@push('schema')
+@php
+    $caoLyBrand = \App\Models\PlatformSetting::getBrandName();
+@endphp
+<script type="application/ld+json">
+{!! json_encode([
+    '@' . 'context' => 'https://schema.org',
+    '@graph' => [
+        [
+            '@type' => 'BreadcrumbList',
+            'itemListElement' => [
+                ['@type' => 'ListItem', 'position' => 1, 'name' => 'Trang chủ', 'item' => route('home')],
+                ['@type' => 'ListItem', 'position' => 2, 'name' => 'Cao Ly Đầu Hình', 'item' => route('marriage.caoly.index')],
+                ['@type' => 'ListItem', 'position' => 3, 'name' => $record['combination_name'], 'item' => $pageMeta['canonical']],
+            ],
+        ],
+        [
+            '@type' => 'Article',
+            'headline' => $pageMeta['h1'],
+            'description' => $pageMeta['meta_description'],
+            'mainEntityOfPage' => $pageMeta['canonical'],
+            'inLanguage' => 'vi-VN',
+            'publisher' => [
+                '@type' => 'Organization',
+                'name' => $caoLyBrand,
+                'url' => route('home'),
+            ],
+        ],
+    ],
+], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+</script>
+@endpush
+
 @section('content')
 <div class="mayhen_marriage_page">
     <section class="mayhen_marriage_hero">
@@ -41,6 +74,21 @@
                     <strong>Nguồn tham chiếu:</strong> {{ $record['source_label'] }}. {{ $record['variant_note'] }}
                 </div>
             </div>
+
+            @if(! empty($prevRecord) || ! empty($nextRecord))
+                <nav style="display:flex;justify-content:space-between;gap:12px;margin-top:20px;flex-wrap:wrap;" aria-label="Tổ hợp Cao Ly liền kề">
+                    @if(! empty($prevRecord))
+                        <a href="{{ route('marriage.caoly.detail', ['slug' => $prevRecord['slug']]) }}" class="mayhen_marriage_btn mayhen_marriage_btn--outline mayhen_marriage_btn--sm">
+                            &larr; #{{ $prevRecord['order'] }}: {{ $prevRecord['combination_name'] }}
+                        </a>
+                    @endif
+                    @if(! empty($nextRecord))
+                        <a href="{{ route('marriage.caoly.detail', ['slug' => $nextRecord['slug']]) }}" class="mayhen_marriage_btn mayhen_marriage_btn--outline mayhen_marriage_btn--sm">
+                            #{{ $nextRecord['order'] }}: {{ $nextRecord['combination_name'] }} &rarr;
+                        </a>
+                    @endif
+                </nav>
+            @endif
         </section>
     </div>
 </div>

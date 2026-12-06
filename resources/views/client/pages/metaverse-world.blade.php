@@ -9,6 +9,7 @@
 @endphp
 
 @section('page_title', $eventTitle . ' — Mayhen Wedding Metaverse')
+@section('robots', 'noindex, nofollow')
 @section('hide_chrome', '1')
 @section('body_class', 'mayhen_mv_world_body')
 @section('main_class', 'mayhen_mv_world_main')

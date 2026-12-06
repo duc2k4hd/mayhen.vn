@@ -115,6 +115,83 @@ class IchingController extends Controller
     }
 
     /**
+     * Thư Viện 64 Quẻ Kinh Dịch (Chu Dịch) — Trang SEO công khai (/gieo-que/64-que).
+     */
+    public function library(Request $request): View
+    {
+        $trigrams = IchingHexagramEngine::TRIGRAMS;
+        $selectedTrigram = trim((string) $request->query('quai', ''));
+        if ($selectedTrigram !== '' && ! isset($trigrams[$selectedTrigram])) {
+            $selectedTrigram = '';
+        }
+
+        $hexagrams = [];
+        foreach ($this->engine->getAllHexagrams() as $hex) {
+            $hex['slug'] = IchingHexagramEngine::makeHexagramSlug($hex);
+            $hex['upper_trigram'] = $trigrams[$hex['upper']] ?? null;
+            $hex['lower_trigram'] = $trigrams[$hex['lower']] ?? null;
+
+            if ($selectedTrigram !== '' && ($hex['upper'] ?? '') !== $selectedTrigram && ($hex['lower'] ?? '') !== $selectedTrigram) {
+                continue;
+            }
+
+            $hexagrams[] = $hex;
+        }
+
+        return view('client.pages.iching.library', [
+            'hexagrams' => $hexagrams,
+            'allCount' => count($this->engine->getAllHexagrams()),
+            'trigrams' => $trigrams,
+            'selectedTrigram' => $selectedTrigram,
+        ]);
+    }
+
+    /**
+     * Trang SEO chi tiết từng quẻ trong 64 Quẻ Kinh Dịch (/gieo-que/que/{slug}).
+     */
+    public function hexagramDetail(string $slug): View
+    {
+        $hexagram = $this->engine->findBySlug($slug);
+        if ($hexagram === null) {
+            abort(404);
+        }
+
+        $trigrams = IchingHexagramEngine::TRIGRAMS;
+        $hexagram['slug'] = IchingHexagramEngine::makeHexagramSlug($hexagram);
+        $hexagram['upper_trigram'] = $trigrams[$hexagram['upper']] ?? null;
+        $hexagram['lower_trigram'] = $trigrams[$hexagram['lower']] ?? null;
+
+        $relatedRaw = $this->engine->getRelatedHexagrams((int) $hexagram['no']);
+        $related = [];
+        foreach (['mutual' => 'Quẻ Hỗ (Hỗ Quái)', 'opposite' => 'Quẻ Thác (Đảo Âm Dương)', 'reverse' => 'Quẻ Tông (Đảo Ngược 6 Hào)'] as $key => $label) {
+            $item = $relatedRaw[$key] ?? null;
+            if (is_array($item)) {
+                $item['slug'] = IchingHexagramEngine::makeHexagramSlug($item);
+                $item['relation_label'] = $label;
+                $related[$key] = $item;
+            }
+        }
+
+        $no = (int) $hexagram['no'];
+        $prevHex = $no > 1 ? $this->engine->getByNumber($no - 1) : null;
+        $nextHex = $no < 64 ? $this->engine->getByNumber($no + 1) : null;
+        if (is_array($prevHex)) {
+            $prevHex['slug'] = IchingHexagramEngine::makeHexagramSlug($prevHex);
+        }
+        if (is_array($nextHex)) {
+            $nextHex['slug'] = IchingHexagramEngine::makeHexagramSlug($nextHex);
+        }
+
+        return view('client.pages.iching.hexagram-detail', [
+            'hexagram' => $hexagram,
+            'related' => $related,
+            'prevHex' => $prevHex,
+            'nextHex' => $nextHex,
+            'trigrams' => $trigrams,
+        ]);
+    }
+
+    /**
      * Gợi ý làm rõ câu hỏi mở (chủ động, không ép buộc) & kiểm tra an toàn trước khi gieo.
      */
     public function refineQuestion(Request $request): JsonResponse

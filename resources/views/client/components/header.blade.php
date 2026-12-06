@@ -187,7 +187,7 @@
                     </div>
 
                     <div class="mayhen_client_header_mega_foot">
-                        <span class="mayhen_client_header_mega_foot_note">Hệ sinh thái 13 công cụ văn hóa &amp; chuẩn bị cưới miễn phí trên Mây Hẹn</span>
+                        <a href="{{ route('tools.hub') }}" class="mayhen_client_header_mega_foot_link">Xem toàn bộ 13 công cụ miễn phí &rarr;</a>
                         <div class="mayhen_client_header_mega_foot_links">
                             <a href="{{ route('reels.index') }}" class="mayhen_client_header_mega_foot_link">Reels Khoảnh Khắc Cưới &rarr;</a>
                             <a href="{{ route('community.index') }}" class="mayhen_client_header_mega_foot_link">Cộng Đồng Đối Tác &rarr;</a>

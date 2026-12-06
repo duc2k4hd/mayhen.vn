@@ -4,10 +4,20 @@ Allow: /assets/
 Allow: /storage/
 Allow: /mau-thiep
 Allow: /tao-thiep-tu-dong
+Allow: /thiep-su-kien
+Allow: /cong-cu
+Allow: /dam-cuoi-online
+Allow: /slide-trinh-chieu-dam-cuoi
+Allow: /quan-ly-khach-moi-rsvp
+Allow: /gieo-que/64-que
+Allow: /gieo-que/que/
+Allow: /xem-chi-tay
 Allow: /cam-nang-cuoi/
+Allow: /tin-tuc
 Allow: /bang-gia
 Allow: /dich-vu
 Allow: /community
+Allow: /reels
 Allow: /ve-may-hen
 Allow: /lien-he
 Allow: /cau-hoi-thuong-gap
@@ -17,7 +27,10 @@ Allow: /trang/
 Allow: /sitemap.xml
 Allow: /sitemap-pages.xml
 Allow: /sitemap-blog.xml
+Allow: /sitemap-news.xml
 Allow: /sitemap-docs.xml
+Allow: /sitemap-tarot.xml
+Allow: /sitemap-culture.xml
 
 # Chống lập chỉ mục các trang quản trị, riêng tư, thanh toán, xác thực & thiệp cá nhân
 Disallow: /admin/

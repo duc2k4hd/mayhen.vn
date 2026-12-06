@@ -33,6 +33,7 @@ class SeoController extends Controller
             'news' => url('/sitemap-news.xml'),
             'docs' => url('/sitemap-docs.xml'),
             'tarot' => url('/sitemap-tarot.xml'),
+            'culture' => url('/sitemap-culture.xml'),
         ];
         $sitemapSettings = SitemapGeneratorService::getSettings();
         $sitemapFiles = SitemapGeneratorService::getPublicFilesStatus();
@@ -202,6 +203,7 @@ class SeoController extends Controller
             'news' => $request->boolean('include_news'),
             'docs' => $request->boolean('include_docs'),
             'tarot' => $request->boolean('include_tarot'),
+            'culture' => $request->has('include_culture') ? $request->boolean('include_culture') : true,
         ];
 
         SitemapGeneratorService::saveSettings($settings);

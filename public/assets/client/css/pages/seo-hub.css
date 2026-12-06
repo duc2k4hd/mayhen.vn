@@ -1,0 +1,646 @@
+/* ==========================================================================
+   Mây Hẹn — SEO Pillar Pages & Thư Viện 64 Quẻ Kinh Dịch (Pure Vanilla CSS)
+   Prefix: mayhen_seo_*
+   Style: Quiet Luxury, Editorial, Warm Ivory, Muted Champagne Gold, Deep Emerald
+   ========================================================================== */
+
+.mayhen_seo_page {
+    background: #fcfaf7;
+    color: #26221e;
+    padding-bottom: 72px;
+    overflow-x: clip;
+}
+
+.mayhen_seo_container {
+    width: 100%;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 0 20px;
+}
+
+/* Breadcrumb */
+.mayhen_seo_breadcrumb {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.8125rem;
+    color: #7c7165;
+    margin-bottom: 18px;
+}
+
+.mayhen_seo_breadcrumb a {
+    color: #6c5e50;
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+.mayhen_seo_breadcrumb a:hover {
+    color: #8c6a32;
+}
+
+.mayhen_seo_breadcrumb--light,
+.mayhen_seo_breadcrumb--light a {
+    color: rgba(247, 238, 222, 0.78);
+}
+
+.mayhen_seo_breadcrumb--light a:hover {
+    color: #f3d79e;
+}
+
+/* Hero Section */
+.mayhen_seo_hero {
+    background: linear-gradient(155deg, #fbf6ee 0%, #f5ece0 55%, #fcfaf7 100%);
+    border-bottom: 1px solid #eadfce;
+    padding: 40px 0 48px;
+}
+
+.mayhen_seo_hero--emerald {
+    background: linear-gradient(145deg, #163b2d 0%, #1e4d3b 52%, #133126 100%);
+    color: #f9f5ee;
+    border-bottom: 1px solid rgba(212, 175, 106, 0.28);
+}
+
+.mayhen_seo_hero_grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr);
+    gap: 32px;
+    align-items: center;
+}
+
+.mayhen_seo_kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: #8c6a32;
+    background: rgba(197, 168, 128, 0.14);
+    border: 1px solid rgba(197, 168, 128, 0.34);
+    border-radius: 999px;
+    padding: 5px 13px;
+    margin: 0 0 14px;
+}
+
+.mayhen_seo_hero--emerald .mayhen_seo_kicker {
+    color: #f3d79e;
+    background: rgba(243, 215, 158, 0.12);
+    border-color: rgba(243, 215, 158, 0.32);
+}
+
+.mayhen_seo_h1 {
+    font-family: "Playfair Display", Georgia, serif;
+    font-size: clamp(1.85rem, 3.4vw, 2.75rem);
+    line-height: 1.2;
+    font-weight: 600;
+    color: #1f1b18;
+    margin: 0 0 16px;
+}
+
+.mayhen_seo_hero--emerald .mayhen_seo_h1 {
+    color: #fdf9f2;
+}
+
+.mayhen_seo_lead {
+    font-size: 1.02rem;
+    line-height: 1.72;
+    color: #554c43;
+    max-width: 68ch;
+    margin: 0 0 24px;
+}
+
+.mayhen_seo_hero--emerald .mayhen_seo_lead {
+    color: rgba(249, 245, 238, 0.86);
+}
+
+.mayhen_seo_actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+}
+
+.mayhen_seo_btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 22px;
+    border-radius: 999px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    text-decoration: none;
+    border: 1px solid transparent;
+    transition: transform 0.18s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.mayhen_seo_btn:hover {
+    transform: translateY(-1px);
+}
+
+.mayhen_seo_btn--primary {
+    background: #8c6a32;
+    color: #fff;
+    box-shadow: 0 8px 22px rgba(140, 106, 50, 0.22);
+}
+
+.mayhen_seo_btn--primary:hover {
+    background: #765726;
+}
+
+.mayhen_seo_btn--gold {
+    background: #d8b26e;
+    color: #1b1713;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+}
+
+.mayhen_seo_btn--gold:hover {
+    background: #e5c487;
+}
+
+.mayhen_seo_btn--outline {
+    background: #fff;
+    color: #2b2520;
+    border-color: #d9cbb6;
+}
+
+.mayhen_seo_btn--outline:hover {
+    background: #f7f1e7;
+    border-color: #bfa57e;
+}
+
+.mayhen_seo_btn--ghost-light {
+    background: rgba(255, 255, 255, 0.08);
+    color: #f9f5ee;
+    border-color: rgba(243, 215, 158, 0.42);
+}
+
+.mayhen_seo_btn--ghost-light:hover {
+    background: rgba(255, 255, 255, 0.16);
+}
+
+/* Visual Showcase Frame */
+.mayhen_seo_hero_media {
+    border-radius: 18px;
+    overflow: hidden;
+    border: 1px solid rgba(197, 168, 128, 0.35);
+    background: #fff;
+    box-shadow: 0 18px 42px rgba(31, 25, 19, 0.12);
+    aspect-ratio: 16 / 10;
+}
+
+.mayhen_seo_hero_media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+/* Sections */
+.mayhen_seo_section {
+    padding: 48px 0 0;
+}
+
+.mayhen_seo_section_head {
+    margin-bottom: 24px;
+}
+
+.mayhen_seo_h2 {
+    font-family: "Playfair Display", Georgia, serif;
+    font-size: clamp(1.45rem, 2.3vw, 1.95rem);
+    font-weight: 600;
+    color: #1f1b18;
+    margin: 0 0 8px;
+}
+
+.mayhen_seo_section_desc {
+    font-size: 0.96rem;
+    line-height: 1.65;
+    color: #63584d;
+    margin: 0;
+    max-width: 72ch;
+}
+
+/* Cards Grids */
+.mayhen_seo_grid_2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.mayhen_seo_grid_3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.mayhen_seo_grid_4 {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.mayhen_seo_card {
+    background: #fff;
+    border: 1px solid #ece3d5;
+    border-radius: 16px;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.mayhen_seo_card:hover {
+    border-color: #cfb48a;
+    box-shadow: 0 12px 28px rgba(45, 36, 26, 0.06);
+    transform: translateY(-2px);
+}
+
+.mayhen_seo_card_badge {
+    align-self: flex-start;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: #8c6a32;
+    background: #f9f2e6;
+    border: 1px solid #eadac0;
+    border-radius: 999px;
+    padding: 3px 10px;
+}
+
+.mayhen_seo_card_badge--green {
+    color: #1e4d3b;
+    background: #eaf3ef;
+    border-color: #c7dfd4;
+}
+
+.mayhen_seo_card_badge--crimson {
+    color: #85182a;
+    background: #fbf0f2;
+    border-color: #ebd0d5;
+}
+
+.mayhen_seo_card_title {
+    font-family: "Playfair Display", Georgia, serif;
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: #1f1b18;
+    margin: 0;
+    line-height: 1.35;
+}
+
+.mayhen_seo_card_desc {
+    font-size: 0.9rem;
+    line-height: 1.65;
+    color: #5c5248;
+    margin: 0;
+    flex: 1;
+}
+
+.mayhen_seo_card_links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    padding-top: 8px;
+    border-top: 1px solid #f2eadf;
+}
+
+.mayhen_seo_link_primary {
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: #8c6a32;
+    text-decoration: none;
+}
+
+.mayhen_seo_link_primary:hover {
+    text-decoration: underline;
+}
+
+.mayhen_seo_link_muted {
+    font-size: 0.82rem;
+    color: #6f6458;
+    text-decoration: none;
+}
+
+.mayhen_seo_link_muted:hover {
+    color: #1f1b18;
+    text-decoration: underline;
+}
+
+.mayhen_seo_venue_img {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    border-radius: 12px;
+    border: 1px solid #efe6d8;
+    display: block;
+    margin-bottom: 4px;
+}
+
+.mayhen_seo_step_num {
+    font-family: "Playfair Display", Georgia, serif;
+    font-size: 1.7rem;
+    font-weight: 700;
+    color: #c5a065;
+    line-height: 1;
+}
+
+/* Filter Pills (64 Hexagrams Library) */
+.mayhen_seo_filter_bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 24px;
+}
+
+.mayhen_seo_filter_pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 0.83rem;
+    font-weight: 500;
+    text-decoration: none;
+    color: #4b4239;
+    background: #fff;
+    border: 1px solid #e5dac9;
+    transition: all 0.18s ease;
+}
+
+.mayhen_seo_filter_pill:hover {
+    border-color: #bfa06c;
+    color: #1f1b18;
+}
+
+.mayhen_seo_filter_pill--active {
+    background: #1e4d3b;
+    color: #fdf8ef;
+    border-color: #1e4d3b;
+}
+
+.mayhen_seo_filter_pill--active:hover {
+    color: #fff;
+}
+
+/* Hexagram Card & SVG Lines */
+.mayhen_seo_hex_card {
+    background: #fff;
+    border: 1px solid #ece3d5;
+    border-radius: 14px;
+    padding: 16px;
+    text-decoration: none;
+    color: inherit;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.mayhen_seo_hex_card:hover {
+    border-color: #c7a670;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(31, 25, 19, 0.06);
+}
+
+.mayhen_seo_hex_head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.mayhen_seo_hex_no {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #8c6a32;
+    letter-spacing: 0.05em;
+}
+
+.mayhen_seo_hex_hanzi {
+    font-family: "Playfair Display", Georgia, serif;
+    font-size: 1.35rem;
+    color: #1e4d3b;
+    line-height: 1;
+}
+
+.mayhen_seo_hex_svg {
+    width: 64px;
+    height: 54px;
+    display: block;
+}
+
+.mayhen_seo_hex_svg--lg {
+    width: 168px;
+    height: 142px;
+}
+
+.mayhen_seo_hex_visual_box {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(243, 215, 158, 0.32);
+    border-radius: 18px;
+    padding: 26px 22px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    text-align: center;
+}
+
+.mayhen_seo_hex_trigrams {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    font-size: 0.84rem;
+    color: #f3d79e;
+}
+
+/* Detail Article Cards */
+.mayhen_seo_detail_grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.mayhen_seo_quote_box {
+    background: #fbf6ed;
+    border-left: 3px solid #c5a065;
+    border-radius: 0 12px 12px 0;
+    padding: 16px 20px;
+    margin: 0 0 16px;
+}
+
+.mayhen_seo_quote_label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: #8c6a32;
+    margin-bottom: 4px;
+}
+
+.mayhen_seo_quote_text {
+    font-family: "Playfair Display", Georgia, serif;
+    font-size: 1.06rem;
+    line-height: 1.6;
+    color: #241f1b;
+    margin: 0;
+}
+
+/* FAQ Accordion */
+.mayhen_seo_faq_list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.mayhen_seo_faq_item {
+    background: #fff;
+    border: 1px solid #ece3d5;
+    border-radius: 14px;
+    padding: 16px 20px;
+}
+
+.mayhen_seo_faq_item summary {
+    font-weight: 600;
+    font-size: 0.96rem;
+    color: #1f1b18;
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+}
+
+.mayhen_seo_faq_item summary::-webkit-details-marker {
+    display: none;
+}
+
+.mayhen_seo_faq_item summary::after {
+    content: "+";
+    font-size: 1.2rem;
+    font-weight: 500;
+    color: #8c6a32;
+    flex-shrink: 0;
+}
+
+.mayhen_seo_faq_item[open] summary::after {
+    content: "−";
+}
+
+.mayhen_seo_faq_answer {
+    margin: 12px 0 0;
+    padding-top: 12px;
+    border-top: 1px solid #f2eadf;
+    font-size: 0.92rem;
+    line-height: 1.7;
+    color: #554c43;
+}
+
+/* Prev/Next Nav */
+.mayhen_seo_pager {
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+    margin-top: 32px;
+    flex-wrap: wrap;
+}
+
+.mayhen_seo_pager_link {
+    flex: 1 1 240px;
+    background: #fff;
+    border: 1px solid #e7dccb;
+    border-radius: 14px;
+    padding: 14px 18px;
+    text-decoration: none;
+    color: #1f1b18;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    transition: border-color 0.2s ease;
+}
+
+.mayhen_seo_pager_link:hover {
+    border-color: #c5a065;
+}
+
+.mayhen_seo_pager_link--next {
+    text-align: right;
+}
+
+.mayhen_seo_pager_label {
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #8c6a32;
+    font-weight: 600;
+}
+
+/* Bottom CTA Banner */
+.mayhen_seo_cta_box {
+    margin-top: 44px;
+    background: linear-gradient(135deg, #1a4132 0%, #245743 100%);
+    color: #fdf8ef;
+    border-radius: 20px;
+    padding: 34px 28px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+}
+
+.mayhen_seo_cta_title {
+    font-family: "Playfair Display", Georgia, serif;
+    font-size: clamp(1.35rem, 2.2vw, 1.75rem);
+    margin: 0 0 8px;
+    color: #fdf8ef;
+}
+
+.mayhen_seo_cta_desc {
+    margin: 0;
+    color: rgba(253, 248, 239, 0.85);
+    font-size: 0.94rem;
+    max-width: 58ch;
+    line-height: 1.65;
+}
+
+/* Responsive */
+@media (max-width: 960px) {
+    .mayhen_seo_hero_grid,
+    .mayhen_seo_grid_3,
+    .mayhen_seo_grid_4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .mayhen_seo_hero_grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 640px) {
+    .mayhen_seo_container {
+        padding: 0 16px;
+    }
+
+    .mayhen_seo_hero {
+        padding: 28px 0 34px;
+    }
+
+    .mayhen_seo_grid_2,
+    .mayhen_seo_grid_3,
+    .mayhen_seo_grid_4,
+    .mayhen_seo_detail_grid {
+        grid-template-columns: 1fr;
+    }
+
+    .mayhen_seo_cta_box {
+        padding: 26px 20px;
+    }
+}

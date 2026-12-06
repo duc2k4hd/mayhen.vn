@@ -347,6 +347,7 @@
             <div class="mayhen_client_footer_ecosystem_inner">
                 <span class="mayhen_client_footer_ecosystem_label">Công cụ miễn phí:</span>
                 <div class="mayhen_client_footer_ecosystem_tags">
+                    <a href="{{ route('tools.hub') }}" class="mayhen_client_footer_eco_pill">Tất Cả 13 Công Cụ</a>
                     <a href="{{ route('wedding.dates.index') }}" class="mayhen_client_footer_eco_pill">Xem Ngày Cưới</a>
                     <a href="{{ route('wedding.planner.index') }}" class="mayhen_client_footer_eco_pill">Tổ Chức Đám Cưới</a>
                     <a href="{{ route('wedding.ceremonies') }}" class="mayhen_client_footer_eco_pill">Nghi Lễ 3 Miền</a>
@@ -357,7 +358,9 @@
                     <a href="{{ route('tuvi.index') }}" class="mayhen_client_footer_eco_pill">Tử Vi Đẩu Số</a>
                     <a href="{{ route('numerology.index') }}" class="mayhen_client_footer_eco_pill">Thần Số Học</a>
                     <a href="{{ route('iching.index') }}" class="mayhen_client_footer_eco_pill">Gieo Quẻ Kinh Dịch</a>
+                    <a href="{{ route('iching.library') }}" class="mayhen_client_footer_eco_pill">Thư Viện 64 Quẻ</a>
                     <a href="{{ route('tarot.index') }}" class="mayhen_client_footer_eco_pill">Xem Tarot</a>
+                    <a href="{{ route('palmistry.index') }}" class="mayhen_client_footer_eco_pill">Xem Chỉ Tay AI</a>
                     <a href="{{ route('personality.index') }}" class="mayhen_client_footer_eco_pill">Trắc Nghiệm Tính Cách</a>
                     <a href="{{ route('personality.big_five') }}" class="mayhen_client_footer_eco_pill">Big Five (OCEAN)</a>
                     <a href="{{ route('family_tree.index') }}" class="mayhen_client_footer_eco_pill">Dựng Gia Phả</a>
@@ -374,8 +377,12 @@
                 <div class="mayhen_client_footer_ecosystem_tags">
                     <a href="{{ route('templates.index') }}" class="mayhen_client_footer_eco_pill">Thiệp Cưới Online</a>
                     <a href="{{ route('event_invitations.index') }}" class="mayhen_client_footer_eco_pill">Thiệp Sự Kiện PRO</a>
+                    <a href="{{ route('community.index') }}" class="mayhen_client_footer_eco_pill">Cộng Đồng Cưới Hỏi</a>
+                    <a href="{{ route('reels.index') }}" class="mayhen_client_footer_eco_pill">Reels Khoảnh Khắc Cưới</a>
+                    <a href="{{ route('metaverse.landing') }}" class="mayhen_client_footer_eco_pill">Đám Cưới Online 3D</a>
+                    <a href="{{ route('slideshow.landing') }}" class="mayhen_client_footer_eco_pill">Slide Tiệc Cưới 16:9 LED</a>
+                    <a href="{{ route('rsvp_seating.landing') }}" class="mayhen_client_footer_eco_pill">Quản Lý RSVP &amp; Khách Mời</a>
                     <a href="{{ route('contact') }}" class="mayhen_client_footer_eco_pill">In Thiệp Giấy Mỹ Thuật</a>
-                    <a href="{{ route('services') }}#rsvp" class="mayhen_client_footer_eco_pill">Quản Lý RSVP &amp; Khách Mời</a>
                     <a href="{{ route('partner.register') }}" class="mayhen_client_footer_eco_pill">Đối Tác Studio B2B</a>
                 </div>
             </div>

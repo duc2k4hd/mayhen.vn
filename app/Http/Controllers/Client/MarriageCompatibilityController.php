@@ -97,11 +97,18 @@ class MarriageCompatibilityController extends Controller
             abort(404);
         }
 
+        $all120 = array_values(CaoLyRegistry::getAll120());
+        $currentIndex = max(0, ((int) $record['order']) - 1);
+        $prevRecord = $currentIndex > 0 ? ($all120[$currentIndex - 1] ?? null) : null;
+        $nextRecord = $currentIndex < count($all120) - 1 ? ($all120[$currentIndex + 1] ?? null) : null;
+
         return view('client.pages.marriage.cao-ly-detail', [
             'record' => $record,
+            'prevRecord' => $prevRecord,
+            'nextRecord' => $nextRecord,
             'lucCanh' => CaoLyRegistry::LUC_CANH,
             'pageMeta' => [
-                'title' => "Cao Ly Đầu Hình {$record['combination_name']} ({$record['scene']['name']}) — Ý Nghĩa & Luận Giải",
+                'title' => "Cao Ly Đầu Hình {$record['combination_name']} ({$record['scene']['name']}), Ý Nghĩa & Luận Giải",
                 'h1' => "Cao Ly Đầu Hình {$record['combination_name']} ({$record['hanzi']}) — {$record['scene']['name']}",
                 'canonical' => route('marriage.caoly.detail', ['slug' => $record['slug']]),
                 'meta_description' => "Tra cứu tổ hợp Cao Ly Đầu Hình Can chồng {$record['husband_stem']['name']} – Chi vợ {$record['wife_branch']['name']} ({$record['scene']['name']}): ý nghĩa truyền thống, giới hạn và gợi ý vun đắp hôn nhân.",

@@ -6,6 +6,7 @@ namespace App\Services\Iching;
 
 use Carbon\Carbon;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 use RuntimeException;
 
@@ -204,6 +205,38 @@ class IchingHexagramEngine
         $this->bootCatalog();
 
         return self::$byCode[$code6Bits] ?? null;
+    }
+
+    /**
+     * Tạo đường dẫn slug SEO chuẩn cho từng quẻ trong 64 Quẻ Kinh Dịch (VD: 01-thuan-can, 11-dia-thien-thai).
+     *
+     * @param  array<string, mixed>  $hexagram
+     */
+    public static function makeHexagramSlug(array $hexagram): string
+    {
+        $no = (int) ($hexagram['no'] ?? 0);
+        $name = (string) ($hexagram['name'] ?? '');
+
+        return sprintf('%02d-%s', $no, Str::slug($name));
+    }
+
+    /**
+     * Tra cứu quẻ theo slug SEO (/gieo-que/que/{slug}).
+     *
+     * @return array<string, mixed>|null
+     */
+    public function findBySlug(string $slug): ?array
+    {
+        $this->bootCatalog();
+        $normalized = strtolower(trim($slug));
+
+        foreach (self::$byNo ?? [] as $hex) {
+            if (self::makeHexagramSlug($hex) === $normalized) {
+                return $hex;
+            }
+        }
+
+        return null;
     }
 
     /**

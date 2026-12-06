@@ -37,6 +37,10 @@ class SitemapController extends Controller
 
     protected static ?string $memoizedTarotEtag = null;
 
+    protected static ?string $memoizedCultureXml = null;
+
+    protected static ?string $memoizedCultureEtag = null;
+
     /**
      * Xóa sạch RAM memoization & Cache, đồng thời tự động xuất lại file .xml tĩnh vào /public khi có thay đổi nội dung.
      */
@@ -54,6 +58,8 @@ class SitemapController extends Controller
         self::$memoizedDocsEtag = null;
         self::$memoizedTarotXml = null;
         self::$memoizedTarotEtag = null;
+        self::$memoizedCultureXml = null;
+        self::$memoizedCultureEtag = null;
 
         Cache::forget('mayhen_sitemap_index_xml');
         Cache::forget('mayhen_sitemap_pages_xml');
@@ -61,6 +67,7 @@ class SitemapController extends Controller
         Cache::forget('mayhen_sitemap_news_xml');
         Cache::forget('mayhen_sitemap_docs_xml');
         Cache::forget('mayhen_sitemap_tarot_xml');
+        Cache::forget('mayhen_sitemap_culture_xml');
         Cache::forget('mayhen_sitemap_xml');
 
         if ($regenerateStaticFiles && ! app()->runningUnitTests()) {
@@ -179,6 +186,24 @@ class SitemapController extends Controller
 
         self::$memoizedTarotXml = $xml;
         self::$memoizedTarotEtag = $etag;
+
+        return $this->buildXmlResponse($xml, $etag, $request);
+    }
+
+    /**
+     * XML Sitemap chuyên biệt cho 64 Quẻ Kinh Dịch & 120 Tổ Hợp Cao Ly Đầu Hình (/sitemap-culture.xml).
+     */
+    public function culture(Request $request, SitemapGeneratorService $generator): Response
+    {
+        if (self::$memoizedCultureXml !== null && self::$memoizedCultureEtag !== null) {
+            return $this->buildXmlResponse(self::$memoizedCultureXml, self::$memoizedCultureEtag, $request);
+        }
+
+        $xml = Cache::remember('mayhen_sitemap_culture_xml', 86400, fn (): string => $generator->buildCultureXml()['xml']);
+        $etag = '"mayhen_sitemap_culture_'.md5($xml).'"';
+
+        self::$memoizedCultureXml = $xml;
+        self::$memoizedCultureEtag = $etag;
 
         return $this->buildXmlResponse($xml, $etag, $request);
     }

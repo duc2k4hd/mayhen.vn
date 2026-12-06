@@ -269,7 +269,9 @@
                                         · <a href="{{ route('pricing') }}" style="color: #F2DFB3; text-decoration: underline;">Nâng cấp Plus/Pro</a>
                                     @endif
                                 @else
-                                    @php($tarotQuotaCfg = app(\App\Services\AiQuotaConfigService::class))
+                                    @php
+                                        $tarotQuotaCfg = app(\App\Services\AiQuotaConfigService::class);
+                                    @endphp
                                     ✦ Đăng nhập để rút bài &amp; luận giải AI 6 tầng (<strong>Free:</strong> {{ $tarotQuotaCfg->formatTierSummary('free', 'tarot') }} · <strong>Premium 0đ:</strong> 1–3 lá · {{ $tarotQuotaCfg->formatTierSummary('premium', 'tarot') }} · <strong>Plus:</strong> 5 lá · {{ $tarotQuotaCfg->formatTierSummary('plus', 'tarot') }} · <strong>Pro:</strong> 7–10 lá · {{ $tarotQuotaCfg->formatTierSummary('pro', 'tarot') }}).
                                 @endif
                             </div>
@@ -394,7 +396,9 @@
 
     <!-- 3. Dedicated Editorial Section per Landing Variant (Tránh trùng lặp nội dung SEO) -->
     @if (($pageMeta['variant'] ?? 'main') === 'celtic')
-        @php $celticSpread = $spreads['celtic_cross_10'] ?? null; @endphp
+        @php
+            $celticSpread = $spreads['celtic_cross_10'] ?? null;
+        @endphp
         <section class="mayhen_tarot_section">
             <div class="mayhen_tarot_container">
                 <div class="mayhen_tarot_section_head">

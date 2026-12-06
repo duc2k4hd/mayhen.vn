@@ -1122,6 +1122,49 @@ class DocumentationService
                 $inOrderedList = false;
             }
 
+            // Xử lý Bảng Markdown (| Col 1 | Col 2 |)
+            if (str_starts_with($trimmed, '|') && str_ends_with($trimmed, '|') && ($i + 1) < $count) {
+                $nextTrimmed = trim($lines[$i + 1]);
+                if (preg_match('/^\|[\s:\-\|]+\|$/', $nextTrimmed)) {
+                    if ($inList) {
+                        $html .= "</ul>\n";
+                        $inList = false;
+                    }
+                    if ($inOrderedList) {
+                        $html .= "</ol>\n";
+                        $inOrderedList = false;
+                    }
+
+                    $headerCells = array_map('trim', explode('|', trim($trimmed, '|')));
+                    $i += 2; // Bỏ qua dòng tiêu đề và dòng gạch phân cách
+
+                    $html .= "<div class=\"mayhen_docs_detail_table_wrap\">\n<table class=\"mayhen_docs_detail_info_table\">\n<thead><tr>";
+                    foreach ($headerCells as $cell) {
+                        $html .= '<th>'.$this->renderInlineMarkdown($cell).'</th>';
+                    }
+                    $html .= "</tr></thead>\n<tbody>\n";
+
+                    while ($i < $count) {
+                        $rowTrimmed = trim($lines[$i]);
+                        if (! str_starts_with($rowTrimmed, '|') || ! str_ends_with($rowTrimmed, '|')) {
+                            $i--;
+                            break;
+                        }
+                        $rowCells = array_map('trim', explode('|', trim($rowTrimmed, '|')));
+                        $html .= '<tr>';
+                        foreach ($rowCells as $cell) {
+                            $html .= '<td>'.$this->renderInlineMarkdown($cell).'</td>';
+                        }
+                        $html .= "</tr>\n";
+                        $i++;
+                    }
+
+                    $html .= "</tbody>\n</table>\n</div>\n";
+
+                    continue;
+                }
+            }
+
             // Xử lý Hình ảnh đứng riêng: ![alt](url)
             if (preg_match('/^!\[([^\]]*)\]\(([^)]+)\)$/', $trimmed, $imgM)) {
                 $alt = htmlspecialchars(trim($imgM[1]), ENT_QUOTES, 'UTF-8');

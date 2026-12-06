@@ -3,8 +3,11 @@
 namespace App\Services;
 
 use App\Models\BlogPost;
+use App\Models\CmsPage;
 use App\Models\NewsPost;
 use App\Models\PlatformSetting;
+use App\Services\Iching\IchingHexagramEngine;
+use App\Services\Marriage\CaoLyRegistry;
 use App\Services\Tarot\TarotDeckRegistry;
 use Illuminate\Support\Facades\File;
 
@@ -20,6 +23,8 @@ class SitemapGeneratorService
 
     public const SETTING_INCLUDE_TAROT = 'seo_sitemap_include_tarot';
 
+    public const SETTING_INCLUDE_CULTURE = 'seo_sitemap_include_culture';
+
     public function __construct(
         protected DocumentationService $docsService
     ) {}
@@ -27,7 +32,7 @@ class SitemapGeneratorService
     /**
      * Đọc cấu hình bật/tắt từng nhóm Sitemap từ Cài đặt Admin (mặc định bật tất cả).
      *
-     * @return array{pages: bool, blog: bool, news: bool, docs: bool, tarot: bool}
+     * @return array{pages: bool, blog: bool, news: bool, docs: bool, tarot: bool, culture: bool}
      */
     public static function getSettings(): array
     {
@@ -37,13 +42,14 @@ class SitemapGeneratorService
             'news' => self::readBoolSetting(self::SETTING_INCLUDE_NEWS, true),
             'docs' => self::readBoolSetting(self::SETTING_INCLUDE_DOCS, true),
             'tarot' => self::readBoolSetting(self::SETTING_INCLUDE_TAROT, true),
+            'culture' => self::readBoolSetting(self::SETTING_INCLUDE_CULTURE, true),
         ];
     }
 
     /**
      * Lưu cấu hình cài đặt Sitemap từ Admin.
      *
-     * @param  array{pages: bool, blog: bool, news: bool, docs: bool, tarot: bool}  $settings
+     * @param  array{pages: bool, blog: bool, news: bool, docs: bool, tarot: bool, culture?: bool}  $settings
      */
     public static function saveSettings(array $settings): void
     {
@@ -67,6 +73,10 @@ class SitemapGeneratorService
             self::SETTING_INCLUDE_TAROT => [
                 'value' => ($settings['tarot'] ?? true) ? '1' : '0',
                 'label' => 'Sitemap Tarot & 78 Lá Bài RWS',
+            ],
+            self::SETTING_INCLUDE_CULTURE => [
+                'value' => ($settings['culture'] ?? true) ? '1' : '0',
+                'label' => 'Sitemap Thư Viện 64 Quẻ Kinh Dịch & 120 Cao Ly Đầu Hình',
             ],
         ];
 
@@ -105,6 +115,7 @@ class SitemapGeneratorService
             'news' => ['filename' => 'sitemap-news.xml', 'builder' => fn (): array => $this->buildNewsXml()],
             'docs' => ['filename' => 'sitemap-docs.xml', 'builder' => fn (): array => $this->buildDocsXml()],
             'tarot' => ['filename' => 'sitemap-tarot.xml', 'builder' => fn (): array => $this->buildTarotXml()],
+            'culture' => ['filename' => 'sitemap-culture.xml', 'builder' => fn (): array => $this->buildCultureXml()],
         ];
 
         foreach ($subConfigs as $key => $cfg) {
@@ -158,6 +169,7 @@ class SitemapGeneratorService
             'news' => ['label' => 'Tin Tức & Ra Mắt Mẫu Thiệp (News)', 'filename' => 'sitemap-news.xml'],
             'docs' => ['label' => 'Trung Tâm Hướng Dẫn (Docs)', 'filename' => 'sitemap-docs.xml'],
             'tarot' => ['label' => 'Tarot & 78 Lá Bài Rider–Waite–Smith', 'filename' => 'sitemap-tarot.xml'],
+            'culture' => ['label' => '64 Quẻ Kinh Dịch & 120 Tổ Hợp Cao Ly Đầu Hình', 'filename' => 'sitemap-culture.xml'],
         ];
 
         $result = [];
@@ -229,6 +241,9 @@ class SitemapGeneratorService
         if ($settings['tarot'] ?? true) {
             $sitemaps[] = ['loc' => route('sitemap.tarot'), 'lastmod' => $this->resolveTarotLastmodIso($now)];
         }
+        if ($settings['culture'] ?? true) {
+            $sitemaps[] = ['loc' => route('sitemap.culture'), 'lastmod' => $this->resolveCultureLastmodIso($now)];
+        }
 
         $xmlOutput = '<?xml version="1.0" encoding="UTF-8"?>'."\n";
         $xmlOutput .= '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n";
@@ -256,8 +271,13 @@ class SitemapGeneratorService
             ['loc' => route('home'), 'priority' => '1.0', 'changefreq' => 'daily', 'lastmod' => $now],
             ['loc' => route('templates.index'), 'priority' => '0.95', 'changefreq' => 'daily', 'lastmod' => $now],
             ['loc' => route('curated.create'), 'priority' => '0.92', 'changefreq' => 'weekly', 'lastmod' => $now],
+            ['loc' => route('tools.hub'), 'priority' => '0.94', 'changefreq' => 'weekly', 'lastmod' => $now],
+            ['loc' => route('metaverse.landing'), 'priority' => '0.9', 'changefreq' => 'weekly', 'lastmod' => $now],
+            ['loc' => route('slideshow.landing'), 'priority' => '0.88', 'changefreq' => 'weekly', 'lastmod' => $now],
+            ['loc' => route('rsvp_seating.landing'), 'priority' => '0.9', 'changefreq' => 'weekly', 'lastmod' => $now],
             ['loc' => route('family_tree.index'), 'priority' => '0.9', 'changefreq' => 'weekly', 'lastmod' => $now],
             ['loc' => route('iching.index'), 'priority' => '0.9', 'changefreq' => 'weekly', 'lastmod' => $now],
+            ['loc' => route('iching.library'), 'priority' => '0.88', 'changefreq' => 'monthly', 'lastmod' => $this->resolveCultureLastmodIso($now)],
             ['loc' => route('tuvi.index'), 'priority' => '0.9', 'changefreq' => 'weekly', 'lastmod' => $now],
             ['loc' => route('palmistry.index'), 'priority' => '0.92', 'changefreq' => 'weekly', 'lastmod' => $now],
             ['loc' => route('palmistry.topic', ['slug' => 'huong-dan']), 'priority' => '0.82', 'changefreq' => 'monthly', 'lastmod' => $now],
@@ -355,6 +375,32 @@ class SitemapGeneratorService
                 'changefreq' => 'monthly',
                 'lastmod' => $now,
             ];
+        }
+
+        // Bổ sung các trang CMS tùy biến đã xuất bản (/trang/{slug}) nếu có
+        try {
+            $cmsPages = CmsPage::published()
+                ->where('is_system', false)
+                ->select(['slug', 'updated_at', 'published_at'])
+                ->get();
+
+            foreach ($cmsPages as $cmsPage) {
+                if (empty($cmsPage->slug)) {
+                    continue;
+                }
+                $lastmod = ! empty($cmsPage->updated_at)
+                    ? $cmsPage->updated_at->toIso8601String()
+                    : (! empty($cmsPage->published_at) ? $cmsPage->published_at->toIso8601String() : $now);
+
+                $pages[] = [
+                    'loc' => route('page.show', $cmsPage->slug),
+                    'priority' => '0.72',
+                    'changefreq' => 'monthly',
+                    'lastmod' => $lastmod,
+                ];
+            }
+        } catch (\Throwable $e) {
+            // Phòng vệ an toàn nếu bảng chưa migrate
         }
 
         return [
@@ -531,6 +577,67 @@ class SitemapGeneratorService
     }
 
     /**
+     * Xây dựng XML Sitemap chuyên biệt cho Bách Khoa Văn Hóa: 64 Quẻ Kinh Dịch & 120 Tổ Hợp Cao Ly Đầu Hình (/sitemap-culture.xml).
+     *
+     * @return array{xml: string, count: int}
+     */
+    public function buildCultureXml(): array
+    {
+        $now = now()->toIso8601String();
+        $cultureLastmod = $this->resolveCultureLastmodIso($now);
+
+        $pages = [
+            ['loc' => route('iching.library'), 'priority' => '0.88', 'changefreq' => 'monthly', 'lastmod' => $cultureLastmod],
+        ];
+
+        $ichingEngine = app(IchingHexagramEngine::class);
+        foreach ($ichingEngine->getAllHexagrams() as $hex) {
+            $slug = IchingHexagramEngine::makeHexagramSlug($hex);
+            $pages[] = [
+                'loc' => route('iching.hexagram_detail', ['slug' => $slug]),
+                'priority' => '0.82',
+                'changefreq' => 'monthly',
+                'lastmod' => $cultureLastmod,
+            ];
+        }
+
+        foreach (CaoLyRegistry::getAll120() as $record) {
+            if (empty($record['slug'])) {
+                continue;
+            }
+            $pages[] = [
+                'loc' => route('marriage.caoly.detail', ['slug' => $record['slug']]),
+                'priority' => '0.78',
+                'changefreq' => 'monthly',
+                'lastmod' => $cultureLastmod,
+            ];
+        }
+
+        return [
+            'xml' => $this->renderUrlset($pages),
+            'count' => count($pages),
+        ];
+    }
+
+    protected function resolveCultureLastmodIso(string $fallbackIso): string
+    {
+        $latestMtime = 0;
+        $files = [
+            database_path('data/iching-64-hexagrams.json'),
+            app_path('Services/Marriage/CaoLyRegistry.php'),
+        ];
+
+        foreach ($files as $file) {
+            $mtime = @filemtime($file);
+            if ($mtime !== false && $mtime > $latestMtime) {
+                $latestMtime = $mtime;
+            }
+        }
+
+        return $latestMtime > 0 ? date('c', $latestMtime) : $fallbackIso;
+    }
+
+    /**
      * @param  array<int, array{loc: string, lastmod: string, changefreq: string, priority: string}>  $pages
      */
     protected function renderUrlset(array $pages): string
@@ -538,9 +645,16 @@ class SitemapGeneratorService
         $xmlOutput = '<?xml version="1.0" encoding="UTF-8"?>'."\n";
         $xmlOutput .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n";
 
+        $seen = [];
         foreach ($pages as $page) {
+            $loc = (string) ($page['loc'] ?? '');
+            if ($loc === '' || isset($seen[$loc])) {
+                continue;
+            }
+            $seen[$loc] = true;
+
             $xmlOutput .= "  <url>\n";
-            $xmlOutput .= '    <loc>'.htmlspecialchars($page['loc'], ENT_XML1, 'UTF-8')."</loc>\n";
+            $xmlOutput .= '    <loc>'.htmlspecialchars($loc, ENT_XML1, 'UTF-8')."</loc>\n";
             $xmlOutput .= "    <lastmod>{$page['lastmod']}</lastmod>\n";
             $xmlOutput .= "    <changefreq>{$page['changefreq']}</changefreq>\n";
             $xmlOutput .= "    <priority>{$page['priority']}</priority>\n";

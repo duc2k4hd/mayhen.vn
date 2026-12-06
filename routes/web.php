@@ -73,6 +73,7 @@ use App\Http\Controllers\Client\ResetPasswordController;
 use App\Http\Controllers\Client\RsvpChangeHistoryController;
 use App\Http\Controllers\Client\RsvpEnforcementController;
 use App\Http\Controllers\Client\SeatingPlannerController;
+use App\Http\Controllers\Client\SeoLandingController;
 use App\Http\Controllers\Client\SignatureArchiveController;
 use App\Http\Controllers\Client\SitemapController;
 use App\Http\Controllers\Client\SlideshowVideoController;
@@ -140,6 +141,7 @@ Route::middleware('throttle:public_browse')->group(function () {
     Route::get('/sitemap-news.xml', [SitemapController::class, 'news'])->name('sitemap.news');
     Route::get('/sitemap-docs.xml', [SitemapController::class, 'docs'])->name('sitemap.docs');
     Route::get('/sitemap-tarot.xml', [SitemapController::class, 'tarot'])->name('sitemap.tarot');
+    Route::get('/sitemap-culture.xml', [SitemapController::class, 'culture'])->name('sitemap.culture');
 });
 
 // Client Marketing Website
@@ -184,6 +186,11 @@ Route::prefix('gia-pha')->name('family_tree.')->group(function () {
 // Gieo Quẻ Kinh Dịch & Gieo Quẻ Đầu Năm Miễn Phí — Mây Hẹn Dịch Tâm V2 (/gieo-que)
 Route::prefix('gieo-que')->name('iching.')->group(function () {
     Route::get('/', [IchingController::class, 'index'])->name('index');
+    Route::get('/64-que', [IchingController::class, 'library'])->middleware('throttle:public_browse')->name('library');
+    Route::get('/que/{slug}', [IchingController::class, 'hexagramDetail'])
+        ->where('slug', '[0-9]{2}-[a-z0-9-]+')
+        ->middleware('throttle:public_browse')
+        ->name('hexagram_detail');
     Route::post('/goi-y-cau-hoi', [IchingController::class, 'refineQuestion'])->middleware('throttle:editor_actions')->name('refine_question');
     Route::post('/luan-giai', [IchingController::class, 'cast'])->middleware('throttle:editor_actions')->name('cast');
     Route::get('/so-que', [IchingController::class, 'history'])->middleware('auth')->name('history');
@@ -662,7 +669,10 @@ Route::post('/api/checkout/verify/{orderCode}', [CheckoutController::class, 'ver
 Route::post('/api/payments/sepay/webhook', [CheckoutController::class, 'handleWebhook'])->middleware('throttle:60,1')->name('webhook.payment');
 Route::post('/api/webhook/payment', [CheckoutController::class, 'handleWebhook'])->middleware('throttle:60,1')->name('webhook.payment.legacy');
 
-// Mayhen Wedding Metaverse — Sảnh khách mời, Không gian 3D & Trang Lưu Trữ Kỷ Niệm
+// Mayhen Wedding Metaverse — Trang SEO Giới Thiệu (/dam-cuoi-online) & Sảnh Riêng Tư (/dam-cuoi-online/{slug})
+Route::get('/dam-cuoi-online', [SeoLandingController::class, 'metaverseLanding'])
+    ->middleware('throttle:public_browse')
+    ->name('metaverse.landing');
 Route::get('/dam-cuoi-online/{slug}', [MetaversePublicController::class, 'show'])
     ->name('metaverse.world.show');
 Route::get('/dam-cuoi-online/{slug}/ky-niem', [MetaverseCommerceController::class, 'memoryArchive'])
@@ -1202,7 +1212,10 @@ Route::get('/api/dieu-phoi-ban-tiec/{slug}/feed', [TableCapacityWaveController::
 Route::get('/thiep/{id}/tranh-ky-ten', [SignatureArchiveController::class, 'mosaic'])->name('signature_archive.mosaic');
 Route::get('/api/thiep/{id}/tranh-ky-ten/feed', [SignatureArchiveController::class, 'feed'])->middleware('throttle:120,1')->name('signature_archive.feed');
 
-// Marketing Informational Pages
+// Marketing Informational Pages & SEO Hubs
+Route::get('/cong-cu', [SeoLandingController::class, 'toolsHub'])->middleware('throttle:public_browse')->name('tools.hub');
+Route::get('/slide-trinh-chieu-dam-cuoi', [SeoLandingController::class, 'slideshowLanding'])->middleware('throttle:public_browse')->name('slideshow.landing');
+Route::get('/quan-ly-khach-moi-rsvp', [SeoLandingController::class, 'rsvpSeatingLanding'])->middleware('throttle:public_browse')->name('rsvp_seating.landing');
 Route::get('/dich-vu', [PageController::class, 'services'])->name('services');
 Route::get('/bang-gia', [PageController::class, 'pricing'])->name('pricing');
 Route::get('/tu-van-goi-cuoi', [PlanAdvisorController::class, 'index'])->name('pricing.advisor');

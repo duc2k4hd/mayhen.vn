@@ -9,6 +9,7 @@
 @endphp
 
 @section('page_title', 'Kỷ Niệm Đám Cưới 3D — ' . $groomName . ' & ' . $brideName)
+@section('robots', 'noindex, nofollow')
 @section('body_class', 'mayhen_mv_memory_body')
 
 @push('styles')
