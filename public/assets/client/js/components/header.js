@@ -151,6 +151,13 @@ document.addEventListener('DOMContentLoaded', () => {
             if (isOpen) {
                 closeUserMenu();
             } else {
+                if (drawer && drawer.classList.contains('mayhen_client_header_drawer_open')) {
+                    drawer.classList.remove('mayhen_client_header_drawer_open');
+                    header?.classList.remove('mayhen_client_header_open');
+                    toggleBtn?.classList.remove('mayhen_client_header_toggle_active');
+                    toggleBtn?.setAttribute('aria-expanded', 'false');
+                    document.body.classList.remove('mayhen_no_scroll');
+                }
                 userMenu.classList.add('mayhen_client_header_user_menu_open');
                 userTrigger.setAttribute('aria-expanded', 'true');
             }

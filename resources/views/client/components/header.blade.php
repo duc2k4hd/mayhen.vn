@@ -203,7 +203,9 @@
         <div class="mayhen_client_header_actions">
             @auth
                 @php
-                    $headerUserName = auth()->user()->name ?? 'Tài khoản';
+                    $headerUser = auth()->user();
+                    $headerUserName = $headerUser->name ?? 'Tài khoản';
+                    $headerUserAvatar = $headerUser->avatar_url ?? null;
                     $headerNameParts = preg_split('/\s+/', trim($headerUserName));
                     $headerLastName = end($headerNameParts) ?: $headerUserName;
                     $headerUserInitial = mb_strtoupper(mb_substr($headerLastName, 0, 1, 'UTF-8'), 'UTF-8');
@@ -211,7 +213,13 @@
                 @endphp
                 <div class="mayhen_client_header_user_menu" data-mayhen-component="user-menu">
                     <button type="button" class="mayhen_client_header_user_trigger" data-mayhen-action="toggle-user-menu" aria-expanded="false" aria-haspopup="true" aria-label="Menu tài khoản">
-                        <span class="mayhen_client_header_user_avatar" aria-hidden="true">{{ $headerUserInitial }}</span>
+                        <span class="mayhen_client_header_user_avatar" aria-hidden="true">
+                            @if ($headerUserAvatar)
+                                <img src="{{ $headerUserAvatar }}" alt="{{ $headerUserName }}" width="24" height="24">
+                            @else
+                                {{ $headerUserInitial }}
+                            @endif
+                        </span>
                         <span class="mayhen_client_header_user_name">{{ $headerShortName }}</span>
                         <svg class="mayhen_client_header_user_chevron" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                             <path d="M2.5 4.5L6 8L9.5 4.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
@@ -219,143 +227,105 @@
                     </button>
 
                     <div class="mayhen_client_header_user_dropdown" data-mayhen-component="user-dropdown" role="menu">
-                        <div class="mayhen_client_header_user_info">
-                            <span class="mayhen_client_header_user_fullname">{{ $headerUserName }}</span>
-                            <span class="mayhen_client_header_user_meta">{{ auth()->user()->email ?? auth()->user()->phone }}</span>
-                            @if (auth()->user()->isAdmin())
-                                <span class="mayhen_client_header_user_badge">Quản trị viên</span>
+                        {{-- 1. Header tài khoản gọn gàng (ghim cố định) --}}
+                        <div class="mayhen_client_header_user_head">
+                            <span class="mayhen_client_header_user_head_ava" aria-hidden="true">
+                                @if ($headerUserAvatar)
+                                    <img src="{{ $headerUserAvatar }}" alt="{{ $headerUserName }}" width="36" height="36">
+                                @else
+                                    {{ $headerUserInitial }}
+                                @endif
+                            </span>
+                            <div class="mayhen_client_header_user_info">
+                                <span class="mayhen_client_header_user_fullname">{{ $headerUserName }}</span>
+                                <span class="mayhen_client_header_user_meta">{{ $headerUser->email ?? $headerUser->phone }}</span>
+                            </div>
+                            @if ($headerUser->isAdmin())
+                                <a href="{{ route('admin.dashboard') }}" class="mayhen_client_header_user_admin_pill" role="menuitem">Quản trị</a>
                             @endif
                         </div>
-                        <div class="mayhen_client_header_user_divider"></div>
-                        @if (auth()->user()->isAdmin())
-                            <a href="{{ route('admin.dashboard') }}" class="mayhen_client_header_user_item" role="menuitem">
-                                <svg class="mayhen_client_header_user_item_icon" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                    <rect x="2" y="2" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3"/>
-                                    <rect x="9" y="2" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3"/>
-                                    <rect x="2" y="9" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3"/>
-                                    <rect x="9" y="9" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3"/>
-                                </svg>
-                                <span>Trang Quản Trị</span>
-                            </a>
-                        @endif
-                        <a href="{{ route('account.dashboard') }}" class="mayhen_client_header_user_item" role="menuitem">
-                            <svg class="mayhen_client_header_user_item_icon" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <rect x="2" y="2" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3"/>
-                                <rect x="9" y="2" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3"/>
-                                <rect x="2" y="9" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3"/>
-                                <rect x="9" y="9" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3"/>
-                            </svg>
-                            <span>Bảng Điều Khiển</span>
-                        </a>
-                        <a href="{{ route('account.invitations') }}" class="mayhen_client_header_user_item" role="menuitem">
-                            <svg class="mayhen_client_header_user_item_icon" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <path d="M2.5 3.5h11c.55 0 1 .45 1 1v8c0 .55-.45 1-1 1h-11c-.55 0-1-.45-1-1v-8c0-.55.45-1 1-1z" stroke="currentColor" stroke-width="1.3"/>
-                                <path d="M14.5 4.5l-6.5 4.5-6.5-4.5" stroke="currentColor" stroke-width="1.3"/>
-                            </svg>
-                            <span>Thiệp Cưới Của Tôi</span>
-                        </a>
-                        <a href="{{ route('wedding.workspace.index') }}" class="mayhen_client_header_user_item" role="menuitem">
-                            <svg class="mayhen_client_header_user_item_icon" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <path d="M3 4.5h10M3 8h10M3 11.5h6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
-                            </svg>
-                            <span>Hồ Sơ Tổ Chức Đám Cưới</span>
-                        </a>
-                        <a href="{{ route('family_tree.my_trees') }}" class="mayhen_client_header_user_item" role="menuitem">
-                            <svg class="mayhen_client_header_user_item_icon" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <path d="M8 2v4M8 6H4v4M8 6h4v4M4 10v4M12 10v4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
-                            </svg>
-                            <span>Gia Phả Của Tôi</span>
-                        </a>
-                        <a href="{{ route('iching.history') }}" class="mayhen_client_header_user_item" role="menuitem">
-                            <svg class="mayhen_client_header_user_item_icon" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.3"/>
-                                <path d="M8 2.5a2.75 2.75 0 0 1 0 5.5 2.75 2.75 0 0 0 0 5.5" stroke="currentColor" stroke-width="1.3"/>
-                            </svg>
-                            <span>Sổ Quẻ Kinh Dịch</span>
-                        </a>
-                        <a href="{{ route('tuvi.profiles') }}" class="mayhen_client_header_user_item" role="menuitem">
-                            <svg class="mayhen_client_header_user_item_icon" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <polygon points="8,1.5 9.8,6.2 14.5,8 9.8,9.8 8,14.5 6.2,9.8 1.5,8 6.2,6.2" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
-                            </svg>
-                            <span>Hồ Sơ Tử Vi (Thiên Mệnh)</span>
-                        </a>
-                        <a href="{{ route('numerology.profiles') }}" class="mayhen_client_header_user_item" role="menuitem">
-                            <svg class="mayhen_client_header_user_item_icon" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <polygon points="8,2 14,13 2,13" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
-                                <circle cx="8" cy="9.2" r="1.4" stroke="currentColor" stroke-width="1.2"/>
-                            </svg>
-                            <span>Hồ Sơ Thần Số Học</span>
-                        </a>
-                        <a href="{{ route('tarot.journal.index') }}" class="mayhen_client_header_user_item" role="menuitem">
-                            <svg class="mayhen_client_header_user_item_icon" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <rect x="3.5" y="1.8" width="9" height="12.4" rx="1.2" stroke="currentColor" stroke-width="1.2"/>
-                                <path d="M8 5.2L9.1 8L8 10.8L6.9 8L8 5.2Z" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/>
-                            </svg>
-                            <span>Sổ Bài Tarot</span>
-                        </a>
-                        <a href="{{ route('calendar.my_events') }}" class="mayhen_client_header_user_item" role="menuitem">
-                            <svg class="mayhen_client_header_user_item_icon" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <rect x="2" y="3" width="12" height="11" rx="1.5" stroke="currentColor" stroke-width="1.2"/>
-                                <path d="M5 1.8V4.2M11 1.8V4.2M2 6.5H14" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
-                            </svg>
-                            <span>Lịch Gia Đình (Âm Lịch)</span>
-                        </a>
-                        <a href="{{ route('bazi.profiles') }}" class="mayhen_client_header_user_item" role="menuitem">
-                            <svg class="mayhen_client_header_user_item_icon" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <rect x="2" y="2.5" width="2.4" height="11" rx="0.6" stroke="currentColor" stroke-width="1.15"/>
-                                <rect x="5.4" y="2.5" width="2.4" height="11" rx="0.6" stroke="currentColor" stroke-width="1.15"/>
-                                <rect x="8.8" y="2.5" width="2.4" height="11" rx="0.6" stroke="currentColor" stroke-width="1.15"/>
-                                <rect x="12.2" y="2.5" width="2.4" height="11" rx="0.6" stroke="currentColor" stroke-width="1.15"/>
-                            </svg>
-                            <span>Hồ Sơ Bát Tự (Tứ Trụ)</span>
-                        </a>
-                        <a href="{{ route('personality.history') }}" class="mayhen_client_header_user_item" role="menuitem">
-                            <svg class="mayhen_client_header_user_item_icon" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <polygon points="8,1.8 13.4,5 13.4,11 8,14.2 2.6,11 2.6,5" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
-                                <circle cx="8" cy="8" r="2" stroke="currentColor" stroke-width="1.15"/>
-                            </svg>
-                            <span>Hồ Sơ Tính Cách (16 Nhóm)</span>
-                        </a>
-                        <a href="{{ route('account.orders') }}" class="mayhen_client_header_user_item" role="menuitem">
-                            <svg class="mayhen_client_header_user_item_icon" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <rect x="2" y="3" width="12" height="10" rx="1.5" stroke="currentColor" stroke-width="1.3"/>
-                                <path d="M2 6.5h12" stroke="currentColor" stroke-width="1.3"/>
-                            </svg>
-                            <span>Đơn Hàng & Gói Cước</span>
-                        </a>
-                        <a href="{{ route('account.profile') }}" class="mayhen_client_header_user_item" role="menuitem">
-                            <svg class="mayhen_client_header_user_item_icon" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <path d="M13.5 13.5v-1a2.5 2.5 0 0 0-2.5-2.5h-6A2.5 2.5 0 0 0 2.5 12.5v1" stroke="currentColor" stroke-width="1.3"/>
-                                <circle cx="8" cy="5" r="2.5" stroke="currentColor" stroke-width="1.3"/>
-                            </svg>
-                            <span>Hồ Sơ & Mật Khẩu</span>
-                        </a>
-                        <a href="{{ route('docs.index') }}" class="mayhen_client_header_user_item" role="menuitem">
-                            <svg class="mayhen_client_header_user_item_icon" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <path d="M2.5 13.5A1.5 1.5 0 0 1 4 12h10" stroke="currentColor" stroke-width="1.3"/>
-                                <path d="M4 2.5h10v11H4a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 4 2.5z" stroke="currentColor" stroke-width="1.3"/>
-                            </svg>
-                            <span>Trung Tâm Hướng Dẫn</span>
-                        </a>
-                        <div class="mayhen_client_header_user_divider"></div>
-                        <a href="{{ route('invitation.create') }}" class="mayhen_client_header_user_item" role="menuitem">
-                            <svg class="mayhen_client_header_user_item_icon" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <path d="M8 3V13M3 8H13" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
-                            </svg>
-                            <span>Tạo Mẫu Thiệp Mới</span>
-                        </a>
-                        <div class="mayhen_client_header_user_divider"></div>
-                        <form action="{{ route('logout') }}" method="POST" class="mayhen_client_header_user_logout_form">
-                            @csrf
-                            <button type="submit" class="mayhen_client_header_user_item mayhen_client_header_user_logout_btn" role="menuitem">
-                                <svg class="mayhen_client_header_user_item_icon" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                    <path d="M6 14H3.33333C2.97971 14 2.64057 13.8595 2.39052 13.6095C2.14048 13.3594 2 13.0203 2 12.6667V3.33333C2 2.97971 2.14048 2.64057 2.39052 2.39052C2.64057 2.14048 2.97971 2 3.33333 2H6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
-                                    <path d="M10.6667 11.3333L14 8L10.6667 4.66667" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
-                                    <path d="M14 8H6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
-                                </svg>
-                                <span>Đăng Xuất</span>
-                            </button>
-                        </form>
+
+                        {{-- 2. Thân cuộn an toàn trên màn hình ngắn --}}
+                        <div class="mayhen_client_header_user_scroll">
+                            {{-- Nhóm chính: Lưới 2×2 gọn mắt --}}
+                            <div class="mayhen_client_header_user_grid_2">
+                                <a href="{{ route('account.dashboard') }}" class="mayhen_client_header_user_tile" role="menuitem">
+                                    <svg class="mayhen_client_header_user_item_icon" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="9" y="2" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="2" y="9" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="9" y="9" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3"/></svg>
+                                    <span>Bảng Điều Khiển</span>
+                                </a>
+                                <a href="{{ route('account.invitations') }}" class="mayhen_client_header_user_tile" role="menuitem">
+                                    <svg class="mayhen_client_header_user_item_icon" viewBox="0 0 16 16" fill="none"><path d="M2.5 3.5h11c.55 0 1 .45 1 1v8c0 .55-.45 1-1 1h-11c-.55 0-1-.45-1-1v-8c0-.55.45-1 1-1z" stroke="currentColor" stroke-width="1.3"/><path d="M14.5 4.5l-6.5 4.5-6.5-4.5" stroke="currentColor" stroke-width="1.3"/></svg>
+                                    <span>Thiệp Của Tôi</span>
+                                </a>
+                                <a href="{{ route('wedding.workspace.index') }}" class="mayhen_client_header_user_tile" role="menuitem">
+                                    <svg class="mayhen_client_header_user_item_icon" viewBox="0 0 16 16" fill="none"><path d="M3 4.5h10M3 8h10M3 11.5h6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+                                    <span>Hồ Sơ Đám Cưới</span>
+                                </a>
+                                <a href="{{ route('invitation.create') }}" class="mayhen_client_header_user_tile mayhen_client_header_user_tile_accent" role="menuitem">
+                                    <svg class="mayhen_client_header_user_item_icon" viewBox="0 0 16 16" fill="none"><path d="M8 3V13M3 8H13" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/></svg>
+                                    <span>Tạo Thiệp Mới</span>
+                                </a>
+                            </div>
+
+                            {{-- Nhóm 2: Hồ Sơ & Sổ Lưu Công Cụ (Lưới 2 cột cô đọng) --}}
+                            <div class="mayhen_client_header_user_section_lbl">Sổ Lưu &amp; Hồ Sơ Công Cụ</div>
+                            <div class="mayhen_client_header_user_mini_grid">
+                                <a href="{{ route('iching.history') }}" class="mayhen_client_header_user_mini_link" role="menuitem">
+                                    <svg class="mayhen_client_header_user_item_icon" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.25"/><path d="M8 2.5a2.75 2.75 0 0 1 0 5.5 2.75 2.75 0 0 0 0 5.5" stroke="currentColor" stroke-width="1.25"/></svg>
+                                    <span>Sổ Quẻ Kinh Dịch</span>
+                                </a>
+                                <a href="{{ route('tuvi.profiles') }}" class="mayhen_client_header_user_mini_link" role="menuitem">
+                                    <svg class="mayhen_client_header_user_item_icon" viewBox="0 0 16 16" fill="none"><polygon points="8,1.5 9.8,6.2 14.5,8 9.8,9.8 8,14.5 6.2,9.8 1.5,8 6.2,6.2" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
+                                    <span>Hồ Sơ Tử Vi</span>
+                                </a>
+                                <a href="{{ route('numerology.profiles') }}" class="mayhen_client_header_user_mini_link" role="menuitem">
+                                    <svg class="mayhen_client_header_user_item_icon" viewBox="0 0 16 16" fill="none"><polygon points="8,2 14,13 2,13" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><circle cx="8" cy="9.2" r="1.4" stroke="currentColor" stroke-width="1.2"/></svg>
+                                    <span>Thần Số Học</span>
+                                </a>
+                                <a href="{{ route('tarot.journal.index') }}" class="mayhen_client_header_user_mini_link" role="menuitem">
+                                    <svg class="mayhen_client_header_user_item_icon" viewBox="0 0 16 16" fill="none"><rect x="3.5" y="1.8" width="9" height="12.4" rx="1.2" stroke="currentColor" stroke-width="1.2"/><path d="M8 5.2L9.1 8L8 10.8L6.9 8L8 5.2Z" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/></svg>
+                                    <span>Sổ Bài Tarot</span>
+                                </a>
+                                <a href="{{ route('family_tree.my_trees') }}" class="mayhen_client_header_user_mini_link" role="menuitem">
+                                    <svg class="mayhen_client_header_user_item_icon" viewBox="0 0 16 16" fill="none"><path d="M8 2v4M8 6H4v4M8 6h4v4M4 10v4M12 10v4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg>
+                                    <span>Gia Phả Của Tôi</span>
+                                </a>
+                                <a href="{{ route('calendar.my_events') }}" class="mayhen_client_header_user_mini_link" role="menuitem">
+                                    <svg class="mayhen_client_header_user_item_icon" viewBox="0 0 16 16" fill="none"><rect x="2" y="3" width="12" height="11" rx="1.5" stroke="currentColor" stroke-width="1.2"/><path d="M5 1.8V4.2M11 1.8V4.2M2 6.5H14" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+                                    <span>Lịch Gia Đình</span>
+                                </a>
+                                <a href="{{ route('bazi.profiles') }}" class="mayhen_client_header_user_mini_link" role="menuitem">
+                                    <svg class="mayhen_client_header_user_item_icon" viewBox="0 0 16 16" fill="none"><rect x="2" y="2.5" width="2.4" height="11" rx="0.6" stroke="currentColor" stroke-width="1.15"/><rect x="5.4" y="2.5" width="2.4" height="11" rx="0.6" stroke="currentColor" stroke-width="1.15"/><rect x="8.8" y="2.5" width="2.4" height="11" rx="0.6" stroke="currentColor" stroke-width="1.15"/><rect x="12.2" y="2.5" width="2.4" height="11" rx="0.6" stroke="currentColor" stroke-width="1.15"/></svg>
+                                    <span>Hồ Sơ Bát Tự</span>
+                                </a>
+                                <a href="{{ route('personality.history') }}" class="mayhen_client_header_user_mini_link" role="menuitem">
+                                    <svg class="mayhen_client_header_user_item_icon" viewBox="0 0 16 16" fill="none"><polygon points="8,1.8 13.4,5 13.4,11 8,14.2 2.6,11 2.6,5" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><circle cx="8" cy="8" r="2" stroke="currentColor" stroke-width="1.15"/></svg>
+                                    <span>Tính Cách 16 Nhóm</span>
+                                </a>
+                            </div>
+
+                            {{-- Nhóm 3: Tiện ích tài khoản trên 1 hàng gọn --}}
+                            <div class="mayhen_client_header_user_util_row">
+                                <a href="{{ route('account.orders') }}" class="mayhen_client_header_user_util_chip" role="menuitem">Đơn Hàng</a>
+                                <a href="{{ route('account.profile') }}" class="mayhen_client_header_user_util_chip" role="menuitem">Hồ Sơ &amp; MK</a>
+                                <a href="{{ route('docs.index') }}" class="mayhen_client_header_user_util_chip" role="menuitem">Hướng Dẫn</a>
+                            </div>
+                        </div>
+
+                        {{-- 3. Chân ghim Đăng Xuất (luôn hiển thị, không bao giờ bị che khuất) --}}
+                        <div class="mayhen_client_header_user_foot">
+                            <form action="{{ route('logout') }}" method="POST" class="mayhen_client_header_user_logout_form">
+                                @csrf
+                                <button type="submit" class="mayhen_client_header_user_item mayhen_client_header_user_logout_btn" role="menuitem">
+                                    <svg class="mayhen_client_header_user_item_icon" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                        <path d="M6 14H3.33333C2.97971 14 2.64057 13.8595 2.39052 13.6095C2.14048 13.3594 2 13.0203 2 12.6667V3.33333C2 2.97971 2.14048 2.64057 2.39052 2.39052C2.64057 2.14048 2.97971 2 3.33333 2H6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+                                        <path d="M10.6667 11.3333L14 8L10.6667 4.66667" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+                                        <path d="M14 8H6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+                                    </svg>
+                                    <span>Đăng Xuất</span>
+                                </button>
+                            </form>
+                        </div>
                     </div>
                 </div>
             @else
