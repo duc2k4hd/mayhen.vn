@@ -213,7 +213,7 @@
                         </div>
                     </div>
                 @else
-                    <a href="{{ route('home') }}" class="mayhen_community_top_back_link">Về {{ $brandName }}</a>
+                    <a href="{{ route('home') }}" class="mayhen_community_top_back_link">Mây Hẹn</a>
                     <a href="{{ route('login', ['redirect' => request()->fullUrl()]) }}" class="mayhen_community_primary_btn mayhen_community_btn_sm">Đăng nhập</a>
                 @endauth
             </div>

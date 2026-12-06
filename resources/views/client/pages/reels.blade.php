@@ -76,7 +76,7 @@
             <div class="mayhen_reels_side_label">Định dạng</div>
             <div class="mayhen_reels_type_pills">
                 <button type="button" class="mayhen_reels_pill {{ $filters['media_type'] === '' ? 'is-active' : '' }}" data-action="filter-media" data-media="">Tất cả</button>
-                <button type="button" class="mayhen_reels_pill {{ $filters['media_type'] === 'video' ? 'is-active' : '' }}" data-action="filter-media" data-media="video">Video &lt; 1p</button>
+                <button type="button" class="mayhen_reels_pill {{ $filters['media_type'] === 'video' ? 'is-active' : '' }}" data-action="filter-media" data-media="video">Video</button>
                 <button type="button" class="mayhen_reels_pill {{ $filters['media_type'] === 'photo' ? 'is-active' : '' }}" data-action="filter-media" data-media="photo">Ảnh cưới</button>
             </div>
         </div>
