@@ -1,6 +1,6 @@
 @extends('client.layouts.community')
 
-@section('title', 'Gói Đối Tác & Gia Hạn — Cộng Đồng Cưới Hỏi')
+@section('title', 'Gói Đối Tác & Gia Hạn, Cộng Đồng Cưới Hỏi Mây Hẹn')
 @section('robots', 'noindex, nofollow')
 
 @section('content')

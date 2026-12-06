@@ -634,7 +634,7 @@ class ReelController extends Controller
                     '@type' => 'CollectionPage',
                     '@id' => $reelsUrl.'#webpage',
                     'url' => $reelsUrl,
-                    'name' => 'Reels Khoảnh Khắc Cưới — Video Cưới Ngắn & Ảnh Cưới Đẹp | '.$brandName,
+                    'name' => 'Reels Cưới Mây Hẹn, Video Cưới Ngắn & Khoảnh Khắc Ảnh Cưới Đẹp',
                     'description' => 'Khám phá bộ sưu tập video cưới ngắn dưới 1 phút, ảnh cưới pre-wedding, phóng sự cưới, trang trí gia tiên và khoảnh khắc hạnh phúc của các cặp đôi cùng đối tác trên Mây Hẹn.',
                     'inLanguage' => 'vi-VN',
                     'isPartOf' => [

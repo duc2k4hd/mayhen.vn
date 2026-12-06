@@ -3162,6 +3162,9 @@ php artisan serve
   - **3. Controller, FormRequest, Routes & Chính Sách SEO Nghiêm Ngặt**:
     - [`StoreCommunityReelRequest.php`](app/Http/Requests/Reels/StoreCommunityReelRequest.php) & [`ReelController.php`](app/Http/Controllers/Client/ReelController.php) cùng nhóm route `/reels` trong [`routes/web.php`](routes/web.php) (`/reels`, `/reels/xem/{slug}`, `/reels/feed`, `/reels/cua-toi`, `/reels/da-luu`, `/reels/items/*`, `/reels/comments/*`).
     - **Chính Sách SEO ([`SitemapGeneratorService.php`](app/Services/SitemapGeneratorService.php), [`head.blade.php`](resources/views/client/components/head.blade.php), [`public/robots.txt`](public/robots.txt))**:
+      - **Title chuẩn SEO (không dấu gạch trừ `—`, chỉ dùng `,` và `&`, khớp 100% với `og:title` & JSON-LD `CollectionPage.name`)**:
+        - `/community`: `Cộng Đồng Cưới Hỏi Mây Hẹn, Tìm Người Bê Tráp, Thuê Rạp & Bát Đũa`
+        - `/reels`: `Reels Cưới Mây Hẹn, Video Cưới Ngắn & Khoảnh Khắc Ảnh Cưới Đẹp`
       - **CHỈ URL gốc sạch `/reels`**: `index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1` + canonical `url('/reels')` + JSON-LD `@graph` (`CollectionPage` + `BreadcrumbList` + `ItemList`) + có mặt trong `/sitemap-pages.xml`.
       - **`/reels?...` (lọc) & `/reels/xem/{slug}`**: `noindex, follow` + canonical về `/reels`.
       - **`/reels/cua-toi`, `/reels/da-luu`, `/reels/feed`, `/reels/items/*`, `/reels/comments/*`**: `noindex, nofollow` + `Disallow` trong `public/robots.txt`.

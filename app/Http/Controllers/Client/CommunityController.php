@@ -1627,7 +1627,7 @@ class CommunityController extends Controller
                     '@type' => 'CollectionPage',
                     '@id' => $communityUrl.'#webpage',
                     'url' => $communityUrl,
-                    'name' => 'Cộng Đồng Đối Tác Cưới Hỏi — Tìm Người Bê Tráp, Thuê Rạp Cưới, Bát Đũa | '.$brandName,
+                    'name' => 'Cộng Đồng Cưới Hỏi Mây Hẹn, Tìm Người Bê Tráp, Thuê Rạp & Bát Đũa',
                     'description' => 'Cộng đồng kết nối đối tác cưới hỏi 34 tỉnh thành Việt Nam: tìm người bê tráp, thuê rạp cưới, bát đũa, trang trí gia tiên, chụp ảnh, MC và dịch vụ tiệc cưới gần bạn.',
                     'inLanguage' => 'vi-VN',
                     'isPartOf' => [
