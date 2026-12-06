@@ -97,7 +97,7 @@
         display: flex;
         align-items: center;
         height: 100%;
-        gap: clamp(18px, 2.3vw, 28px);
+        gap: clamp(16px, 1.9vw, 24px);
         flex-wrap: nowrap;
     }
 }
@@ -146,55 +146,81 @@
     background-color: var(--mayhen-color-primary);
 }
 
-/* Desktop Attached-Tab Mega-Menu "Công Cụ" */
+/* Desktop Refined Mega-Menu "Công Cụ" (Cân khoảng cách 100% đều + Pill dịu + Mũi nhọn nối liền bảng) */
 .mayhen_client_header_nav_dropdown {
     position: static;
     height: 100%;
     display: inline-flex;
-    align-items: flex-end;
+    align-items: center;
 }
 
 .mayhen_client_header_nav_dropdown_trigger {
     position: relative;
     z-index: 10025;
-    height: 57px;
-    margin-bottom: -1px;
-    padding: 0 15px 17px;
+    height: 100%;
+    padding: 0;
     background: transparent;
-    border: 1px solid transparent;
-    border-bottom: none;
-    border-radius: 14px 14px 0 0;
+    border: none;
     cursor: pointer;
     font-family: inherit;
-    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+    transition: color 0.18s ease;
+}
+
+/* Soft Champagne Pill phía sau chữ "Công Cụ" (zero layout shift — giữ khoảng cách đều tăm tắp với các mục khác) */
+.mayhen_client_header_nav_dropdown_trigger::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: -12px;
+    right: -12px;
+    height: 34px;
+    transform: translateY(-50%) scale(0.95);
+    border-radius: 999px;
+    background: rgba(197, 168, 128, 0.16);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    z-index: -1;
 }
 
 .mayhen_client_header_nav_dropdown_trigger.mayhen_client_header_nav_link_active::after {
-    bottom: 14px;
-    left: 15px;
-    right: 15px;
+    bottom: 20px;
+    left: 0;
+    right: 0;
 }
 
 .mayhen_client_header_nav_dropdown:hover .mayhen_client_header_nav_dropdown_trigger,
 .mayhen_client_header_nav_dropdown:focus-within .mayhen_client_header_nav_dropdown_trigger,
 .mayhen_client_header_nav_dropdown.mayhen_client_header_nav_dropdown_open .mayhen_client_header_nav_dropdown_trigger {
-    background: #FFFDF9;
-    border-color: rgba(197, 168, 128, 0.55);
     color: var(--mayhen-color-text-main, #26211D);
-    box-shadow: 0 -6px 18px -8px rgba(28, 25, 23, 0.08);
 }
 
-/* Mảnh nối phẳng che đường viền trên panel ngay dưới tab Công Cụ -> ghép liền khối như tab hồ sơ */
+.mayhen_client_header_nav_dropdown:hover .mayhen_client_header_nav_dropdown_trigger::before,
+.mayhen_client_header_nav_dropdown:focus-within .mayhen_client_header_nav_dropdown_trigger::before,
+.mayhen_client_header_nav_dropdown.mayhen_client_header_nav_dropdown_open .mayhen_client_header_nav_dropdown_trigger::before {
+    opacity: 1;
+    transform: translateY(-50%) scale(1);
+}
+
+/* Mũi nhọn kim cương thanh mảnh nối đúng giữa chữ "Công Cụ" xuống viền trên Mega-Menu */
 .mayhen_client_header_nav_dropdown:hover .mayhen_client_header_nav_dropdown_trigger::after,
 .mayhen_client_header_nav_dropdown:focus-within .mayhen_client_header_nav_dropdown_trigger::after,
 .mayhen_client_header_nav_dropdown.mayhen_client_header_nav_dropdown_open .mayhen_client_header_nav_dropdown_trigger::after {
     content: '';
     position: absolute;
-    left: 0;
-    right: 0;
-    bottom: -2px;
-    height: 4px;
+    left: 50%;
+    top: calc(100% + 0px);
+    bottom: auto;
+    right: auto;
+    width: 12px;
+    height: 12px;
     background: #FFFDF9;
+    border-top: 1px solid rgba(197, 168, 128, 0.52);
+    border-left: 1px solid rgba(197, 168, 128, 0.52);
+    border-radius: 2px 0 0 0;
+    transform: translateX(-50%) rotate(45deg);
+    pointer-events: none;
+    z-index: 10026;
 }
 
 .mayhen_client_header_nav_chevron {
@@ -211,23 +237,36 @@
 
 .mayhen_client_header_nav_dropdown_menu.mayhen_client_header_mega_panel {
     position: absolute;
-    top: calc(100% - 1px);
+    top: calc(100% + 6px);
     left: 16px;
     right: 16px;
-    max-width: 1120px;
+    max-width: 1060px;
     margin: 0 auto;
     padding: 0;
     background: #FFFDF9;
-    border: 1px solid rgba(197, 168, 128, 0.55);
+    border: 1px solid rgba(197, 168, 128, 0.52);
     border-radius: 18px;
-    box-shadow: 0 24px 56px -12px rgba(28, 25, 23, 0.16), 0 6px 18px rgba(28, 25, 23, 0.06);
+    box-shadow: 0 24px 56px -12px rgba(28, 25, 23, 0.15), 0 6px 18px rgba(28, 25, 23, 0.05);
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    transform: translateY(4px);
+    transform: translateY(6px);
     transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
     z-index: 10020;
-    overflow: hidden;
+}
+
+/* Cầu nối vô hình giữa thanh header và panel chống ngắt hover khi rê chuột xuống */
+.mayhen_client_header_nav_dropdown_menu.mayhen_client_header_mega_panel::before {
+    content: '';
+    position: absolute;
+    top: -12px;
+    left: 0;
+    right: 0;
+    height: 12px;
+}
+
+.mayhen_client_header_mega_foot {
+    border-radius: 0 0 17px 17px;
 }
 
 .mayhen_client_header_nav_dropdown:hover .mayhen_client_header_mega_panel,
