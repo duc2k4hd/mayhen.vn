@@ -1195,8 +1195,14 @@ function initCommunityHub(cfg) {
     }
 
     async function requestGpsAndSave({ forSettingsForm = false } = {}) {
+        if (!window.isSecureContext) {
+            showToast('Định vị GPS chỉ hoạt động trên HTTPS hoặc localhost. Bạn hãy chọn trực tiếp Tỉnh/Thành phố.');
+            if (!forSettingsForm) openSheet('location');
+            return;
+        }
         if (!navigator.geolocation) {
             showToast('Trình duyệt không hỗ trợ định vị GPS. Bạn hãy chọn trực tiếp Tỉnh/Thành phố.');
+            if (!forSettingsForm) openSheet('location');
             return;
         }
         showToast('Đang xác định vị trí của bạn...');
@@ -1239,13 +1245,21 @@ function initCommunityHub(cfg) {
                 await fetchFeed(false);
                 showToast('Đã lưu vị trí và ưu tiên tin cưới hỏi gần bạn nhất!');
             },
-            () => {
-                showToast('Không thể lấy GPS. Bạn có thể chọn trực tiếp Tỉnh/Thành phố.');
+            (err) => {
+                let msg = 'Không thể lấy vị trí lúc này. Bạn có thể chọn trực tiếp Tỉnh/Thành phố.';
+                if (err && err.code === 1) {
+                    msg = 'Trình duyệt đang chặn quyền vị trí. Hãy bấm biểu tượng ổ khóa trên thanh địa chỉ để cho phép hoặc chọn Tỉnh/Thành phố.';
+                } else if (err && err.code === 2) {
+                    msg = 'Thiết bị chưa xác định được tọa độ (kiểm tra mục Vị trí trong cài đặt máy) hoặc chọn Tỉnh/Thành phố.';
+                } else if (err && err.code === 3) {
+                    msg = 'Lấy vị trí quá thời gian chờ. Vui lòng thử lại hoặc chọn Tỉnh/Thành phố.';
+                }
+                showToast(msg);
                 if (!forSettingsForm) {
                     openSheet('location');
                 }
             },
-            { timeout: 8000 }
+            { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 }
         );
     }
 

@@ -29,8 +29,11 @@ class SecurityHeaders
             $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
         }
 
-        // 5. Cấp quyền camera cho chính trang web (Phục vụ máy quét QR điểm danh), khóa micro & vị trí
-        $response->headers->set('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
+        // 5. Cấp quyền camera (máy quét QR); chỉ mở quyền định vị geolocation=(self) riêng cho phân hệ Cộng Đồng (/community)
+        $permissionsPolicy = $request->is('community', 'community/*')
+            ? 'camera=(self), microphone=(), geolocation=(self)'
+            : 'camera=(self), microphone=(), geolocation=()';
+        $response->headers->set('Permissions-Policy', $permissionsPolicy);
 
         // 6. Kích hoạt Strict-Transport-Security (HSTS) trên môi trường HTTPS
         if ($request->isSecure() || config('app.env') === 'production') {
