@@ -332,6 +332,7 @@ class SitemapGeneratorService
             ['loc' => route('pricing'), 'priority' => '0.85', 'changefreq' => 'weekly', 'lastmod' => $now],
             ['loc' => route('services'), 'priority' => '0.85', 'changefreq' => 'weekly', 'lastmod' => $now],
             ['loc' => route('community.index'), 'priority' => '0.92', 'changefreq' => 'daily', 'lastmod' => $now],
+            ['loc' => route('reels.index'), 'priority' => '0.9', 'changefreq' => 'daily', 'lastmod' => $now],
             ['loc' => route('docs.index'), 'priority' => '0.85', 'changefreq' => 'weekly', 'lastmod' => $now],
             ['loc' => route('pricing.advisor'), 'priority' => '0.8', 'changefreq' => 'weekly', 'lastmod' => $now],
             ['loc' => route('about'), 'priority' => '0.7', 'changefreq' => 'monthly', 'lastmod' => $now],

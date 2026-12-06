@@ -68,6 +68,7 @@ use App\Http\Controllers\Client\PremiumPreviewController;
 use App\Http\Controllers\Client\PrivacyConsentController;
 use App\Http\Controllers\Client\PublishDiffController;
 use App\Http\Controllers\Client\QualityDoctorController;
+use App\Http\Controllers\Client\ReelController;
 use App\Http\Controllers\Client\ResetPasswordController;
 use App\Http\Controllers\Client\RsvpChangeHistoryController;
 use App\Http\Controllers\Client\RsvpEnforcementController;
@@ -1304,6 +1305,28 @@ Route::prefix('community')->name('community.')->group(function () {
     Route::post('/posts/{uuid}/share', [CommunityController::class, 'recordShare'])->middleware('throttle:community_interact')->name('posts.share');
     Route::post('/stories/{uuid}/view', [CommunityStoryController::class, 'markViewed'])->middleware('throttle:community_interact')->name('stories.view');
     Route::post('/viewer-location', [CommunityController::class, 'updateLocation'])->middleware('throttle:community_interact')->name('viewer_location');
+});
+
+// Reels Khoảnh Khắc Cưới Mây Hẹn (/reels — Ảnh & Video cưới ngắn dưới 1 phút)
+// SEO Strict Policy: CHỈ URL gốc sạch /reels được index, follow; /reels/xem/* & /reels?... là noindex, follow; cá nhân/API là noindex, nofollow
+Route::prefix('reels')->name('reels.')->group(function () {
+    Route::get('/', [ReelController::class, 'index'])->middleware('throttle:public_browse')->name('index');
+    Route::get('/xem/{slug}', [ReelController::class, 'show'])->middleware('throttle:public_browse')->name('show');
+    Route::get('/feed', [ReelController::class, 'feed'])->middleware('throttle:public_search')->name('feed');
+    Route::get('/items/{uuid}/comments', [ReelController::class, 'listComments'])->middleware('throttle:public_browse')->name('comments.index');
+    Route::post('/items/{uuid}/view', [ReelController::class, 'recordView'])->middleware('throttle:community_interact')->name('view');
+    Route::post('/items/{uuid}/share', [ReelController::class, 'recordShare'])->middleware('throttle:community_interact')->name('share');
+
+    Route::middleware('auth')->group(function () {
+        Route::get('/cua-toi', [ReelController::class, 'myReels'])->name('my_reels');
+        Route::get('/da-luu', [ReelController::class, 'savedReels'])->name('saved_reels');
+        Route::post('/items', [ReelController::class, 'store'])->middleware('throttle:community_post_create')->name('store');
+        Route::delete('/items/{uuid}', [ReelController::class, 'destroy'])->middleware('throttle:community_interact')->name('destroy');
+        Route::post('/items/{uuid}/like', [ReelController::class, 'toggleLike'])->middleware('throttle:community_interact')->name('like');
+        Route::post('/items/{uuid}/save', [ReelController::class, 'toggleSave'])->middleware('throttle:community_interact')->name('save');
+        Route::post('/items/{uuid}/comments', [ReelController::class, 'storeComment'])->middleware('throttle:community_comment')->name('comments.store');
+        Route::delete('/comments/{commentId}', [ReelController::class, 'destroyComment'])->whereNumber('commentId')->middleware('throttle:community_interact')->name('comments.destroy');
+    });
 });
 
 // Cổng Quản Trị Đối Tác Studio B2B (Protected by partner middleware)

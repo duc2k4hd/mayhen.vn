@@ -99,6 +99,10 @@
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
                         <span>Tuyển / Cần gấp</span>
                     </button>
+                    <a href="{{ route('reels.index') }}" class="mayhen_community_rail_link">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="4"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+                        <span>Reels Khoảnh khắc cưới</span>
+                    </a>
                 </nav>
 
                 @auth

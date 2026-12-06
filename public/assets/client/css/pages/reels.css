@@ -1,0 +1,1282 @@
+/**
+ * MAYHEN.VN — REELS KHOẢNH KHẮC CƯỚI (/reels)
+ * Immersive Vertical Reels Experience (Facebook / Instagram Reels Aesthetic)
+ * Prefix bắt buộc: mayhen_reels_* — 100% Pure Vanilla CSS
+ */
+
+/* ============================================================
+   1. IMMERSIVE VIEWPORT SHELL (Desktop & Mobile Full-Height Snap)
+   ============================================================ */
+body.mayhen_reels_body_immersive {
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    background-color: #0E1117;
+}
+
+body.mayhen_reels_body_immersive .mayhen_community_main {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.mayhen_reels_app {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    height: calc(100vh - var(--cm-topbar-h, 56px));
+    height: calc(100dvh - var(--cm-topbar-h, 56px));
+    display: flex;
+    align-items: stretch;
+    background: #0E1117;
+    overflow: hidden;
+}
+
+/* ============================================================
+   2. LEFT FILTER SIDEBAR (Wide Desktop)
+   ============================================================ */
+.mayhen_reels_sidebar {
+    width: 264px;
+    flex-shrink: 0;
+    background: var(--cm-surface, #FFFFFF);
+    border-right: 1px solid var(--cm-border, #E4E6EB);
+    padding: 18px 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    z-index: 6;
+}
+
+.mayhen_reels_side_head {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.mayhen_reels_h1 {
+    margin: 0;
+    font-size: 1.24rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--cm-ink, #111827);
+    line-height: 1.25;
+}
+
+.mayhen_reels_side_sub {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--cm-muted, #65676B);
+    line-height: 1.45;
+}
+
+.mayhen_reels_create_cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    width: 100%;
+    height: 40px;
+    padding: 0 14px;
+    border-radius: 10px;
+    border: none;
+    background: var(--cm-accent, #9F1239);
+    color: #FFFFFF;
+    font-size: 0.86rem;
+    font-weight: 600;
+    font-family: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 140ms ease, transform 120ms ease;
+}
+
+.mayhen_reels_create_cta:hover {
+    background: var(--cm-accent-hover, #881337);
+}
+
+.mayhen_reels_create_cta:active {
+    transform: scale(0.985);
+}
+
+.mayhen_reels_side_group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.mayhen_reels_side_label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--cm-light, #8A8D91);
+}
+
+.mayhen_reels_type_pills {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.mayhen_reels_pill {
+    height: 33px;
+    padding: 0 6px;
+    border-radius: 8px;
+    border: 1px solid var(--cm-border, #E4E6EB);
+    background: var(--cm-surface-subtle, #F7F8FA);
+    color: var(--cm-ink-body, #374151);
+    font-size: 0.76rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: background-color 130ms ease, color 130ms ease, border-color 130ms ease;
+}
+
+.mayhen_reels_pill:hover {
+    background: var(--cm-surface-hover, #F2F4F7);
+    color: var(--cm-ink, #111827);
+}
+
+.mayhen_reels_pill.is-active {
+    background: var(--cm-accent-soft, #FFF1F2);
+    border-color: var(--cm-accent-border, #FECDD3);
+    color: var(--cm-accent, #9F1239);
+}
+
+.mayhen_reels_cat_list {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.mayhen_reels_cat_btn {
+    width: 100%;
+    text-align: left;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: var(--cm-ink-body, #374151);
+    font-size: 0.84rem;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background-color 120ms ease, color 120ms ease;
+}
+
+.mayhen_reels_cat_btn:hover {
+    background: var(--cm-surface-hover, #F2F4F7);
+    color: var(--cm-ink, #111827);
+}
+
+.mayhen_reels_cat_btn.is-active {
+    background: var(--cm-accent-soft, #FFF1F2);
+    color: var(--cm-accent, #9F1239);
+    font-weight: 600;
+}
+
+.mayhen_reels_side_links {
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid var(--cm-border, #E4E6EB);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.mayhen_reels_side_link {
+    display: flex;
+    align-items: center;
+    padding: 7px 10px;
+    border-radius: 8px;
+    color: var(--cm-muted, #65676B);
+    font-size: 0.82rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition: background-color 120ms ease, color 120ms ease;
+}
+
+.mayhen_reels_side_link:hover {
+    background: var(--cm-surface-hover, #F2F4F7);
+    color: var(--cm-ink, #111827);
+}
+
+/* ============================================================
+   3. CENTER VERTICAL SNAP-SCROLL STAGE
+   ============================================================ */
+.mayhen_reels_stage_col {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    background: radial-gradient(circle at 50% 35%, #1A1E28 0%, #0D1016 74%);
+    overflow: hidden;
+}
+
+/* Mobile & Tablet Quick Filter Pills (Hidden on Wide Desktop) */
+.mayhen_reels_mobile_top {
+    display: none;
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    z-index: 16;
+    pointer-events: none;
+}
+
+.mayhen_reels_mobile_pills {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    padding: 2px 2px 4px;
+    pointer-events: auto;
+}
+
+.mayhen_reels_mobile_pills::-webkit-scrollbar {
+    display: none;
+}
+
+.mayhen_reels_mpill {
+    flex-shrink: 0;
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    background: rgba(14, 17, 23, 0.56);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: rgba(255, 255, 255, 0.92);
+    font-size: 0.76rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 130ms ease, border-color 130ms ease;
+}
+
+.mayhen_reels_mpill.is-active {
+    background: #FFFFFF;
+    border-color: #FFFFFF;
+    color: #111827;
+}
+
+/* Vertical Snap Scroller */
+.mayhen_reels_scroller {
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scroll-snap-type: y mandatory;
+    scroll-behavior: smooth;
+    overscroll-behavior-y: contain;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.mayhen_reels_scroller::-webkit-scrollbar {
+    display: none;
+}
+
+.mayhen_reels_slide {
+    width: 100%;
+    height: 100%;
+    min-height: 100%;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px 76px 16px 24px;
+}
+
+.mayhen_reels_player_wrap {
+    position: relative;
+    height: 100%;
+    max-height: 820px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 14px;
+}
+
+/* ============================================================
+   4. 9:16 REEL VIEWPORT FRAME (VIDEO & PHOTO CAROUSEL)
+   ============================================================ */
+.mayhen_reels_frame {
+    position: relative;
+    height: 100%;
+    aspect-ratio: 9 / 16;
+    max-width: min(450px, calc(100vw - 120px));
+    border-radius: 16px;
+    background: #000000;
+    overflow: hidden;
+    box-shadow: 0 22px 60px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.mayhen_reels_video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    background: #000000;
+    cursor: pointer;
+}
+
+.mayhen_reels_play_flash {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.82);
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: rgba(14, 17, 23, 0.58);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 170ms ease, transform 170ms ease;
+    z-index: 6;
+}
+
+.mayhen_reels_play_flash svg {
+    margin-left: 4px;
+}
+
+.mayhen_reels_frame.is-paused .mayhen_reels_play_flash {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+}
+
+.mayhen_reels_progress_track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+    background: rgba(255, 255, 255, 0.24);
+    z-index: 11;
+    pointer-events: none;
+}
+
+.mayhen_reels_progress_fill {
+    height: 100%;
+    width: 0%;
+    background: #FFFFFF;
+    transition: width 120ms linear;
+}
+
+/* Photo Carousel inside 9:16 Frame */
+.mayhen_reels_carousel {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #05070A;
+}
+
+.mayhen_reels_carousel_track {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+}
+
+.mayhen_reels_carousel_item {
+    flex: 0 0 100%;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #07090D;
+}
+
+.mayhen_reels_carousel_item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    pointer-events: none;
+}
+
+.mayhen_reels_cnav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 9;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(14, 17, 23, 0.52);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #FFFFFF;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 140ms ease, transform 120ms ease;
+}
+
+.mayhen_reels_cnav:hover {
+    background: rgba(14, 17, 23, 0.78);
+}
+
+.mayhen_reels_cnav_prev {
+    left: 10px;
+}
+
+.mayhen_reels_cnav_next {
+    right: 10px;
+}
+
+.mayhen_reels_cdots {
+    position: absolute;
+    left: 50%;
+    bottom: 12px;
+    transform: translateX(-50%);
+    z-index: 10;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.36);
+    pointer-events: none;
+}
+
+.mayhen_reels_cdot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.45);
+    transition: width 180ms ease, background-color 180ms ease;
+}
+
+.mayhen_reels_cdot.is-active {
+    width: 16px;
+    border-radius: 999px;
+    background: #FFFFFF;
+}
+
+/* Top Badges & Mute Control */
+.mayhen_reels_top_badges {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: 9;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    pointer-events: none;
+}
+
+.mayhen_reels_cat_badge,
+.mayhen_reels_dur_badge {
+    display: inline-flex;
+    align-items: center;
+    height: 24px;
+    padding: 0 9px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #FFFFFF;
+    background: rgba(14, 17, 23, 0.56);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.mayhen_reels_mute_btn {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 10;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(14, 17, 23, 0.56);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #FFFFFF;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 140ms ease;
+}
+
+.mayhen_reels_mute_btn:hover {
+    background: rgba(14, 17, 23, 0.8);
+}
+
+/* Bottom Gradient Scrim + Author / Title / Caption */
+.mayhen_reels_overlay {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 8;
+    padding: 58px 16px 26px;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.42) 38%, rgba(0, 0, 0, 0.84) 100%);
+    color: #FFFFFF;
+    pointer-events: none;
+}
+
+.mayhen_reels_overlay a,
+.mayhen_reels_overlay button,
+.mayhen_reels_caption {
+    pointer-events: auto;
+}
+
+.mayhen_reels_author_row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.mayhen_reels_avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #1F2937;
+    color: #FFFFFF;
+    font-size: 0.86rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+    border: 1.5px solid rgba(255, 255, 255, 0.65);
+}
+
+.mayhen_reels_avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.mayhen_reels_author_meta {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.mayhen_reels_author_line {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+}
+
+.mayhen_reels_author_name {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #FFFFFF;
+    text-decoration: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+
+.mayhen_reels_author_name:hover {
+    text-decoration: underline;
+}
+
+.mayhen_reels_verified {
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: var(--cm-accent, #9F1239);
+    color: #FFFFFF;
+    font-size: 0.62rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.mayhen_reels_submeta {
+    font-size: 0.74rem;
+    color: rgba(255, 255, 255, 0.78);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
+.mayhen_reels_title {
+    margin: 0 0 4px;
+    font-size: 0.94rem;
+    font-weight: 700;
+    line-height: 1.35;
+    color: #FFFFFF;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.mayhen_reels_caption {
+    margin: 0;
+    font-size: 0.81rem;
+    line-height: 1.42;
+    color: rgba(255, 255, 255, 0.88);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    cursor: pointer;
+}
+
+.mayhen_reels_caption.is-expanded {
+    display: block;
+    -webkit-line-clamp: unset;
+    max-height: 130px;
+    overflow-y: auto;
+}
+
+/* ============================================================
+   5. RIGHT-SIDE FACEBOOK REELS FLOATING ACTION RAIL
+   ============================================================ */
+.mayhen_reels_actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    padding-bottom: 12px;
+    flex-shrink: 0;
+    z-index: 12;
+}
+
+.mayhen_reels_act_btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    border: none;
+    background: transparent;
+    padding: 0;
+    color: #FFFFFF;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.mayhen_reels_act_circle {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #FFFFFF;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 140ms ease, transform 120ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.mayhen_reels_act_btn:hover .mayhen_reels_act_circle {
+    background: rgba(255, 255, 255, 0.24);
+    transform: translateY(-1px);
+}
+
+.mayhen_reels_act_btn:active .mayhen_reels_act_circle {
+    transform: scale(0.92);
+}
+
+.mayhen_reels_act_btn.is-liked .mayhen_reels_act_circle {
+    background: rgba(225, 29, 72, 0.24);
+    border-color: rgba(244, 63, 94, 0.6);
+    color: #FB7185;
+}
+
+.mayhen_reels_act_btn.is-saved .mayhen_reels_act_circle {
+    background: rgba(255, 255, 255, 0.94);
+    border-color: #FFFFFF;
+    color: var(--cm-accent, #9F1239);
+}
+
+.mayhen_reels_act_danger:hover .mayhen_reels_act_circle {
+    background: rgba(220, 38, 38, 0.34);
+    border-color: rgba(248, 113, 113, 0.6);
+    color: #FCA5A5;
+}
+
+.mayhen_reels_act_count {
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.92);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+    line-height: 1.2;
+}
+
+/* Desktop Floating Up/Down Stepper */
+.mayhen_reels_nav_arrows {
+    position: absolute;
+    right: 22px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 12;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.mayhen_reels_nav_btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #FFFFFF;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 140ms ease, transform 120ms ease;
+}
+
+.mayhen_reels_nav_btn:hover {
+    background: rgba(255, 255, 255, 0.24);
+}
+
+.mayhen_reels_nav_btn:active {
+    transform: scale(0.94);
+}
+
+/* Empty Stage State */
+.mayhen_reels_empty {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 32px 20px;
+    color: #FFFFFF;
+    gap: 10px;
+}
+
+.mayhen_reels_empty h2 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+}
+
+.mayhen_reels_empty p {
+    margin: 0 0 8px;
+    max-width: 380px;
+    font-size: 0.86rem;
+    color: rgba(255, 255, 255, 0.72);
+}
+
+/* ============================================================
+   6. SLIDE-OUT COMMENTS DRAWER (Side Panel on Desktop / Sheet on Mobile)
+   ============================================================ */
+.mayhen_reels_comments_drawer {
+    width: 360px;
+    flex-shrink: 0;
+    background: var(--cm-surface, #FFFFFF);
+    border-left: 1px solid var(--cm-border, #E4E6EB);
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    z-index: 24;
+    box-shadow: -8px 0 28px rgba(0, 0, 0, 0.18);
+}
+
+.mayhen_reels_comments_drawer[hidden] {
+    display: none !important;
+}
+
+.mayhen_reels_drawer_head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--cm-border, #E4E6EB);
+    flex-shrink: 0;
+}
+
+.mayhen_reels_drawer_head h3 {
+    margin: 0;
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: var(--cm-ink, #111827);
+}
+
+.mayhen_reels_drawer_head span {
+    display: block;
+    font-size: 0.76rem;
+    color: var(--cm-muted, #65676B);
+    max-width: 265px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mayhen_reels_drawer_list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.mayhen_reels_cmt_empty {
+    margin: auto 0;
+    text-align: center;
+    font-size: 0.84rem;
+    color: var(--cm-muted, #65676B);
+    padding: 28px 12px;
+}
+
+.mayhen_reels_cmt_item {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+}
+
+.mayhen_reels_cmt_ava {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: #1F2937;
+    color: #FFFFFF;
+    font-size: 0.78rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.mayhen_reels_cmt_ava img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.mayhen_reels_cmt_body_col {
+    flex: 1;
+    min-width: 0;
+}
+
+.mayhen_reels_cmt_bubble {
+    background: var(--cm-surface-subtle, #F7F8FA);
+    border: 1px solid var(--cm-border, #E4E6EB);
+    border-radius: 12px;
+    padding: 8px 11px;
+}
+
+.mayhen_reels_cmt_top {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 2px;
+}
+
+.mayhen_reels_cmt_name {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--cm-ink, #111827);
+}
+
+.mayhen_reels_cmt_tag {
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 0.66rem;
+    font-weight: 600;
+    background: var(--cm-accent-soft, #FFF1F2);
+    color: var(--cm-accent, #9F1239);
+}
+
+.mayhen_reels_cmt_text {
+    margin: 0;
+    font-size: 0.83rem;
+    line-height: 1.45;
+    color: var(--cm-ink-body, #374151);
+    word-break: break-word;
+}
+
+.mayhen_reels_cmt_meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 4px;
+    padding-left: 4px;
+    font-size: 0.72rem;
+    color: var(--cm-muted, #65676B);
+}
+
+.mayhen_reels_cmt_del {
+    border: none;
+    background: transparent;
+    padding: 0;
+    color: var(--cm-danger, #DC2626);
+    font-size: 0.72rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.mayhen_reels_cmt_del:hover {
+    text-decoration: underline;
+}
+
+.mayhen_reels_drawer_form {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 14px;
+    border-top: 1px solid var(--cm-border, #E4E6EB);
+    background: var(--cm-surface, #FFFFFF);
+    flex-shrink: 0;
+}
+
+.mayhen_reels_drawer_login {
+    padding: 14px 16px;
+    border-top: 1px solid var(--cm-border, #E4E6EB);
+    font-size: 0.82rem;
+    color: var(--cm-muted, #65676B);
+    text-align: center;
+}
+
+.mayhen_reels_drawer_login a {
+    color: var(--cm-accent, #9F1239);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+/* ============================================================
+   7. UPLOAD REEL MODAL BUILDER (9:16 Live Preview + Fields)
+   ============================================================ */
+.mayhen_reels_upload_form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.mayhen_reels_upgrade_hint {
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--cm-accent-soft, #FFF1F2);
+    border: 1px solid var(--cm-accent-border, #FECDD3);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.mayhen_reels_upgrade_hint[hidden] {
+    display: none !important;
+}
+
+.mayhen_reels_upgrade_hint p {
+    margin: 0;
+    font-size: 0.84rem;
+    line-height: 1.5;
+    color: var(--cm-ink-body, #374151);
+}
+
+.mayhen_reels_upgrade_links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.mayhen_reels_builder_grid {
+    display: grid;
+    grid-template-columns: 186px minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+}
+
+.mayhen_reels_preview_box {
+    position: relative;
+    width: 186px;
+    aspect-ratio: 9 / 16;
+    border-radius: 14px;
+    background: #111318;
+    border: 1px solid var(--cm-border, #E4E6EB);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mayhen_reels_preview_video,
+.mayhen_reels_preview_img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.mayhen_reels_preview_video[hidden],
+.mayhen_reels_preview_img[hidden],
+.mayhen_reels_preview_empty[hidden],
+.mayhen_reels_preview_badge[hidden] {
+    display: none !important;
+}
+
+.mayhen_reels_preview_empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    color: rgba(255, 255, 255, 0.65);
+    font-size: 0.78rem;
+    font-weight: 500;
+    text-align: center;
+    padding: 16px;
+}
+
+.mayhen_reels_preview_badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(14, 17, 23, 0.74);
+    color: #FFFFFF;
+    font-size: 0.7rem;
+    font-weight: 600;
+}
+
+.mayhen_reels_builder_fields {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    min-width: 0;
+}
+
+.mayhen_reels_builder_fields [hidden] {
+    display: none !important;
+}
+
+/* ============================================================
+   8. MY REELS & SAVED REELS MANAGE GRID (/reels/cua-toi, /reels/da-luu)
+   ============================================================ */
+.mayhen_reels_manage_grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+    gap: 14px;
+    margin-top: 16px;
+}
+
+.mayhen_reels_grid_card {
+    position: relative;
+    display: block;
+    aspect-ratio: 9 / 16;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #111318;
+    text-decoration: none;
+    color: #FFFFFF;
+    box-shadow: var(--cm-shadow, 0 1px 2px rgba(16, 24, 40, 0.06));
+    transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.mayhen_reels_grid_card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--cm-shadow-md, 0 8px 24px rgba(16, 24, 40, 0.14));
+}
+
+.mayhen_reels_grid_card img,
+.mayhen_reels_grid_card video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.mayhen_reels_grid_scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.15) 0%, rgba(0, 0, 0, 0) 45%, rgba(0, 0, 0, 0.82) 100%);
+    pointer-events: none;
+}
+
+.mayhen_reels_grid_badge {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(14, 17, 23, 0.64);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    color: #FFFFFF;
+    font-size: 0.7rem;
+    font-weight: 600;
+}
+
+.mayhen_reels_grid_info {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.mayhen_reels_grid_info strong {
+    font-size: 0.84rem;
+    font-weight: 700;
+    line-height: 1.32;
+    color: #FFFFFF;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.mayhen_reels_grid_info span {
+    font-size: 0.72rem;
+    color: rgba(255, 255, 255, 0.8);
+}
+
+/* ============================================================
+   9. RESPONSIVE — TABLET & EDGE-TO-EDGE MOBILE REELS
+   ============================================================ */
+@media (max-width: 1080px) {
+    .mayhen_reels_sidebar {
+        display: none;
+    }
+
+    .mayhen_reels_mobile_top {
+        display: block;
+    }
+
+    .mayhen_reels_slide {
+        padding: 52px 68px 16px 16px;
+    }
+}
+
+@media (max-width: 767px) {
+    .mayhen_reels_nav_arrows {
+        display: none;
+    }
+
+    .mayhen_reels_slide {
+        padding: 0;
+    }
+
+    .mayhen_reels_player_wrap {
+        width: 100%;
+        height: 100%;
+        max-height: none;
+        gap: 0;
+    }
+
+    .mayhen_reels_frame {
+        width: 100%;
+        height: 100%;
+        max-width: none;
+        aspect-ratio: auto;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    .mayhen_reels_top_badges {
+        top: 52px;
+        left: 12px;
+    }
+
+    .mayhen_reels_mute_btn {
+        top: 52px;
+        right: 12px;
+    }
+
+    .mayhen_reels_actions {
+        position: absolute;
+        right: 10px;
+        bottom: 92px;
+        gap: 13px;
+        padding-bottom: 0;
+    }
+
+    .mayhen_reels_act_circle {
+        width: 42px;
+        height: 42px;
+        background: rgba(14, 17, 23, 0.46);
+    }
+
+    .mayhen_reels_overlay {
+        padding: 56px 70px calc(22px + env(safe-area-inset-bottom, 0px)) 14px;
+    }
+
+    .mayhen_reels_cdots {
+        bottom: 8px;
+    }
+
+    /* Mobile Slide-Up Comments Bottom Sheet */
+    .mayhen_reels_comments_drawer {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        height: 74dvh;
+        max-height: 74dvh;
+        border-left: none;
+        border-top: 1px solid var(--cm-border, #E4E6EB);
+        border-radius: 18px 18px 0 0;
+        z-index: 240;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+        box-shadow: 0 -10px 34px rgba(0, 0, 0, 0.28);
+    }
+
+    .mayhen_reels_builder_grid {
+        grid-template-columns: 1fr;
+    }
+
+    .mayhen_reels_preview_box {
+        width: 146px;
+        margin: 0 auto;
+    }
+
+    .mayhen_reels_manage_grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+}

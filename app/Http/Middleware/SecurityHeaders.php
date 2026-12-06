@@ -29,8 +29,8 @@ class SecurityHeaders
             $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
         }
 
-        // 5. Cấp quyền camera (máy quét QR); chỉ mở quyền định vị geolocation=(self) riêng cho phân hệ Cộng Đồng (/community)
-        $permissionsPolicy = $request->is('community', 'community/*')
+        // 5. Cấp quyền camera (máy quét QR); mở quyền định vị geolocation=(self) riêng cho Cộng Đồng & Reels
+        $permissionsPolicy = $request->is('community', 'community/*', 'reels', 'reels/*')
             ? 'camera=(self), microphone=(), geolocation=(self)'
             : 'camera=(self), microphone=(), geolocation=()';
         $response->headers->set('Permissions-Policy', $permissionsPolicy);

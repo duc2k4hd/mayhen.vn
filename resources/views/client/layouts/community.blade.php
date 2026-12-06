@@ -25,6 +25,8 @@
     $navInitial = mb_strtoupper(mb_substr(trim($navUserName), 0, 1, 'UTF-8'), 'UTF-8') ?: 'T';
     $navSort = $filters['sort'] ?? 'smart';
     $isHomeFeed = request()->routeIs('community.index');
+    $isReelsRoute = request()->routeIs('reels.*');
+    $isReelsFeed = request()->routeIs('reels.index', 'reels.show');
     $navLocationLabel = $feed['active_location']['province_name'] ?? ($locationState['province_name'] ?? 'Toàn quốc');
 
     $rawFavicon = trim((string) \App\Models\PlatformSetting::getValue(\App\Models\PlatformSetting::GROUP_BRAND_SEO, 'brand_favicon', '/storage/images/client/business/mayhen-favicon.png'));
@@ -79,13 +81,13 @@
     @stack('styles')
     @stack('structured_data')
 </head>
-<body class="mayhen_community_body">
+<body class="mayhen_community_body {{ $isReelsFeed ? 'mayhen_reels_body_immersive' : '' }}">
     {{-- Dedicated Clean Facebook-Style App Bar (Độc lập hoàn toàn với layout web chính) --}}
     <header class="mayhen_community_topbar" role="banner">
         <div class="mayhen_community_topbar_inner">
             {{-- Left: Brand + Quick Search --}}
             <div class="mayhen_community_topbar_left">
-                <a href="{{ route('community.index') }}" class="mayhen_community_brand" aria-label="Cộng Đồng {{ $brandName }}">
+                <a href="{{ $isReelsRoute ? route('reels.index') : route('community.index') }}" class="mayhen_community_brand" aria-label="{{ $isReelsRoute ? 'Reels' : 'Cộng Đồng' }} {{ $brandName }}">
                     @if ($brandFaviconUrl)
                         <span class="mayhen_community_brand_mark mayhen_community_brand_mark_img" data-brand-mark>
                             <img src="{{ $brandFaviconUrl }}" alt="{{ $brandName }}" width="34" height="34" data-brand-favicon>
@@ -94,7 +96,7 @@
                         <span class="mayhen_community_brand_mark" aria-hidden="true">M</span>
                     @endif
                     <span class="mayhen_community_brand_text">
-                        <strong>Cộng Đồng</strong>
+                        <strong>{{ $isReelsRoute ? 'Reels' : 'Cộng Đồng' }}</strong>
                         <small>{{ $brandName }}</small>
                     </span>
                 </a>
@@ -119,22 +121,26 @@
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5z"/><polyline points="9 21 9 13 15 13 15 21"/></svg>
                         <span>Bảng tin</span>
                     </button>
+                    <a href="{{ route('reels.index') }}" class="mayhen_community_tab" title="Reels Khoảnh khắc cưới">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="4"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+                        <span>Reels</span>
+                    </a>
                     <button type="button" class="mayhen_community_tab {{ $navSort === 'nearby' ? 'is-active' : '' }}" data-action="filter-sort" data-sort="nearby" title="Gần khu vực của bạn">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
                         <span>Gần bạn</span>
-                    </button>
-                    <button type="button" class="mayhen_community_tab {{ $navSort === 'featured' ? 'is-active' : '' }}" data-action="filter-sort" data-sort="featured" title="Tin nổi bật">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                        <span>Nổi bật</span>
                     </button>
                 @else
                     <a href="{{ route('community.index') }}" class="mayhen_community_tab">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5z"/><polyline points="9 21 9 13 15 13 15 21"/></svg>
                         <span>Bảng tin</span>
                     </a>
+                    <a href="{{ route('reels.index') }}" class="mayhen_community_tab {{ $isReelsRoute ? 'is-active' : '' }}">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="4"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+                        <span>Reels</span>
+                    </a>
                 @endif
                 @auth
-                    <a href="{{ route('community.saved_posts') }}" class="mayhen_community_tab {{ request()->routeIs('community.saved_posts') ? 'is-active' : '' }}">
+                    <a href="{{ $isReelsRoute ? route('reels.saved_reels') : route('community.saved_posts') }}" class="mayhen_community_tab {{ request()->routeIs('community.saved_posts', 'reels.saved_reels') ? 'is-active' : '' }}">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
                         <span>Đã lưu</span>
                     </a>
@@ -159,11 +165,18 @@
                 @endif
 
                 @auth
-                    @if ($isHomeFeed)
+                    @if ($isReelsFeed)
+                        <button type="button" class="mayhen_community_primary_btn mayhen_community_btn_sm mayhen_community_top_create_btn" data-action="open-reel-composer">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                            <span>Đăng Reel</span>
+                        </button>
+                    @elseif ($isHomeFeed)
                         <button type="button" class="mayhen_community_primary_btn mayhen_community_btn_sm mayhen_community_top_create_btn" data-action="open-sheet" data-sheet="composer">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                             <span>Đăng bài</span>
                         </button>
+                    @elseif ($isReelsRoute)
+                        <a href="{{ route('reels.index') }}" class="mayhen_community_primary_btn mayhen_community_btn_sm mayhen_community_top_create_btn">Xem Reels</a>
                     @else
                         <a href="{{ route('community.index') }}" class="mayhen_community_primary_btn mayhen_community_btn_sm mayhen_community_top_create_btn">Đăng bài</a>
                     @endif
@@ -184,7 +197,9 @@
                                 <span>{{ $navUser->email ?? '' }}</span>
                             </div>
                             <a href="{{ route('community.my_posts') }}" class="mayhen_community_dropdown_item">Tin đăng của tôi</a>
+                            <a href="{{ route('reels.my_reels') }}" class="mayhen_community_dropdown_item">Reels của tôi</a>
                             <a href="{{ route('community.saved_posts') }}" class="mayhen_community_dropdown_item">Bài viết đã lưu</a>
+                            <a href="{{ route('reels.saved_reels') }}" class="mayhen_community_dropdown_item">Reels đã lưu</a>
                             <a href="{{ route('community.partner_plans') }}" class="mayhen_community_dropdown_item">Gói Đối tác &amp; Gia hạn</a>
                             <a href="{{ route('community.settings') }}" class="mayhen_community_dropdown_item">Cài đặt vị trí &amp; Hồ sơ</a>
                             <a href="{{ route('home') }}" class="mayhen_community_dropdown_item">Về trang chủ {{ $brandName }}</a>

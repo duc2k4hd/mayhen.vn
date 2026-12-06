@@ -45,6 +45,11 @@ Disallow: /community/thanh-toan/
 Disallow: /community/feed
 Disallow: /community/posts
 Disallow: /community/payment/
+Disallow: /reels/cua-toi
+Disallow: /reels/da-luu
+Disallow: /reels/feed
+Disallow: /reels/items/
+Disallow: /reels/comments/
 Disallow: /*?*q=
 
 Sitemap: https://mayhen.vn/sitemap.xml

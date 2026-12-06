@@ -98,12 +98,18 @@
         'community/comments*',
         'community/viewer-location*',
         'community/payment*',
+        'reels/cua-toi*',
+        'reels/da-luu*',
+        'reels/feed*',
+        'reels/items*',
+        'reels/comments*',
         'api*'
     );
 
-    // Nhóm 2 (noindex, follow): Trang con ngày/năm lịch âm, trang con /community/* & trang có tham số lọc nội bộ (cho bot đi qua link nhưng dồn SEO về trang chính)
+    // Nhóm 2 (noindex, follow): Trang con ngày/năm lịch âm, trang con /community/*, /reels/* & trang có tham số lọc nội bộ (cho bot đi qua link nhưng dồn SEO về trang chính)
     $isNoIndexFollowRoute = (request()->is('lich-am/*') && ! request()->is('lich-am/lich-cua-toi*'))
-        || request()->is('community/*');
+        || request()->is('community/*')
+        || request()->is('reels/*');
 @endphp
 @if ($explicitRobots !== '')
     <meta name="robots" content="{{ $explicitRobots }}">
