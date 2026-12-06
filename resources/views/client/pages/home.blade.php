@@ -162,13 +162,8 @@
 @endpush
 
 @push('styles')
-    <style id="mayhen-home-critical-css">{!! inline_core_css(['assets/client/css/pages/home-critical.css']) !!}</style>
-    <link rel="stylesheet" href="{{ asset_v('assets/client/css/pages/home.css') }}" media="print" onload="this.media='all'">
-    <link rel="stylesheet" href="{{ asset_v('assets/client/css/pages/templates.css') }}" media="print" onload="this.media='all'">
-    <noscript>
-        <link rel="stylesheet" href="{{ asset_v('assets/client/css/pages/home.css') }}">
-        <link rel="stylesheet" href="{{ asset_v('assets/client/css/pages/templates.css') }}">
-    </noscript>
+    <link rel="stylesheet" href="{{ asset_v('assets/client/css/pages/home.css') }}">
+    <link rel="stylesheet" href="{{ asset_v('assets/client/css/pages/templates.css') }}">
 @endpush
 
 @section('content')
@@ -659,7 +654,7 @@
             </div>
 
             <!-- 3D Coverflow Stage -->
-            <div class="mayhen_home_showcase_stage" data-mayhen-showcase="true">
+            <div class="mayhen_home_showcase_stage is-hydrating" data-mayhen-showcase="true">
                 <!-- Navigation Buttons -->
                 <button type="button" class="mayhen_home_showcase_nav_btn mayhen_home_showcase_nav_prev" aria-label="Mẫu thiệp trước đó" data-mayhen-showcase-prev>
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -675,9 +670,20 @@
                 <!-- Viewport & 3D Track -->
                 <div class="mayhen_home_showcase_viewport" role="region" aria-roledescription="carousel" aria-label="Bộ sưu tập thiệp cưới 3D">
                     <div class="mayhen_home_showcase_track" data-mayhen-showcase-track>
+                        @php
+                            $totalFeatured = count($featuredTemplates);
+                        @endphp
                         @foreach ($featuredTemplates as $index => $tpl)
+                            @php
+                                $initDiff = $index;
+                                if ($initDiff > $totalFeatured / 2) {
+                                    $initDiff -= $totalFeatured;
+                                }
+                                $initDiffClamped = max(-5, min(5, (int) $initDiff));
+                            @endphp
                             <div class="mayhen_home_showcase_card {{ $index === 0 ? 'is-active' : '' }}"
                                 data-index="{{ $index }}"
+                                data-init-diff="{{ $initDiffClamped }}"
                                 data-category-slug="{{ $tpl['category'] }}"
                                 data-slug="{{ $tpl['slug'] }}"
                                 data-name="{{ $tpl['name'] }}"
@@ -705,21 +711,24 @@
                                         <span class="mayhen_home_showcase_card_badge">{{ $tpl['badge'] }}</span>
                                     </div>
 
-                                    <!-- Card Media: Hiển thị tức thì ảnh thumbnail nhẹ, tự nâng cấp sang full-page preview khi cuộn tới showcase hoặc rê chuột -->
+                                    <!-- Card Media: 3 thẻ hiển thị trực diện (giữa + 2 bên) giữ nguyên full_page_preview để không bao giờ nháy/giật khi đổi ảnh; chỉ hoãn ảnh sâu phía sau; luôn loading="lazy" fetchpriority="low" để không tranh LCP Hero -->
                                     @php
+                                        $isInitiallyVisibleCard = ($index === 0 || $index === 1 || $index === $totalFeatured - 1);
                                         $fullPageImg = $tpl['full_page_preview'] ?? $tpl['image'];
                                         $thumbImg = ! empty($tpl['image']) ? $tpl['image'] : $fullPageImg;
-                                        $needsFullUpgrade = ! empty($fullPageImg) && $fullPageImg !== $thumbImg;
+                                        $renderSrc = $isInitiallyVisibleCard ? $fullPageImg : $thumbImg;
+                                        $needsFullUpgrade = ! $isInitiallyVisibleCard && ! empty($fullPageImg) && $fullPageImg !== $thumbImg;
+                                        $initialPanY = ($tpl['slug'] === 'luu-but-ngay-chung-doi') ? '-9370px' : '-400px';
                                         $initialPanDur = ($tpl['slug'] === 'luu-but-ngay-chung-doi') ? '55s' : '18s';
                                     @endphp
                                     <div class="mayhen_home_showcase_card_media">
-                                        <div class="mayhen_home_showcase_pan_wrap hover-pan" data-mayhen-pan-wrap style="--pan-y: 0px; --pan-dur: {{ $initialPanDur }};">
-                                            @if (!empty($thumbImg))
-                                                <img src="{{ $thumbImg }}"
+                                        <div class="mayhen_home_showcase_pan_wrap hover-pan" data-mayhen-pan-wrap style="--pan-y: {{ $initialPanY }}; --pan-dur: {{ $initialPanDur }};">
+                                            @if (!empty($renderSrc))
+                                                <img src="{{ $renderSrc }}"
                                                      @if($needsFullUpgrade) data-full-src="{{ $fullPageImg }}" @endif
                                                      alt="{{ $tpl['name'] }}"
                                                      class="mayhen_home_showcase_pan_img"
-                                                     style="--pan-y: 0px; --pan-dur: {{ $initialPanDur }};"
+                                                     style="--pan-y: {{ $initialPanY }}; --pan-dur: {{ $initialPanDur }};"
                                                      width="334"
                                                      height="500"
                                                      loading="lazy"
@@ -815,8 +824,7 @@
                     @foreach (($gridTemplates ?? $galleryTemplates) as $tpl)
                         @php
                             $fullPageImg = $tpl->full_page_preview ?? $tpl->thumbnail_url;
-                            $thumbImg = ! empty($tpl->thumbnail_url) ? $tpl->thumbnail_url : $fullPageImg;
-                            $needsFullUpgrade = ! empty($fullPageImg) && $fullPageImg !== $thumbImg;
+                            $initialPanY = ($tpl->slug === 'luu-but-ngay-chung-doi') ? '-9370px' : '-500px';
                             $initialPanDur = ($tpl->slug === 'luu-but-ngay-chung-doi') ? '55s' : '18s';
                         @endphp
                         <article class="mayhen_home_template_card"
@@ -831,9 +839,8 @@
                                  title="Bấm để xem thử trực tiếp mẫu thiệp {{ $tpl->name }}">
                                 <div class="mayhen_home_showcase_pan_wrap hover-pan"
                                      data-mayhen-pan-wrap
-                                     style="--pan-y: 0px; --pan-dur: {{ $initialPanDur }};">
-                                    <img src="{{ $thumbImg }}"
-                                         @if($needsFullUpgrade) data-full-src="{{ $fullPageImg }}" @endif
+                                     style="--pan-y: {{ $initialPanY }}; --pan-dur: {{ $initialPanDur }};">
+                                    <img src="{{ $fullPageImg }}"
                                          alt="Mẫu thiệp cưới đẹp {{ $tpl->name }}"
                                          class="mayhen_home_showcase_pan_img"
                                          width="334"

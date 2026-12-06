@@ -193,7 +193,6 @@ if (! function_exists('client_chrome_etag_salt')) {
             resource_path('views/client/components/footer.blade.php'),
             resource_path('views/client/components/bottom-nav.blade.php'),
             resource_path('views/client/components/cookie-consent-banner.blade.php'),
-            public_path('assets/client/css/pages/home-critical.css'),
         ];
 
         $max = 0;

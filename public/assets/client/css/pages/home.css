@@ -2063,6 +2063,90 @@
 }
 
 /* 3D Individual Invitation Card */
+/* Dàn sẵn đúng vị trí 3D Coverflow ngay từ khung hình HTML/CSS đầu tiên (trước cả khi JS chạy — 0px nhảy/giật khi F5) */
+.mayhen_home_showcase_stage.is-hydrating .mayhen_home_showcase_card {
+    transition: none !important;
+}
+.mayhen_home_showcase_stage.is-hydrating .mayhen_home_showcase_card[data-init-diff="0"] {
+    transform: translateX(0%) translateZ(0px) rotateY(0deg) scale(1.18);
+    opacity: 1;
+    z-index: 100;
+}
+.mayhen_home_showcase_stage.is-hydrating .mayhen_home_showcase_card[data-init-diff="1"] {
+    transform: translateX(74%) translateZ(-90px) rotateY(34deg) scale(0.82);
+    opacity: 0.82;
+    z-index: 99;
+}
+.mayhen_home_showcase_stage.is-hydrating .mayhen_home_showcase_card[data-init-diff="-1"] {
+    transform: translateX(-74%) translateZ(-90px) rotateY(-34deg) scale(0.82);
+    opacity: 0.82;
+    z-index: 99;
+}
+.mayhen_home_showcase_stage.is-hydrating .mayhen_home_showcase_card[data-init-diff="2"] {
+    transform: translateX(138%) translateZ(-200px) rotateY(44deg) scale(0.7);
+    opacity: 0.6;
+    z-index: 98;
+}
+.mayhen_home_showcase_stage.is-hydrating .mayhen_home_showcase_card[data-init-diff="-2"] {
+    transform: translateX(-138%) translateZ(-200px) rotateY(-44deg) scale(0.7);
+    opacity: 0.6;
+    z-index: 98;
+}
+.mayhen_home_showcase_stage.is-hydrating .mayhen_home_showcase_card[data-init-diff="3"] {
+    transform: translateX(194%) translateZ(-295px) rotateY(50deg) scale(0.6);
+    opacity: 0.42;
+    z-index: 97;
+}
+.mayhen_home_showcase_stage.is-hydrating .mayhen_home_showcase_card[data-init-diff="-3"] {
+    transform: translateX(-194%) translateZ(-295px) rotateY(-50deg) scale(0.6);
+    opacity: 0.42;
+    z-index: 97;
+}
+.mayhen_home_showcase_stage.is-hydrating .mayhen_home_showcase_card[data-init-diff="4"] {
+    transform: translateX(244%) translateZ(-380px) rotateY(54deg) scale(0.52);
+    opacity: 0.3;
+    z-index: 96;
+}
+.mayhen_home_showcase_stage.is-hydrating .mayhen_home_showcase_card[data-init-diff="-4"],
+.mayhen_home_showcase_stage.is-hydrating .mayhen_home_showcase_card[data-init-diff="5"],
+.mayhen_home_showcase_stage.is-hydrating .mayhen_home_showcase_card[data-init-diff="-5"] {
+    transform: translateX(-244%) translateZ(-380px) rotateY(-54deg) scale(0.52);
+    opacity: 0.3;
+    z-index: 96;
+}
+@media (max-width: 768px) {
+    .mayhen_home_showcase_stage.is-hydrating .mayhen_home_showcase_card[data-init-diff="1"] {
+        transform: translateX(70%) translateZ(-90px) rotateY(34deg) scale(0.82);
+    }
+    .mayhen_home_showcase_stage.is-hydrating .mayhen_home_showcase_card[data-init-diff="-1"] {
+        transform: translateX(-70%) translateZ(-90px) rotateY(-34deg) scale(0.82);
+    }
+}
+@media (max-width: 480px) {
+    .mayhen_home_showcase_stage.is-hydrating .mayhen_home_showcase_card[data-init-diff="0"] {
+        transform: translateX(0%) translateZ(0px) rotateY(0deg) scale(1);
+    }
+    .mayhen_home_showcase_stage.is-hydrating .mayhen_home_showcase_card[data-init-diff="1"] {
+        transform: translateX(78%) translateZ(-85px) rotateY(22deg) scale(0.76);
+        opacity: 0.35;
+    }
+    .mayhen_home_showcase_stage.is-hydrating .mayhen_home_showcase_card[data-init-diff="-1"] {
+        transform: translateX(-78%) translateZ(-85px) rotateY(-22deg) scale(0.76);
+        opacity: 0.35;
+    }
+    .mayhen_home_showcase_stage.is-hydrating .mayhen_home_showcase_card[data-init-diff="2"],
+    .mayhen_home_showcase_stage.is-hydrating .mayhen_home_showcase_card[data-init-diff="-2"],
+    .mayhen_home_showcase_stage.is-hydrating .mayhen_home_showcase_card[data-init-diff="3"],
+    .mayhen_home_showcase_stage.is-hydrating .mayhen_home_showcase_card[data-init-diff="-3"],
+    .mayhen_home_showcase_stage.is-hydrating .mayhen_home_showcase_card[data-init-diff="4"],
+    .mayhen_home_showcase_stage.is-hydrating .mayhen_home_showcase_card[data-init-diff="-4"],
+    .mayhen_home_showcase_stage.is-hydrating .mayhen_home_showcase_card[data-init-diff="5"],
+    .mayhen_home_showcase_stage.is-hydrating .mayhen_home_showcase_card[data-init-diff="-5"] {
+        opacity: 0;
+        pointer-events: none;
+    }
+}
+
 .mayhen_home_showcase_card {
     position: absolute;
     width: clamp(165px, 30vw, 240px);
@@ -2215,8 +2299,6 @@
     width: 100%;
     height: auto;
     min-height: 100%;
-    object-fit: cover;
-    object-position: top center;
     display: block;
     user-select: none;
     -webkit-user-drag: none;
@@ -2232,9 +2314,9 @@
     transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
 
-/* 2. Khi mẫu được làm mẫu chính ở giữa (is-active): TỰ ĐỘNG CUỘN TRÔI LÊN XUỐNG LIÊN TỤC (Auto-Pan) KHÔNG BỊ DỪNG */
-.mayhen_home_showcase_card.is-active .mayhen_home_showcase_pan_img,
-.mayhen_home_showcase_card.is-active .mayhen_home_showcase_card_img {
+/* 2. Khi mẫu ở giữa đã đo xong chiều cao thực (is-pan-ready): TỰ ĐỘNG CUỘN TRÔI MƯỢT TỪ 0 KHÔNG BỊ GIẬT GIỮA CHỪNG */
+.mayhen_home_showcase_card.is-active.is-pan-ready .mayhen_home_showcase_pan_img,
+.mayhen_home_showcase_card.is-active.is-pan-ready .mayhen_home_showcase_card_img {
     animation: mayhenAutoPanScroll var(--pan-dur, 55s) cubic-bezier(0.37, 0, 0.63, 1) infinite alternate !important;
     will-change: transform;
 }

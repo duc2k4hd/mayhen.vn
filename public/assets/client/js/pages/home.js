@@ -240,8 +240,8 @@ function initShowcaseCoverflow() {
             card.style.pointerEvents = (opacity > 0) ? 'auto' : 'none';
             card.style.setProperty('--mayhen-card-scale', cardScaleValue);
 
-            // Chỉ nâng cấp sang full_page_preview khi khu vực showcase đã vào tầm nhìn (hoặc khách chủ động tương tác)
-            if (isCenter && showcaseInView) {
+            // Nâng cấp ngầm ảnh full_page_preview cho các thẻ ở vùng lân cận (absDiff <= 1) trước khi xoay ra giữa để không bao giờ nháy ảnh
+            if (absDiff <= 1 && showcaseInView) {
                 upgradeShowcaseCardPreview(card);
             }
         });
@@ -595,7 +595,19 @@ function initShowcaseCoverflow() {
     const activateShowcaseViewport = () => {
         if (showcaseInView) return;
         showcaseInView = true;
-        upgradeShowcaseCardPreview(cards[currentIndex]);
+        cards.forEach((card, i) => {
+            if (Math.abs(getDiff(i, currentIndex, total)) <= 1) {
+                upgradeShowcaseCardPreview(card);
+            }
+            const img = card.querySelector('.mayhen_home_showcase_pan_img');
+            if (img && (!img.complete || img.naturalHeight === 0)) {
+                img.addEventListener('load', () => {
+                    if (typeof window.__mayhenUpdatePanMetrics === 'function') {
+                        window.__mayhenUpdatePanMetrics();
+                    }
+                }, { once: true });
+            }
+        });
         if (typeof window.__mayhenUpdatePanMetrics === 'function') {
             window.__mayhenUpdatePanMetrics();
         }
@@ -617,14 +629,17 @@ function initShowcaseCoverflow() {
                 showcaseObserver.disconnect();
                 activateShowcaseViewport();
             }
-        }, { rootMargin: '60px 0px', threshold: 0.01 });
+        }, { rootMargin: '120px 0px', threshold: 0.01 });
         showcaseObserver.observe(showcaseSection);
     } else {
         window.addEventListener('load', () => setTimeout(activateShowcaseViewport, 600), { once: true });
     }
 
-    // Dàn thẻ 3D trong khung hình rAF đầu tiên (không ép đọc layout đồng bộ lúc DOMContentLoaded)
-    requestAnimationFrame(() => updateStage());
+    // Dàn sẵn vị trí 3D ngay lập tức KHÔNG bật transition (0 giật cục, 0 Forced Reflow), rồi mới mở transition mượt cho tương tác
+    updateStage();
+    requestAnimationFrame(() => {
+        stage.classList.remove('is-hydrating');
+    });
 }
 
 /**
@@ -682,12 +697,21 @@ function initCardImageHoverScroll() {
                 panDur = '55s';
             }
 
-            card.style.setProperty('--pan-y', panY);
-            card.style.setProperty('--pan-dur', panDur);
-            wrap.style.setProperty('--pan-y', panY);
-            wrap.style.setProperty('--pan-dur', panDur);
-            img.style.setProperty('--pan-y', panY);
-            img.style.setProperty('--pan-dur', panDur);
+            // Chỉ gán lại biến CSS khi giá trị thực sự thay đổi (tránh reset keyframe gây giật giữa chừng)
+            if (card.dataset.appliedPanY !== panY || card.dataset.appliedPanDur !== panDur) {
+                card.dataset.appliedPanY = panY;
+                card.dataset.appliedPanDur = panDur;
+                card.style.setProperty('--pan-y', panY);
+                card.style.setProperty('--pan-dur', panDur);
+                wrap.style.setProperty('--pan-y', panY);
+                wrap.style.setProperty('--pan-dur', panDur);
+                img.style.setProperty('--pan-y', panY);
+                img.style.setProperty('--pan-dur', panDur);
+            }
+
+            if (img.complete && img.naturalHeight > 0 && imgHeight > wrapHeight + 10) {
+                card.classList.add('is-pan-ready');
+            }
         });
     }
 

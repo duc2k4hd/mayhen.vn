@@ -20,7 +20,6 @@ class OptimizeClientAssetsCommand extends Command
      */
     private const CSS_TARGETS = [
         'assets/client/css/pages/home.css',
-        'assets/client/css/pages/home-critical.css',
         'assets/client/css/pages/templates.css',
         'assets/client/css/components/footer.css',
         'assets/client/css/components/bottom-nav.css',
@@ -368,15 +367,15 @@ class OptimizeClientAssetsCommand extends Command
                 }
             }
 
-            // 2. Nén lại các file WebP full-page quá rộng (> 380px) hoặc quá nặng (> 220KB)
+            // 2. Nén lại các file WebP full-page quá rộng (> 360px) hoặc quá nặng (> 150KB)
             foreach (File::glob($previewDir.'/*.webp') as $webpFile) {
                 $size = @getimagesize($webpFile);
                 $width = (int) ($size[0] ?? 0);
-                if (filesize($webpFile) <= 220 * 1024 && $width <= 380) {
+                if (filesize($webpFile) <= 150 * 1024 && $width <= 360) {
                     continue;
                 }
 
-                if ($this->resizeAndCompressWebp($webpFile, $webpFile, 360, 74)) {
+                if ($this->resizeAndCompressWebp($webpFile, $webpFile, 340, 72)) {
                     $count++;
                 }
             }
