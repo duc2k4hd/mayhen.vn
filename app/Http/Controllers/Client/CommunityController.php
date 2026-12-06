@@ -15,6 +15,7 @@ use App\Models\CommunityPostComment;
 use App\Models\CommunityPostReaction;
 use App\Models\CommunityPostReport;
 use App\Models\CommunityPostSave;
+use App\Models\CommunityStory;
 use App\Models\Partner;
 use App\Models\PlatformSetting;
 use App\Models\User;
@@ -25,6 +26,7 @@ use App\Services\Community\CommunityLinkSecurityService;
 use App\Services\Community\CommunityMediaService;
 use App\Services\Community\CommunityPaymentService;
 use App\Services\Community\CommunityPostingQuotaService;
+use App\Services\Community\CommunityStoryService;
 use App\Services\Community\CommunityViewerIdentityService;
 use App\Services\UserAvatarService;
 use Illuminate\Http\JsonResponse;
@@ -59,7 +61,8 @@ class CommunityController extends Controller
         protected CommunityPostingQuotaService $quotaService,
         protected CommunityLinkSecurityService $linkSecurity,
         protected CommunityInteractionShieldService $shield,
-        protected UserAvatarService $avatarService
+        protected UserAvatarService $avatarService,
+        protected CommunityStoryService $storyService
     ) {}
 
     /**
@@ -118,6 +121,11 @@ class CommunityController extends Controller
 
         $activeProvince = $feed['active_location']['province_code'] ?? null;
         $featuredHighlights = $this->ranking->getFeaturedHighlights($activeProvince, $viewer, 5);
+        $storyGroups = $this->storyService->getActiveStoryGroups(
+            $viewerInfo['viewer_hash'],
+            $viewer,
+            $activeProvince
+        );
 
         $quota = $this->quotaService->summarizeForUser($viewer);
         $canCreatePost = $viewer !== null && $viewer->can('create', CommunityPost::class);
@@ -150,6 +158,8 @@ class CommunityController extends Controller
                 'postTypes' => $postTypes,
                 'provinces' => $provinces,
                 'featuredHighlights' => $featuredHighlights,
+                'storyGroups' => $storyGroups,
+                'storyThemes' => CommunityStory::THEMES,
                 'canCreatePost' => $canCreatePost,
                 'quota' => $quota,
                 'viewer' => $viewer,

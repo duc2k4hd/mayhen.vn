@@ -15,6 +15,7 @@ use App\Http\Controllers\Client\CheckoutController;
 use App\Http\Controllers\Client\ClientDocsController;
 use App\Http\Controllers\Client\ClientSupportController;
 use App\Http\Controllers\Client\CommunityController;
+use App\Http\Controllers\Client\CommunityStoryController;
 use App\Http\Controllers\Client\CompanionCardController;
 use App\Http\Controllers\Client\ContentReportController;
 use App\Http\Controllers\Client\CookieConsentController;
@@ -1289,13 +1290,19 @@ Route::prefix('community')->name('community.')->group(function () {
         Route::post('/posts/{uuid}/save', [CommunityController::class, 'toggleSave'])->middleware('throttle:community_interact')->name('posts.save');
         Route::post('/posts/{uuid}/report', [CommunityController::class, 'storeReport'])->middleware('throttle:community_comment')->name('posts.report');
 
+        // Tin 24h (Stories)
+        Route::post('/stories', [CommunityStoryController::class, 'store'])->middleware('throttle:community_post_create')->name('stories.store');
+        Route::post('/stories/{uuid}/react', [CommunityStoryController::class, 'react'])->middleware('throttle:community_interact')->name('stories.react');
+        Route::delete('/stories/{uuid}', [CommunityStoryController::class, 'destroy'])->middleware('throttle:community_interact')->name('stories.destroy');
+
         Route::get('/payment/{orderCode}/status', [CommunityController::class, 'paymentStatus'])->middleware('throttle:community_interact')->name('payment.status');
         Route::post('/payment/{orderCode}/verify', [CommunityController::class, 'verifyPayment'])->middleware('throttle:community_payment_verify')->name('payment.verify');
     });
 
-    // Tương tác công khai nhẹ (đọc bình luận, ghi nhận chia sẻ chống spam, lưu khu vực xem)
+    // Tương tác công khai nhẹ (đọc bình luận, ghi nhận chia sẻ chống spam, xem tin 24h, lưu khu vực xem)
     Route::get('/posts/{uuid}/comments', [CommunityController::class, 'listComments'])->middleware('throttle:public_browse')->name('posts.comments.index');
     Route::post('/posts/{uuid}/share', [CommunityController::class, 'recordShare'])->middleware('throttle:community_interact')->name('posts.share');
+    Route::post('/stories/{uuid}/view', [CommunityStoryController::class, 'markViewed'])->middleware('throttle:community_interact')->name('stories.view');
     Route::post('/viewer-location', [CommunityController::class, 'updateLocation'])->middleware('throttle:community_interact')->name('viewer_location');
 });
 

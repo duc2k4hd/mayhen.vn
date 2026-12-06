@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\Community\CommunityStoryService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -57,4 +58,14 @@ Schedule::command('mayhen:prune-palmistry-data')
 // Tự động đồng bộ khung thời gian 72h & lịch trình Wedding Metaverse theo đồng hồ server
 Schedule::command('mayhen:sync-metaverse-lifecycle')
     ->everyMinute()
+    ->withoutOverlapping();
+
+// Tự động dọn sạch Tin 24h (Stories) đã quá hạn trên Cộng Đồng kèm tệp ảnh đính kèm mỗi giờ
+Artisan::command('mayhen:prune-community-stories', function () {
+    $count = app(CommunityStoryService::class)->pruneExpiredStories();
+    $this->info("Đã dọn sạch {$count} Tin 24h quá hạn trên Cộng Đồng.");
+})->purpose('Dọn dẹp các Tin 24h đã hết hạn trên Cộng Đồng Mây Hẹn');
+
+Schedule::command('mayhen:prune-community-stories')
+    ->hourly()
     ->withoutOverlapping();

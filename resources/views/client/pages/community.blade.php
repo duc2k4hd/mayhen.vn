@@ -35,6 +35,9 @@
         'locationUrl' => route('community.viewer_location'),
         'basePostUrl' => url('/community/posts'),
         'baseCommentUrl' => url('/community/comments'),
+        'storyStoreUrl' => route('community.stories.store'),
+        'baseStoryUrl' => url('/community/stories'),
+        'storyGroups' => $storyGroups ?? [],
         'initialIds' => $initialIds,
         'hasMore' => (bool) ($feed['has_more'] ?? false),
         'filters' => $filters,
@@ -140,6 +143,9 @@
 
         {{-- CENTER FEED COLUMN --}}
         <section class="mayhen_community_feed_col" aria-label="Bảng tin cộng đồng cưới hỏi">
+            {{-- 24-Hour Stories Rail (Tạo tin + Xem tin tồn tại 24h) --}}
+            @include('client.components.community.stories-rail')
+
             {{-- Clean Quick Composer (Không show giá/nhãn nội bộ trên màn hình chính) --}}
             <div class="mayhen_community_composer_card">
                 <div class="mayhen_community_composer_top">

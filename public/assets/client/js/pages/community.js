@@ -2010,7 +2010,599 @@ function initCommunityHub(cfg) {
         }
     });
 
+    /* ============================================================
+       24-HOUR STORIES ENGINE (RAIL, CREATE BUILDER & 6s VIEWER)
+       ============================================================ */
+    let storyGroups = Array.isArray(cfg.storyGroups) ? cfg.storyGroups : [];
+    const storiesTrack = document.querySelector('[data-stories-track]');
+    const storiesItemsEl = document.querySelector('[data-stories-items]');
+    const storiesPrevBtn = document.querySelector('.mayhen_community_stories_arrow_prev');
+    const storiesNextBtn = document.querySelector('.mayhen_community_stories_arrow_next');
+
+    const storyViewer = document.querySelector('[data-story-viewer]');
+    const storyFrame = document.querySelector('[data-story-frame]');
+    const storyBarsEl = document.querySelector('[data-story-bars]');
+    const storyVAvatar = document.querySelector('[data-story-vavatar]');
+    const storyVName = document.querySelector('[data-story-vname]');
+    const storyVSub = document.querySelector('[data-story-vsub]');
+    const storyVImg = document.querySelector('[data-story-vimg]');
+    const storyVText = document.querySelector('[data-story-vtext]');
+    const storyVCaption = document.querySelector('[data-story-vcaption]');
+    const storyVViews = document.querySelector('[data-story-vviews]');
+    const storyVCall = document.querySelector('[data-story-vcall]');
+    const storyVZalo = document.querySelector('[data-story-vzalo]');
+    const storyDeleteBtn = document.querySelector('[data-story-delete-btn]');
+    const storyPauseBtn = document.querySelector('[data-story-pause-btn]');
+    const storyStageEl = document.querySelector('[data-story-stage]');
+
+    const STORY_DURATION_MS = 6000;
+    const viewedStoryUuids = new Set();
+    const sv = {
+        groupIdx: 0,
+        slideIdx: 0,
+        paused: false,
+        elapsedMs: 0,
+        lastTick: 0,
+        rafId: 0,
+        touchStartX: 0,
+    };
+
+    function syncStoriesScrollArrows() {
+        if (!storiesTrack) return;
+        const maxScroll = Math.max(0, storiesTrack.scrollWidth - storiesTrack.clientWidth);
+        if (storiesPrevBtn) storiesPrevBtn.hidden = storiesTrack.scrollLeft <= 6;
+        if (storiesNextBtn) storiesNextBtn.hidden = maxScroll <= 6 || storiesTrack.scrollLeft >= maxScroll - 6;
+    }
+
+    if (storiesTrack) {
+        storiesTrack.addEventListener('scroll', syncStoriesScrollArrows, { passive: true });
+        window.addEventListener('resize', syncStoriesScrollArrows, { passive: true });
+        syncStoriesScrollArrows();
+    }
+
+    function renderStoriesRail() {
+        if (!storiesItemsEl) return;
+        storiesItemsEl.textContent = '';
+
+        storyGroups.forEach((group, gIdx) => {
+            const count = Array.isArray(group.stories) ? group.stories.length : 0;
+            if (count === 0) return;
+
+            const isPhoto = group.cover_type === 'photo' && Boolean(group.cover_media);
+            const theme = group.cover_theme || 'burgundy';
+            const card = createEl(
+                'button',
+                isPhoto
+                    ? 'mayhen_community_story_card mayhen_community_story_item'
+                    : `mayhen_community_story_card mayhen_community_story_item mayhen_community_story_theme_${theme}`
+            );
+            card.type = 'button';
+            card.dataset.action = 'open-story-viewer';
+            card.dataset.groupIndex = String(gIdx);
+            card.dataset.authorId = String(group.author_id);
+            card.setAttribute('aria-label', `Xem tin 24 giờ của ${group.author_name || 'Thành viên'}`);
+
+            if (isPhoto) {
+                const bg = createEl('img', 'mayhen_community_story_bg');
+                bg.src = group.cover_media;
+                bg.alt = `Tin của ${group.author_name || 'Thành viên'}`;
+                bg.loading = 'lazy';
+                card.appendChild(bg);
+            } else {
+                const cap = String(group.cover_caption || '');
+                card.appendChild(createEl('span', 'mayhen_community_story_text_preview', cap.length > 72 ? `${cap.slice(0, 72)}…` : cap));
+            }
+
+            const scrim = createEl('span', 'mayhen_community_story_scrim');
+            scrim.setAttribute('aria-hidden', 'true');
+            card.appendChild(scrim);
+
+            const ring = createEl(
+                'span',
+                `mayhen_community_story_ring ${group.has_unseen ? 'is-unseen' : 'is-seen'}`
+            );
+            ring.dataset.storyRing = '';
+            if (group.author_avatar) {
+                const av = createEl('img');
+                av.src = group.author_avatar;
+                av.alt = '';
+                av.width = 34;
+                av.height = 34;
+                av.loading = 'lazy';
+                ring.appendChild(av);
+            } else {
+                ring.appendChild(createEl('span', '', group.author_initial || 'M'));
+            }
+            card.appendChild(ring);
+
+            if (count > 1) {
+                card.appendChild(createEl('span', 'mayhen_community_story_count', String(count)));
+            }
+
+            card.appendChild(
+                createEl('span', 'mayhen_community_story_author', group.is_own ? 'Tin của bạn' : group.author_name || 'Thành viên')
+            );
+            storiesItemsEl.appendChild(card);
+        });
+
+        syncStoriesScrollArrows();
+    }
+
+    // Create Story Builder Preview
+    const storyForm = document.querySelector('[data-story-form]');
+    const storyTypeInput = document.querySelector('[data-story-type-input]');
+    const storyThemeInput = document.querySelector('[data-story-theme-input]');
+    const storyPreview = document.querySelector('[data-story-preview]');
+    const storyPreviewImg = document.querySelector('[data-story-preview-img]');
+    const storyPreviewEmpty = document.querySelector('[data-story-preview-empty]');
+    const storyPreviewText = document.querySelector('[data-story-preview-text]');
+    const storyImageInput = document.querySelector('[data-story-image-input]');
+    const storyCaptionInput = document.querySelector('[data-story-caption-input]');
+    const storyCaptionLabel = document.querySelector('[data-story-caption-label]');
+    const storyPhotoField = document.querySelector('[data-story-photo-field]');
+    const storyThemesField = document.querySelector('[data-story-themes-field]');
+    let storyPreviewObjectUrl = null;
+
+    function syncStoryBuilderPreview() {
+        if (!storyPreview) return;
+        const mode = storyTypeInput?.value || 'photo';
+        const theme = storyThemeInput?.value || 'burgundy';
+        const caption = (storyCaptionInput?.value || '').trim();
+
+        storyPreview.className = `mayhen_community_story_preview mayhen_community_story_theme_${theme}`;
+        if (storyPhotoField) storyPhotoField.hidden = mode !== 'photo';
+        if (storyThemesField) storyThemesField.hidden = mode !== 'text';
+        if (storyCaptionLabel) {
+            storyCaptionLabel.textContent = mode === 'text' ? 'Nội dung tin nổi bật (tối đa 280 ký tự) *' : 'Chú thích ngắn (tùy chọn)';
+        }
+
+        if (mode === 'photo') {
+            const hasImg = Boolean(storyPreviewObjectUrl);
+            if (storyPreviewImg) {
+                storyPreviewImg.hidden = !hasImg;
+                if (hasImg) storyPreviewImg.src = storyPreviewObjectUrl;
+            }
+            if (storyPreviewEmpty) storyPreviewEmpty.hidden = hasImg;
+            if (storyPreviewText) {
+                storyPreviewText.hidden = !caption;
+                storyPreviewText.textContent = caption;
+            }
+            if (caption) storyPreview.classList.add('is-photo-caption');
+        } else {
+            if (storyPreviewImg) storyPreviewImg.hidden = true;
+            if (storyPreviewEmpty) storyPreviewEmpty.hidden = true;
+            if (storyPreviewText) {
+                storyPreviewText.hidden = false;
+                storyPreviewText.textContent = caption || 'Nhập nội dung tin 24h của bạn...';
+            }
+        }
+    }
+
+    if (storyImageInput) {
+        storyImageInput.addEventListener('change', () => {
+            const file = storyImageInput.files?.[0];
+            if (storyPreviewObjectUrl) {
+                URL.revokeObjectURL(storyPreviewObjectUrl);
+                storyPreviewObjectUrl = null;
+            }
+            if (file && file.type.startsWith('image/')) {
+                storyPreviewObjectUrl = URL.createObjectURL(file);
+            }
+            syncStoryBuilderPreview();
+        });
+    }
+
+    if (storyCaptionInput) {
+        storyCaptionInput.addEventListener('input', syncStoryBuilderPreview);
+    }
+
+    function stopStoryTimer() {
+        if (sv.rafId) {
+            cancelAnimationFrame(sv.rafId);
+            sv.rafId = 0;
+        }
+    }
+
+    function closeStoryViewer() {
+        stopStoryTimer();
+        if (!storyViewer || storyViewer.hidden) return;
+        storyViewer.hidden = true;
+        if (!document.querySelector('[data-sheet-panel]:not([hidden])')) {
+            document.body.style.overflow = '';
+        }
+    }
+
+    function tickStoryProgress(now) {
+        if (!storyViewer || storyViewer.hidden) return;
+        if (!sv.paused) {
+            if (sv.lastTick === 0) sv.lastTick = now;
+            sv.elapsedMs += now - sv.lastTick;
+            sv.lastTick = now;
+
+            const pct = Math.min(100, (sv.elapsedMs / STORY_DURATION_MS) * 100);
+            const activeFill = storyBarsEl?.querySelector(`[data-bar-idx="${sv.slideIdx}"]`);
+            if (activeFill) activeFill.style.width = `${pct}%`;
+
+            if (sv.elapsedMs >= STORY_DURATION_MS) {
+                stepStory(1);
+                return;
+            }
+        } else {
+            sv.lastTick = now;
+        }
+        sv.rafId = requestAnimationFrame(tickStoryProgress);
+    }
+
+    function renderActiveStorySlide() {
+        const group = storyGroups[sv.groupIdx];
+        const slide = group?.stories?.[sv.slideIdx];
+        if (!group || !slide || !storyViewer) {
+            closeStoryViewer();
+            return;
+        }
+
+        stopStoryTimer();
+        sv.elapsedMs = 0;
+        sv.lastTick = 0;
+        sv.paused = false;
+
+        // Progress Bars
+        if (storyBarsEl) {
+            storyBarsEl.textContent = '';
+            group.stories.forEach((_, idx) => {
+                const bar = createEl('div', 'mayhen_community_story_bar');
+                const fill = createEl('div', 'mayhen_community_story_bar_fill');
+                fill.dataset.barIdx = String(idx);
+                fill.style.width = idx < sv.slideIdx ? '100%' : '0%';
+                bar.appendChild(fill);
+                storyBarsEl.appendChild(bar);
+            });
+        }
+
+        // Header
+        if (storyVAvatar) {
+            storyVAvatar.textContent = '';
+            if (group.author_avatar) {
+                const av = createEl('img');
+                av.src = group.author_avatar;
+                av.alt = group.author_name || '';
+                storyVAvatar.appendChild(av);
+            } else {
+                storyVAvatar.textContent = group.author_initial || 'M';
+            }
+        }
+        if (storyVName) storyVName.textContent = group.author_name || 'Thành viên';
+        if (storyVSub) {
+            const parts = [slide.created_human || 'Vừa xong'];
+            if (slide.province_name) parts.push(slide.province_name);
+            storyVSub.textContent = parts.join(' · ');
+        }
+        if (storyDeleteBtn) storyDeleteBtn.hidden = !slide.can_delete;
+
+        // Stage Theme & Content
+        const theme = slide.bg_theme || 'burgundy';
+        if (storyFrame) {
+            storyFrame.className = `mayhen_community_story_frame mayhen_community_story_theme_${theme}`;
+        }
+
+        const isPhoto = slide.story_type === 'photo' && Boolean(slide.media_url);
+        if (storyVImg) {
+            storyVImg.hidden = !isPhoto;
+            if (isPhoto) storyVImg.src = slide.media_url;
+        }
+        if (storyVText) {
+            storyVText.hidden = isPhoto;
+            if (!isPhoto) storyVText.textContent = slide.caption || '';
+        }
+        if (storyVCaption) {
+            const showCap = isPhoto && Boolean(slide.caption);
+            storyVCaption.hidden = !showCap;
+            if (showCap) storyVCaption.textContent = slide.caption || '';
+        }
+
+        // Footer: Views & Quick Contact & Active Reaction
+        if (storyVViews) {
+            if (slide.views_count !== null && slide.views_count !== undefined) {
+                storyVViews.hidden = false;
+                storyVViews.textContent = `${slide.views_count} lượt xem`;
+            } else {
+                storyVViews.hidden = true;
+            }
+        }
+
+        const cleanPhone = slide.contact_phone ? String(slide.contact_phone).replace(/[^0-9+]/g, '') : '';
+        const zaloDigits = slide.contact_phone ? String(slide.contact_phone).replace(/[^0-9]/g, '') : '';
+        if (storyVCall) {
+            storyVCall.hidden = !cleanPhone;
+            if (cleanPhone) storyVCall.href = `tel:${cleanPhone}`;
+        }
+        if (storyVZalo) {
+            storyVZalo.hidden = !zaloDigits;
+            if (zaloDigits) storyVZalo.href = `https://zalo.me/${zaloDigits}`;
+        }
+
+        storyViewer.querySelectorAll('[data-action="story-react"]').forEach((btn) => {
+            btn.classList.toggle('is-active', btn.dataset.reaction === (slide.viewer_reaction || ''));
+        });
+
+        // Mark viewed (Cache-deduplicated)
+        slide.is_seen = true;
+        if (!group.stories.some((s) => !s.is_seen)) {
+            group.has_unseen = false;
+            const ringEl = storiesItemsEl?.querySelector(`[data-author-id="${group.author_id}"] [data-story-ring]`);
+            if (ringEl) {
+                ringEl.classList.remove('is-unseen');
+                ringEl.classList.add('is-seen');
+            }
+        }
+
+        if (cfg.baseStoryUrl && !viewedStoryUuids.has(slide.uuid)) {
+            viewedStoryUuids.add(slide.uuid);
+            apiRequest(`${cfg.baseStoryUrl}/${slide.uuid}/view`, { method: 'POST' }).then(({ ok, data }) => {
+                if (ok && data.success && slide.views_count !== null && storyVViews && !storyVViews.hidden) {
+                    slide.views_count = data.views_count;
+                    storyVViews.textContent = `${data.views_count} lượt xem`;
+                }
+            });
+        }
+
+        sv.rafId = requestAnimationFrame(tickStoryProgress);
+    }
+
+    function openStoryViewer(groupIdx) {
+        const group = storyGroups[groupIdx];
+        if (!group || !Array.isArray(group.stories) || group.stories.length === 0 || !storyViewer) return;
+
+        sv.groupIdx = groupIdx;
+        const firstUnseen = group.stories.findIndex((s) => !s.is_seen);
+        sv.slideIdx = firstUnseen >= 0 ? firstUnseen : 0;
+
+        storyViewer.hidden = false;
+        document.body.style.overflow = 'hidden';
+        renderActiveStorySlide();
+    }
+
+    function stepStory(delta) {
+        const group = storyGroups[sv.groupIdx];
+        if (!group) {
+            closeStoryViewer();
+            return;
+        }
+        const nextSlide = sv.slideIdx + delta;
+        if (nextSlide >= 0 && nextSlide < group.stories.length) {
+            sv.slideIdx = nextSlide;
+            renderActiveStorySlide();
+            return;
+        }
+        const nextGroup = sv.groupIdx + (delta > 0 ? 1 : -1);
+        if (nextGroup >= 0 && nextGroup < storyGroups.length) {
+            sv.groupIdx = nextGroup;
+            sv.slideIdx = delta > 0 ? 0 : Math.max(0, storyGroups[nextGroup].stories.length - 1);
+            renderActiveStorySlide();
+            return;
+        }
+        closeStoryViewer();
+    }
+
+    if (storyStageEl) {
+        storyStageEl.addEventListener(
+            'touchstart',
+            (e) => {
+                if (e.touches?.[0]) sv.touchStartX = e.touches[0].clientX;
+            },
+            { passive: true }
+        );
+        storyStageEl.addEventListener(
+            'touchend',
+            (e) => {
+                if (!e.changedTouches?.[0]) return;
+                const dx = e.changedTouches[0].clientX - sv.touchStartX;
+                if (Math.abs(dx) > 48) {
+                    stepStory(dx < 0 ? 1 : -1);
+                }
+            },
+            { passive: true }
+        );
+    }
+
+    document.addEventListener('click', async (event) => {
+        const target = event.target;
+
+        const scrollBtn = target.closest('[data-action="stories-scroll"]');
+        if (scrollBtn && storiesTrack) {
+            const dir = Number(scrollBtn.dataset.dir || 1);
+            storiesTrack.scrollBy({ left: dir * 320, behavior: 'smooth' });
+            return;
+        }
+
+        if (target.closest('[data-action="open-story-composer"]')) {
+            if (!cfg.isAuth) {
+                window.location.href = cfg.loginUrl;
+                return;
+            }
+            openSheet('story-composer');
+            syncStoryBuilderPreview();
+            return;
+        }
+
+        const modeBtn = target.closest('[data-action="switch-story-mode"]');
+        if (modeBtn) {
+            const mode = modeBtn.dataset.mode || 'photo';
+            if (storyTypeInput) storyTypeInput.value = mode;
+            document.querySelectorAll('[data-action="switch-story-mode"]').forEach((b) => {
+                b.classList.toggle('is-active', b === modeBtn);
+            });
+            syncStoryBuilderPreview();
+            return;
+        }
+
+        const swatchBtn = target.closest('[data-action="pick-story-theme"]');
+        if (swatchBtn) {
+            if (storyThemeInput) storyThemeInput.value = swatchBtn.dataset.theme || 'burgundy';
+            document.querySelectorAll('[data-action="pick-story-theme"]').forEach((b) => {
+                b.classList.toggle('is-active', b === swatchBtn);
+            });
+            syncStoryBuilderPreview();
+            return;
+        }
+
+        const openStoryBtn = target.closest('[data-action="open-story-viewer"]');
+        if (openStoryBtn) {
+            openStoryViewer(Number(openStoryBtn.dataset.groupIndex || 0));
+            return;
+        }
+
+        if (target.closest('[data-action="story-close"]') || target === storyViewer) {
+            closeStoryViewer();
+            return;
+        }
+
+        if (target.closest('[data-action="story-prev"]')) {
+            stepStory(-1);
+            return;
+        }
+
+        if (target.closest('[data-action="story-next"]')) {
+            stepStory(1);
+            return;
+        }
+
+        if (target.closest('[data-action="story-toggle-pause"]')) {
+            sv.paused = !sv.paused;
+            if (storyPauseBtn) storyPauseBtn.setAttribute('aria-label', sv.paused ? 'Tiếp tục' : 'Tạm dừng');
+            showToast(sv.paused ? 'Đã tạm dừng tin' : 'Tiếp tục phát tin');
+            return;
+        }
+
+        const sReactBtn = target.closest('[data-action="story-react"]');
+        if (sReactBtn) {
+            if (!cfg.isAuth) {
+                closeStoryViewer();
+                window.location.href = cfg.loginUrl;
+                return;
+            }
+            const slide = storyGroups[sv.groupIdx]?.stories?.[sv.slideIdx];
+            if (!slide) return;
+            const rType = sReactBtn.dataset.reaction || 'love';
+            slide.viewer_reaction = rType;
+            storyViewer?.querySelectorAll('[data-action="story-react"]').forEach((btn) => {
+                btn.classList.toggle('is-active', btn === sReactBtn);
+            });
+            const { ok } = await apiRequest(`${cfg.baseStoryUrl}/${slide.uuid}/react`, {
+                method: 'POST',
+                body: JSON.stringify({ reaction_type: rType }),
+            });
+            if (ok) showToast(`Đã gửi cảm xúc ${sReactBtn.textContent}`);
+            return;
+        }
+
+        if (target.closest('[data-action="story-delete"]')) {
+            const group = storyGroups[sv.groupIdx];
+            const slide = group?.stories?.[sv.slideIdx];
+            if (!slide || !window.confirm('Bạn có chắc muốn xóa tin 24 giờ này?')) return;
+            sv.paused = true;
+            const { ok, data } = await apiRequest(`${cfg.baseStoryUrl}/${slide.uuid}`, { method: 'DELETE' });
+            if (ok && data.success) {
+                group.stories.splice(sv.slideIdx, 1);
+                if (group.stories.length === 0) {
+                    storyGroups.splice(sv.groupIdx, 1);
+                } else {
+                    const last = group.stories[group.stories.length - 1];
+                    group.cover_type = last.story_type;
+                    group.cover_media = last.media_url;
+                    group.cover_caption = last.caption;
+                    group.cover_theme = last.bg_theme;
+                }
+                renderStoriesRail();
+                closeStoryViewer();
+                showToast('Đã xóa tin 24 giờ.');
+            } else {
+                sv.paused = false;
+                showToast(data.message || 'Không thể xóa tin này.');
+            }
+        }
+    });
+
+    if (storyForm) {
+        storyForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const errBox = storyForm.querySelector('[data-story-error]');
+            const submitBtn = storyForm.querySelector('[data-story-submit]');
+            if (errBox) errBox.hidden = true;
+
+            const prevText = submitBtn ? submitBtn.textContent : '';
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Đang đăng...';
+            }
+
+            const fd = new FormData(storyForm);
+            const { ok, data } = await apiRequest(cfg.storyStoreUrl, {
+                method: 'POST',
+                body: fd,
+            });
+
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.textContent = prevText;
+            }
+
+            if (!ok || !data.success) {
+                const firstErr =
+                    data.errors && typeof data.errors === 'object'
+                        ? Object.values(data.errors).flat()[0]
+                        : data.message;
+                if (errBox) {
+                    errBox.textContent = firstErr || 'Không thể đăng tin lúc này. Vui lòng kiểm tra lại.';
+                    errBox.hidden = false;
+                }
+                return;
+            }
+
+            if (Array.isArray(data.story_groups)) {
+                storyGroups = data.story_groups;
+                renderStoriesRail();
+            }
+
+            storyForm.reset();
+            if (storyPreviewObjectUrl) {
+                URL.revokeObjectURL(storyPreviewObjectUrl);
+                storyPreviewObjectUrl = null;
+            }
+            if (storyTypeInput) storyTypeInput.value = 'photo';
+            if (storyThemeInput) storyThemeInput.value = 'burgundy';
+            document.querySelectorAll('[data-action="switch-story-mode"]').forEach((b) => {
+                b.classList.toggle('is-active', b.dataset.mode === 'photo');
+            });
+            syncStoryBuilderPreview();
+            closeSheets();
+            showToast(data.message || 'Đã đăng tin 24 giờ thành công!');
+        });
+    }
+
     document.addEventListener('keydown', (event) => {
+        if (storyViewer && !storyViewer.hidden) {
+            if (event.key === 'ArrowLeft') {
+                event.preventDefault();
+                stepStory(-1);
+                return;
+            }
+            if (event.key === 'ArrowRight') {
+                event.preventDefault();
+                stepStory(1);
+                return;
+            }
+            if (event.key === ' ') {
+                event.preventDefault();
+                sv.paused = !sv.paused;
+                return;
+            }
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                closeStoryViewer();
+                return;
+            }
+        }
         if (lightbox && !lightbox.hidden) {
             if (event.key === 'ArrowLeft') {
                 event.preventDefault();

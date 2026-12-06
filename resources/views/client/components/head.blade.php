@@ -90,6 +90,7 @@
         'community/cua-toi*',
         'community/da-luu*',
         'community/cai-dat*',
+        'community/stories*',
         'community/goi-doi-tac*',
         'community/thanh-toan*',
         'community/feed*',

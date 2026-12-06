@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use App\Models\CommunityPost;
+use App\Models\CommunityStory;
 use App\Models\Partner;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -286,6 +287,82 @@ class CommunityShowcaseSeeder extends Seeder
                     'ai_signals_json' => ['seeded' => true],
                 ]
             );
+        }
+
+        // Seed 5 Tin 24h (Stories) mẫu đang hoạt động nếu chưa có tin nào
+        if (CommunityStory::query()->active()->count() === 0) {
+            $storySpecs = [
+                [
+                    'email' => 'doitac.betrap.hn@mayhen.vn',
+                    'story_type' => CommunityStory::TYPE_PHOTO,
+                    'media_url' => '/assets/client/images/blog/mau-loi-moi-rsvp-cuoi-tinh-te.webp',
+                    'caption' => 'Còn trống 1 đội bê tráp 6 nam 6 nữ sáng Chủ nhật tại Cầu Giấy — nhắn Zalo giữ lịch ngay!',
+                    'bg_theme' => 'burgundy',
+                    'province_code' => 'ha-noi',
+                    'hours_ago' => 1,
+                ],
+                [
+                    'email' => 'doitac.nharap.hcm@mayhen.vn',
+                    'story_type' => CommunityStory::TYPE_PHOTO,
+                    'media_url' => '/assets/client/images/blog/sap-xep-ban-tiec-cuoi-chinh-xac-nho-rsvp.webp',
+                    'caption' => 'Vừa bàn giao xong sảnh tiệc 45 bàn bát đũa sứ trắng viền vàng tại TP. Thủ Đức ✨',
+                    'bg_theme' => 'obsidian',
+                    'province_code' => 'ho-chi-minh',
+                    'hours_ago' => 2,
+                ],
+                [
+                    'email' => 'doitac.giatien.dn@mayhen.vn',
+                    'story_type' => CommunityStory::TYPE_TEXT,
+                    'media_url' => null,
+                    'caption' => 'Mộc Miên mở thêm 2 suất trang trí gia tiên hoa tươi tuần sau tại Đà Nẵng – Hội An. Miễn phí bảng Welcome cho cặp đôi đặt sớm!',
+                    'bg_theme' => 'burgundy',
+                    'province_code' => 'da-nang',
+                    'hours_ago' => 3,
+                ],
+                [
+                    'email' => 'doitac.batdua.hp@mayhen.vn',
+                    'story_type' => CommunityStory::TYPE_PHOTO,
+                    'media_url' => '/assets/client/images/blog/cach-tao-rsvp-cuoi-bia.webp',
+                    'caption' => 'Kho bát đũa sứ & bàn ghế tiệc cưới Hải Phòng sẵn sàng phục vụ cuối tuần này.',
+                    'bg_theme' => 'emerald',
+                    'province_code' => 'hai-phong',
+                    'hours_ago' => 5,
+                ],
+                [
+                    'email' => 'doitac.anhcuoi.ct@mayhen.vn',
+                    'story_type' => CommunityStory::TYPE_PHOTO,
+                    'media_url' => '/assets/client/images/blog/rsvp-dam-cuoi-la-gi-va-loi-ich.webp',
+                    'caption' => 'Cần gấp 1 thợ phụ phóng sự cưới sáng Thứ 7 tại Ninh Kiều, Cần Thơ — thanh toán ngay cuối buổi!',
+                    'bg_theme' => 'midnight',
+                    'province_code' => 'can-tho',
+                    'hours_ago' => 4,
+                ],
+            ];
+
+            foreach ($storySpecs as $st) {
+                $u = User::where('email', $st['email'])->first();
+                if (! $u) {
+                    continue;
+                }
+                $prov = config('community.provinces.'.$st['province_code'], ['name' => 'Toàn quốc']);
+                $createdAt = now()->subHours($st['hours_ago']);
+                CommunityStory::create([
+                    'uuid' => (string) Str::uuid(),
+                    'user_id' => $u->id,
+                    'partner_id' => $u->partner?->id,
+                    'story_type' => $st['story_type'],
+                    'media_url' => $st['media_url'],
+                    'caption' => $st['caption'],
+                    'bg_theme' => $st['bg_theme'],
+                    'province_code' => $st['province_code'],
+                    'province_name' => $prov['name'] ?? 'Toàn quốc',
+                    'contact_phone' => $u->partner?->phone ?: $u->phone,
+                    'status' => CommunityStory::STATUS_ACTIVE,
+                    'expires_at' => $createdAt->copy()->addHours(24),
+                    'created_at' => $createdAt,
+                    'updated_at' => $createdAt,
+                ]);
+            }
         }
     }
 }

@@ -39,6 +39,7 @@ Disallow: /checkin/
 Disallow: /community/cua-toi
 Disallow: /community/da-luu
 Disallow: /community/cai-dat
+Disallow: /community/stories
 Disallow: /community/goi-doi-tac/
 Disallow: /community/thanh-toan/
 Disallow: /community/feed
