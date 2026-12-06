@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\Community\AutoPublish\CommunityAutoPublishService;
 use App\Services\Community\CommunityStoryService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -69,3 +70,30 @@ Artisan::command('mayhen:prune-community-stories', function () {
 Schedule::command('mayhen:prune-community-stories')
     ->hourly()
     ->withoutOverlapping();
+
+// AI Tự Động Đăng Bài Cộng Đồng (/community) & Reels (/reels) theo khung giờ ngẫu nhiên trong ngày
+Artisan::command('mayhen:community-auto-publish {--plan-only : Chỉ tạo lịch khung giờ ngẫu nhiên cho hôm nay} {--channel= : Chạy ngay 1 bài cho kênh community hoặc reels}', function () {
+    $service = app(CommunityAutoPublishService::class);
+
+    if ($this->option('plan-only')) {
+        $planned = $service->planDailySlots(now(), false);
+        $this->info("Đã lập lịch hôm nay: {$planned['community_planned']} bài Cộng đồng, {$planned['reels_planned']} Reels.");
+
+        return;
+    }
+
+    $forcedChannel = trim((string) $this->option('channel'));
+    if (in_array($forcedChannel, ['community', 'reels'], true)) {
+        $res = $service->runNowForChannel($forcedChannel);
+        $res['ok'] ? $this->info($res['message']) : $this->error($res['message']);
+
+        return;
+    }
+
+    $res = $service->processDueSlot();
+    $res['ok'] ? $this->info("[{$res['status']}] {$res['message']}") : $this->error("[{$res['status']}] {$res['message']}");
+})->purpose('Tự động tìm nguồn, biên tập bằng AI và đăng bài ngẫu nhiên lên /community và /reels');
+
+Schedule::command('mayhen:community-auto-publish')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(15);

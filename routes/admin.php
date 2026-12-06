@@ -531,9 +531,13 @@ Route::middleware('admin.auth')->group(function () {
         Route::post('/{id}/resolve', [AdminContentModerationController::class, 'resolve'])->middleware('admin.manager')->name('resolve');
     });
 
-    // Quản Trị Cộng Đồng Đối Tác Cưới Hỏi (Tin 299k, Kiểm Duyệt & Báo Cáo Vi Phạm)
+    // Quản Trị Cộng Đồng Đối Tác Cưới Hỏi (Tin 299k, Kiểm Duyệt, Báo Cáo & AI Đăng Tự Động)
     Route::prefix('community')->name('community.')->group(function () {
         Route::get('/', [AdminCommunityController::class, 'index'])->name('index');
+        Route::get('/auto-publish', [AdminCommunityController::class, 'autoPublishIndex'])->name('auto_publish.index');
+        Route::post('/auto-publish', [AdminCommunityController::class, 'autoPublishUpdate'])->middleware('admin.manager')->name('auto_publish.update');
+        Route::post('/auto-publish/replan', [AdminCommunityController::class, 'autoPublishReplan'])->middleware('admin.manager')->name('auto_publish.replan');
+        Route::post('/auto-publish/run-now', [AdminCommunityController::class, 'autoPublishRunNow'])->middleware('admin.manager')->name('auto_publish.run_now');
         Route::post('/{id}/status', [AdminCommunityController::class, 'updateStatus'])->whereNumber('id')->middleware('admin.manager')->name('status');
         Route::post('/{id}/toggle-featured', [AdminCommunityController::class, 'toggleFeatured'])->whereNumber('id')->middleware('admin.manager')->name('toggle_featured');
         Route::post('/{id}/approve-payment', [AdminCommunityController::class, 'approvePayment'])->whereNumber('id')->middleware('admin.manager')->name('approve_payment');

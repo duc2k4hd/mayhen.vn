@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\CommunityAutoPublishSchedule;
+use App\Models\CommunityAutoPublishSource;
 use App\Models\CommunityPartnerSubscription;
 use App\Models\CommunityPost;
 use App\Models\CommunityPostReport;
 use App\Services\Admin\AdminSidebarBadgeService;
 use App\Services\AuditLogger;
+use App\Services\Community\AutoPublish\AutoPublishSettingsService;
+use App\Services\Community\AutoPublish\CommunityAutoPublishService;
 use App\Services\Community\CommunityMediaService;
 use App\Services\Community\CommunityPaymentService;
 use Illuminate\Contracts\View\View;
@@ -20,7 +24,9 @@ class AdminCommunityController extends Controller
 {
     public function __construct(
         protected CommunityPaymentService $payments,
-        protected CommunityMediaService $media
+        protected CommunityMediaService $media,
+        protected AutoPublishSettingsService $autoPublishSettings,
+        protected CommunityAutoPublishService $autoPublisher
     ) {}
 
     public function index(Request $request): View
@@ -77,6 +83,7 @@ class AdminCommunityController extends Controller
             'posts' => $posts,
             'pendingReports' => $pendingReports,
             'kpis' => $kpis,
+            'autoPublishEnabled' => (bool) ($this->autoPublishSettings->getSettings()['enabled'] ?? false),
             'categories' => config('community.categories', []),
             'filters' => [
                 'status' => $status,
@@ -85,6 +92,103 @@ class AdminCommunityController extends Controller
                 'q' => $q,
             ],
         ]);
+    }
+
+    public function autoPublishIndex(): View
+    {
+        $settings = $this->autoPublishSettings->getSettings();
+        $today = now()->toDateString();
+
+        $todaySchedules = CommunityAutoPublishSchedule::query()
+            ->with(['publishedPost:id,slug,title', 'publishedReel:id,slug,title'])
+            ->whereDate('schedule_date', $today)
+            ->orderBy('scheduled_at')
+            ->get();
+
+        $recentSchedules = CommunityAutoPublishSchedule::query()
+            ->with(['publishedPost:id,slug,title', 'publishedReel:id,slug,title'])
+            ->orderByDesc('scheduled_at')
+            ->limit(25)
+            ->get();
+
+        $stats = [
+            'today_total' => $todaySchedules->count(),
+            'today_published' => $todaySchedules->where('status', CommunityAutoPublishSchedule::STATUS_PUBLISHED)->count(),
+            'today_pending' => $todaySchedules->where('status', CommunityAutoPublishSchedule::STATUS_PENDING)->count(),
+            'all_published' => CommunityAutoPublishSchedule::query()->where('status', CommunityAutoPublishSchedule::STATUS_PUBLISHED)->count(),
+            'sources_indexed' => CommunityAutoPublishSource::query()->count(),
+        ];
+
+        return view('admin.pages.community.auto-publish', [
+            'settings' => $settings,
+            'todaySchedules' => $todaySchedules,
+            'recentSchedules' => $recentSchedules,
+            'stats' => $stats,
+        ]);
+    }
+
+    public function autoPublishUpdate(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'enabled' => ['nullable', 'boolean'],
+            'community_enabled' => ['nullable', 'boolean'],
+            'reels_enabled' => ['nullable', 'boolean'],
+            'community_posts_per_day' => ['required', 'integer', 'min:0', 'max:10'],
+            'reels_per_day' => ['required', 'integer', 'min:0', 'max:10'],
+            'window_start_hour' => ['required', 'integer', 'min:5', 'max:21'],
+            'window_end_hour' => ['required', 'integer', 'min:7', 'max:23'],
+            'min_gap_minutes' => ['required', 'integer', 'min:30', 'max:360'],
+            'source_mode' => ['required', 'string', 'in:hybrid,facebook_and_web,ai_editorial_only'],
+            'facebook_page_ids' => ['nullable', 'string', 'max:2000'],
+            'facebook_access_token' => ['nullable', 'string', 'max:1000'],
+            'clear_facebook_token' => ['nullable', 'boolean'],
+            'search_keywords' => ['nullable', 'string', 'max:3000'],
+            'reels_keywords' => ['nullable', 'string', 'max:3000'],
+        ]);
+
+        $this->autoPublishSettings->updateSettings([
+            'enabled' => $request->boolean('enabled'),
+            'community_enabled' => $request->boolean('community_enabled'),
+            'reels_enabled' => $request->boolean('reels_enabled'),
+            'community_posts_per_day' => $validated['community_posts_per_day'],
+            'reels_per_day' => $validated['reels_per_day'],
+            'window_start_hour' => $validated['window_start_hour'],
+            'window_end_hour' => $validated['window_end_hour'],
+            'min_gap_minutes' => $validated['min_gap_minutes'],
+            'source_mode' => $validated['source_mode'],
+            'facebook_page_ids' => $validated['facebook_page_ids'] ?? '',
+            'facebook_access_token' => $validated['facebook_access_token'] ?? '',
+            'clear_facebook_token' => $request->boolean('clear_facebook_token'),
+            'search_keywords' => $validated['search_keywords'] ?? '',
+            'reels_keywords' => $validated['reels_keywords'] ?? '',
+        ], $request->user()?->id);
+
+        if ($request->boolean('enabled')) {
+            $this->autoPublisher->planDailySlots(now(), false);
+        }
+
+        return back()->with('success', 'Đã lưu cài đặt AI Đăng Tự Động cho Cộng đồng & Reels.');
+    }
+
+    public function autoPublishReplan(): RedirectResponse
+    {
+        $planned = $this->autoPublisher->planDailySlots(now(), true);
+
+        return back()->with(
+            'success',
+            "Đã tạo lại khung giờ ngẫu nhiên cho hôm nay: {$planned['community_planned']} bài Cộng đồng & {$planned['reels_planned']} Reels."
+        );
+    }
+
+    public function autoPublishRunNow(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'channel' => ['required', 'string', 'in:community,reels'],
+        ]);
+
+        $res = $this->autoPublisher->runNowForChannel($validated['channel']);
+
+        return back()->with($res['ok'] ? 'success' : 'error', $res['message']);
     }
 
     public function updateStatus(Request $request, int $id): RedirectResponse

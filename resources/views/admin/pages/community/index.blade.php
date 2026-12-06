@@ -9,7 +9,11 @@
         <p class="mayhen_admin_page_subtitle">Quản lý tin đăng Cộng đồng (Gói Đối tác 299k/tháng, Plus/Pro, tin lẻ 10k/20k), liên kết ngoài và xử lý báo cáo vi phạm.</p>
     </div>
     <div class="mayhen_admin_page_actions">
+        <a href="{{ route('admin.community.auto_publish.index') }}" class="mayhen_admin_btn mayhen_admin_btn_primary">
+            AI Đăng Tự Động ({{ ! empty($autoPublishEnabled) ? 'Đang BẬT' : 'Đang TẮT' }})
+        </a>
         <a href="{{ route('community.index') }}" target="_blank" rel="noopener" class="mayhen_admin_btn mayhen_admin_btn_secondary">Mở trang /community</a>
+        <a href="{{ route('reels.index') }}" target="_blank" rel="noopener" class="mayhen_admin_btn mayhen_admin_btn_secondary">Mở trang /reels</a>
     </div>
 </div>
 
