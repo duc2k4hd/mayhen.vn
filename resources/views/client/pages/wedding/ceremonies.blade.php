@@ -70,8 +70,9 @@
             <h1 class="mayhen_wedding_planner_h1">Nghi Lễ Cưới Hỏi 3 Miền &amp; Hướng Dẫn Đăng Ký Kết Hôn</h1>
             <p class="mayhen_wedding_planner_lead">Phân biệt rõ phong tục cưới hỏi Miền Bắc – Miền Trung – Miền Nam với mô hình Mâm Tráp 3D trực quan cùng hướng dẫn thủ tục đăng ký kết hôn chính thức tại Cổng Dịch vụ công Quốc gia (dichvucong.gov.vn).</p>
             <nav class="mayhen_wedding_planner_subnav">
+                <a href="{{ route('wedding.planner.index') }}" class="mayhen_wedding_planner_pill">Lập Kế Hoạch Cưới 3D</a>
+                <a href="{{ route('wedding.tutorial') }}" class="mayhen_wedding_planner_pill">Hướng Dẫn 6 Bước A–Z</a>
                 <a href="{{ route('wedding.dates.index') }}" class="mayhen_wedding_planner_pill">Xem Ngày Cưới</a>
-                <a href="{{ route('wedding.planner.index') }}" class="mayhen_wedding_planner_pill">Tổ Chức Đám Cưới</a>
                 <a href="{{ route('wedding.ceremonies') }}" class="mayhen_wedding_planner_pill is-active">Nghi Lễ &amp; Pháp Lý</a>
             </nav>
         </section>

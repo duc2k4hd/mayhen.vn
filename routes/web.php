@@ -423,18 +423,29 @@ Route::prefix('xem-ngay-cuoi')->name('wedding.dates.')->group(function () {
 
 Route::prefix('to-chuc-dam-cuoi')->name('wedding.')->group(function () {
     Route::get('/', [WeddingJourneyController::class, 'plannerLanding'])->name('planner.index');
+    Route::get('/huong-dan', [WeddingJourneyController::class, 'tutorial'])->name('tutorial');
     Route::get('/nghi-le', [WeddingJourneyController::class, 'ceremonies'])->name('ceremonies');
+    Route::get('/chia-se/{token}', [WeddingJourneyController::class, 'showPublicShare'])->middleware('throttle:60,1')->name('public_share.show');
+    Route::get('/ket-noi/{token}', [WeddingJourneyController::class, 'showJoinInvite'])->middleware('throttle:30,1')->name('invite.show');
     Route::post('/tinh-ngan-sach', [WeddingJourneyController::class, 'apiQuickBudget'])->middleware('throttle:60,1')->name('api.quick_budget');
     Route::post('/tao-noi-dung', [WeddingJourneyController::class, 'apiGenerateScript'])->middleware('throttle:30,1')->name('api.generate_script');
 
     Route::middleware('auth')->group(function () {
+        Route::post('/ket-noi/{token}/chap-nhan', [WeddingJourneyController::class, 'acceptJoinInvite'])->middleware('throttle:15,1')->name('invite.accept');
+
         Route::get('/ho-so', [WeddingJourneyController::class, 'myProjects'])->name('workspace.index');
         Route::post('/ho-so', [WeddingJourneyController::class, 'createProject'])->middleware('throttle:20,1')->name('workspace.store');
         Route::get('/du-an/{slug}', [WeddingJourneyController::class, 'showWorkspace'])->name('workspace.show');
         Route::patch('/du-an/{slug}', [WeddingJourneyController::class, 'updateProject'])->name('workspace.update');
         Route::delete('/du-an/{slug}', [WeddingJourneyController::class, 'destroyProject'])->name('workspace.destroy');
+        Route::get('/du-an/{slug}/trang-thai', [WeddingJourneyController::class, 'pollWorkspaceState'])->middleware('throttle:120,1')->name('workspace.poll');
+        Route::get('/du-an/{slug}/xuat-lich.ics', [WeddingJourneyController::class, 'exportCalendarIcs'])->name('workspace.export_ics');
+
+        Route::post('/du-an/{slug}/chia-se', [WeddingJourneyController::class, 'updateSharingSettings'])->middleware('throttle:20,1')->name('workspace.sharing.update');
+        Route::post('/du-an/{slug}/dong-bo-thiep', [WeddingJourneyController::class, 'syncFromInvitation'])->middleware('throttle:20,1')->name('workspace.sync_invitation');
 
         Route::post('/du-an/{slug}/cong-viec', [WeddingJourneyController::class, 'storeTask'])->name('workspace.tasks.store');
+        Route::post('/du-an/{slug}/cong-viec/nap-bo-chuan', [WeddingJourneyController::class, 'enrichStandardTasks'])->name('workspace.tasks.enrich');
         Route::patch('/du-an/{slug}/cong-viec/{taskId}', [WeddingJourneyController::class, 'updateTask'])->name('workspace.tasks.update');
         Route::delete('/du-an/{slug}/cong-viec/{taskId}', [WeddingJourneyController::class, 'destroyTask'])->name('workspace.tasks.destroy');
 
@@ -443,12 +454,23 @@ Route::prefix('to-chuc-dam-cuoi')->name('wedding.')->group(function () {
         Route::delete('/du-an/{slug}/ngan-sach/{expenseId}', [WeddingJourneyController::class, 'destroyExpense'])->name('workspace.expenses.destroy');
         Route::get('/du-an/{slug}/ngan-sach/xuat-csv', [WeddingJourneyController::class, 'exportBudgetCsv'])->name('workspace.expenses.export_csv');
 
+        Route::post('/du-an/{slug}/tien-mung', [WeddingJourneyController::class, 'storeGift'])->name('workspace.gifts.store');
+        Route::patch('/du-an/{slug}/tien-mung/{giftId}', [WeddingJourneyController::class, 'updateGift'])->name('workspace.gifts.update');
+        Route::delete('/du-an/{slug}/tien-mung/{giftId}', [WeddingJourneyController::class, 'destroyGift'])->name('workspace.gifts.destroy');
+        Route::get('/du-an/{slug}/tien-mung/xuat-csv', [WeddingJourneyController::class, 'exportGiftsCsv'])->name('workspace.gifts.export_csv');
+
         Route::post('/du-an/{slug}/so-do-ban', [WeddingJourneyController::class, 'saveFloorPlan'])->name('workspace.floorplan.save');
+        Route::post('/du-an/{slug}/tu-xep-ban', [WeddingJourneyController::class, 'autoSeatFloorPlan'])->name('workspace.floorplan.auto_seat');
+        Route::post('/du-an/{slug}/khach-moi', [WeddingJourneyController::class, 'saveGuestsPool'])->name('workspace.guests.save');
 
         Route::post('/du-an/{slug}/lich-trinh', [WeddingJourneyController::class, 'storeTimelineItem'])->name('workspace.timeline.store');
+        Route::post('/du-an/{slug}/lich-trinh/nap-mau-3-buoi', [WeddingJourneyController::class, 'seedThreeSessionTimeline'])->name('workspace.timeline.seed_3_sessions');
+        Route::patch('/du-an/{slug}/lich-trinh/{itemId}', [WeddingJourneyController::class, 'updateTimelineItem'])->name('workspace.timeline.update');
         Route::delete('/du-an/{slug}/lich-trinh/{itemId}', [WeddingJourneyController::class, 'destroyTimelineItem'])->name('workspace.timeline.destroy');
+        Route::post('/du-an/{slug}/phan-cong', [WeddingJourneyController::class, 'saveCrewRoles'])->name('workspace.crew.save');
 
         Route::post('/du-an/{slug}/nha-cung-cap', [WeddingJourneyController::class, 'storeVendor'])->name('workspace.vendors.store');
+        Route::patch('/du-an/{slug}/nha-cung-cap/{vendorId}', [WeddingJourneyController::class, 'updateVendor'])->name('workspace.vendors.update');
         Route::delete('/du-an/{slug}/nha-cung-cap/{vendorId}', [WeddingJourneyController::class, 'destroyVendor'])->name('workspace.vendors.destroy');
     });
 });
