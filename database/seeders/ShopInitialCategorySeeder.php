@@ -25,7 +25,7 @@ class ShopInitialCategorySeeder extends Seeder
                 'meta_title' => 'Phụ Kiện Lễ Ăn Hỏi, Trang Trí Tráp & Gia Tiên Đẹp Giá Tốt',
                 'meta_description' => 'Tuyển chọn khăn phủ tráp, chữ Song Hỷ 3D, tem dán sính lễ và phụ kiện trang trí lễ ăn hỏi trang trọng, giao nhanh tận nhà.',
                 'sort_order' => 1,
-                'palette' => [[248, 240, 238], [156, 44, 56]],
+                'palette' => [[245, 242, 236], [140, 106, 62]],
             ],
             [
                 'slug' => 'trang-tri-phong-tan-hon',
@@ -35,7 +35,7 @@ class ShopInitialCategorySeeder extends Seeder
                 'meta_title' => 'Set Trang Trí Phòng Cưới, Phòng Tân Hôn Sang Trọng Dễ Dán',
                 'meta_description' => 'Tổng hợp set chữ Hỷ nỉ nhung đầu giường, đèn trang trí và phụ kiện phòng tân hôn tinh tế, không bong tróc tường, giá ưu đãi.',
                 'sort_order' => 2,
-                'palette' => [[250, 242, 240], [178, 86, 94]],
+                'palette' => [[245, 242, 236], [140, 106, 62]],
             ],
             [
                 'slug' => 'hop-nhan-khay-trau-phong-bao',
@@ -45,7 +45,7 @@ class ShopInitialCategorySeeder extends Seeder
                 'meta_title' => 'Hộp Đựng Nhẫn Cưới, Phong Bao Lì Xì Bê Tráp Ép Kim Cao Cấp',
                 'meta_description' => 'Chọn hộp nhẫn cưới nhung, hộp gỗ đôi, phong bao lì xì bê tráp giấy mỹ thuật ép kim sang trọng cho khoảnh khắc trao nhẫn.',
                 'sort_order' => 3,
-                'palette' => [[248, 244, 236], [176, 138, 84]],
+                'palette' => [[245, 242, 236], [140, 106, 62]],
             ],
             [
                 'slug' => 'phu-kien-co-dau-chu-re',
@@ -55,7 +55,7 @@ class ShopInitialCategorySeeder extends Seeder
                 'meta_title' => 'Phụ Kiện Cô Dâu Chú Rể: Voan Cài Tóc, Áo Choàng Makeup, Cài Áo',
                 'meta_description' => 'Sắm nhanh voan cô dâu, áo choàng lụa chụp ảnh makeup, trâm cài áo dài và nơ/cài áo chú rể lịch lãm với mức giá tiết kiệm.',
                 'sort_order' => 4,
-                'palette' => [[249, 246, 242], [158, 132, 104]],
+                'palette' => [[245, 242, 236], [140, 106, 62]],
             ],
             [
                 'slug' => 'ban-gallery-khung-anh',
@@ -65,7 +65,7 @@ class ShopInitialCategorySeeder extends Seeder
                 'meta_title' => 'Phụ Kiện Trang Trí Bàn Gallery Đám Cưới, Khung Ảnh & Thùng Tiền Mừng',
                 'meta_description' => 'Trọn bộ khung ảnh bàn Gallery, thùng tiền mừng cưới sang trọng, sổ ký tên và nến LED an toàn cho sảnh đón khách tiệc cưới.',
                 'sort_order' => 5,
-                'palette' => [[244, 246, 241], [122, 142, 112]],
+                'palette' => [[245, 242, 236], [140, 106, 62]],
             ],
             [
                 'slug' => 'qua-cam-on-khach-moi',
@@ -75,7 +75,7 @@ class ShopInitialCategorySeeder extends Seeder
                 'meta_title' => 'Quà Cảm Ơn Khách Mời Đám Cưới (Wedding Favors) Tinh Tế Từ 8K',
                 'meta_description' => 'Gợi ý hộp quà đáp lễ đám cưới, nến thơm, trà hoa, socola và túi quà cảm ơn khách mời sang trọng, tối ưu chi phí theo số bàn.',
                 'sort_order' => 6,
-                'palette' => [[246, 243, 237], [166, 136, 98]],
+                'palette' => [[245, 242, 236], [140, 106, 62]],
             ],
             [
                 'slug' => 'phao-giay-canh-hoa-dao-cu',
@@ -85,7 +85,7 @@ class ShopInitialCategorySeeder extends Seeder
                 'meta_title' => 'Pháo Giấy Đám Cưới, Pháo Ruy Băng Không Khói & Đạo Cụ Chụp Ảnh',
                 'meta_description' => 'Đặt mua pháo giấy ruy-băng cầm tay an toàn, cánh hoa tung lễ đường và bảng hashtag chụp ảnh đám cưới vui nhộn, giá sỉ.',
                 'sort_order' => 7,
-                'palette' => [[250, 245, 239], [184, 114, 88]],
+                'palette' => [[245, 242, 236], [140, 106, 62]],
             ],
             [
                 'slug' => 'tui-khan-cap-ngay-cuoi',
@@ -95,7 +95,7 @@ class ShopInitialCategorySeeder extends Seeder
                 'meta_title' => 'Đồ Dùng Khẩn Cấp Cho Cô Dâu Ngày Cưới: Băng Keo Váy, Êm Gót Giày',
                 'meta_description' => 'Chuẩn bị trọn bộ phụ kiện cứu nguy ngày cưới: băng dính cố định váy cưới, lót êm chân cao gót, giấy thấm dầu giữ lớp makeup.',
                 'sort_order' => 8,
-                'palette' => [[245, 244, 247], [128, 116, 138]],
+                'palette' => [[245, 242, 236], [140, 106, 62]],
             ],
         ];
 

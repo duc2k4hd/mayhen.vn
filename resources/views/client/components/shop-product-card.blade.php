@@ -7,6 +7,12 @@
         $product->toPublicQuickViewPayload(),
         JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_APOS | JSON_HEX_QUOT
     );
+
+    $metaParts = array_filter([
+        $product->stageLabel(),
+        $product->sold_display,
+    ]);
+    $metaLine = $metaParts !== [] ? implode(' · ', $metaParts) : ($product->category?->name ?? 'Phụ kiện cưới chọn lọc');
 @endphp
 <article class="mayhen_shop_card">
     <a href="{{ route('shop.show', ['productSlug' => $product->slug]) }}" class="mayhen_shop_card_media">
@@ -22,14 +28,6 @@
         @if ($product->discount_percent > 0)
             <span class="mayhen_shop_card_discount">-{{ $product->discount_percent }}%</span>
         @endif
-
-        @if ($product->is_featured)
-            <span class="mayhen_shop_card_hot">Hot Cưới</span>
-        @endif
-
-        @if ($product->stageLabel())
-            <span class="mayhen_shop_card_stage">{{ $product->stageLabel() }}</span>
-        @endif
     </a>
 
     <div class="mayhen_shop_card_body">
@@ -44,18 +42,9 @@
             @endif
         </div>
 
-        <div class="mayhen_shop_card_meta">
-            <span>{{ $product->sold_display ?: ($product->category?->name ?? 'Tuyển chọn') }}</span>
-            @if ($product->recommended_days_before)
-                <span>Trước lễ ~{{ $product->recommended_days_before }} ngày</span>
-            @endif
+        <div class="mayhen_shop_card_meta" title="{{ $metaLine }}">
+            {{ $metaLine }}
         </div>
-
-        @if ($product->voucher_note || $product->voucher_code)
-            <div class="mayhen_shop_card_voucher" title="{{ $product->voucher_note ?: ('Mã: ' . $product->voucher_code) }}">
-                {{ $product->voucher_code ? ('Mã ' . $product->voucher_code . ($product->voucher_note ? ' · ' . $product->voucher_note : '')) : $product->voucher_note }}
-            </div>
-        @endif
 
         <div class="mayhen_shop_card_actions">
             <button type="button"

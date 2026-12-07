@@ -28,37 +28,35 @@
 @endphp
 
 <div class="mayhen_shop_page mayhen_shop_page--detail">
-    {{-- Dải Điều Hướng Nhanh Danh Mục Không Lãng Phí Khoảng Trắng --}}
-    <section class="mayhen_shop_top_strip">
+    {{-- Thanh Điều Hướng 1 Dòng Siêu Gọn Cho Mobile & Desktop (0 bị tràn, vào trang thấy ngay ảnh & giá) --}}
+    <div class="mayhen_shop_detail_topbar">
         <div class="mayhen_shop_container">
-            <nav class="mayhen_shop_breadcrumb" aria-label="Breadcrumb">
-                <a href="{{ route('home') }}">Trang chủ</a>
-                <span aria-hidden="true">/</span>
-                <a href="{{ route('shop.index') }}">Shop Cưới</a>
-                @if ($product->category)
-                    <span aria-hidden="true">/</span>
-                    <a href="{{ route('shop.category', ['categorySlug' => $product->category->slug]) }}">{{ $product->category->name }}</a>
-                @endif
-                <span aria-hidden="true">/</span>
-                <span>{{ Str::limit($product->name, 48) }}</span>
-            </nav>
-
-            <nav class="mayhen_shop_cat_rail" aria-label="Chuyển nhanh danh mục khác">
-                <a href="{{ route('shop.index') }}" class="mayhen_shop_cat_pill mayhen_shop_cat_pill--all">
-                    &larr; Kệ hàng chính
-                </a>
-                @foreach ($categories as $catItem)
-                    <a href="{{ route('shop.category', ['categorySlug' => $catItem->slug]) }}"
-                       class="mayhen_shop_cat_pill {{ $product->category_id === $catItem->id ? 'is-active' : '' }}">
-                        <img src="{{ $catItem->resolvedIconUrl() }}" alt="{{ $catItem->name }}" class="mayhen_shop_cat_pill_img" width="24" height="24" loading="lazy">
-                        <span>{{ $catItem->name }}</span>
+            <div class="mayhen_shop_detail_topbar_inner">
+                <nav class="mayhen_shop_detail_nav_trail" aria-label="Breadcrumb">
+                    <a href="{{ route('shop.index') }}" class="mayhen_shop_back_pill">
+                        <span aria-hidden="true">&larr;</span>
+                        <span>Shop Cưới</span>
                     </a>
-                @endforeach
-            </nav>
-        </div>
-    </section>
+                    @if ($product->category)
+                        <span aria-hidden="true">/</span>
+                        <a href="{{ route('shop.category', ['categorySlug' => $product->category->slug]) }}" class="mayhen_shop_detail_cat_crumb">
+                            {{ $product->category->name }}
+                        </a>
+                    @endif
+                </nav>
 
-    {{-- Khối 3 Cột Kín Đẹp (0 Khoảng Trắng Thừa): Gallery | Thông Tin Chốt Đơn | Tư Vấn Cưới & Mua Kèm --}}
+                <button type="button"
+                        class="mayhen_shop_detail_topbar_share"
+                        data-mayhen-shop-share
+                        data-share-url="{{ $canonicalUrl }}"
+                        data-share-title="{{ $product->name }}">
+                    Chia sẻ
+                </button>
+            </div>
+        </div>
+    </div>
+
+    {{-- Khối 3 Cột Kín Đẹp Đồng Nhất Màu Sắc Quiet Luxury --}}
     <section class="mayhen_shop_container mayhen_shop_detail_wrap">
         <div class="mayhen_shop_detail_grid">
             {{-- CỘT 1: GALLERY ẢNH VUÔNG 1:1 + CHIA SẺ GỬI VỢ/CHỒNG --}}
@@ -100,11 +98,11 @@
                             data-mayhen-shop-share
                             data-share-url="{{ $canonicalUrl }}"
                             data-share-title="{{ $product->name }}">
-                        📤 Gửi Vợ / Chồng Xem Cùng (Zalo)
+                        Gửi Vợ / Chồng Xem Cùng
                     </button>
                     @if ($product->category)
                         <a href="{{ route('shop.category', ['categorySlug' => $product->category->slug]) }}" class="mayhen_shop_share_btn">
-                            Cùng nhóm ({{ $product->category->name }})
+                            Xem cùng danh mục
                         </a>
                     @endif
                 </div>
@@ -112,15 +110,15 @@
 
             {{-- CỘT 2: GIÁ, ƯU ĐÃI, NÚT MUA CHÍNH, ĐIỂM NỔI BẬT & BẢNG THÔNG SỐ --}}
             <div class="mayhen_shop_info_card">
-                <div class="mayhen_shop_tag_row">
+                <div class="mayhen_shop_meta_eyebrow">
                     @if ($product->stageLabel())
-                        <span class="mayhen_shop_pill_tag mayhen_shop_pill_tag--green">{{ $product->stageLabel() }}</span>
+                        <strong>{{ $product->stageLabel() }}</strong>
                     @endif
                     @if ($product->recommended_days_before)
-                        <span class="mayhen_shop_pill_tag">⏰ Nên sắm trước lễ ~{{ $product->recommended_days_before }} ngày</span>
+                        <span>&bull; Nên sắm trước lễ ~{{ $product->recommended_days_before }} ngày</span>
                     @endif
                     @if ($product->sku)
-                        <span class="mayhen_shop_pill_tag">Mã: {{ $product->sku }}</span>
+                        <span>&bull; Mã {{ $product->sku }}</span>
                     @endif
                 </div>
 
@@ -151,9 +149,9 @@
                 @if ($product->voucher_code || $product->voucher_note)
                     <div class="mayhen_shop_voucher_strip">
                         <div class="mayhen_shop_voucher_text">
-                            🎟 {{ $product->voucher_code ? ('Mã ưu đãi: ' . $product->voucher_code) : 'Ưu đãi vận chuyển & giảm thêm' }}
+                            {{ $product->voucher_code ? ('Mã ưu đãi: ' . $product->voucher_code) : 'Ưu đãi đi kèm' }}
                             @if ($product->voucher_note)
-                                — {{ $product->voucher_note }}
+                                &mdash; {{ $product->voucher_note }}
                             @endif
                         </div>
                         @if ($product->voucher_code)
@@ -176,7 +174,7 @@
                         </button>
                     </form>
                     <div class="mayhen_shop_cta_micro">
-                        Bấm để chuyển trực tiếp tới gian hàng ưu đãi đã kiểm duyệt &bull; Áp thêm mã vận chuyển khi thanh toán
+                        Chuyển trực tiếp tới gian hàng ưu đãi đã chọn lọc &bull; Áp thêm mã vận chuyển khi đặt
                     </div>
                 </div>
 
@@ -208,12 +206,12 @@
                 @endif
             </div>
 
-            {{-- CỘT 3: HỘP KINH NGHIỆM CƯỚI + MUA KÈM TRỌN BỘ 1 CHẠM --}}
+            {{-- CỘT 3: HỘP KINH NGHIỆM CƯỚI + MUA KÈM TRỌN BỘ (ĐỒNG NHẤT NỀN TRẮNG) --}}
             <aside class="mayhen_shop_rail_col" aria-label="Kinh nghiệm chuẩn bị cưới và sản phẩm mua kèm">
                 @if ($product->wedding_tip_note || $product->editorial_review_note)
-                    <div class="mayhen_shop_rail_card mayhen_shop_rail_card--warm">
+                    <div class="mayhen_shop_rail_card">
                         <h2 class="mayhen_shop_rail_heading">
-                            <span>✦ Kinh Nghiệm Chuẩn Bị Cưới</span>
+                            <span>Kinh Nghiệm Chuẩn Bị Cưới</span>
                             @if ($product->editorial_rating)
                                 <span class="mayhen_shop_rating_pill">★ {{ number_format((float) $product->editorial_rating, 1) }}/5</span>
                             @endif
@@ -275,14 +273,14 @@
                         <span>Tiện Ích Cưới Miễn Phí</span>
                     </h2>
                     <div class="mayhen_shop_planner_links">
-                        <a href="{{ route('wedding.planner.index') }}" class="mayhen_shop_outline_link">Bảng Ngân Sách &amp; Sảnh 3D &rarr;</a>
+                        <a href="{{ route('wedding.planner.index') }}" class="mayhen_shop_outline_link">Ngân Sách &amp; Sảnh 3D &rarr;</a>
                         <a href="{{ route('templates.index') }}" class="mayhen_shop_outline_link">Tạo Thiệp Cưới Online &rarr;</a>
                     </div>
                 </div>
             </aside>
         </div>
 
-        {{-- Mô tả mở rộng (Nếu Admin biên soạn thêm) --}}
+        {{-- Mô tả mở rộng --}}
         @if ($product->content_html)
             @php
                 $rawBody = trim((string) $product->content_html);
@@ -300,7 +298,7 @@
             </section>
         @endif
 
-        {{-- Lưới 10 Sản Phẩm Cùng Dịp Cưới / Cùng Danh Mục --}}
+        {{-- Lưới 10 Sản Phẩm Cùng Dịp Cưới --}}
         @if ($similarProducts->isNotEmpty())
             <section class="mayhen_shop_detail_section" aria-label="Phụ kiện cưới gợi ý tương tự">
                 <div class="mayhen_shop_section_bar">
@@ -323,9 +321,24 @@
                 </div>
             </section>
         @endif
+
+        {{-- Khối Chuyển Danh Mục Nằm Gọn Cuối Trang (Không Chắn Màn Đầu Trên Mobile) --}}
+        @if ($categories->isNotEmpty())
+            <section class="mayhen_shop_browse_cats_box" aria-label="Khám phá các danh mục phụ kiện cưới khác">
+                <div class="mayhen_shop_browse_cats_label">Khám Phá Danh Mục Khác</div>
+                <div class="mayhen_shop_browse_cats_links">
+                    <a href="{{ route('shop.index') }}" class="mayhen_shop_outline_link">Tất cả sản phẩm</a>
+                    @foreach ($categories as $catItem)
+                        <a href="{{ route('shop.category', ['categorySlug' => $catItem->slug]) }}" class="mayhen_shop_outline_link">
+                            {{ $catItem->name }} ({{ $catItem->active_products_count }})
+                        </a>
+                    @endforeach
+                </div>
+            </section>
+        @endif
     </section>
 
-    {{-- Thanh Mua Hàng Ghim Đáy Điện Thoại (Sticky Mobile Buy Bar) --}}
+    {{-- Thanh Mua Hàng Ghim Đáy Điện Thoại (Gọn Gàng, Đồng Nhất Tông Vàng Đồng Mây Hẹn) --}}
     <div class="mayhen_shop_sticky_bar" aria-label="Thanh mua nhanh di động">
         <img src="{{ $product->resolvedThumbnailUrl() }}"
              alt="{{ $product->name }}"
@@ -337,18 +350,9 @@
         <div class="mayhen_shop_sticky_price_col">
             <div class="mayhen_shop_sticky_price">{{ $product->formattedPrice() }}</div>
             <div class="mayhen_shop_sticky_sub">
-                {{ $product->discount_percent > 0 ? ('Giảm ' . $product->discount_percent . '%') : 'Giá ưu đãi hôm nay' }}
+                {{ $product->discount_percent > 0 ? ('Tiết kiệm ' . $product->discount_percent . '%') : 'Giá ưu đãi hôm nay' }}
             </div>
         </div>
-
-        <button type="button"
-                class="mayhen_shop_sticky_share"
-                data-mayhen-shop-share
-                data-share-url="{{ $canonicalUrl }}"
-                data-share-title="{{ $product->name }}"
-                aria-label="Chia sẻ sản phẩm">
-            Chia sẻ
-        </button>
 
         <form action="{{ $goEndpoint }}" method="POST" target="_blank" rel="nofollow noopener" class="mayhen_shop_go_form">
             <input type="hidden" name="placement" value="sticky_bar">

@@ -3,10 +3,10 @@
         <button type="button" class="mayhen_shop_qv_close" data-mayhen-qv-close aria-label="Đóng xem nhanh">&times;</button>
 
         <div class="mayhen_shop_qv_top">
-            <img id="mayhenQvImg" src="{{ asset('assets/client/images/shop/default-product-400.webp') }}" alt="" class="mayhen_shop_qv_img" width="150" height="150">
+            <img id="mayhenQvImg" src="{{ asset('assets/client/images/shop/default-product-400.webp') }}" alt="" class="mayhen_shop_qv_img" width="140" height="140">
             <div>
-                <div class="mayhen_shop_tag_row">
-                    <span id="mayhenQvStage" class="mayhen_shop_pill_tag mayhen_shop_pill_tag--green" hidden></span>
+                <div class="mayhen_shop_qv_meta_line">
+                    <span id="mayhenQvStage" hidden></span>
                     <span id="mayhenQvDiscount" class="mayhen_shop_savings_badge" hidden></span>
                 </div>
                 <h3 id="mayhenQvTitle" class="mayhen_shop_qv_title"></h3>
@@ -17,13 +17,13 @@
             </div>
         </div>
 
-        <div id="mayhenQvVoucher" class="mayhen_shop_card_voucher" hidden></div>
+        <div id="mayhenQvVoucher" class="mayhen_shop_qv_voucher" hidden></div>
         <p id="mayhenQvSummary" class="mayhen_shop_summary_text" hidden></p>
         <ul id="mayhenQvHighlights" class="mayhen_shop_highlights_list" hidden></ul>
 
         <div class="mayhen_shop_qv_actions">
             <a id="mayhenQvDetailLink" href="{{ route('shop.index') }}" class="mayhen_shop_card_qv_btn">
-                Chi tiết đầy đủ
+                Xem chi tiết
             </a>
 
             <form id="mayhenQvGoForm" action="{{ route('shop.index') }}" method="POST" target="_blank" rel="nofollow noopener" class="mayhen_shop_go_form">

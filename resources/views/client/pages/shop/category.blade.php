@@ -24,9 +24,9 @@
             <nav class="mayhen_shop_breadcrumb" aria-label="Breadcrumb">
                 <a href="{{ route('home') }}">Trang chủ</a>
                 <span aria-hidden="true">/</span>
-                <a href="{{ route('shop.index') }}">Shop Phụ Kiện Cưới</a>
+                <a href="{{ route('shop.index') }}">Shop Cưới</a>
                 <span aria-hidden="true">/</span>
-                <span>{{ $activeCategory->name }}</span>
+                <span class="mayhen_shop_breadcrumb_current">{{ $activeCategory->name }}</span>
             </nav>
 
             <div class="mayhen_shop_head_row">
@@ -49,6 +49,7 @@
             </div>
 
             @include('client.components.shop-filter-strip', [
+                'mode' => 'tabs',
                 'baseRouteUrl' => route('shop.category', ['categorySlug' => $activeCategory->slug]),
                 'categories' => $categories,
                 'filters' => $filters,
@@ -59,6 +60,16 @@
     </section>
 
     <section class="mayhen_shop_container">
+        @include('client.components.shop-filter-strip', [
+            'mode' => 'filters',
+            'baseRouteUrl' => route('shop.category', ['categorySlug' => $activeCategory->slug]),
+            'categories' => $categories,
+            'filters' => $filters,
+            'stages' => $stages,
+            'activeCategory' => $activeCategory,
+            'totalCount' => $products->total(),
+        ])
+
         @if ($products->isNotEmpty())
             <div class="mayhen_shop_grid">
                 @foreach ($products as $idx => $product)

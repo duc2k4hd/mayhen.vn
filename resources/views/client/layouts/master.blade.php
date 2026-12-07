@@ -67,6 +67,7 @@
             const loadSeasonal = () => {
                 if (seasonalLoaded) return;
                 seasonalLoaded = true;
+                if (window.location.pathname.startsWith('/shop')) return;
                 import(seasonalSrc).catch(() => {});
             };
 

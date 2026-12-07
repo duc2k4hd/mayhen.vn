@@ -15,20 +15,20 @@
 
 @section('content')
 <div class="mayhen_shop_page">
-    {{-- Dải đầu trang siêu gọn: vào trang là thấy ngay danh mục & sản phẩm --}}
+    {{-- Thanh đầu trang trắng tinh gọn, đồng nhất tuyệt đối với Header Mây Hẹn --}}
     <section class="mayhen_shop_top_strip">
         <div class="mayhen_shop_container">
             <nav class="mayhen_shop_breadcrumb" aria-label="Breadcrumb">
                 <a href="{{ route('home') }}">Trang chủ</a>
                 <span aria-hidden="true">/</span>
-                <span>Shop Phụ Kiện &amp; Sính Lễ Cưới</span>
+                <span class="mayhen_shop_breadcrumb_current">Shop Phụ Kiện &amp; Sính Lễ Cưới</span>
             </nav>
 
             <div class="mayhen_shop_head_row">
                 <div class="mayhen_shop_title_group">
-                    <h1 class="mayhen_shop_h1">Shop Phụ Kiện, Sính Lễ &amp; Quà Cưới Tuyển Chọn</h1>
+                    <h1 class="mayhen_shop_h1">Shop Phụ Kiện, Sính Lễ &amp; Quà Cưới</h1>
                     <p class="mayhen_shop_lead">
-                        Chọn lọc theo từng nghi lễ cưới hỏi Việt Nam &bull; Xem giá nhanh, bấm 1 chạm nhận ưu đãi trực tiếp.
+                        Tuyển chọn tinh tế theo từng nghi lễ cưới Việt &bull; Bấm 1 chạm nhận giá ưu đãi trực tiếp.
                     </p>
                 </div>
 
@@ -39,11 +39,12 @@
                            placeholder="Tìm hộp nhẫn, chữ Hỷ, pháo ruy-băng, quà cảm ơn..."
                            aria-label="Tìm kiếm phụ kiện cưới"
                            class="mayhen_shop_search_input">
-                    <button type="submit" class="mayhen_shop_search_btn">Tìm nhanh</button>
+                    <button type="submit" class="mayhen_shop_search_btn">Tìm kiếm</button>
                 </form>
             </div>
 
             @include('client.components.shop-filter-strip', [
+                'mode' => 'tabs',
                 'baseRouteUrl' => route('shop.index'),
                 'categories' => $categories,
                 'filters' => $filters,
@@ -53,8 +54,18 @@
         </div>
     </section>
 
-    {{-- Lưới Sản Phẩm Mật Độ Cao (Mobile 2 Cột · Tablet 3–4 Cột · Desktop 5 Cột) --}}
+    {{-- Phần Kệ Hàng trên nền #F2EFE9 dịu mắt để từng thẻ trắng nổi khối sắc nét --}}
     <section class="mayhen_shop_container">
+        @include('client.components.shop-filter-strip', [
+            'mode' => 'filters',
+            'baseRouteUrl' => route('shop.index'),
+            'categories' => $categories,
+            'filters' => $filters,
+            'stages' => $stages,
+            'activeCategory' => null,
+            'totalCount' => $products->total(),
+        ])
+
         @if ($products->isNotEmpty())
             <div class="mayhen_shop_grid">
                 @foreach ($products as $idx => $product)
@@ -78,7 +89,6 @@
             </div>
         @endif
 
-        {{-- Dải liên kết chéo sang Kế Hoạch Cưới 3D & Mẫu Thiệp Cưới --}}
         <aside class="mayhen_shop_planner_strip" aria-label="Công cụ chuẩn bị đám cưới đồng bộ">
             <div class="mayhen_shop_planner_text">
                 <strong>Đang chuẩn bị lễ ăn hỏi &amp; tiệc cưới?</strong> Đồng bộ ngay danh sách mua sắm với Bảng dự toán ngân sách hai họ, Sảnh Tiệc 3D và Thiệp Cưới Online miễn phí.
