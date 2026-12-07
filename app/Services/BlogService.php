@@ -65,12 +65,12 @@ class BlogService
     }
 
     /**
-     * Tính toán thời gian đọc trung bình dựa trên tổng số từ (200 từ/phút).
+     * Tính toán thời gian đọc trung bình dựa trên tổng số từ UTF-8 Tiếng Việt (200 từ/phút).
      */
     public static function calculateReadingTime(string $content): int
     {
-        $plainText = strip_tags($content);
-        $wordCount = str_word_count($plainText);
+        $plainText = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($content), ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?: '');
+        $wordCount = $plainText === '' ? 0 : count(preg_split('/\s+/u', $plainText) ?: []);
         $minutes = (int) ceil($wordCount / 200);
 
         return max(1, $minutes);
