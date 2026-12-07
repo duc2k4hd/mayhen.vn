@@ -299,10 +299,13 @@
 
                         @php
                             $currentMusicUrl = old('music_url', $cfg['music_url'] ?? ('/mau-thiep/' . $template->slug . '/assets/wedding-song.mp3'));
+                            $normalizeMusicPath = static fn (string $u): string => ltrim(rawurldecode((string) (parse_url(trim($u), PHP_URL_PATH) ?: '')), '/');
+                            $currentMusicNormPath = $normalizeMusicPath((string) $currentMusicUrl);
                             $matchedSong = null;
                             if (isset($musicCatalog)) {
                                 foreach ($musicCatalog as $song) {
-                                    if (($song['url'] ?? '') === $currentMusicUrl) {
+                                    $songUrl = (string) ($song['url'] ?? '');
+                                    if ($songUrl === $currentMusicUrl || ($currentMusicNormPath !== '' && $normalizeMusicPath($songUrl) === $currentMusicNormPath)) {
                                         $matchedSong = $song;
                                         break;
                                     }
@@ -364,6 +367,10 @@
                                     <button type="button" class="mayhen_admin_btn mayhen_admin_btn_outline" onclick="resetToTemplateDefaultMusic('/mau-thiep/{{ $template->slug }}/assets/wedding-song.mp3', 'Giai Điệu Gốc ({{ e($template->name) }})', '{{ e($templateEditorBrandName) }} Studio')">
                                         <span>↺ Đặt Lại Nhạc Gốc Mẫu</span>
                                     </button>
+
+                                    <a href="{{ route('admin.template_music.index') }}" class="mayhen_admin_btn mayhen_admin_btn_outline" target="_blank" rel="noopener">
+                                        <span>📦 Kho Nhạc &amp; Xuất/Nhập ZIP &nearr;</span>
+                                    </a>
 
                                     <span class="mayhen_admin_storage_pill" style="margin-left: auto;">
                                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

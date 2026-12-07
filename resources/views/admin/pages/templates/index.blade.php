@@ -110,6 +110,14 @@
 
         <!-- Discovery & Public Library Action Buttons -->
         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <a href="{{ route('admin.template_music.index') }}" class="mayhen_admin_btn mayhen_admin_btn_outline" title="Quản lý kho nhạc mẫu thiệp, gắn nhạc hàng loạt và xuất nhập ZIP">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 18V5l12-2v13"></path>
+                    <circle cx="6" cy="18" r="3"></circle>
+                    <circle cx="18" cy="16" r="3"></circle>
+                </svg>
+                <span>Nhạc Mẫu Thiệp &amp; ZIP</span>
+            </a>
             <a href="{{ route('admin.templates.export', ['q' => $currentSearch, 'category' => $currentCategory, 'status' => $currentStatus]) }}" class="mayhen_admin_btn mayhen_admin_btn_outline" title="Xuất danh sách kho mẫu thiệp ra file CSV Excel">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>

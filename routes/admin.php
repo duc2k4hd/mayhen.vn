@@ -37,6 +37,7 @@ use App\Http\Controllers\Admin\AdminRescheduleController;
 use App\Http\Controllers\Admin\AdminSeatingPlanController;
 use App\Http\Controllers\Admin\AdminSecurityController;
 use App\Http\Controllers\Admin\AdminSystemHealthController;
+use App\Http\Controllers\Admin\AdminTemplateMusicController;
 use App\Http\Controllers\Admin\AdminToolModuleController;
 use App\Http\Controllers\Admin\AdminToolsHubController;
 use App\Http\Controllers\Admin\AdminWebmailController;
@@ -844,9 +845,26 @@ Route::middleware('admin.auth')->group(function () {
         Route::delete('/{space}/{category}/{slug}', [AdminDocsManagerController::class, 'destroy'])->name('destroy');
     });
 
+    // Quản Lý Kho Nhạc Mẫu Thiệp & Xuất/Nhập ZIP (/admin/template-music)
+    Route::prefix('template-music')->name('template_music.')->group(function () {
+        Route::get('/', [AdminTemplateMusicController::class, 'index'])->name('index');
+        Route::match(['get', 'head'], '/stream/{id}', [AdminTemplateMusicController::class, 'stream'])->name('stream');
+        Route::match(['get', 'post'], '/export-zip', [AdminTemplateMusicController::class, 'exportZip'])->name('export_zip');
+        Route::post('/upload', [AdminTemplateMusicController::class, 'upload'])->middleware('admin.manager')->name('upload');
+        Route::post('/import-zip', [AdminTemplateMusicController::class, 'importZip'])->middleware('admin.manager')->name('import_zip');
+        Route::put('/tracks/{id}', [AdminTemplateMusicController::class, 'updateTrack'])->middleware('admin.manager')->name('tracks.update');
+        Route::delete('/tracks/{id}', [AdminTemplateMusicController::class, 'destroyTrack'])->middleware('admin.manager')->name('tracks.destroy');
+        Route::post('/tracks/bulk-delete', [AdminTemplateMusicController::class, 'bulkDestroy'])->middleware('admin.manager')->name('bulk_destroy');
+        Route::post('/artists/rename', [AdminTemplateMusicController::class, 'renameArtist'])->middleware('admin.manager')->name('artists.rename');
+        Route::post('/assign-templates', [AdminTemplateMusicController::class, 'assignTemplates'])->middleware('admin.manager')->name('assign_templates');
+        Route::post('/refresh-index', [AdminTemplateMusicController::class, 'refreshIndex'])->middleware('admin.manager')->name('refresh_index');
+    });
+
     // Quản Lý Danh Sách Nhạc DJ & Nhạc Nền Đám Cưới 3D (Metaverse DJ Deck Playlist — Private Storage)
     Route::prefix('metaverse-music')->name('metaverse_music.')->group(function () {
         Route::get('/', [AdminMetaverseMusicController::class, 'index'])->name('index');
+        Route::get('/export-zip', [AdminMetaverseMusicController::class, 'exportZip'])->name('export_zip');
+        Route::post('/import-zip', [AdminMetaverseMusicController::class, 'importZip'])->middleware('admin.manager')->name('import_zip');
         Route::post('/upload', [AdminMetaverseMusicController::class, 'storeUpload'])->name('upload');
         Route::post('/url', [AdminMetaverseMusicController::class, 'storeUrl'])->name('url');
         Route::match(['get', 'head'], '/{id}/stream', [AdminMetaverseMusicController::class, 'stream'])->whereNumber('id')->name('stream');

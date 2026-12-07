@@ -1,0 +1,732 @@
+/* Mayhen Admin — Template Music Library & ZIP Import/Export Manager (Pure Vanilla CSS) */
+.mayhen_admin_tmusic_wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.mayhen_admin_tmusic_wrap *,
+.mayhen_admin_tmusic_wrap *::before,
+.mayhen_admin_tmusic_wrap *::after {
+    box-sizing: border-box;
+}
+
+.mayhen_admin_tmusic_alert {
+    padding: 12px 16px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    font-weight: 500;
+    line-height: 1.5;
+}
+
+.mayhen_admin_tmusic_alert--ok {
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    color: #065f46;
+}
+
+.mayhen_admin_tmusic_alert--err {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #991b1b;
+}
+
+/* KPI Grid */
+.mayhen_admin_tmusic_kpi_grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.mayhen_admin_tmusic_kpi {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    box-shadow: 0 2px 6px rgba(17, 24, 39, 0.04);
+}
+
+.mayhen_admin_tmusic_kpi_label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #6b7280;
+}
+
+.mayhen_admin_tmusic_kpi_val {
+    font-size: 24px;
+    font-weight: 700;
+    color: #111827;
+    line-height: 1.25;
+}
+
+.mayhen_admin_tmusic_kpi_val--accent {
+    color: #7c2d3c;
+}
+
+.mayhen_admin_tmusic_kpi_val--emerald {
+    color: #059669;
+}
+
+.mayhen_admin_tmusic_kpi_sub {
+    font-size: 11.5px;
+    color: #9ca3af;
+}
+
+/* Inline Sticky Audio Preview Bar */
+.mayhen_admin_tmusic_player {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: #1f1418;
+    color: #fef3c7;
+    box-shadow: 0 10px 24px rgba(17, 24, 39, 0.14);
+}
+
+.mayhen_admin_tmusic_player[hidden] {
+    display: none;
+}
+
+.mayhen_admin_tmusic_player_meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 180px;
+}
+
+.mayhen_admin_tmusic_player_meta strong {
+    font-size: 13.5px;
+    color: #fef3c7;
+}
+
+.mayhen_admin_tmusic_player_meta small {
+    font-size: 11.5px;
+    color: #d6c5b3;
+}
+
+.mayhen_admin_tmusic_player audio {
+    height: 36px;
+    flex: 1;
+    min-width: 220px;
+}
+
+/* Toolbar & Tabs */
+.mayhen_admin_tmusic_toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.mayhen_admin_tmusic_tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px;
+    border-radius: 12px;
+    background: #f3f4f6;
+    border: 1px solid #e5e7eb;
+    flex-wrap: wrap;
+}
+
+.mayhen_admin_tmusic_tab {
+    padding: 8px 14px;
+    border-radius: 9px;
+    border: none;
+    background: transparent;
+    color: #4b5563;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.mayhen_admin_tmusic_tab:hover {
+    color: #111827;
+}
+
+.mayhen_admin_tmusic_tab.is-active {
+    background: #ffffff;
+    color: #7c2d3c;
+    box-shadow: 0 2px 6px rgba(17, 24, 39, 0.08);
+}
+
+.mayhen_admin_tmusic_toolbar_actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.mayhen_admin_tmusic_pane {
+    display: none;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.mayhen_admin_tmusic_pane.is-active {
+    display: flex;
+}
+
+/* Cards & Forms */
+.mayhen_admin_tmusic_card {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    padding: 20px 22px;
+    box-shadow: 0 2px 8px rgba(17, 24, 39, 0.04);
+}
+
+.mayhen_admin_tmusic_card_head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+
+.mayhen_admin_tmusic_card_title {
+    margin: 0 0 6px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #111827;
+}
+
+.mayhen_admin_tmusic_card_desc {
+    margin: 0 0 14px;
+    font-size: 13px;
+    color: #6b7280;
+    line-height: 1.55;
+}
+
+.mayhen_admin_tmusic_form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.mayhen_admin_tmusic_grid_2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.mayhen_admin_tmusic_grid_3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.mayhen_admin_tmusic_align_end {
+    align-items: end;
+}
+
+.mayhen_admin_tmusic_field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #374151;
+    min-width: 0;
+}
+
+.mayhen_admin_tmusic_input,
+.mayhen_admin_tmusic_select {
+    width: 100%;
+    min-width: 0;
+    padding: 9px 12px;
+    border-radius: 9px;
+    border: 1px solid #d1d5db;
+    background: #ffffff;
+    color: #111827;
+    font-family: inherit;
+    font-size: 13px;
+}
+
+.mayhen_admin_tmusic_input:focus,
+.mayhen_admin_tmusic_select:focus {
+    outline: none;
+    border-color: #7c2d3c;
+    box-shadow: 0 0 0 3px rgba(124, 45, 60, 0.12);
+}
+
+.mayhen_admin_tmusic_check {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 13px;
+    color: #374151;
+    line-height: 1.5;
+    cursor: pointer;
+}
+
+.mayhen_admin_tmusic_check input {
+    margin-top: 3px;
+    flex-shrink: 0;
+    accent-color: #7c2d3c;
+}
+
+.mayhen_admin_tmusic_file_preview {
+    padding: 10px 12px;
+    border-radius: 9px;
+    background: #faf7f4;
+    border: 1px dashed #d6c5b3;
+    font-size: 12.5px;
+    color: #4b5563;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.mayhen_admin_tmusic_file_preview[hidden] {
+    display: none;
+}
+
+.mayhen_admin_tmusic_hint_box {
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    font-size: 12.5px;
+    color: #4b5563;
+    line-height: 1.55;
+}
+
+.mayhen_admin_tmusic_hint_box ul {
+    margin: 6px 0 0 18px;
+    padding: 0;
+}
+
+/* Artist Chips */
+.mayhen_admin_tmusic_artist_chips {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.mayhen_admin_tmusic_chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid #e5e7eb;
+    background: #f9fafb;
+    color: #374151;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.mayhen_admin_tmusic_chip em {
+    font-style: normal;
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(17, 24, 39, 0.08);
+}
+
+.mayhen_admin_tmusic_chip:hover {
+    border-color: #7c2d3c;
+    color: #7c2d3c;
+}
+
+.mayhen_admin_tmusic_chip.is-active {
+    background: #7c2d3c;
+    border-color: #7c2d3c;
+    color: #ffffff;
+}
+
+.mayhen_admin_tmusic_chip.is-active em {
+    background: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+}
+
+/* Buttons */
+.mayhen_admin_tmusic_btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 9px 15px;
+    border-radius: 9px;
+    border: 1px solid transparent;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.mayhen_admin_tmusic_btn--primary {
+    background: #7c2d3c;
+    color: #ffffff;
+}
+
+.mayhen_admin_tmusic_btn--primary:hover {
+    background: #63212e;
+}
+
+.mayhen_admin_tmusic_btn--gold {
+    background: #b58946;
+    color: #ffffff;
+}
+
+.mayhen_admin_tmusic_btn--gold:hover {
+    background: #9a7134;
+}
+
+.mayhen_admin_tmusic_btn--outline {
+    background: #ffffff;
+    border-color: #d1d5db;
+    color: #374151;
+}
+
+.mayhen_admin_tmusic_btn--outline:hover {
+    background: #f9fafb;
+    border-color: #9ca3af;
+}
+
+.mayhen_admin_tmusic_btn--ghost {
+    background: #f9fafb;
+    border-color: #e5e7eb;
+    color: #374151;
+    padding: 6px 10px;
+    font-size: 12px;
+}
+
+.mayhen_admin_tmusic_btn--ghost:hover {
+    background: #f3f4f6;
+}
+
+.mayhen_admin_tmusic_btn--danger {
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: #b91c1c;
+    padding: 6px 10px;
+    font-size: 12px;
+}
+
+.mayhen_admin_tmusic_btn--danger:hover {
+    background: #fee2e2;
+}
+
+.mayhen_admin_tmusic_btn--block {
+    width: 100%;
+}
+
+.mayhen_admin_tmusic_btn--lg {
+    padding: 11px 18px;
+    font-size: 14px;
+}
+
+.mayhen_admin_tmusic_inline_form {
+    display: inline;
+}
+
+/* Bulk Action Bar */
+.mayhen_admin_tmusic_bulk_bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    border-radius: 10px;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+}
+
+.mayhen_admin_tmusic_bulk_bar[hidden] {
+    display: none;
+}
+
+.mayhen_admin_tmusic_bulk_count {
+    font-size: 13px;
+    color: #92400e;
+}
+
+.mayhen_admin_tmusic_bulk_actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+/* Tables */
+.mayhen_admin_tmusic_list_head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+
+.mayhen_admin_tmusic_mt_sm {
+    margin-top: 4px;
+}
+
+.mayhen_admin_tmusic_search_wrap {
+    width: min(340px, 100%);
+}
+
+.mayhen_admin_tmusic_tpl_quick_checks {
+    display: inline-flex;
+    gap: 6px;
+}
+
+.mayhen_admin_tmusic_table_wrap {
+    overflow-x: auto;
+}
+
+.mayhen_admin_tmusic_table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    text-align: left;
+}
+
+.mayhen_admin_tmusic_table th {
+    padding: 11px 12px;
+    background: #f9fafb;
+    border-bottom: 1px solid #e5e7eb;
+    color: #4b5563;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.mayhen_admin_tmusic_table td {
+    padding: 11px 12px;
+    border-bottom: 1px solid #f3f4f6;
+    vertical-align: middle;
+}
+
+.mayhen_admin_tmusic_col_check {
+    width: 38px;
+    text-align: center;
+}
+
+.mayhen_admin_tmusic_col_actions {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.mayhen_admin_tmusic_checkbox {
+    width: 16px;
+    height: 16px;
+    accent-color: #7c2d3c;
+    cursor: pointer;
+}
+
+.mayhen_admin_tmusic_title {
+    font-weight: 700;
+    color: #111827;
+    margin-bottom: 2px;
+}
+
+.mayhen_admin_tmusic_sub {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: #6b7280;
+}
+
+.mayhen_admin_tmusic_mono {
+    font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+    font-size: 12px;
+    color: #374151;
+}
+
+.mayhen_admin_tmusic_muted {
+    font-size: 12px;
+    color: #9ca3af;
+}
+
+.mayhen_admin_tmusic_empty {
+    text-align: center;
+    padding: 32px 16px !important;
+    color: #6b7280;
+}
+
+.mayhen_admin_tmusic_badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.mayhen_admin_tmusic_badge--folder {
+    background: #f5f3ff;
+    color: #6d28d9;
+    border: 1px solid #ddd6fe;
+}
+
+.mayhen_admin_tmusic_badge--root {
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+}
+
+.mayhen_admin_tmusic_badge--used {
+    background: #ecfdf5;
+    color: #047857;
+    border: 1px solid #a7f3d0;
+}
+
+.mayhen_admin_tmusic_badge--gold {
+    background: #fffbeb;
+    color: #b45309;
+    border: 1px solid #fde68a;
+}
+
+.mayhen_admin_tmusic_badge--off {
+    background: #f3f4f6;
+    color: #6b7280;
+}
+
+.mayhen_admin_tmusic_actions {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 5px;
+    flex-wrap: wrap;
+}
+
+/* Modals */
+.mayhen_admin_tmusic_modal {
+    position: fixed;
+    inset: 0;
+    z-index: 950;
+    background: rgba(17, 24, 39, 0.58);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+}
+
+.mayhen_admin_tmusic_modal[hidden] {
+    display: none;
+}
+
+.mayhen_admin_tmusic_modal_card {
+    width: min(520px, 100%);
+    max-height: 90dvh;
+    overflow-y: auto;
+    background: #ffffff;
+    border-radius: 16px;
+    padding: 22px 24px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+}
+
+.mayhen_admin_tmusic_modal_card--lg {
+    width: min(640px, 100%);
+}
+
+.mayhen_admin_tmusic_modal_head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.mayhen_admin_tmusic_tpl_checklist {
+    max-height: 320px;
+    overflow-y: auto;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 8px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    background: #f9fafb;
+}
+
+.mayhen_admin_tmusic_tpl_check_item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    cursor: pointer;
+    font-size: 12.5px;
+}
+
+.mayhen_admin_tmusic_tpl_check_item input {
+    margin-top: 2px;
+    accent-color: #7c2d3c;
+    flex-shrink: 0;
+}
+
+.mayhen_admin_tmusic_tpl_check_item span {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.mayhen_admin_tmusic_tpl_check_item strong {
+    color: #111827;
+    font-size: 12.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mayhen_admin_tmusic_tpl_check_item small {
+    color: #6b7280;
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+@media (max-width: 1080px) {
+    .mayhen_admin_tmusic_kpi_grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .mayhen_admin_tmusic_grid_3 {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 860px) {
+    .mayhen_admin_tmusic_grid_2,
+    .mayhen_admin_tmusic_tpl_checklist {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 540px) {
+    .mayhen_admin_tmusic_kpi_grid {
+        grid-template-columns: 1fr;
+    }
+
+    .mayhen_admin_tmusic_card {
+        padding: 16px;
+    }
+}

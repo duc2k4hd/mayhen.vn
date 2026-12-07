@@ -128,6 +128,53 @@
         </div>
     </div>
 
+    <!-- Xuất & Nhập Hàng Loạt Danh Sách Nhạc DJ Bằng Tệp ZIP -->
+    <div class="mayhen_admin_mvmusic_card">
+        <div class="mayhen_admin_mvmusic_zip_head">
+            <div>
+                <h2 class="mayhen_admin_mvmusic_card_title">📦 Xuất &amp; Nhập Nhạc DJ Đóng Gói ZIP</h2>
+                <p class="mayhen_admin_mvmusic_card_desc mayhen_admin_mvmusic_zip_desc">
+                    Xuất toàn bộ danh sách nhạc (file âm thanh Private Storage + metadata <code>manifest.json</code> gồm cả link YouTube/URL) ra 1 tệp <code>.zip</code>, hoặc nhập lại hàng loạt từ tệp <code>.zip</code> để đồng bộ giữa máy tính và máy chủ.
+                </p>
+            </div>
+            <a href="{{ route('admin.metaverse_music.export_zip') }}" class="mayhen_admin_mvmusic_btn mayhen_admin_mvmusic_btn--gold">
+                📤 Xuất Toàn Bộ Nhạc DJ (.ZIP)
+            </a>
+        </div>
+
+        <form method="POST" action="{{ route('admin.metaverse_music.import_zip') }}" enctype="multipart/form-data" class="mayhen_admin_mvmusic_zip_form">
+            @csrf
+            <label class="mayhen_admin_mvmusic_field">
+                <span>Chọn tệp ZIP nhạc DJ (.zip — tối đa 500MB) *</span>
+                <input type="file" name="music_zip" accept=".zip,application/zip" required class="mayhen_admin_mvmusic_input">
+            </label>
+            <label class="mayhen_admin_mvmusic_field">
+                <span>Khi trùng tên bài</span>
+                <select name="conflict_mode" class="mayhen_admin_mvmusic_select">
+                    <option value="skip" selected>Bỏ qua bài trùng</option>
+                    <option value="overwrite">Ghi đè bài trùng</option>
+                </select>
+            </label>
+            <label class="mayhen_admin_mvmusic_field">
+                <span>Phân loại mặc định (cho ZIP tự nén)</span>
+                <select name="category" class="mayhen_admin_mvmusic_select">
+                    <option value="dj_party">🎧 Đêm Nhạc DJ / Quán Bar</option>
+                    <option value="both">✨ Cả Đêm DJ &amp; Sảnh Cưới</option>
+                    <option value="wedding_bgm">🎻 Nhạc Nền Lễ Cưới</option>
+                </select>
+            </label>
+            <label class="mayhen_admin_mvmusic_field">
+                <span>DJ / Ca sĩ mặc định</span>
+                <input type="text" name="artist" placeholder="DJ Mây Hẹn" class="mayhen_admin_mvmusic_input">
+            </label>
+            <div class="mayhen_admin_mvmusic_zip_submit">
+                <button type="submit" class="mayhen_admin_mvmusic_btn mayhen_admin_mvmusic_btn--primary">
+                    📥 Nhập Từ ZIP
+                </button>
+            </div>
+        </form>
+    </div>
+
     <!-- Thanh nghe thử trực tiếp trong Admin -->
     <div class="mayhen_admin_mvmusic_player_bar" data-mvmusic-player-bar hidden>
         <strong data-mvmusic-player-title>🎧 Đang nghe thử</strong>

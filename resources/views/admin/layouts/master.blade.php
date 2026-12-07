@@ -287,6 +287,17 @@
                     {!! $renderMenuBadge('templates') !!}
                 </a>
 
+                <a href="{{ route('admin.template_music.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.template_music.*') ? 'mayhen_admin_nav_link_active' : '' }}">
+                    <span class="mayhen_admin_nav_icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 18V5l12-2v13"></path>
+                            <circle cx="6" cy="18" r="3"></circle>
+                            <circle cx="18" cy="16" r="3"></circle>
+                        </svg>
+                    </span>
+                    <span>Nhạc Mẫu Thiệp</span>
+                </a>
+
                 <a href="{{ route('admin.media.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.media.*') ? 'mayhen_admin_nav_link_active' : '' }}">
                     <span class="mayhen_admin_nav_icon">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1146,6 +1157,14 @@
                 <a href="{{ route('admin.templates.index') }}" class="mayhen_admin_cmd_item" data-search="kho mẫu thiệp cưới templates giao diện">
                     <span>🎨 Kho Mẫu Thiệp Cưới</span>
                     <span class="mayhen_admin_cmd_item_meta">/admin/templates</span>
+                </a>
+                <a href="{{ route('admin.template_music.index') }}" class="mayhen_admin_cmd_item" data-search="nhạc mẫu thiệp cưới mp3 âm thanh xuất nhập zip export import template music">
+                    <span>🎵 Quản Lý Nhạc Mẫu Thiệp &amp; Xuất/Nhập ZIP</span>
+                    <span class="mayhen_admin_cmd_item_meta">/admin/template-music</span>
+                </a>
+                <a href="{{ route('admin.metaverse_music.index') }}" class="mayhen_admin_cmd_item" data-search="nhạc dj sảnh cưới 3d metaverse music xuất nhập zip">
+                    <span>🎧 Nhạc DJ &amp; Sảnh Cưới 3D (Xuất/Nhập ZIP)</span>
+                    <span class="mayhen_admin_cmd_item_meta">/admin/metaverse-music</span>
                 </a>
                 <a href="{{ route('admin.media.index') }}" class="mayhen_admin_cmd_item" data-search="thư viện phương tiện media ảnh nhạc mp3 dọn dẹp file mồ côi storage">
                     <span>🖼️ Thư Viện Media & Dọn Dẹp File Mồ Côi</span>
