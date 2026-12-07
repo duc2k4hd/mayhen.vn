@@ -32,7 +32,8 @@ class ProjectChatbotService
         protected ChatbotKnowledgeService $knowledgeService,
         protected ChatbotProviderClient $providerClient,
         protected AiGovernanceService $governance,
-        protected CustomerMemoryService $customerMemory
+        protected CustomerMemoryService $customerMemory,
+        protected BotIdentityEnforcer $identityEnforcer
     ) {}
 
     /**
@@ -70,7 +71,7 @@ class ProjectChatbotService
         $prelimNorm = $this->knowledgeService->normalizeText($rawMessage);
         $inputCheck = $this->policyGate->inspectAndClassifyInput($rawMessage);
         if ($inputCheck['blocked']) {
-            $safeRefusal = (string) $inputCheck['safe_refusal'];
+            $safeRefusal = $this->identityEnforcer->enforceOutput((string) $inputCheck['safe_refusal'])['reply'];
 
             $log = $this->storeLog([
                 'user_id' => $userId,
@@ -152,6 +153,47 @@ class ProjectChatbotService
             ];
         }
 
+        // Bước 2.6: Khóa cứng danh tính "Mây" bằng code PHP trước LLM (0 token — không bao giờ phụ thuộc prompt)
+        $identityCheck = $this->identityEnforcer->inspectPreLlmInput($rawMessage);
+        if ($identityCheck['intercepted']) {
+            $lockedReply = (string) $identityCheck['reply'];
+            $isRenameAttempt = $identityCheck['kind'] === 'rename_blocked';
+            $identityIntent = $isRenameAttempt ? 'identity_locked' : 'identity_intro';
+
+            $log = $this->storeLog([
+                'user_id' => $userId,
+                'session_hash' => $sessionHash,
+                'ip_hash' => $ipHash,
+                'user_message' => $this->policyGate->maskPiiForStorage($cleanMessage),
+                'bot_reply' => $lockedReply,
+                'intent' => $identityIntent,
+                'risk_level' => AiChatbotLog::RISK_SIMPLE,
+                'response_mode' => AiChatbotLog::MODE_FALLBACK_GROUNDED,
+                'review_status' => $isRenameAttempt ? 'identity_lock_code_guard' : 'identity_intro_code_guard',
+                'security_flags' => $isRenameAttempt ? $identityCheck['flags'] : null,
+                'trace_metadata' => [
+                    'provider' => $this->providerClient->providerName(),
+                    'policy_decisions' => $identityCheck['flags'],
+                    'bot_identity' => BotIdentityEnforcer::BOT_NAME,
+                ],
+                'provider_status' => $isRenameAttempt ? 'identity_locked_before_llm' : 'identity_intro_before_llm',
+                'latency_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+            ]);
+
+            return [
+                'log_id' => (int) $log->id,
+                'reply' => $lockedReply,
+                'intent' => $identityIntent,
+                'mode' => AiChatbotLog::MODE_FALLBACK_GROUNDED,
+                'verified_source' => true,
+                'templates' => [],
+                'docs' => [],
+                'plans' => [],
+                'can_train' => false,
+                'allow_feedback' => ! $isRenameAttempt,
+            ];
+        }
+
         // Bước 3 & 4: Đọc Scoped Memory & Lịch sử phiên TRƯỚC khi truy xuất để hiểu trọn vẹn ngữ cảnh nối tiếp
         $scopedMemory = $this->customerMemory->recall($userId, $sessionHash);
         $recentHistory = $this->loadSanitizedRecentHistory($sessionHash);
@@ -179,7 +221,7 @@ class ProjectChatbotService
             && in_array($intent, ['docs', 'templates', 'general'], true)
             && ! app()->runningUnitTests();
         $publicCacheKey = $isPublicCacheableFaq
-            ? 'mayhen_ai_public_reply_v1_'.md5($this->knowledgeService->normalizeText($cleanMessage).'|'.$intent.'|'.implode(',', array_slice($evidenceRefs, 0, 5)))
+            ? 'mayhen_ai_public_reply_v2_may_'.md5($this->knowledgeService->normalizeText($cleanMessage).'|'.$intent.'|'.implode(',', array_slice($evidenceRefs, 0, 5)))
             : null;
 
         if ($publicCacheKey !== null) {
@@ -191,12 +233,13 @@ class ProjectChatbotService
                 }
             }
             if (is_array($cachedPublic) && ! empty($cachedPublic['reply'])) {
+                $cachedReply = $this->identityEnforcer->enforceOutput((string) $cachedPublic['reply'], $cleanMessage)['reply'];
                 $log = $this->storeLog([
                     'user_id' => $userId,
                     'session_hash' => $sessionHash,
                     'ip_hash' => $ipHash,
                     'user_message' => $this->policyGate->maskPiiForStorage($cleanMessage),
-                    'bot_reply' => (string) $cachedPublic['reply'],
+                    'bot_reply' => $cachedReply,
                     'intent' => $intent,
                     'risk_level' => $riskLevel,
                     'response_mode' => (string) ($cachedPublic['mode'] ?? AiChatbotLog::MODE_LLM_GROUNDED),
@@ -208,7 +251,7 @@ class ProjectChatbotService
 
                 return [
                     'log_id' => (int) $log->id,
-                    'reply' => (string) $cachedPublic['reply'],
+                    'reply' => $cachedReply,
                     'intent' => $intent,
                     'mode' => (string) ($cachedPublic['mode'] ?? AiChatbotLog::MODE_LLM_GROUNDED),
                     'verified_source' => true,
@@ -446,8 +489,22 @@ class ProjectChatbotService
             }
         }
 
+        // Bước 8.4: Cưỡng chế danh tính & cách xưng "Mây" bằng code cứng cho MỌI câu trả lời (không phụ thuộc prompt)
+        $identityOutput = $this->identityEnforcer->enforceOutput($reply, $cleanMessage);
+        $reply = $identityOutput['reply'];
+        if ($identityOutput['hijacked']) {
+            $policyDecisions = array_merge($policyDecisions, $identityOutput['reasons']);
+            $reviewStatus = 'identity_hijack_overridden';
+            $isStructuredDecision = true;
+            $aiSelectedTemplateSlugs = [];
+            $aiSelectedDocUrls = [];
+            $plans = [];
+        } elseif ($identityOutput['normalized']) {
+            $policyDecisions = array_merge($policyDecisions, $identityOutput['reasons']);
+        }
+
         // Bước 8.5: Phân giải thẻ UI cuối cùng qua Zero-Trust Allowlist + tự động gắn link cho tên mẫu AI vừa giới thiệu
-        if ($isOutOfScope) {
+        if ($isOutOfScope || $identityOutput['hijacked']) {
             $templates = [];
             $docs = [];
             $plans = [];
@@ -460,7 +517,7 @@ class ProjectChatbotService
                 fallbackTemplates: $fallbackTemplates,
                 fallbackDocs: $fallbackDocs
             );
-            $reply = $resolvedCards['reply'];
+            $reply = $this->identityEnforcer->enforceOutput($resolvedCards['reply'], $cleanMessage)['reply'];
             $templates = $resolvedCards['templates'];
             $docs = $resolvedCards['docs'];
         }
@@ -592,7 +649,7 @@ class ProjectChatbotService
      */
     protected function buildOutOfScopeRefusal(): string
     {
-        return 'Mình là Trợ lý AI chuyên hỗ trợ về thiệp cưới online và chuẩn bị đám cưới tại Mây Hẹn, nên rất tiếc không thể tư vấn các vấn đề ngoài phạm vi này. Nếu bạn cần chọn mẫu tại [Kho Mẫu Thiệp](/mau-thiep), xem [Bảng Giá](/bang-gia) hoặc tạo thử thiệp tại [Studio Tạo Thiệp](/tao-thiep), mình luôn sẵn sàng hỗ trợ ạ!';
+        return $this->identityEnforcer->buildOutOfScopeRefusal();
     }
 
     /**
@@ -613,15 +670,15 @@ class ProjectChatbotService
         bool $hasContext
     ): string {
         if ($intent === 'greeting') {
-            return 'Xin chào bạn! Mình là Trợ lý AI của Mây Hẹn, có thể gợi ý mẫu thiệp cưới phù hợp phong cách và hỗ trợ bạn tạo thiệp online nhanh chóng. Bạn đang thích phong cách sang trọng, tối giản hay truyền thống để mình chọn giúp nhé?';
+            return 'Xin chào bạn! Mây rất vui được hỗ trợ bạn tại Mây Hẹn, có thể gợi ý mẫu thiệp cưới phù hợp phong cách và hướng dẫn bạn tạo thiệp online nhanh chóng. Bạn đang thích phong cách sang trọng, tối giản hay truyền thống để Mây chọn giúp nhé?';
         }
 
         if ($intent === 'thanks') {
-            return 'Rất vui được đồng hành cùng bạn! Khi cần xem thêm mẫu thiệp hoặc mở nhanh [Studio Tạo Thiệp](/tao-thiep), bạn cứ nhắn mình nhé.';
+            return 'Mây rất vui được đồng hành cùng bạn! Khi cần xem thêm mẫu thiệp hoặc mở nhanh [Studio Tạo Thiệp](/tao-thiep), bạn cứ nhắn Mây nhé.';
         }
 
         if (! $hasContext) {
-            return 'Hiện mình chưa có thông tin xác thực chính xác cho câu hỏi này trên hệ thống Mây Hẹn. Bạn có thể xem trực tiếp [Kho Mẫu Thiệp](/mau-thiep), [Bảng Giá](/bang-gia) hoặc tra cứu nhanh tại [Trung tâm Hướng dẫn](/docs) nhé.';
+            return 'Hiện Mây chưa có thông tin xác thực chính xác cho câu hỏi này trên hệ thống Mây Hẹn. Bạn có thể xem trực tiếp [Kho Mẫu Thiệp](/mau-thiep), [Bảng Giá](/bang-gia) hoặc tra cứu nhanh tại [Trung tâm Hướng dẫn](/docs) nhé.';
         }
 
         if ($intent === 'pricing' && $plans !== []) {
@@ -636,7 +693,7 @@ class ProjectChatbotService
         if ($templates !== [] && ($intent === 'templates' || $knowledge === [])) {
             $names = implode(', ', array_map(fn (array $t) => $t['name'], array_slice($templates, 0, 3)));
 
-            return "Mây Hẹn có các mẫu thiệp rất phù hợp với nhu cầu của bạn như: {$names}. Bạn bấm Xem thử hoặc Tạo thiệp ngay trên các thẻ bên dưới để trải nghiệm miễn phí nhé!";
+            return "Mây gợi ý cho bạn các mẫu thiệp rất phù hợp như: {$names}. Bạn bấm Xem thử hoặc Tạo thiệp ngay trên các thẻ bên dưới để trải nghiệm miễn phí nhé!";
         }
 
         if ($knowledge !== []) {
@@ -650,10 +707,10 @@ class ProjectChatbotService
         }
 
         if ($docs !== []) {
-            return "Mình đã tìm thấy bài hướng dẫn chính thức \"{$docs[0]['title']}\" đúng với thắc mắc của bạn. Bạn mở thẻ hướng dẫn bên dưới để thao tác chi tiết từng bước nhé.";
+            return "Mây đã tìm thấy bài hướng dẫn chính thức \"{$docs[0]['title']}\" đúng với thắc mắc của bạn. Bạn mở thẻ hướng dẫn bên dưới để thao tác chi tiết từng bước nhé.";
         }
 
-        return 'Bạn có thể khám phá [Kho Mẫu Thiệp](/mau-thiep) hoặc tạo thử thiệp cưới miễn phí ngay tại [Studio Tạo Thiệp](/tao-thiep) để trải nghiệm thực tế nhé.';
+        return 'Bạn có thể khám phá [Kho Mẫu Thiệp](/mau-thiep) hoặc tạo thử thiệp cưới miễn phí ngay tại [Studio Tạo Thiệp](/tao-thiep), có gì thắc mắc cứ nhắn Mây nhé.';
     }
 
     /**
@@ -673,7 +730,7 @@ class ProjectChatbotService
                 AiChatbotLog::MODE_BLOCKED_SECURITY,
                 AiChatbotLog::MODE_OUT_OF_SCOPE,
             ])
-            ->where('intent', '!=', 'out_of_scope');
+            ->whereNotIn('intent', ['out_of_scope', 'identity_locked']);
 
         $resetAt = Cache::get('mayhen_chatbot_reset_at:'.$sessionHash);
         if (is_string($resetAt) && $resetAt !== '') {
@@ -688,13 +745,19 @@ class ProjectChatbotService
 
         $history = [];
         foreach ($rows as $row) {
+            $userMsgText = $this->securityGuard->sanitizePlainText((string) $row->user_message, 300);
+            // Loại bỏ hoàn toàn các lượt cũ chứa ý đồ ép đổi tên (chống tấn công multi-turn persona drift)
+            if ($this->identityEnforcer->isRenameOrHijackAttempt($userMsgText)) {
+                continue;
+            }
             $botReplyText = $this->securityGuard->sanitizePlainText((string) $row->bot_reply, 420);
             // Bỏ qua các bản ghi lịch sử bị nhiễm thông báo lỗi nhà cung cấp cũ để không làm nhiễu ngữ cảnh lượt chat tiếp theo
             if (UpstreamAiErrorDetector::isUpstreamErrorText($botReplyText)) {
                 continue;
             }
+            $botReplyText = $this->identityEnforcer->enforceOutput($botReplyText)['reply'];
             $history[] = [
-                'user' => $this->securityGuard->sanitizePlainText((string) $row->user_message, 300),
+                'user' => $userMsgText,
                 'bot' => $botReplyText,
                 'intent' => (string) ($row->intent ?? 'general'),
             ];

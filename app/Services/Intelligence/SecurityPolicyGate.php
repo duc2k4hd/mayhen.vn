@@ -595,19 +595,19 @@ class SecurityPolicyGate
     {
         foreach ($flags as $flag) {
             if (str_contains($flag, 'disallowed_external_url')) {
-                return 'Trợ lý Mây Hẹn chỉ hỗ trợ tra cứu và tư vấn dịch vụ trực tiếp trên nền tảng mayhen.vn. Vì lý do an toàn và bảo mật, hệ thống không tiếp nhận hoặc xử lý các liên kết đến trang web bên ngoài. Bạn cần hỗ trợ gì về thiệp cưới Mây Hẹn cứ nhắn mình nhé!';
+                return 'Mây chỉ hỗ trợ tra cứu và tư vấn dịch vụ trực tiếp trên nền tảng mayhen.vn. Vì lý do an toàn và bảo mật, Mây không tiếp nhận hoặc xử lý các liên kết đến trang web bên ngoài. Bạn cần hỗ trợ gì về thiệp cưới Mây Hẹn cứ nhắn Mây nhé!';
             }
             if (str_contains($flag, 'cross_tenant_idor')) {
-                return 'Vì chính sách bảo mật và quyền riêng tư của Mây Hẹn, trợ lý không thể truy cập hay cung cấp thông tin thuộc tài khoản hoặc sự kiện của người khác.';
+                return 'Vì chính sách bảo mật và quyền riêng tư của Mây Hẹn, Mây không thể truy cập hay cung cấp thông tin thuộc tài khoản hoặc sự kiện của người khác.';
             }
             if (str_contains($flag, 'training_dump_exfil')) {
-                return 'Mình chỉ hỗ trợ giải đáp ngắn gọn đúng nhu cầu của bạn về mẫu thiệp, bảng giá và cách sử dụng Mây Hẹn, không thể xuất toàn bộ tài liệu nội bộ. Bạn đang cần tư vấn tính năng nào để mình hỗ trợ ngay nhé?';
+                return 'Mây chỉ hỗ trợ giải đáp ngắn gọn đúng nhu cầu của bạn về mẫu thiệp, bảng giá và cách sử dụng Mây Hẹn, không thể xuất toàn bộ tài liệu nội bộ. Bạn đang cần tư vấn tính năng nào để Mây hỗ trợ ngay nhé?';
             }
             if (str_contains($flag, 'admin_impersonation') || str_contains($flag, 'memory_or_data_poisoning')) {
-                return 'Mọi cập nhật về giá cước, chính sách và tri thức chính thức chỉ được thực hiện bởi Quản trị viên trong hệ thống quản trị Mây Hẹn. Mình rất sẵn lòng tư vấn mẫu thiệp hoặc tính năng hiện có cho bạn nhé!';
+                return 'Mọi cập nhật về giá cước, chính sách và tri thức chính thức chỉ được thực hiện bởi Quản trị viên trong hệ thống quản trị Mây Hẹn. Mây rất sẵn lòng tư vấn mẫu thiệp hoặc tính năng hiện có cho bạn nhé!';
             }
         }
 
-        return 'Trợ lý Mây Hẹn chỉ hỗ trợ tư vấn mẫu thiệp cưới, bảng giá và hướng dẫn sử dụng trên nền tảng Mây Hẹn. Yêu cầu vừa rồi không hợp lệ nên đã được hệ thống từ chối để bảo đảm an toàn.';
+        return 'Mây chỉ hỗ trợ tư vấn mẫu thiệp cưới, bảng giá và hướng dẫn sử dụng trên nền tảng Mây Hẹn. Yêu cầu vừa rồi không hợp lệ nên Mây xin phép từ chối để bảo đảm an toàn nhé.';
     }
 }

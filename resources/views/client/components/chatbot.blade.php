@@ -22,7 +22,7 @@
         id="mayhenChatbotPopup"
         role="dialog"
         aria-modal="true"
-        aria-label="Trợ lý AI {{ $chatbotBrandName }}"
+        aria-label="Mây — {{ $chatbotBrandName }}"
         aria-hidden="true"
     >
         <header class="mayhen_client_chatbot_header">
@@ -34,7 +34,7 @@
                     </svg>
                 </div>
                 <div class="mayhen_client_chatbot_header_text">
-                    <h2 class="mayhen_client_chatbot_title">Trợ lý {{ $chatbotBrandName }}</h2>
+                    <h2 class="mayhen_client_chatbot_title">Mây</h2>
                     <p class="mayhen_client_chatbot_subtitle">
                         <span class="mayhen_client_chatbot_status_dot" aria-hidden="true"></span>
                         Tư vấn mẫu thiệp &amp; hỗ trợ trực tuyến
@@ -74,7 +74,7 @@
         <div class="mayhen_client_chatbot_messages" id="mayhenChatbotMessages" aria-live="polite">
             <div class="mayhen_client_chatbot_msg mayhen_client_chatbot_msg_bot">
                 <div class="mayhen_client_chatbot_bubble">
-                    <p class="mayhen_client_chatbot_text">Xin chào! Mình là Trợ lý AI của {{ $chatbotBrandName }}. Mình có thể gợi ý mẫu thiệp đúng phong cách bạn thích, tư vấn gói dịch vụ phù hợp hoặc hướng dẫn bạn tạo thiệp cưới ngay hôm nay.</p>
+                    <p class="mayhen_client_chatbot_text">Xin chào! Mây luôn sẵn sàng đồng hành cùng bạn tại {{ $chatbotBrandName }}. Mây có thể gợi ý mẫu thiệp đúng phong cách bạn thích, tư vấn gói dịch vụ phù hợp hoặc hướng dẫn bạn tạo thiệp cưới ngay hôm nay.</p>
                     <div class="mayhen_client_chatbot_badge_verified">Dữ liệu xác thực từ hệ thống {{ $chatbotBrandName }}</div>
                 </div>
             </div>
@@ -111,8 +111,8 @@
                 id="mayhenChatbotInput"
                 name="message"
                 maxlength="600"
-                placeholder="Hỏi về mẫu thiệp, bảng giá hoặc cách sử dụng..."
-                aria-label="Nhập câu hỏi cho Trợ lý AI"
+                placeholder="Nhắn cho Mây về mẫu thiệp, bảng giá hoặc cách sử dụng..."
+                aria-label="Nhập câu hỏi cho Mây"
                 required
             >
             <button type="submit" class="mayhen_client_chatbot_send_btn" id="mayhenChatbotSendBtn" aria-label="Gửi tin nhắn">

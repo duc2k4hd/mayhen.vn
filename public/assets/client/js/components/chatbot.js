@@ -104,7 +104,7 @@ const initMayhenChatbot = () => {
         }
         if (input) {
             input.disabled = false;
-            input.placeholder = 'Nhập câu hỏi của bạn...';
+            input.placeholder = 'Nhắn cho Mây về mẫu thiệp, bảng giá hoặc cách sử dụng...';
             input.removeAttribute('title');
         }
         if (sendBtn) {
@@ -715,7 +715,7 @@ const initMayhenChatbot = () => {
         messagesEl.appendChild(wrap);
         scrollToBottom(true);
 
-        const replyText = data.reply || 'Mình chưa tìm thấy thông tin phù hợp trong hệ thống.';
+        const replyText = data.reply || 'Mây chưa tìm thấy thông tin phù hợp trong hệ thống.';
         if (animate) {
             await animateBotTextStream(textGroup, replyText);
         } else {
@@ -988,7 +988,7 @@ const initMayhenChatbot = () => {
             if (!res.ok || !json || !json.data) {
                 const errMsg = (res.status === 422 && json && json.message)
                     ? json.message
-                    : 'Hệ thống trợ lý đang bận xử lý, bạn vui lòng thử lại sau ít giây nhé.';
+                    : 'Mây đang bận xử lý một chút, bạn vui lòng thử lại sau ít giây nhé.';
                 await appendBotResponse({ reply: errMsg, templates: [], docs: [], allow_feedback: false }, trimmed, true, null, true);
             } else {
                 await appendBotResponse(json.data, trimmed, true, null, true);
@@ -996,7 +996,7 @@ const initMayhenChatbot = () => {
         } catch {
             typingEl.remove();
             await appendBotResponse(
-                { reply: 'Không thể kết nối tới Trợ lý lúc này. Bạn có thể xem nhanh tại [Trung tâm Hướng dẫn](/docs) hoặc thử lại nhé.', templates: [], docs: [], allow_feedback: false },
+                { reply: 'Không thể kết nối tới Mây lúc này. Bạn có thể xem nhanh tại [Trung tâm Hướng dẫn](/docs) hoặc thử lại nhé.', templates: [], docs: [], allow_feedback: false },
                 trimmed,
                 true,
                 null,

@@ -72,7 +72,7 @@
             <span class="mayhen_client_bottom_nav_label">Thiệp sự kiện</span>
         </a>
 
-        <!-- 5. Trợ Lý AI (Mở Popup Chatbot AI Mây Hẹn) -->
+        <!-- 5. Mây (Mở Popup Chatbot Mây Hẹn) -->
         <a href="#tro-ly-ai"
            id="mayhenBottomNavAiTrigger"
            data-chatbot-trigger="true"
@@ -80,8 +80,8 @@
            aria-expanded="false"
            aria-controls="mayhenChatbotPopup"
            class="mayhen_client_bottom_nav_item"
-           title="Trợ lý AI {{ \App\Models\PlatformSetting::getBrandName() }}"
-           aria-label="Mở Trợ lý AI {{ \App\Models\PlatformSetting::getBrandName() }}">
+           title="Trò chuyện cùng Mây — {{ \App\Models\PlatformSetting::getBrandName() }}"
+           aria-label="Mở khung chat cùng Mây">
             <span class="mayhen_client_bottom_nav_icon">
                 <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <rect x="3" y="11" width="18" height="10" rx="4"/>
@@ -94,7 +94,7 @@
                     <path d="M21 15h1"/>
                 </svg>
             </span>
-            <span class="mayhen_client_bottom_nav_label">Trợ lý AI</span>
+            <span class="mayhen_client_bottom_nav_label">Mây</span>
         </a>
     </div>
 </nav>
