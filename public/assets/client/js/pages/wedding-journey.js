@@ -406,6 +406,8 @@ import { MayhenHall3DEngine, TABLE_GROUP_COLORS, countTableSeats } from './weddi
 
             root.querySelectorAll('[data-hall3d-cam]').forEach((btn) => {
                 btn.addEventListener('click', () => {
+                    root.querySelectorAll('[data-hall3d-cam]').forEach((b) => b.classList.remove('is-active'));
+                    btn.classList.add('is-active');
                     engine.setCameraPreset(btn.getAttribute('data-hall3d-cam'));
                 });
             });

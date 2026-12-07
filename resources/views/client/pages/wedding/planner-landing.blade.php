@@ -113,6 +113,8 @@
                     <button type="button" class="mayhen_wedding_3d_preset_btn is-active" data-demo-hall-guests="120">120 khách (12 bàn)</button>
                     <button type="button" class="mayhen_wedding_3d_preset_btn" data-demo-hall-guests="160">160 khách (16 bàn)</button>
                     <button type="button" class="mayhen_wedding_3d_preset_btn" data-demo-hall-guests="80">80 khách (Ấm cúng)</button>
+                    <span class="mayhen_wedding_hall3d_sep" aria-hidden="true"></span>
+                    <button type="button" class="mayhen_wedding_3d_preset_btn is-active" data-hall3d-cam="iso">Phối Cảnh 3D</button>
                     <button type="button" class="mayhen_wedding_3d_preset_btn" data-hall3d-cam="aisle">Góc Bước Vào Cổng Hoa</button>
                     <button type="button" class="mayhen_wedding_3d_preset_btn" data-hall3d-cam="top">Mặt Bằng Trên Cao</button>
                     <button type="button" class="mayhen_wedding_3d_preset_btn" data-hall3d-cam="auto">Tự Xoay 360°</button>

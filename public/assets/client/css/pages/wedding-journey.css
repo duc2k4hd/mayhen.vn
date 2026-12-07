@@ -1526,7 +1526,37 @@
 .mayhen_wedding_hall3d_presets {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 6px;
+}
+
+.mayhen_wedding_hall3d_bar .mayhen_wedding_3d_preset_btn {
+    background: #FFFDF9;
+    border: 1px solid #D8C9B2;
+    color: #2E2722;
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(31, 27, 24, 0.04);
+}
+
+.mayhen_wedding_hall3d_bar .mayhen_wedding_3d_preset_btn:hover {
+    background: #EFE4D2;
+    border-color: #B8955E;
+    color: #1A1613;
+}
+
+.mayhen_wedding_hall3d_bar .mayhen_wedding_3d_preset_btn.is-active {
+    background: var(--mayhen-wedding-crimson, #85182A);
+    border-color: var(--mayhen-wedding-crimson, #85182A);
+    color: #FFFDF9;
+    box-shadow: 0 4px 10px rgba(133, 24, 42, 0.22);
+}
+
+.mayhen_wedding_hall3d_sep {
+    width: 1px;
+    height: 20px;
+    background: #D8C9B2;
+    margin: 0 4px;
+    display: inline-block;
 }
 
 .mayhen_wedding_hall3d_filters {
