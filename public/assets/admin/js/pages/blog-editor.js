@@ -861,11 +861,13 @@ const initBlogEditorStudio = () => {
         if (inspectorDate) {
             inspectorDate.textContent = item.mtime_human || '—';
         }
+        const suggestedAlt = (item.suggested_alt || item.name.replace(/\.[^.]+$/, '')).trim();
         if (inspectorAlt) {
-            inspectorAlt.value = item.suggested_alt || '';
+            inspectorAlt.value = suggestedAlt;
         }
         if (inspectorCaption) {
-            inspectorCaption.value = '';
+            inspectorCaption.value = suggestedAlt;
+            inspectorCaption.dataset.autoSynced = '1';
         }
         if (inspectorOpenBtn) {
             inspectorOpenBtn.href = item.url;
@@ -883,9 +885,9 @@ const initBlogEditorStudio = () => {
         }
 
         // Show/hide editor-specific & rename/delete controls
-        const isEditorMode = mediaState.mode === 'editor';
+        const isEditorMode = mediaState.mode === 'editor' || mediaState.mode === 'replace_image';
         inspectorCaptionGroup?.classList.toggle('mayhen_admin_blog_hidden', !isEditorMode);
-        inspectorFigureGroup?.classList.toggle('mayhen_admin_blog_hidden', !isEditorMode);
+        inspectorFigureGroup?.classList.toggle('mayhen_admin_blog_hidden', mediaState.mode !== 'editor');
 
         const canRename = item.folder === 'blog';
         inspectorRenameGroup?.classList.toggle('mayhen_admin_blog_hidden', !canRename);
@@ -993,8 +995,9 @@ const initBlogEditorStudio = () => {
         if (!wrapFigure) {
             return `<p>${imgTag}</p>`;
         }
-        const captionHtml = customCaption ? `<figcaption>${escapeHtml(customCaption)}</figcaption>` : '';
-        return `<figure class="image">${imgTag}${captionHtml}</figure><p></p>`;
+        // Mặc định luôn tự động bật <figcaption> và điền sẵn nội dung từ ALT chuẩn SEO
+        const captionText = (customCaption || alt).trim();
+        return `<figure class="image">${imgTag}<figcaption>${escapeHtml(captionText)}</figcaption></figure><p></p>`;
     };
 
     const confirmMediaSelection = () => {
@@ -1041,20 +1044,18 @@ const initBlogEditorStudio = () => {
                     } else {
                         targetImg.removeAttribute('height');
                     }
-                    if (customAlt) {
-                        targetImg.setAttribute('alt', customAlt);
-                    } else if (!targetImg.getAttribute('alt')) {
-                        targetImg.setAttribute('alt', chosen.suggested_alt || chosen.name.replace(/\.[^.]+$/, ''));
-                    }
+                    const finalAlt = customAlt || chosen.suggested_alt || chosen.name.replace(/\.[^.]+$/, '');
+                    targetImg.setAttribute('alt', finalAlt);
+
                     const fig = targetImg.closest('figure');
-                    if (fig && customCap) {
+                    if (fig) {
                         let capEl = fig.querySelector('figcaption');
                         if (!capEl) {
                             capEl = ed.getDoc().createElement('figcaption');
                             capEl.setAttribute('contenteditable', 'true');
                             fig.appendChild(capEl);
                         }
-                        capEl.textContent = customCap;
+                        capEl.textContent = customCap || finalAlt;
                     }
                 });
                 ed.nodeChanged();
@@ -1213,6 +1214,16 @@ const initBlogEditorStudio = () => {
         mediaState.selectedUrls = [url];
         renderInspector(item);
         confirmMediaSelection();
+    });
+
+    // Đồng bộ tự động ô Chú thích theo ô ALT trong Media Picker khi người dùng chưa sửa riêng ô Chú thích
+    inspectorAlt?.addEventListener('input', () => {
+        if (inspectorCaption && inspectorCaption.dataset.autoSynced === '1') {
+            inspectorCaption.value = inspectorAlt.value;
+        }
+    });
+    inspectorCaption?.addEventListener('input', () => {
+        inspectorCaption.dataset.autoSynced = '0';
     });
 
     // Inspector actions: Copy URL, Rename, Delete
@@ -1577,11 +1588,12 @@ const initBlogEditorStudio = () => {
             setup: (editor) => {
                 // =============================================================
                 // ICON SVG SẮC NÉT CHO THANH NỔI CHỈNH SỬA ẢNH (KIỂU CKEDITOR 5)
+                // Dùng inline style fill:none để tránh CSS .tox-tbtn svg { fill } tô đen khung
                 // =============================================================
-                editor.ui.registry.addIcon('mh-img-caption', '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="6" y1="20" x2="18" y2="20"/></svg>');
-                editor.ui.registry.addIcon('mh-img-alt', '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M7 10.5l2.5-2.5 2 2 3-3 2.5 2.5"/><rect x="5" y="13" width="14" height="6.5" rx="1.2" fill="currentColor" stroke="none"/><text x="12" y="18" text-anchor="middle" font-size="6.4" font-weight="700" font-family="Arial, sans-serif" fill="#FFFFFF" stroke="none">ALT</text></svg>');
-                editor.ui.registry.addIcon('mh-img-replace', '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="13" height="13" rx="2"/><circle cx="7.5" cy="7.5" r="1.2"/><path d="M16 11l-3-3-6 6"/><path d="M21 15v4a2 2 0 0 1-2 2h-4"/><path d="M21 19l-5-5"/></svg>');
-                editor.ui.registry.addIcon('mh-img-delete', '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>');
+                editor.ui.registry.addIcon('mh-img-caption', '<svg width="20" height="20" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;"><rect x="3" y="4" width="18" height="12" rx="2" style="fill:none;stroke:currentColor;"/><line x1="6" y1="20" x2="18" y2="20" style="fill:none;stroke:currentColor;"/></svg>');
+                editor.ui.registry.addIcon('mh-img-alt', '<svg width="20" height="20" viewBox="0 0 24 24" style="fill:none;"><rect x="2.5" y="3" width="19" height="18" rx="2.5" style="fill:none;stroke:currentColor;stroke-width:1.7;"/><path d="M6.5 11L9.2 8.3L11.3 10.4L14.5 7.2L17.5 10.2" style="fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;"/><rect x="4.5" y="12.5" width="15" height="6.5" rx="1.2" style="fill:currentColor;stroke:none;"/><text x="12" y="17.6" text-anchor="middle" font-size="6.1" font-weight="700" font-family="Arial, sans-serif" style="fill:#FFFFFF;stroke:none;">ALT</text></svg>');
+                editor.ui.registry.addIcon('mh-img-replace', '<svg width="20" height="20" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;"><rect x="3" y="3" width="13" height="13" rx="2" style="fill:none;stroke:currentColor;"/><circle cx="7.5" cy="7.5" r="1.2" style="fill:currentColor;stroke:none;"/><path d="M16 11l-3-3-6 6" style="fill:none;stroke:currentColor;"/><path d="M21 15v4a2 2 0 0 1-2 2h-4" style="fill:none;stroke:currentColor;"/><path d="M21 19l-5-5" style="fill:none;stroke:currentColor;"/></svg>');
+                editor.ui.registry.addIcon('mh-img-delete', '<svg width="20" height="20" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;"><polyline points="3 6 5 6 21 6" style="fill:none;stroke:currentColor;"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" style="fill:none;stroke:currentColor;"/><line x1="10" y1="11" x2="10" y2="17" style="fill:none;stroke:currentColor;"/><line x1="14" y1="11" x2="14" y2="17" style="fill:none;stroke:currentColor;"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" style="fill:none;stroke:currentColor;"/></svg>');
 
                 // Helper tìm ngữ cảnh ảnh đang chọn (hỗ trợ cả IMG trần, FIGURE.image, FIGURE cũ & FIGCAPTION đang gõ)
                 const resolveImageContext = (startNode = null) => {
@@ -1824,10 +1836,18 @@ const initBlogEditorStudio = () => {
                                 if (!fig) return;
                                 const cap = doc.createElement('figcaption');
                                 cap.setAttribute('contenteditable', 'true');
+                                const imgAlt = (ctx.img.getAttribute('alt') || '').trim();
+                                if (imgAlt) {
+                                    cap.textContent = imgAlt;
+                                }
                                 fig.appendChild(cap);
-                                editor.selection.setCursorLocation(cap, 0);
+                                if (imgAlt && cap.firstChild) {
+                                    editor.selection.setCursorLocation(cap.firstChild, imgAlt.length);
+                                } else {
+                                    editor.selection.setCursorLocation(cap, 0);
+                                }
                                 editor.focus();
-                                showToast('Đã bật ô chú thích — hãy gõ trực tiếp bên dưới ảnh.', 'success');
+                                showToast(imgAlt ? 'Đã bật chú thích và tự điền sẵn từ ALT ảnh.' : 'Đã bật ô chú thích — hãy gõ trực tiếp bên dưới ảnh.', 'success');
                             }
                         });
 
