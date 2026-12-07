@@ -2032,26 +2032,49 @@ const initBlogEditorStudio = () => {
                     },
                 });
 
+                const removeImageKeepCursorInPlace = (ctx, showNotice = false) => {
+                    const doc = editor.getDoc();
+                    if (!ctx || !doc) return;
+
+                    editor.undoManager.transact(() => {
+                        const targetToRemove = ctx.figure || ctx.img;
+                        const parent = targetToRemove.parentNode;
+                        if (!parent) return;
+
+                        if (!ctx.figure && parent.tagName === 'P' && parent.childNodes.length === 1) {
+                            parent.innerHTML = '<br data-mce-bogus="1">';
+                            editor.selection.setCursorLocation(parent, 0);
+                        } else {
+                            const placeholderP = doc.createElement('p');
+                            placeholderP.innerHTML = '<br data-mce-bogus="1">';
+                            parent.insertBefore(placeholderP, targetToRemove);
+                            targetToRemove.remove();
+                            editor.selection.setCursorLocation(placeholderP, 0);
+                        }
+                        editor.focus();
+                    });
+
+                    clearActiveImageVisual();
+                    editor.nodeChanged();
+                    try {
+                        editor.execCommand('mceAutoResize');
+                    } catch {
+                        // ignore
+                    }
+                    scheduleLiveAudit();
+                    window.mayhenAdminUnsaved?.isDirty();
+                    if (showNotice) {
+                        showToast('Đã xóa ảnh — con trỏ vẫn giữ ngay tại vị trí cũ.', 'success');
+                    }
+                };
+
                 editor.ui.registry.addButton('mayhenImgDelete', {
                     icon: 'mh-img-delete',
-                    tooltip: 'Xóa ảnh này khỏi bài viết',
+                    tooltip: 'Xóa ảnh này khỏi bài viết (giữ nguyên vị trí con trỏ)',
                     onAction: () => {
                         const ctx = resolveImageContext();
                         if (!ctx) return;
-                        editor.undoManager.transact(() => {
-                            const targetToRemove = ctx.figure || ctx.img;
-                            targetToRemove.remove();
-                        });
-                        clearActiveImageVisual();
-                        editor.nodeChanged();
-                        try {
-                            editor.execCommand('mceAutoResize');
-                        } catch {
-                            // ignore
-                        }
-                        scheduleLiveAudit();
-                        window.mayhenAdminUnsaved?.isDirty();
-                        showToast('Đã xóa ảnh khỏi nội dung bài viết.', 'success');
+                        removeImageKeepCursorInPlace(ctx, true);
                     },
                 });
 
@@ -2131,6 +2154,34 @@ const initBlogEditorStudio = () => {
                                 // Bỏ qua nếu editor chưa sẵn sàng
                             }
                             syncImageCornerHandles();
+                        }, true);
+
+                        // Chặn phím Backspace / Delete ở pha capture khi đang chọn đúng ảnh / figure để giữ nguyên con trỏ tại chỗ cũ
+                        iframeDoc.addEventListener('keydown', (ev) => {
+                            if (ev.key !== 'Backspace' && ev.key !== 'Delete') {
+                                return;
+                            }
+                            const selNode = editor.selection.getNode();
+                            if (!selNode || selNode.nodeType !== 1) {
+                                return;
+                            }
+                            if (selNode.closest && selNode.closest('figcaption')) {
+                                return;
+                            }
+                            if (selNode.tagName !== 'FIGURE' && selNode.tagName !== 'IMG') {
+                                return;
+                            }
+                            const rng = editor.selection.getRng();
+                            if (rng && (rng.startContainer !== rng.endContainer || Math.abs(rng.endOffset - rng.startOffset) > 1)) {
+                                return;
+                            }
+                            const ctx = resolveImageContext(selNode);
+                            if (!ctx) {
+                                return;
+                            }
+                            ev.preventDefault();
+                            ev.stopImmediatePropagation();
+                            removeImageKeepCursorInPlace(ctx, false);
                         }, true);
 
                         iframeDoc.addEventListener('keydown', (ev) => {
