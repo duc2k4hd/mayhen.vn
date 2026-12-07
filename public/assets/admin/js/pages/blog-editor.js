@@ -788,8 +788,9 @@ const initBlogEditorStudio = () => {
     const uploadStatusBox = document.getElementById('mayhenBlogUploadStatus');
 
     const mediaState = {
-        mode: 'editor', // 'editor' | 'cover' | 'tinymce_picker'
+        mode: 'editor', // 'editor' | 'cover' | 'tinymce_picker' | 'replace_image'
         tinymceCallback: null,
+        replaceTargetImg: null,
         items: [],
         selectedUrls: [],
         activeItem: null,
@@ -823,6 +824,8 @@ const initBlogEditorStudio = () => {
             mediaConfirmBtn.disabled = count === 0;
             if (mediaState.mode === 'cover') {
                 mediaConfirmBtn.textContent = 'Đặt làm ảnh đại diện';
+            } else if (mediaState.mode === 'replace_image') {
+                mediaConfirmBtn.textContent = 'Thay thế ảnh đang chọn';
             } else if (mediaState.mode === 'tinymce_picker') {
                 mediaConfirmBtn.textContent = 'Chọn ảnh này';
             } else {
@@ -991,7 +994,7 @@ const initBlogEditorStudio = () => {
             return `<p>${imgTag}</p>`;
         }
         const captionHtml = customCaption ? `<figcaption>${escapeHtml(customCaption)}</figcaption>` : '';
-        return `<figure>${imgTag}${captionHtml}</figure><p></p>`;
+        return `<figure class="image">${imgTag}${captionHtml}</figure><p></p>`;
     };
 
     const confirmMediaSelection = () => {
@@ -1014,6 +1017,59 @@ const initBlogEditorStudio = () => {
             applyCoverPreview(chosen.url, true);
             closeMediaModal();
             showToast(`Đã chọn ảnh đại diện: ${chosen.name}`, 'success');
+            return;
+        }
+
+        if (mediaState.mode === 'replace_image' && mediaState.replaceTargetImg) {
+            const chosen = pickedItems[0];
+            const ed = getEditorInstance();
+            const targetImg = mediaState.replaceTargetImg;
+            const customAlt = (inspectorAlt?.value || '').trim();
+            const customCap = (inspectorCaption?.value || '').trim();
+
+            if (ed && targetImg && targetImg.isConnected) {
+                ed.undoManager.transact(() => {
+                    targetImg.setAttribute('src', chosen.url);
+                    targetImg.removeAttribute('data-mce-src');
+                    if (chosen.width) {
+                        targetImg.setAttribute('width', String(chosen.width));
+                    } else {
+                        targetImg.removeAttribute('width');
+                    }
+                    if (chosen.height) {
+                        targetImg.setAttribute('height', String(chosen.height));
+                    } else {
+                        targetImg.removeAttribute('height');
+                    }
+                    if (customAlt) {
+                        targetImg.setAttribute('alt', customAlt);
+                    } else if (!targetImg.getAttribute('alt')) {
+                        targetImg.setAttribute('alt', chosen.suggested_alt || chosen.name.replace(/\.[^.]+$/, ''));
+                    }
+                    const fig = targetImg.closest('figure');
+                    if (fig && customCap) {
+                        let capEl = fig.querySelector('figcaption');
+                        if (!capEl) {
+                            capEl = ed.getDoc().createElement('figcaption');
+                            capEl.setAttribute('contenteditable', 'true');
+                            fig.appendChild(capEl);
+                        }
+                        capEl.textContent = customCap;
+                    }
+                });
+                ed.nodeChanged();
+                try {
+                    ed.execCommand('mceAutoResize');
+                } catch {
+                    // ignore
+                }
+                scheduleLiveAudit();
+                window.mayhenAdminUnsaved?.isDirty();
+            }
+
+            mediaState.replaceTargetImg = null;
+            closeMediaModal();
+            showToast(`Đã thay thế ảnh sang ${chosen.name}`, 'success');
             return;
         }
 
@@ -1044,18 +1100,23 @@ const initBlogEditorStudio = () => {
         showToast(pickedItems.length > 1 ? `Đã chèn ${pickedItems.length} ảnh vào bài viết.` : `Đã chèn ảnh ${pickedItems[0].name} vào bài viết.`, 'success');
     };
 
-    const openMediaModal = (mode = 'editor', tinymceCb = null) => {
+    const openMediaModal = (mode = 'editor', tinymceCb = null, replaceImgEl = null) => {
         mediaState.mode = mode;
         mediaState.tinymceCallback = tinymceCb;
+        mediaState.replaceTargetImg = replaceImgEl || null;
         mediaState.selectedUrls = [];
         mediaState.multiSelect = false;
         mediaMultiBtn?.classList.remove('is-active');
         mediaMultiBtn?.classList.toggle('mayhen_admin_blog_hidden', mode !== 'editor');
 
         if (mediaModalTitle) {
-            mediaModalTitle.textContent = mode === 'cover'
-                ? 'Chọn Ảnh Đại Diện (Cover) Cho Bài Viết'
-                : 'Chọn Ảnh Chèn Vào Nội Dung Bài Viết';
+            if (mode === 'cover') {
+                mediaModalTitle.textContent = 'Chọn Ảnh Đại Diện (Cover) Cho Bài Viết';
+            } else if (mode === 'replace_image') {
+                mediaModalTitle.textContent = 'Thay Thế Hình Ảnh Trong Bài Viết';
+            } else {
+                mediaModalTitle.textContent = 'Chọn Ảnh Chèn Vào Nội Dung Bài Viết';
+            }
         }
         if (uploadPrefixInput && !uploadPrefixInput.value.trim()) {
             uploadPrefixInput.value = (slugInput?.value || slugifyVi(titleInput?.value || '')).trim();
@@ -1071,6 +1132,7 @@ const initBlogEditorStudio = () => {
     const closeMediaModal = () => {
         mediaModal?.classList.add('mayhen_admin_blog_hidden');
         mediaState.tinymceCallback = null;
+        mediaState.replaceTargetImg = null;
     };
 
     document.getElementById('mayhenBlogOpenEditorMediaBtn')?.addEventListener('click', () => openMediaModal('editor'));
@@ -1464,9 +1526,11 @@ const initBlogEditorStudio = () => {
             ],
             quickbars_selection_toolbar: 'bold italic | quicklink h2 h3 blockquote',
             quickbars_insert_toolbar: false,
+            quickbars_image_toolbar: false,
             block_formats: 'Đoạn văn=p; Tiêu đề H2 (Mục lục)=h2; Tiêu đề H3 (Mục con)=h3; Tiêu đề H4=h4; Trích dẫn=blockquote',
             image_caption: true,
             image_advtab: true,
+            object_resizing: true,
             automatic_uploads: true,
             paste_data_images: true,
             file_picker_types: 'image',
@@ -1475,15 +1539,24 @@ const initBlogEditorStudio = () => {
             convert_urls: false,
             extended_valid_elements: 'figure[*],figcaption[*],div[*],table[*],caption[*],details[*],summary[*],img[*],blockquote[*],cite[*]',
             content_style: `
-                body { font-family: 'Open Sans', -apple-system, BlinkMacSystemFont, sans-serif; font-size: 16px; line-height: 1.82; color: #334155; padding: 16px 24px 40px; max-width: 880px; margin: 0 auto; background: #FFFFFF; }
+                body { position: relative; font-family: 'Open Sans', -apple-system, BlinkMacSystemFont, sans-serif; font-size: 16px; line-height: 1.82; color: #334155; padding: 16px 24px 40px; max-width: 880px; margin: 0 auto; background: #FFFFFF; }
                 h2 { font-family: Georgia, serif; font-size: 1.55em; color: #0F172A; margin: 1.6em 0 0.6em; padding-bottom: 6px; border-bottom: 1px solid #E2E8F0; }
                 h3 { font-family: Georgia, serif; font-size: 1.24em; color: #1E293B; margin: 1.3em 0 0.5em; }
                 p { margin: 0 0 14px; }
                 strong, b { color: #0F172A; background: rgba(245, 158, 11, 0.12); padding: 0.08em 0.28em; border-radius: 4px; }
                 a { color: #613B3E; text-decoration: underline; text-underline-offset: 3px; }
-                figure { margin: 22px 0; text-align: center; }
-                img { max-width: 100%; height: auto; border-radius: 8px; border: 1px solid #E2E8F0; }
-                figcaption { font-size: 13px; color: #64748B; font-style: italic; margin-top: 6px; }
+                figure, figure.image { position: relative; display: table; margin: 22px auto; max-width: 100%; text-align: center; border-radius: 6px; transition: outline-color 0.15s ease; }
+                figure.image.align-left { margin-left: 0; margin-right: auto; }
+                figure.image.align-center { margin-left: auto; margin-right: auto; }
+                figure.image.align-right { margin-left: auto; margin-right: 0; }
+                figure img, figure.image img { display: block; max-width: 100%; height: auto; margin: 0 auto; border-radius: 4px; border: 1px solid #E2E8F0; }
+                figure.image[data-mce-selected], figure.image[data-mh-img-active="1"], img[data-mce-selected], img[data-mh-img-active="1"] { outline: 2.5px solid #2563EB !important; outline-offset: 1px; }
+                img { max-width: 100%; height: auto; border-radius: 6px; border: 1px solid #E2E8F0; }
+                figcaption { display: table-caption; caption-side: bottom; font-size: 13.5px; color: #334155; background: #F7F8FA; padding: 9px 14px; text-align: center; border: 1px solid #E2E8F0; border-top: none; border-radius: 0 0 6px 6px; min-height: 22px; line-height: 1.5; cursor: text; outline: none; }
+                figcaption:focus { background: #FFFFFF; box-shadow: inset 0 0 0 1.5px #93C5FD; }
+                figcaption:empty::before { content: 'Nhập chú thích ảnh...'; color: #94A3B8; font-style: italic; pointer-events: none; }
+                .mh-img-enter-btn { position: absolute; z-index: 50; width: 22px; height: 22px; border-radius: 999px; border: 2px solid #FFFFFF; background: #2563EB; color: #FFFFFF; font-size: 12px; font-weight: 700; line-height: 1; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35); padding: 0; transition: transform 0.12s ease, background 0.12s ease; user-select: none; }
+                .mh-img-enter-btn:hover { background: #1D4ED8; transform: scale(1.12); }
                 table { width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 14px; }
                 th, td { border: 1px solid #E2E8F0; padding: 9px 12px; text-align: left; }
                 th { background: #F8FAFC; font-weight: 600; color: #0F172A; }
@@ -1502,6 +1575,408 @@ const initBlogEditorStudio = () => {
                 }
             },
             setup: (editor) => {
+                // =============================================================
+                // ICON SVG SẮC NÉT CHO THANH NỔI CHỈNH SỬA ẢNH (KIỂU CKEDITOR 5)
+                // =============================================================
+                editor.ui.registry.addIcon('mh-img-caption', '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="6" y1="20" x2="18" y2="20"/></svg>');
+                editor.ui.registry.addIcon('mh-img-alt', '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M7 10.5l2.5-2.5 2 2 3-3 2.5 2.5"/><rect x="5" y="13" width="14" height="6.5" rx="1.2" fill="currentColor" stroke="none"/><text x="12" y="18" text-anchor="middle" font-size="6.4" font-weight="700" font-family="Arial, sans-serif" fill="#FFFFFF" stroke="none">ALT</text></svg>');
+                editor.ui.registry.addIcon('mh-img-replace', '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="13" height="13" rx="2"/><circle cx="7.5" cy="7.5" r="1.2"/><path d="M16 11l-3-3-6 6"/><path d="M21 15v4a2 2 0 0 1-2 2h-4"/><path d="M21 19l-5-5"/></svg>');
+                editor.ui.registry.addIcon('mh-img-delete', '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>');
+
+                // Helper tìm ngữ cảnh ảnh đang chọn (hỗ trợ cả IMG trần, FIGURE.image, FIGURE cũ & FIGCAPTION đang gõ)
+                const resolveImageContext = (startNode = null) => {
+                    const node = startNode || editor.selection.getNode();
+                    if (!node || node.nodeType !== 1) return null;
+                    if (node.closest('[data-mce-bogus="all"]')) return null;
+
+                    let figure = node.tagName === 'FIGURE' ? node : node.closest('figure');
+                    let img = null;
+
+                    if (figure) {
+                        img = figure.querySelector('img');
+                        if (!img) {
+                            figure = null;
+                        }
+                    }
+                    if (!img && node.tagName === 'IMG') {
+                        img = node;
+                    }
+                    if (!img) return null;
+                    if (img.classList.contains('mce-pagebreak') || img.hasAttribute('data-mce-object')) return null;
+
+                    const figcaption = figure ? figure.querySelector('figcaption') : null;
+                    return {
+                        img,
+                        figure,
+                        figcaption,
+                        wrapper: figure || img,
+                    };
+                };
+
+                const normalizeImageFigures = () => {
+                    const body = editor.getBody();
+                    if (!body) return;
+                    body.querySelectorAll('figure').forEach((fig) => {
+                        if (!fig.querySelector('img')) return;
+                        if (!fig.classList.contains('image')) {
+                            fig.classList.add('image');
+                        }
+                        if (fig.getAttribute('contenteditable') !== 'false') {
+                            fig.setAttribute('contenteditable', 'false');
+                        }
+                        const cap = fig.querySelector('figcaption');
+                        if (cap && cap.getAttribute('contenteditable') !== 'true') {
+                            cap.setAttribute('contenteditable', 'true');
+                        }
+                    });
+                };
+
+                const ensureFigureAroundImg = (img) => {
+                    let fig = img.closest('figure');
+                    const doc = editor.getDoc();
+                    if (!fig && doc) {
+                        fig = doc.createElement('figure');
+                        fig.className = 'image';
+                        fig.setAttribute('contenteditable', 'false');
+
+                        const parentP = img.parentNode && img.parentNode.tagName === 'P' ? img.parentNode : null;
+                        const onlyChildInP = parentP
+                            && parentP.childNodes.length === 1
+                            && parentP.firstChild === img;
+
+                        if (onlyChildInP && parentP.parentNode) {
+                            parentP.parentNode.insertBefore(fig, parentP);
+                            fig.appendChild(img);
+                            parentP.remove();
+                        } else if (img.parentNode) {
+                            img.parentNode.insertBefore(fig, img);
+                            fig.appendChild(img);
+                        }
+                    } else if (fig) {
+                        fig.classList.add('image');
+                        fig.setAttribute('contenteditable', 'false');
+                    }
+                    return fig;
+                };
+
+                const insertParagraphRelativeToImage = (position) => {
+                    const ctx = resolveImageContext();
+                    const doc = editor.getDoc();
+                    if (!ctx || !doc) return;
+
+                    editor.undoManager.transact(() => {
+                        const anchorBlock = ctx.figure
+                            || (ctx.img.parentNode && ctx.img.parentNode.tagName === 'P' ? ctx.img.parentNode : ctx.img);
+                        if (!anchorBlock || !anchorBlock.parentNode) return;
+
+                        const p = doc.createElement('p');
+                        p.innerHTML = '<br data-mce-bogus="1">';
+
+                        if (position === 'before') {
+                            anchorBlock.parentNode.insertBefore(p, anchorBlock);
+                        } else {
+                            anchorBlock.parentNode.insertBefore(p, anchorBlock.nextSibling);
+                        }
+
+                        editor.selection.setCursorLocation(p, 0);
+                        editor.focus();
+                    });
+
+                    try {
+                        editor.execCommand('mceAutoResize');
+                    } catch {
+                        // ignore
+                    }
+                    syncImageCornerHandles();
+                };
+
+                // Hai nút tròn xanh ↵ ở góc trên-trái và dưới-phải khung ảnh (dùng data-mce-bogus="all" nên 100% không lưu vào DB)
+                let handleBox = null;
+                let topEnterBtn = null;
+                let bottomEnterBtn = null;
+                let activeVisualEl = null;
+
+                const clearActiveImageVisual = () => {
+                    if (activeVisualEl && activeVisualEl.isConnected) {
+                        activeVisualEl.removeAttribute('data-mh-img-active');
+                    }
+                    activeVisualEl = null;
+                    if (handleBox) {
+                        handleBox.style.display = 'none';
+                    }
+                };
+
+                const ensureImageCornerHandles = () => {
+                    const doc = editor.getDoc();
+                    const body = editor.getBody();
+                    if (!doc || !body) return false;
+
+                    if (handleBox && handleBox.isConnected) {
+                        return true;
+                    }
+
+                    handleBox = doc.createElement('div');
+                    handleBox.id = 'mayhenImgCornerHandles';
+                    handleBox.setAttribute('data-mce-bogus', 'all');
+                    handleBox.setAttribute('contenteditable', 'false');
+                    handleBox.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:45;display:none;';
+
+                    topEnterBtn = doc.createElement('button');
+                    topEnterBtn.type = 'button';
+                    topEnterBtn.className = 'mh-img-enter-btn';
+                    topEnterBtn.setAttribute('data-mce-bogus', 'all');
+                    topEnterBtn.setAttribute('title', 'Chèn đoạn văn phía trên ảnh');
+                    topEnterBtn.setAttribute('aria-label', 'Chèn đoạn văn phía trên ảnh');
+                    topEnterBtn.style.pointerEvents = 'auto';
+                    topEnterBtn.textContent = '↵';
+
+                    bottomEnterBtn = doc.createElement('button');
+                    bottomEnterBtn.type = 'button';
+                    bottomEnterBtn.className = 'mh-img-enter-btn';
+                    bottomEnterBtn.setAttribute('data-mce-bogus', 'all');
+                    bottomEnterBtn.setAttribute('title', 'Chèn đoạn văn phía dưới ảnh');
+                    bottomEnterBtn.setAttribute('aria-label', 'Chèn đoạn văn phía dưới ảnh');
+                    bottomEnterBtn.style.pointerEvents = 'auto';
+                    bottomEnterBtn.textContent = '↵';
+
+                    topEnterBtn.addEventListener('mousedown', (ev) => {
+                        ev.preventDefault();
+                        ev.stopPropagation();
+                        insertParagraphRelativeToImage('before');
+                    });
+
+                    bottomEnterBtn.addEventListener('mousedown', (ev) => {
+                        ev.preventDefault();
+                        ev.stopPropagation();
+                        insertParagraphRelativeToImage('after');
+                    });
+
+                    handleBox.appendChild(topEnterBtn);
+                    handleBox.appendChild(bottomEnterBtn);
+                    body.appendChild(handleBox);
+                    return true;
+                };
+
+                const syncImageCornerHandles = () => {
+                    const ctx = resolveImageContext();
+                    const body = editor.getBody();
+                    if (!ctx || !body || !ensureImageCornerHandles()) {
+                        clearActiveImageVisual();
+                        return;
+                    }
+
+                    if (activeVisualEl && activeVisualEl !== ctx.wrapper && activeVisualEl.isConnected) {
+                        activeVisualEl.removeAttribute('data-mh-img-active');
+                    }
+                    activeVisualEl = ctx.wrapper;
+                    activeVisualEl.setAttribute('data-mh-img-active', '1');
+
+                    const bodyRect = body.getBoundingClientRect();
+                    const targetRect = ctx.wrapper.getBoundingClientRect();
+                    if (targetRect.width < 20 || targetRect.height < 20) {
+                        handleBox.style.display = 'none';
+                        return;
+                    }
+
+                    const relTop = targetRect.top - bodyRect.top;
+                    const relLeft = targetRect.left - bodyRect.left;
+                    const relRight = targetRect.right - bodyRect.left;
+                    const relBottom = targetRect.bottom - bodyRect.top;
+
+                    topEnterBtn.style.left = `${Math.max(4, relLeft + 10)}px`;
+                    topEnterBtn.style.top = `${Math.max(2, relTop - 11)}px`;
+
+                    bottomEnterBtn.style.left = `${Math.max(4, relRight - 32)}px`;
+                    bottomEnterBtn.style.top = `${Math.max(2, relBottom - 11)}px`;
+
+                    handleBox.style.display = 'block';
+                };
+
+                // Nút trên thanh nổi sửa ảnh (Bật/tắt chú thích, Sửa ALT + Caption, Đổi ảnh, Xóa ảnh)
+                editor.ui.registry.addToggleButton('mayhenImgCaption', {
+                    icon: 'mh-img-caption',
+                    tooltip: 'Bật / tắt chú thích dưới ảnh (Caption)',
+                    onSetup: (api) => {
+                        const updateState = () => {
+                            const ctx = resolveImageContext();
+                            api.setActive(Boolean(ctx && ctx.figcaption));
+                        };
+                        updateState();
+                        editor.on('NodeChange SelectionChange', updateState);
+                        return () => editor.off('NodeChange SelectionChange', updateState);
+                    },
+                    onAction: () => {
+                        const ctx = resolveImageContext();
+                        const doc = editor.getDoc();
+                        if (!ctx || !doc) return;
+
+                        editor.undoManager.transact(() => {
+                            if (ctx.figcaption) {
+                                ctx.figcaption.remove();
+                                if (ctx.figure) {
+                                    editor.selection.select(ctx.figure);
+                                } else {
+                                    editor.selection.select(ctx.img);
+                                }
+                                showToast('Đã ẩn chú thích dưới ảnh.', 'success');
+                            } else {
+                                const fig = ensureFigureAroundImg(ctx.img);
+                                if (!fig) return;
+                                const cap = doc.createElement('figcaption');
+                                cap.setAttribute('contenteditable', 'true');
+                                fig.appendChild(cap);
+                                editor.selection.setCursorLocation(cap, 0);
+                                editor.focus();
+                                showToast('Đã bật ô chú thích — hãy gõ trực tiếp bên dưới ảnh.', 'success');
+                            }
+                        });
+
+                        editor.nodeChanged();
+                        try {
+                            editor.execCommand('mceAutoResize');
+                        } catch {
+                            // ignore
+                        }
+                        syncImageCornerHandles();
+                        scheduleLiveAudit();
+                    },
+                });
+
+                editor.ui.registry.addButton('mayhenImgAlt', {
+                    icon: 'mh-img-alt',
+                    tooltip: 'Chỉnh sửa văn bản thay thế (ALT SEO) & Chú thích ảnh',
+                    onAction: () => {
+                        const ctx = resolveImageContext();
+                        if (!ctx) return;
+
+                        const currentAlt = ctx.img.getAttribute('alt') || '';
+                        const currentTitle = ctx.img.getAttribute('title') || '';
+                        const currentCaption = ctx.figcaption ? (ctx.figcaption.textContent || '').trim() : '';
+
+                        editor.windowManager.open({
+                            title: 'Chỉnh Sửa ALT (SEO) & Chú Thích Ảnh',
+                            body: {
+                                type: 'panel',
+                                items: [
+                                    {
+                                        type: 'input',
+                                        name: 'alt',
+                                        label: 'Văn bản thay thế (Thuộc tính ALT — Chuẩn SEO Google Images)',
+                                        placeholder: 'Mô tả ngắn gọn, tự nhiên nội dung hình ảnh có chứa từ khóa...',
+                                    },
+                                    {
+                                        type: 'input',
+                                        name: 'caption',
+                                        label: 'Chú thích hiển thị dưới ảnh (Figcaption — để trống để ẩn)',
+                                        placeholder: 'Ví dụ: Mẫu thiệp cưới online tích hợp RSVP hiện đại tại Mây Hẹn',
+                                    },
+                                    {
+                                        type: 'input',
+                                        name: 'title',
+                                        label: 'Tiêu đề ảnh (Title tooltip — tùy chọn)',
+                                        placeholder: 'Hiển thị khi rê chuột vào ảnh...',
+                                    },
+                                ],
+                            },
+                            initialData: {
+                                alt: currentAlt,
+                                caption: currentCaption,
+                                title: currentTitle,
+                            },
+                            buttons: [
+                                { type: 'cancel', text: 'Hủy' },
+                                { type: 'submit', text: 'Lưu thay đổi', buttonType: 'primary' },
+                            ],
+                            onSubmit: (dialogApi) => {
+                                const vals = dialogApi.getData();
+                                const newAlt = String(vals.alt || '').trim();
+                                const newCap = String(vals.caption || '').trim();
+                                const newTitle = String(vals.title || '').trim();
+                                const doc = editor.getDoc();
+
+                                editor.undoManager.transact(() => {
+                                    ctx.img.setAttribute('alt', newAlt);
+                                    if (newTitle) {
+                                        ctx.img.setAttribute('title', newTitle);
+                                    } else {
+                                        ctx.img.removeAttribute('title');
+                                    }
+
+                                    if (newCap !== '') {
+                                        const fig = ensureFigureAroundImg(ctx.img);
+                                        if (fig && doc) {
+                                            let capEl = fig.querySelector('figcaption');
+                                            if (!capEl) {
+                                                capEl = doc.createElement('figcaption');
+                                                capEl.setAttribute('contenteditable', 'true');
+                                                fig.appendChild(capEl);
+                                            }
+                                            capEl.textContent = newCap;
+                                        }
+                                    } else if (ctx.figcaption) {
+                                        ctx.figcaption.remove();
+                                    }
+                                });
+
+                                dialogApi.close();
+                                editor.nodeChanged();
+                                try {
+                                    editor.execCommand('mceAutoResize');
+                                } catch {
+                                    // ignore
+                                }
+                                syncImageCornerHandles();
+                                scheduleLiveAudit();
+                                window.mayhenAdminUnsaved?.isDirty();
+                                showToast('Đã cập nhật ALT & chú thích hình ảnh.', 'success');
+                            },
+                        });
+                    },
+                });
+
+                editor.ui.registry.addButton('mayhenImgReplace', {
+                    icon: 'mh-img-replace',
+                    tooltip: 'Thay ảnh khác từ Thư viện Media',
+                    onAction: () => {
+                        const ctx = resolveImageContext();
+                        if (!ctx) return;
+                        openMediaModal('replace_image', null, ctx.img);
+                    },
+                });
+
+                editor.ui.registry.addButton('mayhenImgDelete', {
+                    icon: 'mh-img-delete',
+                    tooltip: 'Xóa ảnh này khỏi bài viết',
+                    onAction: () => {
+                        const ctx = resolveImageContext();
+                        if (!ctx) return;
+                        editor.undoManager.transact(() => {
+                            const targetToRemove = ctx.figure || ctx.img;
+                            targetToRemove.remove();
+                        });
+                        clearActiveImageVisual();
+                        editor.nodeChanged();
+                        try {
+                            editor.execCommand('mceAutoResize');
+                        } catch {
+                            // ignore
+                        }
+                        scheduleLiveAudit();
+                        window.mayhenAdminUnsaved?.isDirty();
+                        showToast('Đã xóa ảnh khỏi nội dung bài viết.', 'success');
+                    },
+                });
+
+                editor.ui.registry.addContextToolbar('mayhenImageToolbar', {
+                    predicate: (node) => Boolean(resolveImageContext(node)),
+                    items: 'mayhenImgCaption mayhenImgAlt | alignleft aligncenter alignright | mayhenImgReplace image | mayhenImgDelete',
+                    position: 'node',
+                    scope: 'node',
+                });
+
+                // =============================================================
+                // NÚT CHÈN NHANH MÂY HẸN TRÊN STICKY TOOLBAR HÀNG 2
+                // =============================================================
                 editor.ui.registry.addButton('mayhenBlogMedia', {
                     text: '🖼 Thư viện ảnh',
                     tooltip: 'Mở Media Picker chèn ảnh chuẩn SEO từ thư viện Blog',
@@ -1554,6 +2029,7 @@ const initBlogEditorStudio = () => {
                 });
 
                 editor.on('init', () => {
+                    normalizeImageFigures();
                     scheduleLiveAudit();
                     window.mayhenAdminUnsaved?.registerTinyEditor(editor);
 
@@ -1566,9 +2042,19 @@ const initBlogEditorStudio = () => {
                             } catch {
                                 // Bỏ qua nếu editor chưa sẵn sàng
                             }
+                            syncImageCornerHandles();
                         }, true);
 
                         iframeDoc.addEventListener('keydown', (ev) => {
+                            // Nhấn Enter khi đang gõ trong figcaption -> tự thoát xuống tạo đoạn mới ngay dưới ảnh (giống CKEditor 5)
+                            if (ev.key === 'Enter' && !ev.shiftKey) {
+                                const node = editor.selection.getNode();
+                                if (node && node.closest && node.closest('figcaption')) {
+                                    ev.preventDefault();
+                                    insertParagraphRelativeToImage('after');
+                                    return;
+                                }
+                            }
                             if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 's') {
                                 ev.preventDefault();
                                 submitBlogForm('stay');
@@ -1584,7 +2070,31 @@ const initBlogEditorStudio = () => {
                         });
                     }
                 });
+
+                // Giữ sạch 100% HTML khi xuất nội dung lưu database (không xóa khỏi DOM sống gây mất viền chọn)
+                editor.on('GetContent', (ev) => {
+                    if (typeof ev.content === 'string') {
+                        ev.content = ev.content.replace(/\sdata-mh-img-active="[^"]*"/gi, '');
+                    }
+                });
+
+                editor.on('SetContent', () => {
+                    normalizeImageFigures();
+                    setTimeout(syncImageCornerHandles, 60);
+                });
+
+                editor.on('NodeChange SelectionChange ObjectResized ResizeEditor click', () => {
+                    syncImageCornerHandles();
+                });
+
+                editor.on('blur', () => {
+                    clearActiveImageVisual();
+                });
+
                 editor.on('keyup change SetContent Undo Redo input', () => {
+                    if (activeVisualEl) {
+                        syncImageCornerHandles();
+                    }
                     scheduleLiveAudit();
                     window.mayhenAdminUnsaved?.isDirty();
                 });
