@@ -1007,9 +1007,9 @@ const initBlogEditorStudio = () => {
         if (!wrapFigure) {
             return `<p>${imgTag}</p>`;
         }
-        // Mặc định luôn tự động bật <figcaption> và điền sẵn nội dung từ ALT chuẩn SEO
+        // Mặc định luôn tự động bật <figcaption> và điền sẵn nội dung từ ALT chuẩn SEO (không tự thêm <p></p> thừa bên dưới)
         const captionText = (customCaption || alt).trim();
-        return `<figure class="image">${imgTag}<figcaption>${escapeHtml(captionText)}</figcaption></figure><p></p>`;
+        return `<figure class="image">${imgTag}<figcaption>${escapeHtml(captionText)}</figcaption></figure>`;
     };
 
     const confirmMediaSelection = () => {
@@ -1095,10 +1095,10 @@ const initBlogEditorStudio = () => {
             return;
         }
 
-        // Default: 'editor' (chèn 1 hoặc nhiều ảnh vào TinyMCE — giữ trọn ALT & Chú thích người dùng đã sửa cho từng ảnh)
+        // Default: 'editor' (chèn 1 hoặc nhiều ảnh vào TinyMCE — giữ trọn ALT & Chú thích, không tự chèn dòng trống thừa)
         const wrapFigure = inspectorWrapFigure ? inspectorWrapFigure.checked : true;
         let html = '';
-        pickedItems.forEach((item, idx) => {
+        pickedItems.forEach((item) => {
             const isActive = mediaState.activeItem && item.url === mediaState.activeItem.url;
             const savedMeta = mediaState.customMeta.get(item.url);
             const altVal = isActive
@@ -1108,12 +1108,28 @@ const initBlogEditorStudio = () => {
                 ? (inspectorCaption?.value ?? savedMeta?.caption ?? altVal).trim()
                 : (savedMeta?.caption ?? altVal).trim();
             html += buildImageHtmlForEditor(item, altVal, capVal, wrapFigure);
-            if (idx === pickedItems.length - 1 && !html.endsWith('<p></p>')) {
-                html += '<p></p>';
-            }
         });
 
         insertEditorHtml(html);
+
+        // Nếu TinyMCE tự sinh một thẻ <p> rỗng chen giữa ảnh vừa chèn và khối nội dung sẵn có phía dưới thì dọn sạch ngay
+        const ed = getEditorInstance();
+        if (ed && wrapFigure) {
+            const curNode = ed.selection.getNode();
+            const curP = curNode && curNode.tagName === 'P' ? curNode : curNode?.closest?.('p');
+            if (curP && curP.previousElementSibling?.tagName === 'FIGURE' && curP.nextElementSibling) {
+                const isBlankP = (curP.textContent || '').replace(/\u00a0|\u200b/g, '').trim() === ''
+                    && !curP.querySelector('img, figure, table, iframe, video');
+                if (isBlankP) {
+                    const insertedFig = curP.previousElementSibling;
+                    curP.remove();
+                    ed.selection.select(insertedFig);
+                    ed.nodeChanged();
+                    ed.save();
+                }
+            }
+        }
+
         closeMediaModal();
         showToast(pickedItems.length > 1 ? `Đã chèn ${pickedItems.length} ảnh vào bài viết.` : `Đã chèn ảnh ${pickedItems[0].name} vào bài viết.`, 'success');
     };
