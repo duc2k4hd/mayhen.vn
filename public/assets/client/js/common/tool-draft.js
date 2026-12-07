@@ -64,7 +64,7 @@ export function clearToolDraft(toolKey) {
  * @param {{ ignoreNames?: string[], onRestored?: (data: Record<string, any>) => void }} [options]
  */
 export function bindFormDraft(formEl, toolKey, options = {}) {
-    const noop = { save: () => {}, restore: () => false, clear: () => {}, hasRestored: false };
+    const noop = { save: () => {}, saveNow: () => {}, restore: () => false, clear: () => {}, hasRestored: false };
     if (!formEl || !toolKey) return noop;
 
     const extraIgnored = new Set((options.ignoreNames || []).map(String));
@@ -169,7 +169,7 @@ export function bindFormDraft(formEl, toolKey, options = {}) {
     formEl.addEventListener('input', scheduleSave);
     formEl.addEventListener('change', save);
 
-    return { save, restore, clear, hasRestored };
+    return { save, saveNow: save, restore, clear, hasRestored };
 }
 
 /**

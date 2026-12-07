@@ -209,7 +209,7 @@ export class MayhenHall3DEngine {
         if (!this.canvas) return;
         const rect = this.canvas.parentElement?.getBoundingClientRect() || this.canvas.getBoundingClientRect();
         const width = Math.max(300, Math.floor(rect.width || 800));
-        const height = Math.max(300, Math.min(540, Math.floor(width * 0.58)));
+        const height = Math.max(310, Math.min(470, Math.floor(width * 0.47)));
         const dpr = Math.min(2, window.devicePixelRatio || 1);
 
         this.displayWidth = width;
@@ -274,14 +274,14 @@ export class MayhenHall3DEngine {
         const sinP = Math.sin(this.pitch);
         const cosP = Math.cos(this.pitch);
 
-        const camDepth = ry * cosP - wz * sinP;
-        const fov = 1150;
-        const baseScale = (Math.min(this.displayWidth, this.displayHeight * 1.42) / Math.max(roomW, roomH * 1.18)) * 0.92 * this.zoom;
-        const perspective = fov / Math.max(320, fov + camDepth * 0.52);
+        const camDepth = -ry * cosP - wz * sinP;
+        const fov = 1200;
+        const baseScale = (Math.min(this.displayWidth, this.displayHeight * 1.62) / Math.max(roomW, roomH * 1.15)) * 1.02 * this.zoom;
+        const perspective = fov / Math.max(360, fov + camDepth * 0.46);
         const s = baseScale * perspective;
 
         const screenX = this.displayWidth / 2 + this.panX + rx * s;
-        const screenY = this.displayHeight * 0.51 + this.panY + (ry * sinP - wz * cosP) * s;
+        const screenY = this.displayHeight * 0.55 + this.panY + (ry * sinP - wz * cosP) * s;
 
         return { x: screenX, y: screenY, depth: camDepth, scale: s };
     }

@@ -5,8 +5,8 @@
  * - Public Day-of Run-Sheet & 3D Table Finder (/to-chuc-dam-cuoi/chia-se/{token})
  * - Couple Co-Planning 3D Workspace (/to-chuc-dam-cuoi/du-an/{slug})
  */
-import { bindFormDraft, showDraftRestoredBanner } from '../common/tool-draft.js';
-import { MayhenHall3DEngine, TABLE_GROUP_COLORS, countTableSeats } from './wedding-hall-3d.js';
+import { bindFormDraft, showDraftRestoredBanner } from '../common/tool-draft.js?v=2';
+import { MayhenHall3DEngine, TABLE_GROUP_COLORS, countTableSeats } from './wedding-hall-3d.js?v=2';
 
 (function () {
     'use strict';
@@ -607,7 +607,7 @@ import { MayhenHall3DEngine, TABLE_GROUP_COLORS, countTableSeats } from './weddi
 
         scriptForm.addEventListener('submit', async (ev) => {
             ev.preventDefault();
-            scriptDraft.saveNow();
+            scriptDraft.save();
             const fd = new FormData(scriptForm);
             const useAi = fd.get('use_ai') === '1';
             showOverlay(
@@ -634,7 +634,7 @@ import { MayhenHall3DEngine, TABLE_GROUP_COLORS, countTableSeats } from './weddi
                     '<p class="mayhen_wedding_helper_note">' + escapeHtml(d.disclaimer) + '</p>';
             } catch (e) {
                 if (e.status === 401 && e.data?.login_url) {
-                    scriptDraft.saveNow();
+                    scriptDraft.save();
                     scriptOut.innerHTML = '<div class="mayhen_wedding_budget_alert mayhen_wedding_budget_alert--warn">' + escapeHtml(e.message) + ' <a href="' + escapeHtml(e.data.login_url) + '">Đăng nhập ngay →</a></div>';
                 } else {
                     scriptOut.innerHTML = '<div class="mayhen_wedding_budget_alert mayhen_wedding_budget_alert--warn">' + escapeHtml(e.message) + '</div>';
@@ -661,7 +661,7 @@ import { MayhenHall3DEngine, TABLE_GROUP_COLORS, countTableSeats } from './weddi
         });
         createForm.addEventListener('submit', async (ev) => {
             ev.preventDefault();
-            createDraft.saveNow();
+            createDraft.save();
             showOverlay('Đang khởi tạo Studio Kế Hoạch Cưới 3D...', 'Tự động tạo 35+ đầu việc 6 giai đoạn, Ngân sách hai họ, Kịch bản 3 buổi và Sảnh Tiệc 3D.');
             const fd = new FormData(createForm);
             try {
@@ -681,7 +681,7 @@ import { MayhenHall3DEngine, TABLE_GROUP_COLORS, countTableSeats } from './weddi
             } catch (e) {
                 hideOverlay();
                 if (e.status === 401) {
-                    createDraft.saveNow();
+                    createDraft.save();
                     window.location.href = e.data?.login_url || `/dang-nhap?redirect=${encodeURIComponent(window.location.pathname)}`;
                     return;
                 }
