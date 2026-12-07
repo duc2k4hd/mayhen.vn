@@ -1378,19 +1378,14 @@ const initBlogEditorStudio = () => {
     });
 
     // =========================================================================
-    // SMART STICKY DOCK + INNER-ONLY WHEEL SCROLL FOR EDITOR FIELD
+    // SMOOTH STICKY EDITOR + NATURAL INNER-FIRST SCROLL (KHÔNG GIẬT, KHÔNG NHẢY)
     // =========================================================================
-    const editorStage = document.getElementById('mayhenBlogEditorStage');
     const editorField = document.getElementById('mayhenBlogEditorField');
     const dockToggleBtn = document.getElementById('mayhenBlogDockToggleBtn');
     const jumpTopBtn = document.getElementById('mayhenBlogJumpTopBtn');
     const jumpSeoBtn = document.getElementById('mayhenBlogJumpSeoBtn');
 
-    let autoDockEnabled = true;
-    let isPointerInsideEditor = false;
-    let isEditorFocused = false;
-    let dockReleaseTimer = null;
-    let didAutoAlignOnEnter = false;
+    let stickyEditorEnabled = true;
 
     const normalizeWheelDeltaY = (e) => {
         if (e.deltaMode === 1) return e.deltaY * 32;
@@ -1398,51 +1393,20 @@ const initBlogEditorStudio = () => {
         return e.deltaY;
     };
 
-    const hasOpenEditorPopover = () => {
-        if (linkPopover && !linkPopover.classList.contains('mayhen_admin_blog_hidden')) return true;
-        const toxAux = document.querySelector('.tox-tinymce-aux');
-        return Boolean(toxAux && toxAux.children.length > 0);
-    };
+    const TARGET_TOP = 72;
+    const TOP_TOLERANCE = 4;
 
-    const alignEditorStageToTop = () => {
-        if (!editorStage) return;
-        const rect = editorStage.getBoundingClientRect();
-        const desiredTop = 72;
-        if (rect.top > desiredTop + 14 || rect.top < desiredTop - 8) {
-            const targetY = Math.max(0, window.scrollY + rect.top - desiredTop);
-            window.scrollTo({ top: targetY, behavior: 'smooth' });
-        }
-    };
-
-    const engageEditorDock = (shouldAlign = false) => {
-        if (!autoDockEnabled || !editorField || window.innerWidth <= 820) return;
-        clearTimeout(dockReleaseTimer);
-        const wasDocked = editorField.classList.contains('is-docked');
-        editorField.classList.add('is-docked');
-        if (shouldAlign && (!wasDocked || !didAutoAlignOnEnter)) {
-            didAutoAlignOnEnter = true;
-            alignEditorStageToTop();
-        }
-    };
-
-    const scheduleReleaseEditorDock = (force = false) => {
-        clearTimeout(dockReleaseTimer);
-        if (!editorField) return;
-        if (force) {
-            editorField.classList.remove('is-docked');
-            didAutoAlignOnEnter = false;
-            return;
-        }
-        dockReleaseTimer = setTimeout(() => {
-            if (!isPointerInsideEditor && !isEditorFocused && !hasOpenEditorPopover()) {
-                editorField.classList.remove('is-docked');
-                didAutoAlignOnEnter = false;
-            }
-        }, 220);
-    };
-
-    const handleIsolatedEditorWheel = (e) => {
-        if (!autoDockEnabled || !editorField || window.innerWidth <= 820) return;
+    /**
+     * Cơ chế cuộn mượt không giật, không nhảy:
+     * - Không tự cuộn khi mới rê chuột vào (mouseenter).
+     * - Khi lăn chuột trong khung soạn thảo:
+     *   1) Nếu khung chưa chạm đỉnh (72px), trượt mượt trang ngoài theo đúng nhịp lăn chuột tới đúng vạch 72px (không lố).
+     *   2) Khi đã bám đỉnh 72px, giữ nguyên nút bấm ở đầu màn hình và CHỈ cuộn nội dung bên trong TinyMCE.
+     *   3) Khi nội dung chạm hẳn đáy (cuộn xuống) hoặc đỉnh (cuộn lên), tự trả quyền cuộn về trang ngoài để tới Tiêu đề / Khối SEO.
+     */
+    const handleSmoothInnerWheel = (e) => {
+        if (!stickyEditorEnabled || !editorField || window.innerWidth <= 820) return;
+        if (editorField.querySelector('.tox-fullscreen')) return;
         if (e.ctrlKey || e.metaKey) return;
 
         // Cho phép cuộn tự do bên trong popover link nội bộ nếu chuột đang ở đó
@@ -1450,69 +1414,129 @@ const initBlogEditorStudio = () => {
             return;
         }
 
-        engageEditorDock(true);
-
         const deltaY = normalizeWheelDeltaY(e);
+        if (deltaY === 0) return;
+
         const ed = getEditorInstance();
-        if (ed) {
-            const doc = ed.getDoc();
-            const scrollEl = doc?.scrollingElement || doc?.documentElement || doc?.body;
-            if (scrollEl) {
-                e.preventDefault();
-                e.stopPropagation();
-                scrollEl.scrollTop += deltaY;
+        const scrollEl = ed
+            ? (ed.getDoc()?.scrollingElement || ed.getDoc()?.documentElement || ed.getBody())
+            : contentTextarea;
+        if (!scrollEl) return;
+
+        const maxScrollTop = Math.max(0, scrollEl.scrollHeight - scrollEl.clientHeight);
+        const canScrollInnerDown = maxScrollTop > 2 && scrollEl.scrollTop < maxScrollTop - 1;
+        const canScrollInnerUp = maxScrollTop > 2 && scrollEl.scrollTop > 1;
+
+        const maxWindowScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        const windowCanScrollDown = window.scrollY < maxWindowScroll - 1;
+        const windowCanScrollUp = window.scrollY > 1;
+
+        const fieldRect = editorField.getBoundingClientRect();
+        const isFromIframe = e.currentTarget !== editorField;
+
+        // 1. Cuộn XUỐNG
+        if (deltaY > 0) {
+            if (fieldRect.top > TARGET_TOP + TOP_TOLERANCE && windowCanScrollDown) {
+                const distToDock = fieldRect.top - TARGET_TOP;
+                if (canScrollInnerDown || isFromIframe) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (deltaY <= distToDock) {
+                        window.scrollBy(0, deltaY);
+                    } else {
+                        window.scrollBy(0, distToDock);
+                        const leftover = deltaY - distToDock;
+                        if (canScrollInnerDown) {
+                            scrollEl.scrollTop = Math.min(maxScrollTop, scrollEl.scrollTop + leftover);
+                        } else {
+                            window.scrollBy(0, leftover);
+                        }
+                    }
+                }
                 return;
             }
+
+            if (fieldRect.top >= TARGET_TOP - TOP_TOLERANCE && canScrollInnerDown) {
+                e.preventDefault();
+                e.stopPropagation();
+                scrollEl.scrollTop = Math.min(maxScrollTop, scrollEl.scrollTop + deltaY);
+                return;
+            }
+
+            if (isFromIframe) {
+                e.preventDefault();
+                e.stopPropagation();
+                window.scrollBy(0, deltaY);
+            }
+            return;
         }
 
-        if (contentTextarea) {
+        // 2. Cuộn LÊN
+        const absDelta = Math.abs(deltaY);
+
+        if (fieldRect.top < TARGET_TOP - TOP_TOLERANCE && windowCanScrollUp) {
+            const distToDock = TARGET_TOP - fieldRect.top;
+            if (canScrollInnerUp || isFromIframe) {
+                e.preventDefault();
+                e.stopPropagation();
+                if (absDelta <= distToDock) {
+                    window.scrollBy(0, -absDelta);
+                } else {
+                    window.scrollBy(0, -distToDock);
+                    const leftover = absDelta - distToDock;
+                    if (canScrollInnerUp) {
+                        scrollEl.scrollTop = Math.max(0, scrollEl.scrollTop - leftover);
+                    } else {
+                        window.scrollBy(0, -leftover);
+                    }
+                }
+            }
+            return;
+        }
+
+        if (fieldRect.top <= TARGET_TOP + TOP_TOLERANCE && canScrollInnerUp) {
             e.preventDefault();
             e.stopPropagation();
-            contentTextarea.scrollTop += deltaY;
+            scrollEl.scrollTop = Math.max(0, scrollEl.scrollTop - absDelta);
+            return;
+        }
+
+        if (isFromIframe) {
+            e.preventDefault();
+            e.stopPropagation();
+            window.scrollBy(0, -absDelta);
         }
     };
 
     editorField?.addEventListener('mouseenter', () => {
-        isPointerInsideEditor = true;
-        engageEditorDock(true);
+        editorField.classList.add('is-hover-active');
     });
 
     editorField?.addEventListener('mouseleave', () => {
-        isPointerInsideEditor = false;
-        scheduleReleaseEditorDock(false);
+        editorField.classList.remove('is-hover-active');
     });
 
-    editorField?.addEventListener('wheel', handleIsolatedEditorWheel, { passive: false });
+    editorField?.addEventListener('wheel', handleSmoothInnerWheel, { passive: false });
 
     dockToggleBtn?.addEventListener('click', () => {
-        autoDockEnabled = !autoDockEnabled;
-        dockToggleBtn.classList.toggle('is-active', autoDockEnabled);
-        dockToggleBtn.textContent = autoDockEnabled ? '📌 Ghim & Cuộn trong: Bật' : '📌 Ghim & Cuộn trong: Tắt';
-        if (!autoDockEnabled) {
-            scheduleReleaseEditorDock(true);
-        } else {
-            engageEditorDock(true);
-        }
+        stickyEditorEnabled = !stickyEditorEnabled;
+        editorField?.classList.toggle('is-sticky-enabled', stickyEditorEnabled);
+        dockToggleBtn.classList.toggle('is-active', stickyEditorEnabled);
+        dockToggleBtn.textContent = stickyEditorEnabled ? '📌 Ghim khung: Bật' : '↕ Mở cao 1000px';
     });
 
     jumpTopBtn?.addEventListener('click', () => {
-        isPointerInsideEditor = false;
-        isEditorFocused = false;
-        scheduleReleaseEditorDock(true);
         const topCard = document.getElementById('mayhenBlogMainCard');
         if (topCard) {
-            const y = Math.max(0, window.scrollY + topCard.getBoundingClientRect().top - 150);
+            const y = Math.max(0, window.scrollY + topCard.getBoundingClientRect().top - 84);
             window.scrollTo({ top: y, behavior: 'smooth' });
         }
     });
 
     jumpSeoBtn?.addEventListener('click', () => {
-        isPointerInsideEditor = false;
-        isEditorFocused = false;
-        scheduleReleaseEditorDock(true);
         const seoCard = document.getElementById('mayhenBlogSeoSection');
         if (seoCard) {
-            const y = Math.max(0, window.scrollY + seoCard.getBoundingClientRect().top - 150);
+            const y = Math.max(0, window.scrollY + seoCard.getBoundingClientRect().top - 84);
             window.scrollTo({ top: y, behavior: 'smooth' });
         }
     });
@@ -1557,8 +1581,8 @@ const initBlogEditorStudio = () => {
         const isCloudMode = !isLocalFallback && form.dataset.tinymceMode === 'cloud';
         const tinyConfig = {
             selector: '#mayhenBlogContent',
-            height: 1000,
-            min_height: 1000,
+            height: 640,
+            min_height: 360,
             menubar: 'file edit view insert format tools table',
             branding: false,
             promotion: false,
@@ -1583,8 +1607,8 @@ const initBlogEditorStudio = () => {
             convert_urls: false,
             extended_valid_elements: 'figure[*],figcaption[*],div[*],table[*],caption[*],details[*],summary[*],img[*],blockquote[*],cite[*]',
             content_style: `
-                html { overflow-y: auto; scroll-behavior: auto; }
-                body { font-family: 'Open Sans', -apple-system, BlinkMacSystemFont, sans-serif; font-size: 16px; line-height: 1.82; color: #334155; padding: 16px 24px 48px; max-width: 880px; margin: 0 auto; background: #FFFFFF; min-height: 920px; }
+                html { overflow-y: auto; }
+                body { font-family: 'Open Sans', -apple-system, BlinkMacSystemFont, sans-serif; font-size: 16px; line-height: 1.82; color: #334155; padding: 16px 24px 48px; max-width: 880px; margin: 0 auto; background: #FFFFFF; min-height: calc(100vh - 280px); }
                 h2 { font-family: Georgia, serif; font-size: 1.55em; color: #0F172A; margin: 1.6em 0 0.6em; padding-bottom: 6px; border-bottom: 1px solid #E2E8F0; }
                 h3 { font-family: Georgia, serif; font-size: 1.24em; color: #1E293B; margin: 1.3em 0 0.5em; }
                 p { margin: 0 0 14px; }
@@ -1623,10 +1647,9 @@ const initBlogEditorStudio = () => {
                     const iframeDoc = editor.getDoc();
                     if (iframeDoc) {
                         iframeDoc.addEventListener('mouseenter', () => {
-                            isPointerInsideEditor = true;
-                            engageEditorDock(true);
+                            editorField?.classList.add('is-hover-active');
                         });
-                        iframeDoc.addEventListener('wheel', handleIsolatedEditorWheel, { passive: false });
+                        iframeDoc.addEventListener('wheel', handleSmoothInnerWheel, { passive: false });
                         iframeDoc.addEventListener('keydown', (ev) => {
                             if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 's') {
                                 ev.preventDefault();
@@ -1644,12 +1667,10 @@ const initBlogEditorStudio = () => {
                     }
                 });
                 editor.on('focus', () => {
-                    isEditorFocused = true;
-                    engageEditorDock(true);
+                    editorField?.classList.add('is-hover-active');
                 });
                 editor.on('blur', () => {
-                    isEditorFocused = false;
-                    scheduleReleaseEditorDock(false);
+                    editorField?.classList.remove('is-hover-active');
                 });
                 editor.on('keyup change SetContent Undo Redo input', () => {
                     scheduleLiveAudit();

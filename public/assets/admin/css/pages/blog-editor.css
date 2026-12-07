@@ -16,24 +16,21 @@
 }
 
 /* --------------------------------------------------------------------------
-   1. STICKY ACTION TOPBAR (TẬN DỤNG TỐI ĐA CHIỀU NGANG & THAO TÁC NHANH)
+   1. HEADER ACTION BAR (TĨNH Ở ĐẦU TRANG — KHÔNG DÍNH TOP ĐÈ LÊN NỘI DUNG)
    -------------------------------------------------------------------------- */
 .mayhen_admin_blog_topbar {
-    position: sticky;
-    top: 72px;
-    z-index: 42;
+    position: static;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 12px 16px;
-    margin-bottom: 18px;
-    padding: 12px 18px;
-    background: rgba(255, 255, 255, 0.96);
-    backdrop-filter: blur(8px);
+    margin-bottom: 16px;
+    padding: 13px 18px;
+    background: #FFFFFF;
     border: 1px solid #E2E8F0;
     border-radius: 12px;
-    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
 }
 
 .mayhen_admin_blog_topbar_left {
@@ -260,8 +257,8 @@
    -------------------------------------------------------------------------- */
 .mayhen_admin_blog_grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 360px;
-    gap: 18px;
+    grid-template-columns: minmax(0, 1fr) 316px;
+    gap: 14px;
     align-items: start;
 }
 
@@ -285,8 +282,6 @@
     flex-direction: column;
     gap: 14px;
     min-width: 0;
-    position: sticky;
-    top: 92px;
 }
 
 /* Cards */
@@ -294,7 +289,7 @@
     background: #FFFFFF;
     border: 1px solid #E2E8F0;
     border-radius: 12px;
-    padding: 16px 18px;
+    padding: 14px 16px;
     box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
 }
 
@@ -501,37 +496,37 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
-    padding: 9px 10px;
-    margin-bottom: 10px;
+    gap: 5px;
+    padding: 7px 9px;
+    margin-bottom: 8px;
     background: #F8FAFC;
     border: 1px solid #E2E8F0;
-    border-radius: 10px;
+    border-radius: 9px;
     position: relative;
 }
 
 .mayhen_admin_blog_quickbar_label {
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: #64748B;
-    padding: 0 4px;
+    padding: 0 3px;
 }
 
 .mayhen_admin_blog_quick_btn {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    padding: 5px 10px;
-    border-radius: 7px;
+    gap: 4px;
+    padding: 4px 8px;
+    border-radius: 6px;
     border: 1px solid #CBD5E1;
     background: #FFFFFF;
     color: #1E293B;
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 600;
     cursor: pointer;
-    transition: all 0.15s ease;
+    transition: all 0.14s ease;
     white-space: nowrap;
 }
 
@@ -645,50 +640,70 @@
     color: #2563EB;
 }
 
-/* TinyMCE 1000px Default + Smart Sticky Dock & Inner-Only Scroll Workspace */
-.mayhen_admin_blog_editor_stage {
-    position: relative;
-    min-height: 1120px;
-}
-
+/* TinyMCE Workspace: Flex vừa khít 100% khung hình khi Ghim (0px tràn đáy, 0 nhảy) & 1000px khi tắt Ghim */
 .mayhen_admin_blog_editor_field {
-    position: sticky;
-    top: 72px;
+    position: relative;
     background: #FFFFFF;
-    border-radius: 12px;
-    transition: box-shadow 0.2s ease, border-color 0.2s ease, padding 0.18s ease;
-    border: 1px solid transparent;
+    border-radius: 10px;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
-.mayhen_admin_blog_editor_field.is-docked {
-    z-index: 48;
-    padding: 12px 14px 10px;
-    border-color: #93C5FD;
-    box-shadow: 0 14px 36px rgba(15, 23, 42, 0.13);
+.mayhen_admin_blog_editor_field.is-sticky-enabled {
+    display: flex;
+    flex-direction: column;
+    height: min(1080px, calc(100vh - 82px));
+    min-height: 480px;
+    max-height: calc(100vh - 82px);
+    padding-top: 2px;
+    box-sizing: border-box;
+}
+
+.mayhen_admin_blog_editor_field.is-sticky-enabled > .mayhen_admin_blog_label_row,
+.mayhen_admin_blog_editor_field.is-sticky-enabled > .mayhen_admin_blog_quickbar,
+.mayhen_admin_blog_editor_field.is-sticky-enabled > .mayhen_admin_blog_editor_meta_bar {
+    flex-shrink: 0;
+}
+
+.mayhen_admin_blog_editor_field.is-sticky-enabled .mayhen_admin_blog_editor_shell {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.mayhen_admin_blog_editor_field.is-sticky-enabled.is-hover-active .mayhen_admin_blog_editor_shell .tox-tinymce:not(.tox-fullscreen) {
+    border-color: #60A5FA !important;
+    box-shadow: 0 6px 20px rgba(37, 99, 235, 0.1);
+}
+
+.mayhen_admin_blog_editor_shell .tox-tinymce:not(.tox-fullscreen) {
+    border: 1px solid #CBD5E1 !important;
+    border-radius: 10px !important;
+    overflow: hidden;
+    height: 1000px !important;
+    min-height: 1000px !important;
+}
+
+.mayhen_admin_blog_editor_shell .tox-tinymce:not(.tox-fullscreen) .tox-editor-container {
+    min-height: 0;
 }
 
 .mayhen_admin_blog_editor_shell #mayhenBlogContent {
     min-height: 1000px;
 }
 
-.mayhen_admin_blog_editor_shell .tox-tinymce {
-    border: 1px solid #CBD5E1 !important;
-    border-radius: 10px !important;
-    overflow: hidden;
-    min-height: 1000px;
-    transition: height 0.18s ease, min-height 0.18s ease;
+.mayhen_admin_blog_editor_field.is-sticky-enabled .mayhen_admin_blog_editor_shell .tox-tinymce:not(.tox-fullscreen) {
+    flex: 1 1 0;
+    height: 100% !important;
+    min-height: 260px !important;
+    max-height: 100% !important;
 }
 
-.mayhen_admin_blog_editor_field.is-docked .mayhen_admin_blog_editor_shell .tox-tinymce {
-    height: calc(100vh - 208px) !important;
-    min-height: 460px !important;
-    max-height: 1000px !important;
-}
-
-.mayhen_admin_blog_editor_field.is-docked .mayhen_admin_blog_editor_shell #mayhenBlogContent {
-    height: calc(100vh - 208px);
-    min-height: 460px;
-    max-height: 1000px;
+.mayhen_admin_blog_editor_field.is-sticky-enabled .mayhen_admin_blog_editor_shell #mayhenBlogContent {
+    flex: 1 1 0;
+    height: 100%;
+    min-height: 260px;
+    max-height: 100%;
     overflow-y: auto;
 }
 
@@ -1774,6 +1789,18 @@
 @media (max-width: 820px) {
     .mayhen_admin_blog_topbar {
         position: static;
+    }
+
+    .mayhen_admin_blog_editor_field.is-sticky-enabled {
+        height: auto;
+        min-height: 0;
+        max-height: none;
+    }
+
+    .mayhen_admin_blog_editor_field.is-sticky-enabled .mayhen_admin_blog_editor_shell .tox-tinymce {
+        height: 640px !important;
+        min-height: 460px !important;
+        max-height: none !important;
     }
 
     .mayhen_admin_blog_row_2col {

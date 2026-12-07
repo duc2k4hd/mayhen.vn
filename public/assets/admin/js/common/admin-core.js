@@ -560,6 +560,7 @@ function initUnsavedChangesGuard() {
     const trackedForms = new Map(); // form => { baseline: string, manualDirty: boolean }
     let isSubmitting = false;
     let bypassOnceFlag = false;
+    let hasUserInteracted = false;
     let pendingLeaveAction = null;
     let lastDirtyForm = null;
 
@@ -580,6 +581,14 @@ function initUnsavedChangesGuard() {
             'input:not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]), textarea, select, input[type="hidden"][data-track-unsaved="true"]'
         );
         return editableControls.length > 0;
+    };
+
+    const normalizeRichHtmlForCompare = (raw) => {
+        const cleaned = String(raw || '').trim();
+        if (cleaned === '' || /^<p>(\s|&nbsp;|<br\s*\/?>)*<\/p>$/i.test(cleaned)) {
+            return '';
+        }
+        return cleaned;
     };
 
     const serializeFormState = (form) => {
@@ -604,7 +613,9 @@ function initUnsavedChangesGuard() {
                 parts.push(`${key}=${vals}`);
             } else if (el.tagName === 'TEXTAREA' && el.id && typeof window.tinymce !== 'undefined' && window.tinymce.get(el.id)) {
                 const ed = window.tinymce.get(el.id);
-                parts.push(`${key}=${ed.getContent()}`);
+                parts.push(`${key}=${normalizeRichHtmlForCompare(ed.getContent())}`);
+            } else if (el.tagName === 'TEXTAREA' && el.id === 'mayhenBlogContent') {
+                parts.push(`${key}=${normalizeRichHtmlForCompare(el.value)}`);
             } else {
                 parts.push(`${key}=${el.value}`);
             }
@@ -713,9 +724,14 @@ function initUnsavedChangesGuard() {
             const form = ed.getElement()?.closest('form');
             if (!form || !trackedForms.has(form)) return;
             ed.on('init', () => {
-                setTimeout(() => refreshSnapshot(form), 150);
+                setTimeout(() => {
+                    if (!hasUserInteracted) {
+                        refreshSnapshot(form);
+                    }
+                }, 150);
             });
             ed.on('input change keyup undo redo SetContent', () => {
+                hasUserInteracted = true;
                 syncDirtyBadge();
             });
         });
@@ -723,12 +739,14 @@ function initUnsavedChangesGuard() {
 
     setTimeout(() => {
         attachTinyMceListeners();
-        refreshSnapshot();
+        if (!hasUserInteracted) {
+            refreshSnapshot();
+        }
     }, 350);
 
     setTimeout(() => {
         attachTinyMceListeners();
-        if (!syncDirtyBadge()) {
+        if (!hasUserInteracted && !syncDirtyBadge()) {
             refreshSnapshot();
         }
     }, 1200);
@@ -739,6 +757,7 @@ function initUnsavedChangesGuard() {
         if (!el || el.closest('.ss-search, .mayhen_admin_blog_modal, .mayhen_admin_cmd_overlay')) return;
         const form = el.closest('form');
         if (!form) return;
+        hasUserInteracted = true;
         if (!trackedForms.has(form)) {
             registerForm(form);
         }
@@ -824,10 +843,10 @@ function initUnsavedChangesGuard() {
         if (typeof window.tinymce !== 'undefined') {
             window.tinymce.triggerSave();
         }
-        isSubmitting = true;
         if (typeof activeForm.requestSubmit === 'function') {
             activeForm.requestSubmit();
         } else {
+            isSubmitting = true;
             activeForm.submit();
         }
     });
@@ -877,10 +896,14 @@ function initUnsavedChangesGuard() {
             if (!trackedForms.has(form)) {
                 registerForm(form);
             }
-            editor.on('init', () => {
-                setTimeout(() => refreshSnapshot(form), 150);
-            });
+            // Refresh baseline ngay khi TinyMCE hoàn tất init (chỉ khi người dùng chưa kịp sửa tay)
+            setTimeout(() => {
+                if (!hasUserInteracted) {
+                    refreshSnapshot(form);
+                }
+            }, 120);
             editor.on('input change keyup undo redo SetContent', () => {
+                hasUserInteracted = true;
                 syncDirtyBadge();
             });
         },
