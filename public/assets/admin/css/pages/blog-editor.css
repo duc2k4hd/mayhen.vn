@@ -1,0 +1,1796 @@
+/* ==========================================================================
+   MAYHEN.VN — ADMIN BLOG EDITORIAL STUDIO & MEDIA PICKER
+   Pure Vanilla CSS (Zero Frameworks) • Mandatory Prefix: mayhen_admin_blog_*
+   Full-Width High-Density Workspace + Quiet Luxury Accent
+   ========================================================================== */
+
+.mayhen_admin_blog_wrap {
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    padding-bottom: 48px;
+}
+
+.mayhen_admin_blog_hidden {
+    display: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   1. HEADER ACTION BAR (TĨNH Ở ĐẦU TRANG — KHÔNG DÍNH TOP ĐÈ LÊN NỘI DUNG)
+   -------------------------------------------------------------------------- */
+.mayhen_admin_blog_topbar {
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 16px;
+    margin-bottom: 16px;
+    padding: 13px 18px;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+}
+
+.mayhen_admin_blog_topbar_left {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.mayhen_admin_blog_breadcrumb {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 12px;
+    color: #64748B;
+}
+
+.mayhen_admin_blog_breadcrumb a {
+    color: #475569;
+    text-decoration: none;
+    transition: color 0.15s ease;
+}
+
+.mayhen_admin_blog_breadcrumb a:hover {
+    color: #2563EB;
+    text-decoration: underline;
+}
+
+.mayhen_admin_blog_heading_row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.mayhen_admin_blog_heading {
+    font-size: 18px;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 0;
+    line-height: 1.3;
+}
+
+.mayhen_admin_blog_live_badges {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.mayhen_admin_blog_stat_chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #475569;
+    white-space: nowrap;
+}
+
+.mayhen_admin_blog_stat_chip.is-good {
+    background: #ECFDF5;
+    border-color: #A7F3D0;
+    color: #065F46;
+}
+
+.mayhen_admin_blog_stat_chip.is-warn {
+    background: #FFFBEB;
+    border-color: #FDE68A;
+    color: #92400E;
+}
+
+.mayhen_admin_blog_stat_chip.is-bad {
+    background: #FEF2F2;
+    border-color: #FECACA;
+    color: #991B1B;
+}
+
+.mayhen_admin_blog_topbar_actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+/* --------------------------------------------------------------------------
+   2. BUTTON SYSTEM
+   -------------------------------------------------------------------------- */
+.mayhen_admin_blog_btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 13px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.25;
+    text-decoration: none;
+    cursor: pointer;
+    border: 1px solid transparent;
+    background: #FFFFFF;
+    color: #334155;
+    transition: all 0.16s ease;
+    white-space: nowrap;
+}
+
+.mayhen_admin_blog_btn:disabled {
+    opacity: 0.52;
+    cursor: not-allowed;
+}
+
+.mayhen_admin_blog_btn_ghost {
+    border-color: #CBD5E1;
+    background: #FFFFFF;
+    color: #334155;
+}
+
+.mayhen_admin_blog_btn_ghost:hover:not(:disabled) {
+    border-color: #2563EB;
+    color: #2563EB;
+    background: #F8FAFF;
+}
+
+.mayhen_admin_blog_btn_ghost.is-active {
+    background: #EFF6FF;
+    border-color: #2563EB;
+    color: #1D4ED8;
+}
+
+.mayhen_admin_blog_btn_gold {
+    background: #FFFBF2;
+    border-color: #D4B07A;
+    color: #8A5D1F;
+}
+
+.mayhen_admin_blog_btn_gold:hover:not(:disabled) {
+    background: #FAF0DA;
+    border-color: #B88A46;
+}
+
+.mayhen_admin_blog_btn_primary {
+    background: #2563EB;
+    border-color: #2563EB;
+    color: #FFFFFF;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.22);
+}
+
+.mayhen_admin_blog_btn_primary:hover:not(:disabled) {
+    background: #1D4ED8;
+    border-color: #1D4ED8;
+}
+
+.mayhen_admin_blog_btn_dark {
+    background: #0F172A;
+    border-color: #0F172A;
+    color: #FFFFFF;
+}
+
+.mayhen_admin_blog_btn_dark:hover:not(:disabled) {
+    background: #1E293B;
+}
+
+.mayhen_admin_blog_btn_danger {
+    background: #FEF2F2;
+    border-color: #FECACA;
+    color: #B91C1C;
+}
+
+.mayhen_admin_blog_btn_danger:hover:not(:disabled) {
+    background: #FEE2E2;
+    border-color: #FCA5A5;
+}
+
+.mayhen_admin_blog_btn_sm {
+    padding: 5px 10px;
+    font-size: 12px;
+    border-radius: 7px;
+}
+
+.mayhen_admin_blog_btn_block {
+    width: 100%;
+}
+
+/* --------------------------------------------------------------------------
+   3. ALERTS
+   -------------------------------------------------------------------------- */
+.mayhen_admin_blog_alert {
+    padding: 12px 16px;
+    border-radius: 10px;
+    margin-bottom: 16px;
+    font-size: 13.5px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.mayhen_admin_blog_alert_error {
+    background: #FEF2F2;
+    border: 1px solid #FECACA;
+    color: #991B1B;
+}
+
+.mayhen_admin_blog_alert_error ul {
+    margin: 0;
+    padding-left: 18px;
+}
+
+.mayhen_admin_blog_alert_success {
+    background: #ECFDF5;
+    border: 1px solid #A7F3D0;
+    color: #065F46;
+    font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------
+   4. FULL-WIDTH 2-COLUMN WORKSPACE GRID
+   -------------------------------------------------------------------------- */
+.mayhen_admin_blog_grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 316px;
+    gap: 14px;
+    align-items: start;
+}
+
+.mayhen_admin_blog_wrap.is-focus-mode .mayhen_admin_blog_grid {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.mayhen_admin_blog_wrap.is-focus-mode .mayhen_admin_blog_col_side {
+    display: none;
+}
+
+.mayhen_admin_blog_col_main {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+
+.mayhen_admin_blog_col_side {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+}
+
+/* Cards */
+.mayhen_admin_blog_card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 14px 16px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+}
+
+.mayhen_admin_blog_card_compact {
+    padding: 14px 16px;
+}
+
+.mayhen_admin_blog_card_head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #F1F5F9;
+}
+
+.mayhen_admin_blog_card_title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.mayhen_admin_blog_card_head_actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+/* --------------------------------------------------------------------------
+   5. FORM FIELDS & COMPACT 2-COLUMN ROWS
+   -------------------------------------------------------------------------- */
+.mayhen_admin_blog_field {
+    margin-bottom: 13px;
+}
+
+.mayhen_admin_blog_field:last-child {
+    margin-bottom: 0;
+}
+
+.mayhen_admin_blog_row_2col {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.mayhen_admin_blog_label_row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 5px;
+}
+
+.mayhen_admin_blog_label {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #334155;
+}
+
+.mayhen_admin_blog_req {
+    color: #DC2626;
+}
+
+.mayhen_admin_blog_counter {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #64748B;
+}
+
+.mayhen_admin_blog_counter.is-good {
+    color: #059669;
+}
+
+.mayhen_admin_blog_counter.is-warn {
+    color: #D97706;
+}
+
+.mayhen_admin_blog_counter.is-bad {
+    color: #DC2626;
+}
+
+.mayhen_admin_blog_input,
+.mayhen_admin_blog_select,
+.mayhen_admin_blog_textarea {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    font-size: 13.5px;
+    color: #0F172A;
+    background: #FFFFFF;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    box-sizing: border-box;
+    font-family: inherit;
+}
+
+.mayhen_admin_blog_input:focus,
+.mayhen_admin_blog_select:focus,
+.mayhen_admin_blog_textarea:focus {
+    outline: none;
+    border-color: #2563EB;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.mayhen_admin_blog_input_title {
+    font-size: 16.5px;
+    font-weight: 700;
+    padding: 11px 14px;
+    color: #0F172A;
+}
+
+.mayhen_admin_blog_textarea {
+    resize: vertical;
+    line-height: 1.55;
+}
+
+.mayhen_admin_blog_help {
+    margin: 4px 0 0;
+    font-size: 11.5px;
+    color: #64748B;
+    line-height: 1.45;
+}
+
+/* Slug input group */
+.mayhen_admin_blog_slug_group {
+    display: flex;
+    align-items: stretch;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #FFFFFF;
+}
+
+.mayhen_admin_blog_slug_group:focus-within {
+    border-color: #2563EB;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.mayhen_admin_blog_slug_prefix {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 11px;
+    background: #F8FAFC;
+    color: #64748B;
+    font-size: 12.5px;
+    font-weight: 600;
+    border-right: 1px solid #E2E8F0;
+    white-space: nowrap;
+}
+
+.mayhen_admin_blog_slug_input {
+    border: none;
+    border-radius: 0;
+    flex: 1;
+    min-width: 0;
+}
+
+.mayhen_admin_blog_slug_input:focus {
+    box-shadow: none;
+}
+
+.mayhen_admin_blog_slug_btn {
+    border: none;
+    border-left: 1px solid #E2E8F0;
+    background: #F8FAFC;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 0 11px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.mayhen_admin_blog_slug_btn:hover {
+    background: #EFF6FF;
+    color: #2563EB;
+}
+
+/* Inline input with quick action */
+.mayhen_admin_blog_input_action_row {
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+}
+
+.mayhen_admin_blog_input_action_row .mayhen_admin_blog_input {
+    flex: 1;
+    min-width: 0;
+}
+
+/* --------------------------------------------------------------------------
+   6. QUICK INSERT STUDIO BAR (NHIỀU NÚT NHANH NGAY TRÊN TINYMCE)
+   -------------------------------------------------------------------------- */
+.mayhen_admin_blog_quickbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    padding: 7px 9px;
+    margin-bottom: 8px;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 9px;
+    position: relative;
+}
+
+.mayhen_admin_blog_quickbar_label {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #64748B;
+    padding: 0 3px;
+}
+
+.mayhen_admin_blog_quick_btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: 1px solid #CBD5E1;
+    background: #FFFFFF;
+    color: #1E293B;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.14s ease;
+    white-space: nowrap;
+}
+
+.mayhen_admin_blog_quick_btn:hover {
+    border-color: #2563EB;
+    color: #2563EB;
+    background: #EFF6FF;
+    transform: translateY(-1px);
+}
+
+.mayhen_admin_blog_quick_btn--media {
+    background: #FFFBF2;
+    border-color: #D4B07A;
+    color: #8A5D1F;
+}
+
+.mayhen_admin_blog_quick_btn--media:hover {
+    background: #FAF0DA;
+    border-color: #B88A46;
+    color: #6E4711;
+}
+
+.mayhen_admin_blog_quick_btn--accent {
+    background: #EFF6FF;
+    border-color: #93C5FD;
+    color: #1D4ED8;
+}
+
+.mayhen_admin_blog_quick_divider {
+    width: 1px;
+    height: 20px;
+    background: #CBD5E1;
+    margin: 0 2px;
+}
+
+/* Internal Link Quick Dropdown */
+.mayhen_admin_blog_link_wrap {
+    position: relative;
+    display: inline-flex;
+}
+
+.mayhen_admin_blog_link_popover {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 60;
+    width: 340px;
+    max-width: 90vw;
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 10px;
+    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.14);
+    padding: 10px;
+}
+
+.mayhen_admin_blog_link_search {
+    width: 100%;
+    padding: 7px 10px;
+    border: 1px solid #CBD5E1;
+    border-radius: 7px;
+    font-size: 12.5px;
+    margin-bottom: 8px;
+    box-sizing: border-box;
+}
+
+.mayhen_admin_blog_link_list {
+    max-height: 280px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.mayhen_admin_blog_link_group {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #64748B;
+    padding: 6px 6px 2px;
+}
+
+.mayhen_admin_blog_link_item {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.mayhen_admin_blog_link_item:hover {
+    background: #EFF6FF;
+    border-color: #BFDBFE;
+}
+
+.mayhen_admin_blog_link_item strong {
+    font-size: 12.5px;
+    color: #0F172A;
+    font-weight: 600;
+}
+
+.mayhen_admin_blog_link_item small {
+    font-size: 11px;
+    color: #2563EB;
+}
+
+/* TinyMCE Workspace: Chiều cao mặc định min-height 1000px tự giãn theo nội dung (autoresize) + Sticky Toolbar gốc */
+.mayhen_admin_blog_editor_field {
+    position: relative;
+    background: #FFFFFF;
+    border-radius: 10px;
+}
+
+.mayhen_admin_blog_editor_shell {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.mayhen_admin_blog_editor_shell .tox-tinymce:not(.tox-fullscreen) {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box;
+    border: 1px solid #CBD5E1 !important;
+    border-radius: 10px !important;
+    min-height: 1000px !important;
+    /* Không khóa height !important và không dùng overflow: hidden để autoresize & toolbar_sticky hoạt động mượt 100% */
+}
+
+.mayhen_admin_blog_editor_shell .tox-tinymce--toolbar-sticky-on .tox-editor-header {
+    z-index: 40 !important;
+    background: #FFFFFF !important;
+    border-bottom: 1px solid #CBD5E1 !important;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08) !important;
+}
+
+.mayhen_admin_blog_editor_shell .tox .tox-toolbar__primary {
+    border-bottom: 1px solid #F1F5F9;
+}
+
+.mayhen_admin_blog_editor_shell .tox .tox-tbtn--bespoke,
+.mayhen_admin_blog_editor_shell .tox .tox-tbtn {
+    border-radius: 6px !important;
+}
+
+.mayhen_admin_blog_editor_shell #mayhenBlogContent {
+    min-height: 1000px;
+}
+
+.mayhen_admin_blog_editor_shell .tox-statusbar {
+    border-top: 1px solid #E2E8F0 !important;
+    border-radius: 0 0 10px 10px;
+}
+
+/* Modal Liên Kết Nội Bộ */
+.mayhen_admin_blog_link_modal_body {
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.mayhen_admin_blog_link_list--modal {
+    max-height: 52vh;
+}
+
+.mayhen_admin_blog_editor_meta_bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 8px;
+    font-size: 12px;
+    color: #64748B;
+}
+
+.mayhen_admin_blog_editor_engine_badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #F1F5F9;
+    color: #475569;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------
+   7. GOOGLE SERP PREVIEW & SEO BOX
+   -------------------------------------------------------------------------- */
+.mayhen_admin_blog_serp_box {
+    padding: 13px 15px;
+    border-radius: 10px;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    margin-bottom: 14px;
+}
+
+.mayhen_admin_blog_serp_label {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #64748B;
+    margin-bottom: 5px;
+}
+
+.mayhen_admin_blog_serp_url {
+    font-size: 12px;
+    color: #166534;
+    margin-bottom: 3px;
+    word-break: break-all;
+}
+
+.mayhen_admin_blog_serp_title {
+    font-size: 17px;
+    font-weight: 600;
+    color: #1A0DAB;
+    line-height: 1.3;
+    margin-bottom: 4px;
+}
+
+.mayhen_admin_blog_serp_desc {
+    font-size: 13px;
+    color: #475569;
+    line-height: 1.5;
+}
+
+/* --------------------------------------------------------------------------
+   8. SIDEBAR CONTROLS (STATUS PILLS, COVER PICKER, CHIPS, SEO CHECKLIST, TOC)
+   -------------------------------------------------------------------------- */
+.mayhen_admin_blog_status_pills {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.mayhen_admin_blog_status_pill {
+    padding: 7px 8px;
+    border-radius: 8px;
+    border: 1px solid #CBD5E1;
+    background: #FFFFFF;
+    color: #475569;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s ease;
+}
+
+.mayhen_admin_blog_status_pill:hover {
+    border-color: #94A3B8;
+}
+
+.mayhen_admin_blog_status_pill.is-active[data-status="published"] {
+    background: #ECFDF5;
+    border-color: #10B981;
+    color: #065F46;
+}
+
+.mayhen_admin_blog_status_pill.is-active[data-status="draft"] {
+    background: #F1F5F9;
+    border-color: #64748B;
+    color: #0F172A;
+}
+
+.mayhen_admin_blog_status_pill.is-active[data-status="scheduled"] {
+    background: #EFF6FF;
+    border-color: #3B82F6;
+    color: #1D4ED8;
+}
+
+.mayhen_admin_blog_status_pill.is-active[data-status="archived"] {
+    background: #FEF2F2;
+    border-color: #F87171;
+    color: #991B1B;
+}
+
+.mayhen_admin_blog_checkbox {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #334155;
+    cursor: pointer;
+}
+
+.mayhen_admin_blog_checkbox input {
+    width: 16px;
+    height: 16px;
+    accent-color: #2563EB;
+}
+
+.mayhen_admin_blog_submit_stack {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+/* Cover Image Widget */
+.mayhen_admin_blog_cover_preview {
+    position: relative;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid #E2E8F0;
+    background: #F8FAFC;
+    margin-bottom: 10px;
+    aspect-ratio: 16 / 9;
+}
+
+.mayhen_admin_blog_cover_preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.mayhen_admin_blog_cover_overlay {
+    position: absolute;
+    inset: auto 0 0 0;
+    padding: 8px;
+    background: linear-gradient(transparent, rgba(15, 23, 42, 0.72));
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+}
+
+.mayhen_admin_blog_cover_dropzone {
+    border: 1.5px dashed #CBD5E1;
+    border-radius: 10px;
+    padding: 14px 12px;
+    text-align: center;
+    background: #F8FAFC;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    margin-bottom: 10px;
+}
+
+.mayhen_admin_blog_cover_dropzone:hover,
+.mayhen_admin_blog_cover_dropzone.is-dragover {
+    border-color: #2563EB;
+    background: #EFF6FF;
+}
+
+.mayhen_admin_blog_cover_dropzone_title {
+    margin: 0 0 3px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #1E293B;
+}
+
+.mayhen_admin_blog_cover_dropzone_sub {
+    margin: 0;
+    font-size: 11px;
+    color: #64748B;
+}
+
+.mayhen_admin_blog_cover_actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.mayhen_admin_blog_cover_path {
+    font-size: 11.5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    background: #F8FAFC;
+    color: #475569;
+}
+
+/* Quick Chips (Tags / Author) */
+.mayhen_admin_blog_chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 7px;
+}
+
+.mayhen_admin_blog_chip_btn {
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1px solid #E2E8F0;
+    background: #F8FAFC;
+    color: #475569;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.14s ease;
+}
+
+.mayhen_admin_blog_chip_btn:hover {
+    border-color: #2563EB;
+    color: #2563EB;
+    background: #EFF6FF;
+}
+
+/* Live SEO Checklist & Auto TOC */
+.mayhen_admin_blog_seo_meter {
+    height: 7px;
+    width: 100%;
+    border-radius: 999px;
+    background: #E2E8F0;
+    overflow: hidden;
+    margin-bottom: 10px;
+}
+
+.mayhen_admin_blog_seo_meter_fill {
+    height: 100%;
+    width: 0%;
+    background: #2563EB;
+    border-radius: 999px;
+    transition: width 0.25s ease, background-color 0.25s ease;
+}
+
+.mayhen_admin_blog_seo_checklist {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.mayhen_admin_blog_seo_check_item {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    font-size: 12px;
+    line-height: 1.4;
+    color: #475569;
+}
+
+.mayhen_admin_blog_seo_dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 700;
+    flex-shrink: 0;
+    margin-top: 1px;
+    background: #F1F5F9;
+    color: #64748B;
+}
+
+.mayhen_admin_blog_seo_check_item.is-pass .mayhen_admin_blog_seo_dot {
+    background: #DCFCE7;
+    color: #15803D;
+}
+
+.mayhen_admin_blog_seo_check_item.is-warn .mayhen_admin_blog_seo_dot {
+    background: #FEF3C7;
+    color: #B45309;
+}
+
+.mayhen_admin_blog_toc_preview {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 200px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.mayhen_admin_blog_toc_preview li {
+    font-size: 12px;
+    color: #334155;
+    line-height: 1.4;
+    padding: 3px 6px;
+    border-radius: 6px;
+    background: #F8FAFC;
+}
+
+.mayhen_admin_blog_toc_preview li.is-h3 {
+    margin-left: 14px;
+    font-size: 11.5px;
+    color: #64748B;
+    background: transparent;
+}
+
+.mayhen_admin_blog_toc_empty {
+    font-size: 12px;
+    color: #94A3B8;
+    font-style: italic;
+    margin: 0;
+}
+
+/* --------------------------------------------------------------------------
+   9. POPUP MEDIA PICKER MODAL (WORDPRESS / STUDIO PRO STYLE)
+   -------------------------------------------------------------------------- */
+.mayhen_admin_blog_modal {
+    position: fixed;
+    inset: 0;
+    z-index: 10500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+.mayhen_admin_blog_modal_backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.62);
+    backdrop-filter: blur(4px);
+}
+
+.mayhen_admin_blog_modal_dialog {
+    position: relative;
+    z-index: 1;
+    width: min(1320px, 96vw);
+    height: min(860px, 92vh);
+    background: #FFFFFF;
+    border-radius: 14px;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.mayhen_admin_blog_modal_dialog--compact {
+    width: min(860px, 94vw);
+    height: auto;
+    max-height: 90vh;
+}
+
+.mayhen_admin_blog_modal_dialog--preview {
+    width: min(1040px, 95vw);
+    height: min(880px, 92vh);
+}
+
+.mayhen_admin_blog_modal_header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 20px;
+    border-bottom: 1px solid #E2E8F0;
+    background: #FFFFFF;
+}
+
+.mayhen_admin_blog_modal_title_group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.mayhen_admin_blog_modal_eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #2563EB;
+    margin: 0;
+}
+
+.mayhen_admin_blog_modal_title {
+    font-size: 17px;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 0;
+}
+
+.mayhen_admin_blog_modal_tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #F1F5F9;
+    padding: 4px;
+    border-radius: 9px;
+}
+
+.mayhen_admin_blog_modal_tab {
+    padding: 6px 14px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: #475569;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.mayhen_admin_blog_modal_tab.is-active {
+    background: #FFFFFF;
+    color: #0F172A;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.mayhen_admin_blog_modal_close {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    border: 1px solid #E2E8F0;
+    background: #FFFFFF;
+    color: #475569;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mayhen_admin_blog_modal_close:hover {
+    background: #FEF2F2;
+    border-color: #FECACA;
+    color: #DC2626;
+}
+
+.mayhen_admin_blog_modal_body {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* Global drag & drop overlay inside media modal */
+.mayhen_admin_blog_drag_overlay {
+    position: absolute;
+    inset: 12px;
+    z-index: 20;
+    background: rgba(239, 246, 255, 0.94);
+    border: 2.5px dashed #2563EB;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+
+.mayhen_admin_blog_drag_box {
+    text-align: center;
+    color: #1D4ED8;
+}
+
+.mayhen_admin_blog_drag_box h4 {
+    margin: 10px 0 4px;
+    font-size: 18px;
+}
+
+.mayhen_admin_blog_drag_box p {
+    margin: 0;
+    font-size: 13px;
+    color: #475569;
+}
+
+/* Library pane */
+.mayhen_admin_blog_media_pane {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.mayhen_admin_blog_media_toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 18px;
+    border-bottom: 1px solid #E2E8F0;
+    background: #F8FAFC;
+}
+
+.mayhen_admin_blog_media_toolbar_left {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+}
+
+.mayhen_admin_blog_media_search {
+    min-width: 220px;
+    max-width: 320px;
+    flex: 1;
+    padding: 7px 12px;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    font-size: 13px;
+    background: #FFFFFF;
+}
+
+.mayhen_admin_blog_media_select {
+    padding: 7px 10px;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    font-size: 12.5px;
+    background: #FFFFFF;
+    color: #1E293B;
+}
+
+.mayhen_admin_blog_media_toolbar_right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.mayhen_admin_blog_view_switch {
+    display: inline-flex;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #FFFFFF;
+}
+
+.mayhen_admin_blog_view_btn {
+    padding: 6px 10px;
+    border: none;
+    background: transparent;
+    color: #64748B;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.mayhen_admin_blog_view_btn.is-active {
+    background: #EFF6FF;
+    color: #2563EB;
+}
+
+.mayhen_admin_blog_media_workspace {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    overflow: hidden;
+}
+
+.mayhen_admin_blog_media_browser {
+    overflow-y: auto;
+    padding: 16px 18px;
+    background: #FFFFFF;
+}
+
+.mayhen_admin_blog_media_grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+    gap: 12px;
+}
+
+.mayhen_admin_blog_media_grid.is-list {
+    grid-template-columns: 1fr;
+    gap: 8px;
+}
+
+.mayhen_admin_blog_media_card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    border: 1.5px solid #E2E8F0;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #FFFFFF;
+    padding: 0;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.mayhen_admin_blog_media_card:hover {
+    border-color: #93C5FD;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+    transform: translateY(-1px);
+}
+
+.mayhen_admin_blog_media_card.is-selected {
+    border-color: #2563EB;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+}
+
+.mayhen_admin_blog_media_thumb_wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    background: #F1F5F9;
+    overflow: hidden;
+}
+
+.mayhen_admin_blog_media_thumb_wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.mayhen_admin_blog_media_check {
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: rgba(15, 23, 42, 0.55);
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.15s ease, background 0.15s ease;
+}
+
+.mayhen_admin_blog_media_card.is-selected .mayhen_admin_blog_media_check {
+    opacity: 1;
+    background: #2563EB;
+}
+
+.mayhen_admin_blog_media_badge {
+    position: absolute;
+    left: 6px;
+    bottom: 6px;
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: rgba(15, 23, 42, 0.72);
+    color: #FFFFFF;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.mayhen_admin_blog_media_usage {
+    position: absolute;
+    top: 7px;
+    left: 6px;
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: rgba(16, 185, 129, 0.9);
+    color: #FFFFFF;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.mayhen_admin_blog_media_meta {
+    padding: 8px 9px;
+}
+
+.mayhen_admin_blog_media_name {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: #1E293B;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mayhen_admin_blog_media_sub {
+    display: block;
+    font-size: 11px;
+    color: #64748B;
+    margin-top: 2px;
+}
+
+/* List view variant */
+.mayhen_admin_blog_media_grid.is-list .mayhen_admin_blog_media_card {
+    flex-direction: row;
+    align-items: center;
+    padding: 8px 10px;
+    gap: 12px;
+}
+
+.mayhen_admin_blog_media_grid.is-list .mayhen_admin_blog_media_thumb_wrap {
+    width: 88px;
+    height: 54px;
+    aspect-ratio: auto;
+    border-radius: 7px;
+    flex-shrink: 0;
+}
+
+.mayhen_admin_blog_media_grid.is-list .mayhen_admin_blog_media_meta {
+    padding: 0;
+    min-width: 0;
+    flex: 1;
+}
+
+/* Media Inspector Sidebar */
+.mayhen_admin_blog_media_inspector {
+    border-left: 1px solid #E2E8F0;
+    background: #F8FAFC;
+    padding: 16px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.mayhen_admin_blog_inspector_empty {
+    margin: auto 0;
+    text-align: center;
+    padding: 24px 12px;
+    color: #64748B;
+}
+
+.mayhen_admin_blog_inspector_empty h4 {
+    margin: 0 0 6px;
+    font-size: 14px;
+    color: #1E293B;
+}
+
+.mayhen_admin_blog_inspector_empty p {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.5;
+}
+
+.mayhen_admin_blog_inspector_preview {
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid #CBD5E1;
+    background: #FFFFFF;
+    aspect-ratio: 16 / 10;
+}
+
+.mayhen_admin_blog_inspector_preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #F1F5F9;
+    display: block;
+}
+
+.mayhen_admin_blog_inspector_facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 10px;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    font-size: 11.5px;
+    color: #475569;
+}
+
+.mayhen_admin_blog_inspector_facts strong {
+    display: block;
+    color: #0F172A;
+    font-size: 12px;
+}
+
+.mayhen_admin_blog_inspector_used_box {
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: #ECFDF5;
+    border: 1px solid #A7F3D0;
+    font-size: 11.5px;
+    color: #065F46;
+}
+
+.mayhen_admin_blog_inspector_actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.mayhen_admin_blog_inspector_full {
+    grid-column: 1 / -1;
+}
+
+/* Upload Tab inside Media Modal */
+.mayhen_admin_blog_upload_pane {
+    flex: 1;
+    padding: 24px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.mayhen_admin_blog_upload_zone {
+    border: 2px dashed #93C5FD;
+    border-radius: 14px;
+    background: #F8FAFF;
+    padding: 46px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.16s ease;
+}
+
+.mayhen_admin_blog_upload_zone:hover,
+.mayhen_admin_blog_upload_zone.is-dragover {
+    border-color: #2563EB;
+    background: #EFF6FF;
+}
+
+.mayhen_admin_blog_upload_zone h4 {
+    margin: 10px 0 6px;
+    font-size: 16px;
+    color: #0F172A;
+}
+
+.mayhen_admin_blog_upload_zone p {
+    margin: 0;
+    font-size: 13px;
+    color: #64748B;
+}
+
+.mayhen_admin_blog_upload_status {
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    font-size: 13px;
+    color: #334155;
+}
+
+/* Modal Footer */
+.mayhen_admin_blog_modal_footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 20px;
+    border-top: 1px solid #E2E8F0;
+    background: #FFFFFF;
+}
+
+.mayhen_admin_blog_modal_footer_info {
+    font-size: 13px;
+    color: #475569;
+    font-weight: 600;
+}
+
+.mayhen_admin_blog_modal_footer_actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* Preview Modal Article Render */
+.mayhen_admin_blog_preview_body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 28px 34px;
+    background: #FFFFFF;
+}
+
+.mayhen_admin_blog_preview_article {
+    max-width: 780px;
+    margin: 0 auto;
+    color: #334155;
+    font-size: 16px;
+    line-height: 1.8;
+}
+
+.mayhen_admin_blog_preview_article h1 {
+    font-size: 30px;
+    line-height: 1.28;
+    color: #0F172A;
+    margin: 0 0 12px;
+}
+
+.mayhen_admin_blog_preview_lead {
+    padding: 14px 18px;
+    border-left: 3px solid #C5A880;
+    background: #FDFBF8;
+    border-radius: 0 8px 8px 0;
+    margin-bottom: 20px;
+    color: #475569;
+}
+
+.mayhen_admin_blog_preview_cover {
+    width: 100%;
+    max-height: 380px;
+    object-fit: cover;
+    border-radius: 10px;
+    margin-bottom: 22px;
+    border: 1px solid #E2E8F0;
+}
+
+.mayhen_admin_blog_preview_article h2 {
+    font-size: 23px;
+    color: #0F172A;
+    margin: 28px 0 12px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #E2E8F0;
+}
+
+.mayhen_admin_blog_preview_article h3 {
+    font-size: 18px;
+    color: #1E293B;
+    margin: 22px 0 8px;
+}
+
+.mayhen_admin_blog_preview_article figure {
+    margin: 20px 0;
+    text-align: center;
+}
+
+.mayhen_admin_blog_preview_article img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 8px;
+}
+
+.mayhen_admin_blog_preview_article figcaption {
+    font-size: 12.5px;
+    color: #64748B;
+    font-style: italic;
+    margin-top: 6px;
+}
+
+.mayhen_admin_blog_preview_article table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 18px 0;
+    font-size: 14px;
+}
+
+.mayhen_admin_blog_preview_article th,
+.mayhen_admin_blog_preview_article td {
+    border: 1px solid #E2E8F0;
+    padding: 9px 12px;
+    text-align: left;
+}
+
+.mayhen_admin_blog_preview_article th {
+    background: #F8FAFC;
+}
+
+.mayhen_admin_blog_preview_article .callout-note,
+.mayhen_admin_blog_preview_article .callout-tip,
+.mayhen_admin_blog_preview_article .callout-warning {
+    padding: 13px 16px;
+    border-radius: 8px;
+    margin: 18px 0;
+    border: 1px solid #E2E8F0;
+}
+
+.mayhen_admin_blog_preview_article .callout-note {
+    background: #EFF6FF;
+    border-color: #BFDBFE;
+    color: #1E3A8A;
+}
+
+.mayhen_admin_blog_preview_article .callout-tip {
+    background: #F0FDF4;
+    border-color: #BBF7D0;
+    color: #14532D;
+}
+
+.mayhen_admin_blog_preview_article .callout-warning {
+    background: #FFFBEB;
+    border-color: #FDE68A;
+    color: #78350F;
+}
+
+.mayhen_admin_blog_preview_article blockquote {
+    margin: 18px 0;
+    padding: 12px 16px;
+    border-left: 3px solid #C5A880;
+    background: #FDFBF8;
+    border-radius: 0 8px 8px 0;
+    font-style: italic;
+}
+
+/* Paste HTML Modal */
+.mayhen_admin_blog_html_body {
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.mayhen_admin_blog_html_textarea {
+    width: 100%;
+    min-height: 300px;
+    padding: 12px;
+    border: 1px solid #CBD5E1;
+    border-radius: 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px;
+    line-height: 1.55;
+    box-sizing: border-box;
+    resize: vertical;
+}
+
+/* Toast Notification */
+.mayhen_admin_blog_toast {
+    position: fixed;
+    right: 22px;
+    bottom: 22px;
+    z-index: 12000;
+    padding: 11px 16px;
+    border-radius: 10px;
+    background: #0F172A;
+    color: #FFFFFF;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.25);
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    pointer-events: none;
+}
+
+.mayhen_admin_blog_toast.is-show {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.mayhen_admin_blog_toast.is-success {
+    background: #065F46;
+}
+
+.mayhen_admin_blog_toast.is-error {
+    background: #991B1B;
+}
+
+/* --------------------------------------------------------------------------
+   10. RESPONSIVE
+   -------------------------------------------------------------------------- */
+@media (max-width: 1180px) {
+    .mayhen_admin_blog_grid {
+        grid-template-columns: 1fr;
+    }
+
+    .mayhen_admin_blog_col_side {
+        position: static;
+    }
+
+    .mayhen_admin_blog_media_workspace {
+        grid-template-columns: minmax(0, 1fr) 290px;
+    }
+}
+
+@media (max-width: 820px) {
+    .mayhen_admin_blog_topbar {
+        position: static;
+    }
+
+    .mayhen_admin_blog_row_2col {
+        grid-template-columns: 1fr;
+    }
+
+    .mayhen_admin_blog_media_workspace {
+        grid-template-columns: 1fr;
+    }
+
+    .mayhen_admin_blog_media_inspector {
+        border-left: none;
+        border-top: 1px solid #E2E8F0;
+        max-height: 300px;
+    }
+}

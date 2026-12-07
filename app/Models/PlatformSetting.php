@@ -55,6 +55,7 @@ class PlatformSetting extends Model
 
             if ($setting->group === static::GROUP_BRAND_SEO) {
                 HomeController::clearMemoization();
+                PageController::clearMemoization();
             }
 
             if ($setting->group === static::GROUP_BRAND_SEO && $setting->key === 'brand_name') {
@@ -63,6 +64,7 @@ class PlatformSetting extends Model
 
             if ($setting->group === static::GROUP_MAIL) {
                 static::applyMailRuntimeConfiguration();
+                PageController::clearMemoization();
             }
         });
 
@@ -75,6 +77,7 @@ class PlatformSetting extends Model
 
             if ($setting->group === static::GROUP_BRAND_SEO) {
                 HomeController::clearMemoization();
+                PageController::clearMemoization();
             }
 
             if ($setting->group === static::GROUP_BRAND_SEO && $setting->key === 'brand_name') {
@@ -83,6 +86,7 @@ class PlatformSetting extends Model
 
             if ($setting->group === static::GROUP_MAIL) {
                 static::applyMailRuntimeConfiguration();
+                PageController::clearMemoization();
             }
         });
     }
@@ -352,6 +356,144 @@ class PlatformSetting extends Model
         }
 
         return $links;
+    }
+
+    /**
+     * Lấy trọn bộ hồ sơ liên hệ công khai từ cấu hình Admin (nhóm brand_seo),
+     * dùng thống nhất cho trang /lien-he, footer, Schema JSON-LD và ETag cache (0 DB query khi cache ấm).
+     *
+     * @return array{
+     *     brand_name: string,
+     *     tagline: string,
+     *     company_name: string,
+     *     business_license: string,
+     *     business_address: string,
+     *     google_maps_url: string,
+     *     working_hours: string,
+     *     opens_at: string,
+     *     closes_at: string,
+     *     hotline: string,
+     *     hotline_digits: string,
+     *     has_callable_hotline: bool,
+     *     telephone_e164: ?string,
+     *     support_email: string,
+     *     zalo_url: string,
+     *     social_links: array<string, array{label: string, url: string}>,
+     *     signature: string
+     * }
+     */
+    public static function getPublicContactProfile(): array
+    {
+        $brandName = static::getBrandName();
+        $tagline = trim((string) static::getValue(
+            static::GROUP_BRAND_SEO,
+            'tagline',
+            'Nền tảng thiệp cưới trực tuyến cao cấp'
+        ));
+
+        $hotline = trim((string) static::getValue(static::GROUP_BRAND_SEO, 'hotline', ''));
+        $hotlineDigits = preg_replace('/[^0-9+]/', '', $hotline) ?: '';
+        $hasCallableHotline = $hotline !== ''
+            && ! str_contains(strtolower($hotline), 'x')
+            && strlen(preg_replace('/\D/', '', $hotlineDigits) ?: '') >= 8;
+
+        $telephoneE164 = null;
+        if ($hasCallableHotline) {
+            if (str_starts_with($hotlineDigits, '+')) {
+                $telephoneE164 = $hotlineDigits;
+            } elseif (str_starts_with($hotlineDigits, '0')) {
+                $telephoneE164 = '+84'.substr($hotlineDigits, 1);
+            } elseif (str_starts_with($hotlineDigits, '84') && strlen($hotlineDigits) >= 10) {
+                $telephoneE164 = '+'.$hotlineDigits;
+            } else {
+                $telephoneE164 = $hotlineDigits;
+            }
+        }
+
+        $supportEmail = trim((string) static::getValue(static::GROUP_BRAND_SEO, 'support_email', ''));
+        if ($supportEmail === '') {
+            $supportEmail = trim(static::getSupportEmail()) ?: 'support@mayhen.vn';
+        }
+
+        $companyName = trim((string) static::getValue(
+            static::GROUP_BRAND_SEO,
+            'company_name',
+            $brandName.' (mayhen.vn)'
+        )) ?: ($brandName.' (mayhen.vn)');
+
+        $businessLicense = trim((string) static::getValue(static::GROUP_BRAND_SEO, 'business_license', ''));
+
+        $businessAddress = trim((string) static::getValue(
+            static::GROUP_BRAND_SEO,
+            'business_address',
+            'Hà Nội, Việt Nam'
+        )) ?: 'Hà Nội, Việt Nam';
+
+        $workingHours = trim((string) static::getValue(
+            static::GROUP_BRAND_SEO,
+            'working_hours',
+            '08:00 - 22:00 (Thứ 2 - Chủ Nhật)'
+        )) ?: '08:00 - 22:00 (Thứ 2 - Chủ Nhật)';
+
+        $opensAt = '08:00';
+        $closesAt = '22:00';
+        if (preg_match('/(\d{1,2})\s*[:hH]\s*(\d{2})\s*[-–—]\s*(\d{1,2})\s*[:hH]\s*(\d{2})/u', $workingHours, $matches)) {
+            $openHour = (int) $matches[1];
+            $openMinute = (int) $matches[2];
+            $closeHour = (int) $matches[3];
+            $closeMinute = (int) $matches[4];
+
+            if ($openHour >= 0 && $openHour <= 23 && $openMinute >= 0 && $openMinute <= 59) {
+                $opensAt = sprintf('%02d:%02d', $openHour, $openMinute);
+            }
+            if ($closeHour >= 0 && $closeHour <= 23 && $closeMinute >= 0 && $closeMinute <= 59) {
+                $closesAt = sprintf('%02d:%02d', $closeHour, $closeMinute);
+            }
+        }
+
+        $rawZaloUrl = trim((string) static::getValue(static::GROUP_BRAND_SEO, 'zalo_url', ''));
+        $zaloUrl = '';
+        if ($rawZaloUrl !== '' && $rawZaloUrl !== '#') {
+            $zaloUrl = str_starts_with($rawZaloUrl, 'http://') || str_starts_with($rawZaloUrl, 'https://')
+                ? $rawZaloUrl
+                : 'https://'.ltrim($rawZaloUrl, '/');
+        }
+
+        $socialLinks = static::getSocialLinks();
+        $googleMapsUrl = 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($businessAddress);
+
+        $signature = md5(json_encode([
+            $brandName,
+            $tagline,
+            $companyName,
+            $businessLicense,
+            $businessAddress,
+            $workingHours,
+            $hotline,
+            $supportEmail,
+            $zaloUrl,
+            $socialLinks,
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '');
+
+        return [
+            'brand_name' => $brandName,
+            'tagline' => $tagline,
+            'company_name' => $companyName,
+            'business_license' => $businessLicense,
+            'business_address' => $businessAddress,
+            'google_maps_url' => $googleMapsUrl,
+            'working_hours' => $workingHours,
+            'opens_at' => $opensAt,
+            'closes_at' => $closesAt,
+            'hotline' => $hotline,
+            'hotline_digits' => $hotlineDigits,
+            'has_callable_hotline' => $hasCallableHotline,
+            'telephone_e164' => $telephoneE164,
+            'support_email' => $supportEmail,
+            'zalo_url' => $zaloUrl,
+            'social_links' => $socialLinks,
+            'signature' => $signature,
+        ];
     }
 
     /**

@@ -1,8 +1,85 @@
 @extends('client.layouts.master')
 
 @php
-    $contactBrandName = \App\Models\PlatformSetting::getBrandName();
+    $contactProfile = $contactProfile ?? \App\Models\PlatformSetting::getPublicContactProfile();
+    $contactBrandName = $contactProfile['brand_name'];
     $contactBrandNameLower = mb_strtolower($contactBrandName, 'UTF-8');
+    $contactHotline = $contactProfile['hotline'];
+    $contactHotlineDigits = $contactProfile['hotline_digits'];
+    $contactHasCallableHotline = $contactProfile['has_callable_hotline'];
+    $contactTelephoneE164 = $contactProfile['telephone_e164'];
+    $contactSupportEmail = $contactProfile['support_email'];
+    $contactCompanyName = $contactProfile['company_name'];
+    $contactBusinessLicense = $contactProfile['business_license'];
+    $contactBusinessAddress = $contactProfile['business_address'];
+    $contactGoogleMapsUrl = $contactProfile['google_maps_url'];
+    $contactWorkingHours = $contactProfile['working_hours'];
+    $contactOpensAt = $contactProfile['opens_at'];
+    $contactClosesAt = $contactProfile['closes_at'];
+    $contactZaloUrl = $contactProfile['zalo_url'];
+    $contactSocials = $contactProfile['social_links'];
+
+    $contactSocialBanner = \App\Services\SocialBannerService::resolveForPath('lien-he');
+    $contactFallbackHero = ltrim((string) \App\Models\PlatformSetting::getValue(
+        \App\Models\PlatformSetting::GROUP_BRAND_SEO,
+        'home_hero_banner',
+        '/storage/images/client/banners/banner-home.webp'
+    ), '/');
+    $contactSchemaImage = $contactSocialBanner['url'] ?? asset($contactFallbackHero);
+
+    $contactPoints = [];
+    $customerSupportPoint = [
+        '@type' => 'ContactPoint',
+        'email' => $contactSupportEmail,
+        'contactType' => 'customer support',
+        'availableLanguage' => ['Vietnamese', 'English'],
+        'areaServed' => 'VN',
+    ];
+    if ($contactTelephoneE164 !== null) {
+        $customerSupportPoint['telephone'] = $contactTelephoneE164;
+    }
+    $contactPoints[] = $customerSupportPoint;
+
+    $contactPoints[] = [
+        '@type' => 'ContactPoint',
+        'email' => $contactSupportEmail,
+        'contactType' => 'partner relations',
+        'availableLanguage' => ['Vietnamese', 'English'],
+        'areaServed' => 'VN',
+    ];
+
+    $contactLocalBusinessSchema = [
+        '@type' => 'LocalBusiness',
+        '@id' => url('/') . '/#localbusiness',
+        'name' => $contactCompanyName,
+        'url' => url('/'),
+        'email' => $contactSupportEmail,
+        'priceRange' => '₫₫',
+        'image' => $contactSchemaImage,
+        'address' => [
+            '@type' => 'PostalAddress',
+            'streetAddress' => $contactBusinessAddress,
+            'addressCountry' => 'VN',
+        ],
+        'openingHoursSpecification' => [
+            [
+                '@type' => 'OpeningHoursSpecification',
+                'dayOfWeek' => ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+                'opens' => $contactOpensAt,
+                'closes' => $contactClosesAt,
+            ],
+        ],
+        'contactPoint' => $contactPoints,
+    ];
+    if ($contactTelephoneE164 !== null) {
+        $contactLocalBusinessSchema['telephone'] = $contactTelephoneE164;
+    }
+    if (! empty($contactSocials)) {
+        $contactLocalBusinessSchema['sameAs'] = array_values(array_map(
+            static fn (array $item): string => $item['url'],
+            $contactSocials
+        ));
+    }
 @endphp
 
 @section('title', 'Liên Hệ In Thiệp Cưới Cao Cấp ' . date('Y') . ' — Tư Vấn & Đặt Hẹn Xem Mẫu')
@@ -56,47 +133,7 @@
                 'url' => url('/'),
             ],
         ],
-        [
-            '@type' => 'LocalBusiness',
-            '@id' => url('/') . '/#localbusiness',
-            'name' => $contactBrandName . ' — Xưởng In & Thiết Kế Thiệp Cưới Cao Cấp',
-            'url' => url('/'),
-            'telephone' => '+84988000000',
-            'email' => 'hotro@mayhen.vn',
-            'priceRange' => '₫₫',
-            'image' => asset('assets/client/images/og-share.jpg'),
-            'address' => [
-                '@type' => 'PostalAddress',
-                'streetAddress' => 'Tầng 3, Tòa nhà ' . $contactBrandName . ', Quận Đống Đa',
-                'addressLocality' => 'Hà Nội',
-                'addressRegion' => 'Hà Nội',
-                'postalCode' => '100000',
-                'addressCountry' => 'VN',
-            ],
-            'openingHoursSpecification' => [
-                [
-                    '@type' => 'OpeningHoursSpecification',
-                    'dayOfWeek' => ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
-                    'opens' => '08:30',
-                    'closes' => '21:30',
-                ],
-            ],
-            'contactPoint' => [
-                [
-                    '@type' => 'ContactPoint',
-                    'telephone' => '+84988000000',
-                    'contactType' => 'customer support',
-                    'availableLanguage' => ['Vietnamese', 'English'],
-                    'areaServed' => 'VN',
-                ],
-                [
-                    '@type' => 'ContactPoint',
-                    'email' => 'doitac@mayhen.vn',
-                    'contactType' => 'partner relations',
-                    'availableLanguage' => ['Vietnamese', 'English'],
-                ],
-            ],
-        ],
+        $contactLocalBusinessSchema,
         [
             '@type' => 'FAQPage',
             '@id' => url('/lien-he') . '/#faq',
@@ -226,10 +263,17 @@
                             Trao đổi trực tiếp về mẫu thiệp, chất liệu giấy, kỹ thuật ép kim và nhận bảng dự toán chi phí chi tiết theo số lượng thiệp bạn cần.
                         </p>
                     </div>
-                    <a href="tel:0988000000" class="mayhen_contact_channel_action">
-                        <span>Gọi Hotline: 0988.xxx.xxx</span>
-                        <span>&rarr;</span>
-                    </a>
+                    @if ($contactHasCallableHotline)
+                        <a href="tel:{{ $contactHotlineDigits }}" class="mayhen_contact_channel_action">
+                            <span>Gọi Hotline: {{ $contactHotline }}</span>
+                            <span>&rarr;</span>
+                        </a>
+                    @else
+                        <a href="#mayhen_contact_form" class="mayhen_contact_channel_action">
+                            <span>Gửi Yêu Cầu Tư Vấn Ngay</span>
+                            <span>&rarr;</span>
+                        </a>
+                    @endif
                 </div>
 
                 {{-- Channel 2 --}}
@@ -242,13 +286,20 @@
                         </div>
                         <h3 class="mayhen_contact_channel_name">Nhắn Tin Zalo Chính Thức</h3>
                         <p class="mayhen_contact_channel_desc">
-                            Gửi hình ảnh mẫu bạn ưng ý, nhận video quay cận cảnh thớ giấy và được chuyên viên phản hồi liên tục từ 8:30 đến 21:30 hàng ngày.
+                            Gửi hình ảnh mẫu bạn ưng ý, nhận video quay cận cảnh thớ giấy và được chuyên viên phản hồi liên tục trong khung giờ {{ $contactWorkingHours }}.
                         </p>
                     </div>
-                    <a href="https://zalo.me" target="_blank" rel="noopener noreferrer" class="mayhen_contact_channel_action">
-                        <span>Chat Zalo {{ $contactBrandName }}</span>
-                        <span>&rarr;</span>
-                    </a>
+                    @if ($contactZaloUrl !== '')
+                        <a href="{{ $contactZaloUrl }}" target="_blank" rel="noopener noreferrer" class="mayhen_contact_channel_action">
+                            <span>Chat Zalo {{ $contactBrandName }}</span>
+                            <span>&rarr;</span>
+                        </a>
+                    @else
+                        <a href="#mayhen_contact_form" class="mayhen_contact_channel_action">
+                            <span>Để Lại Số Zalo Nhận Tư Vấn</span>
+                            <span>&rarr;</span>
+                        </a>
+                    @endif
                 </div>
 
                 {{-- Channel 3 --}}
@@ -265,8 +316,8 @@
                             Nếu bạn đã có sẵn file thiết kế (AI, PDF, Canva), hãy gửi email để bộ phận chế bản kiểm tra chuẩn in offset và canh lề an toàn miễn phí.
                         </p>
                     </div>
-                    <a href="mailto:hotro@mayhen.vn" class="mayhen_contact_channel_action">
-                        <span>hotro@mayhen.vn</span>
+                    <a href="mailto:{{ $contactSupportEmail }}" class="mayhen_contact_channel_action">
+                        <span>{{ $contactSupportEmail }}</span>
                         <span>&rarr;</span>
                     </a>
                 </div>
@@ -285,8 +336,8 @@
                             Chính sách chiết khấu đại lý hấp dẫn dành riêng cho Studio chụp ảnh cưới, chuyên viên tổ chức sự kiện tiệc cưới và nhà thiết kế tự do.
                         </p>
                     </div>
-                    <a href="mailto:doitac@mayhen.vn" class="mayhen_contact_channel_action">
-                        <span>doitac@mayhen.vn</span>
+                    <a href="mailto:{{ $contactSupportEmail }}?subject={{ rawurlencode('Hợp tác đối tác Studio & Wedding Planner - ' . $contactBrandName) }}" class="mayhen_contact_channel_action">
+                        <span>{{ $contactSupportEmail }}</span>
                         <span>&rarr;</span>
                     </a>
                 </div>
@@ -446,12 +497,29 @@
                         <p class="mayhen_contact_direct_desc">
                             Nếu ngày cưới đã cận kề và bạn cần xử lý in thiệp cưới lấy nhanh hoặc cần báo giá hợp đồng số lượng lớn, hãy gọi ngay cho chúng tôi:
                         </p>
-                        <a href="tel:0988000000" class="mayhen_contact_direct_btn">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
-                            </svg>
-                            <span>Hotline: 0988.xxx.xxx (8:30 - 21:30)</span>
-                        </a>
+                        @if ($contactHasCallableHotline)
+                            <a href="tel:{{ $contactHotlineDigits }}" class="mayhen_contact_direct_btn">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+                                </svg>
+                                <span>Hotline: {{ $contactHotline }} ({{ $contactWorkingHours }})</span>
+                            </a>
+                        @elseif ($contactZaloUrl !== '')
+                            <a href="{{ $contactZaloUrl }}" target="_blank" rel="noopener noreferrer" class="mayhen_contact_direct_btn">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+                                </svg>
+                                <span>Chat Zalo Tư Vấn ({{ $contactWorkingHours }})</span>
+                            </a>
+                        @else
+                            <a href="mailto:{{ $contactSupportEmail }}" class="mayhen_contact_direct_btn">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                                    <polyline points="22,6 12,13 2,6"></polyline>
+                                </svg>
+                                <span>{{ $contactSupportEmail }} ({{ $contactWorkingHours }})</span>
+                            </a>
+                        @endif
                     </div>
                 </div>
 
@@ -519,30 +587,61 @@
 
                     <ul class="mayhen_contact_studio_list">
                         <li class="mayhen_contact_studio_item">
+                            <span class="mayhen_contact_studio_icon">🏛️</span>
+                            <div>
+                                <strong>Đơn vị chủ quản:</strong>
+                                <div>
+                                    {{ $contactCompanyName }}
+                                    @if ($contactBusinessLicense !== '')
+                                        <span class="mayhen_contact_studio_license"> &bull; MST / ĐKKD: {{ $contactBusinessLicense }}</span>
+                                    @endif
+                                </div>
+                            </div>
+                        </li>
+                        <li class="mayhen_contact_studio_item">
                             <span class="mayhen_contact_studio_icon">📍</span>
                             <div>
                                 <strong>Địa chỉ Studio:</strong>
-                                <div>Tầng 3, Tòa nhà {{ $contactBrandName }}, Quận Đống Đa, TP. Hà Nội</div>
+                                <div>{{ $contactBusinessAddress }}</div>
                             </div>
                         </li>
                         <li class="mayhen_contact_studio_item">
                             <span class="mayhen_contact_studio_icon">🕒</span>
                             <div>
                                 <strong>Giờ mở cửa đón tiếp:</strong>
-                                <div>08:30 – 21:00 (Mở cửa tất cả các ngày trong tuần, kể cả Thứ 7 & Chủ Nhật)</div>
+                                <div>{{ $contactWorkingHours }}</div>
                             </div>
                         </li>
                         <li class="mayhen_contact_studio_item">
-                            <span class="mayhen_contact_studio_icon">🚗</span>
+                            <span class="mayhen_contact_studio_icon">✉️</span>
                             <div>
-                                <strong>Chỉ dẫn tiện ích:</strong>
-                                <div>Có chỗ để xe máy và bãi đỗ ô tô rộng rãi, an toàn, có bảo vệ hỗ trợ hướng dẫn.</div>
+                                <strong>Email hỗ trợ:</strong>
+                                <div>
+                                    <a href="mailto:{{ $contactSupportEmail }}" class="mayhen_contact_studio_link">{{ $contactSupportEmail }}</a>
+                                    @if ($contactHasCallableHotline)
+                                        <span> &bull; Hotline: </span>
+                                        <a href="tel:{{ $contactHotlineDigits }}" class="mayhen_contact_studio_link">{{ $contactHotline }}</a>
+                                    @endif
+                                </div>
                             </div>
                         </li>
                     </ul>
 
+                    @if (! empty($contactSocials))
+                        <div class="mayhen_contact_social_row">
+                            <span class="mayhen_contact_social_label">Kênh chính thức:</span>
+                            <div class="mayhen_contact_social_list">
+                                @foreach ($contactSocials as $socialItem)
+                                    <a href="{{ $socialItem['url'] }}" target="_blank" rel="noopener noreferrer" class="mayhen_contact_social_pill">
+                                        {{ $socialItem['label'] }}
+                                    </a>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
+
                     <div>
-                        <a href="#mayhen_contact_form" class="mayhen_contact_submit_btn" style="display: inline-flex; width: auto; text-decoration: none;">
+                        <a href="#mayhen_contact_form" class="mayhen_contact_submit_btn mayhen_contact_studio_cta">
                             <span>Đặt Lịch Hẹn Tư Vấn 1:1 Tại Studio</span>
                         </a>
                     </div>
@@ -551,11 +650,11 @@
                 <div class="mayhen_contact_studio_map">
                     <div class="mayhen_contact_map_placeholder">
                         <span class="mayhen_contact_map_badge">Vị Trí Trung Tâm Thuận Tiện</span>
-                        <h4 style="font-family: var(--mayhen-font-serif); font-size: 1.25rem; margin-bottom: 0.5rem;">Không Gian Trưng Bày Hơn 200+ Mẫu Thiệp Thật</h4>
-                        <p style="font-size: var(--mayhen-font-size-small); color: var(--mayhen-color-text-muted); line-height: 1.6; margin-bottom: 1rem;">
-                            Studio của chúng tôi luôn sẵn sàng chào đón bạn ghé thăm để trực tiếp chiêm ngưỡng các bộ sưu tập thiệp cưới mới nhất năm {{ date('Y') }}.
+                        <h4 class="mayhen_contact_map_title">Không Gian Trưng Bày Hơn 200+ Mẫu Thiệp Thật</h4>
+                        <p class="mayhen_contact_map_desc">
+                            {{ $contactBusinessAddress }} — Studio của chúng tôi luôn sẵn sàng chào đón bạn ghé thăm trong khung giờ {{ $contactWorkingHours }}.
                         </p>
-                        <a href="https://maps.google.com" target="_blank" rel="noopener noreferrer" class="mayhen_contact_channel_action" style="border: none; padding: 0;">
+                        <a href="{{ $contactGoogleMapsUrl }}" target="_blank" rel="noopener noreferrer" class="mayhen_contact_channel_action mayhen_contact_map_link">
                             <span>Mở chỉ đường trên Google Maps &rarr;</span>
                         </a>
                     </div>

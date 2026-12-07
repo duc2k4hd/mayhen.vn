@@ -289,18 +289,22 @@ class PageController extends Controller
     /**
      * Tính toán metadata cache cho trang Liên hệ /lien-he.
      *
+     * @param  array<string, mixed>|null  $contactProfile
      * @return array{0: string, 1: int}
      */
-    protected static function resolveContactCacheMeta(): array
+    protected static function resolveContactCacheMeta(?array $contactProfile = null): array
     {
-        if (self::$contactEtag !== null && self::$contactLastModified !== null) {
-            return [self::$contactEtag, self::$contactLastModified];
-        }
+        $contactProfile ??= PlatformSetting::getPublicContactProfile();
+        $signature = (string) ($contactProfile['signature'] ?? PlatformSetting::getBrandName());
 
         $viewPath = resource_path('views/client/pages/contact.blade.php');
         $pageMtime = file_exists($viewPath) ? (int) filemtime($viewPath) : 1731600000;
         $mtime = max($pageMtime, client_chrome_etag_salt());
-        $etag = '"mayhen_contact_'.md5(config('app.version', '1.0.0').'_'.$mtime.'_'.PlatformSetting::getBrandName()).'"';
+        $etag = '"mayhen_contact_'.md5(config('app.version', '1.0.0').'_'.$mtime.'_'.$signature).'"';
+
+        if (self::$contactEtag === $etag && self::$contactLastModified === $mtime) {
+            return [self::$contactEtag, self::$contactLastModified];
+        }
 
         self::$contactEtag = $etag;
         self::$contactLastModified = $mtime;
@@ -317,13 +321,15 @@ class PageController extends Controller
      */
     public function contact(Request $request): Response|View
     {
+        $contactProfile = PlatformSetting::getPublicContactProfile();
+
         if ($request->user() !== null || session()->has('contact_success') || session()->has('errors')) {
-            return view('client.pages.contact');
+            return view('client.pages.contact', compact('contactProfile'));
         }
 
-        [$etag, $mtime] = self::resolveContactCacheMeta();
+        [$etag, $mtime] = self::resolveContactCacheMeta($contactProfile);
 
-        return $this->respondCachedPage($request, 'client.pages.contact', [], $etag, $mtime);
+        return $this->respondCachedPage($request, 'client.pages.contact', compact('contactProfile'), $etag, $mtime);
     }
 
     /**

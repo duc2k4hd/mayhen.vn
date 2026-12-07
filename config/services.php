@@ -67,4 +67,8 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URI'),
     ],
 
+    'tinymce' => [
+        'key' => env('APP_KEY_TINYMCE'),
+    ],
+
 ];

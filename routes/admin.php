@@ -737,6 +737,10 @@ Route::middleware('admin.auth')->group(function () {
         Route::get('/', [AdminBlogController::class, 'index'])->name('index');
         Route::get('/create', [AdminBlogController::class, 'create'])->name('create');
         Route::post('/', [AdminBlogController::class, 'store'])->name('store');
+        Route::post('/upload-image', [AdminBlogController::class, 'uploadImage'])->name('upload_image');
+        Route::get('/media-library', [AdminBlogController::class, 'mediaLibrary'])->name('media_library');
+        Route::post('/media-library/rename', [AdminBlogController::class, 'renameMedia'])->middleware('admin.manager')->name('media_rename');
+        Route::delete('/media-library/delete', [AdminBlogController::class, 'deleteMedia'])->middleware('admin.manager')->name('media_delete');
         Route::get('/categories', [AdminBlogController::class, 'categories'])->name('categories');
         Route::post('/categories', [AdminBlogController::class, 'storeCategory'])->middleware('admin.manager')->name('categories.store');
         Route::get('/{id}/edit', [AdminBlogController::class, 'edit'])->name('edit');

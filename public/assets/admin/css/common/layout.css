@@ -45,7 +45,7 @@
     background-color: var(--mh-admin-bg);
     color: var(--mh-admin-charcoal);
     position: relative;
-    overflow-x: hidden;
+    overflow-x: clip;
 }
 
 /* Sidebar Navigation (Clean Light Slate Theme - Easy on the eyes) */
@@ -2229,5 +2229,349 @@ nav.mayhen_client_pagination .is-disabled span {
     accent-color: var(--mh-admin-primary, #2563EB);
     cursor: pointer;
 }
+
+/* ==========================================================================
+   GLOBAL SLIMSELECT THEME FOR /ADMIN (SEARCHABLE, SMOOTH, COMPACT)
+   ========================================================================== */
+.ss-main.mayhen_admin_ss_main {
+    min-height: 38px;
+    padding: 4px 10px;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    background-color: #FFFFFF;
+    color: #0F172A;
+    font-family: var(--mh-admin-font, 'Open Sans', sans-serif);
+    font-size: 13.5px;
+    line-height: 1.4;
+    box-shadow: none;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+    box-sizing: border-box;
+}
+
+.ss-main.mayhen_admin_ss_main:hover {
+    border-color: #94A3B8;
+}
+
+.ss-main.mayhen_admin_ss_main:focus,
+.ss-main.mayhen_admin_ss_main.ss-open-below,
+.ss-main.mayhen_admin_ss_main.ss-open-above {
+    border-color: #2563EB;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.13);
+    outline: none;
+}
+
+.ss-main.mayhen_admin_ss_main .ss-values .ss-single {
+    margin: 0;
+    color: #0F172A;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ss-main.mayhen_admin_ss_main .ss-values .ss-placeholder {
+    color: #94A3B8;
+}
+
+.ss-main.mayhen_admin_ss_main .ss-values .ss-value {
+    background-color: #EFF6FF;
+    color: #1D4ED8;
+    border: 1px solid #BFDBFE;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.ss-main.mayhen_admin_ss_main .ss-values .ss-value .ss-value-text {
+    color: #1D4ED8;
+    padding: 2px 6px;
+}
+
+.ss-main.mayhen_admin_ss_main .ss-values .ss-value .ss-value-delete {
+    border-left-color: #BFDBFE;
+}
+
+.ss-main.mayhen_admin_ss_main .ss-values .ss-value .ss-value-delete svg path {
+    stroke: #1D4ED8;
+}
+
+.ss-main.mayhen_admin_ss_main .ss-arrow path {
+    stroke: #64748B;
+    stroke-width: 14;
+}
+
+.ss-main.mayhen_admin_ss_main.mayhen_admin_ss_inline {
+    width: auto;
+    min-width: 168px;
+}
+
+.ss-content.mayhen_admin_ss_content {
+    border: 1px solid #CBD5E1;
+    border-radius: 10px;
+    background-color: #FFFFFF;
+    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.14), 0 4px 10px rgba(15, 23, 42, 0.06);
+    font-family: var(--mh-admin-font, 'Open Sans', sans-serif);
+    font-size: 13px;
+    z-index: 10950 !important;
+    overflow: hidden;
+    margin-top: 4px;
+}
+
+.ss-content.mayhen_admin_ss_content .ss-search {
+    padding: 8px;
+    background-color: #F8FAFC;
+    border-bottom: 1px solid #E2E8F0;
+}
+
+.ss-content.mayhen_admin_ss_content .ss-search input {
+    height: 34px;
+    padding: 6px 10px;
+    border: 1px solid #CBD5E1;
+    border-radius: 7px;
+    font-size: 13px;
+    color: #0F172A;
+    background: #FFFFFF;
+}
+
+.ss-content.mayhen_admin_ss_content .ss-search input:focus {
+    border-color: #2563EB;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+}
+
+.ss-content.mayhen_admin_ss_content .ss-list {
+    max-height: 290px;
+    padding: 4px;
+}
+
+.ss-content.mayhen_admin_ss_content .ss-list .ss-optgroup .ss-optgroup-label {
+    padding: 7px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #64748B;
+    background-color: #F8FAFC;
+    border-radius: 6px;
+}
+
+.ss-content.mayhen_admin_ss_content .ss-list .ss-option {
+    padding: 7px 10px;
+    border-radius: 6px;
+    color: #1E293B;
+    transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.ss-content.mayhen_admin_ss_content .ss-list .ss-option:hover,
+.ss-content.mayhen_admin_ss_content .ss-list .ss-option.ss-highlighted {
+    background-color: #F1F5F9;
+    color: #0F172A;
+}
+
+.ss-content.mayhen_admin_ss_content .ss-list .ss-option.ss-selected {
+    background-color: #EFF6FF;
+    color: #1D4ED8;
+    font-weight: 600;
+}
+
+.ss-content.mayhen_admin_ss_content .ss-list .ss-option mark {
+    background-color: #FEF08A;
+    color: #854D0E;
+    padding: 0 2px;
+    border-radius: 3px;
+}
+
+/* ==========================================================================
+   GLOBAL UNSAVED CHANGES GUARD (TOPBAR PILL + CUSTOM MODAL)
+   ========================================================================== */
+.mayhen_admin_unsaved_badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid #F59E0B;
+    background: #FFFBEB;
+    color: #92400E;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    white-space: nowrap;
+}
+
+.mayhen_admin_unsaved_badge[hidden] {
+    display: none !important;
+}
+
+.mayhen_admin_unsaved_badge:hover {
+    background: #FEF3C7;
+    box-shadow: 0 3px 10px rgba(245, 158, 11, 0.22);
+}
+
+.mayhen_admin_unsaved_dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #D97706;
+    box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.55);
+    animation: mayhenAdminUnsavedPulse 1.6s infinite;
+}
+
+@keyframes mayhenAdminUnsavedPulse {
+    0% { box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.55); }
+    70% { box-shadow: 0 0 0 6px rgba(217, 119, 6, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(217, 119, 6, 0); }
+}
+
+.mayhen_admin_unsaved_modal {
+    position: fixed;
+    inset: 0;
+    z-index: 12500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+.mayhen_admin_unsaved_modal[hidden] {
+    display: none !important;
+}
+
+.mayhen_admin_unsaved_backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.58);
+    backdrop-filter: blur(5px);
+    animation: mayhenUnsavedFade 0.16s ease-out;
+}
+
+.mayhen_admin_unsaved_dialog {
+    position: relative;
+    z-index: 1;
+    width: min(460px, 95vw);
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 16px;
+    padding: 26px 24px 22px;
+    box-shadow: 0 24px 54px rgba(15, 23, 42, 0.28);
+    text-align: center;
+    animation: mayhenUnsavedPop 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes mayhenUnsavedFade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes mayhenUnsavedPop {
+    from { opacity: 0; transform: translateY(10px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.mayhen_admin_unsaved_icon_wrap {
+    width: 56px;
+    height: 56px;
+    margin: 0 auto 14px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #FEF3C7 0%, #FDE68A 100%);
+    border: 1px solid #F59E0B;
+    color: #B45309;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mayhen_admin_unsaved_title {
+    margin: 0 0 8px;
+    font-size: 18px;
+    font-weight: 700;
+    color: #0F172A;
+    line-height: 1.35;
+}
+
+.mayhen_admin_unsaved_desc {
+    margin: 0 0 14px;
+    font-size: 13.5px;
+    color: #475569;
+    line-height: 1.6;
+}
+
+.mayhen_admin_unsaved_target_box {
+    margin-bottom: 16px;
+    padding: 9px 12px;
+    border-radius: 9px;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    font-size: 12.5px;
+    color: #475569;
+    text-align: left;
+    word-break: break-word;
+}
+
+.mayhen_admin_unsaved_target_box[hidden] {
+    display: none !important;
+}
+
+.mayhen_admin_unsaved_target_label {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    color: #64748B;
+    margin-bottom: 2px;
+}
+
+.mayhen_admin_unsaved_target_box strong {
+    color: #0F172A;
+}
+
+.mayhen_admin_unsaved_actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.mayhen_admin_unsaved_btn {
+    width: 100%;
+    padding: 10px 16px;
+    border-radius: 9px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all 0.16s ease;
+    font-family: inherit;
+}
+
+.mayhen_admin_unsaved_btn_stay {
+    background: #2563EB;
+    color: #FFFFFF;
+    box-shadow: 0 3px 10px rgba(37, 99, 235, 0.24);
+}
+
+.mayhen_admin_unsaved_btn_stay:hover {
+    background: #1D4ED8;
+}
+
+.mayhen_admin_unsaved_btn_save {
+    background: #ECFDF5;
+    border-color: #6EE7B7;
+    color: #065F46;
+}
+
+.mayhen_admin_unsaved_btn_save:hover {
+    background: #D1FAE5;
+}
+
+.mayhen_admin_unsaved_btn_leave {
+    background: #FFFFFF;
+    border-color: #FCA5A5;
+    color: #B91C1C;
+}
+
+.mayhen_admin_unsaved_btn_leave:hover {
+    background: #FEF2F2;
+    border-color: #EF4444;
+}
+
 
 
