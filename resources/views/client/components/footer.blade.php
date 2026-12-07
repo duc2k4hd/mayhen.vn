@@ -282,6 +282,7 @@
                 <div class="mayhen_client_footer_col">
                     <h3 class="mayhen_client_footer_nav_title">Khám Phá &amp; Hỗ Trợ</h3>
                     <ul class="mayhen_client_footer_nav_list">
+                        <li><a href="{{ route('shop.index') }}" class="mayhen_client_footer_nav_link mayhen_client_footer_highlight_link">Shop Phụ Kiện &amp; Sính Lễ Cưới</a></li>
                         <li><a href="{{ route('about') }}" class="mayhen_client_footer_nav_link">Về {{ $footerBrandName }}</a></li>
                         <li><a href="{{ route('services') }}" class="mayhen_client_footer_nav_link">Tính Năng &amp; Dịch Vụ Cưới</a></li>
                         <li><a href="{{ route('pricing') }}" class="mayhen_client_footer_nav_link">Bảng Giá Các Gói Cưới</a></li>
@@ -376,6 +377,7 @@
                 <span class="mayhen_client_footer_ecosystem_label">Hệ sinh thái {{ $footerBrandName }}:</span>
                 <div class="mayhen_client_footer_ecosystem_tags">
                     <a href="{{ route('templates.index') }}" class="mayhen_client_footer_eco_pill">Thiệp Cưới Online</a>
+                    <a href="{{ route('shop.index') }}" class="mayhen_client_footer_eco_pill">Shop Phụ Kiện Cưới</a>
                     <a href="{{ route('event_invitations.index') }}" class="mayhen_client_footer_eco_pill">Thiệp Sự Kiện PRO</a>
                     <a href="{{ route('community.index') }}" class="mayhen_client_footer_eco_pill">Cộng Đồng Cưới Hỏi</a>
                     <a href="{{ route('reels.index') }}" class="mayhen_client_footer_eco_pill">Reels Khoảnh Khắc Cưới</a>

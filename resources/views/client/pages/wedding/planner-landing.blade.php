@@ -88,6 +88,7 @@
                 <a href="{{ route('wedding.tutorial') }}" class="mayhen_wedding_planner_pill">Hướng Dẫn 6 Bước A–Z</a>
                 <a href="{{ route('wedding.dates.index') }}" class="mayhen_wedding_planner_pill">Xem Ngày Cưới Âm Lịch</a>
                 <a href="{{ route('wedding.ceremonies') }}" class="mayhen_wedding_planner_pill">Nghi Lễ 3 Miền &amp; Pháp Lý</a>
+                <a href="{{ route('shop.index') }}" class="mayhen_wedding_planner_pill">Shop Phụ Kiện &amp; Sính Lễ Cưới &nearr;</a>
                 @auth
                     <a href="{{ route('wedding.workspace.index') }}" class="mayhen_wedding_planner_pill mayhen_wedding_planner_pill--crimson">Hồ Sơ Đám Cưới Của Tôi ({{ $userProjects->count() }})</a>
                 @else

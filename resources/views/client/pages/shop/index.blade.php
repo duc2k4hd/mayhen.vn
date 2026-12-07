@@ -1,0 +1,100 @@
+@extends('client.layouts.master')
+
+@section('title', $pageTitle)
+@section('meta_description', $pageDesc)
+@section('meta_keywords', 'shop phụ kiện cưới, sính lễ ăn hỏi, trang trí phòng tân hôn, hộp đựng nhẫn cưới, quà cảm ơn khách mời, đồ cưới đẹp giá tốt')
+@section('canonical', $canonicalUrl)
+
+@push('styles')
+    <link rel="stylesheet" href="{{ asset_v('assets/client/css/pages/shop.css') }}">
+@endpush
+
+@push('structured_data')
+    <script type="application/ld+json">{!! $jsonLd !!}</script>
+@endpush
+
+@section('content')
+<div class="mayhen_shop_page">
+    {{-- Dải đầu trang siêu gọn: vào trang là thấy ngay danh mục & sản phẩm --}}
+    <section class="mayhen_shop_top_strip">
+        <div class="mayhen_shop_container">
+            <nav class="mayhen_shop_breadcrumb" aria-label="Breadcrumb">
+                <a href="{{ route('home') }}">Trang chủ</a>
+                <span aria-hidden="true">/</span>
+                <span>Shop Phụ Kiện &amp; Sính Lễ Cưới</span>
+            </nav>
+
+            <div class="mayhen_shop_head_row">
+                <div class="mayhen_shop_title_group">
+                    <h1 class="mayhen_shop_h1">Shop Phụ Kiện, Sính Lễ &amp; Quà Cưới Tuyển Chọn</h1>
+                    <p class="mayhen_shop_lead">
+                        Chọn lọc theo từng nghi lễ cưới hỏi Việt Nam &bull; Xem giá nhanh, bấm 1 chạm nhận ưu đãi trực tiếp.
+                    </p>
+                </div>
+
+                <form action="{{ route('shop.index') }}" method="GET" class="mayhen_shop_search_form" role="search">
+                    <input type="search"
+                           name="q"
+                           value="{{ $filters['q'] }}"
+                           placeholder="Tìm hộp nhẫn, chữ Hỷ, pháo ruy-băng, quà cảm ơn..."
+                           aria-label="Tìm kiếm phụ kiện cưới"
+                           class="mayhen_shop_search_input">
+                    <button type="submit" class="mayhen_shop_search_btn">Tìm nhanh</button>
+                </form>
+            </div>
+
+            @include('client.components.shop-filter-strip', [
+                'baseRouteUrl' => route('shop.index'),
+                'categories' => $categories,
+                'filters' => $filters,
+                'stages' => $stages,
+                'activeCategory' => null,
+            ])
+        </div>
+    </section>
+
+    {{-- Lưới Sản Phẩm Mật Độ Cao (Mobile 2 Cột · Tablet 3–4 Cột · Desktop 5 Cột) --}}
+    <section class="mayhen_shop_container">
+        @if ($products->isNotEmpty())
+            <div class="mayhen_shop_grid">
+                @foreach ($products as $idx => $product)
+                    @include('client.components.shop-product-card', [
+                        'product' => $product,
+                        'cardIndex' => $idx,
+                        'placement' => 'grid_card',
+                    ])
+                @endforeach
+            </div>
+
+            @if ($products->hasPages())
+                <div class="mayhen_shop_pagination_wrap">
+                    {{ $products->links() }}
+                </div>
+            @endif
+        @else
+            <div class="mayhen_shop_empty_box">
+                <p>Chưa tìm thấy sản phẩm khớp với bộ lọc hiện tại.</p>
+                <a href="{{ route('shop.index') }}" class="mayhen_shop_outline_link">Xem lại toàn bộ kệ hàng &rarr;</a>
+            </div>
+        @endif
+
+        {{-- Dải liên kết chéo sang Kế Hoạch Cưới 3D & Mẫu Thiệp Cưới --}}
+        <aside class="mayhen_shop_planner_strip" aria-label="Công cụ chuẩn bị đám cưới đồng bộ">
+            <div class="mayhen_shop_planner_text">
+                <strong>Đang chuẩn bị lễ ăn hỏi &amp; tiệc cưới?</strong> Đồng bộ ngay danh sách mua sắm với Bảng dự toán ngân sách hai họ, Sảnh Tiệc 3D và Thiệp Cưới Online miễn phí.
+            </div>
+            <div class="mayhen_shop_planner_links">
+                <a href="{{ route('wedding.planner.index') }}" class="mayhen_shop_outline_link">Lập Kế Hoạch Cưới 3D &rarr;</a>
+                <a href="{{ route('wedding.dates.index') }}" class="mayhen_shop_outline_link">Xem Ngày Lành Tháng Tốt &rarr;</a>
+                <a href="{{ route('templates.index') }}" class="mayhen_shop_outline_link">Kho Mẫu Thiệp Cưới &rarr;</a>
+            </div>
+        </aside>
+    </section>
+
+    @include('client.components.shop-quick-view')
+</div>
+@endsection
+
+@push('scripts')
+    <script type="module" src="{{ asset_v('assets/client/js/pages/shop.js') }}"></script>
+@endpush

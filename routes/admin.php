@@ -36,6 +36,7 @@ use App\Http\Controllers\Admin\AdminRbacController;
 use App\Http\Controllers\Admin\AdminRescheduleController;
 use App\Http\Controllers\Admin\AdminSeatingPlanController;
 use App\Http\Controllers\Admin\AdminSecurityController;
+use App\Http\Controllers\Admin\AdminShopController;
 use App\Http\Controllers\Admin\AdminSystemHealthController;
 use App\Http\Controllers\Admin\AdminTemplateMusicController;
 use App\Http\Controllers\Admin\AdminToolModuleController;
@@ -416,6 +417,31 @@ Route::middleware('admin.auth')->group(function () {
         Route::post('/{coupon}/toggle-active', [AdminCouponController::class, 'toggleActive'])->middleware('admin.manager')->name('toggle_active');
         Route::delete('/{coupon}', [AdminCouponController::class, 'destroy'])->middleware('admin.manager')->name('destroy');
         Route::get('/export-csv', [AdminCouponController::class, 'exportCsv'])->name('export');
+    });
+
+    // Quản Trị Cửa Hàng Phụ Kiện Cưới Affiliate (/admin/shop — Ẩn Link Shopee, Nén WebP Cục Bộ & Sitemap Riêng)
+    Route::prefix('shop')->name('shop.')->group(function () {
+        Route::get('/', [AdminShopController::class, 'index'])->name('index');
+        Route::get('/products', [AdminShopController::class, 'index'])->name('products.index');
+        Route::get('/products/create', [AdminShopController::class, 'create'])->middleware('admin.manager')->name('products.create');
+        Route::post('/products', [AdminShopController::class, 'store'])->middleware('admin.manager')->name('products.store');
+        Route::get('/products/{id}/edit', [AdminShopController::class, 'edit'])->whereNumber('id')->name('products.edit');
+        Route::put('/products/{id}', [AdminShopController::class, 'update'])->whereNumber('id')->middleware('admin.manager')->name('products.update');
+        Route::post('/products/{id}/quick-update', [AdminShopController::class, 'quickUpdate'])->whereNumber('id')->middleware('admin.manager')->name('products.quick_update');
+        Route::post('/products/{id}/duplicate', [AdminShopController::class, 'duplicate'])->whereNumber('id')->middleware('admin.manager')->name('products.duplicate');
+        Route::delete('/products/{id}', [AdminShopController::class, 'destroy'])->whereNumber('id')->middleware('admin.manager')->name('products.destroy');
+
+        Route::post('/media/upload', [AdminShopController::class, 'uploadMediaAjax'])->middleware(['admin.manager', 'throttle:upload_actions'])->name('media.upload');
+        Route::get('/export-csv', [AdminShopController::class, 'exportCsv'])->name('csv.export');
+        Route::get('/csv-template', [AdminShopController::class, 'downloadCsvTemplate'])->name('csv.template');
+        Route::post('/import-csv', [AdminShopController::class, 'importCsv'])->middleware('admin.manager')->name('csv.import');
+
+        Route::get('/categories', [AdminShopController::class, 'categories'])->name('categories.index');
+        Route::post('/categories', [AdminShopController::class, 'storeCategory'])->middleware('admin.manager')->name('categories.store');
+        Route::put('/categories/{id}', [AdminShopController::class, 'updateCategory'])->whereNumber('id')->middleware('admin.manager')->name('categories.update');
+        Route::post('/categories/{id}/toggle', [AdminShopController::class, 'toggleCategory'])->whereNumber('id')->middleware('admin.manager')->name('categories.toggle');
+        Route::delete('/categories/{id}', [AdminShopController::class, 'destroyCategory'])->whereNumber('id')->middleware('admin.manager')->name('categories.destroy');
+        Route::post('/categories/seed-defaults', [AdminShopController::class, 'seedDefaultCategories'])->middleware('admin.manager')->name('categories.seed_defaults');
     });
 
     // Cấu hình Hệ thống, Bảng giá, Ngân hàng VietQR & Thanh tra Bộ nhớ (Yêu cầu Quản trị viên cấp cao)

@@ -17,7 +17,7 @@
 
     @unless(View::hasSection('hide_chrome'))
         @include('client.components.footer')
-        @unless(request()->is('tai-khoan*') || request()->is('diem-danh*') || request()->is('dieu-phoi-ban-tiec*') || request()->is('khach-moi*'))
+        @unless(request()->is('tai-khoan*') || request()->is('diem-danh*') || request()->is('dieu-phoi-ban-tiec*') || request()->is('khach-moi*') || request()->routeIs('shop.show'))
             @include('client.components.bottom-nav')
         @endunless
         @unless(request()->is('diem-danh*') || request()->is('dieu-phoi-ban-tiec*') || request()->is('trinh-chieu*'))

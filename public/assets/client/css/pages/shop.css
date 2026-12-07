@@ -1,0 +1,1307 @@
+/**
+ * MAYHEN.VN — CURATED WEDDING SHOPFRONT STYLES
+ * Prefix: mayhen_shop_*
+ * Aesthetic: Editorial Quiet Luxury, High-Density, Mobile-First, Zero Dead Whitespace, Zero CLS
+ */
+
+.mayhen_shop_page {
+    background-color: var(--mayhen-color-bg-base, #FCFBF9);
+    color: var(--mayhen-color-text-main, #1C1917);
+    padding-bottom: 36px;
+}
+
+.mayhen_shop_page--detail {
+    padding-bottom: 84px;
+}
+
+.mayhen_shop_container {
+    width: 100%;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 0 16px;
+    box-sizing: border-box;
+}
+
+/* =========================================================================
+ * 1. COMPACT ABOVE-THE-FOLD TOP STRIP (ZERO BLOATED HERO)
+ * ========================================================================= */
+.mayhen_shop_top_strip {
+    background: linear-gradient(180deg, #F8F4EC 0%, #FCFBF9 100%);
+    border-bottom: 1px solid #EAE3D7;
+    padding: 14px 0 12px;
+}
+
+.mayhen_shop_breadcrumb {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.75rem;
+    color: #777067;
+    margin-bottom: 8px;
+}
+
+.mayhen_shop_breadcrumb a {
+    color: #6B645C;
+    text-decoration: none;
+}
+
+.mayhen_shop_breadcrumb a:hover {
+    color: #1C1917;
+    text-decoration: underline;
+}
+
+.mayhen_shop_head_row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.mayhen_shop_title_group {
+    min-width: 0;
+    flex: 1 1 320px;
+}
+
+.mayhen_shop_h1 {
+    font-family: var(--mayhen-font-serif, Georgia, serif);
+    font-size: clamp(1.25rem, 2.2vw, 1.7rem);
+    font-weight: 600;
+    color: #1C1917;
+    margin: 0;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+}
+
+.mayhen_shop_lead {
+    font-size: 0.8125rem;
+    color: #655F58;
+    margin: 3px 0 0 0;
+    line-height: 1.45;
+}
+
+.mayhen_shop_search_form {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1 1 280px;
+    max-width: 420px;
+    background: #FFFFFF;
+    border: 1px solid #DCD3C5;
+    border-radius: 999px;
+    padding: 3px 4px 3px 13px;
+    box-shadow: 0 1px 2px rgba(28, 25, 23, 0.04);
+}
+
+.mayhen_shop_search_form:focus-within {
+    border-color: #B59569;
+    box-shadow: 0 0 0 3px rgba(197, 168, 128, 0.22);
+}
+
+.mayhen_shop_search_input {
+    border: none;
+    background: transparent;
+    width: 100%;
+    font-size: 0.825rem;
+    color: #1C1917;
+    font-family: inherit;
+    padding: 6px 0;
+}
+
+.mayhen_shop_search_input:focus {
+    outline: none;
+}
+
+.mayhen_shop_search_btn {
+    border: none;
+    background: #1C1917;
+    color: #F6E7C8;
+    font-size: 0.76rem;
+    font-weight: 600;
+    padding: 7px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.mayhen_shop_search_btn:hover {
+    background: #352F2A;
+}
+
+/* Horizontal Swipeable Category Image Pills */
+.mayhen_shop_cat_rail {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.mayhen_shop_cat_rail::-webkit-scrollbar {
+    display: none;
+}
+
+.mayhen_shop_cat_pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 12px 5px 6px;
+    border-radius: 999px;
+    background: #FFFFFF;
+    border: 1px solid #E4DDD0;
+    color: #2C2723;
+    text-decoration: none;
+    font-size: 0.79rem;
+    font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.12s ease;
+}
+
+.mayhen_shop_cat_pill--all {
+    padding-left: 12px;
+}
+
+.mayhen_shop_cat_pill:hover {
+    border-color: #B59569;
+    background: #FBF8F3;
+}
+
+.mayhen_shop_cat_pill.is-active {
+    background: #1C1917;
+    border-color: #1C1917;
+    color: #F7E8C8;
+}
+
+.mayhen_shop_cat_pill_img {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+    background: #F3EDE2;
+}
+
+.mayhen_shop_cat_pill_count {
+    font-size: 0.69rem;
+    font-weight: 600;
+    opacity: 0.75;
+    font-variant-numeric: tabular-nums;
+}
+
+/* 1-Tap Quick Price & Occasion Chips + Sort Bar */
+.mayhen_shop_utility_bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 0 12px;
+}
+
+.mayhen_shop_chip_rail {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    flex: 1;
+}
+
+.mayhen_shop_chip_rail::-webkit-scrollbar {
+    display: none;
+}
+
+.mayhen_shop_quick_chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: #4A443E;
+    background: #F5F1E9;
+    border: 1px solid #E5DEC9;
+    text-decoration: none;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.mayhen_shop_quick_chip:hover {
+    background: #EDE5D7;
+    border-color: #C9B391;
+}
+
+.mayhen_shop_quick_chip.is-active {
+    background: #8E2430;
+    border-color: #8E2430;
+    color: #FFFFFF;
+    font-weight: 600;
+}
+
+.mayhen_shop_sort_wrap {
+    flex-shrink: 0;
+}
+
+.mayhen_shop_sort_select {
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid #DDD4C6;
+    background: #FFFFFF;
+    color: #1C1917;
+    font-size: 0.77rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+/* =========================================================================
+ * 2. HIGH-DENSITY PRODUCT GRID & COMPACT CONVERSION CARD
+ * ========================================================================= */
+.mayhen_shop_grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.mayhen_shop_card {
+    display: flex;
+    flex-direction: column;
+    background: #FFFFFF;
+    border: 1px solid #E8E1D5;
+    border-radius: 12px;
+    overflow: hidden;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.mayhen_shop_card:hover {
+    border-color: #C8AE86;
+    box-shadow: 0 8px 22px rgba(28, 25, 23, 0.07);
+    transform: translateY(-2px);
+}
+
+.mayhen_shop_card_media {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    background: #F7F3EB;
+    overflow: hidden;
+    text-decoration: none;
+}
+
+.mayhen_shop_card_img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.35s ease;
+}
+
+.mayhen_shop_card:hover .mayhen_shop_card_img {
+    transform: scale(1.035);
+}
+
+.mayhen_shop_card_discount {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    padding: 3px 7px;
+    border-radius: 6px;
+    background: #8E2430;
+    color: #FFFFFF;
+    font-size: 0.71rem;
+    font-weight: 700;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+
+.mayhen_shop_card_hot {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    padding: 3px 7px;
+    border-radius: 6px;
+    background: rgba(28, 25, 23, 0.84);
+    color: #F6E3BA;
+    font-size: 0.67rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    line-height: 1.1;
+}
+
+.mayhen_shop_card_stage {
+    position: absolute;
+    bottom: 7px;
+    left: 7px;
+    max-width: calc(100% - 14px);
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(255, 253, 249, 0.92);
+    border: 1px solid rgba(214, 194, 161, 0.65);
+    color: #4D4235;
+    font-size: 0.67rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mayhen_shop_card_body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    padding: 10px 11px 11px;
+}
+
+.mayhen_shop_card_title {
+    font-size: 0.855rem;
+    font-weight: 600;
+    color: #1C1917;
+    text-decoration: none;
+    line-height: 1.36;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: 2.32em;
+    margin-bottom: 6px;
+}
+
+.mayhen_shop_card_title:hover {
+    color: #8E2430;
+}
+
+.mayhen_shop_card_price_row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px;
+    margin-bottom: 4px;
+}
+
+.mayhen_shop_card_price {
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: #8E2430;
+    font-variant-numeric: tabular-nums;
+}
+
+.mayhen_shop_card_orig {
+    font-size: 0.74rem;
+    color: #9A938A;
+    text-decoration: line-through;
+    font-variant-numeric: tabular-nums;
+}
+
+.mayhen_shop_card_meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 0.7rem;
+    color: #746D65;
+    margin-bottom: 8px;
+}
+
+.mayhen_shop_card_voucher {
+    font-size: 0.69rem;
+    color: #7D5B28;
+    background: #FBF5E8;
+    border: 1px dashed #DFC496;
+    border-radius: 5px;
+    padding: 2px 6px;
+    margin-bottom: 8px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mayhen_shop_card_actions {
+    margin-top: auto;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 6px;
+    align-items: stretch;
+}
+
+.mayhen_shop_card_qv_btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 7px 9px;
+    border-radius: 8px;
+    border: 1px solid #DFD7C9;
+    background: #FAF7F2;
+    color: #3E3934;
+    font-size: 0.73rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.14s ease, border-color 0.14s ease;
+    white-space: nowrap;
+}
+
+.mayhen_shop_card_qv_btn:hover {
+    background: #F0E9DC;
+    border-color: #C5A880;
+}
+
+.mayhen_shop_go_form {
+    margin: 0;
+    display: flex;
+}
+
+.mayhen_shop_buy_btn {
+    width: 100%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid #8E2430;
+    background: #8E2430;
+    color: #FFFFFF;
+    font-size: 0.77rem;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.mayhen_shop_buy_btn:hover {
+    background: #731B25;
+    border-color: #731B25;
+}
+
+.mayhen_shop_buy_btn:active {
+    transform: scale(0.985);
+}
+
+.mayhen_shop_buy_btn--lg {
+    padding: 13px 20px;
+    font-size: 0.96rem;
+    border-radius: 10px;
+    box-shadow: 0 6px 18px rgba(142, 36, 48, 0.22);
+}
+
+/* Cross-Promo Compact Banner Strip */
+.mayhen_shop_planner_strip {
+    margin-top: 22px;
+    padding: 14px 18px;
+    border-radius: 12px;
+    background: #F6F1E7;
+    border: 1px solid #E3D7C3;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.mayhen_shop_planner_text {
+    font-size: 0.83rem;
+    color: #2E2924;
+    line-height: 1.45;
+}
+
+.mayhen_shop_planner_links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.mayhen_shop_outline_link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 7px 13px;
+    border-radius: 999px;
+    background: #FFFFFF;
+    border: 1px solid #D4C3A8;
+    color: #1C1917;
+    font-size: 0.77rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.mayhen_shop_outline_link:hover {
+    border-color: #8E2430;
+    color: #8E2430;
+}
+
+/* Editorial SEO Footer Box on Category / Storefront */
+.mayhen_shop_seo_note {
+    margin-top: 20px;
+    padding: 16px 18px;
+    background: #FFFFFF;
+    border: 1px solid #EAE3D7;
+    border-radius: 12px;
+    font-size: 0.83rem;
+    color: #57514A;
+    line-height: 1.65;
+}
+
+.mayhen_shop_seo_note p {
+    margin: 0 0 8px 0;
+}
+
+.mayhen_shop_seo_note p:last-child {
+    margin-bottom: 0;
+}
+
+.mayhen_shop_empty_box {
+    background: #FFFFFF;
+    border: 1px solid #E8E1D5;
+    border-radius: 12px;
+    padding: 36px 20px;
+    text-align: center;
+}
+
+/* =========================================================================
+ * 3. PRODUCT DETAIL PAGE — 3-COLUMN ZERO-DEAD-WHITESPACE ARCHITECTURE
+ * ========================================================================= */
+.mayhen_shop_detail_wrap {
+    padding-top: 14px;
+}
+
+.mayhen_shop_detail_grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1.15fr) minmax(270px, 0.78fr);
+    gap: 20px;
+    align-items: start;
+}
+
+/* Col 1: Square Gallery + Share Bar */
+.mayhen_shop_gallery_card {
+    background: #FFFFFF;
+    border: 1px solid #E8E1D5;
+    border-radius: 14px;
+    padding: 12px;
+}
+
+.mayhen_shop_main_stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #FAF7F2;
+}
+
+.mayhen_shop_main_img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.mayhen_shop_thumb_strip {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    margin-top: 10px;
+    padding-bottom: 2px;
+}
+
+.mayhen_shop_thumb_btn {
+    width: 58px;
+    height: 58px;
+    border-radius: 8px;
+    overflow: hidden;
+    padding: 0;
+    border: 2px solid transparent;
+    background: #F6F2EA;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.mayhen_shop_thumb_btn.is-active {
+    border-color: #8E2430;
+}
+
+.mayhen_shop_thumb_btn img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.mayhen_shop_share_bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #F0EAE0;
+}
+
+.mayhen_shop_share_btn {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid #E2DACB;
+    background: #FAF8F4;
+    color: #2E2924;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.mayhen_shop_share_btn:hover {
+    background: #F1EADF;
+    border-color: #C5A880;
+}
+
+/* Col 2: Core Product Conversion Info */
+.mayhen_shop_info_card {
+    background: #FFFFFF;
+    border: 1px solid #E8E1D5;
+    border-radius: 14px;
+    padding: 18px 20px;
+}
+
+.mayhen_shop_tag_row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+
+.mayhen_shop_pill_tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    background: #F4EFE6;
+    color: #6B573A;
+}
+
+.mayhen_shop_pill_tag--green {
+    background: #ECF4EC;
+    color: #275936;
+}
+
+.mayhen_shop_detail_h1 {
+    font-family: var(--mayhen-font-serif, Georgia, serif);
+    font-size: clamp(1.22rem, 1.9vw, 1.52rem);
+    font-weight: 600;
+    color: #1C1917;
+    line-height: 1.32;
+    margin: 0 0 10px 0;
+}
+
+.mayhen_shop_price_box {
+    background: linear-gradient(135deg, #FFF9F8 0%, #FCF5EC 100%);
+    border: 1px solid #ECD8D2;
+    border-radius: 11px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+}
+
+.mayhen_shop_price_main_line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 10px;
+}
+
+.mayhen_shop_detail_price {
+    font-size: 1.65rem;
+    font-weight: 700;
+    color: #8E2430;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+}
+
+.mayhen_shop_detail_orig {
+    font-size: 0.92rem;
+    color: #938B82;
+    text-decoration: line-through;
+    font-variant-numeric: tabular-nums;
+}
+
+.mayhen_shop_savings_badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: #8E2430;
+    color: #FFFFFF;
+    font-size: 0.73rem;
+    font-weight: 700;
+}
+
+.mayhen_shop_trust_subline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 6px;
+    font-size: 0.75rem;
+    color: #635C54;
+}
+
+.mayhen_shop_voucher_strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: #FDF7EA;
+    border: 1px dashed #D7B67B;
+    border-radius: 10px;
+    padding: 9px 12px;
+    margin-bottom: 12px;
+}
+
+.mayhen_shop_voucher_text {
+    font-size: 0.79rem;
+    color: #5E4319;
+    font-weight: 600;
+}
+
+.mayhen_shop_voucher_copy_btn {
+    border: 1px solid #C8A262;
+    background: #FFFFFF;
+    color: #6F4E1C;
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 0.73rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.mayhen_shop_voucher_copy_btn:hover {
+    background: #F6E9CE;
+}
+
+.mayhen_shop_cta_block {
+    margin-bottom: 14px;
+}
+
+.mayhen_shop_cta_micro {
+    font-size: 0.73rem;
+    color: #6E675E;
+    margin-top: 6px;
+    text-align: center;
+}
+
+.mayhen_shop_summary_text {
+    font-size: 0.875rem;
+    color: #3A3530;
+    line-height: 1.55;
+    margin: 0 0 12px 0;
+}
+
+.mayhen_shop_highlights_title,
+.mayhen_shop_specs_title {
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #6F665B;
+    margin: 0 0 8px 0;
+}
+
+.mayhen_shop_highlights_list {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 14px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.mayhen_shop_highlights_list li {
+    position: relative;
+    padding-left: 18px;
+    font-size: 0.835rem;
+    color: #2B2622;
+    line-height: 1.45;
+}
+
+.mayhen_shop_highlights_list li::before {
+    content: '✓';
+    position: absolute;
+    left: 0;
+    top: 0;
+    color: #2E6B40;
+    font-weight: 700;
+}
+
+.mayhen_shop_specs_table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8rem;
+    border: 1px solid #EDE7DC;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.mayhen_shop_specs_table th,
+.mayhen_shop_specs_table td {
+    padding: 7px 10px;
+    border-bottom: 1px solid #F1ECE3;
+    text-align: left;
+}
+
+.mayhen_shop_specs_table th {
+    width: 38%;
+    background: #FAF8F4;
+    color: #6B6359;
+    font-weight: 600;
+}
+
+.mayhen_shop_specs_table td {
+    color: #1C1917;
+    font-weight: 500;
+}
+
+/* Col 3: Sticky Wedding Tip + Bundle Rail */
+.mayhen_shop_rail_col {
+    position: sticky;
+    top: 84px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.mayhen_shop_rail_card {
+    background: #FFFFFF;
+    border: 1px solid #E8E1D5;
+    border-radius: 14px;
+    padding: 14px 15px;
+}
+
+.mayhen_shop_rail_card--warm {
+    background: #FAF6EE;
+    border-color: #E2D3BA;
+}
+
+.mayhen_shop_rail_heading {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #1C1917;
+    margin: 0 0 8px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.mayhen_shop_tip_body {
+    font-size: 0.8rem;
+    color: #4A433B;
+    line-height: 1.52;
+    margin: 0;
+}
+
+.mayhen_shop_editorial_review {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed #DFD2BC;
+    font-size: 0.78rem;
+    color: #3F3933;
+    line-height: 1.48;
+}
+
+.mayhen_shop_rating_pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: #1C1917;
+    color: #F6E3BA;
+    font-size: 0.7rem;
+    font-weight: 700;
+}
+
+.mayhen_shop_bundle_list {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.mayhen_shop_bundle_item {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    gap: 9px;
+    align-items: center;
+    padding-bottom: 9px;
+    border-bottom: 1px solid #F2EDE4;
+}
+
+.mayhen_shop_bundle_item:last-child {
+    padding-bottom: 0;
+    border-bottom: none;
+}
+
+.mayhen_shop_bundle_thumb {
+    width: 48px;
+    height: 48px;
+    border-radius: 8px;
+    object-fit: cover;
+    background: #F6F2EA;
+    border: 1px solid #EAE2D5;
+}
+
+.mayhen_shop_bundle_title {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #1C1917;
+    text-decoration: none;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mayhen_shop_bundle_title:hover {
+    color: #8E2430;
+}
+
+.mayhen_shop_bundle_price {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #8E2430;
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+}
+
+.mayhen_shop_bundle_buy {
+    padding: 6px 10px;
+    font-size: 0.72rem;
+    border-radius: 7px;
+}
+
+/* Content HTML & Similar Products Section */
+.mayhen_shop_detail_section {
+    margin-top: 22px;
+}
+
+.mayhen_shop_section_bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.mayhen_shop_section_h2 {
+    font-family: var(--mayhen-font-serif, Georgia, serif);
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: #1C1917;
+    margin: 0;
+}
+
+.mayhen_shop_prose_card {
+    background: #FFFFFF;
+    border: 1px solid #E8E1D5;
+    border-radius: 14px;
+    padding: 18px 22px;
+    font-size: 0.89rem;
+    line-height: 1.7;
+    color: #35302B;
+}
+
+/* =========================================================================
+ * 4. QUICK-VIEW BOTTOM SHEET / MODAL & MOBILE STICKY BUY BAR
+ * ========================================================================= */
+.mayhen_shop_qv_backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 9500;
+    background: rgba(24, 21, 18, 0.52);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+.mayhen_shop_qv_backdrop[hidden] {
+    display: none;
+}
+
+.mayhen_shop_qv_dialog {
+    background: #FFFFFF;
+    width: 100%;
+    max-width: 620px;
+    max-height: 88vh;
+    overflow-y: auto;
+    border-radius: 16px;
+    border: 1px solid #E5DEC9;
+    padding: 18px;
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.22);
+    position: relative;
+}
+
+.mayhen_shop_qv_close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid #E3DACB;
+    background: #FAF7F2;
+    color: #1C1917;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.mayhen_shop_qv_top {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+    margin-bottom: 14px;
+}
+
+.mayhen_shop_qv_img {
+    width: 150px;
+    height: 150px;
+    border-radius: 10px;
+    object-fit: cover;
+    background: #FAF7F2;
+    border: 1px solid #EAE2D5;
+}
+
+.mayhen_shop_qv_title {
+    font-family: var(--mayhen-font-serif, Georgia, serif);
+    font-size: 1.08rem;
+    font-weight: 600;
+    color: #1C1917;
+    margin: 0 28px 6px 0;
+    line-height: 1.35;
+}
+
+.mayhen_shop_qv_actions {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+/* Mobile Sticky Bottom Buy Bar */
+.mayhen_shop_sticky_bar {
+    display: none;
+}
+
+.mayhen_shop_toast {
+    position: fixed;
+    left: 50%;
+    bottom: 84px;
+    transform: translateX(-50%);
+    z-index: 9800;
+    background: #1C1917;
+    color: #F7E8C8;
+    border: 1px solid #C5A880;
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+    white-space: nowrap;
+}
+
+.mayhen_shop_toast[hidden] {
+    display: none;
+}
+
+.mayhen_shop_pagination_wrap {
+    margin-top: 20px;
+}
+
+/* =========================================================================
+ * 5. RESPONSIVE BREAKPOINTS (MOBILE-FIRST DENSITY EXCELLENCE)
+ * ========================================================================= */
+@media (max-width: 1120px) {
+    .mayhen_shop_grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .mayhen_shop_detail_grid {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    }
+
+    .mayhen_shop_rail_col {
+        grid-column: 1 / -1;
+        position: static;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 820px) {
+    .mayhen_shop_grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .mayhen_shop_detail_grid,
+    .mayhen_shop_rail_col {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 640px) {
+    .mayhen_shop_container {
+        padding: 0 10px;
+    }
+
+    .mayhen_shop_top_strip {
+        padding: 10px 0 10px;
+    }
+
+    .mayhen_shop_head_row {
+        gap: 8px;
+        margin-bottom: 9px;
+    }
+
+    .mayhen_shop_search_form {
+        max-width: none;
+        width: 100%;
+    }
+
+    .mayhen_shop_utility_bar {
+        padding: 8px 0 10px;
+    }
+
+    .mayhen_shop_grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 9px;
+    }
+
+    .mayhen_shop_card {
+        border-radius: 10px;
+    }
+
+    .mayhen_shop_card_body {
+        padding: 8px 9px 9px;
+    }
+
+    .mayhen_shop_card_title {
+        font-size: 0.81rem;
+        margin-bottom: 4px;
+    }
+
+    .mayhen_shop_card_price {
+        font-size: 0.95rem;
+    }
+
+    .mayhen_shop_card_actions {
+        gap: 5px;
+    }
+
+    .mayhen_shop_card_qv_btn {
+        padding: 7px 7px;
+        font-size: 0.7rem;
+    }
+
+    .mayhen_shop_buy_btn {
+        padding: 7px 8px;
+        font-size: 0.74rem;
+    }
+
+    /* Quick-View Bottom Sheet on Mobile */
+    .mayhen_shop_qv_backdrop {
+        align-items: flex-end;
+        padding: 0;
+    }
+
+    .mayhen_shop_qv_dialog {
+        border-radius: 18px 18px 0 0;
+        max-height: 86vh;
+        padding: 16px 14px calc(18px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .mayhen_shop_qv_top {
+        grid-template-columns: 104px minmax(0, 1fr);
+        gap: 11px;
+    }
+
+    .mayhen_shop_qv_img {
+        width: 104px;
+        height: 104px;
+    }
+
+    /* Sticky Bottom Buy Bar on Mobile Product Detail */
+    .mayhen_shop_sticky_bar {
+        display: grid;
+        grid-template-columns: 40px minmax(0, 1fr) auto minmax(140px, 1.1fr);
+        align-items: center;
+        gap: 8px;
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 900;
+        background: rgba(255, 255, 255, 0.97);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border-top: 1px solid #E2D9C9;
+        padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+        box-shadow: 0 -6px 20px rgba(28, 25, 23, 0.08);
+    }
+
+    .mayhen_shop_sticky_thumb {
+        width: 40px;
+        height: 40px;
+        border-radius: 7px;
+        object-fit: cover;
+        border: 1px solid #EAE2D5;
+    }
+
+    .mayhen_shop_sticky_price_col {
+        min-width: 0;
+    }
+
+    .mayhen_shop_sticky_price {
+        font-size: 0.98rem;
+        font-weight: 700;
+        color: #8E2430;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.15;
+    }
+
+    .mayhen_shop_sticky_sub {
+        font-size: 0.68rem;
+        color: #6E675E;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .mayhen_shop_sticky_share {
+        padding: 8px 9px;
+        border-radius: 8px;
+        border: 1px solid #DDD4C6;
+        background: #FAF7F2;
+        color: #2E2924;
+        font-size: 0.73rem;
+        font-weight: 600;
+        cursor: pointer;
+    }
+}

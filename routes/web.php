@@ -74,6 +74,7 @@ use App\Http\Controllers\Client\RsvpChangeHistoryController;
 use App\Http\Controllers\Client\RsvpEnforcementController;
 use App\Http\Controllers\Client\SeatingPlannerController;
 use App\Http\Controllers\Client\SeoLandingController;
+use App\Http\Controllers\Client\ShopController;
 use App\Http\Controllers\Client\SignatureArchiveController;
 use App\Http\Controllers\Client\SitemapController;
 use App\Http\Controllers\Client\SlideshowVideoController;
@@ -142,6 +143,7 @@ Route::middleware('throttle:public_browse')->group(function () {
     Route::get('/sitemap-docs.xml', [SitemapController::class, 'docs'])->name('sitemap.docs');
     Route::get('/sitemap-tarot.xml', [SitemapController::class, 'tarot'])->name('sitemap.tarot');
     Route::get('/sitemap-culture.xml', [SitemapController::class, 'culture'])->name('sitemap.culture');
+    Route::get('/sitemap-shop.xml', [SitemapController::class, 'shop'])->name('sitemap.shop');
 });
 
 // Client Marketing Website
@@ -157,6 +159,28 @@ Route::prefix('cam-nang-cuoi')->middleware('throttle:public_browse')->name('blog
 Route::prefix('tin-tuc')->middleware('throttle:public_browse')->name('news.')->group(function () {
     Route::get('/', [ClientNewsController::class, 'index'])->name('index');
     Route::get('/{slug}', [ClientNewsController::class, 'show'])->name('show');
+});
+
+// Shop Phụ Kiện & Sính Lễ Cưới Affiliate (/shop, /shop/danh-muc/{categorySlug}, /shop/{productSlug}, POST /shop/di/{publicCode})
+Route::prefix('shop')->name('shop.')->group(function () {
+    Route::get('/', [ShopController::class, 'index'])->middleware('throttle:public_browse')->name('index');
+    Route::get('/danh-muc/{categorySlug}', [ShopController::class, 'category'])
+        ->where('categorySlug', '[a-z0-9-]+')
+        ->middleware('throttle:public_browse')
+        ->name('category');
+    Route::post('/di/{publicCode}', [ShopController::class, 'redirectOutbound'])
+        ->where('publicCode', '[a-zA-Z0-9_-]+')
+        ->withoutMiddleware([ValidateCsrfToken::class, PreventRequestForgery::class])
+        ->middleware('throttle:60,1')
+        ->name('go');
+    Route::get('/di/{publicCode}', [ShopController::class, 'redirectOutboundGetFallback'])
+        ->where('publicCode', '[a-zA-Z0-9_-]+')
+        ->middleware('throttle:public_browse')
+        ->name('go.fallback');
+    Route::get('/{productSlug}', [ShopController::class, 'show'])
+        ->where('productSlug', '[a-z0-9-]+')
+        ->middleware('throttle:public_browse')
+        ->name('show');
 });
 
 // Hệ Sinh Thái Thiệp Sự Kiện Gia Đình & Mùa Lễ Hội — Mở 100% SEO & Dùng Thử, Xuất Bản Đặc Quyền Gói Pro (/thiep-su-kien & /loi-moi/{slug})

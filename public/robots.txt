@@ -16,6 +16,7 @@ Allow: /cam-nang-cuoi/
 Allow: /tin-tuc
 Allow: /bang-gia
 Allow: /dich-vu
+Allow: /shop
 Allow: /community
 Allow: /reels
 Allow: /ve-may-hen
@@ -31,10 +32,12 @@ Allow: /sitemap-news.xml
 Allow: /sitemap-docs.xml
 Allow: /sitemap-tarot.xml
 Allow: /sitemap-culture.xml
+Allow: /sitemap-shop.xml
 
 # Chống lập chỉ mục các trang quản trị, riêng tư, thanh toán, xác thực & thiệp cá nhân
 Disallow: /admin/
 Disallow: /api/
+Disallow: /shop/di/
 Disallow: /tai-khoan/
 Disallow: /doi-tac/
 Disallow: /dang-nhap

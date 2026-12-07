@@ -156,6 +156,8 @@ class AdminSidebarBadgeService
             'refunds' => $this->countTable('orders', static fn ($q) => $q->where('status', 'refunded')),
             'plans' => $this->countTable('plans'),
             'coupons' => $this->countTable('coupons'),
+            'shop_products' => $this->countTable('shop_products'),
+            'shop_categories' => $this->countTable('shop_categories'),
 
             // Đối tác & Studio B2B
             'partners' => $this->countTable('partners'),

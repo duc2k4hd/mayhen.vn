@@ -171,6 +171,15 @@ class SeoService
                 'robots' => 'index, follow',
             ],
             [
+                'name' => 'Shop Phụ Kiện & Sính Lễ Cưới (/shop)',
+                'url' => route('shop.index'),
+                'title' => "Shop Phụ Kiện Cưới, Sính Lễ Ăn Hỏi & Trang Trí Phòng Tân Hôn Tuyển Chọn | {$brandName}",
+                'description' => 'Mua sắm nhanh phụ kiện đám cưới, sính lễ ăn hỏi, hộp đựng nhẫn, chữ Hỷ phòng tân hôn, khung ảnh bàn Gallery và quà cảm ơn khách mời đẹp tinh tế với giá ưu đãi tốt nhất.',
+                'canonical' => route('shop.index'),
+                'og_image' => asset('storage/images/client/banners/banner-home.webp'),
+                'robots' => 'index, follow',
+            ],
+            [
                 'name' => 'Reels Khoảnh Khắc Cưới',
                 'url' => route('reels.index'),
                 'title' => "Reels Cưới, Video Cưới Ngắn & Khoảnh Khắc Ảnh Cưới Đẹp | {$brandName}",
