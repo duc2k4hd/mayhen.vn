@@ -26,6 +26,33 @@ const initMayhenChatbot = () => {
     const sendBtn = document.getElementById('mayhenChatbotSendBtn');
     const scrollBottomBtn = document.getElementById('mayhenChatbotScrollBottomBtn');
 
+    const bindChatbotLogoFallback = () => {
+        document.querySelectorAll('img[data-mayhen-fallback-img]').forEach((img) => {
+            const activateFallback = () => {
+                const wrap = img.closest('[data-mayhen-chatbot-logo-wrap]') || img.parentElement;
+                img.hidden = true;
+                if (wrap) {
+                    wrap.classList.remove('is-favicon-logo');
+                    wrap.classList.add('is-fallback');
+                    const fallbackSvg = wrap.querySelector('[data-mayhen-fallback-svg]');
+                    if (fallbackSvg) {
+                        fallbackSvg.hidden = false;
+                    }
+                }
+            };
+
+            if (img.dataset.mayhenFallbackBound !== '1') {
+                img.dataset.mayhenFallbackBound = '1';
+                img.addEventListener('error', activateFallback);
+            }
+
+            if (img.complete && img.naturalWidth === 0 && img.offsetParent !== null) {
+                activateFallback();
+            }
+        });
+    };
+    bindChatbotLogoFallback();
+
     const HISTORY_STORAGE_KEY = 'mayhen_client_chatbot_history_v1';
     const OPEN_STATE_KEY = 'mayhen_client_chatbot_open_v1';
     const DEVICE_ID_KEY = 'mayhen_client_device_id_v1';
@@ -476,6 +503,7 @@ const initMayhenChatbot = () => {
         if (open) {
             baselineInnerHeight = window.visualViewport ? Math.max(window.innerHeight, window.visualViewport.height) : window.innerHeight;
             root.hidden = false;
+            bindChatbotLogoFallback();
             window.requestAnimationFrame(() => {
                 popup.classList.add('mayhen_client_chatbot_open');
                 backdrop?.classList.add('mayhen_client_chatbot_backdrop_open');

@@ -501,16 +501,21 @@ class PlatformSetting extends Model
      */
     public static function getFaviconUrl(): string
     {
-        $val = (string) static::getValue(static::GROUP_BRAND_SEO, 'brand_favicon', '/storage/client/images/business/mayhen-favicon.png');
+        $val = (string) static::getValue(static::GROUP_BRAND_SEO, 'brand_favicon', '/storage/images/client/business/mayhen-favicon.png');
         $val = trim($val);
         if ($val === '') {
-            $val = '/storage/client/images/business/mayhen-favicon.png';
+            $val = '/storage/images/client/business/mayhen-favicon.png';
         }
 
-        // Tự động chuẩn hóa nếu đường dẫn trong DB lưu /storage/images/client/... nhưng thực tế là /storage/client/images/...
-        if (str_starts_with($val, '/storage/images/client/business/') && ! file_exists(public_path($val))) {
+        // Tự động chuẩn hóa hai chiều giữa /storage/images/client/business/ và /storage/client/images/business/
+        if (str_starts_with($val, '/storage/images/client/business/') && ! file_exists(public_path(ltrim($val, '/')))) {
             $corrected = str_replace('/storage/images/client/business/', '/storage/client/images/business/', $val);
-            if (file_exists(public_path($corrected))) {
+            if (file_exists(public_path(ltrim($corrected, '/')))) {
+                $val = $corrected;
+            }
+        } elseif (str_starts_with($val, '/storage/client/images/business/') && ! file_exists(public_path(ltrim($val, '/')))) {
+            $corrected = str_replace('/storage/client/images/business/', '/storage/images/client/business/', $val);
+            if (file_exists(public_path(ltrim($corrected, '/')))) {
                 $val = $corrected;
             }
         }
@@ -520,6 +525,58 @@ class PlatformSetting extends Model
         }
 
         return url($val);
+    }
+
+    /**
+     * Lấy URL Favicon hợp lệ đã cấu hình trong Admin Settings cho UI (logo AI Mây, badge thương hiệu).
+     * Trả về null khi chưa cấu hình hoặc tệp cục bộ không tồn tại để giao diện fallback mượt sang SVG.
+     */
+    public static function getValidFaviconUrl(): ?string
+    {
+        $map = static::getGroupMap(static::GROUP_BRAND_SEO);
+
+        if (array_key_exists('brand_favicon', $map)) {
+            $raw = trim((string) ($map['brand_favicon'] ?? ''));
+            if ($raw === '') {
+                return null;
+            }
+        } else {
+            $raw = '/storage/images/client/business/mayhen-favicon.png';
+        }
+
+        if (str_starts_with($raw, 'http://') || str_starts_with($raw, 'https://')) {
+            return filter_var($raw, FILTER_VALIDATE_URL) !== false ? $raw : null;
+        }
+
+        $parsedPath = (string) (parse_url($raw, PHP_URL_PATH) ?? $raw);
+        $normalized = '/'.ltrim($parsedPath, '/');
+
+        if (! is_file(public_path(ltrim($normalized, '/')))) {
+            if (str_starts_with($normalized, '/storage/images/client/business/')) {
+                $alt = str_replace('/storage/images/client/business/', '/storage/client/images/business/', $normalized);
+                if (is_file(public_path(ltrim($alt, '/')))) {
+                    $normalized = $alt;
+                }
+            } elseif (str_starts_with($normalized, '/storage/client/images/business/')) {
+                $alt = str_replace('/storage/client/images/business/', '/storage/images/client/business/', $normalized);
+                if (is_file(public_path(ltrim($alt, '/')))) {
+                    $normalized = $alt;
+                }
+            }
+        }
+
+        $relativePath = ltrim($normalized, '/');
+        if (! is_file(public_path($relativePath))) {
+            return null;
+        }
+
+        $resolvedUrl = resolve_webp_asset('/'.$relativePath);
+        $query = parse_url($raw, PHP_URL_QUERY);
+        if (is_string($query) && $query !== '') {
+            return $resolvedUrl.(str_contains($resolvedUrl, '?') ? '&' : '?').$query;
+        }
+
+        return $resolvedUrl;
     }
 
     /**

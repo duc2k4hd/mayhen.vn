@@ -31,8 +31,8 @@
     @unless(View::hasSection('hide_chrome') || request()->is('diem-danh*') || request()->is('dieu-phoi-ban-tiec*') || request()->is('trinh-chieu*'))
         <script type="module" src="{{ asset_v('assets/client/js/components/cookie-consent.js') }}"></script>
         <script type="module">
-            const chatbotSrc = @json(asset_v('assets/client/js/components/chatbot.js'));
-            const seasonalSrc = @json(asset_v('assets/client/js/components/seasonal-fall.js'));
+            const chatbotSrc = @json(asset_v('assets/client/js/components/chatbot.js'), JSON_UNESCAPED_SLASHES | JSON_HEX_TAG);
+            const seasonalSrc = @json(asset_v('assets/client/js/components/seasonal-fall.js'), JSON_UNESCAPED_SLASHES | JSON_HEX_TAG);
             let chatbotBoot = null;
             let seasonalLoaded = false;
 

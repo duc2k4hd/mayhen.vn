@@ -192,6 +192,8 @@ if (! function_exists('client_chrome_etag_salt')) {
             resource_path('views/client/components/header.blade.php'),
             resource_path('views/client/components/footer.blade.php'),
             resource_path('views/client/components/bottom-nav.blade.php'),
+            resource_path('views/client/components/chatbot.blade.php'),
+            resource_path('views/client/components/chatbot-logo.blade.php'),
             resource_path('views/client/components/cookie-consent-banner.blade.php'),
         ];
 

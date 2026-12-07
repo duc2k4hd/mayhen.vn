@@ -61,6 +61,42 @@
     transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+.mayhen_client_bottom_nav_ai_badge.is-favicon-logo {
+    border-radius: 50%;
+    background: linear-gradient(145deg, #2D2520 0%, #191512 100%);
+    border: 1px solid rgba(197, 168, 128, 0.58);
+    box-shadow: 0 2px 6px rgba(28, 25, 23, 0.18), inset 0 1px 1px rgba(255, 244, 224, 0.14);
+    padding: 3px;
+    overflow: hidden;
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.mayhen_client_bottom_nav_item:hover .mayhen_client_bottom_nav_ai_badge.is-favicon-logo,
+.mayhen_client_bottom_nav_item[aria-expanded="true"] .mayhen_client_bottom_nav_ai_badge.is-favicon-logo {
+    border-color: rgba(212, 179, 130, 0.85);
+    box-shadow: 0 4px 10px rgba(156, 122, 74, 0.34);
+}
+
+.mayhen_client_bottom_nav_ai_img {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+    border-radius: 50%;
+    display: block;
+}
+
+.mayhen_client_bottom_nav_ai_svg {
+    width: 21px;
+    height: 21px;
+    display: block;
+}
+
+.mayhen_client_bottom_nav_ai_img[hidden],
+.mayhen_client_bottom_nav_ai_svg[hidden],
+.mayhen_client_bottom_nav_ai_badge.is-fallback .mayhen_client_bottom_nav_ai_img {
+    display: none;
+}
+
 .mayhen_client_bottom_nav_label {
     font-size: 0.65rem;
     font-weight: 500;

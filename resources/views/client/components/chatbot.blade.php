@@ -27,12 +27,14 @@
     >
         <header class="mayhen_client_chatbot_header">
             <div class="mayhen_client_chatbot_header_info">
-                <div class="mayhen_client_chatbot_avatar" aria-hidden="true">
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"></path>
-                        <path d="M19 16l.9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9L19 16z"></path>
-                    </svg>
-                </div>
+                @include('client.components.chatbot-logo', [
+                    'wrapperClass' => 'mayhen_client_chatbot_avatar',
+                    'imgClass' => 'mayhen_client_chatbot_avatar_img',
+                    'svgClass' => 'mayhen_client_chatbot_avatar_svg',
+                    'imgSize' => 26,
+                    'svgSize' => 21,
+                    'loading' => 'lazy',
+                ])
                 <div class="mayhen_client_chatbot_header_text">
                     <h2 class="mayhen_client_chatbot_title">Mây</h2>
                     <p class="mayhen_client_chatbot_subtitle">
