@@ -403,13 +403,21 @@ const initBlogEditorStudio = () => {
         }
     });
 
-    // Focus writing mode toggle
+    // Focus writing mode toggle (đồng bộ lại kích thước sticky toolbar của TinyMCE sau khi đổi cột)
     const focusToggleBtn = document.getElementById('mayhenBlogFocusToggleBtn');
+    const syncStickyToolbarGeometry = () => {
+        setTimeout(() => {
+            window.dispatchEvent(new Event('resize'));
+            window.dispatchEvent(new Event('scroll'));
+        }, 280);
+    };
     focusToggleBtn?.addEventListener('click', () => {
         const active = wrap?.classList.toggle('is-focus-mode');
         focusToggleBtn.classList.toggle('is-active', Boolean(active));
         focusToggleBtn.textContent = active ? '◧ Hiện cột phải' : '⛶ Tập trung viết';
+        syncStickyToolbarGeometry();
     });
+    document.querySelector('.mayhen_admin_sidebar_toggle')?.addEventListener('click', syncStickyToolbarGeometry);
 
     // Regen slug & Copy URL
     document.getElementById('mayhenBlogRegenSlugBtn')?.addEventListener('click', () => {
@@ -511,7 +519,7 @@ const initBlogEditorStudio = () => {
     });
 
     // =========================================================================
-    // QUICK INSERT SNIPPETS & INTERNAL LINK POPOVER
+    // QUICK INSERT SNIPPETS, INTERNAL LINK MODAL & CLEAN HTML (GỌI TỪ STICKY TOOLBAR)
     // =========================================================================
     const quickSnippets = {
         'callout-note': `<div class="callout-note"><p><strong>Tóm tắt nhanh:</strong> Nhập câu trả lời trực diện 2–3 dòng cho người đọc bận rộn và chuẩn AI Search...</p></div><p></p>`,
@@ -522,37 +530,30 @@ const initBlogEditorStudio = () => {
         'faq': `<h2>Giải đáp các câu hỏi thường gặp (FAQ)</h2><h3>Câu hỏi thường gặp số 1?</h3><p>Trả lời trực diện, dễ hiểu trong 2–3 câu ngắn gọn.</p><h3>Câu hỏi thường gặp số 2?</h3><p>Trả lời trực diện, dễ hiểu trong 2–3 câu ngắn gọn.</p><h3>Câu hỏi thường gặp số 3?</h3><p>Trả lời trực diện, dễ hiểu trong 2–3 câu ngắn gọn.</p><p></p>`,
     };
 
-    document.querySelectorAll('[data-quick-insert]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-            const key = btn.dataset.quickInsert;
-            if (key && quickSnippets[key]) {
-                insertEditorHtml(quickSnippets[key]);
-                showToast('Đã chèn khối mẫu vào trình soạn thảo.', 'success');
-            }
-        });
-    });
+    const insertQuickSnippet = (key) => {
+        if (key && quickSnippets[key]) {
+            insertEditorHtml(quickSnippets[key]);
+            showToast('Đã chèn khối mẫu vào trình soạn thảo.', 'success');
+        }
+    };
 
-    // Internal link quick popover
-    const linkToggleBtn = document.getElementById('mayhenBlogQuickLinkToggleBtn');
-    const linkPopover = document.getElementById('mayhenBlogQuickLinkPopover');
+    // Internal link modal (mở ngay giữa màn hình ở bất kỳ vị trí cuộn nào)
+    const linkModal = document.getElementById('mayhenBlogLinkModal');
     const linkSearchInput = document.getElementById('mayhenBlogQuickLinkSearch');
     const linkList = document.getElementById('mayhenBlogQuickLinkList');
-
-    linkToggleBtn?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        linkPopover?.classList.toggle('mayhen_admin_blog_hidden');
-        if (linkPopover && !linkPopover.classList.contains('mayhen_admin_blog_hidden')) {
-            linkSearchInput?.focus();
+    const closeLinkModal = () => linkModal?.classList.add('mayhen_admin_blog_hidden');
+    const openLinkModal = () => {
+        if (linkSearchInput) {
+            linkSearchInput.value = '';
+            linkList?.querySelectorAll('.mayhen_admin_blog_link_item').forEach((item) => {
+                item.classList.remove('mayhen_admin_blog_hidden');
+            });
         }
-    });
+        linkModal?.classList.remove('mayhen_admin_blog_hidden');
+        setTimeout(() => linkSearchInput?.focus(), 40);
+    };
 
-    document.addEventListener('click', (e) => {
-        if (linkPopover && !linkPopover.classList.contains('mayhen_admin_blog_hidden')) {
-            if (!linkPopover.contains(e.target) && e.target !== linkToggleBtn) {
-                linkPopover.classList.add('mayhen_admin_blog_hidden');
-            }
-        }
-    });
+    document.querySelectorAll('[data-close-link-modal]').forEach((el) => el.addEventListener('click', closeLinkModal));
 
     linkSearchInput?.addEventListener('input', () => {
         const kw = linkSearchInput.value.trim().toLowerCase();
@@ -574,12 +575,12 @@ const initBlogEditorStudio = () => {
         const anchorText = selectedText || label;
 
         insertEditorHtml(`<a href="${escapeHtml(url)}">${escapeHtml(anchorText)}</a>`);
-        linkPopover?.classList.add('mayhen_admin_blog_hidden');
+        closeLinkModal();
         showToast(`Đã chèn link nội bộ ${url}`, 'success');
     });
 
-    // Clean HTML button
-    document.getElementById('mayhenBlogCleanHtmlBtn')?.addEventListener('click', () => {
+    // Clean HTML helper
+    const cleanEditorHtml = () => {
         let html = getEditorHtml();
         html = html
             .replace(/<p>(\s|&nbsp;|<br\s*\/?>)*<\/p>/gi, '')
@@ -588,7 +589,7 @@ const initBlogEditorStudio = () => {
             .replace(new RegExp(`(["'])https?:\\/\\/(?:localhost|127\\.0\\.0\\.1|mayhen\\.vn|www\\.mayhen\\.vn)(?::\\d+)?(\\/(?:assets|storage)\\/[^"']+)\\1`, 'gi'), '$1$2$1');
         setEditorHtml(html.trim());
         showToast('Đã dọn thẻ rỗng, style thừa và chuẩn hóa đường dẫn ảnh.', 'success');
-    });
+    };
 
     // =========================================================================
     // PASTE HTML MODAL & LIVE PREVIEW MODAL
@@ -596,14 +597,14 @@ const initBlogEditorStudio = () => {
     const htmlModal = document.getElementById('mayhenBlogHtmlModal');
     const htmlPasteInput = document.getElementById('mayhenBlogHtmlPasteInput');
     const closeHtmlModal = () => htmlModal?.classList.add('mayhen_admin_blog_hidden');
-
-    document.getElementById('mayhenBlogPasteHtmlBtn')?.addEventListener('click', () => {
+    const openHtmlModal = () => {
         if (htmlPasteInput) {
             htmlPasteInput.value = '';
         }
         htmlModal?.classList.remove('mayhen_admin_blog_hidden');
-        htmlPasteInput?.focus();
-    });
+        setTimeout(() => htmlPasteInput?.focus(), 40);
+    };
+
     document.querySelectorAll('[data-close-html-modal]').forEach((el) => el.addEventListener('click', closeHtmlModal));
 
     document.getElementById('mayhenBlogHtmlInsertBtn')?.addEventListener('click', () => {
@@ -1373,162 +1374,22 @@ const initBlogEditorStudio = () => {
                 closePreviewModal();
             } else if (htmlModal && !htmlModal.classList.contains('mayhen_admin_blog_hidden')) {
                 closeHtmlModal();
+            } else if (linkModal && !linkModal.classList.contains('mayhen_admin_blog_hidden')) {
+                closeLinkModal();
             }
         }
     });
 
     // =========================================================================
-    // SMOOTH STICKY EDITOR + NATURAL INNER-FIRST SCROLL (KHÔNG GIẬT, KHÔNG NHẢY)
+    // NÚT NHẢY NHANH LÊN TIÊU ĐỀ / XUỐNG KHỐI SEO (CUỘN TRANG 100% TỰ NHIÊN)
     // =========================================================================
-    const editorField = document.getElementById('mayhenBlogEditorField');
-    const dockToggleBtn = document.getElementById('mayhenBlogDockToggleBtn');
     const jumpTopBtn = document.getElementById('mayhenBlogJumpTopBtn');
     const jumpSeoBtn = document.getElementById('mayhenBlogJumpSeoBtn');
-
-    let stickyEditorEnabled = true;
-
-    const normalizeWheelDeltaY = (e) => {
-        if (e.deltaMode === 1) return e.deltaY * 32;
-        if (e.deltaMode === 2) return e.deltaY * 420;
-        return e.deltaY;
-    };
-
-    const TARGET_TOP = 72;
-    const TOP_TOLERANCE = 4;
-
-    /**
-     * Cơ chế cuộn mượt không giật, không nhảy:
-     * - Không tự cuộn khi mới rê chuột vào (mouseenter).
-     * - Khi lăn chuột trong khung soạn thảo:
-     *   1) Nếu khung chưa chạm đỉnh (72px), trượt mượt trang ngoài theo đúng nhịp lăn chuột tới đúng vạch 72px (không lố).
-     *   2) Khi đã bám đỉnh 72px, giữ nguyên nút bấm ở đầu màn hình và CHỈ cuộn nội dung bên trong TinyMCE.
-     *   3) Khi nội dung chạm hẳn đáy (cuộn xuống) hoặc đỉnh (cuộn lên), tự trả quyền cuộn về trang ngoài để tới Tiêu đề / Khối SEO.
-     */
-    const handleSmoothInnerWheel = (e) => {
-        if (!stickyEditorEnabled || !editorField || window.innerWidth <= 820) return;
-        if (editorField.querySelector('.tox-fullscreen')) return;
-        if (e.ctrlKey || e.metaKey) return;
-
-        // Cho phép cuộn tự do bên trong popover link nội bộ nếu chuột đang ở đó
-        if (linkPopover && !linkPopover.classList.contains('mayhen_admin_blog_hidden') && linkPopover.contains(e.target)) {
-            return;
-        }
-
-        const deltaY = normalizeWheelDeltaY(e);
-        if (deltaY === 0) return;
-
-        const ed = getEditorInstance();
-        const scrollEl = ed
-            ? (ed.getDoc()?.scrollingElement || ed.getDoc()?.documentElement || ed.getBody())
-            : contentTextarea;
-        if (!scrollEl) return;
-
-        const maxScrollTop = Math.max(0, scrollEl.scrollHeight - scrollEl.clientHeight);
-        const canScrollInnerDown = maxScrollTop > 2 && scrollEl.scrollTop < maxScrollTop - 1;
-        const canScrollInnerUp = maxScrollTop > 2 && scrollEl.scrollTop > 1;
-
-        const maxWindowScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-        const windowCanScrollDown = window.scrollY < maxWindowScroll - 1;
-        const windowCanScrollUp = window.scrollY > 1;
-
-        const fieldRect = editorField.getBoundingClientRect();
-        const isFromIframe = e.currentTarget !== editorField;
-
-        // 1. Cuộn XUỐNG
-        if (deltaY > 0) {
-            if (fieldRect.top > TARGET_TOP + TOP_TOLERANCE && windowCanScrollDown) {
-                const distToDock = fieldRect.top - TARGET_TOP;
-                if (canScrollInnerDown || isFromIframe) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    if (deltaY <= distToDock) {
-                        window.scrollBy(0, deltaY);
-                    } else {
-                        window.scrollBy(0, distToDock);
-                        const leftover = deltaY - distToDock;
-                        if (canScrollInnerDown) {
-                            scrollEl.scrollTop = Math.min(maxScrollTop, scrollEl.scrollTop + leftover);
-                        } else {
-                            window.scrollBy(0, leftover);
-                        }
-                    }
-                }
-                return;
-            }
-
-            if (fieldRect.top >= TARGET_TOP - TOP_TOLERANCE && canScrollInnerDown) {
-                e.preventDefault();
-                e.stopPropagation();
-                scrollEl.scrollTop = Math.min(maxScrollTop, scrollEl.scrollTop + deltaY);
-                return;
-            }
-
-            if (isFromIframe) {
-                e.preventDefault();
-                e.stopPropagation();
-                window.scrollBy(0, deltaY);
-            }
-            return;
-        }
-
-        // 2. Cuộn LÊN
-        const absDelta = Math.abs(deltaY);
-
-        if (fieldRect.top < TARGET_TOP - TOP_TOLERANCE && windowCanScrollUp) {
-            const distToDock = TARGET_TOP - fieldRect.top;
-            if (canScrollInnerUp || isFromIframe) {
-                e.preventDefault();
-                e.stopPropagation();
-                if (absDelta <= distToDock) {
-                    window.scrollBy(0, -absDelta);
-                } else {
-                    window.scrollBy(0, -distToDock);
-                    const leftover = absDelta - distToDock;
-                    if (canScrollInnerUp) {
-                        scrollEl.scrollTop = Math.max(0, scrollEl.scrollTop - leftover);
-                    } else {
-                        window.scrollBy(0, -leftover);
-                    }
-                }
-            }
-            return;
-        }
-
-        if (fieldRect.top <= TARGET_TOP + TOP_TOLERANCE && canScrollInnerUp) {
-            e.preventDefault();
-            e.stopPropagation();
-            scrollEl.scrollTop = Math.max(0, scrollEl.scrollTop - absDelta);
-            return;
-        }
-
-        if (isFromIframe) {
-            e.preventDefault();
-            e.stopPropagation();
-            window.scrollBy(0, -absDelta);
-        }
-    };
-
-    editorField?.addEventListener('mouseenter', () => {
-        editorField.classList.add('is-hover-active');
-    });
-
-    editorField?.addEventListener('mouseleave', () => {
-        editorField.classList.remove('is-hover-active');
-    });
-
-    editorField?.addEventListener('wheel', handleSmoothInnerWheel, { passive: false });
-
-    dockToggleBtn?.addEventListener('click', () => {
-        stickyEditorEnabled = !stickyEditorEnabled;
-        editorField?.classList.toggle('is-sticky-enabled', stickyEditorEnabled);
-        dockToggleBtn.classList.toggle('is-active', stickyEditorEnabled);
-        dockToggleBtn.textContent = stickyEditorEnabled ? '📌 Ghim khung: Bật' : '↕ Mở cao 1000px';
-    });
 
     jumpTopBtn?.addEventListener('click', () => {
         const topCard = document.getElementById('mayhenBlogMainCard');
         if (topCard) {
-            const y = Math.max(0, window.scrollY + topCard.getBoundingClientRect().top - 84);
+            const y = Math.max(0, window.scrollY + topCard.getBoundingClientRect().top - 80);
             window.scrollTo({ top: y, behavior: 'smooth' });
         }
     });
@@ -1536,13 +1397,13 @@ const initBlogEditorStudio = () => {
     jumpSeoBtn?.addEventListener('click', () => {
         const seoCard = document.getElementById('mayhenBlogSeoSection');
         if (seoCard) {
-            const y = Math.max(0, window.scrollY + seoCard.getBoundingClientRect().top - 84);
+            const y = Math.max(0, window.scrollY + seoCard.getBoundingClientRect().top - 80);
             window.scrollTo({ top: y, behavior: 'smooth' });
         }
     });
 
     // =========================================================================
-    // TINYMCE 8 INITIALIZATION (CLOUD APP_KEY_TINYMCE + AUTO LOCAL FALLBACK)
+    // TINYMCE 8 INITIALIZATION (AUTORESIZE MIN 1000PX + NATIVE STICKY TOOLBAR)
     // =========================================================================
     const uploadSingleTinyImage = async (blobInfo) => {
         const fd = new FormData();
@@ -1581,19 +1442,26 @@ const initBlogEditorStudio = () => {
         const isCloudMode = !isLocalFallback && form.dataset.tinymceMode === 'cloud';
         const tinyConfig = {
             selector: '#mayhenBlogContent',
-            height: 640,
-            min_height: 360,
-            menubar: 'file edit view insert format tools table',
+            min_height: 1000,
+            autoresize_bottom_margin: 48,
+            autoresize_overflow_padding: 16,
+            menubar: false,
             branding: false,
             promotion: false,
             skin: 'oxide',
             content_css: 'default',
+            toolbar_sticky: true,
+            toolbar_sticky_offset: 64,
+            toolbar_mode: 'wrap',
             plugins: [
-                'advlist', 'autolink', 'lists', 'link', 'image', 'charmap',
+                'advlist', 'autolink', 'autoresize', 'lists', 'link', 'image', 'charmap',
                 'preview', 'anchor', 'searchreplace', 'visualblocks', 'code',
                 'fullscreen', 'insertdatetime', 'media', 'table', 'wordcount', 'quickbars',
             ],
-            toolbar: 'undo redo | blocks | bold italic underline strikethrough forecolor backcolor | alignleft aligncenter alignright | bullist numlist | blockquote table | link image mayhenBlogMedia | removeformat code fullscreen preview',
+            toolbar: [
+                'undo redo | blocks | bold italic underline strikethrough forecolor backcolor | alignleft aligncenter alignright | bullist numlist | blockquote table hr | link image searchreplace | removeformat code fullscreen',
+                'mayhenBlogMedia | mayhenCalloutNote mayhenCalloutTip mayhenCalloutWarn mayhenTableTemplate mayhenQuoteTemplate mayhenFaqTemplate | mayhenInternalLink mayhenPasteHtml mayhenCleanHtml',
+            ],
             quickbars_selection_toolbar: 'bold italic | quicklink h2 h3 blockquote',
             quickbars_insert_toolbar: false,
             block_formats: 'Đoạn văn=p; Tiêu đề H2 (Mục lục)=h2; Tiêu đề H3 (Mục con)=h3; Tiêu đề H4=h4; Trích dẫn=blockquote',
@@ -1607,8 +1475,7 @@ const initBlogEditorStudio = () => {
             convert_urls: false,
             extended_valid_elements: 'figure[*],figcaption[*],div[*],table[*],caption[*],details[*],summary[*],img[*],blockquote[*],cite[*]',
             content_style: `
-                html { overflow-y: auto; }
-                body { font-family: 'Open Sans', -apple-system, BlinkMacSystemFont, sans-serif; font-size: 16px; line-height: 1.82; color: #334155; padding: 16px 24px 48px; max-width: 880px; margin: 0 auto; background: #FFFFFF; min-height: calc(100vh - 280px); }
+                body { font-family: 'Open Sans', -apple-system, BlinkMacSystemFont, sans-serif; font-size: 16px; line-height: 1.82; color: #334155; padding: 16px 24px 40px; max-width: 880px; margin: 0 auto; background: #FFFFFF; }
                 h2 { font-family: Georgia, serif; font-size: 1.55em; color: #0F172A; margin: 1.6em 0 0.6em; padding-bottom: 6px; border-bottom: 1px solid #E2E8F0; }
                 h3 { font-family: Georgia, serif; font-size: 1.24em; color: #1E293B; margin: 1.3em 0 0.5em; }
                 p { margin: 0 0 14px; }
@@ -1640,16 +1507,67 @@ const initBlogEditorStudio = () => {
                     tooltip: 'Mở Media Picker chèn ảnh chuẩn SEO từ thư viện Blog',
                     onAction: () => openMediaModal('editor'),
                 });
+                editor.ui.registry.addButton('mayhenCalloutNote', {
+                    text: '📌 Tóm tắt',
+                    tooltip: 'Chèn hộp tóm tắt nhanh (.callout-note)',
+                    onAction: () => insertQuickSnippet('callout-note'),
+                });
+                editor.ui.registry.addButton('mayhenCalloutTip', {
+                    text: '💡 Mẹo hay',
+                    tooltip: 'Chèn hộp mẹo hay / CTA (.callout-tip)',
+                    onAction: () => insertQuickSnippet('callout-tip'),
+                });
+                editor.ui.registry.addButton('mayhenCalloutWarn', {
+                    text: '⚠️ Lưu ý',
+                    tooltip: 'Chèn hộp lưu ý cần tránh (.callout-warning)',
+                    onAction: () => insertQuickSnippet('callout-warning'),
+                });
+                editor.ui.registry.addButton('mayhenTableTemplate', {
+                    text: '📊 Bảng',
+                    tooltip: 'Chèn khung bảng so sánh chuẩn SEO',
+                    onAction: () => insertQuickSnippet('table'),
+                });
+                editor.ui.registry.addButton('mayhenQuoteTemplate', {
+                    text: '💬 Trích dẫn',
+                    tooltip: 'Chèn mẫu câu / trích dẫn',
+                    onAction: () => insertQuickSnippet('blockquote'),
+                });
+                editor.ui.registry.addButton('mayhenFaqTemplate', {
+                    text: '❓ FAQ',
+                    tooltip: 'Chèn khối câu hỏi thường gặp FAQ chuẩn GEO',
+                    onAction: () => insertQuickSnippet('faq'),
+                });
+                editor.ui.registry.addButton('mayhenInternalLink', {
+                    text: '🔗 Link nội bộ',
+                    tooltip: 'Mở danh sách liên kết nội bộ Mây Hẹn',
+                    onAction: () => openLinkModal(),
+                });
+                editor.ui.registry.addButton('mayhenPasteHtml', {
+                    text: '</> HTML',
+                    tooltip: 'Dán nhanh đoạn mã HTML chuẩn vào bài viết',
+                    onAction: () => openHtmlModal(),
+                });
+                editor.ui.registry.addButton('mayhenCleanHtml', {
+                    text: '🧹 Dọn mã',
+                    tooltip: 'Dọn thẻ rỗng, style thừa và chuẩn hóa đường dẫn ảnh',
+                    onAction: () => cleanEditorHtml(),
+                });
+
                 editor.on('init', () => {
                     scheduleLiveAudit();
                     window.mayhenAdminUnsaved?.registerTinyEditor(editor);
 
                     const iframeDoc = editor.getDoc();
                     if (iframeDoc) {
-                        iframeDoc.addEventListener('mouseenter', () => {
-                            editorField?.classList.add('is-hover-active');
-                        });
-                        iframeDoc.addEventListener('wheel', handleSmoothInnerWheel, { passive: false });
+                        // Tự mở rộng khung ngay khi bất kỳ ảnh nào tải xong để tuyệt đối không xuất hiện thanh cuộn lồng
+                        iframeDoc.addEventListener('load', () => {
+                            try {
+                                editor.execCommand('mceAutoResize');
+                            } catch {
+                                // Bỏ qua nếu editor chưa sẵn sàng
+                            }
+                        }, true);
+
                         iframeDoc.addEventListener('keydown', (ev) => {
                             if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 's') {
                                 ev.preventDefault();
@@ -1665,12 +1583,6 @@ const initBlogEditorStudio = () => {
                             }
                         });
                     }
-                });
-                editor.on('focus', () => {
-                    editorField?.classList.add('is-hover-active');
-                });
-                editor.on('blur', () => {
-                    editorField?.classList.remove('is-hover-active');
                 });
                 editor.on('keyup change SetContent Undo Redo input', () => {
                     scheduleLiveAudit();
