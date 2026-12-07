@@ -674,6 +674,86 @@
     margin-bottom: var(--mayhen-space-sm);
 }
 
+.mayhen_contact_map_title {
+    font-family: var(--mayhen-font-serif);
+    font-size: 1.25rem;
+    color: var(--mayhen-color-text-main);
+    margin: 0 0 0.5rem;
+}
+
+.mayhen_contact_map_desc {
+    font-size: var(--mayhen-font-size-small);
+    color: var(--mayhen-color-text-muted);
+    line-height: 1.6;
+    margin: 0 0 1rem;
+}
+
+.mayhen_contact_map_link {
+    border-top: none;
+    padding-top: 0;
+}
+
+.mayhen_contact_studio_license {
+    color: var(--mayhen-color-text-muted);
+}
+
+.mayhen_contact_studio_link {
+    color: var(--mayhen-color-text-main);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    transition: color 0.2s ease;
+}
+
+.mayhen_contact_studio_link:hover {
+    color: var(--mayhen-color-primary-hover);
+}
+
+.mayhen_contact_studio_cta {
+    display: inline-flex;
+    width: auto;
+    text-decoration: none;
+}
+
+.mayhen_contact_social_row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+    margin-bottom: var(--mayhen-space-lg);
+}
+
+.mayhen_contact_social_label {
+    font-size: var(--mayhen-font-size-small);
+    font-weight: 600;
+    color: var(--mayhen-color-text-muted);
+}
+
+.mayhen_contact_social_list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.mayhen_contact_social_pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 12px;
+    border-radius: var(--mayhen-radius-full);
+    border: 1px solid var(--mayhen-color-border);
+    background-color: var(--mayhen-color-bg-soft);
+    color: var(--mayhen-color-text-main);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.mayhen_contact_social_pill:hover {
+    border-color: var(--mayhen-color-primary);
+    background-color: var(--mayhen-color-primary-soft);
+    color: var(--mayhen-color-primary-hover);
+}
+
 /* FAQ Section */
 .mayhen_contact_faq_section {
     padding: var(--mayhen-space-3xl) 0;
