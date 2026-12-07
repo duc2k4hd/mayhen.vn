@@ -166,7 +166,7 @@
                  ================================================================ --}}
             <div class="mayhen_admin_blog_col_main">
                 {{-- Card 1: Tiêu đề, Slug, Sapo & TinyMCE --}}
-                <section class="mayhen_admin_blog_card">
+                <section class="mayhen_admin_blog_card" id="mayhenBlogMainCard">
                     <div class="mayhen_admin_blog_field">
                         <div class="mayhen_admin_blog_label_row">
                             <label for="mayhenBlogTitle" class="mayhen_admin_blog_label">
@@ -230,104 +230,118 @@
                         >{{ old('summary', $isEdit ? $post->summary : '') }}</textarea>
                     </div>
 
-                    {{-- Trình soạn thảo TinyMCE + Thanh Nút Nhanh --}}
-                    <div class="mayhen_admin_blog_field">
-                        <div class="mayhen_admin_blog_label_row">
-                            <label for="mayhenBlogContent" class="mayhen_admin_blog_label">
-                                Nội Dung Bài Viết (TinyMCE — Kéo thả / dán ảnh trực tiếp hoặc dùng nút nhanh) <span class="mayhen_admin_blog_req">*</span>
-                            </label>
-                            <span class="mayhen_admin_blog_editor_engine_badge" id="mayhenBlogEngineBadge">
-                                {{ $tinymceApiKey !== '' ? 'TinyMCE 8 Cloud' : 'TinyMCE Local' }}
-                            </span>
-                        </div>
-
-                        <div class="mayhen_admin_blog_quickbar" aria-label="Thanh công cụ chèn nhanh">
-                            <span class="mayhen_admin_blog_quickbar_label">Chèn nhanh:</span>
-
-                            <button type="button" id="mayhenBlogOpenEditorMediaBtn" class="mayhen_admin_blog_quick_btn mayhen_admin_blog_quick_btn--media">
-                                🖼 Thư viện ảnh
-                            </button>
-
-                            <span class="mayhen_admin_blog_quick_divider"></span>
-
-                            <button type="button" class="mayhen_admin_blog_quick_btn" data-quick-insert="callout-note" title="Chèn hộp tóm tắt nhanh xanh dương (.callout-note)">
-                                📌 Tóm tắt
-                            </button>
-                            <button type="button" class="mayhen_admin_blog_quick_btn" data-quick-insert="callout-tip" title="Chèn hộp mẹo hay / CTA xanh lá (.callout-tip)">
-                                💡 Mẹo hay
-                            </button>
-                            <button type="button" class="mayhen_admin_blog_quick_btn" data-quick-insert="callout-warning" title="Chèn hộp cảnh báo / sai lầm cần tránh (.callout-warning)">
-                                ⚠️ Lưu ý
-                            </button>
-                            <button type="button" class="mayhen_admin_blog_quick_btn" data-quick-insert="table" title="Chèn khung bảng so sánh chuẩn SEO">
-                                📊 Bảng
-                            </button>
-                            <button type="button" class="mayhen_admin_blog_quick_btn" data-quick-insert="blockquote" title="Chèn mẫu câu / trích dẫn dùng ngay">
-                                💬 Trích dẫn
-                            </button>
-                            <button type="button" class="mayhen_admin_blog_quick_btn" data-quick-insert="faq" title="Chèn khối câu hỏi thường gặp FAQ chuẩn GEO">
-                                ❓ Khối FAQ
-                            </button>
-
-                            <span class="mayhen_admin_blog_quick_divider"></span>
-
-                            <div class="mayhen_admin_blog_link_wrap">
-                                <button type="button" id="mayhenBlogQuickLinkToggleBtn" class="mayhen_admin_blog_quick_btn mayhen_admin_blog_quick_btn--accent">
-                                    🔗 Link nội bộ ▾
-                                </button>
-                                <div class="mayhen_admin_blog_link_popover mayhen_admin_blog_hidden" id="mayhenBlogQuickLinkPopover">
-                                    <input
-                                        type="search"
-                                        id="mayhenBlogQuickLinkSearch"
-                                        class="mayhen_admin_blog_link_search"
-                                        placeholder="Tìm trang đích, công cụ, hướng dẫn..."
-                                    >
-                                    <div class="mayhen_admin_blog_link_list" id="mayhenBlogQuickLinkList">
-                                        @foreach ($quickLinksCatalog as $groupLabel => $items)
-                                            <div class="mayhen_admin_blog_link_group">{{ $groupLabel }}</div>
-                                            @foreach ($items as $linkItem)
-                                                <button
-                                                    type="button"
-                                                    class="mayhen_admin_blog_link_item"
-                                                    data-internal-url="{{ $linkItem['url'] }}"
-                                                    data-internal-label="{{ $linkItem['label'] }}"
-                                                >
-                                                    <strong>{{ $linkItem['label'] }}</strong>
-                                                    <small>{{ $linkItem['url'] }}</small>
-                                                </button>
-                                            @endforeach
-                                        @endforeach
-                                    </div>
+                    {{-- Trình soạn thảo TinyMCE + Thanh Nút Nhanh (min-height 1000px + Smart Sticky Dock) --}}
+                    <div class="mayhen_admin_blog_editor_stage" id="mayhenBlogEditorStage">
+                        <div class="mayhen_admin_blog_field mayhen_admin_blog_editor_field" id="mayhenBlogEditorField">
+                            <div class="mayhen_admin_blog_label_row">
+                                <label for="mayhenBlogContent" class="mayhen_admin_blog_label">
+                                    Nội Dung Bài Viết (TinyMCE — Đưa chuột vào để ghim đầu &amp; chỉ cuộn nội dung bên trong) <span class="mayhen_admin_blog_req">*</span>
+                                </label>
+                                <div class="mayhen_admin_blog_card_head_actions">
+                                    <button type="button" id="mayhenBlogDockToggleBtn" class="mayhen_admin_blog_btn mayhen_admin_blog_btn_ghost mayhen_admin_blog_btn_sm is-active" title="Bật/tắt tự động ghim khung soạn thảo lên đầu khi đưa chuột vào">
+                                        📌 Ghim &amp; Cuộn trong: Bật
+                                    </button>
+                                    <button type="button" id="mayhenBlogJumpTopBtn" class="mayhen_admin_blog_btn mayhen_admin_blog_btn_ghost mayhen_admin_blog_btn_sm" title="Cuộn nhanh lên phần Tiêu đề & Slug">
+                                        ↑ Tiêu đề
+                                    </button>
+                                    <button type="button" id="mayhenBlogJumpSeoBtn" class="mayhen_admin_blog_btn mayhen_admin_blog_btn_ghost mayhen_admin_blog_btn_sm" title="Cuộn nhanh xuống phần Tối ưu SEO">
+                                        ↓ Khối SEO
+                                    </button>
+                                    <span class="mayhen_admin_blog_editor_engine_badge" id="mayhenBlogEngineBadge">
+                                        {{ $tinymceApiKey !== '' ? 'TinyMCE 8 Cloud' : 'TinyMCE Local' }}
+                                    </span>
                                 </div>
                             </div>
 
-                            <button type="button" id="mayhenBlogPasteHtmlBtn" class="mayhen_admin_blog_quick_btn" title="Dán nguyên đoạn mã HTML có sẵn vào TinyMCE">
-                                &lt;/&gt; Dán HTML
-                            </button>
-                            <button type="button" id="mayhenBlogCleanHtmlBtn" class="mayhen_admin_blog_quick_btn" title="Dọn thẻ rỗng, style thừa và chuẩn hóa đường dẫn ảnh">
-                                🧹 Dọn mã
-                            </button>
-                        </div>
+                            <div class="mayhen_admin_blog_quickbar" aria-label="Thanh công cụ chèn nhanh">
+                                <span class="mayhen_admin_blog_quickbar_label">Chèn nhanh:</span>
 
-                        <div class="mayhen_admin_blog_editor_shell">
-                            <textarea
-                                id="mayhenBlogContent"
-                                name="content"
-                                rows="20"
-                                required
-                                placeholder="Nhập hoặc dán nội dung bài viết tại đây..."
-                                class="mayhen_admin_blog_textarea"
-                            >{{ old('content', $isEdit ? $post->content : '') }}</textarea>
-                        </div>
+                                <button type="button" id="mayhenBlogOpenEditorMediaBtn" class="mayhen_admin_blog_quick_btn mayhen_admin_blog_quick_btn--media">
+                                    🖼 Thư viện ảnh
+                                </button>
 
-                        <div class="mayhen_admin_blog_editor_meta_bar">
-                            <span>Mẹo: Bôi đen chữ rồi bấm <strong>🔗 Link nội bộ</strong> để gắn link cực nhanh &bull; Nhấn <strong>Ctrl + S</strong> để lưu tức thì &bull; Kéo thả ảnh thẳng vào bài để tự nén WebP.</span>
+                                <span class="mayhen_admin_blog_quick_divider"></span>
+
+                                <button type="button" class="mayhen_admin_blog_quick_btn" data-quick-insert="callout-note" title="Chèn hộp tóm tắt nhanh xanh dương (.callout-note)">
+                                    📌 Tóm tắt
+                                </button>
+                                <button type="button" class="mayhen_admin_blog_quick_btn" data-quick-insert="callout-tip" title="Chèn hộp mẹo hay / CTA xanh lá (.callout-tip)">
+                                    💡 Mẹo hay
+                                </button>
+                                <button type="button" class="mayhen_admin_blog_quick_btn" data-quick-insert="callout-warning" title="Chèn hộp cảnh báo / sai lầm cần tránh (.callout-warning)">
+                                    ⚠️ Lưu ý
+                                </button>
+                                <button type="button" class="mayhen_admin_blog_quick_btn" data-quick-insert="table" title="Chèn khung bảng so sánh chuẩn SEO">
+                                    📊 Bảng
+                                </button>
+                                <button type="button" class="mayhen_admin_blog_quick_btn" data-quick-insert="blockquote" title="Chèn mẫu câu / trích dẫn dùng ngay">
+                                    💬 Trích dẫn
+                                </button>
+                                <button type="button" class="mayhen_admin_blog_quick_btn" data-quick-insert="faq" title="Chèn khối câu hỏi thường gặp FAQ chuẩn GEO">
+                                    ❓ Khối FAQ
+                                </button>
+
+                                <span class="mayhen_admin_blog_quick_divider"></span>
+
+                                <div class="mayhen_admin_blog_link_wrap">
+                                    <button type="button" id="mayhenBlogQuickLinkToggleBtn" class="mayhen_admin_blog_quick_btn mayhen_admin_blog_quick_btn--accent">
+                                        🔗 Link nội bộ ▾
+                                    </button>
+                                    <div class="mayhen_admin_blog_link_popover mayhen_admin_blog_hidden" id="mayhenBlogQuickLinkPopover">
+                                        <input
+                                            type="search"
+                                            id="mayhenBlogQuickLinkSearch"
+                                            data-ignore-unsaved="true"
+                                            class="mayhen_admin_blog_link_search"
+                                            placeholder="Tìm trang đích, công cụ, hướng dẫn..."
+                                        >
+                                        <div class="mayhen_admin_blog_link_list" id="mayhenBlogQuickLinkList">
+                                            @foreach ($quickLinksCatalog as $groupLabel => $items)
+                                                <div class="mayhen_admin_blog_link_group">{{ $groupLabel }}</div>
+                                                @foreach ($items as $linkItem)
+                                                    <button
+                                                        type="button"
+                                                        class="mayhen_admin_blog_link_item"
+                                                        data-internal-url="{{ $linkItem['url'] }}"
+                                                        data-internal-label="{{ $linkItem['label'] }}"
+                                                    >
+                                                        <strong>{{ $linkItem['label'] }}</strong>
+                                                        <small>{{ $linkItem['url'] }}</small>
+                                                    </button>
+                                                @endforeach
+                                            @endforeach
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <button type="button" id="mayhenBlogPasteHtmlBtn" class="mayhen_admin_blog_quick_btn" title="Dán nguyên đoạn mã HTML có sẵn vào TinyMCE">
+                                    &lt;/&gt; Dán HTML
+                                </button>
+                                <button type="button" id="mayhenBlogCleanHtmlBtn" class="mayhen_admin_blog_quick_btn" title="Dọn thẻ rỗng, style thừa và chuẩn hóa đường dẫn ảnh">
+                                    🧹 Dọn mã
+                                </button>
+                            </div>
+
+                            <div class="mayhen_admin_blog_editor_shell">
+                                <textarea
+                                    id="mayhenBlogContent"
+                                    name="content"
+                                    rows="24"
+                                    required
+                                    placeholder="Nhập hoặc dán nội dung bài viết tại đây..."
+                                    class="mayhen_admin_blog_textarea"
+                                >{{ old('content', $isEdit ? $post->content : '') }}</textarea>
+                            </div>
+
+                            <div class="mayhen_admin_blog_editor_meta_bar">
+                                <span>Mẹo: Đưa chuột vào khung này để ghim dính các nút trên đầu và chỉ cuộn nội dung bài viết &bull; Nhấn <strong>Ctrl + S</strong> để lưu tức thì.</span>
+                            </div>
                         </div>
                     </div>
                 </section>
 
                 {{-- Card 2: Tối ưu SEO & Google SERP Preview --}}
-                <section class="mayhen_admin_blog_card">
+                <section class="mayhen_admin_blog_card" id="mayhenBlogSeoSection">
                     <div class="mayhen_admin_blog_card_head">
                         <h2 class="mayhen_admin_blog_card_title">Tối Ưu SEO &amp; Xem Trước Kết Quả Google</h2>
                         <div class="mayhen_admin_blog_card_head_actions">
@@ -404,7 +418,7 @@
 
                     <div class="mayhen_admin_blog_field">
                         <label class="mayhen_admin_blog_label">Trạng Thái Bài Viết</label>
-                        <select id="mayhenBlogStatusSelect" name="status" class="mayhen_admin_blog_select mayhen_admin_blog_hidden">
+                        <select id="mayhenBlogStatusSelect" name="status" data-no-slimselect="true" class="mayhen_admin_blog_select mayhen_admin_blog_hidden">
                             <option value="published" {{ $currentStatus === 'published' ? 'selected' : '' }}>Xuất bản ngay</option>
                             <option value="draft" {{ $currentStatus === 'draft' ? 'selected' : '' }}>Bản nháp</option>
                             <option value="scheduled" {{ $currentStatus === 'scheduled' ? 'selected' : '' }}>Hẹn giờ đăng</option>
@@ -459,7 +473,7 @@
                         <h2 class="mayhen_admin_blog_card_title">Ảnh Đại Diện (Cover 1200×630)</h2>
                     </div>
 
-                    <input type="hidden" name="remove_cover_image" id="mayhenBlogRemoveCoverHidden" value="0">
+                    <input type="hidden" name="remove_cover_image" id="mayhenBlogRemoveCoverHidden" data-track-unsaved="true" value="0">
                     <input type="file" name="cover_image" id="mayhenBlogCoverFileInput" accept="image/jpeg,image/png,image/webp" class="mayhen_admin_blog_hidden">
 
                     <div id="mayhenBlogCoverPreviewWrap" class="mayhen_admin_blog_cover_preview {{ empty($currentCover) ? 'mayhen_admin_blog_hidden' : '' }}">

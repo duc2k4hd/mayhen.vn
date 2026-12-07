@@ -10,6 +10,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initCopyHelpers();
     initCommandPalette();
     initSearchableSelects();
+    initUnsavedChangesGuard();
 });
 
 /**
@@ -321,7 +322,15 @@ function initCommandPalette() {
             e.preventDefault();
             const selected = visibleItems[currentIndex] || visibleItems[0];
             if (selected) {
-                window.location.href = selected.href;
+                if (window.mayhenAdminUnsaved && window.mayhenAdminUnsaved.isDirty()) {
+                    closePalette();
+                    window.mayhenAdminUnsaved.confirmLeave(
+                        () => { window.location.href = selected.href; },
+                        selected.textContent.trim()
+                    );
+                } else {
+                    window.location.href = selected.href;
+                }
             }
         }
     });
@@ -399,202 +408,483 @@ export function removeVietnameseAccents(str) {
 window.removeVietnameseAccents = removeVietnameseAccents;
 
 /**
- * 6. Khởi Tạo Tích Hợp Tìm Kiếm Nhanh Cho Toàn Bộ Thẻ Select (Searchable Selects)
- * Native Vanilla ES Modules - Zero External Libs
+ * 6. Tích Hợp SlimSelect Toàn Cục Cho Mọi Thẻ <select> Trong /admin
+ * Hỗ trợ tìm kiếm tiếng Việt không dấu mượt mà + MutationObserver cho DOM động.
  */
+const adminSlimInstances = new WeakMap();
+
+function shouldSkipSlimSelect(select) {
+    if (!select || select.tagName !== 'SELECT') return true;
+    if (select.dataset.slimInitialized === '1' || adminSlimInstances.has(select)) return true;
+    if (select.hasAttribute('data-no-slimselect') || select.hasAttribute('data-no-search')) return true;
+    if (select.hidden || select.classList.contains('mayhen_admin_blog_hidden') || select.classList.contains('mayhen_admin_news_hidden')) return true;
+    if (select.closest('.tox, .tox-tinymce, .tox-tinymce-aux, .ss-main, .ss-content')) return true;
+    const inlineDisplay = select.style && select.style.display;
+    if (inlineDisplay === 'none') return true;
+    return false;
+}
+
+function mountSlimSelectOnElement(select) {
+    if (typeof window.SlimSelect === 'undefined' || shouldSkipSlimSelect(select)) {
+        return null;
+    }
+
+    // Xác định select dạng inline (trong thanh bộ lọc / toolbar flex) hay full-width
+    const isInlineToolbar = Boolean(select.closest('.mayhen_admin_filter_bar, .mayhen_admin_blog_media_toolbar, .mayhen_admin_toolbar_filters, .mayhen_admin_inline_actions'));
+    const mainCssClass = isInlineToolbar ? 'mayhen_admin_ss_main mayhen_admin_ss_inline' : 'mayhen_admin_ss_main';
+
+    try {
+        const instance = new window.SlimSelect({
+            select,
+            settings: {
+                showSearch: true,
+                focusSearch: true,
+                searchPlaceholder: 'Tìm kiếm nhanh...',
+                searchText: 'Không tìm thấy kết quả phù hợp',
+                searchHighlight: true,
+                closeOnSelect: !select.multiple,
+                allowDeselect: select.multiple || Boolean(select.querySelector('option[value=""]')),
+                openPosition: 'auto',
+                hideSelected: false,
+            },
+            cssClasses: {
+                main: mainCssClass,
+                content: 'mayhen_admin_ss_content',
+            },
+            events: {
+                searchFilter: (option, search) => {
+                    const needle = removeVietnameseAccents(String(search || '').trim().toLowerCase());
+                    if (!needle) return true;
+                    const hay = removeVietnameseAccents(String(option.text || '').toLowerCase());
+                    return hay.includes(needle);
+                },
+            },
+        });
+
+        select.dataset.slimInitialized = '1';
+        adminSlimInstances.set(select, instance);
+        return instance;
+    } catch (err) {
+        console.warn('SlimSelect init skipped:', err);
+        return null;
+    }
+}
+
+export function refreshAdminSlimSelect(select) {
+    if (!select || select.tagName !== 'SELECT') return;
+    const instance = adminSlimInstances.get(select);
+    if (!instance) {
+        mountSlimSelectOnElement(select);
+        return;
+    }
+    try {
+        const data = [];
+        Array.from(select.children).forEach((child) => {
+            if (child.tagName === 'OPTGROUP') {
+                data.push({
+                    label: child.label || '',
+                    options: Array.from(child.options).map((opt) => ({
+                        text: opt.text,
+                        value: opt.value,
+                        selected: opt.selected,
+                        disabled: opt.disabled,
+                    })),
+                });
+            } else if (child.tagName === 'OPTION') {
+                data.push({
+                    text: child.text,
+                    value: child.value,
+                    selected: child.selected,
+                    disabled: child.disabled,
+                });
+            }
+        });
+        instance.setData(data);
+    } catch {
+        // Fallback giữ nguyên instance hiện có
+    }
+}
+window.refreshAdminSlimSelect = refreshAdminSlimSelect;
+
+let slimObserverStarted = false;
+
 export function initSearchableSelects(root = document) {
-    const selects = root.querySelectorAll('select.mayhen_admin_form_select:not([data-no-search]), select.mayhen_admin_select:not([data-no-search]), select[data-searchable="true"]');
+    if (typeof window.SlimSelect === 'undefined') {
+        return;
+    }
 
-    selects.forEach(select => {
-        // Tránh khởi tạo trùng lặp nếu select đã được bọc
-        if (select.closest('.mayhen_admin_select_wrapper')) return;
-
-        const wrapper = document.createElement('div');
-        wrapper.className = 'mayhen_admin_select_wrapper';
-        if (select.id) wrapper.setAttribute('data-select-id', select.id);
-
-        // Kế thừa độ rộng tối đa và chiều rộng nếu có từ thẻ select gốc
-        if (select.style.maxWidth) wrapper.style.maxWidth = select.style.maxWidth;
-        if (select.style.width && select.style.width !== '100%') wrapper.style.width = select.style.width;
-
-        select.parentNode.insertBefore(wrapper, select);
-        wrapper.appendChild(select);
-        select.classList.add('mayhen_admin_native_select');
-
-        // Trigger Button
-        const trigger = document.createElement('div');
-        trigger.className = 'mayhen_admin_select_trigger';
-        trigger.setAttribute('tabindex', '0');
-        trigger.setAttribute('role', 'combobox');
-        trigger.setAttribute('aria-expanded', 'false');
-
-        const label = document.createElement('span');
-        label.className = 'mayhen_admin_select_trigger_label';
-
-        const arrow = document.createElement('div');
-        arrow.className = 'mayhen_admin_select_trigger_arrow';
-        arrow.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>`;
-
-        trigger.appendChild(label);
-        trigger.appendChild(arrow);
-        wrapper.appendChild(trigger);
-
-        // Dropdown Menu
-        const dropdown = document.createElement('div');
-        dropdown.className = 'mayhen_admin_select_dropdown';
-
-        // Search Box
-        const searchBox = document.createElement('div');
-        searchBox.className = 'mayhen_admin_select_search_box';
-        searchBox.innerHTML = `
-            <svg class="mayhen_admin_select_search_icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-            <input type="text" class="mayhen_admin_select_search_input" placeholder="🔍 Tìm kiếm nhanh..." autocomplete="off">
-        `;
-        dropdown.appendChild(searchBox);
-
-        const searchInput = searchBox.querySelector('input');
-
-        // Options List
-        const optionsList = document.createElement('ul');
-        optionsList.className = 'mayhen_admin_select_options';
-        dropdown.appendChild(optionsList);
-
-        const emptyMsg = document.createElement('div');
-        emptyMsg.className = 'mayhen_admin_select_empty';
-        emptyMsg.textContent = 'Không tìm thấy kết quả phù hợp';
-        emptyMsg.style.display = 'none';
-        dropdown.appendChild(emptyMsg);
-
-        wrapper.appendChild(dropdown);
-
-        // Render options from native select
-        function renderOptions() {
-            optionsList.innerHTML = '';
-            const selectedOpt = select.options[select.selectedIndex];
-            label.textContent = selectedOpt ? selectedOpt.text : 'Chọn một mục...';
-
-            Array.from(select.options).forEach((opt, idx) => {
-                const li = document.createElement('li');
-                li.className = 'mayhen_admin_select_option' + (opt.selected ? ' is-selected' : '');
-                li.textContent = opt.text;
-                li.setAttribute('data-value', opt.value);
-                li.setAttribute('data-index', idx);
-
-                if (opt.disabled) {
-                    li.classList.add('is-disabled');
-                    li.style.opacity = '0.5';
-                    li.style.pointerEvents = 'none';
-                    li.style.cursor = 'not-allowed';
-                }
-
-                li.addEventListener('click', (e) => {
-                    if (opt.disabled) return;
-                    e.stopPropagation();
-                    select.selectedIndex = idx;
-                    select.value = opt.value;
-                    label.textContent = opt.text;
-
-                    // Trigger native change and input events
-                    select.dispatchEvent(new Event('change', { bubbles: true }));
-                    select.dispatchEvent(new Event('input', { bubbles: true }));
-
-                    closeDropdown();
-                    trigger.focus();
-                });
-
-                optionsList.appendChild(li);
-            });
-        }
-
-        function filterOptions(query) {
-            const normalized = removeVietnameseAccents(query.trim().toLowerCase());
-            let visibleCount = 0;
-            const items = optionsList.querySelectorAll('.mayhen_admin_select_option');
-
-            items.forEach(item => {
-                const text = removeVietnameseAccents(item.textContent.toLowerCase());
-                if (!query || text.includes(normalized)) {
-                    item.style.display = 'flex';
-                    visibleCount++;
-                } else {
-                    item.style.display = 'none';
-                }
-            });
-
-            emptyMsg.style.display = visibleCount === 0 ? 'block' : 'none';
-        }
-
-        function openDropdown() {
-            // Close other open selects
-            document.querySelectorAll('.mayhen_admin_select_wrapper.is-open').forEach(w => {
-                if (w !== wrapper) w.classList.remove('is-open');
-            });
-
-            wrapper.classList.add('is-open');
-            trigger.setAttribute('aria-expanded', 'true');
-            searchInput.value = '';
-            filterOptions('');
-            setTimeout(() => searchInput.focus(), 50);
-        }
-
-        function closeDropdown() {
-            wrapper.classList.remove('is-open');
-            trigger.setAttribute('aria-expanded', 'false');
-        }
-
-        trigger.addEventListener('click', (e) => {
-            e.stopPropagation();
-            if (wrapper.classList.contains('is-open')) {
-                closeDropdown();
-            } else {
-                openDropdown();
-            }
-        });
-
-        trigger.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
-                e.preventDefault();
-                openDropdown();
-            }
-        });
-
-        searchInput.addEventListener('input', (e) => {
-            filterOptions(e.target.value);
-        });
-
-        searchInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') {
-                closeDropdown();
-                trigger.focus();
-            } else if (e.key === 'Enter') {
-                e.preventDefault();
-                const firstVisible = optionsList.querySelector('.mayhen_admin_select_option:not([style*="display: none"])');
-                if (firstVisible) {
-                    firstVisible.click();
-                }
-            }
-        });
-
-        // Click outside closes dropdown
-        document.addEventListener('click', (e) => {
-            if (!wrapper.contains(e.target)) {
-                closeDropdown();
-            }
-        });
-
-        // Sync if select value changes programmatically
-        select.addEventListener('change', () => {
-            const selectedOpt = select.options[select.selectedIndex];
-            if (selectedOpt) {
-                label.textContent = selectedOpt.text;
-                optionsList.querySelectorAll('.mayhen_admin_select_option').forEach(li => {
-                    li.classList.toggle('is-selected', li.getAttribute('data-value') === select.value);
-                });
-            }
-        });
-
-        renderOptions();
+    const scope = root && typeof root.querySelectorAll === 'function' ? root : document;
+    scope.querySelectorAll('select').forEach((select) => {
+        mountSlimSelectOnElement(select);
     });
+
+    if (!slimObserverStarted && document.body) {
+        slimObserverStarted = true;
+        let pendingTimer = null;
+        const observer = new MutationObserver((mutations) => {
+            let hasNewSelect = false;
+            for (const m of mutations) {
+                for (const node of m.addedNodes) {
+                    if (node.nodeType !== 1) continue;
+                    if (node.tagName === 'SELECT' || (node.querySelector && node.querySelector('select'))) {
+                        hasNewSelect = true;
+                        break;
+                    }
+                }
+                if (hasNewSelect) break;
+            }
+            if (!hasNewSelect) return;
+            clearTimeout(pendingTimer);
+            pendingTimer = setTimeout(() => {
+                document.querySelectorAll('select').forEach((sel) => mountSlimSelectOnElement(sel));
+            }, 90);
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+    }
 }
 window.initSearchableSelects = initSearchableSelects;
+
+/**
+ * 7. Hệ Thống Cảnh Báo Chưa Lưu Toàn Cục Trong /admin (Custom Styled Popup + BeforeUnload)
+ * Tự động theo dõi tất cả input, textarea, select (kể cả SlimSelect) và TinyMCE trên các form ghi dữ liệu.
+ */
+function initUnsavedChangesGuard() {
+    const modal = document.getElementById('mayhen_admin_unsaved_modal');
+    const stayBtn = document.getElementById('mayhen_admin_unsaved_stay_btn');
+    const saveBtn = document.getElementById('mayhen_admin_unsaved_save_btn');
+    const leaveBtn = document.getElementById('mayhen_admin_unsaved_leave_btn');
+    const targetBox = document.getElementById('mayhen_admin_unsaved_target_box');
+    const targetText = document.getElementById('mayhen_admin_unsaved_target_text');
+    const badgeBtn = document.getElementById('mayhen_admin_unsaved_badge');
+
+    const trackedForms = new Map(); // form => { baseline: string, manualDirty: boolean }
+    let isSubmitting = false;
+    let bypassOnceFlag = false;
+    let pendingLeaveAction = null;
+    let lastDirtyForm = null;
+
+    const isTrackableForm = (form) => {
+        if (!form || form.tagName !== 'FORM') return false;
+        if (form.hasAttribute('data-ignore-unsaved')) return false;
+        const method = (form.getAttribute('method') || 'GET').toUpperCase();
+        if (method === 'GET') return false;
+        const action = (form.getAttribute('action') || '').toLowerCase();
+        if (action.includes('logout') || action.includes('dang-xuat') || action.includes('delete') || action.includes('destroy')) {
+            return false;
+        }
+        const methodOverride = (form.querySelector('input[name="_method"]')?.value || '').toUpperCase();
+        if (methodOverride === 'DELETE') return false;
+
+        // Phải có ít nhất 1 ô nhập liệu thực sự (input text/email/number/date/checkbox/radio/file, textarea, select)
+        const editableControls = form.querySelectorAll(
+            'input:not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]), textarea, select, input[type="hidden"][data-track-unsaved="true"]'
+        );
+        return editableControls.length > 0;
+    };
+
+    const serializeFormState = (form) => {
+        const parts = [];
+        const fields = form.querySelectorAll(
+            'input:not([type="submit"]):not([type="button"]):not([type="reset"]), textarea, select'
+        );
+
+        fields.forEach((el, idx) => {
+            if (el.disabled || el.hasAttribute('data-ignore-unsaved')) return;
+            if (el.closest('.ss-search, .mayhen_admin_blog_modal, .mayhen_admin_cmd_overlay')) return;
+            if (el.type === 'hidden' && el.getAttribute('data-track-unsaved') !== 'true') return;
+            if (el.name === '_token' || el.name === '_method' || el.name === 'save_action') return;
+
+            const key = el.name || el.id || `field_${idx}`;
+            if (el.type === 'checkbox' || el.type === 'radio') {
+                parts.push(`${key}=${el.checked ? '1' : '0'}`);
+            } else if (el.type === 'file') {
+                parts.push(`${key}=${el.files ? el.files.length : 0}`);
+            } else if (el.tagName === 'SELECT' && el.multiple) {
+                const vals = Array.from(el.selectedOptions).map((o) => o.value).join(',');
+                parts.push(`${key}=${vals}`);
+            } else if (el.tagName === 'TEXTAREA' && el.id && typeof window.tinymce !== 'undefined' && window.tinymce.get(el.id)) {
+                const ed = window.tinymce.get(el.id);
+                parts.push(`${key}=${ed.getContent()}`);
+            } else {
+                parts.push(`${key}=${el.value}`);
+            }
+        });
+
+        return parts.join('\u001F');
+    };
+
+    const registerForm = (form) => {
+        if (!isTrackableForm(form) || trackedForms.has(form)) return;
+        trackedForms.set(form, {
+            baseline: serializeFormState(form),
+            manualDirty: false,
+        });
+    };
+
+    const computeDirtyForm = () => {
+        if (isSubmitting || bypassOnceFlag) return null;
+        for (const [form, state] of trackedForms.entries()) {
+            if (!document.body.contains(form)) continue;
+            if (state.manualDirty) {
+                return form;
+            }
+            if (serializeFormState(form) !== state.baseline) {
+                return form;
+            }
+        }
+        return null;
+    };
+
+    const syncDirtyBadge = () => {
+        lastDirtyForm = computeDirtyForm();
+        const dirty = lastDirtyForm !== null;
+        if (badgeBtn) {
+            badgeBtn.hidden = !dirty;
+        }
+        return dirty;
+    };
+
+    const refreshSnapshot = (targetForm = null) => {
+        if (targetForm && trackedForms.has(targetForm)) {
+            trackedForms.set(targetForm, {
+                baseline: serializeFormState(targetForm),
+                manualDirty: false,
+            });
+        } else {
+            trackedForms.forEach((_state, form) => {
+                trackedForms.set(form, {
+                    baseline: serializeFormState(form),
+                    manualDirty: false,
+                });
+            });
+        }
+        syncDirtyBadge();
+    };
+
+    const markDirty = (targetForm = null) => {
+        if (isSubmitting) return;
+        const form = targetForm || Array.from(trackedForms.keys())[0];
+        if (form) {
+            if (!trackedForms.has(form)) {
+                registerForm(form);
+            }
+            const entry = trackedForms.get(form);
+            if (entry) {
+                entry.manualDirty = true;
+            }
+        }
+        syncDirtyBadge();
+    };
+
+    const closeModal = () => {
+        if (modal) modal.hidden = true;
+        pendingLeaveAction = null;
+    };
+
+    const openUnsavedModal = (onConfirmLeave, targetLabel = '') => {
+        pendingLeaveAction = onConfirmLeave;
+        const activeForm = computeDirtyForm();
+        if (saveBtn) {
+            saveBtn.hidden = !activeForm;
+        }
+        if (targetBox && targetText) {
+            if (targetLabel) {
+                targetText.textContent = targetLabel;
+                targetBox.hidden = false;
+            } else {
+                targetBox.hidden = true;
+            }
+        }
+        if (modal) {
+            modal.hidden = false;
+            stayBtn?.focus();
+        }
+    };
+
+    // Đăng ký tất cả form chỉnh sửa hiện có trên trang
+    document.querySelectorAll('form').forEach((form) => registerForm(form));
+
+    // Chụp lại baseline sau 1 nhịp để các trình soạn thảo WYSIWYG (TinyMCE) chuẩn hóa HTML xong
+    const attachTinyMceListeners = () => {
+        if (typeof window.tinymce === 'undefined') return;
+        (window.tinymce.editors || []).forEach((ed) => {
+            if (ed._mayhenUnsavedBound) return;
+            ed._mayhenUnsavedBound = true;
+            const form = ed.getElement()?.closest('form');
+            if (!form || !trackedForms.has(form)) return;
+            ed.on('init', () => {
+                setTimeout(() => refreshSnapshot(form), 150);
+            });
+            ed.on('input change keyup undo redo SetContent', () => {
+                syncDirtyBadge();
+            });
+        });
+    };
+
+    setTimeout(() => {
+        attachTinyMceListeners();
+        refreshSnapshot();
+    }, 350);
+
+    setTimeout(() => {
+        attachTinyMceListeners();
+        if (!syncDirtyBadge()) {
+            refreshSnapshot();
+        }
+    }, 1200);
+
+    // Lắng nghe mọi thay đổi trên input / textarea / select (kể cả SlimSelect)
+    const onControlMutate = (e) => {
+        const el = e.target;
+        if (!el || el.closest('.ss-search, .mayhen_admin_blog_modal, .mayhen_admin_cmd_overlay')) return;
+        const form = el.closest('form');
+        if (!form) return;
+        if (!trackedForms.has(form)) {
+            registerForm(form);
+        }
+        if (trackedForms.has(form)) {
+            syncDirtyBadge();
+        }
+    };
+
+    document.addEventListener('input', onControlMutate, true);
+    document.addEventListener('change', onControlMutate, true);
+
+    // Khi bấm nút lưu/submit form thì bỏ cảnh báo
+    document.addEventListener('submit', (e) => {
+        const form = e.target;
+        if (trackedForms.has(form)) {
+            isSubmitting = true;
+            if (badgeBtn) badgeBtn.hidden = true;
+        }
+    }, true);
+
+    // Chặn click điều hướng sang link khác khi đang có thay đổi chưa lưu
+    document.addEventListener('click', (e) => {
+        const link = e.target.closest('a[href]');
+        if (!link) return;
+        if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        if (link.hasAttribute('download') || link.hasAttribute('data-bypass-unsaved')) return;
+
+        const targetAttr = (link.getAttribute('target') || '').toLowerCase();
+        if (targetAttr === '_blank') return;
+
+        const rawHref = (link.getAttribute('href') || '').trim();
+        if (!rawHref || rawHref.startsWith('#') || rawHref.startsWith('javascript:') || rawHref.startsWith('mailto:') || rawHref.startsWith('tel:')) {
+            return;
+        }
+
+        if (!syncDirtyBadge()) return;
+
+        e.preventDefault();
+        e.stopPropagation();
+        const label = (link.textContent || '').replace(/\s+/g, ' ').trim() || rawHref;
+        openUnsavedModal(() => {
+            bypassOnceFlag = true;
+            window.location.href = link.href;
+        }, `Chuyển tới: ${label}`);
+    }, true);
+
+    // Chặn phím tắt F5 / Ctrl+R / Cmd+R để hiện popup tự CSS đẹp thay vì reload mất dữ liệu
+    document.addEventListener('keydown', (e) => {
+        if (modal && !modal.hidden && e.key === 'Escape') {
+            e.preventDefault();
+            closeModal();
+            return;
+        }
+
+        const isReloadKey = e.key === 'F5' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'r');
+        if (!isReloadKey) return;
+        if (!syncDirtyBadge()) return;
+
+        e.preventDefault();
+        openUnsavedModal(() => {
+            bypassOnceFlag = true;
+            window.location.reload();
+        }, 'Tải lại trang hiện tại (Reload)');
+    }, true);
+
+    // Lớp bảo vệ chuẩn trình duyệt khi bấm nút Reload trên thanh địa chỉ hoặc đóng tab
+    window.addEventListener('beforeunload', (e) => {
+        if (isSubmitting || bypassOnceFlag) return;
+        if (!syncDirtyBadge()) return;
+        e.preventDefault();
+        e.returnValue = '';
+    });
+
+    // Nút điều khiển trên Popup Modal
+    modal?.querySelectorAll('[data-unsaved-stay]').forEach((el) => {
+        el.addEventListener('click', closeModal);
+    });
+
+    saveBtn?.addEventListener('click', () => {
+        const activeForm = lastDirtyForm || computeDirtyForm();
+        closeModal();
+        if (!activeForm) return;
+        if (typeof window.tinymce !== 'undefined') {
+            window.tinymce.triggerSave();
+        }
+        isSubmitting = true;
+        if (typeof activeForm.requestSubmit === 'function') {
+            activeForm.requestSubmit();
+        } else {
+            activeForm.submit();
+        }
+    });
+
+    leaveBtn?.addEventListener('click', () => {
+        const action = pendingLeaveAction;
+        closeModal();
+        bypassOnceFlag = true;
+        if (typeof action === 'function') {
+            action();
+        }
+    });
+
+    badgeBtn?.addEventListener('click', () => {
+        const activeForm = lastDirtyForm || computeDirtyForm();
+        if (activeForm) {
+            const submitEl = activeForm.querySelector('button[type="submit"], input[type="submit"]');
+            if (submitEl) {
+                submitEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+            showToast('Bạn có thay đổi chưa lưu. Nhấn Ctrl + S hoặc bấm nút Lưu để ghi lại.');
+        }
+    });
+
+    window.mayhenAdminUnsaved = {
+        markDirty,
+        refreshSnapshot,
+        isDirty: () => syncDirtyBadge(),
+        confirmLeave: (callback, label = '') => {
+            if (!syncDirtyBadge()) {
+                callback();
+                return;
+            }
+            openUnsavedModal(() => {
+                bypassOnceFlag = true;
+                callback();
+            }, label);
+        },
+        bypassOnce: () => {
+            bypassOnceFlag = true;
+        },
+        registerTinyEditor: (editor) => {
+            if (!editor || editor._mayhenUnsavedBound) return;
+            editor._mayhenUnsavedBound = true;
+            const form = editor.getElement()?.closest('form');
+            if (!form) return;
+            if (!trackedForms.has(form)) {
+                registerForm(form);
+            }
+            editor.on('init', () => {
+                setTimeout(() => refreshSnapshot(form), 150);
+            });
+            editor.on('input change keyup undo redo SetContent', () => {
+                syncDirtyBadge();
+            });
+        },
+    };
+}
+
 

@@ -344,9 +344,12 @@ const initBlogEditorStudio = () => {
     // =========================================================================
     // Status pill sync
     const statusPillsWrap = document.getElementById('mayhenBlogStatusPills');
-    const syncStatusPills = (val) => {
+    const syncStatusPills = (val, emitChange = true) => {
         if (statusSelect) {
             statusSelect.value = val;
+            if (emitChange) {
+                statusSelect.dispatchEvent(new Event('change', { bubbles: true }));
+            }
         }
         statusPillsWrap?.querySelectorAll('.mayhen_admin_blog_status_pill').forEach((btn) => {
             btn.classList.toggle('is-active', btn.dataset.status === val);
@@ -436,6 +439,7 @@ const initBlogEditorStudio = () => {
         }
         if (summaryInput) {
             summaryInput.value = text.length > 260 ? `${text.slice(0, 257).trim()}...` : text;
+            summaryInput.dispatchEvent(new Event('input', { bubbles: true }));
             updateSeoAndStats();
             showToast('Đã trích đoạn mở đầu làm Tóm tắt (Sapo).', 'success');
         }
@@ -451,15 +455,18 @@ const initBlogEditorStudio = () => {
         if (slugInput && !slugInput.value.trim()) {
             slugInput.value = slugifyVi(cleanTitle);
             slugTouched = true;
+            slugInput.dispatchEvent(new Event('input', { bubbles: true }));
         }
         if (metaTitleInput) {
             metaTitleInput.value = cleanTitle.length > 58 ? cleanTitle.slice(0, 58).trim() : cleanTitle;
+            metaTitleInput.dispatchEvent(new Event('input', { bubbles: true }));
         }
         if (metaDescInput) {
             const srcDesc = (summaryInput?.value || '').trim()
                 || getEditorHtml().replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
             if (srcDesc) {
                 metaDescInput.value = srcDesc.length > 158 ? `${srcDesc.slice(0, 155).trim()}...` : srcDesc;
+                metaDescInput.dispatchEvent(new Event('input', { bubbles: true }));
             }
         }
         updateSeoAndStats();
@@ -474,6 +481,7 @@ const initBlogEditorStudio = () => {
         const now = new Date();
         const pad = (n) => String(n).padStart(2, '0');
         publishedAtInput.value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+        publishedAtInput.dispatchEvent(new Event('change', { bubbles: true }));
         showToast('Đã đặt thời gian xuất bản về thời điểm hiện tại.', 'success');
     });
 
@@ -482,6 +490,7 @@ const initBlogEditorStudio = () => {
         btn.addEventListener('click', () => {
             if (authorInput) {
                 authorInput.value = btn.dataset.setAuthor || '';
+                authorInput.dispatchEvent(new Event('input', { bubbles: true }));
             }
         });
     });
@@ -496,6 +505,7 @@ const initBlogEditorStudio = () => {
             if (!existing.some((t) => t.toLowerCase() === tag.toLowerCase())) {
                 existing.push(tag);
                 tagsInput.value = existing.join(', ');
+                tagsInput.dispatchEvent(new Event('input', { bubbles: true }));
             }
         });
     });
@@ -661,9 +671,11 @@ const initBlogEditorStudio = () => {
             coverPreviewWrap.classList.remove('mayhen_admin_blog_hidden');
             if (removeCoverHidden) {
                 removeCoverHidden.value = '0';
+                removeCoverHidden.dispatchEvent(new Event('change', { bubbles: true }));
             }
             if (updateUrlField && coverUrlInput) {
                 coverUrlInput.value = src;
+                coverUrlInput.dispatchEvent(new Event('input', { bubbles: true }));
             }
         } else {
             coverPreviewImg.removeAttribute('src');
@@ -725,9 +737,11 @@ const initBlogEditorStudio = () => {
         }
         if (coverUrlInput) {
             coverUrlInput.value = '';
+            coverUrlInput.dispatchEvent(new Event('input', { bubbles: true }));
         }
         if (removeCoverHidden) {
             removeCoverHidden.value = '1';
+            removeCoverHidden.dispatchEvent(new Event('change', { bubbles: true }));
         }
         applyCoverPreview('', false);
     });
@@ -944,6 +958,9 @@ const initBlogEditorStudio = () => {
                         opt.textContent = labels[opt.value];
                     }
                 });
+                if (typeof window.refreshAdminSlimSelect === 'function') {
+                    window.refreshAdminSlimSelect(mediaFolderSelect);
+                }
             }
 
             if (autoSelectUrls.length > 0) {
@@ -1361,6 +1378,146 @@ const initBlogEditorStudio = () => {
     });
 
     // =========================================================================
+    // SMART STICKY DOCK + INNER-ONLY WHEEL SCROLL FOR EDITOR FIELD
+    // =========================================================================
+    const editorStage = document.getElementById('mayhenBlogEditorStage');
+    const editorField = document.getElementById('mayhenBlogEditorField');
+    const dockToggleBtn = document.getElementById('mayhenBlogDockToggleBtn');
+    const jumpTopBtn = document.getElementById('mayhenBlogJumpTopBtn');
+    const jumpSeoBtn = document.getElementById('mayhenBlogJumpSeoBtn');
+
+    let autoDockEnabled = true;
+    let isPointerInsideEditor = false;
+    let isEditorFocused = false;
+    let dockReleaseTimer = null;
+    let didAutoAlignOnEnter = false;
+
+    const normalizeWheelDeltaY = (e) => {
+        if (e.deltaMode === 1) return e.deltaY * 32;
+        if (e.deltaMode === 2) return e.deltaY * 420;
+        return e.deltaY;
+    };
+
+    const hasOpenEditorPopover = () => {
+        if (linkPopover && !linkPopover.classList.contains('mayhen_admin_blog_hidden')) return true;
+        const toxAux = document.querySelector('.tox-tinymce-aux');
+        return Boolean(toxAux && toxAux.children.length > 0);
+    };
+
+    const alignEditorStageToTop = () => {
+        if (!editorStage) return;
+        const rect = editorStage.getBoundingClientRect();
+        const desiredTop = 72;
+        if (rect.top > desiredTop + 14 || rect.top < desiredTop - 8) {
+            const targetY = Math.max(0, window.scrollY + rect.top - desiredTop);
+            window.scrollTo({ top: targetY, behavior: 'smooth' });
+        }
+    };
+
+    const engageEditorDock = (shouldAlign = false) => {
+        if (!autoDockEnabled || !editorField || window.innerWidth <= 820) return;
+        clearTimeout(dockReleaseTimer);
+        const wasDocked = editorField.classList.contains('is-docked');
+        editorField.classList.add('is-docked');
+        if (shouldAlign && (!wasDocked || !didAutoAlignOnEnter)) {
+            didAutoAlignOnEnter = true;
+            alignEditorStageToTop();
+        }
+    };
+
+    const scheduleReleaseEditorDock = (force = false) => {
+        clearTimeout(dockReleaseTimer);
+        if (!editorField) return;
+        if (force) {
+            editorField.classList.remove('is-docked');
+            didAutoAlignOnEnter = false;
+            return;
+        }
+        dockReleaseTimer = setTimeout(() => {
+            if (!isPointerInsideEditor && !isEditorFocused && !hasOpenEditorPopover()) {
+                editorField.classList.remove('is-docked');
+                didAutoAlignOnEnter = false;
+            }
+        }, 220);
+    };
+
+    const handleIsolatedEditorWheel = (e) => {
+        if (!autoDockEnabled || !editorField || window.innerWidth <= 820) return;
+        if (e.ctrlKey || e.metaKey) return;
+
+        // Cho phép cuộn tự do bên trong popover link nội bộ nếu chuột đang ở đó
+        if (linkPopover && !linkPopover.classList.contains('mayhen_admin_blog_hidden') && linkPopover.contains(e.target)) {
+            return;
+        }
+
+        engageEditorDock(true);
+
+        const deltaY = normalizeWheelDeltaY(e);
+        const ed = getEditorInstance();
+        if (ed) {
+            const doc = ed.getDoc();
+            const scrollEl = doc?.scrollingElement || doc?.documentElement || doc?.body;
+            if (scrollEl) {
+                e.preventDefault();
+                e.stopPropagation();
+                scrollEl.scrollTop += deltaY;
+                return;
+            }
+        }
+
+        if (contentTextarea) {
+            e.preventDefault();
+            e.stopPropagation();
+            contentTextarea.scrollTop += deltaY;
+        }
+    };
+
+    editorField?.addEventListener('mouseenter', () => {
+        isPointerInsideEditor = true;
+        engageEditorDock(true);
+    });
+
+    editorField?.addEventListener('mouseleave', () => {
+        isPointerInsideEditor = false;
+        scheduleReleaseEditorDock(false);
+    });
+
+    editorField?.addEventListener('wheel', handleIsolatedEditorWheel, { passive: false });
+
+    dockToggleBtn?.addEventListener('click', () => {
+        autoDockEnabled = !autoDockEnabled;
+        dockToggleBtn.classList.toggle('is-active', autoDockEnabled);
+        dockToggleBtn.textContent = autoDockEnabled ? '📌 Ghim & Cuộn trong: Bật' : '📌 Ghim & Cuộn trong: Tắt';
+        if (!autoDockEnabled) {
+            scheduleReleaseEditorDock(true);
+        } else {
+            engageEditorDock(true);
+        }
+    });
+
+    jumpTopBtn?.addEventListener('click', () => {
+        isPointerInsideEditor = false;
+        isEditorFocused = false;
+        scheduleReleaseEditorDock(true);
+        const topCard = document.getElementById('mayhenBlogMainCard');
+        if (topCard) {
+            const y = Math.max(0, window.scrollY + topCard.getBoundingClientRect().top - 150);
+            window.scrollTo({ top: y, behavior: 'smooth' });
+        }
+    });
+
+    jumpSeoBtn?.addEventListener('click', () => {
+        isPointerInsideEditor = false;
+        isEditorFocused = false;
+        scheduleReleaseEditorDock(true);
+        const seoCard = document.getElementById('mayhenBlogSeoSection');
+        if (seoCard) {
+            const y = Math.max(0, window.scrollY + seoCard.getBoundingClientRect().top - 150);
+            window.scrollTo({ top: y, behavior: 'smooth' });
+        }
+    });
+
+    // =========================================================================
     // TINYMCE 8 INITIALIZATION (CLOUD APP_KEY_TINYMCE + AUTO LOCAL FALLBACK)
     // =========================================================================
     const uploadSingleTinyImage = async (blobInfo) => {
@@ -1400,7 +1557,8 @@ const initBlogEditorStudio = () => {
         const isCloudMode = !isLocalFallback && form.dataset.tinymceMode === 'cloud';
         const tinyConfig = {
             selector: '#mayhenBlogContent',
-            height: 640,
+            height: 1000,
+            min_height: 1000,
             menubar: 'file edit view insert format tools table',
             branding: false,
             promotion: false,
@@ -1425,7 +1583,8 @@ const initBlogEditorStudio = () => {
             convert_urls: false,
             extended_valid_elements: 'figure[*],figcaption[*],div[*],table[*],caption[*],details[*],summary[*],img[*],blockquote[*],cite[*]',
             content_style: `
-                body { font-family: 'Open Sans', -apple-system, BlinkMacSystemFont, sans-serif; font-size: 16px; line-height: 1.82; color: #334155; padding: 14px 22px; max-width: 860px; margin: 0 auto; background: #FFFFFF; }
+                html { overflow-y: auto; scroll-behavior: auto; }
+                body { font-family: 'Open Sans', -apple-system, BlinkMacSystemFont, sans-serif; font-size: 16px; line-height: 1.82; color: #334155; padding: 16px 24px 48px; max-width: 880px; margin: 0 auto; background: #FFFFFF; min-height: 920px; }
                 h2 { font-family: Georgia, serif; font-size: 1.55em; color: #0F172A; margin: 1.6em 0 0.6em; padding-bottom: 6px; border-bottom: 1px solid #E2E8F0; }
                 h3 { font-family: Georgia, serif; font-size: 1.24em; color: #1E293B; margin: 1.3em 0 0.5em; }
                 p { margin: 0 0 14px; }
@@ -1457,8 +1616,44 @@ const initBlogEditorStudio = () => {
                     tooltip: 'Mở Media Picker chèn ảnh chuẩn SEO từ thư viện Blog',
                     onAction: () => openMediaModal('editor'),
                 });
-                editor.on('init keyup change SetContent Undo Redo', () => {
+                editor.on('init', () => {
                     scheduleLiveAudit();
+                    window.mayhenAdminUnsaved?.registerTinyEditor(editor);
+
+                    const iframeDoc = editor.getDoc();
+                    if (iframeDoc) {
+                        iframeDoc.addEventListener('mouseenter', () => {
+                            isPointerInsideEditor = true;
+                            engageEditorDock(true);
+                        });
+                        iframeDoc.addEventListener('wheel', handleIsolatedEditorWheel, { passive: false });
+                        iframeDoc.addEventListener('keydown', (ev) => {
+                            if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 's') {
+                                ev.preventDefault();
+                                submitBlogForm('stay');
+                            }
+                            if (ev.key === 'F5' || ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'r')) {
+                                if (window.mayhenAdminUnsaved && window.mayhenAdminUnsaved.isDirty()) {
+                                    ev.preventDefault();
+                                    window.mayhenAdminUnsaved.confirmLeave(() => {
+                                        window.location.reload();
+                                    }, 'Tải lại trang hiện tại (Reload)');
+                                }
+                            }
+                        });
+                    }
+                });
+                editor.on('focus', () => {
+                    isEditorFocused = true;
+                    engageEditorDock(true);
+                });
+                editor.on('blur', () => {
+                    isEditorFocused = false;
+                    scheduleReleaseEditorDock(false);
+                });
+                editor.on('keyup change SetContent Undo Redo input', () => {
+                    scheduleLiveAudit();
+                    window.mayhenAdminUnsaved?.isDirty();
                 });
             },
         };

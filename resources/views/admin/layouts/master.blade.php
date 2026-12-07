@@ -20,6 +20,7 @@
 
     <!-- Admin Isolated Styles (Zero External CDN / Zero CSS Frameworks) -->
     <link rel="stylesheet" href="{{ asset_v('assets/admin/css/common/base.css') }}">
+    <link rel="stylesheet" href="{{ asset_v('assets/admin/vendor/slimselect/slimselect.css') }}">
     <link rel="stylesheet" href="{{ asset_v('assets/admin/css/common/layout.css') }}">
     @stack('styles')
 </head>
@@ -984,6 +985,12 @@
 
                 <!-- Topbar Actions & User Dropdown -->
                 <div class="mayhen_admin_topbar_right">
+                    <!-- Unsaved Changes Live Pill -->
+                    <button type="button" class="mayhen_admin_unsaved_badge" id="mayhen_admin_unsaved_badge" hidden title="Bạn có thay đổi chưa lưu trên trang này — bấm để lưu hoặc xem">
+                        <span class="mayhen_admin_unsaved_dot" aria-hidden="true"></span>
+                        <span>Đang sửa chưa lưu</span>
+                    </button>
+
                     <!-- Quick Command Search Trigger -->
                     <button type="button" class="mayhen_admin_quick_search_btn" id="mayhen_admin_command_trigger" title="Tìm nhanh menu hoặc thao tác (Phím tắt: Ctrl+K hoặc /)" aria-label="Tìm kiếm nhanh">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1338,7 +1345,41 @@
         </div>
     </div>
 
-    <!-- Core Vanilla Native JS -->
+    <!-- Unsaved Changes Guard Modal (Custom Styled Global Admin Guard) -->
+    <div id="mayhen_admin_unsaved_modal" class="mayhen_admin_unsaved_modal" hidden role="dialog" aria-modal="true" aria-labelledby="mayhen_admin_unsaved_title">
+        <div class="mayhen_admin_unsaved_backdrop" data-unsaved-stay></div>
+        <div class="mayhen_admin_unsaved_dialog">
+            <div class="mayhen_admin_unsaved_icon_wrap" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                    <line x1="12" y1="9" x2="12" y2="13"></line>
+                    <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                </svg>
+            </div>
+            <h3 id="mayhen_admin_unsaved_title" class="mayhen_admin_unsaved_title">Bạn có thay đổi chưa được lưu!</h3>
+            <p id="mayhen_admin_unsaved_desc" class="mayhen_admin_unsaved_desc">
+                Nội dung bạn vừa chỉnh sửa trên trang này vẫn chưa được lưu lại. Nếu rời đi hoặc tải lại trang ngay bây giờ, toàn bộ phần chỉnh sửa sẽ bị mất.
+            </p>
+            <div id="mayhen_admin_unsaved_target_box" class="mayhen_admin_unsaved_target_box" hidden>
+                <span class="mayhen_admin_unsaved_target_label">Thao tác đang chờ:</span>
+                <strong id="mayhen_admin_unsaved_target_text"></strong>
+            </div>
+            <div class="mayhen_admin_unsaved_actions">
+                <button type="button" class="mayhen_admin_unsaved_btn mayhen_admin_unsaved_btn_stay" id="mayhen_admin_unsaved_stay_btn" data-unsaved-stay>
+                    Ở lại tiếp tục sửa
+                </button>
+                <button type="button" class="mayhen_admin_unsaved_btn mayhen_admin_unsaved_btn_save" id="mayhen_admin_unsaved_save_btn">
+                    ✓ Lưu thay đổi ngay
+                </button>
+                <button type="button" class="mayhen_admin_unsaved_btn mayhen_admin_unsaved_btn_leave" id="mayhen_admin_unsaved_leave_btn">
+                    Vẫn rời trang (Bỏ thay đổi)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SlimSelect Local + Core Vanilla Native JS -->
+    <script src="{{ asset_v('assets/admin/vendor/slimselect/slimselect.min.js') }}"></script>
     <script type="module" src="{{ asset_v('assets/admin/js/common/admin-core.js') }}"></script>
     @stack('scripts')
 </body>
