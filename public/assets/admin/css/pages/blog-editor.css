@@ -647,7 +647,16 @@
     border-radius: 10px;
 }
 
+.mayhen_admin_blog_editor_shell {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+}
+
 .mayhen_admin_blog_editor_shell .tox-tinymce:not(.tox-fullscreen) {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box;
     border: 1px solid #CBD5E1 !important;
     border-radius: 10px !important;
     min-height: 1000px !important;

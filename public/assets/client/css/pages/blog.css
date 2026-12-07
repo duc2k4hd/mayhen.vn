@@ -1067,9 +1067,23 @@
 }
 
 .mayhen_blog_article_body figure.image {
-    display: table;
-    margin: 22px auto;
+    display: block;
+    width: fit-content;
     max-width: 100%;
+    margin: 22px auto;
+}
+
+.mayhen_blog_article_body figure.image img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+}
+
+.mayhen_blog_article_body figure.image figcaption {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    overflow-wrap: break-word;
 }
 
 .mayhen_blog_article_body figure.image.align-left {
