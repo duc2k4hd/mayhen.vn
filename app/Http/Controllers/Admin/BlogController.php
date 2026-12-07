@@ -84,7 +84,7 @@ class BlogController extends Controller
     {
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
-            'slug' => ['nullable', 'string', 'max:255', 'unique:blog_posts,slug'],
+            'slug' => ['nullable', 'string', 'max:191', 'unique:blog_posts,slug'],
             'category_id' => ['nullable', 'exists:blog_categories,id'],
             'summary' => ['nullable', 'string', 'max:1000'],
             'content' => ['required', 'string'],
@@ -97,13 +97,18 @@ class BlogController extends Controller
             'remove_cover_image' => ['nullable', 'boolean'],
             'meta_title' => ['nullable', 'string', 'max:255'],
             'meta_description' => ['nullable', 'string', 'max:500'],
-            'meta_keywords' => ['nullable', 'string', 'max:255'],
+            'meta_keywords' => ['nullable', 'string', 'max:1000'],
             'tags' => ['nullable', 'string', 'max:500'],
             'save_action' => ['nullable', 'in:index,stay'],
         ], [
             'title.required' => 'Vui lòng nhập tiêu đề bài viết.',
+            'title.max' => 'Tiêu đề bài viết không được vượt quá 255 ký tự.',
+            'slug.max' => 'Đường dẫn tĩnh (Slug) không được vượt quá 191 ký tự.',
             'content.required' => 'Nội dung bài viết không được để trống.',
             'cover_image.max' => 'Ảnh bìa không được vượt quá 8MB.',
+            'meta_title.max' => 'Thẻ tiêu đề SEO không được vượt quá 255 ký tự.',
+            'meta_description.max' => 'Mô tả SEO không được vượt quá 500 ký tự.',
+            'meta_keywords.max' => 'Từ khóa SEO không được vượt quá 1000 ký tự.',
         ]);
 
         $slug = $this->resolveUniqueSlug($validated['slug'] ?? null, $validated['title']);
@@ -140,7 +145,9 @@ class BlogController extends Controller
             'reading_time_minutes' => $readingTime,
             'is_featured' => $request->boolean('is_featured'),
             'meta_title' => ! empty($validated['meta_title']) ? $validated['meta_title'] : $validated['title'],
-            'meta_description' => ! empty($validated['meta_description']) ? $validated['meta_description'] : ($validated['summary'] ?? null),
+            'meta_description' => ! empty($validated['meta_description'])
+                ? $validated['meta_description']
+                : (! empty($validated['summary']) ? Str::limit($validated['summary'], 490, '') : null),
             'meta_keywords' => $validated['meta_keywords'] ?? null,
         ]);
 
@@ -180,7 +187,7 @@ class BlogController extends Controller
 
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
-            'slug' => ['nullable', 'string', 'max:255', 'unique:blog_posts,slug,'.$id],
+            'slug' => ['nullable', 'string', 'max:191', 'unique:blog_posts,slug,'.$id],
             'category_id' => ['nullable', 'exists:blog_categories,id'],
             'summary' => ['nullable', 'string', 'max:1000'],
             'content' => ['required', 'string'],
@@ -193,13 +200,18 @@ class BlogController extends Controller
             'remove_cover_image' => ['nullable', 'boolean'],
             'meta_title' => ['nullable', 'string', 'max:255'],
             'meta_description' => ['nullable', 'string', 'max:500'],
-            'meta_keywords' => ['nullable', 'string', 'max:255'],
+            'meta_keywords' => ['nullable', 'string', 'max:1000'],
             'tags' => ['nullable', 'string', 'max:500'],
             'save_action' => ['nullable', 'in:index,stay'],
         ], [
             'title.required' => 'Vui lòng nhập tiêu đề bài viết.',
+            'title.max' => 'Tiêu đề bài viết không được vượt quá 255 ký tự.',
+            'slug.max' => 'Đường dẫn tĩnh (Slug) không được vượt quá 191 ký tự.',
             'content.required' => 'Nội dung bài viết không được để trống.',
             'cover_image.max' => 'Ảnh bìa không được vượt quá 8MB.',
+            'meta_title.max' => 'Thẻ tiêu đề SEO không được vượt quá 255 ký tự.',
+            'meta_description.max' => 'Mô tả SEO không được vượt quá 500 ký tự.',
+            'meta_keywords.max' => 'Từ khóa SEO không được vượt quá 1000 ký tự.',
         ]);
 
         $slug = ! empty($validated['slug'])
@@ -241,7 +253,9 @@ class BlogController extends Controller
         $post->reading_time_minutes = BlogService::calculateReadingTime($normalizedContent);
         $post->is_featured = $request->boolean('is_featured');
         $post->meta_title = ! empty($validated['meta_title']) ? $validated['meta_title'] : $validated['title'];
-        $post->meta_description = ! empty($validated['meta_description']) ? $validated['meta_description'] : ($validated['summary'] ?? null);
+        $post->meta_description = ! empty($validated['meta_description'])
+            ? $validated['meta_description']
+            : (! empty($validated['summary']) ? Str::limit($validated['summary'], 490, '') : null);
         $post->meta_keywords = $validated['meta_keywords'] ?? null;
 
         $post->save();
@@ -829,9 +843,16 @@ class BlogController extends Controller
         ) ?? $html;
 
         // 2. Gỡ các tiền tố đường dẫn tương đối kiểu ../../assets/... thành /assets/...
-        return preg_replace(
+        $normalized = preg_replace(
             '#(["\'])(?:\.\./)+((?:assets|storage)/[^"\']+)\1#i',
             '$1/$2$1',
+            $normalized
+        ) ?? $normalized;
+
+        // 3. Dọn sạch các thuộc tính rác do tiện ích trình duyệt (vd: Bitdefender bis_size) hoặc trạng thái tạm của editor chèn vào HTML
+        return preg_replace(
+            '/\s+(?:bis_size|bis_skin_checked|bis_id|bis_register|data-mh-img-active)=(?:"[^"]*"|\'[^\']*\')/i',
+            '',
             $normalized
         ) ?? $normalized;
     }

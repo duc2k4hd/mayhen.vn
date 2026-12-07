@@ -580,15 +580,19 @@ const initBlogEditorStudio = () => {
     });
 
     // Clean HTML helper
+    const stripBrowserExtensionJunk = (raw) => String(raw || '')
+        .replace(/\s+(?:bis_size|bis_skin_checked|bis_id|bis_register|data-mh-img-active)="[^"]*"/gi, '')
+        .replace(/\s+(?:bis_size|bis_skin_checked|bis_id|bis_register|data-mh-img-active)='[^']*'/gi, '');
+
     const cleanEditorHtml = () => {
-        let html = getEditorHtml();
+        let html = stripBrowserExtensionJunk(getEditorHtml());
         html = html
             .replace(/<p>(\s|&nbsp;|<br\s*\/?>)*<\/p>/gi, '')
             .replace(/\sstyle="[^"]*"/gi, '')
             .replace(/(["'])(?:\.\.\/)+((?:assets|storage)\/[^"']+)\1/gi, '$1/$2$1')
             .replace(new RegExp(`(["'])https?:\\/\\/(?:localhost|127\\.0\\.0\\.1|mayhen\\.vn|www\\.mayhen\\.vn)(?::\\d+)?(\\/(?:assets|storage)\\/[^"']+)\\1`, 'gi'), '$1$2$1');
         setEditorHtml(html.trim());
-        showToast('Đã dọn thẻ rỗng, style thừa và chuẩn hóa đường dẫn ảnh.', 'success');
+        showToast('Đã dọn thẻ rỗng, style thừa, thuộc tính tiện ích trình duyệt và chuẩn hóa đường dẫn ảnh.', 'success');
     };
 
     // =========================================================================
@@ -1548,6 +1552,7 @@ const initBlogEditorStudio = () => {
             relative_urls: false,
             remove_script_host: true,
             convert_urls: false,
+            entity_encoding: 'raw',
             extended_valid_elements: 'figure[*],figcaption[*],div[*],table[*],caption[*],details[*],summary[*],img[*],blockquote[*],cite[*]',
             content_style: `
                 *, *::before, *::after { box-sizing: border-box; }
@@ -2097,10 +2102,10 @@ const initBlogEditorStudio = () => {
                     }
                 });
 
-                // Giữ sạch 100% HTML khi xuất nội dung lưu database (không xóa khỏi DOM sống gây mất viền chọn)
+                // Giữ sạch 100% HTML khi xuất nội dung lưu database (loại bỏ thuộc tính nội bộ editor & rác từ extension như Bitdefender bis_size)
                 editor.on('GetContent', (ev) => {
                     if (typeof ev.content === 'string') {
-                        ev.content = ev.content.replace(/\sdata-mh-img-active="[^"]*"/gi, '');
+                        ev.content = stripBrowserExtensionJunk(ev.content);
                     }
                 });
 

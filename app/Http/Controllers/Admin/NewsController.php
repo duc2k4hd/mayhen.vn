@@ -71,7 +71,7 @@ class NewsController extends Controller
     {
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
-            'slug' => ['nullable', 'string', 'max:255', 'unique:news_posts,slug'],
+            'slug' => ['nullable', 'string', 'max:191', 'unique:news_posts,slug'],
             'category_label' => ['nullable', 'string', 'max:120'],
             'summary' => ['nullable', 'string', 'max:1000'],
             'content' => ['required', 'string'],
@@ -83,7 +83,7 @@ class NewsController extends Controller
             'send_email_on_publish' => ['nullable', 'boolean'],
             'meta_title' => ['nullable', 'string', 'max:255'],
             'meta_description' => ['nullable', 'string', 'max:500'],
-            'meta_keywords' => ['nullable', 'string', 'max:255'],
+            'meta_keywords' => ['nullable', 'string', 'max:1000'],
             'cover_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'cover_image_url' => ['nullable', 'string', 'max:500'],
         ]);
@@ -160,7 +160,7 @@ class NewsController extends Controller
 
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
-            'slug' => ['nullable', 'string', 'max:255', 'unique:news_posts,slug,'.$post->id],
+            'slug' => ['nullable', 'string', 'max:191', 'unique:news_posts,slug,'.$post->id],
             'category_label' => ['nullable', 'string', 'max:120'],
             'summary' => ['nullable', 'string', 'max:1000'],
             'content' => ['required', 'string'],
@@ -172,7 +172,7 @@ class NewsController extends Controller
             'send_email_on_publish' => ['nullable', 'boolean'],
             'meta_title' => ['nullable', 'string', 'max:255'],
             'meta_description' => ['nullable', 'string', 'max:500'],
-            'meta_keywords' => ['nullable', 'string', 'max:255'],
+            'meta_keywords' => ['nullable', 'string', 'max:1000'],
             'cover_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'cover_image_url' => ['nullable', 'string', 'max:500'],
             'remove_cover_image' => ['nullable', 'boolean'],
