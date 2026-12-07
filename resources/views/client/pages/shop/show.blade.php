@@ -11,6 +11,7 @@
 @section('og_image_width', '800')
 @section('og_image_height', '800')
 @section('og_image_alt', $product->resolvedImageAlt())
+@section('body_class', 'mayhen_shop_body_sticky')
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset_v('assets/client/css/pages/shop.css') }}">
@@ -25,6 +26,8 @@
     $highlights = array_values(array_filter((array) ($product->highlights_json ?? [])));
     $specs = array_values(array_filter((array) ($product->specs_json ?? []), static fn ($s) => is_array($s) && !empty($s['label']) && !empty($s['value'])));
     $goEndpoint = route('shop.go', ['publicCode' => $product->public_code]);
+    $totalPhotos = count($galleryItems);
+    $galleryJson = json_encode($galleryItems, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_APOS | JSON_HEX_QUOT);
 @endphp
 
 <div class="mayhen_shop_page mayhen_shop_page--detail">
@@ -59,36 +62,63 @@
     {{-- Khối 3 Cột Kín Đẹp Đồng Nhất Màu Sắc Quiet Luxury --}}
     <section class="mayhen_shop_container mayhen_shop_detail_wrap">
         <div class="mayhen_shop_detail_grid">
-            {{-- CỘT 1: GALLERY ẢNH VUÔNG 1:1 + CHIA SẺ GỬI VỢ/CHỒNG --}}
-            <div class="mayhen_shop_gallery_card">
-                <div class="mayhen_shop_main_stage">
-                    <img id="mayhenShopMainImg"
-                         src="{{ $galleryItems[0]['cover'] ?? $product->resolvedCoverUrl() }}"
-                         alt="{{ $galleryItems[0]['alt'] ?? $product->resolvedImageAlt() }}"
-                         class="mayhen_shop_main_img"
-                         width="800"
-                         height="800"
-                         loading="eager"
-                         fetchpriority="high"
-                         decoding="async">
+            {{-- CỘT 1: GALLERY ẢNH VUÔNG 1:1 STICKY + LƯỚT NHIỀU ẢNH + MỞ MODAL PHÓNG TO --}}
+            <div class="mayhen_shop_gallery_card" data-mayhen-shop-gallery data-gallery-items="{{ $galleryJson }}">
+                <div class="mayhen_shop_main_stage" id="mayhenShopMainStage">
+                    <button type="button"
+                            class="mayhen_shop_stage_zoom_trigger"
+                            data-mayhen-shop-open-lb
+                            aria-label="Mở trình xem ảnh phóng to {{ $product->name }}">
+                        <img id="mayhenShopMainImg"
+                             src="{{ $galleryItems[0]['cover'] ?? $product->resolvedCoverUrl() }}"
+                             alt="{{ $galleryItems[0]['alt'] ?? $product->resolvedImageAlt() }}"
+                             class="mayhen_shop_main_img"
+                             width="800"
+                             height="800"
+                             loading="eager"
+                             fetchpriority="high"
+                             decoding="async">
+                    </button>
 
                     @if ($product->discount_percent > 0)
                         <span class="mayhen_shop_card_discount">-{{ $product->discount_percent }}%</span>
                     @endif
+
+                    @if ($totalPhotos > 1)
+                        <button type="button" class="mayhen_shop_stage_arrow mayhen_shop_stage_arrow--prev" data-mayhen-gallery-prev aria-label="Ảnh trước">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                        </button>
+                        <button type="button" class="mayhen_shop_stage_arrow mayhen_shop_stage_arrow--next" data-mayhen-gallery-next aria-label="Ảnh tiếp theo">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                        </button>
+                    @endif
+
+                    <button type="button" class="mayhen_shop_stage_expand_pill" data-mayhen-shop-open-lb aria-label="Xem ảnh lớn toàn màn hình">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>
+                        <span id="mayhenShopStageCount">{{ $totalPhotos > 1 ? ('1 / ' . $totalPhotos) : 'Phóng to' }}</span>
+                    </button>
                 </div>
 
-                @if (count($galleryItems) > 1)
-                    <div class="mayhen_shop_thumb_strip" role="tablist" aria-label="Ảnh chi tiết các góc">
-                        @foreach ($galleryItems as $gIdx => $gItem)
-                            <button type="button"
-                                    class="mayhen_shop_thumb_btn {{ $gIdx === 0 ? 'is-active' : '' }}"
-                                    data-mayhen-shop-thumb
-                                    data-cover-src="{{ $gItem['cover'] }}"
-                                    data-cover-alt="{{ $gItem['alt'] }}"
-                                    aria-label="Xem ảnh góc {{ $gIdx + 1 }}">
-                                <img src="{{ $gItem['thumb'] }}" alt="{{ $gItem['alt'] }}" width="58" height="58" loading="lazy">
-                            </button>
+                @if ($totalPhotos > 1)
+                    <div class="mayhen_shop_stage_dots" id="mayhenShopStageDots" aria-hidden="true">
+                        @foreach ($galleryItems as $dotIdx => $dotItem)
+                            <span class="mayhen_shop_stage_dot {{ $dotIdx === 0 ? 'is-active' : '' }}" data-mayhen-stage-dot="{{ $dotIdx }}"></span>
                         @endforeach
+                    </div>
+
+                    <div class="mayhen_shop_thumb_strip_wrap">
+                        <div class="mayhen_shop_thumb_strip" id="mayhenShopThumbStrip" role="tablist" aria-label="Ảnh chi tiết các góc">
+                            @foreach ($galleryItems as $gIdx => $gItem)
+                                <button type="button"
+                                        class="mayhen_shop_thumb_btn {{ $gIdx === 0 ? 'is-active' : '' }}"
+                                        data-mayhen-shop-thumb="{{ $gIdx }}"
+                                        data-cover-src="{{ $gItem['cover'] }}"
+                                        data-cover-alt="{{ $gItem['alt'] }}"
+                                        aria-label="Xem ảnh góc {{ $gIdx + 1 }}">
+                                    <img src="{{ $gItem['thumb'] }}" alt="{{ $gItem['alt'] }}" width="60" height="60" loading="lazy">
+                                </button>
+                            @endforeach
+                        </div>
                     </div>
                 @endif
 
@@ -363,6 +393,7 @@
         </form>
     </div>
 
+    @include('client.components.shop-image-lightbox')
     @include('client.components.shop-quick-view')
 </div>
 @endsection

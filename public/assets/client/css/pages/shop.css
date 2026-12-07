@@ -16,6 +16,11 @@
     min-height: 70vh;
 }
 
+/* Đảm bảo position: sticky hoạt động hoàn hảo trên mọi trình duyệt (vượt qua overflow-x: hidden của base.css) */
+body.mayhen_shop_body_sticky {
+    overflow-x: clip;
+}
+
 .mayhen_shop_page--detail {
     padding-bottom: 92px;
 }
@@ -667,8 +672,11 @@
     align-items: start;
 }
 
-/* Col 1: Square Gallery */
+/* Col 1: Sticky Square Gallery (Bám theo khi cuộn đọc thông số trên Desktop & Tablet) */
 .mayhen_shop_gallery_card {
+    position: sticky;
+    top: 86px;
+    align-self: start;
     background: #FFFFFF;
     border: 1px solid #E6E0D6;
     border-radius: 14px;
@@ -683,6 +691,18 @@
     border-radius: 10px;
     overflow: hidden;
     background: #F6F4EF;
+    touch-action: pan-y;
+    user-select: none;
+}
+
+.mayhen_shop_stage_zoom_trigger {
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: none;
+    background: transparent;
+    cursor: zoom-in;
 }
 
 .mayhen_shop_main_img {
@@ -690,29 +710,134 @@
     height: 100%;
     object-fit: cover;
     display: block;
+    transition: opacity 0.18s ease, transform 0.25s ease;
+}
+
+.mayhen_shop_main_img.is-fading {
+    opacity: 0.45;
+}
+
+.mayhen_shop_stage_zoom_trigger:hover .mayhen_shop_main_img {
+    transform: scale(1.02);
+}
+
+.mayhen_shop_stage_arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 3;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid #E4DDD2;
+    color: #1C1917;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 2px 10px rgba(28, 25, 23, 0.12);
+    opacity: 0.85;
+    transition: opacity 0.16s ease, background-color 0.16s ease, transform 0.16s ease;
+}
+
+.mayhen_shop_stage_arrow:hover {
+    opacity: 1;
+    background: #FFFFFF;
+    color: #8C6A3E;
+    transform: translateY(-50%) scale(1.05);
+}
+
+.mayhen_shop_stage_arrow--prev {
+    left: 10px;
+}
+
+.mayhen_shop_stage_arrow--next {
+    right: 10px;
+}
+
+.mayhen_shop_stage_expand_pill {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: rgba(28, 25, 23, 0.72);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    color: #FFFFFF;
+    font-size: 0.72rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.mayhen_shop_stage_expand_pill:hover {
+    background: rgba(28, 25, 23, 0.9);
+}
+
+.mayhen_shop_stage_dots {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 9px;
+}
+
+.mayhen_shop_stage_dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: #D6CFC3;
+    transition: width 0.2s ease, background-color 0.2s ease;
+}
+
+.mayhen_shop_stage_dot.is-active {
+    width: 18px;
+    background: #8C6A3E;
+}
+
+.mayhen_shop_thumb_strip_wrap {
+    margin-top: 10px;
 }
 
 .mayhen_shop_thumb_strip {
     display: flex;
     gap: 8px;
     overflow-x: auto;
-    margin-top: 10px;
-    padding-bottom: 2px;
+    padding: 2px 1px 4px;
+    scrollbar-width: thin;
+    scrollbar-color: #D7CFC2 transparent;
+    -webkit-overflow-scrolling: touch;
 }
 
 .mayhen_shop_thumb_btn {
-    width: 58px;
-    height: 58px;
+    width: 60px;
+    height: 60px;
     border-radius: 8px;
     overflow: hidden;
     padding: 0;
-    border: 2px solid transparent;
+    border: 2px solid #EAE4DA;
     background: #F6F4EF;
     cursor: pointer;
     flex-shrink: 0;
+    opacity: 0.78;
+    transition: border-color 0.15s ease, opacity 0.15s ease, transform 0.12s ease;
+}
+
+.mayhen_shop_thumb_btn:hover {
+    opacity: 1;
+    border-color: #C5B296;
 }
 
 .mayhen_shop_thumb_btn.is-active {
+    opacity: 1;
     border-color: #8C6A3E;
 }
 
@@ -1232,6 +1357,329 @@
     margin-top: 14px;
 }
 
+/* =========================================================================
+ * 6B. FULL-FEATURED CLEAN IMAGE LIGHTBOX MODAL (ZOOM / PINCH / PAN / SWIPE / ROTATE / SLIDESHOW)
+ * ========================================================================= */
+.mayhen_shop_lb_backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 10200;
+    background: rgba(18, 16, 14, 0.94);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: #F7F4EE;
+    display: flex;
+    flex-direction: column;
+    overscroll-behavior: contain;
+}
+
+.mayhen_shop_lb_backdrop[hidden],
+.mayhen_shop_lb_backdrop [hidden] {
+    display: none;
+}
+
+.mayhen_shop_lb_shell {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    overflow: hidden;
+}
+
+.mayhen_shop_lb_topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px;
+    background: linear-gradient(180deg, rgba(18, 16, 14, 0.9) 0%, rgba(18, 16, 14, 0.4) 100%);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    flex-shrink: 0;
+    z-index: 5;
+}
+
+.mayhen_shop_lb_counter_group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.mayhen_shop_lb_counter {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    color: #F5E7CC;
+    font-size: 0.78rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.mayhen_shop_lb_prod_name {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.85);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mayhen_shop_lb_tools {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+}
+
+.mayhen_shop_lb_zoom_pct {
+    min-width: 42px;
+    text-align: center;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.78);
+    font-variant-numeric: tabular-nums;
+}
+
+.mayhen_shop_lb_tool_btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.06);
+    color: #F7F4EE;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.mayhen_shop_lb_tool_btn:hover,
+.mayhen_shop_lb_tool_btn.is-active {
+    background: rgba(197, 168, 128, 0.24);
+    border-color: rgba(197, 168, 128, 0.65);
+    color: #F6E6C6;
+}
+
+.mayhen_shop_lb_close_btn {
+    margin-left: 4px;
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.mayhen_shop_lb_close_btn:hover {
+    background: rgba(255, 255, 255, 0.24);
+    border-color: rgba(255, 255, 255, 0.4);
+    color: #FFFFFF;
+}
+
+/* Center Stage */
+.mayhen_shop_lb_stage {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    touch-action: none;
+    user-select: none;
+}
+
+.mayhen_shop_lb_canvas {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px 64px 40px;
+    box-sizing: border-box;
+    cursor: zoom-in;
+}
+
+.mayhen_shop_lb_canvas.is-zoomed {
+    cursor: grab;
+}
+
+.mayhen_shop_lb_canvas.is-dragging {
+    cursor: grabbing;
+}
+
+.mayhen_shop_lb_img {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    border-radius: 10px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+    transform-origin: center center;
+    will-change: transform, opacity;
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+    background: #1D1B18;
+}
+
+.mayhen_shop_lb_img.is-interacting {
+    transition: none;
+}
+
+.mayhen_shop_lb_img.is-switching {
+    opacity: 0.35;
+}
+
+.mayhen_shop_lb_nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 4;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(28, 25, 23, 0.65);
+    color: #FFFFFF;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+}
+
+.mayhen_shop_lb_nav:hover {
+    background: rgba(140, 106, 62, 0.92);
+    border-color: #C5A880;
+    transform: translateY(-50%) scale(1.06);
+}
+
+.mayhen_shop_lb_nav--prev {
+    left: 16px;
+}
+
+.mayhen_shop_lb_nav--next {
+    right: 16px;
+}
+
+.mayhen_shop_lb_caption {
+    position: absolute;
+    left: 50%;
+    bottom: 10px;
+    transform: translateX(-50%);
+    max-width: min(680px, calc(100% - 32px));
+    padding: 5px 14px;
+    border-radius: 999px;
+    background: rgba(18, 16, 14, 0.72);
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 0.76rem;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+}
+
+/* Bottom Filmstrip + Instant Conversion Bar */
+.mayhen_shop_lb_footer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    background: rgba(18, 16, 14, 0.88);
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    flex-shrink: 0;
+    z-index: 5;
+}
+
+.mayhen_shop_lb_thumbs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+    overflow-x: auto;
+    padding: 2px 4px;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    -webkit-overflow-scrolling: touch;
+}
+
+.mayhen_shop_lb_thumbs::-webkit-scrollbar {
+    display: none;
+}
+
+.mayhen_shop_lb_thumb {
+    width: 52px;
+    height: 52px;
+    border-radius: 8px;
+    overflow: hidden;
+    padding: 0;
+    border: 2px solid transparent;
+    background: #25221E;
+    opacity: 0.55;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: opacity 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+}
+
+.mayhen_shop_lb_thumb:hover {
+    opacity: 0.9;
+}
+
+.mayhen_shop_lb_thumb.is-active {
+    opacity: 1;
+    border-color: #C5A880;
+    transform: translateY(-2px);
+}
+
+.mayhen_shop_lb_thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.mayhen_shop_lb_buy_strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    width: 100%;
+    max-width: 520px;
+    padding: 7px 10px 7px 14px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+}
+
+.mayhen_shop_lb_price_info {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+}
+
+.mayhen_shop_lb_price {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #FFFFFF;
+    font-variant-numeric: tabular-nums;
+}
+
+.mayhen_shop_lb_orig {
+    font-size: 0.78rem;
+    color: rgba(255, 255, 255, 0.52);
+    text-decoration: line-through;
+    font-variant-numeric: tabular-nums;
+}
+
+.mayhen_shop_lb_buy_btn {
+    padding: 8px 16px;
+    border-radius: 9px;
+}
+
 .mayhen_shop_sticky_bar {
     display: none;
 }
@@ -1290,6 +1738,11 @@
     .mayhen_shop_rail_col {
         grid-template-columns: 1fr;
     }
+
+    .mayhen_shop_gallery_card {
+        position: static;
+        top: auto;
+    }
 }
 
 @media (max-width: 640px) {
@@ -1342,6 +1795,51 @@
 
     .mayhen_shop_detail_grid {
         gap: 12px;
+    }
+
+    .mayhen_shop_stage_dots {
+        display: flex;
+    }
+
+    .mayhen_shop_stage_arrow {
+        width: 30px;
+        height: 30px;
+    }
+
+    .mayhen_shop_lb_topbar {
+        padding: calc(8px + env(safe-area-inset-top, 0px)) 10px 8px;
+    }
+
+    .mayhen_shop_lb_prod_name,
+    .mayhen_shop_lb_tool_btn--hide-xs {
+        display: none;
+    }
+
+    .mayhen_shop_lb_canvas {
+        padding: 10px 10px 34px;
+    }
+
+    .mayhen_shop_lb_nav {
+        width: 36px;
+        height: 36px;
+    }
+
+    .mayhen_shop_lb_nav--prev {
+        left: 8px;
+    }
+
+    .mayhen_shop_lb_nav--next {
+        right: 8px;
+    }
+
+    .mayhen_shop_lb_thumb {
+        width: 46px;
+        height: 46px;
+    }
+
+    .mayhen_shop_lb_footer {
+        padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px));
+        gap: 8px;
     }
 
     .mayhen_shop_gallery_card,

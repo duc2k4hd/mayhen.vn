@@ -24,6 +24,7 @@ class ShopController extends Controller
         'sticky_bar',
         'bundle_rail',
         'similar_grid',
+        'lightbox',
     ];
 
     public function __construct(
