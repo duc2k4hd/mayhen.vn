@@ -82,13 +82,18 @@
            class="mayhen_client_bottom_nav_item"
            title="Trò chuyện cùng Mây — {{ \App\Models\PlatformSetting::getBrandName() }}"
            aria-label="Mở khung chat cùng Mây">
-            @include('client.components.chatbot-logo', [
-                'wrapperClass' => 'mayhen_client_bottom_nav_icon mayhen_client_bottom_nav_ai_badge',
-                'imgClass' => 'mayhen_client_bottom_nav_ai_img',
-                'svgClass' => 'mayhen_client_bottom_nav_ai_svg',
-                'imgSize' => 18,
-                'svgSize' => 21,
-            ])
+            <span class="mayhen_client_bottom_nav_icon">
+                <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="11" width="18" height="10" rx="4"/>
+                    <circle cx="12" cy="5" r="2"/>
+                    <path d="M12 7v4"/>
+                    <line x1="8" y1="15" x2="8.01" y2="15" stroke-width="2.5"/>
+                    <line x1="16" y1="15" x2="16.01" y2="15" stroke-width="2.5"/>
+                    <path d="M9 18h6"/>
+                    <path d="M2 15h1"/>
+                    <path d="M21 15h1"/>
+                </svg>
+            </span>
             <span class="mayhen_client_bottom_nav_label">Mây</span>
         </a>
     </div>
