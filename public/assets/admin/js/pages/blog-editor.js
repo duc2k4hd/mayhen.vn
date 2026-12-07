@@ -798,6 +798,7 @@ const initBlogEditorStudio = () => {
         items: [],
         selectedUrls: [],
         activeItem: null,
+        customMeta: new Map(), // url => { alt, caption, autoSynced }
         multiSelect: false,
         view: 'grid',
         tab: 'library',
@@ -866,12 +867,17 @@ const initBlogEditorStudio = () => {
             inspectorDate.textContent = item.mtime_human || '—';
         }
         const suggestedAlt = (item.suggested_alt || item.name.replace(/\.[^.]+$/, '')).trim();
-        if (inspectorAlt) {
-            inspectorAlt.value = suggestedAlt;
+        const savedMeta = mediaState.customMeta.get(item.url);
+        const resolvedAlt = savedMeta ? savedMeta.alt : suggestedAlt;
+        const resolvedCap = savedMeta ? savedMeta.caption : suggestedAlt;
+        const resolvedSync = savedMeta ? (savedMeta.autoSynced ? '1' : '0') : '1';
+
+        if (inspectorAlt && document.activeElement !== inspectorAlt) {
+            inspectorAlt.value = resolvedAlt;
         }
-        if (inspectorCaption) {
-            inspectorCaption.value = suggestedAlt;
-            inspectorCaption.dataset.autoSynced = '1';
+        if (inspectorCaption && document.activeElement !== inspectorCaption) {
+            inspectorCaption.value = resolvedCap;
+            inspectorCaption.dataset.autoSynced = resolvedSync;
         }
         if (inspectorOpenBtn) {
             inspectorOpenBtn.href = item.url;
@@ -955,7 +961,7 @@ const initBlogEditorStudio = () => {
             mediaState.items = Array.isArray(data.items) ? data.items : [];
             mediaState.loadedOnce = true;
 
-            // Update folder option counts
+            // Update folder option counts (chỉ refresh SlimSelect khi nhãn thực sự thay đổi, không kích hoạt lại fetch)
             if (data.counts && mediaFolderSelect) {
                 const labels = {
                     blog: `Thư viện Blog (/images/blog) — ${data.counts.blog ?? 0}`,
@@ -963,12 +969,14 @@ const initBlogEditorStudio = () => {
                     news: `Thư viện Tin tức (/images/news) — ${data.counts.news ?? 0}`,
                     legacy_covers: `Ảnh bìa cũ (/storage/blog_covers) — ${data.counts.legacy_covers ?? 0}`,
                 };
+                let labelsChanged = false;
                 Array.from(mediaFolderSelect.options).forEach((opt) => {
-                    if (labels[opt.value]) {
+                    if (labels[opt.value] && opt.textContent !== labels[opt.value]) {
                         opt.textContent = labels[opt.value];
+                        labelsChanged = true;
                     }
                 });
-                if (typeof window.refreshAdminSlimSelect === 'function') {
+                if (labelsChanged && typeof window.refreshAdminSlimSelect === 'function') {
                     window.refreshAdminSlimSelect(mediaFolderSelect);
                 }
             }
@@ -1087,13 +1095,18 @@ const initBlogEditorStudio = () => {
             return;
         }
 
-        // Default: 'editor' (chèn 1 hoặc nhiều ảnh vào TinyMCE)
+        // Default: 'editor' (chèn 1 hoặc nhiều ảnh vào TinyMCE — giữ trọn ALT & Chú thích người dùng đã sửa cho từng ảnh)
         const wrapFigure = inspectorWrapFigure ? inspectorWrapFigure.checked : true;
         let html = '';
         pickedItems.forEach((item, idx) => {
             const isActive = mediaState.activeItem && item.url === mediaState.activeItem.url;
-            const altVal = isActive ? (inspectorAlt?.value || item.suggested_alt || '') : (item.suggested_alt || '');
-            const capVal = (isActive && pickedItems.length === 1) ? (inspectorCaption?.value || '').trim() : '';
+            const savedMeta = mediaState.customMeta.get(item.url);
+            const altVal = isActive
+                ? (inspectorAlt?.value ?? savedMeta?.alt ?? item.suggested_alt ?? '')
+                : (savedMeta?.alt ?? item.suggested_alt ?? '');
+            const capVal = isActive
+                ? (inspectorCaption?.value ?? savedMeta?.caption ?? altVal).trim()
+                : (savedMeta?.caption ?? altVal).trim();
             html += buildImageHtmlForEditor(item, altVal, capVal, wrapFigure);
             if (idx === pickedItems.length - 1 && !html.endsWith('<p></p>')) {
                 html += '<p></p>';
@@ -1110,6 +1123,7 @@ const initBlogEditorStudio = () => {
         mediaState.tinymceCallback = tinymceCb;
         mediaState.replaceTargetImg = replaceImgEl || null;
         mediaState.selectedUrls = [];
+        mediaState.customMeta.clear();
         mediaState.multiSelect = false;
         mediaMultiBtn?.classList.remove('is-active');
         mediaMultiBtn?.classList.toggle('mayhen_admin_blog_hidden', mode !== 'editor');
@@ -1164,8 +1178,18 @@ const initBlogEditorStudio = () => {
     });
 
     document.getElementById('mayhenBlogMediaRefreshBtn')?.addEventListener('click', () => fetchMediaLibrary());
-    mediaFolderSelect?.addEventListener('change', () => fetchMediaLibrary());
-    mediaSortSelect?.addEventListener('change', () => fetchMediaLibrary());
+    mediaFolderSelect?.addEventListener('change', () => {
+        if (mediaFolderSelect.dataset.slimRefreshing === '1') {
+            return;
+        }
+        fetchMediaLibrary();
+    });
+    mediaSortSelect?.addEventListener('change', () => {
+        if (mediaSortSelect.dataset.slimRefreshing === '1') {
+            return;
+        }
+        fetchMediaLibrary();
+    });
 
     let mediaSearchTimer = null;
     mediaSearch?.addEventListener('input', () => {
@@ -1220,14 +1244,27 @@ const initBlogEditorStudio = () => {
         confirmMediaSelection();
     });
 
-    // Đồng bộ tự động ô Chú thích theo ô ALT trong Media Picker khi người dùng chưa sửa riêng ô Chú thích
+    // Đồng bộ tự động ô Chú thích theo ô ALT & lưu nháp theo từng ảnh để không bao giờ bị mất khi thao tác trong Media Picker
+    const persistActiveInspectorMeta = () => {
+        if (!mediaState.activeItem) {
+            return;
+        }
+        mediaState.customMeta.set(mediaState.activeItem.url, {
+            alt: inspectorAlt ? inspectorAlt.value : '',
+            caption: inspectorCaption ? inspectorCaption.value : '',
+            autoSynced: inspectorCaption?.dataset.autoSynced === '1',
+        });
+    };
+
     inspectorAlt?.addEventListener('input', () => {
         if (inspectorCaption && inspectorCaption.dataset.autoSynced === '1') {
             inspectorCaption.value = inspectorAlt.value;
         }
+        persistActiveInspectorMeta();
     });
     inspectorCaption?.addEventListener('input', () => {
         inspectorCaption.dataset.autoSynced = '0';
+        persistActiveInspectorMeta();
     });
 
     // Inspector actions: Copy URL, Rename, Delete
@@ -1268,6 +1305,10 @@ const initBlogEditorStudio = () => {
 
             // Đồng bộ ngay trong editor & cover hiện tại nếu đang dùng URL cũ
             if (data.old_url && data.new_url && data.old_url !== data.new_url) {
+                if (mediaState.customMeta.has(data.old_url)) {
+                    mediaState.customMeta.set(data.new_url, mediaState.customMeta.get(data.old_url));
+                    mediaState.customMeta.delete(data.old_url);
+                }
                 const curHtml = getEditorHtml();
                 if (curHtml.includes(data.old_url)) {
                     setEditorHtml(curHtml.split(data.old_url).join(data.new_url));

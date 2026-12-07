@@ -477,6 +477,13 @@ export function refreshAdminSlimSelect(select) {
         mountSlimSelectOnElement(select);
         return;
     }
+    // SlimSelect.setData() phát sự kiện change đồng bộ bên trong updateOptions();
+    // chặn sự kiện giả này để tránh vòng lặp fetch/reload hoặc báo bẩn form ngoài ý muốn.
+    const swallowSyntheticChange = (ev) => {
+        ev.stopImmediatePropagation();
+    };
+    select.dataset.slimRefreshing = '1';
+    select.addEventListener('change', swallowSyntheticChange, true);
     try {
         const data = [];
         Array.from(select.children).forEach((child) => {
@@ -502,6 +509,9 @@ export function refreshAdminSlimSelect(select) {
         instance.setData(data);
     } catch {
         // Fallback giữ nguyên instance hiện có
+    } finally {
+        select.removeEventListener('change', swallowSyntheticChange, true);
+        delete select.dataset.slimRefreshing;
     }
 }
 window.refreshAdminSlimSelect = refreshAdminSlimSelect;
@@ -754,7 +764,7 @@ function initUnsavedChangesGuard() {
     // Lắng nghe mọi thay đổi trên input / textarea / select (kể cả SlimSelect)
     const onControlMutate = (e) => {
         const el = e.target;
-        if (!el || el.closest('.ss-search, .mayhen_admin_blog_modal, .mayhen_admin_cmd_overlay')) return;
+        if (!el || el.dataset?.slimRefreshing === '1' || el.closest('.ss-search, .mayhen_admin_blog_modal, .mayhen_admin_cmd_overlay')) return;
         const form = el.closest('form');
         if (!form) return;
         hasUserInteracted = true;
