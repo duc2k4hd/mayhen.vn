@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "dataflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "E:\\Project\\Laravel\\mayhen.vn\\.archify\\architecture-mayhen-full-20261208-110000\\metaverse-ai.candidate.json",
+    "sha256": "bf8c70fe8ef809b2a778a673dfc723e6df8461f9c0c01cb98138d962ec3e8a70",
+    "bytes": 10808
+  },
+  "artifact": {
+    "path": "E:\\Project\\Laravel\\mayhen.vn\\.archify\\architecture-mayhen-full-20261208-110000\\mayhen-metaverse-ai-dataflow.html",
+    "sha256": "2e584e74b955d2250e3777cd611be995b6be14c0a9c65ebbdd784ecf0b88973f",
+    "bytes": 950786
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "E:\\Project\\Laravel\\mayhen.vn\\.archify\\architecture-mayhen-full-20261208-110000\\mayhen-metaverse-ai-dataflow.finalize.json",
+    "summaryReceipt": "E:\\Project\\Laravel\\mayhen.vn\\.archify\\architecture-mayhen-full-20261208-110000\\mayhen-metaverse-ai-dataflow.finalize-summary.json",
+    "browserCheckReceipt": "E:\\Project\\Laravel\\mayhen.vn\\.archify\\architecture-mayhen-full-20261208-110000\\mayhen-metaverse-ai-dataflow.browser-check.json"
+  },
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "ad30c5b7e14dbfc03878bf72d774c6996c505b9a",
+    "count": 14
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-08T03:51:49.891Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 5894,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

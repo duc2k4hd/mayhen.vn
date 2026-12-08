@@ -1,0 +1,365 @@
+{
+  "schema_version": 1,
+  "diagram_type": "erd",
+  "meta": {
+    "title": "Sơ đồ Thực thể Quan hệ (ERD) Cơ sở Dữ liệu Lõi Mây Hẹn",
+    "subtitle": "9 bảng vật lý cốt lõi quản lý tài khoản, gói cước, đơn hàng SePay, đám cưới, kho mẫu, thiệp mời, sơ đồ bàn và sổ phản hồi RSVP",
+    "output": ".archify/architecture-mayhen-full-20261208-110000/mayhen-core-erd.html",
+    "visual_preset": "blueprint",
+    "quality_profile": "standard",
+    "repository": {
+      "url": "https://github.com/duc2k4hd/mayhen.vn.git",
+      "provider": "github",
+      "revision": "ad30c5b7e14dbfc03878bf72d774c6996c505b9a"
+    },
+    "views": [
+      {
+        "id": "billing-schema",
+        "label": "Tài khoản & Đơn hàng",
+        "note": "Liên kết từ users và plans vào bảng orders cùng khóa chống trùng giao dịch SePay.",
+        "focus": [
+          "users",
+          "plans",
+          "orders",
+          "invitations"
+        ]
+      },
+      {
+        "id": "wedding-schema",
+        "label": "Đám cưới & Thiệp",
+        "note": "Cấu trúc weddings, kho mẫu invitation_templates và phiên bản thiệp invitations.",
+        "focus": [
+          "users",
+          "weddings",
+          "invitation_templates",
+          "invitations"
+        ]
+      },
+      {
+        "id": "guest-rsvp-schema",
+        "label": "Khách mời, Bàn & RSVP",
+        "note": "Quan hệ giữa weddings, wedding_tables, guests (có guest_token) và guest_responses.",
+        "focus": [
+          "weddings",
+          "wedding_tables",
+          "guests",
+          "guest_responses"
+        ]
+      }
+    ]
+  },
+  "layout": {
+    "mode": "grid",
+    "gapY": 38,
+    "gapX": 72
+  },
+  "entities": [
+    {
+      "id": "users",
+      "label": "users",
+      "tag": "Tài khoản & Thanh toán",
+      "row": 0,
+      "col": 0,
+      "attributes": [
+        { "name": "id", "type": "bigint", "key": "pk" },
+        { "name": "name", "type": "varchar(255)" },
+        { "name": "email", "type": "varchar(255)", "key": "uk" },
+        { "name": "phone", "type": "varchar(20)" },
+        { "name": "role", "type": "varchar(20)" },
+        { "name": "password", "type": "varchar(255)" },
+        { "name": "created_at", "type": "timestamp" }
+      ],
+      "sources": [
+        { "path": "database/migrations/0001_01_01_000000_create_users_table.php", "line": 14, "end_line": 22 },
+        { "path": "database/migrations/2026_10_12_000001_add_phone_and_role_to_users_table.php", "line": 14, "end_line": 17 }
+      ]
+    },
+    {
+      "id": "orders",
+      "label": "orders",
+      "tag": "Tài khoản & Thanh toán",
+      "row": 1,
+      "col": 0,
+      "attributes": [
+        { "name": "id", "type": "bigint", "key": "pk" },
+        { "name": "order_code", "type": "varchar(32)", "key": "uk" },
+        { "name": "checkout_token", "type": "varchar(64)", "key": "uk" },
+        { "name": "user_id", "type": "bigint", "key": "fk", "references": "users.id" },
+        { "name": "plan_id", "type": "bigint", "key": "fk", "references": "plans.id" },
+        { "name": "invitation_id", "type": "bigint", "key": "fk", "references": "invitations.id" },
+        { "name": "amount", "type": "int unsigned" },
+        { "name": "status", "type": "varchar(30)" },
+        { "name": "payment_method", "type": "varchar(50)" },
+        { "name": "paid_at", "type": "timestamp" },
+        { "name": "checkout_expires_at", "type": "timestamp" }
+      ],
+      "sources": [
+        { "path": "database/migrations/2026_10_12_000008_create_orders_table.php", "line": 14, "end_line": 25 },
+        { "path": "database/migrations/2026_11_25_112500_add_checkout_token_and_sepay_check_columns_to_orders_table.php", "line": 19, "end_line": 32 }
+      ]
+    },
+    {
+      "id": "plans",
+      "label": "plans",
+      "tag": "Tài khoản & Thanh toán",
+      "row": 2,
+      "col": 0,
+      "attributes": [
+        { "name": "id", "type": "bigint", "key": "pk" },
+        { "name": "slug", "type": "varchar(50)", "key": "uk" },
+        { "name": "name", "type": "varchar(100)" },
+        { "name": "price", "type": "int unsigned" },
+        { "name": "duration_days", "type": "int unsigned" },
+        { "name": "max_invitations", "type": "int unsigned" },
+        { "name": "features", "type": "json" },
+        { "name": "is_active", "type": "boolean" }
+      ],
+      "sources": [
+        { "path": "database/migrations/2026_10_12_000007_create_plans_table.php", "line": 14, "end_line": 24 }
+      ]
+    },
+    {
+      "id": "weddings",
+      "label": "weddings",
+      "tag": "Đám cưới & Thiệp mời",
+      "row": 0,
+      "col": 1,
+      "attributes": [
+        { "name": "id", "type": "bigint", "key": "pk" },
+        { "name": "user_id", "type": "bigint", "key": "fk", "references": "users.id" },
+        { "name": "groom_name", "type": "varchar(255)" },
+        { "name": "bride_name", "type": "varchar(255)" },
+        { "name": "wedding_date", "type": "date" },
+        { "name": "venue_name", "type": "varchar(255)" },
+        { "name": "venue_address", "type": "text" },
+        { "name": "bank_name", "type": "varchar(100)" },
+        { "name": "bank_account_number", "type": "varchar(50)" }
+      ],
+      "sources": [
+        { "path": "database/migrations/2026_10_12_000003_create_weddings_table.php", "line": 14, "end_line": 31 }
+      ]
+    },
+    {
+      "id": "invitations",
+      "label": "invitations",
+      "tag": "Đám cưới & Thiệp mời",
+      "row": 1,
+      "col": 1,
+      "attributes": [
+        { "name": "id", "type": "bigint", "key": "pk" },
+        { "name": "wedding_id", "type": "bigint", "key": "fk", "references": "weddings.id" },
+        { "name": "template_id", "type": "bigint", "key": "fk", "references": "invitation_templates.id" },
+        { "name": "slug", "type": "varchar(150)", "key": "uk" },
+        { "name": "title", "type": "varchar(255)" },
+        { "name": "version_type", "type": "varchar(50)" },
+        { "name": "custom_config", "type": "json" },
+        { "name": "is_published", "type": "boolean" },
+        { "name": "published_at", "type": "timestamp" },
+        { "name": "expires_at", "type": "timestamp" }
+      ],
+      "sources": [
+        { "path": "database/migrations/2026_10_12_000004_create_invitations_table.php", "line": 14, "end_line": 26 }
+      ]
+    },
+    {
+      "id": "invitation_templates",
+      "label": "invitation_templates",
+      "tag": "Đám cưới & Thiệp mời",
+      "row": 2,
+      "col": 1,
+      "attributes": [
+        { "name": "id", "type": "bigint", "key": "pk" },
+        { "name": "slug", "type": "varchar(100)", "key": "uk" },
+        { "name": "name", "type": "varchar(255)" },
+        { "name": "category", "type": "varchar(100)" },
+        { "name": "thumbnail_url", "type": "varchar(500)" },
+        { "name": "default_config", "type": "json" },
+        { "name": "is_active", "type": "boolean" },
+        { "name": "is_featured", "type": "boolean" }
+      ],
+      "sources": [
+        { "path": "database/migrations/2026_10_12_000002_create_invitation_templates_table.php", "line": 14, "end_line": 25 }
+      ]
+    },
+    {
+      "id": "wedding_tables",
+      "label": "wedding_tables",
+      "tag": "Khách mời & RSVP",
+      "row": 0,
+      "col": 2,
+      "attributes": [
+        { "name": "id", "type": "bigint", "key": "pk" },
+        { "name": "wedding_id", "type": "bigint", "key": "fk", "references": "weddings.id" },
+        { "name": "name", "type": "varchar(100)" },
+        { "name": "shape", "type": "varchar(30)" },
+        { "name": "capacity", "type": "smallint unsigned" },
+        { "name": "pos_x", "type": "int" },
+        { "name": "pos_y", "type": "int" },
+        { "name": "zone", "type": "varchar(50)" },
+        { "name": "display_order", "type": "smallint unsigned" }
+      ],
+      "sources": [
+        { "path": "database/migrations/2026_11_07_163259_create_wedding_tables_table.php", "line": 14, "end_line": 28 }
+      ]
+    },
+    {
+      "id": "guests",
+      "label": "guests",
+      "tag": "Khách mời & RSVP",
+      "row": 1,
+      "col": 2,
+      "attributes": [
+        { "name": "id", "type": "bigint", "key": "pk" },
+        { "name": "wedding_id", "type": "bigint", "key": "fk", "references": "weddings.id" },
+        { "name": "table_id", "type": "bigint", "key": "fk", "references": "wedding_tables.id" },
+        { "name": "name", "type": "varchar(255)" },
+        { "name": "salutation", "type": "varchar(100)" },
+        { "name": "group_name", "type": "varchar(100)" },
+        { "name": "guest_token", "type": "varchar(64)", "key": "uk" },
+        { "name": "phone", "type": "varchar(20)" },
+        { "name": "expected_attendees", "type": "int unsigned" },
+        { "name": "is_sent", "type": "boolean" }
+      ],
+      "sources": [
+        { "path": "database/migrations/2026_10_12_000005_create_guests_table.php", "line": 14, "end_line": 25 },
+        { "path": "database/migrations/2026_11_07_163306_add_table_id_to_guests_table.php", "line": 14, "end_line": 16 }
+      ]
+    },
+    {
+      "id": "guest_responses",
+      "label": "guest_responses",
+      "tag": "Khách mời & RSVP",
+      "row": 2,
+      "col": 2,
+      "attributes": [
+        { "name": "id", "type": "bigint", "key": "pk" },
+        { "name": "wedding_id", "type": "bigint", "key": "fk", "references": "weddings.id" },
+        { "name": "guest_id", "type": "bigint", "key": "fk", "references": "guests.id" },
+        { "name": "guest_name", "type": "varchar(255)" },
+        { "name": "attending_status", "type": "varchar(30)" },
+        { "name": "adults_count", "type": "int unsigned" },
+        { "name": "children_count", "type": "int unsigned" },
+        { "name": "dietary_requirements", "type": "text" },
+        { "name": "wishes", "type": "text" },
+        { "name": "ip_address", "type": "varchar(45)" }
+      ],
+      "sources": [
+        { "path": "database/migrations/2026_10_12_000006_create_guest_responses_table.php", "line": 14, "end_line": 27 }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "from": "users",
+      "to": "orders",
+      "fromCardinality": "one",
+      "toCardinality": "many",
+      "label": "đặt mua"
+    },
+    {
+      "from": "plans",
+      "to": "orders",
+      "fromCardinality": "one",
+      "toCardinality": "many",
+      "label": "áp gói"
+    },
+    {
+      "from": "invitations",
+      "to": "orders",
+      "fromCardinality": "one",
+      "toCardinality": "many",
+      "toOptional": true,
+      "identifying": false,
+      "variant": "dashed",
+      "label": "nâng cấp"
+    },
+    {
+      "from": "users",
+      "to": "weddings",
+      "fromCardinality": "one",
+      "toCardinality": "many",
+      "label": "sở hữu"
+    },
+    {
+      "from": "weddings",
+      "to": "invitations",
+      "fromCardinality": "one",
+      "toCardinality": "many",
+      "label": "tạo thiệp"
+    },
+    {
+      "from": "invitation_templates",
+      "to": "invitations",
+      "fromCardinality": "one",
+      "toCardinality": "many",
+      "label": "mẫu nền"
+    },
+    {
+      "from": "weddings",
+      "to": "wedding_tables",
+      "fromCardinality": "one",
+      "toCardinality": "many",
+      "label": "bố trí bàn"
+    },
+    {
+      "from": "wedding_tables",
+      "to": "guests",
+      "fromCardinality": "one",
+      "toCardinality": "many",
+      "toOptional": true,
+      "identifying": false,
+      "variant": "dashed",
+      "label": "xếp ghế"
+    },
+    {
+      "from": "weddings",
+      "to": "guests",
+      "fromCardinality": "one",
+      "toCardinality": "many",
+      "label": "mời khách"
+    },
+    {
+      "from": "guests",
+      "to": "guest_responses",
+      "fromCardinality": "one",
+      "toCardinality": "many",
+      "toOptional": true,
+      "identifying": false,
+      "variant": "dashed",
+      "label": "gửi RSVP"
+    },
+    {
+      "from": "weddings",
+      "to": "guest_responses",
+      "fromCardinality": "one",
+      "toCardinality": "many",
+      "label": "tổng hợp"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Toàn vẹn Khóa ngoại & Chống trùng",
+      "items": [
+        "orders khóa duy nhất order_code và checkout_token; cascade khi xóa user/plan và nullOnDelete khi xóa invitation",
+        "guests cấp mã guest_token 64 ký tự duy nhất phục vụ cá nhân hóa link mời và quét QR"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Tách biệt Đám cưới & Phiên bản Thiệp",
+      "items": [
+        "1 đám cưới (weddings) có thể sinh nhiều phiên bản thiệp (invitations) theo từng nhóm khách và mẫu khác nhau",
+        "custom_config lưu cấu hình JSON mở rộng kèm các khóa bảo vệ phía máy chủ"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Liên kết Xếp bàn & Phản hồi RSVP",
+      "items": [
+        "guest_responses chấp nhận cả khách có guest_id lẫn khách vãng lai mở link chung",
+        "wedding_tables lưu tọa độ pos_x/pos_y và sức chứa phục vụ Seating Planner"
+      ]
+    }
+  ]
+}

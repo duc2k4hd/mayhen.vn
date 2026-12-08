@@ -1,0 +1,326 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Luồng Thanh toán SePay VietQR & Kích hoạt Gói Dịch vụ",
+    "subtitle": "Khởi tạo phiên thanh toán 30 phút (checkout_token 256-bit), xác thực Webhook Apikey, khóa dòng chống trùng và Cron đối soát bù",
+    "output": ".archify/architecture-mayhen-full-20261208-110000/mayhen-sepay-checkout.html",
+    "parentHref": "mayhen-overview.html",
+    "visual_preset": "signal-flow",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/duc2k4hd/mayhen.vn.git",
+      "provider": "github",
+      "revision": "ad30c5b7e14dbfc03878bf72d774c6996c505b9a"
+    },
+    "views": [
+      {
+        "id": "init-qr",
+        "label": "Khởi tạo QR",
+        "note": "Tạo đơn hàng chính chủ, cấp checkout_token 256-bit và trả mã VietQR / SePay QR.",
+        "focus": [
+          "client",
+          "checkout",
+          "sepay_gw",
+          "mysql"
+        ]
+      },
+      {
+        "id": "webhook-settle",
+        "label": "Webhook & Khóa dòng",
+        "note": "Xác thực Authorization: Apikey, khóa dòng SQL chống trùng giao dịch và mở khóa gói.",
+        "focus": [
+          "sepay_ext",
+          "checkout",
+          "sepay_gw",
+          "settlement",
+          "mysql"
+        ]
+      },
+      {
+        "id": "cron-reconcile",
+        "label": "Cron Đối soát bù",
+        "note": "Tự động vớt đơn lỡ Webhook qua SePay User API và đóng phiên quá hạn 30 phút.",
+        "focus": [
+          "sepay_ext",
+          "sepay_gw",
+          "settlement",
+          "mysql"
+        ]
+      }
+    ]
+  },
+  "participants": [
+    {
+      "id": "client",
+      "type": "frontend",
+      "label": "Khách Hàng",
+      "sublabel": "Trình duyệt / NH",
+      "explanation": "Chủ tài khoản hoặc người thanh toán hộ mở URL phiên /thanh-toan/phien/{orderCode}/{token}, quét VietQR và theo dõi trạng thái.",
+      "sources": [
+        {
+          "path": "app/Http/Controllers/Client/CheckoutController.php",
+          "line": 40,
+          "end_line": 127
+        }
+      ]
+    },
+    {
+      "id": "checkout",
+      "type": "backend",
+      "label": "CheckoutController",
+      "sublabel": "Phiên & Webhook",
+      "explanation": "Kiểm tra điều kiện mua gói, phát hành checkout_token 256-bit, tiếp nhận POST /api/payments/sepay/webhook và phân luồng đơn gói / Metaverse / Cộng đồng.",
+      "sources": [
+        {
+          "path": "app/Http/Controllers/Client/CheckoutController.php",
+          "line": 135,
+          "end_line": 220
+        },
+        {
+          "path": "app/Http/Controllers/Client/CheckoutController.php",
+          "line": 555,
+          "end_line": 741
+        }
+      ]
+    },
+    {
+      "id": "sepay_gw",
+      "type": "security",
+      "label": "SepayGateway",
+      "sublabel": "VietQR & Apikey",
+      "explanation": "Nguồn cấu hình duy nhất chống giá trị mẫu, sinh URL VietQR / SePay QR, xác thực Header Authorization: Apikey (hash_equals) và ghi nhật ký đối soát.",
+      "sources": [
+        {
+          "path": "app/Services/Payments/SepayGatewayService.php",
+          "line": 53,
+          "end_line": 220
+        }
+      ]
+    },
+    {
+      "id": "settlement",
+      "type": "backend",
+      "label": "OrderSettlement",
+      "sublabel": "Khóa dòng & Plan",
+      "explanation": "Thực hiện DB::transaction + lockForUpdate chống replay provider_transaction_id, kiểm khớp số tiền và gọi PlanAccessService mở gói Plus (6 tháng) hoặc Pro (1 năm).",
+      "sources": [
+        {
+          "path": "app/Services/OrderSettlementService.php",
+          "line": 34,
+          "end_line": 154
+        },
+        {
+          "path": "app/Services/PlanAccessService.php",
+          "line": 37,
+          "end_line": 126
+        }
+      ]
+    },
+    {
+      "id": "mysql",
+      "type": "database",
+      "label": "MySQL CSDL",
+      "sublabel": "orders · users",
+      "explanation": "Lưu bảng orders (order_code, checkout_token, provider_transaction_id, status), hạn mức gói của users, quyền thiệp invitations và payment_webhook_logs.",
+      "drilldowns": [
+        {
+          "href": "mayhen-core-erd.html",
+          "label": "Xem Sơ đồ ERD CSDL Lõi"
+        }
+      ],
+      "sources": [
+        {
+          "path": "database/migrations/2026_10_12_000008_create_orders_table.php",
+          "line": 12,
+          "end_line": 26
+        },
+        {
+          "path": "database/migrations/2026_11_25_112500_add_checkout_token_and_sepay_check_columns_to_orders_table.php",
+          "line": 13,
+          "end_line": 33
+        }
+      ]
+    },
+    {
+      "id": "sepay_ext",
+      "type": "external",
+      "label": "SePay & Cron",
+      "sublabel": "Webhook · API",
+      "explanation": "Cổng SePay bắn Webhook tức thời khi có tiền vào tài khoản; tiến trình mayhen:sync-plan-expirations định kỳ gọi SePay User API vớt đơn trễ và đóng phiên quá 30 phút.",
+      "sources": [
+        {
+          "path": "app/Console/Commands/SyncPlanExpirationsCommand.php",
+          "line": 21,
+          "end_line": 100
+        }
+      ]
+    }
+  ],
+  "segments": [
+    {
+      "from": 170,
+      "to": 390,
+      "label": "1. Khởi tạo phiên thanh toán bền vững (30 phút)"
+    },
+    {
+      "from": 410,
+      "to": 745,
+      "label": "2. Nhận Webhook SePay, khóa dòng & kích hoạt gói"
+    },
+    {
+      "from": 765,
+      "to": 930,
+      "label": "3. Cron tự động đối soát bù & đóng phiên quá hạn"
+    }
+  ],
+  "messages": [
+    {
+      "from": "client",
+      "to": "checkout",
+      "y": 205,
+      "label": "Khởi tạo đơn nâng cấp Plus / Pro",
+      "variant": "emphasis"
+    },
+    {
+      "from": "checkout",
+      "to": "mysql",
+      "y": 255,
+      "label": "Lưu Order pending + checkout_token",
+      "variant": "default"
+    },
+    {
+      "from": "checkout",
+      "to": "sepay_gw",
+      "y": 305,
+      "label": "buildQrPayload(order_code, amount)",
+      "variant": "default",
+      "note": "Sinh mã VietQR chính + SePay QR dự phòng kèm hạn 30 phút"
+    },
+    {
+      "from": "checkout",
+      "to": "client",
+      "y": 375,
+      "label": "Trả URL phiên chia sẻ & ảnh QR",
+      "variant": "return"
+    },
+    {
+      "from": "sepay_ext",
+      "to": "checkout",
+      "y": 445,
+      "label": "POST /api/payments/sepay/webhook",
+      "variant": "security",
+      "note": "Kèm Authorization: Apikey <SECRET>, transferType = in"
+    },
+    {
+      "from": "checkout",
+      "to": "sepay_gw",
+      "y": 515,
+      "label": "verifyWebhookRequest & khớp STK",
+      "variant": "security"
+    },
+    {
+      "from": "checkout",
+      "to": "settlement",
+      "y": 565,
+      "label": "settleFromWebhook(code, amount, txId)",
+      "variant": "emphasis"
+    },
+    {
+      "from": "settlement",
+      "to": "mysql",
+      "y": 615,
+      "label": "lockForUpdate & cập nhật paid",
+      "variant": "emphasis",
+      "note": "Chặn trùng txId, khớp đúng số tiền, kích hoạt Plus/Pro"
+    },
+    {
+      "from": "checkout",
+      "to": "sepay_gw",
+      "y": 685,
+      "label": "recordAuditLog(payment_webhook_logs)",
+      "variant": "dashed"
+    },
+    {
+      "from": "checkout",
+      "to": "sepay_ext",
+      "y": 730,
+      "label": "HTTP 200 OK (idempotent)",
+      "variant": "return"
+    },
+    {
+      "from": "sepay_ext",
+      "to": "sepay_gw",
+      "y": 800,
+      "label": "Cron quét đơn pending >= 2 phút",
+      "variant": "dashed",
+      "note": "reconcilePendingOrdersBatch qua SePay User API"
+    },
+    {
+      "from": "sepay_gw",
+      "to": "settlement",
+      "y": 865,
+      "label": "settleFromSepayApi nếu khớp GD",
+      "variant": "emphasis"
+    },
+    {
+      "from": "sepay_ext",
+      "to": "mysql",
+      "y": 915,
+      "label": "Đóng phiên quá 30p & hạ gói hết hạn",
+      "variant": "dashed"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "checkout",
+      "from": 200,
+      "to": 380,
+      "type": "backend"
+    },
+    {
+      "participant": "checkout",
+      "from": 440,
+      "to": 735,
+      "type": "backend"
+    },
+    {
+      "participant": "settlement",
+      "from": 560,
+      "to": 665,
+      "type": "backend"
+    },
+    {
+      "participant": "sepay_gw",
+      "from": 795,
+      "to": 875,
+      "type": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Phiên thanh toán chống mất QR",
+      "items": [
+        "Mỗi đơn sinh checkout_token 256-bit bền vững trong 30 phút (F5 không mất QR)",
+        "Cho phép gửi link phiên cho người thân thanh toán hộ mà vẫn che email chủ tài khoản"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Bất biến toàn vẹn tài chính",
+      "items": [
+        "Khóa dòng SELECT FOR UPDATE và kiểm tra isDuplicateTransactionId chống phát lại",
+        "Đơn đã hủy vẫn tự phục hồi sang paid và ghi AuditLogger nếu tiền thật đã về"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Tự phục hồi khi lỡ Webhook",
+      "items": [
+        "Lệnh mayhen:sync-plan-expirations đối soát bù đơn pending >= 2 phút qua SePay User API",
+        "Hạ gói Plus/Pro hết hạn về Premium tự động (luôn bỏ qua tài khoản quản trị)"
+      ]
+    }
+  ]
+}

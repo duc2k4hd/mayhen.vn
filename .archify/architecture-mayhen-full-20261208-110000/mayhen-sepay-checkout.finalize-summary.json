@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "sequence",
+  "quality": "showcase",
+  "specification": {
+    "path": "E:\\Project\\Laravel\\mayhen.vn\\.archify\\architecture-mayhen-full-20261208-110000\\sepay-checkout.candidate.json",
+    "sha256": "3caf57b67de513ad470f09edb7b85ba5fe0b0fe68b6d88a1501cd20ccc9f3142",
+    "bytes": 9566
+  },
+  "artifact": {
+    "path": "E:\\Project\\Laravel\\mayhen.vn\\.archify\\architecture-mayhen-full-20261208-110000\\mayhen-sepay-checkout.html",
+    "sha256": "e9d44986860ae8e518589db4be36ec4441e1ac946267e631c800c37dd8ecc505",
+    "bytes": 945334
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "E:\\Project\\Laravel\\mayhen.vn\\.archify\\architecture-mayhen-full-20261208-110000\\mayhen-sepay-checkout.finalize.json",
+    "summaryReceipt": "E:\\Project\\Laravel\\mayhen.vn\\.archify\\architecture-mayhen-full-20261208-110000\\mayhen-sepay-checkout.finalize-summary.json",
+    "browserCheckReceipt": "E:\\Project\\Laravel\\mayhen.vn\\.archify\\architecture-mayhen-full-20261208-110000\\mayhen-sepay-checkout.browser-check.json"
+  },
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "ad30c5b7e14dbfc03878bf72d774c6996c505b9a",
+    "count": 9
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-08T03:51:49.891Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 5805,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

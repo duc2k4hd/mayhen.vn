@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "E:\\Project\\Laravel\\mayhen.vn\\.archify\\architecture-mayhen-full-20261208-110000\\wedding-rsvp.candidate.json",
+    "sha256": "fa511d0c8fbb0d578a2bbf45830a628971244df150f0538aa86610d7cc163362",
+    "bytes": 9444
+  },
+  "artifact": {
+    "path": "E:\\Project\\Laravel\\mayhen.vn\\.archify\\architecture-mayhen-full-20261208-110000\\mayhen-wedding-rsvp-workflow.html",
+    "sha256": "cf00cdc67a0dd20ac69008206fe99eb16f6f13fdf5412e94bf1096e4be010aa7",
+    "bytes": 948673
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "E:\\Project\\Laravel\\mayhen.vn\\.archify\\architecture-mayhen-full-20261208-110000\\mayhen-wedding-rsvp-workflow.finalize.json",
+    "summaryReceipt": "E:\\Project\\Laravel\\mayhen.vn\\.archify\\architecture-mayhen-full-20261208-110000\\mayhen-wedding-rsvp-workflow.finalize-summary.json",
+    "browserCheckReceipt": "E:\\Project\\Laravel\\mayhen.vn\\.archify\\architecture-mayhen-full-20261208-110000\\mayhen-wedding-rsvp-workflow.browser-check.json"
+  },
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "ad30c5b7e14dbfc03878bf72d774c6996c505b9a",
+    "count": 10
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-08T03:51:49.891Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 6401,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "4b3757c9-7c0b-41e9-ade8-62cc503cceab",
+  "status": "current",
+  "command": "deliver",
+  "type": "sequence",
+  "input": "E:\\Project\\Laravel\\mayhen.vn\\.archify\\architecture-mayhen-full-20261208-110000\\sepay-checkout.candidate.json",
+  "output": "E:\\Project\\Laravel\\mayhen.vn\\.archify\\architecture-mayhen-full-20261208-110000\\mayhen-sepay-checkout.html",
+  "specification": {
+    "sha256": "3caf57b67de513ad470f09edb7b85ba5fe0b0fe68b6d88a1501cd20ccc9f3142",
+    "bytes": 9566
+  },
+  "artifact": {
+    "sha256": "e9d44986860ae8e518589db4be36ec4441e1ac946267e631c800c37dd8ecc505",
+    "bytes": 945334
+  }
+}

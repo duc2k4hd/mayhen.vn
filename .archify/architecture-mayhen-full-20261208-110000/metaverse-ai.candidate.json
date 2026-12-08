@@ -1,0 +1,294 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "Luồng Dữ liệu AI Zero-Trust, Auto-Publish Cộng đồng & Metaverse 3D",
+    "subtitle": "Kiến trúc dữ liệu cho 3 động cơ thông minh: Chatbot AI đa tầng, Tự động đăng bài Cộng đồng / Reels và Đồng bộ không gian 3D AOI",
+    "output": ".archify/architecture-mayhen-full-20261208-110000/mayhen-metaverse-ai-dataflow.html",
+    "parentHref": "mayhen-overview.html",
+    "visual_preset": "signal-flow",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/duc2k4hd/mayhen.vn.git",
+      "provider": "github",
+      "revision": "ad30c5b7e14dbfc03878bf72d774c6996c505b9a"
+    },
+    "views": [
+      {
+        "id": "zero-trust-chat",
+        "label": "AI Chatbot Zero-Trust",
+        "note": "Chặn lạm dụng thiết bị, lọc Prompt Injection/IDOR trước LLM, sinh JSON có cấu trúc và che PII khi ghi log.",
+        "focus": [
+          "chat_input",
+          "policy_gate",
+          "chat_orchestrator",
+          "chat_output"
+        ]
+      },
+      {
+        "id": "auto-publish",
+        "label": "AI Auto-Publish",
+        "note": "Lập lịch slot ngẫu nhiên, đọc chính sách AI Governance, viết lại nội dung sạch link ngoài và lưu WebP nội bộ.",
+        "focus": [
+          "publish_schedule",
+          "ai_governance",
+          "auto_publisher",
+          "community_feed"
+        ]
+      },
+      {
+        "id": "metaverse-spatial",
+        "label": "Metaverse 3D AOI",
+        "note": "Xác minh tọa độ chống hack tốc độ, phân ô 4m×4m theo 4 vòng AOI và đồng bộ 0-SQL trên Cache Store.",
+        "focus": [
+          "player_tick",
+          "mv_lifecycle",
+          "spatial_engine",
+          "metaverse_cache"
+        ]
+      }
+    ]
+  },
+  "stages": [
+    { "label": "1. Nguồn & Đầu vào" },
+    { "label": "2. Bảo vệ & Chính sách" },
+    { "label": "3. Xử lý AI & 3D" },
+    { "label": "4. Lưu trữ & Phản hồi" }
+  ],
+  "nodes": [
+    {
+      "id": "chat_input",
+      "type": "frontend",
+      "label": "Hỏi đáp Khách",
+      "sublabel": "AiChatbotController",
+      "stage": 0,
+      "row": 0,
+      "explanation": "Tiếp nhận câu hỏi khách hàng kèm mã thiết bị và kiểm tra khóa tạm 24h chống spam qua AiChatbotAbuseGuardService.",
+      "sources": [
+        { "path": "app/Http/Controllers/Client/AiChatbotController.php", "line": 31, "end_line": 82 }
+      ]
+    },
+    {
+      "id": "policy_gate",
+      "type": "security",
+      "label": "Zero-Trust Gate",
+      "sublabel": "Policy · Guard",
+      "stage": 1,
+      "row": 0,
+      "explanation": "Cổng quyết định bằng code (0 token): chặn Prompt Injection, giả danh Admin, IDOR đơn hàng, RAG Poisoning và rò rỉ khóa bí mật.",
+      "sources": [
+        { "path": "app/Services/Intelligence/SecurityPolicyGate.php", "line": 17, "end_line": 90 },
+        { "path": "app/Services/Chatbot/ChatbotSecurityGuard.php", "line": 69, "end_line": 120 }
+      ]
+    },
+    {
+      "id": "chat_orchestrator",
+      "type": "backend",
+      "label": "Brain Orchestrator",
+      "sublabel": "RAG · Draft · Critic",
+      "stage": 2,
+      "row": 0,
+      "explanation": "Điều phối 10 bước: truy hồi tri thức đã duyệt, gọi 9Router sinh JSON có cấu trúc (reply + slug mẫu + tài liệu) và kiểm duyệt Critic.",
+      "sources": [
+        { "path": "app/Services/Chatbot/ProjectChatbotService.php", "line": 52, "end_line": 120 },
+        { "path": "app/Services/Chatbot/ChatbotProviderClient.php", "line": 50, "end_line": 90 }
+      ]
+    },
+    {
+      "id": "chat_output",
+      "type": "database",
+      "label": "Phản hồi & Nhật ký",
+      "sublabel": "PII Masked · Logs",
+      "stage": 3,
+      "row": 0,
+      "explanation": "Trả thẻ mẫu thiệp/tài liệu đã xác minh về trình duyệt, che PII trước khi ghi bảng ai_chatbot_logs và cập nhật bộ nhớ khách theo phạm vi.",
+      "sources": [
+        { "path": "app/Services/Chatbot/ProjectChatbotService.php", "line": 75, "end_line": 113 }
+      ]
+    },
+    {
+      "id": "publish_schedule",
+      "type": "cloud",
+      "label": "Lịch Auto-Publish",
+      "sublabel": "Community · Reels",
+      "stage": 0,
+      "row": 1,
+      "explanation": "Lập lịch khung giờ ngẫu nhiên idempotent mỗi ngày (mặc định 3 bài Cộng đồng + 3 Reels), đảm bảo giãn cách tối thiểu giữa các khung giờ.",
+      "sources": [
+        { "path": "app/Services/Community/AutoPublish/CommunityAutoPublishService.php", "line": 45, "end_line": 119 }
+      ]
+    },
+    {
+      "id": "ai_governance",
+      "type": "security",
+      "label": "AI Governance",
+      "sublabel": "Kill-Switch · Budget",
+      "stage": 1,
+      "row": 1,
+      "explanation": "Nguồn chính sách hợp nhất (đệm 300s): công tắc ngắt khẩn cấp, giới hạn ngân sách token/ngày, danh sách chủ đề cấm và cấu hình model 9Router.",
+      "sources": [
+        { "path": "app/Services/Intelligence/AiGovernanceService.php", "line": 58, "end_line": 120 }
+      ]
+    },
+    {
+      "id": "auto_publisher",
+      "type": "backend",
+      "label": "AI Content Writer",
+      "sublabel": "9Router · Clean Link",
+      "stage": 2,
+      "row": 1,
+      "explanation": "Viết lại toàn bộ bài viết bằng tiếng Việt tự nhiên qua LlmProviderInterface và quét loại bỏ tuyệt đối link ngoài, SĐT, email lạ.",
+      "sources": [
+        { "path": "app/Services/Community/AutoPublish/CommunityAutoPublishService.php", "line": 22, "end_line": 37 }
+      ]
+    },
+    {
+      "id": "community_feed",
+      "type": "database",
+      "label": "Cộng Đồng & Reels",
+      "sublabel": "Local WebP · 0 Fee",
+      "stage": 3,
+      "row": 1,
+      "explanation": "Xuất bản bài vào bảng community_posts và community_reels kèm ảnh lưu cục bộ WebP (không hotlink ngoài) và fee_amount = 0.",
+      "sources": [
+        { "path": "app/Services/Community/AutoPublish/CommunityAutoPublishService.php", "line": 23, "end_line": 28 }
+      ]
+    },
+    {
+      "id": "player_tick",
+      "type": "frontend",
+      "label": "Client 3D Tick",
+      "sublabel": "Tọa độ · Emote · Ghế",
+      "stage": 0,
+      "row": 2,
+      "explanation": "Khách mời trong sảnh cưới 3D gửi nhịp vị trí (x, y, z, yaw), trạng thái ngồi ghế, cử chỉ emote và yêu cầu phát nhạc DJ.",
+      "sources": [
+        { "path": "app/Http/Controllers/Client/MetaversePublicController.php", "line": 44, "end_line": 120 }
+      ]
+    },
+    {
+      "id": "mv_lifecycle",
+      "type": "security",
+      "label": "Cổng Token & Pha",
+      "sublabel": "Hot-Path 0 SQL",
+      "stage": 1,
+      "row": 2,
+      "explanation": "Xác thực phiên tham gia và đồng bộ pha sự kiện (SCHEDULED/LIVE/ENDED) trực tiếp trên đường nóng Cache, chỉ chạm SQL khi đổi pha.",
+      "sources": [
+        { "path": "app/Http/Controllers/Client/MetaverseRealtimeController.php", "line": 46, "end_line": 73 }
+      ]
+    },
+    {
+      "id": "spatial_engine",
+      "type": "backend",
+      "label": "Spatial Grid 4m",
+      "sublabel": "Anti-Cheat · AOI",
+      "stage": 2,
+      "row": 2,
+      "explanation": "Xác minh tốc độ di chuyển (<= 5.2m/s), chống xuyên tường/leo sân khấu, lọc 4 vòng AOI (8m/18m/32m) và chia instance main-0 / overflow-N.",
+      "sources": [
+        { "path": "app/Services/Metaverse/MetaverseSpatialService.php", "line": 68, "end_line": 120 }
+      ]
+    },
+    {
+      "id": "metaverse_cache",
+      "type": "database",
+      "label": "Cache 0-SQL & Snapshot",
+      "sublabel": "Redis · Seat Lock",
+      "stage": 3,
+      "row": 2,
+      "explanation": "Đọc/ghi trạng thái nhân vật, khóa ghế VIP và kịch bản sân khấu 100% qua MetaverseCacheResolver để chịu tải hàng trăm khách cùng lúc.",
+      "sources": [
+        { "path": "app/Http/Controllers/Client/MetaverseRealtimeController.php", "line": 74, "end_line": 90 }
+      ]
+    }
+  ],
+  "flows": [
+    {
+      "from": "chat_input",
+      "to": "policy_gate",
+      "label": "Câu hỏi thô",
+      "variant": "emphasis"
+    },
+    {
+      "from": "policy_gate",
+      "to": "chat_orchestrator",
+      "label": "Văn bản sạch",
+      "variant": "security"
+    },
+    {
+      "from": "ai_governance",
+      "to": "chat_orchestrator",
+      "label": "Policy & Model",
+      "variant": "security"
+    },
+    {
+      "from": "chat_orchestrator",
+      "to": "chat_output",
+      "label": "JSON & PII log",
+      "variant": "emphasis"
+    },
+    {
+      "from": "publish_schedule",
+      "to": "ai_governance",
+      "label": "Khung giờ slot",
+      "variant": "dashed"
+    },
+    {
+      "from": "ai_governance",
+      "to": "auto_publisher",
+      "label": "Cấp quyền LLM",
+      "variant": "security"
+    },
+    {
+      "from": "auto_publisher",
+      "to": "community_feed",
+      "label": "Bài sạch & WebP",
+      "variant": "emphasis"
+    },
+    {
+      "from": "player_tick",
+      "to": "mv_lifecycle",
+      "label": "Nhịp x,y,z,yaw",
+      "variant": "emphasis"
+    },
+    {
+      "from": "mv_lifecycle",
+      "to": "spatial_engine",
+      "label": "Pha sự kiện",
+      "variant": "default"
+    },
+    {
+      "from": "spatial_engine",
+      "to": "metaverse_cache",
+      "label": "AOI Delta 0-SQL",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Phòng thủ AI Zero-Trust đa tầng",
+      "items": [
+        "SecurityPolicyGate & ChatbotSecurityGuard chặn Injection, giả danh Admin và rò rỉ .env trước khi tiêu tốn token",
+        "Đầu ra LLM bắt buộc qua kiểm duyệt loại bỏ mã độc HTML/JS và che PII trước khi lưu CSDL"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Quản trị AI & Tự động xuất bản sạch",
+      "items": [
+        "AiGovernanceService kiểm soát Kill-Switch, giới hạn token/ngày và model 9Router từ một điểm duy nhất",
+        "CommunityAutoPublishService tái sử dụng 100% cấu hình AI, lưu ảnh WebP cục bộ và chặn mọi link ngoài"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Đường nóng Metaverse 3D không chạm SQL",
+      "items": [
+        "MetaverseSpatialService chia lưới 4m×4m, lọc 4 vòng AOI và xác minh chống gian lận chuyển động phía máy chủ",
+        "Tự động tách khách tự do sang instance overflow-N khi main-0 đầy mà vẫn giữ nguyên ghế VIP"
+      ]
+    }
+  ]
+}

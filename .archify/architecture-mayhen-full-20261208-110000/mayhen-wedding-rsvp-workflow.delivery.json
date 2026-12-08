@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "a18302b4-718a-48db-90af-3f9b7319717c",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "E:\\Project\\Laravel\\mayhen.vn\\.archify\\architecture-mayhen-full-20261208-110000\\wedding-rsvp.candidate.json",
+  "output": "E:\\Project\\Laravel\\mayhen.vn\\.archify\\architecture-mayhen-full-20261208-110000\\mayhen-wedding-rsvp-workflow.html",
+  "specification": {
+    "sha256": "fa511d0c8fbb0d578a2bbf45830a628971244df150f0538aa86610d7cc163362",
+    "bytes": 9444
+  },
+  "artifact": {
+    "sha256": "cf00cdc67a0dd20ac69008206fe99eb16f6f13fdf5412e94bf1096e4be010aa7",
+    "bytes": 948673
+  }
+}

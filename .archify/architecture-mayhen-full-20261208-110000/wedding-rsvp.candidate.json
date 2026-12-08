@@ -1,0 +1,316 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Quy trình Tạo Thiệp Cưới, Chia Sẻ Zalo, RSVP & Check-in Ngày Cưới",
+    "subtitle": "Luồng khép kín từ Studio chỉnh sửa trực tiếp, 6 lớp kiểm soát công khai, sổ RSVP thời gian thực đến xếp bàn tiệc và quét mã QR đón tiếp",
+    "output": ".archify/architecture-mayhen-full-20261208-110000/mayhen-wedding-rsvp-workflow.html",
+    "parentHref": "mayhen-overview.html",
+    "visual_preset": "signal-flow",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/duc2k4hd/mayhen.vn.git",
+      "provider": "github",
+      "revision": "ad30c5b7e14dbfc03878bf72d774c6996c505b9a"
+    },
+    "views": [
+      {
+        "id": "design-publish",
+        "label": "Thiết kế & Phát hành",
+        "note": "Chọn mẫu Zero-DB từ Studio, chuẩn hóa dữ liệu và gửi lời mời cá nhân hóa qua Zalo.",
+        "focus": [
+          "studio_edit",
+          "persist_inv",
+          "zalo_share"
+        ]
+      },
+      {
+        "id": "public-rsvp",
+        "label": "Mở Thiệp & RSVP",
+        "note": "6 cổng kiểm soát trạng thái thiệp công khai, ghi sổ RSVP và chặn token thu hồi / quá hạn.",
+        "focus": [
+          "public_gate",
+          "rsvp_submit",
+          "blocked_rsvp"
+        ]
+      },
+      {
+        "id": "wedding-ops",
+        "label": "Xếp Bàn & Check-in QR",
+        "note": "Phân bổ bàn tiệc, cảnh báo quá tải sức chứa và điểm danh khách bằng mã QR / mã PIN.",
+        "focus": [
+          "seating_plan",
+          "qr_checkin"
+        ]
+      }
+    ]
+  },
+  "lanes": [
+    {
+      "id": "couple",
+      "label": "Cô dâu & Chú rể",
+      "variant": "normal"
+    },
+    {
+      "id": "platform",
+      "label": "Hệ thống Mây Hẹn",
+      "variant": "normal"
+    },
+    {
+      "id": "guest_gate",
+      "label": "Ngoại lệ & Bảo vệ",
+      "variant": "exception"
+    }
+  ],
+  "phases": [
+    {
+      "id": "p_design",
+      "label": "1. Thiết kế & Lưu trữ",
+      "fromCol": 0,
+      "toCol": 1
+    },
+    {
+      "id": "p_share",
+      "label": "2. Chia sẻ & Xác nhận RSVP",
+      "fromCol": 2,
+      "toCol": 3
+    },
+    {
+      "id": "p_wedding",
+      "label": "3. Xếp bàn & Đón tiếp QR",
+      "fromCol": 4,
+      "toCol": 5
+    }
+  ],
+  "mainPath": [
+    "studio_edit",
+    "persist_inv",
+    "public_gate",
+    "rsvp_submit",
+    "seating_plan",
+    "qr_checkin"
+  ],
+  "nodes": [
+    {
+      "id": "studio_edit",
+      "lane": "couple",
+      "col": 0,
+      "type": "frontend",
+      "label": "Studio Tạo Thiệp",
+      "sublabel": "Live Sync · 0-DB",
+      "explanation": "Cặp đôi chọn mẫu từ InvitationTemplateCatalog (đệm Static RAM, 0 truy vấn DB) và chỉnh sửa trực tiếp 10 section thiệp.",
+      "sources": [
+        {
+          "path": "app/Http/Controllers/Client/InvitationEditorController.php",
+          "line": 87,
+          "end_line": 120
+        },
+        {
+          "path": "app/Services/InvitationTemplateCatalog.php",
+          "line": 74,
+          "end_line": 97
+        }
+      ]
+    },
+    {
+      "id": "persist_inv",
+      "lane": "platform",
+      "col": 1,
+      "type": "backend",
+      "label": "Chuẩn Hóa & Lưu",
+      "sublabel": "DB · R2 Media",
+      "explanation": "Chuẩn hóa tên hai bên gia đình, chặn ghi đè khóa bảo vệ trong custom_config, lưu MySQL và đẩy ảnh cưới lên Cloudflare R2.",
+      "drilldowns": [
+        {
+          "href": "mayhen-core-erd.html",
+          "label": "Xem bảng weddings & invitations"
+        }
+      ],
+      "sources": [
+        {
+          "path": "app/Services/InvitationPersistenceService.php",
+          "line": 33,
+          "end_line": 120
+        }
+      ]
+    },
+    {
+      "id": "zalo_share",
+      "lane": "couple",
+      "col": 2,
+      "type": "frontend",
+      "label": "Chia Sẻ Zalo & OG",
+      "sublabel": "SVG 1200×630",
+      "explanation": "Sinh thẻ OpenGraph SVG động cho trình thu thập Zalo/Facebook và soạn lời mời cá nhân hóa gắn guest_token riêng từng khách.",
+      "sources": [
+        {
+          "path": "app/Http/Controllers/Client/ZaloShareController.php",
+          "line": 26,
+          "end_line": 100
+        }
+      ]
+    },
+    {
+      "id": "public_gate",
+      "lane": "platform",
+      "col": 2,
+      "type": "security",
+      "label": "6 Cổng Mở Thiệp",
+      "sublabel": "/thiep/{slug}",
+      "explanation": "Kiểm tra tuần tự 6 điều kiện vòng đời: chưa xóa, chưa dọn media, không khóa, chưa chuyển Memory Vault, còn hạn gói, đúng mật khẩu.",
+      "sources": [
+        {
+          "path": "app/Services/PublicInvitationPresenter.php",
+          "line": 37,
+          "end_line": 113
+        }
+      ]
+    },
+    {
+      "id": "rsvp_submit",
+      "lane": "platform",
+      "col": 3,
+      "type": "backend",
+      "label": "Ghi Sổ RSVP",
+      "sublabel": "Ledger · Webhook",
+      "explanation": "Ghi nhận số lượng người lớn/trẻ em, món ăn kiêng và lời chúc qua 1 seam duy nhất RsvpLedgerService, đồng thời bắn Outbound Webhook nếu bật.",
+      "sources": [
+        {
+          "path": "app/Services/RsvpLedgerService.php",
+          "line": 39,
+          "end_line": 99
+        },
+        {
+          "path": "app/Http/Controllers/Client/WebhookController.php",
+          "line": 41,
+          "end_line": 76
+        }
+      ]
+    },
+    {
+      "id": "blocked_rsvp",
+      "lane": "guest_gate",
+      "col": 3,
+      "type": "security",
+      "label": "Từ Chối RSVP",
+      "sublabel": "Quá hạn · Thu hồi",
+      "explanation": "Trả mã 403/422 khi chủ tiệc tự gửi RSVP, form đã đóng/đóng băng sau hôn lễ, hết hạn phản hồi hoặc guest_token nằm trong revoked_tokens.",
+      "sources": [
+        {
+          "path": "app/Services/RsvpLedgerService.php",
+          "line": 49,
+          "end_line": 115
+        }
+      ]
+    },
+    {
+      "id": "seating_plan",
+      "lane": "couple",
+      "col": 4,
+      "type": "backend",
+      "label": "Xếp Bàn Tiệc",
+      "sublabel": "Health Guardian",
+      "explanation": "Tự đồng bộ table_id khách mời theo bàn, kéo-thả sơ đồ sảnh theo khu vực (zone) và phân tích cảnh báo bàn quá sức chứa.",
+      "sources": [
+        {
+          "path": "app/Http/Controllers/Client/SeatingPlannerController.php",
+          "line": 22,
+          "end_line": 99
+        }
+      ]
+    },
+    {
+      "id": "qr_checkin",
+      "lane": "platform",
+      "col": 5,
+      "type": "database",
+      "label": "Cổng Check-in QR",
+      "sublabel": "PIN · Dry-Run",
+      "explanation": "Cổng tiếp tân bảo vệ bằng mã PIN riêng cho lễ tân, hỗ trợ diễn tập (Dry-Run), quét mã QR nhận bàn và thống kê trực tiếp số khách đã tới.",
+      "sources": [
+        {
+          "path": "app/Http/Controllers/Client/CheckInController.php",
+          "line": 26,
+          "end_line": 120
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "studio_edit",
+      "to": "persist_inv",
+      "label": "Lưu bản thảo",
+      "role": "main"
+    },
+    {
+      "from": "persist_inv",
+      "to": "zalo_share",
+      "label": "Tạo link cá nhân",
+      "role": "branch"
+    },
+    {
+      "from": "persist_inv",
+      "to": "public_gate",
+      "label": "Xuất bản /thiep",
+      "role": "main"
+    },
+    {
+      "from": "zalo_share",
+      "to": "public_gate",
+      "label": "Khách mở link",
+      "role": "branch"
+    },
+    {
+      "from": "public_gate",
+      "to": "rsvp_submit",
+      "label": "Gửi RSVP hợp lệ",
+      "role": "main"
+    },
+    {
+      "from": "public_gate",
+      "to": "blocked_rsvp",
+      "label": "Token thu hồi / khóa",
+      "role": "error",
+      "variant": "security"
+    },
+    {
+      "from": "rsvp_submit",
+      "to": "seating_plan",
+      "label": "Cập nhật sĩ số",
+      "role": "main"
+    },
+    {
+      "from": "seating_plan",
+      "to": "qr_checkin",
+      "label": "Đồng bộ số bàn",
+      "role": "main"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "6 lớp bảo vệ thiệp công khai",
+      "items": [
+        "PublicInvitationPresenter kiểm tra xóa mềm, hết hạn/dọn R2, khóa Admin, Memory Vault, trạng thái xuất bản và mật khẩu",
+        "Tránh hoàn toàn việc rò rỉ thông tin tiệc hoặc STK ngân hàng của thiệp chưa phát hành"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Xác nhận RSVP an toàn & tức thời",
+      "items": [
+        "Một seam duy nhất RsvpLedgerService xử lý xác nhận, cập nhật, gắn cờ RSVP trễ và chặn token đã thu hồi",
+        "Tích hợp sẵn Outbound Webhook bắn sự kiện rsvp.submitted, wish.created, gift.received ra bên ngoài"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Vận hành ngày cưới mượt mà",
+      "items": [
+        "SeatingCapacityGuardianService cảnh báo bàn vượt số ghế trước giờ đón khách",
+        "CheckInController cung cấp chế độ diễn tập Dry-Run và phân quyền lễ tân bằng mã PIN"
+      ]
+    }
+  ]
+}

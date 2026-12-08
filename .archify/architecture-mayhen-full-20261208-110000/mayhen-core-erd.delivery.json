@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "81f173b2-2156-402e-9402-304f10058cf7",
+  "status": "current",
+  "command": "deliver",
+  "type": "erd",
+  "input": "E:\\Project\\Laravel\\mayhen.vn\\.archify\\architecture-mayhen-full-20261208-110000\\core-erd.candidate.json",
+  "output": "E:\\Project\\Laravel\\mayhen.vn\\.archify\\architecture-mayhen-full-20261208-110000\\mayhen-core-erd.html",
+  "specification": {
+    "sha256": "7e8b9410b805be960e13ed9baf7e4cc72bb1a44c411695da29719f5f4609d055",
+    "bytes": 13168
+  },
+  "artifact": {
+    "sha256": "97949d618dd25827f47b6ab3b6e83100e6e431799973dfc940e5c2ec03a180a3",
+    "bytes": 998811
+  }
+}

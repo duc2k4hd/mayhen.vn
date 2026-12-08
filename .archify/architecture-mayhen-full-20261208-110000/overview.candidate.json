@@ -1,0 +1,431 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Kiến trúc Tổng quan Nền tảng Mây Hẹn (mayhen.vn)",
+    "subtitle": "Hệ sinh thái Thiệp Cưới Online, Thanh toán SePay, AI Zero-Trust và Sảnh Cưới 3D Metaverse — Bấm vào các khối để đi sâu vào sơ đồ chi tiết",
+    "output": ".archify/architecture-mayhen-full-20261208-110000/mayhen-overview.html",
+    "visual_preset": "signal-flow",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/duc2k4hd/mayhen.vn.git",
+      "provider": "github",
+      "revision": "ad30c5b7e14dbfc03878bf72d774c6996c505b9a"
+    },
+    "views": [
+      {
+        "id": "rsvp-journey",
+        "label": "Thiệp & RSVP",
+        "note": "Từ Studio tạo thiệp, xuất bản công khai, nhận RSVP đến lưu MySQL và ảnh R2.",
+        "focus": [
+          "web_client",
+          "studio_rsvp",
+          "mysql_cache",
+          "cloudflare_r2"
+        ]
+      },
+      {
+        "id": "sepay-billing",
+        "label": "Thanh toán SePay",
+        "note": "Nâng cấp gói Plus/Pro qua VietQR, Webhook SePay Apikey và khóa dòng DB.",
+        "focus": [
+          "web_client",
+          "billing_sepay",
+          "external_apis",
+          "mysql_cache"
+        ]
+      },
+      {
+        "id": "ai-metaverse",
+        "label": "AI & Metaverse 3D",
+        "note": "Chatbot AI Zero-Trust, Auto-Publish Cộng đồng và đồng bộ sảnh 3D AOI.",
+        "focus": [
+          "web_client",
+          "ai_intelligence",
+          "metaverse_engine",
+          "external_apis",
+          "mysql_cache"
+        ]
+      }
+    ]
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "web_client",
+      "type": "frontend",
+      "label": "Cổng Khách & Studio",
+      "sublabel": "HTML · Vanilla CSS/JS",
+      "tag": "Client",
+      "explanation": "Giao diện khách hàng, Studio tạo thiệp trực quan, trang thiệp công khai /thiep/{slug}, Cộng đồng và Sảnh cưới 3D viết hoàn toàn bằng HTML, CSS thuần và Vanilla ES Modules.",
+      "drilldowns": [
+        {
+          "href": "mayhen-wedding-rsvp-workflow.html",
+          "label": "Luồng Tạo Thiệp, Chia Sẻ Zalo & Check-in",
+          "diagram_type": "workflow"
+        }
+      ],
+      "sources": [
+        {
+          "path": "app/Http/Controllers/Client/HomeController.php",
+          "line": 16,
+          "end_line": 90
+        },
+        {
+          "path": "routes/web.php",
+          "line": 1,
+          "end_line": 120
+        }
+      ]
+    },
+    {
+      "id": "partner_portal",
+      "type": "frontend",
+      "label": "Cổng Đối Tác B2B",
+      "sublabel": "Studio & Hoa hồng",
+      "tag": "Partner",
+      "icon": "briefcase",
+      "explanation": "Bảng điều khiển B2B dành cho ảnh viện áo cưới và Wedding Planner quản lý nhiều đám cưới khách hàng, tỷ lệ RSVP và lịch sử hoa hồng đối tác.",
+      "sources": [
+        {
+          "path": "app/Http/Controllers/Partner/PartnerDashboardController.php",
+          "line": 11,
+          "end_line": 62
+        }
+      ]
+    },
+    {
+      "id": "admin_panel",
+      "type": "frontend",
+      "label": "Admin Control Panel",
+      "sublabel": "Vận hành · Radar · Blog",
+      "tag": "Admin",
+      "explanation": "Trung tâm quản trị toàn hệ thống: KPI doanh thu 7 ngày, Radar rà soát rủi ro đám cưới 14 ngày, quản lý mẫu thiệp, kiểm duyệt cộng đồng và cấu hình AI Governance.",
+      "sources": [
+        {
+          "path": "app/Http/Controllers/Admin/DashboardController.php",
+          "line": 22,
+          "end_line": 90
+        },
+        {
+          "path": "routes/admin.php",
+          "line": 1,
+          "end_line": 80
+        }
+      ]
+    },
+    {
+      "id": "studio_rsvp",
+      "type": "backend",
+      "label": "Studio & Sổ RSVP",
+      "sublabel": "Thiệp · Khách · Check-in",
+      "tag": "Core",
+      "explanation": "Khối nghiệp vụ lõi quản lý kho mẫu thiệp (Zero-DB memoization), lưu trữ và chuẩn hóa nội dung thiệp, 6 cổng kiểm soát trạng thái thiệp công khai, sổ RSVP, xếp bàn và tiếp tân QR.",
+      "drilldowns": [
+        {
+          "href": "mayhen-wedding-rsvp-workflow.html",
+          "label": "Mở Sơ đồ Luồng Tạo Thiệp & RSVP",
+          "diagram_type": "workflow"
+        }
+      ],
+      "sources": [
+        {
+          "path": "app/Http/Controllers/Client/InvitationEditorController.php",
+          "line": 30,
+          "end_line": 120
+        },
+        {
+          "path": "app/Services/PublicInvitationPresenter.php",
+          "line": 19,
+          "end_line": 120
+        },
+        {
+          "path": "app/Services/RsvpLedgerService.php",
+          "line": 14,
+          "end_line": 120
+        }
+      ]
+    },
+    {
+      "id": "billing_sepay",
+      "type": "backend",
+      "label": "Thanh Toán & Gói Cước",
+      "sublabel": "SePay · PlanAccess",
+      "tag": "Billing",
+      "explanation": "Quản lý phiên thanh toán 30 phút bằng checkout_token 256-bit, xác thực Webhook SePay, khóa dòng chống trùng giao dịch, kích hoạt gói Plus/Pro và Cron đối soát bù tự động.",
+      "drilldowns": [
+        {
+          "href": "mayhen-sepay-checkout.html",
+          "label": "Mở Sơ đồ Tuần tự Thanh toán SePay",
+          "diagram_type": "sequence"
+        }
+      ],
+      "sources": [
+        {
+          "path": "app/Http/Controllers/Client/CheckoutController.php",
+          "line": 26,
+          "end_line": 220
+        },
+        {
+          "path": "app/Services/OrderSettlementService.php",
+          "line": 15,
+          "end_line": 154
+        },
+        {
+          "path": "app/Services/PlanAccessService.php",
+          "line": 14,
+          "end_line": 140
+        }
+      ]
+    },
+    {
+      "id": "ai_intelligence",
+      "type": "security",
+      "label": "AI Chatbot & Auto-Publish",
+      "sublabel": "Zero-Trust · Governance",
+      "tag": "AI Guard",
+      "explanation": "Điều phối Chatbot AI đa tầng với cổng bảo mật quyết định (chặn Prompt Injection, IDOR, rò rỉ bí mật), kiểm soát hạn mức quản trị và tự động viết bài Cộng đồng / Reels mỗi ngày.",
+      "drilldowns": [
+        {
+          "href": "mayhen-metaverse-ai-dataflow.html",
+          "label": "Mở Sơ đồ Luồng Dữ Liệu AI & Metaverse",
+          "diagram_type": "dataflow"
+        }
+      ],
+      "sources": [
+        {
+          "path": "app/Services/Chatbot/ProjectChatbotService.php",
+          "line": 27,
+          "end_line": 120
+        },
+        {
+          "path": "app/Services/Intelligence/SecurityPolicyGate.php",
+          "line": 17,
+          "end_line": 90
+        },
+        {
+          "path": "app/Services/Community/AutoPublish/CommunityAutoPublishService.php",
+          "line": 29,
+          "end_line": 120
+        }
+      ]
+    },
+    {
+      "id": "metaverse_engine",
+      "type": "backend",
+      "label": "Sảnh Cưới 3D Metaverse",
+      "sublabel": "Spatial Grid 4m · AOI",
+      "tag": "3D World",
+      "explanation": "Động cơ không gian 3D xác minh chuyển động phía máy chủ (chống hack tốc độ, xuyên tường), phân ô 4m×4m theo 4 vòng AOI và đồng bộ nhịp nóng không chạm SQL mỗi khung.",
+      "drilldowns": [
+        {
+          "href": "mayhen-metaverse-ai-dataflow.html",
+          "label": "Mở Sơ đồ Luồng Dữ Liệu AI & Metaverse",
+          "diagram_type": "dataflow"
+        }
+      ],
+      "sources": [
+        {
+          "path": "app/Http/Controllers/Client/MetaversePublicController.php",
+          "line": 26,
+          "end_line": 120
+        },
+        {
+          "path": "app/Http/Controllers/Client/MetaverseRealtimeController.php",
+          "line": 24,
+          "end_line": 90
+        },
+        {
+          "path": "app/Services/Metaverse/MetaverseSpatialService.php",
+          "line": 15,
+          "end_line": 120
+        }
+      ]
+    },
+    {
+      "id": "mysql_cache",
+      "type": "database",
+      "label": "MySQL & Cache RAM",
+      "sublabel": "CSDL Lõi · Template Cache",
+      "tag": "Storage",
+      "explanation": "Cơ sở dữ liệu MySQL lưu trữ tài khoản, gói cước, đơn hàng, đám cưới, thiệp, khách mời, RSVP và bàn tiệc; kết hợp bộ đệm RAM tĩnh + Cache cho kho mẫu và nhịp nóng Metaverse.",
+      "drilldowns": [
+        {
+          "href": "mayhen-core-erd.html",
+          "label": "Mở Sơ đồ ERD Cơ sở Dữ liệu Lõi"
+        }
+      ],
+      "sources": [
+        {
+          "path": "database/migrations/2026_10_12_000004_create_invitations_table.php",
+          "line": 12,
+          "end_line": 27
+        },
+        {
+          "path": "app/Services/InvitationTemplateCatalog.php",
+          "line": 14,
+          "end_line": 100
+        }
+      ]
+    },
+    {
+      "id": "cloudflare_r2",
+      "type": "cloud",
+      "label": "Cloudflare R2 CDN",
+      "sublabel": "media.mayhen.vn",
+      "tag": "Object CDN",
+      "explanation": "Kho lưu trữ đối tượng tương thích S3 tại media.mayhen.vn dùng để lưu ảnh cưới, tệp đa phương tiện của thiệp và đồng bộ tài sản tốc độ cao không tốn băng thông xuất.",
+      "sources": [
+        {
+          "path": "app/Services/CloudflareR2StorageService.php",
+          "line": 11,
+          "end_line": 80
+        }
+      ]
+    },
+    {
+      "id": "external_apis",
+      "type": "external",
+      "label": "SePay, VietQR & LLM",
+      "sublabel": "Webhook · 9Router API",
+      "tag": "External",
+      "explanation": "Các dịch vụ đối tác bên ngoài: cổng thanh toán SePay (Webhook + User API đối soát), sinh mã VietQR ngân hàng và cổng mô hình ngôn ngữ 9Router cho AI Chatbot & Auto-Publish.",
+      "drilldowns": [
+        {
+          "href": "mayhen-sepay-checkout.html",
+          "label": "Mở Sơ đồ Tuần tự Thanh toán SePay",
+          "diagram_type": "sequence"
+        }
+      ],
+      "sources": [
+        {
+          "path": "app/Services/Payments/SepayGatewayService.php",
+          "line": 25,
+          "end_line": 220
+        },
+        {
+          "path": "app/Services/Chatbot/ChatbotProviderClient.php",
+          "line": 16,
+          "end_line": 90
+        }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Ứng dụng Lõi Laravel 12 · PHP 8.5",
+      "wraps": [
+        "studio_rsvp",
+        "billing_sepay",
+        "ai_intelligence",
+        "metaverse_engine"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "web_client",
+      "to": "studio_rsvp",
+      "label": "Tạo thiệp & RSVP",
+      "variant": "emphasis"
+    },
+    {
+      "from": "web_client",
+      "to": "billing_sepay",
+      "label": "Nâng cấp Plus/Pro"
+    },
+    {
+      "from": "web_client",
+      "to": "ai_intelligence",
+      "label": "Hỏi đáp AI"
+    },
+    {
+      "from": "web_client",
+      "to": "metaverse_engine",
+      "label": "Sync 3D AOI"
+    },
+    {
+      "from": "partner_portal",
+      "to": "studio_rsvp",
+      "label": "Quản lý tiệc B2B"
+    },
+    {
+      "from": "admin_panel",
+      "to": "billing_sepay",
+      "label": "Duyệt & đối soát"
+    },
+    {
+      "from": "admin_panel",
+      "to": "ai_intelligence",
+      "label": "Chính sách AI"
+    },
+    {
+      "from": "studio_rsvp",
+      "to": "mysql_cache",
+      "label": "Đọc/ghi CSDL",
+      "variant": "emphasis"
+    },
+    {
+      "from": "studio_rsvp",
+      "to": "cloudflare_r2",
+      "label": "Lưu ảnh WebP"
+    },
+    {
+      "from": "billing_sepay",
+      "to": "mysql_cache",
+      "label": "Khóa & kích gói"
+    },
+    {
+      "from": "billing_sepay",
+      "to": "external_apis",
+      "label": "VietQR & SePay API",
+      "variant": "security"
+    },
+    {
+      "from": "ai_intelligence",
+      "to": "external_apis",
+      "label": "Gọi LLM 9Router",
+      "variant": "security"
+    },
+    {
+      "from": "ai_intelligence",
+      "to": "mysql_cache",
+      "label": "RAG & nhật ký AI"
+    },
+    {
+      "from": "metaverse_engine",
+      "to": "mysql_cache",
+      "label": "Cache 0-SQL & DB",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Điều hướng đa tầng (Drilldown)",
+      "items": [
+        "Bấm trực tiếp khối Studio & Sổ RSVP, Thanh Toán SePay, AI / Metaverse hoặc MySQL để xem 4 sơ đồ con",
+        "Mỗi sơ đồ con có nút Back quay thẳng về sơ đồ Tổng quan này"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Hiệu năng ưu tiên tốc độ mã",
+      "items": [
+        "Trang chủ và kho mẫu dùng Static RAM memoization kèm ETag 304 (0 DB query)",
+        "Đường nóng Metaverse 3D chạy 100% trên Cache Store để không chạm SQL mỗi nhịp"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "An toàn tài chính & AI Zero-Trust",
+      "items": [
+        "OrderSettlementService khóa dòng SQL chống trùng mã giao dịch SePay",
+        "SecurityPolicyGate lọc Injection, IDOR và rò rỉ bí mật trước/sau khi gọi LLM"
+      ]
+    }
+  ]
+}

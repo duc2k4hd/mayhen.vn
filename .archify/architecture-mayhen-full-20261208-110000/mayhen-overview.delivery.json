@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "2d3d758e-81bc-4b33-b75c-367bd69b1263",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "E:\\Project\\Laravel\\mayhen.vn\\.archify\\architecture-mayhen-full-20261208-110000\\overview.candidate.json",
+  "output": "E:\\Project\\Laravel\\mayhen.vn\\.archify\\architecture-mayhen-full-20261208-110000\\mayhen-overview.html",
+  "specification": {
+    "sha256": "1ebcfcb23edd3cefdb86b7a018c543046aeabf35a71902efb32a72fa1688a5ef",
+    "bytes": 13449
+  },
+  "artifact": {
+    "sha256": "7dac14216b2e737b3d65604c124d02ed7582ca024bf279e3d7656acda7521d2b",
+    "bytes": 975248
+  }
+}
