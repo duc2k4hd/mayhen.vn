@@ -420,7 +420,7 @@
             </div>
         </aside>
 
-        {{-- Phase 6: Paid 3D Gifts, Paid MC Queue (TinoPay VietQR) & Memory Wish Drawer --}}
+        {{-- Phase 6: Paid 3D Gifts, Paid MC Queue (VietQR SePay / TinoPay) & Memory Wish Drawer --}}
         <aside class="mayhen_mv_drawer mayhen_mv_shop_drawer" data-mv-shop-drawer hidden>
             <div class="mayhen_mv_drawer_head">
                 <h3>🎁 Dịch Vụ Đám Cưới 3D &amp; Lưu Bút</h3>
@@ -448,7 +448,7 @@
 
                 {{-- Sub-tab 2: Paid MC Direct Queue --}}
                 <div class="mayhen_mv_shop_pane" data-mv-shop-pane="mc">
-                    <p class="mayhen_mv_shop_note" data-mv-mc-info>Đăng ký lên sân khấu làm MC phát biểu chúc mừng trực tiếp qua TinoPay VietQR.</p>
+                    <p class="mayhen_mv_shop_note" data-mv-mc-info>Đăng ký lên sân khấu làm MC phát biểu chúc mừng trực tiếp qua VietQR tự động.</p>
                     <p class="mayhen_mv_shop_note" data-mv-mc-queue-status>Hàng đợi hiện tại: 0 người chờ.</p>
                     <div class="mayhen_mv_mic_row">
                         <button type="button" class="mayhen_mv_btn mayhen_mv_btn--ghost" data-mv-mc-verify-mic>🎙️ Kiểm Tra Mic Bắt Buộc</button>

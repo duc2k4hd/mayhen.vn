@@ -3216,7 +3216,7 @@ if (root && bootstrapEl) {
             const p = Number(config.paid_mc.price_vnd || 199000).toLocaleString('vi-VN');
             const mins = Math.max(1, Math.round(Number(config.paid_mc.duration_seconds || 180) / 60));
             mcInfoEl.textContent = config.paid_mc.enabled
-                ? `Đăng ký lên sân khấu làm MC trực tiếp (${p}đ / ${mins} phút) qua TinoPay VietQR.`
+                ? `Đăng ký lên sân khấu làm MC trực tiếp (${p}đ / ${mins} phút) qua VietQR tự động.`
                 : 'Chủ thiệp hiện chưa bật dịch vụ đăng ký làm MC trực tiếp cho sự kiện này.';
         }
         if (!giftListEl) return;

@@ -38,9 +38,10 @@ class SyncPlanExpirationsCommand extends Command
             ->limit(100)
             ->get();
 
+        $activeGatewayLabel = $tinoPayGateway->getGatewayLabel();
         if (! $skipTinoPaySync && $pendingCheckCandidates->isNotEmpty() && $tinoPayGateway->canQueryApi()) {
             if ($dryRun) {
-                $this->line("[DRY-RUN] Sẽ đối soát bù TinoPay API cho {$pendingCheckCandidates->count()} đơn pending đang chờ.");
+                $this->line("[DRY-RUN] Sẽ đối soát bù {$activeGatewayLabel} API cho {$pendingCheckCandidates->count()} đơn pending đang chờ.");
             } else {
                 $batchResult = $tinoPayGateway->reconcilePendingOrdersBatch($pendingCheckCandidates);
                 $reconciledOrdersCount = $batchResult['settled_count'];
@@ -48,7 +49,7 @@ class SyncPlanExpirationsCommand extends Command
                 $sepayApiRequests = $batchResult['api_requests'];
 
                 if (! $batchResult['ok'] && ! empty($batchResult['error'])) {
-                    $this->warn('Đối soát bù TinoPay API tạm gián đoạn: '.$batchResult['error']);
+                    $this->warn("Đối soát bù {$activeGatewayLabel} API tạm gián đoạn: ".$batchResult['error']);
                 }
             }
         }

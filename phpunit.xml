@@ -32,6 +32,9 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <env name="PAYMENT_GATEWAY" value=""/>
+        <env name="PAYMENT_PREFLIGHT_CHECK" value="false"/>
+        <env name="PAYMENT_MAINTENANCE_MODE" value="false"/>
         <env name="TINOPAY_WEBHOOK_SECRET" value=""/>
         <env name="TINOPAY_API_TOKEN" value=""/>
         <env name="TINOPAY_API_BASE_URL" value=""/>
@@ -44,6 +47,9 @@
         <env name="TINOPAY_MAINTENANCE_MODE" value="false"/>
         <env name="SEPAY_WEBHOOK_SECRET" value="sepay_mayhen_test_secret_key"/>
         <env name="SEPAY_BANK_ACCOUNT" value="103870000000"/>
+        <env name="SEPAY_API_BASE_URL" value="https://my.sepay.vn/userapi"/>
+        <env name="SEPAY_MONTHLY_QUOTA" value="0"/>
+        <env name="SEPAY_MAINTENANCE_MODE" value="false"/>
         <env name="CLOUDFLARE_R2_ACCESS_KEY_ID" value=""/>
         <env name="CLOUDFLARE_R2_SECRET_ACCESS_KEY" value=""/>
         <env name="NINEROUTER_ENABLED" value="false"/>

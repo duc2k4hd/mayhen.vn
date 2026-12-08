@@ -1,5 +1,5 @@
 /**
- * MAYHEN.VN — CHECKOUT & VIETQR / TINOPAY ACTIVE VERIFICATION CONTROLLER
+ * MAYHEN.VN — CHECKOUT & VIETQR / SEPAY & TINOPAY ACTIVE VERIFICATION CONTROLLER
  * Pure Vanilla ES Module — Zero External Libraries
  */
 import { $, on } from '../common/dom.js';
@@ -41,6 +41,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const copyShareLinkBtn = $('#checkout-copy-share-link-btn');
     const cancelSessionBtn = $('#checkout-cancel-session-btn');
     const isSharedPayer = appEl.dataset.isSharedPayer === '1';
+    const defaultGatewayLabel = appEl.dataset.gatewayLabel || 'cổng thanh toán';
+    const getGatewayLabel = () => (activeOrder && activeOrder.gateway_label) || defaultGatewayLabel;
 
     const terminatedBanner = $('#checkout-terminated-banner');
     const terminatedTitleEl = $('#checkout-terminated-title');
@@ -126,7 +128,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 clearInterval(verifyCooldownTimer);
                 verifyCooldownTimer = null;
                 manualVerifyBtn.disabled = false;
-                manualVerifyBtn.textContent = 'Tôi đã chuyển khoản — Kiểm tra với TinoPay ngay';
+                manualVerifyBtn.textContent = `Tôi đã chuyển khoản — Kiểm tra với ${getGatewayLabel()} ngay`;
             } else {
                 manualVerifyBtn.textContent = `Đang chờ kiểm tra lại (${left}s)...`;
             }
@@ -338,6 +340,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (manualVerifyBtn) {
             manualVerifyBtn.hidden = false;
             manualVerifyBtn.disabled = false;
+            manualVerifyBtn.textContent = `Tôi đã chuyển khoản — Kiểm tra với ${getGatewayLabel()} ngay`;
         }
 
         if (pollingTimer) clearInterval(pollingTimer);
@@ -422,15 +425,16 @@ document.addEventListener('DOMContentLoaded', () => {
         on(removeCouponBtn, 'click', resetCouponUi);
     }
 
-    // Active Verify with TinoPay Button (Secured by X-Checkout-Token)
+    // Active Verify with Payment Gateway Button (Secured by X-Checkout-Token)
     if (manualVerifyBtn) {
         on(manualVerifyBtn, 'click', async () => {
             if (!activeOrder) return;
             const verifyUrl = activeOrder.verify_url || `/api/checkout/verify/${encodeURIComponent(activeOrder.order_code)}`;
+            const gwLabel = getGatewayLabel();
 
             manualVerifyBtn.disabled = true;
-            manualVerifyBtn.textContent = 'Đang đối soát trực tiếp với TinoPay...';
-            setAlert(verifyFeedback, 'info', 'Đang kết nối TinoPay kiểm tra giao dịch tiền vào cho đơn hàng của bạn...');
+            manualVerifyBtn.textContent = `Đang đối soát trực tiếp với ${gwLabel}...`;
+            setAlert(verifyFeedback, 'info', `Đang kết nối ${gwLabel} kiểm tra giao dịch tiền vào cho đơn hàng của bạn...`);
 
             try {
                 const res = await fetch(verifyUrl, {
@@ -469,13 +473,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 const alertType = data.status === 'amount_mismatch' || res.status >= 400 ? 'error' : 'warning';
-                setAlert(verifyFeedback, alertType, data.message || 'Chưa ghi nhận giao dịch mới trên TinoPay.');
+                setAlert(verifyFeedback, alertType, data.message || `Chưa ghi nhận giao dịch mới trên ${gwLabel}.`);
                 startVerifyCooldown(data.cooldown_seconds || 10);
             } catch (err) {
                 console.error('Manual verify error', err);
                 setAlert(verifyFeedback, 'error', 'Không thể kết nối máy chủ đối soát. Vui lòng thử lại sau vài giây.');
                 manualVerifyBtn.disabled = false;
-                manualVerifyBtn.textContent = 'Tôi đã chuyển khoản — Kiểm tra với TinoPay ngay';
+                manualVerifyBtn.textContent = `Tôi đã chuyển khoản — Kiểm tra với ${gwLabel} ngay`;
             }
         });
     }
@@ -484,7 +488,7 @@ document.addEventListener('DOMContentLoaded', () => {
         on(cancelSessionBtn, 'click', async () => {
             if (!activeOrder || !activeOrder.order_code) return;
             const confirmed = window.confirm(
-                `Chỉ hủy nếu bạn CHƯA chuyển khoản cho mã đơn #${activeOrder.order_code}.\nNếu đã chuyển tiền, hãy bấm "Kiểm tra với TinoPay ngay".\n\nBạn có chắc chắn muốn hủy phiên thanh toán này?`
+                `Chỉ hủy nếu bạn CHƯA chuyển khoản cho mã đơn #${activeOrder.order_code}.\nNếu đã chuyển tiền, hãy bấm "Kiểm tra với ${getGatewayLabel()} ngay".\n\nBạn có chắc chắn muốn hủy phiên thanh toán này?`
             );
             if (!confirmed) return;
 
@@ -561,7 +565,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         setAlert(
                             formAlert,
                             'warning',
-                            data.message || 'Hệ thống thanh toán đang bảo trì tạm thời. Vui lòng KHÔNG thực hiện chuyển khoản lúc này và quay lại sau.'
+                            data.message || 'Thanh toán tạm thời bảo trì. Quý khách vui lòng KHÔNG thực hiện chuyển khoản lúc này và quay lại sau.'
                         );
                         if (submitBtn) {
                             submitBtn.disabled = false;

@@ -519,7 +519,7 @@
                             </p>
                         </div>
                         <span class="mayhen_admin_badge" style="background: #ECFDF5; color: #047857; font-weight: 600; padding: 4px 10px; border-radius: 6px; font-size: 0.75rem;">
-                            ✦ VietQR Napas 24/7 &amp; TinoPay Ready
+                            ✦ VietQR Napas 24/7 &amp; SePay / TinoPay Ready
                         </span>
                     </div>
 

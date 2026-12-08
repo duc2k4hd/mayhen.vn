@@ -72,7 +72,7 @@
                                     </tr>
                                     <tr>
                                         <td style="padding: 12px 20px; border-bottom: 1px solid #F0E6DE; color: #8A7A75;">Cổng thanh toán:</td>
-                                        <td style="padding: 12px 20px; border-bottom: 1px solid #F0E6DE; color: #332B2B;">Chuyển khoản VietQR &bull; Napas 24/7 (TinoPay)</td>
+                                        <td style="padding: 12px 20px; border-bottom: 1px solid #F0E6DE; color: #332B2B;">Chuyển khoản VietQR &bull; Napas 24/7 (SePay / TinoPay)</td>
                                     </tr>
                                     <tr>
                                         <td style="padding: 12px 20px; border-bottom: 1px solid #F0E6DE; color: #8A7A75;">Tài khoản nhận:</td>

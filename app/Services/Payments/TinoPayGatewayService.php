@@ -23,22 +23,44 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Single Source of Truth cho toàn bộ giao tiếp cổng thanh toán TinoPay & VietQR:
- * - Hợp nhất cấu hình ngân hàng thụ hưởng (ưu tiên Tài khoản ảo VA cho VietQR), Webhook Token và API Bearer Token.
- * - Xác thực Webhook TinoPay (ALLPAY-TOKEN, Authorization: Apikey / Bearer, X-TinoPay-Token) kèm tương thích ngược HMAC SHA-256.
- * - Gọi chủ động TinoPay API (GET /api/transactions với Authorization: Bearer <token>) để đối soát 5 điều kiện bất biến tài chính.
- * - Bảo vệ hạn mức thanh toán (Quota & Auto-Maintenance Guard): tự động chuyển sang trạng thái "Đang bảo trì thanh toán"
- *   và ẩn toàn bộ mã QR / STK ngay khi hết hạn mức tháng, bật cờ bảo trì thủ công hoặc TinoPay API báo hết hạn mức/gói.
+ * Single Source of Truth cho hệ thống cổng thanh toán kép SePay & TinoPay (VietQR):
+ * - Quản lý song song 2 hồ sơ cấu hình độc lập (`sepay` và `tinopay`), chuyển đổi tức thì qua tùy chọn `active_gateway`.
+ * - SePay: hỗ trợ đầy đủ API v2 (/v2/transactions), API v1 (/userapi/transactions/list), Webhook Authorization: Apikey / HMAC và QR dự phòng qr.sepay.vn.
+ * - TinoPay: hỗ trợ Tài khoản ảo (VA — ưu tiên sinh VietQR theo VA), Webhook ALLPAY-TOKEN / Authorization: Apikey|Bearer và GET /api/transactions (Bearer).
+ * - Bảo vệ Hạn mức & Kiểm tra Sức khỏe Trước Khi Hiện QR (Pre-QR Health & Quota Guard) cho CẢ HAI CỔNG:
+ *   khi hết hạn mức tháng, gặp HTTP 402/quota, lỗi xác thực 401/403, lỗi máy chủ 5xx hoặc mất kết nối -> tự động bật trạng thái
+ *   "Thanh toán tạm thời bảo trì" và ẩn hoàn toàn mã QR / STK để tránh khách chuyển tiền nhầm gây rắc rối xử lý & bảo hành.
  */
 class TinoPayGatewayService
 {
-    public const CACHE_KEY_MONTHLY_USAGE_PREFIX = 'mayhen_tinopay_monthly_usage_';
+    public const GATEWAY_SEPAY = 'sepay';
 
-    public const CACHE_KEY_QUOTA_CIRCUIT = 'mayhen_tinopay_quota_circuit_tripped';
+    public const GATEWAY_TINOPAY = 'tinopay';
 
-    public const DEFAULT_API_BASE_URL = 'https://pay.tino.vn';
+    public const SUPPORTED_GATEWAYS = [
+        self::GATEWAY_SEPAY,
+        self::GATEWAY_TINOPAY,
+    ];
 
-    public const DEFAULT_MAINTENANCE_MESSAGE = 'Hệ thống thanh toán đang bảo trì tạm thời. Quý khách vui lòng KHÔNG thực hiện chuyển khoản lúc này và quay lại sau để tránh gián đoạn xử lý đơn hàng.';
+    public const CACHE_KEY_MONTHLY_USAGE_PREFIX = 'mayhen_payment_monthly_usage_';
+
+    public const CACHE_KEY_CIRCUIT_PREFIX = 'mayhen_payment_circuit_';
+
+    public const CACHE_KEY_HEALTH_OK_PREFIX = 'mayhen_payment_health_ok_';
+
+    public const DEFAULT_SEPAY_API_BASE_URL = 'https://userapi.sepay.vn/v2';
+
+    public const DEFAULT_TINOPAY_API_BASE_URL = 'https://pay.tino.vn';
+
+    public const DEFAULT_API_BASE_URL = self::DEFAULT_TINOPAY_API_BASE_URL;
+
+    public const DEFAULT_MAINTENANCE_MESSAGE = 'Thanh toán tạm thời bảo trì. Quý khách vui lòng KHÔNG thực hiện chuyển khoản lúc này và quay lại sau để tránh gián đoạn xử lý đơn hàng.';
+
+    private const PREFLIGHT_OK_TTL_SECONDS = 90;
+
+    private const CIRCUIT_TRANSIENT_TTL_SECONDS = 300;
+
+    private const CIRCUIT_QUOTA_TTL_SECONDS = 21600;
 
     /**
      * Các giá trị placeholder mặc định tuyệt đối không dùng làm cấu hình thanh toán thật.
@@ -57,7 +79,7 @@ class TinoPayGatewayService
     ];
 
     /**
-     * Từ khóa nhận diện phản hồi hết hạn mức / vượt quota / hết gói từ TinoPay API.
+     * Từ khóa nhận diện phản hồi hết hạn mức / vượt quota / hết gói từ SePay hoặc TinoPay API.
      *
      * @var list<string>
      */
@@ -88,9 +110,81 @@ class TinoPayGatewayService
     ];
 
     /**
-     * Lấy toàn bộ cấu hình thanh toán TinoPay / VietQR đã chuẩn hóa.
+     * Chuẩn hóa mã cổng thanh toán về 'sepay' hoặc 'tinopay'.
+     */
+    public function normalizeGateway(?string $gateway): string
+    {
+        $clean = strtolower(trim((string) $gateway));
+
+        return in_array($clean, self::SUPPORTED_GATEWAYS, true) ? $clean : self::GATEWAY_SEPAY;
+    }
+
+    /**
+     * Nhãn hiển thị ngắn gọn cho cổng thanh toán.
+     */
+    public function getGatewayLabel(?string $gateway = null): string
+    {
+        return $this->normalizeGateway($gateway ?? $this->getActiveGateway()) === self::GATEWAY_TINOPAY
+            ? 'TinoPay'
+            : 'SePay';
+    }
+
+    /**
+     * Xác định cổng thanh toán đang được chọn làm mặc định ('sepay' hoặc 'tinopay').
+     */
+    public function getActiveGateway(): string
+    {
+        if (app()->runningUnitTests()) {
+            $explicit = strtolower(trim((string) config('services.payment.active_gateway', '')));
+            if (in_array($explicit, self::SUPPORTED_GATEWAYS, true)) {
+                return $explicit;
+            }
+
+            $tinoConfigured = $this->normalizeString(config('services.tinopay.bank_account')) !== ''
+                || $this->normalizeString(config('services.tinopay.virtual_account')) !== ''
+                || $this->normalizeString(config('services.tinopay.webhook_secret')) !== ''
+                || $this->normalizeString(config('services.tinopay.api_token')) !== '';
+
+            return $tinoConfigured ? self::GATEWAY_TINOPAY : self::GATEWAY_SEPAY;
+        }
+
+        $rawFile = $this->readRawBankingJson();
+        $fileGateway = strtolower(trim((string) ($rawFile['active_gateway'] ?? '')));
+        if (in_array($fileGateway, self::SUPPORTED_GATEWAYS, true)) {
+            return $fileGateway;
+        }
+
+        $envGateway = strtolower(trim((string) config('services.payment.active_gateway', '')));
+        if (in_array($envGateway, self::SUPPORTED_GATEWAYS, true)) {
+            return $envGateway;
+        }
+
+        return self::GATEWAY_TINOPAY;
+    }
+
+    /**
+     * Kiểm tra tính năng thăm dò sức khỏe cổng trước khi hiển thị QR có đang bật không.
+     */
+    public function isPreflightCheckEnabled(): bool
+    {
+        if (app()->runningUnitTests()) {
+            return filter_var(config('services.payment.preflight_check', false), FILTER_VALIDATE_BOOL);
+        }
+
+        $rawFile = $this->readRawBankingJson();
+        if (array_key_exists('preflight_check', $rawFile)) {
+            return filter_var($rawFile['preflight_check'], FILTER_VALIDATE_BOOL);
+        }
+
+        return filter_var(config('services.payment.preflight_check', true), FILTER_VALIDATE_BOOL);
+    }
+
+    /**
+     * Lấy cấu hình thanh toán đã chuẩn hóa cho cổng đang kích hoạt (hoặc cổng chỉ định).
      *
      * @return array{
+     *     gateway: string,
+     *     gateway_label: string,
      *     bank_code: string,
      *     bank_name: string,
      *     bank_account: string,
@@ -102,79 +196,49 @@ class TinoPayGatewayService
      *     api_base_url: string,
      *     monthly_quota: int,
      *     maintenance_mode: bool,
-     *     maintenance_message: string
+     *     maintenance_message: string,
+     *     preflight_check: bool
      * }
      */
-    public function getConfig(): array
+    public function getConfig(?string $gateway = null): array
     {
-        $tinoConfig = [
-            'bank_code' => $this->normalizeString(config('services.tinopay.bank_code')),
-            'bank_name' => $this->normalizeString(config('services.tinopay.bank_name')),
-            'bank_account' => $this->normalizeString(config('services.tinopay.bank_account')),
-            'virtual_account' => $this->normalizeString(config('services.tinopay.virtual_account')),
-            'bank_account_name' => $this->normalizeString(config('services.tinopay.bank_account_name')),
-            'qr_template' => $this->normalizeString(config('services.tinopay.qr_template')),
-            'webhook_secret' => $this->normalizeString(config('services.tinopay.webhook_secret')),
-            'api_token' => $this->normalizeString(config('services.tinopay.api_token')),
-            'api_base_url' => rtrim($this->normalizeString(config('services.tinopay.api_base_url')), '/'),
-            'monthly_quota' => max(0, (int) config('services.tinopay.monthly_quota', 0)),
-            'maintenance_mode' => filter_var(config('services.tinopay.maintenance_mode', false), FILTER_VALIDATE_BOOL),
-            'maintenance_message' => $this->normalizeString(config('services.tinopay.maintenance_message')),
-        ];
+        $resolvedGateway = $this->normalizeGateway($gateway ?? $this->getActiveGateway());
+        $defaultBaseUrl = $resolvedGateway === self::GATEWAY_TINOPAY
+            ? self::DEFAULT_TINOPAY_API_BASE_URL
+            : self::DEFAULT_SEPAY_API_BASE_URL;
 
-        $legacySepayConfig = [
-            'bank_code' => $this->normalizeString(config('services.sepay.bank_code')),
-            'bank_name' => $this->normalizeString(config('services.sepay.bank_name')),
-            'bank_account' => $this->normalizeString(config('services.sepay.bank_account')),
-            'virtual_account' => $this->normalizeString(config('services.sepay.virtual_account')),
-            'bank_account_name' => $this->normalizeString(config('services.sepay.bank_account_name')),
-            'qr_template' => $this->normalizeString(config('services.sepay.qr_template')),
-            'webhook_secret' => $this->normalizeString(config('services.sepay.webhook_secret')),
-            'api_token' => $this->normalizeString(config('services.sepay.api_token')),
-            'api_base_url' => rtrim($this->normalizeString(config('services.sepay.api_base_url')), '/'),
-        ];
+        $env = $this->readEnvConfigForGateway($resolvedGateway, $defaultBaseUrl);
+        $globalMaintenanceMode = filter_var(config('services.payment.maintenance_mode', false), FILTER_VALIDATE_BOOL)
+            || filter_var(config("services.{$resolvedGateway}.maintenance_mode", false), FILTER_VALIDATE_BOOL);
+        $globalMaintenanceMessage = $this->normalizeString(config('services.payment.maintenance_message'))
+            ?: $this->normalizeString(config("services.{$resolvedGateway}.maintenance_message"));
 
-        $resolveEnv = function (string $key, string $default = '') use ($tinoConfig, $legacySepayConfig): string {
-            $primary = $this->normalizeString($tinoConfig[$key] ?? '');
-            if ($primary !== '') {
-                return $primary;
-            }
-
-            $fallback = $this->normalizeString($legacySepayConfig[$key] ?? '');
-            if ($fallback !== '') {
-                return $fallback;
-            }
-
-            return $default;
-        };
-
-        $envConfig = [
-            'bank_code' => $resolveEnv('bank_code'),
-            'bank_name' => $resolveEnv('bank_name'),
-            'bank_account' => $resolveEnv('bank_account'),
-            'virtual_account' => $resolveEnv('virtual_account'),
-            'bank_account_name' => $resolveEnv('bank_account_name'),
-            'qr_template' => $resolveEnv('qr_template', 'compact2'),
-            'webhook_secret' => $resolveEnv('webhook_secret'),
-            'api_token' => $resolveEnv('api_token'),
-            'api_base_url' => rtrim($resolveEnv('api_base_url', self::DEFAULT_API_BASE_URL), '/'),
-            'monthly_quota' => $tinoConfig['monthly_quota'],
-            'maintenance_mode' => $tinoConfig['maintenance_mode'],
-            'maintenance_message' => $tinoConfig['maintenance_message'] !== ''
-                ? $tinoConfig['maintenance_message']
-                : self::DEFAULT_MAINTENANCE_MESSAGE,
-        ];
-
-        // Trong môi trường Unit/Feature test: cô lập 100% theo config('services.tinopay.*') / config('services.sepay.*')
         if (app()->runningUnitTests()) {
-            return $envConfig;
+            return [
+                'gateway' => $resolvedGateway,
+                'gateway_label' => $this->getGatewayLabel($resolvedGateway),
+                'bank_code' => $env['bank_code'],
+                'bank_name' => $env['bank_name'],
+                'bank_account' => $env['bank_account'],
+                'virtual_account' => $env['virtual_account'],
+                'bank_account_name' => $env['bank_account_name'],
+                'qr_template' => $env['qr_template'] ?: 'compact2',
+                'webhook_secret' => $env['webhook_secret'],
+                'api_token' => $env['api_token'],
+                'api_base_url' => rtrim($env['api_base_url'] ?: $defaultBaseUrl, '/'),
+                'monthly_quota' => $env['monthly_quota'],
+                'maintenance_mode' => $globalMaintenanceMode,
+                'maintenance_message' => $globalMaintenanceMessage !== '' ? $globalMaintenanceMessage : self::DEFAULT_MAINTENANCE_MESSAGE,
+                'preflight_check' => $this->isPreflightCheckEnabled(),
+            ];
         }
 
-        $fileConfig = $this->readBankingJsonFile();
-        $dbConfig = $this->readPlatformPaymentSettings();
+        $file = $this->readFileConfigForGateway($resolvedGateway);
+        $rawFile = $this->readRawBankingJson();
+        $db = $this->readPlatformPaymentSettings($resolvedGateway);
 
-        $resolve = function (string $key, string $default = '') use ($fileConfig, $envConfig, $dbConfig): string {
-            foreach ([$fileConfig[$key] ?? '', $envConfig[$key] ?? '', $dbConfig[$key] ?? ''] as $candidate) {
+        $resolve = function (string $key, string $default = '') use ($file, $env, $db): string {
+            foreach ([$file[$key] ?? '', $env[$key] ?? '', $db[$key] ?? ''] as $candidate) {
                 $clean = $this->normalizeString($candidate);
                 if ($clean !== '' && ! $this->isPlaceholder($clean)) {
                     return $clean;
@@ -184,41 +248,76 @@ class TinoPayGatewayService
             return $default;
         };
 
-        $monthlyQuota = $envConfig['monthly_quota'];
-        if (array_key_exists('monthly_quota', $fileConfig) && $fileConfig['monthly_quota'] !== '') {
-            $monthlyQuota = max(0, (int) $fileConfig['monthly_quota']);
-        } elseif (($dbConfig['monthly_quota'] ?? '') !== '') {
-            $monthlyQuota = max(0, (int) $dbConfig['monthly_quota']);
+        $monthlyQuota = $env['monthly_quota'];
+        if (array_key_exists('monthly_quota', $file) && $file['monthly_quota'] !== '') {
+            $monthlyQuota = max(0, (int) $file['monthly_quota']);
+        } elseif (($db['monthly_quota'] ?? '') !== '') {
+            $monthlyQuota = max(0, (int) $db['monthly_quota']);
         }
 
-        $maintenanceMode = $envConfig['maintenance_mode'];
-        if (array_key_exists('maintenance_mode', $fileConfig) && $fileConfig['maintenance_mode'] !== '') {
-            $maintenanceMode = filter_var($fileConfig['maintenance_mode'], FILTER_VALIDATE_BOOL);
-        } elseif (($dbConfig['maintenance_mode'] ?? '') !== '') {
-            $maintenanceMode = filter_var($dbConfig['maintenance_mode'], FILTER_VALIDATE_BOOL);
+        $maintenanceMode = $globalMaintenanceMode;
+        if (array_key_exists('maintenance_mode', $rawFile)) {
+            $maintenanceMode = filter_var($rawFile['maintenance_mode'], FILTER_VALIDATE_BOOL);
+        } elseif (($db['maintenance_mode'] ?? '') !== '') {
+            $maintenanceMode = filter_var($db['maintenance_mode'], FILTER_VALIDATE_BOOL);
         }
 
-        $maintenanceMessage = $resolve('maintenance_message', self::DEFAULT_MAINTENANCE_MESSAGE);
+        $maintenanceMessage = $this->normalizeString($rawFile['maintenance_message'] ?? '')
+            ?: ($globalMaintenanceMessage !== '' ? $globalMaintenanceMessage : ($db['maintenance_message'] ?? ''));
 
         return [
+            'gateway' => $resolvedGateway,
+            'gateway_label' => $this->getGatewayLabel($resolvedGateway),
             'bank_code' => $resolve('bank_code'),
             'bank_name' => $resolve('bank_name'),
             'bank_account' => $resolve('bank_account'),
-            'virtual_account' => $resolve('virtual_account'),
+            'virtual_account' => $resolvedGateway === self::GATEWAY_TINOPAY ? $resolve('virtual_account') : '',
             'bank_account_name' => $resolve('bank_account_name'),
             'qr_template' => $resolve('qr_template', 'compact2'),
             'webhook_secret' => $resolve('webhook_secret'),
             'api_token' => $resolve('api_token'),
-            'api_base_url' => rtrim($resolve('api_base_url', self::DEFAULT_API_BASE_URL), '/'),
+            'api_base_url' => rtrim($resolve('api_base_url', $defaultBaseUrl), '/'),
             'monthly_quota' => $monthlyQuota,
             'maintenance_mode' => $maintenanceMode,
-            'maintenance_message' => $maintenanceMessage,
+            'maintenance_message' => $maintenanceMessage !== '' ? $maintenanceMessage : self::DEFAULT_MAINTENANCE_MESSAGE,
+            'preflight_check' => $this->isPreflightCheckEnabled(),
+        ];
+    }
+
+    /**
+     * Trả về toàn bộ cấu hình của cả 2 cổng để hiển thị trên màn hình Admin Banking.
+     *
+     * @return array{
+     *     active_gateway: string,
+     *     preflight_check: bool,
+     *     maintenance_mode: bool,
+     *     maintenance_message: string,
+     *     sepay: array<string, mixed>,
+     *     tinopay: array<string, mixed>
+     * }
+     */
+    public function getDualGatewaySettings(): array
+    {
+        $sepay = $this->getConfig(self::GATEWAY_SEPAY);
+        $tinopay = $this->getConfig(self::GATEWAY_TINOPAY);
+        $active = $this->getActiveGateway();
+        $activeCfg = $active === self::GATEWAY_TINOPAY ? $tinopay : $sepay;
+
+        return [
+            'active_gateway' => $active,
+            'preflight_check' => $activeCfg['preflight_check'],
+            'maintenance_mode' => $activeCfg['maintenance_mode'],
+            'maintenance_message' => $activeCfg['maintenance_message'] === self::DEFAULT_MAINTENANCE_MESSAGE
+                ? ''
+                : $activeCfg['maintenance_message'],
+            'sepay' => $sepay,
+            'tinopay' => $tinopay,
         ];
     }
 
     /**
      * Số tài khoản đích để tạo mã VietQR và hiển thị cho khách chuyển khoản:
-     * ưu tiên Tài khoản ảo (VA) nếu có cấu hình (bắt buộc khi bật "Chỉ gửi cho các VA" trên TinoPay).
+     * ưu tiên Tài khoản ảo (VA) khi dùng TinoPay có VA; SePay dùng trực tiếp bank_account.
      *
      * @param  array<string, mixed>  $config
      */
@@ -233,7 +332,7 @@ class TinoPayGatewayService
     }
 
     /**
-     * Kiểm tra số tài khoản / tài khoản ảo (VA) trong giao dịch có khớp cấu hình nhận tiền của Mây Hẹn hay không.
+     * Kiểm tra số tài khoản / tài khoản ảo (VA) trong giao dịch có khớp cấu hình nhận tiền hay không.
      *
      * @param  array<string, mixed>  $config
      */
@@ -282,7 +381,7 @@ class TinoPayGatewayService
     }
 
     /**
-     * Kiểm tra hệ thống có thể chủ động gọi TinoPay API để đối soát hay không.
+     * Kiểm tra cổng thanh toán có thể chủ động gọi API để đối soát hay không.
      *
      * @param  array<string, mixed>|null  $config
      */
@@ -304,33 +403,42 @@ class TinoPayGatewayService
     }
 
     /**
-     * Kiểm tra xem hệ thống thanh toán có sẵn sàng tiếp nhận giao dịch mới không.
-     * Chặn fail-closed toàn diện khi:
-     * 1. Bật chế độ bảo trì thủ công (maintenance_mode).
-     * 2. Mạch bảo vệ tự ngắt do TinoPay API trả về lỗi hết hạn mức / vượt quota / hết gói.
-     * 3. Tổng số giao dịch thành công trong tháng đạt hoặc vượt monthly_quota cấu hình.
-     * 4. Chưa cấu hình tài khoản ngân hàng hợp lệ.
+     * Kiểm tra cổng thanh toán (SePay hoặc TinoPay) có sẵn sàng trước khi hiển thị mã QR cho khách hay không.
+     * Bảo vệ Fail-Closed 5 tầng:
+     * 1. Bảo trì thủ công (maintenance_mode).
+     * 2. Mạch bảo vệ đang mở do hết hạn mức / lỗi API / mất kết nối trước đó (Circuit Breaker).
+     * 3. Hạn mức giao dịch/tháng đạt trần (monthly_quota > 0 && used >= monthly_quota).
+     * 4. Cấu hình ngân hàng / VA chưa hợp lệ.
+     * 5. Kiểm tra sức khỏe chủ động có bộ đệm 90 giây (Pre-QR Live Preflight) với SePay / TinoPay API nếu có api_token:
+     *    hễ API trả hết hạn mức hoặc BẤT KỲ lỗi nào khác (401/402/403/5xx/timeout) -> tự bật "Thanh toán tạm thời bảo trì"
+     *    ngay trước khi hiển thị mã QR để khách không chuyển tiền nhầm.
      *
      * @param  array<string, mixed>|null  $config
      * @return array{
+     *     gateway: string,
+     *     gateway_label: string,
      *     available: bool,
      *     maintenance: bool,
      *     code: string,
      *     reason: ?string,
      *     user_message: string,
      *     usage: array{month: string, used: int, quota: int, remaining: ?int, usage_percent: float, is_quota_exceeded: bool, is_near_limit: bool},
-     *     circuit: ?array{tripped_at: string, reason: string, expires_at: string}
+     *     circuit: ?array{gateway: string, kind: string, tripped_at: string, reason: string, expires_at: string}
      * }
      */
-    public function getPaymentAvailability(?array $config = null): array
+    public function getPaymentAvailability(?array $config = null, ?string $gateway = null, bool $runPreflight = true): array
     {
-        $cfg = $config ?? $this->getConfig();
+        $cfg = $config ?? $this->getConfig($gateway);
+        $gw = $this->normalizeGateway((string) ($cfg['gateway'] ?? $gateway ?? $this->getActiveGateway()));
+        $gwLabel = $this->getGatewayLabel($gw);
         $usage = $this->getMonthlyUsageStats($cfg);
-        $circuit = $this->getQuotaCircuitState();
-        $customMessage = $cfg['maintenance_message'] !== '' ? $cfg['maintenance_message'] : self::DEFAULT_MAINTENANCE_MESSAGE;
+        $circuit = $this->getCircuitState($gw);
+        $customMessage = $this->normalizeString($cfg['maintenance_message'] ?? '') ?: self::DEFAULT_MAINTENANCE_MESSAGE;
 
-        if ($cfg['maintenance_mode']) {
+        if (! empty($cfg['maintenance_mode'])) {
             return [
+                'gateway' => $gw,
+                'gateway_label' => $gwLabel,
                 'available' => false,
                 'maintenance' => true,
                 'code' => 'MAINTENANCE_MANUAL',
@@ -342,12 +450,16 @@ class TinoPayGatewayService
         }
 
         if ($circuit !== null) {
+            $isQuota = ($circuit['kind'] ?? '') === 'quota';
+
             return [
+                'gateway' => $gw,
+                'gateway_label' => $gwLabel,
                 'available' => false,
                 'maintenance' => true,
-                'code' => 'QUOTA_CIRCUIT_TRIPPED',
+                'code' => $isQuota ? 'QUOTA_CIRCUIT_TRIPPED' : 'GATEWAY_ERROR_MAINTENANCE',
                 'reason' => $circuit['reason'],
-                'user_message' => 'Hệ thống thanh toán đang bảo trì do cổng giao dịch tạm hết hạn mức xử lý tự động. Quý khách vui lòng KHÔNG chuyển khoản lúc này và quay lại sau để tránh gián đoạn xử lý đơn hàng.',
+                'user_message' => $this->resolveMaintenanceUserMessage($customMessage),
                 'usage' => $usage,
                 'circuit' => $circuit,
             ];
@@ -355,11 +467,13 @@ class TinoPayGatewayService
 
         if ($usage['is_quota_exceeded']) {
             return [
+                'gateway' => $gw,
+                'gateway_label' => $gwLabel,
                 'available' => false,
                 'maintenance' => true,
                 'code' => 'QUOTA_EXCEEDED',
-                'reason' => "Đã đạt hạn mức giao dịch TinoPay trong tháng {$usage['month']} ({$usage['used']}/{$usage['quota']} giao dịch).",
-                'user_message' => 'Hệ thống thanh toán đang bảo trì do đã đạt hạn mức giao dịch tự động trong kỳ. Quý khách vui lòng KHÔNG thực hiện chuyển khoản lúc này và liên hệ bộ phận hỗ trợ hoặc quay lại sau.',
+                'reason' => "Cổng {$gwLabel} đã đạt hạn mức giao dịch tháng {$usage['month']} ({$usage['used']}/{$usage['quota']} giao dịch).",
+                'user_message' => $this->resolveMaintenanceUserMessage($customMessage),
                 'usage' => $usage,
                 'circuit' => null,
             ];
@@ -367,17 +481,42 @@ class TinoPayGatewayService
 
         if (! $this->hasValidBankAccount($cfg)) {
             return [
+                'gateway' => $gw,
+                'gateway_label' => $gwLabel,
                 'available' => false,
                 'maintenance' => true,
                 'code' => 'BANK_NOT_CONFIGURED',
-                'reason' => 'Chưa cấu hình tài khoản ngân hàng / VA nhận thanh toán hợp lệ.',
-                'user_message' => 'Hệ thống thanh toán đang bảo trì cấu hình ngân hàng. Quý khách vui lòng KHÔNG chuyển khoản lúc này và liên hệ quản trị viên.',
+                'reason' => "Chưa cấu hình tài khoản ngân hàng hợp lệ cho cổng {$gwLabel}.",
+                'user_message' => $this->resolveMaintenanceUserMessage($customMessage),
                 'usage' => $usage,
                 'circuit' => null,
             ];
         }
 
+        // Tầng 5: Thăm dò sức khỏe cổng có bộ đệm 90 giây TRƯỚC KHI hiển thị mã QR cho khách
+        if ($runPreflight && ! empty($cfg['preflight_check']) && $this->canQueryApi($cfg)) {
+            $preflight = $this->runCachedGatewayPreflight($cfg);
+            if (! $preflight['ok']) {
+                $trippedCircuit = $this->getCircuitState($gw);
+                $isQuota = (bool) ($preflight['quota_exceeded'] ?? false);
+
+                return [
+                    'gateway' => $gw,
+                    'gateway_label' => $gwLabel,
+                    'available' => false,
+                    'maintenance' => true,
+                    'code' => $isQuota ? 'QUOTA_CIRCUIT_TRIPPED' : 'GATEWAY_ERROR_MAINTENANCE',
+                    'reason' => (string) ($preflight['error'] ?? "Cổng {$gwLabel} tạm thời gặp lỗi kết nối."),
+                    'user_message' => $this->resolveMaintenanceUserMessage($customMessage),
+                    'usage' => $usage,
+                    'circuit' => $trippedCircuit,
+                ];
+            }
+        }
+
         return [
+            'gateway' => $gw,
+            'gateway_label' => $gwLabel,
             'available' => true,
             'maintenance' => false,
             'code' => 'OK',
@@ -389,8 +528,57 @@ class TinoPayGatewayService
     }
 
     /**
-     * Thống kê số giao dịch thanh toán tự động đã dùng trong tháng hiện tại so với hạn mức TinoPay.
-     * Đệm Cache 60 giây (tự xóa cache ngay khi có giao dịch mới chốt thành công) để tốc độ tải trang O(1).
+     * Thăm dò sức khỏe cổng thanh toán có bộ đệm Cache 90 giây (O(1) khi khỏe, chặn ngay khi có lỗi/hết hạn mức).
+     *
+     * @param  array<string, mixed>  $cfg
+     * @return array{ok: bool, quota_exceeded: bool, error: ?string}
+     */
+    protected function runCachedGatewayPreflight(array $cfg): array
+    {
+        $gw = $this->normalizeGateway((string) ($cfg['gateway'] ?? $this->getActiveGateway()));
+        $okCacheKey = self::CACHE_KEY_HEALTH_OK_PREFIX.$gw;
+
+        if (Cache::get($okCacheKey) === true) {
+            return ['ok' => true, 'quota_exceeded' => false, 'error' => null];
+        }
+
+        $query = $this->buildHealthProbeQuery($cfg);
+        $probe = $this->executeTransactionsRequest(
+            $cfg,
+            $query,
+            timeoutSeconds: 4,
+            allowRetry: false,
+            tripOnAnyError: true
+        );
+
+        if ($probe['ok']) {
+            Cache::put($okCacheKey, true, self::PREFLIGHT_OK_TTL_SECONDS);
+
+            return ['ok' => true, 'quota_exceeded' => false, 'error' => null];
+        }
+
+        return [
+            'ok' => false,
+            'quota_exceeded' => (bool) ($probe['quota_exceeded'] ?? false),
+            'error' => $probe['error'],
+        ];
+    }
+
+    /**
+     * Đảm bảo thông điệp hiển thị cho khách luôn bắt đầu/chứa rõ ý "Thanh toán tạm thời bảo trì".
+     */
+    protected function resolveMaintenanceUserMessage(string $customMessage): string
+    {
+        $clean = trim($customMessage);
+        if ($clean === '') {
+            return self::DEFAULT_MAINTENANCE_MESSAGE;
+        }
+
+        return $clean;
+    }
+
+    /**
+     * Thống kê số giao dịch thanh toán tự động đã dùng trong tháng hiện tại so với hạn mức của cổng.
      *
      * @param  array<string, mixed>|null  $config
      * @return array{month: string, used: int, quota: int, remaining: ?int, usage_percent: float, is_quota_exceeded: bool, is_near_limit: bool}
@@ -466,7 +654,7 @@ class TinoPayGatewayService
     }
 
     /**
-     * Xóa bộ đệm thống kê hạn mức tháng ngay khi chốt thanh toán mới để bộ đếm cập nhật tức thời.
+     * Xóa bộ đệm thống kê hạn mức tháng ngay khi chốt thanh toán mới.
      */
     public function invalidateMonthlyUsageCache(): void
     {
@@ -474,33 +662,56 @@ class TinoPayGatewayService
     }
 
     /**
-     * Đọc trạng thái mạch bảo vệ hết hạn mức tự động (nếu TinoPay API vừa báo hết quota / 402).
+     * Đọc trạng thái mạch bảo vệ của một cổng cụ thể ('sepay' hoặc 'tinopay').
      *
-     * @return ?array{tripped_at: string, reason: string, expires_at: string}
+     * @return ?array{gateway: string, kind: string, tripped_at: string, reason: string, expires_at: string}
      */
-    public function getQuotaCircuitState(): ?array
+    public function getCircuitState(?string $gateway = null): ?array
     {
-        $state = Cache::get(self::CACHE_KEY_QUOTA_CIRCUIT);
+        $gw = $this->normalizeGateway($gateway ?? $this->getActiveGateway());
+        $state = Cache::get(self::CACHE_KEY_CIRCUIT_PREFIX.$gw);
         if (! is_array($state) || empty($state['reason'])) {
             return null;
         }
 
         return [
+            'gateway' => $gw,
+            'kind' => (string) ($state['kind'] ?? 'error'),
             'tripped_at' => (string) ($state['tripped_at'] ?? now()->toIso8601String()),
             'reason' => (string) $state['reason'],
-            'expires_at' => (string) ($state['expires_at'] ?? now()->addHours(6)->toIso8601String()),
+            'expires_at' => (string) ($state['expires_at'] ?? now()->addMinutes(5)->toIso8601String()),
         ];
     }
 
     /**
-     * Bật mạch bảo vệ bảo trì thanh toán tự động khi TinoPay báo hết hạn mức / vượt quota.
+     * Alias tương thích cho tên phương thức cũ.
+     *
+     * @return ?array{gateway: string, kind: string, tripped_at: string, reason: string, expires_at: string}
      */
-    public function tripQuotaCircuitBreaker(string $reason, int $ttlSeconds = 21600): void
+    public function getQuotaCircuitState(?string $gateway = null): ?array
     {
-        $ttl = max(300, $ttlSeconds);
+        return $this->getCircuitState($gateway);
+    }
+
+    /**
+     * Bật mạch bảo vệ Bảo Trì Thanh Toán cho một cổng (SePay hoặc TinoPay) khi hết hạn mức hoặc lỗi API/kết nối.
+     */
+    public function tripGatewayCircuitBreaker(
+        string $gateway,
+        string $reason,
+        string $kind = 'error',
+        ?int $ttlSeconds = null
+    ): void {
+        $gw = $this->normalizeGateway($gateway);
+        $gwLabel = $this->getGatewayLabel($gw);
+        $ttl = $ttlSeconds ?? ($kind === 'quota' ? self::CIRCUIT_QUOTA_TTL_SECONDS : self::CIRCUIT_TRANSIENT_TTL_SECONDS);
+        $ttl = max(60, $ttl);
         $expiresAt = now()->addSeconds($ttl);
 
-        Cache::put(self::CACHE_KEY_QUOTA_CIRCUIT, [
+        Cache::forget(self::CACHE_KEY_HEALTH_OK_PREFIX.$gw);
+        Cache::put(self::CACHE_KEY_CIRCUIT_PREFIX.$gw, [
+            'gateway' => $gw,
+            'kind' => $kind,
             'tripped_at' => now()->toIso8601String(),
             'reason' => mb_substr(trim($reason), 0, 255),
             'expires_at' => $expiresAt->toIso8601String(),
@@ -508,11 +719,11 @@ class TinoPayGatewayService
 
         try {
             AuditLogger::log(
-                'tinopay_quota_maintenance_tripped',
+                "{$gw}_payment_maintenance_tripped",
                 'Banking',
-                'tinopay_quota',
-                'Tự động bật chế độ Bảo Trì Thanh Toán do TinoPay báo hết hạn mức / vượt giới hạn: '.mb_substr(trim($reason), 0, 220),
-                ['reason' => $reason, 'expires_at' => $expiresAt->toIso8601String()]
+                "{$gw}_circuit",
+                "Tự động bật chế độ Thanh Toán Tạm Thời Bảo Trì cho cổng {$gwLabel} ({$kind}): ".mb_substr(trim($reason), 0, 220),
+                ['gateway' => $gw, 'kind' => $kind, 'reason' => $reason, 'expires_at' => $expiresAt->toIso8601String()]
             );
         } catch (\Throwable) {
             // Không làm gián đoạn luồng xử lý chính
@@ -520,22 +731,39 @@ class TinoPayGatewayService
     }
 
     /**
-     * Gỡ mạch bảo vệ bảo trì thanh toán sau khi Admin nâng hạn mức hoặc kiểm tra kết nối thành công.
+     * Alias tương thích ngược cho mạch ngắt hạn mức.
      */
-    public function clearQuotaCircuitBreaker(?User $actor = null): void
+    public function tripQuotaCircuitBreaker(string $reason, int $ttlSeconds = self::CIRCUIT_QUOTA_TTL_SECONDS, ?string $gateway = null): void
     {
-        $hadCircuit = $this->getQuotaCircuitState() !== null;
-        Cache::forget(self::CACHE_KEY_QUOTA_CIRCUIT);
+        $this->tripGatewayCircuitBreaker($gateway ?? $this->getActiveGateway(), $reason, 'quota', $ttlSeconds);
+    }
+
+    /**
+     * Gỡ mạch bảo vệ bảo trì thanh toán (cho 1 cổng hoặc cả 2 cổng).
+     */
+    public function clearQuotaCircuitBreaker(?User $actor = null, ?string $gateway = null): void
+    {
+        $targets = $gateway !== null ? [$this->normalizeGateway($gateway)] : self::SUPPORTED_GATEWAYS;
+        $clearedAny = false;
+
+        foreach ($targets as $gw) {
+            if ($this->getCircuitState($gw) !== null) {
+                $clearedAny = true;
+            }
+            Cache::forget(self::CACHE_KEY_CIRCUIT_PREFIX.$gw);
+            Cache::forget(self::CACHE_KEY_HEALTH_OK_PREFIX.$gw);
+        }
+
         $this->invalidateMonthlyUsageCache();
 
-        if ($hadCircuit) {
+        if ($clearedAny) {
             try {
                 AuditLogger::log(
-                    'tinopay_quota_maintenance_cleared',
+                    'payment_maintenance_circuit_cleared',
                     'Banking',
-                    'tinopay_quota',
-                    'Đã gỡ cờ tự động Bảo Trì Thanh Toán TinoPay và mở lại tiếp nhận đơn hàng.',
-                    ['actor_id' => $actor?->id]
+                    'payment_circuit',
+                    'Đã gỡ cờ tự động Thanh Toán Tạm Thời Bảo Trì và mở lại tiếp nhận đơn hàng ('.implode(', ', $targets).').',
+                    ['actor_id' => $actor?->id, 'gateways' => $targets]
                 );
             } catch (\Throwable) {
                 // Best effort
@@ -544,19 +772,19 @@ class TinoPayGatewayService
     }
 
     /**
-     * Kiểm tra phản hồi API có phải lỗi hết hạn mức / hết gói / vượt giới hạn dịch vụ TinoPay hay không.
+     * Kiểm tra phản hồi API có phải lỗi hết hạn mức / vượt quota / hết gói hay không.
      *
      * @param  array<string, mixed>|null  $json
      */
-    public function detectQuotaExhaustionReason(int $httpStatus, ?array $json, string $rawBody = ''): ?string
+    public function detectQuotaExhaustionReason(int $httpStatus, ?array $json, string $rawBody = '', string $gatewayLabel = 'Cổng thanh toán'): ?string
     {
         if ($httpStatus === 402) {
             $detail = is_array($json) ? ($json['message'] ?? $json['error'] ?? '') : '';
             $detailText = is_string($detail) ? trim($detail) : '';
 
             return $detailText !== ''
-                ? "TinoPay trả về HTTP 402 (Hết hạn mức/gói): {$detailText}"
-                : 'TinoPay trả về HTTP 402 — Tài khoản TinoPay đã hết hạn mức giao dịch hoặc hết hạn gói.';
+                ? "{$gatewayLabel} trả về HTTP 402 (Hết hạn mức/gói): {$detailText}"
+                : "{$gatewayLabel} trả về HTTP 402 — Tài khoản đã hết hạn mức giao dịch hoặc hết hạn gói.";
         }
 
         if (! in_array($httpStatus, [400, 403, 422, 429, 503], true)) {
@@ -567,7 +795,7 @@ class TinoPayGatewayService
         if (is_array($json)) {
             foreach (['message', 'error', 'error_code', 'code', 'status_text'] as $k) {
                 if (isset($json[$k])) {
-                    $haystackParts[] = is_string($json[$k]) ? $json[$k] : json_encode($json[$k]);
+                    $haystackParts[] = is_string($json[$k]) ? $json[$k] : (string) json_encode($json[$k]);
                 }
             }
         }
@@ -584,7 +812,7 @@ class TinoPayGatewayService
             if (str_contains($haystack, $keyword)) {
                 $snippet = trim((string) ($json['message'] ?? $json['error_code'] ?? $keyword));
 
-                return "TinoPay API báo hết hạn mức/giới hạn dịch vụ (HTTP {$httpStatus}): {$snippet}";
+                return "{$gatewayLabel} báo hết hạn mức/giới hạn dịch vụ (HTTP {$httpStatus}): {$snippet}";
             }
         }
 
@@ -592,31 +820,28 @@ class TinoPayGatewayService
     }
 
     /**
-     * Nhận diện loại API Base URL để ghép đúng endpoint lấy danh sách giao dịch:
-     * - TinoPay công khai: https://pay.tino.vn -> /api/transactions
-     * - TinoPay IPN: https://ipn.pay.tino.vn -> /api/transactions
-     * - Tino Client API: https://api.tino.vn/v1/service/{id}/tinopay -> /transactions
-     * - Tương thích test cũ SePay v2/v1 nếu cấu hình URL chứa userapi.sepay.vn hoặc /userapi
+     * Ghép chính xác endpoint danh sách giao dịch cho từng cổng (SePay v1/v2 & TinoPay).
      */
-    public function resolveTransactionsEndpoint(string $apiBaseUrl): string
+    public function resolveTransactionsEndpoint(string $apiBaseUrl, ?string $gateway = null): string
     {
+        $gw = $this->normalizeGateway($gateway ?? $this->getActiveGateway());
         $base = rtrim(trim($apiBaseUrl), '/');
         $lower = strtolower($base);
 
         if ($base === '') {
-            return self::DEFAULT_API_BASE_URL.'/api/transactions';
+            return $gw === self::GATEWAY_TINOPAY
+                ? self::DEFAULT_TINOPAY_API_BASE_URL.'/api/transactions'
+                : self::DEFAULT_SEPAY_API_BASE_URL.'/transactions';
         }
 
         if (str_ends_with($lower, '/transactions') || str_ends_with($lower, '/transactions/list')) {
             return $base;
         }
 
-        // Legacy SePay v1 (/userapi)
         if (str_ends_with($lower, '/userapi') || str_contains($lower, 'my.sepay.vn/userapi')) {
             return $base.'/transactions/list';
         }
 
-        // Legacy SePay v2 hoặc Tino API đã có sẵn /api hoặc /tinopay ở cuối
         if (str_ends_with($lower, '/api')
             || str_ends_with($lower, '/v2')
             || str_contains($lower, 'userapi.sepay.vn')
@@ -625,11 +850,15 @@ class TinoPayGatewayService
             return $base.'/transactions';
         }
 
-        return $base.'/api/transactions';
+        if ($gw === self::GATEWAY_TINOPAY || str_contains($lower, 'tino.vn') || str_contains($lower, 'tinopay')) {
+            return $base.'/api/transactions';
+        }
+
+        return $base.'/transactions';
     }
 
     /**
-     * Nhận diện chuẩn SePay API v2 / TinoPay REST (dùng phân trang page/per_page thay vì /transactions/list).
+     * Nhận diện chuẩn SePay API v2 / TinoPay REST (phân trang page/per_page thay vì /transactions/list).
      */
     public function isApiV2(?string $apiBaseUrl = null): bool
     {
@@ -643,21 +872,28 @@ class TinoPayGatewayService
     }
 
     /**
-     * Nhận diện cấu hình hiện tại đang dùng endpoint TinoPay chính thức.
+     * Nhận diện cấu hình đang sử dụng endpoint TinoPay.
      */
-    public function isTinoPayEndpoint(?string $apiBaseUrl = null): bool
+    public function isTinoPayEndpoint(?string $apiBaseUrl = null, ?string $gateway = null): bool
     {
+        if ($gateway !== null && $this->normalizeGateway($gateway) === self::GATEWAY_TINOPAY) {
+            return true;
+        }
+
         $base = strtolower(rtrim($apiBaseUrl ?? $this->getConfig()['api_base_url'], '/'));
 
         return str_contains($base, 'tino.vn') || str_contains($base, 'tinopay');
     }
 
     /**
-     * Tạo liên kết mã QR thanh toán VietQR (chính & dự phòng) cho bất kỳ mã đơn và số tiền nào.
-     * Tự động ưu tiên Số tài khoản ảo (VA) khi có cấu hình trên TinoPay.
+     * Tạo liên kết mã QR thanh toán VietQR (chính & dự phòng) cho cổng đang kích hoạt (SePay hoặc TinoPay).
+     * - SePay: VietQR chính + qr.sepay.vn dự phòng (giữ nguyên 100% luồng SePay cũ!).
+     * - TinoPay: VietQR ưu tiên Tài khoản ảo VA + VietQR compact dự phòng.
      *
      * @param  array<string, mixed>|null  $config
      * @return array{
+     *     gateway: string,
+     *     gateway_label: string,
      *     vietqr_url: string,
      *     tinopay_qr_url: string,
      *     qr_fallback_url: string,
@@ -674,15 +910,16 @@ class TinoPayGatewayService
      *     }
      * }
      */
-    public function buildQrPayloadForCode(string $orderCode, int $amount, ?array $config = null): array
+    public function buildQrPayloadForCode(string $orderCode, int $amount, ?array $config = null, ?string $gateway = null): array
     {
-        $cfg = $config ?? $this->getConfig();
+        $cfg = $config ?? $this->getConfig($gateway);
+        $gw = $this->normalizeGateway((string) ($cfg['gateway'] ?? $gateway ?? $this->getActiveGateway()));
         $template = preg_match('/\A[A-Za-z0-9_-]{1,30}\z/', (string) $cfg['qr_template']) === 1
             ? (string) $cfg['qr_template']
             : 'compact2';
         $cleanCode = strtoupper(trim($orderCode));
         $qrAccount = $this->resolveQrAccountNumber($cfg);
-        $hasVa = $this->normalizeString($cfg['virtual_account'] ?? '') !== '';
+        $hasVa = $gw === self::GATEWAY_TINOPAY && $this->normalizeString($cfg['virtual_account'] ?? '') !== '';
 
         $vietQrUrl = 'https://img.vietqr.io/image/'
             .rawurlencode((string) $cfg['bank_code']).'-'
@@ -694,18 +931,30 @@ class TinoPayGatewayService
                 'accountName' => $cfg['bank_account_name'],
             ]);
 
-        $fallbackTemplate = $template === 'compact' ? 'qr_only' : 'compact';
-        $fallbackQrUrl = 'https://img.vietqr.io/image/'
-            .rawurlencode((string) $cfg['bank_code']).'-'
-            .rawurlencode($qrAccount).'-'
-            .rawurlencode($fallbackTemplate).'.png?'
-            .http_build_query([
+        if ($gw === self::GATEWAY_SEPAY) {
+            $fallbackQrUrl = 'https://qr.sepay.vn/img?'.http_build_query([
+                'acc' => $qrAccount,
+                'bank' => $cfg['bank_code'],
                 'amount' => $amount,
-                'addInfo' => $cleanCode,
-                'accountName' => $cfg['bank_account_name'],
+                'des' => $cleanCode,
+                'template' => 'compact',
             ]);
+        } else {
+            $fallbackTemplate = $template === 'compact' ? 'qr_only' : 'compact';
+            $fallbackQrUrl = 'https://img.vietqr.io/image/'
+                .rawurlencode((string) $cfg['bank_code']).'-'
+                .rawurlencode($qrAccount).'-'
+                .rawurlencode($fallbackTemplate).'.png?'
+                .http_build_query([
+                    'amount' => $amount,
+                    'addInfo' => $cleanCode,
+                    'accountName' => $cfg['bank_account_name'],
+                ]);
+        }
 
         return [
+            'gateway' => $gw,
+            'gateway_label' => $this->getGatewayLabel($gw),
             'vietqr_url' => $vietQrUrl,
             'tinopay_qr_url' => $vietQrUrl,
             'qr_fallback_url' => $fallbackQrUrl,
@@ -715,7 +964,7 @@ class TinoPayGatewayService
                 'bank_name' => (string) $cfg['bank_name'],
                 'account_number' => $qrAccount,
                 'root_account_number' => (string) $cfg['bank_account'],
-                'virtual_account' => (string) ($cfg['virtual_account'] ?? ''),
+                'virtual_account' => $hasVa ? (string) $cfg['virtual_account'] : '',
                 'is_virtual_account' => $hasVa,
                 'account_name' => (string) $cfg['bank_account_name'],
                 'content' => $cleanCode,
@@ -729,23 +978,22 @@ class TinoPayGatewayService
      * @param  array<string, mixed>|null  $config
      * @return array<string, mixed>
      */
-    public function buildQrPayload(Order $order, ?array $config = null): array
+    public function buildQrPayload(Order $order, ?array $config = null, ?string $gateway = null): array
     {
-        return $this->buildQrPayloadForCode($order->order_code, (int) $order->amount, $config);
+        return $this->buildQrPayloadForCode($order->order_code, (int) $order->amount, $config, $gateway);
     }
 
     /**
-     * Xác thực request Webhook từ TinoPay:
-     * 1. Chuẩn TinoPay chính thức: `ALLPAY-TOKEN: <TOKEN>`
-     * 2. Chuẩn `Authorization: Apikey <TOKEN>` hoặc `Authorization: Bearer <TOKEN>`
-     * 3. Header dự phòng: `X-TinoPay-Token`, `X-TinoPay-Api-Key`, `X-Webhook-Token`, `X-SePay-Api-Key`
-     * 4. Tương thích ngược HMAC SHA-256 (`X-SePay-Timestamp` + `X-SePay-Signature`).
+     * Xác thực request Webhook từ SePay hoặc TinoPay theo đúng secret của cổng tương ứng:
+     * - TinoPay: `ALLPAY-TOKEN`, `Authorization: Apikey|Bearer`, `X-TinoPay-Token`, `X-TinoPay-Api-Key`, `X-Webhook-Token`.
+     * - SePay: `Authorization: Apikey`, `X-SePay-Api-Key`, HMAC SHA-256 (`X-SePay-Timestamp` + `X-SePay-Signature`).
      *
-     * @return array{ok: bool, http_status: int, method: string, error: ?string}
+     * @return array{ok: bool, http_status: int, method: string, error: ?string, gateway: string}
      */
-    public function verifyWebhookRequest(Request $request): array
+    public function verifyWebhookRequest(Request $request, ?string $gateway = null): array
     {
-        $cfg = $this->getConfig();
+        $gw = $this->normalizeGateway($gateway ?? $this->getActiveGateway());
+        $cfg = $this->getConfig($gw);
         $secret = $cfg['webhook_secret'];
 
         if ($secret === '') {
@@ -754,6 +1002,7 @@ class TinoPayGatewayService
                 'http_status' => 503,
                 'method' => 'none',
                 'error' => 'Webhook is not configured',
+                'gateway' => $gw,
             ];
         }
 
@@ -766,6 +1015,7 @@ class TinoPayGatewayService
                     'http_status' => 200,
                     'method' => 'tinopay_allpay_token',
                     'error' => null,
+                    'gateway' => $gw,
                 ];
             }
 
@@ -774,6 +1024,7 @@ class TinoPayGatewayService
                 'http_status' => 401,
                 'method' => 'tinopay_allpay_token',
                 'error' => 'Unauthorized',
+                'gateway' => $gw,
             ];
         }
 
@@ -786,16 +1037,18 @@ class TinoPayGatewayService
                 return [
                     'ok' => true,
                     'http_status' => 200,
-                    'method' => "tinopay_{$scheme}",
+                    'method' => "{$gw}_{$scheme}",
                     'error' => null,
+                    'gateway' => $gw,
                 ];
             }
 
             return [
                 'ok' => false,
                 'http_status' => 401,
-                'method' => "tinopay_{$scheme}",
+                'method' => "{$gw}_{$scheme}",
                 'error' => 'Unauthorized',
+                'gateway' => $gw,
             ];
         }
 
@@ -814,6 +1067,7 @@ class TinoPayGatewayService
                         'http_status' => 200,
                         'method' => $methodName,
                         'error' => null,
+                        'gateway' => $gw,
                     ];
                 }
 
@@ -822,11 +1076,12 @@ class TinoPayGatewayService
                     'http_status' => 401,
                     'method' => $methodName,
                     'error' => 'Unauthorized',
+                    'gateway' => $gw,
                 ];
             }
         }
 
-        // 4. Chuẩn HMAC SHA-256 tương thích ngược
+        // 4. Chuẩn HMAC SHA-256 (SePay legacy / nội bộ)
         $timestamp = $request->header('X-SePay-Timestamp');
         $signature = $request->header('X-SePay-Signature');
         if (! is_string($timestamp) || preg_match('/\A[0-9]{1,12}\z/', $timestamp) !== 1
@@ -837,6 +1092,7 @@ class TinoPayGatewayService
                 'http_status' => 401,
                 'method' => 'hmac',
                 'error' => 'Unauthorized',
+                'gateway' => $gw,
             ];
         }
 
@@ -847,6 +1103,7 @@ class TinoPayGatewayService
                 'http_status' => 401,
                 'method' => 'hmac',
                 'error' => 'Unauthorized',
+                'gateway' => $gw,
             ];
         }
 
@@ -855,6 +1112,7 @@ class TinoPayGatewayService
             'http_status' => 200,
             'method' => 'hmac',
             'error' => null,
+            'gateway' => $gw,
         ];
     }
 
@@ -949,42 +1207,42 @@ class TinoPayGatewayService
     }
 
     /**
-     * Kiểm tra kết nối trực tiếp tới TinoPay API (GET /api/transactions với Authorization: Bearer).
-     * Nếu kết nối thành công -> tự động gỡ mạch ngắt bảo trì quota (nếu có).
+     * Kiểm tra kết nối trực tiếp tới API của cổng được chọn (SePay hoặc TinoPay).
+     * Nếu kết nối thành công -> tự động gỡ cờ bảo trì mạch ngắt của cổng đó và làm mới cache khỏe 90s.
      *
-     * @return array{ok: bool, latency_ms: float, transaction_count: int, api_version: string, message: string}
+     * @return array{ok: bool, gateway: string, latency_ms: float, transaction_count: int, api_version: string, message: string}
      */
-    public function testApiConnection(): array
+    public function testApiConnection(?string $gateway = null): array
     {
         $start = microtime(true);
-        $cfg = $this->getConfig();
-        $isTino = $this->isTinoPayEndpoint($cfg['api_base_url']);
-        $versionLabel = $isTino ? 'TinoPay' : ($this->isApiV2($cfg['api_base_url']) ? 'v2' : 'v1');
+        $cfg = $this->getConfig($gateway);
+        $gw = $cfg['gateway'];
+        $gwLabel = $cfg['gateway_label'];
+        $versionLabel = $gw === self::GATEWAY_TINOPAY
+            ? 'TinoPay'
+            : ($this->isApiV2($cfg['api_base_url']) ? 'SePay v2' : 'SePay v1');
 
         if ($cfg['api_token'] === '') {
+            $envName = $gw === self::GATEWAY_TINOPAY ? 'TINOPAY_API_TOKEN' : 'SEPAY_API_TOKEN';
+
             return [
                 'ok' => false,
+                'gateway' => $gw,
                 'latency_ms' => 0.0,
                 'transaction_count' => 0,
                 'api_version' => $versionLabel,
-                'message' => 'Chưa cấu hình TinoPay API Bearer Token (TINOPAY_API_TOKEN).',
+                'message' => "Chưa cấu hình {$gwLabel} API Token ({$envName}).",
             ];
         }
 
-        $query = $isTino
-            ? ['limit' => 5, 'per_page' => 5]
-            : ($this->isApiV2($cfg['api_base_url']) ? ['per_page' => 5] : ['limit' => 5]);
-
-        if (! $isTino && ! $this->isApiV2($cfg['api_base_url']) && $cfg['bank_account'] !== '') {
-            $query['account_number'] = $cfg['bank_account'];
-        }
-
-        $result = $this->executeTransactionsRequest($cfg, $query, timeoutSeconds: 10, allowRetry: false);
+        $query = $this->buildHealthProbeQuery($cfg);
+        $result = $this->executeTransactionsRequest($cfg, $query, timeoutSeconds: 10, allowRetry: false, tripOnAnyError: true);
         $latency = round((microtime(true) - $start) * 1000, 2);
 
         if (! $result['ok']) {
             return [
                 'ok' => false,
+                'gateway' => $gw,
                 'latency_ms' => $latency,
                 'transaction_count' => 0,
                 'api_version' => $versionLabel,
@@ -992,35 +1250,38 @@ class TinoPayGatewayService
             ];
         }
 
-        // API hoạt động bình thường -> gỡ cờ mạch ngắt bảo trì tự động (nếu trước đó từng bị ngắt do hết quota)
-        $this->clearQuotaCircuitBreaker();
+        $this->clearQuotaCircuitBreaker(gateway: $gw);
+        Cache::put(self::CACHE_KEY_HEALTH_OK_PREFIX.$gw, true, self::PREFLIGHT_OK_TTL_SECONDS);
         $count = count($result['transactions']);
 
         return [
             'ok' => true,
+            'gateway' => $gw,
             'latency_ms' => $latency,
             'transaction_count' => $count,
             'api_version' => $versionLabel,
-            'message' => "Kết nối TinoPay API ({$versionLabel}) thành công ({$latency} ms) — truy vấn được {$count} giao dịch gần nhất.",
+            'message' => "Kết nối {$versionLabel} API thành công ({$latency} ms) — truy vấn được {$count} giao dịch gần nhất.",
         ];
     }
 
     /**
-     * Gọi TinoPay API lấy danh sách giao dịch gần đây cho 1 đơn hàng cụ thể.
+     * Gọi API cổng thanh toán lấy danh sách giao dịch gần đây cho 1 đơn hàng cụ thể.
      *
      * @param  array<string, mixed>|null  $config
      * @return array{ok: bool, http_status: int, retry_after: ?int, quota_exceeded: bool, error: ?string, transactions: array<int, array<string, mixed>>, has_more: bool}
      */
-    public function fetchRecentTransactions(Order $order, ?array $config = null): array
+    public function fetchRecentTransactions(Order $order, ?array $config = null, ?string $gateway = null): array
     {
-        $cfg = $config ?? $this->getConfig();
+        $cfg = $config ?? $this->getConfig($gateway);
+        $gwLabel = $cfg['gateway_label'];
+
         if (! $this->canQueryApi($cfg)) {
             return [
                 'ok' => false,
                 'http_status' => 503,
                 'retry_after' => null,
                 'quota_exceeded' => false,
-                'error' => 'Chưa cấu hình TinoPay API Bearer Token hoặc Số tài khoản thụ hưởng.',
+                'error' => "Chưa cấu hình {$gwLabel} API Token hoặc Số tài khoản thụ hưởng.",
                 'transactions' => [],
                 'has_more' => false,
             ];
@@ -1029,25 +1290,27 @@ class TinoPayGatewayService
         $minDate = ($order->created_at ? $order->created_at->copy()->subDay() : now()->subDays(7))->format('Y-m-d');
         $query = $this->buildTransactionsQuery($cfg, strtoupper($order->order_code), $minDate, limit: 50);
 
-        return $this->executeTransactionsRequest($cfg, $query, timeoutSeconds: 12, allowRetry: true);
+        return $this->executeTransactionsRequest($cfg, $query, timeoutSeconds: 12, allowRetry: true, tripOnAnyError: false);
     }
 
     /**
-     * Gọi TinoPay API lấy giao dịch gần đây theo mã đơn bất kỳ (phục vụ đối soát tin đối tác CMPT* / CMSB*).
+     * Gọi API cổng thanh toán lấy giao dịch gần đây theo mã đơn bất kỳ (CMPT* / CMSB*).
      *
      * @param  array<string, mixed>|null  $config
      * @return array{ok: bool, http_status: int, retry_after: ?int, quota_exceeded: bool, error: ?string, transactions: array<int, array<string, mixed>>, has_more: bool}
      */
-    public function fetchRecentTransactionsByCode(string $orderCode, CarbonInterface $since, ?array $config = null): array
+    public function fetchRecentTransactionsByCode(string $orderCode, CarbonInterface $since, ?array $config = null, ?string $gateway = null): array
     {
-        $cfg = $config ?? $this->getConfig();
+        $cfg = $config ?? $this->getConfig($gateway);
+        $gwLabel = $cfg['gateway_label'];
+
         if (! $this->canQueryApi($cfg)) {
             return [
                 'ok' => false,
                 'http_status' => 503,
                 'retry_after' => null,
                 'quota_exceeded' => false,
-                'error' => 'Chưa cấu hình TinoPay API Bearer Token hoặc Số tài khoản thụ hưởng.',
+                'error' => "Chưa cấu hình {$gwLabel} API Token hoặc Số tài khoản thụ hưởng.",
                 'transactions' => [],
                 'has_more' => false,
             ];
@@ -1056,11 +1319,11 @@ class TinoPayGatewayService
         $minDate = $since->format('Y-m-d');
         $query = $this->buildTransactionsQuery($cfg, strtoupper(trim($orderCode)), $minDate, limit: 50);
 
-        return $this->executeTransactionsRequest($cfg, $query, timeoutSeconds: 12, allowRetry: true);
+        return $this->executeTransactionsRequest($cfg, $query, timeoutSeconds: 12, allowRetry: true, tripOnAnyError: false);
     }
 
     /**
-     * Chuẩn hóa bản ghi giao dịch thô từ TinoPay API cho các dịch vụ đối soát mở rộng.
+     * Chuẩn hóa bản ghi giao dịch thô từ SePay / TinoPay API.
      *
      * @param  array<string, mixed>  $rawTx
      * @return array<string, mixed>
@@ -1071,7 +1334,7 @@ class TinoPayGatewayService
     }
 
     /**
-     * Đối soát hàng loạt các đơn hàng đang chờ (pending) trong Cron Production chỉ bằng 1–2 HTTP call duy nhất.
+     * Đối soát hàng loạt các đơn hàng đang chờ (pending) trong Cron Production cho cổng đang hoạt động.
      *
      * @param  iterable<int, Order>  $orders
      * @param  array<string, mixed>|null  $config
@@ -1087,7 +1350,7 @@ class TinoPayGatewayService
      *     settled_order_codes: array<int, string>
      * }
      */
-    public function reconcilePendingOrdersBatch(iterable $orders, ?array $config = null, int $maxPages = 2): array
+    public function reconcilePendingOrdersBatch(iterable $orders, ?array $config = null, int $maxPages = 2, ?string $gateway = null): array
     {
         $orderList = $orders instanceof Collection ? $orders->values() : collect($orders)->values();
         if ($orderList->isEmpty()) {
@@ -1104,7 +1367,8 @@ class TinoPayGatewayService
             ];
         }
 
-        $cfg = $config ?? $this->getConfig();
+        $cfg = $config ?? $this->getConfig($gateway);
+        $gwLabel = $cfg['gateway_label'];
         if (! $this->canQueryApi($cfg)) {
             return [
                 'ok' => false,
@@ -1114,7 +1378,7 @@ class TinoPayGatewayService
                 'mismatch_count' => 0,
                 'rate_limited' => false,
                 'quota_exceeded' => false,
-                'error' => 'Chưa cấu hình TinoPay API Bearer Token hoặc Số tài khoản thụ hưởng.',
+                'error' => "Chưa cấu hình {$gwLabel} API Token hoặc Số tài khoản thụ hưởng.",
                 'settled_order_codes' => [],
             ];
         }
@@ -1137,7 +1401,7 @@ class TinoPayGatewayService
             }
 
             $query = $this->buildTransactionsQuery($cfg, null, $minDate, limit: 100, page: $page);
-            $fetched = $this->executeTransactionsRequest($cfg, $query, timeoutSeconds: 12, allowRetry: true);
+            $fetched = $this->executeTransactionsRequest($cfg, $query, timeoutSeconds: 12, allowRetry: true, tripOnAnyError: false);
             $apiRequests++;
 
             if (! $fetched['ok']) {
@@ -1163,7 +1427,6 @@ class TinoPayGatewayService
             }
         }
 
-        // Lập chỉ mục giao dịch tiền vào hợp lệ theo mã đơn hàng MH... một lần duy nhất O(M)
         $indexedByCode = $this->indexValidIncomingTransactions($allRawTransactions, $cfg);
 
         $settledCount = 0;
@@ -1190,7 +1453,7 @@ class TinoPayGatewayService
                     $order->id,
                     (int) $exactMatch['amount_in'],
                     $providerTransId,
-                    $exactMatch,
+                    $exactMatch + ['gateway_label' => $gwLabel],
                     null,
                     'cron_reconcile'
                 );
@@ -1205,7 +1468,7 @@ class TinoPayGatewayService
                     ip: '127.0.0.1',
                     content: $exactMatch['content'],
                     rawPayload: $exactMatch['raw'],
-                    gateway: 'TinoPay-Cron'
+                    gateway: "{$gwLabel}-Cron"
                 );
 
                 $this->stampOrderCheck($order, $settlement['message']);
@@ -1227,7 +1490,7 @@ class TinoPayGatewayService
                 $expectedFmt = number_format($order->amount, 0, ',', '.');
                 $ref = $amountMismatchCandidate['provider_transaction_id'] ?? 'N/A';
 
-                $msg = "Cron đối soát phát hiện giao dịch TinoPay [{$ref}] chứa mã đơn #{$order->order_code} nhưng số tiền chuyển {$diffLabel} (nhận {$receivedFmt}đ / yêu cầu {$expectedFmt}đ). Không tự động kích hoạt.";
+                $msg = "Cron đối soát phát hiện giao dịch {$gwLabel} [{$ref}] chứa mã đơn #{$order->order_code} nhưng số tiền chuyển {$diffLabel} (nhận {$receivedFmt}đ / yêu cầu {$expectedFmt}đ). Không tự động kích hoạt.";
 
                 $this->stampOrderCheck($order, $msg);
                 $this->recordAuditLog(
@@ -1240,7 +1503,7 @@ class TinoPayGatewayService
                     ip: '127.0.0.1',
                     content: $amountMismatchCandidate['content'],
                     rawPayload: $amountMismatchCandidate['raw'],
-                    gateway: 'TinoPay-Cron'
+                    gateway: "{$gwLabel}-Cron"
                 );
             }
         }
@@ -1259,7 +1522,7 @@ class TinoPayGatewayService
     }
 
     /**
-     * Đối soát chủ động một đơn hàng trực tiếp với TinoPay API theo đủ 5 điều kiện bất biến tài chính.
+     * Đối soát chủ động một đơn hàng trực tiếp với API cổng đang chọn (SePay hoặc TinoPay).
      *
      * @return array{
      *     ok: bool,
@@ -1272,7 +1535,7 @@ class TinoPayGatewayService
      *     transaction: ?array<string, mixed>
      * }
      */
-    public function reconcileOrderWithTinoPay(Order $order, ?User $actor = null, string $trigger = 'admin'): array
+    public function reconcileOrderWithGateway(Order $order, ?User $actor = null, string $trigger = 'admin', ?string $gateway = null): array
     {
         $order->refresh();
         $order->loadMissing(['plan', 'user', 'invitation']);
@@ -1316,9 +1579,14 @@ class TinoPayGatewayService
             ];
         }
 
-        $cfg = $this->getConfig();
+        $resolvedGateway = $gateway
+            ?? (in_array($order->payment_method, self::SUPPORTED_GATEWAYS, true) ? $order->payment_method : $this->getActiveGateway());
+        $cfg = $this->getConfig($resolvedGateway);
+        $gwLabel = $cfg['gateway_label'];
+
         if (! $this->canQueryApi($cfg)) {
-            $msg = 'Chưa cấu hình TinoPay API Token hoặc Số tài khoản thụ hưởng. Vui lòng thiết lập tại Cài đặt Ngân hàng & TinoPay hoặc TINOPAY_API_TOKEN trong .env.';
+            $envName = $cfg['gateway'] === self::GATEWAY_TINOPAY ? 'TINOPAY_API_TOKEN' : 'SEPAY_API_TOKEN';
+            $msg = "Chưa cấu hình {$gwLabel} API Token hoặc Số tài khoản thụ hưởng. Vui lòng thiết lập tại Cài đặt Ngân hàng hoặc {$envName} trong .env.";
             $this->stampOrderCheck($order, $msg);
 
             return [
@@ -1337,7 +1605,7 @@ class TinoPayGatewayService
         if (! $fetched['ok']) {
             $isQuota = $fetched['quota_exceeded'];
             $msg = $isQuota
-                ? 'Hệ thống thanh toán đang bảo trì do cổng TinoPay tạm hết hạn mức giao dịch. Vui lòng liên hệ hỗ trợ để kiểm tra thủ công.'
+                ? "Thanh toán tạm thời bảo trì do cổng {$gwLabel} hết hạn mức giao dịch. Vui lòng liên hệ hỗ trợ để đối soát thủ công."
                 : (string) $fetched['error'];
             $this->stampOrderCheck($order, $msg);
 
@@ -1367,7 +1635,7 @@ class TinoPayGatewayService
                 $order->id,
                 $exactMatch['amount_in'],
                 $providerTransId,
-                $exactMatch,
+                $exactMatch + ['gateway_label' => $gwLabel],
                 $actor,
                 $trigger
             );
@@ -1382,7 +1650,7 @@ class TinoPayGatewayService
                 ip: request()->ip(),
                 content: $exactMatch['content'],
                 rawPayload: $exactMatch['raw'],
-                gateway: 'TinoPay-API'
+                gateway: "{$gwLabel}-API"
             );
 
             $this->stampOrderCheck($order, $settlement['message']);
@@ -1409,7 +1677,7 @@ class TinoPayGatewayService
             $expectedFmt = number_format($order->amount, 0, ',', '.');
             $ref = $amountMismatchCandidate['provider_transaction_id'] ?? 'N/A';
 
-            $msg = "Tìm thấy giao dịch TinoPay [{$ref}] chứa mã đơn #{$order->order_code} nhưng số tiền chuyển {$diffLabel} (nhận {$receivedFmt}đ / yêu cầu {$expectedFmt}đ). Hệ thống không tự động kích hoạt để bảo vệ đối soát tài chính.";
+            $msg = "Tìm thấy giao dịch {$gwLabel} [{$ref}] chứa mã đơn #{$order->order_code} nhưng số tiền chuyển {$diffLabel} (nhận {$receivedFmt}đ / yêu cầu {$expectedFmt}đ). Hệ thống không tự động kích hoạt để bảo vệ đối soát tài chính.";
 
             $this->stampOrderCheck($order, $msg);
             $this->recordAuditLog(
@@ -1422,7 +1690,7 @@ class TinoPayGatewayService
                 ip: request()->ip(),
                 content: $amountMismatchCandidate['content'],
                 rawPayload: $amountMismatchCandidate['raw'],
-                gateway: 'TinoPay-API'
+                gateway: "{$gwLabel}-API"
             );
 
             return [
@@ -1439,7 +1707,7 @@ class TinoPayGatewayService
 
         $expectedFmt = number_format($order->amount, 0, ',', '.');
         $scannedCount = count($transactions);
-        $msg = "Đã đối soát trực tiếp với TinoPay ({$scannedCount} giao dịch gần nhất) nhưng chưa tìm thấy giao dịch tiền vào khớp mã đơn #{$order->order_code} và số tiền {$expectedFmt}đ.";
+        $msg = "Đã đối soát trực tiếp với {$gwLabel} ({$scannedCount} giao dịch gần nhất) nhưng chưa tìm thấy giao dịch tiền vào khớp mã đơn #{$order->order_code} và số tiền {$expectedFmt}đ.";
         $this->stampOrderCheck($order, $msg);
 
         return [
@@ -1455,17 +1723,27 @@ class TinoPayGatewayService
     }
 
     /**
+     * Alias đối soát TinoPay / cổng hiện hành.
+     *
+     * @return array<string, mixed>
+     */
+    public function reconcileOrderWithTinoPay(Order $order, ?User $actor = null, string $trigger = 'admin'): array
+    {
+        return $this->reconcileOrderWithGateway($order, $actor, $trigger);
+    }
+
+    /**
      * Alias tương thích ngược cho tên phương thức cũ.
      *
      * @return array<string, mixed>
      */
     public function reconcileOrderWithSepay(Order $order, ?User $actor = null, string $trigger = 'admin'): array
     {
-        return $this->reconcileOrderWithTinoPay($order, $actor, $trigger);
+        return $this->reconcileOrderWithGateway($order, $actor, $trigger);
     }
 
     /**
-     * Ghi đồng bộ nhật ký Webhook / Đối soát TinoPay vào cả DB (payment_webhook_logs) lẫn file JSONL.
+     * Ghi đồng bộ nhật ký Webhook / Đối soát vào cả DB (payment_webhook_logs) lẫn file JSONL.
      *
      * @param  array<string, mixed>|null  $rawPayload
      */
@@ -1526,7 +1804,32 @@ class TinoPayGatewayService
     }
 
     /**
-     * Xây dựng query parameters phù hợp cho TinoPay GET /api/transactions (và tương thích test cũ).
+     * Xây dựng query thăm dò siêu nhẹ cho Pre-QR Preflight / Test Connection.
+     *
+     * @param  array<string, mixed>  $cfg
+     * @return array<string, mixed>
+     */
+    protected function buildHealthProbeQuery(array $cfg): array
+    {
+        $gw = $this->normalizeGateway((string) ($cfg['gateway'] ?? $this->getActiveGateway()));
+        if ($this->isTinoPayEndpoint((string) $cfg['api_base_url'], $gw)) {
+            return ['limit' => 1, 'per_page' => 1];
+        }
+
+        if ($this->isApiV2((string) $cfg['api_base_url'])) {
+            return ['per_page' => 1];
+        }
+
+        $query = ['limit' => 1];
+        if ($cfg['bank_account'] !== '') {
+            $query['account_number'] = $cfg['bank_account'];
+        }
+
+        return $query;
+    }
+
+    /**
+     * Xây dựng query parameters phù hợp cho TinoPay GET /api/transactions và SePay v2/v1.
      *
      * @param  array<string, mixed>  $cfg
      * @return array<string, mixed>
@@ -1538,7 +1841,9 @@ class TinoPayGatewayService
         int $limit = 50,
         int $page = 1
     ): array {
-        if ($this->isTinoPayEndpoint((string) $cfg['api_base_url'])) {
+        $gw = $this->normalizeGateway((string) ($cfg['gateway'] ?? $this->getActiveGateway()));
+
+        if ($this->isTinoPayEndpoint((string) $cfg['api_base_url'], $gw)) {
             $query = [
                 'transfer_type' => 'in',
                 'from_date' => $minDate,
@@ -1582,16 +1887,23 @@ class TinoPayGatewayService
     }
 
     /**
-     * Thực thi HTTP GET tới endpoint danh sách giao dịch TinoPay (Authorization: Bearer <api_token>).
-     * Tự động kích hoạt mạch bảo vệ Bảo Trì Thanh Toán khi TinoPay báo hết hạn mức / 402.
+     * Thực thi HTTP GET tới API danh sách giao dịch của SePay hoặc TinoPay.
+     * Tự động kích hoạt mạch bảo vệ "Thanh toán tạm thời bảo trì" khi phát hiện hết hạn mức hoặc lỗi nghiêm trọng.
      *
      * @param  array<string, mixed>  $cfg
      * @param  array<string, mixed>  $query
      * @return array{ok: bool, http_status: int, retry_after: ?int, quota_exceeded: bool, error: ?string, transactions: array<int, array<string, mixed>>, has_more: bool}
      */
-    protected function executeTransactionsRequest(array $cfg, array $query, int $timeoutSeconds = 12, bool $allowRetry = true): array
-    {
-        $endpoint = $this->resolveTransactionsEndpoint((string) $cfg['api_base_url']);
+    protected function executeTransactionsRequest(
+        array $cfg,
+        array $query,
+        int $timeoutSeconds = 12,
+        bool $allowRetry = true,
+        bool $tripOnAnyError = false
+    ): array {
+        $gw = $this->normalizeGateway((string) ($cfg['gateway'] ?? $this->getActiveGateway()));
+        $gwLabel = $this->getGatewayLabel($gw);
+        $endpoint = $this->resolveTransactionsEndpoint((string) $cfg['api_base_url'], $gw);
 
         try {
             $client = Http::withToken((string) $cfg['api_token'])
@@ -1614,10 +1926,10 @@ class TinoPayGatewayService
             $jsonArray = is_array($json) ? $json : null;
             $rawBody = $response->body();
 
-            // Kiểm tra hết hạn mức / vượt quota TRƯỚC tiên để tự động chuyển sang Bảo trì thanh toán
-            $quotaReason = $this->detectQuotaExhaustionReason($status, $jsonArray, $rawBody);
+            // 1. Hết hạn mức / vượt quota / hết gói (402 hoặc thông điệp quota) -> luôn bật mạch bảo trì 6 giờ
+            $quotaReason = $this->detectQuotaExhaustionReason($status, $jsonArray, $rawBody, $gwLabel);
             if ($quotaReason !== null) {
-                $this->tripQuotaCircuitBreaker($quotaReason);
+                $this->tripGatewayCircuitBreaker($gw, $quotaReason, 'quota', self::CIRCUIT_QUOTA_TTL_SECONDS);
 
                 return [
                     'ok' => false,
@@ -1630,57 +1942,80 @@ class TinoPayGatewayService
                 ];
             }
 
+            // 2. Giới hạn tốc độ giây (429 thuần không phải hết hạn mức)
             if ($status === 429) {
                 $retryAfterRaw = $response->header('Retry-After') ?: $response->header('x-sepay-userapi-retry-after');
                 $retryAfter = is_numeric($retryAfterRaw) ? max(1, (int) $retryAfterRaw) : 5;
+                $msg = "{$gwLabel} API tạm giới hạn tốc độ truy vấn (HTTP 429). Vui lòng thử lại sau {$retryAfter} giây.";
+
+                if ($tripOnAnyError) {
+                    $this->tripGatewayCircuitBreaker($gw, $msg, 'error', min(120, max(60, $retryAfter)));
+                }
 
                 return [
                     'ok' => false,
                     'http_status' => 429,
                     'retry_after' => $retryAfter,
                     'quota_exceeded' => false,
-                    'error' => "Cổng thanh toán tạm giới hạn tốc độ truy vấn (HTTP 429). Vui lòng thử lại sau {$retryAfter} giây.",
+                    'error' => $msg,
                     'transactions' => [],
                     'has_more' => false,
                 ];
             }
 
+            // 3. Lỗi xác thực 401 -> token sai/hết hạn
             if ($status === 401) {
+                $msg = "{$gwLabel} API Token không hợp lệ hoặc đã hết hạn (HTTP 401). Vui lòng cập nhật lại tại Cài đặt Ngân hàng.";
+                if ($tripOnAnyError) {
+                    $this->tripGatewayCircuitBreaker($gw, $msg, 'auth', self::CIRCUIT_QUOTA_TTL_SECONDS);
+                }
+
                 return [
                     'ok' => false,
                     'http_status' => 401,
                     'retry_after' => null,
                     'quota_exceeded' => false,
-                    'error' => 'TinoPay API Token không hợp lệ hoặc đã hết hạn (HTTP 401). Vui lòng cập nhật lại tại Cài đặt Ngân hàng & TinoPay.',
+                    'error' => $msg,
                     'transactions' => [],
                     'has_more' => false,
                 ];
             }
 
+            // 4. Mọi lỗi HTTP khác (403, 404, 422, 500, 502, 503, 504...)
             if (! $response->successful()) {
                 $detail = is_array($jsonArray)
                     ? ($jsonArray['message'] ?? $jsonArray['error_code'] ?? $jsonArray['error'] ?? null)
                     : null;
                 $suffix = is_string($detail) && trim($detail) !== '' ? ' — '.trim($detail) : '';
+                $msg = "{$gwLabel} API phản hồi lỗi HTTP {$status}{$suffix}.";
+
+                if ($tripOnAnyError || $status >= 500 || $status === 403) {
+                    $this->tripGatewayCircuitBreaker($gw, $msg, 'error', self::CIRCUIT_TRANSIENT_TTL_SECONDS);
+                }
 
                 return [
                     'ok' => false,
                     'http_status' => $status,
                     'retry_after' => null,
                     'quota_exceeded' => false,
-                    'error' => "TinoPay API phản hồi lỗi HTTP {$status}{$suffix}. Vui lòng kiểm tra lại cấu hình TinoPay API Token.",
+                    'error' => $msg,
                     'transactions' => [],
                     'has_more' => false,
                 ];
             }
 
             if (! is_array($jsonArray)) {
+                $msg = "Dữ liệu phản hồi từ {$gwLabel} API không đúng định dạng JSON.";
+                if ($tripOnAnyError) {
+                    $this->tripGatewayCircuitBreaker($gw, $msg, 'error', self::CIRCUIT_TRANSIENT_TTL_SECONDS);
+                }
+
                 return [
                     'ok' => false,
                     'http_status' => 502,
                     'retry_after' => null,
                     'quota_exceeded' => false,
-                    'error' => 'Dữ liệu phản hồi từ TinoPay API không đúng định dạng JSON.',
+                    'error' => $msg,
                     'transactions' => [],
                     'has_more' => false,
                 ];
@@ -1688,9 +2023,9 @@ class TinoPayGatewayService
 
             if (isset($jsonArray['error']) && $jsonArray['error'] !== null && $jsonArray['error'] !== '' && $jsonArray['error'] !== false) {
                 $errStr = is_string($jsonArray['error']) ? $jsonArray['error'] : (string) json_encode($jsonArray['error']);
-                $errQuotaReason = $this->detectQuotaExhaustionReason(403, $jsonArray, $errStr);
+                $errQuotaReason = $this->detectQuotaExhaustionReason(403, $jsonArray, $errStr, $gwLabel);
                 if ($errQuotaReason !== null) {
-                    $this->tripQuotaCircuitBreaker($errQuotaReason);
+                    $this->tripGatewayCircuitBreaker($gw, $errQuotaReason, 'quota', self::CIRCUIT_QUOTA_TTL_SECONDS);
 
                     return [
                         'ok' => false,
@@ -1703,12 +2038,17 @@ class TinoPayGatewayService
                     ];
                 }
 
+                $msg = "{$gwLabel} API báo lỗi: {$errStr}";
+                if ($tripOnAnyError) {
+                    $this->tripGatewayCircuitBreaker($gw, $msg, 'error', self::CIRCUIT_TRANSIENT_TTL_SECONDS);
+                }
+
                 return [
                     'ok' => false,
                     'http_status' => 502,
                     'retry_after' => null,
                     'quota_exceeded' => false,
-                    'error' => 'TinoPay API báo lỗi: '.$errStr,
+                    'error' => $msg,
                     'transactions' => [],
                     'has_more' => false,
                 ];
@@ -1730,12 +2070,17 @@ class TinoPayGatewayService
                 'has_more' => $hasMore,
             ];
         } catch (\Throwable $e) {
+            $msg = "Không thể kết nối {$gwLabel} API: ".$e->getMessage();
+            if ($tripOnAnyError) {
+                $this->tripGatewayCircuitBreaker($gw, $msg, 'connection', self::CIRCUIT_TRANSIENT_TTL_SECONDS);
+            }
+
             return [
                 'ok' => false,
                 'http_status' => 504,
                 'retry_after' => null,
                 'quota_exceeded' => false,
-                'error' => 'Không thể kết nối TinoPay API: '.$e->getMessage(),
+                'error' => $msg,
                 'transactions' => [],
                 'has_more' => false,
             ];
@@ -1780,7 +2125,7 @@ class TinoPayGatewayService
     }
 
     /**
-     * Điều kiện 4: Chọn giao dịch khớp chính xác số tiền của đơn hàng (hoặc ghi nhận giao dịch lệch tiền).
+     * Chọn giao dịch khớp chính xác số tiền của đơn hàng (hoặc ghi nhận giao dịch lệch tiền).
      *
      * @param  array<int, array<string, mixed>>  $candidates
      * @return array{0: ?array<string, mixed>, 1: ?array<string, mixed>}
@@ -1800,9 +2145,6 @@ class TinoPayGatewayService
         return [null, $mismatch];
     }
 
-    /**
-     * Lưu thời điểm và thông điệp lần kiểm tra đối soát gần nhất trên đơn hàng.
-     */
     protected function stampOrderCheck(Order $order, string $message): void
     {
         try {
@@ -1816,7 +2158,7 @@ class TinoPayGatewayService
     }
 
     /**
-     * Trích xuất danh sách giao dịch từ response TinoPay / SePay API (hỗ trợ data.transactions, data.items, transactions, data, items).
+     * Trích xuất danh sách giao dịch từ response SePay (v1/v2) hoặc TinoPay API.
      *
      * @param  array<string, mixed>  $json
      * @return array<int, array<string, mixed>>
@@ -1855,7 +2197,7 @@ class TinoPayGatewayService
     }
 
     /**
-     * Chuẩn hóa một bản ghi giao dịch từ TinoPay API (và tương thích ngược SePay).
+     * Chuẩn hóa một bản ghi giao dịch từ SePay (v1/v2) hoặc TinoPay API.
      *
      * @param  array<string, mixed>  $raw
      * @return array{
@@ -1927,9 +2269,30 @@ class TinoPayGatewayService
     }
 
     /**
-     * @return array<string, string>
+     * @return array<string, mixed>
      */
-    protected function readBankingJsonFile(): array
+    protected function readEnvConfigForGateway(string $gateway, string $defaultBaseUrl): array
+    {
+        return [
+            'bank_code' => $this->normalizeString(config("services.{$gateway}.bank_code")),
+            'bank_name' => $this->normalizeString(config("services.{$gateway}.bank_name")),
+            'bank_account' => $this->normalizeString(config("services.{$gateway}.bank_account")),
+            'virtual_account' => $gateway === self::GATEWAY_TINOPAY
+                ? $this->normalizeString(config('services.tinopay.virtual_account'))
+                : '',
+            'bank_account_name' => $this->normalizeString(config("services.{$gateway}.bank_account_name")),
+            'qr_template' => $this->normalizeString(config("services.{$gateway}.qr_template")) ?: 'compact2',
+            'webhook_secret' => $this->normalizeString(config("services.{$gateway}.webhook_secret")),
+            'api_token' => $this->normalizeString(config("services.{$gateway}.api_token")),
+            'api_base_url' => rtrim($this->normalizeString(config("services.{$gateway}.api_base_url")) ?: $defaultBaseUrl, '/'),
+            'monthly_quota' => max(0, (int) config("services.{$gateway}.monthly_quota", 0)),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function readRawBankingJson(): array
     {
         $path = storage_path('app/settings/banking.json');
         if (! File::exists($path)) {
@@ -1938,40 +2301,58 @@ class TinoPayGatewayService
 
         try {
             $decoded = json_decode((string) File::get($path), true);
-            if (! is_array($decoded)) {
-                return [];
-            }
 
-            $out = [
-                'bank_code' => $this->normalizeString($decoded['bank_code'] ?? null),
-                'bank_name' => $this->normalizeString($decoded['bank_name'] ?? null),
-                'bank_account' => $this->normalizeString($decoded['bank_account'] ?? null),
-                'virtual_account' => $this->normalizeString($decoded['virtual_account'] ?? null),
-                'bank_account_name' => $this->normalizeString($decoded['bank_account_name'] ?? null),
-                'qr_template' => $this->normalizeString($decoded['qr_template'] ?? null),
-                'webhook_secret' => $this->normalizeString($decoded['webhook_secret'] ?? null),
-                'api_token' => $this->normalizeString($decoded['api_token'] ?? null),
-                'api_base_url' => $this->normalizeString($decoded['api_base_url'] ?? null),
-                'maintenance_message' => $this->normalizeString($decoded['maintenance_message'] ?? null),
-            ];
-
-            if (array_key_exists('monthly_quota', $decoded)) {
-                $out['monthly_quota'] = (string) max(0, (int) $decoded['monthly_quota']);
-            }
-            if (array_key_exists('maintenance_mode', $decoded)) {
-                $out['maintenance_mode'] = filter_var($decoded['maintenance_mode'], FILTER_VALIDATE_BOOL) ? '1' : '0';
-            }
-
-            return $out;
+            return is_array($decoded) ? $decoded : [];
         } catch (\Throwable) {
             return [];
         }
     }
 
     /**
+     * Đọc phần cấu hình riêng của từng cổng trong banking.json (hỗ trợ cả định dạng dual-gateway mới và phẳng legacy).
+     *
      * @return array<string, string>
      */
-    protected function readPlatformPaymentSettings(): array
+    protected function readFileConfigForGateway(string $gateway): array
+    {
+        $decoded = $this->readRawBankingJson();
+        if ($decoded === []) {
+            return [];
+        }
+
+        $section = is_array($decoded[$gateway] ?? null) ? $decoded[$gateway] : null;
+        if ($section === null) {
+            // Tương thích ngược file phẳng cũ: chỉ áp dụng cho cổng phù hợp với active_gateway cũ
+            $legacyGw = strtolower(trim((string) ($decoded['active_gateway'] ?? self::GATEWAY_SEPAY)));
+            if ($legacyGw !== $gateway) {
+                return [];
+            }
+            $section = $decoded;
+        }
+
+        $out = [
+            'bank_code' => $this->normalizeString($section['bank_code'] ?? null),
+            'bank_name' => $this->normalizeString($section['bank_name'] ?? null),
+            'bank_account' => $this->normalizeString($section['bank_account'] ?? null),
+            'virtual_account' => $this->normalizeString($section['virtual_account'] ?? null),
+            'bank_account_name' => $this->normalizeString($section['bank_account_name'] ?? null),
+            'qr_template' => $this->normalizeString($section['qr_template'] ?? null),
+            'webhook_secret' => $this->normalizeString($section['webhook_secret'] ?? null),
+            'api_token' => $this->normalizeString($section['api_token'] ?? null),
+            'api_base_url' => $this->normalizeString($section['api_base_url'] ?? null),
+        ];
+
+        if (array_key_exists('monthly_quota', $section)) {
+            $out['monthly_quota'] = (string) max(0, (int) $section['monthly_quota']);
+        }
+
+        return $out;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function readPlatformPaymentSettings(string $gateway): array
     {
         try {
             $rows = PlatformSetting::query()
@@ -1984,15 +2365,30 @@ class TinoPayGatewayService
                 $map[$row->key] = $this->normalizeString($val);
             }
 
+            if ($gateway === self::GATEWAY_TINOPAY) {
+                return [
+                    'bank_code' => $map['tinopay_bank_code'] ?? $map['bank_code'] ?? '',
+                    'bank_name' => $map['tinopay_bank_name'] ?? $map['bank_name'] ?? '',
+                    'bank_account' => $map['tinopay_bank_account'] ?? $map['bank_account'] ?? '',
+                    'virtual_account' => $map['virtual_account'] ?? '',
+                    'bank_account_name' => $map['tinopay_bank_account_name'] ?? $map['bank_account_name'] ?? '',
+                    'webhook_secret' => $map['tinopay_webhook_secret'] ?? $map['webhook_signing_secret'] ?? '',
+                    'api_token' => $map['tinopay_api_token'] ?? '',
+                    'monthly_quota' => $map['tinopay_monthly_quota'] ?? '',
+                    'maintenance_mode' => $map['payment_maintenance_mode'] ?? '',
+                    'maintenance_message' => $map['payment_maintenance_message'] ?? '',
+                ];
+            }
+
             return [
                 'bank_code' => $map['bank_code'] ?? '',
                 'bank_name' => $map['bank_name'] ?? '',
                 'bank_account' => $map['bank_account'] ?? '',
-                'virtual_account' => $map['virtual_account'] ?? '',
+                'virtual_account' => '',
                 'bank_account_name' => $map['bank_account_name'] ?? '',
                 'webhook_secret' => $map['webhook_signing_secret'] ?? '',
-                'api_token' => ($map['tinopay_api_token'] ?? '') !== '' ? $map['tinopay_api_token'] : ($map['sepay_api_token'] ?? ''),
-                'monthly_quota' => $map['tinopay_monthly_quota'] ?? '',
+                'api_token' => $map['sepay_api_token'] ?? '',
+                'monthly_quota' => $map['sepay_monthly_quota'] ?? '',
                 'maintenance_mode' => $map['payment_maintenance_mode'] ?? '',
                 'maintenance_message' => $map['payment_maintenance_message'] ?? '',
             ];

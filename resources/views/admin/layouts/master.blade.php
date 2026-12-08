@@ -1183,8 +1183,8 @@
                     <span>🎟️ Mã Giảm Giá & Khuyến Mãi</span>
                     <span class="mayhen_admin_cmd_item_meta">/admin/coupons</span>
                 </a>
-                <a href="{{ route('admin.orders.webhooks') }}" class="mayhen_admin_cmd_item" data-search="webhook tinopay vietqr đối soát thanh toán giao dịch">
-                    <span>⚡ Nhật Ký Webhook VietQR / TinoPay</span>
+                <a href="{{ route('admin.orders.webhooks') }}" class="mayhen_admin_cmd_item" data-search="webhook sepay tinopay vietqr đối soát thanh toán giao dịch">
+                    <span>⚡ Nhật Ký Webhook SePay / TinoPay</span>
                     <span class="mayhen_admin_cmd_item_meta">/admin/orders/webhooks/audit</span>
                 </a>
                 <a href="{{ route('admin.wishes.index') }}" class="mayhen_admin_cmd_item" data-search="lời chúc sổ lưu bút guestbook kiểm duyệt">
@@ -1276,8 +1276,8 @@
                         <span>⭐ Gói Dịch Vụ & Bảng Giá</span>
                         <span class="mayhen_admin_cmd_item_meta">/admin/settings/plans</span>
                     </a>
-                    <a href="{{ route('admin.settings.banking') }}" class="mayhen_admin_cmd_item" data-search="ngân hàng vietqr tinopay tài khoản thụ hưởng banking va hạn mức bảo trì">
-                        <span>🏦 Ngân Hàng & VietQR</span>
+                    <a href="{{ route('admin.settings.banking') }}" class="mayhen_admin_cmd_item" data-search="ngân hàng vietqr sepay tinopay tài khoản thụ hưởng banking va hạn mức bảo trì">
+                        <span>🏦 Ngân Hàng, SePay &amp; TinoPay</span>
                         <span class="mayhen_admin_cmd_item_meta">/admin/settings/banking</span>
                     </a>
                     <a href="{{ route('admin.settings.storage') }}" class="mayhen_admin_cmd_item" data-search="thanh tra bộ nhớ lưu trữ storage media inspector">

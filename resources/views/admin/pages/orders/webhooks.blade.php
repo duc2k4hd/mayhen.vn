@@ -32,7 +32,7 @@
     <!-- Webhook Logs Table Card -->
     <div class="mayhen_admin_card">
         <div class="mayhen_admin_card_header" style="display: flex; justify-content: space-between; align-items: center;">
-            <div class="mayhen_admin_card_title">Lịch Sử Nhận Yêu Cầu Webhook Từ TinoPay / VietQR</div>
+            <div class="mayhen_admin_card_title">Lịch Sử Nhận Yêu Cầu Webhook Từ SePay / TinoPay / VietQR</div>
             <div style="font-size: 0.8125rem; color: var(--mh-admin-muted);">Hiển thị 100 sự kiện gần nhất</div>
         </div>
 

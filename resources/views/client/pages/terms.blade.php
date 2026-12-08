@@ -245,13 +245,13 @@
                                 </tr>
                                 <tr>
                                     <td><strong>Gói Plus</strong></td>
-                                    <td>Chuyển khoản TinoPay VietQR</td>
+                                    <td>Chuyển khoản VietQR Tự Động</td>
                                     <td>Tự động dưới 30 giây</td>
                                     <td>Hoàn tiền 100% nếu phát sinh lỗi kỹ thuật hệ thống trong 48h</td>
                                 </tr>
                                 <tr>
                                     <td><strong>Gói Pro VIP</strong></td>
-                                    <td>Chuyển khoản TinoPay VietQR</td>
+                                    <td>Chuyển khoản VietQR Tự Động</td>
                                     <td>Tự động dưới 30 giây</td>
                                     <td>Hoàn tiền 100% nếu phát sinh lỗi kỹ thuật hệ thống trong 48h</td>
                                 </tr>

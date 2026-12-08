@@ -147,7 +147,7 @@
             'category' => 'pricing',
             'category_name' => 'Gói Cước & Chi Phí',
             'question' => 'Kích hoạt gói dịch vụ qua hình thức nào và mất bao lâu?',
-            'answer' => 'Hệ thống tích hợp cổng thanh toán TinoPay VietQR tự động. Bạn chỉ cần quét mã QR bằng ứng dụng ngân hàng, hệ thống sẽ xác nhận giao dịch và kích hoạt thiệp ngay lập tức trong 30 giây (hoạt động 24/7 kể cả ban đêm và ngày nghỉ lễ).',
+            'answer' => 'Hệ thống tích hợp cổng thanh toán VietQR tự động (SePay / TinoPay). Bạn chỉ cần quét mã QR bằng ứng dụng ngân hàng, hệ thống sẽ xác nhận giao dịch và kích hoạt thiệp ngay lập tức trong 30 giây (hoạt động 24/7 kể cả ban đêm và ngày nghỉ lễ).',
         ],
 
         // Nhóm 6: Bảo mật & Riêng tư

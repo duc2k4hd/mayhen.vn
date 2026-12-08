@@ -57,8 +57,8 @@
             <div class="mayhen_community_checkout_pending" data-checkout-pending {{ $checkout['is_paid'] ? 'hidden' : '' }}>
                 @if (! empty($checkout['payment_maintenance']))
                     <div class="mayhen_community_status_alert">
-                        <strong>Hệ thống thanh toán đang bảo trì:</strong>
-                        {{ $checkout['maintenance_message'] ?: 'Hệ thống thanh toán đang bảo trì tạm thời. Quý khách vui lòng KHÔNG chuyển khoản lúc này và quay lại sau.' }}
+                        <strong>Thanh toán tạm thời bảo trì:</strong>
+                        {{ $checkout['maintenance_message'] ?: 'Thanh toán tạm thời bảo trì. Quý khách vui lòng KHÔNG chuyển khoản lúc này và quay lại sau.' }}
                         (Hỗ trợ: <strong>{{ $supportPhone }}</strong>)
                     </div>
                 @elseif (! empty($checkout['has_bank_config']) && ! empty($checkout['bank_info']))
@@ -120,7 +120,7 @@
                     </div>
                 @else
                     <div class="mayhen_community_status_alert">
-                        Hệ thống thanh toán chuyển khoản đang bảo trì. Vui lòng liên hệ bộ phận hỗ trợ ({{ $supportPhone }}).
+                        Thanh toán tạm thời bảo trì. Vui lòng liên hệ bộ phận hỗ trợ ({{ $supportPhone }}).
                     </div>
                 @endif
             </div>

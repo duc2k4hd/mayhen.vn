@@ -408,6 +408,7 @@ class CommunityPaymentService
         string $trigger = 'member'
     ): array {
         $cfg = $this->tinoPayGateway->getConfig();
+        $gwLabel = (string) ($cfg['gateway_label'] ?? $this->tinoPayGateway->getGatewayLabel());
         if (! $this->tinoPayGateway->canQueryApi($cfg)) {
             return [
                 'ok' => false,
@@ -430,7 +431,7 @@ class CommunityPaymentService
                 'http_status' => $isQuota ? 503 : ($fetched['http_status'] === 429 ? 429 : 502),
                 'status' => $isQuota ? 'payment_maintenance' : 'api_error',
                 'message' => $isQuota
-                    ? 'Hệ thống thanh toán đang bảo trì do cổng TinoPay tạm hết hạn mức. Vui lòng liên hệ hỗ trợ.'
+                    ? 'Thanh toán tạm thời bảo trì. Vui lòng KHÔNG thực hiện chuyển khoản lúc này và liên hệ hỗ trợ.'
                     : (string) ($fetched['error'] ?? 'Hệ thống đối soát giao dịch tạm bận. Vui lòng thử lại sau ít phút.'),
             ];
         }
@@ -459,7 +460,7 @@ class CommunityPaymentService
                     orderCode: $targetCode,
                     amountVnd: (int) $tx['amount_in'],
                     providerTransId: $tx['provider_transaction_id'],
-                    source: 'TinoPay-API-'.$trigger,
+                    source: "{$gwLabel}-API-{$trigger}",
                     actor: $actor
                 );
 
@@ -477,7 +478,7 @@ class CommunityPaymentService
                     ip: request()->ip(),
                     content: $tx['content'],
                     rawPayload: $tx['raw'],
-                    gateway: 'TinoPay-API'
+                    gateway: "{$gwLabel}-API"
                 );
 
                 return [

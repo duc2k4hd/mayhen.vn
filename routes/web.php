@@ -665,9 +665,9 @@ Route::middleware('auth')->group(function () {
 });
 Route::get('/api/checkout/status/{orderCode}', [CheckoutController::class, 'checkStatus'])->middleware('throttle:60,1')->name('checkout.status');
 Route::post('/api/checkout/verify/{orderCode}', [CheckoutController::class, 'verifyWithTinoPay'])->middleware('throttle:6,1')->name('checkout.verify');
-// TinoPay Webhook Receiver chính thức (ALLPAY-TOKEN / Authorization: Apikey|Bearer) + alias tương thích ngược
-Route::post('/api/payments/tinopay/webhook', [CheckoutController::class, 'handleWebhook'])->middleware('throttle:60,1')->name('webhook.tinopay');
-Route::post('/api/payments/sepay/webhook', [CheckoutController::class, 'handleWebhook'])->middleware('throttle:60,1')->name('webhook.payment');
+// Webhook Receivers độc lập cho TinoPay và SePay (giữ nguyên đầy đủ cả 2 luồng)
+Route::post('/api/payments/tinopay/webhook', [CheckoutController::class, 'handleTinoPayWebhook'])->middleware('throttle:60,1')->name('webhook.tinopay');
+Route::post('/api/payments/sepay/webhook', [CheckoutController::class, 'handleSepayWebhook'])->middleware('throttle:60,1')->name('webhook.payment');
 Route::post('/api/webhook/payment', [CheckoutController::class, 'handleWebhook'])->middleware('throttle:60,1')->name('webhook.payment.legacy');
 
 // Mayhen Wedding Metaverse — Trang SEO Giới Thiệu (/dam-cuoi-online) & Sảnh Riêng Tư (/dam-cuoi-online/{slug})

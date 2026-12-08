@@ -103,10 +103,10 @@ class PlatformConfigurationService
             ],
 
             PlatformSetting::GROUP_PAYMENT => [
-                'title' => 'Cổng Thanh Toán TinoPay & Ngân Hàng VietQR',
+                'title' => 'Cổng Thanh Toán SePay / TinoPay & Ngân Hàng VietQR',
                 'icon' => 'payment',
                 'test_service' => 'payment',
-                'description' => 'Thiết lập tài khoản thụ hưởng VietQR, tài khoản ảo (VA), webhook TinoPay và hạn mức bảo trì tự động.',
+                'description' => 'Thiết lập tài khoản thụ hưởng VietQR, hỗ trợ song song SePay & TinoPay (có Tài khoản ảo VA) cùng bảo vệ tự động bảo trì khi hết hạn mức/lỗi.',
                 'settings' => [
                     'payment_mode' => ['label' => 'Chế Độ Thanh Toán', 'default' => 'live', 'is_secret' => false, 'type' => 'select', 'options' => ['live' => 'Hoạt động chính thức (Live Production)', 'sandbox' => 'Thử nghiệm (Sandbox Testing)'], 'help' => 'Chế độ live sẽ đối soát tiền thật vào tài khoản ngân hàng.'],
                     'bank_code' => ['label' => 'Mã Ngân Hàng Thụ Hưởng', 'default' => 'BIDV', 'is_secret' => false, 'type' => 'text', 'help' => 'Mã ngân hàng NAPAS (ví dụ: BIDV, VCB, MB, TCB).'],
@@ -494,6 +494,7 @@ class PlatformConfigurationService
 
                 case 'payment':
                     $tinoPayGateway = app(TinoPayGatewayService::class);
+                    $gwLabel = $tinoPayGateway->getGatewayLabel();
                     if ($tinoPayGateway->canQueryApi()) {
                         $probe = $tinoPayGateway->testApiConnection();
 
@@ -511,7 +512,7 @@ class PlatformConfigurationService
                         'success' => true,
                         'service' => $serviceType,
                         'latency_ms' => $latency,
-                        'message' => 'Cổng VietQR & TinoPay Webhook đã sẵn sàng (chưa cấu hình TINOPAY_API_TOKEN để đối soát API chủ động).',
+                        'message' => "Cổng VietQR & {$gwLabel} Webhook đã sẵn sàng (chưa cấu hình API Token cho {$gwLabel} để đối soát chủ động).",
                     ];
 
                 default:

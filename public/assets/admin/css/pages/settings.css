@@ -140,6 +140,320 @@
     object-fit: contain;
 }
 
+/* Dual Gateway (SePay & TinoPay) Admin Controls */
+.mayhen_admin_gateway_intro {
+    margin-bottom: 24px;
+    padding: 20px;
+}
+
+.mayhen_admin_gateway_intro_head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.mayhen_admin_gateway_title {
+    font-size: 1.2rem;
+    margin: 0 0 6px 0;
+    color: var(--mh-admin-charcoal);
+}
+
+.mayhen_admin_gateway_desc {
+    color: var(--mh-admin-muted);
+    font-size: 0.84375rem;
+    margin: 0;
+    line-height: 1.55;
+}
+
+.mayhen_admin_gateway_pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.mayhen_admin_gateway_pill--ok {
+    background: #DCFCE7;
+    color: #166534;
+    border: 1px solid #86EFAC;
+}
+
+.mayhen_admin_gateway_pill--danger {
+    background: #FEE2E2;
+    color: #991B1B;
+    border: 1px solid #FCA5A5;
+}
+
+.mayhen_admin_gateway_status_grid {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--mh-admin-border-subtle);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+@media (max-width: 767px) {
+    .mayhen_admin_gateway_status_grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.mayhen_admin_gateway_status_card {
+    background: #FAF8F5;
+    border: 1px solid var(--mh-admin-border-subtle);
+    border-radius: var(--mh-admin-radius-sm);
+    padding: 12px 14px;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+}
+
+.mayhen_admin_gateway_status_card.is-active {
+    background: #FFFDF8;
+    border-color: var(--mh-admin-gold);
+}
+
+.mayhen_admin_gateway_status_head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.mayhen_admin_gateway_status_reason {
+    color: #991B1B;
+    margin-top: 4px;
+    font-size: 0.75rem;
+}
+
+.mayhen_admin_gateway_reset_bar {
+    margin-top: 12px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.mayhen_admin_gateway_selector {
+    margin-bottom: 22px;
+}
+
+.mayhen_admin_gateway_radio_grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 8px;
+}
+
+@media (max-width: 640px) {
+    .mayhen_admin_gateway_radio_grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.mayhen_admin_gateway_radio_card {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 2px solid var(--mh-admin-border);
+    border-radius: var(--mh-admin-radius-md);
+    background: #FFFFFF;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.mayhen_admin_gateway_radio_card:hover {
+    border-color: var(--mh-admin-gold);
+}
+
+.mayhen_admin_gateway_radio_card.is-selected {
+    border-color: var(--mh-admin-gold);
+    background: #FFFDF8;
+    box-shadow: 0 0 0 3px rgba(197, 168, 128, 0.18);
+}
+
+.mayhen_admin_gateway_radio_card input[type="radio"] {
+    margin-top: 3px;
+    width: 18px;
+    height: 18px;
+    accent-color: #9A7B4F;
+    flex-shrink: 0;
+}
+
+.mayhen_admin_gateway_radio_title {
+    font-size: 0.9375rem;
+    font-weight: 700;
+    color: var(--mh-admin-charcoal);
+    margin-bottom: 3px;
+}
+
+.mayhen_admin_gateway_radio_sub {
+    font-size: 0.76rem;
+    color: var(--mh-admin-muted);
+    line-height: 1.45;
+}
+
+.mayhen_admin_gateway_tabs {
+    display: flex;
+    gap: 8px;
+    border-bottom: 1px solid var(--mh-admin-border-subtle);
+    margin-bottom: 20px;
+}
+
+.mayhen_admin_gateway_tab {
+    appearance: none;
+    background: transparent;
+    border: 1px solid transparent;
+    border-bottom: 2px solid transparent;
+    padding: 10px 16px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--mh-admin-muted);
+    cursor: pointer;
+    border-radius: 6px 6px 0 0;
+    transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.mayhen_admin_gateway_tab:hover {
+    color: var(--mh-admin-charcoal);
+    background: #FAF8F5;
+}
+
+.mayhen_admin_gateway_tab.is-active {
+    color: var(--mh-admin-charcoal);
+    border-bottom-color: var(--mh-admin-gold);
+    background: #FFFDF8;
+}
+
+.mayhen_admin_gateway_panel[hidden] {
+    display: none;
+}
+
+.mayhen_admin_gateway_grid_2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 18px;
+}
+
+@media (max-width: 640px) {
+    .mayhen_admin_gateway_grid_2 {
+        grid-template-columns: 1fr;
+    }
+}
+
+.mayhen_admin_gateway_field {
+    margin-bottom: 18px;
+}
+
+.mayhen_admin_gateway_hint {
+    font-size: 0.75rem;
+    color: var(--mh-admin-muted);
+    margin-top: 6px;
+    line-height: 1.55;
+}
+
+.mayhen_admin_gateway_error {
+    color: #C62828;
+    font-size: 0.75rem;
+    margin-top: 4px;
+}
+
+.mayhen_admin_gateway_secret_badge {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    background: #DCFCE7;
+    color: #166534;
+}
+
+.mayhen_admin_gateway_divider {
+    margin: 20px 0;
+    padding-top: 18px;
+    border-top: 1px solid var(--mh-admin-border-subtle);
+}
+
+.mayhen_admin_gateway_guard_box {
+    margin: 22px 0;
+    padding: 18px;
+    border-radius: 10px;
+    background: #FFFBF5;
+    border: 1px solid #F3DFC1;
+}
+
+.mayhen_admin_gateway_guard_title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--mh-admin-charcoal);
+    margin: 0 0 6px 0;
+}
+
+.mayhen_admin_gateway_check_row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    cursor: pointer;
+    font-size: 0.84375rem;
+    line-height: 1.45;
+    margin-bottom: 12px;
+}
+
+.mayhen_admin_gateway_check_row input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    flex-shrink: 0;
+}
+
+.mayhen_admin_gateway_check_row--danger {
+    color: #991B1B;
+    font-weight: 600;
+}
+
+.mayhen_admin_gateway_actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.mayhen_admin_qr_preview_badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    background: #FAF3E5;
+    color: #8B6914;
+    border: 1px solid #E5D4B3;
+    margin-bottom: 10px;
+}
+
+.mayhen_admin_qr_preview_acc {
+    font-family: monospace;
+    font-size: 0.875rem;
+    color: var(--mh-admin-gold);
+    font-weight: 700;
+    margin: 4px 0;
+}
+
+.mayhen_admin_qr_preview_meta {
+    font-size: 0.75rem;
+    color: var(--mh-admin-muted);
+    margin-top: 2px;
+}
+
 /* Storage Inspector Visuals */
 .mayhen_admin_storage_bar {
     width: 100%;

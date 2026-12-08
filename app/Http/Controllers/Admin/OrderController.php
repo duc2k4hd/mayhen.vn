@@ -235,12 +235,17 @@ class OrderController extends Controller
         $customerPlanSlug = $order->user ? $planAccess->getAccountActivePlanSlug($order->user) : 'free';
         $customerPlanExpiry = $order->user ? $planAccess->getAccountPlanExpiresAt($order->user) : null;
 
+        $activeGateway = $tinoPayGateway->getActiveGateway();
+        $activeGatewayLabel = $tinoPayGateway->getGatewayLabel($activeGateway);
+
         return view('admin.pages.orders.show', [
             'order' => $order,
             'user' => $order->user,
             'plan' => $order->plan,
             'invitation' => $order->invitation,
             'reconciliations' => $order->reconciliations->sortByDesc('id'),
+            'activeGateway' => $activeGateway,
+            'activeGatewayLabel' => $activeGatewayLabel,
             'canQuerySepayApi' => $tinoPayGateway->canQueryApi(),
             'canQueryTinoPayApi' => $tinoPayGateway->canQueryApi(),
             'customerPlanLabel' => $planAccess->getTierLabel($customerPlanSlug),
@@ -249,12 +254,12 @@ class OrderController extends Controller
     }
 
     /**
-     * Đối soát trực tiếp đơn hàng (pending / failed / cancelled) với TinoPay API.
+     * Đối soát trực tiếp đơn hàng với cổng đang chọn (TinoPay / SePay).
      */
     public function checkTinoPay(Request $request, int $id, TinoPayGatewayService $tinoPayGateway): RedirectResponse|JsonResponse
     {
         $order = Order::with(['plan', 'user', 'invitation'])->findOrFail($id);
-        $result = $tinoPayGateway->reconcileOrderWithTinoPay($order, Auth::user(), 'admin');
+        $result = $tinoPayGateway->reconcileOrderWithGateway($order, Auth::user(), 'admin');
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -270,7 +275,7 @@ class OrderController extends Controller
     }
 
     /**
-     * Alias tương thích ngược cho đường dẫn đối soát đơn hàng cũ.
+     * Đối soát trực tiếp đơn hàng qua cổng SePay / cổng mặc định.
      */
     public function checkSepay(Request $request, int $id, TinoPayGatewayService $tinoPayGateway): RedirectResponse|JsonResponse
     {

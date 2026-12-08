@@ -99,6 +99,8 @@ class CheckoutController extends Controller
         $accountPlanExpiry = $eligibility['current_plan_expires_at'];
         $planRule = $this->resolvePlanRule($plan, $normalizedPlanSlug);
         $paymentAvailability = $this->tinoPayGateway->getPaymentAvailability();
+        $activeGateway = $this->tinoPayGateway->getActiveGateway();
+        $activeGatewayLabel = $this->tinoPayGateway->getGatewayLabel($activeGateway);
 
         return view('client.pages.checkout', [
             'plan' => $plan,
@@ -121,6 +123,8 @@ class CheckoutController extends Controller
             'accountPlanExpiry' => $accountPlanExpiry,
             'isUpgradeFromPlus' => $eligibility['is_upgrade'],
             'canManualVerify' => $this->tinoPayGateway->canQueryApi(),
+            'activeGateway' => $activeGateway,
+            'activeGatewayLabel' => $activeGatewayLabel,
             'paymentAvailability' => $paymentAvailability,
             'isPaymentMaintenance' => $paymentAvailability['maintenance'],
             'paymentMaintenanceMessage' => $paymentAvailability['user_message'],
@@ -208,6 +212,8 @@ class CheckoutController extends Controller
             'accountPlanExpiry' => $isOwnerOrAdmin ? $accountPlanExpiry : null,
             'isUpgradeFromPlus' => $accountPlanSlug === 'plus' && $normalizedPlanSlug === 'pro',
             'canManualVerify' => $this->tinoPayGateway->canQueryApi($cfg),
+            'activeGateway' => $cfg['gateway'],
+            'activeGatewayLabel' => $cfg['gateway_label'],
             'paymentAvailability' => $paymentAvailability,
             'isPaymentMaintenance' => $isSessionMaintenance,
             'paymentMaintenanceMessage' => $paymentAvailability['user_message'],
@@ -531,19 +537,20 @@ class CheckoutController extends Controller
             $elapsed = (int) $order->last_sepay_check_at->diffInSeconds(now(), true);
             if ($elapsed < self::CLIENT_VERIFY_COOLDOWN_SECONDS) {
                 $wait = self::CLIENT_VERIFY_COOLDOWN_SECONDS - $elapsed;
+                $gwLabel = $this->tinoPayGateway->getGatewayLabel();
 
                 return response()->json([
                     'success' => false,
                     'is_paid' => false,
                     'status' => 'cooldown',
                     'retry_after' => $wait,
-                    'message' => "Hệ thống vừa kiểm tra TinoPay xong. Vui lòng chờ {$wait} giây rồi thử lại.",
+                    'message' => "Hệ thống vừa kiểm tra {$gwLabel} xong. Vui lòng chờ {$wait} giây rồi thử lại.",
                 ], 429);
             }
         }
 
         $trigger = $isOwnerOrAdmin ? 'client' : 'shared_payer';
-        $result = $this->tinoPayGateway->reconcileOrderWithTinoPay($order, $user, $trigger);
+        $result = $this->tinoPayGateway->reconcileOrderWithGateway($order, $user, $trigger);
         $order->refresh();
 
         $isTerminated = ! $result['is_paid'] && $order->status !== 'pending';
@@ -570,13 +577,58 @@ class CheckoutController extends Controller
     }
 
     /**
-     * Webhook receiver chính thức từ TinoPay (URL: https://mayhen.vn/api/payments/tinopay/webhook).
-     * Hỗ trợ đầy đủ chuẩn TinoPay (`ALLPAY-TOKEN`, `Authorization: Apikey|Bearer`), tài khoản ảo `virtualAccount`
-     * và trường `transaction_id`, đồng thời giữ tương thích ngược HMAC SHA-256.
+     * Webhook receiver chuyên biệt cho TinoPay (URL: https://mayhen.vn/api/payments/tinopay/webhook).
+     */
+    public function handleTinoPayWebhook(Request $request): JsonResponse
+    {
+        return $this->processWebhookForGateway($request, TinoPayGatewayService::GATEWAY_TINOPAY);
+    }
+
+    /**
+     * Webhook receiver chuyên biệt cho SePay (URL: https://mayhen.vn/api/payments/sepay/webhook).
+     * Xác thực ưu tiên theo cấu hình SePay; hỗ trợ tự chuyển sang TinoPay nếu có header ALLPAY-TOKEN / virtualAccount
+     * hoặc khi cổng đang bật là TinoPay nhưng merchant vẫn giữ URL webhook cũ.
+     */
+    public function handleSepayWebhook(Request $request): JsonResponse
+    {
+        $sepayAuth = $this->tinoPayGateway->verifyWebhookRequest($request, TinoPayGatewayService::GATEWAY_SEPAY);
+        if ($sepayAuth['ok']) {
+            return $this->processWebhookForGateway($request, TinoPayGatewayService::GATEWAY_SEPAY, $sepayAuth);
+        }
+
+        $looksLikeTinoPay = trim((string) $request->header('ALLPAY-TOKEN')) !== ''
+            || $request->filled('virtualAccount')
+            || $request->filled('virtual_account')
+            || $this->tinoPayGateway->getActiveGateway() === TinoPayGatewayService::GATEWAY_TINOPAY;
+
+        if ($looksLikeTinoPay) {
+            $tinoAuth = $this->tinoPayGateway->verifyWebhookRequest($request, TinoPayGatewayService::GATEWAY_TINOPAY);
+            if ($tinoAuth['ok']) {
+                return $this->processWebhookForGateway($request, TinoPayGatewayService::GATEWAY_TINOPAY, $tinoAuth);
+            }
+        }
+
+        return $this->processWebhookForGateway($request, TinoPayGatewayService::GATEWAY_SEPAY, $sepayAuth);
+    }
+
+    /**
+     * Webhook receiver chung (/api/webhook/payment): xử lý theo cổng đang kích hoạt.
      */
     public function handleWebhook(Request $request): JsonResponse
     {
-        $auth = $this->tinoPayGateway->verifyWebhookRequest($request);
+        return $this->processWebhookForGateway($request, $this->tinoPayGateway->getActiveGateway());
+    }
+
+    /**
+     * Bộ xử lý Webhook hợp nhất cho cả SePay và TinoPay (xác thực độc lập theo đúng cấu hình từng cổng).
+     *
+     * @param  array{ok: bool, http_status: int, method: string, error: ?string, gateway: string}|null  $preverifiedAuth
+     */
+    protected function processWebhookForGateway(Request $request, string $gateway, ?array $preverifiedAuth = null): JsonResponse
+    {
+        $resolvedGateway = $this->tinoPayGateway->normalizeGateway($gateway);
+        $gwLabel = $this->tinoPayGateway->getGatewayLabel($resolvedGateway);
+        $auth = $preverifiedAuth ?? $this->tinoPayGateway->verifyWebhookRequest($request, $resolvedGateway);
         if (! $auth['ok']) {
             if ($auth['http_status'] === 401) {
                 $txFallback = $request->input('transaction_id')
@@ -585,14 +637,14 @@ class CheckoutController extends Controller
                 $this->tinoPayGateway->recordAuditLog(
                     status: 'error',
                     dbStatus: 'unverified',
-                    message: "Từ chối webhook TinoPay không hợp lệ ({$auth['method']})",
+                    message: "Từ chối webhook {$gwLabel} không hợp lệ ({$auth['method']})",
                     orderCode: null,
                     amount: 0,
                     transactionId: is_scalar($txFallback) ? (string) $txFallback : null,
                     ip: $request->ip(),
                     content: is_string($request->input('content')) ? $request->input('content') : '',
                     rawPayload: ['auth_method' => $auth['method']],
-                    gateway: 'TinoPay'
+                    gateway: $gwLabel
                 );
             }
 
@@ -608,7 +660,7 @@ class CheckoutController extends Controller
             return response()->json(['success' => false, 'message' => 'Invalid transfer type'], 422);
         }
 
-        $cfg = $this->tinoPayGateway->getConfig();
+        $cfg = $this->tinoPayGateway->getConfig($resolvedGateway);
         if ($this->tinoPayGateway->resolveQrAccountNumber($cfg) === '') {
             return response()->json(['error' => 'Payment account is not configured'], 503);
         }
@@ -629,7 +681,7 @@ class CheckoutController extends Controller
             $this->tinoPayGateway->recordAuditLog(
                 status: 'error',
                 dbStatus: 'unverified',
-                message: 'Tài khoản / VA nhận tiền trong webhook TinoPay không khớp cấu hình Mây Hẹn',
+                message: "Tài khoản / VA nhận tiền trong webhook {$gwLabel} không khớp cấu hình Mây Hẹn",
                 orderCode: null,
                 amount: is_numeric($request->input('transferAmount') ?? $request->input('amount'))
                     ? (int) ($request->input('transferAmount') ?? $request->input('amount'))
@@ -638,7 +690,7 @@ class CheckoutController extends Controller
                 ip: $request->ip(),
                 content: is_string($request->input('content')) ? $request->input('content') : '',
                 rawPayload: $request->all(),
-                gateway: 'TinoPay'
+                gateway: $gwLabel
             );
 
             return response()->json(['success' => false, 'message' => 'Invalid payment account'], 422);
@@ -697,7 +749,7 @@ class CheckoutController extends Controller
                     ip: $request->ip(),
                     content: $content,
                     rawPayload: $request->all(),
-                    gateway: 'TinoPay'
+                    gateway: $gwLabel
                 );
 
                 return response()->json([
@@ -713,7 +765,7 @@ class CheckoutController extends Controller
                     $cmOrderCode,
                     $amount,
                     $providerTransId,
-                    source: 'TinoPay-Webhook'
+                    source: "{$gwLabel}-Webhook"
                 );
 
                 if ($cmRes['ok']) {
@@ -738,7 +790,7 @@ class CheckoutController extends Controller
                     ip: $request->ip(),
                     content: $content,
                     rawPayload: $request->all(),
-                    gateway: 'TinoPay'
+                    gateway: $gwLabel
                 );
 
                 return response()->json([
@@ -751,14 +803,14 @@ class CheckoutController extends Controller
             $this->tinoPayGateway->recordAuditLog(
                 status: 'warning',
                 dbStatus: 'pending_review',
-                message: 'Không tìm thấy mã đơn hàng trong nội dung chuyển khoản TinoPay',
+                message: "Không tìm thấy mã đơn hàng trong nội dung chuyển khoản {$gwLabel}",
                 orderCode: null,
                 amount: $amount,
                 transactionId: $providerTransId,
                 ip: $request->ip(),
                 content: $content,
                 rawPayload: $request->all(),
-                gateway: 'TinoPay'
+                gateway: $gwLabel
             );
 
             return response()->json(['success' => false, 'message' => 'No order code detected in description'], 200);
@@ -792,7 +844,7 @@ class CheckoutController extends Controller
             ip: $request->ip(),
             content: $content,
             rawPayload: $request->all(),
-            gateway: 'TinoPay'
+            gateway: $gwLabel
         );
 
         return response()->json($result['payload'], $result['http_status']);
@@ -978,6 +1030,8 @@ class CheckoutController extends Controller
 
         return [
             'success' => true,
+            'gateway' => $cfg['gateway'],
+            'gateway_label' => $cfg['gateway_label'],
             'order_code' => $order->order_code,
             'checkout_token' => $order->checkout_token,
             'session_url' => route('checkout.session', [
