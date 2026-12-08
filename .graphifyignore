@@ -1,0 +1,55 @@
+# Graphify ignore rules — MayHen.vn (Code AST Focus)
+# Bỏ tài nguyên nhị phân (ảnh, âm thanh, video, font, mô hình 3D, tài liệu văn phòng)
+*.webp
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.svg
+*.ico
+*.mp3
+*.mp4
+*.wav
+*.ogg
+*.webm
+*.mov
+*.m4a
+*.m4v
+*.avi
+*.mkv
+*.glb
+*.gltf
+*.blend
+*.woff
+*.woff2
+*.ttf
+*.eot
+*.pdf
+*.docx
+*.xlsx
+
+# Bỏ tài liệu Markdown/HTML/TXT & thư mục cấu hình AI skill để giữ luồng Code AST tinh gọn (0 token LLM)
+*.md
+*.mdx
+*.txt
+*.html
+.agents/
+.claude/
+.aider-desk/
+.cursor/
+.codex/
+.gemini/
+docs/
+Blender/
+
+# Bỏ thư viện bên thứ ba & tệp nén/bundle biên dịch tự động trong public/
+public/assets/vendor/
+public/assets/**/vendor/
+public/assets/client/js/export/
+*.min.js
+*.min.css
+*.map
+public/sitemap*.xml
+storage/
+bootstrap/cache/
+graphify-out/
