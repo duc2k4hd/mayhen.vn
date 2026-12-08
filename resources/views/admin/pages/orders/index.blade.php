@@ -122,7 +122,8 @@
         <select name="payment_method" class="mayhen_admin_select">
             <option value="">-- Tất cả cổng thanh toán --</option>
             <option value="vietqr" {{ $currentPaymentMethod === 'vietqr' ? 'selected' : '' }}>VietQR Quét Mã</option>
-            <option value="sepay" {{ $currentPaymentMethod === 'sepay' ? 'selected' : '' }}>SePay Bank Transfer</option>
+            <option value="tinopay" {{ $currentPaymentMethod === 'tinopay' ? 'selected' : '' }}>TinoPay Bank Transfer</option>
+            <option value="sepay" {{ $currentPaymentMethod === 'sepay' ? 'selected' : '' }}>SePay (Lịch sử cũ)</option>
             <option value="bank_transfer" {{ $currentPaymentMethod === 'bank_transfer' ? 'selected' : '' }}>Chuyển Khoản Thường</option>
         </select>
 
@@ -188,7 +189,7 @@
                             $wedding = $inv?->wedding;
                             $methodClass = match($order->payment_method) {
                                 'vietqr' => 'mayhen_admin_method_vietqr',
-                                'sepay' => 'mayhen_admin_method_sepay',
+                                'tinopay', 'sepay' => 'mayhen_admin_method_sepay',
                                 default => '',
                             };
                         @endphp

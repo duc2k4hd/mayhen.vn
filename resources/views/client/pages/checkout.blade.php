@@ -55,7 +55,31 @@
                     </div>
                 </div>
 
-                @if (!$isSessionMode)
+                @if ($isPaymentMaintenance ?? false)
+                    <div class="mayhen_checkout_blocked_card mayhen_checkout_blocked_card--maintenance" id="checkout-maintenance-banner">
+                        <div class="mayhen_checkout_blocked_icon" aria-hidden="true">⚠</div>
+                        <h1 class="mayhen_checkout_blocked_title">Hệ Thống Thanh Toán Đang Bảo Trì</h1>
+                        <p class="mayhen_checkout_blocked_desc">
+                            {{ $paymentMaintenanceMessage ?: 'Hệ thống thanh toán đang bảo trì tạm thời. Quý khách vui lòng KHÔNG thực hiện chuyển khoản lúc này và quay lại sau để tránh gián đoạn xử lý đơn hàng.' }}
+                        </p>
+                        <div class="mayhen_checkout_blocked_actions">
+                            @if (!empty($supportZaloUrl))
+                                <a href="{{ $supportZaloUrl }}" target="_blank" rel="noopener noreferrer"
+                                    class="mayhen_client_button_base mayhen_client_button_primary">
+                                    Nhắn Zalo Hỗ Trợ Ngay
+                                </a>
+                            @endif
+                            <a href="{{ route('pricing') }}"
+                                class="mayhen_client_button_base mayhen_client_button_secondary">
+                                Quay Lại Bảng Giá
+                            </a>
+                            <a href="{{ route('account.invitations') }}"
+                                class="mayhen_client_button_base mayhen_client_button_ghost">
+                                Về Danh Sách Thiệp Cưới
+                            </a>
+                        </div>
+                    </div>
+                @elseif (!$isSessionMode)
                     @php
                         $canProceedCheckout = (bool) ($eligibility['allowed'] ?? true);
                         $blockCode = (string) ($eligibility['code'] ?? '');
@@ -218,9 +242,9 @@
                     @endif
                 @endif
 
-                <!-- 2. VietQR Display & Active SePay Verify Section -->
+                <!-- 2. VietQR Display & Active TinoPay Verify Section -->
                 <div id="checkout-qr-section" class="mayhen_checkout_qr_section"
-                    @if (!($isSessionMode && ($isSessionActivePending ?? false))) hidden @endif>
+                    @if (($isPaymentMaintenance ?? false) || !($isSessionMode && ($isSessionActivePending ?? false))) hidden @endif>
                     <div class="mayhen_checkout_qr_head">
                         <div>
                             <span class="mayhen_checkout_secure_pill">
@@ -284,7 +308,7 @@
                     <div class="mayhen_checkout_qr_actions">
                         <button type="button" id="checkout-manual-verify-btn"
                             class="mayhen_client_button_base mayhen_client_button_primary">
-                            Tôi đã chuyển khoản — Kiểm tra ngay
+                            Tôi đã chuyển khoản — Kiểm tra với TinoPay ngay
                         </button>
                         @if (!$isSharedPayerView)
                             <a href="{{ route('account.orders') }}"

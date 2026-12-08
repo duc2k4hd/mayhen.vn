@@ -224,7 +224,7 @@
                             </label>
                             <label class="mayhen_metaverse_check">
                                 <input type="checkbox" name="enable_paid_mc" value="1" @checked(!empty($event->settings_json['enable_paid_mc']))>
-                                <span>Bật tính năng Thuê Quyền Làm MC Trực Tiếp (SePay)</span>
+                                <span>Bật tính năng Thuê Quyền Làm MC Trực Tiếp (TinoPay)</span>
                             </label>
                             <label class="mayhen_metaverse_check">
                                 <input type="checkbox" name="enable_fireworks" value="1" @checked(!empty($event->settings_json['enable_fireworks']))>
@@ -548,12 +548,12 @@
             </div>
         </section>
 
-        {{-- TAB 6: Paid 3D Wedding Gifts & Paid MC Queue Moderation (SePay) --}}
+        {{-- TAB 6: Paid 3D Wedding Gifts & Paid MC Queue Moderation (TinoPay) --}}
         <section class="mayhen_metaverse_panel" data-mv-panel="commerce">
             <div class="mayhen_metaverse_card mayhen_metaverse_card--highlight">
-                <h2 class="mayhen_metaverse_card_title">Tổng Doanh Thu Dịch Vụ Trong Đám Cưới 3D (SePay VietQR): {{ number_format($commerceRevenueVnd) }}đ</h2>
+                <h2 class="mayhen_metaverse_card_title">Tổng Doanh Thu Dịch Vụ Trong Đám Cưới 3D (TinoPay VietQR): {{ number_format($commerceRevenueVnd) }}đ</h2>
                 <p class="mayhen_metaverse_card_hint">
-                    Tự động đối soát 100% qua webhook SePay (khớp chính xác mã đơn <code>MVMC*</code> / <code>MVGF*</code> &amp; số tiền VNĐ). Chủ thiệp có quyền ngắt mic MC khẩn cấp bất kỳ lúc nào.
+                    Tự động đối soát 100% qua webhook TinoPay (khớp chính xác mã đơn <code>MVMC*</code> / <code>MVGF*</code> &amp; số tiền VNĐ). Chủ thiệp có quyền ngắt mic MC khẩn cấp bất kỳ lúc nào.
                 </p>
             </div>
 

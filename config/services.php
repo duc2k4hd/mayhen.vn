@@ -28,15 +28,32 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    'tinopay' => [
+        'webhook_secret' => env('TINOPAY_WEBHOOK_SECRET', env('SEPAY_WEBHOOK_SECRET')),
+        'api_token' => env('TINOPAY_API_TOKEN', env('SEPAY_API_TOKEN')),
+        'api_base_url' => rtrim((string) env('TINOPAY_API_BASE_URL', 'https://pay.tino.vn'), '/'),
+        'bank_code' => env('TINOPAY_BANK_CODE', env('SEPAY_BANK_CODE')),
+        'bank_name' => env('TINOPAY_BANK_NAME', env('SEPAY_BANK_NAME')),
+        'bank_account' => env('TINOPAY_BANK_ACCOUNT', env('SEPAY_BANK_ACCOUNT')),
+        'virtual_account' => env('TINOPAY_VIRTUAL_ACCOUNT'),
+        'bank_account_name' => env('TINOPAY_BANK_ACCOUNT_NAME', env('SEPAY_BANK_ACCOUNT_NAME')),
+        'qr_template' => env('TINOPAY_QR_TEMPLATE', env('SEPAY_QR_TEMPLATE', 'compact2')),
+        'monthly_quota' => (int) env('TINOPAY_MONTHLY_QUOTA', 0),
+        'maintenance_mode' => filter_var(env('TINOPAY_MAINTENANCE_MODE', false), FILTER_VALIDATE_BOOL),
+        'maintenance_message' => env('TINOPAY_MAINTENANCE_MESSAGE', ''),
+    ],
+
+    // Giữ khóa tương thích ngược cho bộ test hồi quy cũ; ưu tiên đọc từ config('services.tinopay')
     'sepay' => [
-        'webhook_secret' => env('SEPAY_WEBHOOK_SECRET'),
-        'api_token' => env('SEPAY_API_TOKEN'),
-        'api_base_url' => rtrim((string) env('SEPAY_API_BASE_URL', 'https://my.sepay.vn/userapi'), '/'),
-        'bank_code' => env('SEPAY_BANK_CODE'),
-        'bank_name' => env('SEPAY_BANK_NAME'),
-        'bank_account' => env('SEPAY_BANK_ACCOUNT'),
-        'bank_account_name' => env('SEPAY_BANK_ACCOUNT_NAME'),
-        'qr_template' => env('SEPAY_QR_TEMPLATE', 'compact2'),
+        'webhook_secret' => env('SEPAY_WEBHOOK_SECRET', env('TINOPAY_WEBHOOK_SECRET')),
+        'api_token' => env('SEPAY_API_TOKEN', env('TINOPAY_API_TOKEN')),
+        'api_base_url' => rtrim((string) env('SEPAY_API_BASE_URL', env('TINOPAY_API_BASE_URL', 'https://pay.tino.vn')), '/'),
+        'bank_code' => env('SEPAY_BANK_CODE', env('TINOPAY_BANK_CODE')),
+        'bank_name' => env('SEPAY_BANK_NAME', env('TINOPAY_BANK_NAME')),
+        'bank_account' => env('SEPAY_BANK_ACCOUNT', env('TINOPAY_BANK_ACCOUNT')),
+        'virtual_account' => env('TINOPAY_VIRTUAL_ACCOUNT'),
+        'bank_account_name' => env('SEPAY_BANK_ACCOUNT_NAME', env('TINOPAY_BANK_ACCOUNT_NAME')),
+        'qr_template' => env('SEPAY_QR_TEMPLATE', env('TINOPAY_QR_TEMPLATE', 'compact2')),
     ],
 
     'slack' => [

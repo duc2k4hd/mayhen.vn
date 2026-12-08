@@ -25,7 +25,7 @@
                 </div>
                 <h1 class="success_title">Đang Xác Nhận Giao Dịch Ngân Hàng</h1>
                 <p class="success_subtitle">
-                    Hệ thống đang kiểm tra tự động giao dịch chuyển khoản từ cổng SePay / VietQR cho đơn hàng <strong>#{{ $order->order_code }}</strong>. Trang sẽ tự động kích hoạt ngay khi nhận được tiền.
+                    Hệ thống đang kiểm tra tự động giao dịch chuyển khoản từ cổng TinoPay / VietQR cho đơn hàng <strong>#{{ $order->order_code }}</strong>. Trang sẽ tự động kích hoạt ngay khi nhận được tiền.
                 </p>
             @endif
 

@@ -1,5 +1,5 @@
 /**
- * MAYHEN.VN — CHECKOUT & VIETQR / SEPAY PAYMENT STYLES
+ * MAYHEN.VN — CHECKOUT & VIETQR / TINOPAY PAYMENT STYLES
  * Prefix: mayhen_checkout_
  */
 
@@ -61,6 +61,16 @@
 .mayhen_checkout_blocked_card--admin_always_pro {
     background: linear-gradient(135deg, #FAF7F2 0%, #F2EAE0 100%);
     border-color: #C5A880;
+}
+
+.mayhen_checkout_blocked_card--maintenance {
+    background: #FFF7ED;
+    border-color: #FDBA74;
+}
+
+.mayhen_checkout_blocked_card--maintenance .mayhen_checkout_blocked_icon {
+    background: #9A3412;
+    color: #FFF7ED;
 }
 
 .mayhen_checkout_blocked_icon {

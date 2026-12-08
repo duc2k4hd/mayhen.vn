@@ -90,7 +90,7 @@ class OrderSettlementService
                 return [
                     'http_status' => 409,
                     'log_level' => 'error',
-                    'log_message' => "Mã giao dịch SePay #{$normalizedTransId} đã được sử dụng cho một đơn hàng khác",
+                    'log_message' => "Mã giao dịch TinoPay #{$normalizedTransId} đã được sử dụng cho một đơn hàng khác",
                     'payload' => ['success' => false, 'message' => 'Transaction ID already used for another order'],
                 ];
             }
@@ -227,8 +227,8 @@ class OrderSettlementService
                     'flash_type' => 'error',
                     'log_level' => 'error',
                     'db_log_status' => 'duplicate',
-                    'log_message' => "Mã giao dịch SePay #{$normalizedTransId} đã được dùng cho một đơn hàng khác",
-                    'message' => "Mã giao dịch SePay [{$normalizedTransId}] đã được gắn cho một đơn hàng khác. Tuyệt đối không kích hoạt trùng lặp.",
+                    'log_message' => "Mã giao dịch TinoPay #{$normalizedTransId} đã được dùng cho một đơn hàng khác",
+                    'message' => "Mã giao dịch TinoPay [{$normalizedTransId}] đã được gắn cho một đơn hàng khác. Tuyệt đối không kích hoạt trùng lặp.",
                     'audit' => null,
                 ];
             }
@@ -244,14 +244,14 @@ class OrderSettlementService
                     'flash_type' => 'error',
                     'log_level' => 'error',
                     'db_log_status' => 'mismatch',
-                    'log_message' => "Số tiền trên SePay {$diffText} ({$amount}đ) không khớp giá trị đơn ({$order->amount}đ)",
+                    'log_message' => "Số tiền trên TinoPay {$diffText} ({$amount}đ) không khớp giá trị đơn ({$order->amount}đ)",
                     'message' => "Số tiền chuyển khoản {$diffText} (".number_format($amount, 0, ',', '.').'đ / '.number_format($order->amount, 0, ',', '.').'đ). Không tự động kích hoạt.',
                     'audit' => null,
                 ];
             }
 
             $previousStatus = $order->status;
-            $refCode = $normalizedTransId ?: ('SEPAY-'.$order->order_code);
+            $refCode = $normalizedTransId ?: ('TINOPAY-'.$order->order_code);
 
             $order->update([
                 'status' => 'paid',
@@ -265,10 +265,10 @@ class OrderSettlementService
 
             $planLabel = $order->plan?->name ?? strtoupper((string) ($order->plan?->slug ?? 'Gói dịch vụ'));
             $sourceLabel = match ($trigger) {
-                'admin' => 'Admin kiểm tra trực tiếp SePay API',
-                'cron_reconcile' => 'Cron tự động đối soát bù SePay API (vớt đơn lỡ webhook)',
-                'shared_payer' => 'Người thanh toán hộ bấm kiểm tra SePay API',
-                default => 'Khách hàng bấm kiểm tra SePay API',
+                'admin' => 'Admin kiểm tra trực tiếp TinoPay API',
+                'cron_reconcile' => 'Cron tự động đối soát bù TinoPay API (vớt đơn lỡ webhook)',
+                'shared_payer' => 'Người thanh toán hộ bấm kiểm tra TinoPay API',
+                default => 'Khách hàng bấm kiểm tra TinoPay API',
             };
 
             OrderReconciliation::create([
@@ -282,7 +282,7 @@ class OrderSettlementService
                 'bank_name' => $txMeta['bank_brand_name'] ?? null,
                 'bank_account_number' => $txMeta['account_number'] ?? null,
                 'reconciliation_note' => "{$sourceLabel} — khớp mã đơn #{$order->order_code} & số tiền ".number_format($amount, 0, ',', '.')."đ (trạng thái cũ: {$previousStatus}).",
-                'review_note' => "Xác minh tự động 5 điều kiện qua SePay User API (GD: {$refCode})",
+                'review_note' => "Xác minh tự động 5 điều kiện qua TinoPay API (GD: {$refCode})",
                 'reconciled_at' => now(),
                 'metadata' => [
                     'trigger' => $trigger,
@@ -295,7 +295,7 @@ class OrderSettlementService
                 ],
             ]);
 
-            $successMessage = "Đã đối soát khớp giao dịch SePay [{$refCode}] (".number_format($amount, 0, ',', '.')."đ) cho đơn #{$order->order_code}. Trạng thái đã chuyển sang Đã Thanh Toán và tự động kích hoạt {$planLabel} cho tài khoản khách hàng.";
+            $successMessage = "Đã đối soát khớp giao dịch TinoPay [{$refCode}] (".number_format($amount, 0, ',', '.')."đ) cho đơn #{$order->order_code}. Trạng thái đã chuyển sang Đã Thanh Toán và tự động kích hoạt {$planLabel} cho tài khoản khách hàng.";
 
             return [
                 'ok' => true,

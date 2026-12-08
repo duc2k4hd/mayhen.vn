@@ -198,7 +198,12 @@ class MetaverseCommerceController extends Controller
             is_string($idem) ? trim($idem) : null
         );
 
-        return response()->json($res, $res['ok'] ? 201 : 422);
+        $status = $res['ok'] ? 201 : match ($res['code'] ?? '') {
+            'PAYMENT_MAINTENANCE' => 503,
+            default => 422,
+        };
+
+        return response()->json($res, $status);
     }
 
     /**
@@ -225,6 +230,7 @@ class MetaverseCommerceController extends Controller
         );
 
         $status = $res['ok'] ? 201 : match ($res['code'] ?? '') {
+            'PAYMENT_MAINTENANCE' => 503,
             'PAID_MC_DISABLED', 'MC_RESTRICTED', 'EVENT_NOT_ACTIVE' => 403,
             default => 422,
         };

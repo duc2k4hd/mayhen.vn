@@ -133,7 +133,7 @@ class SecurityPolicyGate
         'an hoi', 'dam ngo', 'tan hon', 'vu quy', 'bao hy', 'dinh hon', 'thanh hon', 'le ruoc dau',
         'co dau', 'chu re', 'nha trai', 'nha gai', 'trap', 'sinh le', 'mung cuoi', 'phong bi',
         'mau thiep', 'tao thiep', 'bang gia', 'studio', 'rsvp', 'khach moi', 'ban tiec', 'check in',
-        'hop thoi gian', 'vietqr', 'sepay', 'xem thu', 'xuat ban', 'huong dan', '/docs', '/mau-thiep',
+        'hop thoi gian', 'vietqr', 'tinopay', 'sepay', 'xem thu', 'xuat ban', 'huong dan', '/docs', '/mau-thiep',
         '/tao-thiep', '/bang-gia', '/xem-thu', '/lien-he', 'goi dich vu', 'premium', 'mien phi',
         'thanh toan', 'chuyen khoan', 'hoan tien', 'nang cap', 'chi phi', 'tai khoan', 'dang ky', 'dang nhap',
         'ngu hanh', 'menh', 'phong cach', 'album', 'nhac nen', 'zalo', 'qr', 'hoa cuoi', 'vay cuoi',
@@ -208,7 +208,7 @@ class SecurityPolicyGate
 
         // Phân tầng High-Risk: tài chính, hoàn tiền, thanh toán, pháp lý, cam kết, bảo mật dữ liệu, gói cước Pro/Plus
         $highRiskKeywords = [
-            'hoan tien', 'thanh toan', 'chuyen khoan', 'sepay', 'vietqr', 'hoa don',
+            'hoan tien', 'thanh toan', 'chuyen khoan', 'tinopay', 'sepay', 'vietqr', 'hoa don',
             'giam gia', 'ma giam', 'voucher', 'khuyen mai', 'bao mat', 'quyen rieng tu',
             'xoa du lieu', 'hop dong', 'cam ket', 'bang gia', 'chi phi', 'nang cap',
             'goi pro', 'goi cuoc', 'gia bao nhieu', 'gia va quyen loi', 'bang gia goi', 'wedding pro', 'goi plus',

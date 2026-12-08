@@ -25,7 +25,7 @@ class CreateOrderRequest extends FormRequest
             'customer_name' => ['nullable', 'string', 'max:255'],
             'customer_email' => ['nullable', 'email', 'max:255'],
             'customer_phone' => ['required', 'string', 'min:8', 'max:20'],
-            'payment_method' => ['required', 'in:vietqr,sepay,bank_transfer'],
+            'payment_method' => ['required', 'in:vietqr,tinopay,sepay,bank_transfer'],
             'coupon_code' => ['nullable', 'string', 'max:50'],
         ];
     }

@@ -78,7 +78,7 @@ async function apiRequest(url, options = {}) {
 }
 
 /* ============================================================
-   CHECKOUT MODE (SePay VietQR 299k / 10k / 20k)
+   CHECKOUT MODE (TinoPay VietQR 299k / 10k / 20k)
    ============================================================ */
 function initCheckoutMode(cfg) {
     const statusBox = document.querySelector('[data-checkout-status]');

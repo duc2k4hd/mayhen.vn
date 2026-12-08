@@ -144,7 +144,7 @@
                     </a>
                     <div class="mayhen_client_footer_payments_badges">
                         <span class="mayhen_client_footer_pay_pill" title="Chuyển khoản nhanh NAPAS 24/7 qua mã VietQR">VietQR NAPAS 24/7</span>
-                        <span class="mayhen_client_footer_pay_pill" title="Đối soát giao dịch tự động 5-15 giây qua SePay">SePay Tự Động</span>
+                        <span class="mayhen_client_footer_pay_pill" title="Đối soát giao dịch tự động 5-15 giây qua TinoPay">TinoPay Tự Động</span>
                         <span class="mayhen_client_footer_pay_pill" title="Quét mã QR bằng hơn 40 ứng dụng ngân hàng Việt Nam">Mobile Banking QR</span>
                         <span class="mayhen_client_footer_pay_pill" title="Hỗ trợ chuyển khoản trực tiếp vào tài khoản thụ hưởng">Chuyển Khoản Ngân Hàng</span>
                         <span class="mayhen_client_footer_pay_pill" title="0% phí trung gian khi khách mừng cưới về tài khoản cặp đôi">0% Phí Mừng Cưới</span>

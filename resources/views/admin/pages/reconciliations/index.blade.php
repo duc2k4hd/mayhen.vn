@@ -278,7 +278,8 @@
                 <div style="width: 170px;">
                     <select name="gateway" class="mayhen_admin_form_select" style="height: 38px;">
                         <option value="">Tất cả cổng</option>
-                        <option value="sepay" {{ request('gateway') === 'sepay' ? 'selected' : '' }}>SePay Bank Hub</option>
+                        <option value="tinopay" {{ request('gateway') === 'tinopay' ? 'selected' : '' }}>TinoPay Bank Hub</option>
+                        <option value="sepay" {{ request('gateway') === 'sepay' ? 'selected' : '' }}>SePay (Lịch sử cũ)</option>
                         <option value="vietqr" {{ request('gateway') === 'vietqr' ? 'selected' : '' }}>VietQR Direct</option>
                         <option value="bank_transfer" {{ request('gateway') === 'bank_transfer' ? 'selected' : '' }}>Chuyển khoản thủ công</option>
                     </select>
@@ -505,7 +506,7 @@
                         <label class="mayhen_admin_form_label" style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">
                             Mã Giao Dịch Ngân Hàng <span style="color: #e53e3e;">*</span>
                         </label>
-                        <input type="text" name="reference_code" required placeholder="FT24... hoặc Mã SePay" class="mayhen_admin_form_input" style="font-family: monospace;">
+                        <input type="text" name="reference_code" required placeholder="FT24... hoặc Mã giao dịch TinoPay" class="mayhen_admin_form_input" style="font-family: monospace;">
                     </div>
 
                     <div>

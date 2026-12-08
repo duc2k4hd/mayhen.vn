@@ -7,7 +7,7 @@ use App\Mail\AdminSmtpTestMail;
 use App\Models\PlatformSetting;
 use App\Models\PlatformSettingHistory;
 use App\Models\User;
-use App\Services\Payments\SepayGatewayService;
+use App\Services\Payments\TinoPayGatewayService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -103,18 +103,20 @@ class PlatformConfigurationService
             ],
 
             PlatformSetting::GROUP_PAYMENT => [
-                'title' => 'Cổng Thanh Toán & Ngân Hàng VietQR',
+                'title' => 'Cổng Thanh Toán TinoPay & Ngân Hàng VietQR',
                 'icon' => 'payment',
                 'test_service' => 'payment',
-                'description' => 'Thiết lập tài khoản thụ hưởng VietQR, webhook SePay và cơ chế kiểm tra đối soát tự động.',
+                'description' => 'Thiết lập tài khoản thụ hưởng VietQR, tài khoản ảo (VA), webhook TinoPay và hạn mức bảo trì tự động.',
                 'settings' => [
                     'payment_mode' => ['label' => 'Chế Độ Thanh Toán', 'default' => 'live', 'is_secret' => false, 'type' => 'select', 'options' => ['live' => 'Hoạt động chính thức (Live Production)', 'sandbox' => 'Thử nghiệm (Sandbox Testing)'], 'help' => 'Chế độ live sẽ đối soát tiền thật vào tài khoản ngân hàng.'],
-                    'bank_code' => ['label' => 'Mã Ngân Hàng Thụ Hưởng', 'default' => 'MB', 'is_secret' => false, 'type' => 'text', 'help' => 'Mã ngân hàng NAPAS (ví dụ: VCB, MB, TCB, ACB).'],
-                    'bank_name' => ['label' => 'Tên Ngân Hàng Đầy Đủ', 'default' => 'Ngân hàng TMCP Quân Đội (MBBank)', 'is_secret' => false, 'type' => 'text', 'help' => 'Tên ngân hàng đại diện hiển thị cho khách hàng chuyển khoản.'],
-                    'bank_account' => ['label' => 'Số Tài Khoản Nhận Tiền', 'default' => '0988888888', 'is_secret' => false, 'type' => 'text', 'help' => 'Số tài khoản ngân hàng thụ hưởng nhận thanh toán gói thiệp.'],
+                    'bank_code' => ['label' => 'Mã Ngân Hàng Thụ Hưởng', 'default' => 'BIDV', 'is_secret' => false, 'type' => 'text', 'help' => 'Mã ngân hàng NAPAS (ví dụ: BIDV, VCB, MB, TCB).'],
+                    'bank_name' => ['label' => 'Tên Ngân Hàng Đầy Đủ', 'default' => 'BIDV', 'is_secret' => false, 'type' => 'text', 'help' => 'Tên ngân hàng đại diện hiển thị cho khách hàng chuyển khoản.'],
+                    'bank_account' => ['label' => 'Số Tài Khoản Ngân Hàng Gốc', 'default' => '0988888888', 'is_secret' => false, 'type' => 'text', 'help' => 'Số tài khoản ngân hàng gốc liên kết với TinoPay.'],
+                    'virtual_account' => ['label' => 'Tài Khoản Ảo TinoPay (VA — Nếu dùng)', 'default' => '', 'is_secret' => false, 'type' => 'text', 'help' => 'Số tài khoản ảo VA (ví dụ: 963988U7YR76). Nếu điền, mã VietQR tự động sinh theo VA để khớp Webhook TinoPay.'],
                     'bank_account_name' => ['label' => 'Tên Chủ Tài Khoản (In Hoa)', 'default' => 'CONG TY TNHH MAY HEN ATELIER', 'is_secret' => false, 'type' => 'text', 'help' => 'Tên tài khoản không dấu đúng theo đăng ký với ngân hàng.'],
-                    'sepay_api_token' => ['label' => 'Mã Khóa SePay API Token', 'default' => 'SEP_TEST_SECRET_KEY_9988', 'is_secret' => true, 'type' => 'password', 'help' => 'API Token bảo mật dùng để tra cứu giao dịch webhook tự động.'],
-                    'webhook_signing_secret' => ['label' => 'Chữ Ký Webhook Secret', 'default' => 'SIGN_SECRET_2026', 'is_secret' => true, 'type' => 'password', 'help' => 'Chuỗi bí mật dùng để xác thực tính toàn vẹn của webhook SePay.'],
+                    'tinopay_api_token' => ['label' => 'Mã Khóa TinoPay API Bearer Token', 'default' => 'TINOPAY_TEST_SECRET_KEY_9988', 'is_secret' => true, 'type' => 'password', 'help' => 'Bearer Token dùng để gọi GET /api/transactions đối soát giao dịch TinoPay tự động.'],
+                    'webhook_signing_secret' => ['label' => 'TinoPay Webhook Token', 'default' => 'SIGN_SECRET_2026', 'is_secret' => true, 'type' => 'password', 'help' => 'Token xác thực Webhook từ TinoPay (ALLPAY-TOKEN / Authorization: Apikey).'],
+                    'tinopay_monthly_quota' => ['label' => 'Hạn Mức Giao Dịch Tự Động / Tháng (0 = không giới hạn)', 'default' => '0', 'is_secret' => false, 'type' => 'text', 'help' => 'Khi đạt hạn mức tháng này, website tự động chuyển sang thông báo Đang bảo trì thanh toán & ẩn mã QR.'],
                 ],
             ],
 
@@ -491,9 +493,9 @@ class PlatformConfigurationService
                     ];
 
                 case 'payment':
-                    $sepayGateway = app(SepayGatewayService::class);
-                    if ($sepayGateway->canQuerySepayApi()) {
-                        $probe = $sepayGateway->testApiConnection();
+                    $tinoPayGateway = app(TinoPayGatewayService::class);
+                    if ($tinoPayGateway->canQueryApi()) {
+                        $probe = $tinoPayGateway->testApiConnection();
 
                         return [
                             'success' => $probe['ok'],
@@ -509,7 +511,7 @@ class PlatformConfigurationService
                         'success' => true,
                         'service' => $serviceType,
                         'latency_ms' => $latency,
-                        'message' => 'Cổng VietQR & SePay Webhook đã sẵn sàng (chưa cấu hình SEPAY_API_TOKEN để đối soát API chủ động).',
+                        'message' => 'Cổng VietQR & TinoPay Webhook đã sẵn sàng (chưa cấu hình TINOPAY_API_TOKEN để đối soát API chủ động).',
                     ];
 
                 default:

@@ -1123,7 +1123,7 @@
                     <span>📡 Radar Sẵn Sàng Ngày Cưới (Readiness Radar)</span>
                     <span class="mayhen_admin_cmd_item_meta">/admin/intelligence/radar</span>
                 </a>
-                <a href="{{ route('admin.reconciliations.index') }}" class="mayhen_admin_cmd_item" data-search="đối soát giao dịch webhook sepay vietqr ngân hàng tài chính pay-01 pay-02 pay-03 refund hoàn tiền">
+                <a href="{{ route('admin.reconciliations.index') }}" class="mayhen_admin_cmd_item" data-search="đối soát giao dịch webhook tinopay vietqr ngân hàng tài chính pay-01 pay-02 pay-03 refund hoàn tiền">
                     <span>💳 Sổ Đối Soát Giao Dịch & Webhook</span>
                     <span class="mayhen_admin_cmd_item_meta">/admin/reconciliations</span>
                 </a>
@@ -1183,8 +1183,8 @@
                     <span>🎟️ Mã Giảm Giá & Khuyến Mãi</span>
                     <span class="mayhen_admin_cmd_item_meta">/admin/coupons</span>
                 </a>
-                <a href="{{ route('admin.orders.webhooks') }}" class="mayhen_admin_cmd_item" data-search="webhook sepay vietqr đối soát thanh toán giao dịch">
-                    <span>⚡ Nhật Ký Webhook VietQR / SePay</span>
+                <a href="{{ route('admin.orders.webhooks') }}" class="mayhen_admin_cmd_item" data-search="webhook tinopay vietqr đối soát thanh toán giao dịch">
+                    <span>⚡ Nhật Ký Webhook VietQR / TinoPay</span>
                     <span class="mayhen_admin_cmd_item_meta">/admin/orders/webhooks/audit</span>
                 </a>
                 <a href="{{ route('admin.wishes.index') }}" class="mayhen_admin_cmd_item" data-search="lời chúc sổ lưu bút guestbook kiểm duyệt">
@@ -1276,7 +1276,7 @@
                         <span>⭐ Gói Dịch Vụ & Bảng Giá</span>
                         <span class="mayhen_admin_cmd_item_meta">/admin/settings/plans</span>
                     </a>
-                    <a href="{{ route('admin.settings.banking') }}" class="mayhen_admin_cmd_item" data-search="ngân hàng vietqr sepay tài khoản thụ hưởng banking">
+                    <a href="{{ route('admin.settings.banking') }}" class="mayhen_admin_cmd_item" data-search="ngân hàng vietqr tinopay tài khoản thụ hưởng banking va hạn mức bảo trì">
                         <span>🏦 Ngân Hàng & VietQR</span>
                         <span class="mayhen_admin_cmd_item_meta">/admin/settings/banking</span>
                     </a>

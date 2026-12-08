@@ -4,7 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Order;
 use App\Models\User;
-use App\Services\Payments\SepayGatewayService;
+use App\Services\Payments\TinoPayGatewayService;
 use App\Services\PlanAccessService;
 use Illuminate\Console\Command;
 
@@ -13,20 +13,21 @@ class SyncPlanExpirationsCommand extends Command
     protected $signature = 'mayhen:sync-plan-expirations
                             {--limit=500 : Số lượng tài khoản tối đa xử lý mỗi lượt chạy}
                             {--pending-timeout=30 : Số phút tối đa giữ phiên đơn hàng pending chưa có hạn}
-                            {--skip-sepay-sync : Bỏ qua bước tự động đối soát bù SePay API cho đơn pending}
+                            {--skip-tinopay-sync : Bỏ qua bước tự động đối soát bù TinoPay API cho đơn pending}
+                            {--skip-sepay-sync : Alias tương thích cũ của --skip-tinopay-sync}
                             {--dry-run : Chạy mô phỏng kiểm tra số liệu mà không ghi thay đổi vào CSDL}';
 
-    protected $description = 'Tự động vớt đơn pending bị lỡ webhook qua SePay API, đóng phiên pending quá hạn 30 phút và gỡ gói Pro/Plus hết hạn về Premium (bỏ qua Admin).';
+    protected $description = 'Tự động vớt đơn pending bị lỡ webhook qua TinoPay API, đóng phiên pending quá hạn 30 phút và gỡ gói Pro/Plus hết hạn về Premium (bỏ qua Admin).';
 
-    public function handle(PlanAccessService $planAccess, SepayGatewayService $sepayGateway): int
+    public function handle(PlanAccessService $planAccess, TinoPayGatewayService $tinoPayGateway): int
     {
         $limit = max(1, min(5000, (int) $this->option('limit')));
         $pendingTimeout = max(5, (int) $this->option('pending-timeout'));
         $dryRun = (bool) $this->option('dry-run');
-        $skipSepaySync = (bool) $this->option('skip-sepay-sync');
+        $skipTinoPaySync = (bool) $this->option('skip-tinopay-sync') || (bool) $this->option('skip-sepay-sync');
         $now = now();
 
-        // 1. Tự động đối soát bù SePay API cho các đơn pending đã chờ >= 2 phút (TRƯỚC KHI đóng quá hạn 30 phút)
+        // 1. Tự động đối soát bù TinoPay API cho các đơn pending đã chờ >= 2 phút (TRƯỚC KHI đóng quá hạn 30 phút)
         $reconciledOrdersCount = 0;
         $mismatchOrdersCount = 0;
         $sepayApiRequests = 0;
@@ -37,17 +38,17 @@ class SyncPlanExpirationsCommand extends Command
             ->limit(100)
             ->get();
 
-        if (! $skipSepaySync && $pendingCheckCandidates->isNotEmpty() && $sepayGateway->canQuerySepayApi()) {
+        if (! $skipTinoPaySync && $pendingCheckCandidates->isNotEmpty() && $tinoPayGateway->canQueryApi()) {
             if ($dryRun) {
-                $this->line("[DRY-RUN] Sẽ đối soát bù SePay API cho {$pendingCheckCandidates->count()} đơn pending đang chờ.");
+                $this->line("[DRY-RUN] Sẽ đối soát bù TinoPay API cho {$pendingCheckCandidates->count()} đơn pending đang chờ.");
             } else {
-                $batchResult = $sepayGateway->reconcilePendingOrdersBatch($pendingCheckCandidates);
+                $batchResult = $tinoPayGateway->reconcilePendingOrdersBatch($pendingCheckCandidates);
                 $reconciledOrdersCount = $batchResult['settled_count'];
                 $mismatchOrdersCount = $batchResult['mismatch_count'];
                 $sepayApiRequests = $batchResult['api_requests'];
 
                 if (! $batchResult['ok'] && ! empty($batchResult['error'])) {
-                    $this->warn('Đối soát bù SePay API tạm gián đoạn: '.$batchResult['error']);
+                    $this->warn('Đối soát bù TinoPay API tạm gián đoạn: '.$batchResult['error']);
                 }
             }
         }

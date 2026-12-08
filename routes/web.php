@@ -664,8 +664,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/api/checkout/cancel/{orderCode}', [CheckoutController::class, 'cancelPendingOrder'])->middleware('throttle:20,1')->name('checkout.cancel');
 });
 Route::get('/api/checkout/status/{orderCode}', [CheckoutController::class, 'checkStatus'])->middleware('throttle:60,1')->name('checkout.status');
-Route::post('/api/checkout/verify/{orderCode}', [CheckoutController::class, 'verifyWithSepay'])->middleware('throttle:6,1')->name('checkout.verify');
-// SePay Webhook Receiver (Xác thực bằng Authorization: Apikey <secret> hoặc HMAC SHA-256)
+Route::post('/api/checkout/verify/{orderCode}', [CheckoutController::class, 'verifyWithTinoPay'])->middleware('throttle:6,1')->name('checkout.verify');
+// TinoPay Webhook Receiver chính thức (ALLPAY-TOKEN / Authorization: Apikey|Bearer) + alias tương thích ngược
+Route::post('/api/payments/tinopay/webhook', [CheckoutController::class, 'handleWebhook'])->middleware('throttle:60,1')->name('webhook.tinopay');
 Route::post('/api/payments/sepay/webhook', [CheckoutController::class, 'handleWebhook'])->middleware('throttle:60,1')->name('webhook.payment');
 Route::post('/api/webhook/payment', [CheckoutController::class, 'handleWebhook'])->middleware('throttle:60,1')->name('webhook.payment.legacy');
 

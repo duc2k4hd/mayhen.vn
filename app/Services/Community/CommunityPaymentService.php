@@ -9,14 +9,14 @@ use App\Models\CommunityPost;
 use App\Models\Partner;
 use App\Models\User;
 use App\Services\AuditLogger;
-use App\Services\Payments\SepayGatewayService;
+use App\Services\Payments\TinoPayGatewayService;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * Thanh toán Cộng Đồng Mây Hẹn qua SePay / VietQR:
+ * Thanh toán Cộng Đồng Mây Hẹn qua TinoPay / VietQR:
  * 1. Mã đơn CMSB + 8 ký tự: Đăng ký / Gia hạn Gói Đối tác 299.000đ / 30 ngày (đăng không giới hạn bài + kèm 1 link + huy hiệu Đối tác).
  * 2. Mã đơn CMPT + 8 ký tự: Đăng bài lẻ cho tài khoản miễn phí — 10.000đ (không link) hoặc 20.000đ (kèm 1 link an toàn).
  * Tất cả đối soát đều nguyên tử (DB::transaction + lockForUpdate + chống replay + khớp chính xác số tiền VNĐ).
@@ -24,8 +24,18 @@ use Illuminate\Support\Str;
 class CommunityPaymentService
 {
     public function __construct(
-        protected SepayGatewayService $sepayGateway
+        protected TinoPayGatewayService $tinoPayGateway
     ) {}
+
+    /**
+     * Kiểm tra cổng thanh toán TinoPay có sẵn sàng tiếp nhận đơn Cộng đồng mới hay đang bảo trì/hết hạn mức.
+     *
+     * @return array<string, mixed>
+     */
+    public function getPaymentAvailability(): array
+    {
+        return $this->tinoPayGateway->getPaymentAvailability();
+    }
 
     public function generateUniqueOrderCode(): string
     {
@@ -96,10 +106,12 @@ class CommunityPaymentService
      */
     public function buildCheckoutPayload(CommunityPost $post): array
     {
-        $cfg = $this->sepayGateway->getConfig();
-        $hasBank = $this->sepayGateway->hasValidBankAccount($cfg);
-        $qr = $hasBank
-            ? $this->sepayGateway->buildQrPayloadForCode($post->payment_order_code, (int) $post->fee_amount, $cfg)
+        $cfg = $this->tinoPayGateway->getConfig();
+        $availability = $this->tinoPayGateway->getPaymentAvailability($cfg);
+        $isPaid = $post->isPaid();
+        $canShowQr = ! $isPaid && $availability['available'];
+        $qr = $canShowQr
+            ? $this->tinoPayGateway->buildQrPayloadForCode($post->payment_order_code, (int) $post->fee_amount, $cfg)
             : null;
 
         $expiresAt = $post->payment_expires_at ?? now()->addMinutes((int) config('community.checkout_ttl_minutes', 30));
@@ -112,14 +124,18 @@ class CommunityPaymentService
             'formatted_amount' => number_format((int) $post->fee_amount, 0, ',', '.').'đ',
             'payment_status' => $post->payment_status,
             'post_status' => $post->status,
-            'is_paid' => $post->isPaid(),
-            'has_bank_config' => $hasBank,
+            'is_paid' => $isPaid,
+            'payment_maintenance' => ! $isPaid && $availability['maintenance'],
+            'maintenance_message' => $availability['user_message'],
+            'has_bank_config' => $canShowQr,
             'vietqr_url' => $qr['vietqr_url'] ?? null,
+            'tinopay_qr_url' => $qr['tinopay_qr_url'] ?? null,
+            'qr_fallback_url' => $qr['qr_fallback_url'] ?? null,
             'sepay_qr_url' => $qr['sepay_qr_url'] ?? null,
             'bank_info' => $qr['bank_info'] ?? null,
             'expires_at' => $expiresAt->toIso8601String(),
             'expires_in_seconds' => max(0, (int) now()->diffInSeconds($expiresAt, false)),
-            'can_manual_verify' => $this->sepayGateway->canQuerySepayApi($cfg),
+            'can_manual_verify' => $this->tinoPayGateway->canQueryApi($cfg),
             'status_url' => route('community.payment.status', ['orderCode' => $post->payment_order_code]),
             'verify_url' => route('community.payment.verify', ['orderCode' => $post->payment_order_code]),
             'success_url' => route('community.show', ['slug' => $post->slug]),
@@ -138,10 +154,12 @@ class CommunityPaymentService
      */
     public function buildSubscriptionCheckoutPayload(CommunityPartnerSubscription $sub): array
     {
-        $cfg = $this->sepayGateway->getConfig();
-        $hasBank = $this->sepayGateway->hasValidBankAccount($cfg);
-        $qr = $hasBank
-            ? $this->sepayGateway->buildQrPayloadForCode($sub->order_code, (int) $sub->amount_vnd, $cfg)
+        $cfg = $this->tinoPayGateway->getConfig();
+        $availability = $this->tinoPayGateway->getPaymentAvailability($cfg);
+        $isPaid = $sub->isPaid();
+        $canShowQr = ! $isPaid && $availability['available'];
+        $qr = $canShowQr
+            ? $this->tinoPayGateway->buildQrPayloadForCode($sub->order_code, (int) $sub->amount_vnd, $cfg)
             : null;
 
         $expiresAt = $sub->payment_expires_at ?? now()->addMinutes((int) config('community.checkout_ttl_minutes', 30));
@@ -154,14 +172,18 @@ class CommunityPaymentService
             'formatted_amount' => number_format((int) $sub->amount_vnd, 0, ',', '.').'đ',
             'payment_status' => $sub->payment_status,
             'post_status' => $sub->status,
-            'is_paid' => $sub->isPaid(),
-            'has_bank_config' => $hasBank,
+            'is_paid' => $isPaid,
+            'payment_maintenance' => ! $isPaid && $availability['maintenance'],
+            'maintenance_message' => $availability['user_message'],
+            'has_bank_config' => $canShowQr,
             'vietqr_url' => $qr['vietqr_url'] ?? null,
+            'tinopay_qr_url' => $qr['tinopay_qr_url'] ?? null,
+            'qr_fallback_url' => $qr['qr_fallback_url'] ?? null,
             'sepay_qr_url' => $qr['sepay_qr_url'] ?? null,
             'bank_info' => $qr['bank_info'] ?? null,
             'expires_at' => $expiresAt->toIso8601String(),
             'expires_in_seconds' => max(0, (int) now()->diffInSeconds($expiresAt, false)),
-            'can_manual_verify' => $this->sepayGateway->canQuerySepayApi($cfg),
+            'can_manual_verify' => $this->tinoPayGateway->canQueryApi($cfg),
             'status_url' => route('community.payment.status', ['orderCode' => $sub->order_code]),
             'verify_url' => route('community.payment.verify', ['orderCode' => $sub->order_code]),
             'success_url' => route('community.index'),
@@ -172,7 +194,7 @@ class CommunityPaymentService
     }
 
     /**
-     * Điều phối chốt thanh toán Webhook SePay cho cả CMSB* (299k/tháng) và CMPT* (10k/20k bài lẻ).
+     * Điều phối chốt thanh toán Webhook TinoPay cho cả CMSB* (299k/tháng) và CMPT* (10k/20k bài lẻ).
      *
      * @return array{ok: bool, http_status: int, log_level: string, message: string, order_code: string}
      */
@@ -180,7 +202,7 @@ class CommunityPaymentService
         string $orderCode,
         int $amountVnd,
         ?string $providerTransId = null,
-        string $source = 'SePay-Webhook',
+        string $source = 'TinoPay-Webhook',
         ?User $actor = null
     ): array {
         $code = strtoupper(trim($orderCode));
@@ -374,7 +396,7 @@ class CommunityPaymentService
     }
 
     /**
-     * Đối soát trực tiếp với SePay API cho bất kỳ mã đơn Cộng đồng nào (CMPT* hoặc CMSB*).
+     * Đối soát trực tiếp với TinoPay API cho bất kỳ mã đơn Cộng đồng nào (CMPT* hoặc CMSB*).
      *
      * @return array{ok: bool, is_paid: bool, http_status: int, status: string, message: string}
      */
@@ -385,8 +407,8 @@ class CommunityPaymentService
         ?User $actor = null,
         string $trigger = 'member'
     ): array {
-        $cfg = $this->sepayGateway->getConfig();
-        if (! $this->sepayGateway->canQuerySepayApi($cfg)) {
+        $cfg = $this->tinoPayGateway->getConfig();
+        if (! $this->tinoPayGateway->canQueryApi($cfg)) {
             return [
                 'ok' => false,
                 'is_paid' => false,
@@ -397,37 +419,38 @@ class CommunityPaymentService
         }
 
         $targetCode = strtoupper(trim($orderCode));
-        $fetched = $this->sepayGateway->fetchRecentTransactionsByCode($targetCode, $since, $cfg);
+        $fetched = $this->tinoPayGateway->fetchRecentTransactionsByCode($targetCode, $since, $cfg);
 
         if (! $fetched['ok']) {
+            $isQuota = (bool) ($fetched['quota_exceeded'] ?? false);
+
             return [
                 'ok' => false,
                 'is_paid' => false,
-                'http_status' => $fetched['http_status'] === 429 ? 429 : 502,
-                'status' => 'api_error',
-                'message' => (string) ($fetched['error'] ?? 'Hệ thống đối soát giao dịch tạm bận. Vui lòng thử lại sau ít phút.'),
+                'http_status' => $isQuota ? 503 : ($fetched['http_status'] === 429 ? 429 : 502),
+                'status' => $isQuota ? 'payment_maintenance' : 'api_error',
+                'message' => $isQuota
+                    ? 'Hệ thống thanh toán đang bảo trì do cổng TinoPay tạm hết hạn mức. Vui lòng liên hệ hỗ trợ.'
+                    : (string) ($fetched['error'] ?? 'Hệ thống đối soát giao dịch tạm bận. Vui lòng thử lại sau ít phút.'),
             ];
         }
 
-        $expectedAccount = $cfg['bank_account'];
         $mismatchTx = null;
 
         foreach ($fetched['transactions'] as $rawTx) {
             if (! is_array($rawTx)) {
                 continue;
             }
-            $tx = $this->sepayGateway->normalizeRawTransaction($rawTx);
+            $tx = $this->tinoPayGateway->normalizeRawTransaction($rawTx);
             if ($tx['is_outgoing'] || $tx['amount_in'] === null || $tx['amount_in'] <= 0 || $tx['amount_out'] > 0) {
                 continue;
             }
 
-            $accountMatches = $tx['account_number'] === $expectedAccount
-                || ($tx['sub_account'] !== '' && $tx['sub_account'] === $expectedAccount);
-            if (! $accountMatches) {
+            if (! $this->tinoPayGateway->matchesConfiguredAccount($cfg, $tx['account_number'], $tx['virtual_account'] ?? '', $tx['sub_account'])) {
                 continue;
             }
 
-            if ($this->sepayGateway->extractCommunityOrderCode($tx['code'], $tx['content']) !== $targetCode) {
+            if ($this->tinoPayGateway->extractCommunityOrderCode($tx['code'], $tx['content']) !== $targetCode) {
                 continue;
             }
 
@@ -436,11 +459,15 @@ class CommunityPaymentService
                     orderCode: $targetCode,
                     amountVnd: (int) $tx['amount_in'],
                     providerTransId: $tx['provider_transaction_id'],
-                    source: 'SePay-API-'.$trigger,
+                    source: 'TinoPay-API-'.$trigger,
                     actor: $actor
                 );
 
-                $this->sepayGateway->recordAuditLog(
+                if ($settled['ok']) {
+                    $this->tinoPayGateway->invalidateMonthlyUsageCache();
+                }
+
+                $this->tinoPayGateway->recordAuditLog(
                     status: $settled['log_level'],
                     dbStatus: $settled['ok'] ? 'success' : 'mismatch',
                     message: $settled['message'],
@@ -450,7 +477,7 @@ class CommunityPaymentService
                     ip: request()->ip(),
                     content: $tx['content'],
                     rawPayload: $tx['raw'],
-                    gateway: 'SePay-API'
+                    gateway: 'TinoPay-API'
                 );
 
                 return [

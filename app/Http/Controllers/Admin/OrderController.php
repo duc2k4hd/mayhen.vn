@@ -10,7 +10,7 @@ use App\Services\CsvSanitizerService;
 use App\Services\LogTailReader;
 use App\Services\OrderRefundService;
 use App\Services\OrderSettlementService;
-use App\Services\Payments\SepayGatewayService;
+use App\Services\Payments\TinoPayGatewayService;
 use App\Services\PlanAccessService;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
@@ -221,7 +221,7 @@ class OrderController extends Controller
     /**
      * Display detailed order view.
      */
-    public function show(int $id, SepayGatewayService $sepayGateway, PlanAccessService $planAccess): View
+    public function show(int $id, TinoPayGatewayService $tinoPayGateway, PlanAccessService $planAccess): View
     {
         $order = Order::with([
             'user',
@@ -241,20 +241,20 @@ class OrderController extends Controller
             'plan' => $order->plan,
             'invitation' => $order->invitation,
             'reconciliations' => $order->reconciliations->sortByDesc('id'),
-            'canQuerySepayApi' => $sepayGateway->canQuerySepayApi(),
+            'canQuerySepayApi' => $tinoPayGateway->canQueryApi(),
+            'canQueryTinoPayApi' => $tinoPayGateway->canQueryApi(),
             'customerPlanLabel' => $planAccess->getTierLabel($customerPlanSlug),
             'customerPlanExpiry' => $customerPlanExpiry,
         ]);
     }
 
     /**
-     * Đối soát trực tiếp đơn hàng (pending / failed / cancelled) với SePay User API.
-     * Nếu khớp đủ 5 điều kiện tài chính sẽ tự động chuyển sang Paid và nâng cấp ĐÚNG gói dịch vụ trên đơn.
+     * Đối soát trực tiếp đơn hàng (pending / failed / cancelled) với TinoPay API.
      */
-    public function checkSepay(Request $request, int $id, SepayGatewayService $sepayGateway): RedirectResponse|JsonResponse
+    public function checkTinoPay(Request $request, int $id, TinoPayGatewayService $tinoPayGateway): RedirectResponse|JsonResponse
     {
         $order = Order::with(['plan', 'user', 'invitation'])->findOrFail($id);
-        $result = $sepayGateway->reconcileOrderWithSepay($order, Auth::user(), 'admin');
+        $result = $tinoPayGateway->reconcileOrderWithTinoPay($order, Auth::user(), 'admin');
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -267,6 +267,14 @@ class OrderController extends Controller
         }
 
         return back()->with($result['flash_type'], $result['message']);
+    }
+
+    /**
+     * Alias tương thích ngược cho đường dẫn đối soát đơn hàng cũ.
+     */
+    public function checkSepay(Request $request, int $id, TinoPayGatewayService $tinoPayGateway): RedirectResponse|JsonResponse
+    {
+        return $this->checkTinoPay($request, $id, $tinoPayGateway);
     }
 
     /**

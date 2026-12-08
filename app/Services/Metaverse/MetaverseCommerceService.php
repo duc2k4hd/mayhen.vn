@@ -8,22 +8,22 @@ use App\Models\MetaverseLivestream;
 use App\Models\MetaverseMcBooking;
 use App\Models\MetaverseParticipant;
 use App\Models\User;
-use App\Services\Payments\SepayGatewayService;
+use App\Services\Payments\TinoPayGatewayService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * Hệ thống Thương mại & Dịch vụ Trả Phí Bên Trong Đám Cưới 3D (Phase 6 — SePay VietQR & Zero Frontend Trust):
+ * Hệ thống Thương mại & Dịch vụ Trả Phí Bên Trong Đám Cưới 3D (Phase 6 — TinoPay VietQR & Zero Frontend Trust):
  * 1. Quà tặng hiệu ứng 3D (Pháo hoa hoàng gia, Đèn trời lời chúc vàng, Tháp Champagne, Vinh danh màn hình LED 16:9).
  * 2. Hàng đợi MC trực tiếp trả phí: xếp hàng tất định theo (paid_at ASC, id ASC),
  *    60s No-Show Grace Window, 45s Disconnect Freeze, nút Ngắt Mic khẩn cấp của Chủ thiệp (< 200ms).
- * 3. Đối soát Webhook SePay nguyên tử (DB::transaction + lockForUpdate + chống replay provider_transaction_id + khớp chính xác VND).
+ * 3. Đối soát Webhook TinoPay nguyên tử (DB::transaction + lockForUpdate + chống replay provider_transaction_id + khớp chính xác VND).
  */
 class MetaverseCommerceService
 {
     public function __construct(
-        protected SepayGatewayService $sepayGateway,
+        protected TinoPayGatewayService $tinoPayGateway,
         protected MetaverseLivestreamService $livestream,
         protected MetaverseCacheResolver $cache,
         protected MetaverseAuditService $audit
@@ -76,6 +76,16 @@ class MetaverseCommerceService
         $item = $this->findGiftCatalogItem($giftType);
         if (! $item) {
             return ['ok' => false, 'code' => 'INVALID_GIFT_TYPE', 'message' => 'Gói hiệu ứng 3D không hợp lệ.'];
+        }
+
+        $availability = $this->tinoPayGateway->getPaymentAvailability();
+        if (! $availability['available']) {
+            return [
+                'ok' => false,
+                'maintenance' => true,
+                'code' => 'PAYMENT_MAINTENANCE',
+                'message' => $availability['user_message'],
+            ];
         }
 
         if ($idempotencyKey !== null && $idempotencyKey !== '') {
@@ -149,6 +159,16 @@ class MetaverseCommerceService
 
         if (! $rulesAccepted) {
             return ['ok' => false, 'code' => 'RULES_REQUIRED', 'message' => 'Bạn cần đồng ý quy tắc phát ngôn lịch sự trước khi đăng ký.'];
+        }
+
+        $availability = $this->tinoPayGateway->getPaymentAvailability();
+        if (! $availability['available']) {
+            return [
+                'ok' => false,
+                'maintenance' => true,
+                'code' => 'PAYMENT_MAINTENANCE',
+                'message' => $availability['user_message'],
+            ];
         }
 
         if ($idempotencyKey !== null && $idempotencyKey !== '') {
@@ -665,38 +685,11 @@ class MetaverseCommerceService
      */
     protected function buildQrPayload(string $orderCode, int $amountVnd): array
     {
-        $cfg = $this->sepayGateway->getConfig();
-        $bankCode = $cfg['bank_code'] ?: 'ICB';
-        $bankAccount = $cfg['bank_account'] ?: 'MAYHEN';
-        $accountName = $cfg['bank_account_name'] ?: 'MAY HEN ATELIER';
-        $template = $cfg['qr_template'] ?: 'compact2';
+        $cfg = $this->tinoPayGateway->getConfig();
+        $qr = $this->tinoPayGateway->buildQrPayloadForCode($orderCode, $amountVnd, $cfg);
+        $qr['bank_info']['amount_vnd'] = $amountVnd;
 
-        return [
-            'vietqr_url' => 'https://img.vietqr.io/image/'
-                .rawurlencode($bankCode).'-'
-                .rawurlencode($bankAccount).'-'
-                .rawurlencode($template).'.png?'
-                .http_build_query([
-                    'amount' => $amountVnd,
-                    'addInfo' => $orderCode,
-                    'accountName' => $accountName,
-                ]),
-            'sepay_qr_url' => 'https://qr.sepay.vn/img?'.http_build_query([
-                'acc' => $bankAccount,
-                'bank' => $bankCode,
-                'amount' => $amountVnd,
-                'des' => $orderCode,
-                'template' => 'compact',
-            ]),
-            'bank_info' => [
-                'bank_code' => $bankCode,
-                'bank_name' => $cfg['bank_name'] ?: 'Ngân hàng Mây Hẹn',
-                'account_number' => $bankAccount,
-                'account_name' => $accountName,
-                'content' => $orderCode,
-                'amount_vnd' => $amountVnd,
-            ],
-        ];
+        return $qr;
     }
 
     protected function generateUniqueOrderCode(string $prefix, string $modelClass): string

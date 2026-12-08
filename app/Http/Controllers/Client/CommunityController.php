@@ -602,6 +602,22 @@ class CommunityController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User && ! $user->isLocked(), 403);
 
+        $availability = $this->payments->getPaymentAvailability();
+        if (! $availability['available']) {
+            if ($request->expectsJson()) {
+                return response()
+                    ->json([
+                        'success' => false,
+                        'maintenance' => true,
+                        'code' => $availability['code'],
+                        'message' => $availability['user_message'],
+                    ], 503)
+                    ->header('X-Robots-Tag', 'noindex, nofollow');
+            }
+
+            return back()->with('error', $availability['user_message']);
+        }
+
         $sub = $this->payments->createOrResumePartnerSubscription($user);
         $checkoutUrl = route('community.checkout', [
             'orderCode' => $sub->order_code,
@@ -687,6 +703,19 @@ class CommunityController extends Controller
             requestedSinglePackage: $requestedPackage,
             hasExternalLinkInput: $rawExternalUrl !== ''
         );
+
+        // Chặn tạo bài trả phí ngay nếu cổng TinoPay đang bảo trì hoặc hết hạn mức (tránh khách chuyển tiền nhầm)
+        if ($billing['requires_payment']) {
+            $availability = $this->payments->getPaymentAvailability();
+            if (! $availability['available']) {
+                return response()->json([
+                    'success' => false,
+                    'maintenance' => true,
+                    'code' => $availability['code'],
+                    'message' => $availability['user_message'],
+                ], 503)->header('X-Robots-Tag', 'noindex, nofollow');
+            }
+        }
 
         // 2. Kiểm tra bảo mật liên kết & chống chèn mã độc / XSS / link lách luật trên dữ liệu thô trước khi lưu
         $linkCheck = $this->linkSecurity->validateForPost(

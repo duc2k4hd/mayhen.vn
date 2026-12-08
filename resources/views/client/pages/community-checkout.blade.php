@@ -55,13 +55,19 @@
             </div>
 
             <div class="mayhen_community_checkout_pending" data-checkout-pending {{ $checkout['is_paid'] ? 'hidden' : '' }}>
-                @if (! empty($checkout['has_bank_config']) && ! empty($checkout['bank_info']))
+                @if (! empty($checkout['payment_maintenance']))
+                    <div class="mayhen_community_status_alert">
+                        <strong>Hệ thống thanh toán đang bảo trì:</strong>
+                        {{ $checkout['maintenance_message'] ?: 'Hệ thống thanh toán đang bảo trì tạm thời. Quý khách vui lòng KHÔNG chuyển khoản lúc này và quay lại sau.' }}
+                        (Hỗ trợ: <strong>{{ $supportPhone }}</strong>)
+                    </div>
+                @elseif (! empty($checkout['has_bank_config']) && ! empty($checkout['bank_info']))
                     <div class="mayhen_community_checkout_grid">
                         <div class="mayhen_community_qr_box">
                             <img src="{{ $checkout['vietqr_url'] }}"
                                  alt="Mã VietQR thanh toán {{ $checkout['order_code'] }}"
                                  class="mayhen_community_qr_img"
-                                 data-qr-fallback="{{ $checkout['sepay_qr_url'] }}">
+                                 data-qr-fallback="{{ $checkout['qr_fallback_url'] ?? $checkout['sepay_qr_url'] }}">
                             <p class="mayhen_community_qr_note">Quét mã bằng ứng dụng ngân hàng. Hệ thống tự kích hoạt sau 5–15 giây.</p>
                         </div>
 

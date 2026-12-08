@@ -1,5 +1,5 @@
 /**
- * MAYHEN.VN — CHECKOUT & VIETQR / SEPAY ACTIVE VERIFICATION CONTROLLER
+ * MAYHEN.VN — CHECKOUT & VIETQR / TINOPAY ACTIVE VERIFICATION CONTROLLER
  * Pure Vanilla ES Module — Zero External Libraries
  */
 import { $, on } from '../common/dom.js';
@@ -126,7 +126,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 clearInterval(verifyCooldownTimer);
                 verifyCooldownTimer = null;
                 manualVerifyBtn.disabled = false;
-                manualVerifyBtn.textContent = 'Tôi đã chuyển khoản — Kiểm tra với SePay ngay';
+                manualVerifyBtn.textContent = 'Tôi đã chuyển khoản — Kiểm tra với TinoPay ngay';
             } else {
                 manualVerifyBtn.textContent = `Đang chờ kiểm tra lại (${left}s)...`;
             }
@@ -312,12 +312,13 @@ document.addEventListener('DOMContentLoaded', () => {
         if (orderCodeLabel) orderCodeLabel.textContent = `#${data.order_code}`;
 
         if (qrImg) {
+            const fallbackQr = data.qr_fallback_url || data.sepay_qr_url || '';
             qrImg.onerror = () => {
-                if (data.sepay_qr_url && qrImg.src !== data.sepay_qr_url) {
-                    qrImg.src = data.sepay_qr_url;
+                if (fallbackQr && qrImg.src !== fallbackQr) {
+                    qrImg.src = fallbackQr;
                 }
             };
-            qrImg.src = data.vietqr_url || data.sepay_qr_url || '';
+            qrImg.src = data.vietqr_url || data.tinopay_qr_url || fallbackQr;
         }
 
         renderBankDetails(data);
@@ -421,15 +422,15 @@ document.addEventListener('DOMContentLoaded', () => {
         on(removeCouponBtn, 'click', resetCouponUi);
     }
 
-    // Active Verify with SePay Button (Secured by X-Checkout-Token)
+    // Active Verify with TinoPay Button (Secured by X-Checkout-Token)
     if (manualVerifyBtn) {
         on(manualVerifyBtn, 'click', async () => {
             if (!activeOrder) return;
             const verifyUrl = activeOrder.verify_url || `/api/checkout/verify/${encodeURIComponent(activeOrder.order_code)}`;
 
             manualVerifyBtn.disabled = true;
-            manualVerifyBtn.textContent = 'Đang đối soát trực tiếp với SePay...';
-            setAlert(verifyFeedback, 'info', 'Đang kết nối SePay kiểm tra giao dịch tiền vào cho đơn hàng của bạn...');
+            manualVerifyBtn.textContent = 'Đang đối soát trực tiếp với TinoPay...';
+            setAlert(verifyFeedback, 'info', 'Đang kết nối TinoPay kiểm tra giao dịch tiền vào cho đơn hàng của bạn...');
 
             try {
                 const res = await fetch(verifyUrl, {
@@ -468,13 +469,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 const alertType = data.status === 'amount_mismatch' || res.status >= 400 ? 'error' : 'warning';
-                setAlert(verifyFeedback, alertType, data.message || 'Chưa ghi nhận giao dịch mới trên SePay.');
+                setAlert(verifyFeedback, alertType, data.message || 'Chưa ghi nhận giao dịch mới trên TinoPay.');
                 startVerifyCooldown(data.cooldown_seconds || 10);
             } catch (err) {
                 console.error('Manual verify error', err);
                 setAlert(verifyFeedback, 'error', 'Không thể kết nối máy chủ đối soát. Vui lòng thử lại sau vài giây.');
                 manualVerifyBtn.disabled = false;
-                manualVerifyBtn.textContent = 'Tôi đã chuyển khoản — Kiểm tra với SePay ngay';
+                manualVerifyBtn.textContent = 'Tôi đã chuyển khoản — Kiểm tra với TinoPay ngay';
             }
         });
     }
@@ -483,7 +484,7 @@ document.addEventListener('DOMContentLoaded', () => {
         on(cancelSessionBtn, 'click', async () => {
             if (!activeOrder || !activeOrder.order_code) return;
             const confirmed = window.confirm(
-                `Chỉ hủy nếu bạn CHƯA chuyển khoản cho mã đơn #${activeOrder.order_code}.\nNếu đã chuyển tiền, hãy bấm "Kiểm tra với SePay ngay".\n\nBạn có chắc chắn muốn hủy phiên thanh toán này?`
+                `Chỉ hủy nếu bạn CHƯA chuyển khoản cho mã đơn #${activeOrder.order_code}.\nNếu đã chuyển tiền, hãy bấm "Kiểm tra với TinoPay ngay".\n\nBạn có chắc chắn muốn hủy phiên thanh toán này?`
             );
             if (!confirmed) return;
 
@@ -556,6 +557,18 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (response.ok && data.success) {
                     enterQrStage(data, true);
                 } else {
+                    if (response.status === 503 || data.maintenance) {
+                        setAlert(
+                            formAlert,
+                            'warning',
+                            data.message || 'Hệ thống thanh toán đang bảo trì tạm thời. Vui lòng KHÔNG thực hiện chuyển khoản lúc này và quay lại sau.'
+                        );
+                        if (submitBtn) {
+                            submitBtn.disabled = false;
+                            submitBtn.textContent = 'Tạo Mã VietQR Thanh Toán';
+                        }
+                        return;
+                    }
                     if (data.code === 'PENDING_ORDER_EXISTS' && data.pending_session_url) {
                         setAlert(formAlert, 'warning', data.message || 'Bạn đang có một phiên thanh toán chưa hoàn tất.');
                         setTimeout(() => {

@@ -55,7 +55,7 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Dịch vụ Trả Phí Bên Trong Đám Cưới 3D (SePay VietQR — Zero Frontend Trust)
+    | Dịch vụ Trả Phí Bên Trong Đám Cưới 3D (TinoPay VietQR — Zero Frontend Trust)
     |--------------------------------------------------------------------------
     */
     'mc_defaults' => [
