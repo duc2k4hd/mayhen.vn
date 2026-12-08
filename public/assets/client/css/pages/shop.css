@@ -2663,6 +2663,25 @@ body.mayhen_shop_body_sticky {
     color: #8C6A3E;
 }
 
+.mayhen_shop_board_saved_badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: #EFF6F0;
+    border: 1px solid #CBE3CE;
+    color: #1E6B34;
+    font-size: 0.71rem;
+    font-weight: 700;
+    transition: transform 0.16s ease, background-color 0.16s ease;
+}
+
+.mayhen_shop_board_saved_badge.is-pulse {
+    transform: scale(1.04);
+    background: #E2F2E5;
+}
+
 .mayhen_shop_board_lead {
     margin-top: 6px;
 }

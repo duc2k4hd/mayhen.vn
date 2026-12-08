@@ -7,7 +7,7 @@
  * - Sao chép Mã ưu đãi & Chia sẻ nhanh qua Zalo / Web Share API 1 chạm.
  */
 
-import { initShopBoard, syncBoardButtonForProduct } from './shop-board.js';
+import { initShopBoard, syncBoardButtonForProduct } from './shop-board.js?v=20261208-2';
 
 function showShopToast(message) {
     let toast = document.getElementById('mayhenShopToast');

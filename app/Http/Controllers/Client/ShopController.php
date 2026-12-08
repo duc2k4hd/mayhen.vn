@@ -256,7 +256,25 @@ class ShopController extends Controller
         $rawShared = trim((string) $request->query('s', ''));
         $rawBg = strtolower(trim((string) $request->query('bg', 'linen')));
         $sharedBg = in_array($rawBg, self::BOARD_BG_THEMES, true) ? $rawBg : 'linen';
+        $sharedLayout = strtolower(trim((string) $request->query('l', 'grid'))) === 'canvas' ? 'canvas' : 'grid';
         $sharedTitle = mb_substr(trim(strip_tags((string) $request->query('t', ''))), 0, 80, 'UTF-8');
+
+        $sharedPositions = [];
+        $rawPos = trim((string) $request->query('p', ''));
+        if ($rawPos !== '') {
+            foreach (array_slice(explode(',', $rawPos), 0, 40) as $idx => $pTok) {
+                $coords = explode('_', trim($pTok));
+                if (count($coords) >= 2 && is_numeric($coords[0]) && is_numeric($coords[1])) {
+                    $sharedPositions[$idx] = [
+                        'x' => max(0.0, min(95.0, round((float) $coords[0], 1))),
+                        'y' => max(0.0, min(95.0, round((float) $coords[1], 1))),
+                        'scale' => isset($coords[2]) && is_numeric($coords[2])
+                            ? max(0.75, min(1.45, round((float) $coords[2], 2)))
+                            : 1.0,
+                    ];
+                }
+            }
+        }
 
         $sharedEntries = [];
         if ($rawShared !== '') {
@@ -283,14 +301,21 @@ class ShopController extends Controller
                 ->get()
                 ->keyBy('public_code');
 
+            $posCursor = 0;
             foreach ($sharedEntries as $code => $qty) {
                 $prod = $foundProducts->get($code);
                 if ($prod !== null) {
                     $payload = $prod->toPublicBoardPayload();
                     $payload['qty'] = $qty;
                     $payload['checked'] = false;
+                    if (isset($sharedPositions[$posCursor])) {
+                        $payload['x'] = $sharedPositions[$posCursor]['x'];
+                        $payload['y'] = $sharedPositions[$posCursor]['y'];
+                        $payload['scale'] = $sharedPositions[$posCursor]['scale'];
+                    }
                     $sharedItems[] = $payload;
                 }
+                $posCursor++;
             }
         }
 
@@ -302,6 +327,7 @@ class ShopController extends Controller
             'sharedMode' => $sharedMode,
             'sharedItems' => $sharedItems,
             'sharedBg' => $sharedBg,
+            'sharedLayout' => $sharedLayout,
             'sharedTitle' => $sharedTitle,
             'suggestedProducts' => $suggestedProducts,
             'canonicalUrl' => route('shop.board'),

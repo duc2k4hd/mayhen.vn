@@ -49,15 +49,17 @@ const BG_PALETTES = {
 };
 
 let toastFn = () => {};
-let boardState = loadLocalState();
+let highestZIndex = 10;
 let viewModeShared = false;
 let activeItemsOverride = null; // Dùng khi mở link chia sẻ ?s=... để không đè lên bảng cá nhân
 let sharedBgOverride = 'linen';
 let sharedTitleOverride = DEFAULT_TITLE;
+let sharedLayoutOverride = 'grid';
 let activeZoneFilter = '';
 let suggestionsPool = [];
 let hasHydratedOnce = false;
-let highestZIndex = 10;
+let savedBadgeTimer = null;
+let boardState = loadLocalState();
 
 function formatVnd(amount) {
     const n = Math.max(0, Math.round(Number(amount) || 0));
@@ -132,6 +134,7 @@ function loadLocalState() {
 
         const cleanItems = [];
         const seen = new Set();
+        let maxLoadedZ = 10;
         (Array.isArray(parsed.items) ? parsed.items : []).forEach((it, idx) => {
             if (!it || typeof it !== 'object') return;
             const code = String(it.code || '').trim();
@@ -139,7 +142,7 @@ function loadLocalState() {
             seen.add(code);
             const def = defaultCanvasCoords(idx);
             const zVal = Math.max(1, parseInt(it.z ?? def.z, 10) || def.z);
-            if (zVal > highestZIndex) highestZIndex = zVal;
+            if (zVal > maxLoadedZ) maxLoadedZ = zVal;
             cleanItems.push({
                 code,
                 qty: Math.max(1, Math.min(999, parseInt(it.qty ?? 1, 10) || 1)),
@@ -151,6 +154,7 @@ function loadLocalState() {
                 meta: normalizeMeta(it.meta) || { code, name: 'Sản phẩm cưới', price_vnd: 0, price_formatted: '0đ', stage_key: '', stage_label: 'Phụ kiện cưới', thumb: '', cover: '', detail_url: '#', go_url: '#' },
             });
         });
+        highestZIndex = Math.max(highestZIndex, maxLoadedZ);
 
         return {
             title: String(parsed.title || DEFAULT_TITLE).trim().slice(0, 80) || DEFAULT_TITLE,
@@ -164,12 +168,27 @@ function loadLocalState() {
     }
 }
 
-function saveLocalState() {
+function saveLocalState(showIndicator = true) {
     try {
         window.localStorage.setItem(STORAGE_KEY, JSON.stringify(boardState));
+        if (showIndicator) {
+            flashSavedBadge();
+        }
     } catch {
         // Phòng trường hợp trình duyệt ẩn danh chặn storage quota
     }
+}
+
+function flashSavedBadge() {
+    const badge = document.getElementById('mayhenBoardSavedBadge');
+    if (!badge) return;
+    badge.textContent = '✓ Đã tự động lưu';
+    badge.hidden = false;
+    badge.classList.add('is-pulse');
+    window.clearTimeout(savedBadgeTimer);
+    savedBadgeTimer = window.setTimeout(() => {
+        badge.classList.remove('is-pulse');
+    }, 1200);
 }
 
 function getWorkingItems() {
@@ -182,6 +201,10 @@ function getWorkingBg() {
 
 function getWorkingTitle() {
     return viewModeShared ? sharedTitleOverride : boardState.title;
+}
+
+function getWorkingLayout() {
+    return viewModeShared ? sharedLayoutOverride : boardState.layout;
 }
 
 function computeStats(items) {
@@ -331,6 +354,14 @@ function buildShareUrl(baseUrl) {
     if (bg && bg !== 'linen') {
         url.searchParams.set('bg', bg);
     }
+    const layout = getWorkingLayout();
+    if (layout === 'canvas') {
+        url.searchParams.set('l', 'canvas');
+        const posEncoded = items
+            .map((it) => `${Math.round((Number(it.x) || 0) * 10) / 10}_${Math.round((Number(it.y) || 0) * 10) / 10}_${Math.round((Number(it.scale) || 1) * 100) / 100}`)
+            .join(',');
+        url.searchParams.set('p', posEncoded);
+    }
     const title = getWorkingTitle();
     if (title && title !== DEFAULT_TITLE) {
         url.searchParams.set('t', title);
@@ -371,8 +402,8 @@ async function shareCurrentBoard(baseUrl) {
  * ========================================================================= */
 async function hydrateFromServer(hydrateUrl) {
     if (!hydrateUrl) return;
-    const list = getWorkingItems();
-    const codes = list.map((it) => it.code);
+    const requestedCodes = getWorkingItems().map((it) => it.code);
+    const requestedSet = new Set(requestedCodes);
 
     try {
         const res = await fetch(hydrateUrl, {
@@ -382,7 +413,7 @@ async function hydrateFromServer(hydrateUrl) {
                 'X-CSRF-TOKEN': getCsrfToken(),
                 'Accept': 'application/json',
             },
-            body: JSON.stringify({ codes }),
+            body: JSON.stringify({ codes: requestedCodes }),
         });
         if (!res.ok) return;
         const data = await res.json();
@@ -390,19 +421,23 @@ async function hydrateFromServer(hydrateUrl) {
 
         hasHydratedOnce = true;
 
-        if (Array.isArray(data.items) && codes.length > 0) {
+        if (Array.isArray(data.items) && requestedCodes.length > 0) {
             const freshByCode = new Map();
             data.items.forEach((p) => {
                 const norm = normalizeMeta(p);
                 if (norm) freshByCode.set(norm.code, norm);
             });
 
-            // Giữ lại các sản phẩm vẫn đang mở bán và cập nhật giá/ảnh mới nhất
+            // Đọc lại danh sách LIVE sau await để tuyệt đối không làm mất tọa độ kéo thả / món mới thêm trong lúc chờ API
+            const liveList = getWorkingItems();
             const updatedList = [];
-            list.forEach((it) => {
+            liveList.forEach((it) => {
                 const fresh = freshByCode.get(it.code);
                 if (fresh) {
                     updatedList.push({ ...it, meta: fresh });
+                } else if (!requestedSet.has(it.code)) {
+                    // Sản phẩm khách vừa thêm mới trong khi request đang chạy -> giữ nguyên!
+                    updatedList.push(it);
                 }
             });
 
@@ -410,7 +445,7 @@ async function hydrateFromServer(hydrateUrl) {
                 activeItemsOverride = updatedList;
             } else {
                 boardState.items = updatedList;
-                saveLocalState();
+                saveLocalState(false);
             }
         }
 
@@ -754,20 +789,21 @@ function renderBoardFullPage() {
     if (checklistPanel) checklistPanel.hidden = !hasItems || viewMode !== 'checklist';
 
     // 4. Đồng bộ nút phông nền & kiểu bố cục
+    const workingLayout = getWorkingLayout();
     document.querySelectorAll('[data-board-bg]').forEach((sw) => {
         sw.classList.toggle('is-active', sw.getAttribute('data-board-bg') === bg);
     });
     document.querySelectorAll('[data-board-layout]').forEach((btn) => {
-        btn.classList.toggle('is-active', btn.getAttribute('data-board-layout') === boardState.layout);
+        btn.classList.toggle('is-active', btn.getAttribute('data-board-layout') === workingLayout);
     });
 
     const resetCanvasBtn = document.getElementById('mayhenBoardResetCanvasBtn');
     const canvasHint = document.getElementById('mayhenBoardCanvasHint');
-    if (resetCanvasBtn) resetCanvasBtn.hidden = boardState.layout !== 'canvas';
-    if (canvasHint) canvasHint.hidden = boardState.layout !== 'canvas';
+    if (resetCanvasBtn) resetCanvasBtn.hidden = workingLayout !== 'canvas';
+    if (canvasHint) canvasHint.hidden = workingLayout !== 'canvas';
 
     if (hasItems && viewMode === 'moodboard') {
-        renderMoodboardStage(visibleItems, bg, boardState.layout);
+        renderMoodboardStage(visibleItems, bg, workingLayout);
     }
     if (hasItems && viewMode === 'checklist') {
         renderChecklistByZone(visibleItems);
@@ -915,6 +951,7 @@ function attachFreeCanvasDrag(tileEl, handleEl, stageEl, itemObj) {
     let startClientY = 0;
     let origPctX = itemObj.x;
     let origPctY = itemObj.y;
+    let lastSaveTs = 0;
 
     handleEl.addEventListener('pointerdown', (e) => {
         if (e.button !== 0 && e.pointerType === 'mouse') return;
@@ -929,6 +966,7 @@ function attachFreeCanvasDrag(tileEl, handleEl, stageEl, itemObj) {
         tileEl.style.zIndex = String(highestZIndex);
         tileEl.classList.add('is-dragging');
         handleEl.setPointerCapture?.(e.pointerId);
+        if (!viewModeShared) saveLocalState(false);
     });
 
     handleEl.addEventListener('pointermove', (e) => {
@@ -946,17 +984,25 @@ function attachFreeCanvasDrag(tileEl, handleEl, stageEl, itemObj) {
 
         tileEl.style.left = `${itemObj.x}%`;
         tileEl.style.top = `${itemObj.y}%`;
+
+        // Lưu tự động ngay cả khi đang kéo để không bao giờ mất tọa độ nếu F5 đột ngột
+        const now = Date.now();
+        if (!viewModeShared && now - lastSaveTs > 200) {
+            lastSaveTs = now;
+            saveLocalState(false);
+        }
     });
 
     const endDrag = () => {
         if (!dragging) return;
         dragging = false;
         tileEl.classList.remove('is-dragging');
-        if (!viewModeShared) saveLocalState();
+        if (!viewModeShared) saveLocalState(true);
     };
 
     handleEl.addEventListener('pointerup', endDrag);
     handleEl.addEventListener('pointercancel', endDrag);
+    handleEl.addEventListener('lostpointercapture', endDrag);
 }
 
 function renderChecklistByZone(visibleItems) {
@@ -1216,20 +1262,36 @@ async function exportMoodboardPng() {
     const theme = BG_PALETTES[getWorkingBg()] || BG_PALETTES.linen;
     const stats = computeStats(items);
     const title = getWorkingTitle();
-    const displayItems = items.slice(0, 12);
-
-    const cols = displayItems.length <= 2 ? displayItems.length : (displayItems.length <= 4 ? 2 : 3);
-    const rows = Math.ceil(displayItems.length / cols);
+    const isCanvasLayout = getWorkingLayout() === 'canvas';
+    const displayItems = isCanvasLayout
+        ? [...items].slice(0, 16).sort((a, b) => (Number(a.z) || 0) - (Number(b.z) || 0))
+        : items.slice(0, 12);
 
     const W = 1200;
     const padX = 56;
     const headerH = 148;
     const footerH = 112;
     const gap = 26;
-    const cardW = Math.floor((W - padX * 2 - gap * (cols - 1)) / cols);
-    const imgSize = cardW - 24;
-    const cardH = imgSize + 92;
-    const H = headerH + rows * cardH + Math.max(0, rows - 1) * gap + footerH;
+
+    let stageH = 0;
+    let cols = 3;
+    let cardW = 320;
+    let imgSize = 296;
+    let cardH = 388;
+
+    if (isCanvasLayout) {
+        const rowsNeeded = Math.max(2, Math.ceil(displayItems.length / 3));
+        stageH = Math.max(680, rowsNeeded * 320);
+    } else {
+        cols = displayItems.length <= 2 ? displayItems.length : (displayItems.length <= 4 ? 2 : 3);
+        const rows = Math.ceil(displayItems.length / cols);
+        cardW = Math.floor((W - padX * 2 - gap * (cols - 1)) / cols);
+        imgSize = cardW - 24;
+        cardH = imgSize + 92;
+        stageH = rows * cardH + Math.max(0, rows - 1) * gap;
+    }
+
+    const H = headerH + stageH + footerH;
 
     const canvas = document.createElement('canvas');
     canvas.width = W;
@@ -1263,53 +1325,74 @@ async function exportMoodboardPng() {
     const subSummary = `${stats.itemCount} món decor & phụ kiện · Tổng dự trù: ${formatVnd(stats.totalVnd)}${stats.totalSavings > 0 ? ' (Tiết kiệm ' + formatVnd(stats.totalSavings) + ')' : ''}`;
     ctx.fillText(subSummary, padX, 138);
 
-    // 3. Tải song song ảnh sản phẩm và vẽ từng ô Polaroid sắc nét
+    // 3. Tải song song ảnh sản phẩm và vẽ từng ô Polaroid sắc nét (tôn trọng đúng vị trí Kéo Thả nếu đang ở chế độ Tự Do)
     const loadedImgs = await Promise.all(
         displayItems.map((it) => loadImageForCanvas(it.meta.cover || it.meta.thumb))
     );
 
+    const innerW = W - padX * 2;
     displayItems.forEach((it, idx) => {
-        const col = idx % cols;
-        const row = Math.floor(idx / cols);
-        const x = padX + col * (cardW + gap);
-        const y = headerH + row * (cardH + gap);
+        let x;
+        let y;
+        let drawCardW = cardW;
+        let drawImgSize = imgSize;
+        let drawCardH = cardH;
+
+        if (isCanvasLayout) {
+            const tileScale = Math.max(0.75, Math.min(1.45, Number(it.scale) || 1));
+            drawCardW = Math.round(256 * tileScale);
+            drawImgSize = drawCardW - 20;
+            drawCardH = drawImgSize + 78;
+            x = Math.round(padX + ((Number(it.x) || 0) / 100) * innerW);
+            y = Math.round(headerH + ((Number(it.y) || 0) / 100) * stageH);
+            x = Math.max(padX, Math.min(W - padX - drawCardW, x));
+            y = Math.max(headerH, Math.min(headerH + stageH - drawCardH, y));
+        } else {
+            const col = idx % cols;
+            const row = Math.floor(idx / cols);
+            x = padX + col * (cardW + gap);
+            y = headerH + row * (cardH + gap);
+        }
 
         // Bóng đổ nhẹ dưới thẻ trắng
         ctx.save();
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.12)';
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.14)';
         ctx.shadowBlur = 18;
         ctx.shadowOffsetY = 6;
         ctx.fillStyle = theme.cardBg;
-        drawRoundedRectPath(ctx, x, y, cardW, cardH, 14);
+        drawRoundedRectPath(ctx, x, y, drawCardW, drawCardH, 14);
         ctx.fill();
         ctx.restore();
 
         // Ảnh sản phẩm bo góc
-        const imgX = x + 12;
-        const imgY = y + 12;
+        const padCard = isCanvasLayout ? 10 : 12;
+        const imgX = x + padCard;
+        const imgY = y + padCard;
         ctx.save();
-        drawRoundedRectPath(ctx, imgX, imgY, imgSize, imgSize, 10);
+        drawRoundedRectPath(ctx, imgX, imgY, drawImgSize, drawImgSize, 10);
         ctx.clip();
         ctx.fillStyle = '#F5F2EC';
-        ctx.fillRect(imgX, imgY, imgSize, imgSize);
-        drawCoverImage(ctx, loadedImgs[idx], imgX, imgY, imgSize, imgSize);
+        ctx.fillRect(imgX, imgY, drawImgSize, drawImgSize);
+        drawCoverImage(ctx, loadedImgs[idx], imgX, imgY, drawImgSize, drawImgSize);
         ctx.restore();
 
         // Tên + giá sản phẩm
         ctx.fillStyle = '#1C1917';
-        ctx.font = '600 17px system-ui, -apple-system, sans-serif';
-        ctx.fillText(truncateText(ctx, it.meta.name, cardW - 28), x + 14, imgY + imgSize + 32);
+        ctx.font = isCanvasLayout ? '600 15px system-ui, -apple-system, sans-serif' : '600 17px system-ui, -apple-system, sans-serif';
+        ctx.fillText(truncateText(ctx, it.meta.name, drawCardW - 24), x + 12, imgY + drawImgSize + (isCanvasLayout ? 26 : 32));
 
         ctx.fillStyle = '#8C6A3E';
-        ctx.font = '700 18px system-ui, -apple-system, sans-serif';
+        ctx.font = isCanvasLayout ? '700 16px system-ui, -apple-system, sans-serif' : '700 18px system-ui, -apple-system, sans-serif';
         const priceTxt = it.qty > 1 ? `${formatVnd(it.meta.price_vnd)} ×${it.qty}` : formatVnd(it.meta.price_vnd);
-        ctx.fillText(priceTxt, x + 14, imgY + imgSize + 60);
+        ctx.fillText(priceTxt, x + 12, imgY + drawImgSize + (isCanvasLayout ? 50 : 60));
 
-        ctx.fillStyle = '#7D766D';
-        ctx.font = '500 14px system-ui, -apple-system, sans-serif';
-        const tagTxt = it.meta.stage_label || '';
-        const tagW = ctx.measureText(tagTxt).width;
-        ctx.fillText(tagTxt, x + cardW - 14 - Math.min(tagW, cardW * 0.55), imgY + imgSize + 60);
+        if (!isCanvasLayout) {
+            ctx.fillStyle = '#7D766D';
+            ctx.font = '500 14px system-ui, -apple-system, sans-serif';
+            const tagTxt = it.meta.stage_label || '';
+            const tagW = ctx.measureText(tagTxt).width;
+            ctx.fillText(tagTxt, x + drawCardW - 14 - Math.min(tagW, drawCardW * 0.55), imgY + drawImgSize + 60);
+        }
     });
 
     // 4. Chân trang thương hiệu
@@ -1372,6 +1455,7 @@ export function initShopBoard(showToastCallback) {
             viewModeShared = true;
             sharedBgOverride = pageEl.getAttribute('data-shared-bg') || 'linen';
             sharedTitleOverride = pageEl.getAttribute('data-shared-title') || DEFAULT_TITLE;
+            sharedLayoutOverride = pageEl.getAttribute('data-shared-layout') === 'canvas' ? 'canvas' : 'grid';
             try {
                 const rawShared = JSON.parse(pageEl.getAttribute('data-shared-items') || '[]');
                 activeItemsOverride = (Array.isArray(rawShared) ? rawShared : []).map((it, idx) => {
@@ -1380,9 +1464,9 @@ export function initShopBoard(showToastCallback) {
                         code: String(it.code || ''),
                         qty: Math.max(1, parseInt(it.qty ?? 1, 10) || 1),
                         checked: false,
-                        x: pos.x,
-                        y: pos.y,
-                        scale: 1,
+                        x: Number.isFinite(Number(it.x)) ? Number(it.x) : pos.x,
+                        y: Number.isFinite(Number(it.y)) ? Number(it.y) : pos.y,
+                        scale: Number.isFinite(Number(it.scale)) ? Math.max(0.75, Math.min(1.45, Number(it.scale))) : 1,
                         z: pos.z,
                         meta: normalizeMeta(it),
                     };
@@ -1417,8 +1501,13 @@ export function initShopBoard(showToastCallback) {
 
         document.querySelectorAll('[data-board-layout]').forEach((btn) => {
             btn.addEventListener('click', () => {
-                boardState.layout = btn.getAttribute('data-board-layout') === 'canvas' ? 'canvas' : 'grid';
-                saveLocalState();
+                const nextLayout = btn.getAttribute('data-board-layout') === 'canvas' ? 'canvas' : 'grid';
+                if (viewModeShared) {
+                    sharedLayoutOverride = nextLayout;
+                } else {
+                    boardState.layout = nextLayout;
+                    saveLocalState();
+                }
                 renderBoardFullPage();
             });
         });
@@ -1451,14 +1540,21 @@ export function initShopBoard(showToastCallback) {
         document.getElementById('mayhenBoardShareBtn')?.addEventListener('click', () => shareCurrentBoard(boardUrl));
         document.getElementById('mayhenBoardExportPngBtn')?.addEventListener('click', exportMoodboardPng);
 
-        // Nút Lưu bản chia sẻ về máy làm Góc Phối cá nhân
+        // Nút Lưu bản chia sẻ về máy làm Góc Phối cá nhân (giữ nguyên toàn bộ bố cục & vị trí kéo thả)
         document.getElementById('mayhenBoardAdoptSharedBtn')?.addEventListener('click', () => {
             if (!Array.isArray(activeItemsOverride) || activeItemsOverride.length === 0) return;
-            boardState.items = activeItemsOverride.map((it, idx) => ({
-                ...it,
-                ...defaultCanvasCoords(idx),
-            }));
+            boardState.items = activeItemsOverride.map((it, idx) => {
+                const def = defaultCanvasCoords(idx);
+                return {
+                    ...it,
+                    x: Number.isFinite(Number(it.x)) ? Number(it.x) : def.x,
+                    y: Number.isFinite(Number(it.y)) ? Number(it.y) : def.y,
+                    scale: Number.isFinite(Number(it.scale)) ? Number(it.scale) : 1,
+                    z: Number.isFinite(Number(it.z)) ? Number(it.z) : def.z,
+                };
+            });
             boardState.bg = sharedBgOverride;
+            boardState.layout = sharedLayoutOverride;
             if (sharedTitleOverride && sharedTitleOverride !== DEFAULT_TITLE) {
                 boardState.title = sharedTitleOverride;
             }
@@ -1469,7 +1565,7 @@ export function initShopBoard(showToastCallback) {
             if (sharedBanner) sharedBanner.hidden = true;
             window.history.replaceState({}, '', boardUrl);
             refreshAllUI();
-            toastFn('✓ Đã lưu thành Góc Phối Cưới của bạn — giờ bạn có thể thoải mái thêm bớt!');
+            toastFn('✓ Đã lưu nguyên bố cục thành Góc Phối Cưới của bạn!');
         });
 
         // Đổi tên Góc Phối trực tiếp
@@ -1570,11 +1666,23 @@ export function initShopBoard(showToastCallback) {
         });
     }
 
-    // 4. Đồng bộ tức thì nếu người dùng mở nhiều tab /shop song song
+    // 4. Đồng bộ tức thì nếu người dùng mở nhiều tab /shop song song & flush an toàn trước khi rời trang
     window.addEventListener('storage', (e) => {
         if (e.key === STORAGE_KEY) {
             boardState = loadLocalState();
             refreshAllUI();
+        }
+    });
+
+    window.addEventListener('pagehide', () => {
+        if (!viewModeShared) {
+            saveLocalState(false);
+        }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden' && !viewModeShared) {
+            saveLocalState(false);
         }
     });
 

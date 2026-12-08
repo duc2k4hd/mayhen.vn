@@ -24,6 +24,7 @@
      data-shop-index-url="{{ route('shop.index') }}"
      data-shared-mode="{{ $sharedMode ? '1' : '0' }}"
      data-shared-bg="{{ $sharedBg }}"
+     data-shared-layout="{{ $sharedLayout ?? 'grid' }}"
      data-shared-title="{{ $sharedTitle }}"
      data-shared-items="{{ $sharedItemsJson }}"
      data-stages="{{ $stagesJson }}"
@@ -62,6 +63,9 @@
                                 aria-label="Đổi tên Góc Phối">
                             Đổi tên
                         </button>
+                        <span id="mayhenBoardSavedBadge" class="mayhen_shop_board_saved_badge" hidden>
+                            &#10003; Đã tự động lưu
+                        </span>
                     </div>
                     <p class="mayhen_shop_lead mayhen_shop_board_lead">
                         Đặt các món decor &amp; phụ kiện cưới cạnh nhau để ướm tone màu, nhẩm tổng chi phí, gửi Zalo cho người thương duyệt rồi bấm Mua Ưu Đãi từng món.
