@@ -23,6 +23,7 @@
     <link rel="stylesheet" href="{{ asset_v('assets/admin/vendor/slimselect/slimselect.css') }}">
     <link rel="stylesheet" href="{{ asset_v('assets/admin/css/common/layout.css') }}">
     @stack('styles')
+    <link rel="stylesheet" href="{{ asset_v('assets/admin/css/common/mobile.css') }}">
 </head>
 <body>
     <div class="mayhen_admin_layout">
@@ -39,6 +40,15 @@
                     <span class="mayhen_admin_sidebar_brand_sub">Atelier Control</span>
                 </div>
             </a>
+
+            <!-- Mobile Sidebar Instant Filter (Only shown inside Mobile Drawer) -->
+            <div class="mayhen_admin_sidebar_mobile_search">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="search" id="mayhen_admin_sidebar_filter" class="mayhen_admin_sidebar_mobile_search_input" placeholder="Lọc nhanh mục quản trị..." autocomplete="off">
+            </div>
 
             <!-- Nav Menu Sections -->
             @php
@@ -1015,6 +1025,9 @@
                             <span>{{ $rawBreadcrumbTitle }}</span>
                         </div>
                     </nav>
+
+                    <!-- Compact Current Page Title for Mobile Topbar -->
+                    <span class="mayhen_admin_mobile_page_title">{{ $rawBreadcrumbTitle }}</span>
                 </div>
 
                 <!-- Topbar Actions & User Dropdown -->
@@ -1036,12 +1049,12 @@
                     </button>
 
                     <!-- SOP Docs Quick Trigger (TSK-W04-04) -->
-                    <a href="{{ route('admin.docs.index') }}" target="_blank" rel="noopener noreferrer" class="mayhen_admin_quick_search_btn" style="text-decoration: none; padding: 6px 12px; gap: 6px;" title="Mở Sổ Tay Quy Trình Vận Hành Tiêu Chuẩn (SOP Docs)">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--mh-admin-primary, #2563EB);">
+                    <a href="{{ route('admin.docs.index') }}" target="_blank" rel="noopener noreferrer" class="mayhen_admin_quick_search_btn mayhen_admin_topbar_sop_btn" title="Mở Sổ Tay Quy Trình Vận Hành Tiêu Chuẩn (SOP Docs)">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
                             <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
                         </svg>
-                        <span class="mayhen_admin_quick_search_text" style="color: var(--mh-admin-primary, #2563EB); font-weight: 500;">Sổ Tay SOP</span>
+                        <span class="mayhen_admin_quick_search_text">Sổ Tay SOP</span>
                     </a>
 
                     <div class="mayhen_admin_user_dropdown_wrap">
@@ -1429,6 +1442,141 @@
                     Vẫn rời trang (Bỏ thay đổi)
                 </button>
             </div>
+        </div>
+    </div>
+
+    <!-- Mobile Admin Bottom Navigation Bar (Only visible <= 991px) -->
+    @php
+        $mobilePendingOrders = (int) (($adminMenuCounts['pending_orders'] ?? 0));
+        $mobileInboxCount = (int) (($adminMenuCounts['inbox'] ?? 0));
+    @endphp
+    <nav id="mayhen_admin_mobile_nav" class="mayhen_admin_mobile_nav" aria-label="Điều hướng nhanh quản trị di động">
+        <a href="{{ route('admin.dashboard') }}" class="mayhen_admin_mobile_nav_item {{ request()->routeIs('admin.dashboard') ? 'is-active' : '' }}">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="9" rx="1"></rect>
+                <rect x="14" y="3" width="7" height="5" rx="1"></rect>
+                <rect x="14" y="12" width="7" height="9" rx="1"></rect>
+                <rect x="3" y="16" width="7" height="5" rx="1"></rect>
+            </svg>
+            <span>Tổng quan</span>
+        </a>
+
+        <a href="{{ route('admin.orders.index') }}" class="mayhen_admin_mobile_nav_item {{ request()->routeIs('admin.orders.*', 'admin.reconciliations.*', 'admin.refunds.*') ? 'is-active' : '' }}">
+            <span class="mayhen_admin_mobile_nav_icon_wrap">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+                    <line x1="2" y1="10" x2="22" y2="10"></line>
+                </svg>
+                @if ($mobilePendingOrders > 0)
+                    <span class="mayhen_admin_mobile_nav_dot">{{ $mobilePendingOrders > 99 ? '99+' : $mobilePendingOrders }}</span>
+                @endif
+            </span>
+            <span>Đơn hàng</span>
+        </a>
+
+        <button type="button" class="mayhen_admin_mobile_nav_item mayhen_admin_mobile_nav_item--quick" id="mayhen_admin_mobile_quick_trigger" aria-haspopup="dialog" aria-expanded="false">
+            <span class="mayhen_admin_mobile_quick_fab" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                </svg>
+            </span>
+            <span>Nhanh</span>
+        </button>
+
+        <a href="{{ route('admin.shop.index') }}" class="mayhen_admin_mobile_nav_item {{ request()->routeIs('admin.shop.*') ? 'is-active' : '' }}">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <path d="M16 10a4 4 0 0 1-8 0"></path>
+            </svg>
+            <span>Shop</span>
+        </a>
+
+        <button type="button" class="mayhen_admin_mobile_nav_item" data-mayhen-mobile-menu-trigger aria-label="Mở toàn bộ menu quản trị">
+            <span class="mayhen_admin_mobile_nav_icon_wrap">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                    <line x1="3" y1="18" x2="21" y2="18"></line>
+                </svg>
+                @if ($mobileInboxCount > 0)
+                    <span class="mayhen_admin_mobile_nav_dot">{{ $mobileInboxCount > 99 ? '99+' : $mobileInboxCount }}</span>
+                @endif
+            </span>
+            <span>Menu</span>
+        </button>
+    </nav>
+
+    <!-- Mobile Quick-Actions Bottom Sheet (Tất cả nút thao tác nhanh gom gọn 1 chạm) -->
+    <div id="mayhen_admin_quick_sheet" class="mayhen_admin_mobile_sheet" hidden role="dialog" aria-modal="true" aria-labelledby="mayhen_admin_quick_sheet_title">
+        <div class="mayhen_admin_mobile_sheet_backdrop" data-close-mobile-sheet></div>
+        <div class="mayhen_admin_mobile_sheet_panel">
+            <div class="mayhen_admin_mobile_sheet_handle" aria-hidden="true"></div>
+            <div class="mayhen_admin_mobile_sheet_head">
+                <strong id="mayhen_admin_quick_sheet_title">Thao Tác Nhanh Quản Trị</strong>
+                <button type="button" class="mayhen_admin_mobile_sheet_close" data-close-mobile-sheet aria-label="Đóng">&times;</button>
+            </div>
+            <div class="mayhen_admin_quick_sheet_grid">
+                <a href="{{ route('admin.shop.products.create') }}" class="mayhen_admin_quick_sheet_tile mayhen_admin_quick_sheet_tile--primary">
+                    <span class="mayhen_admin_quick_sheet_icon">+</span>
+                    <span>Thêm SP Shop</span>
+                </a>
+                <a href="{{ route('admin.blog.create') }}" class="mayhen_admin_quick_sheet_tile mayhen_admin_quick_sheet_tile--primary">
+                    <span class="mayhen_admin_quick_sheet_icon">✎</span>
+                    <span>Viết Bài Blog</span>
+                </a>
+                <a href="{{ route('admin.orders.index', ['status' => 'pending']) }}" class="mayhen_admin_quick_sheet_tile">
+                    <span class="mayhen_admin_quick_sheet_icon">₫</span>
+                    <span>Đơn Chờ Duyệt</span>
+                </a>
+                <a href="{{ route('admin.intelligence.inbox') }}" class="mayhen_admin_quick_sheet_tile">
+                    <span class="mayhen_admin_quick_sheet_icon">📥</span>
+                    <span>Hộp Thư Tác Vụ</span>
+                </a>
+                <a href="{{ route('admin.invitations.index') }}" class="mayhen_admin_quick_sheet_tile">
+                    <span class="mayhen_admin_quick_sheet_icon">💌</span>
+                    <span>Thiệp Khách</span>
+                </a>
+                <a href="{{ route('admin.users.index') }}" class="mayhen_admin_quick_sheet_tile">
+                    <span class="mayhen_admin_quick_sheet_icon">👥</span>
+                    <span>Người Dùng</span>
+                </a>
+                <a href="{{ route('admin.community.index') }}" class="mayhen_admin_quick_sheet_tile">
+                    <span class="mayhen_admin_quick_sheet_icon">✦</span>
+                    <span>Cộng Đồng</span>
+                </a>
+                @if (Auth::user()?->isSuperAdmin())
+                    <a href="{{ route('admin.settings.banking') }}" class="mayhen_admin_quick_sheet_tile">
+                        <span class="mayhen_admin_quick_sheet_icon">🏦</span>
+                        <span>SePay / TinoPay</span>
+                    </a>
+                @endif
+                <button type="button" class="mayhen_admin_quick_sheet_tile" data-open-command-palette>
+                    <span class="mayhen_admin_quick_sheet_icon">⌕</span>
+                    <span>Tìm Mọi Trang</span>
+                </button>
+                <a href="{{ route('admin.docs.index') }}" target="_blank" rel="noopener" class="mayhen_admin_quick_sheet_tile">
+                    <span class="mayhen_admin_quick_sheet_icon">📖</span>
+                    <span>Sổ Tay SOP</span>
+                </a>
+                <a href="{{ route('home') }}" target="_blank" rel="noopener" class="mayhen_admin_quick_sheet_tile">
+                    <span class="mayhen_admin_quick_sheet_icon">↗</span>
+                    <span>Xem Web Khách</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reusable Mobile Overflow Action Sheet (Cho cụm nút "⋯ Thêm" tự động gom gọn trên từng trang) -->
+    <div id="mayhen_admin_more_sheet" class="mayhen_admin_mobile_sheet" hidden role="dialog" aria-modal="true" aria-labelledby="mayhen_admin_more_sheet_title">
+        <div class="mayhen_admin_mobile_sheet_backdrop" data-close-more-sheet></div>
+        <div class="mayhen_admin_mobile_sheet_panel">
+            <div class="mayhen_admin_mobile_sheet_handle" aria-hidden="true"></div>
+            <div class="mayhen_admin_mobile_sheet_head">
+                <strong id="mayhen_admin_more_sheet_title">Tác Vụ Khác</strong>
+                <button type="button" class="mayhen_admin_mobile_sheet_close" data-close-more-sheet aria-label="Đóng">&times;</button>
+            </div>
+            <div id="mayhen_admin_more_sheet_list" class="mayhen_admin_more_sheet_list"></div>
         </div>
     </div>
 

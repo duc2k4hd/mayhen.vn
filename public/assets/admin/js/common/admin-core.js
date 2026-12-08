@@ -11,6 +11,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initCommandPalette();
     initSearchableSelects();
     initUnsavedChangesGuard();
+    initMobileAdminExperience();
 });
 
 /**
@@ -918,6 +919,438 @@ function initUnsavedChangesGuard() {
             });
         },
     };
+}
+
+/**
+ * 8. Trải Nghiệm Quản Trị Di Động (<= 991px / <= 767px)
+ * - Thanh đáy 5 nút + Quick Hub Sheet ("⚡ Nhanh") + lọc nhanh Sidebar 50+ phân hệ
+ * - Tự động gom cụm nút tiêu đề phụ vào "⋯ Thêm" (giữ 1 CTA chính nổi bật)
+ * - Tự động thu gọn thanh bộ lọc nhiều dropdown thành nút "Bộ lọc (N)"
+ * - Tuyệt đối không ảnh hưởng bố cục Desktop (>= 992px)
+ */
+function initMobileAdminExperience() {
+    initMobileBottomNavAndSheets();
+    initMobileSidebarFilter();
+    initMobileActionCollapse();
+    initMobileFilterCollapse();
+}
+
+function setMobileBodyScrollLock(locked) {
+    document.body.classList.toggle('mayhen_admin_mobile_scroll_lock', Boolean(locked));
+}
+
+function initMobileBottomNavAndSheets() {
+    const layout = document.querySelector('.mayhen_admin_layout');
+    const sidebar = document.querySelector('.mayhen_admin_sidebar');
+    const backdrop = document.querySelector('.mayhen_admin_backdrop');
+    const quickTrigger = document.getElementById('mayhen_admin_mobile_quick_trigger');
+    const quickSheet = document.getElementById('mayhen_admin_quick_sheet');
+    const moreSheet = document.getElementById('mayhen_admin_more_sheet');
+
+    const closeQuickSheet = () => {
+        if (!quickSheet || quickSheet.hidden) return;
+        quickSheet.hidden = true;
+        quickTrigger?.setAttribute('aria-expanded', 'false');
+        syncLockState();
+    };
+
+    const closeMoreSheet = () => {
+        if (!moreSheet || moreSheet.hidden) return;
+        moreSheet.hidden = true;
+        syncLockState();
+    };
+
+    const syncLockState = () => {
+        const anyOpen =
+            (layout && layout.classList.contains('sidebar-mobile-open')) ||
+            (quickSheet && !quickSheet.hidden) ||
+            (moreSheet && !moreSheet.hidden);
+        setMobileBodyScrollLock(anyOpen);
+    };
+
+    const openQuickSheet = () => {
+        if (!quickSheet) return;
+        layout?.classList.remove('sidebar-mobile-open');
+        closeMoreSheet();
+        quickSheet.hidden = false;
+        quickTrigger?.setAttribute('aria-expanded', 'true');
+        syncLockState();
+    };
+
+    // Nút Menu ở thanh đáy mở/đóng Sidebar Drawer + cuộn tới mục đang mở
+    document.querySelectorAll('[data-mayhen-mobile-menu-trigger]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (!layout) return;
+            closeQuickSheet();
+            closeMoreSheet();
+            const willOpen = !layout.classList.contains('sidebar-mobile-open');
+            layout.classList.toggle('sidebar-mobile-open', willOpen);
+            syncLockState();
+            if (willOpen && sidebar) {
+                const activeLink = sidebar.querySelector('.mayhen_admin_nav_link_active');
+                if (activeLink) {
+                    setTimeout(() => activeLink.scrollIntoView({ block: 'center', behavior: 'smooth' }), 120);
+                }
+            }
+        });
+    });
+
+    // Đồng bộ khóa cuộn khi mở/đóng drawer từ nút topbar hoặc backdrop
+    document.querySelector('.mayhen_admin_sidebar_toggle')?.addEventListener('click', () => {
+        setTimeout(syncLockState, 10);
+    });
+    backdrop?.addEventListener('click', () => {
+        setTimeout(syncLockState, 10);
+    });
+
+    // Tự đóng drawer mobile khi bấm vào link menu
+    if (sidebar && layout) {
+        sidebar.addEventListener('click', (e) => {
+            if (window.innerWidth >= 992) return;
+            const navLink = e.target.closest('.mayhen_admin_nav_link');
+            if (navLink) {
+                layout.classList.remove('sidebar-mobile-open');
+                syncLockState();
+            }
+        });
+    }
+
+    // Trigger Quick Hub Sheet ("⚡ Nhanh")
+    quickTrigger?.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (quickSheet && !quickSheet.hidden) {
+            closeQuickSheet();
+        } else {
+            openQuickSheet();
+        }
+    });
+
+    // Nút đóng Quick Sheet & More Sheet
+    document.querySelectorAll('[data-close-mobile-sheet]').forEach((el) => {
+        el.addEventListener('click', closeQuickSheet);
+    });
+    document.querySelectorAll('[data-close-more-sheet]').forEach((el) => {
+        el.addEventListener('click', closeMoreSheet);
+    });
+
+    // Chuyển từ Quick Sheet sang Command Palette
+    document.querySelectorAll('[data-open-command-palette]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            closeQuickSheet();
+            const cmdTrigger = document.getElementById('mayhen_admin_command_trigger');
+            cmdTrigger?.click();
+        });
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            closeQuickSheet();
+            closeMoreSheet();
+            if (layout?.classList.contains('sidebar-mobile-open')) {
+                layout.classList.remove('sidebar-mobile-open');
+                syncLockState();
+            }
+        }
+    });
+
+    window.addEventListener('resize', () => {
+        if (window.innerWidth >= 992) {
+            closeQuickSheet();
+            closeMoreSheet();
+            setMobileBodyScrollLock(false);
+        }
+    });
+
+    // Helper nội bộ để Action Collapse mở More Sheet
+    window._mayhenAdminOpenMoreSheet = (title, items) => {
+        const listEl = document.getElementById('mayhen_admin_more_sheet_list');
+        const titleEl = document.getElementById('mayhen_admin_more_sheet_title');
+        if (!moreSheet || !listEl) return;
+
+        layout?.classList.remove('sidebar-mobile-open');
+        closeQuickSheet();
+        if (titleEl) {
+            titleEl.textContent = title || 'Tác Vụ Khác';
+        }
+        listEl.innerHTML = '';
+
+        items.forEach((sourceEl) => {
+            const actionEl =
+                sourceEl.tagName === 'FORM'
+                    ? sourceEl.querySelector('button[type="submit"], button:not([type="button"])') || sourceEl
+                    : sourceEl;
+
+            const rawLabel = (actionEl.textContent || actionEl.getAttribute('title') || 'Thao tác')
+                .replace(/\s+/g, ' ')
+                .trim();
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'mayhen_admin_more_sheet_action';
+
+            const cls = (actionEl.className || '') + ' ' + (sourceEl.className || '');
+            if (/danger|delete|remove/i.test(cls) || /^xóa\b/i.test(rawLabel)) {
+                btn.classList.add('is-danger');
+            }
+
+            const labelSpan = document.createElement('span');
+            labelSpan.textContent = rawLabel;
+
+            const arrowSpan = document.createElement('span');
+            arrowSpan.className = 'mayhen_admin_more_sheet_arrow';
+            arrowSpan.setAttribute('aria-hidden', 'true');
+            arrowSpan.textContent = sourceEl.tagName === 'A' && sourceEl.target === '_blank' ? '↗' : '›';
+
+            btn.appendChild(labelSpan);
+            btn.appendChild(arrowSpan);
+
+            btn.addEventListener('click', () => {
+                closeMoreSheet();
+                if (sourceEl.tagName === 'FORM') {
+                    const submitBtn = sourceEl.querySelector('button[type="submit"], input[type="submit"]');
+                    if (submitBtn) {
+                        submitBtn.click();
+                    } else if (typeof sourceEl.requestSubmit === 'function') {
+                        sourceEl.requestSubmit();
+                    } else {
+                        sourceEl.submit();
+                    }
+                } else {
+                    sourceEl.click();
+                }
+            });
+
+            listEl.appendChild(btn);
+        });
+
+        moreSheet.hidden = false;
+        syncLockState();
+    };
+}
+
+/**
+ * Lọc tức thì 50+ phân hệ ngay trong Mobile Sidebar Drawer (không dấu Tiếng Việt)
+ */
+function initMobileSidebarFilter() {
+    const input = document.getElementById('mayhen_admin_sidebar_filter');
+    const nav = document.querySelector('.mayhen_admin_nav_menu');
+    if (!input || !nav) return;
+
+    const applyFilter = () => {
+        const query = removeVietnameseAccents(input.value.trim()).toLowerCase();
+        const children = Array.from(nav.children);
+
+        // Nếu trống -> hiện toàn bộ
+        if (!query) {
+            children.forEach((el) => el.classList.remove('is-mobile-filter-hidden'));
+            return;
+        }
+
+        let currentSection = null;
+        let currentSectionVisibleCount = 0;
+
+        const finalizeSection = () => {
+            if (currentSection) {
+                currentSection.classList.toggle('is-mobile-filter-hidden', currentSectionVisibleCount === 0);
+            }
+        };
+
+        children.forEach((el) => {
+            if (el.classList.contains('mayhen_admin_menu_section')) {
+                finalizeSection();
+                currentSection = el;
+                currentSectionVisibleCount = 0;
+            } else if (el.classList.contains('mayhen_admin_nav_link')) {
+                const text = removeVietnameseAccents(el.textContent || '').toLowerCase();
+                const matched = text.includes(query);
+                el.classList.toggle('is-mobile-filter-hidden', !matched);
+                if (matched) {
+                    currentSectionVisibleCount += 1;
+                }
+            }
+        });
+
+        finalizeSection();
+    };
+
+    input.addEventListener('input', applyFilter);
+}
+
+/**
+ * Tự động thu gọn cụm nút tiêu đề trang có > 2 nút trên Mobile (<= 767px)
+ * Giữ lại 1 nút quan trọng nhất nổi bật, gom các nút phụ vào nút "⋯ Thêm (N)"
+ */
+function initMobileActionCollapse() {
+    const selector = [
+        '.mayhen_admin_page_actions',
+        '.mayhen_admin_page_header_actions',
+        '.mayhen_admin_page_header_right',
+        '.mayhen_admin_shop_header > .mayhen_admin_shop_header_actions',
+        '.mayhen_admin_blog_topbar_actions',
+        '.mayhen_admin_news_topbar_actions',
+        '.mayhen_admin_ai_header_cta',
+        '.mayhen_admin_aiquota_header_actions',
+        '.mayhen_admin_palmistry_header_actions',
+        '.mayhen_admin_tmusic_toolbar_actions',
+        '.mayhen_admin_webmail_actions_bar',
+    ].join(', ');
+
+    const containers = document.querySelectorAll(selector);
+
+    containers.forEach((container) => {
+        if (container.dataset.mobileCollapseInit === '1') return;
+        if (container.hasAttribute('data-no-mobile-collapse')) return;
+        if (container.closest('.mayhen_admin_filter_bar, .mayhen_admin_filter_form, .mayhen_admin_shop_filter_grid, .mayhen_admin_shop_filter_bar')) {
+            return;
+        }
+
+        const directItems = Array.from(container.children).filter((el) => {
+            if (el.hidden || el.classList.contains('mayhen_admin_mobile_more_btn')) return false;
+            return ['A', 'BUTTON', 'FORM'].includes(el.tagName);
+        });
+
+        if (directItems.length <= 2) return;
+
+        container.dataset.mobileCollapseInit = '1';
+
+        // Chọn 1 nút chính quan trọng nhất để giữ hiển thị nổi bật
+        let primaryEl = directItems.find((el) => el.hasAttribute('data-mobile-primary'));
+
+        if (!primaryEl) {
+            primaryEl = directItems.find((el) => {
+                const target = el.tagName === 'FORM' ? el.querySelector('button[type="submit"], button') || el : el;
+                const cls = String(target.className || '');
+                return /btn--primary|btn_primary|btn--gold|btn_gold|btn_save|primary/i.test(cls);
+            });
+        }
+
+        if (!primaryEl) {
+            primaryEl = directItems.find((el) => {
+                const label = (el.textContent || '').trim();
+                return /^(?:\+\s*)?(?:thêm|tạo mới|lưu|xuất bản|đăng bài|khởi tạo)/i.test(label);
+            });
+        }
+
+        if (!primaryEl) {
+            primaryEl = directItems[directItems.length - 1];
+        }
+
+        const overflowItems = directItems.filter((el) => el !== primaryEl);
+        if (!overflowItems.length) return;
+
+        overflowItems.forEach((el) => el.classList.add('mayhen_admin_mobile_overflow_item'));
+        container.classList.add('has-mobile-action-collapse');
+
+        const moreBtn = document.createElement('button');
+        moreBtn.type = 'button';
+        moreBtn.className = 'mayhen_admin_mobile_more_btn';
+        moreBtn.setAttribute('aria-haspopup', 'dialog');
+        moreBtn.innerHTML = `<span>⋯ Thêm</span><span class="mayhen_admin_mobile_more_count">${overflowItems.length}</span>`;
+
+        moreBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            const pageTitle = document.querySelector('.mayhen_admin_mobile_page_title')?.textContent?.trim();
+            if (typeof window._mayhenAdminOpenMoreSheet === 'function') {
+                window._mayhenAdminOpenMoreSheet(pageTitle ? `Tác vụ · ${pageTitle}` : 'Tác Vụ Khác', overflowItems);
+            }
+        });
+
+        container.appendChild(moreBtn);
+    });
+}
+
+/**
+ * Tự động thu gọn thanh bộ lọc nhiều dropdown trên Mobile (<= 767px)
+ * Chỉ giữ ô tìm kiếm + nút "Bộ lọc (N)" + nút Lọc trên 1 hàng gọn
+ */
+function initMobileFilterCollapse() {
+    const filterForms = document.querySelectorAll(
+        '.mayhen_admin_filter_bar, .mayhen_admin_filter_form, .mayhen_admin_shop_filter_grid'
+    );
+
+    filterForms.forEach((form) => {
+        if (form.dataset.mobileFilterInit === '1') return;
+        if (form.hasAttribute('data-no-mobile-filter-collapse')) return;
+
+        const secondaryTargets = [];
+        const secondaryControls = [];
+
+        const primarySearchEl =
+            form.querySelector('.mayhen_admin_search_box') ||
+            form.querySelector('input[type="search"], input[name="q"], input[name="search"], input[type="text"]');
+
+        Array.from(form.children).forEach((child) => {
+            if (child === primarySearchEl) return;
+            if (child.tagName === 'INPUT' && child.type === 'hidden') return;
+
+            if (child.tagName === 'SELECT') {
+                secondaryControls.push(child);
+                // Nếu SlimSelect đã thay thế giao diện bằng .ss-main ngay liền sau -> chỉ ẩn/hiện .ss-main,
+                // tuyệt đối không ép hiện lại thẻ <select> gốc đã bị SlimSelect ẩn.
+                if (child.nextElementSibling && child.nextElementSibling.classList.contains('ss-main')) {
+                    secondaryTargets.push(child.nextElementSibling);
+                } else {
+                    secondaryTargets.push(child);
+                }
+            } else if (
+                child.tagName === 'INPUT' &&
+                ['date', 'month', 'datetime-local', 'number'].includes(child.type)
+            ) {
+                secondaryControls.push(child);
+                secondaryTargets.push(child);
+            }
+        });
+
+        // Chỉ thu gọn khi có từ 2 bộ lọc phụ trở lên để tránh thừa thao tác ở trang đơn giản
+        if (secondaryControls.length < 2) return;
+
+        form.dataset.mobileFilterInit = '1';
+
+        secondaryTargets.forEach((el) => el.classList.add('mayhen_admin_mobile_extra_filter'));
+
+        // Đếm số bộ lọc đang được chọn giá trị khác mặc định
+        let activeCount = 0;
+        secondaryControls.forEach((ctrl) => {
+            if (ctrl.tagName === 'SELECT') {
+                if (ctrl.value !== '' && ctrl.selectedIndex > 0) {
+                    activeCount += 1;
+                }
+            } else if (ctrl.value && ctrl.value.trim() !== '') {
+                activeCount += 1;
+            }
+        });
+
+        const toggleBtn = document.createElement('button');
+        toggleBtn.type = 'button';
+        toggleBtn.className = 'mayhen_admin_mobile_filter_btn';
+        toggleBtn.setAttribute('aria-expanded', 'false');
+        if (activeCount > 0) {
+            toggleBtn.classList.add('has-active-filters');
+            toggleBtn.textContent = `Lọc (${activeCount})`;
+        } else {
+            toggleBtn.textContent = 'Bộ lọc';
+        }
+
+        toggleBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            const isOpen = form.classList.toggle('is-mobile-filters-open');
+            toggleBtn.classList.toggle('is-open', isOpen);
+            toggleBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        });
+
+        // Đặt nút Bộ lọc ngay trước nút Submit (hoặc cuối thanh tìm kiếm)
+        const submitTarget =
+            form.querySelector('.mayhen_admin_shop_header_actions') ||
+            form.querySelector('button[type="submit"]');
+
+        if (submitTarget && submitTarget.parentElement === form) {
+            form.insertBefore(toggleBtn, submitTarget);
+        } else {
+            form.appendChild(toggleBtn);
+        }
+    });
 }
 
 
