@@ -26,6 +26,18 @@
                 Xem chi tiết
             </a>
 
+            <button type="button"
+                    id="mayhenQvBoardBtn"
+                    class="mayhen_shop_card_qv_btn mayhen_shop_qv_board_btn"
+                    data-mayhen-board-toggle
+                    data-board-code=""
+                    data-board-payload=""
+                    data-board-label-add="+ Góc Phối"
+                    data-board-label-added="✓ Đã Lưu"
+                    aria-pressed="false">
+                + Góc Phối
+            </button>
+
             <form id="mayhenQvGoForm" action="{{ route('shop.index') }}" method="POST" target="_blank" rel="nofollow noopener" class="mayhen_shop_go_form">
                 <input type="hidden" name="placement" value="quick_view">
                 <button type="submit" class="mayhen_shop_buy_btn mayhen_shop_buy_btn--lg">

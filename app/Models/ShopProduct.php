@@ -328,22 +328,61 @@ class ShopProduct extends Model
     public function toPublicQuickViewPayload(): array
     {
         return [
+            'code' => (string) $this->public_code,
             'name' => $this->name,
+            'slug' => (string) $this->slug,
             'sku' => (string) $this->sku,
+            'thumb' => $this->resolvedThumbnailUrl(),
             'cover' => $this->resolvedCoverUrl(),
             'alt' => $this->resolvedImageAlt(),
             'price' => $this->formattedPrice(),
+            'price_vnd' => (int) $this->price_vnd,
             'original_price' => $this->formattedOriginalPrice(),
+            'original_price_vnd' => $this->original_price_vnd !== null ? (int) $this->original_price_vnd : null,
             'discount_percent' => (int) $this->discount_percent,
             'savings' => $this->formattedSavings(),
             'voucher_code' => $this->voucher_code ? (string) $this->voucher_code : null,
             'voucher_note' => $this->voucher_note ? (string) $this->voucher_note : null,
             'sold_display' => $this->sold_display ? (string) $this->sold_display : null,
+            'stage_key' => trim((string) ($this->wedding_stage_tag ?? '')),
             'stage_label' => $this->stageLabel(),
+            'category_name' => $this->category?->name ?? 'Phụ kiện cưới',
             'days_before' => $this->recommended_days_before ? (int) $this->recommended_days_before : null,
             'summary' => (string) ($this->short_summary ?? ''),
             'highlights' => array_slice(array_values(array_filter((array) ($this->highlights_json ?? []))), 0, 4),
             'specs' => array_slice(array_values(array_filter((array) ($this->specs_json ?? []))), 0, 4),
+            'detail_url' => route('shop.show', ['productSlug' => $this->slug]),
+            'go_url' => route('shop.go', ['publicCode' => $this->public_code]),
+        ];
+    }
+
+    /**
+     * Dữ liệu công khai gọn nhẹ cho "Góc Phối & Dự Trù Đồ Cưới" (0 rò rỉ affiliate_url).
+     *
+     * @return array<string, mixed>
+     */
+    public function toPublicBoardPayload(): array
+    {
+        return [
+            'code' => (string) $this->public_code,
+            'name' => (string) $this->name,
+            'slug' => (string) $this->slug,
+            'sku' => (string) ($this->sku ?? ''),
+            'thumb' => $this->resolvedThumbnailUrl(),
+            'cover' => $this->resolvedCoverUrl(),
+            'alt' => $this->resolvedImageAlt(),
+            'price_vnd' => (int) $this->price_vnd,
+            'original_price_vnd' => $this->original_price_vnd !== null ? (int) $this->original_price_vnd : null,
+            'discount_percent' => (int) $this->discount_percent,
+            'price_formatted' => $this->formattedPrice(),
+            'original_price_formatted' => $this->formattedOriginalPrice(),
+            'stage_key' => trim((string) ($this->wedding_stage_tag ?? '')),
+            'stage_label' => $this->stageLabel() ?: ($this->category?->name ?? 'Phụ kiện cưới'),
+            'category_name' => $this->category?->name ?? 'Phụ kiện cưới',
+            'days_before' => $this->recommended_days_before ? (int) $this->recommended_days_before : null,
+            'voucher_code' => $this->voucher_code ? (string) $this->voucher_code : null,
+            'voucher_note' => $this->voucher_note ? (string) $this->voucher_note : null,
+            'in_stock' => (bool) $this->in_stock,
             'detail_url' => route('shop.show', ['productSlug' => $this->slug]),
             'go_url' => route('shop.go', ['publicCode' => $this->public_code]),
         ];

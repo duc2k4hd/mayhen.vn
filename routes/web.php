@@ -161,9 +161,15 @@ Route::prefix('tin-tuc')->middleware('throttle:public_browse')->name('news.')->g
     Route::get('/{slug}', [ClientNewsController::class, 'show'])->name('show');
 });
 
-// Shop Phụ Kiện & Sính Lễ Cưới Affiliate (/shop, /shop/danh-muc/{categorySlug}, /shop/{productSlug}, POST /shop/di/{publicCode})
+// Shop Phụ Kiện & Sính Lễ Cưới Affiliate (/shop, /shop/goc-phoi-cuoi, /shop/danh-muc/{categorySlug}, /shop/{productSlug}, POST /shop/di/{publicCode})
 Route::prefix('shop')->name('shop.')->group(function () {
     Route::get('/', [ShopController::class, 'index'])->middleware('throttle:public_browse')->name('index');
+    Route::get('/goc-phoi-cuoi', [ShopController::class, 'board'])
+        ->middleware('throttle:public_browse')
+        ->name('board');
+    Route::post('/api/goc-phoi', [ShopController::class, 'hydrateBoard'])
+        ->middleware('throttle:60,1')
+        ->name('board.hydrate');
     Route::get('/danh-muc/{categorySlug}', [ShopController::class, 'category'])
         ->where('categorySlug', '[a-z0-9-]+')
         ->middleware('throttle:public_browse')

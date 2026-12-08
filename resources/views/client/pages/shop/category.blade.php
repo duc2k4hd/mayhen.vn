@@ -37,15 +37,23 @@
                     @endif
                 </div>
 
-                <form action="{{ route('shop.category', ['categorySlug' => $activeCategory->slug]) }}" method="GET" class="mayhen_shop_search_form" role="search">
-                    <input type="search"
-                           name="q"
-                           value="{{ $filters['q'] }}"
-                           placeholder="Tìm nhanh trong {{ $activeCategory->name }}..."
-                           aria-label="Tìm kiếm trong {{ $activeCategory->name }}"
-                           class="mayhen_shop_search_input">
-                    <button type="submit" class="mayhen_shop_search_btn">Tìm</button>
-                </form>
+                <div class="mayhen_shop_head_tools">
+                    <form action="{{ route('shop.category', ['categorySlug' => $activeCategory->slug]) }}" method="GET" class="mayhen_shop_search_form" role="search">
+                        <input type="search"
+                               name="q"
+                               value="{{ $filters['q'] }}"
+                               placeholder="Tìm nhanh trong {{ $activeCategory->name }}..."
+                               aria-label="Tìm kiếm trong {{ $activeCategory->name }}"
+                               class="mayhen_shop_search_input">
+                        <button type="submit" class="mayhen_shop_search_btn">Tìm</button>
+                    </form>
+
+                    <a href="{{ route('shop.board') }}" class="mayhen_shop_board_entry_pill" aria-label="Mở Góc Phối &amp; Dự Trù Đồ Cưới">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+                        <span>Góc Phối</span>
+                        <span class="mayhen_shop_board_entry_count" data-mayhen-board-count-badge hidden>0</span>
+                    </a>
+                </div>
             </div>
 
             @include('client.components.shop-filter-strip', [
@@ -119,6 +127,7 @@
     </section>
 
     @include('client.components.shop-quick-view')
+    @include('client.components.shop-board-dock')
 </div>
 @endsection
 

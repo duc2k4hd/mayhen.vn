@@ -7,6 +7,8 @@
  * - Sao chép Mã ưu đãi & Chia sẻ nhanh qua Zalo / Web Share API 1 chạm.
  */
 
+import { initShopBoard, syncBoardButtonForProduct } from './shop-board.js';
+
 function showShopToast(message) {
     let toast = document.getElementById('mayhenShopToast');
     if (!toast) {
@@ -60,6 +62,7 @@ function initQuickView() {
     const highlightsList = document.getElementById('mayhenQvHighlights');
     const detailLink = document.getElementById('mayhenQvDetailLink');
     const goForm = document.getElementById('mayhenQvGoForm');
+    const qvBoardBtn = document.getElementById('mayhenQvBoardBtn');
 
     function closeQuickView() {
         backdrop.hidden = true;
@@ -113,6 +116,9 @@ function initQuickView() {
         }
         if (detailLink) detailLink.href = payload.detail_url || '#';
         if (goForm) goForm.action = payload.go_url || '#';
+        if (qvBoardBtn) {
+            syncBoardButtonForProduct(qvBoardBtn, payload);
+        }
 
         backdrop.hidden = false;
         document.body.style.overflow = 'hidden';
@@ -730,3 +736,4 @@ initAutoSort();
 initQuickView();
 initProductGalleryAndLightbox();
 initVoucherAndShare();
+initShopBoard(showShopToast);

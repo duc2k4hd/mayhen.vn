@@ -11,6 +11,8 @@ use App\Models\ShopProduct;
 use App\Services\Shop\ShopSeoSchemaService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -25,7 +27,13 @@ class ShopController extends Controller
         'bundle_rail',
         'similar_grid',
         'lightbox',
+        'board_moodboard',
+        'board_list',
+        'board_drawer',
+        'board_suggest',
     ];
+
+    public const BOARD_BG_THEMES = ['linen', 'gallery', 'walnut', 'crimson'];
 
     public function __construct(
         protected ShopSeoSchemaService $schemaService
@@ -229,6 +237,172 @@ class ShopController extends Controller
             'canonicalUrl' => $canonicalUrl,
             'jsonLd' => $jsonLd,
         ]);
+    }
+
+    /**
+     * Trang "Góc Phối & Dự Trù Đồ Cưới" (/shop/goc-phoi-cuoi) — hỗ trợ cả bảng cá nhân (localStorage)
+     * lẫn mở link chia sẻ qua Zalo (?s=code1:2,code2:1&bg=linen&t=...).
+     * Luôn gắn noindex, follow để bảo vệ SEO sạch cho /shop.
+     */
+    public function board(Request $request): View
+    {
+        $categories = ShopCategory::query()
+            ->active()
+            ->withCount('activeProducts')
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
+
+        $rawShared = trim((string) $request->query('s', ''));
+        $rawBg = strtolower(trim((string) $request->query('bg', 'linen')));
+        $sharedBg = in_array($rawBg, self::BOARD_BG_THEMES, true) ? $rawBg : 'linen';
+        $sharedTitle = mb_substr(trim(strip_tags((string) $request->query('t', ''))), 0, 80, 'UTF-8');
+
+        $sharedEntries = [];
+        if ($rawShared !== '') {
+            foreach (array_slice(explode(',', $rawShared), 0, 40) as $token) {
+                $parts = explode(':', trim($token), 2);
+                $code = trim((string) ($parts[0] ?? ''));
+                if ($code === '' || ! preg_match('/^[a-zA-Z0-9_-]{4,32}$/', $code)) {
+                    continue;
+                }
+                $qty = isset($parts[1]) && ctype_digit($parts[1]) ? max(1, min(999, (int) $parts[1])) : 1;
+                $sharedEntries[$code] = $qty;
+            }
+        }
+
+        $sharedMode = $sharedEntries !== [];
+        $sharedItems = [];
+
+        if ($sharedMode) {
+            $foundProducts = ShopProduct::query()
+                ->active()
+                ->whereIn('public_code', array_keys($sharedEntries))
+                ->whereHas('category', static fn (Builder $q): Builder => $q->where('is_active', true))
+                ->with('category')
+                ->get()
+                ->keyBy('public_code');
+
+            foreach ($sharedEntries as $code => $qty) {
+                $prod = $foundProducts->get($code);
+                if ($prod !== null) {
+                    $payload = $prod->toPublicBoardPayload();
+                    $payload['qty'] = $qty;
+                    $payload['checked'] = false;
+                    $sharedItems[] = $payload;
+                }
+            }
+        }
+
+        $suggestedProducts = $this->resolveBoardSuggestions(array_keys($sharedEntries), [], [], 8);
+
+        return view('client.pages.shop.board', [
+            'categories' => $categories,
+            'stages' => ShopProduct::WEDDING_STAGES,
+            'sharedMode' => $sharedMode,
+            'sharedItems' => $sharedItems,
+            'sharedBg' => $sharedBg,
+            'sharedTitle' => $sharedTitle,
+            'suggestedProducts' => $suggestedProducts,
+            'canonicalUrl' => route('shop.board'),
+        ]);
+    }
+
+    /**
+     * API đồng bộ giá, ảnh, tình trạng hàng mới nhất & gợi ý lấp đầy góc cưới (POST /shop/api/goc-phoi).
+     * 100% chỉ trả dữ liệu công khai, tuyệt đối KHÔNG bao giờ lộ affiliate_url.
+     */
+    public function hydrateBoard(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'codes' => ['nullable', 'array', 'max:40'],
+            'codes.*' => ['string', 'regex:/^[a-zA-Z0-9_-]{4,32}$/'],
+        ]);
+
+        $requestedCodes = array_values(array_unique(array_map('strval', (array) ($validated['codes'] ?? []))));
+
+        $items = [];
+        $presentStages = [];
+        $presentCategoryIds = [];
+
+        if ($requestedCodes !== []) {
+            $found = ShopProduct::query()
+                ->active()
+                ->whereIn('public_code', $requestedCodes)
+                ->whereHas('category', static fn (Builder $q): Builder => $q->where('is_active', true))
+                ->with('category')
+                ->get()
+                ->keyBy('public_code');
+
+            foreach ($requestedCodes as $code) {
+                $prod = $found->get($code);
+                if ($prod === null) {
+                    continue;
+                }
+                $items[] = $prod->toPublicBoardPayload();
+                if (trim((string) $prod->wedding_stage_tag) !== '') {
+                    $presentStages[] = (string) $prod->wedding_stage_tag;
+                }
+                if ($prod->category_id) {
+                    $presentCategoryIds[] = (int) $prod->category_id;
+                }
+            }
+        }
+
+        $suggestions = $this->resolveBoardSuggestions(
+            $requestedCodes,
+            array_values(array_unique($presentStages)),
+            array_values(array_unique($presentCategoryIds)),
+            6
+        );
+
+        return response()
+            ->json([
+                'success' => true,
+                'items' => $items,
+                'suggestions' => array_map(
+                    static fn (ShopProduct $p): array => $p->toPublicBoardPayload(),
+                    $suggestions->all()
+                ),
+            ])
+            ->header('X-Robots-Tag', 'noindex, nofollow');
+    }
+
+    /**
+     * @param  list<string>  $excludeCodes
+     * @param  list<string>  $priorityStages
+     * @param  list<int>  $priorityCategoryIds
+     * @return Collection<int, ShopProduct>
+     */
+    protected function resolveBoardSuggestions(
+        array $excludeCodes,
+        array $priorityStages,
+        array $priorityCategoryIds,
+        int $limit = 6
+    ): Collection {
+        $query = ShopProduct::query()
+            ->active()
+            ->whereHas('category', static fn (Builder $q): Builder => $q->where('is_active', true))
+            ->with('category');
+
+        if ($excludeCodes !== []) {
+            $query->whereNotIn('public_code', $excludeCodes);
+        }
+
+        if ($priorityStages !== []) {
+            $placeholders = implode(',', array_fill(0, count($priorityStages), '?'));
+            $query->orderByRaw("CASE WHEN wedding_stage_tag IN ({$placeholders}) THEN 0 ELSE 1 END", $priorityStages);
+        } elseif ($priorityCategoryIds !== []) {
+            $placeholders = implode(',', array_fill(0, count($priorityCategoryIds), '?'));
+            $query->orderByRaw("CASE WHEN category_id IN ({$placeholders}) THEN 0 ELSE 1 END", $priorityCategoryIds);
+        }
+
+        return $query
+            ->orderByDesc('is_featured')
+            ->orderByDesc('click_count')
+            ->orderBy('sort_order')
+            ->limit($limit)
+            ->get();
     }
 
     /**

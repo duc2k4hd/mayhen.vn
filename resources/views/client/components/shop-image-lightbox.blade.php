@@ -96,17 +96,30 @@
                     @endif
                 </div>
 
-                <form action="{{ route('shop.go', ['publicCode' => $product->public_code]) }}"
-                      method="POST"
-                      target="_blank"
-                      rel="nofollow noopener"
-                      class="mayhen_shop_go_form">
-                    <input type="hidden" name="placement" value="lightbox">
-                    <button type="submit" class="mayhen_shop_buy_btn mayhen_shop_lb_buy_btn">
-                        <span>Mua Giá Ưu Đãi</span>
-                        <span aria-hidden="true">&nearr;</span>
+                <div class="mayhen_shop_lb_cta_group">
+                    <button type="button"
+                            class="mayhen_shop_lb_board_btn"
+                            data-mayhen-board-toggle
+                            data-board-code="{{ $product->public_code }}"
+                            data-board-payload="{{ json_encode($product->toPublicBoardPayload(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_APOS | JSON_HEX_QUOT) }}"
+                            data-board-label-add="+ Góc Phối"
+                            data-board-label-added="✓ Góc Phối"
+                            aria-pressed="false">
+                        + Góc Phối
                     </button>
-                </form>
+
+                    <form action="{{ route('shop.go', ['publicCode' => $product->public_code]) }}"
+                          method="POST"
+                          target="_blank"
+                          rel="nofollow noopener"
+                          class="mayhen_shop_go_form">
+                        <input type="hidden" name="placement" value="lightbox">
+                        <button type="submit" class="mayhen_shop_buy_btn mayhen_shop_lb_buy_btn">
+                            <span>Mua Giá Ưu Đãi</span>
+                            <span aria-hidden="true">&nearr;</span>
+                        </button>
+                    </form>
+                </div>
             </div>
         </div>
     </div>

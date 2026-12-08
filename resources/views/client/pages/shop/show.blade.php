@@ -28,6 +28,10 @@
     $goEndpoint = route('shop.go', ['publicCode' => $product->public_code]);
     $totalPhotos = count($galleryItems);
     $galleryJson = json_encode($galleryItems, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_APOS | JSON_HEX_QUOT);
+    $detailBoardPayloadJson = json_encode(
+        $product->toPublicBoardPayload(),
+        JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_APOS | JSON_HEX_QUOT
+    );
 @endphp
 
 <div class="mayhen_shop_page mayhen_shop_page--detail">
@@ -48,13 +52,20 @@
                     @endif
                 </nav>
 
-                <button type="button"
-                        class="mayhen_shop_detail_topbar_share"
-                        data-mayhen-shop-share
-                        data-share-url="{{ $canonicalUrl }}"
-                        data-share-title="{{ $product->name }}">
-                    Chia sẻ
-                </button>
+                <div class="mayhen_shop_detail_topbar_right">
+                    <a href="{{ route('shop.board') }}" class="mayhen_shop_detail_topbar_board" aria-label="Mở Góc Phối Cưới">
+                        <span>Góc Phối</span>
+                        <span class="mayhen_shop_board_entry_count" data-mayhen-board-count-badge hidden>0</span>
+                    </a>
+
+                    <button type="button"
+                            class="mayhen_shop_detail_topbar_share"
+                            data-mayhen-shop-share
+                            data-share-url="{{ $canonicalUrl }}"
+                            data-share-title="{{ $product->name }}">
+                        Chia sẻ
+                    </button>
+                </div>
             </div>
         </div>
     </div>
@@ -124,17 +135,22 @@
 
                 <div class="mayhen_shop_share_bar">
                     <button type="button"
+                            class="mayhen_shop_share_btn mayhen_shop_share_btn--board"
+                            data-mayhen-board-toggle
+                            data-board-code="{{ $product->public_code }}"
+                            data-board-payload="{{ $detailBoardPayloadJson }}"
+                            data-board-label-add="+ Thêm Vào Góc Phối"
+                            data-board-label-added="✓ Đã Trong Góc Phối"
+                            aria-pressed="false">
+                        + Thêm Vào Góc Phối
+                    </button>
+                    <button type="button"
                             class="mayhen_shop_share_btn"
                             data-mayhen-shop-share
                             data-share-url="{{ $canonicalUrl }}"
                             data-share-title="{{ $product->name }}">
-                        Gửi Vợ / Chồng Xem Cùng
+                        Gửi Vợ / Chồng Xem
                     </button>
-                    @if ($product->category)
-                        <a href="{{ route('shop.category', ['categorySlug' => $product->category->slug]) }}" class="mayhen_shop_share_btn">
-                            Xem cùng danh mục
-                        </a>
-                    @endif
                 </div>
             </div>
 
@@ -267,6 +283,12 @@
 
                         <div class="mayhen_shop_bundle_list">
                             @foreach ($bundleProducts as $bundleItem)
+                                @php
+                                    $bundleBoardPayload = json_encode(
+                                        $bundleItem->toPublicBoardPayload(),
+                                        JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_APOS | JSON_HEX_QUOT
+                                    );
+                                @endphp
                                 <div class="mayhen_shop_bundle_item">
                                     <a href="{{ route('shop.show', ['productSlug' => $bundleItem->slug]) }}">
                                         <img src="{{ $bundleItem->resolvedThumbnailUrl() }}"
@@ -282,16 +304,29 @@
                                         </a>
                                         <div class="mayhen_shop_bundle_price">{{ $bundleItem->formattedPrice() }}</div>
                                     </div>
-                                    <form action="{{ route('shop.go', ['publicCode' => $bundleItem->public_code]) }}"
-                                          method="POST"
-                                          target="_blank"
-                                          rel="nofollow noopener"
-                                          class="mayhen_shop_go_form">
-                                        <input type="hidden" name="placement" value="bundle_rail">
-                                        <button type="submit" class="mayhen_shop_buy_btn mayhen_shop_bundle_buy">
-                                            Mua &nearr;
+                                    <div class="mayhen_shop_bundle_btns">
+                                        <button type="button"
+                                                class="mayhen_shop_bundle_board_btn"
+                                                data-mayhen-board-toggle
+                                                data-board-code="{{ $bundleItem->public_code }}"
+                                                data-board-payload="{{ $bundleBoardPayload }}"
+                                                aria-pressed="false"
+                                                title="Thêm vào Góc Phối Cưới"
+                                                aria-label="Thêm {{ $bundleItem->name }} vào Góc Phối">
+                                            <span data-board-icon-plus aria-hidden="true">+</span>
+                                            <span data-board-icon-check aria-hidden="true" hidden>&#10003;</span>
                                         </button>
-                                    </form>
+                                        <form action="{{ route('shop.go', ['publicCode' => $bundleItem->public_code]) }}"
+                                              method="POST"
+                                              target="_blank"
+                                              rel="nofollow noopener"
+                                              class="mayhen_shop_go_form">
+                                            <input type="hidden" name="placement" value="bundle_rail">
+                                            <button type="submit" class="mayhen_shop_buy_btn mayhen_shop_bundle_buy">
+                                                Mua &nearr;
+                                            </button>
+                                        </form>
+                                    </div>
                                 </div>
                             @endforeach
                         </div>
@@ -395,6 +430,7 @@
 
     @include('client.components.shop-image-lightbox')
     @include('client.components.shop-quick-view')
+    @include('client.components.shop-board-dock', ['isDetailPage' => true])
 </div>
 @endsection
 

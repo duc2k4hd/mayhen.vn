@@ -7,6 +7,10 @@
         $product->toPublicQuickViewPayload(),
         JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_APOS | JSON_HEX_QUOT
     );
+    $boardPayloadJson = json_encode(
+        $product->toPublicBoardPayload(),
+        JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_APOS | JSON_HEX_QUOT
+    );
 
     $metaParts = array_filter([
         $product->stageLabel(),
@@ -15,20 +19,34 @@
     $metaLine = $metaParts !== [] ? implode(' · ', $metaParts) : ($product->category?->name ?? 'Phụ kiện cưới chọn lọc');
 @endphp
 <article class="mayhen_shop_card">
-    <a href="{{ route('shop.show', ['productSlug' => $product->slug]) }}" class="mayhen_shop_card_media">
-        <img src="{{ $product->resolvedThumbnailUrl() }}"
-             alt="{{ $product->resolvedImageAlt() }}"
-             class="mayhen_shop_card_img"
-             width="400"
-             height="400"
-             loading="{{ $isEager ? 'eager' : 'lazy' }}"
-             @if ($isTopLcp) fetchpriority="high" @endif
-             decoding="async">
+    <div class="mayhen_shop_card_media_shell">
+        <a href="{{ route('shop.show', ['productSlug' => $product->slug]) }}" class="mayhen_shop_card_media">
+            <img src="{{ $product->resolvedThumbnailUrl() }}"
+                 alt="{{ $product->resolvedImageAlt() }}"
+                 class="mayhen_shop_card_img"
+                 width="400"
+                 height="400"
+                 loading="{{ $isEager ? 'eager' : 'lazy' }}"
+                 @if ($isTopLcp) fetchpriority="high" @endif
+                 decoding="async">
 
-        @if ($product->discount_percent > 0)
-            <span class="mayhen_shop_card_discount">-{{ $product->discount_percent }}%</span>
-        @endif
-    </a>
+            @if ($product->discount_percent > 0)
+                <span class="mayhen_shop_card_discount">-{{ $product->discount_percent }}%</span>
+            @endif
+        </a>
+
+        <button type="button"
+                class="mayhen_shop_board_card_btn"
+                data-mayhen-board-toggle
+                data-board-code="{{ $product->public_code }}"
+                data-board-payload="{{ $boardPayloadJson }}"
+                aria-pressed="false"
+                title="Thêm vào Góc Phối Cưới"
+                aria-label="Thêm {{ $product->name }} vào Góc Phối Cưới">
+            <span data-board-icon-plus aria-hidden="true">+</span>
+            <span data-board-icon-check aria-hidden="true" hidden>&#10003;</span>
+        </button>
+    </div>
 
     <div class="mayhen_shop_card_body">
         <a href="{{ route('shop.show', ['productSlug' => $product->slug]) }}" class="mayhen_shop_card_title">
