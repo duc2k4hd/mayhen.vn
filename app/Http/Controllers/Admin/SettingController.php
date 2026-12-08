@@ -218,6 +218,7 @@ class SettingController extends Controller
                 'tinopay.bank_account' => ['nullable', 'string', 'max:50'],
                 'tinopay.virtual_account' => ['nullable', 'string', 'max:50'],
                 'tinopay.bank_account_name' => ['nullable', 'string', 'max:150'],
+                'tinopay.shop_name' => ['nullable', 'string', 'max:180'],
                 'tinopay.webhook_secret' => ['nullable', 'string', 'max:255'],
                 'tinopay.api_token' => ['nullable', 'string', 'max:255'],
                 'tinopay.api_base_url' => ['nullable', 'url', 'max:255'],
@@ -263,6 +264,7 @@ class SettingController extends Controller
             'bank_account' => trim((string) ($tinoIn['bank_account'] ?? $exTino['bank_account'] ?? '')),
             'virtual_account' => trim((string) ($tinoIn['virtual_account'] ?? $exTino['virtual_account'] ?? '')),
             'bank_account_name' => trim((string) ($tinoIn['bank_account_name'] ?? $exTino['bank_account_name'] ?? '')),
+            'shop_name' => trim((string) ($tinoIn['shop_name'] ?? $exTino['shop_name'] ?? TinoPayGatewayService::DEFAULT_TINOPAY_SHOP_NAME)),
             'webhook_secret' => trim((string) ($tinoIn['webhook_secret'] ?? '')) !== ''
                 ? trim((string) $tinoIn['webhook_secret'])
                 : trim((string) ($rawTino['webhook_secret'] ?? '')),
@@ -270,7 +272,7 @@ class SettingController extends Controller
                 ? trim((string) $tinoIn['api_token'])
                 : trim((string) ($rawTino['api_token'] ?? '')),
             'api_base_url' => rtrim(trim((string) ($tinoIn['api_base_url'] ?? $exTino['api_base_url'] ?? '')) ?: TinoPayGatewayService::DEFAULT_TINOPAY_API_BASE_URL, '/'),
-            'qr_template' => trim((string) ($tinoIn['qr_template'] ?? $exTino['qr_template'] ?? '')) ?: 'compact2',
+            'qr_template' => $tinoPayGateway->normalizeTinoPayQrTemplate((string) ($tinoIn['qr_template'] ?? $exTino['qr_template'] ?? 'compact')),
             'monthly_quota' => max(0, (int) ($tinoIn['monthly_quota'] ?? $exTino['monthly_quota'] ?? 0)),
         ];
 

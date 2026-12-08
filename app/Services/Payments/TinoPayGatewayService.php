@@ -52,6 +52,10 @@ class TinoPayGatewayService
 
     public const DEFAULT_TINOPAY_API_BASE_URL = 'https://pay.tino.vn';
 
+    public const DEFAULT_TINOPAY_QR_IMAGE_URL = 'https://api.tino.vn/vietqr/img';
+
+    public const DEFAULT_TINOPAY_SHOP_NAME = 'Hộ kinh doanh Thiệp cưới online Mây Hẹn';
+
     public const DEFAULT_API_BASE_URL = self::DEFAULT_TINOPAY_API_BASE_URL;
 
     public const DEFAULT_MAINTENANCE_MESSAGE = 'Thanh toán tạm thời bảo trì. Quý khách vui lòng KHÔNG thực hiện chuyển khoản lúc này và quay lại sau để tránh gián đoạn xử lý đơn hàng.';
@@ -190,6 +194,7 @@ class TinoPayGatewayService
      *     bank_account: string,
      *     virtual_account: string,
      *     bank_account_name: string,
+     *     shop_name: string,
      *     qr_template: string,
      *     webhook_secret: string,
      *     api_token: string,
@@ -222,7 +227,12 @@ class TinoPayGatewayService
                 'bank_account' => $env['bank_account'],
                 'virtual_account' => $env['virtual_account'],
                 'bank_account_name' => $env['bank_account_name'],
-                'qr_template' => $env['qr_template'] ?: 'compact2',
+                'shop_name' => $resolvedGateway === self::GATEWAY_TINOPAY
+                    ? ($env['shop_name'] !== '' ? $env['shop_name'] : self::DEFAULT_TINOPAY_SHOP_NAME)
+                    : '',
+                'qr_template' => $resolvedGateway === self::GATEWAY_TINOPAY
+                    ? $this->normalizeTinoPayQrTemplate($env['qr_template'] ?: 'compact')
+                    : ($env['qr_template'] ?: 'compact2'),
                 'webhook_secret' => $env['webhook_secret'],
                 'api_token' => $env['api_token'],
                 'api_base_url' => rtrim($env['api_base_url'] ?: $defaultBaseUrl, '/'),
@@ -273,7 +283,12 @@ class TinoPayGatewayService
             'bank_account' => $resolve('bank_account'),
             'virtual_account' => $resolvedGateway === self::GATEWAY_TINOPAY ? $resolve('virtual_account') : '',
             'bank_account_name' => $resolve('bank_account_name'),
-            'qr_template' => $resolve('qr_template', 'compact2'),
+            'shop_name' => $resolvedGateway === self::GATEWAY_TINOPAY
+                ? $resolve('shop_name', self::DEFAULT_TINOPAY_SHOP_NAME)
+                : '',
+            'qr_template' => $resolvedGateway === self::GATEWAY_TINOPAY
+                ? $this->normalizeTinoPayQrTemplate($resolve('qr_template', 'compact'))
+                : $resolve('qr_template', 'compact2'),
             'webhook_secret' => $resolve('webhook_secret'),
             'api_token' => $resolve('api_token'),
             'api_base_url' => rtrim($resolve('api_base_url', $defaultBaseUrl), '/'),
@@ -886,9 +901,23 @@ class TinoPayGatewayService
     }
 
     /**
+     * Chuẩn hóa kiểu khung QR hợp lệ của TinoPay (`compact`, `standee`, `qronly`).
+     */
+    public function normalizeTinoPayQrTemplate(?string $template): string
+    {
+        $clean = strtolower(trim((string) $template));
+
+        return match ($clean) {
+            'standee', 'print' => 'standee',
+            'qronly', 'qr_only' => 'qronly',
+            default => 'compact',
+        };
+    }
+
+    /**
      * Tạo liên kết mã QR thanh toán VietQR (chính & dự phòng) cho cổng đang kích hoạt (SePay hoặc TinoPay).
-     * - SePay: VietQR chính + qr.sepay.vn dự phòng (giữ nguyên 100% luồng SePay cũ!).
-     * - TinoPay: VietQR ưu tiên Tài khoản ảo VA + VietQR compact dự phòng.
+     * - SePay: VietQR (`img.vietqr.io`) chính + `qr.sepay.vn` dự phòng (giữ nguyên 100% luồng SePay cũ).
+     * - TinoPay: Endpoint chính thức `https://api.tino.vn/vietqr/img` (bank, acc ưu tiên VA, template compact|standee|qronly, amount, des, holder, shop) + `img.vietqr.io` dự phòng.
      *
      * @param  array<string, mixed>|null  $config
      * @return array{
@@ -906,6 +935,7 @@ class TinoPayGatewayService
      *         virtual_account: string,
      *         is_virtual_account: bool,
      *         account_name: string,
+     *         shop_name: string,
      *         content: string
      *     }
      * }
@@ -914,24 +944,63 @@ class TinoPayGatewayService
     {
         $cfg = $config ?? $this->getConfig($gateway);
         $gw = $this->normalizeGateway((string) ($cfg['gateway'] ?? $gateway ?? $this->getActiveGateway()));
-        $template = preg_match('/\A[A-Za-z0-9_-]{1,30}\z/', (string) $cfg['qr_template']) === 1
-            ? (string) $cfg['qr_template']
-            : 'compact2';
         $cleanCode = strtoupper(trim($orderCode));
         $qrAccount = $this->resolveQrAccountNumber($cfg);
         $hasVa = $gw === self::GATEWAY_TINOPAY && $this->normalizeString($cfg['virtual_account'] ?? '') !== '';
+        $shopName = $gw === self::GATEWAY_TINOPAY
+            ? ($this->normalizeString($cfg['shop_name'] ?? '') ?: self::DEFAULT_TINOPAY_SHOP_NAME)
+            : '';
 
-        $vietQrUrl = 'https://img.vietqr.io/image/'
-            .rawurlencode((string) $cfg['bank_code']).'-'
-            .rawurlencode($qrAccount).'-'
-            .rawurlencode($template).'.png?'
-            .http_build_query([
-                'amount' => $amount,
-                'addInfo' => $cleanCode,
-                'accountName' => $cfg['bank_account_name'],
-            ]);
+        if ($gw === self::GATEWAY_TINOPAY) {
+            $tinoTemplate = $this->normalizeTinoPayQrTemplate((string) ($cfg['qr_template'] ?? 'compact'));
+            $holderName = $this->normalizeString($cfg['bank_account_name'] ?? '');
+            $tinoParams = [
+                'bank' => (string) $cfg['bank_code'],
+                'acc' => $qrAccount,
+                'template' => $tinoTemplate,
+            ];
+            if ($amount > 0) {
+                $tinoParams['amount'] = $amount;
+            }
+            if ($cleanCode !== '') {
+                $tinoParams['des'] = mb_substr($cleanCode, 0, 50);
+            }
+            if ($holderName !== '') {
+                $tinoParams['holder'] = $holderName;
+            }
+            if ($shopName !== '') {
+                $tinoParams['shop'] = $shopName;
+            }
 
-        if ($gw === self::GATEWAY_SEPAY) {
+            $primaryQrUrl = self::DEFAULT_TINOPAY_QR_IMAGE_URL.'?'.http_build_query($tinoParams, '', '&', PHP_QUERY_RFC3986);
+
+            $vietQrFallbackTpl = match ($tinoTemplate) {
+                'standee' => 'print',
+                'qronly' => 'qr_only',
+                default => 'compact2',
+            };
+            $fallbackQrUrl = 'https://img.vietqr.io/image/'
+                .rawurlencode((string) $cfg['bank_code']).'-'
+                .rawurlencode($qrAccount).'-'
+                .rawurlencode($vietQrFallbackTpl).'.png?'
+                .http_build_query([
+                    'amount' => $amount,
+                    'addInfo' => $cleanCode,
+                    'accountName' => $cfg['bank_account_name'],
+                ]);
+        } else {
+            $template = preg_match('/\A[A-Za-z0-9_-]{1,30}\z/', (string) $cfg['qr_template']) === 1
+                ? (string) $cfg['qr_template']
+                : 'compact2';
+            $primaryQrUrl = 'https://img.vietqr.io/image/'
+                .rawurlencode((string) $cfg['bank_code']).'-'
+                .rawurlencode($qrAccount).'-'
+                .rawurlencode($template).'.png?'
+                .http_build_query([
+                    'amount' => $amount,
+                    'addInfo' => $cleanCode,
+                    'accountName' => $cfg['bank_account_name'],
+                ]);
             $fallbackQrUrl = 'https://qr.sepay.vn/img?'.http_build_query([
                 'acc' => $qrAccount,
                 'bank' => $cfg['bank_code'],
@@ -939,24 +1008,13 @@ class TinoPayGatewayService
                 'des' => $cleanCode,
                 'template' => 'compact',
             ]);
-        } else {
-            $fallbackTemplate = $template === 'compact' ? 'qr_only' : 'compact';
-            $fallbackQrUrl = 'https://img.vietqr.io/image/'
-                .rawurlencode((string) $cfg['bank_code']).'-'
-                .rawurlencode($qrAccount).'-'
-                .rawurlencode($fallbackTemplate).'.png?'
-                .http_build_query([
-                    'amount' => $amount,
-                    'addInfo' => $cleanCode,
-                    'accountName' => $cfg['bank_account_name'],
-                ]);
         }
 
         return [
             'gateway' => $gw,
             'gateway_label' => $this->getGatewayLabel($gw),
-            'vietqr_url' => $vietQrUrl,
-            'tinopay_qr_url' => $vietQrUrl,
+            'vietqr_url' => $primaryQrUrl,
+            'tinopay_qr_url' => $primaryQrUrl,
             'qr_fallback_url' => $fallbackQrUrl,
             'sepay_qr_url' => $fallbackQrUrl,
             'bank_info' => [
@@ -967,6 +1025,7 @@ class TinoPayGatewayService
                 'virtual_account' => $hasVa ? (string) $cfg['virtual_account'] : '',
                 'is_virtual_account' => $hasVa,
                 'account_name' => (string) $cfg['bank_account_name'],
+                'shop_name' => $shopName,
                 'content' => $cleanCode,
             ],
         ];
@@ -2281,7 +2340,11 @@ class TinoPayGatewayService
                 ? $this->normalizeString(config('services.tinopay.virtual_account'))
                 : '',
             'bank_account_name' => $this->normalizeString(config("services.{$gateway}.bank_account_name")),
-            'qr_template' => $this->normalizeString(config("services.{$gateway}.qr_template")) ?: 'compact2',
+            'shop_name' => $gateway === self::GATEWAY_TINOPAY
+                ? $this->normalizeString(config('services.tinopay.shop_name'))
+                : '',
+            'qr_template' => $this->normalizeString(config("services.{$gateway}.qr_template"))
+                ?: ($gateway === self::GATEWAY_TINOPAY ? 'compact' : 'compact2'),
             'webhook_secret' => $this->normalizeString(config("services.{$gateway}.webhook_secret")),
             'api_token' => $this->normalizeString(config("services.{$gateway}.api_token")),
             'api_base_url' => rtrim($this->normalizeString(config("services.{$gateway}.api_base_url")) ?: $defaultBaseUrl, '/'),
@@ -2336,6 +2399,7 @@ class TinoPayGatewayService
             'bank_account' => $this->normalizeString($section['bank_account'] ?? null),
             'virtual_account' => $this->normalizeString($section['virtual_account'] ?? null),
             'bank_account_name' => $this->normalizeString($section['bank_account_name'] ?? null),
+            'shop_name' => $this->normalizeString($section['shop_name'] ?? null),
             'qr_template' => $this->normalizeString($section['qr_template'] ?? null),
             'webhook_secret' => $this->normalizeString($section['webhook_secret'] ?? null),
             'api_token' => $this->normalizeString($section['api_token'] ?? null),
@@ -2372,6 +2436,7 @@ class TinoPayGatewayService
                     'bank_account' => $map['tinopay_bank_account'] ?? $map['bank_account'] ?? '',
                     'virtual_account' => $map['virtual_account'] ?? '',
                     'bank_account_name' => $map['tinopay_bank_account_name'] ?? $map['bank_account_name'] ?? '',
+                    'shop_name' => $map['tinopay_shop_name'] ?? '',
                     'webhook_secret' => $map['tinopay_webhook_secret'] ?? $map['webhook_signing_secret'] ?? '',
                     'api_token' => $map['tinopay_api_token'] ?? '',
                     'monthly_quota' => $map['tinopay_monthly_quota'] ?? '',

@@ -122,9 +122,12 @@
 }
 
 .mayhen_admin_qr_image_box {
-    width: 220px;
-    height: 220px;
+    width: 100%;
+    max-width: 260px;
+    min-height: 220px;
+    max-height: 340px;
     margin: 0 auto 16px auto;
+    padding: 8px;
     background-color: #FAF8F5;
     border: 1px solid var(--mh-admin-border-subtle);
     border-radius: var(--mh-admin-radius-sm);
@@ -136,7 +139,8 @@
 
 .mayhen_admin_qr_image_box img {
     max-width: 100%;
-    max-height: 100%;
+    max-height: 324px;
+    height: auto;
     object-fit: contain;
 }
 

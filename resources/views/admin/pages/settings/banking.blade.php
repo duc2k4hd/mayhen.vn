@@ -33,9 +33,26 @@
         $demoBank = ($activeCfg['bank_code'] ?? '') ?: ($activeGateway === 'sepay' ? 'MB' : 'BIDV');
         $demoVa = $activeGateway === 'tinopay' ? trim((string) ($activeCfg['virtual_account'] ?? '')) : '';
         $demoAcc = $demoVa !== '' ? $demoVa : (($activeCfg['bank_account'] ?? '') ?: ($activeGateway === 'sepay' ? '0000000552004' : '8803470055'));
-        $demoName = urlencode(($activeCfg['bank_account_name'] ?? '') ?: $bankingBrandAsciiUpper);
-        $demoTpl = ($activeCfg['qr_template'] ?? '') ?: 'compact2';
-        $qrUrl = "https://img.vietqr.io/image/{$demoBank}-{$demoAcc}-{$demoTpl}.png?accountName={$demoName}&amount=99000&addInfo=MHDEMO12345";
+        $demoHolder = ($activeCfg['bank_account_name'] ?? '') ?: $bankingBrandAsciiUpper;
+        $demoShop = trim((string) ($tinoCfg['shop_name'] ?? \App\Services\Payments\TinoPayGatewayService::DEFAULT_TINOPAY_SHOP_NAME));
+        $demoTpl = ($activeCfg['qr_template'] ?? '') ?: ($activeGateway === 'tinopay' ? 'compact' : 'compact2');
+        if ($activeGateway === 'tinopay') {
+            $tinoPreviewParams = [
+                'bank' => $demoBank,
+                'acc' => $demoAcc,
+                'template' => in_array($demoTpl, ['compact', 'standee', 'qronly'], true) ? $demoTpl : 'compact',
+                'amount' => 99000,
+                'des' => 'MHDEMO12345',
+                'holder' => $demoHolder,
+            ];
+            if ($demoShop !== '') {
+                $tinoPreviewParams['shop'] = $demoShop;
+            }
+            $qrUrl = \App\Services\Payments\TinoPayGatewayService::DEFAULT_TINOPAY_QR_IMAGE_URL.'?'.http_build_query($tinoPreviewParams, '', '&', PHP_QUERY_RFC3986);
+        } else {
+            $demoName = urlencode($demoHolder);
+            $qrUrl = "https://img.vietqr.io/image/{$demoBank}-{$demoAcc}-{$demoTpl}.png?accountName={$demoName}&amount=99000&addInfo=MHDEMO12345";
+        }
     @endphp
 
     <div id="mayhen-admin-banking-app" data-brand-ascii="{{ $bankingBrandAsciiUpper }}">
@@ -351,28 +368,43 @@
                                 >
                             </div>
                             <div>
-                                <label class="mayhen_admin_label" for="tinopay_qr_template">Kiểu Mẫu VietQR TinoPay</label>
+                                <label class="mayhen_admin_label" for="tinopay_qr_template">Kiểu Khung QR TinoPay (<code>api.tino.vn/vietqr/img</code>)</label>
                                 <select name="tinopay[qr_template]" id="tinopay_qr_template" class="mayhen_admin_select" style="width: 100%;">
-                                    <option value="compact" {{ old('tinopay.qr_template', $tinoCfg['qr_template'] ?? '') === 'compact' ? 'selected' : '' }}>Nhỏ gọn (Compact)</option>
-                                    <option value="compact2" {{ old('tinopay.qr_template', $tinoCfg['qr_template'] ?? 'compact2') === 'compact2' ? 'selected' : '' }}>Nhỏ gọn viền xanh (Compact2)</option>
-                                    <option value="qr_only" {{ old('tinopay.qr_template', $tinoCfg['qr_template'] ?? '') === 'qr_only' ? 'selected' : '' }}>Chỉ mã QR thuần (QR Only)</option>
-                                    <option value="print" {{ old('tinopay.qr_template', $tinoCfg['qr_template'] ?? '') === 'print' ? 'selected' : '' }}>Khung in đầy đủ logo (Print)</option>
+                                    <option value="compact" {{ old('tinopay.qr_template', $tinoCfg['qr_template'] ?? 'compact') === 'compact' ? 'selected' : '' }}>Compact (VietQR mặc định)</option>
+                                    <option value="standee" {{ old('tinopay.qr_template', $tinoCfg['qr_template'] ?? 'compact') === 'standee' ? 'selected' : '' }}>Standee (Khung sang trọng kèm tên hộ kinh doanh)</option>
+                                    <option value="qronly" {{ old('tinopay.qr_template', $tinoCfg['qr_template'] ?? 'compact') === 'qronly' ? 'selected' : '' }}>QR Only (Chỉ mã QR thuần)</option>
                                 </select>
                             </div>
                         </div>
 
-                        <div class="mayhen_admin_gateway_field">
-                            <label class="mayhen_admin_label" for="tinopay_monthly_quota">Hạn Mức Giao Dịch TinoPay / Tháng (0 = theo API)</label>
-                            <input
-                                type="number"
-                                id="tinopay_monthly_quota"
-                                name="tinopay[monthly_quota]"
-                                min="0"
-                                max="1000000"
-                                value="{{ old('tinopay.monthly_quota', (int) ($tinoCfg['monthly_quota'] ?? 0)) }}"
-                                class="mayhen_admin_input"
-                                placeholder="Ví dụ: 100"
-                            >
+                        <div class="mayhen_admin_gateway_grid_2">
+                            <div>
+                                <label class="mayhen_admin_label" for="tinopay_shop_name">Tên Cửa Hàng / Hộ Kinh Doanh trên mã QR (<code>shop</code>)</label>
+                                <input
+                                    type="text"
+                                    id="tinopay_shop_name"
+                                    name="tinopay[shop_name]"
+                                    value="{{ old('tinopay.shop_name', $tinoCfg['shop_name'] ?? \App\Services\Payments\TinoPayGatewayService::DEFAULT_TINOPAY_SHOP_NAME) }}"
+                                    class="mayhen_admin_input"
+                                    placeholder="Hộ kinh doanh Thiệp cưới online Mây Hẹn"
+                                >
+                                <div class="mayhen_admin_gateway_hint">
+                                    Truyền vào tham số <code>shop=...</code> trên URL ảnh QR chính thức <code>https://api.tino.vn/vietqr/img</code>.
+                                </div>
+                            </div>
+                            <div>
+                                <label class="mayhen_admin_label" for="tinopay_monthly_quota">Hạn Mức Giao Dịch TinoPay / Tháng (0 = theo API)</label>
+                                <input
+                                    type="number"
+                                    id="tinopay_monthly_quota"
+                                    name="tinopay[monthly_quota]"
+                                    min="0"
+                                    max="1000000"
+                                    value="{{ old('tinopay.monthly_quota', (int) ($tinoCfg['monthly_quota'] ?? 0)) }}"
+                                    class="mayhen_admin_input"
+                                    placeholder="Ví dụ: 100"
+                                >
+                            </div>
                         </div>
 
                         <div class="mayhen_admin_gateway_divider">

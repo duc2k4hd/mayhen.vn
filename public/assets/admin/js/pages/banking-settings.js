@@ -60,10 +60,32 @@ document.addEventListener('DOMContentLoaded', () => {
             ? (document.getElementById('tinopay_virtual_account')?.value || '').trim()
             : '';
         const accountName = (document.getElementById(`${gw}_bank_account_name`)?.value || defaultBrandName).trim();
-        const qrTemplate = (document.getElementById(`${gw}_qr_template`)?.value || 'compact2').trim();
+        const qrTemplate = (document.getElementById(`${gw}_qr_template`)?.value || (gw === 'tinopay' ? 'compact' : 'compact2')).trim();
+        const shopName = gw === 'tinopay'
+            ? (document.getElementById('tinopay_shop_name')?.value || 'Hộ kinh doanh Thiệp cưới online Mây Hẹn').trim()
+            : '';
 
         const targetAcc = virtualAccount !== '' ? virtualAccount : (rootAccount || (gw === 'tinopay' ? '8803470055' : '0000000552004'));
-        const qrUrl = `https://img.vietqr.io/image/${encodeURIComponent(bankCode)}-${encodeURIComponent(targetAcc)}-${encodeURIComponent(qrTemplate)}.png?accountName=${encodeURIComponent(accountName)}&amount=99000&addInfo=MHDEMO12345`;
+        let qrUrl = '';
+        if (gw === 'tinopay') {
+            const normalizedTpl = ['compact', 'standee', 'qronly'].includes(qrTemplate) ? qrTemplate : 'compact';
+            const params = new URLSearchParams({
+                bank: bankCode,
+                acc: targetAcc,
+                template: normalizedTpl,
+                amount: '99000',
+                des: 'MHDEMO12345',
+            });
+            if (accountName !== '') {
+                params.set('holder', accountName);
+            }
+            if (shopName !== '') {
+                params.set('shop', shopName);
+            }
+            qrUrl = `https://api.tino.vn/vietqr/img?${params.toString().replace(/\+/g, '%20')}`;
+        } else {
+            qrUrl = `https://img.vietqr.io/image/${encodeURIComponent(bankCode)}-${encodeURIComponent(targetAcc)}-${encodeURIComponent(qrTemplate)}.png?accountName=${encodeURIComponent(accountName)}&amount=99000&addInfo=MHDEMO12345`;
+        }
 
         if (previewBadge) {
             previewBadge.textContent = gw === 'tinopay' ? 'Đang chọn: TinoPay' : 'Đang chọn: SePay';
@@ -122,7 +144,7 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
 
-        ['bank_account', 'virtual_account', 'bank_account_name', 'qr_template'].forEach((field) => {
+        ['bank_account', 'virtual_account', 'bank_account_name', 'shop_name', 'qr_template'].forEach((field) => {
             const el = document.getElementById(`${gw}_${field}`);
             if (el) {
                 el.addEventListener('input', updateQrPreview);

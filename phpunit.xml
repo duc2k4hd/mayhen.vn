@@ -43,6 +43,8 @@
         <env name="TINOPAY_BANK_ACCOUNT" value=""/>
         <env name="TINOPAY_VIRTUAL_ACCOUNT" value=""/>
         <env name="TINOPAY_BANK_ACCOUNT_NAME" value=""/>
+        <env name="TINOPAY_SHOP_NAME" value="Hộ kinh doanh Thiệp cưới online Mây Hẹn"/>
+        <env name="TINOPAY_QR_TEMPLATE" value="compact"/>
         <env name="TINOPAY_MONTHLY_QUOTA" value="0"/>
         <env name="TINOPAY_MAINTENANCE_MODE" value="false"/>
         <env name="SEPAY_WEBHOOK_SECRET" value="sepay_mayhen_test_secret_key"/>
