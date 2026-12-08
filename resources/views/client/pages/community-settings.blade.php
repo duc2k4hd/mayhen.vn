@@ -119,7 +119,7 @@
                     <div class="mayhen_community_avatar_setting_row">
                         <span class="mayhen_community_avatar mayhen_community_avatar_lg" data-settings-avatar-preview>
                             @if ($viewer->avatar_url)
-                                <img src="{{ $viewer->avatar_url }}" alt="{{ $viewer->name }}" width="54" height="54">
+                                <img src="{{ $viewer->avatar_url }}" alt="{{ $viewer->name }}" width="54" height="54" referrerpolicy="no-referrer">
                             @else
                                 <span>{{ $userInitial }}</span>
                             @endif

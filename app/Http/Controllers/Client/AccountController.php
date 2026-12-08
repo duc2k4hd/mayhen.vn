@@ -11,6 +11,7 @@ use App\Models\WeddingWish;
 use App\Services\InvitationPersistenceService;
 use App\Services\PlanAccessService;
 use App\Services\TwoFamilyApprovalService;
+use App\Services\UserAvatarService;
 use App\Services\VendorBriefService;
 use App\Services\VisualEditorSanitizerService;
 use App\Services\WeddingConsistencyGuardianService;
@@ -180,9 +181,9 @@ class AccountController extends Controller
     }
 
     /**
-     * Cập nhật thông tin hồ sơ cá nhân.
+     * Cập nhật thông tin hồ sơ cá nhân (kèm tải lên ảnh đại diện mới nếu có).
      */
-    public function updateProfile(Request $request): RedirectResponse
+    public function updateProfile(Request $request, UserAvatarService $avatarService): RedirectResponse
     {
         $user = $request->user();
 
@@ -190,15 +191,27 @@ class AccountController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
             'phone' => ['nullable', 'string', 'max:20', 'regex:/^[0-9+\s\-()]{8,20}$/'],
+            'avatar' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
         ], [
             'name.required' => 'Vui lòng nhập họ và tên của bạn.',
             'email.required' => 'Vui lòng nhập địa chỉ email.',
             'email.email' => 'Địa chỉ email không đúng định dạng.',
             'email.unique' => 'Địa chỉ email này đã được sử dụng bởi tài khoản khác.',
             'phone.regex' => 'Số điện thoại không đúng định dạng.',
+            'avatar.image' => 'Ảnh đại diện phải là định dạng JPG, PNG hoặc WebP.',
+            'avatar.mimes' => 'Ảnh đại diện chỉ hỗ trợ JPG, PNG hoặc WebP.',
+            'avatar.max' => 'Ảnh đại diện không được vượt quá 3MB.',
         ]);
 
-        $user->update($validated);
+        $user->update([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'phone' => $validated['phone'] ?? null,
+        ]);
+
+        if ($request->hasFile('avatar')) {
+            $avatarService->storeUploadedAvatar($user, $request->file('avatar'));
+        }
 
         return back()->with('success', 'Đã cập nhật thông tin hồ sơ thành công!');
     }

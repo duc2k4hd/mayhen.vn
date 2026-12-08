@@ -158,10 +158,10 @@ class GoogleAuthController extends Controller
                 $user->forceFill($updates)->save();
             }
 
-            // Tự động tải ảnh Google về lưu cục bộ nếu chưa có ảnh cục bộ (hoặc đang là URL ngoài)
+            // Tự động tải ảnh Google về lưu cục bộ nếu chưa có ảnh cục bộ (hoặc đang là URL ngoài / file cục bộ không còn)
             if (! empty($profile['avatar'])) {
                 $localAvatar = $this->avatarService->syncGoogleAvatar($user, (string) $profile['avatar']);
-                if ($localAvatar === null && empty($user->avatar)) {
+                if ($localAvatar === null && ! $this->avatarService->isLocalStoredAvatar($user->avatar)) {
                     $user->forceFill(['avatar' => $profile['avatar']])->saveQuietly();
                 }
             }
@@ -212,6 +212,7 @@ class GoogleAuthController extends Controller
                 'mode' => 'google',
                 'verifiedEmail' => $pending['email'],
                 'defaultName' => $pending['name'],
+                'googleAvatar' => $pending['avatar'] ?? null,
                 'formAction' => route('auth.google.complete.submit'),
             ])
             ->header('Cache-Control', 'no-store, no-cache, must-revalidate, private')

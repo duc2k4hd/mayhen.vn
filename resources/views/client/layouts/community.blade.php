@@ -185,7 +185,7 @@
                         <button type="button" class="mayhen_community_user_btn" data-action="toggle-user-menu" aria-label="Menu tài khoản" aria-expanded="false">
                             <span class="mayhen_community_user_avatar">
                                 @if ($navUserAvatar)
-                                    <img src="{{ $navUserAvatar }}" alt="{{ $navUserName }}" width="36" height="36">
+                                    <img src="{{ $navUserAvatar }}" alt="{{ $navUserName }}" width="36" height="36" referrerpolicy="no-referrer">
                                 @else
                                     <span>{{ $navInitial }}</span>
                                 @endif

@@ -2,6 +2,10 @@
 
 @php
     $pageTitle = 'Hồ Sơ & Bảo Mật';
+    $profileNameParts = preg_split('/\s+/', trim((string) ($user->name ?? 'T')));
+    $profileLastName = end($profileNameParts) ?: ($user->name ?? 'T');
+    $profileInitial = mb_strtoupper(mb_substr($profileLastName, 0, 1, 'UTF-8'), 'UTF-8');
+    $profileAvatarUrl = $user->avatar_url;
 @endphp
 
 @section('account_breadcrumb', 'Hồ Sơ & Bảo Mật')
@@ -12,8 +16,33 @@
         <div class="mayhen_account_form_card">
             <h2 class="mayhen_account_form_title">Thông Tin Cá Nhân</h2>
 
-            <form action="{{ route('account.profile.update') }}" method="POST">
+            <form action="{{ route('account.profile.update') }}" method="POST" enctype="multipart/form-data">
                 @csrf
+
+                <div class="mayhen_account_avatar_setting_row">
+                    <div class="mayhen_account_avatar mayhen_account_avatar--profile" aria-hidden="true">
+                        @if($profileAvatarUrl)
+                            <img src="{{ $profileAvatarUrl }}" alt="{{ $user->name }}" width="64" height="64" referrerpolicy="no-referrer">
+                        @else
+                            {{ $profileInitial }}
+                        @endif
+                    </div>
+                    <div class="mayhen_account_avatar_setting_body">
+                        <div class="mayhen_account_avatar_setting_head">
+                            <label for="avatar" class="mayhen_account_label" style="margin-bottom: 0;">Ảnh đại diện tài khoản</label>
+                            @if(!empty($user->google_id))
+                                <span class="mayhen_account_google_pill">Đã liên kết Google</span>
+                            @endif
+                        </div>
+                        <input type="file" id="avatar" name="avatar" accept="image/jpeg,image/png,image/webp" class="mayhen_account_input mayhen_account_file_input">
+                        <span class="mayhen_account_avatar_hint">
+                            {{ $profileAvatarUrl ? 'Đang dùng ảnh đại diện của bạn (tự động đồng bộ từ Google hoặc ảnh tải lên). Chọn ảnh mới JPG/PNG/WebP tối đa 3MB để thay đổi.' : 'Hỗ trợ JPG, PNG, WebP tối đa 3MB. Nếu đăng nhập bằng Google, ảnh sẽ được đồng bộ tự động.' }}
+                        </span>
+                        @error('avatar')
+                            <span class="mayhen_account_field_error">{{ $message }}</span>
+                        @enderror
+                    </div>
+                </div>
 
                 <div class="mayhen_account_field">
                     <label for="name" class="mayhen_account_label">Họ và tên của bạn</label>

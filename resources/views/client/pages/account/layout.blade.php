@@ -35,12 +35,20 @@
         <div class="mayhen_account_user_profile">
             @php
                 $accountBrandName = \App\Models\PlatformSetting::getBrandName();
-                $userName = auth()->user()->name ?? ('Cặp đôi ' . $accountBrandName);
+                $accountUser = auth()->user();
+                $userName = $accountUser->name ?? ('Cặp đôi ' . $accountBrandName);
+                $accountUserAvatar = $accountUser?->avatar_url;
                 $nameParts = preg_split('/\s+/', trim($userName));
                 $lastName = end($nameParts) ?: $userName;
                 $userInitial = mb_strtoupper(mb_substr($lastName, 0, 1, 'UTF-8'), 'UTF-8');
             @endphp
-            <div class="mayhen_account_avatar" aria-hidden="true">{{ $userInitial }}</div>
+            <div class="mayhen_account_avatar" aria-hidden="true">
+                @if($accountUserAvatar)
+                    <img src="{{ $accountUserAvatar }}" alt="{{ $userName }}" width="64" height="64" referrerpolicy="no-referrer">
+                @else
+                    {{ $userInitial }}
+                @endif
+            </div>
             <div class="mayhen_account_user_details">
                 <span class="mayhen_account_greeting">Không Gian Cặp Đôi</span>
                 <h1 class="mayhen_account_username">{{ $userName }}</h1>

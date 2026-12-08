@@ -41,11 +41,14 @@ class UserAvatarService
             return $user->avatar;
         }
 
+        // Nâng cấp ảnh thumbnail mặc định =s96-c của Google lên =s256-c để hiển thị sắc nét hơn
+        $downloadUrl = preg_replace('/=s\d+-c\b/i', '=s256-c', $cleanUrl) ?: $cleanUrl;
+
         try {
             $response = Http::timeout(5)
                 ->connectTimeout(3)
                 ->withHeaders(['Accept' => 'image/webp,image/jpeg,image/png,*/*;q=0.8'])
-                ->get($cleanUrl);
+                ->get($downloadUrl);
 
             if (! $response->successful()) {
                 return null;

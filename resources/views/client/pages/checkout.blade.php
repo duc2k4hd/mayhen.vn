@@ -2,6 +2,7 @@
 
 @php
     $checkoutBrandName = \App\Models\PlatformSetting::getBrandName();
+    $beneficiaryAvatar = $user?->avatar_url ?? null;
     $userInitial = mb_strtoupper(
         mb_substr(trim((string) ($beneficiaryName ?: $beneficiaryEmail)), 0, 1, 'UTF-8'),
         'UTF-8',
@@ -38,7 +39,13 @@
             <div class="mayhen_checkout_card">
                 <!-- Account Ownership Banner (Always Visible) -->
                 <div class="mayhen_checkout_account_card">
-                    <div class="mayhen_checkout_account_avatar" aria-hidden="true">{{ $userInitial }}</div>
+                    <div class="mayhen_checkout_account_avatar" aria-hidden="true">
+                        @if ($beneficiaryAvatar)
+                            <img src="{{ $beneficiaryAvatar }}" alt="{{ $beneficiaryName }}" width="44" height="44" referrerpolicy="no-referrer">
+                        @else
+                            {{ $userInitial }}
+                        @endif
+                    </div>
                     <div class="mayhen_checkout_account_meta">
                         <div class="mayhen_checkout_account_kicker">
                             {{ $isSharedPayerView ? 'Đang thanh toán hộ cho tài khoản' : 'Tài khoản được kích hoạt tự động' }}

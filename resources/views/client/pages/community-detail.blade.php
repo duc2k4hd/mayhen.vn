@@ -56,7 +56,16 @@
                     <div class="mayhen_community_rail_card">
                         <div class="mayhen_community_rail_title">Đơn vị đăng tin</div>
                         <div class="mayhen_community_detail_partner_box">
-                            <span class="mayhen_community_avatar">{{ $postCard['partner']['initial'] ?? 'Đ' }}</span>
+                            @php
+                                $detailPartnerAvatar = $postCard['partner']['logo_url'] ?? $post->partner->logo_url ?? $post->user?->avatar_url;
+                            @endphp
+                            <span class="mayhen_community_avatar">
+                                @if ($detailPartnerAvatar)
+                                    <img src="{{ str_starts_with($detailPartnerAvatar, 'http') ? $detailPartnerAvatar : asset(ltrim($detailPartnerAvatar, '/')) }}" alt="{{ $post->partner->business_name }}" width="40" height="40" referrerpolicy="no-referrer">
+                                @else
+                                    {{ $postCard['partner']['initial'] ?? 'Đ' }}
+                                @endif
+                            </span>
                             <div>
                                 <div class="mayhen_community_card_author_name">{{ $post->partner->business_name }}</div>
                                 <div class="mayhen_community_rail_muted">{{ $post->partner->address ?: $post->province_name }}</div>

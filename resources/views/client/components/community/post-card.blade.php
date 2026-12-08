@@ -41,7 +41,7 @@
             @if (! empty($partner['profile_url']))
                 <a href="{{ $partner['profile_url'] }}" class="mayhen_community_avatar" aria-label="{{ $partner['name'] ?? 'Thành viên' }}">
                     @if ($resolvedAvatar)
-                        <img src="{{ $resolvedAvatar }}" alt="{{ $partner['name'] ?? 'Thành viên' }}" loading="lazy" width="40" height="40">
+                        <img src="{{ $resolvedAvatar }}" alt="{{ $partner['name'] ?? 'Thành viên' }}" loading="lazy" width="40" height="40" referrerpolicy="no-referrer">
                     @else
                         <span>{{ $partner['initial'] ?? 'Đ' }}</span>
                     @endif
@@ -49,7 +49,7 @@
             @else
                 <span class="mayhen_community_avatar" aria-hidden="true">
                     @if ($resolvedAvatar)
-                        <img src="{{ $resolvedAvatar }}" alt="{{ $partner['name'] ?? 'Thành viên' }}" loading="lazy" width="40" height="40">
+                        <img src="{{ $resolvedAvatar }}" alt="{{ $partner['name'] ?? 'Thành viên' }}" loading="lazy" width="40" height="40" referrerpolicy="no-referrer">
                     @else
                         <span>{{ $partner['initial'] ?? 'Đ' }}</span>
                     @endif
@@ -302,7 +302,7 @@
                     <div class="mayhen_community_comment_item" data-comment-id="{{ $cmt['id'] }}">
                         <span class="mayhen_community_comment_avatar" aria-hidden="true">
                             @if (! empty($cmt['author_avatar']))
-                                <img src="{{ $cmt['author_avatar'] }}" alt="{{ $cmt['author_name'] }}" loading="lazy" width="30" height="30">
+                                <img src="{{ $cmt['author_avatar'] }}" alt="{{ $cmt['author_name'] }}" loading="lazy" width="30" height="30" referrerpolicy="no-referrer">
                             @else
                                 <span>{{ $cmt['author_initial'] }}</span>
                             @endif
@@ -333,7 +333,7 @@
                                         <div class="mayhen_community_comment_item mayhen_community_comment_reply" data-comment-id="{{ $rep['id'] }}">
                                             <span class="mayhen_community_comment_avatar" aria-hidden="true">
                                                 @if (! empty($rep['author_avatar']))
-                                                    <img src="{{ $rep['author_avatar'] }}" alt="{{ $rep['author_name'] }}" loading="lazy" width="30" height="30">
+                                                    <img src="{{ $rep['author_avatar'] }}" alt="{{ $rep['author_name'] }}" loading="lazy" width="30" height="30" referrerpolicy="no-referrer">
                                                 @else
                                                     <span>{{ $rep['author_initial'] }}</span>
                                                 @endif

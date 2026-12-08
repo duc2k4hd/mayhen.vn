@@ -19,7 +19,7 @@
             <button type="button" class="mayhen_community_story_card mayhen_community_story_create" data-action="open-story-composer" aria-label="Tạo tin 24 giờ mới">
                 <span class="mayhen_community_story_create_top">
                     @if ($storyUserAvatar)
-                        <img src="{{ $storyUserAvatar }}" alt="{{ $storyUserName }}" loading="lazy" width="112" height="136">
+                        <img src="{{ $storyUserAvatar }}" alt="{{ $storyUserName }}" loading="lazy" width="112" height="136" referrerpolicy="no-referrer">
                     @else
                         <span class="mayhen_community_story_create_mono" aria-hidden="true">{{ $storyUserInitial }}</span>
                     @endif
@@ -65,7 +65,7 @@
 
                     <span class="mayhen_community_story_ring {{ ! empty($group['has_unseen']) ? 'is-unseen' : 'is-seen' }}" data-story-ring>
                         @if (! empty($group['author_avatar']))
-                            <img src="{{ $group['author_avatar'] }}" alt="" width="34" height="34" loading="lazy">
+                            <img src="{{ $group['author_avatar'] }}" alt="" width="34" height="34" loading="lazy" referrerpolicy="no-referrer">
                         @else
                             <span>{{ $group['author_initial'] ?? 'M' }}</span>
                         @endif

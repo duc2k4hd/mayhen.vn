@@ -269,9 +269,17 @@
             <div class="mayhen_admin_card">
                 <div class="mayhen_admin_card_body" style="text-align: center;">
                     <div class="mayhen_admin_user_hero_avatar" style="margin: 0 auto 12px auto;">
-                        {{ strtoupper(mb_substr($user->name ?? 'U', 0, 1, 'UTF-8')) }}
+                        @if ($user->avatar_url)
+                            <img src="{{ $user->avatar_url }}" alt="{{ $user->name }}" width="64" height="64" referrerpolicy="no-referrer">
+                        @else
+                            {{ strtoupper(mb_substr($user->name ?? 'U', 0, 1, 'UTF-8')) }}
+                        @endif
                     </div>
-                    <strong style="font-size: 1.15rem; color: var(--mh-admin-charcoal);">{{ $user->name }}</strong><br>
+                    <strong style="font-size: 1.15rem; color: var(--mh-admin-charcoal);">{{ $user->name }}</strong>
+                    @if (! empty($user->google_id))
+                        <span class="mayhen_admin_badge mayhen_admin_badge_info" style="margin-left: 4px; font-size: 0.6875rem; vertical-align: middle;">Google</span>
+                    @endif
+                    <br>
                     <span style="font-size: 0.8125rem; color: var(--mh-admin-muted);">{{ $user->email }}</span>
 
                     <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--mh-admin-border-subtle); display: grid; grid-template-columns: 1fr 1fr; gap: 12px; text-align: left;">

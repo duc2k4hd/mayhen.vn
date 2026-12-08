@@ -176,6 +176,7 @@ function buildCommentNode(cmt) {
         avImg.width = 30;
         avImg.height = 30;
         avImg.loading = 'lazy';
+        avImg.referrerPolicy = 'no-referrer';
         avatar.appendChild(avImg);
     } else {
         avatar.textContent = cmt.author_initial || 'T';
@@ -257,6 +258,7 @@ function buildPostCardNode(card, cfg) {
         img.loading = 'lazy';
         img.width = 40;
         img.height = 40;
+        img.referrerPolicy = 'no-referrer';
         avatarEl.appendChild(img);
     } else {
         avatarEl.appendChild(createEl('span', '', partner.initial || 'Đ'));
@@ -2109,6 +2111,7 @@ function initCommunityHub(cfg) {
                 av.width = 34;
                 av.height = 34;
                 av.loading = 'lazy';
+                av.referrerPolicy = 'no-referrer';
                 ring.appendChild(av);
             } else {
                 ring.appendChild(createEl('span', '', group.author_initial || 'M'));
@@ -2266,6 +2269,7 @@ function initCommunityHub(cfg) {
                 const av = createEl('img');
                 av.src = group.author_avatar;
                 av.alt = group.author_name || '';
+                av.referrerPolicy = 'no-referrer';
                 storyVAvatar.appendChild(av);
             } else {
                 storyVAvatar.textContent = group.author_initial || 'M';

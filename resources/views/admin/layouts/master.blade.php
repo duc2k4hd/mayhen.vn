@@ -1060,7 +1060,11 @@
                     <div class="mayhen_admin_user_dropdown_wrap">
                         <button type="button" class="mayhen_admin_user_pill" aria-label="Tài khoản Quản trị">
                             <div class="mayhen_admin_user_avatar">
-                                {{ strtoupper(mb_substr(Auth::user()->name ?? 'Q', 0, 1, 'UTF-8')) }}
+                                @if (Auth::user()?->avatar_url)
+                                    <img src="{{ Auth::user()->avatar_url }}" alt="{{ Auth::user()->name ?? 'Quản Trị Viên' }}" width="32" height="32" referrerpolicy="no-referrer">
+                                @else
+                                    {{ strtoupper(mb_substr(Auth::user()->name ?? 'Q', 0, 1, 'UTF-8')) }}
+                                @endif
                             </div>
                             <div class="mayhen_admin_user_meta">
                                 <span class="mayhen_admin_user_name">{{ Auth::user()->name ?? 'Quản Trị Viên' }}</span>

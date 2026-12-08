@@ -105,8 +105,12 @@
     {{-- Nội Dung Yêu Cầu Gốc (Original Ticket Content) --}}
     <div class="mayhen_account_card" style="background: #FFFFFF; border: 1px solid #EAE3D9; border-radius: 16px; padding: 24px; margin-bottom: 24px;">
         <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
-            <div style="width: 36px; height: 36px; border-radius: 50%; background: #1F1D1A; color: #C5A880; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px;">
-                {{ mb_substr(auth()->user()->name ?? 'U', 0, 1, 'UTF-8') }}
+            <div style="width: 36px; height: 36px; border-radius: 50%; background: #1F1D1A; color: #C5A880; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; overflow: hidden; flex-shrink: 0;">
+                @if(auth()->user()?->avatar_url)
+                    <img src="{{ auth()->user()->avatar_url }}" alt="{{ auth()->user()->name }}" width="36" height="36" referrerpolicy="no-referrer" style="width: 100%; height: 100%; object-fit: cover; display: block;">
+                @else
+                    {{ mb_substr(auth()->user()->name ?? 'U', 0, 1, 'UTF-8') }}
+                @endif
             </div>
             <div>
                 <strong style="color: #1F1D1A; font-size: 15px;">{{ auth()->user()->name }}</strong>
@@ -139,8 +143,12 @@
                                         <span style="display: inline-block; margin-left: 6px; font-size: 11px; padding: 2px 8px; border-radius: 10px; background: #EFE8DD; color: #6B635B; font-weight: 600;">Hỗ Trợ Khách Hàng</span>
                                     </div>
                                 @else
-                                    <div style="width: 34px; height: 34px; border-radius: 50%; background: #1F1D1A; color: #C5A880; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;">
-                                        {{ mb_substr($reply->user?->name ?? 'U', 0, 1, 'UTF-8') }}
+                                    <div style="width: 34px; height: 34px; border-radius: 50%; background: #1F1D1A; color: #C5A880; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; overflow: hidden; flex-shrink: 0;">
+                                        @if($reply->user?->avatar_url)
+                                            <img src="{{ $reply->user->avatar_url }}" alt="{{ $reply->user->name }}" width="34" height="34" referrerpolicy="no-referrer" style="width: 100%; height: 100%; object-fit: cover; display: block;">
+                                        @else
+                                            {{ mb_substr($reply->user?->name ?? 'U', 0, 1, 'UTF-8') }}
+                                        @endif
                                     </div>
                                     <div>
                                         <strong style="color: #1F1D1A; font-size: 14px;">{{ $reply->user?->name }}</strong>

@@ -41,8 +41,20 @@
             </a>
 
             @if ($mode === 'partner_profile' && $partner)
+                @php
+                    $partnerHeroAvatar = $partner->logo_url ?: $partner->user?->avatar_url;
+                    $partnerHeroAvatarUrl = is_string($partnerHeroAvatar) && trim($partnerHeroAvatar) !== ''
+                        ? (str_starts_with($partnerHeroAvatar, 'http') ? $partnerHeroAvatar : asset(ltrim($partnerHeroAvatar, '/')))
+                        : null;
+                @endphp
                 <div class="mayhen_community_partner_hero">
-                    <span class="mayhen_community_avatar mayhen_community_avatar_lg">{{ mb_strtoupper(mb_substr($partner->business_name, 0, 1, 'UTF-8'), 'UTF-8') }}</span>
+                    <span class="mayhen_community_avatar mayhen_community_avatar_lg">
+                        @if ($partnerHeroAvatarUrl)
+                            <img src="{{ $partnerHeroAvatarUrl }}" alt="{{ $partner->business_name }}" width="54" height="54" referrerpolicy="no-referrer">
+                        @else
+                            {{ mb_strtoupper(mb_substr($partner->business_name, 0, 1, 'UTF-8'), 'UTF-8') }}
+                        @endif
+                    </span>
                     <div>
                         <h1 class="mayhen_community_manage_h1">{{ $partner->business_name }}</h1>
                         <p class="mayhen_community_rail_muted">

@@ -56,11 +56,26 @@
                 </div>
 
                 <div class="mayhen_auth_verified_email_box">
-                    <span class="mayhen_auth_verified_email_badge">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-                        {{ $isGoogleMode ? 'Email Google đã xác thực' : 'Email đã xác thực' }}
-                    </span>
-                    <div class="mayhen_auth_verified_email_value">{{ $verifiedEmail }}</div>
+                    @if ($isGoogleMode && ! empty($googleAvatar))
+                        <div class="mayhen_auth_verified_google_row">
+                            <span class="mayhen_auth_verified_avatar">
+                                <img src="{{ $googleAvatar }}" alt="{{ $defaultName ?? $verifiedEmail }}" width="44" height="44" referrerpolicy="no-referrer">
+                            </span>
+                            <div class="mayhen_auth_verified_meta">
+                                <span class="mayhen_auth_verified_email_badge">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                                    Email Google đã xác thực
+                                </span>
+                                <div class="mayhen_auth_verified_email_value">{{ $verifiedEmail }}</div>
+                            </div>
+                        </div>
+                    @else
+                        <span class="mayhen_auth_verified_email_badge">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                            {{ $isGoogleMode ? 'Email Google đã xác thực' : 'Email đã xác thực' }}
+                        </span>
+                        <div class="mayhen_auth_verified_email_value">{{ $verifiedEmail }}</div>
+                    @endif
                 </div>
 
                 @if ($errors->any())

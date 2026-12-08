@@ -229,7 +229,7 @@
                     <button type="button" class="mayhen_client_header_user_trigger" data-mayhen-action="toggle-user-menu" aria-expanded="false" aria-haspopup="true" aria-label="Menu tài khoản">
                         <span class="mayhen_client_header_user_avatar" aria-hidden="true">
                             @if ($headerUserAvatar)
-                                <img src="{{ $headerUserAvatar }}" alt="{{ $headerUserName }}" width="24" height="24">
+                                <img src="{{ $headerUserAvatar }}" alt="{{ $headerUserName }}" width="24" height="24" referrerpolicy="no-referrer">
                             @else
                                 {{ $headerUserInitial }}
                             @endif
@@ -245,7 +245,7 @@
                         <div class="mayhen_client_header_user_head">
                             <span class="mayhen_client_header_user_head_ava" aria-hidden="true">
                                 @if ($headerUserAvatar)
-                                    <img src="{{ $headerUserAvatar }}" alt="{{ $headerUserName }}" width="36" height="36">
+                                    <img src="{{ $headerUserAvatar }}" alt="{{ $headerUserName }}" width="36" height="36" referrerpolicy="no-referrer">
                                 @else
                                     {{ $headerUserInitial }}
                                 @endif
@@ -372,7 +372,13 @@
         @auth
             <div class="mayhen_client_drawer_auth_card">
                 <a href="{{ route('account.profile') }}" class="mayhen_client_drawer_auth_user" title="Xem hồ sơ tài khoản">
-                    <span class="mayhen_client_drawer_avatar">{{ $headerUserInitial }}</span>
+                    <span class="mayhen_client_drawer_avatar" aria-hidden="true">
+                        @if ($headerUserAvatar)
+                            <img src="{{ $headerUserAvatar }}" alt="{{ $headerUserName }}" width="34" height="34" referrerpolicy="no-referrer">
+                        @else
+                            {{ $headerUserInitial }}
+                        @endif
+                    </span>
                     <div class="mayhen_client_drawer_user_details">
                         <div class="mayhen_client_drawer_user_name_row">
                             <span class="mayhen_client_drawer_user_fullname">{{ $headerUserName }}</span>

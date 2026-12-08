@@ -71,6 +71,14 @@
     font-weight: 700;
     flex-shrink: 0;
     border: 1px solid var(--mh-admin-gold);
+    overflow: hidden;
+}
+
+.mayhen_admin_avatar_sm img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
 }
 
 /* Role Badges */
@@ -133,6 +141,14 @@
     font-weight: 700;
     margin-bottom: 12px;
     border: 2px solid var(--mh-admin-gold);
+    overflow: hidden;
+}
+
+.mayhen_admin_user_hero_avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
 }
 
 @media (max-width: 991px) {

@@ -160,7 +160,7 @@
                     @endphp
                     <span class="mayhen_community_avatar mayhen_community_avatar_sm" aria-hidden="true">
                         @if ($composerAvatar)
-                            <img src="{{ $composerAvatar }}" alt="{{ $composerName }}" width="36" height="36">
+                            <img src="{{ $composerAvatar }}" alt="{{ $composerName }}" width="36" height="36" referrerpolicy="no-referrer">
                         @else
                             <span>{{ $composerInitial }}</span>
                         @endif

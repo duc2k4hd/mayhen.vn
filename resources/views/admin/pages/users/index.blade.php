@@ -128,10 +128,17 @@
                             <td>
                                 <div class="mayhen_admin_user_avatar_cell">
                                     <div class="mayhen_admin_avatar_sm">
-                                        {{ strtoupper(mb_substr($u->name ?? 'U', 0, 1, 'UTF-8')) }}
+                                        @if ($u->avatar_url)
+                                            <img src="{{ $u->avatar_url }}" alt="{{ $u->name }}" width="36" height="36" loading="lazy" referrerpolicy="no-referrer">
+                                        @else
+                                            {{ strtoupper(mb_substr($u->name ?? 'U', 0, 1, 'UTF-8')) }}
+                                        @endif
                                     </div>
                                     <div>
                                         <strong style="font-size: 0.9375rem; color: var(--mh-admin-charcoal);">{{ $u->name }}</strong>
+                                        @if (! empty($u->google_id))
+                                            <span class="mayhen_admin_badge mayhen_admin_badge_info" style="margin-left: 4px; font-size: 0.65rem;">Google</span>
+                                        @endif
                                         @if ($u->isLocked())
                                             <span class="mayhen_admin_badge mayhen_admin_badge_danger" style="margin-left: 6px; font-size: 0.6875rem;">Đã khóa</span>
                                         @endif
