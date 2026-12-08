@@ -70,7 +70,8 @@
 <div class="mayhen_wedding_planner_page"
      data-wedding-page="planner-landing"
      data-quick-budget-url="{{ route('wedding.api.quick_budget') }}"
-     data-script-url="{{ route('wedding.api.generate_script') }}">
+     data-script-url="{{ route('wedding.api.generate_script') }}"
+     data-demo-floorplan="{{ json_encode($demoFloorplan, JSON_UNESCAPED_UNICODE) }}">
     <div class="mayhen_wedding_planner_container">
         <nav class="mayhen_wedding_seo_breadcrumb" aria-label="Breadcrumb">
             <a href="{{ route('home') }}">Trang chủ</a>
@@ -79,43 +80,57 @@
         </nav>
 
         <section class="mayhen_wedding_planner_hero">
-            <span class="mayhen_wedding_planner_eyebrow">Mây Hẹn – The Wedding Journey · Trọn vẹn từng nghi lễ, chỉn chu từng khoảnh khắc</span>
-            <h1 class="mayhen_wedding_planner_h1">Tổ Chức Đám Cưới &amp; Lập Kế Hoạch Hôn Lễ Online Miễn Phí</h1>
-            <p class="mayhen_wedding_planner_lead">Nền tảng quản trị toàn bộ hành trình hôn lễ Việt Nam: từ Xem ngày cưới, Checklist 3 miền, Ngân sách VND chuẩn kế toán, Studio Sảnh Tiệc 3D Isometric, Kiểm tra xung đột lịch trình ngày cưới đến Thiệp Cưới Online đồng bộ.</p>
+            <span class="mayhen_wedding_planner_eyebrow">Mây Hẹn – Studio Kế Hoạch Cưới 3D &amp; Đồng Bộ Cặp Đôi Trực Tuyến</span>
+            <h1 class="mayhen_wedding_planner_h1">Tổ Chức Đám Cưới &amp; Lập Kế Hoạch Hôn Lễ 3D Online Miễn Phí</h1>
+            <p class="mayhen_wedding_planner_lead">Cùng người thương quản trị trọn vẹn đám cưới trên một không gian duy nhất: Ghép đôi tài khoản Cô dâu ♥ Chú rể, Checklist 35+ việc 3 miền tự tính hạn, Ngân sách hai họ, Sổ tiền mừng riêng tư, Kịch bản 3 buổi và Mô hình Sảnh Tiệc 3D tự xếp bàn đồng bộ trực tiếp từ Thiệp Cưới Online.</p>
             <nav class="mayhen_wedding_planner_subnav">
-                <a href="{{ route('wedding.planner.index') }}" class="mayhen_wedding_planner_pill is-active">Lập Kế Hoạch Cưới</a>
-                <a href="{{ route('wedding.dates.index') }}" class="mayhen_wedding_planner_pill">Xem Ngày Cưới</a>
+                <a href="{{ route('wedding.planner.index') }}" class="mayhen_wedding_planner_pill is-active">Lập Kế Hoạch Cưới 3D</a>
+                <a href="{{ route('wedding.tutorial') }}" class="mayhen_wedding_planner_pill">Hướng Dẫn 6 Bước A–Z</a>
+                <a href="{{ route('wedding.dates.index') }}" class="mayhen_wedding_planner_pill">Xem Ngày Cưới Âm Lịch</a>
                 <a href="{{ route('wedding.ceremonies') }}" class="mayhen_wedding_planner_pill">Nghi Lễ 3 Miền &amp; Pháp Lý</a>
+                <a href="{{ route('shop.index') }}" class="mayhen_wedding_planner_pill">Shop Phụ Kiện &amp; Sính Lễ Cưới &nearr;</a>
                 @auth
                     <a href="{{ route('wedding.workspace.index') }}" class="mayhen_wedding_planner_pill mayhen_wedding_planner_pill--crimson">Hồ Sơ Đám Cưới Của Tôi ({{ $userProjects->count() }})</a>
                 @else
-                    <a href="{{ route('login', ['redirect' => route('wedding.workspace.index')]) }}" class="mayhen_wedding_planner_pill mayhen_wedding_planner_pill--crimson">Đăng Nhập Mở Workspace Riêng</a>
+                    <a href="{{ route('login', ['redirect' => route('wedding.workspace.index')]) }}" class="mayhen_wedding_planner_pill mayhen_wedding_planner_pill--crimson">Đăng Nhập Mở Studio 3D</a>
                 @endauth
             </nav>
         </section>
 
-        {{-- KHÔNG GIAN SẢNH TIỆC CƯỚI 3D ISOMETRIC TƯƠNG TÁC --}}
+        {{-- KHÔNG GIAN SẢNH TIỆC CƯỚI 3D TƯƠNG TÁC THẾ HỆ MỚI --}}
         <section class="mayhen_wedding_planner_card">
-            <h2 class="mayhen_wedding_planner_card_title">Mô Phỏng Sảnh Tiệc Cưới 3D Isometric Trực Quan</h2>
-            <p class="mayhen_wedding_planner_card_sub">Xoay góc nhìn 360°, chỉnh độ nghiêng mặt bằng và thử các quy mô khách mời (100 / 150 / 220 khách) để hình dung ngay bố cục sân khấu, lễ đường và bàn VIP hai họ.</p>
+            <div class="mayhen_wedding_section_head">
+                <div>
+                    <h2 class="mayhen_wedding_planner_card_title">Mô Hình Sảnh Tiệc Cưới 3D Trực Quan &amp; Tự Xếp Bàn Theo Hai Họ</h2>
+                    <p class="mayhen_wedding_planner_card_sub">Xoay 360°, phóng to từng dãy bàn ghế 3D, đổi 4 Concept màu cưới (Champagne, Đỏ Son, Sân Vườn, Ngọc Trai) và hình dung trọn vẹn Sân khấu LED, Cổng hoa, Bàn lễ tân &amp; Bàn VIP trước ngày làm việc với nhà hàng.</p>
+                </div>
+                <a href="{{ route('wedding.tutorial') }}" class="mayhen_wedding_planner_btn mayhen_wedding_planner_btn--outline mayhen_wedding_planner_btn--sm">
+                    Xem Hướng Dẫn Dựng Sảnh 3D →
+                </a>
+            </div>
 
-            <div class="mayhen_wedding_3d_toolbar">
-                <div class="mayhen_wedding_3d_presets">
+            <div class="mayhen_wedding_hall3d_bar">
+                <div class="mayhen_wedding_hall3d_presets">
                     <button type="button" class="mayhen_wedding_3d_preset_btn is-active" data-demo-hall-guests="120">120 khách (12 bàn)</button>
                     <button type="button" class="mayhen_wedding_3d_preset_btn" data-demo-hall-guests="160">160 khách (16 bàn)</button>
                     <button type="button" class="mayhen_wedding_3d_preset_btn" data-demo-hall-guests="80">80 khách (Ấm cúng)</button>
-                    <button type="button" class="mayhen_wedding_3d_preset_btn" data-3d-preset-target="publicHall3DFloor" data-3d-preset="top" data-rx="0" data-ry="0" data-rz="0">Nhìn Từ Trên 2D</button>
-                    <button type="button" class="mayhen_wedding_3d_preset_btn is-active" data-3d-preset-target="publicHall3DFloor" data-3d-preset="iso" data-rx="54" data-ry="0" data-rz="-18">Góc 3D Isometric</button>
-                    <button type="button" class="mayhen_wedding_3d_preset_btn" data-3d-preset-target="publicHall3DFloor" data-3d-preset="auto">Tự Xoay Sảnh 3D</button>
+                    <span class="mayhen_wedding_hall3d_sep" aria-hidden="true"></span>
+                    <button type="button" class="mayhen_wedding_3d_preset_btn is-active" data-hall3d-cam="iso">Phối Cảnh 3D</button>
+                    <button type="button" class="mayhen_wedding_3d_preset_btn" data-hall3d-cam="aisle">Góc Bước Vào Cổng Hoa</button>
+                    <button type="button" class="mayhen_wedding_3d_preset_btn" data-hall3d-cam="top">Mặt Bằng Trên Cao</button>
+                    <button type="button" class="mayhen_wedding_3d_preset_btn" data-hall3d-cam="auto">Tự Xoay 360°</button>
                 </div>
-                <div class="mayhen_wedding_3d_sliders">
-                    <label>Góc nghiêng <input type="range" min="0" max="68" value="54" data-3d-rx="publicHall3DFloor"></label>
-                    <label>Xoay 360° <input type="range" min="-180" max="180" value="-18" data-3d-ry="publicHall3DFloor"></label>
+                <div class="mayhen_wedding_hall3d_filters">
+                    <select id="landingHallThemeSelect" class="mayhen_wedding_planner_select mayhen_wedding_planner_select--compact" aria-label="Concept màu sảnh 3D">
+                        @foreach ($hallThemes as $tk => $tl)
+                            <option value="{{ $tk }}">{{ $tl }}</option>
+                        @endforeach
+                    </select>
                 </div>
             </div>
 
-            <div id="publicHall3DStage" class="mayhen_wedding_3d_hall_stage">
-                <div id="publicHall3DFloor" class="mayhen_wedding_3d_hall_floor"></div>
+            <div class="mayhen_wedding_hall3d_canvas_box">
+                <canvas id="publicLandingHall3DCanvas" class="mayhen_wedding_hall3d_canvas" aria-label="Mô hình sảnh tiệc cưới 3D tương tác"></canvas>
             </div>
         </section>
 
@@ -123,17 +138,18 @@
         <section class="mayhen_wedding_planner_card">
             <div class="mayhen_wedding_planner_grid_equal">
                 <div>
-                    <h2 class="mayhen_wedding_planner_card_title">Khởi Tạo Hồ Sơ Tổ Chức Đám Cưới Riêng</h2>
-                    <p class="mayhen_wedding_planner_card_sub">Tự động sinh Checklist 13+ hạng mục co giãn theo ngày cưới thực tế, bảng Ngân sách VND 8 hạng mục, Sơ đồ bàn tiệc 2D/3D và Lịch trình ngày cưới mẫu.</p>
-                    <ul style="padding-left:18px;font-size:14px;line-height:1.7;color:#5F5750;">
-                        <li>Dữ liệu tách biệt riêng tư theo tài khoản (chỉ bạn xem và chỉnh sửa).</li>
-                        <li>Kết nối trực tiếp với <a href="{{ route('templates.index') }}" style="color:#85182A;font-weight:600;">Thiệp Cưới Online</a>, Khách mời RSVP và Lịch Âm Mây Hẹn.</li>
+                    <h2 class="mayhen_wedding_planner_card_title">Khởi Tạo Hồ Sơ Kế Hoạch Cưới &amp; Ghép Đôi Cùng Người Thương</h2>
+                    <p class="mayhen_wedding_planner_card_sub">Tự động sinh trọn bộ 35+ đầu việc 6 giai đoạn theo vùng miền, bảng Ngân sách hai họ, Sổ tiền mừng riêng tư, Kịch bản 3 buổi và Sảnh Tiệc 3D.</p>
+                    <ul class="mayhen_wedding_clean_list">
+                        <li><strong>Ghép đôi Cô dâu ♥ Chú rể:</strong> Gửi 1 link qua Zalo để hai vợ chồng cùng chỉnh sửa trực tuyến theo thời gian thực.</li>
+                        <li><strong>Chia sẻ thông minh cho Hai Họ &amp; Nhà Hàng:</strong> Link Run-sheet riêng giúp lễ tân &amp; khách tra bàn 3D nhưng <em>ẩn 100% Ngân sách &amp; Sổ tiền mừng</em>.</li>
+                        <li><strong>Đồng bộ 1 chạm với <a href="{{ route('templates.index') }}">Thiệp Cưới Online Mây Hẹn</a>:</strong> Tự kéo khách RSVP vào Sảnh 3D, không phải nhập tay lại.</li>
                         <li>Gói hiện tại: <strong>{{ $planSummary['tier_label'] }}</strong> (tối đa {{ $planSummary['max_projects'] }} hồ sơ · {{ $planSummary['daily_ai'] }} lượt AI Concierge/ngày).</li>
                     </ul>
                     @if ($userProjects->isNotEmpty())
-                        <div style="margin-top:14px;padding:12px 14px;background:#F6EFE2;border-radius:12px;">
-                            <strong style="font-size:13.5px;">Hồ sơ đang có của bạn:</strong>
-                            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
+                        <div class="mayhen_wedding_existing_box">
+                            <strong>Hồ sơ đang hoạt động của hai bạn:</strong>
+                            <div class="mayhen_wedding_btn_row">
                                 @foreach ($userProjects as $up)
                                     <a href="{{ route('wedding.workspace.show', ['slug' => $up->slug]) }}" class="mayhen_wedding_planner_btn mayhen_wedding_planner_btn--outline mayhen_wedding_planner_btn--sm">
                                         {{ $up->title }} →

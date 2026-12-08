@@ -66,6 +66,7 @@
     $isNoFollowRoute = request()->is(
         'xem-thu*',
         'admin*',
+        'shop/di*',
         'tao-thiep',
         'tao-thiep/*',
         'tao-thiep-tu-dong/*',
@@ -76,6 +77,10 @@
         'gieo-que/ket-qua*',
         'gieo-que/chia-se*',
         'dam-cuoi-online/*',
+        'to-chuc-dam-cuoi/ho-so*',
+        'to-chuc-dam-cuoi/du-an*',
+        'to-chuc-dam-cuoi/ket-noi*',
+        'to-chuc-dam-cuoi/chia-se*',
         'xem-chi-tay/ket-qua*',
         'thiep-su-kien/xem-thu*',
         'thiep-su-kien/tao-thu*',
@@ -196,7 +201,7 @@
     <link rel="stylesheet" href="{{ asset_v('assets/client/css/components/atelier-loader.css') }}">
     <link rel="stylesheet" href="{{ asset_v('assets/client/css/components/chatbot.css') }}">
 </noscript>
-@unless(View::hasSection('hide_chrome') || request()->is('diem-danh*') || request()->is('dieu-phoi-ban-tiec*') || request()->is('trinh-chieu*'))
+@unless(View::hasSection('hide_chrome') || request()->is('diem-danh*') || request()->is('dieu-phoi-ban-tiec*') || request()->is('trinh-chieu*') || request()->is('shop*'))
     <link rel="stylesheet" href="{{ asset_v('assets/client/css/components/seasonal-fall.css') }}" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="{{ asset_v('assets/client/css/components/seasonal-fall.css') }}"></noscript>
 @endunless

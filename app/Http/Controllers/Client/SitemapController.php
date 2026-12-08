@@ -41,6 +41,10 @@ class SitemapController extends Controller
 
     protected static ?string $memoizedCultureEtag = null;
 
+    protected static ?string $memoizedShopXml = null;
+
+    protected static ?string $memoizedShopEtag = null;
+
     /**
      * Xóa sạch RAM memoization & Cache, đồng thời tự động xuất lại file .xml tĩnh vào /public khi có thay đổi nội dung.
      */
@@ -60,6 +64,8 @@ class SitemapController extends Controller
         self::$memoizedTarotEtag = null;
         self::$memoizedCultureXml = null;
         self::$memoizedCultureEtag = null;
+        self::$memoizedShopXml = null;
+        self::$memoizedShopEtag = null;
 
         Cache::forget('mayhen_sitemap_index_xml');
         Cache::forget('mayhen_sitemap_pages_xml');
@@ -68,6 +74,7 @@ class SitemapController extends Controller
         Cache::forget('mayhen_sitemap_docs_xml');
         Cache::forget('mayhen_sitemap_tarot_xml');
         Cache::forget('mayhen_sitemap_culture_xml');
+        Cache::forget('mayhen_sitemap_shop_xml');
         Cache::forget('mayhen_sitemap_xml');
 
         if ($regenerateStaticFiles && ! app()->runningUnitTests()) {
@@ -204,6 +211,24 @@ class SitemapController extends Controller
 
         self::$memoizedCultureXml = $xml;
         self::$memoizedCultureEtag = $etag;
+
+        return $this->buildXmlResponse($xml, $etag, $request);
+    }
+
+    /**
+     * XML Sitemap chuyên biệt cho Shop Phụ Kiện & Sính Lễ Cưới (/sitemap-shop.xml).
+     */
+    public function shop(Request $request, SitemapGeneratorService $generator): Response
+    {
+        if (self::$memoizedShopXml !== null && self::$memoizedShopEtag !== null) {
+            return $this->buildXmlResponse(self::$memoizedShopXml, self::$memoizedShopEtag, $request);
+        }
+
+        $xml = Cache::remember('mayhen_sitemap_shop_xml', 86400, fn (): string => $generator->buildShopXml()['xml']);
+        $etag = '"mayhen_sitemap_shop_'.md5($xml).'"';
+
+        self::$memoizedShopXml = $xml;
+        self::$memoizedShopEtag = $etag;
 
         return $this->buildXmlResponse($xml, $etag, $request);
     }

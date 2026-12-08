@@ -26,6 +26,33 @@ const initMayhenChatbot = () => {
     const sendBtn = document.getElementById('mayhenChatbotSendBtn');
     const scrollBottomBtn = document.getElementById('mayhenChatbotScrollBottomBtn');
 
+    const bindChatbotLogoFallback = () => {
+        document.querySelectorAll('img[data-mayhen-fallback-img]').forEach((img) => {
+            const activateFallback = () => {
+                const wrap = img.closest('[data-mayhen-chatbot-logo-wrap]') || img.parentElement;
+                img.hidden = true;
+                if (wrap) {
+                    wrap.classList.remove('is-favicon-logo');
+                    wrap.classList.add('is-fallback');
+                    const fallbackSvg = wrap.querySelector('[data-mayhen-fallback-svg]');
+                    if (fallbackSvg) {
+                        fallbackSvg.hidden = false;
+                    }
+                }
+            };
+
+            if (img.dataset.mayhenFallbackBound !== '1') {
+                img.dataset.mayhenFallbackBound = '1';
+                img.addEventListener('error', activateFallback);
+            }
+
+            if (img.complete && img.naturalWidth === 0 && img.offsetParent !== null) {
+                activateFallback();
+            }
+        });
+    };
+    bindChatbotLogoFallback();
+
     const HISTORY_STORAGE_KEY = 'mayhen_client_chatbot_history_v1';
     const OPEN_STATE_KEY = 'mayhen_client_chatbot_open_v1';
     const DEVICE_ID_KEY = 'mayhen_client_device_id_v1';
@@ -104,7 +131,7 @@ const initMayhenChatbot = () => {
         }
         if (input) {
             input.disabled = false;
-            input.placeholder = 'Nhập câu hỏi của bạn...';
+            input.placeholder = 'Nhắn cho Mây về mẫu thiệp, bảng giá hoặc cách sử dụng...';
             input.removeAttribute('title');
         }
         if (sendBtn) {
@@ -476,6 +503,7 @@ const initMayhenChatbot = () => {
         if (open) {
             baselineInnerHeight = window.visualViewport ? Math.max(window.innerHeight, window.visualViewport.height) : window.innerHeight;
             root.hidden = false;
+            bindChatbotLogoFallback();
             window.requestAnimationFrame(() => {
                 popup.classList.add('mayhen_client_chatbot_open');
                 backdrop?.classList.add('mayhen_client_chatbot_backdrop_open');
@@ -715,7 +743,7 @@ const initMayhenChatbot = () => {
         messagesEl.appendChild(wrap);
         scrollToBottom(true);
 
-        const replyText = data.reply || 'Mình chưa tìm thấy thông tin phù hợp trong hệ thống.';
+        const replyText = data.reply || 'Mây chưa tìm thấy thông tin phù hợp trong hệ thống.';
         if (animate) {
             await animateBotTextStream(textGroup, replyText);
         } else {
@@ -988,7 +1016,7 @@ const initMayhenChatbot = () => {
             if (!res.ok || !json || !json.data) {
                 const errMsg = (res.status === 422 && json && json.message)
                     ? json.message
-                    : 'Hệ thống trợ lý đang bận xử lý, bạn vui lòng thử lại sau ít giây nhé.';
+                    : 'Mây đang bận xử lý một chút, bạn vui lòng thử lại sau ít giây nhé.';
                 await appendBotResponse({ reply: errMsg, templates: [], docs: [], allow_feedback: false }, trimmed, true, null, true);
             } else {
                 await appendBotResponse(json.data, trimmed, true, null, true);
@@ -996,7 +1024,7 @@ const initMayhenChatbot = () => {
         } catch {
             typingEl.remove();
             await appendBotResponse(
-                { reply: 'Không thể kết nối tới Trợ lý lúc này. Bạn có thể xem nhanh tại [Trung tâm Hướng dẫn](/docs) hoặc thử lại nhé.', templates: [], docs: [], allow_feedback: false },
+                { reply: 'Không thể kết nối tới Mây lúc này. Bạn có thể xem nhanh tại [Trung tâm Hướng dẫn](/docs) hoặc thử lại nhé.', templates: [], docs: [], allow_feedback: false },
                 trimmed,
                 true,
                 null,

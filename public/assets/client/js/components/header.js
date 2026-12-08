@@ -188,6 +188,32 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // Tự động fallback logo AI (favicon từ setting) sang SVG chatbot đẹp nếu ảnh lỗi tải ở trình duyệt
+    document.querySelectorAll('img[data-mayhen-fallback-img]').forEach((img) => {
+        if (img.dataset.mayhenFallbackBound === '1') {
+            return;
+        }
+        img.dataset.mayhenFallbackBound = '1';
+
+        const activateFallback = () => {
+            const wrap = img.closest('[data-mayhen-chatbot-logo-wrap]') || img.parentElement;
+            img.hidden = true;
+            if (wrap) {
+                wrap.classList.remove('is-favicon-logo');
+                wrap.classList.add('is-fallback');
+                const fallbackSvg = wrap.querySelector('[data-mayhen-fallback-svg]');
+                if (fallbackSvg) {
+                    fallbackSvg.hidden = false;
+                }
+            }
+        };
+
+        on(img, 'error', activateFallback);
+        if (img.complete && img.naturalWidth === 0 && img.offsetParent !== null) {
+            activateFallback();
+        }
+    });
+
     // Hiệu ứng bóng đổ khi cuộn trang (tối ưu 60fps, không gắn listener touch non-passive cản cuộn hay khóa zoom WCAG)
     let isHeaderElevated = false;
     on(window, 'scroll', () => {

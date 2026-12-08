@@ -31,6 +31,7 @@ class SocialBannerService
         'templates' => ['group' => 'Trang Chính & Thương Hiệu', 'label' => 'Kho Mẫu Thiệp Cưới Online', 'path_hint' => '/mau-thiep', 'prefixes' => ['mau-thiep']],
         'curated_ai' => ['group' => 'Trang Chính & Thương Hiệu', 'label' => 'Tạo Thiệp Cưới Bằng AI Nhanh', 'path_hint' => '/tao-thiep-tu-dong', 'prefixes' => ['tao-thiep-tu-dong']],
         'event_invitations' => ['group' => 'Trang Chính & Thương Hiệu', 'label' => 'Thiệp Sự Kiện PRO (Đầy Tháng, Tân Gia, Lễ Hội)', 'path_hint' => '/thiep-su-kien', 'prefixes' => ['thiep-su-kien']],
+        'shop' => ['group' => 'Trang Chính & Thương Hiệu', 'label' => 'Shop Phụ Kiện & Sính Lễ Cưới (/shop)', 'path_hint' => '/shop', 'prefixes' => ['shop']],
         'community' => ['group' => 'Trang Chính & Thương Hiệu', 'label' => 'Cộng Đồng Cưới Hỏi Mây Hẹn', 'path_hint' => '/community', 'prefixes' => ['community']],
         'reels' => ['group' => 'Trang Chính & Thương Hiệu', 'label' => 'Reels Khoảnh Khắc Cưới (Video & Ảnh)', 'path_hint' => '/reels', 'prefixes' => ['reels']],
         'tools_hub' => ['group' => 'Trang Chính & Thương Hiệu', 'label' => 'Hệ Sinh Thái 13 Công Cụ Miễn Phí', 'path_hint' => '/cong-cu', 'prefixes' => ['cong-cu']],

@@ -36,7 +36,9 @@ use App\Http\Controllers\Admin\AdminRbacController;
 use App\Http\Controllers\Admin\AdminRescheduleController;
 use App\Http\Controllers\Admin\AdminSeatingPlanController;
 use App\Http\Controllers\Admin\AdminSecurityController;
+use App\Http\Controllers\Admin\AdminShopController;
 use App\Http\Controllers\Admin\AdminSystemHealthController;
+use App\Http\Controllers\Admin\AdminTemplateMusicController;
 use App\Http\Controllers\Admin\AdminToolModuleController;
 use App\Http\Controllers\Admin\AdminToolsHubController;
 use App\Http\Controllers\Admin\AdminWebmailController;
@@ -416,6 +418,31 @@ Route::middleware('admin.auth')->group(function () {
         Route::post('/{coupon}/toggle-active', [AdminCouponController::class, 'toggleActive'])->middleware('admin.manager')->name('toggle_active');
         Route::delete('/{coupon}', [AdminCouponController::class, 'destroy'])->middleware('admin.manager')->name('destroy');
         Route::get('/export-csv', [AdminCouponController::class, 'exportCsv'])->name('export');
+    });
+
+    // Quản Trị Cửa Hàng Phụ Kiện Cưới Affiliate (/admin/shop — Ẩn Link Shopee, Nén WebP Cục Bộ & Sitemap Riêng)
+    Route::prefix('shop')->name('shop.')->group(function () {
+        Route::get('/', [AdminShopController::class, 'index'])->name('index');
+        Route::get('/products', [AdminShopController::class, 'index'])->name('products.index');
+        Route::get('/products/create', [AdminShopController::class, 'create'])->middleware('admin.manager')->name('products.create');
+        Route::post('/products', [AdminShopController::class, 'store'])->middleware('admin.manager')->name('products.store');
+        Route::get('/products/{id}/edit', [AdminShopController::class, 'edit'])->whereNumber('id')->name('products.edit');
+        Route::put('/products/{id}', [AdminShopController::class, 'update'])->whereNumber('id')->middleware('admin.manager')->name('products.update');
+        Route::post('/products/{id}/quick-update', [AdminShopController::class, 'quickUpdate'])->whereNumber('id')->middleware('admin.manager')->name('products.quick_update');
+        Route::post('/products/{id}/duplicate', [AdminShopController::class, 'duplicate'])->whereNumber('id')->middleware('admin.manager')->name('products.duplicate');
+        Route::delete('/products/{id}', [AdminShopController::class, 'destroy'])->whereNumber('id')->middleware('admin.manager')->name('products.destroy');
+
+        Route::post('/media/upload', [AdminShopController::class, 'uploadMediaAjax'])->middleware(['admin.manager', 'throttle:upload_actions'])->name('media.upload');
+        Route::get('/export-csv', [AdminShopController::class, 'exportCsv'])->name('csv.export');
+        Route::get('/csv-template', [AdminShopController::class, 'downloadCsvTemplate'])->name('csv.template');
+        Route::post('/import-csv', [AdminShopController::class, 'importCsv'])->middleware('admin.manager')->name('csv.import');
+
+        Route::get('/categories', [AdminShopController::class, 'categories'])->name('categories.index');
+        Route::post('/categories', [AdminShopController::class, 'storeCategory'])->middleware('admin.manager')->name('categories.store');
+        Route::put('/categories/{id}', [AdminShopController::class, 'updateCategory'])->whereNumber('id')->middleware('admin.manager')->name('categories.update');
+        Route::post('/categories/{id}/toggle', [AdminShopController::class, 'toggleCategory'])->whereNumber('id')->middleware('admin.manager')->name('categories.toggle');
+        Route::delete('/categories/{id}', [AdminShopController::class, 'destroyCategory'])->whereNumber('id')->middleware('admin.manager')->name('categories.destroy');
+        Route::post('/categories/seed-defaults', [AdminShopController::class, 'seedDefaultCategories'])->middleware('admin.manager')->name('categories.seed_defaults');
     });
 
     // Cấu hình Hệ thống, Bảng giá, Ngân hàng VietQR & Thanh tra Bộ nhớ (Yêu cầu Quản trị viên cấp cao)
@@ -847,9 +874,26 @@ Route::middleware('admin.auth')->group(function () {
         Route::delete('/{space}/{category}/{slug}', [AdminDocsManagerController::class, 'destroy'])->name('destroy');
     });
 
+    // Quản Lý Kho Nhạc Mẫu Thiệp & Xuất/Nhập ZIP (/admin/template-music)
+    Route::prefix('template-music')->name('template_music.')->group(function () {
+        Route::get('/', [AdminTemplateMusicController::class, 'index'])->name('index');
+        Route::match(['get', 'head'], '/stream/{id}', [AdminTemplateMusicController::class, 'stream'])->name('stream');
+        Route::match(['get', 'post'], '/export-zip', [AdminTemplateMusicController::class, 'exportZip'])->name('export_zip');
+        Route::post('/upload', [AdminTemplateMusicController::class, 'upload'])->middleware('admin.manager')->name('upload');
+        Route::post('/import-zip', [AdminTemplateMusicController::class, 'importZip'])->middleware('admin.manager')->name('import_zip');
+        Route::put('/tracks/{id}', [AdminTemplateMusicController::class, 'updateTrack'])->middleware('admin.manager')->name('tracks.update');
+        Route::delete('/tracks/{id}', [AdminTemplateMusicController::class, 'destroyTrack'])->middleware('admin.manager')->name('tracks.destroy');
+        Route::post('/tracks/bulk-delete', [AdminTemplateMusicController::class, 'bulkDestroy'])->middleware('admin.manager')->name('bulk_destroy');
+        Route::post('/artists/rename', [AdminTemplateMusicController::class, 'renameArtist'])->middleware('admin.manager')->name('artists.rename');
+        Route::post('/assign-templates', [AdminTemplateMusicController::class, 'assignTemplates'])->middleware('admin.manager')->name('assign_templates');
+        Route::post('/refresh-index', [AdminTemplateMusicController::class, 'refreshIndex'])->middleware('admin.manager')->name('refresh_index');
+    });
+
     // Quản Lý Danh Sách Nhạc DJ & Nhạc Nền Đám Cưới 3D (Metaverse DJ Deck Playlist — Private Storage)
     Route::prefix('metaverse-music')->name('metaverse_music.')->group(function () {
         Route::get('/', [AdminMetaverseMusicController::class, 'index'])->name('index');
+        Route::get('/export-zip', [AdminMetaverseMusicController::class, 'exportZip'])->name('export_zip');
+        Route::post('/import-zip', [AdminMetaverseMusicController::class, 'importZip'])->middleware('admin.manager')->name('import_zip');
         Route::post('/upload', [AdminMetaverseMusicController::class, 'storeUpload'])->name('upload');
         Route::post('/url', [AdminMetaverseMusicController::class, 'storeUrl'])->name('url');
         Route::match(['get', 'head'], '/{id}/stream', [AdminMetaverseMusicController::class, 'stream'])->whereNumber('id')->name('stream');

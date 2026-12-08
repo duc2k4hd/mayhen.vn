@@ -22,19 +22,21 @@
         id="mayhenChatbotPopup"
         role="dialog"
         aria-modal="true"
-        aria-label="Trợ lý AI {{ $chatbotBrandName }}"
+        aria-label="Mây — {{ $chatbotBrandName }}"
         aria-hidden="true"
     >
         <header class="mayhen_client_chatbot_header">
             <div class="mayhen_client_chatbot_header_info">
-                <div class="mayhen_client_chatbot_avatar" aria-hidden="true">
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"></path>
-                        <path d="M19 16l.9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9L19 16z"></path>
-                    </svg>
-                </div>
+                @include('client.components.chatbot-logo', [
+                    'wrapperClass' => 'mayhen_client_chatbot_avatar',
+                    'imgClass' => 'mayhen_client_chatbot_avatar_img',
+                    'svgClass' => 'mayhen_client_chatbot_avatar_svg',
+                    'imgSize' => 26,
+                    'svgSize' => 21,
+                    'loading' => 'lazy',
+                ])
                 <div class="mayhen_client_chatbot_header_text">
-                    <h2 class="mayhen_client_chatbot_title">Trợ lý {{ $chatbotBrandName }}</h2>
+                    <h2 class="mayhen_client_chatbot_title">Mây</h2>
                     <p class="mayhen_client_chatbot_subtitle">
                         <span class="mayhen_client_chatbot_status_dot" aria-hidden="true"></span>
                         Tư vấn mẫu thiệp &amp; hỗ trợ trực tuyến
@@ -74,7 +76,7 @@
         <div class="mayhen_client_chatbot_messages" id="mayhenChatbotMessages" aria-live="polite">
             <div class="mayhen_client_chatbot_msg mayhen_client_chatbot_msg_bot">
                 <div class="mayhen_client_chatbot_bubble">
-                    <p class="mayhen_client_chatbot_text">Xin chào! Mình là Trợ lý AI của {{ $chatbotBrandName }}. Mình có thể gợi ý mẫu thiệp đúng phong cách bạn thích, tư vấn gói dịch vụ phù hợp hoặc hướng dẫn bạn tạo thiệp cưới ngay hôm nay.</p>
+                    <p class="mayhen_client_chatbot_text">Xin chào! Mây luôn sẵn sàng đồng hành cùng bạn tại {{ $chatbotBrandName }}. Mây có thể gợi ý mẫu thiệp đúng phong cách bạn thích, tư vấn gói dịch vụ phù hợp hoặc hướng dẫn bạn tạo thiệp cưới ngay hôm nay.</p>
                     <div class="mayhen_client_chatbot_badge_verified">Dữ liệu xác thực từ hệ thống {{ $chatbotBrandName }}</div>
                 </div>
             </div>
@@ -111,8 +113,8 @@
                 id="mayhenChatbotInput"
                 name="message"
                 maxlength="600"
-                placeholder="Hỏi về mẫu thiệp, bảng giá hoặc cách sử dụng..."
-                aria-label="Nhập câu hỏi cho Trợ lý AI"
+                placeholder="Nhắn cho Mây về mẫu thiệp, bảng giá hoặc cách sử dụng..."
+                aria-label="Nhập câu hỏi cho Mây"
                 required
             >
             <button type="submit" class="mayhen_client_chatbot_send_btn" id="mayhenChatbotSendBtn" aria-label="Gửi tin nhắn">

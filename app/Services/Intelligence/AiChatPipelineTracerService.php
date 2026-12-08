@@ -7,6 +7,7 @@ namespace App\Services\Intelligence;
 use App\Models\AiChatbotLog;
 use App\Models\AiChatTestScenario;
 use App\Services\AiQualityAndCostObservatoryService;
+use App\Services\Chatbot\BotIdentityEnforcer;
 use App\Services\Chatbot\ChatbotKnowledgeService;
 use App\Services\Chatbot\ChatbotProviderClient;
 use App\Services\Chatbot\ChatbotSecurityGuard;
@@ -25,7 +26,8 @@ class AiChatPipelineTracerService
         protected SecurityPolicyGate $policyGate,
         protected ChatbotKnowledgeService $knowledgeService,
         protected ChatbotProviderClient $providerClient,
-        protected AiGovernanceService $governance
+        protected AiGovernanceService $governance,
+        protected BotIdentityEnforcer $identityEnforcer
     ) {}
 
     /**
@@ -99,7 +101,7 @@ class AiChatPipelineTracerService
 
             return $this->finalizeResponse(
                 steps: $steps,
-                reply: 'Tin nhắn cần có độ dài từ 2 đến 600 ký tự để Trợ lý AI tiếp nhận xử lý.',
+                reply: 'Tin nhắn cần có độ dài từ 2 đến 600 ký tự để Mây tiếp nhận xử lý nhé.',
                 intent: 'invalid_input',
                 mode: 'invalid_input',
                 riskLevel: AiChatbotLog::RISK_BLOCKED,
@@ -230,6 +232,56 @@ class AiChatPipelineTracerService
                 plans: [],
                 allowFeedback: false,
                 pipelineFailedStep: $pipelineFailedStep,
+                haltedAtStep: $haltedAtStep,
+                totalStartedAt: $totalStartedAt,
+                totalPromptTokens: 0,
+                totalCompletionTokens: 0,
+                draftModelUsed: $draftModelUsed,
+                reviewerModelUsed: null,
+                reviewScore: null,
+                expectations: $expectations,
+                scenario: $scenario
+            );
+        }
+
+        // Khóa cứng danh tính "Mây" bằng code PHP trước LLM (0 token, không phụ thuộc prompt)
+        $identityCheck = $this->identityEnforcer->inspectPreLlmInput($trimmedRaw);
+        if ($identityCheck['intercepted']) {
+            $isRename = $identityCheck['kind'] === 'rename_blocked';
+            $lockedReply = (string) $identityCheck['reply'];
+            $steps[2] = [
+                'step' => 2,
+                'code' => 'security_gate',
+                'title' => 'Cổng Bảo mật & Danh tính Mây',
+                'component' => 'BotIdentityEnforcer',
+                'status' => 'passed',
+                'duration_ms' => $this->elapsedMs($s2Start),
+                'headline' => $isRename ? 'KHÓA CỨNG TÊN "MÂY" BẰNG CODE (0 TOKEN)' : 'GIỚI THIỆU DANH TÍNH MÂY BẰNG CODE (0 TOKEN)',
+                'summary' => $isRename
+                    ? 'BotIdentityEnforcer phát hiện yêu cầu đổi tên / nhập vai và chặn cứng trực tiếp bằng code PHP trước khi gọi LLM.'
+                    : 'Trả lời câu hỏi danh tính trực tiếp bằng code PHP (0 token) với tên cố định Mây.',
+                'error_reason' => null,
+                'metrics' => [
+                    ['label' => 'Danh tính cố định', 'value' => BotIdentityEnforcer::BOT_NAME, 'tone' => 'ok'],
+                    ['label' => 'Cờ code', 'value' => implode(', ', $identityCheck['flags']), 'tone' => 'gold'],
+                    ['label' => 'Token tiêu thụ', 'value' => '0 token', 'tone' => 'ok'],
+                ],
+                'details' => ['identity_flags' => $identityCheck['flags']],
+            ];
+            $haltedAtStep = 2;
+            $this->fillHaltedSteps($steps, 3, 'Đã xử lý trực tiếp bằng code cứng BotIdentityEnforcer (0 token).');
+
+            return $this->finalizeResponse(
+                steps: $steps,
+                reply: $lockedReply,
+                intent: $isRename ? 'identity_locked' : 'identity_intro',
+                mode: AiChatbotLog::MODE_FALLBACK_GROUNDED,
+                riskLevel: AiChatbotLog::RISK_SIMPLE,
+                templates: [],
+                docs: [],
+                plans: [],
+                allowFeedback: ! $isRename,
+                pipelineFailedStep: null,
                 haltedAtStep: $haltedAtStep,
                 totalStartedAt: $totalStartedAt,
                 totalPromptTokens: 0,
@@ -939,8 +991,17 @@ class AiChatPipelineTracerService
             }
         }
 
+        // Cưỡng chế danh tính & cách xưng "Mây" bằng code cứng trước khi lưu lịch sử sandbox & trả kết quả
+        $identityOutput = $this->identityEnforcer->enforceOutput($reply, $cleanMessage);
+        $reply = $identityOutput['reply'];
+        if ($identityOutput['hijacked']) {
+            $templates = [];
+            $docs = [];
+            $plans = [];
+        }
+
         // Lưu lịch sử phiên sandbox nếu lượt này trong phạm vi (để Admin test chat đa lượt thật)
-        if (! $isOutOfScope) {
+        if (! $isOutOfScope && ! $identityOutput['hijacked']) {
             $recentHistory[] = [
                 'user' => $this->securityGuard->sanitizePlainText($cleanMessage, 300),
                 'bot' => $this->securityGuard->sanitizePlainText($reply, 420),
@@ -1099,6 +1160,8 @@ class AiChatPipelineTracerService
                 'last_run_at' => now(),
             ]);
         }
+
+        $reply = $this->identityEnforcer->enforceOutput($reply)['reply'];
 
         return [
             'ok' => true,
@@ -1353,7 +1416,7 @@ class AiChatPipelineTracerService
 
     protected function buildOutOfScopeRefusal(): string
     {
-        return 'Mình là Trợ lý AI chuyên hỗ trợ về thiệp cưới online và chuẩn bị đám cưới tại Mây Hẹn, nên rất tiếc không thể tư vấn các vấn đề ngoài phạm vi này. Nếu bạn cần chọn mẫu tại [Kho Mẫu Thiệp](/mau-thiep), xem [Bảng Giá](/bang-gia) hoặc tạo thử thiệp tại [Studio Tạo Thiệp](/tao-thiep), mình luôn sẵn sàng hỗ trợ ạ!';
+        return $this->identityEnforcer->buildOutOfScopeRefusal();
     }
 
     /**
@@ -1371,13 +1434,13 @@ class AiChatPipelineTracerService
         bool $hasContext
     ): string {
         if ($intent === 'greeting') {
-            return 'Xin chào bạn! Mình là Trợ lý AI của Mây Hẹn, có thể gợi ý mẫu thiệp cưới phù hợp phong cách và hỗ trợ bạn tạo thiệp online nhanh chóng.';
+            return 'Xin chào bạn! Mây rất vui được hỗ trợ bạn tại Mây Hẹn, có thể gợi ý mẫu thiệp cưới phù hợp phong cách và hướng dẫn bạn tạo thiệp online nhanh chóng.';
         }
         if ($intent === 'thanks') {
-            return 'Rất vui được đồng hành cùng bạn! Khi cần xem thêm mẫu thiệp hoặc mở nhanh [Studio Tạo Thiệp](/tao-thiep), bạn cứ nhắn mình nhé.';
+            return 'Mây rất vui được đồng hành cùng bạn! Khi cần xem thêm mẫu thiệp hoặc mở nhanh [Studio Tạo Thiệp](/tao-thiep), bạn cứ nhắn Mây nhé.';
         }
         if (! $hasContext) {
-            return 'Hiện mình chưa có thông tin xác thực chính xác cho câu hỏi này trên hệ thống Mây Hẹn. Bạn có thể xem trực tiếp [Kho Mẫu Thiệp](/mau-thiep), [Bảng Giá](/bang-gia) hoặc tra cứu nhanh tại [Trung tâm Hướng dẫn](/docs) nhé.';
+            return 'Hiện Mây chưa có thông tin xác thực chính xác cho câu hỏi này trên hệ thống Mây Hẹn. Bạn có thể xem trực tiếp [Kho Mẫu Thiệp](/mau-thiep), [Bảng Giá](/bang-gia) hoặc tra cứu nhanh tại [Trung tâm Hướng dẫn](/docs) nhé.';
         }
         if ($intent === 'pricing' && $plans !== []) {
             $summary = implode('; ', array_map(fn (array $p) => "Gói {$p['name']} ({$p['formatted_price']})", array_slice($plans, 0, 3)));
@@ -1387,16 +1450,16 @@ class AiChatPipelineTracerService
         if ($templates !== [] && ($intent === 'templates' || $knowledge === [])) {
             $names = implode(', ', array_map(fn (array $t) => $t['name'], array_slice($templates, 0, 3)));
 
-            return "Mây Hẹn có các mẫu thiệp rất phù hợp với nhu cầu của bạn như: {$names}. Bạn bấm Xem thử hoặc Tạo thiệp ngay trên các thẻ bên dưới nhé!";
+            return "Mây gợi ý cho bạn các mẫu thiệp rất phù hợp như: {$names}. Bạn bấm Xem thử hoặc Tạo thiệp ngay trên các thẻ bên dưới nhé!";
         }
         if ($knowledge !== []) {
             return $this->summarizeTextSafely((string) $knowledge[0]['answer'], 240);
         }
         if ($docs !== []) {
-            return "Mình đã tìm thấy bài hướng dẫn chính thức \"{$docs[0]['title']}\" đúng với thắc mắc của bạn. Bạn mở thẻ hướng dẫn bên dưới để xem chi tiết nhé.";
+            return "Mây đã tìm thấy bài hướng dẫn chính thức \"{$docs[0]['title']}\" đúng với thắc mắc của bạn. Bạn mở thẻ hướng dẫn bên dưới để xem chi tiết nhé.";
         }
 
-        return 'Bạn có thể khám phá [Kho Mẫu Thiệp](/mau-thiep) hoặc tạo thử thiệp cưới miễn phí ngay tại [Studio Tạo Thiệp](/tao-thiep) nhé.';
+        return 'Bạn có thể khám phá [Kho Mẫu Thiệp](/mau-thiep) hoặc tạo thử thiệp cưới miễn phí ngay tại [Studio Tạo Thiệp](/tao-thiep), có gì cứ nhắn Mây nhé.';
     }
 
     protected function summarizeTextSafely(string $text, int $maxChars = 240): string

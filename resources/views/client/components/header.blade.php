@@ -26,6 +26,7 @@
                 <span class="mayhen_client_header_pro_tag">PRO</span>
             </a>
             <a href="{{ route('curated.create') }}" class="mayhen_client_header_nav_link {{ request()->routeIs('curated.*') ? 'mayhen_client_header_nav_link_active' : '' }}">Tạo Thiệp AI</a>
+            <a href="{{ route('shop.index') }}" class="mayhen_client_header_nav_link {{ request()->routeIs('shop.*') ? 'mayhen_client_header_nav_link_active' : '' }}">Shop Cưới</a>
             <a href="{{ route('community.index') }}" class="mayhen_client_header_nav_link {{ request()->routeIs('community.*', 'reels.*') ? 'mayhen_client_header_nav_link_active' : '' }}">Cộng Đồng</a>
 
             <div class="mayhen_client_header_nav_dropdown" data-mayhen-component="tools-menu">
@@ -181,6 +182,19 @@
                                     <span class="mayhen_client_header_mega_text">
                                         <span class="mayhen_client_header_nav_dropdown_title">Dựng Gia Phả</span>
                                         <span class="mayhen_client_header_nav_dropdown_sub">Cây gia phả dòng họ trực quan miễn phí</span>
+                                    </span>
+                                </a>
+
+                                <a href="{{ route('shop.index') }}" class="mayhen_client_header_mega_card mayhen_client_header_mega_card_featured {{ request()->routeIs('shop.*') ? 'is-active' : '' }}" role="menuitem">
+                                    <span class="mayhen_client_header_mega_icon" aria-hidden="true">
+                                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+                                    </span>
+                                    <span class="mayhen_client_header_mega_text">
+                                        <span class="mayhen_client_header_mega_title_row">
+                                            <span class="mayhen_client_header_nav_dropdown_title">Shop Phụ Kiện Cưới</span>
+                                            <span class="mayhen_client_header_mega_badge">Ưu đãi</span>
+                                        </span>
+                                        <span class="mayhen_client_header_nav_dropdown_sub">Sính lễ, hộp nhẫn, phòng cưới &amp; quà cảm ơn</span>
                                     </span>
                                 </a>
                             </div>
@@ -465,6 +479,18 @@
                     <span class="mayhen_client_drawer_mini_label">Bảng Giá</span>
                 </a>
             </div>
+
+            <a href="{{ route('shop.index') }}" class="mayhen_client_drawer_feature_row {{ request()->routeIs('shop.*') ? 'is-active' : '' }}">
+                <span class="mayhen_client_drawer_icon_box">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+                </span>
+                <div class="mayhen_client_drawer_row_text">
+                    <span class="mayhen_client_drawer_row_title">Shop Phụ Kiện &amp; Sính Lễ Cưới</span>
+                    <span class="mayhen_client_drawer_row_sub">Hộp nhẫn, phòng tân hôn &amp; quà cảm ơn giá tốt</span>
+                </div>
+                <span class="mayhen_client_drawer_tag">Ưu Đãi</span>
+                <svg class="mayhen_client_drawer_card_chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m9 18 6-6-6-6"/></svg>
+            </a>
 
             <div class="mayhen_client_drawer_cards_2">
                 <a href="{{ route('community.index') }}" class="mayhen_client_drawer_icon_card {{ request()->routeIs('community.*') ? 'is-active' : '' }}">

@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\MetaverseDjTrack;
+use App\Services\AuditLogger;
 use App\Services\Metaverse\MetaverseDjMusicService;
+use App\Services\Metaverse\MetaverseMusicArchiveService;
 use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,12 +15,14 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdminMetaverseMusicController extends Controller
 {
     public function __construct(
-        protected MetaverseDjMusicService $djMusic
+        protected MetaverseDjMusicService $djMusic,
+        protected MetaverseMusicArchiveService $musicArchive
     ) {}
 
     /**
@@ -331,6 +335,90 @@ class AdminMetaverseMusicController extends Controller
 
         return redirect()->route('admin.metaverse_music.index')
             ->with('success', "Đã xóa bài \"{$title}\" và dọn sạch tệp khỏi kho Private Storage.");
+    }
+
+    /**
+     * Xuất toàn bộ danh sách nhạc DJ & Sảnh 3D (metadata manifest.json + file nhạc Private Storage) dưới dạng tệp ZIP.
+     */
+    public function exportZip(): BinaryFileResponse|RedirectResponse
+    {
+        try {
+            $archive = $this->musicArchive->createExportZip();
+        } catch (\Throwable $e) {
+            return redirect()->route('admin.metaverse_music.index')
+                ->withErrors(['export_zip' => $e->getMessage()]);
+        }
+
+        AuditLogger::log(
+            'metaverse_music_export_zip',
+            'MetaverseDjTrack',
+            'export_zip',
+            "Xuất gói ZIP nhạc DJ & Sảnh 3D ({$archive['track_count']} bản nhạc, {$archive['file_count']} tệp âm thanh)",
+            $archive
+        );
+
+        return response()
+            ->download($archive['path'], $archive['filename'], ['Content-Type' => 'application/zip'])
+            ->deleteFileAfterSend(true);
+    }
+
+    /**
+     * Nhập hàng loạt nhạc DJ & Sảnh 3D từ tệp ZIP (hỗ trợ gói ZIP xuất từ Mây Hẹn hoặc tệp ZIP chứa trực tiếp nhạc).
+     */
+    public function importZip(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'music_zip' => ['required', 'file', 'mimes:zip', 'max:512000'],
+            'conflict_mode' => ['required', Rule::in(['skip', 'overwrite'])],
+            'category' => ['required', Rule::in([
+                MetaverseDjTrack::CATEGORY_DJ_PARTY,
+                MetaverseDjTrack::CATEGORY_WEDDING_BGM,
+                MetaverseDjTrack::CATEGORY_BOTH,
+            ])],
+            'artist' => ['nullable', 'string', 'max:160'],
+        ], [
+            'music_zip.required' => 'Vui lòng chọn tệp nén .zip chứa nhạc DJ để nhập.',
+            'music_zip.mimes' => 'Tệp nhập phải đúng định dạng .zip.',
+            'music_zip.max' => 'Tệp ZIP không vượt quá 500MB mỗi lượt nhập.',
+        ]);
+
+        /** @var UploadedFile $zipFile */
+        $zipFile = $request->file('music_zip');
+
+        try {
+            $result = $this->musicArchive->importFromZip(
+                $zipFile,
+                (string) $validated['conflict_mode'],
+                (string) $validated['category'],
+                $validated['artist'] ?? null,
+                auth()->id()
+            );
+        } catch (\Throwable $e) {
+            return redirect()->route('admin.metaverse_music.index')
+                ->withErrors(['import_zip' => $e->getMessage()]);
+        }
+
+        AuditLogger::log(
+            'metaverse_music_import_zip',
+            'MetaverseDjTrack',
+            'import_zip',
+            "Nhập gói ZIP nhạc DJ & Sảnh 3D: thêm mới {$result['imported']}, ghi đè {$result['overwritten']}, bỏ qua {$result['skipped_existing']}, không hợp lệ {$result['skipped_invalid']}",
+            $result
+        );
+
+        $parts = ["Đã nhập xong gói ZIP nhạc Sảnh 3D: thêm mới {$result['imported']} bài"];
+        if ($result['overwritten'] > 0) {
+            $parts[] = "ghi đè {$result['overwritten']} bài";
+        }
+        if ($result['skipped_existing'] > 0) {
+            $parts[] = "bỏ qua {$result['skipped_existing']} bài trùng";
+        }
+        if ($result['skipped_invalid'] > 0) {
+            $parts[] = "loại bỏ {$result['skipped_invalid']} tệp không hợp lệ";
+        }
+
+        return redirect()->route('admin.metaverse_music.index')
+            ->with('success', implode(', ', $parts).'.');
     }
 
     /**

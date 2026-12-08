@@ -36,6 +36,9 @@
         </div>
 
         <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <a href="{{ route('wedding.planner.index') }}" class="mayhen_account_btn mayhen_account_btn_outline">
+                <span>✦ Studio Sảnh Cưới 3D &amp; Ghép Đôi Cặp Đôi</span>
+            </a>
             @if($activeTab === 'checklist')
                 @if($tasks->isEmpty())
                     <form action="{{ route('account.planner.seed_defaults', $invitation->id) }}" method="POST" style="margin: 0;">

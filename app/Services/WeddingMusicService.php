@@ -10,6 +10,9 @@ use Illuminate\Support\Str;
 
 class WeddingMusicService
 {
+    /** @var array<int, string> */
+    public const ALLOWED_LIBRARY_EXTENSIONS = ['mp3', 'm4a', 'wav', 'ogg'];
+
     /**
      * Đường dẫn thư mục nhạc ca sĩ
      */
@@ -22,25 +25,55 @@ class WeddingMusicService
 
     protected string $indexCachePath;
 
-    public function __construct()
+    public function __construct(?string $musicRootPath = null, ?string $indexCachePath = null)
     {
-        $this->musicRootPath = storage_path('app/public/client/musics');
-        $this->musicBasePath = storage_path('app/public/client/musics/singer');
-        $this->indexCachePath = storage_path('app/client_musics_index.json');
+        $this->musicRootPath = rtrim($musicRootPath ?? storage_path('app/public/client/musics'), '\\/');
+        $this->musicBasePath = $this->musicRootPath.DIRECTORY_SEPARATOR.'singer';
+        $this->indexCachePath = $indexCachePath ?? storage_path('app/client_musics_index.json');
+    }
+
+    public function getMusicRootPath(): string
+    {
+        return $this->musicRootPath;
+    }
+
+    public function getMusicBasePath(): string
+    {
+        return $this->musicBasePath;
+    }
+
+    public function getIndexCachePath(): string
+    {
+        return $this->indexCachePath;
     }
 
     /**
      * Lấy toàn bộ danh sách bài hát (có cơ chế tự động phát hiện thay đổi file để làm mới cache siêu tốc).
      *
-     * @return array<int, array{id: string, title: string, artist: string, url: string, filename: string, search_str: string}>
+     * @return array<int, array{
+     *     id: string,
+     *     title: string,
+     *     artist: string,
+     *     url: string,
+     *     relative_url: string,
+     *     relative_path: string,
+     *     storage_scope: string,
+     *     filename: string,
+     *     extension: string,
+     *     size_bytes: int,
+     *     updated_at: int,
+     *     search_str: string
+     * }>
      */
     public function getCatalog(bool $forceRefresh = false): array
     {
         if (! $forceRefresh && ! $this->shouldRefreshIndex()) {
             $json = File::get($this->indexCachePath);
             $data = json_decode($json, true);
-            if (is_array($data) && ! empty($data)) {
-                return $data;
+            if (is_array($data)) {
+                if ($data === [] || isset($data[0]['relative_path'])) {
+                    return $data;
+                }
             }
         }
 
@@ -83,7 +116,9 @@ class WeddingMusicService
     }
 
     /**
-     * Quét thư mục musics/ và musics/singer/{Tên ca sĩ}/{Tên bài hát}.mp3 và lập chỉ mục siêu tốc.
+     * Quét thư mục musics/ và musics/singer/{Tên ca sĩ}/{Tên bài hát}.{mp3|m4a|wav|ogg} và lập chỉ mục siêu tốc.
+     *
+     * @return array<int, array<string, mixed>>
      */
     public function buildIndex(): array
     {
@@ -93,11 +128,12 @@ class WeddingMusicService
             File::makeDirectory($this->musicBasePath, 0755, true);
         }
 
-        // 1. Quét các file MP3 nằm trực tiếp trong thư mục musics/ (nếu có)
+        // 1. Quét các file âm thanh nằm trực tiếp trong thư mục musics/ (nếu có)
         if (File::exists($this->musicRootPath)) {
             $rootFiles = File::files($this->musicRootPath);
             foreach ($rootFiles as $file) {
-                if (strtolower($file->getExtension()) !== 'mp3') {
+                $ext = strtolower($file->getExtension());
+                if (! in_array($ext, self::ALLOWED_LIBRARY_EXTENSIONS, true)) {
                     continue;
                 }
 
@@ -116,6 +152,7 @@ class WeddingMusicService
 
                 $id = md5('root/'.$filename);
                 $encodedFile = rawurlencode($filename);
+                $relativeUrl = "/storage/client/musics/{$encodedFile}";
                 $url = asset("storage/client/musics/{$encodedFile}");
                 $searchStr = Str::lower($this->removeAccents($title.' '.$artistName));
 
@@ -124,13 +161,19 @@ class WeddingMusicService
                     'title' => $title,
                     'artist' => $artistName,
                     'filename' => $filename,
+                    'extension' => $ext,
+                    'storage_scope' => 'root',
+                    'relative_path' => $filename,
+                    'relative_url' => $relativeUrl,
                     'url' => $url,
+                    'size_bytes' => (int) $file->getSize(),
+                    'updated_at' => (int) $file->getMTime(),
                     'search_str' => $searchStr,
                 ];
             }
         }
 
-        // 2. Quét các file MP3 trong thư mục con singer/{Tên ca sĩ}/
+        // 2. Quét các file âm thanh trong thư mục con singer/{Tên ca sĩ}/
         $singerDirs = File::directories($this->musicBasePath);
 
         foreach ($singerDirs as $singerDir) {
@@ -138,7 +181,8 @@ class WeddingMusicService
             $files = File::files($singerDir);
 
             foreach ($files as $file) {
-                if (strtolower($file->getExtension()) !== 'mp3') {
+                $ext = strtolower($file->getExtension());
+                if (! in_array($ext, self::ALLOWED_LIBRARY_EXTENSIONS, true)) {
                     continue;
                 }
 
@@ -147,6 +191,7 @@ class WeddingMusicService
                 $id = md5($artistName.'/'.$filename);
                 $encodedArtist = rawurlencode($artistName);
                 $encodedFile = rawurlencode($filename);
+                $relativeUrl = "/storage/client/musics/singer/{$encodedArtist}/{$encodedFile}";
                 $url = asset("storage/client/musics/singer/{$encodedArtist}/{$encodedFile}");
 
                 $searchStr = Str::lower($this->removeAccents($title.' '.$artistName));
@@ -156,7 +201,13 @@ class WeddingMusicService
                     'title' => $title,
                     'artist' => $artistName,
                     'filename' => $filename,
+                    'extension' => $ext,
+                    'storage_scope' => 'singer',
+                    'relative_path' => "singer/{$artistName}/{$filename}",
+                    'relative_url' => $relativeUrl,
                     'url' => $url,
+                    'size_bytes' => (int) $file->getSize(),
+                    'updated_at' => (int) $file->getMTime(),
                     'search_str' => $searchStr,
                 ];
             }
@@ -168,6 +219,12 @@ class WeddingMusicService
 
             return $artistCmp !== 0 ? $artistCmp : strcasecmp($a['title'], $b['title']);
         });
+
+        // Đảm bảo thư mục chứa file index tồn tại trước khi ghi
+        $cacheDir = dirname($this->indexCachePath);
+        if (! File::exists($cacheDir)) {
+            File::makeDirectory($cacheDir, 0755, true);
+        }
 
         // Lưu vào cache json với định dạng Unicode chuẩn
         File::put($this->indexCachePath, json_encode($catalog, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));

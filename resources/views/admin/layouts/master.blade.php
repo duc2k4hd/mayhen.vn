@@ -287,6 +287,17 @@
                     {!! $renderMenuBadge('templates') !!}
                 </a>
 
+                <a href="{{ route('admin.template_music.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.template_music.*') ? 'mayhen_admin_nav_link_active' : '' }}">
+                    <span class="mayhen_admin_nav_icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 18V5l12-2v13"></path>
+                            <circle cx="6" cy="18" r="3"></circle>
+                            <circle cx="18" cy="16" r="3"></circle>
+                        </svg>
+                    </span>
+                    <span>Nhạc Mẫu Thiệp</span>
+                </a>
+
                 <a href="{{ route('admin.media.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.media.*') ? 'mayhen_admin_nav_link_active' : '' }}">
                     <span class="mayhen_admin_nav_icon">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -451,6 +462,29 @@
 
                 <!-- Section 3: Kinh Doanh & Đơn Hàng -->
                 <div class="mayhen_admin_menu_section">Kinh Doanh & Doanh Thu</div>
+                <a href="{{ route('admin.shop.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.shop.*') && !request()->routeIs('admin.shop.categories.*') ? 'mayhen_admin_nav_link_active' : '' }}">
+                    <span class="mayhen_admin_nav_icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+                            <line x1="3" y1="6" x2="21" y2="6"></line>
+                            <path d="M16 10a4 4 0 0 1-8 0"></path>
+                        </svg>
+                    </span>
+                    <span>Shop Cưới Affiliate</span>
+                    {!! $renderMenuBadge('shop_products') !!}
+                </a>
+                <a href="{{ route('admin.shop.categories.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.shop.categories.*') ? 'mayhen_admin_nav_link_active' : '' }}">
+                    <span class="mayhen_admin_nav_icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="3" width="7" height="7"></rect>
+                            <rect x="14" y="3" width="7" height="7"></rect>
+                            <rect x="14" y="14" width="7" height="7"></rect>
+                            <rect x="3" y="14" width="7" height="7"></rect>
+                        </svg>
+                    </span>
+                    <span>Danh Mục Shop Cưới</span>
+                    {!! $renderMenuBadge('shop_categories') !!}
+                </a>
                 <a href="{{ route('admin.orders.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.orders.*') && !request()->routeIs('admin.intelligence.reconciliation') ? 'mayhen_admin_nav_link_active' : '' }}">
                     <span class="mayhen_admin_nav_icon">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1147,6 +1181,14 @@
                     <span>🎨 Kho Mẫu Thiệp Cưới</span>
                     <span class="mayhen_admin_cmd_item_meta">/admin/templates</span>
                 </a>
+                <a href="{{ route('admin.template_music.index') }}" class="mayhen_admin_cmd_item" data-search="nhạc mẫu thiệp cưới mp3 âm thanh xuất nhập zip export import template music">
+                    <span>🎵 Quản Lý Nhạc Mẫu Thiệp &amp; Xuất/Nhập ZIP</span>
+                    <span class="mayhen_admin_cmd_item_meta">/admin/template-music</span>
+                </a>
+                <a href="{{ route('admin.metaverse_music.index') }}" class="mayhen_admin_cmd_item" data-search="nhạc dj sảnh cưới 3d metaverse music xuất nhập zip">
+                    <span>🎧 Nhạc DJ &amp; Sảnh Cưới 3D (Xuất/Nhập ZIP)</span>
+                    <span class="mayhen_admin_cmd_item_meta">/admin/metaverse-music</span>
+                </a>
                 <a href="{{ route('admin.media.index') }}" class="mayhen_admin_cmd_item" data-search="thư viện phương tiện media ảnh nhạc mp3 dọn dẹp file mồ côi storage">
                     <span>🖼️ Thư Viện Media & Dọn Dẹp File Mồ Côi</span>
                     <span class="mayhen_admin_cmd_item_meta">/admin/media</span>
@@ -1162,6 +1204,18 @@
                 <a href="{{ route('admin.orders.index') }}" class="mayhen_admin_cmd_item" data-search="đơn hàng doanh thu thanh toán sepay vietqr orders">
                     <span>💰 Đơn Hàng & Doanh Thu</span>
                     <span class="mayhen_admin_cmd_item_meta">/admin/orders</span>
+                </a>
+                <a href="{{ route('admin.shop.index') }}" class="mayhen_admin_cmd_item" data-search="shop cửa hàng bán hàng phụ kiện cưới shopee affiliate sản phẩm hoa hồng">
+                    <span>🛍️ Quản Trị Shop Phụ Kiện Cưới Affiliate</span>
+                    <span class="mayhen_admin_cmd_item_meta">/admin/shop</span>
+                </a>
+                <a href="{{ route('admin.shop.products.create') }}" class="mayhen_admin_cmd_item" data-search="thêm sản phẩm shop mới đăng bán phụ kiện cưới shopee affiliate">
+                    <span>➕ Thêm Sản Phẩm Shop Affiliate Mới</span>
+                    <span class="mayhen_admin_cmd_item_meta">/admin/shop/products/create</span>
+                </a>
+                <a href="{{ route('admin.shop.categories.index') }}" class="mayhen_admin_cmd_item" data-search="danh mục shop cửa hàng phụ kiện cưới sính lễ">
+                    <span>🗂️ Quản Lý Danh Mục Shop Cưới</span>
+                    <span class="mayhen_admin_cmd_item_meta">/admin/shop/categories</span>
                 </a>
                 <a href="{{ route('admin.renewals.index') }}" class="mayhen_admin_cmd_item" data-search="gia hạn hết hạn thiệp cưới renewals grace period expiration lưu trữ ân hạn">
                     <span>⏳ Gia Hạn & Hết Hạn Thiệp Cưới (Grace Period)</span>

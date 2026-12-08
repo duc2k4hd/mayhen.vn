@@ -97,7 +97,7 @@
         display: flex;
         align-items: center;
         height: 100%;
-        gap: clamp(16px, 1.9vw, 24px);
+        gap: clamp(12px, 1.45vw, 21px);
         flex-wrap: nowrap;
     }
 }

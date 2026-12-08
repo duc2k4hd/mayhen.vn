@@ -272,6 +272,11 @@
                         <input type="checkbox" name="include_culture" value="1" {{ ($sitemapSettings['culture'] ?? true) ? 'checked' : '' }}>
                         <span><strong>64 Quẻ Kinh Dịch &amp; 120 Cao Ly</strong> (sitemap-culture.xml)</span>
                     </label>
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                        <input type="hidden" name="include_shop" value="0">
+                        <input type="checkbox" name="include_shop" value="1" {{ ($sitemapSettings['shop'] ?? true) ? 'checked' : '' }}>
+                        <span><strong>Shop Phụ Kiện &amp; Sính Lễ Cưới</strong> (sitemap-shop.xml)</span>
+                    </label>
                 </div>
                 <button type="submit" style="padding: 9px 16px; border-radius: 8px; background: #1F1D1A; color: #F4E2B8; border: 1px solid #CFA860; font-size: 0.8125rem; font-weight: 600; cursor: pointer;">
                     ✦ Lưu Cài Đặt &amp; Xuất File .XML Ra /public

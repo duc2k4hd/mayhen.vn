@@ -1263,3 +1263,1281 @@
         margin: 14px 0 6px;
     }
 }
+
+/* ==========================================================================
+   MAYHEN 3D WEDDING PLANNER STUDIO, CO-PLANNING & TUTORIAL V2 (QUIET LUXURY)
+   ========================================================================== */
+
+.mayhen_wedding_ws_header {
+    background: linear-gradient(145deg, #FFFDF9 0%, #F7EFE2 100%);
+    border: 1px solid var(--mayhen-wedding-border);
+    border-radius: 20px;
+    padding: 24px 26px;
+    margin-bottom: 18px;
+    box-shadow: 0 14px 36px rgba(31, 27, 24, 0.05);
+}
+
+.mayhen_wedding_ws_header_top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 18px;
+    flex-wrap: wrap;
+}
+
+.mayhen_wedding_ws_identity {
+    flex: 1 1 520px;
+    min-width: 0;
+}
+
+.mayhen_wedding_ws_badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.mayhen_wedding_ws_tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    background: #EFE7D8;
+    color: #544A40;
+}
+
+.mayhen_wedding_ws_tag--paired {
+    background: #FDF0F2;
+    border: 1px solid rgba(133, 24, 42, 0.25);
+    color: var(--mayhen-wedding-crimson);
+}
+
+.mayhen_wedding_ws_tag--solo {
+    background: #F4EFE7;
+    color: #6E655D;
+}
+
+.mayhen_wedding_ws_live_actor {
+    font-size: 12px;
+    color: #6B625A;
+}
+
+.mayhen_wedding_ws_date_strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    font-size: 13.5px;
+    color: #4A433C;
+    margin-top: 6px;
+}
+
+.mayhen_wedding_ws_lunar_pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #EDF6F1;
+    border: 1px solid rgba(30, 77, 59, 0.2);
+    color: #1E4D3B;
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.mayhen_wedding_ws_countdown_pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 11px;
+    border-radius: 999px;
+    background: var(--mayhen-wedding-crimson);
+    color: #FAF5EB;
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.mayhen_wedding_ws_actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.mayhen_wedding_ws_sync_bar {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px dashed #DFD3BF;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.mayhen_wedding_ws_sync_info {
+    font-size: 13px;
+    color: #544C44;
+    flex: 1 1 320px;
+}
+
+.mayhen_wedding_ws_sync_info strong {
+    color: var(--mayhen-wedding-ink);
+    display: block;
+    margin-bottom: 2px;
+}
+
+.mayhen_wedding_ws_sync_controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.mayhen_wedding_ws_live_banner {
+    margin-top: 12px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: #EDF6F1;
+    border: 1px solid rgba(30, 77, 59, 0.28);
+    color: #1E4D3B;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.mayhen_wedding_ws_live_banner[hidden] {
+    display: none;
+}
+
+/* KPI Grid 5 columns */
+.mayhen_wedding_ws_kpi_grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.mayhen_wedding_progress_track {
+    height: 6px;
+    border-radius: 999px;
+    background: #EAE1D2;
+    overflow: hidden;
+    margin-top: 8px;
+}
+
+.mayhen_wedding_progress_fill {
+    display: block;
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #1E4D3B 0%, #3E8E6E 100%);
+    transition: width 0.35s ease;
+}
+
+.mayhen_wedding_kpi_sub {
+    font-size: 12px;
+    color: #665D54;
+    margin-top: 6px;
+    line-height: 1.35;
+}
+
+.mayhen_wedding_kpi_sub--danger {
+    color: #B42318;
+    font-weight: 600;
+}
+
+/* Sticky Scrollable Pill Tabs */
+.mayhen_wedding_planner_tabs {
+    position: sticky;
+    top: 68px;
+    z-index: 30;
+    background: rgba(250, 245, 235, 0.94);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    padding: 8px;
+    border-radius: 16px;
+    border: 1px solid var(--mayhen-wedding-border);
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-bottom: 18px;
+}
+
+.mayhen_wedding_planner_tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.mayhen_wedding_planner_tab_btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+.mayhen_wedding_section_head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+
+.mayhen_wedding_section_head .mayhen_wedding_planner_card_title,
+.mayhen_wedding_section_head .mayhen_wedding_planner_card_sub {
+    margin-bottom: 4px;
+}
+
+.mayhen_wedding_btn_row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.mayhen_wedding_btn_row--center {
+    justify-content: center;
+}
+
+.mayhen_wedding_w_full {
+    width: 100%;
+    justify-content: center;
+}
+
+/* 3D Hall Workspace & Controls */
+.mayhen_wedding_hall3d_bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: #F6EFE2;
+    border: 1px solid #E5DAC8;
+    margin-bottom: 12px;
+}
+
+.mayhen_wedding_hall3d_presets {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.mayhen_wedding_hall3d_bar .mayhen_wedding_3d_preset_btn {
+    background: #FFFDF9;
+    border: 1px solid #D8C9B2;
+    color: #2E2722;
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(31, 27, 24, 0.04);
+}
+
+.mayhen_wedding_hall3d_bar .mayhen_wedding_3d_preset_btn:hover {
+    background: #EFE4D2;
+    border-color: #B8955E;
+    color: #1A1613;
+}
+
+.mayhen_wedding_hall3d_bar .mayhen_wedding_3d_preset_btn.is-active {
+    background: var(--mayhen-wedding-crimson, #85182A);
+    border-color: var(--mayhen-wedding-crimson, #85182A);
+    color: #FFFDF9;
+    box-shadow: 0 4px 10px rgba(133, 24, 42, 0.22);
+}
+
+.mayhen_wedding_hall3d_sep {
+    width: 1px;
+    height: 20px;
+    background: #D8C9B2;
+    margin: 0 4px;
+    display: inline-block;
+}
+
+.mayhen_wedding_hall3d_filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.mayhen_wedding_legend_strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    font-size: 12px;
+    color: #5C534A;
+    margin-bottom: 12px;
+}
+
+.mayhen_wedding_legend_item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+}
+
+.mayhen_wedding_legend_dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+.mayhen_wedding_legend_dot--vip { background: #C5A880; }
+.mayhen_wedding_legend_dot--groom_family { background: #4A6FA5; }
+.mayhen_wedding_legend_dot--bride_family { background: #C97A7E; }
+.mayhen_wedding_legend_dot--friends { background: #4E8A6E; }
+.mayhen_wedding_legend_dot--colleagues { background: #C08A4B; }
+.mayhen_wedding_legend_dot--reserve { background: #9A938B; }
+
+.mayhen_wedding_legend_hint {
+    margin-left: auto;
+    font-style: italic;
+    color: #776D63;
+}
+
+.mayhen_wedding_hall3d_workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 345px;
+    gap: 16px;
+    align-items: start;
+}
+
+.mayhen_wedding_hall3d_canvas_box {
+    background: #1B1613;
+    border: 1.5px solid rgba(207, 168, 96, 0.55);
+    border-radius: 18px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 20px 44px rgba(24, 18, 15, 0.18);
+}
+
+.mayhen_wedding_hall3d_canvas {
+    display: block;
+    width: 100%;
+    touch-action: none;
+    cursor: grab;
+}
+
+.mayhen_wedding_hall3d_sidebar {
+    background: #FAF5EB;
+    border: 1px solid #E5DAC8;
+    border-radius: 16px;
+    padding: 14px;
+}
+
+.mayhen_wedding_sidebar_heading {
+    margin: 0 0 10px;
+    font-size: 16px;
+    color: var(--mayhen-wedding-ink);
+}
+
+.mayhen_wedding_sidebar_tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    background: #EDE3D2;
+    padding: 4px;
+    border-radius: 11px;
+    margin-bottom: 12px;
+}
+
+.mayhen_wedding_sidebar_tab {
+    border: none;
+    background: transparent;
+    padding: 7px 6px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #5C534A;
+    cursor: pointer;
+}
+
+.mayhen_wedding_sidebar_tab.is-active {
+    background: #FFFDF9;
+    color: var(--mayhen-wedding-crimson);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+}
+
+.mayhen_wedding_sidebar_panel {
+    display: none;
+}
+
+.mayhen_wedding_sidebar_panel.is-active {
+    display: block;
+}
+
+.mayhen_wedding_seating_mini_wrap {
+    background: #FFFDF9;
+    border: 1px solid #E2D5C1;
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 10px;
+}
+
+.mayhen_wedding_issues_stack {
+    margin-top: 14px;
+}
+
+.mayhen_wedding_pool_form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+    border-bottom: 1px dashed #DFD3BF;
+}
+
+.mayhen_wedding_pool_form_foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.mayhen_wedding_inline_num {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.mayhen_wedding_inline_num input {
+    width: 64px;
+}
+
+.mayhen_wedding_pool_list {
+    max-height: 310px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.mayhen_wedding_pool_item {
+    background: #FFFDF9;
+    border: 1px solid #E6DBC9;
+    border-radius: 10px;
+    padding: 8px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+}
+
+.mayhen_wedding_pool_item_actions {
+    display: inline-flex;
+    gap: 5px;
+    align-items: center;
+}
+
+/* Forms & Filters */
+.mayhen_wedding_filter_bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.mayhen_wedding_filter_bar > input[type="search"] {
+    flex: 1 1 240px;
+}
+
+.mayhen_wedding_planner_input--compact,
+.mayhen_wedding_planner_select--compact {
+    padding: 7px 10px;
+    font-size: 13px;
+}
+
+.mayhen_wedding_planner_input--num {
+    max-width: 135px;
+    padding: 6px 9px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.mayhen_wedding_inline_form_5 {
+    display: grid;
+    grid-template-columns: 1.6fr 1.2fr 1fr 0.9fr auto;
+    gap: 10px;
+    align-items: end;
+    background: #FAF5EB;
+    border: 1px solid #E5DAC8;
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 16px;
+}
+
+.mayhen_wedding_inline_form_6 {
+    display: grid;
+    grid-template-columns: 1.05fr 1.35fr 0.95fr 0.95fr 1.15fr auto;
+    gap: 10px;
+    align-items: end;
+    background: #FAF5EB;
+    border: 1px solid #E5DAC8;
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 16px;
+}
+
+.mayhen_wedding_inline_form_5 .mayhen_wedding_planner_field,
+.mayhen_wedding_inline_form_6 .mayhen_wedding_planner_field {
+    margin: 0;
+}
+
+.mayhen_wedding_split_inputs {
+    display: grid;
+    grid-template-columns: 0.7fr 1.3fr;
+    gap: 6px;
+}
+
+/* Task Cards List */
+.mayhen_wedding_task_list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.mayhen_wedding_task_row {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: center;
+    padding: 13px 15px;
+    border-radius: 14px;
+    background: #FFFDF9;
+    border: 1px solid #E6DCCB;
+    transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.mayhen_wedding_task_row.is-overdue {
+    border-color: rgba(180, 35, 24, 0.48);
+    background: #FFF8F7;
+}
+
+.mayhen_wedding_task_row.is-done {
+    opacity: 0.68;
+    background: #F6F4EF;
+}
+
+.mayhen_wedding_task_row.is-done .mayhen_wedding_task_title {
+    text-decoration: line-through;
+    color: #6F665D;
+}
+
+.mayhen_wedding_task_checkbox {
+    width: 20px;
+    height: 20px;
+    accent-color: #1E4D3B;
+    cursor: pointer;
+}
+
+.mayhen_wedding_task_meta_top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 4px;
+}
+
+.mayhen_wedding_task_phase_tag {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #63584D;
+    background: #EFE7D8;
+    padding: 2px 8px;
+    border-radius: 6px;
+}
+
+.mayhen_wedding_task_overdue_badge {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #FFFFFF;
+    background: #C92A2A;
+    padding: 2px 8px;
+    border-radius: 6px;
+}
+
+.mayhen_wedding_task_due_badge {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #1E4D3B;
+    background: #EAF4EE;
+    padding: 2px 8px;
+    border-radius: 6px;
+}
+
+.mayhen_wedding_task_prio_badge {
+    font-size: 11px;
+    font-weight: 700;
+    color: #85182A;
+    background: #FCE8EB;
+    padding: 2px 8px;
+    border-radius: 6px;
+}
+
+.mayhen_wedding_task_title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--mayhen-wedding-ink);
+    line-height: 1.4;
+}
+
+.mayhen_wedding_task_note {
+    margin: 4px 0 0;
+    font-size: 12.5px;
+    color: #645B52;
+    line-height: 1.45;
+}
+
+.mayhen_wedding_task_controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.mayhen_wedding_task_assignee {
+    font-size: 12px;
+    font-weight: 600;
+    color: #5C534A;
+    background: #F4ECE0;
+    padding: 4px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+.mayhen_wedding_icon_del_btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    border: 1px solid #E2D5C2;
+    background: #FFFDF9;
+    color: #85182A;
+    font-size: 17px;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mayhen_wedding_icon_del_btn:hover {
+    background: #FCE8EB;
+    border-color: #85182A;
+}
+
+/* Family Side Cards & Ledger */
+.mayhen_wedding_side_card {
+    background: #FAF5EB;
+    border: 1px solid #E5DAC8;
+    border-radius: 14px;
+    padding: 13px 16px;
+    margin-bottom: 14px;
+}
+
+.mayhen_wedding_side_card span {
+    display: block;
+    font-size: 12px;
+    color: #635A51;
+    margin-bottom: 4px;
+}
+
+.mayhen_wedding_side_card strong {
+    font-size: 18px;
+    color: var(--mayhen-wedding-ink);
+}
+
+.mayhen_wedding_side_card--groom {
+    border-left: 4px solid #4A6FA5;
+}
+
+.mayhen_wedding_side_card--bride {
+    border-left: 4px solid #C97A7E;
+}
+
+.mayhen_wedding_side_card--surplus {
+    background: #EFF8F3;
+    border-color: rgba(30, 77, 59, 0.3);
+}
+
+.mayhen_wedding_side_card--surplus strong {
+    color: #1E4D3B;
+}
+
+.mayhen_wedding_side_card--deficit {
+    background: #FDF3F4;
+    border-color: rgba(133, 24, 42, 0.3);
+}
+
+.mayhen_wedding_side_card--deficit strong {
+    color: #85182A;
+}
+
+.mayhen_wedding_table_sub {
+    font-size: 12px;
+    color: #675E55;
+    margin-top: 2px;
+}
+
+.mayhen_wedding_text_crimson {
+    color: #85182A;
+    font-weight: 700;
+}
+
+.mayhen_wedding_text_jade {
+    color: #1E4D3B;
+}
+
+.mayhen_wedding_empty_cell {
+    text-align: center;
+    color: #6A6158;
+    padding: 22px 12px;
+}
+
+/* 3-Session Timeline & 7 Crew Roles */
+.mayhen_wedding_sessions_stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.mayhen_wedding_session_block {
+    background: #FCF9F3;
+    border: 1px solid #E8DEC9;
+    border-radius: 15px;
+    padding: 15px 16px;
+}
+
+.mayhen_wedding_session_title {
+    margin: 0 0 12px;
+    font-size: 16px;
+    color: var(--mayhen-wedding-crimson);
+    border-bottom: 1px solid #EAE0CE;
+    padding-bottom: 8px;
+}
+
+.mayhen_wedding_timeline_note {
+    font-size: 12px;
+    color: #5E554C;
+    margin-top: 4px;
+    font-style: italic;
+}
+
+.mayhen_wedding_crew_section {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid #E5DAC8;
+}
+
+.mayhen_wedding_crew_grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.mayhen_wedding_crew_card {
+    background: #FAF5EB;
+    border: 1px solid #E4D8C5;
+    border-radius: 14px;
+    padding: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.mayhen_wedding_crew_role_input {
+    border: none;
+    background: transparent;
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--mayhen-wedding-crimson);
+    padding: 0;
+}
+
+.mayhen_wedding_crew_public_role {
+    font-size: 14.5px;
+    color: var(--mayhen-wedding-crimson);
+}
+
+.mayhen_wedding_crew_public_person {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.mayhen_wedding_call_pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 11px;
+    border-radius: 999px;
+    background: #1E4D3B;
+    color: #FFFFFF;
+    text-decoration: none;
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+/* Modals & Toast */
+.mayhen_wedding_modal {
+    position: fixed;
+    inset: 0;
+    z-index: 1300;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+.mayhen_wedding_modal[hidden] {
+    display: none;
+}
+
+.mayhen_wedding_modal_backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(24, 19, 16, 0.56);
+    backdrop-filter: blur(4px);
+}
+
+.mayhen_wedding_modal_dialog {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 610px;
+    max-height: calc(100vh - 36px);
+    overflow-y: auto;
+    background: #FFFDF9;
+    border: 1px solid var(--mayhen-wedding-gold);
+    border-radius: 20px;
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.35);
+}
+
+.mayhen_wedding_modal_header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 18px 22px;
+    border-bottom: 1px solid #EAE0CE;
+}
+
+.mayhen_wedding_modal_header h2 {
+    margin: 0;
+    font-size: 19px;
+}
+
+.mayhen_wedding_modal_close {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    border: 1px solid #E2D5C2;
+    background: #FAF5EB;
+    font-size: 20px;
+    cursor: pointer;
+}
+
+.mayhen_wedding_modal_body {
+    padding: 20px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.mayhen_wedding_share_box {
+    background: #FAF5EB;
+    border: 1px solid #E4D8C4;
+    border-radius: 14px;
+    padding: 15px;
+}
+
+.mayhen_wedding_share_badge {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    color: #1E4D3B;
+    background: #E7F3EC;
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+}
+
+.mayhen_wedding_share_badge--crimson {
+    color: #85182A;
+    background: #FCE8EB;
+}
+
+.mayhen_wedding_share_head_flex {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.mayhen_wedding_paired_box {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    background: #FFFDF9;
+    border: 1px solid #E2D5C1;
+    border-radius: 11px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+}
+
+.mayhen_wedding_copy_row {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.mayhen_wedding_copy_row input {
+    flex: 1 1 auto;
+    font-size: 12.5px;
+}
+
+.mayhen_wedding_text_link_btn {
+    margin-top: 8px;
+    border: none;
+    background: transparent;
+    color: #85182A;
+    font-size: 12.5px;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+    padding: 0;
+}
+
+.mayhen_wedding_toast {
+    position: fixed;
+    bottom: 84px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1400;
+    background: #1E1916;
+    color: #FAF5EB;
+    border: 1px solid var(--mayhen-wedding-gold);
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 13.5px;
+    font-weight: 600;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
+}
+
+.mayhen_wedding_toast[hidden] {
+    display: none;
+}
+
+/* Tutorial, Invite & Public Share Cards */
+.mayhen_wedding_tutorial_steps {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 22px;
+}
+
+.mayhen_wedding_tutorial_card {
+    background: #FFFDF9;
+    border: 1px solid var(--mayhen-wedding-border);
+    border-radius: 18px;
+    padding: 22px;
+    box-shadow: 0 10px 26px rgba(31, 27, 24, 0.04);
+}
+
+.mayhen_wedding_tutorial_num {
+    display: inline-block;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--mayhen-wedding-crimson);
+    background: #FCE8EB;
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+}
+
+.mayhen_wedding_tutorial_card h2 {
+    margin: 0 0 8px;
+    font-size: 20px;
+    line-height: 1.32;
+}
+
+.mayhen_wedding_tutorial_card p {
+    margin: 0 0 10px;
+    font-size: 14px;
+    color: #4E463F;
+    line-height: 1.6;
+}
+
+.mayhen_wedding_clean_list {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 13.5px;
+    line-height: 1.68;
+    color: #554D45;
+}
+
+.mayhen_wedding_clean_list li + li {
+    margin-top: 6px;
+}
+
+.mayhen_wedding_clean_list a {
+    color: var(--mayhen-wedding-crimson);
+    font-weight: 600;
+}
+
+.mayhen_wedding_cta_box,
+.mayhen_wedding_existing_box {
+    margin-top: 16px;
+    padding: 13px 14px;
+    background: #F6EFE2;
+    border-radius: 13px;
+}
+
+.mayhen_wedding_existing_box strong {
+    display: block;
+    font-size: 13.5px;
+    margin-bottom: 8px;
+}
+
+.mayhen_wedding_narrow_container {
+    max-width: 680px;
+}
+
+.mayhen_wedding_invite_card {
+    text-align: center;
+    padding: 34px 28px;
+}
+
+.mayhen_wedding_invite_summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    background: #FAF5EB;
+    border: 1px solid #E5DAC8;
+    border-radius: 14px;
+    padding: 14px;
+    margin: 18px 0;
+}
+
+.mayhen_wedding_invite_summary span {
+    display: block;
+    font-size: 12px;
+    color: #695F56;
+}
+
+.mayhen_wedding_invite_summary strong {
+    font-size: 14.5px;
+}
+
+.mayhen_wedding_invite_form {
+    text-align: left;
+    max-width: 440px;
+    margin: 0 auto;
+}
+
+.mayhen_wedding_invite_auth_box {
+    background: #FAF5EB;
+    border-radius: 14px;
+    padding: 18px;
+}
+
+.mayhen_wedding_finder_result {
+    margin-bottom: 12px;
+    padding: 11px 14px;
+    border-radius: 12px;
+    background: #EDF6F1;
+    border: 1px solid rgba(30, 77, 59, 0.28);
+    color: #1E4D3B;
+    font-size: 13.5px;
+    font-weight: 600;
+}
+
+.mayhen_wedding_finder_result[hidden] {
+    display: none;
+}
+
+.mayhen_wedding_public_tables_list {
+    max-height: 410px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.mayhen_wedding_public_table_card {
+    background: #FFFDF9;
+    border: 1px solid #E5DAC8;
+    border-radius: 11px;
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+.mayhen_wedding_public_table_card.is-highlighted {
+    border-color: #1E4D3B;
+    background: #EDF6F1;
+}
+
+.mayhen_wedding_public_table_head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    margin-bottom: 4px;
+}
+
+.mayhen_wedding_public_table_head span {
+    font-size: 11.5px;
+    color: #6C6258;
+}
+
+.mayhen_wedding_public_table_guests {
+    font-size: 12px;
+    color: #544B42;
+    line-height: 1.45;
+}
+
+.mayhen_wedding_helper_note {
+    font-size: 12.5px;
+    color: #625950;
+    line-height: 1.5;
+    margin: 0 0 8px;
+}
+
+.mayhen_wedding_project_title {
+    margin: 6px 0 8px;
+    font-size: 20px;
+}
+
+.mayhen_wedding_project_meta {
+    font-size: 13.5px;
+    color: #5B5249;
+    line-height: 1.65;
+    margin-bottom: 14px;
+}
+
+.mayhen_wedding_empty_card {
+    text-align: center;
+    padding: 40px 24px;
+}
+
+.mayhen_wedding_script_pre {
+    white-space: pre-wrap;
+    font-family: inherit;
+    background: #FFFDF9;
+    border: 1px solid #E5DAC8;
+    border-radius: 12px;
+    padding: 14px;
+    font-size: 13.5px;
+    line-height: 1.68;
+    margin: 0;
+}
+
+.mayhen_wedding_overlay_title {
+    margin: 0 0 8px;
+    font-size: 20px;
+}
+
+.mayhen_wedding_overlay_desc {
+    margin: 0;
+    font-size: 13.5px;
+    color: #5F5750;
+}
+
+/* Responsive Tablet & Mobile for V2 Studio */
+@media (max-width: 1080px) {
+    .mayhen_wedding_ws_kpi_grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .mayhen_wedding_hall3d_workspace {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .mayhen_wedding_inline_form_5,
+    .mayhen_wedding_inline_form_6 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 720px) {
+    .mayhen_wedding_ws_header {
+        padding: 16px 14px;
+    }
+
+    .mayhen_wedding_ws_kpi_grid,
+    .mayhen_wedding_tutorial_steps,
+    .mayhen_wedding_crew_grid,
+    .mayhen_wedding_invite_summary,
+    .mayhen_wedding_inline_form_5,
+    .mayhen_wedding_inline_form_6 {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .mayhen_wedding_task_row {
+        grid-template-columns: 26px minmax(0, 1fr);
+        padding: 12px;
+    }
+
+    .mayhen_wedding_task_controls {
+        grid-column: 1 / -1;
+        justify-content: space-between;
+        padding-top: 6px;
+        border-top: 1px dashed #EBE1D1;
+    }
+
+    .mayhen_wedding_copy_row {
+        flex-direction: column;
+    }
+
+    .mayhen_wedding_ws_actions {
+        width: 100%;
+    }
+
+    .mayhen_wedding_ws_actions .mayhen_wedding_planner_btn {
+        flex: 1 1 auto;
+        justify-content: center;
+    }
+
+    .mayhen_wedding_legend_hint {
+        margin-left: 0;
+        width: 100%;
+    }
+}
+
+/* A4 Print Layout for Restaurant, MC & Family Run-Sheet */
+@media print {
+    .mayhen_client_header,
+    .mayhen_client_footer,
+    .mayhen_client_bottom_nav_wrapper,
+    .mayhen_wedding_no_print,
+    .mayhen_wedding_planner_tabs {
+        display: none !important;
+    }
+
+    .mayhen_wedding_planner_page {
+        padding: 0;
+        background: #FFFFFF;
+    }
+
+    .mayhen_wedding_planner_card,
+    .mayhen_wedding_ws_header {
+        box-shadow: none;
+        border: 1px solid #CCCCCC;
+        break-inside: avoid;
+    }
+}

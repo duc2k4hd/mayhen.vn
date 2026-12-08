@@ -340,9 +340,34 @@
     color: #991b1b;
 }
 
+.mayhen_admin_mvmusic_zip_head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+.mayhen_admin_mvmusic_zip_desc {
+    margin-bottom: 0;
+}
+
+.mayhen_admin_mvmusic_zip_form {
+    display: grid;
+    grid-template-columns: minmax(220px, 1.4fr) repeat(3, minmax(140px, 1fr)) auto;
+    gap: 12px;
+    align-items: end;
+}
+
+.mayhen_admin_mvmusic_zip_submit {
+    display: flex;
+}
+
 @media (max-width: 960px) {
     .mayhen_admin_mvmusic_forms,
-    .mayhen_admin_mvmusic_row {
+    .mayhen_admin_mvmusic_row,
+    .mayhen_admin_mvmusic_zip_form {
         grid-template-columns: 1fr;
     }
 }

@@ -6,6 +6,8 @@ use App\Models\BlogPost;
 use App\Models\CmsPage;
 use App\Models\NewsPost;
 use App\Models\PlatformSetting;
+use App\Models\ShopCategory;
+use App\Models\ShopProduct;
 use App\Services\Iching\IchingHexagramEngine;
 use App\Services\Marriage\CaoLyRegistry;
 use App\Services\Tarot\TarotDeckRegistry;
@@ -25,6 +27,8 @@ class SitemapGeneratorService
 
     public const SETTING_INCLUDE_CULTURE = 'seo_sitemap_include_culture';
 
+    public const SETTING_INCLUDE_SHOP = 'seo_sitemap_include_shop';
+
     public function __construct(
         protected DocumentationService $docsService
     ) {}
@@ -32,7 +36,7 @@ class SitemapGeneratorService
     /**
      * Đọc cấu hình bật/tắt từng nhóm Sitemap từ Cài đặt Admin (mặc định bật tất cả).
      *
-     * @return array{pages: bool, blog: bool, news: bool, docs: bool, tarot: bool, culture: bool}
+     * @return array{pages: bool, blog: bool, news: bool, docs: bool, tarot: bool, culture: bool, shop: bool}
      */
     public static function getSettings(): array
     {
@@ -43,6 +47,7 @@ class SitemapGeneratorService
             'docs' => self::readBoolSetting(self::SETTING_INCLUDE_DOCS, true),
             'tarot' => self::readBoolSetting(self::SETTING_INCLUDE_TAROT, true),
             'culture' => self::readBoolSetting(self::SETTING_INCLUDE_CULTURE, true),
+            'shop' => self::readBoolSetting(self::SETTING_INCLUDE_SHOP, true),
         ];
     }
 
@@ -77,6 +82,10 @@ class SitemapGeneratorService
             self::SETTING_INCLUDE_CULTURE => [
                 'value' => ($settings['culture'] ?? true) ? '1' : '0',
                 'label' => 'Sitemap Thư Viện 64 Quẻ Kinh Dịch & 120 Cao Ly Đầu Hình',
+            ],
+            self::SETTING_INCLUDE_SHOP => [
+                'value' => ($settings['shop'] ?? true) ? '1' : '0',
+                'label' => 'Sitemap Shop Phụ Kiện & Sính Lễ Cưới (/shop)',
             ],
         ];
 
@@ -116,6 +125,7 @@ class SitemapGeneratorService
             'docs' => ['filename' => 'sitemap-docs.xml', 'builder' => fn (): array => $this->buildDocsXml()],
             'tarot' => ['filename' => 'sitemap-tarot.xml', 'builder' => fn (): array => $this->buildTarotXml()],
             'culture' => ['filename' => 'sitemap-culture.xml', 'builder' => fn (): array => $this->buildCultureXml()],
+            'shop' => ['filename' => 'sitemap-shop.xml', 'builder' => fn (): array => $this->buildShopXml()],
         ];
 
         foreach ($subConfigs as $key => $cfg) {
@@ -170,6 +180,7 @@ class SitemapGeneratorService
             'docs' => ['label' => 'Trung Tâm Hướng Dẫn (Docs)', 'filename' => 'sitemap-docs.xml'],
             'tarot' => ['label' => 'Tarot & 78 Lá Bài Rider–Waite–Smith', 'filename' => 'sitemap-tarot.xml'],
             'culture' => ['label' => '64 Quẻ Kinh Dịch & 120 Tổ Hợp Cao Ly Đầu Hình', 'filename' => 'sitemap-culture.xml'],
+            'shop' => ['label' => 'Shop Phụ Kiện, Sính Lễ & Quà Cưới (/shop)', 'filename' => 'sitemap-shop.xml'],
         ];
 
         $result = [];
@@ -243,6 +254,9 @@ class SitemapGeneratorService
         }
         if ($settings['culture'] ?? true) {
             $sitemaps[] = ['loc' => route('sitemap.culture'), 'lastmod' => $this->resolveCultureLastmodIso($now)];
+        }
+        if ($settings['shop'] ?? true) {
+            $sitemaps[] = ['loc' => route('sitemap.shop'), 'lastmod' => $this->resolveShopLastmodIso($now)];
         }
 
         $xmlOutput = '<?xml version="1.0" encoding="UTF-8"?>'."\n";
@@ -328,6 +342,7 @@ class SitemapGeneratorService
             ['loc' => route('wedding.dates.focus', ['focus' => 'thang-dai-loi']), 'priority' => '0.86', 'changefreq' => 'monthly', 'lastmod' => $now],
             ['loc' => route('wedding.dates.focus', ['focus' => 'kim-lau']), 'priority' => '0.86', 'changefreq' => 'monthly', 'lastmod' => $now],
             ['loc' => route('wedding.planner.index'), 'priority' => '0.95', 'changefreq' => 'weekly', 'lastmod' => $now],
+            ['loc' => route('wedding.tutorial'), 'priority' => '0.90', 'changefreq' => 'weekly', 'lastmod' => $now],
             ['loc' => route('wedding.ceremonies'), 'priority' => '0.88', 'changefreq' => 'monthly', 'lastmod' => $now],
             ['loc' => route('policy.cookies'), 'priority' => '0.6', 'changefreq' => 'monthly', 'lastmod' => $now],
         ];
@@ -635,6 +650,106 @@ class SitemapGeneratorService
         }
 
         return $latestMtime > 0 ? date('c', $latestMtime) : $fallbackIso;
+    }
+
+    /**
+     * Xây dựng XML Sitemap riêng cho Shop Phụ Kiện & Sính Lễ Cưới (/sitemap-shop.xml).
+     *
+     * @return array{xml: string, count: int}
+     */
+    public function buildShopXml(): array
+    {
+        $now = now()->toIso8601String();
+        $shopLastmod = $this->resolveShopLastmodIso($now);
+
+        $pages = [
+            [
+                'loc' => route('shop.index'),
+                'priority' => '0.94',
+                'changefreq' => 'daily',
+                'lastmod' => $shopLastmod,
+            ],
+        ];
+
+        try {
+            $categories = ShopCategory::query()
+                ->active()
+                ->select(['id', 'slug', 'updated_at'])
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->get();
+
+            $activeCategoryIds = $categories->pluck('id')->all();
+
+            foreach ($categories as $category) {
+                $pages[] = [
+                    'loc' => route('shop.category', ['categorySlug' => $category->slug]),
+                    'priority' => '0.88',
+                    'changefreq' => 'weekly',
+                    'lastmod' => ($category->updated_at ?? now())->toIso8601String(),
+                ];
+            }
+
+            if ($activeCategoryIds !== []) {
+                $products = ShopProduct::query()
+                    ->active()
+                    ->whereIn('category_id', $activeCategoryIds)
+                    ->select(['slug', 'is_featured', 'updated_at'])
+                    ->orderByDesc('is_featured')
+                    ->orderBy('sort_order')
+                    ->orderByDesc('id')
+                    ->get();
+
+                foreach ($products as $product) {
+                    $pages[] = [
+                        'loc' => route('shop.show', ['productSlug' => $product->slug]),
+                        'priority' => $product->is_featured ? '0.86' : '0.82',
+                        'changefreq' => 'weekly',
+                        'lastmod' => ($product->updated_at ?? now())->toIso8601String(),
+                    ];
+                }
+            }
+        } catch (\Throwable) {
+            // Phòng vệ an toàn nếu bảng shop chưa migrate
+        }
+
+        return [
+            'xml' => $this->renderUrlset($pages),
+            'count' => count($pages),
+        ];
+    }
+
+    protected function resolveShopLastmodIso(string $fallbackIso): string
+    {
+        try {
+            $latestProduct = ShopProduct::query()
+                ->active()
+                ->select(['updated_at'])
+                ->orderByDesc('updated_at')
+                ->first();
+
+            $latestCategory = ShopCategory::query()
+                ->active()
+                ->select(['updated_at'])
+                ->orderByDesc('updated_at')
+                ->first();
+
+            $candidates = array_filter([
+                $latestProduct?->updated_at,
+                $latestCategory?->updated_at,
+            ]);
+
+            if ($candidates !== []) {
+                $maxDate = collect($candidates)->sortDesc()->first();
+                if ($maxDate !== null) {
+                    return $maxDate->toIso8601String();
+                }
+            }
+        } catch (\Throwable) {
+            // Bỏ qua nếu chưa migrate
+        }
+
+        return $fallbackIso;
     }
 
     /**
