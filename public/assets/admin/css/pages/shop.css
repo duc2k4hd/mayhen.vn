@@ -589,8 +589,11 @@
 }
 
 .mayhen_admin_shop_input--compact {
-    padding: 6px 8px;
-    font-size: 0.78rem;
+    height: 30px;
+    min-height: 30px;
+    padding: 4px 8px;
+    font-size: 0.76rem;
+    line-height: 1.25;
     border-radius: 6px;
 }
 
@@ -616,14 +619,14 @@
     width: 100%;
     border-collapse: collapse;
     text-align: left;
-    font-size: 0.8125rem;
+    font-size: 0.8rem;
 }
 
 .mayhen_admin_shop_table th {
     background: #FAF8F5;
     border-bottom: 1px solid var(--mh-admin-border, #DDD6CA);
-    padding: 11px 12px;
-    font-size: 0.72rem;
+    padding: 9px 10px;
+    font-size: 0.7rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.03em;
@@ -631,10 +634,19 @@
     white-space: nowrap;
 }
 
+.mayhen_admin_shop_table th:last-child,
+.mayhen_admin_shop_table td:last-child {
+    text-align: right;
+}
+
 .mayhen_admin_shop_table td {
-    padding: 12px;
+    padding: 9px 10px;
     border-bottom: 1px solid #F0ECE4;
-    vertical-align: top;
+    vertical-align: middle;
+}
+
+.mayhen_admin_shop_table tbody tr:hover {
+    background: #FCFBF8;
 }
 
 .mayhen_admin_shop_table tr:last-child td {
@@ -643,15 +655,20 @@
 
 .mayhen_admin_shop_prod_cell {
     display: flex;
-    align-items: flex-start;
-    gap: 11px;
+    align-items: center;
+    gap: 10px;
     min-width: 240px;
+    max-width: 390px;
+}
+
+.mayhen_admin_shop_prod_cell > div {
+    min-width: 0;
 }
 
 .mayhen_admin_shop_prod_thumb {
-    width: 54px;
-    height: 54px;
-    border-radius: 8px;
+    width: 46px;
+    height: 46px;
+    border-radius: 7px;
     object-fit: cover;
     border: 1px solid #E8E2D8;
     background: #FAF7F2;
@@ -659,12 +676,16 @@
 }
 
 .mayhen_admin_shop_prod_title {
+    font-size: 0.8125rem;
     font-weight: 700;
     color: #1F1D1A;
     text-decoration: none;
-    line-height: 1.35;
+    line-height: 1.3;
     display: block;
-    margin-bottom: 4px;
+    margin-bottom: 3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .mayhen_admin_shop_prod_title:hover {
@@ -674,17 +695,18 @@
 .mayhen_admin_shop_badges {
     display: flex;
     flex-wrap: wrap;
-    gap: 5px;
+    gap: 4px;
     align-items: center;
 }
 
 .mayhen_admin_shop_badge {
     display: inline-flex;
     align-items: center;
-    padding: 2px 7px;
+    padding: 1px 6px;
     border-radius: 999px;
-    font-size: 0.69rem;
+    font-size: 0.67rem;
     font-weight: 600;
+    line-height: 1.35;
     background: #F4EFE6;
     color: #6B573A;
 }
@@ -701,9 +723,13 @@
 }
 
 .mayhen_admin_shop_code_hint {
-    font-size: 0.71rem;
+    font-size: 0.68rem;
     color: #888279;
-    margin-top: 4px;
+    margin-top: 3px;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 
@@ -711,48 +737,76 @@
 .mayhen_admin_shop_quick_form {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    min-width: 280px;
+    gap: 5px;
+    min-width: 255px;
+    max-width: 320px;
+}
+
+.mayhen_admin_shop_quick_form .mayhen_admin_shop_input--compact {
+    height: 28px;
+    min-height: 28px;
+    padding: 3px 8px;
+    font-size: 0.74rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.mayhen_admin_shop_quick_form .mayhen_admin_shop_btn--sm {
+    height: 28px;
+    min-height: 28px;
+    padding: 0 10px;
+    font-size: 0.72rem;
 }
 
 .mayhen_admin_shop_quick_prices {
     display: grid;
-    grid-template-columns: 1fr 1fr 68px;
-    gap: 6px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 52px;
+    gap: 5px;
 }
 
 .mayhen_admin_shop_quick_url_row {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
 }
 
 .mayhen_admin_shop_stat_num {
+    font-size: 0.8rem;
     font-variant-numeric: tabular-nums;
     font-weight: 700;
     color: #1F1D1A;
+    white-space: nowrap;
 }
 
 .mayhen_admin_shop_stat_sub {
-    font-size: 0.73rem;
+    font-size: 0.7rem;
     color: #7A7267;
     margin-top: 2px;
+    white-space: nowrap;
 }
 
 .mayhen_admin_shop_toggle_stack {
-    display: flex;
+    display: inline-flex;
     flex-direction: column;
-    gap: 6px;
-    align-items: flex-start;
+    gap: 5px;
+    align-items: stretch;
+}
+
+.mayhen_admin_shop_toggle_stack form {
+    margin: 0;
+    display: flex;
 }
 
 .mayhen_admin_shop_pill_toggle {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    padding: 4px 9px;
+    justify-content: center;
+    gap: 4px;
+    width: 100%;
+    min-width: 84px;
+    height: 24px;
+    padding: 0 9px;
     border-radius: 999px;
-    font-size: 0.72rem;
+    font-size: 0.7rem;
     font-weight: 600;
     border: 1px solid #DDD6CA;
     background: #F7F5F0;
@@ -774,11 +828,24 @@
 }
 
 .mayhen_admin_shop_row_actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
+    display: inline-flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 5px;
     justify-content: flex-end;
-    min-width: 150px;
+    white-space: nowrap;
+}
+
+.mayhen_admin_shop_row_actions form {
+    margin: 0;
+    display: inline-flex;
+}
+
+.mayhen_admin_shop_row_actions .mayhen_admin_shop_btn--sm {
+    height: 28px;
+    min-height: 28px;
+    padding: 0 9px;
+    font-size: 0.72rem;
 }
 
 /* Create / Edit Product Form Workspace */
