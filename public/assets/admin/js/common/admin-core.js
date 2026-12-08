@@ -979,8 +979,63 @@ function initMobileAdminExperience() {
     initMobileSidebarFilter();
     initMobileActionCollapse();
     initMobileFilterCollapse();
+    normalizeMobileTabStrips();
     ensureMobileTablesScrollable();
     initMobileKeyboardGuard();
+}
+
+/**
+ * Tự động chuẩn hóa các thanh tab/pill viết bằng inline style thành dải 1 hàng lướt ngang
+ * và tự cuộn tab đang chọn (active) vào đúng tầm nhìn trên điện thoại.
+ */
+function normalizeMobileTabStrips() {
+    const contentRoot = document.querySelector('.mayhen_admin_content');
+    if (!contentRoot) return;
+
+    // 1. Nhận diện các thanh tab inline (vd: orders, wishes, rsvps, domains, notifications, jobs, keepsakes)
+    contentRoot.querySelectorAll('div[style*="display: flex"]').forEach((el) => {
+        if (el.closest('table, .mayhen_admin_card_header, .mayhen_admin_filter_bar, .mayhen_admin_filter_form')) {
+            return;
+        }
+        const styleAttr = el.getAttribute('style') || '';
+        const hasBorderBottom = /border-bottom\s*:/i.test(styleAttr);
+        const directLinks = Array.from(el.children).filter((child) =>
+            ['A', 'BUTTON'].includes(child.tagName)
+        );
+        const isPureTabBar = directLinks.length >= 2 && directLinks.length === el.children.length;
+
+        if ((hasBorderBottom && isPureTabBar) || (isPureTabBar && directLinks.length >= 4)) {
+            el.classList.add('mayhen_admin_mobile_hscroll_strip');
+        }
+    });
+
+    // 2. Cuộn tab đang active vào giữa thanh lướt ngang trên Mobile
+    if (window.innerWidth <= 767) {
+        const stripSelector = [
+            '.mayhen_admin_tabs',
+            '.mayhen_admin_tabs_nav',
+            '.mayhen_admin_filter_tabs',
+            '.mayhen_admin_user_tabs',
+            '.mayhen_admin_ai_tabs',
+            '.mayhen_admin_palmistry_tabs',
+            '.mayhen_admin_tmusic_tabs',
+            '.mayhen_admin_tools_tabs',
+            '.mayhen_admin_webmail_tabs',
+            '.mayhen_admin_settings_nav',
+            '.mayhen_admin_mobile_hscroll_strip',
+        ].join(', ');
+
+        contentRoot.querySelectorAll(stripSelector).forEach((strip) => {
+            const activeItem = strip.querySelector(
+                '.active, .is-active, .mayhen_admin_ai_tab_active, [aria-selected="true"]'
+            );
+            if (activeItem && strip.scrollWidth > strip.clientWidth + 4) {
+                const targetLeft =
+                    activeItem.offsetLeft - strip.clientWidth / 2 + activeItem.offsetWidth / 2;
+                strip.scrollLeft = Math.max(0, targetLeft);
+            }
+        });
+    }
 }
 
 /**

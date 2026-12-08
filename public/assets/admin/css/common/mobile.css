@@ -677,13 +677,18 @@
         min-width: 0;
     }
 
-    /* Ép gọn padding inline quá lớn (20px/24px/28px/32px) trên các thẻ .mayhen_admin_card */
+    /* Ép gọn padding inline quá lớn (20px/24px/28px/32px) trên các thẻ .mayhen_admin_card và header inline */
     .mayhen_admin_content .mayhen_admin_card[style*="padding"] {
         padding: 12px !important;
     }
 
     .mayhen_admin_content .mayhen_admin_card[style*="margin-bottom"] {
         margin-bottom: 12px !important;
+    }
+
+    .mayhen_admin_card > div[style*="border-bottom"][style*="padding"] {
+        padding: 10px 12px !important;
+        gap: 8px !important;
     }
 
     /* Tiêu đề & text dài trong nội dung không bao giờ đội tràn màn hình */
@@ -711,10 +716,16 @@
         max-width: 100%;
     }
 
-    /* Mọi flex row dùng inline style có thể xuống dòng mượt thay vì tràn mép phải */
-    .mayhen_admin_content [style*="display: flex"] {
+    /* Mọi flex row dùng inline style (ngoài bảng và ngoài tab lướt ngang) có thể xuống dòng mượt */
+    .mayhen_admin_content [style*="display: flex"]:not(td):not(th):not(.mayhen_admin_mobile_hscroll_strip):not(.mayhen_admin_user_avatar_cell) {
         flex-wrap: wrap;
         max-width: 100%;
+    }
+
+    .mayhen_admin_content table td [style*="display: flex"],
+    .mayhen_admin_content table td .mayhen_admin_user_avatar_cell,
+    .mayhen_admin_content table td .mayhen_action_group {
+        flex-wrap: nowrap !important;
     }
 
     .mayhen_admin_content [style*="min-width"]:not(table):not(th):not(td) {
@@ -888,21 +899,33 @@
         font-weight: 700;
     }
 
-    /* Compact Button Sizing trên mobile */
+    /* Compact Button Sizing trên mobile (giữ 1 dòng gọn, không bao giờ gãy dọc thành 4-5 dòng) */
     .mayhen_admin_btn,
-    .mayhen_admin_shop_btn {
-        min-height: 36px;
+    .mayhen_admin_shop_btn,
+    .mayhen_action_btn,
+    .mayhen_admin_action_btn {
+        min-height: 34px;
         padding: 6px 11px !important;
-        font-size: 0.8rem !important;
+        font-size: 0.78rem !important;
         border-radius: 8px;
         gap: 5px;
+        white-space: nowrap;
+        line-height: 1.25;
     }
 
     .mayhen_admin_btn_sm,
     .mayhen_admin_shop_btn--sm {
-        min-height: 32px;
+        min-height: 30px;
         padding: 5px 9px !important;
-        font-size: 0.75rem !important;
+        font-size: 0.74rem !important;
+    }
+
+    /* Badge & nhãn trạng thái giữ gọn 1 dòng */
+    .mayhen_admin_badge,
+    .mayhen_admin_role_badge,
+    .mayhen_admin_method_badge {
+        white-space: nowrap;
+        max-width: 100%;
     }
 
     /* ----------------------------------------------------------------------
@@ -927,6 +950,19 @@
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
         gap: 8px !important;
         margin-bottom: 12px !important;
+    }
+
+    /* Khi lưới KPI có số lẻ thẻ (3 hoặc 5 thẻ) -> thẻ cuối dàn kín 100% không để hổng nửa màn hình */
+    .mayhen_admin_kpi_grid > :last-child:nth-child(odd),
+    .mayhen_admin_stats_grid > :last-child:nth-child(odd),
+    .mayhen_admin_grid_cards > :last-child:nth-child(odd),
+    .mayhen_admin_orders_kpi_grid > :last-child:nth-child(odd),
+    .mayhen_admin_shop_kpi_grid > :last-child:nth-child(odd),
+    .mayhen_admin_tools_kpis > :last-child:nth-child(odd),
+    .mayhen_admin_content [style*="minmax(190px"] > :last-child:nth-child(odd),
+    .mayhen_admin_content [style*="minmax(200px"] > :last-child:nth-child(odd),
+    .mayhen_admin_content [style*="minmax(210px"] > :last-child:nth-child(odd) {
+        grid-column: 1 / -1;
     }
 
     /* Các thẻ KPI kiểu Dashboard nằm trực tiếp trong .mayhen_admin_grid_cards */
@@ -1012,35 +1048,95 @@
     }
 
     /* ----------------------------------------------------------------------
-       THANH TABS LƯỚT NGANG 1 HÀNG MƯỢT (KHÔNG RỚT DÒNG CHIẾM CHỖ)
+       TOÀN BỘ DẢI TAB & PILL LỌC LƯỚT NGANG 1 HÀNG MƯỢT (KHÔNG XẾP 3-4 DÒNG!)
+       Áp dụng cho /admin/users (.mayhen_admin_user_tabs), orders, wishes,
+       invitations, templates, ai-chatbot, palmistry, music, webmail, tools...
        ---------------------------------------------------------------------- */
     .mayhen_admin_tabs,
+    .mayhen_admin_tabs_nav,
     .mayhen_admin_subnav,
     .mayhen_admin_pill_tabs,
-    .mayhen_admin_filter_tabs {
+    .mayhen_admin_filter_tabs,
+    .mayhen_admin_user_tabs,
+    .mayhen_admin_ai_tabs,
+    .mayhen_admin_palmistry_tabs,
+    .mayhen_admin_tmusic_tabs,
+    .mayhen_admin_tools_tabs,
+    .mayhen_admin_webmail_tabs,
+    .mayhen_admin_webmail_tab_group,
+    .mayhen_admin_blog_modal_tabs,
+    .mayhen_admin_music_filter_chips,
+    .mayhen_admin_tmusic_artist_chips,
+    .mayhen_admin_ai_test_model_chips,
+    .mayhen_admin_ai_sim_quick_chips,
+    .mayhen_admin_blog_chips,
+    .mayhen_admin_mobile_hscroll_strip {
         display: flex !important;
         flex-wrap: nowrap !important;
         overflow-x: auto !important;
+        overflow-y: hidden !important;
         -webkit-overflow-scrolling: touch;
         scrollbar-width: none;
         gap: 6px !important;
-        padding-bottom: 4px !important;
+        padding: 2px 2px 6px !important;
         margin-bottom: 10px !important;
+        align-items: center !important;
+        max-width: 100% !important;
     }
 
     .mayhen_admin_tabs::-webkit-scrollbar,
+    .mayhen_admin_tabs_nav::-webkit-scrollbar,
     .mayhen_admin_subnav::-webkit-scrollbar,
     .mayhen_admin_pill_tabs::-webkit-scrollbar,
-    .mayhen_admin_filter_tabs::-webkit-scrollbar {
+    .mayhen_admin_filter_tabs::-webkit-scrollbar,
+    .mayhen_admin_user_tabs::-webkit-scrollbar,
+    .mayhen_admin_ai_tabs::-webkit-scrollbar,
+    .mayhen_admin_palmistry_tabs::-webkit-scrollbar,
+    .mayhen_admin_tmusic_tabs::-webkit-scrollbar,
+    .mayhen_admin_tools_tabs::-webkit-scrollbar,
+    .mayhen_admin_webmail_tabs::-webkit-scrollbar,
+    .mayhen_admin_webmail_tab_group::-webkit-scrollbar,
+    .mayhen_admin_blog_modal_tabs::-webkit-scrollbar,
+    .mayhen_admin_music_filter_chips::-webkit-scrollbar,
+    .mayhen_admin_tmusic_artist_chips::-webkit-scrollbar,
+    .mayhen_admin_ai_test_model_chips::-webkit-scrollbar,
+    .mayhen_admin_ai_sim_quick_chips::-webkit-scrollbar,
+    .mayhen_admin_blog_chips::-webkit-scrollbar,
+    .mayhen_admin_mobile_hscroll_strip::-webkit-scrollbar {
         display: none;
     }
 
     .mayhen_admin_tab,
-    .mayhen_admin_filter_tab {
+    .mayhen_admin_tab_btn,
+    .mayhen_admin_filter_tab,
+    .mayhen_admin_user_tab_item,
+    .mayhen_admin_ai_tab,
+    .mayhen_admin_palmistry_tab,
+    .mayhen_admin_tmusic_tab,
+    .mayhen_admin_tools_tab,
+    .mayhen_admin_webmail_tab,
+    .mayhen_admin_blog_modal_tab,
+    .mayhen_admin_music_chip,
+    .mayhen_admin_tmusic_chip,
+    .mayhen_admin_ai_model_chip,
+    .mayhen_admin_ai_sim_chip,
+    .mayhen_admin_blog_chip_btn,
+    .mayhen_admin_mobile_hscroll_strip > a,
+    .mayhen_admin_mobile_hscroll_strip > button {
         white-space: nowrap !important;
         flex-shrink: 0 !important;
-        padding: 7px 12px !important;
-        font-size: 0.78rem !important;
+        padding: 5px 10px !important;
+        font-size: 0.75rem !important;
+        min-height: 30px !important;
+        line-height: 1.2 !important;
+    }
+
+    .mayhen_admin_user_tab_count,
+    .mayhen_admin_ai_tab_num,
+    .mayhen_admin_palmistry_tab_badge,
+    .mayhen_admin_webmail_tab_pill {
+        font-size: 0.66rem !important;
+        padding: 1px 5px !important;
     }
 
     /* ----------------------------------------------------------------------
@@ -1145,6 +1241,17 @@
         background: #EFF6FF;
         border-color: #93C5FD;
         color: #1D4ED8;
+    }
+
+    .mayhen_admin_filter_bar .mayhen_admin_btn,
+    .mayhen_admin_filter_form .mayhen_admin_btn,
+    .mayhen_admin_shop_filter_grid .mayhen_admin_shop_btn {
+        height: 36px !important;
+        min-height: 36px !important;
+        padding: 0 10px !important;
+        font-size: 0.76rem !important;
+        white-space: nowrap !important;
+        flex-shrink: 0;
     }
 
     .mayhen_admin_shop_filter_grid .mayhen_admin_shop_header_actions {
@@ -1335,13 +1442,17 @@
     }
 
     /* ----------------------------------------------------------------------
-       BẢNG DỮ LIỆU CHUNG (VUỐT NGANG MƯỢT + TỰ BỌC BẢNG TRẦN KHÔNG TRÀN TRANG)
+       BẢNG DỮ LIỆU CHUNG (VUỐT NGANG MƯỢT + CỘT KHÔNG BỊ BÓP + NÚT 1 DÒNG SẮC NÉT)
+       Loại bỏ hoàn toàn lỗi nút "Chi / Tiết & / Phân / Quyền / ↗" bị ép gãy 5 dòng!
        ---------------------------------------------------------------------- */
     .mayhen_admin_table_wrap,
     .mayhen_admin_table_responsive,
+    .mayhen_admin_ai_table_wrap,
+    .mayhen_admin_tmusic_table_wrap,
     .mayhen_admin_mvmusic_table_wrap,
     .mayhen_admin_tools_table_wrap,
     .mayhen_admin_palmistry_table_wrap,
+    .mayhen_admin_music_table_wrap,
     .mayhen_admin_mobile_table_scroller {
         width: 100%;
         overflow-x: auto !important;
@@ -1350,19 +1461,101 @@
         border-radius: 8px;
     }
 
-    .mayhen_admin_table th,
-    .mayhen_admin_table td,
-    .mayhen_admin_mobile_table_scroller table th,
-    .mayhen_admin_mobile_table_scroller table td {
-        padding: 8px 9px !important;
-        font-size: 0.78rem !important;
-        line-height: 1.35;
+    /* Bảng trong vùng cuộn giữ độ rộng tự nhiên theo nội dung thay vì tự bóp nát cột về 60px */
+    .mayhen_admin_table_wrap > table:not(.mayhen_admin_shop_table),
+    .mayhen_admin_table_responsive > table:not(.mayhen_admin_shop_table),
+    .mayhen_admin_ai_table_wrap > table,
+    .mayhen_admin_tmusic_table_wrap > table,
+    .mayhen_admin_mvmusic_table_wrap > table,
+    .mayhen_admin_tools_table_wrap > table,
+    .mayhen_admin_palmistry_table_wrap > table,
+    .mayhen_admin_music_table_wrap > table,
+    .mayhen_admin_mobile_table_scroller > table:not(.mayhen_admin_shop_table) {
+        width: max-content !important;
+        min-width: 100% !important;
     }
 
     .mayhen_admin_table th,
+    .mayhen_admin_table td,
+    .mayhen_admin_ai_table th,
+    .mayhen_admin_ai_table td,
+    .mayhen_admin_tmusic_table th,
+    .mayhen_admin_tmusic_table td,
+    .mayhen_admin_mvmusic_table th,
+    .mayhen_admin_mvmusic_table td,
+    .mayhen_admin_tools_table th,
+    .mayhen_admin_tools_table td,
+    .mayhen_admin_palmistry_table th,
+    .mayhen_admin_palmistry_table td,
+    .mayhen_admin_mobile_table_scroller table th,
+    .mayhen_admin_mobile_table_scroller table td {
+        padding: 8px 10px !important;
+        font-size: 0.78rem !important;
+        line-height: 1.35;
+        vertical-align: middle !important;
+    }
+
+    .mayhen_admin_table th,
+    .mayhen_admin_ai_table th,
+    .mayhen_admin_tmusic_table th,
+    .mayhen_admin_mvmusic_table th,
+    .mayhen_admin_tools_table th,
+    .mayhen_admin_palmistry_table th,
     .mayhen_admin_mobile_table_scroller table th {
-        font-size: 0.7rem !important;
-        white-space: nowrap;
+        font-size: 0.69rem !important;
+        white-space: nowrap !important;
+    }
+
+    /* Chặn các ô mô tả/email quá dài kéo bảng quá rộng, nhưng không bó hẹp ô Thao tác cuối hàng */
+    .mayhen_admin_content table:not(.mayhen_admin_shop_table) td:not([colspan]):not(:last-child) {
+        max-width: 240px;
+    }
+
+    .mayhen_admin_content table:not(.mayhen_admin_shop_table) td:last-child {
+        white-space: nowrap !important;
+        max-width: none !important;
+    }
+
+    .mayhen_admin_content table:not(.mayhen_admin_shop_table) td form {
+        display: inline-flex;
+        margin: 0;
+    }
+
+    /* Khóa cứng mọi nút bấm, badge, mã đơn, vai trò trong bảng luôn nằm gọn trên 1 dòng */
+    .mayhen_admin_content table:not(.mayhen_admin_shop_table) td a.mayhen_admin_btn,
+    .mayhen_admin_content table:not(.mayhen_admin_shop_table) td button,
+    .mayhen_admin_content table:not(.mayhen_admin_shop_table) td .mayhen_admin_btn,
+    .mayhen_admin_content table:not(.mayhen_admin_shop_table) td .mayhen_action_btn,
+    .mayhen_admin_content table:not(.mayhen_admin_shop_table) td .mayhen_admin_action_btn,
+    .mayhen_admin_content table:not(.mayhen_admin_shop_table) td .mayhen_admin_badge,
+    .mayhen_admin_content table:not(.mayhen_admin_shop_table) td .mayhen_admin_role_badge,
+    .mayhen_admin_content table:not(.mayhen_admin_shop_table) td .mayhen_admin_method_badge,
+    .mayhen_admin_content table:not(.mayhen_admin_shop_table) td .mayhen_admin_order_code,
+    .mayhen_admin_content table:not(.mayhen_admin_shop_table) td .mayhen_admin_inv_slug_pill,
+    .mayhen_admin_content table:not(.mayhen_admin_shop_table) td .mayhen_admin_ai_pill {
+        white-space: nowrap !important;
+        flex-shrink: 0;
+    }
+
+    .mayhen_admin_content table:not(.mayhen_admin_shop_table) td .mayhen_admin_btn,
+    .mayhen_admin_content table:not(.mayhen_admin_shop_table) td .mayhen_action_btn,
+    .mayhen_admin_content table:not(.mayhen_admin_shop_table) td .mayhen_admin_action_btn {
+        padding: 5px 9px !important;
+        min-height: 30px !important;
+        font-size: 0.74rem !important;
+        line-height: 1.2 !important;
+        gap: 4px !important;
+    }
+
+    .mayhen_admin_user_avatar_cell {
+        gap: 8px !important;
+        flex-wrap: nowrap !important;
+    }
+
+    .mayhen_admin_avatar_sm {
+        width: 32px !important;
+        height: 32px !important;
+        font-size: 0.78rem !important;
     }
 
     /* ----------------------------------------------------------------------
@@ -1541,6 +1734,21 @@
 
     .pagination {
         justify-content: center !important;
+        gap: 4px !important;
+    }
+
+    .pagination .page-link,
+    .pagination a,
+    .pagination span {
+        min-width: 32px;
+        height: 32px;
+        padding: 0 8px !important;
+        font-size: 0.76rem !important;
+    }
+
+    .mayhen_admin_pagination p,
+    .mayhen_admin_shop_pagination p {
+        display: none !important;
     }
 
     /* ----------------------------------------------------------------------
