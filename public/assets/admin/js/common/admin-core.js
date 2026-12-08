@@ -15,10 +15,45 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 /**
+ * Cuộn đúng mục menu đang chọn (hoặc mục vừa bấm) ra chính giữa chiều dọc của thanh Sidebar.
+ * Tính trực tiếp trên container .mayhen_admin_sidebar để tuyệt đối không làm nhảy cuộn trang chính.
+ */
+function scrollSidebarItemToCenter(targetLink = null, behavior = 'auto') {
+    const sidebar = document.querySelector('.mayhen_admin_sidebar');
+    if (!sidebar) return;
+
+    const item = targetLink || sidebar.querySelector('.mayhen_admin_nav_link_active');
+    if (!item || item.classList.contains('is-mobile-filter-hidden')) return;
+
+    const sidebarRect = sidebar.getBoundingClientRect();
+    const itemRect = item.getBoundingClientRect();
+    if (sidebarRect.height <= 0 || itemRect.height <= 0) return;
+
+    const stickySearch = sidebar.querySelector('.mayhen_admin_sidebar_mobile_search');
+    const stickyOffset =
+        stickySearch && window.getComputedStyle(stickySearch).display !== 'none'
+            ? stickySearch.getBoundingClientRect().height
+            : 0;
+
+    const usableHeight = Math.max(80, sidebarRect.height - stickyOffset);
+    const itemTopInsideSidebar = sidebar.scrollTop + (itemRect.top - sidebarRect.top);
+    const desiredTop = itemTopInsideSidebar - stickyOffset - usableHeight / 2 + itemRect.height / 2;
+    const maxScroll = Math.max(0, sidebar.scrollHeight - sidebar.clientHeight);
+    const clampedTop = Math.min(maxScroll, Math.max(0, desiredTop));
+
+    if (typeof sidebar.scrollTo === 'function') {
+        sidebar.scrollTo({ top: clampedTop, behavior });
+    } else {
+        sidebar.scrollTop = clampedTop;
+    }
+}
+
+/**
  * 1. Sidebar Collapse (Mini Icon-Only Mode) & Mobile Drawer
  */
 function initSidebar() {
     const layout = document.querySelector('.mayhen_admin_layout');
+    const sidebar = document.querySelector('.mayhen_admin_sidebar');
     const toggleBtn = document.querySelector('.mayhen_admin_sidebar_toggle');
     const backdrop = document.querySelector('.mayhen_admin_backdrop');
 
@@ -44,6 +79,10 @@ function initSidebar() {
     }
     updateToggleTitle();
 
+    // Tự động cuộn mục menu đang active ra chính giữa Sidebar ngay khi tải trang (Desktop & Mobile)
+    requestAnimationFrame(() => scrollSidebarItemToCenter(null, 'auto'));
+    window.addEventListener('load', () => scrollSidebarItemToCenter(null, 'auto'), { once: true });
+
     toggleBtn.addEventListener('click', (e) => {
         e.preventDefault();
         if (window.innerWidth >= 992) {
@@ -51,10 +90,26 @@ function initSidebar() {
             const isCollapsed = layout.classList.contains('sidebar-collapsed');
             localStorage.setItem('mayhen_admin_sidebar_collapsed', isCollapsed ? 'true' : 'false');
             updateToggleTitle();
+            requestAnimationFrame(() => scrollSidebarItemToCenter(null, 'smooth'));
+            setTimeout(() => scrollSidebarItemToCenter(null, 'smooth'), 200);
         } else {
-            layout.classList.toggle('sidebar-mobile-open');
+            const willOpen = !layout.classList.contains('sidebar-mobile-open');
+            layout.classList.toggle('sidebar-mobile-open', willOpen);
+            if (willOpen) {
+                requestAnimationFrame(() => scrollSidebarItemToCenter(null, 'auto'));
+                setTimeout(() => scrollSidebarItemToCenter(null, 'smooth'), 120);
+            }
         }
     });
+
+    // Khi bấm chọn bất kỳ mục menu nào trên Desktop hay Mobile -> tự cuộn mượt mục đó ra giữa Sidebar
+    if (sidebar) {
+        sidebar.addEventListener('click', (e) => {
+            const navLink = e.target.closest('.mayhen_admin_nav_link');
+            if (!navLink) return;
+            scrollSidebarItemToCenter(navLink, 'smooth');
+        });
+    }
 
     if (backdrop) {
         backdrop.addEventListener('click', () => {
@@ -66,6 +121,7 @@ function initSidebar() {
     window.addEventListener('resize', () => {
         if (window.innerWidth >= 992) {
             layout.classList.remove('sidebar-mobile-open');
+            requestAnimationFrame(() => scrollSidebarItemToCenter(null, 'auto'));
         }
         updateToggleTitle();
     });
@@ -1163,17 +1219,19 @@ function initMobileBottomNavAndSheets() {
             const willOpen = !layout.classList.contains('sidebar-mobile-open');
             layout.classList.toggle('sidebar-mobile-open', willOpen);
             syncLockState();
-            if (willOpen && sidebar) {
-                const activeLink = sidebar.querySelector('.mayhen_admin_nav_link_active');
-                if (activeLink) {
-                    setTimeout(() => activeLink.scrollIntoView({ block: 'center', behavior: 'smooth' }), 120);
-                }
+            if (willOpen) {
+                requestAnimationFrame(() => scrollSidebarItemToCenter(null, 'auto'));
+                setTimeout(() => scrollSidebarItemToCenter(null, 'smooth'), 120);
             }
         });
     });
 
-    // Đồng bộ khóa cuộn khi mở/đóng drawer từ nút topbar hoặc backdrop
+    // Đồng bộ khóa cuộn & đóng các sheet khác khi mở/đóng drawer từ nút topbar hoặc backdrop
     document.querySelector('.mayhen_admin_sidebar_toggle')?.addEventListener('click', () => {
+        if (window.innerWidth < 992) {
+            closeQuickSheet();
+            closeMoreSheet();
+        }
         setTimeout(syncLockState, 10);
     });
     backdrop?.addEventListener('click', () => {
