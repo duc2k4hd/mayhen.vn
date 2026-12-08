@@ -433,9 +433,12 @@ Route::middleware('admin.auth')->group(function () {
         Route::delete('/products/{id}', [AdminShopController::class, 'destroy'])->whereNumber('id')->middleware('admin.manager')->name('products.destroy');
 
         Route::post('/media/upload', [AdminShopController::class, 'uploadMediaAjax'])->middleware(['admin.manager', 'throttle:upload_actions'])->name('media.upload');
+        Route::post('/media/bulk-upload', [AdminShopController::class, 'bulkUploadMediaAjax'])->middleware('admin.manager')->name('media.bulk_upload');
         Route::get('/export-csv', [AdminShopController::class, 'exportCsv'])->name('csv.export');
         Route::get('/csv-template', [AdminShopController::class, 'downloadCsvTemplate'])->name('csv.template');
         Route::post('/import-csv', [AdminShopController::class, 'importCsv'])->middleware('admin.manager')->name('csv.import');
+        Route::post('/csv/import-batch', [AdminShopController::class, 'importCsvBatch'])->middleware('admin.manager')->name('csv.import_batch');
+        Route::post('/csv/import-finalize', [AdminShopController::class, 'finalizeCsvImport'])->middleware('admin.manager')->name('csv.import_finalize');
 
         Route::get('/categories', [AdminShopController::class, 'categories'])->name('categories.index');
         Route::post('/categories', [AdminShopController::class, 'storeCategory'])->middleware('admin.manager')->name('categories.store');

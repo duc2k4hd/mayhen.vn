@@ -13,7 +13,7 @@ use App\Models\ShopOutboundClick;
 use App\Models\ShopProduct;
 use App\Services\Admin\AdminSidebarBadgeService;
 use App\Services\AuditLogger;
-use App\Services\CsvSanitizerService;
+use App\Services\Shop\ShopCsvService;
 use App\Services\Shop\ShopImageService;
 use Database\Seeders\ShopInitialCategorySeeder;
 use Illuminate\Contracts\View\View;
@@ -28,7 +28,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class AdminShopController extends Controller
 {
     public function __construct(
-        protected ShopImageService $imageService
+        protected ShopImageService $imageService,
+        protected ShopCsvService $csvService
     ) {}
 
     /**
@@ -357,12 +358,12 @@ class AdminShopController extends Controller
         $product = ShopProduct::query()->findOrFail($id);
         $name = $product->name;
 
-        $this->imageService->deleteOwnedProductImage($product->cover_image_url);
-        $this->imageService->deleteOwnedProductImage($product->thumbnail_url);
+        $this->imageService->deleteOwnedProductImage($product->cover_image_url, $product->id);
+        $this->imageService->deleteOwnedProductImage($product->thumbnail_url, $product->id);
         foreach ((array) ($product->gallery_json ?? []) as $g) {
             if (is_array($g)) {
-                $this->imageService->deleteOwnedProductImage($g['cover'] ?? null);
-                $this->imageService->deleteOwnedProductImage($g['thumb'] ?? null);
+                $this->imageService->deleteOwnedProductImage($g['cover'] ?? null, $product->id);
+                $this->imageService->deleteOwnedProductImage($g['thumb'] ?? null, $product->id);
             }
         }
 
@@ -391,7 +392,7 @@ class AdminShopController extends Controller
         try {
             if ($request->hasFile('image_file')) {
                 $request->validate([
-                    'image_file' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,gif', 'max:10240'],
+                    'image_file' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,gif,avif', 'max:12288'],
                 ]);
                 $stored = $this->imageService->storeUploadedProductImage($request->file('image_file'), $slugHint);
             } elseif ($request->filled('image_base64')) {
@@ -409,9 +410,13 @@ class AdminShopController extends Controller
                 'success' => true,
                 'cover' => $stored['cover'],
                 'thumb' => $stored['thumb'],
+                'filename' => $stored['filename'],
+                'replaced' => $stored['replaced'],
                 'cover_full_url' => asset(ltrim($stored['cover'], '/')),
                 'thumb_full_url' => asset(ltrim($stored['thumb'], '/')),
-                'message' => 'Đã chuyển đổi sang ảnh WebP cục bộ sắc nét (800×800 & 400×400)!',
+                'message' => $stored['replaced']
+                    ? "Đã ghi đè ảnh \"{$stored['filename']}\" giữ nguyên tên gốc!"
+                    : "Đã lưu ảnh \"{$stored['filename']}\" giữ nguyên tên gốc!",
             ]);
         } catch (InvalidArgumentException $e) {
             return response()->json([
@@ -422,75 +427,87 @@ class AdminShopController extends Controller
     }
 
     /**
-     * Xuất toàn bộ sản phẩm ra tệp CSV chuẩn UTF-8 BOM mở trực tiếp trên Excel.
+     * API Tải Lên Hàng Loạt Ảnh Sản Phẩm Theo Batch (Giữ nguyên 100% tên gốc, trùng tên tự ghi đè, không tiền tố/hậu tố).
      */
-    public function exportCsv(): StreamedResponse
+    public function bulkUploadMediaAjax(Request $request): JsonResponse
+    {
+        $request->validate([
+            'images' => ['required', 'array', 'min:1', 'max:20'],
+            'images.*' => ['required', 'file', 'max:12288'],
+        ], [
+            'images.required' => 'Vui lòng chọn ít nhất 1 tệp ảnh để tải lên.',
+        ]);
+
+        $uploaded = [];
+        $replacedCount = 0;
+        $createdCount = 0;
+        $errors = [];
+
+        foreach ((array) $request->file('images', []) as $file) {
+            if ($file === null) {
+                continue;
+            }
+            $origName = (string) $file->getClientOriginalName();
+            try {
+                $stored = $this->imageService->storeUploadedProductImage($file);
+                if ($stored['replaced']) {
+                    $replacedCount++;
+                } else {
+                    $createdCount++;
+                }
+                $uploaded[] = [
+                    'filename' => $stored['filename'],
+                    'url' => $stored['cover'],
+                    'replaced' => $stored['replaced'],
+                ];
+            } catch (InvalidArgumentException $e) {
+                $errors[] = [
+                    'filename' => $origName,
+                    'reason' => $e->getMessage(),
+                ];
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'created' => $createdCount,
+            'replaced' => $replacedCount,
+            'failed' => count($errors),
+            'files' => $uploaded,
+            'errors' => $errors,
+        ]);
+    }
+
+    /**
+     * Xuất toàn bộ sản phẩm ra tệp CSV chuẩn UTF-8 BOM (Keyset Cursor O(1) RAM — chịu tải hàng triệu dòng).
+     */
+    public function exportCsv(Request $request): StreamedResponse
     {
         $filename = 'mayhen-shop-products-'.now()->format('Ymd-His').'.csv';
+        $filters = [
+            'category_id' => (int) $request->query('category_id', 0),
+            'status' => trim((string) $request->query('status', '')),
+            'min_id' => (int) $request->query('min_id', 0),
+            'max_id' => (int) $request->query('max_id', 0),
+        ];
 
-        return response()->streamDownload(function (): void {
+        return response()->streamDownload(function () use ($filters): void {
             $out = fopen('php://output', 'wb');
             if ($out === false) {
                 return;
             }
 
-            fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, [
-                'category_slug',
-                'name',
-                'slug',
-                'price_vnd',
-                'original_price_vnd',
-                'affiliate_url',
-                'wedding_stage_tag',
-                'recommended_days_before',
-                'voucher_code',
-                'voucher_note',
-                'sold_display',
-                'short_summary',
-                'is_featured',
-                'is_active',
-                'sort_order',
-                'view_count',
-                'click_count',
-            ]);
-
-            ShopProduct::query()
-                ->with('category')
-                ->orderBy('sort_order')
-                ->orderBy('id')
-                ->chunk(200, function ($chunk) use ($out): void {
-                    foreach ($chunk as $p) {
-                        fputcsv($out, CsvSanitizerService::row([
-                            $p->category?->slug ?? '',
-                            $p->name,
-                            $p->slug,
-                            $p->price_vnd,
-                            $p->original_price_vnd ?? '',
-                            (string) $p->getAttribute('affiliate_url'),
-                            $p->wedding_stage_tag ?? '',
-                            $p->recommended_days_before ?? '',
-                            $p->voucher_code ?? '',
-                            $p->voucher_note ?? '',
-                            $p->sold_display ?? '',
-                            $p->short_summary ?? '',
-                            $p->is_featured ? 1 : 0,
-                            $p->is_active ? 1 : 0,
-                            $p->sort_order,
-                            $p->view_count,
-                            $p->click_count,
-                        ]));
-                    }
-                });
-
+            $this->csvService->streamExportToResource($out, $filters, flushOutput: true);
             fclose($out);
         }, $filename, [
             'Content-Type' => 'text/csv; charset=UTF-8',
+            'Cache-Control' => 'no-store, no-cache',
+            'X-Accel-Buffering' => 'no',
         ]);
     }
 
     /**
-     * Tải tệp CSV mẫu để nhập nhanh hàng loạt sản phẩm từ Excel.
+     * Tải tệp CSV mẫu có đầy đủ cột `id` và cột `images` (tên ảnh kèm đuôi cách nhau dấu phẩy).
      */
     public function downloadCsvTemplate(): StreamedResponse
     {
@@ -500,43 +517,7 @@ class AdminShopController extends Controller
                 return;
             }
 
-            fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, [
-                'category_slug',
-                'name',
-                'slug',
-                'price_vnd',
-                'original_price_vnd',
-                'affiliate_url',
-                'wedding_stage_tag',
-                'recommended_days_before',
-                'voucher_code',
-                'voucher_note',
-                'sold_display',
-                'short_summary',
-                'is_featured',
-                'is_active',
-                'sort_order',
-            ]);
-
-            fputcsv($out, [
-                'hop-nhan-khay-trau-phong-bao',
-                'Hộp Đựng Nhẫn Cưới Gỗ Óc Chó Khắc Tên',
-                'hop-dung-nhan-cuoi-go-oc-cho-khac-ten',
-                '119000',
-                '185000',
-                'https://s.shopee.vn/example-affiliate-code',
-                'co-dau-chu-re',
-                '14',
-                '',
-                'Miễn phí vận chuyển đơn từ 99k',
-                'Đã chọn 950+',
-                'Hộp gỗ óc chó lót nhung kem sang trọng bảo vệ cặp nhẫn cưới và chụp ảnh phóng sự tuyệt đẹp.',
-                '1',
-                '1',
-                '10',
-            ]);
-
+            $this->csvService->writeTemplateToResource($out);
             fclose($out);
         }, 'mau-nhap-san-pham-shop-mayhen.csv', [
             'Content-Type' => 'text/csv; charset=UTF-8',
@@ -544,12 +525,62 @@ class AdminShopController extends Controller
     }
 
     /**
-     * Nhập hàng loạt sản phẩm từ tệp CSV (tự khớp hoặc tạo mới theo slug).
+     * API Nhập 1 Batch CSV siêu tốc cho trình nhập đa luồng (mỗi request 200–1000 dòng, O(1) RAM, an toàn hosting yếu).
+     */
+    public function importCsvBatch(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'header' => ['required', 'array', 'min:1', 'max:60'],
+            'header.*' => ['nullable', 'string', 'max:80'],
+            'rows' => ['required', 'array', 'min:1', 'max:2000'],
+            'rows.*' => ['required', 'array'],
+            'start_line' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        $normalizedHeader = $this->csvService->normalizeHeader($validated['header']);
+        $startLine = (int) ($validated['start_line'] ?? 2);
+
+        $stats = $this->csvService->processBatch($normalizedHeader, $validated['rows'], $startLine);
+
+        return response()->json([
+            'success' => true,
+            'stats' => $stats,
+        ]);
+    }
+
+    /**
+     * Kết thúc phiên nhập CSV đa luồng: chỉ làm mới sitemap-shop.xml & ghi Audit Log đúng 1 lần duy nhất.
+     */
+    public function finalizeCsvImport(Request $request): JsonResponse
+    {
+        $created = max(0, (int) $request->input('created', 0));
+        $updated = max(0, (int) $request->input('updated', 0));
+        $unchanged = max(0, (int) $request->input('unchanged', 0));
+        $updatedCells = max(0, (int) $request->input('updated_cells', 0));
+        $skipped = max(0, (int) $request->input('skipped', 0));
+
+        $this->refreshShopCaches();
+
+        AuditLogger::log(
+            'SHOP_CSV_BATCH_IMPORTED',
+            'ShopProduct',
+            0,
+            "Nhập CSV Shop đa luồng: thêm mới {$created}, cập nhật {$updated} ({$updatedCells} ô thay đổi), giữ nguyên {$unchanged}, bỏ qua {$skipped}"
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => "Hoàn tất nhập CSV! Thêm mới {$created}, cập nhật {$updated} sản phẩm ({$updatedCells} ô thay đổi), giữ nguyên {$unchanged} sản phẩm không đổi, bỏ qua {$skipped}. Đã cập nhật sitemap-shop.xml.",
+        ]);
+    }
+
+    /**
+     * Nhập hàng loạt sản phẩm từ tệp CSV (chế độ truyền thống / fallback không JS — vẫn streaming từng batch 500 dòng O(1) RAM).
      */
     public function importCsv(Request $request): RedirectResponse
     {
         $request->validate([
-            'csv_file' => ['required', 'file', 'mimes:csv,txt', 'max:5120'],
+            'csv_file' => ['required', 'file', 'mimes:csv,txt', 'max:51200'],
         ], [
             'csv_file.required' => 'Vui lòng chọn tệp CSV để nhập sản phẩm.',
         ]);
@@ -560,113 +591,19 @@ class AdminShopController extends Controller
             return back()->with('error', 'Không đọc được tệp CSV tải lên.');
         }
 
-        $this->imageService->ensureDefaultPlaceholders();
-        $categoriesBySlug = ShopCategory::query()->pluck('id', 'slug')->all();
-        if ($categoriesBySlug === []) {
-            app(ShopInitialCategorySeeder::class)->run();
-            $categoriesBySlug = ShopCategory::query()->pluck('id', 'slug')->all();
-        }
-        $fallbackCategoryId = (int) reset($categoriesBySlug);
-
-        $handle = fopen($path, 'rb');
-        if ($handle === false) {
-            return back()->with('error', 'Không mở được tệp CSV.');
-        }
-
-        $header = fgetcsv($handle);
-        if (! is_array($header)) {
-            fclose($handle);
-
-            return back()->with('error', 'Tệp CSV rỗng hoặc sai cấu trúc dòng tiêu đề.');
-        }
-
-        $normalizedHeader = array_map(static function ($col): string {
-            $clean = preg_replace('/^\xEF\xBB\xBF/', '', (string) $col) ?? '';
-
-            return strtolower(trim($clean));
-        }, $header);
-
-        $createdCount = 0;
-        $updatedCount = 0;
-        $skippedCount = 0;
-
-        while (($row = fgetcsv($handle)) !== false) {
-            if ($row === [null] || count(array_filter($row, static fn ($v) => trim((string) $v) !== '')) === 0) {
-                continue;
-            }
-
-            $assoc = [];
-            foreach ($normalizedHeader as $i => $key) {
-                if ($key !== '') {
-                    $assoc[$key] = isset($row[$i]) ? ltrim(trim((string) $row[$i]), "'") : '';
-                }
-            }
-
-            $name = $assoc['name'] ?? '';
-            $affUrl = $assoc['affiliate_url'] ?? '';
-            if ($name === '' || $affUrl === '' || filter_var($affUrl, FILTER_VALIDATE_URL) === false || ! preg_match('/^https?:\/\//i', $affUrl)) {
-                $skippedCount++;
-
-                continue;
-            }
-
-            $catSlug = Str::slug($assoc['category_slug'] ?? '');
-            $catId = $categoriesBySlug[$catSlug] ?? $fallbackCategoryId;
-
-            $slug = Str::slug(($assoc['slug'] ?? '') !== '' ? $assoc['slug'] : $name);
-            if ($slug === '') {
-                $skippedCount++;
-
-                continue;
-            }
-
-            $priceVnd = (int) (preg_replace('/[^0-9]/', '', $assoc['price_vnd'] ?? '0') ?: '0');
-            $origRaw = preg_replace('/[^0-9]/', '', $assoc['original_price_vnd'] ?? '') ?: '';
-            $origVnd = $origRaw !== '' && (int) $origRaw > 0 ? (int) $origRaw : null;
-
-            $existing = ShopProduct::query()->where('slug', $slug)->first();
-            $attrs = [
-                'category_id' => $catId,
-                'name' => Str::limit($name, 220, ''),
-                'price_vnd' => $priceVnd,
-                'original_price_vnd' => $origVnd,
-                'affiliate_url' => $affUrl,
-                'wedding_stage_tag' => ($assoc['wedding_stage_tag'] ?? '') !== '' ? $assoc['wedding_stage_tag'] : null,
-                'recommended_days_before' => ($assoc['recommended_days_before'] ?? '') !== '' ? (int) $assoc['recommended_days_before'] : 14,
-                'voucher_code' => ($assoc['voucher_code'] ?? '') !== '' ? $assoc['voucher_code'] : null,
-                'voucher_note' => ($assoc['voucher_note'] ?? '') !== '' ? $assoc['voucher_note'] : null,
-                'sold_display' => ($assoc['sold_display'] ?? '') !== '' ? $assoc['sold_display'] : null,
-                'short_summary' => ($assoc['short_summary'] ?? '') !== '' ? Str::limit($assoc['short_summary'], 400, '') : null,
-                'is_featured' => in_array(strtolower($assoc['is_featured'] ?? '0'), ['1', 'true', 'yes'], true),
-                'is_active' => ! in_array(strtolower($assoc['is_active'] ?? '1'), ['0', 'false', 'no'], true),
-                'sort_order' => (int) ($assoc['sort_order'] ?? 0),
-            ];
-
-            if ($existing !== null) {
-                $existing->update($attrs);
-                $updatedCount++;
-            } else {
-                ShopProduct::query()->create(array_merge($attrs, [
-                    'slug' => $slug,
-                    'in_stock' => true,
-                ]));
-                $createdCount++;
-            }
-        }
-
-        fclose($handle);
+        $stats = $this->csvService->importCsvFileStream($path, ShopCsvService::DEFAULT_IMPORT_BATCH_SIZE);
         $this->refreshShopCaches();
 
         AuditLogger::log(
             'SHOP_CSV_IMPORTED',
             'ShopProduct',
             0,
-            "Nhập CSV Shop Affiliate: thêm mới {$createdCount}, cập nhật {$updatedCount}, bỏ qua {$skippedCount}"
+            "Nhập CSV Shop Affiliate: thêm mới {$stats['created']}, cập nhật {$stats['updated']} ({$stats['updated_cells']} ô), giữ nguyên {$stats['unchanged']}, bỏ qua {$stats['skipped']}"
         );
 
         return redirect()
             ->route('admin.shop.index')
-            ->with('success', "Nhập CSV hoàn tất: Thêm mới {$createdCount} sản phẩm, cập nhật {$updatedCount} sản phẩm".($skippedCount > 0 ? " (bỏ qua {$skippedCount} dòng thiếu tên hoặc link hợp lệ)." : '.'));
+            ->with('success', "Nhập CSV hoàn tất: Thêm mới {$stats['created']}, cập nhật {$stats['updated']} SP ({$stats['updated_cells']} ô thay đổi), giữ nguyên {$stats['unchanged']} SP không đổi".($stats['skipped'] > 0 ? ", bỏ qua {$stats['skipped']} dòng lỗi." : '.'));
     }
 
     /**
@@ -736,7 +673,9 @@ class AdminShopController extends Controller
 
         if ($request->hasFile('icon_file')) {
             $stored = $this->imageService->storeUploadedProductImage($request->file('icon_file'), 'cat-'.$validated['slug']);
-            $this->imageService->deleteOwnedProductImage($category->icon_url);
+            if ($category->icon_url !== $stored['thumb']) {
+                $this->imageService->deleteOwnedProductImage($category->icon_url);
+            }
             $iconUrl = $stored['thumb'];
         }
 
@@ -811,8 +750,12 @@ class AdminShopController extends Controller
         if ($request->hasFile('cover_file')) {
             $stored = $this->imageService->storeUploadedProductImage($request->file('cover_file'), $slug);
             if ($existing !== null) {
-                $this->imageService->deleteOwnedProductImage($existing->cover_image_url);
-                $this->imageService->deleteOwnedProductImage($existing->thumbnail_url);
+                if ($existing->cover_image_url !== $stored['cover']) {
+                    $this->imageService->deleteOwnedProductImage($existing->cover_image_url, $existing->id);
+                }
+                if ($existing->thumbnail_url !== $stored['thumb'] && $existing->thumbnail_url !== $stored['cover']) {
+                    $this->imageService->deleteOwnedProductImage($existing->thumbnail_url, $existing->id);
+                }
             }
             $coverUrl = $stored['cover'];
             $thumbUrl = $stored['thumb'];

@@ -12,7 +12,7 @@
         <div>
             <h1 class="mayhen_admin_shop_title">Shop Phụ Kiện &amp; Sính Lễ Cưới Affiliate (/shop)</h1>
             <p class="mayhen_admin_shop_subtitle">
-                Ẩn 100% đường dẫn Shopee khỏi mã nguồn HTML &amp; Googlebot &bull; Tự nén ảnh WebP cục bộ 1:1 &bull; Tự đồng bộ <code>sitemap-shop.xml</code>.
+                Ẩn 100% đường dẫn Shopee khỏi mã nguồn HTML &amp; Googlebot &bull; Lưu ảnh giữ nguyên tên gốc (trùng tự ghi đè) &bull; Nhập/Xuất CSV đa luồng O(1) RAM &amp; Diff từng ô.
             </p>
         </div>
 
@@ -24,7 +24,7 @@
                 Danh Mục ({{ $categories->count() }})
             </a>
             <button type="button" class="mayhen_admin_shop_btn mayhen_admin_shop_btn--gold" data-mayhen-shop-action="toggle-csv-panel">
-                Nhập / Xuất CSV
+                Nhập / Xuất CSV &amp; Ảnh Hàng Loạt
             </button>
             <a href="{{ route('admin.shop.products.create') }}" class="mayhen_admin_shop_btn mayhen_admin_shop_btn--primary">
                 + Thêm Sản Phẩm Mới
@@ -32,30 +32,186 @@
         </div>
     </header>
 
-    {{-- Khung Nhập / Xuất CSV hàng loạt --}}
+    {{-- Khung Nhập / Xuất CSV Đa Luồng (O(1) RAM, Diff Từng Ô) & Tải Ảnh Hàng Loạt Giữ Nguyên Tên Gốc --}}
     <section id="mayhenAdminShopCsvPanel" class="mayhen_admin_shop_csv_panel" hidden>
-        <div class="mayhen_admin_shop_csv_row">
-            <div>
-                <strong>Nhập &amp; Xuất Hàng Loạt Bằng Excel / CSV</strong>
-                <div class="mayhen_admin_shop_help">
-                    Tải file CSV mẫu, điền nhanh danh sách tên sản phẩm, giá và link Shopee Affiliate rồi tải lên để thêm hoặc cập nhật hàng chục sản phẩm cùng lúc.
+        <div class="mayhen_admin_shop_csv_hub_grid">
+            {{-- CỘT TRÁI: ĐỘNG CƠ NHẬP / XUẤT CSV ĐA LUỒNG SIÊU TỐC --}}
+            <div class="mayhen_admin_shop_csv_box">
+                <div class="mayhen_admin_shop_csv_box_head">
+                    <div>
+                        <strong class="mayhen_admin_shop_csv_box_title">1. Nhập / Xuất CSV Đa Luồng (Hàng Triệu Dòng &bull; Diff Từng Ô)</strong>
+                        <p class="mayhen_admin_shop_help">
+                            Xuất stream Keyset Cursor (O(1) RAM) có sẵn cột <code>id</code> &amp; <code>images</code>. Nhập đọc cắt mảnh 512KB/lần, chia batch đa luồng không tốn RAM hosting.
+                        </p>
+                    </div>
                 </div>
+
+                <div class="mayhen_admin_shop_csv_export_bar">
+                    <a href="{{ route('admin.shop.csv.template') }}" class="mayhen_admin_shop_btn mayhen_admin_shop_btn--sm">
+                        ⬇ Tải File CSV Mẫu (có id &amp; images)
+                    </a>
+                    <a href="{{ route('admin.shop.csv.export') }}" class="mayhen_admin_shop_btn mayhen_admin_shop_btn--gold mayhen_admin_shop_btn--sm">
+                        ⬇ Xuất Toàn Bộ CSV (Streaming)
+                    </a>
+                    @if ($filters['category_id'] > 0 || $filters['status'] !== '')
+                        <a href="{{ route('admin.shop.csv.export', ['category_id' => $filters['category_id'] ?: null, 'status' => $filters['status'] ?: null]) }}" class="mayhen_admin_shop_btn mayhen_admin_shop_btn--sm">
+                            ⬇ Xuất Theo Bộ Lọc Đang Chọn
+                        </a>
+                    @endif
+                </div>
+
+                <form
+                    id="mayhenShopCsvImportForm"
+                    action="{{ route('admin.shop.csv.import') }}"
+                    method="POST"
+                    enctype="multipart/form-data"
+                    class="mayhen_admin_shop_csv_import_form"
+                    data-batch-url="{{ route('admin.shop.csv.import_batch') }}"
+                    data-finalize-url="{{ route('admin.shop.csv.import_finalize') }}"
+                >
+                    @csrf
+                    <div class="mayhen_admin_shop_csv_config_row">
+                        <div class="mayhen_admin_shop_csv_field">
+                            <label for="mayhenShopCsvFile" class="mayhen_admin_shop_csv_mini_label">Tệp CSV (UTF-8 / Excel CSV)</label>
+                            <input type="file" id="mayhenShopCsvFile" name="csv_file" accept=".csv,text/csv" required class="mayhen_admin_shop_input mayhen_admin_shop_input--compact">
+                        </div>
+
+                        <div class="mayhen_admin_shop_csv_field">
+                            <label for="mayhenShopCsvThreads" class="mayhen_admin_shop_csv_mini_label">Số luồng song song</label>
+                            <select id="mayhenShopCsvThreads" class="mayhen_admin_shop_select mayhen_admin_shop_input--compact">
+                                <option value="1">1 luồng (Hosting siêu yếu)</option>
+                                <option value="2" selected>2 luồng (Khuyên dùng)</option>
+                                <option value="4">4 luồng (VPS / Cloud nhanh)</option>
+                                <option value="6">6 luồng (Tối đa tốc độ)</option>
+                            </select>
+                        </div>
+
+                        <div class="mayhen_admin_shop_csv_field">
+                            <label for="mayhenShopCsvBatchSize" class="mayhen_admin_shop_csv_mini_label">Số dòng / batch</label>
+                            <select id="mayhenShopCsvBatchSize" class="mayhen_admin_shop_select mayhen_admin_shop_input--compact">
+                                <option value="200">200 dòng / batch</option>
+                                <option value="500" selected>500 dòng / batch</option>
+                                <option value="1000">1.000 dòng / batch</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mayhen_admin_shop_csv_actions_row">
+                        <button type="submit" id="mayhenShopCsvStartBtn" class="mayhen_admin_shop_btn mayhen_admin_shop_btn--primary mayhen_admin_shop_btn--sm">
+                            ▶ Bắt Đầu Nhập Đa Luồng
+                        </button>
+                        <button type="button" id="mayhenShopCsvPauseBtn" class="mayhen_admin_shop_btn mayhen_admin_shop_btn--sm" hidden>
+                            ⏸ Tạm Dừng
+                        </button>
+                        <button type="button" id="mayhenShopCsvCancelBtn" class="mayhen_admin_shop_btn mayhen_admin_shop_btn--danger mayhen_admin_shop_btn--sm" hidden>
+                            ✕ Hủy Phiên
+                        </button>
+                        <button type="button" id="mayhenShopCsvReloadBtn" class="mayhen_admin_shop_btn mayhen_admin_shop_btn--gold mayhen_admin_shop_btn--sm" hidden>
+                            ↻ Tải Lại Bảng Sản Phẩm
+                        </button>
+                    </div>
+                </form>
+
+                {{-- Thanh tiến trình thời gian thực cho CSV Batch Engine --}}
+                <div id="mayhenShopCsvHud" class="mayhen_admin_shop_progress_hud" hidden>
+                    <div class="mayhen_admin_shop_progress_head">
+                        <span id="mayhenShopCsvStatusText" class="mayhen_admin_shop_progress_status">Đang khởi tạo luồng đọc tệp...</span>
+                        <span class="mayhen_admin_shop_progress_meta">
+                            <span id="mayhenShopCsvSpeedText">0 dòng/giây</span> &bull;
+                            <strong id="mayhenShopCsvPercent">0%</strong>
+                        </span>
+                    </div>
+                    <div class="mayhen_admin_shop_progress_track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="mayhenShopCsvProgressTrack">
+                        <div id="mayhenShopCsvProgressBar" class="mayhen_admin_shop_progress_bar"></div>
+                    </div>
+                    <div class="mayhen_admin_shop_metric_pills">
+                        <span class="mayhen_admin_shop_metric_pill mayhen_admin_shop_metric_pill--green">
+                            Tạo mới: <strong id="mayhenShopCsvStatCreated">0</strong>
+                        </span>
+                        <span class="mayhen_admin_shop_metric_pill mayhen_admin_shop_metric_pill--gold">
+                            Cập nhật SP: <strong id="mayhenShopCsvStatUpdated">0</strong>
+                        </span>
+                        <span class="mayhen_admin_shop_metric_pill">
+                            Ô đã đổi: <strong id="mayhenShopCsvStatCells">0</strong>
+                        </span>
+                        <span class="mayhen_admin_shop_metric_pill mayhen_admin_shop_metric_pill--muted">
+                            Giữ nguyên (0 SQL): <strong id="mayhenShopCsvStatUnchanged">0</strong>
+                        </span>
+                        <span class="mayhen_admin_shop_metric_pill mayhen_admin_shop_metric_pill--red">
+                            Bỏ qua / Lỗi: <strong id="mayhenShopCsvStatSkipped">0</strong>
+                        </span>
+                    </div>
+                    <div id="mayhenShopCsvErrorWrap" class="mayhen_admin_shop_error_box" hidden>
+                        <div class="mayhen_admin_shop_error_title">Chi tiết dòng bỏ qua (tối đa 50 dòng mẫu):</div>
+                        <ul id="mayhenShopCsvErrorList" class="mayhen_admin_shop_error_list"></ul>
+                    </div>
+                </div>
+
+                <ul class="mayhen_admin_shop_csv_rules">
+                    <li><strong>Quy tắc đối chiếu:</strong> Trùng <code>id</code> &rarr; cập nhật theo <code>id</code>; để trống <code>id</code> &rarr; dò theo <code>slug</code>; không trùng cả hai &rarr; <strong>tạo mới</strong>.</li>
+                    <li><strong>Diff từng ô:</strong> Chỉ chạy SQL <code>UPDATE</code> đúng những ô có giá trị thay đổi; hàng không đổi gì sẽ bỏ qua hoàn toàn (0 câu SQL). Hỗ trợ nhập file chỉ chứa vài cột cần sửa (VD: <code>id, price_vnd, images</code>).</li>
+                    <li><strong>Cột <code>images</code>:</strong> Ghi tên ảnh kèm đuôi cách nhau dấu phẩy (VD: <code>sp1.jpg, sp2.jpg, sp3.webp</code>). Ảnh đầu tiên là <strong>ảnh chính</strong>, các ảnh sau là <strong>ảnh phụ</strong>. Có thể nhập CSV trước rồi tải ảnh sau.</li>
+                </ul>
             </div>
 
-            <div class="mayhen_admin_shop_csv_form">
-                <a href="{{ route('admin.shop.csv.template') }}" class="mayhen_admin_shop_btn mayhen_admin_shop_btn--sm">
-                    Tải File CSV Mẫu
-                </a>
-                <a href="{{ route('admin.shop.csv.export') }}" class="mayhen_admin_shop_btn mayhen_admin_shop_btn--sm">
-                    Xuất Toàn Bộ Ra CSV
-                </a>
-                <form action="{{ route('admin.shop.csv.import') }}" method="POST" enctype="multipart/form-data" class="mayhen_admin_shop_csv_form">
-                    @csrf
-                    <input type="file" name="csv_file" accept=".csv,text/csv" required class="mayhen_admin_shop_input mayhen_admin_shop_input--compact">
-                    <button type="submit" class="mayhen_admin_shop_btn mayhen_admin_shop_btn--primary mayhen_admin_shop_btn--sm">
-                        Nhập File CSV Ngay
-                    </button>
-                </form>
+            {{-- CỘT PHẢI: TẢI ẢNH SẢN PHẨM HÀNG LOẠT GIỮ NGUYÊN TÊN GỐC & TỰ GHI ĐÈ --}}
+            <div class="mayhen_admin_shop_csv_box">
+                <div class="mayhen_admin_shop_csv_box_head">
+                    <div>
+                        <strong class="mayhen_admin_shop_csv_box_title">2. Tải Lên Hàng Loạt Ảnh Sản Phẩm (Giữ Nguyên Tên Gốc)</strong>
+                        <p class="mayhen_admin_shop_help">
+                            Lưu trực tiếp vào <code>/assets/client/images/shop/products/{tên-gốc.ext}</code> &mdash; <strong>không tiền tố, không hậu tố</strong>. Nếu trùng tên tệp cũ sẽ tự động <strong>ghi đè (replace)</strong> an toàn.
+                        </p>
+                    </div>
+                </div>
+
+                <div
+                    id="mayhenShopBulkImageZone"
+                    class="mayhen_admin_shop_bulk_dropzone"
+                    tabindex="0"
+                    data-bulk-upload-url="{{ route('admin.shop.media.bulk_upload') }}"
+                >
+                    <div class="mayhen_admin_shop_bulk_drop_title">📁 Kéo Thả Hàng Trăm / Hàng Nghìn Ảnh Vào Đây Hoặc Bấm Chọn</div>
+                    <div class="mayhen_admin_shop_bulk_drop_desc">
+                        Tự động chia nhóm nhỏ (tối đa 5 ảnh / lượt &bull; 3 luồng song song) để tải mượt trên mọi hosting yếu không bị giới hạn <code>max_file_uploads</code>. Hỗ trợ JPG, PNG, WebP, GIF, AVIF.
+                    </div>
+                    <input
+                        type="file"
+                        id="mayhenShopBulkImageInput"
+                        accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+                        multiple
+                        hidden
+                    >
+                </div>
+
+                <div id="mayhenShopBulkImgHud" class="mayhen_admin_shop_progress_hud" hidden>
+                    <div class="mayhen_admin_shop_progress_head">
+                        <span id="mayhenShopBulkImgStatus" class="mayhen_admin_shop_progress_status">Đang tải ảnh lên máy chủ...</span>
+                        <strong id="mayhenShopBulkImgPercent">0%</strong>
+                    </div>
+                    <div class="mayhen_admin_shop_progress_track">
+                        <div id="mayhenShopBulkImgProgressBar" class="mayhen_admin_shop_progress_bar"></div>
+                    </div>
+                    <div class="mayhen_admin_shop_metric_pills">
+                        <span class="mayhen_admin_shop_metric_pill mayhen_admin_shop_metric_pill--green">
+                            Lưu mới: <strong id="mayhenShopBulkImgCreated">0</strong>
+                        </span>
+                        <span class="mayhen_admin_shop_metric_pill mayhen_admin_shop_metric_pill--gold">
+                            Ghi đè ảnh cũ: <strong id="mayhenShopBulkImgReplaced">0</strong>
+                        </span>
+                        <span class="mayhen_admin_shop_metric_pill mayhen_admin_shop_metric_pill--red">
+                            Lỗi: <strong id="mayhenShopBulkImgFailed">0</strong>
+                        </span>
+                    </div>
+
+                    <div class="mayhen_admin_shop_bulk_log_head">
+                        <span class="mayhen_admin_shop_csv_mini_label">Tệp đã tải lên (đúng tên gốc để điền vào cột <code>images</code>):</span>
+                        <button type="button" id="mayhenShopBulkImgCopyBtn" class="mayhen_admin_shop_btn mayhen_admin_shop_btn--sm" hidden>
+                            📋 Copy Danh Sách Tên Ảnh Cho Excel
+                        </button>
+                    </div>
+                    <div id="mayhenShopBulkImgLog" class="mayhen_admin_shop_bulk_log"></div>
+                </div>
             </div>
         </div>
     </section>
@@ -205,7 +361,7 @@
                                             </span>
                                         </div>
                                         <div class="mayhen_admin_shop_code_hint">
-                                            Mã ẩn: /shop/di/{{ $prod->public_code }} &bull;
+                                            ID #{{ $prod->id }} &bull; Mã ẩn: /shop/di/{{ $prod->public_code }} &bull;
                                             <a href="{{ route('shop.show', ['productSlug' => $prod->slug]) }}" target="_blank" rel="noopener">Xem trang SP &nearr;</a>
                                         </div>
                                     </div>

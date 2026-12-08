@@ -149,12 +149,12 @@
     line-height: 1.4;
 }
 
-/* CSV Import Drawer */
+/* CSV & Bulk Image High-Throughput Hub */
 .mayhen_admin_shop_csv_panel {
     background: #FAF7F2;
-    border: 1px dashed #C5A880;
-    border-radius: 12px;
-    padding: 14px 18px;
+    border: 1px solid #DFC8A2;
+    border-radius: 14px;
+    padding: 16px;
     margin-bottom: 18px;
 }
 
@@ -162,19 +162,321 @@
     display: none;
 }
 
-.mayhen_admin_shop_csv_row {
+.mayhen_admin_shop_csv_hub_grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+}
+
+.mayhen_admin_shop_csv_box {
+    background: #FFFFFF;
+    border: 1px solid #E8E2D8;
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.mayhen_admin_shop_csv_box_head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.mayhen_admin_shop_csv_box_title {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #1F1D1A;
+    display: block;
+    margin-bottom: 2px;
+}
+
+.mayhen_admin_shop_csv_export_bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.mayhen_admin_shop_csv_import_form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    background: #FCFBF8;
+    border: 1px solid #EDE7DC;
+    border-radius: 10px;
+}
+
+.mayhen_admin_shop_csv_config_row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 0.9fr);
+    gap: 10px;
+    align-items: end;
+}
+
+.mayhen_admin_shop_csv_field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.mayhen_admin_shop_csv_mini_label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #5C554C;
+}
+
+.mayhen_admin_shop_csv_actions_row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.mayhen_admin_shop_progress_hud {
+    background: #FAF8F4;
+    border: 1px solid #E5DEC9;
+    border-radius: 10px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.mayhen_admin_shop_progress_hud[hidden] {
+    display: none;
+}
+
+.mayhen_admin_shop_progress_head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 0.78rem;
+}
+
+.mayhen_admin_shop_progress_status {
+    font-weight: 600;
+    color: #1F1D1A;
+}
+
+.mayhen_admin_shop_progress_meta {
+    font-size: 0.75rem;
+    color: #7A7267;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.mayhen_admin_shop_progress_track {
+    width: 100%;
+    height: 8px;
+    border-radius: 999px;
+    background: #EAE3D6;
+    overflow: hidden;
+}
+
+.mayhen_admin_shop_progress_bar {
+    width: 0%;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #8C6A3E 0%, #B8935A 100%);
+    transition: width 0.2s ease;
+}
+
+.mayhen_admin_shop_metric_pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.mayhen_admin_shop_metric_pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    background: #F1ECE2;
+    color: #3A352E;
+    font-variant-numeric: tabular-nums;
+}
+
+.mayhen_admin_shop_metric_pill--green {
+    background: #E8F5E9;
+    color: #1E6B34;
+}
+
+.mayhen_admin_shop_metric_pill--gold {
+    background: #FDF3DF;
+    color: #8A5E14;
+}
+
+.mayhen_admin_shop_metric_pill--muted {
+    background: #EFECE6;
+    color: #6B655C;
+}
+
+.mayhen_admin_shop_metric_pill--red {
+    background: #FEE4E2;
+    color: #B42318;
+}
+
+.mayhen_admin_shop_error_box {
+    background: #FFF7F6;
+    border: 1px solid #F4C7C3;
+    border-radius: 8px;
+    padding: 9px 11px;
+    max-height: 145px;
+    overflow-y: auto;
+}
+
+.mayhen_admin_shop_error_box[hidden] {
+    display: none;
+}
+
+.mayhen_admin_shop_error_title {
+    font-size: 0.73rem;
+    font-weight: 700;
+    color: #B42318;
+    margin-bottom: 5px;
+}
+
+.mayhen_admin_shop_error_list {
+    margin: 0;
+    padding-left: 16px;
+    font-size: 0.72rem;
+    color: #7A271A;
+    line-height: 1.5;
+}
+
+.mayhen_admin_shop_csv_rules {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 0.74rem;
+    color: #5C554C;
+    line-height: 1.55;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.mayhen_admin_shop_bulk_dropzone {
+    border: 2px dashed #CBB899;
+    border-radius: 12px;
+    background: #FCF9F4;
+    padding: 20px 14px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.mayhen_admin_shop_bulk_dropzone:hover,
+.mayhen_admin_shop_bulk_dropzone.is-dragover,
+.mayhen_admin_shop_bulk_dropzone:focus {
+    border-color: #8C6A3E;
+    background: #F6EFE2;
+    outline: none;
+}
+
+.mayhen_admin_shop_bulk_drop_title {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #1F1D1A;
+    margin-bottom: 5px;
+}
+
+.mayhen_admin_shop_bulk_drop_desc {
+    font-size: 0.74rem;
+    color: #6E685F;
+    line-height: 1.5;
+}
+
+.mayhen_admin_shop_bulk_log_head {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 8px;
+    margin-top: 2px;
 }
 
-.mayhen_admin_shop_csv_form {
+.mayhen_admin_shop_bulk_log {
+    max-height: 150px;
+    overflow-y: auto;
+    background: #FFFFFF;
+    border: 1px solid #EAE3D6;
+    border-radius: 8px;
+    padding: 6px 8px;
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.73rem;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+.mayhen_admin_shop_bulk_log_item {
+    display: flex;
     align-items: center;
-    gap: 10px;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 3px 4px;
+    border-bottom: 1px dashed #F0ECE4;
+    color: #1F1D1A;
+    word-break: break-all;
+}
+
+.mayhen_admin_shop_bulk_log_item:last-child {
+    border-bottom: none;
+}
+
+.mayhen_admin_shop_bulk_tag {
+    font-family: inherit;
+    font-size: 0.67rem;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 999px;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.mayhen_admin_shop_bulk_tag--new {
+    background: #E8F5E9;
+    color: #1E6B34;
+}
+
+.mayhen_admin_shop_bulk_tag--replaced {
+    background: #FDF3DF;
+    color: #8A5E14;
+}
+
+.mayhen_admin_shop_bulk_tag--err {
+    background: #FEE4E2;
+    color: #B42318;
+}
+
+.mayhen_admin_shop_filename_hint {
+    text-align: center;
+    font-size: 0.74rem;
+    color: #5C554C;
+    margin: -4px 0 12px 0;
+    word-break: break-all;
+}
+
+.mayhen_admin_shop_gallery_name {
+    position: absolute;
+    inset: 0 0 auto 0;
+    background: rgba(31, 29, 26, 0.7);
+    color: #FAF6EE;
+    font-size: 0.62rem;
+    padding: 2px 5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 /* Top Performers Strip */
@@ -802,7 +1104,8 @@
     }
 
     .mayhen_admin_shop_form_grid,
-    .mayhen_admin_shop_cat_grid {
+    .mayhen_admin_shop_cat_grid,
+    .mayhen_admin_shop_csv_hub_grid {
         grid-template-columns: 1fr;
     }
 }
@@ -811,7 +1114,8 @@
     .mayhen_admin_shop_kpi_grid,
     .mayhen_admin_shop_filter_grid,
     .mayhen_admin_shop_field_grid_2,
-    .mayhen_admin_shop_field_grid_3 {
+    .mayhen_admin_shop_field_grid_3,
+    .mayhen_admin_shop_csv_config_row {
         grid-template-columns: 1fr;
     }
 }

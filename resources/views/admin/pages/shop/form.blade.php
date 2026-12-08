@@ -51,7 +51,7 @@
                     {{ $isEdit ? 'Chỉnh sửa: ' . $product->name : 'Thêm Sản Phẩm Affiliate Mới' }}
                 </h1>
                 <p class="mayhen_admin_shop_subtitle">
-                    Mẹo nhập siêu tốc: Chụp màn hình ảnh sản phẩm rồi bấm <strong>Ctrl + V</strong> ngay trên trang này để tự cắt &amp; nén WebP cục bộ.
+                    Mẹo nhập siêu tốc: Tải tệp ảnh từ máy tính để <strong>giữ nguyên 100% tên gốc</strong> (trùng tên tự ghi đè), hoặc bấm <strong>Ctrl + V</strong> dán ảnh chụp màn hình trực tiếp.
                 </p>
             </div>
 
@@ -356,10 +356,10 @@
                     </div>
                 </section>
 
-                {{-- KHỐI 4: HỘP ẢNH ĐA NĂNG 3-TRONG-1 -> WEBP CỤC BỘ --}}
+                {{-- KHỐI 4: HỘP ẢNH ĐA NĂNG 3-TRONG-1 (GIỮ NGUYÊN TÊN GỐC & TỰ GHI ĐÈ) --}}
                 <section class="mayhen_admin_shop_section">
                     <div class="mayhen_admin_shop_section_head">
-                        <h2 class="mayhen_admin_shop_section_title">4. Ảnh Sản Phẩm WebP 1:1 (Ctrl+V / File / URL)</h2>
+                        <h2 class="mayhen_admin_shop_section_title">4. Ảnh Sản Phẩm (Giữ Nguyên Tên Gốc / Ctrl+V / URL)</h2>
                     </div>
 
                     <input type="hidden" id="shopHiddenCoverUrl" name="cover_image_url" value="{{ old('cover_image_url', $product->cover_image_url) }}">
@@ -369,13 +369,16 @@
                     <div class="mayhen_admin_shop_cover_preview_wrap">
                         <img id="shopCoverPreviewImg" src="{{ $product->resolvedCoverUrl() }}" alt="Xem trước ảnh đại diện" class="mayhen_admin_shop_cover_preview_img" width="240" height="240">
                     </div>
+                    <div id="shopCoverFilenameHint" class="mayhen_admin_shop_filename_hint">
+                        Ảnh chính: <code>{{ $product->cover_image_url ? basename($product->cover_image_url) : 'Chưa chọn' }}</code>
+                    </div>
 
                     <div id="shopMediaPasteZone" class="mayhen_admin_shop_paste_zone" tabindex="0" data-upload-url="{{ route('admin.shop.media.upload') }}">
-                        <div class="mayhen_admin_shop_paste_title">📋 Bấm Ctrl+V Dán Ảnh Hoặc Chạm Để Chọn Nhiều Ảnh</div>
+                        <div class="mayhen_admin_shop_paste_title">📁 Chọn / Kéo Thả Nhiều Ảnh Hoặc Bấm Ctrl+V Dán Ảnh</div>
                         <div class="mayhen_admin_shop_paste_desc">
-                            Tự động cắt chuẩn khung vuông 1:1 &amp; chuyển sang WebP 800×800 + 400×400 lưu trực tiếp trên máy chủ Mây Hẹn.
+                            Ảnh tải từ máy tính giữ nguyên <strong>chính xác tên &amp; đuôi gốc</strong> tại <code>/assets/client/images/shop/products/</code> (không thêm tiền tố/hậu tố, trùng tên tự ghi đè).
                         </div>
-                        <input type="file" id="shopAjaxFileInput" accept="image/jpeg,image/png,image/webp" multiple hidden>
+                        <input type="file" id="shopAjaxFileInput" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple hidden>
                     </div>
 
                     <div class="mayhen_admin_shop_field">
@@ -385,16 +388,16 @@
                         <div class="mayhen_admin_shop_aff_input_row">
                             <input type="url" id="shopRemoteImageUrl" placeholder="https://..." class="mayhen_admin_shop_input mayhen_admin_shop_input--compact">
                             <button type="button" class="mayhen_admin_shop_btn mayhen_admin_shop_btn--gold mayhen_admin_shop_btn--sm" data-mayhen-shop-action="fetch-image-url">
-                                Tải WebP
+                                Tải Về Máy Chủ
                             </button>
                         </div>
                     </div>
 
                     <div class="mayhen_admin_shop_field">
                         <label for="shopFallbackCoverFile" class="mayhen_admin_shop_label">
-                            <span>Tải trực tiếp tệp ảnh đại diện mới (Tùy chọn)</span>
+                            <span>Tải trực tiếp tệp ảnh đại diện mới (Giữ nguyên tên gốc)</span>
                         </label>
-                        <input type="file" id="shopFallbackCoverFile" name="cover_file" accept="image/jpeg,image/png,image/webp" class="mayhen_admin_shop_input mayhen_admin_shop_input--compact">
+                        <input type="file" id="shopFallbackCoverFile" name="cover_file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" class="mayhen_admin_shop_input mayhen_admin_shop_input--compact">
                     </div>
 
                     <div id="shopGalleryGrid" class="mayhen_admin_shop_gallery_grid" aria-label="Danh sách ảnh phụ"></div>

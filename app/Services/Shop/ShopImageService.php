@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Shop;
 
+use App\Models\ShopProduct;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
@@ -11,9 +12,11 @@ use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 /**
- * Dịch vụ chuẩn hóa 100% ảnh sản phẩm & danh mục Shop Cưới về WebP cục bộ trên mayhen.vn:
- * - Hỗ trợ Upload file, Dán ảnh trực tiếp từ Clipboard (Ctrl+V Base64) và Tải ảnh từ URL ngoài (có chống SSRF).
- * - Cắt & đóng khung chuẩn 1:1 (800×800 cover + 400×400 thumbnail), xóa sạch EXIF & tuyệt đối không hotlink CDN ngoài.
+ * Dịch vụ quản lý ảnh sản phẩm & danh mục Shop Cưới cục bộ trên mayhen.vn:
+ * - Khi tải ảnh từ máy tính (Upload đơn / tải hàng loạt): GIỮ NGUYÊN 100% TÊN TỆP & ĐUÔI GỐC
+ *   tại thư mục phẳng /assets/client/images/shop/products/{ten-goc.ext} — KHÔNG thêm bất kỳ tiền tố/hậu tố nào.
+ *   Nếu trùng tên tệp -> tự động GHI ĐÈ (replace) ảnh cũ an toàn (atomic rename).
+ * - Hỗ trợ thêm dán ảnh Ctrl+V (Base64) và tải ảnh từ URL ngoài (có chống SSRF).
  */
 class ShopImageService
 {
@@ -21,12 +24,26 @@ class ShopImageService
 
     public const THUMB_SIZE = 400;
 
-    public const MAX_BYTES = 10_485_760; // 10 MB
+    public const MAX_BYTES = 12_582_912; // 12 MB
+
+    public const PRODUCTS_REL_DIR = 'assets/client/images/shop/products';
+
+    public const ALLOWED_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'];
+
+    public const ALLOWED_MIME_TYPES = [
+        'image/jpeg',
+        'image/png',
+        'image/webp',
+        'image/gif',
+        'image/avif',
+    ];
 
     /**
-     * Lưu ảnh từ UploadedFile thành cặp ảnh WebP 800×800 & 400×400 cục bộ.
+     * Tải lên tệp ảnh từ máy tính:
+     * - Giữ nguyên chính xác tên tệp + phần mở rộng như dưới local (không tiền tố, không hậu tố, không thư mục ngày tháng).
+     * - Kiểm tra nhị phân ảnh thật (chống giả mạo đuôi file) và ghi đè nguyên tử nếu trùng tên.
      *
-     * @return array{cover: string, thumb: string}
+     * @return array{cover: string, thumb: string, filename: string, replaced: bool, size_bytes: int}
      */
     public function storeUploadedProductImage(UploadedFile $file, string $slugHint = 'san-pham-cuoi'): array
     {
@@ -40,13 +57,47 @@ class ShopImageService
             throw new InvalidArgumentException('Tệp ảnh tải lên rỗng hoặc bị lỗi.');
         }
 
-        return $this->processRawImageBytes($bytes, $slugHint);
+        if (strlen($bytes) > self::MAX_BYTES) {
+            throw new InvalidArgumentException('Dung lượng ảnh vượt quá giới hạn 12MB.');
+        }
+
+        $originalName = $this->sanitizeExactOriginalFilename((string) $file->getClientOriginalName());
+
+        // Trường hợp trình duyệt dán ảnh từ bộ nhớ tạm qua FormData với tên mặc định generic ("pasted-product.png" / "image.png")
+        if ($originalName === 'pasted-product.png') {
+            $base = Str::limit(Str::slug($slugHint) ?: 'anh-dan', 48, '');
+            $originalName = $base.'-'.now()->format('Ymd-His').'-'.strtolower(Str::random(4)).'.webp';
+
+            return $this->storeConvertedWebp($bytes, $originalName);
+        }
+
+        $this->assertValidImageBinary($bytes);
+
+        $absDir = public_path(self::PRODUCTS_REL_DIR);
+        if (! File::exists($absDir)) {
+            File::makeDirectory($absDir, 0755, true);
+        }
+
+        $destAbs = $absDir.DIRECTORY_SEPARATOR.$originalName;
+        $replaced = File::exists($destAbs);
+
+        $this->atomicWriteBytes($destAbs, $bytes);
+
+        $relUrl = '/'.self::PRODUCTS_REL_DIR.'/'.$originalName;
+
+        return [
+            'cover' => $relUrl,
+            'thumb' => $relUrl,
+            'filename' => $originalName,
+            'replaced' => $replaced,
+            'size_bytes' => strlen($bytes),
+        ];
     }
 
     /**
      * Lưu ảnh dán trực tiếp từ Clipboard (Ctrl+V data:image/...;base64,...).
      *
-     * @return array{cover: string, thumb: string}
+     * @return array{cover: string, thumb: string, filename: string, replaced: bool, size_bytes: int}
      */
     public function storeBase64ProductImage(string $dataUri, string $slugHint = 'san-pham-cuoi'): array
     {
@@ -61,17 +112,20 @@ class ShopImageService
         }
 
         if (strlen($decoded) > self::MAX_BYTES) {
-            throw new InvalidArgumentException('Dung lượng ảnh dán vượt quá giới hạn 10MB.');
+            throw new InvalidArgumentException('Dung lượng ảnh dán vượt quá giới hạn 12MB.');
         }
 
-        return $this->processRawImageBytes($decoded, $slugHint);
+        $base = Str::limit(Str::slug($slugHint) ?: 'phu-kien-cuoi', 48, '');
+        $ext = function_exists('imagewebp') ? 'webp' : strtolower($matches[1]);
+        $filename = $base.'-'.now()->format('Ymd-His').'-'.strtolower(Str::random(4)).'.'.$ext;
+
+        return $this->storeConvertedWebp($decoded, $filename);
     }
 
     /**
-     * Tải ảnh từ URL ngoài (có kiểm tra chống SSRF chặt chẽ) và chuyển thành WebP cục bộ 100%,
-     * giúp cắt đứt hoàn toàn mọi dấu vết CDN sàn thương mại điện tử khỏi mã nguồn HTML.
+     * Tải ảnh từ URL ngoài (có kiểm tra chống SSRF chặt chẽ) và lưu cục bộ vào thư mục phẳng sản phẩm.
      *
-     * @return array{cover: string, thumb: string}
+     * @return array{cover: string, thumb: string, filename: string, replaced: bool, size_bytes: int}
      */
     public function storeRemoteProductImage(string $remoteUrl, string $slugHint = 'san-pham-cuoi'): array
     {
@@ -103,15 +157,117 @@ class ShopImageService
         }
 
         if (! $response->successful()) {
-            throw new InvalidArgumentException('Không tải được ảnh từ đường dẫn cung cấp (HTTP '.$response->status().'). Bạn có thể chụp màn hình rồi bấm Ctrl+V dán trực tiếp.');
+            throw new InvalidArgumentException('Không tải được ảnh từ đường dẫn cung cấp (HTTP '.$response->status().').');
         }
 
         $body = $response->body();
         if ($body === '' || strlen($body) > self::MAX_BYTES) {
-            throw new InvalidArgumentException('Ảnh tải về rỗng hoặc vượt quá giới hạn 10MB.');
+            throw new InvalidArgumentException('Ảnh tải về rỗng hoặc vượt quá giới hạn 12MB.');
         }
 
-        return $this->processRawImageBytes($body, $slugHint);
+        $urlPath = (string) (parse_url($url, PHP_URL_PATH) ?? '');
+        $candidateBase = basename($urlPath);
+        try {
+            $exactFilename = $this->sanitizeExactOriginalFilename($candidateBase);
+            $this->assertValidImageBinary($body);
+
+            $absDir = public_path(self::PRODUCTS_REL_DIR);
+            if (! File::exists($absDir)) {
+                File::makeDirectory($absDir, 0755, true);
+            }
+            $destAbs = $absDir.DIRECTORY_SEPARATOR.$exactFilename;
+            $replaced = File::exists($destAbs);
+            $this->atomicWriteBytes($destAbs, $body);
+            $relUrl = '/'.self::PRODUCTS_REL_DIR.'/'.$exactFilename;
+
+            return [
+                'cover' => $relUrl,
+                'thumb' => $relUrl,
+                'filename' => $exactFilename,
+                'replaced' => $replaced,
+                'size_bytes' => strlen($body),
+            ];
+        } catch (InvalidArgumentException) {
+            $base = Str::limit(Str::slug($slugHint) ?: 'phu-kien-cuoi', 48, '');
+            $ext = function_exists('imagewebp') ? 'webp' : 'jpg';
+
+            return $this->storeConvertedWebp($body, $base.'-'.now()->format('Ymd-His').'-'.strtolower(Str::random(4)).'.'.$ext);
+        }
+    }
+
+    /**
+     * Chuẩn hóa 1 tên tệp ảnh trong cột CSV (`anh-chinh.jpg`) sang đường dẫn cục bộ trên máy chủ.
+     * - Hỗ trợ nhập tên file kèm đuôi thuần (VD: `hop-nhan-01.webp`, `SP 01.jpg`) -> trỏ thẳng vào `/assets/client/images/shop/products/{ten-file}`.
+     * - Tự nhận diện an toàn nếu tên file đó đang nằm trong thư mục `starter/` hoặc đã là đường dẫn `/assets/...`.
+     */
+    public function resolveCsvImageTokenToUrl(string $token): ?string
+    {
+        $clean = trim($token);
+        if ($clean === '') {
+            return null;
+        }
+
+        // Nếu đã là đường dẫn nội bộ hợp lệ (/assets/... hoặc /storage/...)
+        if (str_starts_with($clean, '/assets/') || str_starts_with($clean, '/storage/')) {
+            if (str_contains($clean, '..')) {
+                return null;
+            }
+
+            return $clean;
+        }
+
+        // Bỏ đường dẫn thư mục nếu người dùng lỡ dán cả path local (C:\anh\sp1.jpg -> sp1.jpg)
+        $clean = str_replace('\\', '/', $clean);
+        $base = basename($clean);
+        try {
+            $safeName = $this->sanitizeExactOriginalFilename($base);
+        } catch (InvalidArgumentException) {
+            return null;
+        }
+
+        $productRel = '/'.self::PRODUCTS_REL_DIR.'/'.$safeName;
+        if (File::exists(public_path(ltrim($productRel, '/')))) {
+            return $productRel;
+        }
+
+        $starterRel = '/assets/client/images/shop/starter/'.$safeName;
+        if (File::exists(public_path(ltrim($starterRel, '/')))) {
+            return $starterRel;
+        }
+
+        // Vẫn trả về đường dẫn chuẩn /assets/client/images/shop/products/{safeName} để Admin có thể nhập CSV trước, tải ảnh lên sau!
+        return $productRel;
+    }
+
+    /**
+     * Trích xuất tên tệp ảnh kèm đuôi gọn gàng cho cột `images` khi xuất CSV.
+     * VD: `/assets/client/images/shop/products/hop-nhan-01.webp` -> `hop-nhan-01.webp`.
+     */
+    public function extractCsvImageFilename(?string $urlOrPath): string
+    {
+        $raw = trim((string) $urlOrPath);
+        if ($raw === '') {
+            return '';
+        }
+
+        $pathOnly = (string) (parse_url($raw, PHP_URL_PATH) ?? $raw);
+        $normalized = '/'.ltrim(str_replace('\\', '/', $pathOnly), '/');
+
+        if (str_starts_with($normalized, '/'.self::PRODUCTS_REL_DIR.'/')) {
+            $sub = substr($normalized, strlen('/'.self::PRODUCTS_REL_DIR.'/'));
+            // Nếu nằm ở thư mục phẳng mới -> xuất tên file gốc thuần; nếu nằm thư mục cũ YYYY/MM/ -> giữ basename/subpath
+            if (! str_contains($sub, '/')) {
+                return $sub;
+            }
+
+            return $normalized;
+        }
+
+        if (str_starts_with($normalized, '/assets/client/images/shop/starter/')) {
+            return basename($normalized);
+        }
+
+        return $raw;
     }
 
     /**
@@ -128,11 +284,11 @@ class ShopImageService
         $thumbPath = $baseDir.DIRECTORY_SEPARATOR.'default-product-400.webp';
 
         if (! File::exists($coverPath)) {
-            $this->renderEditorialPlaceholderWebp($coverPath, self::COVER_SIZE, 'MAY HEN ATELIER', [248, 243, 235], [181, 149, 105]);
+            $this->renderEditorialPlaceholderWebp($coverPath, self::COVER_SIZE, 'MAY HEN ATELIER', [245, 242, 236], [140, 106, 62]);
         }
 
         if (! File::exists($thumbPath)) {
-            $this->renderEditorialPlaceholderWebp($thumbPath, self::THUMB_SIZE, 'MAY HEN SHOP', [248, 243, 235], [181, 149, 105]);
+            $this->renderEditorialPlaceholderWebp($thumbPath, self::THUMB_SIZE, 'MAY HEN SHOP', [245, 242, 236], [140, 106, 62]);
         }
     }
 
@@ -174,13 +330,32 @@ class ShopImageService
     }
 
     /**
-     * Xóa an toàn tệp ảnh cục bộ thuộc thư mục /assets/client/images/shop/products/ khi thay thế hoặc xóa sản phẩm.
+     * Xóa an toàn tệp ảnh cục bộ thuộc thư mục /assets/client/images/shop/products/
+     * (chỉ xóa khi KHÔNG còn sản phẩm nào khác đang tham chiếu tới cùng tên tệp).
      */
-    public function deleteOwnedProductImage(?string $relativePath): void
+    public function deleteOwnedProductImage(?string $relativePath, ?int $ignoreProductId = null): void
     {
         $path = trim((string) $relativePath);
-        if ($path === '' || ! str_starts_with($path, '/assets/client/images/shop/products/')) {
+        if ($path === '' || ! str_starts_with($path, '/'.self::PRODUCTS_REL_DIR.'/')) {
             return;
+        }
+
+        try {
+            $escapedLike = '%'.addcslashes($path, '%_\\').'%';
+            $stillUsed = ShopProduct::query()
+                ->when($ignoreProductId !== null, static fn ($q) => $q->where('id', '!=', $ignoreProductId))
+                ->where(static function ($q) use ($path, $escapedLike): void {
+                    $q->where('cover_image_url', $path)
+                        ->orWhere('thumbnail_url', $path)
+                        ->orWhere('gallery_json', 'like', $escapedLike);
+                })
+                ->exists();
+
+            if ($stillUsed) {
+                return;
+            }
+        } catch (\Throwable) {
+            // Bỏ qua nếu đang chạy trong ngữ cảnh không cần tra DB
         }
 
         $abs = public_path(ltrim($path, '/'));
@@ -190,9 +365,64 @@ class ShopImageService
     }
 
     /**
-     * @return array{cover: string, thumb: string}
+     * Kiểm tra và làm sạch tên tệp gốc: GIỮ NGUYÊN tên + đuôi y như local, chỉ loại bỏ ký tự đường dẫn nguy hiểm.
      */
-    protected function processRawImageBytes(string $bytes, string $slugHint): array
+    public function sanitizeExactOriginalFilename(string $rawName): string
+    {
+        $normalized = str_replace('\\', '/', trim($rawName));
+        $base = basename($normalized);
+        // Loại bỏ ký tự điều khiển & ký tự cấm của hệ điều hành, giữ nguyên chữ/số/khoảng trắng/gạch/chấm/tiếng Việt
+        $base = preg_replace('/[\x00-\x1F\x7F\/\\\\:*?"<>|]/u', '', $base) ?? '';
+        $base = trim($base, ". \t\n\r\0\x0B");
+
+        if ($base === '' || strlen($base) > 190 || str_contains($base, '..')) {
+            throw new InvalidArgumentException('Tên tệp ảnh không hợp lệ.');
+        }
+
+        $ext = strtolower((string) pathinfo($base, PATHINFO_EXTENSION));
+        $nameOnly = trim((string) pathinfo($base, PATHINFO_FILENAME));
+
+        if ($nameOnly === '' || ! in_array($ext, self::ALLOWED_EXTENSIONS, true)) {
+            throw new InvalidArgumentException('Đuôi tệp ảnh không được hỗ trợ (chỉ chấp nhận: '.implode(', ', self::ALLOWED_EXTENSIONS).').');
+        }
+
+        return $base;
+    }
+
+    /**
+     * Xác thực dữ liệu nhị phân đúng là tệp hình ảnh hợp lệ (chống upload mã độc đổi đuôi .jpg/.png).
+     */
+    protected function assertValidImageBinary(string $bytes): void
+    {
+        $info = @getimagesizefromstring($bytes);
+        if (! is_array($info) || empty($info[0]) || empty($info[1])) {
+            // Phòng trường hợp PHP build chưa hỗ trợ getimagesizefromstring với AVIF
+            $finfo = new \finfo(FILEINFO_MIME_TYPE);
+            $mime = strtolower((string) $finfo->buffer($bytes));
+            if ($mime === 'image/avif') {
+                return;
+            }
+
+            throw new InvalidArgumentException('Tệp tải lên không phải hình ảnh hợp lệ.');
+        }
+
+        $width = (int) $info[0];
+        $height = (int) $info[1];
+        $mime = strtolower((string) ($info['mime'] ?? ''));
+
+        if ($width < 16 || $height < 16 || $width > 12000 || $height > 12000) {
+            throw new InvalidArgumentException('Kích thước ảnh không hợp lệ (từ 16px đến 12000px).');
+        }
+
+        if ($mime !== '' && ! in_array($mime, self::ALLOWED_MIME_TYPES, true)) {
+            throw new InvalidArgumentException('Định dạng MIME hình ảnh không được phép ('.$mime.').');
+        }
+    }
+
+    /**
+     * @return array{cover: string, thumb: string, filename: string, replaced: bool, size_bytes: int}
+     */
+    protected function storeConvertedWebp(string $bytes, string $filename): array
     {
         if (! function_exists('imagecreatefromstring') || ! function_exists('imagecreatetruecolor')) {
             throw new InvalidArgumentException('Máy chủ chưa bật thư viện xử lý ảnh GD.');
@@ -205,42 +435,45 @@ class ShopImageService
 
         $srcW = imagesx($src);
         $srcH = imagesy($src);
-        if ($srcW < 20 || $srcH < 20 || $srcW > 9000 || $srcH > 9000) {
+        if ($srcW < 16 || $srcH < 16 || $srcW > 12000 || $srcH > 12000) {
             imagedestroy($src);
-            throw new InvalidArgumentException('Kích thước ảnh không hợp lệ (yêu cầu từ 20px đến 9000px).');
+            throw new InvalidArgumentException('Kích thước ảnh không hợp lệ (từ 16px đến 12000px).');
         }
 
-        $subFolder = now()->format('Y/m');
-        $relDir = 'assets/client/images/shop/products/'.$subFolder;
-        $absDir = public_path($relDir);
+        $absDir = public_path(self::PRODUCTS_REL_DIR);
         if (! File::exists($absDir)) {
             File::makeDirectory($absDir, 0755, true);
         }
 
-        $cleanSlug = Str::limit(Str::slug($slugHint) ?: 'phu-kien-cuoi', 48, '');
-        $token = strtolower(Str::random(6));
-        $baseName = $cleanSlug.'-'.now()->format('His').'-'.$token;
+        $destAbs = $absDir.DIRECTORY_SEPARATOR.$filename;
+        $replaced = File::exists($destAbs);
 
-        $ext = function_exists('imagewebp') ? 'webp' : 'jpg';
-        $coverFilename = $baseName.'-800.'.$ext;
-        $thumbFilename = $baseName.'-400.'.$ext;
-
-        $this->writeSquareVariant($src, $srcW, $srcH, self::COVER_SIZE, $absDir.DIRECTORY_SEPARATOR.$coverFilename, 86);
-        $this->writeSquareVariant($src, $srcW, $srcH, self::THUMB_SIZE, $absDir.DIRECTORY_SEPARATOR.$thumbFilename, 84);
-
+        $this->writeSquareVariant($src, $srcW, $srcH, self::COVER_SIZE, $destAbs, 86);
         imagedestroy($src);
 
+        $relUrl = '/'.self::PRODUCTS_REL_DIR.'/'.$filename;
+
         return [
-            'cover' => '/'.$relDir.'/'.$coverFilename,
-            'thumb' => '/'.$relDir.'/'.$thumbFilename,
+            'cover' => $relUrl,
+            'thumb' => $relUrl,
+            'filename' => $filename,
+            'replaced' => $replaced,
+            'size_bytes' => File::exists($destAbs) ? (int) File::size($destAbs) : 0,
         ];
     }
 
-    /**
-     * Chuẩn hóa ảnh về khung vuông 1:1 sắc nét:
-     * - Nếu ảnh gần vuông (tỷ lệ 0.80 -> 1.25): center-crop kín khung đẹp mắt.
-     * - Nếu ảnh quá dọc/ngang (ví dụ ảnh chụp màn hình điện thoại): giữ trọn sản phẩm trên nền kem ấm #FAF7F2, không làm mất chi tiết.
-     */
+    protected function atomicWriteBytes(string $destAbs, string $bytes): void
+    {
+        $tmpPath = $destAbs.'.tmp.'.uniqid('', true);
+        File::put($tmpPath, $bytes);
+        if (! @rename($tmpPath, $destAbs)) {
+            File::put($destAbs, $bytes);
+            if (File::exists($tmpPath)) {
+                @unlink($tmpPath);
+            }
+        }
+    }
+
     protected function writeSquareVariant(\GdImage $src, int $srcW, int $srcH, int $targetSize, string $destPath, int $quality): void
     {
         $dst = imagecreatetruecolor($targetSize, $targetSize);
@@ -262,7 +495,7 @@ class ShopImageService
             imagecopyresampled($dst, $src, $dstX, $dstY, 0, 0, $drawW, $drawH, $srcW, $srcH);
         }
 
-        if (function_exists('imagewebp') && str_ends_with($destPath, '.webp')) {
+        if (function_exists('imagewebp') && str_ends_with(strtolower($destPath), '.webp')) {
             imagewebp($dst, $destPath, $quality);
         } else {
             imagejpeg($dst, $destPath, $quality);
@@ -271,9 +504,6 @@ class ShopImageService
         imagedestroy($dst);
     }
 
-    /**
-     * Kiểm tra chống SSRF: chỉ cho phép HTTP/HTTPS ra IP công cộng hợp lệ.
-     */
     protected function assertSafeRemoteImageUrl(string $url): void
     {
         if ($url === '' || strlen($url) > 1500) {
@@ -350,7 +580,6 @@ class ShopImageService
         imageellipse($img, $cx, $cy, $rOuter * 2, $rOuter * 2, $accentSoft);
         imageellipse($img, $cx, $cy, $rInner * 2, $rInner * 2, $accent);
 
-        // Hình thoi trang sức tinh tế ở tâm
         $diamond = [
             $cx, $cy - (int) round($size * 0.065),
             $cx + (int) round($size * 0.05), $cy,
