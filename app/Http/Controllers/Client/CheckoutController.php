@@ -21,7 +21,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 class CheckoutController extends Controller
 {
@@ -277,7 +276,7 @@ class CheckoutController extends Controller
             $user->forceFill($profileUpdates)->save();
         }
 
-        $orderCode = 'MH'.strtoupper(Str::random(10));
+        $orderCode = TinoPayGatewayService::generatePlanOrderCode();
         $checkoutToken = bin2hex(random_bytes(32));
         $couponCode = strtoupper(trim((string) $request->input('coupon_code', '')));
         $appliedCouponCode = null;

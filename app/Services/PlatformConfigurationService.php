@@ -633,7 +633,7 @@ class PlatformConfigurationService
         if ($amount < 0) {
             $amount = 0;
         }
-        $memo = trim((string) ($params['memo'] ?? 'MH TEST 9988'));
+        $memo = trim((string) ($params['memo'] ?? 'MHTEST9988'));
 
         $bin = VietQrService::resolveBankBin($bankCode ?: $bankName);
         $qrDataUri = VietQrService::generateDataUri($bin, $bankAccount, $amount, $memo, 320);
@@ -671,7 +671,7 @@ class PlatformConfigurationService
 
             $sampleQr = $this->generateSampleVietQr($params);
 
-            $orderCode = 'MH-TEST-'.strtoupper(Str::random(6));
+            $orderCode = 'MHTEST'.strtoupper(Str::random(6));
             $planName = $params['plan_name'] ?? 'Gói Thiết Kế Thiệp Cưới Vĩnh Cửu (Lưu Trữ Không Giới Hạn)';
             $amount = (int) ($params['amount'] ?? 399000);
             $amountFormatted = number_format($amount, 0, ',', '.').' đ';

@@ -16,8 +16,8 @@ return [
     'post_duration_days' => 30,
     'initial_featured_days' => 3,
     'checkout_ttl_minutes' => 30,
-    'order_code_prefix' => 'CMPT', // Đơn bài lẻ 10k / 20k
-    'subscription_order_prefix' => 'CMSB', // Đơn đăng ký / gia hạn Gói Đối tác 299k/tháng
+    'order_code_prefix' => 'MHPT', // Đơn bài lẻ 10k / 20k (khớp chuẩn TinoPay: MH + 8 hậu tố)
+    'subscription_order_prefix' => 'MHSB', // Đơn đăng ký / gia hạn Gói Đối tác 299k/tháng (khớp chuẩn TinoPay: MH + 8 hậu tố)
     'max_images_per_post' => 12,
     'max_image_size_kb' => 6144,
 

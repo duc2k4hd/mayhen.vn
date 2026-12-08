@@ -11,7 +11,6 @@ use App\Models\User;
 use App\Services\Payments\TinoPayGatewayService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 /**
  * Hệ thống Thương mại & Dịch vụ Trả Phí Bên Trong Đám Cưới 3D (Phase 6 — TinoPay VietQR & Zero Frontend Trust):
@@ -110,7 +109,7 @@ class MetaverseCommerceService
         $order = MetaverseGiftOrder::create([
             'metaverse_event_id' => $event->id,
             'participant_id' => $participant->id,
-            'order_code' => $this->generateUniqueOrderCode('MVGF', MetaverseGiftOrder::class),
+            'order_code' => $this->generateUniqueOrderCode('MHGF', MetaverseGiftOrder::class),
             'idempotency_key' => $idempotencyKey ?: null,
             'gift_type' => $giftType,
             'sender_name' => $participant->display_name,
@@ -191,7 +190,7 @@ class MetaverseCommerceService
         $booking = MetaverseMcBooking::create([
             'metaverse_event_id' => $event->id,
             'participant_id' => $participant->id,
-            'order_code' => $this->generateUniqueOrderCode('MVMC', MetaverseMcBooking::class),
+            'order_code' => $this->generateUniqueOrderCode('MHMC', MetaverseMcBooking::class),
             'idempotency_key' => $idempotencyKey ?: null,
             'display_name' => $participant->display_name,
             'duration_seconds' => $durationSec,
@@ -210,7 +209,7 @@ class MetaverseCommerceService
     }
 
     /**
-     * Xử lý đối soát thanh toán nguyên tử từ Webhook SePay cho cả MVMC* (Paid MC) và MVGF* (Quà hiệu ứng 3D).
+     * Xử lý đối soát thanh toán nguyên tử từ Webhook cho cả MHMC* / MVMC* (Paid MC) và MHGF* / MVGF* (Quà hiệu ứng 3D).
      *
      * @return array{ok: bool, http_status: int, log_level: string, message: string, type?: string, order_code?: string}
      */
@@ -219,11 +218,11 @@ class MetaverseCommerceService
         $code = strtoupper(trim($orderCode));
         $txId = $providerTransId !== null && trim($providerTransId) !== '' ? trim($providerTransId) : null;
 
-        if (str_starts_with($code, 'MVMC')) {
+        if (str_starts_with($code, 'MHMC') || str_starts_with($code, 'MVMC')) {
             return $this->settleMcBookingLocked($code, $amountVnd, $txId);
         }
 
-        if (str_starts_with($code, 'MVGF')) {
+        if (str_starts_with($code, 'MHGF') || str_starts_with($code, 'MVGF')) {
             return $this->settleGiftOrderLocked($code, $amountVnd, $txId);
         }
 
@@ -694,14 +693,14 @@ class MetaverseCommerceService
 
     protected function generateUniqueOrderCode(string $prefix, string $modelClass): string
     {
-        for ($i = 0; $i < 10; $i++) {
-            $candidate = $prefix.strtoupper(Str::random(8));
+        for ($i = 0; $i < 15; $i++) {
+            $candidate = TinoPayGatewayService::generateScopedOrderCode($prefix, 6);
             if (! $modelClass::where('order_code', $candidate)->exists()) {
                 return $candidate;
             }
         }
 
-        return $prefix.strtoupper(bin2hex(random_bytes(4)));
+        return TinoPayGatewayService::generateScopedOrderCode($prefix, 6);
     }
 
     protected function mcQueueKey(int $eventId): string

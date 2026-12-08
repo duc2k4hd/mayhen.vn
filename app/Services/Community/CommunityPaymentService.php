@@ -37,30 +37,43 @@ class CommunityPaymentService
         return $this->tinoPayGateway->getPaymentAvailability();
     }
 
+    /**
+     * Nhận diện mã đơn Gói Đối tác Cộng đồng (chuẩn mới MHSB* hoặc legacy CMSB*).
+     */
+    public function isSubscriptionOrderCode(string $orderCode): bool
+    {
+        $code = strtoupper(trim($orderCode));
+        $configured = strtoupper((string) config('community.subscription_order_prefix', 'MHSB'));
+
+        return str_starts_with($code, $configured)
+            || str_starts_with($code, 'MHSB')
+            || str_starts_with($code, 'CMSB');
+    }
+
     public function generateUniqueOrderCode(): string
     {
-        $prefix = strtoupper((string) config('community.order_code_prefix', 'CMPT'));
+        $prefix = strtoupper((string) config('community.order_code_prefix', 'MHPT'));
         for ($i = 0; $i < 15; $i++) {
-            $candidate = $prefix.strtoupper(Str::random(8));
+            $candidate = TinoPayGatewayService::generateScopedOrderCode($prefix, 6);
             if (! CommunityPost::withTrashed()->where('payment_order_code', $candidate)->exists()) {
                 return $candidate;
             }
         }
 
-        return $prefix.strtoupper(substr(bin2hex(random_bytes(5)), 0, 8));
+        return TinoPayGatewayService::generateScopedOrderCode($prefix, 6);
     }
 
     public function generateUniqueSubscriptionOrderCode(): string
     {
-        $prefix = strtoupper((string) config('community.subscription_order_prefix', 'CMSB'));
+        $prefix = strtoupper((string) config('community.subscription_order_prefix', 'MHSB'));
         for ($i = 0; $i < 15; $i++) {
-            $candidate = $prefix.strtoupper(Str::random(8));
+            $candidate = TinoPayGatewayService::generateScopedOrderCode($prefix, 6);
             if (! CommunityPartnerSubscription::where('order_code', $candidate)->exists()) {
                 return $candidate;
             }
         }
 
-        return $prefix.strtoupper(substr(bin2hex(random_bytes(5)), 0, 8));
+        return TinoPayGatewayService::generateScopedOrderCode($prefix, 6);
     }
 
     /**
@@ -206,7 +219,7 @@ class CommunityPaymentService
         ?User $actor = null
     ): array {
         $code = strtoupper(trim($orderCode));
-        if (str_starts_with($code, strtoupper((string) config('community.subscription_order_prefix', 'CMSB')))) {
+        if ($this->isSubscriptionOrderCode($code)) {
             return $this->settleSubscriptionFromWebhook($code, $amountVnd, $providerTransId, $source, $actor);
         }
 

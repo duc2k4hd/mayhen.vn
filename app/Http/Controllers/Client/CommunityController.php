@@ -650,9 +650,8 @@ class CommunityController extends Controller
         }
 
         $code = strtoupper(trim($orderCode));
-        $subPrefix = strtoupper((string) config('community.subscription_order_prefix', 'CMSB'));
 
-        if (str_starts_with($code, $subPrefix)) {
+        if ($this->payments->isSubscriptionOrderCode($code)) {
             $sub = CommunityPartnerSubscription::query()->where('order_code', $code)->firstOrFail();
             abort_unless(($user->id === $sub->user_id || $user->isAdmin()) && $sub->hasValidCheckoutToken($token), 403);
             $payload = $this->payments->buildSubscriptionCheckoutPayload($sub);
@@ -1412,9 +1411,8 @@ class CommunityController extends Controller
 
         $code = strtoupper(trim($orderCode));
         $token = (string) ($request->header('X-Checkout-Token') ?: $request->query('token', ''));
-        $subPrefix = strtoupper((string) config('community.subscription_order_prefix', 'CMSB'));
 
-        if (str_starts_with($code, $subPrefix)) {
+        if ($this->payments->isSubscriptionOrderCode($code)) {
             $sub = CommunityPartnerSubscription::query()->where('order_code', $code)->firstOrFail();
             abort_unless(($user->id === $sub->user_id || $user->isAdmin()) && ($user->isAdmin() || $sub->hasValidCheckoutToken($token)), 403);
 
@@ -1455,9 +1453,8 @@ class CommunityController extends Controller
 
         $code = strtoupper(trim($orderCode));
         $token = (string) ($request->header('X-Checkout-Token') ?: $request->input('checkout_token', ''));
-        $subPrefix = strtoupper((string) config('community.subscription_order_prefix', 'CMSB'));
 
-        if (str_starts_with($code, $subPrefix)) {
+        if ($this->payments->isSubscriptionOrderCode($code)) {
             $sub = CommunityPartnerSubscription::query()->where('order_code', $code)->firstOrFail();
             abort_unless(($user->id === $sub->user_id || $user->isAdmin()) && ($user->isAdmin() || $sub->hasValidCheckoutToken($token)), 403);
 

@@ -461,6 +461,11 @@
                                     placeholder="https://pay.tino.vn"
                                 >
                             </div>
+
+                            <div class="mayhen_admin_gateway_hint" style="background: #F8FAFC; border: 1px solid var(--mh-admin-border-subtle); border-radius: 8px; padding: 10px 12px;">
+                                <strong>Cấu trúc mã thanh toán chuẩn khớp TinoPay:</strong> Tiền tố <code>MH</code> &bull; Độ dài hậu tố <code>6–10</code> &bull; Kiểu <code>Chữ và số</code>.<br>
+                                &bull; Gói Plus/Pro: <code>MH</code> + 10 ký tự &nbsp;|&nbsp; Tin lẻ Cộng đồng: <code>MHPT</code> + 6 ký tự &nbsp;|&nbsp; Đối tác 299k: <code>MHSB</code> + 6 ký tự &nbsp;|&nbsp; Quà 3D: <code>MHGF</code> + 6 ký tự &nbsp;|&nbsp; MC 3D: <code>MHMC</code> + 6 ký tự (tất cả đều có tiền tố <code>MH</code> và hậu tố 8–10 ký tự chữ/số).
+                            </div>
                         </div>
                     </div>
 

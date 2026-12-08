@@ -553,7 +553,7 @@
             <div class="mayhen_metaverse_card mayhen_metaverse_card--highlight">
                 <h2 class="mayhen_metaverse_card_title">Tổng Doanh Thu Dịch Vụ Trong Đám Cưới 3D (VietQR Tự Động): {{ number_format($commerceRevenueVnd) }}đ</h2>
                 <p class="mayhen_metaverse_card_hint">
-                    Tự động đối soát 100% qua webhook SePay / TinoPay (khớp chính xác mã đơn <code>MVMC*</code> / <code>MVGF*</code> &amp; số tiền VNĐ). Chủ thiệp có quyền ngắt mic MC khẩn cấp bất kỳ lúc nào.
+                    Tự động đối soát 100% qua webhook SePay / TinoPay (khớp chính xác mã đơn <code>MHMC*</code> / <code>MHGF*</code> &amp; số tiền VNĐ). Chủ thiệp có quyền ngắt mic MC khẩn cấp bất kỳ lúc nào.
                 </p>
             </div>
 

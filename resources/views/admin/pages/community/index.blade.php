@@ -99,7 +99,7 @@
     <div class="mayhen_admin_card_header">
         <h2 class="mayhen_admin_card_title">Danh sách tin đối tác ({{ $posts->total() }})</h2>
         <form method="GET" action="{{ route('admin.community.index') }}" class="mayhen_admin_filter_bar">
-            <input type="text" name="q" value="{{ $filters['q'] }}" placeholder="Mã đơn CMPT*, tiêu đề, tỉnh..." class="mayhen_admin_input">
+            <input type="text" name="q" value="{{ $filters['q'] }}" placeholder="Mã đơn MHPT*, tiêu đề, tỉnh..." class="mayhen_admin_input">
             <select name="status" class="mayhen_admin_select">
                 <option value="">Tất cả trạng thái</option>
                 @foreach (['published' => 'Đang hiển thị', 'pending_payment' => 'Chờ thanh toán', 'hidden' => 'Đang ẩn', 'rejected' => 'Từ chối', 'expired' => 'Hết hạn'] as $sk => $sl)

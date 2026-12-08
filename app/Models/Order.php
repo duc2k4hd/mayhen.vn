@@ -2,12 +2,12 @@
 
 namespace App\Models;
 
+use App\Services\Payments\TinoPayGatewayService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Support\Str;
 
 class Order extends Model
 {
@@ -56,7 +56,7 @@ class Order extends Model
     {
         static::creating(function (Order $order) {
             if (empty($order->order_code)) {
-                $order->order_code = 'MH'.strtoupper(Str::random(10));
+                $order->order_code = TinoPayGatewayService::generatePlanOrderCode();
             }
             if (empty($order->checkout_token)) {
                 $order->checkout_token = bin2hex(random_bytes(32));
