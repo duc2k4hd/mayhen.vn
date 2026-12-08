@@ -1133,8 +1133,8 @@
 /* ==========================================================================
    Master Form Controls & Inputs (Pure Vanilla Slate Theme)
    ========================================================================== */
-.mayhen_admin_input,
-.mayhen_admin_form_input {
+.mayhen_admin_input:not(.ss-main):not(.ss-content),
+.mayhen_admin_form_input:not(.ss-main):not(.ss-content) {
     width: 100%;
     height: 40px;
     padding: 8px 14px;
@@ -1192,9 +1192,9 @@ textarea.mayhen_admin_input:focus {
     background-color: #FFFFFF;
 }
 
-/* Master Native & Class-based Select */
-.mayhen_admin_select,
-.mayhen_admin_form_select {
+/* Master Native & Class-based Select (chỉ áp cho <select> gốc, không đè lên .ss-main/.ss-content của SlimSelect) */
+.mayhen_admin_select:not(.ss-main):not(.ss-content),
+.mayhen_admin_form_select:not(.ss-main):not(.ss-content) {
     display: inline-block;
     width: 100%;
     min-height: 40px;
@@ -1369,8 +1369,8 @@ textarea.mayhen_admin_input:focus {
 }
 
 /* Filter bar select constraints */
-.mayhen_admin_filter_bar .mayhen_admin_select,
-.mayhen_admin_filter_bar .mayhen_admin_form_select {
+.mayhen_admin_filter_bar .mayhen_admin_select:not(.ss-main):not(.ss-content),
+.mayhen_admin_filter_bar .mayhen_admin_form_select:not(.ss-main):not(.ss-content) {
     width: auto;
     min-width: 160px;
     flex: 0 1 auto;
@@ -2232,13 +2232,23 @@ nav.mayhen_client_pagination .is-disabled span {
 
 /* ==========================================================================
    GLOBAL SLIMSELECT THEME FOR /ADMIN (SEARCHABLE, SMOOTH, COMPACT)
+   Khóa cứng layout cho .ss-main và .ss-content để không bị kế thừa height/display/arrow
+   từ class của thẻ <select> gốc trên cả Desktop lẫn Mobile.
    ========================================================================== */
-.ss-main.mayhen_admin_ss_main {
-    min-height: 38px;
-    padding: 4px 10px;
+.ss-main.mayhen_admin_ss_main:not(.ss-hide) {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    height: auto !important;
+    min-height: 38px !important;
+    width: 100%;
+    max-width: 100% !important;
+    padding: 5px 10px !important;
     border: 1px solid #CBD5E1;
     border-radius: 8px;
     background-color: #FFFFFF;
+    background-image: none !important;
     color: #0F172A;
     font-family: var(--mh-admin-font, 'Open Sans', sans-serif);
     font-size: 13.5px;
@@ -2246,6 +2256,33 @@ nav.mayhen_client_pagination .is-disabled span {
     box-shadow: none;
     transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
     box-sizing: border-box;
+    overflow: hidden;
+}
+
+.ss-main.mayhen_admin_ss_main.ss-hide,
+.ss-content.mayhen_admin_ss_content.ss-hide {
+    display: none !important;
+}
+
+.ss-main.mayhen_admin_ss_main .ss-values {
+    display: inline-flex !important;
+    align-items: center !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+}
+
+.ss-main.mayhen_admin_ss_main .ss-arrow {
+    flex: 0 0 auto !important;
+    width: 12px !important;
+    height: 12px !important;
+    margin: auto 0 auto 8px !important;
+}
+
+.ss-main.mayhen_admin_ss_main .ss-deselect {
+    flex: 0 0 auto !important;
+    margin: auto 0 auto 4px !important;
 }
 
 .ss-main.mayhen_admin_ss_main:hover {
@@ -2305,32 +2342,43 @@ nav.mayhen_client_pagination .is-disabled span {
     min-width: 168px;
 }
 
-.ss-content.mayhen_admin_ss_content {
-    border: 1px solid #CBD5E1;
-    border-radius: 10px;
-    background-color: #FFFFFF;
+.ss-content.mayhen_admin_ss_content:not(.ss-hide) {
+    display: flex !important;
+    flex-direction: column !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: min(320px, 55vh) !important;
+    padding: 0 !important;
+    border: 1px solid #CBD5E1 !important;
+    border-radius: 10px !important;
+    background-color: #FFFFFF !important;
+    background-image: none !important;
     box-shadow: 0 14px 32px rgba(15, 23, 42, 0.14), 0 4px 10px rgba(15, 23, 42, 0.06);
     font-family: var(--mh-admin-font, 'Open Sans', sans-serif);
     font-size: 13px;
     z-index: 10950 !important;
-    overflow: hidden;
+    overflow: hidden !important;
     margin-top: 4px;
+    box-sizing: border-box;
 }
 
 .ss-content.mayhen_admin_ss_content .ss-search {
-    padding: 8px;
-    background-color: #F8FAFC;
-    border-bottom: 1px solid #E2E8F0;
+    padding: 8px !important;
+    background-color: #F8FAFC !important;
+    border-bottom: 1px solid #E2E8F0 !important;
+    flex-shrink: 0;
 }
 
 .ss-content.mayhen_admin_ss_content .ss-search input {
-    height: 34px;
-    padding: 6px 10px;
-    border: 1px solid #CBD5E1;
-    border-radius: 7px;
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 6px 10px !important;
+    border: 1px solid #CBD5E1 !important;
+    border-radius: 7px !important;
     font-size: 13px;
-    color: #0F172A;
-    background: #FFFFFF;
+    color: #0F172A !important;
+    background: #FFFFFF !important;
+    background-image: none !important;
 }
 
 .ss-content.mayhen_admin_ss_content .ss-search input:focus {

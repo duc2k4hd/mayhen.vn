@@ -425,6 +425,50 @@ function shouldSkipSlimSelect(select) {
     return false;
 }
 
+const SLIM_CONFLICTING_CLASSES = [
+    'mayhen_admin_select',
+    'mayhen_admin_form_select',
+    'mayhen_admin_input',
+    'mayhen_admin_form_input',
+    'mayhen_admin_shop_select',
+    'mayhen_admin_shop_input--compact',
+    'mayhen_admin_blog_select',
+    'mayhen_admin_blog_media_select',
+    'mayhen_admin_news_select',
+    'mayhen_admin_tmusic_select',
+    'mayhen_admin_mvmusic_select',
+    'mayhen_admin_aiquota_input',
+    'mayhen_admin_ai_sim_select_sm',
+    'mayhen_admin_select_cat',
+];
+
+function sanitizeSlimSelectElements(instance) {
+    const mainEl = instance?.render?.main?.main;
+    const contentEl = instance?.render?.content?.main;
+
+    if (mainEl) {
+        SLIM_CONFLICTING_CLASSES.forEach((cls) => mainEl.classList.remove(cls));
+        mainEl.style.removeProperty('height');
+        mainEl.style.removeProperty('padding');
+        mainEl.style.removeProperty('background-image');
+        mainEl.style.removeProperty('display');
+        if (window.innerWidth <= 767) {
+            mainEl.style.removeProperty('min-width');
+            mainEl.style.removeProperty('max-width');
+        }
+    }
+
+    if (contentEl) {
+        SLIM_CONFLICTING_CLASSES.forEach((cls) => contentEl.classList.remove(cls));
+        contentEl.style.removeProperty('height');
+        contentEl.style.removeProperty('min-height');
+        contentEl.style.removeProperty('padding');
+        contentEl.style.removeProperty('background-image');
+        contentEl.style.removeProperty('display');
+        contentEl.style.removeProperty('min-width');
+    }
+}
+
 function mountSlimSelectOnElement(select) {
     if (typeof window.SlimSelect === 'undefined' || shouldSkipSlimSelect(select)) {
         return null;
@@ -433,13 +477,14 @@ function mountSlimSelectOnElement(select) {
     // Xác định select dạng inline (trong thanh bộ lọc / toolbar flex) hay full-width
     const isInlineToolbar = Boolean(select.closest('.mayhen_admin_filter_bar, .mayhen_admin_blog_media_toolbar, .mayhen_admin_toolbar_filters, .mayhen_admin_inline_actions'));
     const mainCssClass = isInlineToolbar ? 'mayhen_admin_ss_main mayhen_admin_ss_inline' : 'mayhen_admin_ss_main';
+    const isCompactViewport = window.innerWidth <= 767;
 
     try {
         const instance = new window.SlimSelect({
             select,
             settings: {
                 showSearch: true,
-                focusSearch: true,
+                focusSearch: !isCompactViewport,
                 searchPlaceholder: 'Tìm kiếm nhanh...',
                 searchText: 'Không tìm thấy kết quả phù hợp',
                 searchHighlight: true,
@@ -462,6 +507,7 @@ function mountSlimSelectOnElement(select) {
             },
         });
 
+        sanitizeSlimSelectElements(instance);
         select.dataset.slimInitialized = '1';
         adminSlimInstances.set(select, instance);
         return instance;
@@ -933,6 +979,81 @@ function initMobileAdminExperience() {
     initMobileSidebarFilter();
     initMobileActionCollapse();
     initMobileFilterCollapse();
+    ensureMobileTablesScrollable();
+    initMobileKeyboardGuard();
+}
+
+/**
+ * Tự động bọc mọi thẻ <table> chưa có vùng cuộn ngang để không bao giờ làm tràn rộng khung điện thoại
+ */
+function ensureMobileTablesScrollable() {
+    const contentRoot = document.querySelector('.mayhen_admin_content');
+    if (!contentRoot) return;
+
+    const existingWrappers = [
+        'mayhen_admin_table_wrap',
+        'mayhen_admin_table_responsive',
+        'mayhen_admin_shop_table_wrap',
+        'mayhen_admin_mvmusic_table_wrap',
+        'mayhen_admin_tools_table_wrap',
+        'mayhen_admin_palmistry_table_wrap',
+        'mayhen_admin_mobile_table_scroller',
+    ];
+
+    contentRoot.querySelectorAll('table').forEach((table) => {
+        if (table.classList.contains('mayhen_admin_shop_table')) return;
+        if (table.closest('.tox, .tox-tinymce')) return;
+
+        const parent = table.parentElement;
+        if (!parent) return;
+
+        const hasWrapperClass = existingWrappers.some((cls) => parent.classList.contains(cls));
+        if (hasWrapperClass) return;
+
+        const parentOverflowX = window.getComputedStyle(parent).overflowX;
+        if (parentOverflowX === 'auto' || parentOverflowX === 'scroll') return;
+
+        const scroller = document.createElement('div');
+        scroller.className = 'mayhen_admin_mobile_table_scroller';
+        parent.insertBefore(scroller, table);
+        scroller.appendChild(table);
+    });
+}
+
+/**
+ * Tự động ẩn thanh điều hướng đáy khi bàn phím ảo Mobile bật lên để không che ô đang nhập liệu
+ */
+function initMobileKeyboardGuard() {
+    let blurTimer = null;
+
+    const isTextEntry = (el) => {
+        if (!el || el.nodeType !== 1) return false;
+        if (el.isContentEditable) return true;
+        if (el.tagName === 'TEXTAREA') return true;
+        if (el.tagName === 'INPUT') {
+            const nonKbTypes = ['checkbox', 'radio', 'button', 'submit', 'reset', 'file', 'color', 'range', 'hidden'];
+            return !nonKbTypes.includes((el.type || 'text').toLowerCase());
+        }
+        return false;
+    };
+
+    document.addEventListener('focusin', (e) => {
+        if (window.innerWidth > 991) return;
+        if (isTextEntry(e.target)) {
+            clearTimeout(blurTimer);
+            document.body.classList.add('mayhen_admin_mobile_kb_open');
+        }
+    });
+
+    document.addEventListener('focusout', () => {
+        if (window.innerWidth > 991) return;
+        clearTimeout(blurTimer);
+        blurTimer = setTimeout(() => {
+            if (!isTextEntry(document.activeElement)) {
+                document.body.classList.remove('mayhen_admin_mobile_kb_open');
+            }
+        }, 140);
+    });
 }
 
 function setMobileBodyScrollLock(locked) {

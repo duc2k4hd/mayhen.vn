@@ -186,11 +186,16 @@
         width: min(260px, calc(100vw - 20px));
     }
 
-    /* Mobile Sidebar Drawer tối ưu chạm + Thanh tìm nhanh 50+ phân hệ */
+    /* Mobile Sidebar Drawer tối ưu chạm + Thanh tìm nhanh 50+ phân hệ
+       (Chỉ bật box-shadow khi mở để không hắt bóng xám lên mép trái màn hình khi đóng!) */
     .mayhen_admin_sidebar {
         width: min(85vw, 312px) !important;
         z-index: 10800 !important;
-        box-shadow: 12px 0 36px rgba(15, 23, 42, 0.22);
+        box-shadow: none !important;
+    }
+
+    .mayhen_admin_layout.sidebar-mobile-open .mayhen_admin_sidebar {
+        box-shadow: 12px 0 36px rgba(15, 23, 42, 0.22) !important;
     }
 
     .mayhen_admin_backdrop {
@@ -284,6 +289,14 @@
         -webkit-backdrop-filter: blur(12px);
         border-top: 1px solid #E2E8F0;
         box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.06);
+        transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    /* Ẩn mượt thanh đáy khi bàn phím ảo Mobile bật lên để không đè lên ô đang gõ */
+    body.mayhen_admin_mobile_kb_open .mayhen_admin_mobile_nav {
+        transform: translateY(115%);
+        opacity: 0;
+        pointer-events: none;
     }
 
     .mayhen_admin_mobile_nav_item {
@@ -540,19 +553,57 @@
     .mayhen_admin_user_detail_grid,
     .mayhen_admin_tpl_edit_layout,
     .mayhen_admin_banking_layout,
+    .mayhen_admin_platform_layout,
     .mayhen_admin_blog_grid,
+    .mayhen_admin_blog_media_workspace,
     .mayhen_admin_news_grid,
+    .mayhen_admin_news_layout,
+    .mayhen_admin_news_workspace,
+    .mayhen_admin_inv_detail_grid,
     .mayhen_admin_shop_form_grid,
     .mayhen_admin_shop_cat_grid,
     .mayhen_admin_shop_csv_hub_grid,
+    .mayhen_admin_shop_top_grid,
+    .mayhen_admin_shop_csv_bulk_grid,
+    .mayhen_admin_ai_sim_stage,
     .mayhen_admin_ai_sim_studio_grid,
     .mayhen_admin_palmistry_form_grid,
+    .mayhen_admin_webmail_shell,
     .mayhen_admin_webmail_form_grid,
     .mayhen_admin_tmusic_grid_3,
     .mayhen_admin_aiquota_modules_grid,
     .mayhen_admin_tools_grid9 {
         grid-template-columns: minmax(0, 1fr) !important;
         gap: 12px !important;
+    }
+
+    /* Thanh nav bên trái của /admin/settings/platform chuyển thành dải pill lướt ngang gọn */
+    .mayhen_admin_settings_nav {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        gap: 6px !important;
+        padding: 6px !important;
+    }
+
+    .mayhen_admin_settings_nav::-webkit-scrollbar {
+        display: none;
+    }
+
+    .mayhen_admin_settings_nav_item {
+        flex-shrink: 0 !important;
+        white-space: nowrap !important;
+        padding: 8px 12px !important;
+        margin-bottom: 0 !important;
+        font-size: 0.8rem !important;
+        border-left: none !important;
+        border: 1px solid transparent;
+    }
+
+    .mayhen_admin_settings_nav_item.active {
+        border-color: #CBD5E1;
     }
 }
 
@@ -615,9 +666,107 @@
         padding: 11px 12px !important;
     }
 
+    .mayhen_admin_card_header {
+        flex-wrap: wrap !important;
+        gap: 8px !important;
+    }
+
     .mayhen_admin_card_title,
     .mayhen_admin_section_title {
         font-size: 0.9rem !important;
+        min-width: 0;
+    }
+
+    /* Ép gọn padding inline quá lớn (20px/24px/28px/32px) trên các thẻ .mayhen_admin_card */
+    .mayhen_admin_content .mayhen_admin_card[style*="padding"] {
+        padding: 12px !important;
+    }
+
+    .mayhen_admin_content .mayhen_admin_card[style*="margin-bottom"] {
+        margin-bottom: 12px !important;
+    }
+
+    /* Tiêu đề & text dài trong nội dung không bao giờ đội tràn màn hình */
+    .mayhen_admin_content h1 {
+        font-size: 1.08rem !important;
+        line-height: 1.28 !important;
+    }
+
+    .mayhen_admin_content code,
+    .mayhen_admin_gateway_hint {
+        overflow-wrap: anywhere;
+        word-break: break-word;
+    }
+
+    .mayhen_admin_content pre {
+        max-width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .mayhen_admin_content img,
+    .mayhen_admin_content iframe,
+    .mayhen_admin_content video,
+    .mayhen_admin_content canvas {
+        max-width: 100%;
+    }
+
+    /* Mọi flex row dùng inline style có thể xuống dòng mượt thay vì tràn mép phải */
+    .mayhen_admin_content [style*="display: flex"] {
+        flex-wrap: wrap;
+        max-width: 100%;
+    }
+
+    .mayhen_admin_content [style*="min-width"]:not(table):not(th):not(td) {
+        min-width: 0 !important;
+    }
+
+    /* ----------------------------------------------------------------------
+       CỨU TRỢ TOÀN BỘ 95+ TRANG DÙNG INLINE GRID (grid-template-columns)
+       ---------------------------------------------------------------------- */
+    .mayhen_admin_content [style*="grid-template-columns"] > * {
+        min-width: 0 !important;
+    }
+
+    /* Các lưới cột cố định / chia form nhiều cột -> 1 cột sạch đẹp */
+    .mayhen_admin_content [style*="grid-template-columns: 1fr 1fr"],
+    .mayhen_admin_content [style*="grid-template-columns: 2fr"],
+    .mayhen_admin_content [style*="grid-template-columns: 3fr"],
+    .mayhen_admin_content [style*="grid-template-columns: 360px"],
+    .mayhen_admin_content [style*="grid-template-columns: 340px"],
+    .mayhen_admin_content [style*="grid-template-columns: 320px"],
+    .mayhen_admin_content [style*="grid-template-columns:320px"],
+    .mayhen_admin_content [style*="grid-template-columns: 280px"],
+    .mayhen_admin_content [style*="grid-template-columns: 260px"],
+    .mayhen_admin_content [style*="grid-template-columns: 240px"],
+    .mayhen_admin_content [style*="grid-template-columns: 160px"],
+    .mayhen_admin_content [style*="grid-template-columns: 1fr 340px"],
+    .mayhen_admin_content [style*="grid-template-columns: 1fr 320px"],
+    .mayhen_admin_content [style*="grid-template-columns: 1fr 160px"],
+    .mayhen_admin_content [style*="grid-template-columns: 1.15fr"],
+    .mayhen_admin_content [style*="grid-template-columns: 1.45fr"],
+    .mayhen_admin_content [style*="grid-template-columns: repeat(2"],
+    .mayhen_admin_content [style*="grid-template-columns: repeat(3"],
+    .mayhen_admin_content [style*="grid-template-columns: repeat(5"],
+    .mayhen_admin_content [style*="minmax(260px"],
+    .mayhen_admin_content [style*="minmax(280px"],
+    .mayhen_admin_content [style*="minmax(320px"],
+    .mayhen_admin_content [style*="minmax(360px"],
+    .mayhen_admin_content [style*="minmax(460px"] {
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 10px !important;
+    }
+
+    /* Các lưới KPI inline 4 cột / auto-fit minmax(190..240px) -> lưới KPI 2x2 chuẩn */
+    .mayhen_admin_content [style*="grid-template-columns: repeat(4"],
+    .mayhen_admin_content [style*="minmax(190px"],
+    .mayhen_admin_content [style*="minmax(200px"],
+    .mayhen_admin_content [style*="minmax(210px"],
+    .mayhen_admin_content [style*="minmax(220px"],
+    .mayhen_admin_content [style*="minmax(230px"],
+    .mayhen_admin_content [style*="minmax(240px"] {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 8px !important;
     }
 
     /* ----------------------------------------------------------------------
@@ -652,6 +801,7 @@
     }
 
     .mayhen_admin_page_subtitle,
+    .mayhen_admin_page_desc,
     .mayhen_admin_shop_subtitle,
     .mayhen_admin_page_header p {
         font-size: 0.76rem !important;
@@ -767,12 +917,41 @@
     .mayhen_admin_template_kpi_grid,
     .mayhen_admin_palmistry_kpi_grid,
     .mayhen_admin_tmusic_kpi_grid,
+    .mayhen_admin_mvmusic_kpi_grid,
     .mayhen_admin_tools_kpis,
+    .mayhen_admin_ai_stats,
+    .mayhen_admin_ai_monitor_bar,
+    .mayhen_admin_ai_sim_row_top,
     .mayhen_admin_ai_sim_metrics_grid {
         display: grid !important;
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
         gap: 8px !important;
         margin-bottom: 12px !important;
+    }
+
+    /* Các thẻ KPI kiểu Dashboard nằm trực tiếp trong .mayhen_admin_grid_cards */
+    .mayhen_admin_grid_cards > .mayhen_admin_card {
+        padding: 10px 11px !important;
+        gap: 8px !important;
+        margin-bottom: 0 !important;
+        align-items: flex-start !important;
+        flex-wrap: nowrap !important;
+    }
+
+    .mayhen_admin_grid_cards > .mayhen_admin_card > div:last-child {
+        min-width: 0;
+        flex: 1;
+    }
+
+    .mayhen_admin_grid_cards > .mayhen_admin_card > div:last-child > div:first-child {
+        font-size: 1.08rem !important;
+        line-height: 1.2 !important;
+        word-break: break-word;
+    }
+
+    .mayhen_admin_grid_cards > .mayhen_admin_card > div:last-child > div:last-child {
+        font-size: 0.7rem !important;
+        line-height: 1.25 !important;
     }
 
     .mayhen_admin_kpi_card,
@@ -917,12 +1096,15 @@
         width: 100% !important;
     }
 
-    /* Các select/date phụ ẩn gọn mặc định, mở khi có .is-mobile-filters-open */
-    .mayhen_admin_mobile_extra_filter {
+    /* Các select/date phụ ẩn gọn mặc định, mở khi có .is-mobile-filters-open
+       (độ ưu tiên cao hơn .ss-main.mayhen_admin_ss_main để ẩn đúng cả SlimSelect) */
+    .mayhen_admin_mobile_extra_filter,
+    .ss-main.mayhen_admin_ss_main.mayhen_admin_mobile_extra_filter:not(.ss-hide) {
         display: none !important;
     }
 
-    .is-mobile-filters-open .mayhen_admin_mobile_extra_filter {
+    .is-mobile-filters-open .mayhen_admin_mobile_extra_filter,
+    .is-mobile-filters-open .ss-main.mayhen_admin_ss_main.mayhen_admin_mobile_extra_filter:not(.ss-hide) {
         display: flex !important;
         flex: 1 1 calc(50% - 4px) !important;
         min-width: 0 !important;
@@ -974,7 +1156,7 @@
     }
 
     /* ----------------------------------------------------------------------
-       LOẠI BỎ MỌI BẪY TRÀN NGANG (MIN-WIDTH & MULTI-COL FORM)
+       LOẠI BỎ MỌI BẪY TRÀN NGANG (MIN-WIDTH, MULTI-COL FORM & TỪNG TRANG)
        ---------------------------------------------------------------------- */
     .mayhen_admin_form_grid_2,
     .mayhen_admin_form_grid_3,
@@ -983,27 +1165,150 @@
     .mayhen_admin_plans_grid,
     .mayhen_admin_gateway_radio_grid,
     .mayhen_admin_gateway_status_grid,
+    .mayhen_admin_gateway_grid_2,
     .mayhen_admin_aiquota_global_grid,
     .mayhen_admin_aiquota_reset_grid,
+    .mayhen_admin_aiquota_custom_table,
+    .mayhen_admin_aiquota_mini_row,
+    .mayhen_admin_ai_filter_bar,
+    .mayhen_admin_ai_level_grid,
+    .mayhen_admin_ai_form_grid,
+    .mayhen_admin_ai_preset_grid,
+    .mayhen_admin_ai_runner_controls_grid,
+    .mayhen_admin_ai_insights_grid,
+    .mayhen_admin_ai_row_card,
+    .mayhen_admin_ai_sim_row_bot,
     .mayhen_admin_ai_sim_form_grid_2,
+    .mayhen_admin_blog_row_2col,
     .mayhen_admin_tmusic_grid_2,
+    .mayhen_admin_tmusic_tpl_checklist,
+    .mayhen_admin_mvmusic_filter_grid,
+    .mayhen_admin_mvmusic_form_grid,
+    .mayhen_admin_palmistry_cards_grid,
+    .mayhen_admin_palmistry_grid_2,
+    .mayhen_admin_lab_checklist_grid,
+    .mayhen_admin_gallery_showcase_grid,
+    .mayhen_admin_timeline_row,
+    .mayhen_admin_inv_meta_grid,
     .mayhen_admin_features_checkbox_grid,
     .mayhen_admin_shop_grid_2,
-    .mayhen_admin_shop_grid_3 {
+    .mayhen_admin_shop_grid_3,
+    .mayhen_admin_shop_field_grid_2,
+    .mayhen_admin_shop_field_grid_3,
+    .mayhen_admin_shop_csv_config_row,
+    .mayhen_admin_shop_spec_row {
         grid-template-columns: minmax(0, 1fr) !important;
         gap: 10px !important;
     }
 
-    /* SlimSelect không bao giờ vượt rộng màn hình điện thoại */
+    /* Riêng lưới thư viện ảnh sản phẩm Shop giữ 2 cột gọn trên điện thoại */
+    .mayhen_admin_shop_gallery_grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+    }
+
+    /* Tinh gọn các khối chuyên biệt trên trang Settings/Banking, Orders, Invitations, Blog, Music */
+    .mayhen_admin_gateway_intro {
+        padding: 12px !important;
+        margin-bottom: 12px !important;
+    }
+
+    .mayhen_admin_gateway_title {
+        font-size: 0.98rem !important;
+    }
+
+    .mayhen_admin_gateway_tabs {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px !important;
+        margin-bottom: 14px !important;
+    }
+
+    .mayhen_admin_gateway_tab {
+        padding: 9px 8px !important;
+        font-size: 0.8rem !important;
+        text-align: center;
+    }
+
+    .mayhen_admin_gateway_radio_card {
+        padding: 11px 12px !important;
+        gap: 10px !important;
+    }
+
+    .mayhen_admin_gateway_guard_box,
+    .mayhen_admin_qr_preview_card,
+    .mayhen_admin_plan_card {
+        padding: 12px !important;
+    }
+
+    .mayhen_admin_gateway_actions {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px !important;
+    }
+
+    .mayhen_admin_gateway_actions > * {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .mayhen_admin_order_amount_hero {
+        padding: 14px !important;
+        margin-bottom: 12px !important;
+        flex-direction: column;
+        align-items: flex-start !important;
+        gap: 8px;
+    }
+
+    .mayhen_admin_order_amount_hero_val {
+        font-size: 1.4rem !important;
+    }
+
+    .mayhen_admin_inv_preview_frame {
+        width: 100% !important;
+        max-width: 100% !important;
+        position: static !important;
+    }
+
+    .mayhen_admin_blog_link_popover {
+        width: calc(100vw - 24px) !important;
+        max-width: calc(100vw - 24px) !important;
+    }
+
+    .mayhen_admin_blog_media_search,
+    .mayhen_admin_ai_sim_banner_info,
+    .mayhen_admin_tmusic_player audio {
+        min-width: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    /* SlimSelect không bao giờ vượt rộng màn hình hay bị bẹp 40px trên điện thoại */
     .mayhen_admin_ss_main,
-    .ss-main.mayhen_admin_ss_main {
+    .ss-main.mayhen_admin_ss_main,
+    .ss-main.mayhen_admin_ss_main.mayhen_admin_ss_inline {
+        width: 100% !important;
         min-width: 0 !important;
         max-width: 100% !important;
-        min-height: 36px !important;
+        min-height: 38px !important;
     }
 
     .ss-content.mayhen_admin_ss_content {
         max-width: calc(100vw - 16px) !important;
+        max-height: min(300px, 50vh) !important;
+    }
+
+    .ss-content.mayhen_admin_ss_content .ss-search input {
+        height: 38px !important;
+        min-height: 38px !important;
+        line-height: 1.3 !important;
+        padding: 6px 10px !important;
+    }
+
+    .ss-content.mayhen_admin_ss_content .ss-list .ss-option {
+        min-height: 38px;
+        padding: 8px 10px !important;
+        font-size: 0.875rem !important;
     }
 
     /* Form controls gọn & không gây zoom trên iOS */
@@ -1023,14 +1328,22 @@
         padding: 7px 10px;
     }
 
+    .mayhen_admin_input:not(.ss-main):not(.ss-content),
+    .mayhen_admin_form_input:not(.ss-main):not(.ss-content) {
+        height: auto;
+        min-height: 38px;
+    }
+
     /* ----------------------------------------------------------------------
-       BẢNG DỮ LIỆU CHUNG (VUỐT NGANG MƯỢT + MẬT ĐỘ GỌN ĐỌC RÕ)
+       BẢNG DỮ LIỆU CHUNG (VUỐT NGANG MƯỢT + TỰ BỌC BẢNG TRẦN KHÔNG TRÀN TRANG)
        ---------------------------------------------------------------------- */
     .mayhen_admin_table_wrap,
     .mayhen_admin_table_responsive,
     .mayhen_admin_mvmusic_table_wrap,
     .mayhen_admin_tools_table_wrap,
-    .mayhen_admin_palmistry_table_wrap {
+    .mayhen_admin_palmistry_table_wrap,
+    .mayhen_admin_mobile_table_scroller {
+        width: 100%;
         overflow-x: auto !important;
         -webkit-overflow-scrolling: touch;
         max-width: 100%;
@@ -1038,13 +1351,16 @@
     }
 
     .mayhen_admin_table th,
-    .mayhen_admin_table td {
+    .mayhen_admin_table td,
+    .mayhen_admin_mobile_table_scroller table th,
+    .mayhen_admin_mobile_table_scroller table td {
         padding: 8px 9px !important;
         font-size: 0.78rem !important;
         line-height: 1.35;
     }
 
-    .mayhen_admin_table th {
+    .mayhen_admin_table th,
+    .mayhen_admin_mobile_table_scroller table th {
         font-size: 0.7rem !important;
         white-space: nowrap;
     }
@@ -1223,6 +1539,10 @@
         width: 100%;
     }
 
+    .pagination {
+        justify-content: center !important;
+    }
+
     /* ----------------------------------------------------------------------
        MODALS, COMMAND PALETTE & UNSAVED GUARD DẠNG BOTTOM SHEET MƯỢT
        ---------------------------------------------------------------------- */
@@ -1266,14 +1586,19 @@
     }
 
     .mayhen_admin_modal_overlay,
-    .mayhen_admin_modal_backdrop {
+    .mayhen_admin_modal_backdrop,
+    .mayhen_modal {
         align-items: flex-end !important;
         padding: 0 !important;
     }
 
     .mayhen_admin_modal,
     .mayhen_admin_modal_dialog,
-    .mayhen_admin_modal_card {
+    .mayhen_admin_modal_card,
+    .mayhen_admin_music_modal_dialog,
+    .mayhen_admin_webmail_modal,
+    .mayhen_admin_webmail_modal--wide,
+    .mayhen_modal_content {
         width: 100% !important;
         max-width: 100% !important;
         max-height: 88vh !important;
