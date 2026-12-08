@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\AdminRbacService;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -161,9 +162,52 @@ class User extends Authenticatable
         return in_array($this->role, ['customer', 'user', null], true);
     }
 
+    /**
+     * Các vai trò được phép vào Cổng Nhân Viên (/staff).
+     *
+     * @var list<string>
+     */
+    public const STAFF_PORTAL_ROLES = [
+        'admin',
+        'manager',
+        'designer',
+        'content',
+        'finance',
+        'support',
+        'staff',
+    ];
+
+    /**
+     * Các vai trò được phép truy cập phòng quản trị cấp cao (/admin).
+     *
+     * @var list<string>
+     */
+    public const ADMIN_PANEL_ROLES = [
+        'admin',
+        'manager',
+    ];
+
     public function canAccessAdminPanel(): bool
     {
-        return in_array($this->role, ['admin', 'manager', 'staff', 'designer', 'finance', 'support'], true);
+        return in_array($this->role, self::ADMIN_PANEL_ROLES, true);
+    }
+
+    public function canAccessStaffPortal(): bool
+    {
+        return in_array($this->role, self::STAFF_PORTAL_ROLES, true);
+    }
+
+    public function hasStaffPermission(string $permission): bool
+    {
+        return app(AdminRbacService::class)->hasPermission($this, $permission);
+    }
+
+    /**
+     * @param  list<string>  $permissions
+     */
+    public function hasAnyStaffPermission(array $permissions): bool
+    {
+        return app(AdminRbacService::class)->hasAnyPermission($this, $permissions);
     }
 
     /**
@@ -171,7 +215,7 @@ class User extends Authenticatable
      */
     public function isExemptFromPasswordResetRestrictions(): bool
     {
-        return $this->isAdmin() || $this->isStaff() || $this->canAccessAdminPanel();
+        return $this->isAdmin() || $this->isStaff() || $this->canAccessAdminPanel() || $this->canAccessStaffPortal();
     }
 
     public function getRoleLabelAttribute(): string
@@ -180,6 +224,7 @@ class User extends Authenticatable
             'admin' => 'Quản Trị Viên',
             'manager' => 'Quản Lý Vận Hành',
             'designer' => 'Chuyên Viên Mẫu Thiệp',
+            'content' => 'Biên Tập Nội Dung & Shop',
             'finance' => 'Kế Toán & Tài Chính',
             'support' => 'Chăm Sóc Khách Hàng',
             'staff' => 'Nhân Viên Sự Kiện',

@@ -1438,3 +1438,4 @@ Route::prefix('api/ai-chatbot')->name('client.ai_chatbot.')->middleware('ai_chat
 
 // Admin Management Panel
 Route::prefix('admin')->name('admin.')->group(base_path('routes/admin.php'));
+Route::prefix('staff')->name('staff.')->group(base_path('routes/staff.php'));

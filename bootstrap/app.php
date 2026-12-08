@@ -4,10 +4,12 @@ use App\Http\Middleware\AdminAuthenticate;
 use App\Http\Middleware\DetectCustomDomain;
 use App\Http\Middleware\EnsureAdminOrManager;
 use App\Http\Middleware\EnsureAiChatbotNotBanned;
+use App\Http\Middleware\EnsureStaffPermission;
 use App\Http\Middleware\EnsureSuperAdmin;
 use App\Http\Middleware\EnsureUserIsPartner;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SeoRedirectMiddleware;
+use App\Http\Middleware\StaffAuthenticate;
 use App\Http\Middleware\SupportImpersonationMiddleware;
 use App\Http\Middleware\TrackToolUserActivity;
 use Illuminate\Foundation\Application;
@@ -39,6 +41,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin.auth' => AdminAuthenticate::class,
             'admin.manager' => EnsureAdminOrManager::class,
             'admin.super' => EnsureSuperAdmin::class,
+            'staff.auth' => StaffAuthenticate::class,
+            'staff.permission' => EnsureStaffPermission::class,
             'partner' => EnsureUserIsPartner::class,
             'ai_chat.not_banned' => EnsureAiChatbotNotBanned::class,
         ]);

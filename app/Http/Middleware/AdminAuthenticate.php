@@ -26,6 +26,30 @@ class AdminAuthenticate
 
         $user = Auth::user();
         if (! $user || ! method_exists($user, 'canAccessAdminPanel') || ! $user->canAccessAdminPanel()) {
+            // Cô lập cứng nhân sự vận hành (staff/support/designer/content/finance): chuyển thẳng sang /staff thay vì để vào /admin
+            if ($user && method_exists($user, 'canAccessStaffPortal') && $user->canAccessStaffPortal()) {
+                if ($user->isLocked()) {
+                    $reason = $user->lock_reason ?: 'Tài khoản đã bị tạm khóa bởi Quản trị viên.';
+                    Auth::logout();
+                    $request->session()->invalidate();
+                    $request->session()->regenerateToken();
+
+                    if ($request->expectsJson()) {
+                        return response()->json(['message' => $reason], 403);
+                    }
+
+                    return redirect()->route('staff.login')
+                        ->withErrors(['email' => "Tài khoản của bạn đã bị khóa. Lý do: {$reason}"]);
+                }
+
+                if ($request->expectsJson()) {
+                    return response()->json(['message' => 'Khu vực này dành riêng cho Quản trị viên. Nhân viên vui lòng thao tác tại /staff.'], 403);
+                }
+
+                return redirect()->route('staff.dashboard')
+                    ->with('error', 'Khu vực /admin chỉ dành riêng cho Quản trị viên. Bạn đã được đưa về Cổng Nhân Viên (/staff).');
+            }
+
             if ($request->expectsJson()) {
                 return response()->json(['message' => 'Forbidden. Admin privileges required.'], 403);
             }

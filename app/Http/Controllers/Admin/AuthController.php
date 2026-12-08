@@ -21,8 +21,14 @@ class AuthController extends Controller
      */
     public function index(): RedirectResponse
     {
-        if (Auth::check() && Auth::user()->canAccessAdminPanel()) {
-            return redirect()->route('admin.dashboard');
+        if (Auth::check()) {
+            $user = Auth::user();
+            if ($user->canAccessAdminPanel()) {
+                return redirect()->route('admin.dashboard');
+            }
+            if ($user->canAccessStaffPortal()) {
+                return redirect()->route('staff.dashboard');
+            }
         }
 
         return redirect()->route('admin.login');
@@ -33,8 +39,14 @@ class AuthController extends Controller
      */
     public function showLoginForm(): View|RedirectResponse
     {
-        if (Auth::check() && Auth::user()->canAccessAdminPanel()) {
-            return redirect()->route('admin.dashboard');
+        if (Auth::check()) {
+            $user = Auth::user();
+            if ($user->canAccessAdminPanel()) {
+                return redirect()->route('admin.dashboard');
+            }
+            if ($user->canAccessStaffPortal()) {
+                return redirect()->route('staff.dashboard');
+            }
         }
 
         return view('admin.auth.login');
@@ -72,7 +84,7 @@ class AuthController extends Controller
         if (Auth::attempt(['email' => $validated['email'], 'password' => $validated['password']], $remember)) {
             $user = Auth::user();
 
-            if (! $user || ! $user->canAccessAdminPanel()) {
+            if (! $user || (! $user->canAccessAdminPanel() && ! $user->canAccessStaffPortal())) {
                 Auth::logout();
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
@@ -110,15 +122,21 @@ class AuthController extends Controller
                 ['role' => $user->role, 'ip' => $request->ip()]
             );
 
+            $targetRoute = $user->canAccessAdminPanel()
+                ? route('admin.dashboard')
+                : route('staff.dashboard');
+
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json([
                     'status' => 'success',
                     'message' => 'Đăng nhập thành công!',
-                    'redirect' => route('admin.dashboard'),
+                    'redirect' => $targetRoute,
                 ]);
             }
 
-            return redirect()->intended(route('admin.dashboard'));
+            return $user->canAccessAdminPanel()
+                ? redirect()->intended($targetRoute)
+                : redirect()->to($targetRoute);
         }
 
         RateLimiter::hit($throttleKey, 300);

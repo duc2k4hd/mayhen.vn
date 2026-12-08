@@ -35,6 +35,13 @@ class AdminRbacService
             'bg_color' => '#f5f3ff',
             'description' => 'Thiết kế mẫu thiệp mới, biên tập asset đồ họa, quản trị phiên bản và schema cấu hình Studio.',
         ],
+        'content' => [
+            'key' => 'content',
+            'label' => 'Biên Tập Nội Dung & Shop (Content & Shop)',
+            'badge_color' => '#0f766e',
+            'bg_color' => '#f0fdfa',
+            'description' => 'Soạn thảo bài viết Blog, Tin tức cưới hỏi và cập nhật sản phẩm Shop phụ kiện cưới an toàn (chế độ nháp/chờ duyệt).',
+        ],
         'finance' => [
             'key' => 'finance',
             'label' => 'Kế Toán & Tài Chính (Finance & Billing)',
@@ -129,6 +136,22 @@ class AdminRbacService
                 'audit.export' => 'Xuất nhật ký kiểm toán phục vụ thanh tra',
             ],
         ],
+        'content' => [
+            'label' => 'Nội Dung Blog & Tin Tức',
+            'permissions' => [
+                'content.view' => 'Xem danh sách bài viết Blog & Tin tức',
+                'content.edit' => 'Tạo bản nháp & chỉnh sửa nội dung bài viết',
+                'content.publish' => 'Duyệt & Xuất bản bài viết công khai',
+            ],
+        ],
+        'shop' => [
+            'label' => 'Shop Phụ Kiện Cưới',
+            'permissions' => [
+                'shop.view' => 'Xem danh sách sản phẩm & danh mục Shop',
+                'shop.edit' => 'Thêm mới & cập nhật thông tin, giá, ảnh sản phẩm',
+                'shop.publish' => 'Bật hiển thị công khai sản phẩm trên Shop',
+            ],
+        ],
         'security' => [
             'label' => 'An Ninh & Hạ Tầng',
             'permissions' => [
@@ -152,10 +175,12 @@ class AdminRbacService
             'settings.view', 'settings.edit', 'settings.billing',
             'support.view', 'support.access_sensitive', 'support.impersonate',
             'audit.view', 'audit.export',
+            'content.view', 'content.edit', 'content.publish',
+            'shop.view', 'shop.edit', 'shop.publish',
             'security.view', 'security.manage_ip', 'security.backup',
         ],
         'manager' => [
-            'templates.view', 'templates.create', 'templates.edit',
+            'templates.view', 'templates.create', 'templates.edit', 'templates.publish',
             'weddings.view', 'weddings.edit', 'weddings.publish',
             'guests.view', 'guests.import', 'guests.export',
             'rsvp.view', 'rsvp.moderate', 'rsvp.export',
@@ -163,12 +188,19 @@ class AdminRbacService
             'settings.view',
             'support.view', 'support.impersonate',
             'audit.view',
+            'content.view', 'content.edit', 'content.publish',
+            'shop.view', 'shop.edit', 'shop.publish',
             'security.view',
         ],
         'designer' => [
             'templates.view', 'templates.create', 'templates.edit', 'templates.publish',
             'weddings.view',
+            'content.view', 'content.edit',
             'audit.view',
+        ],
+        'content' => [
+            'content.view', 'content.edit',
+            'shop.view', 'shop.edit',
         ],
         'finance' => [
             'finance.view', 'finance.refund', 'finance.reconcile',
@@ -187,6 +219,18 @@ class AdminRbacService
             'rsvp.view', 'rsvp.moderate',
         ],
     ];
+
+    /**
+     * Cache ma trận phân quyền trong vòng đời request để giảm truy vấn DB lặp lại.
+     *
+     * @var array<string, list<string>>|null
+     */
+    protected static ?array $requestMatrixCache = null;
+
+    public static function clearMatrixCache(): void
+    {
+        self::$requestMatrixCache = null;
+    }
 
     /**
      * Thống kê 4 chỉ số KPI về nhân sự vận hành.
@@ -247,6 +291,10 @@ class AdminRbacService
      */
     public function getRoleMatrix(): array
     {
+        if (self::$requestMatrixCache !== null) {
+            return self::$requestMatrixCache;
+        }
+
         $setting = PlatformSetting::where('group', PlatformSetting::GROUP_SECURITY)
             ->where('key', 'rbac_role_permissions_matrix')
             ->first();
@@ -262,11 +310,11 @@ class AdminRbacService
                     }
                 }
 
-                return $merged;
+                return self::$requestMatrixCache = $merged;
             }
         }
 
-        return self::DEFAULT_ROLE_PERMISSIONS;
+        return self::$requestMatrixCache = self::DEFAULT_ROLE_PERMISSIONS;
     }
 
     /**
@@ -312,7 +360,29 @@ class AdminRbacService
         $setting->updated_by = $operatorId;
         $setting->save();
 
+        self::clearMatrixCache();
+
         return true;
+    }
+
+    /**
+     * Trả về danh sách mã quyền hiện hành của một tài khoản.
+     *
+     * @return list<string>
+     */
+    public function getPermissionsForUser(User $user): array
+    {
+        if ($user->isLocked()) {
+            return [];
+        }
+
+        if ($user->isSuperAdmin()) {
+            return self::DEFAULT_ROLE_PERMISSIONS['admin'];
+        }
+
+        $matrix = $this->getRoleMatrix();
+
+        return array_values($matrix[$user->role] ?? []);
     }
 
     /**
@@ -320,21 +390,28 @@ class AdminRbacService
      */
     public function hasPermission(User $user, string $permission): bool
     {
-        // 1. Tài khoản bị khóa thì từ chối toàn bộ
-        if ($user->isLocked()) {
+        return in_array($permission, $this->getPermissionsForUser($user), true);
+    }
+
+    /**
+     * Kiểm tra tài khoản có ít nhất 1 trong danh sách quyền yêu cầu hay không.
+     *
+     * @param  list<string>  $permissions
+     */
+    public function hasAnyPermission(User $user, array $permissions): bool
+    {
+        if ($permissions === []) {
             return false;
         }
 
-        // 2. Super Admin luôn có toàn quyền tuyệt đối
-        if ($user->isSuperAdmin()) {
-            return true;
+        $granted = $this->getPermissionsForUser($user);
+        foreach ($permissions as $permission) {
+            if (in_array(trim($permission), $granted, true)) {
+                return true;
+            }
         }
 
-        // 3. Đối chiếu role với ma trận phân quyền
-        $matrix = $this->getRoleMatrix();
-        $rolePermissions = $matrix[$user->role] ?? [];
-
-        return in_array($permission, $rolePermissions, true);
+        return false;
     }
 
     /**

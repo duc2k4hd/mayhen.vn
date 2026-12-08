@@ -14,7 +14,7 @@ beforeEach(function () {
     $this->seed(InvitationTemplateSeeder::class);
 });
 
-test('BUG-ADM-001 fix: staff role can successfully log in via admin login form', function () {
+test('BUG-ADM-001 fix: staff role logging in via admin login form is redirected cleanly to dedicated staff portal', function () {
     $staff = User::factory()->create([
         'email' => 'staff.atelier@mayhen.vn',
         'password' => bcrypt('StaffPassword123!'),
@@ -26,12 +26,12 @@ test('BUG-ADM-001 fix: staff role can successfully log in via admin login form',
         'password' => 'StaffPassword123!',
     ]);
 
-    $res->assertRedirect(route('admin.dashboard'));
+    $res->assertRedirect(route('staff.dashboard'));
     $this->assertAuthenticatedAs($staff);
 
-    // Verify root /admin redirects authenticated staff to dashboard
+    // Verify root /admin redirects authenticated staff straight to /staff/dashboard (hard boundary)
     $resRoot = $this->get(route('admin.index'));
-    $resRoot->assertRedirect(route('admin.dashboard'));
+    $resRoot->assertRedirect(route('staff.dashboard'));
 });
 
 test('BUG-ADM-001 defense: customer and partner roles are barred at login form with session destroyed', function () {

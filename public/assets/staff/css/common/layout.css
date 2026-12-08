@@ -1,0 +1,1316 @@
+/**
+ * MAYHEN.VN — STAFF PORTAL MASTER LAYOUT & COMPONENTS
+ * Pure Vanilla CSS — Familiar Admin Aesthetic, Zero Bloat, High Information Density
+ * Mandatory Prefix: mayhen_staff_*
+ */
+
+/* ==========================================================================
+   1. APP SHELL (SIDEBAR + TOPBAR + WORKSPACE)
+   ========================================================================== */
+.mayhen_staff_layout {
+    display: flex;
+    min-height: 100vh;
+    background: var(--mh-staff-bg);
+    overflow-x: clip;
+}
+
+.mayhen_staff_backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    z-index: 1040;
+}
+
+.mayhen_staff_sidebar {
+    width: var(--mh-staff-sidebar-width);
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    height: 100vh;
+    overflow-y: auto;
+    background: #FFFFFF;
+    border-right: 1px solid var(--mh-staff-border);
+    display: flex;
+    flex-direction: column;
+    z-index: 1050;
+    transition: width 0.2s ease, transform 0.24s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.mayhen_staff_sidebar::-webkit-scrollbar {
+    width: 4px;
+}
+
+.mayhen_staff_sidebar::-webkit-scrollbar-thumb {
+    background: #CBD5E1;
+    border-radius: 4px;
+}
+
+.mayhen_staff_sidebar_brand {
+    height: var(--mh-staff-topbar-height);
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid var(--mh-staff-border);
+    flex-shrink: 0;
+}
+
+.mayhen_staff_logo_mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+    color: #FFFFFF;
+    font-size: 1.05rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.mayhen_staff_brand_text {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.mayhen_staff_brand_title {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--mh-staff-text);
+    line-height: 1.2;
+}
+
+.mayhen_staff_brand_sub {
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--mh-staff-muted);
+}
+
+.mayhen_staff_role_strip {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--mh-staff-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: #FAFBFD;
+}
+
+.mayhen_staff_role_pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.mayhen_staff_sidebar_search {
+    display: none;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 10px;
+    background: #F8FAFC;
+    border-bottom: 1px solid var(--mh-staff-border);
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    color: var(--mh-staff-muted);
+}
+
+.mayhen_staff_sidebar_search_input {
+    min-height: 34px;
+    padding: 5px 9px;
+    font-size: 0.82rem;
+}
+
+.mayhen_staff_nav_menu {
+    padding: 8px 8px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+}
+
+.mayhen_staff_menu_section {
+    padding: 12px 10px 4px;
+    font-size: 0.66rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--mh-staff-muted);
+}
+
+.mayhen_staff_nav_link {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    color: #334155;
+    font-size: 0.84rem;
+    font-weight: 500;
+    transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.mayhen_staff_nav_link:hover {
+    background: #F1F5F9;
+    color: var(--mh-staff-text);
+}
+
+.mayhen_staff_nav_link.is-active {
+    background: var(--mh-staff-primary-soft);
+    color: var(--mh-staff-primary);
+    font-weight: 600;
+}
+
+.mayhen_staff_nav_icon {
+    width: 18px;
+    height: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.mayhen_staff_nav_label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mayhen_staff_nav_badge {
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    background: #E2E8F0;
+    color: #334155;
+    flex-shrink: 0;
+}
+
+.mayhen_staff_nav_badge--urgent {
+    background: #FEE2E2;
+    color: #B91C1C;
+}
+
+.mayhen_staff_nav_link.is-filter-hidden,
+.mayhen_staff_menu_section.is-filter-hidden {
+    display: none !important;
+}
+
+.mayhen_staff_sidebar_footer {
+    padding: 10px;
+    border-top: 1px solid var(--mh-staff-border);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.mayhen_staff_sidebar_switch_link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--mh-staff-border);
+    background: #F8FAFC;
+    color: #334155;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.mayhen_staff_sidebar_switch_link:hover {
+    background: #EFF6FF;
+    border-color: #BFDBFE;
+    color: var(--mh-staff-primary);
+}
+
+/* Desktop Sidebar Collapsed State */
+@media (min-width: 992px) {
+    .mayhen_staff_layout.sidebar-collapsed .mayhen_staff_sidebar {
+        width: 66px;
+    }
+
+    .mayhen_staff_layout.sidebar-collapsed .mayhen_staff_main {
+        margin-left: 66px;
+    }
+
+    .mayhen_staff_layout.sidebar-collapsed .mayhen_staff_brand_text,
+    .mayhen_staff_layout.sidebar-collapsed .mayhen_staff_role_strip,
+    .mayhen_staff_layout.sidebar-collapsed .mayhen_staff_menu_section,
+    .mayhen_staff_layout.sidebar-collapsed .mayhen_staff_nav_label,
+    .mayhen_staff_layout.sidebar-collapsed .mayhen_staff_nav_badge,
+    .mayhen_staff_layout.sidebar-collapsed .mayhen_staff_sidebar_footer {
+        display: none;
+    }
+
+    .mayhen_staff_layout.sidebar-collapsed .mayhen_staff_nav_link {
+        justify-content: center;
+        padding: 10px 0;
+    }
+}
+
+/* Main Area & Sticky Topbar */
+.mayhen_staff_main {
+    flex: 1;
+    min-width: 0;
+    margin-left: var(--mh-staff-sidebar-width);
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    transition: margin-left 0.2s ease;
+}
+
+.mayhen_staff_topbar {
+    position: sticky;
+    top: 0;
+    z-index: 950;
+    height: var(--mh-staff-topbar-height);
+    padding: 0 18px;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--mh-staff-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.mayhen_staff_topbar_left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
+}
+
+.mayhen_staff_sidebar_toggle {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    border: 1px solid var(--mh-staff-border);
+    background: #F8FAFC;
+    color: var(--mh-staff-text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.mayhen_staff_sidebar_toggle:hover {
+    background: #EFF6FF;
+    border-color: #BFDBFE;
+    color: var(--mh-staff-primary);
+}
+
+.mayhen_staff_topbar_title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--mh-staff-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mayhen_staff_topbar_right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.mayhen_staff_cmd_trigger {
+    height: 34px;
+    padding: 0 11px;
+    border-radius: 8px;
+    border: 1px solid var(--mh-staff-border);
+    background: #F8FAFC;
+    color: var(--mh-staff-muted);
+    font-size: 0.8rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.mayhen_staff_cmd_trigger:hover {
+    border-color: var(--mh-staff-border-strong);
+    color: var(--mh-staff-text);
+}
+
+.mayhen_staff_kbd {
+    padding: 1px 5px;
+    border-radius: 4px;
+    border: 1px solid #CBD5E1;
+    background: #FFFFFF;
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: #475569;
+}
+
+.mayhen_staff_user_wrap {
+    position: relative;
+}
+
+.mayhen_staff_user_pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 3px 9px 3px 4px;
+    border-radius: 999px;
+    border: 1px solid var(--mh-staff-border);
+    background: #FFFFFF;
+}
+
+.mayhen_staff_user_avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #0F172A;
+    color: #FFFFFF;
+    font-size: 0.78rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.mayhen_staff_user_avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.mayhen_staff_user_meta {
+    display: flex;
+    flex-direction: column;
+    text-align: left;
+    line-height: 1.2;
+}
+
+.mayhen_staff_user_name {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--mh-staff-text);
+}
+
+.mayhen_staff_user_role {
+    font-size: 0.67rem;
+    color: var(--mh-staff-muted);
+}
+
+.mayhen_staff_user_dropdown {
+    display: none;
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    width: 230px;
+    background: #FFFFFF;
+    border: 1px solid var(--mh-staff-border);
+    border-radius: 10px;
+    box-shadow: var(--mh-staff-shadow-md);
+    overflow: hidden;
+    z-index: 1060;
+}
+
+.mayhen_staff_user_dropdown.is-open {
+    display: block;
+}
+
+.mayhen_staff_user_dropdown_head {
+    padding: 10px 12px;
+    background: #F8FAFC;
+    border-bottom: 1px solid var(--mh-staff-border);
+    font-size: 0.75rem;
+    color: var(--mh-staff-muted);
+}
+
+.mayhen_staff_user_dropdown_head strong {
+    display: block;
+    font-size: 0.84rem;
+    color: var(--mh-staff-text);
+}
+
+.mayhen_staff_user_dropdown_item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 12px;
+    font-size: 0.81rem;
+    font-weight: 500;
+    color: #334155;
+    text-align: left;
+}
+
+.mayhen_staff_user_dropdown_item:hover {
+    background: #F1F5F9;
+    color: var(--mh-staff-text);
+}
+
+.mayhen_staff_user_dropdown_item--danger {
+    color: var(--mh-staff-danger-text);
+    border-top: 1px solid var(--mh-staff-border);
+}
+
+.mayhen_staff_user_dropdown_item--danger:hover {
+    background: var(--mh-staff-danger-bg);
+}
+
+/* Main Content Workspace */
+.mayhen_staff_content {
+    flex: 1;
+    padding: 16px 20px 32px;
+    width: 100%;
+    max-width: 1380px;
+    margin: 0 auto;
+    min-width: 0;
+}
+
+/* ==========================================================================
+   2. REUSABLE UI PRIMITIVES (CARDS, KPI, BUTTONS, BADGES, TABS, FILTERS, TABLES)
+   ========================================================================== */
+.mayhen_staff_alert {
+    padding: 10px 14px;
+    border-radius: 10px;
+    margin-bottom: 14px;
+    font-size: 0.84rem;
+    font-weight: 500;
+    border: 1px solid transparent;
+}
+
+.mayhen_staff_alert--success {
+    background: var(--mh-staff-success-bg);
+    border-color: #A7F3D0;
+    color: var(--mh-staff-success-text);
+}
+
+.mayhen_staff_alert--danger {
+    background: var(--mh-staff-danger-bg);
+    border-color: #FECACA;
+    color: var(--mh-staff-danger-text);
+}
+
+.mayhen_staff_alert--info {
+    background: var(--mh-staff-primary-soft);
+    border-color: #BFDBFE;
+    color: #1E40AF;
+}
+
+.mayhen_staff_page_head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    margin-bottom: 14px;
+}
+
+.mayhen_staff_page_title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--mh-staff-text);
+}
+
+.mayhen_staff_page_sub {
+    font-size: 0.81rem;
+    color: var(--mh-staff-muted);
+    margin-top: 2px;
+}
+
+.mayhen_staff_page_actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* Buttons */
+.mayhen_staff_btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 7px 13px;
+    border-radius: 8px;
+    border: 1px solid var(--mh-staff-border-strong);
+    background: #FFFFFF;
+    color: var(--mh-staff-text);
+    font-size: 0.82rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+}
+
+.mayhen_staff_btn:hover {
+    background: #F8FAFC;
+    border-color: #94A3B8;
+}
+
+.mayhen_staff_btn:active {
+    transform: scale(0.98);
+}
+
+.mayhen_staff_btn--primary {
+    background: var(--mh-staff-primary);
+    border-color: var(--mh-staff-primary);
+    color: #FFFFFF;
+}
+
+.mayhen_staff_btn--primary:hover {
+    background: var(--mh-staff-primary-hover);
+    border-color: var(--mh-staff-primary-hover);
+}
+
+.mayhen_staff_btn--success {
+    background: #059669;
+    border-color: #059669;
+    color: #FFFFFF;
+}
+
+.mayhen_staff_btn--success:hover {
+    background: #047857;
+}
+
+.mayhen_staff_btn--warning {
+    background: #FFFBEB;
+    border-color: #FCD34D;
+    color: #92400E;
+}
+
+.mayhen_staff_btn--danger-soft {
+    background: #FEF2F2;
+    border-color: #FECACA;
+    color: #B91C1C;
+}
+
+.mayhen_staff_btn--sm {
+    min-height: 30px;
+    padding: 5px 10px;
+    font-size: 0.76rem;
+}
+
+/* Cards & Grids */
+.mayhen_staff_card {
+    background: var(--mh-staff-surface);
+    border: 1px solid var(--mh-staff-border);
+    border-radius: var(--mh-staff-radius-md);
+    box-shadow: var(--mh-staff-shadow-sm);
+    margin-bottom: 14px;
+    overflow: hidden;
+}
+
+.mayhen_staff_card_head {
+    padding: 12px 15px;
+    border-bottom: 1px solid var(--mh-staff-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.mayhen_staff_card_title {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--mh-staff-text);
+}
+
+.mayhen_staff_card_body {
+    padding: 14px 15px;
+}
+
+.mayhen_staff_kpi_grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.mayhen_staff_kpi_card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 13px 14px;
+    background: #FFFFFF;
+    border: 1px solid var(--mh-staff-border);
+    border-radius: var(--mh-staff-radius-md);
+    box-shadow: var(--mh-staff-shadow-sm);
+    transition: border-color 0.14s ease, transform 0.12s ease;
+}
+
+.mayhen_staff_kpi_card:hover {
+    border-color: #93C5FD;
+    transform: translateY(-1px);
+}
+
+.mayhen_staff_kpi_label {
+    font-size: 0.73rem;
+    font-weight: 600;
+    color: var(--mh-staff-muted);
+}
+
+.mayhen_staff_kpi_value {
+    font-size: 1.45rem;
+    font-weight: 700;
+    color: var(--mh-staff-text);
+    line-height: 1.15;
+}
+
+.mayhen_staff_kpi_value--primary {
+    color: var(--mh-staff-primary);
+}
+
+.mayhen_staff_kpi_value--success {
+    color: #059669;
+}
+
+.mayhen_staff_kpi_value--warning {
+    color: #B45309;
+}
+
+.mayhen_staff_kpi_value--danger {
+    color: #DC2626;
+}
+
+.mayhen_staff_kpi_sub {
+    font-size: 0.71rem;
+    color: var(--mh-staff-muted);
+}
+
+.mayhen_staff_grid_2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.mayhen_staff_grid_split {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr);
+    gap: 14px;
+    align-items: start;
+}
+
+/* Badges */
+.mayhen_staff_badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.mayhen_staff_badge--primary {
+    background: #EFF6FF;
+    color: #1D4ED8;
+}
+
+.mayhen_staff_badge--success {
+    background: #ECFDF5;
+    color: #065F46;
+}
+
+.mayhen_staff_badge--warning {
+    background: #FFFBEB;
+    color: #92400E;
+}
+
+.mayhen_staff_badge--danger {
+    background: #FEF2F2;
+    color: #B91C1C;
+}
+
+.mayhen_staff_badge--muted {
+    background: #F1F5F9;
+    color: #475569;
+}
+
+/* Filter Tabs & Filter Bar */
+.mayhen_staff_tabs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+}
+
+.mayhen_staff_tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.mayhen_staff_tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--mh-staff-border);
+    background: #FFFFFF;
+    color: var(--mh-staff-text-sub);
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.mayhen_staff_tab.is-active {
+    background: var(--mh-staff-text);
+    border-color: var(--mh-staff-text);
+    color: #FFFFFF;
+}
+
+.mayhen_staff_filter_bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 12px;
+    background: #FFFFFF;
+    border: 1px solid var(--mh-staff-border);
+    border-radius: var(--mh-staff-radius-md);
+    margin-bottom: 12px;
+}
+
+.mayhen_staff_filter_search {
+    flex: 1 1 220px;
+    min-width: 0;
+}
+
+.mayhen_staff_filter_select {
+    flex: 0 1 180px;
+    min-width: 140px;
+}
+
+/* Tables & Action Cards */
+.mayhen_staff_table_wrap {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.mayhen_staff_table th {
+    padding: 9px 12px;
+    text-align: left;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mh-staff-muted);
+    background: #F8FAFC;
+    border-bottom: 1px solid var(--mh-staff-border);
+    white-space: nowrap;
+}
+
+.mayhen_staff_table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid #F1F5F9;
+    font-size: 0.82rem;
+    vertical-align: middle;
+}
+
+.mayhen_staff_table tr:last-child td {
+    border-bottom: none;
+}
+
+.mayhen_staff_row_actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: nowrap;
+}
+
+.mayhen_staff_row_actions form {
+    display: inline-flex;
+    margin: 0;
+}
+
+/* Priority Task / Action List Items (Great on both Desktop & Mobile!) */
+.mayhen_staff_item_list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.mayhen_staff_action_row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 13px;
+    border-radius: 10px;
+    border: 1px solid var(--mh-staff-border);
+    background: #FFFFFF;
+}
+
+.mayhen_staff_action_row--urgent {
+    border-left: 3px solid #DC2626;
+    background: #FFFDFD;
+}
+
+.mayhen_staff_action_row_main {
+    min-width: 0;
+    flex: 1;
+}
+
+.mayhen_staff_action_row_title {
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--mh-staff-text);
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.mayhen_staff_action_row_sub {
+    font-size: 0.77rem;
+    color: var(--mh-staff-muted);
+    margin-top: 2px;
+}
+
+.mayhen_staff_form_stack {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.mayhen_staff_field label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 4px;
+}
+
+.mayhen_staff_field_hint {
+    font-size: 0.72rem;
+    color: var(--mh-staff-muted);
+    margin-top: 3px;
+}
+
+.mayhen_staff_empty {
+    padding: 28px 16px;
+    text-align: center;
+    color: var(--mh-staff-muted);
+    font-size: 0.85rem;
+}
+
+/* Command Palette & Bottom Sheets */
+.mayhen_staff_cmd_palette {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 12000;
+    background: rgba(15, 23, 42, 0.5);
+    backdrop-filter: blur(3px);
+    align-items: flex-start;
+    justify-content: center;
+    padding: 12vh 14px 14px;
+}
+
+.mayhen_staff_cmd_palette.is-open {
+    display: flex;
+}
+
+.mayhen_staff_cmd_dialog {
+    width: min(520px, 100%);
+    background: #FFFFFF;
+    border-radius: 14px;
+    border: 1px solid var(--mh-staff-border);
+    box-shadow: 0 20px 44px rgba(15, 23, 42, 0.24);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    max-height: 70vh;
+}
+
+.mayhen_staff_cmd_head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--mh-staff-border);
+}
+
+.mayhen_staff_cmd_input {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 4px 0 !important;
+    font-size: 0.92rem;
+}
+
+.mayhen_staff_cmd_list {
+    overflow-y: auto;
+    padding: 6px;
+}
+
+.mayhen_staff_cmd_item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-size: 0.84rem;
+    font-weight: 500;
+    color: var(--mh-staff-text);
+}
+
+.mayhen_staff_cmd_item:hover,
+.mayhen_staff_cmd_item.is-selected {
+    background: var(--mh-staff-primary-soft);
+    color: var(--mh-staff-primary);
+}
+
+.mayhen_staff_cmd_meta {
+    font-size: 0.72rem;
+    color: var(--mh-staff-muted);
+}
+
+/* Mobile-only Elements Hidden on Desktop */
+.mayhen_staff_mobile_nav,
+.mayhen_staff_mobile_more_btn,
+.mayhen_staff_mobile_filter_btn {
+    display: none;
+}
+
+.mayhen_staff_sheet[hidden] {
+    display: none !important;
+}
+
+/* Pagination */
+.mayhen_staff_pagination {
+    padding: 12px 14px;
+    border-top: 1px solid var(--mh-staff-border);
+    display: flex;
+    justify-content: flex-end;
+}
+
+.mayhen_staff_pagination nav {
+    width: 100%;
+}
+
+/* Auth Login Page */
+.mayhen_staff_login_page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 14px;
+    background: radial-gradient(circle at top right, #EFF6FF 0%, #F8FAFC 55%, #F1F5F9 100%);
+}
+
+.mayhen_staff_login_card {
+    width: min(410px, 100%);
+    background: #FFFFFF;
+    border: 1px solid var(--mh-staff-border);
+    border-radius: 16px;
+    padding: 28px 24px 24px;
+    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
+}
+
+.mayhen_staff_login_brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    margin-bottom: 18px;
+}
+
+.mayhen_staff_login_badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #EFF6FF;
+    border: 1px solid #BFDBFE;
+    color: #1D4ED8;
+    font-size: 0.72rem;
+    font-weight: 700;
+    margin-bottom: 12px;
+}
+
+.mayhen_staff_login_title {
+    font-size: 1.3rem;
+    margin-bottom: 4px;
+}
+
+.mayhen_staff_login_sub {
+    font-size: 0.82rem;
+    color: var(--mh-staff-muted);
+    margin-bottom: 18px;
+}
+
+.mayhen_staff_login_remember {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.81rem;
+    color: var(--mh-staff-text-sub);
+    cursor: pointer;
+}
+
+.mayhen_staff_login_remember input {
+    width: 16px;
+    height: 16px;
+    min-height: 0;
+}
+
+.mayhen_staff_login_foot {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--mh-staff-border);
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.77rem;
+    color: var(--mh-staff-muted);
+}
+
+.mayhen_staff_login_foot a:hover {
+    color: var(--mh-staff-primary);
+}
+
+/* ==========================================================================
+   3. PAGE-SPECIFIC CLEAN LAYOUT HELPERS (CHECK-IN, SUPPORT, PROFILE, SHOP)
+   ========================================================================== */
+.mayhen_staff_chat_bubble {
+    padding: 11px 13px;
+    border-radius: 10px;
+    border: 1px solid var(--mh-staff-border);
+    background: #FFFFFF;
+}
+
+.mayhen_staff_chat_bubble--staff {
+    border-left: 3px solid var(--mh-staff-primary);
+    background: #F8FAFF;
+}
+
+.mayhen_staff_chat_bubble--note {
+    border-left: 3px solid #D97706;
+    background: #FFFBEB;
+}
+
+.mayhen_staff_macro_chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.mayhen_staff_macro_chip {
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px dashed #93C5FD;
+    background: #EFF6FF;
+    color: #1D4ED8;
+    font-size: 0.74rem;
+    font-weight: 600;
+}
+
+.mayhen_staff_perm_grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.mayhen_staff_perm_tag {
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: #F8FAFC;
+    border: 1px solid var(--mh-staff-border);
+    font-size: 0.76rem;
+    color: #334155;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.mayhen_staff_perm_dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #10B981;
+    flex-shrink: 0;
+}
+
+.mayhen_staff_photo_grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.mayhen_staff_photo_card {
+    border: 1px solid var(--mh-staff-border);
+    border-radius: 10px;
+    overflow: hidden;
+    background: #FFFFFF;
+    display: flex;
+    flex-direction: column;
+}
+
+.mayhen_staff_photo_thumb {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    background: #F1F5F9;
+}
+
+.mayhen_staff_photo_meta {
+    padding: 8px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 0.76rem;
+}
+
+.mayhen_staff_shop_quick_grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    gap: 6px;
+    align-items: center;
+}
+
+.mayhen_staff_summary_toggle {
+    cursor: pointer;
+    list-style: none;
+}
+
+.mayhen_staff_summary_toggle::-webkit-details-marker {
+    display: none;
+}
+
+.mayhen_staff_inline_checkin {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: nowrap;
+}
+
+.mayhen_staff_qty_input {
+    width: 64px !important;
+    min-height: 30px !important;
+    padding: 4px 8px !important;
+    text-align: center;
+}
+
+.mayhen_staff_select_sm {
+    width: auto !important;
+    min-width: 120px;
+    min-height: 32px !important;
+    padding: 4px 28px 4px 9px !important;
+    font-size: 0.78rem !important;
+}
+
+.mayhen_staff_zone_label {
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--mh-staff-muted);
+    padding: 6px 2px 2px;
+}
+
+.mayhen_staff_sub_card {
+    margin-bottom: 0;
+    box-shadow: none;
+}
+
+.mayhen_staff_btn--full {
+    width: 100%;
+}
+
+.mayhen_staff_chat_text {
+    font-size: 0.84rem;
+    color: #1E293B;
+    white-space: pre-line;
+    margin: 6px 0;
+}
+
+.mayhen_staff_divider {
+    border: none;
+    border-top: 1px solid var(--mh-staff-border);
+    margin: 14px 0;
+}
+
+.mayhen_staff_inline_update_form {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.mayhen_staff_link {
+    color: var(--mh-staff-primary);
+    font-weight: 600;
+}
+
+.mayhen_staff_nowrap {
+    white-space: nowrap;
+}
+
+.mayhen_staff_muted_text {
+    color: var(--mh-staff-muted);
+}
+
+.mayhen_staff_badge_group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.mayhen_staff_sop_list {
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    color: #334155;
+    font-size: 0.84rem;
+}
+
+.mayhen_staff_user_avatar--lg {
+    width: 48px;
+    height: 48px;
+    font-size: 1.1rem;
+}
+
+.mayhen_staff_mb_sm {
+    margin-bottom: 12px;
+}
+
+.mayhen_staff_shop_head_info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.mayhen_staff_shop_thumb {
+    width: 42px;
+    height: 42px;
+    border-radius: 8px;
+    object-fit: cover;
+    border: 1px solid var(--mh-staff-border);
+    flex-shrink: 0;
+    background: #F8FAFC;
+}

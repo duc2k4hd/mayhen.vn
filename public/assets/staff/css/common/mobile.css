@@ -1,0 +1,483 @@
+/**
+ * MAYHEN.VN — STAFF PORTAL DEDICATED MOBILE-FIRST STYLESHEET
+ * Pure Vanilla CSS (<= 991px / <= 767px / <= 400px)
+ * Prefix: mayhen_staff_*
+ */
+
+@media (max-width: 991px) {
+    html,
+    body {
+        overflow-x: hidden;
+    }
+
+    body.mayhen_staff_scroll_lock {
+        overflow: hidden !important;
+        touch-action: none;
+    }
+
+    .mayhen_staff_main {
+        margin-left: 0 !important;
+        width: 100% !important;
+        max-width: 100vw;
+    }
+
+    /* Sidebar Drawer (chỉ bật bóng khi mở, 0 hắt bóng mép trái khi đóng) */
+    .mayhen_staff_sidebar {
+        width: min(84vw, 300px);
+        transform: translateX(-100%);
+        box-shadow: none;
+        z-index: 10800;
+    }
+
+    .mayhen_staff_layout.sidebar-mobile-open .mayhen_staff_sidebar {
+        transform: translateX(0);
+        box-shadow: 12px 0 36px rgba(15, 23, 42, 0.24);
+    }
+
+    .mayhen_staff_layout.sidebar-mobile-open .mayhen_staff_backdrop {
+        display: block;
+        z-index: 10750;
+        backdrop-filter: blur(2px);
+    }
+
+    .mayhen_staff_sidebar_search {
+        display: flex;
+    }
+
+    /* Compact 50px Topbar */
+    .mayhen_staff_topbar {
+        height: 50px;
+        padding: 0 10px;
+        gap: 8px;
+    }
+
+    .mayhen_staff_cmd_trigger {
+        width: 34px;
+        padding: 0;
+        justify-content: center;
+    }
+
+    .mayhen_staff_cmd_trigger_text,
+    .mayhen_staff_cmd_trigger .mayhen_staff_kbd,
+    .mayhen_staff_user_meta {
+        display: none;
+    }
+
+    .mayhen_staff_user_pill {
+        padding: 2px;
+        border: none;
+        background: transparent;
+    }
+
+    .mayhen_staff_content {
+        padding: 10px 10px calc(74px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .mayhen_staff_grid_split,
+    .mayhen_staff_grid_2 {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+    }
+
+    /* Dynamic 5-Button Role-Aware Mobile Bottom Nav */
+    .mayhen_staff_mobile_nav {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        align-items: center;
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 10200;
+        height: calc(56px + env(safe-area-inset-bottom, 0px));
+        padding: 4px 4px env(safe-area-inset-bottom, 0px);
+        background: rgba(255, 255, 255, 0.96);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border-top: 1px solid var(--mh-staff-border);
+        box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
+        transition: transform 0.18s ease, opacity 0.18s ease;
+    }
+
+    body.mayhen_staff_kb_open .mayhen_staff_mobile_nav {
+        transform: translateY(115%);
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    .mayhen_staff_mobile_nav_item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        height: 48px;
+        color: var(--mh-staff-muted);
+        font-size: 0.67rem;
+        font-weight: 600;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .mayhen_staff_mobile_nav_item.is-active {
+        color: var(--mh-staff-primary);
+    }
+
+    .mayhen_staff_mobile_nav_icon_wrap {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .mayhen_staff_mobile_nav_dot {
+        position: absolute;
+        top: -5px;
+        right: -10px;
+        min-width: 16px;
+        height: 16px;
+        padding: 0 4px;
+        border-radius: 999px;
+        background: #DC2626;
+        color: #FFFFFF;
+        font-size: 0.6rem;
+        font-weight: 700;
+        line-height: 16px;
+        text-align: center;
+        box-shadow: 0 0 0 2px #FFFFFF;
+    }
+
+    .mayhen_staff_mobile_nav_item--primary {
+        color: var(--mh-staff-primary-hover);
+    }
+
+    .mayhen_staff_mobile_fab {
+        width: 40px;
+        height: 40px;
+        margin-top: -17px;
+        border-radius: 13px;
+        background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+        color: #FFFFFF;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 6px 14px rgba(37, 99, 235, 0.34), 0 0 0 3px #FFFFFF;
+    }
+
+    /* Bottom Sheet (Quick Hub & Overflow Actions) */
+    .mayhen_staff_sheet {
+        position: fixed;
+        inset: 0;
+        z-index: 11400;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+    }
+
+    .mayhen_staff_sheet_backdrop {
+        position: absolute;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.5);
+        backdrop-filter: blur(2px);
+    }
+
+    .mayhen_staff_sheet_panel {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        max-width: 520px;
+        max-height: 82vh;
+        overflow-y: auto;
+        background: #FFFFFF;
+        border-radius: 18px 18px 0 0;
+        padding: 8px 14px calc(18px + env(safe-area-inset-bottom, 0px));
+        box-shadow: 0 -10px 32px rgba(15, 23, 42, 0.2);
+    }
+
+    .mayhen_staff_sheet_handle {
+        width: 36px;
+        height: 4px;
+        border-radius: 999px;
+        background: #CBD5E1;
+        margin: 0 auto 10px;
+    }
+
+    .mayhen_staff_sheet_head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 10px;
+        margin-bottom: 10px;
+        border-bottom: 1px solid #F1F5F9;
+    }
+
+    .mayhen_staff_sheet_close {
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        background: #F1F5F9;
+        color: #475569;
+        font-size: 1.2rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .mayhen_staff_quick_grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .mayhen_staff_quick_tile {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        padding: 11px 6px;
+        border-radius: 10px;
+        border: 1px solid var(--mh-staff-border);
+        background: #F8FAFC;
+        color: var(--mh-staff-text);
+        font-size: 0.74rem;
+        font-weight: 600;
+        text-align: center;
+    }
+
+    .mayhen_staff_more_list {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+    }
+
+    .mayhen_staff_more_item {
+        width: 100%;
+        min-height: 42px;
+        padding: 9px 13px;
+        border-radius: 10px;
+        border: 1px solid var(--mh-staff-border);
+        background: #F8FAFC;
+        font-size: 0.85rem;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+}
+
+@media (max-width: 767px) {
+    .mayhen_staff_content {
+        padding: 9px 8px calc(72px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .mayhen_staff_page_head {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        margin-bottom: 10px;
+    }
+
+    .mayhen_staff_page_title {
+        font-size: 1.08rem;
+    }
+
+    .mayhen_staff_page_sub {
+        font-size: 0.76rem;
+    }
+
+    /* Tự gom cụm nút đầu trang có > 2 nút: giữ 1 CTA chính + nút ⋯ Thêm */
+    .mayhen_staff_page_actions.has-mobile-collapse {
+        flex-wrap: nowrap;
+        width: 100%;
+        gap: 6px;
+    }
+
+    .mayhen_staff_overflow_item {
+        display: none !important;
+    }
+
+    .mayhen_staff_page_actions.has-mobile-collapse > :not(.mayhen_staff_overflow_item):not(.mayhen_staff_mobile_more_btn) {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .mayhen_staff_mobile_more_btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        height: 36px;
+        padding: 0 10px;
+        border-radius: 8px;
+        border: 1px solid var(--mh-staff-border-strong);
+        background: #FFFFFF;
+        font-size: 0.77rem;
+        font-weight: 600;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+
+    /* KPI 2x2 kín khít + thẻ lẻ giãn full-width */
+    .mayhen_staff_kpi_grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        margin-bottom: 10px;
+    }
+
+    .mayhen_staff_kpi_grid > :last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+    }
+
+    .mayhen_staff_kpi_card {
+        padding: 10px 11px;
+    }
+
+    .mayhen_staff_kpi_value {
+        font-size: 1.2rem;
+    }
+
+    .mayhen_staff_card_head,
+    .mayhen_staff_card_body {
+        padding: 10px 11px;
+    }
+
+    /* Filter Bar gọn 1 hàng + nút Bộ lọc */
+    .mayhen_staff_filter_bar {
+        padding: 8px 9px;
+        gap: 6px;
+    }
+
+    .mayhen_staff_filter_search {
+        flex: 1 1 130px;
+    }
+
+    .mayhen_staff_extra_filter {
+        display: none !important;
+    }
+
+    .mayhen_staff_filter_bar.is-filters-open .mayhen_staff_extra_filter {
+        display: block !important;
+        flex: 1 1 calc(50% - 4px);
+        min-width: 0;
+        order: 20;
+    }
+
+    .mayhen_staff_mobile_filter_btn {
+        display: inline-flex;
+        align-items: center;
+        height: 36px;
+        padding: 0 10px;
+        border-radius: 8px;
+        border: 1px solid var(--mh-staff-border-strong);
+        background: #F8FAFC;
+        color: #334155;
+        font-size: 0.76rem;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .mayhen_staff_mobile_filter_btn.is-open,
+    .mayhen_staff_mobile_filter_btn.has-active {
+        background: var(--mh-staff-primary-soft);
+        border-color: #93C5FD;
+        color: var(--mh-staff-primary);
+    }
+
+    /* Bảng dữ liệu vuốt ngang mượt, nút/badge không bao giờ gãy dọc */
+    .mayhen_staff_table {
+        width: max-content;
+        min-width: 100%;
+    }
+
+    .mayhen_staff_table th,
+    .mayhen_staff_table td {
+        padding: 8px 9px;
+        font-size: 0.78rem;
+    }
+
+    .mayhen_staff_table td:not([colspan]):not(:last-child) {
+        max-width: 230px;
+    }
+
+    .mayhen_staff_table td:last-child {
+        white-space: nowrap;
+    }
+
+    /* Action Row Mobile (Check-in / Ticket / Orders) gọn & chạm 1 tay cực đã */
+    .mayhen_staff_action_row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        padding: 10px 11px;
+    }
+
+    .mayhen_staff_action_row_cta {
+        display: flex;
+        gap: 6px;
+    }
+
+    .mayhen_staff_action_row_cta > *,
+    .mayhen_staff_action_row_cta form,
+    .mayhen_staff_action_row_cta button {
+        flex: 1;
+    }
+
+    .mayhen_staff_perm_grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .mayhen_staff_photo_grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .mayhen_staff_shop_quick_grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .mayhen_staff_shop_quick_grid > button,
+    .mayhen_staff_shop_quick_grid > select {
+        grid-column: 1 / -1;
+        width: 100% !important;
+    }
+
+    .mayhen_staff_inline_checkin {
+        width: 100%;
+    }
+
+    .mayhen_staff_inline_checkin > select {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .mayhen_staff_inline_update_form > select {
+        width: 100% !important;
+    }
+
+    .mayhen_staff_cmd_palette {
+        align-items: flex-end;
+        padding: 0;
+    }
+
+    .mayhen_staff_cmd_dialog {
+        border-radius: 16px 16px 0 0;
+        max-height: 80vh;
+    }
+
+    .mayhen_staff_pagination {
+        justify-content: center;
+    }
+
+    .mayhen_staff_pagination p {
+        display: none;
+    }
+}
+
+@media (max-width: 400px) {
+    .mayhen_staff_content {
+        padding: 8px 6px calc(70px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .mayhen_staff_mobile_nav_item {
+        font-size: 0.62rem;
+    }
+}

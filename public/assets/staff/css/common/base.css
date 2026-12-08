@@ -1,0 +1,138 @@
+/**
+ * MAYHEN.VN — STAFF PORTAL BASE STYLES
+ * Pure Vanilla CSS (Zero Frameworks, Zero External CDN)
+ * Mandatory Prefix: mayhen_staff_*
+ */
+
+:root {
+    --mh-staff-font: 'Open Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --mh-staff-bg: #F8FAFC;
+    --mh-staff-surface: #FFFFFF;
+    --mh-staff-surface-soft: #F1F5F9;
+    --mh-staff-text: #0F172A;
+    --mh-staff-text-sub: #475569;
+    --mh-staff-muted: #64748B;
+    --mh-staff-border: #E2E8F0;
+    --mh-staff-border-strong: #CBD5E1;
+    --mh-staff-primary: #2563EB;
+    --mh-staff-primary-hover: #1D4ED8;
+    --mh-staff-primary-soft: #EFF6FF;
+    --mh-staff-success-bg: #ECFDF5;
+    --mh-staff-success-text: #065F46;
+    --mh-staff-warning-bg: #FFFBEB;
+    --mh-staff-warning-text: #92400E;
+    --mh-staff-danger-bg: #FEF2F2;
+    --mh-staff-danger-text: #B91C1C;
+    --mh-staff-sidebar-width: 244px;
+    --mh-staff-topbar-height: 56px;
+    --mh-staff-radius-sm: 6px;
+    --mh-staff-radius-md: 10px;
+    --mh-staff-radius-lg: 14px;
+    --mh-staff-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+    --mh-staff-shadow-md: 0 6px 18px rgba(15, 23, 42, 0.08);
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: var(--mh-staff-font);
+}
+
+html,
+body {
+    font-family: var(--mh-staff-font);
+    background-color: var(--mh-staff-bg);
+    color: var(--mh-staff-text);
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 100vh;
+    touch-action: manipulation;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-font-smoothing: antialiased;
+}
+
+@media (max-width: 767px), (hover: none) and (pointer: coarse) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]),
+    textarea,
+    select {
+        font-size: 16px !important;
+        touch-action: manipulation;
+    }
+}
+
+h1,
+h2,
+h3,
+h4 {
+    color: var(--mh-staff-text);
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+button {
+    font: inherit;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: inherit;
+}
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+}
+
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="number"],
+input[type="search"],
+input[type="tel"],
+input[type="url"],
+input[type="date"],
+select,
+textarea {
+    width: 100%;
+    min-height: 38px;
+    padding: 7px 11px;
+    border: 1px solid var(--mh-staff-border-strong);
+    border-radius: 8px;
+    background-color: #FFFFFF;
+    color: var(--mh-staff-text);
+    font-size: 0.875rem;
+    line-height: 1.4;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    border-color: var(--mh-staff-primary);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+
+textarea {
+    min-height: 86px;
+    resize: vertical;
+}
+
+select {
+    padding-right: 30px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    background-size: 14px;
+    -webkit-appearance: none;
+    appearance: none;
+    cursor: pointer;
+}

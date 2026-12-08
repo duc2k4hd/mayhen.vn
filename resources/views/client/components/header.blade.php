@@ -256,6 +256,8 @@
                             </div>
                             @if ($headerUser->isAdmin())
                                 <a href="{{ route('admin.dashboard') }}" class="mayhen_client_header_user_admin_pill" role="menuitem">Quản trị</a>
+                            @elseif ($headerUser->canAccessStaffPortal())
+                                <a href="{{ route('staff.dashboard') }}" class="mayhen_client_header_user_admin_pill" role="menuitem">Nhân viên</a>
                             @endif
                         </div>
 

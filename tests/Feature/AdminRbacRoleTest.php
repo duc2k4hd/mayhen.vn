@@ -142,36 +142,39 @@ test('manager can perform operational actions but cannot change system settings 
         ->assertSessionHas('error');
 });
 
-test('staff can view dashboards and lists but CANNOT perform sensitive actions', function () {
-    // 1. Staff can view dashboard, invitations, orders
-    $this->actingAs($this->staff)->get(route('admin.dashboard'))->assertOk();
-    $this->actingAs($this->staff)->get(route('admin.invitations.index'))->assertOk();
-    $this->actingAs($this->staff)->get(route('admin.orders.index'))->assertOk();
-    $this->actingAs($this->staff)->get(route('admin.users.index'))->assertOk();
+test('staff is strictly isolated to staff portal and CANNOT access admin portal or perform sensitive admin actions', function () {
+    // 1. Staff hitting /admin/* routes is strictly isolated and redirected to /staff/dashboard
+    $this->actingAs($this->staff)->get(route('admin.dashboard'))->assertRedirect(route('staff.dashboard'));
+    $this->actingAs($this->staff)->get(route('admin.invitations.index'))->assertRedirect(route('staff.dashboard'));
+    $this->actingAs($this->staff)->get(route('admin.orders.index'))->assertRedirect(route('staff.dashboard'));
+    $this->actingAs($this->staff)->get(route('admin.users.index'))->assertRedirect(route('staff.dashboard'));
 
-    // 2. Staff CANNOT approve order (Requires admin.manager)
+    // Staff can access their own Staff Portal workspace instead
+    $this->actingAs($this->staff)->get(route('staff.dashboard'))->assertOk();
+
+    // 2. Staff CANNOT approve order in /admin
     $responseApprove = $this->actingAs($this->staff)
         ->post(route('admin.orders.approve', $this->order->id));
-    $responseApprove->assertSessionHas('error');
+    $responseApprove->assertRedirect(route('staff.dashboard'));
     expect($this->order->fresh()->status)->toBe('pending');
 
-    // 3. Staff CANNOT cancel order
+    // 3. Staff CANNOT cancel order in /admin
     $responseCancel = $this->actingAs($this->staff)
         ->post(route('admin.orders.cancel', $this->order->id), ['reason' => 'Hủy']);
-    $responseCancel->assertSessionHas('error');
+    $responseCancel->assertRedirect(route('staff.dashboard'));
     expect($this->order->fresh()->status)->toBe('pending');
 
-    // 4. Staff CANNOT lock invitation
+    // 4. Staff CANNOT lock invitation in /admin
     $responseLock = $this->actingAs($this->staff)
         ->post(route('admin.invitations.lock', $this->invitation->id), ['reason' => 'Khóa']);
-    $responseLock->assertSessionHas('error');
+    $responseLock->assertRedirect(route('staff.dashboard'));
     $config = $this->invitation->fresh()->custom_config;
     expect(! empty($config['is_locked']))->toBeFalse();
 
-    // 5. Staff CANNOT delete wish
+    // 5. Staff CANNOT delete wish in /admin
     $responseDelete = $this->actingAs($this->staff)
         ->delete(route('admin.wishes.destroy', $this->wish->id));
-    $responseDelete->assertSessionHas('error');
+    $responseDelete->assertRedirect(route('staff.dashboard'));
     expect(WeddingWish::find($this->wish->id))->not->toBeNull();
 });
 
