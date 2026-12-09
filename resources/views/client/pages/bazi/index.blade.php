@@ -10,14 +10,62 @@
 
 @section('content')
 <div class="mayhen_bazi_page">
-    {{-- HERO: FORM LẬP LÁ SỐ + KHÔNG GIAN TỨ TRỤ 3D --}}
+    {{-- HERO: PHẦN ĐẦU EDITORIAL 2 CỘT + FORM LẬP LÁ SỐ + KHÔNG GIAN TỨ TRỤ 3D --}}
     <section class="mayhen_bazi_hero">
-        <div class="mayhen_bazi_container">
-            <div class="mayhen_bazi_eyebrow">✦ MÂY HẸN – TỨ TRỤ NHÂN SINH · CHUẨN TỬ BÌNH &amp; THIÊN VĂN VIỆT NAM</div>
-            <h1 class="mayhen_bazi_h1">{{ $pageMeta['h1'] }}</h1>
-            <p class="mayhen_bazi_lead">
-                Hiểu bản thân, thấu hiểu nhân duyên, vun đắp cuộc sống. Lập lá số Bát Tự xác định 100% độc lập AI — đổi năm tại Lập Xuân, đổi tháng theo 12 mốc Tiết, hỗ trợ Giờ Mặt Trời Thực (True Solar Time), Tàng Can, Thập Thần, Cách Cục, Dụng Thần đa phương pháp và Đại Vận miễn phí.
-            </p>
+        <div class="mayhen_bazi_container mayhen_bazi_container--wide">
+            <div class="mayhen_bazi_hero_top">
+                <div class="mayhen_bazi_hero_intro">
+                    <div class="mayhen_bazi_eyebrow">
+                        <span class="mayhen_bazi_eyebrow_dot" aria-hidden="true"></span>
+                        Mây Hẹn – Tứ Trụ Nhân Sinh &bull; Chuẩn Tử Bình &amp; Thiên Văn Việt Nam
+                    </div>
+
+                    @if ($topic === null)
+                        <h1 class="mayhen_bazi_h1">
+                            <span>Tra Cứu Bát Tự</span> &amp; <span>Lập Lá Số Tứ Trụ</span> Online Miễn Phí
+                        </h1>
+                    @else
+                        <h1 class="mayhen_bazi_h1">{{ $pageMeta['h1'] }}</h1>
+                    @endif
+
+                    <p class="mayhen_bazi_lead">
+                        Hiểu bản thân, thấu hiểu nhân duyên, vun đắp cuộc sống. Lập lá số Bát Tự xác định 100% độc lập AI — đổi năm tại Lập Xuân, đổi tháng theo 12 mốc Tiết, hỗ trợ Giờ Mặt Trời Thực (True Solar Time), Tàng Can, Thập Thần, Cách Cục, Dụng Thần đa phương pháp và Đại Vận miễn phí.
+                    </p>
+                </div>
+
+                <div class="mayhen_bazi_hero_aside">
+                    <div class="mayhen_bazi_hero_metrics" aria-label="Tiêu chuẩn lập lá số Bát Tự">
+                        <div class="mayhen_bazi_hero_metric">
+                            <strong>100% Xác Định</strong>
+                            <span>Đổi năm Lập Xuân &amp; 12 mốc Tiết</span>
+                        </div>
+                        <div class="mayhen_bazi_hero_metric">
+                            <strong>Giờ Mặt Trời</strong>
+                            <span>Hiệu chỉnh kinh độ True Solar Time</span>
+                        </div>
+                        <div class="mayhen_bazi_hero_metric">
+                            <strong>Tứ Trụ 3D</strong>
+                            <span>Tàng Can, Thập Thần, Đại Vận</span>
+                        </div>
+                    </div>
+
+                    <div class="mayhen_bazi_hero_cta_row">
+                        <a href="{{ route('bazi.love') }}" class="mayhen_bazi_hero_btn_primary">
+                            <span>Bát Tự Tình Duyên</span>
+                            <span aria-hidden="true">&rarr;</span>
+                        </a>
+                        @auth
+                            <a href="{{ route('bazi.profiles') }}" class="mayhen_bazi_hero_btn_gold">
+                                Hồ Sơ Của Tôi
+                            </a>
+                        @else
+                            <a href="{{ route('bazi.library') }}" class="mayhen_bazi_hero_btn_gold">
+                                Bách Khoa Bát Tự
+                            </a>
+                        @endauth
+                    </div>
+                </div>
+            </div>
 
             <nav class="mayhen_bazi_quick_nav" aria-label="Phân mục Bát Tự">
                 <a href="{{ route('bazi.index') }}" class="mayhen_bazi_pill {{ $topic === null ? 'is-active' : '' }}">Lập Lá Số Tứ Trụ</a>

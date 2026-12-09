@@ -983,3 +983,249 @@
         animation: none !important;
     }
 }
+
+/* ==========================================================================
+   BÁT TỰ (/bat-tu) — BALANCED EDITORIAL HERO HEADER & MOBILE POLISH
+   ========================================================================== */
+.mayhen_bazi_container--wide {
+    max-width: 1260px;
+}
+
+.mayhen_bazi_hero {
+    padding: 34px 0 44px;
+    background:
+        radial-gradient(circle at 84% 12%, rgba(207, 168, 96, 0.14) 0%, rgba(252, 251, 249, 0) 50%),
+        radial-gradient(rgba(184, 155, 106, 0.15) 1px, transparent 1px),
+        linear-gradient(180deg, #FAF5EA 0%, #FDFBF6 100%);
+    background-size: auto, 24px 24px, auto;
+}
+
+.mayhen_bazi_hero_top {
+    display: grid;
+    grid-template-columns: minmax(0, 1.28fr) minmax(0, 0.72fr);
+    gap: 32px;
+    align-items: end;
+    margin-bottom: 20px;
+}
+
+.mayhen_bazi_hero_intro .mayhen_bazi_eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 13px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.9);
+    border: 1px solid #E5D7C3;
+    color: #7D1B2B;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    margin-bottom: 12px;
+}
+
+.mayhen_bazi_eyebrow_dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #85182A;
+    flex-shrink: 0;
+}
+
+.mayhen_bazi_hero_intro .mayhen_bazi_h1 {
+    font-size: clamp(28px, 3.1vw, 41px);
+    line-height: 1.16;
+    font-weight: 700;
+    letter-spacing: -0.012em;
+    margin: 0 0 10px;
+}
+
+.mayhen_bazi_hero_intro .mayhen_bazi_h1 span {
+    color: #85182A;
+}
+
+.mayhen_bazi_hero_intro .mayhen_bazi_lead {
+    font-size: 14.5px;
+    line-height: 1.62;
+    margin: 0;
+    max-width: 740px;
+}
+
+.mayhen_bazi_hero_aside {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.mayhen_bazi_hero_metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    background: rgba(255, 255, 255, 0.88);
+    border: 1px solid #E5D8C2;
+    border-radius: 14px;
+    padding: 12px 6px;
+}
+
+.mayhen_bazi_hero_metric {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 0 9px;
+    border-right: 1px solid #EDE4D4;
+}
+
+.mayhen_bazi_hero_metric:last-child {
+    border-right: none;
+}
+
+.mayhen_bazi_hero_metric strong {
+    font-size: 12.8px;
+    font-weight: 700;
+    color: #1E4D3B;
+}
+
+.mayhen_bazi_hero_metric span {
+    font-size: 11px;
+    line-height: 1.38;
+    color: #6A6156;
+}
+
+.mayhen_bazi_hero_cta_row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.mayhen_bazi_hero_btn_primary,
+.mayhen_bazi_hero_btn_gold {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 14px;
+    border-radius: 11px;
+    font-size: 12.8px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    border: 1px solid transparent;
+    transition: transform 0.16s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.mayhen_bazi_hero_btn_primary {
+    background: linear-gradient(135deg, #85182A 0%, #641120 100%);
+    color: #FAF5EB;
+    box-shadow: 0 6px 16px rgba(133, 24, 42, 0.18);
+}
+
+.mayhen_bazi_hero_btn_primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 22px rgba(133, 24, 42, 0.24);
+}
+
+.mayhen_bazi_hero_btn_gold {
+    background: #FBF4E6;
+    border-color: #D9BF90;
+    color: #6B2D18;
+}
+
+.mayhen_bazi_hero_btn_gold:hover {
+    background: #F5E8CE;
+    border-color: #C29C5A;
+    transform: translateY(-1px);
+}
+
+.mayhen_bazi_hero .mayhen_bazi_quick_nav {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 7px;
+    padding: 8px 10px;
+    margin-bottom: 22px;
+    background: rgba(255, 255, 255, 0.78);
+    border: 1px solid #E8DCC7;
+    border-radius: 14px;
+}
+
+.mayhen_bazi_hero .mayhen_bazi_quick_nav::-webkit-scrollbar {
+    display: none;
+}
+
+.mayhen_bazi_hero .mayhen_bazi_pill {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 6px 13px;
+    font-size: 12.5px;
+    font-weight: 600;
+    border-color: transparent;
+    background: transparent;
+}
+
+.mayhen_bazi_hero .mayhen_bazi_pill:hover {
+    background: #FAF5EB;
+    border-color: #E3D5BE;
+    color: #1E4D3B;
+}
+
+.mayhen_bazi_hero .mayhen_bazi_pill.is-active {
+    background: #1E4D3B;
+    border-color: #1E4D3B;
+    color: #FAF5EB;
+}
+
+.mayhen_bazi_hero .mayhen_bazi_card {
+    border-radius: 18px;
+    border-color: #E3D5BE;
+    box-shadow: 0 16px 40px rgba(34, 24, 16, 0.06);
+}
+
+@media (max-width: 1024px) {
+    .mayhen_bazi_hero_top {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+    }
+}
+
+@media (max-width: 640px) {
+    .mayhen_bazi_hero {
+        padding: 18px 0 26px;
+    }
+    .mayhen_bazi_hero_intro {
+        text-align: center;
+    }
+    .mayhen_bazi_hero_intro .mayhen_bazi_eyebrow {
+        font-size: 10px;
+        padding: 4px 10px;
+        margin-bottom: 10px;
+    }
+    .mayhen_bazi_hero_intro .mayhen_bazi_h1 {
+        font-size: 24.5px;
+        line-height: 1.22;
+    }
+    .mayhen_bazi_hero_intro .mayhen_bazi_lead {
+        font-size: 13.2px;
+        line-height: 1.56;
+    }
+    .mayhen_bazi_hero_metrics {
+        padding: 9px 4px;
+    }
+    .mayhen_bazi_hero_metric {
+        align-items: center;
+        text-align: center;
+        padding: 0 5px;
+    }
+    .mayhen_bazi_hero_metric strong {
+        font-size: 11.5px;
+    }
+    .mayhen_bazi_hero_metric span {
+        font-size: 10px;
+    }
+    .mayhen_bazi_hero .mayhen_bazi_quick_nav {
+        padding: 6px 8px;
+        margin-bottom: 16px;
+    }
+    .mayhen_bazi_hero .mayhen_bazi_input,
+    .mayhen_bazi_hero .mayhen_bazi_select {
+        font-size: 16px;
+    }
+}
