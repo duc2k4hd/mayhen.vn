@@ -14,33 +14,55 @@
 @section('content')
 <main class="mayhen_personality_page">
     <section class="mayhen_personality_hero">
-        <div class="mayhen_personality_container">
+        <div class="mayhen_personality_container mayhen_personality_container--wide">
             <div class="mayhen_personality_hero_grid">
-                <div>
-                    <span class="mayhen_personality_kicker">Mây Hẹn • The Art of Personality — Bản Sắc Tâm Hồn</span>
-                    <h1 class="mayhen_personality_h1">Trắc Nghiệm MBTI Online, Test Tính Cách Miễn Phí</h1>
+                <div class="mayhen_personality_hero_copy">
+                    <span class="mayhen_personality_kicker">
+                        <span class="mayhen_personality_kicker_dot" aria-hidden="true"></span>
+                        Mây Hẹn &bull; The Art of Personality — Bản Sắc Tâm Hồn
+                    </span>
+                    <h1 class="mayhen_personality_h1">
+                        <span>Trắc Nghiệm MBTI Online</span>,<br>Test Tính Cách Miễn Phí
+                    </h1>
                     <p class="mayhen_personality_lead">
                         Hiểu mình sâu hơn, hiểu nhau nhiều hơn. Khám phá 16 nhóm tính cách qua bộ câu hỏi tiếng Việt độc lập, thuật toán chấm điểm xác định 100%, nút <strong>Xem căn cứ</strong> từ câu trả lời thật và trải nghiệm nghệ thuật Fine Art của Mây Hẹn.
                     </p>
                     <div class="mayhen_personality_actions">
-                        <a href="{{ route('personality.start', ['method' => 'mayhen_16types_standard_v1']) }}" class="mayhen_personality_btn mayhen_personality_btn--primary">
-                            Bắt đầu bài test 64 câu miễn phí
+                        <a href="{{ route('personality.start', ['method' => 'mayhen_16types_standard_v1']) }}" class="mayhen_personality_hero_btn_primary">
+                            <span>Bài Test 64 Câu</span>
+                            <span class="mayhen_personality_hero_btn_pill">Miễn phí</span>
+                            <span aria-hidden="true">&rarr;</span>
                         </a>
-                        <a href="{{ route('personality.start', ['method' => 'mayhen_16types_quick_v1']) }}" class="mayhen_personality_btn mayhen_personality_btn--outline">
-                            Bản nhanh 32 câu (5–7 phút)
+                        <a href="{{ route('personality.start', ['method' => 'mayhen_16types_quick_v1']) }}" class="mayhen_personality_hero_btn_outline">
+                            Bản Nhanh 32 Câu
                         </a>
-                        <a href="{{ route('personality.big_five') }}" class="mayhen_personality_btn mayhen_personality_btn--outline">
-                            Trắc nghiệm Big Five (OCEAN)
+                        <a href="{{ route('personality.big_five') }}" class="mayhen_personality_hero_btn_gold">
+                            Big Five (OCEAN)
                         </a>
                     </div>
-                    <div style="margin-top: 18px;">
-                        <span class="mayhen_personality_badge_pilot">
-                            Phiên bản Thử nghiệm Minh bạch (Pilot Beta v1.0) • Miễn phí không cần đăng nhập
-                        </span>
+
+                    <div class="mayhen_personality_hero_metrics" aria-label="Điểm nổi bật">
+                        <div class="mayhen_personality_hero_metric">
+                            <strong>16 Nhóm Tính Cách</strong>
+                            <span>Tác phẩm điêu khắc 3D độc quyền</span>
+                        </div>
+                        <div class="mayhen_personality_hero_metric">
+                            <strong>4 Chế Độ Test</strong>
+                            <span>32 câu · 64 câu · 100 câu · Big Five</span>
+                        </div>
+                        <div class="mayhen_personality_hero_metric">
+                            <strong>100% Miễn Phí</strong>
+                            <span>Không cần đăng nhập, xem căn cứ thật</span>
+                        </div>
                     </div>
                 </div>
+
                 <div class="mayhen_personality_sculpture_stage">
-                    <div class="mayhen_personality_sculpture_card" data-mode="3d" style="max-width: 320px; width: 100%;">
+                    <div class="mayhen_personality_sculpture_card mayhen_personality_hero_sculpture_card" data-mode="3d">
+                        <div class="mayhen_personality_hero_sbar">
+                            <span class="mayhen_personality_type_code">16 PORTRAITS 3D</span>
+                            <a href="{{ route('personality.gallery') }}" class="mayhen_personality_hero_slink">Xem triển lãm &rarr;</a>
+                        </div>
                         @include('client.pages.personality.partials.sculpture-3d', [
                             'sculptureKey' => 'lotus_halo',
                             'primaryColor' => '#1E4D3B',
@@ -49,11 +71,13 @@
                             'canvasHeight' => 230,
                             'fallbackSvg' => $artworks['INFJ'] ?? '',
                         ])
-                        <div style="margin-top: 12px;">
-                            <div class="mayhen_personality_type_code">16 PORTRAITS 3D</div>
-                            <p style="margin: 4px 0 0; font-size: 0.85rem; color: var(--mayhen-personality-muted);">
-                                Kéo xoay trực tiếp tác phẩm 3D biểu trưng — Bộ sưu tập độc quyền Mây Hẹn
-                            </p>
+                        <p class="mayhen_personality_hero_scap">
+                            Kéo xoay trực tiếp tác phẩm 3D biểu trưng — Bộ sưu tập độc quyền Mây Hẹn
+                        </p>
+                        <div class="mayhen_personality_hero_caps">
+                            <span>Chấm Điểm Xác Định</span>
+                            <span>Nút Xem Căn Cứ</span>
+                            <span>Đối Chiếu Cặp Đôi</span>
                         </div>
                     </div>
                 </div>
