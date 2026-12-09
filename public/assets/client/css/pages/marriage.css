@@ -733,40 +733,44 @@
 }
 
 /* ==========================================================================
-   CAO LY ĐẦU HÌNH — BALANCED EDITORIAL HERO & INTERACTIVE WORKSPACE
+   CAO LY ĐẦU HÌNH — FULL-BLEED EDITORIAL LANDING PAGE (NO BOX-IN-BOX!)
    ========================================================================== */
+.mayhen_cao_ly_landing {
+    padding-bottom: 0;
+    background: #FFFFFF;
+}
+
 .mayhen_marriage_container--wide {
-    max-width: 1260px;
+    max-width: 1240px;
 }
 
 .mayhen_cao_ly_hero {
-    padding: 28px 0 36px;
+    padding: 36px 0 54px;
     background:
-        radial-gradient(circle at 86% 10%, rgba(133, 24, 42, 0.06), transparent 44%),
-        radial-gradient(rgba(184, 155, 106, 0.16) 1px, transparent 1px),
-        linear-gradient(180deg, #FAF5EA 0%, #FCF9F2 100%);
-    background-size: auto, 24px 24px, auto;
+        radial-gradient(circle at 50% 0%, rgba(207, 168, 96, 0.16), transparent 56%),
+        radial-gradient(rgba(184, 155, 106, 0.14) 1px, transparent 1px),
+        linear-gradient(180deg, #FAF4E8 0%, #FDFBF6 100%);
+    background-size: auto, 26px 26px, auto;
+    border-bottom: 1px solid #EAE0CE;
 }
 
-.mayhen_cao_ly_hero_head {
-    display: grid;
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.85fr);
-    gap: 28px;
-    align-items: end;
-    margin-bottom: 18px;
+.mayhen_cao_ly_hero_center {
+    text-align: center;
+    max-width: 780px;
+    margin: 0 auto 28px;
 }
 
-.mayhen_cao_ly_hero_intro .mayhen_marriage_eyebrow {
+.mayhen_cao_ly_hero_center .mayhen_marriage_eyebrow {
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    padding: 4px 12px;
+    padding: 5px 14px;
     border-radius: 999px;
-    background: rgba(255, 253, 248, 0.92);
-    border: 1px solid var(--mayhen-cao-ly-border);
+    background: rgba(255, 255, 255, 0.9);
+    border: 1px solid #E5D6BF;
     letter-spacing: 0.08em;
     font-size: 11px;
-    margin-bottom: 10px;
+    margin-bottom: 12px;
 }
 
 .mayhen_cao_ly_eyebrow_dot {
@@ -777,70 +781,59 @@
     flex-shrink: 0;
 }
 
-.mayhen_cao_ly_hero_intro .mayhen_marriage_h1 {
-    font-size: clamp(27px, 3.1vw, 39px);
-    line-height: 1.15;
-    margin: 0 0 8px;
+.mayhen_cao_ly_hero_center .mayhen_marriage_h1 {
+    font-size: clamp(30px, 3.6vw, 44px);
+    line-height: 1.14;
+    margin: 0 0 12px;
 }
 
-.mayhen_cao_ly_hero_intro .mayhen_marriage_lead {
-    font-size: 14.5px;
-    line-height: 1.6;
-    margin: 0;
-    max-width: 660px;
+.mayhen_cao_ly_hero_center .mayhen_marriage_lead {
+    font-size: 15px;
+    line-height: 1.65;
+    margin: 0 auto 18px;
+    max-width: 680px;
 }
 
-.mayhen_cao_ly_hero_stats {
+.mayhen_cao_ly_nav_center {
+    justify-content: center;
+    margin-bottom: 0;
+}
+
+/* Unified 2-column Interactive Showcase Stage (1 clean frame, no duplicate boxes) */
+.mayhen_cao_ly_stage {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    background: rgba(255, 253, 248, 0.9);
-    border: 1px solid var(--mayhen-cao-ly-border);
-    border-radius: 14px;
-    padding: 12px 6px;
+    grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
+    background: #FFFFFF;
+    border: 1px solid #E6D9C4;
+    border-radius: 22px;
+    box-shadow: 0 20px 50px rgba(41, 32, 22, 0.07);
+    overflow: hidden;
 }
 
-.mayhen_cao_ly_stat_item {
+.mayhen_cao_ly_stage_left {
+    padding: 24px 26px;
+    background: #FCF9F2;
+    border-right: 1px solid #ECE2D0;
     display: flex;
     flex-direction: column;
-    gap: 2px;
-    padding: 0 11px;
-    border-right: 1px solid rgba(178, 146, 94, 0.25);
-}
-
-.mayhen_cao_ly_stat_item:last-child {
-    border-right: none;
-}
-
-.mayhen_cao_ly_stat_item strong {
-    font-size: 13.5px;
-    font-weight: 700;
-    color: var(--mayhen-cao-ly-crimson);
-}
-
-.mayhen_cao_ly_stat_item span {
-    font-size: 11.5px;
-    line-height: 1.38;
-    color: var(--mayhen-cao-ly-muted);
-}
-
-.mayhen_cao_ly_workspace {
-    grid-template-columns: minmax(0, 0.98fr) minmax(0, 1.02fr);
-    gap: 22px;
-    align-items: stretch;
-}
-
-.mayhen_cao_ly_wheel_card {
-    padding: 18px 20px;
     justify-content: space-between;
-    gap: 12px;
+    gap: 14px;
+}
+
+.mayhen_cao_ly_stage_right {
+    padding: 26px 30px;
+    background: #FFFFFF;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
 }
 
 .mayhen_cao_ly_quick_bar {
     width: 100%;
     padding: 12px 14px;
     border-radius: 13px;
-    background: var(--mayhen-cao-ly-ivory);
-    border: 1px solid var(--mayhen-cao-ly-border);
+    background: #FFFFFF;
+    border: 1px solid #E8DCC7;
     text-align: left;
 }
 
@@ -891,7 +884,7 @@
     width: 36px;
     border-radius: 10px;
     border: 1px solid var(--mayhen-cao-ly-border);
-    background: #FFFFFF;
+    background: #FAF5EB;
     color: var(--mayhen-cao-ly-crimson);
     font-size: 16px;
     font-weight: 700;
@@ -903,7 +896,7 @@
 }
 
 .mayhen_cao_ly_swap_btn:hover {
-    background: rgba(133, 24, 42, 0.08);
+    background: rgba(133, 24, 42, 0.1);
     border-color: var(--mayhen-cao-ly-crimson);
     transform: rotate(180deg);
 }
@@ -926,7 +919,7 @@
     padding: 3px 9px;
     border-radius: 999px;
     border: 1px solid var(--mayhen-cao-ly-border);
-    background: #FFFFFF;
+    background: #FAF6EE;
     color: var(--mayhen-cao-ly-brown);
     font-size: 11.5px;
     font-weight: 600;
@@ -991,14 +984,7 @@
     text-align: left;
 }
 
-/* Right Result Card — Full-height Balanced Layout */
-.mayhen_cao_ly_result_card {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    padding: 20px 22px;
-}
-
+/* Right Luận Giải Panel */
 .mayhen_cao_ly_result_body {
     flex: 1;
 }
@@ -1021,7 +1007,7 @@
 
 .mayhen_cao_ly_res_title {
     font-family: var(--mayhen-marriage-serif);
-    font-size: clamp(26px, 2.5vw, 33px);
+    font-size: clamp(28px, 2.6vw, 35px);
     font-weight: 700;
     line-height: 1.12;
     color: var(--mayhen-cao-ly-crimson);
@@ -1049,31 +1035,31 @@
     align-items: center;
     flex-wrap: wrap;
     gap: 6px;
-    margin-bottom: 14px;
+    margin-bottom: 16px;
 }
 
 .mayhen_cao_ly_res_panels {
     display: flex;
     flex-direction: column;
     gap: 10px;
-    margin-bottom: 14px;
+    margin-bottom: 16px;
 }
 
 .mayhen_cao_ly_res_panel {
-    padding: 11px 13px;
+    padding: 12px 14px;
     border-radius: 11px;
-    background: var(--mayhen-cao-ly-ivory);
-    border: 1px solid rgba(178, 146, 94, 0.25);
+    background: #FAF6EE;
+    border: 1px solid rgba(178, 146, 94, 0.22);
 }
 
 .mayhen_cao_ly_res_panel--modern {
     background: rgba(30, 77, 59, 0.05);
-    border-color: rgba(30, 77, 59, 0.2);
+    border-color: rgba(30, 77, 59, 0.18);
 }
 
 .mayhen_cao_ly_res_panel--tip {
     background: rgba(207, 168, 96, 0.1);
-    border-color: rgba(184, 155, 106, 0.35);
+    border-color: rgba(184, 155, 106, 0.32);
 }
 
 .mayhen_cao_ly_res_panel_label {
@@ -1091,8 +1077,8 @@
 
 .mayhen_cao_ly_res_panel p {
     margin: 0;
-    font-size: 13.5px;
-    line-height: 1.58;
+    font-size: 13.6px;
+    line-height: 1.6;
     color: var(--mayhen-cao-ly-ink);
 }
 
@@ -1101,70 +1087,387 @@
 }
 
 .mayhen_cao_ly_result_foot {
-    margin-top: 16px;
-    padding-top: 14px;
-    border-top: 1px solid var(--mayhen-cao-ly-border);
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid #EFE7DA;
 }
 
 .mayhen_cao_ly_source_note {
-    font-size: 12px;
+    font-size: 12.2px;
     color: var(--mayhen-cao-ly-muted);
     line-height: 1.55;
-    margin-bottom: 12px;
+    margin-bottom: 14px;
 }
 
 .mayhen_cao_ly_result_actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 10px;
 }
 
-@media (max-width: 960px) {
-    .mayhen_cao_ly_hero_head {
+/* ==========================================================================
+   ALTERNATING FULL-BLEED LANDING BANDS (AIRY EDITORIAL FLOW)
+   ========================================================================== */
+.mayhen_cao_ly_band {
+    padding: 64px 0;
+}
+
+.mayhen_cao_ly_band--light {
+    background: #FFFFFF;
+}
+
+.mayhen_cao_ly_band--warm {
+    background: #F9F4EA;
+    border-top: 1px solid #ECE2D0;
+    border-bottom: 1px solid #ECE2D0;
+}
+
+.mayhen_cao_ly_band--last {
+    padding-bottom: 76px;
+}
+
+.mayhen_cao_ly_band_head {
+    text-align: center;
+    max-width: 720px;
+    margin: 0 auto 36px;
+}
+
+.mayhen_cao_ly_band_kicker {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--mayhen-cao-ly-crimson);
+    margin-bottom: 8px;
+}
+
+.mayhen_cao_ly_band_head h2 {
+    font-family: var(--mayhen-marriage-serif);
+    font-size: clamp(26px, 2.8vw, 36px);
+    font-weight: 600;
+    line-height: 1.18;
+    color: var(--mayhen-cao-ly-ink);
+    margin: 0 0 10px;
+}
+
+.mayhen_cao_ly_band_head p {
+    font-size: 14.8px;
+    line-height: 1.65;
+    color: var(--mayhen-cao-ly-muted);
+    margin: 0;
+}
+
+/* Band 2: 6 Medals horizontal strip (6-col desktop -> 3x2 tablet -> 2x3 mobile) */
+.mayhen_cao_ly_medals_grid--six {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.mayhen_cao_ly_medals_grid--six .mayhen_cao_ly_medal_card {
+    background: #FCF9F2;
+    border: 1px solid #EAE0CE;
+    border-radius: 16px;
+    padding: 18px 10px 14px;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.mayhen_cao_ly_medals_grid--six .mayhen_cao_ly_medal_card:hover {
+    transform: translateY(-3px);
+    border-color: var(--mayhen-cao-ly-gold);
+}
+
+.mayhen_cao_ly_medals_grid--six .mayhen_cao_ly_medal_card.is-active {
+    background: #FFFFFF;
+    border-color: var(--mayhen-cao-ly-crimson);
+    box-shadow: 0 12px 26px rgba(133, 24, 42, 0.1);
+}
+
+.mayhen_cao_ly_medal_svg {
+    display: block;
+    margin: 0 auto 10px;
+}
+
+.mayhen_cao_ly_medal_name {
+    font-weight: 700;
+    font-size: 13.5px;
+    color: var(--mayhen-cao-ly-ink);
+    margin-bottom: 2px;
+}
+
+.mayhen_cao_ly_medal_kw {
+    font-size: 11.8px;
+    color: var(--mayhen-cao-ly-muted);
+}
+
+.mayhen_cao_ly_medal_detail {
+    max-width: 920px;
+    margin: 22px auto 0;
+    padding: 20px 24px;
+    background: #FAF5EA;
+    border: 1px solid #E6D8C0;
+    border-left: 4px solid var(--mayhen-cao-ly-crimson);
+    border-radius: 14px;
+    font-size: 14px;
+    line-height: 1.65;
+}
+
+.mayhen_cao_ly_medal_detail_title {
+    color: var(--mayhen-cao-ly-crimson);
+    font-size: 18px;
+}
+
+.mayhen_cao_ly_medal_detail p {
+    margin: 6px 0 0;
+}
+
+.mayhen_cao_ly_medal_detail_modern {
+    color: var(--mayhen-cao-ly-jade);
+}
+
+/* Band 3: 120 Matrix clean shell */
+.mayhen_cao_ly_matrix_shell {
+    background: #FFFFFF;
+    border: 1px solid #E6D9C4;
+    border-radius: 18px;
+    padding: 20px 22px;
+    box-shadow: 0 12px 32px rgba(41, 32, 22, 0.045);
+}
+
+.mayhen_cao_ly_matrix_detail {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid #EFE7DA;
+}
+
+/* Band 4: 3 Editorial Steps */
+.mayhen_cao_ly_steps_grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+    margin-bottom: 26px;
+}
+
+.mayhen_cao_ly_step_item {
+    padding: 24px 22px;
+    border-radius: 16px;
+    background: #FCF9F2;
+    border: 1px solid #ECE2D0;
+}
+
+.mayhen_cao_ly_step_num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: rgba(133, 24, 42, 0.08);
+    color: var(--mayhen-cao-ly-crimson);
+    font-family: var(--mayhen-marriage-serif);
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 12px;
+}
+
+.mayhen_cao_ly_step_item h3 {
+    font-family: var(--mayhen-marriage-serif);
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--mayhen-cao-ly-ink);
+    margin: 0 0 8px;
+}
+
+.mayhen_cao_ly_step_item p {
+    font-size: 13.8px;
+    line-height: 1.65;
+    color: var(--mayhen-cao-ly-muted);
+    margin: 0;
+}
+
+.mayhen_cao_ly_inline_link {
+    color: var(--mayhen-cao-ly-jade);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.mayhen_cao_ly_callout_wide {
+    max-width: 960px;
+    margin: 0 auto;
+}
+
+/* Band 5: Clean Table + 3 Value Pillars */
+.mayhen_cao_ly_table_clean {
+    background: #FFFFFF;
+    margin: 0 0 28px;
+    box-shadow: 0 10px 28px rgba(41, 32, 22, 0.04);
+}
+
+.mayhen_cao_ly_compare_grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.mayhen_cao_ly_compare_card {
+    padding: 22px;
+    border-radius: 16px;
+    background: #FFFFFF;
+    border: 1px solid #E8DCC7;
+}
+
+.mayhen_cao_ly_compare_tag {
+    display: inline-block;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--mayhen-cao-ly-jade);
+    background: rgba(30, 77, 59, 0.08);
+    padding: 3px 9px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+}
+
+.mayhen_cao_ly_compare_card h3 {
+    font-family: var(--mayhen-marriage-serif);
+    font-size: 21px;
+    font-weight: 600;
+    margin: 0 0 6px;
+    color: var(--mayhen-cao-ly-ink);
+}
+
+.mayhen_cao_ly_compare_card p {
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: var(--mayhen-cao-ly-muted);
+    margin: 0;
+}
+
+/* Band 6: 2-Column Editorial FAQ + Closing CTA Banner */
+.mayhen_cao_ly_faq_split {
+    display: grid;
+    grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+    gap: 40px;
+    align-items: start;
+    margin-bottom: 48px;
+}
+
+.mayhen_cao_ly_faq_aside h2 {
+    font-family: var(--mayhen-marriage-serif);
+    font-size: clamp(26px, 2.6vw, 34px);
+    font-weight: 600;
+    line-height: 1.18;
+    margin: 0 0 10px;
+    color: var(--mayhen-cao-ly-ink);
+}
+
+.mayhen_cao_ly_faq_aside p {
+    font-size: 14.5px;
+    line-height: 1.65;
+    color: var(--mayhen-cao-ly-muted);
+    margin: 0;
+}
+
+.mayhen_cao_ly_faq_clean {
+    margin-top: 0;
+}
+
+.mayhen_cao_ly_closing_cta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+    padding: 30px 34px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, #FAF3E5 0%, #F4E9D4 100%);
+    border: 1px solid #E2D1B3;
+}
+
+.mayhen_cao_ly_closing_kicker {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--mayhen-cao-ly-crimson);
+    margin-bottom: 6px;
+}
+
+.mayhen_cao_ly_closing_cta h3 {
+    font-family: var(--mayhen-marriage-serif);
+    font-size: clamp(22px, 2.2vw, 28px);
+    font-weight: 600;
+    margin: 0 0 6px;
+    color: var(--mayhen-cao-ly-ink);
+}
+
+.mayhen_cao_ly_closing_cta p {
+    font-size: 14px;
+    color: var(--mayhen-cao-ly-muted);
+    margin: 0;
+    max-width: 580px;
+}
+
+.mayhen_cao_ly_closing_actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+@media (max-width: 1024px) {
+    .mayhen_cao_ly_stage {
         grid-template-columns: minmax(0, 1fr);
-        gap: 14px;
     }
-    .mayhen_cao_ly_workspace {
+    .mayhen_cao_ly_stage_left {
+        border-right: none;
+        border-bottom: 1px solid #ECE2D0;
+    }
+    .mayhen_cao_ly_medals_grid--six {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .mayhen_cao_ly_steps_grid,
+    .mayhen_cao_ly_compare_grid,
+    .mayhen_cao_ly_faq_split {
         grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
     }
 }
 
 @media (max-width: 640px) {
     .mayhen_cao_ly_hero {
-        padding: 16px 0 22px;
+        padding: 18px 0 28px;
     }
-    .mayhen_cao_ly_hero_intro {
-        text-align: center;
+    .mayhen_cao_ly_hero_center {
+        margin-bottom: 18px;
     }
-    .mayhen_cao_ly_hero_intro .mayhen_marriage_eyebrow {
+    .mayhen_cao_ly_hero_center .mayhen_marriage_eyebrow {
         font-size: 10px;
         padding: 3px 10px;
         margin-bottom: 8px;
     }
-    .mayhen_cao_ly_hero_intro .mayhen_marriage_h1 {
+    .mayhen_cao_ly_hero_center .mayhen_marriage_h1 {
         font-size: 24px;
         line-height: 1.22;
     }
-    .mayhen_cao_ly_hero_intro .mayhen_marriage_lead {
-        font-size: 13px;
-        line-height: 1.55;
+    .mayhen_cao_ly_hero_center .mayhen_marriage_lead {
+        font-size: 13.2px;
+        line-height: 1.56;
+        margin-bottom: 14px;
     }
-    .mayhen_cao_ly_hero_stats {
-        padding: 9px 4px;
+    .mayhen_cao_ly_nav_center {
+        justify-content: flex-start;
     }
-    .mayhen_cao_ly_stat_item {
-        align-items: center;
-        text-align: center;
-        padding: 0 5px;
+    .mayhen_cao_ly_stage {
+        border-radius: 16px;
     }
-    .mayhen_cao_ly_stat_item strong {
-        font-size: 11.5px;
-    }
-    .mayhen_cao_ly_stat_item span {
-        font-size: 10px;
-    }
-    .mayhen_cao_ly_wheel_card,
-    .mayhen_cao_ly_result_card {
+    .mayhen_cao_ly_stage_left,
+    .mayhen_cao_ly_stage_right {
         padding: 14px 12px;
     }
     .mayhen_cao_ly_quick_bar {
@@ -1175,24 +1478,60 @@
         padding: 8px 10px;
     }
     .mayhen_cao_ly_wheel_stage .mayhen_cao_ly_wheel_svg {
-        max-width: 300px;
+        max-width: 290px;
     }
     .mayhen_cao_ly_res_seal {
         width: 48px;
         height: 48px;
         font-size: 20px;
     }
-    .mayhen_cao_ly_result_actions {
+    .mayhen_cao_ly_result_actions,
+    .mayhen_cao_ly_closing_actions {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
+        width: 100%;
         gap: 8px;
     }
-    .mayhen_cao_ly_result_actions > a {
+    .mayhen_cao_ly_result_actions > a,
+    .mayhen_cao_ly_res_detail_wrap > a,
+    .mayhen_cao_ly_closing_actions > a {
         width: 100%;
         box-sizing: border-box;
     }
-    .mayhen_cao_ly_res_detail_wrap > a {
-        width: 100%;
-        box-sizing: border-box;
+    .mayhen_cao_ly_band {
+        padding: 36px 0;
+    }
+    .mayhen_cao_ly_band_head {
+        margin-bottom: 20px;
+    }
+    .mayhen_cao_ly_band_head h2 {
+        font-size: 22px;
+    }
+    .mayhen_cao_ly_band_head p {
+        font-size: 13.2px;
+    }
+    .mayhen_cao_ly_medals_grid--six {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+    .mayhen_cao_ly_medal_svg {
+        width: 68px;
+        height: 68px;
+    }
+    .mayhen_cao_ly_medal_detail {
+        padding: 14px 14px;
+        font-size: 13px;
+    }
+    .mayhen_cao_ly_matrix_shell {
+        padding: 12px 10px;
+        border-radius: 14px;
+    }
+    .mayhen_cao_ly_step_item,
+    .mayhen_cao_ly_compare_card {
+        padding: 16px 14px;
+    }
+    .mayhen_cao_ly_closing_cta {
+        padding: 20px 16px;
+        border-radius: 16px;
     }
 }

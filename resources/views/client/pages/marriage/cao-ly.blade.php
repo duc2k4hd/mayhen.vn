@@ -9,51 +9,36 @@
 @endpush
 
 @section('content')
-<div class="mayhen_marriage_page">
+<div class="mayhen_marriage_page mayhen_cao_ly_landing">
+    {{-- =====================================================================
+         BAND 1: HERO EDITORIAL + KHÔNG GIAN TRA CỨU TƯƠNG TÁC LIỀN MẠCH
+         ===================================================================== --}}
     <section class="mayhen_marriage_hero mayhen_cao_ly_hero">
         <div class="mayhen_marriage_container mayhen_marriage_container--wide">
-            <div class="mayhen_cao_ly_hero_head">
-                <div class="mayhen_cao_ly_hero_intro">
-                    <div class="mayhen_marriage_eyebrow">
-                        <span class="mayhen_cao_ly_eyebrow_dot" aria-hidden="true"></span>
-                        Mây Hẹn – Duyên Hợp &bull; Phép Tra Can Chồng &times; Chi Vợ
-                    </div>
-                    <h1 class="mayhen_marriage_h1">{{ $pageMeta['h1'] }}</h1>
-                    <p class="mayhen_marriage_lead">
-                        Thấu hiểu nhân duyên, cùng nhau vun đắp trăm năm. Nhập nhanh <strong>năm sinh hai vợ chồng</strong> hoặc chạm trực tiếp lên Vòng Thiên Văn để tra chuẩn 120 tổ hợp <strong>Nam dụng Thiên Can – Nữ dụng Địa Chi</strong> theo góc nhìn văn hóa nhân văn.
-                    </p>
+            <div class="mayhen_cao_ly_hero_center">
+                <div class="mayhen_marriage_eyebrow">
+                    <span class="mayhen_cao_ly_eyebrow_dot" aria-hidden="true"></span>
+                    Mây Hẹn – Duyên Hợp &bull; 120 Tổ Hợp Can Chồng &times; Chi Vợ
                 </div>
+                <h1 class="mayhen_marriage_h1">{{ $pageMeta['h1'] }}</h1>
+                <p class="mayhen_marriage_lead">
+                    Thấu hiểu nhân duyên, cùng nhau vun đắp trăm năm. Nhập nhanh <strong>năm sinh hai vợ chồng</strong> hoặc chạm trực tiếp lên Vòng Thiên Văn để tra chuẩn 120 tổ hợp cổ truyền theo góc nhìn nhân văn, miễn phí 100%.
+                </p>
 
-                <div class="mayhen_cao_ly_hero_stats" aria-label="Giá trị công cụ">
-                    <div class="mayhen_cao_ly_stat_item">
-                        <strong>120 Tổ Hợp</strong>
-                        <span>10 Thiên Can &times; 12 Địa Chi</span>
-                    </div>
-                    <div class="mayhen_cao_ly_stat_item">
-                        <strong>6 Lục Cảnh</strong>
-                        <span>Diễn giải nhân văn, không hù dọa</span>
-                    </div>
-                    <div class="mayhen_cao_ly_stat_item">
-                        <strong>100% Miễn Phí</strong>
-                        <span>Tra ngay tức thì, 0 quảng cáo</span>
-                    </div>
-                </div>
+                <nav class="mayhen_marriage_nav mayhen_cao_ly_nav_center" aria-label="Điều hướng Duyên Hợp">
+                    <a href="{{ route('marriage.caoly.index') }}" class="mayhen_marriage_pill {{ $subView === null ? 'is-active' : '' }}">Vòng Tra Cao Ly</a>
+                    <a href="{{ route('marriage.caoly.matrix') }}" class="mayhen_marriage_pill {{ $subView === 'bang-tra' ? 'is-active' : '' }}">Bảng Tra 120 Tổ Hợp</a>
+                    <a href="{{ route('marriage.caoly.scenes') }}" class="mayhen_marriage_pill {{ $subView === 'luc-canh' ? 'is-active' : '' }}">6 Huy Chương Lục Cảnh</a>
+                    <a href="{{ route('marriage.compatibility.index') }}" class="mayhen_marriage_pill">Xem Tuổi Vợ Chồng Tổng Hợp &rarr;</a>
+                    @auth
+                        <a href="{{ route('marriage.book.index') }}" class="mayhen_marriage_pill">Sổ Nhân Duyên Của Tôi</a>
+                    @endauth
+                </nav>
             </div>
 
-            <nav class="mayhen_marriage_nav" aria-label="Điều hướng Duyên Hợp">
-                <a href="{{ route('marriage.caoly.index') }}" class="mayhen_marriage_pill {{ $subView === null ? 'is-active' : '' }}">Vòng Tra Cao Ly</a>
-                <a href="{{ route('marriage.caoly.matrix') }}" class="mayhen_marriage_pill {{ $subView === 'bang-tra' ? 'is-active' : '' }}">Bảng Tra 120 Tổ Hợp</a>
-                <a href="{{ route('marriage.caoly.scenes') }}" class="mayhen_marriage_pill {{ $subView === 'luc-canh' ? 'is-active' : '' }}">6 Huy Chương Lục Cảnh</a>
-                <a href="{{ route('marriage.compatibility.index') }}" class="mayhen_marriage_pill">Xem Tuổi Vợ Chồng Tổng Hợp &rarr;</a>
-                @auth
-                    <a href="{{ route('marriage.book.index') }}" class="mayhen_marriage_pill">Sổ Nhân Duyên Của Tôi</a>
-                @endauth
-            </nav>
-
-            {{-- 1. KHÔNG GIAN TRA CỨU TƯƠNG TÁC: NĂM SINH + VÒNG THIÊN VĂN ĐỒNG NGỌC + LUẬN GIẢI --}}
-            <div class="mayhen_marriage_two_col mayhen_cao_ly_workspace">
-                <div class="mayhen_marriage_card mayhen_cao_ly_wheel_wrap mayhen_cao_ly_wheel_card">
-                    {{-- Thanh tra nhanh theo Năm Sinh (tự quy đổi Can Chồng × Chi Vợ tức thì) --}}
+            {{-- Khung sân khấu hợp nhất (1 khối phẳng liền mạch, chia 2 vế bằng đường chỉ mảnh) --}}
+            <div class="mayhen_cao_ly_stage">
+                <div class="mayhen_cao_ly_stage_left">
                     <div class="mayhen_cao_ly_quick_bar">
                         <div class="mayhen_cao_ly_quick_head">
                             <span class="mayhen_cao_ly_quick_title">Tra nhanh theo năm sinh Âm lịch</span>
@@ -109,7 +94,7 @@
                     </div>
                 </div>
 
-                <div class="mayhen_marriage_card mayhen_cao_ly_result_card">
+                <div class="mayhen_cao_ly_stage_right">
                     <div id="mayhenCaoLyResultBox" class="mayhen_cao_ly_result_body"></div>
 
                     <div class="mayhen_cao_ly_result_foot">
@@ -126,51 +111,62 @@
         </div>
     </section>
 
-    <div class="mayhen_marriage_container">
-        {{-- 2. SÁU HUY CHƯƠNG LỤC CẢNH CAO LY ĐẦU HÌNH --}}
-        <section class="mayhen_marriage_section" id="luc-canh">
-            <div class="mayhen_marriage_card">
-                <h2 class="mayhen_marriage_card_title">Sáu Huy Chương Lục Cảnh Cao Ly Đầu Hình</h2>
-                <p class="mayhen_marriage_card_sub">Mỗi cảnh mang một hình tượng văn hóa trung lập, không sử dụng hình ảnh gây sợ hãi. Bấm vào từng huy chương để xem ý nghĩa lịch sử và diễn giải hiện đại.</p>
-
-                <div class="mayhen_cao_ly_medals_grid">
-                    @foreach ($lucCanh as $key => $sc)
-                        <div class="mayhen_cao_ly_medal_card {{ $loop->first ? 'is-active' : '' }}"
-                             data-name="{{ $sc['name'] }}"
-                             data-hanzi="{{ $sc['hanzi'] }}"
-                             data-hist="{{ $sc['historical_note'] }}"
-                             data-modern="{{ $sc['modern_insight'] }}"
-                             data-tip="{{ $sc['couple_tip'] }}">
-                            <svg width="118" height="118" viewBox="0 0 120 120" aria-hidden="true" style="margin-bottom:8px;">
-                                <circle cx="60" cy="60" r="56" fill="{{ $sc['color'] }}" stroke="#CFA860" stroke-width="3.5" />
-                                <circle cx="60" cy="60" r="42" fill="none" stroke="rgba(250,245,235,0.45)" stroke-width="1.2" />
-                                @for ($a = 0; $a < 12; $a++)
-                                    <ellipse cx="60" cy="11" rx="2.4" ry="5.5" fill="none" stroke="rgba(244,220,170,0.75)" stroke-width="1" transform="rotate({{ $a * 30 }} 60 60)" />
-                                @endfor
-                                <text x="60" y="69" text-anchor="middle" fill="#FAF5EB" font-size="27" font-weight="700" font-family="serif">{{ $sc['hanzi'] }}</text>
-                            </svg>
-                            <div style="font-weight:700;font-size:15px;color:#292524;">{{ $sc['name'] }}</div>
-                            <div style="font-size:12.5px;color:#6E6259;">{{ $sc['keyword'] }}</div>
-                        </div>
-                    @endforeach
-                </div>
-
-                @php $firstScene = reset($lucCanh); @endphp
-                <div id="mayhenLucCanhActiveDetail" style="margin-top:16px;padding:16px 18px;background:#FAF5EB;border:1px solid var(--mayhen-cao-ly-border);border-radius:12px;font-size:13.5px;line-height:1.6;">
-                    <strong style="color:#85182A;font-size:17px;">{{ $firstScene['name'] }} ({{ $firstScene['hanzi'] }})</strong>
-                    <p style="margin:6px 0;"><strong>Ngữ cảnh cổ truyền:</strong> {{ $firstScene['historical_note'] }}</p>
-                    <p style="margin:6px 0;color:#1E4D3B;"><strong>Diễn giải hiện đại Mây Hẹn:</strong> {{ $firstScene['modern_insight'] }}</p>
-                    <p style="margin:6px 0 0;"><strong>Gợi ý cặp đôi:</strong> {{ $firstScene['couple_tip'] }}</p>
-                </div>
+    {{-- =====================================================================
+         BAND 2: SÁU HUY CHƯƠNG LỤC CẢNH (NỀN TRẮNG THOÁNG, KHÔNG BỌC CARD NGOÀI)
+         ===================================================================== --}}
+    <section class="mayhen_cao_ly_band mayhen_cao_ly_band--light" id="luc-canh">
+        <div class="mayhen_marriage_container mayhen_marriage_container--wide">
+            <div class="mayhen_cao_ly_band_head">
+                <span class="mayhen_cao_ly_band_kicker">01 &bull; Hệ Thống Lục Cảnh</span>
+                <h2>Sáu Huy Chương Lục Cảnh Cao Ly Đầu Hình</h2>
+                <p>Mỗi cảnh mang một hình tượng văn hóa trung lập, không sử dụng hình ảnh gây sợ hãi. Chạm vào từng huy chương để xem ý nghĩa lịch sử và gợi ý vun đắp hiện đại.</p>
             </div>
-        </section>
 
-        {{-- 3. BẢNG TRA 120 TỔ HỢP TƯƠNG TÁC (10 THIÊN CAN × 12 ĐỊA CHI) --}}
-        <section class="mayhen_marriage_section" id="bang-tra-120">
-            <div class="mayhen_marriage_card">
-                <h2 class="mayhen_marriage_card_title">Bảng Tra 120 Tổ Hợp Cao Ly Đầu Hình (10 Thiên Can × 12 Địa Chi)</h2>
-                <p class="mayhen_marriage_card_sub">Chọn bất kỳ ô nào trên ma trận để xác định mã khóa `CLDH-{CAN}-{CHI}` và xem ngay đồ hình tương ứng.</p>
+            <div class="mayhen_cao_ly_medals_grid mayhen_cao_ly_medals_grid--six">
+                @foreach ($lucCanh as $key => $sc)
+                    <button type="button"
+                            class="mayhen_cao_ly_medal_card {{ $loop->first ? 'is-active' : '' }}"
+                            data-name="{{ $sc['name'] }}"
+                            data-hanzi="{{ $sc['hanzi'] }}"
+                            data-hist="{{ $sc['historical_note'] }}"
+                            data-modern="{{ $sc['modern_insight'] }}"
+                            data-tip="{{ $sc['couple_tip'] }}">
+                        <svg width="86" height="86" viewBox="0 0 120 120" aria-hidden="true" class="mayhen_cao_ly_medal_svg">
+                            <circle cx="60" cy="60" r="56" fill="{{ $sc['color'] }}" stroke="#CFA860" stroke-width="3.5" />
+                            <circle cx="60" cy="60" r="42" fill="none" stroke="rgba(250,245,235,0.45)" stroke-width="1.2" />
+                            @for ($a = 0; $a < 12; $a++)
+                                <ellipse cx="60" cy="11" rx="2.4" ry="5.5" fill="none" stroke="rgba(244,220,170,0.75)" stroke-width="1" transform="rotate({{ $a * 30 }} 60 60)" />
+                            @endfor
+                            <text x="60" y="69" text-anchor="middle" fill="#FAF5EB" font-size="27" font-weight="700" font-family="serif">{{ $sc['hanzi'] }}</text>
+                        </svg>
+                        <div class="mayhen_cao_ly_medal_name">{{ $sc['name'] }}</div>
+                        <div class="mayhen_cao_ly_medal_kw">{{ $sc['keyword'] }}</div>
+                    </button>
+                @endforeach
+            </div>
 
+            @php $firstScene = reset($lucCanh); @endphp
+            <div id="mayhenLucCanhActiveDetail" class="mayhen_cao_ly_medal_detail">
+                <strong class="mayhen_cao_ly_medal_detail_title">{{ $firstScene['name'] }} ({{ $firstScene['hanzi'] }})</strong>
+                <p><strong>Ngữ cảnh cổ truyền:</strong> {{ $firstScene['historical_note'] }}</p>
+                <p class="mayhen_cao_ly_medal_detail_modern"><strong>Diễn giải hiện đại Mây Hẹn:</strong> {{ $firstScene['modern_insight'] }}</p>
+                <p><strong>Gợi ý cặp đôi:</strong> {{ $firstScene['couple_tip'] }}</p>
+            </div>
+        </div>
+    </section>
+
+    {{-- =====================================================================
+         BAND 3: BẢNG TRA 120 TỔ HỢP TƯƠNG TÁC (NỀN KEM ẤM TOÀN CHIỀU NGANG)
+         ===================================================================== --}}
+    <section class="mayhen_cao_ly_band mayhen_cao_ly_band--warm" id="bang-tra-120">
+        <div class="mayhen_marriage_container mayhen_marriage_container--wide">
+            <div class="mayhen_cao_ly_band_head">
+                <span class="mayhen_cao_ly_band_kicker">02 &bull; Ma Trận 10 Thiên Can &times; 12 Địa Chi</span>
+                <h2>Bảng Tra 120 Tổ Hợp Cao Ly Đầu Hình</h2>
+                <p>Chọn bất kỳ ô nào trên ma trận để xác định mã khóa <code>CLDH-{CAN}-{CHI}</code> và đối chiếu ngay với đồ hình ở trên.</p>
+            </div>
+
+            <div class="mayhen_cao_ly_matrix_shell">
                 <div class="mayhen_cao_ly_matrix_wrap">
                     <table class="mayhen_cao_ly_matrix">
                         <thead>
@@ -196,118 +192,146 @@
                     </table>
                 </div>
 
-                <div id="mayhenCaoLyMatrixDetail" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--mayhen-cao-ly-border);"></div>
+                <div id="mayhenCaoLyMatrixDetail" class="mayhen_cao_ly_matrix_detail"></div>
             </div>
-        </section>
+        </div>
+    </section>
 
-        {{-- 4. PILLAR SEO CONTENT CHUẨN GOOGLE E-E-A-T CHO /cao-ly-dau-hinh --}}
-        <section class="mayhen_marriage_section">
-            <article class="mayhen_marriage_card mayhen_marriage_seo_article">
-                <h2>Cao Ly Đầu Hình Là Gì? Nguồn Gốc &amp; Phân Biệt Với "Cao Linh Đầu Hình"</h2>
-                <p><strong>Cao Ly Đầu Hình</strong> là một phương pháp xem tuổi vợ chồng cổ truyền quen thuộc trong văn hóa cưới hỏi Việt Nam, được phổ biến rộng rãi qua các bản biên soạn dân gian (tiêu biểu là bản của soạn giả <em>Đoàn Văn Đẩu</em>). Trong đời sống thường ngày, nhiều người tìm kiếm với tên gọi <strong>"Cao Linh Đầu Hình"</strong> hoặc <strong>"Cao Lý Đầu Hình"</strong> — đây thực chất là cách đọc chệch âm từ cùng một hệ thống tra cứu 120 tổ hợp <strong>Can chồng – Chi vợ</strong>.</p>
-                <p>Điểm đặc trưng của Cao Ly Đầu Hình là phép tra <strong>không dựa vào 12 con giáp đơn lẻ</strong> mà kết hợp trực tiếp <strong>Thiên Can năm sinh của người chồng</strong> (10 Can) với <strong>Địa Chi năm sinh của người vợ</strong> (12 Chi), tạo nên ma trận đúng <strong>10 × 12 = 120 tổ hợp</strong> có mã khóa duy nhất.</p>
+    {{-- =====================================================================
+         BAND 4: QUY TẮC TRA CỨU 3 BƯỚC & KIẾN THỨC NỀN (NỀN TRẮNG EDITORIAL)
+         ===================================================================== --}}
+    <section class="mayhen_cao_ly_band mayhen_cao_ly_band--light">
+        <div class="mayhen_marriage_container mayhen_marriage_container--wide">
+            <div class="mayhen_cao_ly_band_head">
+                <span class="mayhen_cao_ly_band_kicker">03 &bull; Hiểu Đúng Cổ Học</span>
+                <h2>Cao Ly Đầu Hình Là Gì? Quy Tắc Tra Chuẩn 3 Bước</h2>
+                <p>
+                    <strong>Cao Ly Đầu Hình</strong> (dân gian đôi khi đọc chệch là <em>"Cao Linh Đầu Hình"</em> hay <em>"Cao Lý Đầu Hình"</em>, phổ biến qua bản biên soạn của soạn giả <em>Đoàn Văn Đẩu</em>) kết hợp <strong>10 Thiên Can năm sinh chồng</strong> với <strong>12 Địa Chi năm sinh vợ</strong> thành ma trận đúng <strong>120 tổ hợp</strong>.
+                </p>
+            </div>
 
-                <h2>Quy Tắc Tra Cứu Chuẩn: Nam Dụng Thiên Can – Nữ Dụng Địa Chi</h2>
-                <p>Để tra cứu Cao Ly Đầu Hình chính xác, cần thực hiện đúng 3 bước sau:</p>
-                <ul>
-                    <li><strong>Bước 1 — Xác định đúng năm Âm lịch của hai người:</strong> Người sinh vào tháng 1 hoặc đầu tháng 2 Dương lịch trước Mùng 1 Tết Nguyên Đán sẽ thuộc <em>Can Chi của năm Âm lịch trước đó</em>. Bạn có thể đối chiếu nhanh tại <a href="{{ route('calendar.index') }}" style="color:#1E4D3B;font-weight:600;">Lịch Âm &amp; Vạn Niên Lịch Mây Hẹn</a>.</li>
-                    <li><strong>Bước 2 — Tách Can chồng và Chi vợ:</strong> Ví dụ chồng sinh năm 1990 (<strong>Canh</strong> Ngọ), vợ sinh năm 1991 (Tân <strong>Mùi</strong>). Ta lấy Thiên Can <strong>Canh</strong> của chồng ghép với Địa Chi <strong>Mùi</strong> của vợ để tra đúng bản ghi <strong>Canh – Mùi (`CLDH-CANH-MUI`)</strong>.</li>
-                    <li><strong>Bước 3 — Hiểu rõ tính có hướng:</strong> Cao Ly Đầu Hình là phép tra <em>có hướng</em> (Chồng 1990 × Vợ 1991 cho tổ hợp <strong>Canh – Mùi</strong>, còn nếu đảo vai trò Chồng 1991 × Vợ 1990 sẽ ra tổ hợp <strong>Tân – Ngọ</strong> hoàn toàn khác).</li>
-                </ul>
+            <div class="mayhen_cao_ly_steps_grid">
+                <article class="mayhen_cao_ly_step_item">
+                    <span class="mayhen_cao_ly_step_num">01</span>
+                    <h3>Xác định đúng năm Âm lịch</h3>
+                    <p>Người sinh tháng 1 hoặc đầu tháng 2 Dương lịch trước Mùng 1 Tết thuộc Can Chi của năm Âm lịch trước đó. Đối chiếu nhanh tại <a href="{{ route('calendar.index') }}" class="mayhen_cao_ly_inline_link">Lịch Âm Mây Hẹn</a>.</p>
+                </article>
+                <article class="mayhen_cao_ly_step_item">
+                    <span class="mayhen_cao_ly_step_num">02</span>
+                    <h3>Tách Can chồng &amp; Chi vợ</h3>
+                    <p>Ví dụ chồng sinh 1990 (<strong>Canh</strong> Ngọ), vợ sinh 1991 (Tân <strong>Mùi</strong>) &rarr; lấy Thiên Can <strong>Canh</strong> ghép Địa Chi <strong>Mùi</strong> ra đúng quẻ <strong>Canh – Mùi</strong> (<code>CLDH-CANH-MUI</code>).</p>
+                </article>
+                <article class="mayhen_cao_ly_step_item">
+                    <span class="mayhen_cao_ly_step_num">03</span>
+                    <h3>Hiểu rõ phép tra có hướng</h3>
+                    <p>Chồng 1990 &times; Vợ 1991 cho quẻ <strong>Canh – Mùi</strong>, còn đảo vai trò Chồng 1991 &times; Vợ 1990 sẽ ra quẻ <strong>Tân – Ngọ</strong> hoàn toàn khác.</p>
+                </article>
+            </div>
 
-                <div class="mayhen_marriage_seo_callout">
-                    <strong>Nguyên tắc minh bạch tại Mây Hẹn – Duyên Hợp:</strong> Nhiều bản in dân gian của Cao Ly Đầu Hình tồn tại dị bản về phân loại Cát – Bình – Hung. Mây Hẹn giữ trung thực thuật ngữ lịch sử để tham khảo văn hóa, đồng thời diễn giải bằng ngôn ngữ nhân văn hiện đại — tuyệt đối không chấm điểm `%` may rủi và không khuyên hủy hôn hay bán lễ giải hạn.
+            <div class="mayhen_marriage_seo_callout mayhen_cao_ly_callout_wide">
+                <strong>Nguyên tắc minh bạch tại Mây Hẹn – Duyên Hợp:</strong> Nhiều bản in dân gian tồn tại dị bản về phân loại Cát – Bình – Hung. Mây Hẹn giữ trung thực thuật ngữ lịch sử để tham khảo văn hóa, đồng thời diễn giải bằng ngôn ngữ nhân văn hiện đại — tuyệt đối không chấm điểm <code>%</code> may rủi và không khuyên hủy hôn hay bán lễ giải hạn.
+            </div>
+        </div>
+    </section>
+
+    {{-- =====================================================================
+         BAND 5: BẢNG DIỄN GIẢI 6 LỤC CẢNH & SO SÁNH (NỀN KEM ẤM)
+         ===================================================================== --}}
+    <section class="mayhen_cao_ly_band mayhen_cao_ly_band--warm">
+        <div class="mayhen_marriage_container mayhen_marriage_container--wide">
+            <div class="mayhen_cao_ly_band_head">
+                <span class="mayhen_cao_ly_band_kicker">04 &bull; Đối Chiếu Ý Nghĩa</span>
+                <h2>Giải Mã 6 Lục Cảnh &amp; Điểm Khác Biệt Tại Mây Hẹn</h2>
+                <p>Thay vì nhìn nhận một chiều gây lo lắng, Mây Hẹn đối chiếu song song ý nghĩa cổ truyền và giá trị ứng dụng thiết thực cho cặp đôi trẻ.</p>
+            </div>
+
+            <div class="mayhen_marriage_seo_table_wrap mayhen_cao_ly_table_clean">
+                <table class="mayhen_marriage_seo_table">
+                    <thead>
+                        <tr>
+                            <th>Lục Cảnh</th>
+                            <th>Ý nghĩa cổ truyền</th>
+                            <th>Diễn giải nhân văn tại Mây Hẹn</th>
+                            <th>Điều cặp đôi nên cùng vun đắp</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>1. Nhất Phú Quý (富貴)</strong></td>
+                            <td>Biểu trưng sự sung túc, gia đạo đủ đầy</td>
+                            <td>Gợi mở tinh thần hoạch định tài chính rõ ràng</td>
+                            <td>Thống nhất quỹ chung và mục tiêu 3–5 năm</td>
+                        </tr>
+                        <tr>
+                            <td><strong>2. Nhì Bần Tiện (勤儉)</strong></td>
+                            <td>Nhắc giai đoạn đầu cần nhiều nỗ lực vật chất</td>
+                            <td>Đề cao tinh thần Cần Kiệm, sẻ chia đồng lòng</td>
+                            <td>Lập ngân sách cưới vừa sức, tránh áp lực nợ</td>
+                        </tr>
+                        <tr>
+                            <td><strong>3. Tam Vinh Hiển (榮顯)</strong></td>
+                            <td>Biểu trưng uy tín, thuận đường công danh</td>
+                            <td>Ủng hộ nhau phát triển sự nghiệp &amp; bản thân</td>
+                            <td>Cân bằng lịch công việc với thời gian cho tổ ấm</td>
+                        </tr>
+                        <tr>
+                            <td><strong>4. Tứ Đạt Đạo (達道)</strong></td>
+                            <td>Biểu trưng sự hanh thông, vợ chồng đồng tâm</td>
+                            <td>Phối hợp nhịp nhàng, tôn trọng thế mạnh nhau</td>
+                            <td>Giữ thói quen trò chuyện sâu mỗi cuối tuần</td>
+                        </tr>
+                        <tr>
+                            <td><strong>5. Ngũ Biệt Ly (相思)</strong></td>
+                            <td>Cảnh báo sự xa cách về không gian hoặc nhịp sống</td>
+                            <td>Không phải kết luận ly hôn — nhắc giữ kết nối</td>
+                            <td>Giải quyết bất đồng trong ngày, tránh im lặng</td>
+                        </tr>
+                        <tr>
+                            <td><strong>6. Lục Tuyệt Mạng (珍重)</strong></td>
+                            <td>Thuật ngữ cảnh báo mạnh trong văn bản xưa</td>
+                            <td><strong>Không liên quan tuổi thọ hay cái chết</strong> — nhắc trân trọng nhau</td>
+                            <td>Rèn giao tiếp mềm mỏng và tôn trọng ranh giới</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="mayhen_cao_ly_compare_grid">
+                <div class="mayhen_cao_ly_compare_card">
+                    <span class="mayhen_cao_ly_compare_tag">Trải nghiệm mượt mà</span>
+                    <h3>0 quảng cáo bật lên</h3>
+                    <p>Vòng Thiên Văn Đồng Ngọc &amp; Ma trận 120 ô tương tác 60fps, dễ đọc trên cả điện thoại thay vì bảng chữ dài khó tra.</p>
+                </div>
+                <div class="mayhen_cao_ly_compare_card">
+                    <span class="mayhen_cao_ly_compare_tag">Chuẩn lịch Việt Nam</span>
+                    <h3>Xử lý chuẩn trước/sau Tết</h3>
+                    <p>Tích hợp lõi <a href="{{ route('calendar.index') }}" class="mayhen_cao_ly_inline_link">Lịch Âm Việt Nam UTC+7</a> giúp người sinh tháng 1–2 Dương lịch không bị tra lệch Can Chi.</p>
+                </div>
+                <div class="mayhen_cao_ly_compare_card">
+                    <span class="mayhen_cao_ly_compare_tag">Hệ sinh thái cưới</span>
+                    <h3>Kết nối đa phương pháp</h3>
+                    <p>Mở rộng ngay sang <a href="{{ route('marriage.compatibility.index') }}" class="mayhen_cao_ly_inline_link">Xem Tuổi Vợ Chồng</a>, <a href="{{ route('bazi.love') }}" class="mayhen_cao_ly_inline_link">Bát Tự Tình Duyên</a> &amp; <a href="{{ route('templates.index') }}" class="mayhen_cao_ly_inline_link">Thiệp Cưới Online</a>.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {{-- =====================================================================
+         BAND 6: FAQ 2 CỘT EDITORIAL + BANNER KẾT TRANG (NỀN TRẮNG)
+         ===================================================================== --}}
+    <section class="mayhen_cao_ly_band mayhen_cao_ly_band--light mayhen_cao_ly_band--last">
+        <div class="mayhen_marriage_container mayhen_marriage_container--wide">
+            <div class="mayhen_cao_ly_faq_split">
+                <div class="mayhen_cao_ly_faq_aside">
+                    <span class="mayhen_cao_ly_band_kicker">05 &bull; Giải Đáp Nhanh</span>
+                    <h2>Câu Hỏi Thường Gặp Về Cao Ly Đầu Hình</h2>
+                    <p>Những thắc mắc phổ biến nhất khi cặp đôi và gia đình hai bên tham khảo phép tra Cao Ly trước ngày cưới.</p>
                 </div>
 
-                <h2>Giải Mã 6 Lục Cảnh Cao Ly Đầu Hình Theo Góc Nhìn Hiện Đại</h2>
-                <p>Trong các tài liệu tổng hợp hiện đại, 120 tổ hợp thường được quy chiếu về <strong>Lục Cảnh</strong> (6 nhóm cảnh ngộ biểu tượng). Thay vì nhìn nhận một chiều gây lo lắng, Mây Hẹn đối chiếu cả ý nghĩa cổ truyền lẫn giá trị ứng dụng cho cặp đôi trẻ:</p>
-
-                <div class="mayhen_marriage_seo_table_wrap">
-                    <table class="mayhen_marriage_seo_table">
-                        <thead>
-                            <tr>
-                                <th>Lục Cảnh</th>
-                                <th>Ý nghĩa cổ truyền</th>
-                                <th>Diễn giải nhân văn tại Mây Hẹn</th>
-                                <th>Điều cặp đôi nên cùng vun đắp</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td><strong>1. Nhất Phú Quý (富貴)</strong></td>
-                                <td>Biểu trưng sự sung túc, gia đạo đủ đầy</td>
-                                <td>Gợi mở tinh thần hoạch định tài chính rõ ràng</td>
-                                <td>Thống nhất quỹ chung và mục tiêu 3–5 năm</td>
-                            </tr>
-                            <tr>
-                                <td><strong>2. Nhì Bần Tiện (勤儉)</strong></td>
-                                <td>Nhắc giai đoạn đầu cần nhiều nỗ lực vật chất</td>
-                                <td>Đề cao tinh thần Cần Kiệm, sẻ chia đồng lòng</td>
-                                <td>Lập ngân sách cưới vừa sức, tránh áp lực nợ</td>
-                            </tr>
-                            <tr>
-                                <td><strong>3. Tam Vinh Hiển (榮顯)</strong></td>
-                                <td>Biểu trưng uy tín, thuận đường công danh</td>
-                                <td>Ủng hộ nhau phát triển sự nghiệp &amp; bản thân</td>
-                                <td>Cân bằng lịch công việc với thời gian cho tổ ấm</td>
-                            </tr>
-                            <tr>
-                                <td><strong>4. Tứ Đạt Đạo (達道)</strong></td>
-                                <td>Biểu trưng sự hanh thông, vợ chồng đồng tâm</td>
-                                <td>Phối hợp nhịp nhàng, tôn trọng thế mạnh nhau</td>
-                                <td>Giữ thói quen trò chuyện sâu mỗi cuối tuần</td>
-                            </tr>
-                            <tr>
-                                <td><strong>5. Ngũ Biệt Ly (相思)</strong></td>
-                                <td>Cảnh báo sự xa cách về không gian hoặc nhịp sống</td>
-                                <td>Không phải kết luận ly hôn — nhắc giữ kết nối</td>
-                                <td>Giải quyết bất đồng trong ngày, tránh im lặng</td>
-                            </tr>
-                            <tr>
-                                <td><strong>6. Lục Tuyệt Mạng (珍重)</strong></td>
-                                <td>Thuật ngữ cảnh báo mạnh trong văn bản xưa</td>
-                                <td><strong>Không liên quan tuổi thọ hay cái chết</strong> — nhắc trân trọng nhau</td>
-                                <td>Rèn giao tiếp mềm mỏng và tôn trọng ranh giới</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-
-                <h2>Vì Sao Nên Tra Cứu Cao Ly Đầu Hình Trên Mây Hẹn?</h2>
-                <div class="mayhen_marriage_seo_table_wrap">
-                    <table class="mayhen_marriage_seo_table">
-                        <thead>
-                            <tr>
-                                <th>Tiêu chí</th>
-                                <th>Các trang bói toán phổ thông</th>
-                                <th>Mây Hẹn – Duyên Hợp</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td><strong>Trải nghiệm tra cứu</strong></td>
-                                <td>Nhiều quảng cáo bật lên, bảng chữ dài khó đọc trên điện thoại</td>
-                                <td>0 quảng cáo rác, Vòng Thiên Văn Đồng Ngọc &amp; Ma trận 120 ô tương tác 60fps</td>
-                            </tr>
-                            <tr>
-                                <td><strong>Độ chuẩn lịch pháp</strong></td>
-                                <td>Thường chỉ lấy năm Dương lịch, sai Can Chi với người sinh trước Tết</td>
-                                <td>Tích hợp lõi <a href="{{ route('calendar.index') }}" style="color:#1E4D3B;font-weight:600;">Lịch Âm Việt Nam UTC+7</a> xử lý chuẩn trước/sau Tết</td>
-                            </tr>
-                            <tr>
-                                <td><strong>Đa phương pháp</strong></td>
-                                <td>Phán xét một chiều hoặc cộng điểm `%` hợp nhau thiếu căn cứ</td>
-                                <td>Kết nối trực tiếp sang <a href="{{ route('marriage.compatibility.index') }}" style="color:#85182A;font-weight:600;">Xem Tuổi Vợ Chồng</a>, <a href="{{ route('bazi.love') }}" style="color:#1E4D3B;font-weight:600;">Bát Tự Tình Duyên</a> &amp; <a href="{{ route('templates.index') }}" style="color:#1E4D3B;font-weight:600;">Thiệp Cưới Online</a></td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-
-                <h2>Câu Hỏi Thường Gặp Về Cao Ly Đầu Hình (FAQ)</h2>
-                <div class="mayhen_marriage_faq_list">
+                <div class="mayhen_marriage_faq_list mayhen_cao_ly_faq_clean">
                     <details class="mayhen_marriage_faq_item" open>
                         <summary>Cao Ly Đầu Hình có phải là phép xem tuổi duy nhất khi kết hôn không?</summary>
-                        <p>Không. Cao Ly Đầu Hình chỉ là một lớp tham khảo dân gian dựa trên Can chồng và Chi vợ. Để có góc nhìn đầy đủ và khách quan hơn, bạn nên đối chiếu thêm Ngũ Hành Nạp Âm, Cung Phi Bát Trạch Du Niên tại công cụ <a href="{{ route('marriage.compatibility.index') }}" style="color:#85182A;font-weight:600;">Xem Tuổi Vợ Chồng Tổng Hợp</a> và quan trọng nhất là sự thấu hiểu thực tế giữa hai người.</p>
+                        <p>Không. Cao Ly Đầu Hình chỉ là một lớp tham khảo dân gian dựa trên Can chồng và Chi vợ. Để có góc nhìn đầy đủ và khách quan hơn, bạn nên đối chiếu thêm Ngũ Hành Nạp Âm, Cung Phi Bát Trạch Du Niên tại công cụ <a href="{{ route('marriage.compatibility.index') }}" class="mayhen_cao_ly_inline_link">Xem Tuổi Vợ Chồng Tổng Hợp</a> và quan trọng nhất là sự thấu hiểu thực tế giữa hai người.</p>
                     </details>
                     <details class="mayhen_marriage_faq_item">
                         <summary>Gặp cảnh Ngũ Biệt Ly hoặc Lục Tuyệt Mạng có phải không nên cưới nhau không?</summary>
@@ -322,9 +346,22 @@
                         <p>Do Cao Ly Đầu Hình lưu truyền qua nhiều bản in và bản sao chép dân gian khác nhau theo vùng miền. Vì vậy Mây Hẹn luôn hiển thị rõ mã tổ hợp, nguồn tham khảo và tập trung vào gợi ý ứng dụng thực tế thay vì phán xét cực đoan.</p>
                     </details>
                 </div>
-            </article>
-        </section>
-    </div>
+            </div>
+
+            {{-- Closing Editorial CTA Banner --}}
+            <div class="mayhen_cao_ly_closing_cta">
+                <div>
+                    <span class="mayhen_cao_ly_closing_kicker">Bước tiếp theo cho ngày chung đôi</span>
+                    <h3>Muốn xem trọn bộ Ngũ Hành, Cung Phi Bát Trạch &amp; Kim Lâu năm cưới?</h3>
+                    <p>Đối chiếu đa phương pháp hoàn toàn miễn phí và chuẩn bị bộ thiệp cưới online tinh tế cho ngày trọng đại.</p>
+                </div>
+                <div class="mayhen_cao_ly_closing_actions">
+                    <a href="{{ route('marriage.compatibility.index') }}" class="mayhen_marriage_btn">Xem Tuổi Vợ Chồng Tổng Hợp &rarr;</a>
+                    <a href="{{ route('templates.index') }}" class="mayhen_marriage_btn mayhen_marriage_btn--outline">Xem Mẫu Thiệp Cưới</a>
+                </div>
+            </div>
+        </div>
+    </section>
 </div>
 
 @php
