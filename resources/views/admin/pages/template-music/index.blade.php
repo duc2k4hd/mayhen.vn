@@ -8,7 +8,14 @@
 @endpush
 
 @section('content')
-<div class="mayhen_admin_tmusic_wrap" data-tmusic-root data-active-tab="{{ $activeTab }}">
+<div class="mayhen_admin_tmusic_wrap"
+     data-tmusic-root
+     data-active-tab="{{ $activeTab }}"
+     data-zip-init-url="{{ route('admin.template_music.zip_session.init') }}"
+     data-zip-chunk-url="{{ route('admin.template_music.zip_session.chunk') }}"
+     data-zip-process-url="{{ route('admin.template_music.zip_session.process') }}"
+     data-zip-cancel-url="{{ route('admin.template_music.zip_session.cancel') }}"
+     data-csrf-token="{{ csrf_token() }}">
     @if (session('success'))
         <div class="mayhen_admin_tmusic_alert mayhen_admin_tmusic_alert--ok" role="status">{{ session('success') }}</div>
     @endif
@@ -70,8 +77,11 @@
         </div>
 
         <div class="mayhen_admin_tmusic_toolbar_actions">
-            <a href="{{ route('admin.template_music.export_zip', ['scope' => 'all', 'include_template_map' => 1]) }}" class="mayhen_admin_tmusic_btn mayhen_admin_tmusic_btn--gold">
-                📤 Xuất Toàn Bộ ZIP
+            <a href="{{ route('admin.template_music.export_zip', ['scope' => 'all']) }}" class="mayhen_admin_tmusic_btn mayhen_admin_tmusic_btn--gold">
+                📤 Xuất ZIP Kho Nhạc
+            </a>
+            <a href="{{ route('admin.template_music.export_template_zip') }}" class="mayhen_admin_tmusic_btn mayhen_admin_tmusic_btn--outline">
+                💌 Xuất ZIP Nhạc Mẫu
             </a>
             <form method="POST" action="{{ route('admin.template_music.refresh_index') }}" class="mayhen_admin_tmusic_inline_form" data-ignore-unsaved>
                 @csrf
@@ -451,103 +461,224 @@
     </section>
 
     {{-- ===================================================================== --}}
-    {{-- TAB 3: XUẤT & NHẬP KHO NHẠC BẰNG TỆP ZIP                              --}}
+    {{-- TAB 3: XUẤT & NHẬP ZIP TÁCH RIÊNG: KHO THƯ VIỆN ↔ NHẠC CỦA MẪU THIỆP --}}
     {{-- ===================================================================== --}}
     <section class="mayhen_admin_tmusic_pane {{ $activeTab === 'zip' ? 'is-active' : '' }}" data-tmusic-pane="zip">
-        <div class="mayhen_admin_tmusic_grid_2">
-            {{-- Card Xuất ZIP --}}
-            <div class="mayhen_admin_tmusic_card">
-                <h2 class="mayhen_admin_tmusic_card_title">📤 Xuất Kho Nhạc Đóng Gói ZIP</h2>
-                <p class="mayhen_admin_tmusic_card_desc">
-                    Đóng gói nhanh toàn bộ kho nhạc hoặc từng thư mục Ca sĩ thành 1 tệp <code>.zip</code> chuẩn UTF-8 (dùng chế độ <code>STORE</code> không nén lại MP3 nên tốc độ xuất cực nhanh, rất nhẹ CPU), kèm <code>manifest.json</code> để sao lưu hoặc đồng bộ sang máy chủ khác.
-                </p>
+        <div class="mayhen_admin_tmusic_zip_notice">
+            ⚡ <strong>Tự động cắt mảnh 3 MB/lượt + giải nén theo lô</strong> — tải lên mượt mà tệp ZIP lớn (100 MB – 1 GB) ngay cả khi chạy qua Cloudflare Free &amp; cPanel mà không bị treo trang hay hết thời gian chờ.
+        </div>
 
-                <form method="POST" action="{{ route('admin.template_music.export_zip') }}" class="mayhen_admin_tmusic_form" data-ignore-unsaved>
-                    @csrf
-                    <label class="mayhen_admin_tmusic_field">
-                        <span>Phạm vi xuất ZIP</span>
-                        <select name="scope" class="mayhen_admin_tmusic_select" data-tmusic-export-scope>
-                            <option value="all" selected>Toàn bộ Kho Nhạc Mẫu Thiệp ({{ $stats['track_count'] }} bài • {{ $stats['total_size_human'] }})</option>
-                            @if (count($artists) > 0)
-                                <option value="artist">Chỉ xuất theo 1 Ca sĩ / Bộ sưu tập</option>
-                            @endif
-                        </select>
-                    </label>
-
-                    @if (count($artists) > 0)
-                        <label class="mayhen_admin_tmusic_field" data-tmusic-export-artist-wrap hidden>
-                            <span>Chọn Ca sĩ / Bộ sưu tập cần xuất</span>
-                            <select name="artist" class="mayhen_admin_tmusic_select">
-                                @foreach ($artists as $ar)
-                                    <option value="{{ $ar['name'] }}">{{ $ar['name'] }} ({{ $ar['track_count'] }} bài)</option>
-                                @endforeach
-                            </select>
-                        </label>
-                    @endif
-
-                    <label class="mayhen_admin_tmusic_check">
-                        <input type="checkbox" name="include_template_map" value="1" checked>
-                        <span>Kèm bản đồ nhạc đang gắn cho {{ $stats['template_count'] }} Mẫu thiệp (<code>manifest.json</code>) để khôi phục đồng bộ khi nhập sang máy chủ khác.</span>
-                    </label>
-
-                    <label class="mayhen_admin_tmusic_check">
-                        <input type="checkbox" name="include_template_defaults" value="1">
-                        <span>Kèm thêm tệp nhạc gốc mặc định nằm trong thư mục từng mẫu thiệp (<code>templates/{slug}/...</code>) để sao lưu dự phòng.</span>
-                    </label>
-
-                    <button type="submit" class="mayhen_admin_tmusic_btn mayhen_admin_tmusic_btn--gold mayhen_admin_tmusic_btn--lg">
-                        📦 Đóng Gói &amp; Tải Về Tệp ZIP
-                    </button>
-                </form>
+        {{-- =============================================================== --}}
+        {{-- KHỐI 1: XUẤT & NHẬP RIÊNG KHO NHẠC THƯ VIỆN                      --}}
+        {{-- =============================================================== --}}
+        <div class="mayhen_admin_tmusic_zip_group">
+            <div class="mayhen_admin_tmusic_zip_group_head">
+                <span class="mayhen_admin_tmusic_zip_badge mayhen_admin_tmusic_zip_badge--library">PHẦN 1 • KHO NHẠC THƯ VIỆN</span>
+                <h2 class="mayhen_admin_tmusic_zip_group_title">🎵 Xuất &amp; Nhập Riêng Kho Nhạc Thư Viện ({{ $stats['track_count'] }} bài • {{ $stats['total_size_human'] }})</h2>
+                <p class="mayhen_admin_tmusic_zip_group_desc">Chỉ thao tác với danh sách bài hát trong Kho Thư Viện (<code>singer/{Ca sĩ}/...</code> và <code>musics/</code>), hoàn toàn tách biệt với nhạc gốc từng mẫu thiệp.</p>
             </div>
 
-            {{-- Card Nhập ZIP --}}
-            <div class="mayhen_admin_tmusic_card">
-                <h2 class="mayhen_admin_tmusic_card_title">📥 Nhập Hàng Loạt Nhạc Từ Tệp ZIP</h2>
-                <p class="mayhen_admin_tmusic_card_desc">
-                    Tải lên 1 tệp <code>.zip</code> chứa nhạc (tối đa 500MB / 500 bài mỗi lượt). Hệ thống tự động giải nén giữ nguyên tên tiếng Việt có dấu, lọc an toàn chống Zip Slip / mã độc, và tự cập nhật chỉ mục tìm kiếm ngay lập tức.
-                </p>
+            <div class="mayhen_admin_tmusic_grid_2">
+                {{-- Card 1A: Xuất ZIP Kho Thư Viện --}}
+                <div class="mayhen_admin_tmusic_card">
+                    <h3 class="mayhen_admin_tmusic_card_title">📤 Xuất ZIP Kho Nhạc Thư Viện</h3>
+                    <p class="mayhen_admin_tmusic_card_desc">
+                        Đóng gói riêng các bài hát trong Kho Thư Viện (dùng chế độ <code>STORE</code> không nén lại MP3 nên xuất siêu nhanh, nhẹ CPU). Không trộn tệp nhạc gốc hay cấu hình của mẫu thiệp.
+                    </p>
 
-                <form method="POST" action="{{ route('admin.template_music.import_zip') }}" enctype="multipart/form-data" class="mayhen_admin_tmusic_form">
-                    @csrf
-                    <label class="mayhen_admin_tmusic_field">
-                        <span>Chọn tệp nén nhạc (.zip) *</span>
-                        <input type="file" name="music_zip" accept=".zip,application/zip" required class="mayhen_admin_tmusic_input" data-tmusic-zip-file>
-                    </label>
-                    <div class="mayhen_admin_tmusic_file_preview" data-tmusic-zip-preview hidden></div>
-
-                    <div class="mayhen_admin_tmusic_grid_2">
+                    <form method="POST" action="{{ route('admin.template_music.export_zip') }}" class="mayhen_admin_tmusic_form" data-ignore-unsaved>
+                        @csrf
                         <label class="mayhen_admin_tmusic_field">
-                            <span>Khi trùng bài đã có</span>
-                            <select name="conflict_mode" class="mayhen_admin_tmusic_select">
-                                <option value="skip" selected>Bỏ qua bài đã tồn tại (An toàn)</option>
-                                <option value="overwrite">Ghi đè bài trùng</option>
+                            <span>Phạm vi xuất Kho Thư Viện</span>
+                            <select name="scope" class="mayhen_admin_tmusic_select" data-tmusic-export-scope>
+                                <option value="all" selected>Toàn bộ Kho Nhạc Thư Viện ({{ $stats['track_count'] }} bài • {{ $stats['total_size_human'] }})</option>
+                                @if (count($artists) > 0)
+                                    <option value="artist">Chỉ xuất theo 1 Ca sĩ / Bộ sưu tập</option>
+                                @endif
                             </select>
                         </label>
+
+                        @if (count($artists) > 0)
+                            <label class="mayhen_admin_tmusic_field" data-tmusic-export-artist-wrap hidden>
+                                <span>Chọn Ca sĩ / Bộ sưu tập cần xuất</span>
+                                <select name="artist" class="mayhen_admin_tmusic_select">
+                                    @foreach ($artists as $ar)
+                                        <option value="{{ $ar['name'] }}">{{ $ar['name'] }} ({{ $ar['track_count'] }} bài)</option>
+                                    @endforeach
+                                </select>
+                            </label>
+                        @endif
+
+                        <button type="submit" class="mayhen_admin_tmusic_btn mayhen_admin_tmusic_btn--gold mayhen_admin_tmusic_btn--lg">
+                            📦 Xuất ZIP Kho Thư Viện
+                        </button>
+                    </form>
+                </div>
+
+                {{-- Card 1B: Nhập ZIP Kho Thư Viện (Chunked 3MB) --}}
+                <div class="mayhen_admin_tmusic_card">
+                    <h3 class="mayhen_admin_tmusic_card_title">📥 Nhập ZIP Vào Kho Nhạc Thư Viện</h3>
+                    <p class="mayhen_admin_tmusic_card_desc">
+                        Chỉ nạp bài hát vào Kho Thư Viện (tối đa 1 GB / 500 bài, tự động chia nhỏ 3 MB/mảnh). Hỗ trợ cả gói <code>mayhen-template-music-full-*.zip</code> cũ, gói xuất kho mới, thư mục theo Ca sĩ hoặc file phẳng.
+                    </p>
+
+                    <form method="POST"
+                          action="{{ route('admin.template_music.import_zip') }}"
+                          enctype="multipart/form-data"
+                          class="mayhen_admin_tmusic_form"
+                          data-tmusic-chunked-import="library"
+                          data-ignore-unsaved>
+                        @csrf
                         <label class="mayhen_admin_tmusic_field">
-                            <span>Ca sĩ mặc định (cho file lẻ nằm phẳng)</span>
-                            <input type="text" name="default_artist" maxlength="120" placeholder="Để trống = tự tách từ thư mục / tên file" class="mayhen_admin_tmusic_input">
+                            <span>Chọn tệp ZIP Kho Nhạc (.zip) *</span>
+                            <input type="file" name="music_zip" accept=".zip,application/zip" required class="mayhen_admin_tmusic_input" data-tmusic-zip-file>
                         </label>
-                    </div>
+                        <div class="mayhen_admin_tmusic_file_preview" data-tmusic-zip-preview hidden></div>
 
-                    <label class="mayhen_admin_tmusic_check">
-                        <input type="checkbox" name="apply_template_map" value="1">
-                        <span>Tự động gắn lại nhạc mặc định cho các Mẫu thiệp theo <code>manifest.json</code> (nếu tệp ZIP được xuất từ Mây Hẹn).</span>
-                    </label>
+                        <div class="mayhen_admin_tmusic_grid_2">
+                            <label class="mayhen_admin_tmusic_field">
+                                <span>Khi trùng bài đã có</span>
+                                <select name="conflict_mode" class="mayhen_admin_tmusic_select">
+                                    <option value="skip" selected>Bỏ qua bài đã tồn tại (An toàn)</option>
+                                    <option value="overwrite">Ghi đè bài trùng</option>
+                                </select>
+                            </label>
+                            <label class="mayhen_admin_tmusic_field">
+                                <span>Ca sĩ mặc định (file lẻ nằm phẳng)</span>
+                                <input type="text" name="default_artist" maxlength="120" placeholder="Để trống = tự tách từ thư mục / tên file" class="mayhen_admin_tmusic_input">
+                            </label>
+                        </div>
 
-                    <div class="mayhen_admin_tmusic_hint_box">
-                        <strong>Cấu trúc tệp ZIP được tự động nhận diện:</strong>
-                        <ul>
-                            <li>Gói xuất chuẩn Mây Hẹn: <code>singer/Kai Đinh/Váy Cưới.mp3</code> + <code>manifest.json</code></li>
-                            <li>Thư mục theo Ca sĩ tự nén: <code>Đức Phúc/Hơn Cả Yêu.mp3</code></li>
-                            <li>File phẳng đặt tên kiểu: <code>Vũ. - Bước Qua Nhau.mp3</code> hoặc nhập Ca sĩ mặc định ở trên.</li>
-                        </ul>
-                    </div>
+                        <div class="mayhen_admin_tmusic_hint_box">
+                            <strong>Cấu trúc tự động nhận diện (chỉ nạp vào Kho Thư Viện):</strong>
+                            <ul>
+                                <li>Gói xuất Mây Hẹn: <code>singer/Kai Đinh/Váy Cưới.mp3</code> hoặc <code>root/Tên bài.mp3</code></li>
+                                <li>Thư mục Ca sĩ tự nén: <code>Đức Phúc/Hơn Cả Yêu.mp3</code></li>
+                                <li>File phẳng đặt tên: <code>Vũ. - Bước Qua Nhau.mp3</code> hoặc nhập Ca sĩ mặc định ở trên.</li>
+                            </ul>
+                        </div>
 
-                    <button type="submit" class="mayhen_admin_tmusic_btn mayhen_admin_tmusic_btn--primary mayhen_admin_tmusic_btn--lg">
-                        📥 Giải Nén &amp; Nhập Nhạc Vào Kho
-                    </button>
-                </form>
+                        <div class="mayhen_admin_tmusic_progress_box" data-tmusic-progress-box hidden>
+                            <div class="mayhen_admin_tmusic_progress_head">
+                                <strong data-tmusic-progress-title>Đang chuẩn bị tải lên...</strong>
+                                <span data-tmusic-progress-pct>0%</span>
+                            </div>
+                            <div class="mayhen_admin_tmusic_progress_bar">
+                                <div class="mayhen_admin_tmusic_progress_fill" data-tmusic-progress-fill></div>
+                            </div>
+                            <div class="mayhen_admin_tmusic_progress_foot">
+                                <span data-tmusic-progress-detail>Đang khởi tạo phiên...</span>
+                                <button type="button" class="mayhen_admin_tmusic_btn mayhen_admin_tmusic_btn--danger" data-tmusic-progress-cancel>✕ Hủy</button>
+                            </div>
+                        </div>
+                        <div class="mayhen_admin_tmusic_alert mayhen_admin_tmusic_alert--err" data-tmusic-progress-error hidden role="alert"></div>
+
+                        <button type="submit" class="mayhen_admin_tmusic_btn mayhen_admin_tmusic_btn--primary mayhen_admin_tmusic_btn--lg" data-tmusic-import-submit>
+                            📥 Tải Lên &amp; Nhập Vào Kho Thư Viện
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        {{-- =============================================================== --}}
+        {{-- KHỐI 2: XUẤT & NHẬP RIÊNG NHẠC CỦA MẪU THIỆP                     --}}
+        {{-- =============================================================== --}}
+        <div class="mayhen_admin_tmusic_zip_group">
+            <div class="mayhen_admin_tmusic_zip_group_head">
+                <span class="mayhen_admin_tmusic_zip_badge mayhen_admin_tmusic_zip_badge--template">PHẦN 2 • NHẠC CỦA MẪU THIỆP</span>
+                <h2 class="mayhen_admin_tmusic_zip_group_title">💌 Xuất &amp; Nhập Riêng Nhạc Của Mẫu Thiệp ({{ $stats['builtin_audio_count'] ?? 0 }} tệp nhạc gốc • {{ $stats['builtin_audio_size_human'] ?? '0 B' }})</h2>
+                <p class="mayhen_admin_tmusic_zip_group_desc">Chỉ thao tác với tệp nhạc gốc nằm trong thư mục từng mẫu (<code>templates/{slug}/...</code>) và bản đồ gán nhạc mặc định của {{ $stats['template_count'] }} mẫu thiệp. Tuyệt đối không trộn bài vào Kho Thư Viện.</p>
+            </div>
+
+            <div class="mayhen_admin_tmusic_grid_2">
+                {{-- Card 2A: Xuất ZIP Nhạc Của Mẫu Thiệp --}}
+                <div class="mayhen_admin_tmusic_card">
+                    <h3 class="mayhen_admin_tmusic_card_title">📤 Xuất ZIP Nhạc Của Mẫu Thiệp</h3>
+                    <p class="mayhen_admin_tmusic_card_desc">
+                        Đóng gói riêng nhạc gốc theo từng slug mẫu thiệp và danh sách mẫu nào đang dùng bài hát nào (<code>manifest.json</code>) để sao lưu hoặc đồng bộ cấu hình mẫu sang máy chủ mới.
+                    </p>
+
+                    <form method="POST" action="{{ route('admin.template_music.export_template_zip') }}" class="mayhen_admin_tmusic_form" data-ignore-unsaved>
+                        @csrf
+                        <label class="mayhen_admin_tmusic_check">
+                            <input type="checkbox" name="include_builtin_files" value="1" checked>
+                            <span>Kèm toàn bộ tệp nhạc gốc trong thư mục từng mẫu (<code>{{ $stats['builtin_audio_count'] ?? 0 }}</code> tệp • <code>{{ $stats['builtin_audio_size_human'] ?? '0 B' }}</code>).</span>
+                        </label>
+
+                        <label class="mayhen_admin_tmusic_check">
+                            <input type="checkbox" name="include_template_map" value="1" checked>
+                            <span>Kèm bản đồ nhạc đang gắn cho các mẫu thiệp (<code>{{ $stats['templates_with_map_count'] ?? 0 }}</code> mẫu đang gán cấu hình trong DB).</span>
+                        </label>
+
+                        <div class="mayhen_admin_tmusic_hint_box">
+                            Gói tải về có tên <code>mayhen-nhac-cua-mau-thiep-*.zip</code>, chỉ chứa thư mục <code>templates/{slug}/...</code> và <code>manifest.json</code>, nhẹ và không lẫn nhạc Kho Thư Viện.
+                        </div>
+
+                        <button type="submit" class="mayhen_admin_tmusic_btn mayhen_admin_tmusic_btn--gold mayhen_admin_tmusic_btn--lg">
+                            💌 Xuất ZIP Nhạc Của Mẫu Thiệp
+                        </button>
+                    </form>
+                </div>
+
+                {{-- Card 2B: Nhập ZIP Nhạc Của Mẫu Thiệp (Chunked 3MB) --}}
+                <div class="mayhen_admin_tmusic_card">
+                    <h3 class="mayhen_admin_tmusic_card_title">📥 Nhập ZIP Nhạc Của Mẫu Thiệp</h3>
+                    <p class="mayhen_admin_tmusic_card_desc">
+                        Khôi phục riêng tệp nhạc gốc vào đúng thư mục <code>assets/</code> của từng mẫu thiệp và/hoặc đồng bộ lại bản đồ nhạc mẫu theo <code>manifest.json</code> (tự động chia mảnh 3 MB chống treo trang).
+                    </p>
+
+                    <form method="POST"
+                          action="{{ route('admin.template_music.import_template_zip') }}"
+                          enctype="multipart/form-data"
+                          class="mayhen_admin_tmusic_form"
+                          data-tmusic-chunked-import="template_music"
+                          data-ignore-unsaved>
+                        @csrf
+                        <label class="mayhen_admin_tmusic_field">
+                            <span>Chọn tệp ZIP Nhạc Của Mẫu (.zip) *</span>
+                            <input type="file" name="template_music_zip" accept=".zip,application/zip" required class="mayhen_admin_tmusic_input" data-tmusic-zip-file>
+                        </label>
+                        <div class="mayhen_admin_tmusic_file_preview" data-tmusic-zip-preview hidden></div>
+
+                        <label class="mayhen_admin_tmusic_field">
+                            <span>Khi tệp nhạc gốc của mẫu đã tồn tại</span>
+                            <select name="conflict_mode" class="mayhen_admin_tmusic_select">
+                                <option value="overwrite" selected>Ghi đè tệp nhạc gốc cũ của mẫu</option>
+                                <option value="skip">Bỏ qua mẫu đã có tệp nhạc gốc</option>
+                            </select>
+                        </label>
+
+                        <label class="mayhen_admin_tmusic_check">
+                            <input type="checkbox" name="restore_builtin_files" value="1" checked>
+                            <span>Khôi phục tệp nhạc gốc (<code>templates/{slug}/...</code> hoặc <code>{slug}/wedding-song.mp3</code>) vào đúng thư mục mẫu thiệp có trên hệ thống.</span>
+                        </label>
+
+                        <label class="mayhen_admin_tmusic_check">
+                            <input type="checkbox" name="apply_template_map" value="1" checked>
+                            <span>Áp dụng lại bản đồ nhạc mặc định cho các mẫu thiệp theo <code>manifest.json</code>.</span>
+                        </label>
+
+                        <div class="mayhen_admin_tmusic_progress_box" data-tmusic-progress-box hidden>
+                            <div class="mayhen_admin_tmusic_progress_head">
+                                <strong data-tmusic-progress-title>Đang chuẩn bị tải lên...</strong>
+                                <span data-tmusic-progress-pct>0%</span>
+                            </div>
+                            <div class="mayhen_admin_tmusic_progress_bar">
+                                <div class="mayhen_admin_tmusic_progress_fill" data-tmusic-progress-fill></div>
+                            </div>
+                            <div class="mayhen_admin_tmusic_progress_foot">
+                                <span data-tmusic-progress-detail>Đang khởi tạo phiên...</span>
+                                <button type="button" class="mayhen_admin_tmusic_btn mayhen_admin_tmusic_btn--danger" data-tmusic-progress-cancel>✕ Hủy</button>
+                            </div>
+                        </div>
+                        <div class="mayhen_admin_tmusic_alert mayhen_admin_tmusic_alert--err" data-tmusic-progress-error hidden role="alert"></div>
+
+                        <button type="submit" class="mayhen_admin_tmusic_btn mayhen_admin_tmusic_btn--primary mayhen_admin_tmusic_btn--lg" data-tmusic-import-submit>
+                            💌 Tải Lên &amp; Khôi Phục Nhạc Mẫu Thiệp
+                        </button>
+                    </form>
+                </div>
             </div>
         </div>
     </section>

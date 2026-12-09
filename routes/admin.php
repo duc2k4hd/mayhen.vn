@@ -883,8 +883,14 @@ Route::middleware('admin.auth')->group(function () {
         Route::get('/', [AdminTemplateMusicController::class, 'index'])->name('index');
         Route::match(['get', 'head'], '/stream/{id}', [AdminTemplateMusicController::class, 'stream'])->name('stream');
         Route::match(['get', 'post'], '/export-zip', [AdminTemplateMusicController::class, 'exportZip'])->name('export_zip');
+        Route::match(['get', 'post'], '/export-template-zip', [AdminTemplateMusicController::class, 'exportTemplateMusicZip'])->name('export_template_zip');
         Route::post('/upload', [AdminTemplateMusicController::class, 'upload'])->middleware('admin.manager')->name('upload');
         Route::post('/import-zip', [AdminTemplateMusicController::class, 'importZip'])->middleware('admin.manager')->name('import_zip');
+        Route::post('/import-template-zip', [AdminTemplateMusicController::class, 'importTemplateMusicZip'])->middleware('admin.manager')->name('import_template_zip');
+        Route::post('/zip-session/init', [AdminTemplateMusicController::class, 'initZipSession'])->middleware('admin.manager')->name('zip_session.init');
+        Route::post('/zip-session/chunk', [AdminTemplateMusicController::class, 'uploadZipChunk'])->middleware('admin.manager')->name('zip_session.chunk');
+        Route::post('/zip-session/process', [AdminTemplateMusicController::class, 'processZipBatch'])->middleware('admin.manager')->name('zip_session.process');
+        Route::post('/zip-session/cancel', [AdminTemplateMusicController::class, 'cancelZipSession'])->middleware('admin.manager')->name('zip_session.cancel');
         Route::put('/tracks/{id}', [AdminTemplateMusicController::class, 'updateTrack'])->middleware('admin.manager')->name('tracks.update');
         Route::delete('/tracks/{id}', [AdminTemplateMusicController::class, 'destroyTrack'])->middleware('admin.manager')->name('tracks.destroy');
         Route::post('/tracks/bulk-delete', [AdminTemplateMusicController::class, 'bulkDestroy'])->middleware('admin.manager')->name('bulk_destroy');

@@ -19,6 +19,12 @@ class TemplateMusicManagerService
 
     public const MAX_ZIP_TOTAL_BYTES = 1073741824; // 1GB total extracted bytes
 
+    public const CHUNK_SIZE_BYTES = 3145728; // 3MB per upload chunk (vượt mọi giới hạn Cloudflare 100MB & cPanel PHP)
+
+    public const PROCESS_BATCH_SIZE = 12; // 12 bài/lô giải nén -> ~1-2s/request, 0 timeout
+
+    public const CHUNK_SESSION_TTL_SECONDS = 7200; // Tự dọn phiên rác quá 2 giờ
+
     public function __construct(
         protected WeddingMusicService $musicService
     ) {}
@@ -42,6 +48,9 @@ class TemplateMusicManagerService
         $usageByNormalizedUrl = [];
         $templateRows = [];
         $templatesUsingLibrary = 0;
+        $builtinAudioCount = 0;
+        $builtinAudioSizeBytes = 0;
+        $templatesWithCustomMapCount = 0;
 
         $libraryByNormUrl = [];
         foreach ($tracks as $track) {
@@ -62,7 +71,14 @@ class TemplateMusicManagerService
         foreach ($templates as $tpl) {
             $cfg = is_array($tpl->default_config) ? $tpl->default_config : [];
             $builtIn = $this->detectTemplateBuiltInAudio($tpl->slug);
+            if ($builtIn !== null) {
+                $builtinAudioCount++;
+                $builtinAudioSizeBytes += (int) ($builtIn['size_bytes'] ?? 0);
+            }
             $rawMusicUrl = trim((string) ($cfg['music_url'] ?? ''));
+            if ($rawMusicUrl !== '') {
+                $templatesWithCustomMapCount++;
+            }
             $effectiveUrl = $rawMusicUrl !== '' ? $rawMusicUrl : ($builtIn['url'] ?? '');
             $normEffective = $this->normalizeUrlPath($effectiveUrl);
 
@@ -170,6 +186,10 @@ class TemplateMusicManagerService
                 'total_size_human' => $this->formatBytes($totalSizeBytes),
                 'template_count' => count($templateRows),
                 'templates_using_library' => $templatesUsingLibrary,
+                'builtin_audio_count' => $builtinAudioCount,
+                'builtin_audio_size_bytes' => $builtinAudioSizeBytes,
+                'builtin_audio_size_human' => $this->formatBytes($builtinAudioSizeBytes),
+                'templates_with_map_count' => $templatesWithCustomMapCount,
             ],
         ];
     }
@@ -543,11 +563,11 @@ class TemplateMusicManagerService
         File::ensureDirectoryExists($tmpDir);
 
         $slugSuffix = match ($scope) {
-            'artist' => '-'.Str::slug((string) $artist),
-            'selected' => '-selected-'.count($filtered),
+            'artist' => '-ca-si-'.Str::slug((string) $artist),
+            'selected' => '-chon-'.count($filtered),
             default => '-full',
         };
-        $downloadName = 'mayhen-template-music'.$slugSuffix.'-'.date('Ymd-His').'.zip';
+        $downloadName = 'mayhen-kho-nhac-thu-vien'.$slugSuffix.'-'.date('Ymd-His').'.zip';
         $zipPath = $tmpDir.DIRECTORY_SEPARATOR.'export_'.Str::random(10).'.zip';
 
         $zip = new ZipArchive;
@@ -603,7 +623,7 @@ class TemplateMusicManagerService
             foreach (InvitationTemplate::query()->select(['slug', 'name'])->orderBy('slug')->get() as $tpl) {
                 $builtIn = $this->detectTemplateBuiltInAudio($tpl->slug);
                 if ($builtIn !== null && File::exists($builtIn['full_path'])) {
-                    $entryName = "templates/{$tpl->slug}/{$builtIn['filename']}";
+                    $entryName = "templates/{$tpl->slug}/{$builtIn['relative_asset_path']}";
                     $zip->addFile($builtIn['full_path'], $entryName);
                     $zip->setCompressionName($entryName, ZipArchive::CM_STORE);
                     $totalBytes += (int) File::size($builtIn['full_path']);
@@ -614,7 +634,8 @@ class TemplateMusicManagerService
 
         $manifest = [
             'type' => 'mayhen_template_music_archive',
-            'version' => '1.0',
+            'archive_kind' => 'library',
+            'version' => '2.0',
             'exported_at' => now()->toIso8601String(),
             'scope' => $scope,
             'track_count' => count($manifestTracks),
@@ -635,8 +656,109 @@ class TemplateMusicManagerService
     }
 
     /**
-     * Nhập kho nhạc mẫu thiệp từ tệp `.zip` (hỗ trợ cả ZIP xuất từ Mây Hẹn lẫn ZIP tự nén theo thư mục Ca sĩ hoặc file phẳng).
-     * Tích hợp chống Zip Slip, chống Zip Bomb và kiểm tra nội dung âm thanh an toàn.
+     * Xuất RIÊNG gói ZIP Nhạc Của Mẫu Thiệp:
+     * - Chỉ gồm tệp nhạc gốc nằm trong `resources/views/client/invitations/{slug}/assets/...` (`templates/{slug}/...`)
+     *   và bản đồ ánh xạ nhạc mẫu (`manifest.json -> template_music_map`).
+     * - Tuyệt đối KHÔNG trộn bài hát Kho Nhạc Thư Viện vào gói này.
+     *
+     * @param  array<int, string>  $selectedSlugs
+     * @return array{path: string, filename: string, builtin_count: int, map_count: int, total_bytes: int}
+     */
+    public function createTemplateMusicExportZip(
+        bool $includeBuiltinFiles = true,
+        bool $includeTemplateMap = true,
+        array $selectedSlugs = []
+    ): array {
+        if (! class_exists(ZipArchive::class)) {
+            throw new \RuntimeException('Máy chủ chưa bật tiện ích PHP ZipArchive.');
+        }
+
+        if (! $includeBuiltinFiles && ! $includeTemplateMap) {
+            throw new \InvalidArgumentException('Vui lòng chọn ít nhất tệp nhạc gốc mẫu hoặc bản đồ gắn nhạc mẫu thiệp.');
+        }
+
+        $query = InvitationTemplate::query()
+            ->select(['id', 'slug', 'name', 'default_config'])
+            ->orderBy('slug');
+
+        $cleanSlugs = array_values(array_filter(array_map('trim', array_map('strval', $selectedSlugs))));
+        if ($cleanSlugs !== []) {
+            $query->whereIn('slug', $cleanSlugs);
+        }
+
+        $templates = $query->get();
+        if ($templates->isEmpty()) {
+            throw new \RuntimeException('Không tìm thấy mẫu thiệp nào để xuất nhạc.');
+        }
+
+        $tmpDir = storage_path('app/private/tmp-music-zips');
+        File::ensureDirectoryExists($tmpDir);
+
+        $downloadName = 'mayhen-nhac-cua-mau-thiep-'.date('Ymd-His').'.zip';
+        $zipPath = $tmpDir.DIRECTORY_SEPARATOR.'export_tpl_'.Str::random(10).'.zip';
+
+        $zip = new ZipArchive;
+        if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+            throw new \RuntimeException('Không thể khởi tạo tệp nén ZIP tạm thời.');
+        }
+
+        $templateMusicMap = [];
+        $defaultTemplateAudios = [];
+        $totalBytes = 0;
+
+        foreach ($templates as $tpl) {
+            if ($includeTemplateMap) {
+                $cfg = is_array($tpl->default_config) ? $tpl->default_config : [];
+                $musicUrl = trim((string) ($cfg['music_url'] ?? ''));
+                if ($musicUrl !== '') {
+                    $templateMusicMap[$tpl->slug] = $this->toPortableMusicUrl($musicUrl);
+                }
+            }
+
+            if ($includeBuiltinFiles) {
+                $builtIn = $this->detectTemplateBuiltInAudio($tpl->slug);
+                if ($builtIn !== null && File::exists($builtIn['full_path']) && is_readable($builtIn['full_path'])) {
+                    $entryName = "templates/{$tpl->slug}/{$builtIn['relative_asset_path']}";
+                    $zip->addFile($builtIn['full_path'], $entryName);
+                    $zip->setCompressionName($entryName, ZipArchive::CM_STORE);
+                    $totalBytes += (int) File::size($builtIn['full_path']);
+                    $defaultTemplateAudios[$tpl->slug] = $entryName;
+                }
+            }
+        }
+
+        if ($defaultTemplateAudios === [] && $templateMusicMap === []) {
+            $zip->close();
+            @unlink($zipPath);
+            throw new \RuntimeException('Hiện chưa có tệp nhạc gốc mẫu hoặc bản đồ gắn nhạc mẫu nào để xuất.');
+        }
+
+        $manifest = [
+            'type' => 'mayhen_template_music_map_archive',
+            'archive_kind' => 'template_music',
+            'version' => '2.0',
+            'exported_at' => now()->toIso8601String(),
+            'template_count' => $templates->count(),
+            'builtin_audio_count' => count($defaultTemplateAudios),
+            'template_music_map' => $templateMusicMap,
+            'template_default_audios' => $defaultTemplateAudios,
+        ];
+
+        $zip->addFromString('manifest.json', (string) json_encode($manifest, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+        $zip->close();
+
+        return [
+            'path' => $zipPath,
+            'filename' => $downloadName,
+            'builtin_count' => count($defaultTemplateAudios),
+            'map_count' => count($templateMusicMap),
+            'total_bytes' => $totalBytes,
+        ];
+    }
+
+    /**
+     * Nhập KHO NHẠC THƯ VIỆN từ tệp `.zip` (hỗ trợ cả ZIP xuất từ Mây Hẹn cũ/mới lẫn ZIP tự nén theo thư mục Ca sĩ hoặc file phẳng).
+     * Chỉ nạp bài hát vào Kho Thư Viện (`storage/app/public/client/musics/`), bỏ qua nhạc gốc mẫu `templates/*`.
      *
      * @return array{
      *     imported: int,
@@ -653,32 +775,405 @@ class TemplateMusicManagerService
         ?string $defaultArtist = null,
         bool $applyTemplateMap = false
     ): array {
-        if (! class_exists(ZipArchive::class)) {
-            throw new \RuntimeException('Máy chủ chưa bật tiện ích PHP ZipArchive.');
-        }
-
         $zipPath = $zipFile->getRealPath();
         if (! is_string($zipPath) || ! File::exists($zipPath)) {
             throw new \RuntimeException('Không thể đọc tệp ZIP tải lên.');
         }
 
+        return $this->importLibraryFromZipPath($zipPath, $conflictMode, $defaultArtist, $applyTemplateMap);
+    }
+
+    /**
+     * Nhập KHO NHẠC THƯ VIỆN trực tiếp từ đường dẫn tệp `.zip` trên đĩa (streaming 64KB RAM, không ngốn bộ nhớ).
+     *
+     * @return array{
+     *     imported: int,
+     *     overwritten: int,
+     *     skipped_existing: int,
+     *     skipped_invalid: int,
+     *     templates_updated: int,
+     *     artists_touched: array<int, string>
+     * }
+     */
+    public function importLibraryFromZipPath(
+        string $zipPath,
+        string $conflictMode = 'skip',
+        ?string $defaultArtist = null,
+        bool $applyTemplateMap = false
+    ): array {
+        $scanned = $this->scanZipArchive($zipPath, 'library');
+
+        $state = [
+            'imported' => 0,
+            'overwritten' => 0,
+            'skipped_existing' => 0,
+            'skipped_invalid' => 0,
+            'processed_audio' => 0,
+            'total_extracted_bytes' => 0,
+            'templates_updated' => 0,
+            'artists_touched' => [],
+        ];
+
         $zip = new ZipArchive;
-        $openResult = $zip->open($zipPath);
-        if ($openResult !== true) {
+        if ($zip->open($zipPath) !== true) {
             throw new \InvalidArgumentException('Tệp tải lên không phải là tệp nén ZIP hợp lệ hoặc đã bị hỏng.');
         }
 
-        $rootPath = $this->musicService->getMusicRootPath();
-        $singerBase = $this->musicService->getMusicBasePath();
-        File::ensureDirectoryExists($singerBase);
-        $realRoot = realpath($rootPath) ?: $rootPath;
+        try {
+            $this->extractLibraryEntriesBatch(
+                $zip,
+                $scanned['entries'],
+                $scanned['wrapper_prefix'],
+                $conflictMode,
+                $this->sanitizeSegment((string) $defaultArtist),
+                $state
+            );
+        } finally {
+            $zip->close();
+        }
 
-        $sanitizedDefaultArtist = $this->sanitizeSegment((string) $defaultArtist);
+        $this->musicService->buildIndex();
+
+        if ($applyTemplateMap && is_array($scanned['manifest'])) {
+            $state['templates_updated'] = $this->applyTemplateMusicMapFromManifest($scanned['manifest']);
+        }
+
+        return [
+            'imported' => $state['imported'],
+            'overwritten' => $state['overwritten'],
+            'skipped_existing' => $state['skipped_existing'],
+            'skipped_invalid' => $state['skipped_invalid'],
+            'templates_updated' => $state['templates_updated'],
+            'artists_touched' => array_keys($state['artists_touched']),
+        ];
+    }
+
+    /**
+     * Nhập RIÊNG NHẠC CỦA MẪU THIỆP từ tệp `.zip` (khôi phục tệp nhạc gốc `templates/{slug}/...` vào từng mẫu và/hoặc bản đồ nhạc `manifest.json`).
+     * Tuyệt đối KHÔNG ghi đè hay trộn bài vào Kho Nhạc Thư Viện.
+     *
+     * @return array{
+     *     builtin_imported: int,
+     *     builtin_overwritten: int,
+     *     skipped_existing: int,
+     *     skipped_invalid: int,
+     *     templates_updated: int,
+     *     templates_touched: array<int, string>
+     * }
+     */
+    public function importTemplateMusicFromZip(
+        UploadedFile $zipFile,
+        string $conflictMode = 'overwrite',
+        bool $restoreBuiltinFiles = true,
+        bool $applyTemplateMap = true
+    ): array {
+        $zipPath = $zipFile->getRealPath();
+        if (! is_string($zipPath) || ! File::exists($zipPath)) {
+            throw new \RuntimeException('Không thể đọc tệp ZIP tải lên.');
+        }
+
+        return $this->importTemplateMusicFromZipPath($zipPath, $conflictMode, $restoreBuiltinFiles, $applyTemplateMap);
+    }
+
+    /**
+     * @return array{
+     *     builtin_imported: int,
+     *     builtin_overwritten: int,
+     *     skipped_existing: int,
+     *     skipped_invalid: int,
+     *     templates_updated: int,
+     *     templates_touched: array<int, string>
+     * }
+     */
+    public function importTemplateMusicFromZipPath(
+        string $zipPath,
+        string $conflictMode = 'overwrite',
+        bool $restoreBuiltinFiles = true,
+        bool $applyTemplateMap = true
+    ): array {
+        $scanned = $this->scanZipArchive($zipPath, 'template_music');
+
+        $state = [
+            'builtin_imported' => 0,
+            'builtin_overwritten' => 0,
+            'skipped_existing' => 0,
+            'skipped_invalid' => 0,
+            'processed_audio' => 0,
+            'total_extracted_bytes' => 0,
+            'templates_updated' => 0,
+            'templates_touched' => [],
+        ];
+
+        if ($restoreBuiltinFiles && $scanned['entries'] !== []) {
+            $zip = new ZipArchive;
+            if ($zip->open($zipPath) !== true) {
+                throw new \InvalidArgumentException('Tệp tải lên không phải là tệp nén ZIP hợp lệ hoặc đã bị hỏng.');
+            }
+
+            try {
+                $this->extractTemplateMusicEntriesBatch(
+                    $zip,
+                    $scanned['entries'],
+                    $scanned['wrapper_prefix'],
+                    $conflictMode,
+                    $state
+                );
+            } finally {
+                $zip->close();
+            }
+        }
+
+        if ($applyTemplateMap && is_array($scanned['manifest'])) {
+            $state['templates_updated'] = $this->applyTemplateMusicMapFromManifest($scanned['manifest']);
+        }
+
+        return [
+            'builtin_imported' => $state['builtin_imported'],
+            'builtin_overwritten' => $state['builtin_overwritten'],
+            'skipped_existing' => $state['skipped_existing'],
+            'skipped_invalid' => $state['skipped_invalid'],
+            'templates_updated' => $state['templates_updated'],
+            'templates_touched' => array_keys($state['templates_touched']),
+        ];
+    }
+
+    /**
+     * Bước 1 Chunked Upload: Khởi tạo phiên tải ZIP cắt mảnh 3MB (vượt giới hạn 100MB/100s Cloudflare & cPanel).
+     *
+     * @param  array<string, mixed>  $options
+     * @return array{upload_id: string, chunk_size: int}
+     */
+    public function initChunkedZipSession(
+        int $userId,
+        string $mode,
+        string $filename,
+        int $totalSize,
+        int $totalChunks,
+        array $options = []
+    ): array {
+        if (! class_exists(ZipArchive::class)) {
+            throw new \RuntimeException('Máy chủ chưa bật tiện ích PHP ZipArchive.');
+        }
+
+        $this->cleanupExpiredChunkSessions();
+
+        $uploadId = Str::lower(Str::random(32));
+        $sessionDir = $this->chunkSessionDir($uploadId);
+        File::ensureDirectoryExists($sessionDir);
+
+        $meta = [
+            'upload_id' => $uploadId,
+            'user_id' => $userId,
+            'mode' => $mode === 'template_music' ? 'template_music' : 'library',
+            'filename' => $this->sanitizeSegment(pathinfo($filename, PATHINFO_FILENAME)).'.zip',
+            'total_size' => $totalSize,
+            'total_chunks' => $totalChunks,
+            'conflict_mode' => ($options['conflict_mode'] ?? 'skip') === 'overwrite' ? 'overwrite' : 'skip',
+            'default_artist' => $this->sanitizeSegment((string) ($options['default_artist'] ?? '')),
+            'restore_builtin_files' => (bool) ($options['restore_builtin_files'] ?? true),
+            'apply_template_map' => (bool) ($options['apply_template_map'] ?? ($mode === 'template_music')),
+            'created_at' => now()->timestamp,
+            'assembled' => false,
+            'wrapper_prefix' => '',
+            'manifest' => null,
+            'entries' => [],
+            'stats' => [
+                'imported' => 0,
+                'overwritten' => 0,
+                'builtin_imported' => 0,
+                'builtin_overwritten' => 0,
+                'skipped_existing' => 0,
+                'skipped_invalid' => 0,
+                'processed_audio' => 0,
+                'total_extracted_bytes' => 0,
+                'templates_updated' => 0,
+                'artists_touched' => [],
+                'templates_touched' => [],
+            ],
+        ];
+
+        File::put($sessionDir.DIRECTORY_SEPARATOR.'meta.json', (string) json_encode($meta, JSON_UNESCAPED_UNICODE));
+
+        return [
+            'upload_id' => $uploadId,
+            'chunk_size' => self::CHUNK_SIZE_BYTES,
+        ];
+    }
+
+    /**
+     * Bước 2 Chunked Upload: Lưu 1 mảnh nhị phân ~3MB (an toàn retry, không nhân đôi dữ liệu).
+     *
+     * @return array{chunk_index: int, received_bytes: int}
+     */
+    public function storeZipSessionChunk(string $uploadId, int $userId, int $chunkIndex, UploadedFile $chunkFile): array
+    {
+        $meta = $this->loadChunkSessionMeta($uploadId, $userId);
+        if ($chunkIndex < 0 || $chunkIndex >= (int) $meta['total_chunks']) {
+            throw new \InvalidArgumentException('Chỉ số mảnh tải lên không hợp lệ.');
+        }
+
+        $sessionDir = $this->chunkSessionDir($uploadId);
+        $partName = sprintf('part_%06d.bin', $chunkIndex);
+        $size = (int) $chunkFile->getSize();
+        $chunkFile->move($sessionDir, $partName);
+
+        return [
+            'chunk_index' => $chunkIndex,
+            'received_bytes' => $size,
+        ];
+    }
+
+    /**
+     * Bước 3 Chunked Upload: Ghép mảnh streaming O(1) RAM ở lượt đầu và giải nén theo lô 12 bài/request (0 timeout).
+     *
+     * @return array<string, mixed>
+     */
+    public function processZipSessionBatch(string $uploadId, int $userId, int $offset = 0): array
+    {
+        if (function_exists('set_time_limit')) {
+            @set_time_limit(60);
+        }
+
+        $meta = $this->loadChunkSessionMeta($uploadId, $userId);
+        $sessionDir = $this->chunkSessionDir($uploadId);
+        $archivePath = $sessionDir.DIRECTORY_SEPARATOR.'archive.zip';
+
+        if (! ($meta['assembled'] ?? false)) {
+            $this->assembleChunkSessionArchive($sessionDir, $archivePath, (int) $meta['total_chunks']);
+            $scanned = $this->scanZipArchive($archivePath, (string) $meta['mode']);
+
+            $meta['assembled'] = true;
+            $meta['wrapper_prefix'] = $scanned['wrapper_prefix'];
+            $meta['manifest'] = $scanned['manifest'];
+            $meta['entries'] = $scanned['entries'];
+            $offset = 0;
+        }
+
+        $allEntries = is_array($meta['entries']) ? $meta['entries'] : [];
+        $totalEntries = count($allEntries);
+        $safeOffset = max(0, min($offset, $totalEntries));
+        $batch = array_slice($allEntries, $safeOffset, self::PROCESS_BATCH_SIZE);
+        $state = is_array($meta['stats']) ? $meta['stats'] : [];
+
+        if ($batch !== [] && File::exists($archivePath)) {
+            $zip = new ZipArchive;
+            if ($zip->open($archivePath) !== true) {
+                $this->cancelZipSession($uploadId, $userId);
+                throw new \InvalidArgumentException('Tệp ZIP sau khi ghép mảnh không hợp lệ hoặc đã bị hỏng.');
+            }
+
+            try {
+                if (($meta['mode'] ?? 'library') === 'template_music') {
+                    if (! empty($meta['restore_builtin_files'])) {
+                        $this->extractTemplateMusicEntriesBatch(
+                            $zip,
+                            $batch,
+                            (string) ($meta['wrapper_prefix'] ?? ''),
+                            (string) ($meta['conflict_mode'] ?? 'overwrite'),
+                            $state
+                        );
+                    }
+                } else {
+                    $this->extractLibraryEntriesBatch(
+                        $zip,
+                        $batch,
+                        (string) ($meta['wrapper_prefix'] ?? ''),
+                        (string) ($meta['conflict_mode'] ?? 'skip'),
+                        (string) ($meta['default_artist'] ?? ''),
+                        $state
+                    );
+                }
+            } finally {
+                $zip->close();
+            }
+        }
+
+        $nextOffset = $safeOffset + count($batch);
+        $done = $nextOffset >= $totalEntries || (($meta['mode'] ?? 'library') === 'template_music' && empty($meta['restore_builtin_files']));
+
+        if (! $done) {
+            $meta['stats'] = $state;
+            File::put($sessionDir.DIRECTORY_SEPARATOR.'meta.json', (string) json_encode($meta, JSON_UNESCAPED_UNICODE));
+
+            return [
+                'done' => false,
+                'mode' => $meta['mode'],
+                'next_offset' => $nextOffset,
+                'processed' => $nextOffset,
+                'total_entries' => $totalEntries,
+                'stats' => $state,
+            ];
+        }
+
+        // Lô cuối cùng: làm mới chỉ mục / áp dụng bản đồ nhạc mẫu và dọn sạch thư mục tạm
+        if (($meta['mode'] ?? 'library') === 'library') {
+            $this->musicService->buildIndex();
+        } elseif (! empty($meta['apply_template_map']) && is_array($meta['manifest'])) {
+            $state['templates_updated'] = $this->applyTemplateMusicMapFromManifest($meta['manifest']);
+        }
+
+        File::deleteDirectory($sessionDir);
+
+        return [
+            'done' => true,
+            'mode' => $meta['mode'],
+            'processed' => $totalEntries,
+            'total_entries' => $totalEntries,
+            'stats' => [
+                'imported' => (int) ($state['imported'] ?? 0),
+                'overwritten' => (int) ($state['overwritten'] ?? 0),
+                'builtin_imported' => (int) ($state['builtin_imported'] ?? 0),
+                'builtin_overwritten' => (int) ($state['builtin_overwritten'] ?? 0),
+                'skipped_existing' => (int) ($state['skipped_existing'] ?? 0),
+                'skipped_invalid' => (int) ($state['skipped_invalid'] ?? 0),
+                'templates_updated' => (int) ($state['templates_updated'] ?? 0),
+                'artists_touched' => array_keys((array) ($state['artists_touched'] ?? [])),
+                'templates_touched' => array_keys((array) ($state['templates_touched'] ?? [])),
+            ],
+        ];
+    }
+
+    /**
+     * Hủy và xóa sạch phiên tải ZIP cắt mảnh tạm thời.
+     */
+    public function cancelZipSession(string $uploadId, int $userId): void
+    {
+        if (! preg_match('/^[a-z0-9]{16,64}$/', $uploadId)) {
+            return;
+        }
+
+        $sessionDir = $this->chunkSessionDir($uploadId);
+        $metaFile = $sessionDir.DIRECTORY_SEPARATOR.'meta.json';
+        if (File::exists($metaFile)) {
+            $decoded = json_decode((string) File::get($metaFile), true);
+            if (is_array($decoded) && (int) ($decoded['user_id'] ?? 0) !== $userId) {
+                return;
+            }
+        }
+
+        if (File::isDirectory($sessionDir)) {
+            File::deleteDirectory($sessionDir);
+        }
+    }
+
+    /**
+     * @return array{manifest: array<string, mixed>|null, wrapper_prefix: string, entries: array<int, array{index: int, path: string, size: int}>}
+     */
+    protected function scanZipArchive(string $zipPath, string $mode): array
+    {
+        if (! class_exists(ZipArchive::class)) {
+            throw new \RuntimeException('Máy chủ chưa bật tiện ích PHP ZipArchive.');
+        }
+
+        $zip = new ZipArchive;
+        if ($zip->open($zipPath) !== true) {
+            throw new \InvalidArgumentException('Tệp tải lên không phải là tệp nén ZIP hợp lệ hoặc đã bị hỏng.');
+        }
+
         $manifest = null;
-        $entries = [];
+        $rawEntries = [];
 
         try {
-            // 1. Quét trước toàn bộ mục trong ZIP để kiểm tra manifest & cấu trúc thư mục bọc ngoài
             for ($i = 0; $i < $zip->numFiles; $i++) {
                 $stat = $zip->statIndex($i);
                 if (! is_array($stat)) {
@@ -688,15 +1183,11 @@ class TemplateMusicManagerService
                 $rawName = $zip->getNameIndex($i, ZipArchive::FL_ENC_RAW);
                 $entryName = $this->normalizeZipEntryPath(is_string($rawName) ? $rawName : (string) ($stat['name'] ?? ''));
 
-                if ($entryName === '' || str_ends_with($entryName, '/')) {
+                if ($entryName === '' || str_ends_with($entryName, '/') || $this->isJunkZipEntry($entryName)) {
                     continue;
                 }
 
-                if ($this->isJunkZipEntry($entryName)) {
-                    continue;
-                }
-
-                if (strtolower($entryName) === 'manifest.json') {
+                if (strtolower(basename($entryName)) === 'manifest.json' && substr_count($entryName, '/') <= 1) {
                     $rawManifest = $zip->getFromIndex($i);
                     if (is_string($rawManifest) && strlen($rawManifest) <= 5 * 1024 * 1024) {
                         $decoded = json_decode($rawManifest, true);
@@ -708,165 +1199,489 @@ class TemplateMusicManagerService
                     continue;
                 }
 
-                $entries[] = [
+                $rawEntries[] = [
                     'index' => $i,
                     'path' => $entryName,
                     'size' => (int) ($stat['size'] ?? 0),
                 ];
             }
-
-            // Phát hiện trường hợp người dùng nén nguyên 1 thư mục cha bọc ngoài (VD: `nhac-cuoi/singer/Kai Đinh/Váy Cưới.mp3`)
-            $stripWrapperPrefix = $this->detectWrapperPrefix($entries);
-
-            $imported = 0;
-            $overwritten = 0;
-            $skippedExisting = 0;
-            $skippedInvalid = 0;
-            $processedAudio = 0;
-            $totalExtractedBytes = 0;
-            $artistsTouched = [];
-
-            foreach ($entries as $entry) {
-                $relative = $entry['path'];
-                if ($stripWrapperPrefix !== '' && str_starts_with($relative, $stripWrapperPrefix)) {
-                    $relative = substr($relative, strlen($stripWrapperPrefix));
-                }
-
-                // Chống Zip Slip / Path Traversal
-                if ($this->hasUnsafePathTraversal($relative)) {
-                    $skippedInvalid++;
-
-                    continue;
-                }
-
-                // Bỏ qua các bản sao nhạc gốc riêng của từng template khi chỉ nhập vào Kho Nhạc Chung
-                if (str_starts_with(strtolower($relative), 'templates/')) {
-                    continue;
-                }
-
-                $ext = strtolower(pathinfo($relative, PATHINFO_EXTENSION));
-                if (! in_array($ext, WeddingMusicService::ALLOWED_LIBRARY_EXTENSIONS, true)) {
-                    $skippedInvalid++;
-
-                    continue;
-                }
-
-                if ($processedAudio >= self::MAX_ZIP_ENTRIES) {
-                    throw new \RuntimeException('Tệp ZIP vượt quá giới hạn tối đa '.self::MAX_ZIP_ENTRIES.' bài hát cho mỗi lần nhập.');
-                }
-
-                $uncompressedSize = (int) $entry['size'];
-                if ($uncompressedSize <= 0 || $uncompressedSize > self::MAX_ZIP_FILE_BYTES) {
-                    $skippedInvalid++;
-
-                    continue;
-                }
-
-                $totalExtractedBytes += $uncompressedSize;
-                if ($totalExtractedBytes > self::MAX_ZIP_TOTAL_BYTES) {
-                    throw new \RuntimeException('Tổng dung lượng giải nén của tệp ZIP vượt quá giới hạn an toàn 1GB.');
-                }
-
-                $resolvedTarget = $this->resolveImportDestination($relative, $sanitizedDefaultArtist);
-                if ($resolvedTarget === null) {
-                    $skippedInvalid++;
-
-                    continue;
-                }
-
-                $destDir = $resolvedTarget['scope'] === 'singer'
-                    ? $singerBase.DIRECTORY_SEPARATOR.$resolvedTarget['artist']
-                    : $rootPath;
-                $destPath = $destDir.DIRECTORY_SEPARATOR.$resolvedTarget['filename'];
-
-                // Đọc luồng an toàn và kiểm tra nội dung không phải mã độc (PHP/HTML/JS/SVG/EXE)
-                $stream = $zip->getStream($zip->getNameIndex($entry['index']));
-                if (! is_resource($stream)) {
-                    $skippedInvalid++;
-
-                    continue;
-                }
-
-                $bytes = stream_get_contents($stream, self::MAX_ZIP_FILE_BYTES + 1);
-                fclose($stream);
-
-                if (! is_string($bytes) || $bytes === '' || strlen($bytes) > self::MAX_ZIP_FILE_BYTES) {
-                    $skippedInvalid++;
-
-                    continue;
-                }
-
-                if (! $this->isSafeAudioBytes($bytes)) {
-                    $skippedInvalid++;
-
-                    continue;
-                }
-
-                File::ensureDirectoryExists($destDir);
-                $realDestDir = realpath($destDir);
-                if ($realDestDir === false || ! str_starts_with($realDestDir, $realRoot)) {
-                    $skippedInvalid++;
-
-                    continue;
-                }
-
-                $existed = File::exists($destPath);
-                if ($existed && $conflictMode === 'skip') {
-                    $skippedExisting++;
-
-                    continue;
-                }
-
-                File::put($destPath, $bytes);
-                $processedAudio++;
-
-                if ($existed) {
-                    $overwritten++;
-                } else {
-                    $imported++;
-                }
-
-                if ($resolvedTarget['scope'] === 'singer' && $resolvedTarget['artist'] !== '') {
-                    $artistsTouched[$resolvedTarget['artist']] = true;
-                }
-            }
         } finally {
             $zip->close();
         }
 
-        // Xây dựng lại chỉ mục siêu tốc
-        $this->musicService->buildIndex();
+        $wrapperPrefix = $this->detectWrapperPrefix($rawEntries);
 
-        // Tùy chọn khôi phục ánh xạ nhạc mẫu thiệp từ manifest.json (nếu ZIP xuất từ Mây Hẹn)
-        $templatesUpdated = 0;
-        if ($applyTemplateMap && is_array($manifest) && isset($manifest['template_music_map']) && is_array($manifest['template_music_map'])) {
-            foreach ($manifest['template_music_map'] as $slug => $portableUrl) {
-                if (! is_string($slug) || ! is_string($portableUrl) || trim($portableUrl) === '') {
-                    continue;
-                }
-
-                $tpl = InvitationTemplate::where('slug', $slug)->first();
-                if (! $tpl) {
-                    continue;
-                }
-
-                $cfg = is_array($tpl->default_config) ? $tpl->default_config : [];
-                $cfg['music_url'] = $this->toPortableMusicUrl($portableUrl);
-                $tpl->default_config = $cfg;
-                $tpl->save();
-                InvitationTemplate::clearTemplateCaches($tpl);
-                $templatesUpdated++;
+        // Lọc sẵn đúng loại mục theo luồng để thanh tiến trình phản ánh chính xác số tệp cần xử lý
+        $filtered = [];
+        foreach ($rawEntries as $entry) {
+            $relative = $entry['path'];
+            if ($wrapperPrefix !== '' && str_starts_with($relative, $wrapperPrefix)) {
+                $relative = substr($relative, strlen($wrapperPrefix));
             }
+            $lowerRel = strtolower($relative);
+
+            if ($mode === 'library' && str_starts_with($lowerRel, 'templates/')) {
+                continue;
+            }
+            if ($mode === 'template_music' && (str_starts_with($lowerRel, 'singer/') || str_starts_with($lowerRel, 'root/'))) {
+                continue;
+            }
+
+            $filtered[] = $entry;
         }
 
         return [
-            'imported' => $imported,
-            'overwritten' => $overwritten,
-            'skipped_existing' => $skippedExisting,
-            'skipped_invalid' => $skippedInvalid,
-            'templates_updated' => $templatesUpdated,
-            'artists_touched' => array_keys($artistsTouched),
+            'manifest' => $manifest,
+            'wrapper_prefix' => $wrapperPrefix,
+            'entries' => $filtered,
         ];
+    }
+
+    /**
+     * Giải nén 1 lô tệp âm thanh vào Kho Nhạc Thư Viện bằng streaming 64KB RAM.
+     *
+     * @param  array<int, array{index: int, path: string, size: int}>  $entries
+     * @param  array<string, mixed>  $state
+     */
+    protected function extractLibraryEntriesBatch(
+        ZipArchive $zip,
+        array $entries,
+        string $wrapperPrefix,
+        string $conflictMode,
+        string $sanitizedDefaultArtist,
+        array &$state
+    ): void {
+        $rootPath = $this->musicService->getMusicRootPath();
+        $singerBase = $this->musicService->getMusicBasePath();
+        File::ensureDirectoryExists($singerBase);
+        $realRoot = realpath($rootPath) ?: $rootPath;
+
+        foreach ($entries as $entry) {
+            $relative = $entry['path'];
+            if ($wrapperPrefix !== '' && str_starts_with($relative, $wrapperPrefix)) {
+                $relative = substr($relative, strlen($wrapperPrefix));
+            }
+
+            if ($this->hasUnsafePathTraversal($relative) || str_starts_with(strtolower($relative), 'templates/')) {
+                $state['skipped_invalid'] = (int) ($state['skipped_invalid'] ?? 0) + 1;
+
+                continue;
+            }
+
+            $ext = strtolower(pathinfo($relative, PATHINFO_EXTENSION));
+            if (! in_array($ext, WeddingMusicService::ALLOWED_LIBRARY_EXTENSIONS, true)) {
+                $state['skipped_invalid'] = (int) ($state['skipped_invalid'] ?? 0) + 1;
+
+                continue;
+            }
+
+            if ((int) ($state['processed_audio'] ?? 0) >= self::MAX_ZIP_ENTRIES) {
+                throw new \RuntimeException('Tệp ZIP vượt quá giới hạn tối đa '.self::MAX_ZIP_ENTRIES.' bài hát cho mỗi lần nhập.');
+            }
+
+            $uncompressedSize = (int) $entry['size'];
+            if ($uncompressedSize <= 0 || $uncompressedSize > self::MAX_ZIP_FILE_BYTES) {
+                $state['skipped_invalid'] = (int) ($state['skipped_invalid'] ?? 0) + 1;
+
+                continue;
+            }
+
+            $state['total_extracted_bytes'] = (int) ($state['total_extracted_bytes'] ?? 0) + $uncompressedSize;
+            if ($state['total_extracted_bytes'] > self::MAX_ZIP_TOTAL_BYTES) {
+                throw new \RuntimeException('Tổng dung lượng giải nén của tệp ZIP vượt quá giới hạn an toàn 1GB.');
+            }
+
+            $resolvedTarget = $this->resolveImportDestination($relative, $sanitizedDefaultArtist);
+            if ($resolvedTarget === null) {
+                $state['skipped_invalid'] = (int) ($state['skipped_invalid'] ?? 0) + 1;
+
+                continue;
+            }
+
+            $destDir = $resolvedTarget['scope'] === 'singer'
+                ? $singerBase.DIRECTORY_SEPARATOR.$resolvedTarget['artist']
+                : $rootPath;
+            $destPath = $destDir.DIRECTORY_SEPARATOR.$resolvedTarget['filename'];
+
+            File::ensureDirectoryExists($destDir);
+            $realDestDir = realpath($destDir);
+            if ($realDestDir === false || ! str_starts_with($realDestDir, $realRoot)) {
+                $state['skipped_invalid'] = (int) ($state['skipped_invalid'] ?? 0) + 1;
+
+                continue;
+            }
+
+            $existed = File::exists($destPath);
+            if ($existed && $conflictMode === 'skip') {
+                $state['skipped_existing'] = (int) ($state['skipped_existing'] ?? 0) + 1;
+
+                continue;
+            }
+
+            if (! $this->extractZipStreamToPath($zip, (int) $entry['index'], $destPath, self::MAX_ZIP_FILE_BYTES)) {
+                $state['skipped_invalid'] = (int) ($state['skipped_invalid'] ?? 0) + 1;
+
+                continue;
+            }
+
+            $state['processed_audio'] = (int) ($state['processed_audio'] ?? 0) + 1;
+            if ($existed) {
+                $state['overwritten'] = (int) ($state['overwritten'] ?? 0) + 1;
+            } else {
+                $state['imported'] = (int) ($state['imported'] ?? 0) + 1;
+            }
+
+            if ($resolvedTarget['scope'] === 'singer' && $resolvedTarget['artist'] !== '') {
+                $state['artists_touched'][$resolvedTarget['artist']] = true;
+            }
+        }
+    }
+
+    /**
+     * Giải nén 1 lô tệp nhạc gốc của từng mẫu thiệp (`templates/{slug}/{file}` hoặc `{slug}/{file}`)
+     * vào `resources/views/client/invitations/{slug}/assets/...` (chỉ chấp nhận slug tồn tại trong DB).
+     *
+     * @param  array<int, array{index: int, path: string, size: int}>  $entries
+     * @param  array<string, mixed>  $state
+     */
+    protected function extractTemplateMusicEntriesBatch(
+        ZipArchive $zip,
+        array $entries,
+        string $wrapperPrefix,
+        string $conflictMode,
+        array &$state
+    ): void {
+        $validSlugs = InvitationTemplate::query()
+            ->pluck('slug')
+            ->flip()
+            ->all();
+
+        $invitationsBase = resource_path('views/client/invitations');
+        $realInvitationsBase = realpath($invitationsBase) ?: $invitationsBase;
+
+        foreach ($entries as $entry) {
+            $relative = $entry['path'];
+            if ($wrapperPrefix !== '' && str_starts_with($relative, $wrapperPrefix)) {
+                $relative = substr($relative, strlen($wrapperPrefix));
+            }
+
+            if ($this->hasUnsafePathTraversal($relative)) {
+                $state['skipped_invalid'] = (int) ($state['skipped_invalid'] ?? 0) + 1;
+
+                continue;
+            }
+
+            $resolved = $this->resolveTemplateAudioDestination($relative, $validSlugs);
+            if ($resolved === null) {
+                $state['skipped_invalid'] = (int) ($state['skipped_invalid'] ?? 0) + 1;
+
+                continue;
+            }
+
+            $uncompressedSize = (int) $entry['size'];
+            if ($uncompressedSize <= 0 || $uncompressedSize > self::MAX_ZIP_FILE_BYTES) {
+                $state['skipped_invalid'] = (int) ($state['skipped_invalid'] ?? 0) + 1;
+
+                continue;
+            }
+
+            $state['total_extracted_bytes'] = (int) ($state['total_extracted_bytes'] ?? 0) + $uncompressedSize;
+            if ($state['total_extracted_bytes'] > self::MAX_ZIP_TOTAL_BYTES) {
+                throw new \RuntimeException('Tổng dung lượng giải nén vượt quá giới hạn an toàn 1GB.');
+            }
+
+            $assetsRoot = $invitationsBase.DIRECTORY_SEPARATOR.$resolved['slug'].DIRECTORY_SEPARATOR.'assets';
+            $destPath = $assetsRoot.DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $resolved['relative_asset_path']);
+            $destDir = dirname($destPath);
+
+            File::ensureDirectoryExists($destDir);
+            $realDestDir = realpath($destDir);
+            $expectedPrefix = $realInvitationsBase.DIRECTORY_SEPARATOR.$resolved['slug'].DIRECTORY_SEPARATOR.'assets';
+            if ($realDestDir === false || ! str_starts_with($realDestDir, $expectedPrefix)) {
+                $state['skipped_invalid'] = (int) ($state['skipped_invalid'] ?? 0) + 1;
+
+                continue;
+            }
+
+            $existed = File::exists($destPath);
+            if ($existed && $conflictMode === 'skip') {
+                $state['skipped_existing'] = (int) ($state['skipped_existing'] ?? 0) + 1;
+
+                continue;
+            }
+
+            if (! $this->extractZipStreamToPath($zip, (int) $entry['index'], $destPath, self::MAX_ZIP_FILE_BYTES)) {
+                $state['skipped_invalid'] = (int) ($state['skipped_invalid'] ?? 0) + 1;
+
+                continue;
+            }
+
+            $state['processed_audio'] = (int) ($state['processed_audio'] ?? 0) + 1;
+            if ($existed) {
+                $state['builtin_overwritten'] = (int) ($state['builtin_overwritten'] ?? 0) + 1;
+            } else {
+                $state['builtin_imported'] = (int) ($state['builtin_imported'] ?? 0) + 1;
+            }
+            $state['templates_touched'][$resolved['slug']] = true;
+        }
+    }
+
+    /**
+     * Giải nén 1 mục từ ZipArchive ra đĩa bằng luồng 64KB (O(1) RAM), kiểm tra an toàn 4KB đầu trước khi ghi.
+     */
+    protected function extractZipStreamToPath(ZipArchive $zip, int $entryIndex, string $destPath, int $maxBytes): bool
+    {
+        $entryName = $zip->getNameIndex($entryIndex);
+        if (! is_string($entryName) || $entryName === '') {
+            return false;
+        }
+
+        $stream = $zip->getStream($entryName);
+        if (! is_resource($stream)) {
+            return false;
+        }
+
+        $tmpPath = $destPath.'.part_'.Str::random(6);
+        $out = @fopen($tmpPath, 'wb');
+        if (! is_resource($out)) {
+            fclose($stream);
+
+            return false;
+        }
+
+        $written = 0;
+        $headerChecked = false;
+        $ok = true;
+
+        try {
+            while (! feof($stream)) {
+                $chunk = fread($stream, 65536);
+                if ($chunk === false) {
+                    $ok = false;
+                    break;
+                }
+                if ($chunk === '') {
+                    continue;
+                }
+
+                if (! $headerChecked) {
+                    $headerChecked = true;
+                    if (! $this->isSafeAudioBytes($chunk)) {
+                        $ok = false;
+                        break;
+                    }
+                }
+
+                $written += strlen($chunk);
+                if ($written > $maxBytes) {
+                    $ok = false;
+                    break;
+                }
+
+                if (fwrite($out, $chunk) === false) {
+                    $ok = false;
+                    break;
+                }
+            }
+        } finally {
+            fclose($stream);
+            fclose($out);
+        }
+
+        if (! $ok || $written <= 0) {
+            @unlink($tmpPath);
+
+            return false;
+        }
+
+        if (File::exists($destPath)) {
+            @unlink($destPath);
+        }
+
+        if (! @rename($tmpPath, $destPath)) {
+            @copy($tmpPath, $destPath);
+            @unlink($tmpPath);
+        }
+
+        return File::exists($destPath);
+    }
+
+    /**
+     * @param  array<string, mixed>  $manifest
+     */
+    protected function applyTemplateMusicMapFromManifest(array $manifest): int
+    {
+        if (! isset($manifest['template_music_map']) || ! is_array($manifest['template_music_map'])) {
+            return 0;
+        }
+
+        $updated = 0;
+        foreach ($manifest['template_music_map'] as $slug => $portableUrl) {
+            if (! is_string($slug) || ! is_string($portableUrl) || trim($portableUrl) === '') {
+                continue;
+            }
+
+            $tpl = InvitationTemplate::where('slug', $slug)->first();
+            if (! $tpl) {
+                continue;
+            }
+
+            $cfg = is_array($tpl->default_config) ? $tpl->default_config : [];
+            $cfg['music_url'] = $this->toPortableMusicUrl($portableUrl);
+            $tpl->default_config = $cfg;
+            $tpl->save();
+            InvitationTemplate::clearTemplateCaches($tpl);
+            $updated++;
+        }
+
+        return $updated;
+    }
+
+    /**
+     * Phân giải đường dẫn nhạc gốc của mẫu thiệp bên trong gói ZIP:
+     * hỗ trợ `templates/{slug}/wedding-song.mp3`, `templates/{slug}/audio/wedding-melody.mp3` hoặc `{slug}/wedding-song.mp3`.
+     *
+     * @param  array<string, int>  $validSlugs
+     * @return array{slug: string, relative_asset_path: string}|null
+     */
+    protected function resolveTemplateAudioDestination(string $relativePath, array $validSlugs): ?array
+    {
+        $parts = array_values(array_filter(explode('/', $relativePath), static fn (string $p): bool => $p !== ''));
+        if (count($parts) < 2) {
+            return null;
+        }
+
+        if (strtolower($parts[0]) === 'templates') {
+            array_shift($parts);
+        }
+
+        if (count($parts) < 2) {
+            return null;
+        }
+
+        $slug = trim((string) array_shift($parts));
+        if ($slug === '' || ! isset($validSlugs[$slug]) || preg_match('/^[a-z0-9-]+$/', $slug) !== 1) {
+            return null;
+        }
+
+        // Cho phép có hoặc không có thư mục `assets/` ở đầu phần còn lại
+        if (count($parts) >= 2 && strtolower($parts[0]) === 'assets') {
+            array_shift($parts);
+        }
+
+        $rawFile = (string) array_pop($parts);
+        $ext = strtolower(pathinfo($rawFile, PATHINFO_EXTENSION));
+        $stem = $this->sanitizeSegment(pathinfo($rawFile, PATHINFO_FILENAME));
+        if ($stem === '' || ! in_array($ext, WeddingMusicService::ALLOWED_LIBRARY_EXTENSIONS, true)) {
+            return null;
+        }
+
+        $safeSubDirs = [];
+        foreach ($parts as $dir) {
+            $cleanDir = $this->sanitizeSegment($dir);
+            if ($cleanDir === '' || count($safeSubDirs) >= 2) {
+                continue;
+            }
+            $safeSubDirs[] = $cleanDir;
+        }
+
+        $relAssetPath = $safeSubDirs !== []
+            ? implode('/', $safeSubDirs)."/{$stem}.{$ext}"
+            : "{$stem}.{$ext}";
+
+        return [
+            'slug' => $slug,
+            'relative_asset_path' => $relAssetPath,
+        ];
+    }
+
+    protected function chunkSessionDir(string $uploadId): string
+    {
+        return storage_path('app/private/tmp-music-zips/sessions/'.$uploadId);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function loadChunkSessionMeta(string $uploadId, int $userId): array
+    {
+        if (! preg_match('/^[a-z0-9]{16,64}$/', $uploadId)) {
+            throw new \InvalidArgumentException('Mã phiên tải lên không hợp lệ.');
+        }
+
+        $metaFile = $this->chunkSessionDir($uploadId).DIRECTORY_SEPARATOR.'meta.json';
+        if (! File::exists($metaFile)) {
+            throw new \RuntimeException('Phiên tải lên không tồn tại hoặc đã hết hạn. Vui lòng thử lại.');
+        }
+
+        $meta = json_decode((string) File::get($metaFile), true);
+        if (! is_array($meta) || (int) ($meta['user_id'] ?? 0) !== $userId) {
+            throw new \RuntimeException('Bạn không có quyền truy cập phiên tải lên này.');
+        }
+
+        return $meta;
+    }
+
+    protected function assembleChunkSessionArchive(string $sessionDir, string $archivePath, int $totalChunks): void
+    {
+        $out = @fopen($archivePath, 'wb');
+        if (! is_resource($out)) {
+            throw new \RuntimeException('Không thể khởi tạo tệp ZIP đích để ghép mảnh.');
+        }
+
+        try {
+            for ($i = 0; $i < $totalChunks; $i++) {
+                $partPath = $sessionDir.DIRECTORY_SEPARATOR.sprintf('part_%06d.bin', $i);
+                if (! File::exists($partPath)) {
+                    throw new \RuntimeException('Thiếu mảnh tệp số '.($i + 1)."/{$totalChunks}. Vui lòng tải lại.");
+                }
+
+                $in = @fopen($partPath, 'rb');
+                if (! is_resource($in)) {
+                    throw new \RuntimeException('Không thể đọc mảnh tệp số '.($i + 1).'.');
+                }
+
+                try {
+                    while (! feof($in)) {
+                        $buf = fread($in, 262144);
+                        if ($buf === false) {
+                            throw new \RuntimeException('Lỗi khi ghép dữ liệu tệp ZIP.');
+                        }
+                        if ($buf !== '' && fwrite($out, $buf) === false) {
+                            throw new \RuntimeException('Không đủ dung lượng ổ đĩa để ghép tệp ZIP.');
+                        }
+                    }
+                } finally {
+                    fclose($in);
+                }
+
+                // Xóa mảnh ngay sau khi ghép xong để không nhân đôi dung lượng ổ đĩa trên hosting
+                @unlink($partPath);
+            }
+        } catch (\Throwable $e) {
+            fclose($out);
+            @unlink($archivePath);
+            throw $e;
+        }
+
+        fclose($out);
+    }
+
+    protected function cleanupExpiredChunkSessions(): void
+    {
+        $base = storage_path('app/private/tmp-music-zips/sessions');
+        if (! File::isDirectory($base)) {
+            return;
+        }
+
+        $cutoff = now()->timestamp - self::CHUNK_SESSION_TTL_SECONDS;
+        foreach (File::directories($base) as $dir) {
+            $metaFile = $dir.DIRECTORY_SEPARATOR.'meta.json';
+            $mtime = File::exists($metaFile) ? (int) @filemtime($metaFile) : (int) @filemtime($dir);
+            if ($mtime > 0 && $mtime < $cutoff) {
+                File::deleteDirectory($dir);
+            }
+        }
     }
 
     /**
@@ -958,22 +1773,47 @@ class TemplateMusicManagerService
     }
 
     /**
-     * Phát hiện tệp nhạc gốc mặc định nằm trong thư mục `assets/` của mẫu thiệp (nếu có).
+     * Phát hiện tệp nhạc gốc mặc định nằm trong thư mục `assets/` của mẫu thiệp (hỗ trợ cả `assets/audio/*.mp3`).
      *
-     * @return array{filename: string, url: string, full_path: string}|null
+     * @return array{filename: string, relative_asset_path: string, url: string, full_path: string, size_bytes: int}|null
      */
     public function detectTemplateBuiltInAudio(string $slug): ?array
     {
+        $assetsDir = resource_path("views/client/invitations/{$slug}/assets");
+        if (! File::isDirectory($assetsDir)) {
+            return null;
+        }
+
         $candidates = ['wedding-song.mp3', 'music.mp3', 'audio.mp3'];
         foreach ($candidates as $file) {
-            $full = resource_path("views/client/invitations/{$slug}/assets/{$file}");
+            $full = $assetsDir.DIRECTORY_SEPARATOR.$file;
             if (File::exists($full)) {
                 return [
                     'filename' => $file,
+                    'relative_asset_path' => $file,
                     'url' => "/mau-thiep/{$slug}/assets/{$file}",
                     'full_path' => $full,
+                    'size_bytes' => (int) File::size($full),
                 ];
             }
+        }
+
+        // Quét thêm tệp âm thanh nằm trong `assets/` hoặc `assets/audio/` (VD: `audio/wedding-melody.mp3`)
+        foreach (File::allFiles($assetsDir) as $fileInfo) {
+            $ext = strtolower($fileInfo->getExtension());
+            if (! in_array($ext, WeddingMusicService::ALLOWED_LIBRARY_EXTENSIONS, true)) {
+                continue;
+            }
+
+            $rel = ltrim(str_replace('\\', '/', $fileInfo->getRelativePathname()), '/');
+
+            return [
+                'filename' => $fileInfo->getFilename(),
+                'relative_asset_path' => $rel,
+                'url' => "/mau-thiep/{$slug}/assets/{$rel}",
+                'full_path' => $fileInfo->getPathname(),
+                'size_bytes' => (int) $fileInfo->getSize(),
+            ];
         }
 
         return null;
@@ -1064,14 +1904,14 @@ class TemplateMusicManagerService
                 return '';
             }
             $firstSegments[$parts[0]] = true;
-            if (in_array(strtolower($parts[1]), ['singer', 'root'], true)) {
+            if (in_array(strtolower($parts[1]), ['singer', 'root', 'templates'], true)) {
                 $hasNestedSingerOrRoot = true;
             }
         }
 
         if (count($firstSegments) === 1 && $hasNestedSingerOrRoot) {
             $top = (string) array_key_first($firstSegments);
-            if (! in_array(strtolower($top), ['singer', 'root'], true)) {
+            if (! in_array(strtolower($top), ['singer', 'root', 'templates'], true)) {
                 return $top.'/';
             }
         }

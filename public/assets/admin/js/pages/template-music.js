@@ -89,18 +89,275 @@
         }
     });
 
-    const zipFileInput = root.querySelector('[data-tmusic-zip-file]');
-    const zipPreviewEl = root.querySelector('[data-tmusic-zip-preview]');
-    zipFileInput?.addEventListener('change', () => {
-        const file = zipFileInput.files?.[0];
-        if (!zipPreviewEl) return;
-        if (!file) {
-            zipPreviewEl.hidden = true;
-            zipPreviewEl.textContent = '';
+    root.querySelectorAll('form[data-tmusic-chunked-import]').forEach((zipForm) => {
+        const fileInput = zipForm.querySelector('[data-tmusic-zip-file]');
+        const previewEl = zipForm.querySelector('[data-tmusic-zip-preview]');
+        const progressBox = zipForm.querySelector('[data-tmusic-progress-box]');
+        const progressTitle = zipForm.querySelector('[data-tmusic-progress-title]');
+        const progressPct = zipForm.querySelector('[data-tmusic-progress-pct]');
+        const progressFill = zipForm.querySelector('[data-tmusic-progress-fill]');
+        const progressDetail = zipForm.querySelector('[data-tmusic-progress-detail]');
+        const cancelBtn = zipForm.querySelector('[data-tmusic-progress-cancel]');
+        const errBox = zipForm.querySelector('[data-tmusic-progress-error]');
+        const submitBtn = zipForm.querySelector('[data-tmusic-import-submit]');
+
+        fileInput?.addEventListener('change', () => {
+            const file = fileInput.files?.[0];
+            if (errBox) {
+                errBox.hidden = true;
+                errBox.textContent = '';
+            }
+            if (!previewEl) return;
+            if (!file) {
+                previewEl.hidden = true;
+                previewEl.textContent = '';
+                return;
+            }
+            const estChunks = Math.max(1, Math.ceil(file.size / 3145728));
+            previewEl.hidden = false;
+            previewEl.textContent = `📦 Tệp ZIP sẵn sàng nhập: ${file.name} (${formatBytes(file.size)} • chia ${estChunks} mảnh 3 MB)`;
+        });
+
+        const initUrl = root.dataset.zipInitUrl || '';
+        const chunkUrl = root.dataset.zipChunkUrl || '';
+        const processUrl = root.dataset.zipProcessUrl || '';
+        const cancelUrl = root.dataset.zipCancelUrl || '';
+        const csrfToken = root.dataset.csrfToken || document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+        if (!initUrl || !chunkUrl || !processUrl) {
             return;
         }
-        zipPreviewEl.hidden = false;
-        zipPreviewEl.textContent = `📦 Tệp ZIP sẵn sàng nhập: ${file.name} (${formatBytes(file.size)})`;
+
+        let activeAbort = null;
+        let activeUploadId = '';
+        let cancelled = false;
+
+        const showError = (msg) => {
+            if (errBox) {
+                errBox.textContent = msg;
+                errBox.hidden = false;
+            }
+        };
+
+        const setProgress = (pct, title, detail) => {
+            const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+            if (progressBox) progressBox.hidden = false;
+            if (progressTitle) progressTitle.textContent = title;
+            if (progressPct) progressPct.textContent = `${clamped}%`;
+            if (progressFill) progressFill.style.width = `${clamped}%`;
+            if (progressDetail) progressDetail.textContent = detail;
+        };
+
+        const fetchJsonWithRetry = async (url, fetchOptions, maxRetries = 4) => {
+            let lastErr = null;
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                if (cancelled) {
+                    throw new Error('Đã hủy quá trình tải lên.');
+                }
+                try {
+                    const res = await fetch(url, {
+                        credentials: 'same-origin',
+                        signal: activeAbort?.signal,
+                        ...fetchOptions,
+                    });
+                    const contentType = res.headers.get('content-type') || '';
+                    let data = null;
+                    if (contentType.includes('application/json')) {
+                        data = await res.json();
+                    } else {
+                        const text = await res.text();
+                        if ([429, 502, 503, 504, 520, 522, 524].includes(res.status) && attempt < maxRetries) {
+                            await new Promise((r) => setTimeout(r, 700 * (attempt + 1)));
+                            continue;
+                        }
+                        throw new Error(`Máy chủ trả về mã HTTP ${res.status}. ${text.slice(0, 120).replace(/<[^>]+>/g, '').trim()}`);
+                    }
+
+                    if (!res.ok || !data?.ok) {
+                        if ([429, 502, 503, 504].includes(res.status) && attempt < maxRetries) {
+                            await new Promise((r) => setTimeout(r, 700 * (attempt + 1)));
+                            continue;
+                        }
+                        const firstValidationErr = data?.errors ? Object.values(data.errors)[0]?.[0] : '';
+                        throw new Error(firstValidationErr || data?.message || `Yêu cầu thất bại (HTTP ${res.status}).`);
+                    }
+
+                    return data;
+                } catch (err) {
+                    if (cancelled || err?.name === 'AbortError') {
+                        throw new Error('Đã hủy quá trình tải lên.');
+                    }
+                    lastErr = err;
+                    if (attempt < maxRetries) {
+                        await new Promise((r) => setTimeout(r, 700 * (attempt + 1)));
+                        continue;
+                    }
+                }
+            }
+            throw lastErr || new Error('Lỗi kết nối mạng khi tải tệp ZIP.');
+        };
+
+        cancelBtn?.addEventListener('click', () => {
+            cancelled = true;
+            activeAbort?.abort();
+            if (activeUploadId && cancelUrl) {
+                fetch(cancelUrl, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Accept: 'application/json',
+                        'X-CSRF-TOKEN': csrfToken,
+                    },
+                    body: JSON.stringify({ upload_id: activeUploadId }),
+                }).catch(() => {});
+            }
+        });
+
+        zipForm.addEventListener('submit', async (event) => {
+            const file = fileInput?.files?.[0];
+            if (!file) {
+                return;
+            }
+            event.preventDefault();
+
+            if (!file.name.toLowerCase().endsWith('.zip')) {
+                showError('Vui lòng chọn đúng tệp định dạng .zip.');
+                return;
+            }
+
+            const mode = zipForm.dataset.tmusicChunkedImport === 'template_music' ? 'template_music' : 'library';
+            const conflictMode = zipForm.querySelector('[name="conflict_mode"]')?.value || 'skip';
+            const defaultArtist = zipForm.querySelector('[name="default_artist"]')?.value || '';
+            const restoreBuiltin = zipForm.querySelector('[name="restore_builtin_files"]')?.checked ?? true;
+            const applyTemplateMap = zipForm.querySelector('[name="apply_template_map"]')?.checked ?? (mode === 'template_music');
+
+            cancelled = false;
+            activeUploadId = '';
+            activeAbort = new AbortController();
+
+            if (errBox) {
+                errBox.hidden = true;
+                errBox.textContent = '';
+            }
+            if (submitBtn) submitBtn.disabled = true;
+            if (fileInput) fileInput.disabled = true;
+
+            try {
+                const defaultChunkSize = 3145728; // 3 MB
+                let chunkSize = defaultChunkSize;
+                let totalChunks = Math.max(1, Math.ceil(file.size / chunkSize));
+
+                setProgress(1, 'Đang khởi tạo phiên tải tệp ZIP...', `${file.name} (${formatBytes(file.size)})`);
+
+                const initData = await fetchJsonWithRetry(initUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Accept: 'application/json',
+                        'X-CSRF-TOKEN': csrfToken,
+                    },
+                    body: JSON.stringify({
+                        mode,
+                        filename: file.name,
+                        total_size: file.size,
+                        total_chunks: totalChunks,
+                        conflict_mode: conflictMode,
+                        default_artist: defaultArtist,
+                        restore_builtin_files: restoreBuiltin,
+                        apply_template_map: applyTemplateMap,
+                    }),
+                });
+
+                activeUploadId = initData.upload_id;
+                if (Number(initData.chunk_size) > 0 && Number(initData.chunk_size) !== chunkSize) {
+                    chunkSize = Number(initData.chunk_size);
+                    totalChunks = Math.max(1, Math.ceil(file.size / chunkSize));
+                }
+
+                // Giai đoạn 1 (0% -> 75%): Gửi tuần tự từng mảnh 3 MB (vượt giới hạn Cloudflare 100MB & cPanel)
+                const startedAt = Date.now();
+                let uploadedBytes = 0;
+
+                for (let idx = 0; idx < totalChunks; idx++) {
+                    const start = idx * chunkSize;
+                    const end = Math.min(file.size, start + chunkSize);
+                    const slice = file.slice(start, end);
+
+                    const fd = new FormData();
+                    fd.append('upload_id', activeUploadId);
+                    fd.append('chunk_index', String(idx));
+                    fd.append('chunk', slice, `part_${idx}.bin`);
+
+                    await fetchJsonWithRetry(chunkUrl, {
+                        method: 'POST',
+                        headers: {
+                            Accept: 'application/json',
+                            'X-CSRF-TOKEN': csrfToken,
+                        },
+                        body: fd,
+                    });
+
+                    uploadedBytes += slice.size;
+                    const elapsedSec = Math.max(0.2, (Date.now() - startedAt) / 1000);
+                    const speed = formatBytes(uploadedBytes / elapsedSec);
+                    const pct = (uploadedBytes / Math.max(1, file.size)) * 75;
+                    setProgress(
+                        pct,
+                        `Đang tải lên từng mảnh (${idx + 1}/${totalChunks})...`,
+                        `${formatBytes(uploadedBytes)} / ${formatBytes(file.size)} • ${speed}/s`
+                    );
+                }
+
+                // Giai đoạn 2 (75% -> 100%): Ghép mảnh & giải nén theo lô 12 tệp/lượt
+                setProgress(77, 'Đang ghép tệp ZIP & kiểm tra cấu trúc...', 'Xin giữ trang mở trong giây lát...');
+                let offset = 0;
+                let finalRes = null;
+
+                while (true) {
+                    const batchRes = await fetchJsonWithRetry(processUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            Accept: 'application/json',
+                            'X-CSRF-TOKEN': csrfToken,
+                        },
+                        body: JSON.stringify({
+                            upload_id: activeUploadId,
+                            offset,
+                        }),
+                    }, 2);
+
+                    const totalEntries = Number(batchRes.total_entries || 0);
+                    const processed = Number(batchRes.processed || 0);
+                    const extractRatio = totalEntries > 0 ? processed / totalEntries : 1;
+                    const pct = 78 + extractRatio * 22;
+
+                    if (batchRes.done) {
+                        finalRes = batchRes;
+                        setProgress(100, 'Hoàn tất nhập nhạc!', batchRes.summary || 'Đang tải lại danh sách...');
+                        break;
+                    }
+
+                    offset = Number(batchRes.next_offset || 0);
+                    setProgress(
+                        pct,
+                        `Đang giải nén & nhập nhạc (${processed}/${totalEntries} tệp)...`,
+                        mode === 'template_music'
+                            ? 'Đang khôi phục tệp nhạc gốc theo từng mẫu thiệp...'
+                            : 'Đang kiểm tra an toàn và nạp bài vào Kho Thư Viện...'
+                    );
+                }
+
+                activeUploadId = '';
+                window.location.assign(finalRes?.redirect_url || window.location.href);
+            } catch (err) {
+                if (progressBox) progressBox.hidden = true;
+                showError(err?.message || 'Không thể nhập tệp ZIP. Vui lòng thử lại.');
+                if (submitBtn) submitBtn.disabled = false;
+                if (fileInput) fileInput.disabled = false;
+            }
+        });
     });
 
     // 4. Export scope toggle (All vs Single Artist)
