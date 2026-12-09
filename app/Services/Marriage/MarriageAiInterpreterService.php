@@ -86,22 +86,21 @@ class MarriageAiInterpreterService
                     'wedding_year' => $data['wedding_year'],
                 ];
 
-                $folkFoundation = [
-                    'summary' => $fallback['summary'],
-                    'caoly_layer' => $fallback['caoly_layer'],
-                    'canchi_layer' => $fallback['canchi_layer'],
-                    'napam_and_kua' => $fallback['napam_and_kua'],
-                    'conflict_synthesis' => $fallback['conflict_synthesis'],
-                    'family_dialogue_guide' => $fallback['family_dialogue_guide'],
+                $folkAnchors = [
+                    'cao_ly_tradition' => $data['cao_ly']['tradition_summary'] ?? '',
+                    'cao_ly_modern' => $data['cao_ly']['modern_guidance'] ?? '',
+                    'cao_ly_tip' => $data['cao_ly']['scene']['couple_tip'] ?? '',
+                    'du_nien_note' => $data['du_nien']['tradition_note'] ?? '',
+                    'wedding_year_note' => $data['wedding_year']['note'] ?? '',
                 ];
 
                 $res = $this->provider->completeJson(
                     systemPrompt: $sys,
-                    userPrompt: '<verified_marriage_data>'.json_encode($payload, JSON_UNESCAPED_UNICODE)."</verified_marriage_data>\n<classical_folk_foundation>".json_encode($folkFoundation, JSON_UNESCAPED_UNICODE).'</classical_folk_foundation>',
+                    userPrompt: '<verified_marriage_data>'.json_encode($payload, JSON_UNESCAPED_UNICODE)."</verified_marriage_data>\n<classical_folk_foundation>".json_encode($folkAnchors, JSON_UNESCAPED_UNICODE).'</classical_folk_foundation>',
                     model: $model,
                     temperature: 0.25,
-                    maxTokens: 2600,
-                    timeoutSeconds: 85
+                    maxTokens: 1800,
+                    timeoutSeconds: 75
                 );
 
                 if (! empty($res['ok']) && is_array($res['data']) && ! empty($res['data']['summary'])) {

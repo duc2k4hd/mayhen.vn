@@ -122,9 +122,8 @@
 
                         <div class="mayhen_cao_ly_hero_ai_wrap">
                             <a
-                                href="{{ route('marriage.compatibility.index', ['husband_year' => 2004, 'wife_year' => 2002, 'husband_calendar_type' => 'lunar', 'wife_calendar_type' => 'lunar', 'auto_analyze' => 1, 'use_ai' => 1]) }}"
+                                href="{{ route('marriage.compatibility.index') }}"
                                 id="mayhenCaoLyGoAiBtn"
-                                data-compat-base="{{ route('marriage.compatibility.index') }}"
                                 class="mayhen_cao_ly_hero_ai_btn"
                             >
                                 <span>&#10022; Luận Chi Tiết Tuổi Vợ Chồng Bằng AI</span>

@@ -211,6 +211,10 @@ class MarriageCompatibilityController extends Controller
         $wantsSave = ! empty($validated['save_report']);
         $wantsAi = ! empty($validated['use_ai']);
 
+        if ($wantsAi && function_exists('set_time_limit')) {
+            @set_time_limit(120);
+        }
+
         if (($wantsSave || $wantsAi) && $user === null) {
             return response()->json([
                 'success' => false,

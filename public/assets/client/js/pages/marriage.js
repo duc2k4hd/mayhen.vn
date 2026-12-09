@@ -91,18 +91,30 @@ import { bindFormDraft, showDraftRestoredBanner } from '../common/tool-draft.js'
         const resultBox = document.getElementById('mayhenCaoLyResultBox');
         const matrixBox = document.getElementById('mayhenCaoLyMatrixDetail');
 
-        function syncAiHandoffLink(hYear, wYear) {
-            if (!goAiBtn) return;
-            const base = goAiBtn.getAttribute('data-compat-base') || '/xem-tuoi-vo-chong';
-            const params = new URLSearchParams({
-                husband_year: String(hYear),
-                wife_year: String(wYear),
-                husband_calendar_type: 'lunar',
-                wife_calendar_type: 'lunar',
-                auto_analyze: '1',
-                use_ai: '1',
+        const HANDOFF_STORAGE_KEY = 'mayhen_caoly_handoff_v1';
+
+        function saveCaoLyHandoff(hYear, wYear) {
+            try {
+                sessionStorage.setItem(HANDOFF_STORAGE_KEY, JSON.stringify({
+                    husband_year: hYear,
+                    wife_year: wYear,
+                    husband_calendar_type: 'lunar',
+                    wife_calendar_type: 'lunar',
+                    auto_analyze: true,
+                    use_ai: true,
+                    ts: Date.now(),
+                }));
+            } catch (_) {}
+        }
+
+        if (goAiBtn) {
+            goAiBtn.addEventListener('click', () => {
+                const hVal = parseInt(husbandYearInput?.value || '2004', 10);
+                const wVal = parseInt(wifeYearInput?.value || '2002', 10);
+                if (hVal >= 1900 && hVal <= 2100 && wVal >= 1900 && wVal <= 2100) {
+                    saveCaoLyHandoff(hVal, wVal);
+                }
             });
-            goAiBtn.setAttribute('href', `${base}?${params.toString()}`);
         }
 
         function yearToStemIndex(year) {
@@ -135,7 +147,6 @@ import { bindFormDraft, showDraftRestoredBanner } from '../common/tool-draft.js'
                 yearReadout.textContent = `${formatYearCanChi(hYear)} × ${formatYearCanChi(wYear)}`;
             }
             syncPresetButtons(hYear, wYear);
-            syncAiHandoffLink(hYear, wYear);
             paintAll();
         }
 
@@ -655,9 +666,52 @@ import { bindFormDraft, showDraftRestoredBanner } from '../common/tool-draft.js'
         // Main compatibility form
         const form = document.getElementById('mayhenMarriageForm');
         if (form) {
-            const prefill = initialPayload.prefill || null;
+            const HANDOFF_STORAGE_KEY = 'mayhen_caoly_handoff_v1';
+            let sessionHandoff = null;
+            try {
+                const rawHandoff = sessionStorage.getItem(HANDOFF_STORAGE_KEY);
+                if (rawHandoff) {
+                    sessionStorage.removeItem(HANDOFF_STORAGE_KEY);
+                    const parsedHandoff = JSON.parse(rawHandoff);
+                    if (parsedHandoff && (!parsedHandoff.ts || (Date.now() - Number(parsedHandoff.ts)) < 300000)) {
+                        sessionHandoff = parsedHandoff;
+                    }
+                }
+            } catch (_) {}
+
+            // Xóa sạch query params thừa nếu người dùng mở từ link cũ
+            if (window.location.search && window.history?.replaceState) {
+                window.history.replaceState({}, '', window.location.pathname);
+            }
+
+            const prefill = sessionHandoff
+                ? {
+                    husband_year: Number(sessionHandoff.husband_year) || 2004,
+                    wife_year: Number(sessionHandoff.wife_year) || 2002,
+                    husband_calendar_type: sessionHandoff.husband_calendar_type === 'solar' ? 'solar' : 'lunar',
+                    wife_calendar_type: sessionHandoff.wife_calendar_type === 'solar' ? 'solar' : 'lunar',
+                    wedding_year: Number(form.querySelector('[name="wedding_year"]')?.value || (new Date().getFullYear() + 1)),
+                    from_caoly: true,
+                    auto_analyze: Boolean(sessionHandoff.auto_analyze),
+                    use_ai: Boolean(sessionHandoff.use_ai),
+                }
+                : (initialPayload.prefill || null);
+
             const quotaInfo = initialPayload.quota || null;
             const fromCaoLy = Boolean(prefill?.from_caoly);
+
+            if (sessionHandoff) {
+                const hYearEl = form.querySelector('[name="husband_year"]');
+                const wYearEl = form.querySelector('[name="wife_year"]');
+                const hCalEl = form.querySelector('[name="husband_calendar_type"]');
+                const wCalEl = form.querySelector('[name="wife_calendar_type"]');
+                const useAiEl = form.querySelector('[name="use_ai"]');
+                if (hYearEl) hYearEl.value = String(prefill.husband_year);
+                if (wYearEl) wYearEl.value = String(prefill.wife_year);
+                if (hCalEl) hCalEl.value = prefill.husband_calendar_type;
+                if (wCalEl) wCalEl.value = prefill.wife_calendar_type;
+                if (useAiEl && prefill.use_ai) useAiEl.checked = true;
+            }
 
             const formDraft = fromCaoLy
                 ? { saveNow: () => {}, clear: () => {} }
@@ -716,6 +770,23 @@ import { bindFormDraft, showDraftRestoredBanner } from '../common/tool-draft.js'
                     hideLoading();
                     document.getElementById('mayhenMarriageAnalysisSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 } catch (err) {
+                    // Nếu bật AI mà máy chủ AI phản hồi chậm/lỗi 5xx, tự động chuyển mượt sang Phân Tích Dân Gian 6 Lớp
+                    if (payload.use_ai && (!err.status || err.status >= 500)) {
+                        try {
+                            const folkRes = await postJson(form.getAttribute('data-endpoint'), {
+                                ...payload,
+                                use_ai: false,
+                                save_report: false,
+                            });
+                            renderCompatibilityWorkspace(folkRes.analysis, folkRes.ai_report, baguaCtrl, {
+                                statusNote: 'Hệ thống AI hiện phản hồi chậm nên Mây Hẹn đã tự động trình bày đầy đủ <strong>Phân Tích Dân Gian Chuẩn Cổ Truyền (6 Lớp)</strong> cho hai bạn (không trừ lượt AI).',
+                            });
+                            hideLoading();
+                            document.getElementById('mayhenMarriageAnalysisSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                            return;
+                        } catch (_) {}
+                    }
+
                     hideLoading();
                     if (errEl) {
                         if (err.status === 401) {
@@ -729,7 +800,7 @@ import { bindFormDraft, showDraftRestoredBanner } from '../common/tool-draft.js'
                 }
             });
 
-            // Auto-handoff from /cao-ly-dau-hinh: run AI if eligible, otherwise cleanly highlight Classical Folk Analysis
+            // Auto-handoff from /cao-ly-dau-hinh (qua sessionStorage sạch URL): gọi AI nếu đủ điều kiện, nếu không/lỗi thì chạy ngay Phân Tích Dân Gian 6 Lớp
             if (prefill?.auto_analyze) {
                 const canAutoAi = Boolean(
                     prefill.use_ai
@@ -738,48 +809,52 @@ import { bindFormDraft, showDraftRestoredBanner } from '../common/tool-draft.js'
                     && Number(quotaInfo.cooldown_remaining) === 0
                 );
 
-                if (canAutoAi) {
-                    (async () => {
-                        showLoading();
-                        try {
-                            const res = await postJson(form.getAttribute('data-endpoint'), {
-                                husband_name: '',
-                                husband_calendar_type: prefill.husband_calendar_type || 'lunar',
-                                husband_year: Number(prefill.husband_year),
-                                wife_name: '',
-                                wife_calendar_type: prefill.wife_calendar_type || 'lunar',
-                                wife_year: Number(prefill.wife_year),
-                                wedding_year: Number(prefill.wedding_year),
-                                save_report: false,
-                                use_ai: true,
-                            });
-                            const note = res.ai_fallback_used
+                const basePayload = {
+                    husband_name: '',
+                    husband_calendar_type: prefill.husband_calendar_type || 'lunar',
+                    husband_year: Number(prefill.husband_year),
+                    wife_name: '',
+                    wife_calendar_type: prefill.wife_calendar_type || 'lunar',
+                    wife_year: Number(prefill.wife_year),
+                    wedding_year: Number(prefill.wedding_year),
+                    save_report: false,
+                    use_ai: canAutoAi,
+                };
+
+                (async () => {
+                    showLoading();
+                    try {
+                        const res = await postJson(form.getAttribute('data-endpoint'), basePayload);
+                        let note = '';
+                        if (canAutoAi) {
+                            note = res.ai_fallback_used
                                 ? 'AI hiện tạm bận nên Mây Hẹn tự động trình bày đầy đủ <strong>Phân Tích Dân Gian Chuẩn Cổ Truyền (6 Lớp)</strong> cho cặp tuổi bạn vừa chuyển từ Cao Ly Đầu Hình.'
                                 : 'AI đã diễn giải chuyên sâu dựa trên đúng 6 lớp cổ học của cặp tuổi bạn vừa chuyển từ Cao Ly Đầu Hình.';
-                            renderCompatibilityWorkspace(res.analysis, res.ai_report, baguaCtrl, {
-                                statusNote: note,
-                                savedUrl: res.saved_url || null,
+                        } else {
+                            note = !quotaInfo?.is_logged_in
+                                ? `Đang hiển thị đầy đủ <strong>Phân Tích Dân Gian Chuẩn Cổ Truyền (6 Lớp)</strong> cho cặp tuổi bạn vừa nhập. <a href="${esc(quotaInfo?.login_url || '/dang-nhap')}" style="color:#85182A;font-weight:700;text-decoration:underline;">Đăng nhập miễn phí</a> để bật thêm AI diễn giải sâu.`
+                                : 'Lượt AI hôm nay đang nghỉ giãn cách hoặc đã hết, nên hệ thống trình bày ngay bản <strong>Phân Tích Dân Gian Chuẩn Cổ Truyền (6 Lớp)</strong> đầy đủ cho hai bạn.';
+                        }
+                        renderCompatibilityWorkspace(res.analysis, res.ai_report, baguaCtrl, {
+                            statusNote: note,
+                            savedUrl: res.saved_url || null,
+                        });
+                    } catch (_) {
+                        try {
+                            const folkRes = await postJson(form.getAttribute('data-endpoint'), { ...basePayload, use_ai: false });
+                            renderCompatibilityWorkspace(folkRes.analysis, folkRes.ai_report, baguaCtrl, {
+                                statusNote: 'Hệ thống AI hiện tạm gián đoạn nên đang hiển thị đầy đủ <strong>Phân Tích Dân Gian Chuẩn Cổ Truyền (6 Lớp)</strong> cho cặp tuổi của hai bạn.',
                             });
                         } catch (_) {
                             renderCompatibilityWorkspace(initialPayload.analysis, initialPayload.aiReport, baguaCtrl, {
                                 statusNote: 'Hệ thống AI hiện tạm gián đoạn nên đang hiển thị đầy đủ <strong>Phân Tích Dân Gian Chuẩn Cổ Truyền (6 Lớp)</strong> cho cặp tuổi của hai bạn.',
                             });
-                        } finally {
-                            hideLoading();
-                            document.getElementById('mayhenMarriageAnalysisSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                         }
-                    })();
-                } else {
-                    const guestOrQuotaNote = !quotaInfo?.is_logged_in
-                        ? `Đang hiển thị đầy đủ <strong>Phân Tích Dân Gian Chuẩn Cổ Truyền (6 Lớp)</strong> cho cặp tuổi bạn vừa nhập. <a href="${esc(quotaInfo?.login_url || '/dang-nhap')}" style="color:#85182A;font-weight:700;text-decoration:underline;">Đăng nhập miễn phí</a> để bật thêm AI diễn giải sâu.`
-                        : 'Lượt AI hôm nay đang nghỉ giãn cách hoặc đã hết, nên hệ thống trình bày ngay bản <strong>Phân Tích Dân Gian Chuẩn Cổ Truyền (6 Lớp)</strong> đầy đủ cho hai bạn.';
-                    renderCompatibilityWorkspace(initialPayload.analysis, initialPayload.aiReport, baguaCtrl, {
-                        statusNote: guestOrQuotaNote,
-                    });
-                    setTimeout(() => {
+                    } finally {
+                        hideLoading();
                         document.getElementById('mayhenMarriageAnalysisSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                    }, 180);
-                }
+                    }
+                })();
             }
         }
 
