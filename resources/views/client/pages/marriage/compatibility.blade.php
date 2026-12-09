@@ -124,7 +124,7 @@
                                         <input type="checkbox" name="save_report" value="1" checked> Lưu Sổ Nhân Duyên &amp; mở bài luận
                                     </label>
                                     <label style="display:inline-flex;align-items:center;gap:6px;">
-                                        <input type="checkbox" name="use_ai" value="1" @checked(! empty($prefill['use_ai']))> Bật AI luận giải chuyên sâu
+                                        <input type="checkbox" name="use_ai" value="1" @checked($prefill['use_ai'] ?? true)> Bật AI luận giải chuyên sâu
                                     </label>
                                 @endauth
                             </div>

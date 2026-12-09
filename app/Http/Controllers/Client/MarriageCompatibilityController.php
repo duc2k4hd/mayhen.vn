@@ -163,7 +163,7 @@ class MarriageCompatibilityController extends Controller
             'wedding_year' => $weddingYear,
             'from_caoly' => $hasPrefill,
             'auto_analyze' => $hasPrefill && $request->boolean('auto_analyze'),
-            'use_ai' => $hasPrefill && $request->boolean('use_ai', true),
+            'use_ai' => $request->has('use_ai') ? $request->boolean('use_ai') : true,
         ];
 
         return view('client.pages.marriage.compatibility', [
