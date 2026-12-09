@@ -707,10 +707,11 @@ function buildCornerFretworkSvg(width, height, color, inset = 18) {
 }
 
 /**
- * Xây dựng Phả Đồ Quạt Tròn Hoàng Gia (Fan Chart SVG — 180° Bán Nguyệt / 220° Xòe Rộng / 360° Đại Tộc).
- * - Đầy đủ nan quạt & vòng cung nền cân đối 100% (không bị khuyết lệch khi các nhánh khác độ sâu).
- * - Chữ cong mềm mại bám theo cung tròn (SVG textPath) với nan rộng và chữ hướng tâm thẳng đọc xuôi với nan hẹp.
- * - Hiển thị năm sinh–mất 4 chữ số gọn đẹp, tên Hôn phối, viền màu Chi/Phái, Hoành phi & Dấu triện đỏ.
+ * Xây dựng Phả Đồ Quạt Tròn Di Sản Hoàng Gia (Fan Chart SVG — 180° Bán Nguyệt / 220° Xòe Rộng / 360° Đại Tộc).
+ * - Phong cách Hoàng Gia đồng bộ 100% với Poster Phả Đồ: Viền gấm vàng 3 lớp + 4 góc Hồi Văn, Trống Đồng Đông Sơn
+ *   đồng tâm chìm sau quạt, Cuốn Thư Đỏ Son + Song Long Chầu đỉnh quạt, Liễn Câu Đối Lụa Đỏ 2 bên, Đầm Hoa Sen 2 góc đáy.
+ * - Nan quạt phân màu theo từng Đời (Tâm Đỏ Son -> Vòng 1 Vàng Hoàng Kim -> Vòng 2 Ngọc Bích -> Vòng 3 Hồng Sen -> Vòng 4 Lam Cổ).
+ * - Chữ cong mềm mại bám cung tròn (<textPath>) thuận mắt đọc, 100% font Tiếng Việt chuẩn NFC (0 Georgia).
  */
 export function buildFanChartSvg(state, rootMemberId = null, options = {}) {
     const members = state.members || [];
@@ -718,11 +719,17 @@ export function buildFanChartSvg(state, rootMemberId = null, options = {}) {
     const palette = getThemePalette(state.template_style);
     const spanMode = [180, 220, 360].includes(Number(options.spanDeg)) ? Number(options.spanDeg) : 180;
     const maxDepth = Math.min(6, Math.max(2, Number(options.maxDepth || 5)));
+    const heritageArt = options.heritageArt !== false;
+    const heritageCards = options.heritageCards !== false;
+    const showScroll = options.showScroll !== undefined ? options.showScroll : settings.show_scroll_banner !== false;
+    const showCouplets = options.showCouplets !== undefined ? options.showCouplets : settings.show_couplets !== false;
+    const showSeal = options.showSeal !== false;
+    const assets = options.assets || getLoadedHeritageAssets();
 
     const isFull = spanMode === 360;
     const isWide = spanMode === 220;
-    const width = options.width || (isFull ? 1160 : 1240);
-    const height = options.height || (isFull ? 1160 : (isWide ? 840 : 780));
+    const width = options.width || (heritageArt ? (isFull ? 1340 : 1400) : (isFull ? 1160 : 1240));
+    const height = options.height || (heritageArt ? (isFull ? 1320 : (isWide ? 1020 : 930)) : (isFull ? 1160 : (isWide ? 840 : 780)));
 
     if (members.length === 0) {
         return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
@@ -765,11 +772,20 @@ export function buildFanChartSvg(state, rootMemberId = null, options = {}) {
     const tree = buildTree(root, 0);
     const totalRings = Math.max(1, maxReachedDepth); // số vòng ngoài xung quanh tâm
     const cx = Math.round(width / 2);
-    const cy = isFull ? 635 : (isWide ? 625 : 686);
-    const innerR = isFull ? 94 : 102;
-    const maxRadiusY = isFull ? 448 : (cy - 178);
-    const maxRadiusX = (width / 2) - 74;
-    const outerR = Math.min(maxRadiusX, maxRadiusY);
+    const hasTopCrown = heritageArt && showScroll && Boolean(assets.cuonThu);
+    const crownBottomY = hasTopCrown ? 314 : 172;
+    const coupletSidePad = (heritageArt && showCouplets && (settings.couplet_left || settings.couplet_right)) ? 132 : 76;
+
+    const cy = heritageArt
+        ? (isFull ? 786 : (isWide ? 775 : 835))
+        : (isFull ? 635 : (isWide ? 625 : 686));
+    const innerR = isFull ? 96 : 104;
+    const maxRadiusTop = cy - crownBottomY;
+    const maxRadiusBottom = isFull
+        ? (height - cy - 66)
+        : (isWide ? Math.floor((height - cy - 58) / Math.sin((20 * Math.PI) / 180)) : 9999);
+    const maxRadiusX = (width / 2) - coupletSidePad;
+    const outerR = Math.max(innerR + 90, Math.min(maxRadiusX, maxRadiusTop, maxRadiusBottom));
     const ringThickness = Math.max(58, Math.floor((outerR - innerR) / totalRings));
     const effectiveOuterR = innerR + ringThickness * totalRings;
 
@@ -807,53 +823,89 @@ export function buildFanChartSvg(state, rootMemberId = null, options = {}) {
         return `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} A ${r.toFixed(1)} ${r.toFixed(1)} 0 ${largeArc} 1 ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
     }
 
+    const genGrads = GEN_HERITAGE_THEMES.map((g, i) => `
+        <linearGradient id="mhFanGenGrad_${i}" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="${g.bg}"/>
+            <stop offset="100%" stop-color="${g.bgEnd}"/>
+        </linearGradient>
+    `).join('');
+
     const defs = [];
     defs.push(`
         <linearGradient id="mhFanBgGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stop-color="${palette.paper}"/>
-            <stop offset="100%" stop-color="${palette.bg}"/>
+            <stop offset="0%" stop-color="${heritageArt ? '#FFFBF0' : palette.paper}"/>
+            <stop offset="52%" stop-color="${heritageArt ? '#FDF4DE' : palette.bg}"/>
+            <stop offset="100%" stop-color="${heritageArt ? '#F7E7C2' : palette.bg}"/>
         </linearGradient>
-        <radialGradient id="mhFanCenterGrad" cx="50%" cy="38%" r="68%">
-            <stop offset="0%" stop-color="${palette.primary}"/>
-            <stop offset="100%" stop-color="${palette.plaqueBg}"/>
+        <radialGradient id="mhFanCenterGrad" cx="50%" cy="35%" r="70%">
+            <stop offset="0%" stop-color="${heritageCards ? '#B51D2B' : palette.primary}"/>
+            <stop offset="65%" stop-color="${heritageCards ? '#8E121E' : palette.primary}"/>
+            <stop offset="100%" stop-color="${heritageCards ? '#660A13' : palette.plaqueBg}"/>
         </radialGradient>
         <linearGradient id="mhFanPlaqueGrad" x1="0%" y1="0%" x2="100%" y2="0%">
             <stop offset="0%" stop-color="${palette.plaqueBg}"/>
             <stop offset="50%" stop-color="${palette.primary}"/>
             <stop offset="100%" stop-color="${palette.plaqueBg}"/>
         </linearGradient>
+        <linearGradient id="mhFanCoupletSilk" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#6F0E18"/>
+            <stop offset="50%" stop-color="#9B1623"/>
+            <stop offset="100%" stop-color="#6F0E18"/>
+        </linearGradient>
+        <linearGradient id="mhFanGoldRoller" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#F6DC8C"/>
+            <stop offset="50%" stop-color="#C6912E"/>
+            <stop offset="100%" stop-color="#875C16"/>
+        </linearGradient>
+        <pattern id="mhFanBrocadeTile" width="24" height="24" patternUnits="userSpaceOnUse">
+            <rect width="24" height="24" fill="${palette.accent}" fill-opacity="0.16"/>
+            <path d="M 0 12 L 12 0 L 24 12 L 12 24 Z" fill="none" stroke="${palette.accent}" stroke-width="1.2" stroke-opacity="0.72"/>
+            <circle cx="12" cy="12" r="2.6" fill="none" stroke="${palette.primary}" stroke-width="0.9" stroke-opacity="0.55"/>
+        </pattern>
+        <clipPath id="mhFanInnerClip">
+            <rect x="26" y="26" width="${width - 52}" height="${height - 52}" rx="4"/>
+        </clipPath>
         <filter id="mhFanShadow" x="-6%" y="-6%" width="112%" height="116%">
-            <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#2B1A12" flood-opacity="0.14"/>
+            <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#2B1A12" flood-opacity="0.16"/>
         </filter>
+        <filter id="mhFanTitleGlow" x="-8%" y="-8%" width="116%" height="124%">
+            <feDropShadow dx="0" dy="1.5" stdDeviation="1.5" flood-color="#3E050A" flood-opacity="0.78"/>
+        </filter>
+        ${genGrads}
     `);
 
     // 1. Nền các vòng cung & nan quạt đầy đủ phía sau (giữ dáng quạt tròn trịa, uy nghi dù các nhánh dài ngắn khác nhau)
     const backdropParts = [];
     if (isFull) {
-        backdropParts.push(`<circle cx="${cx}" cy="${cy}" r="${effectiveOuterR + 8}" fill="none" stroke="${palette.accent}" stroke-width="2.2"/>`);
-        backdropParts.push(`<circle cx="${cx}" cy="${cy}" r="${effectiveOuterR + 3}" fill="${palette.paper}" fill-opacity="0.65" stroke="${palette.primary}" stroke-width="0.9" stroke-opacity="0.4"/>`);
+        backdropParts.push(`<circle cx="${cx}" cy="${cy}" r="${effectiveOuterR + 10}" fill="none" stroke="#C9962B" stroke-width="2.6"/>`);
+        backdropParts.push(`<circle cx="${cx}" cy="${cy}" r="${effectiveOuterR + 4}" fill="${heritageArt ? '#FFFBF0' : palette.paper}" fill-opacity="0.72" stroke="${palette.primary}" stroke-width="1.1" stroke-opacity="0.5"/>`);
         for (let ring = 1; ring <= totalRings; ring++) {
             const rr = innerR + ring * ringThickness;
-            backdropParts.push(`<circle cx="${cx}" cy="${cy}" r="${rr}" fill="none" stroke="${palette.accent}" stroke-width="0.9" stroke-dasharray="4 5" stroke-opacity="0.5"/>`);
+            backdropParts.push(`<circle cx="${cx}" cy="${cy}" r="${rr}" fill="none" stroke="${palette.accent}" stroke-width="1" stroke-dasharray="4 5" stroke-opacity="0.55"/>`);
+        }
+        // Chấm vàng trang trí 24 điểm đều quanh vành tròn 360°
+        for (let deg = 0; deg < 360; deg += 15) {
+            const dotP = polar(effectiveOuterR + 7, deg);
+            backdropParts.push(`<circle cx="${dotP.x.toFixed(1)}" cy="${dotP.y.toFixed(1)}" r="2.2" fill="#D4A441"/>`);
         }
     } else {
-        backdropParts.push(`<path d="${arcWedgePath(innerR - 2, effectiveOuterR + 8, startDeg - 1.2, startDeg + totalDeg + 1.2)}" fill="${palette.paper}" fill-opacity="0.72" stroke="${palette.accent}" stroke-width="2.4"/>`);
-        backdropParts.push(`<path d="${outerTrimArc(effectiveOuterR + 3, startDeg - 0.6, startDeg + totalDeg + 0.6)}" fill="none" stroke="${palette.primary}" stroke-width="0.9" stroke-opacity="0.45"/>`);
+        backdropParts.push(`<path d="${arcWedgePath(innerR - 2, effectiveOuterR + 10, startDeg - 1.2, startDeg + totalDeg + 1.2)}" fill="${heritageArt ? '#FFFBF0' : palette.paper}" fill-opacity="0.78" stroke="#C9962B" stroke-width="2.8"/>`);
+        backdropParts.push(`<path d="${outerTrimArc(effectiveOuterR + 4, startDeg - 0.6, startDeg + totalDeg + 0.6)}" fill="none" stroke="${palette.primary}" stroke-width="1.1" stroke-opacity="0.5"/>`);
         for (let ring = 1; ring <= totalRings; ring++) {
             const rr = innerR + ring * ringThickness;
-            backdropParts.push(`<path d="${outerTrimArc(rr, startDeg, startDeg + totalDeg)}" fill="none" stroke="${palette.accent}" stroke-width="0.9" stroke-dasharray="4 5" stroke-opacity="0.52"/>`);
+            backdropParts.push(`<path d="${outerTrimArc(rr, startDeg, startDeg + totalDeg)}" fill="none" stroke="${palette.accent}" stroke-width="0.95" stroke-dasharray="4 5" stroke-opacity="0.54"/>`);
         }
         // Nan tia nhẹ chia đều 12 khung quạt cổ điển
         const ribStep = totalDeg / 12;
         for (let deg = startDeg; deg <= startDeg + totalDeg + 0.1; deg += ribStep) {
             const pIn = polar(innerR, deg);
             const pOut = polar(effectiveOuterR, deg);
-            backdropParts.push(`<line x1="${pIn.x.toFixed(1)}" y1="${pIn.y.toFixed(1)}" x2="${pOut.x.toFixed(1)}" y2="${pOut.y.toFixed(1)}" stroke="${palette.accent}" stroke-width="0.7" stroke-opacity="0.32"/>`);
+            backdropParts.push(`<line x1="${pIn.x.toFixed(1)}" y1="${pIn.y.toFixed(1)}" x2="${pOut.x.toFixed(1)}" y2="${pOut.y.toFixed(1)}" stroke="${palette.accent}" stroke-width="0.75" stroke-opacity="0.34"/>`);
         }
         // Chấm hoa văn vàng dọc vành ngoài quạt
         for (let deg = startDeg + ribStep / 2; deg < startDeg + totalDeg; deg += ribStep) {
-            const dotP = polar(effectiveOuterR + 4.5, deg);
-            backdropParts.push(`<circle cx="${dotP.x.toFixed(1)}" cy="${dotP.y.toFixed(1)}" r="2" fill="${palette.accent}"/>`);
+            const dotP = polar(effectiveOuterR + 6.5, deg);
+            backdropParts.push(`<circle cx="${dotP.x.toFixed(1)}" cy="${dotP.y.toFixed(1)}" r="2.2" fill="#D4A441"/>`);
         }
     }
 
@@ -873,8 +925,17 @@ export function buildFanChartSvg(state, rootMemberId = null, options = {}) {
             const rMid = (r1 + r2) / 2;
             const midDeg = (sDeg + eDeg) / 2;
             const isDeceased = node.member.is_alive === false;
-            const fill = isDeceased ? palette.deceasedBg : (ringTints[node.depth] || '#FFFDF8');
-            const branchColor = getBranchColor(settings, node.member.clan_branch, palette.primary);
+            const genIdx = Math.max(1, Math.min(GEN_HERITAGE_THEMES.length - 1, node.depth));
+            const gStyle = GEN_HERITAGE_THEMES[genIdx];
+
+            const fill = heritageCards
+                ? `url(#mhFanGenGrad_${genIdx})`
+                : (isDeceased ? palette.deceasedBg : (ringTints[node.depth] || '#FFFDF8'));
+            const sliceStroke = heritageCards ? gStyle.border : (isDeceased ? palette.primary : palette.accent);
+            const inkColor = heritageCards ? gStyle.ink : palette.ink;
+            const subColor = heritageCards ? gStyle.sub : palette.primary;
+            const mutedColor = heritageCards ? gStyle.muted : palette.muted;
+            const branchColor = getBranchColor(settings, node.member.clan_branch, heritageCards ? gStyle.border : palette.primary);
 
             const arcLen = rMid * degToRad(spanDeg);
             const useCurvedText = arcLen >= Math.min(92, ringThickness * 0.88);
@@ -894,25 +955,25 @@ export function buildFanChartSvg(state, rootMemberId = null, options = {}) {
                 const hasTwoLines = ringThickness >= 64 && (years || spouseStr);
                 const nameChars = Math.max(10, Math.floor(arcLen / 7.8));
                 const subChars = Math.max(10, Math.floor(arcLen / 6.6));
-                const nameFontSize = ringThickness >= 105 && arcLen >= 160 ? 13.5 : (arcLen >= 115 ? 12 : 10.8);
+                const nameFontSize = ringThickness >= 105 && arcLen >= 160 ? 13.8 : (arcLen >= 115 ? 12.2 : 11);
 
                 const id1 = `mhFanP_${++pathSeq}`;
                 const rName = hasThreeLines ? (rMid + 17) : (hasTwoLines ? (rMid + 9) : rMid);
                 defs.push(`<path id="${id1}" d="${textArcPath(rName, sDeg + 1, eDeg - 1, reverseCurve)}"/>`);
-                textMarkup += `<text font-family="${SVG_SANS}" font-weight="700" font-size="${nameFontSize}" fill="${palette.ink}"><textPath href="#${id1}" startOffset="50%" text-anchor="middle">${svgEsc(truncateText(node.member.name, nameChars))}</textPath></text>`;
+                textMarkup += `<text font-family="${SVG_SANS}" font-weight="700" font-size="${nameFontSize}" fill="${inkColor}"><textPath href="#${id1}" startOffset="50%" text-anchor="middle">${svgEsc(truncateText(node.member.name, nameChars))}</textPath></text>`;
 
                 if (hasThreeLines) {
                     const id2 = `mhFanP_${++pathSeq}`;
                     const id3 = `mhFanP_${++pathSeq}`;
                     defs.push(`<path id="${id2}" d="${textArcPath(rMid - 1, sDeg + 1, eDeg - 1, reverseCurve)}"/>`);
                     defs.push(`<path id="${id3}" d="${textArcPath(rMid - 18, sDeg + 1, eDeg - 1, reverseCurve)}"/>`);
-                    textMarkup += `<text font-family="${SVG_SANS}" font-weight="600" font-size="10.2" fill="${palette.primary}"><textPath href="#${id2}" startOffset="50%" text-anchor="middle">${svgEsc(truncateText(spouseStr, subChars))}</textPath></text>`;
-                    textMarkup += `<text font-family="${SVG_SANS}" font-size="9.6" fill="${palette.muted}"><textPath href="#${id3}" startOffset="50%" text-anchor="middle">${svgEsc(years)}</textPath></text>`;
+                    textMarkup += `<text font-family="${SVG_SANS}" font-weight="600" font-size="10.2" fill="${subColor}"><textPath href="#${id2}" startOffset="50%" text-anchor="middle">${svgEsc(truncateText(spouseStr, subChars))}</textPath></text>`;
+                    textMarkup += `<text font-family="${SVG_SANS}" font-size="9.6" fill="${mutedColor}"><textPath href="#${id3}" startOffset="50%" text-anchor="middle">${svgEsc(years)}</textPath></text>`;
                 } else if (hasTwoLines) {
                     const id2 = `mhFanP_${++pathSeq}`;
                     const subLine = years || spouseStr;
                     defs.push(`<path id="${id2}" d="${textArcPath(rMid - 10, sDeg + 1, eDeg - 1, reverseCurve)}"/>`);
-                    textMarkup += `<text font-family="${SVG_SANS}" font-size="9.8" fill="${palette.muted}"><textPath href="#${id2}" startOffset="50%" text-anchor="middle">${svgEsc(truncateText(subLine, subChars))}</textPath></text>`;
+                    textMarkup += `<text font-family="${SVG_SANS}" font-size="9.8" fill="${mutedColor}"><textPath href="#${id2}" startOffset="50%" text-anchor="middle">${svgEsc(truncateText(subLine, subChars))}</textPath></text>`;
                 }
             } else {
                 // Nan hẹp: chữ hướng tâm luôn lật thuận mắt đọc từ trái sang phải (không bao giờ lộn ngược!)
@@ -927,17 +988,17 @@ export function buildFanChartSvg(state, rootMemberId = null, options = {}) {
                 const fSize = arcLen < 22 ? 9.2 : 10.6;
                 textMarkup = `
                     <g transform="translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)}) rotate(${rot.toFixed(1)})">
-                        <text x="0" y="${showYears ? -2 : 3.5}" text-anchor="middle" font-family="${SVG_SANS}" font-weight="700" font-size="${fSize}" fill="${palette.ink}">${svgEsc(truncateText(node.member.name, maxChars))}</text>
-                        ${showYears ? `<text x="0" y="10.5" text-anchor="middle" font-family="${SVG_SANS}" font-size="8.8" fill="${palette.muted}">${svgEsc(years)}</text>` : ''}
+                        <text x="0" y="${showYears ? -2 : 3.5}" text-anchor="middle" font-family="${SVG_SANS}" font-weight="700" font-size="${fSize}" fill="${inkColor}">${svgEsc(truncateText(node.member.name, maxChars))}</text>
+                        ${showYears ? `<text x="0" y="10.5" text-anchor="middle" font-family="${SVG_SANS}" font-size="8.8" fill="${mutedColor}">${svgEsc(years)}</text>` : ''}
                     </g>
                 `;
             }
 
             slices.push(`
                 <g class="mayhen_ft_fan_slice" data-fan-member-id="${svgEsc(node.member.id)}" style="cursor:pointer;">
-                    <path d="${arcWedgePath(r1, r2, sDeg, eDeg)}" fill="${fill}" stroke="${isDeceased ? palette.primary : palette.accent}" stroke-width="${isDeceased ? 1.8 : 1.4}"/>
+                    <path d="${arcWedgePath(r1, r2, sDeg, eDeg)}" fill="${fill}" stroke="${sliceStroke}" stroke-width="${isDeceased ? 1.9 : 1.5}"/>
                     <path d="${outerTrimArc(r2 - 1.5, sDeg + 0.4, eDeg - 0.4)}" fill="none" stroke="${branchColor}" stroke-width="3.2" stroke-opacity="0.82"/>
-                    ${isDeceased ? `<path d="${arcWedgePath(r1 + 3.5, r2 - 4, sDeg + 0.5, eDeg - 0.5)}" fill="none" stroke="${palette.accent}" stroke-width="0.7" stroke-opacity="0.7"/>` : ''}
+                    ${isDeceased ? `<path d="${arcWedgePath(r1 + 3.5, r2 - 4, sDeg + 0.5, eDeg - 0.5)}" fill="none" stroke="${heritageCards ? gStyle.innerBorder : palette.accent}" stroke-width="0.8" stroke-opacity="0.72"/>` : ''}
                     ${textMarkup}
                 </g>
             `);
@@ -955,68 +1016,183 @@ export function buildFanChartSvg(state, rootMemberId = null, options = {}) {
         renderNodeArc(tree, startDeg, startDeg + totalDeg);
     }
 
-    // 3. Nhãn số Đời dọc chân quạt 180° (nhìn phát hiểu ngay từng vòng đời)
+    // 3. Nhãn số Đời dọc chân quạt 180° (huy hiệu tròn đỏ son - vàng kim trong Bản Hoàng Gia)
     const genRimLabels = [];
     if (spanMode === 180) {
-        const baseY = cy + 16;
-        genRimLabels.push(`<line x1="${cx - effectiveOuterR - 8}" y1="${cy}" x2="${cx + effectiveOuterR + 8}" y2="${cy}" stroke="${palette.accent}" stroke-width="2.2"/>`);
+        const baseY = cy + 20;
+        genRimLabels.push(`<line x1="${cx - effectiveOuterR - 10}" y1="${cy}" x2="${cx + effectiveOuterR + 10}" y2="${cy}" stroke="#C9962B" stroke-width="2.6"/>`);
+        genRimLabels.push(`<line x1="${cx - effectiveOuterR - 10}" y1="${cy + 3}" x2="${cx + effectiveOuterR + 10}" y2="${cy + 3}" stroke="${palette.primary}" stroke-width="0.9" stroke-opacity="0.5"/>`);
         for (let ring = 1; ring <= totalRings; ring++) {
             const rMid = innerR + (ring - 0.5) * ringThickness;
             const genNum = Number(root.generation || 1) + ring;
-            genRimLabels.push(`<text x="${(cx - rMid).toFixed(1)}" y="${baseY}" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="11" fill="${palette.primary}">Đời ${genNum}</text>`);
-            genRimLabels.push(`<text x="${(cx + rMid).toFixed(1)}" y="${baseY}" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="11" fill="${palette.primary}">Đời ${genNum}</text>`);
+            if (heritageArt) {
+                const lx = cx - rMid;
+                const rx = cx + rMid;
+                [lx, rx].forEach((tx) => {
+                    genRimLabels.push(`
+                        <g transform="translate(${tx.toFixed(1)}, ${baseY - 4})">
+                            <rect x="-26" y="-10" width="52" height="20" rx="10" fill="#FFFDF6" stroke="#C9962B" stroke-width="1.2"/>
+                            <circle cx="-16" cy="0" r="7.5" fill="#8E121E" stroke="#E8C468" stroke-width="1"/>
+                            <text x="-16" y="3.3" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="9" fill="#FFF3C4">${genNum}</text>
+                            <text x="6" y="3.5" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="10.2" fill="#7A1420">Đời ${genNum}</text>
+                        </g>
+                    `);
+                });
+            } else {
+                genRimLabels.push(`<text x="${(cx - rMid).toFixed(1)}" y="${baseY}" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="11" fill="${palette.primary}">Đời ${genNum}</text>`);
+                genRimLabels.push(`<text x="${(cx + rMid).toFixed(1)}" y="${baseY}" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="11" fill="${palette.primary}">Đời ${genNum}</text>`);
+            }
         }
     }
 
-    // 4. Tâm Quạt (Thủy Tổ / Gốc Quạt)
+    // 4. Tâm Quạt (Thủy Tổ / Gốc Quạt — Đỏ Son Viền Vàng Hoàng Kim)
     const rootYears = formatCompactYears(root);
     const spousesLine = (tree?.spouses || []).map((s) => s.name).join(' • ');
     const centerMedallion = isFull
         ? `
-            <circle cx="${cx}" cy="${cy}" r="${innerR - 3}" fill="url(#mhFanCenterGrad)" stroke="${palette.accent}" stroke-width="3.2"/>
-            <circle cx="${cx}" cy="${cy}" r="${innerR - 9}" fill="none" stroke="${palette.accent}" stroke-width="0.9" stroke-opacity="0.72"/>
-            <text x="${cx}" y="${cy - 18}" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="14.5" fill="#FFFDF8">${svgEsc(truncateText(root.name, 18))}</text>
-            <text x="${cx}" y="${cy + 1}" text-anchor="middle" font-family="${SVG_SANS}" font-weight="700" font-size="10.5" fill="${palette.plaqueText}">${svgEsc(getClassicalGenLabel(root.generation || 1))}</text>
-            ${rootYears ? `<text x="${cx}" y="${cy + 17}" text-anchor="middle" font-family="${SVG_SANS}" font-size="9.5" fill="#F6E8CC">${svgEsc(rootYears)}</text>` : ''}
-            ${spousesLine ? `<text x="${cx}" y="${cy + 33}" text-anchor="middle" font-family="${SVG_SANS}" font-size="9.5" fill="#F0D9AD">&amp; ${svgEsc(truncateText(spousesLine, 22))}</text>` : ''}
+            <circle cx="${cx}" cy="${cy}" r="${innerR - 3}" fill="url(#mhFanCenterGrad)" stroke="#E4BC62" stroke-width="3.4"/>
+            <circle cx="${cx}" cy="${cy}" r="${innerR - 9}" fill="none" stroke="#F6DE9B" stroke-width="1" stroke-opacity="0.78"/>
+            <text x="${cx}" y="${cy - 18}" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="15" fill="#FFFDF8">${svgEsc(truncateText(root.name, 18))}</text>
+            <text x="${cx}" y="${cy + 1}" text-anchor="middle" font-family="${SVG_SANS}" font-weight="700" font-size="10.5" fill="#FFE69B">${svgEsc(getClassicalGenLabel(root.generation || 1))}</text>
+            ${rootYears ? `<text x="${cx}" y="${cy + 17}" text-anchor="middle" font-family="${SVG_SANS}" font-size="9.6" fill="#F8E7C8">${svgEsc(rootYears)}</text>` : ''}
+            ${spousesLine ? `<text x="${cx}" y="${cy + 33}" text-anchor="middle" font-family="${SVG_SANS}" font-size="9.6" fill="#F2D7A4">&amp; ${svgEsc(truncateText(spousesLine, 22))}</text>` : ''}
         `
         : `
-            <path d="M ${cx - innerR + 2} ${cy} A ${innerR - 2} ${innerR - 2} 0 0 1 ${cx + innerR - 2} ${cy} Z" fill="url(#mhFanCenterGrad)" stroke="${palette.accent}" stroke-width="3"/>
-            <path d="M ${cx - innerR + 9} ${cy - 3} A ${innerR - 9} ${innerR - 9} 0 0 1 ${cx + innerR - 9} ${cy - 3}" fill="none" stroke="${palette.accent}" stroke-width="0.9" stroke-opacity="0.7"/>
-            <text x="${cx}" y="${cy - 54}" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="15" fill="#FFFDF8">${svgEsc(truncateText(root.name, 20))}</text>
-            <text x="${cx}" y="${cy - 35}" text-anchor="middle" font-family="${SVG_SANS}" font-weight="700" font-size="10.5" fill="${palette.plaqueText}">${svgEsc(getClassicalGenLabel(root.generation || 1))}</text>
-            ${rootYears ? `<text x="${cx}" y="${cy - 20}" text-anchor="middle" font-family="${SVG_SANS}" font-size="9.5" fill="#F6E8CC">${svgEsc(rootYears)}</text>` : ''}
-            ${spousesLine ? `<text x="${cx}" y="${cy - 6}" text-anchor="middle" font-family="${SVG_SANS}" font-size="9.5" fill="#F0D9AD">&amp; ${svgEsc(truncateText(spousesLine, 24))}</text>` : ''}
+            <path d="M ${cx - innerR + 2} ${cy} A ${innerR - 2} ${innerR - 2} 0 0 1 ${cx + innerR - 2} ${cy} Z" fill="url(#mhFanCenterGrad)" stroke="#E4BC62" stroke-width="3.4"/>
+            <path d="M ${cx - innerR + 9} ${cy - 3} A ${innerR - 9} ${innerR - 9} 0 0 1 ${cx + innerR - 9} ${cy - 3}" fill="none" stroke="#F6DE9B" stroke-width="1" stroke-opacity="0.76"/>
+            <text x="${cx}" y="${cy - 56}" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="15.5" fill="#FFFDF8">${svgEsc(truncateText(root.name, 20))}</text>
+            <text x="${cx}" y="${cy - 36}" text-anchor="middle" font-family="${SVG_SANS}" font-weight="700" font-size="10.5" fill="#FFE69B">${svgEsc(getClassicalGenLabel(root.generation || 1))}</text>
+            ${rootYears ? `<text x="${cx}" y="${cy - 20}" text-anchor="middle" font-family="${SVG_SANS}" font-size="9.6" fill="#F8E7C8">${svgEsc(rootYears)}</text>` : ''}
+            ${spousesLine ? `<text x="${cx}" y="${cy - 6}" text-anchor="middle" font-family="${SVG_SANS}" font-size="9.6" fill="#F2D7A4">&amp; ${svgEsc(truncateText(spousesLine, 24))}</text>` : ''}
         `;
 
-    // 5. Hoành Phi + Tiêu Đề + Dấu Triện Đỏ
+    // 5. Các lớp Mỹ Thuật Di Sản Hoàng Gia (Khung gấm vàng, Trống Đồng đồng tâm, Hoa Sen 2 góc đáy, Cuốn Thư + Song Long Chầu, Liễn Câu Đối Đỏ)
+    const decorLayers = [];
+
+    // 5a. Viền gấm vàng 3 lớp (Bản Hoàng Gia) hoặc viền cổ điển gọn (Bản Tối Giản)
+    if (heritageArt) {
+        decorLayers.push(`<rect x="10" y="10" width="${width - 20}" height="${height - 20}" rx="8" fill="none" stroke="url(#mhFanBrocadeTile)" stroke-width="14"/>`);
+        decorLayers.push(`<rect x="10" y="10" width="${width - 20}" height="${height - 20}" rx="8" fill="none" stroke="${palette.accent}" stroke-width="2.6"/>`);
+        decorLayers.push(`<rect x="20" y="20" width="${width - 40}" height="${height - 40}" rx="5" fill="none" stroke="${palette.primary}" stroke-width="1.5" stroke-opacity="0.78"/>`);
+        decorLayers.push(`<rect x="25" y="25" width="${width - 50}" height="${height - 50}" rx="4" fill="none" stroke="${palette.accent}" stroke-width="0.9" stroke-opacity="0.72"/>`);
+        decorLayers.push(buildCornerFretworkSvg(width, height, palette.primary, 25));
+    } else {
+        decorLayers.push(`<rect x="14" y="14" width="${width - 28}" height="${height - 28}" rx="10" fill="none" stroke="${palette.accent}" stroke-width="2.4"/>`);
+        decorLayers.push(`<rect x="21" y="21" width="${width - 42}" height="${height - 42}" rx="6" fill="none" stroke="${palette.primary}" stroke-width="1" stroke-opacity="0.45"/>`);
+        decorLayers.push(buildCornerFretworkSvg(width, height, palette.accent, 21));
+    }
+
+    // 5b. Mặt Trống Đồng Đông Sơn chìm ĐỒNG TÂM với Quạt (cắt gọn trong khung viền trong)
+    if (heritageArt && assets.trongDong) {
+        const drumSize = Math.round(Math.min(width * 0.72, Math.max(effectiveOuterR * 1.9, 640)));
+        const drumX = Math.round(cx - drumSize / 2);
+        const drumY = Math.round((isFull ? cy : (cy - effectiveOuterR * 0.28)) - drumSize / 2);
+        decorLayers.push(`<g clip-path="url(#mhFanInnerClip)"><image href="${svgEsc(assets.trongDong)}" x="${drumX}" y="${drumY}" width="${drumSize}" height="${drumSize}" opacity="0.15" preserveAspectRatio="xMidYMid meet"/></g>`);
+    }
+
+    // 5c. Đầm Hoa Sen Hồng 2 góc đáy đối xứng
+    if (heritageArt && assets.lotus) {
+        const lotusS = isFull ? 176 : (isWide ? 168 : 156);
+        const lotusY = height - 34 - lotusS;
+        decorLayers.push(`<image href="${svgEsc(assets.lotus)}" x="30" y="${lotusY}" width="${lotusS}" height="${lotusS}" opacity="0.9" preserveAspectRatio="xMidYMax meet"/>`);
+        decorLayers.push(`<g transform="translate(${width - 30}, ${lotusY}) scale(-1, 1)"><image href="${svgEsc(assets.lotus)}" x="0" y="0" width="${lotusS}" height="${lotusS}" opacity="0.9" preserveAspectRatio="xMidYMax meet"/></g>`);
+    }
+
+    // 5d. Đỉnh Phả Đồ: Cuốn Thư Đỏ Son + Song Long Chầu (Bản Hoàng Gia) hoặc Hoành Phi cổ điển
     const motto = (settings.scroll_motto || 'ẨM THỦY TƯ NGUYÊN').trim();
-    const plaqueW = Math.min(360, width - 300);
-    const plaqueX = Math.round(cx - plaqueW / 2);
+    const titleText = (state.title || 'Phả Đồ Quạt Tròn').trim();
+    const hallText = (state.ancestral_hall || '').trim();
+    const fanSubtitle = `Phả Đồ Quạt ${spanMode}° • Gốc: ${root.name} (Đời ${root.generation || 1}) • ${includedCount} thành viên • ${totalRings + 1} thế hệ`;
+
+    if (hasTopCrown) {
+        const scrollW = Math.min(480, Math.round(width * 0.36));
+        const scrollH = Math.round(scrollW * (415 / 782));
+        const scrollX = Math.round(cx - scrollW / 2);
+        const scrollY = 24;
+
+        if (assets.dragon) {
+            const drW = Math.min(232, Math.round((width - scrollW - 190) / 2));
+            if (drW >= 130) {
+                const drH = Math.round(drW * (286 / 525));
+                const drY = Math.round(scrollY + scrollH * 0.24);
+                const leftDrX = scrollX - drW + 10;
+                const rightDrAnchorX = scrollX + scrollW - 10 + drW;
+                decorLayers.push(`<image href="${svgEsc(assets.dragon)}" x="${leftDrX}" y="${drY}" width="${drW}" height="${drH}" preserveAspectRatio="xMidYMid meet"/>`);
+                decorLayers.push(`<g transform="translate(${rightDrAnchorX}, ${drY}) scale(-1, 1)"><image href="${svgEsc(assets.dragon)}" x="0" y="0" width="${drW}" height="${drH}" preserveAspectRatio="xMidYMid meet"/></g>`);
+            }
+        }
+
+        decorLayers.push(`<image href="${svgEsc(assets.cuonThu)}" x="${scrollX}" y="${scrollY}" width="${scrollW}" height="${scrollH}" preserveAspectRatio="xMidYMid meet"/>`);
+
+        const innerCenterY = scrollY + Math.round(scrollH * 0.52);
+        const titleUpper = titleText.toUpperCase();
+        const titleFontSize = titleUpper.length > 26 ? 17.5 : (titleUpper.length > 20 ? 20 : 22.5);
+        decorLayers.push(`
+            <g filter="url(#mhFanTitleGlow)">
+                <text x="${cx}" y="${innerCenterY - 22}" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="11.5" letter-spacing="2.2" fill="#FCE7A4">${svgEsc(motto)}</text>
+                <text x="${cx}" y="${innerCenterY + 5}" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="${titleFontSize}" fill="#FFE89C">${svgEsc(truncateText(titleUpper, 34))}</text>
+                ${hallText ? `<text x="${cx}" y="${innerCenterY + 26}" text-anchor="middle" font-family="${SVG_SANS}" font-weight="600" font-size="9.8" fill="#F9E5BA">${svgEsc(truncateText(hallText, 42))}</text>` : ''}
+            </g>
+        `);
+        decorLayers.push(`<text x="${cx}" y="${scrollY + scrollH + 14}" text-anchor="middle" font-family="${SVG_SERIF}" font-style="italic" font-size="12.5" fill="${palette.muted}">${svgEsc(fanSubtitle)}</text>`);
+    } else {
+        const plaqueW = Math.min(360, width - 300);
+        const plaqueX = Math.round(cx - plaqueW / 2);
+        if (showScroll) {
+            decorLayers.push(`
+                <g>
+                    <rect x="${plaqueX}" y="32" width="${plaqueW}" height="34" rx="17" fill="url(#mhFanPlaqueGrad)" stroke="${palette.accent}" stroke-width="1.6"/>
+                    <text x="${cx}" y="54" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="14.5" letter-spacing="2.8" fill="${palette.plaqueText}">${svgEsc(motto)}</text>
+                </g>
+            `);
+        }
+        decorLayers.push(`<text x="${cx}" y="102" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="31" fill="${palette.primary}">${svgEsc(titleText)}</text>`);
+        decorLayers.push(`<text x="${cx}" y="125" text-anchor="middle" font-family="${SVG_SANS}" font-size="12.5" fill="${palette.muted}">${svgEsc(fanSubtitle)}</text>`);
+        decorLayers.push(`<line x1="${cx - 160}" y1="139" x2="${cx + 160}" y2="139" stroke="${palette.accent}" stroke-width="1.2"/>`);
+        decorLayers.push(`<circle cx="${cx}" cy="139" r="3" fill="${palette.primary}"/>`);
+    }
+
+    // 5e. Liễn Câu Đối Lụa Đỏ Trục Gỗ Vàng 2 bên cánh quạt
+    if (heritageArt && showCouplets && (settings.couplet_left || settings.couplet_right)) {
+        const renderFanCouplet = (xPos, text) => {
+            if (!text) return;
+            const words = String(text).trim().split(/\s+/);
+            const bandTop = isFull ? 320 : 256;
+            const maxBandH = (height - 210) - bandTop;
+            const bandH = Math.min(Math.max(250, maxBandH), Math.max(250, words.length * 36 + 52));
+            const step = (bandH - 46) / Math.max(1, words.length);
+            const rw = 50;
+            let inner = '';
+            inner += `<rect x="${xPos - 7}" y="${bandTop - 8}" width="${rw + 14}" height="11" rx="5.5" fill="url(#mhFanGoldRoller)" stroke="#6B440D" stroke-width="1"/>`;
+            inner += `<rect x="${xPos - 7}" y="${bandTop + bandH - 3}" width="${rw + 14}" height="11" rx="5.5" fill="url(#mhFanGoldRoller)" stroke="#6B440D" stroke-width="1"/>`;
+            inner += `<rect x="${xPos}" y="${bandTop}" width="${rw}" height="${bandH}" rx="3" fill="url(#mhFanCoupletSilk)" stroke="#E4BC62" stroke-width="1.8"/>`;
+            inner += `<rect x="${xPos + 4}" y="${bandTop + 5}" width="${rw - 8}" height="${bandH - 10}" rx="2" fill="none" stroke="#F4D582" stroke-width="0.8" stroke-opacity="0.72"/>`;
+            words.forEach((w, idx) => {
+                const ty = Math.round(bandTop + 34 + idx * step);
+                inner += `<text x="${xPos + rw / 2}" y="${ty}" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="13.8" fill="#FFE699">${svgEsc(w)}</text>`;
+            });
+            decorLayers.push(`<g filter="url(#mhFanShadow)">${inner}</g>`);
+        };
+        renderFanCouplet(44, settings.couplet_left);
+        renderFanCouplet(width - 94, settings.couplet_right);
+    }
+
+    // 5f. Dấu Triện Son Đỏ truyền thống
+    if (showSeal) {
+        decorLayers.push(`
+            <g transform="translate(${width - 98}, 38)">
+                <rect x="0" y="0" width="54" height="54" rx="6" fill="#FFFDF8" fill-opacity="0.88" stroke="${palette.seal}" stroke-width="2.4"/>
+                <rect x="4" y="4" width="46" height="46" rx="3" fill="${palette.seal}" fill-opacity="0.08" stroke="${palette.seal}" stroke-width="0.95"/>
+                <text x="27" y="23" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="12.5" fill="${palette.seal}">GIA</text>
+                <text x="27" y="41" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="12.5" fill="${palette.seal}">PHẢ</text>
+            </g>
+        `);
+    }
 
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
         <defs>${defs.join('')}</defs>
         <rect width="${width}" height="${height}" fill="url(#mhFanBgGrad)"/>
-        <rect x="14" y="14" width="${width - 28}" height="${height - 28}" rx="10" fill="none" stroke="${palette.accent}" stroke-width="2.4"/>
-        <rect x="21" y="21" width="${width - 42}" height="${height - 42}" rx="6" fill="none" stroke="${palette.primary}" stroke-width="1" stroke-opacity="0.45"/>
-        ${buildCornerFretworkSvg(width, height, palette.accent, 21)}
-
-        <g>
-            <rect x="${plaqueX}" y="32" width="${plaqueW}" height="34" rx="17" fill="url(#mhFanPlaqueGrad)" stroke="${palette.accent}" stroke-width="1.6"/>
-            <text x="${cx}" y="54" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="14.5" letter-spacing="2.8" fill="${palette.plaqueText}">${svgEsc(motto)}</text>
-        </g>
-
-        <text x="${cx}" y="102" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="31" fill="${palette.primary}">${svgEsc(state.title || 'Phả Đồ Quạt Tròn')}</text>
-        <text x="${cx}" y="125" text-anchor="middle" font-family="${SVG_SANS}" font-size="12.5" fill="${palette.muted}">Phả Đồ Quạt Tròn • Gốc: ${svgEsc(root.name)} (Đời ${root.generation || 1}) • ${includedCount} thành viên • ${totalRings + 1} thế hệ</text>
-        <line x1="${cx - 160}" y1="139" x2="${cx + 160}" y2="139" stroke="${palette.accent}" stroke-width="1.2"/>
-        <circle cx="${cx}" cy="139" r="3" fill="${palette.primary}"/>
-
-        <g transform="translate(${width - 96}, 38)">
-            <rect x="0" y="0" width="52" height="52" rx="6" fill="none" stroke="${palette.seal}" stroke-width="2.2" stroke-opacity="0.88"/>
-            <rect x="4" y="4" width="44" height="44" rx="3" fill="${palette.seal}" fill-opacity="0.06" stroke="${palette.seal}" stroke-width="0.9" stroke-opacity="0.7"/>
-            <text x="26" y="23" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="11.5" fill="${palette.seal}">GIA</text>
-            <text x="26" y="40" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="11.5" fill="${palette.seal}">PHẢ</text>
-        </g>
+        ${decorLayers.join('\n')}
 
         <g filter="url(#mhFanShadow)">
             ${backdropParts.join('\n')}
@@ -1027,7 +1203,7 @@ export function buildFanChartSvg(state, rootMemberId = null, options = {}) {
             </g>
         </g>
 
-        <text x="${cx}" y="${height - 32}" text-anchor="middle" font-family="${SVG_SANS}" font-size="11.5" fill="${palette.muted}">Bấm trực tiếp vào từng nan quạt để xem hoặc sửa hồ sơ • Gia Phả Mây Hẹn (mayhen.vn)</text>
+        <text x="${cx}" y="${height - 34}" text-anchor="middle" font-family="${SVG_SANS}" font-size="11.5" fill="${palette.muted}">Bấm trực tiếp vào từng nan quạt để xem hoặc sửa hồ sơ • Gia Phả Mây Hẹn (mayhen.vn)</text>
     </svg>`;
 }
 

@@ -469,6 +469,7 @@
                         </label>
                     </div>
                     <div class="mayhen_family_tree_fan_actions">
+                        <button type="button" class="mayhen_family_tree_pill_btn is-heritage-preview is-active" id="mayhenFtFanToggleHeritageBtn" title="Chuyển giữa Phả Đồ Quạt Hoàng Gia (Cuốn Thư, Song Long, Trống Đồng, Phân Màu Đời) và Quạt Tối Giản">🏮 Quạt Hoàng Gia</button>
                         <button type="button" class="mayhen_family_tree_pill_btn" id="mayhenFtFanDownloadPng">⬇ PNG Quạt</button>
                         <button type="button" class="mayhen_family_tree_pill_btn" id="mayhenFtFanDownloadSvg">📐 SVG Vector</button>
                         <button type="button" class="mayhen_family_tree_pill_btn is-active" id="mayhenFtFanPrintBtn">🖨 In Quạt A3/A2</button>

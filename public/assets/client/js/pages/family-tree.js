@@ -134,6 +134,7 @@ function initFamilyTreeApp() {
         fanRootId: null,
         fanDepth: 5,
         fanSpan: 180,
+        fanHeritage: true,
         chronicleStyle: 'imperial',
         zoom: 0.9,
         panX: 80,
@@ -1286,6 +1287,11 @@ function initFamilyTreeApp() {
         const svgStr = buildFanChartSvg(state, state.fanRootId, {
             maxDepth: state.fanDepth,
             spanDeg: state.fanSpan,
+            heritageArt: state.fanHeritage,
+            heritageCards: state.fanHeritage,
+            showScroll: state.settings.show_scroll_banner !== false,
+            showCouplets: state.settings.show_couplets !== false,
+            showSeal: true,
         });
         fanStageEl.innerHTML = svgStr;
         fanStageEl.querySelectorAll('[data-fan-member-id]').forEach((g) => {
@@ -2673,12 +2679,26 @@ function initFamilyTreeApp() {
         });
 
         const livePreviewStage = toolModalBodyEl.querySelector('#expLivePreviewStage');
+        const buildFanExportOpts = (assets) => {
+            const opts = readExportOpts(assets);
+            return {
+                maxDepth: state.fanDepth,
+                spanDeg: state.fanSpan,
+                heritageArt: opts.heritageArt,
+                heritageCards: opts.heritageCards,
+                showScroll: opts.showScroll,
+                showCouplets: opts.showCouplets,
+                showSeal: opts.showSeal,
+                assets,
+            };
+        };
+
         const refreshExportLivePreview = async () => {
             if (!livePreviewStage) return;
             const assets = await preloadHeritageAssets();
             if (!toolModalEl?.classList.contains('is-open')) return;
             const svg = state.layout_mode === 'fan'
-                ? buildFanChartSvg(state, state.fanRootId, { maxDepth: state.fanDepth, spanDeg: state.fanSpan })
+                ? buildFanChartSvg(state, state.fanRootId, buildFanExportOpts(assets))
                 : buildPosterSvg(state, getCurrentTreeLayoutForExport(), readExportOpts(assets));
             livePreviewStage.innerHTML = svg;
         };
@@ -2709,7 +2729,7 @@ function initFamilyTreeApp() {
                 try {
                     const assets = await preloadHeritageAssets();
                     const svg = state.layout_mode === 'fan'
-                        ? buildFanChartSvg(state, state.fanRootId, { maxDepth: state.fanDepth, spanDeg: state.fanSpan })
+                        ? buildFanChartSvg(state, state.fanRootId, buildFanExportOpts(assets))
                         : buildPosterSvg(state, getCurrentTreeLayoutForExport(), readExportOpts(assets));
                     const res = await exportSvgToPng(svg, `${baseName}-${scale}x.png`, scale);
                     showToast(`Đã tải ảnh PNG (${res.width}×${res.height}px)!`);
@@ -2726,10 +2746,11 @@ function initFamilyTreeApp() {
             showToast('Đã tải file Vector SVG Bản Hoàng Gia siêu nét (in khổ lớn A0 không vỡ nét)!');
         });
 
-        toolModalBodyEl.querySelector('#expBtnSvgFan')?.addEventListener('click', () => {
-            const svg = buildFanChartSvg(state, state.fanRootId, { maxDepth: state.fanDepth, spanDeg: state.fanSpan });
-            downloadTextFile(svg, `${baseName}-quat-tron.svg`, 'image/svg+xml;charset=utf-8');
-            showToast('Đã tải file Phả Đồ Quạt Tròn Vector SVG!');
+        toolModalBodyEl.querySelector('#expBtnSvgFan')?.addEventListener('click', async () => {
+            const assets = await preloadHeritageAssets();
+            const svg = buildFanChartSvg(state, state.fanRootId, buildFanExportOpts(assets));
+            downloadTextFile(svg, `${baseName}-quat-tron-hoang-gia.svg`, 'image/svg+xml;charset=utf-8');
+            showToast('Đã tải file Phả Đồ Quạt Tròn Hoàng Gia Vector SVG!');
         });
 
         toolModalBodyEl.querySelector('#expBtnPrintPoster')?.addEventListener('click', async () => {
@@ -2737,7 +2758,7 @@ function initFamilyTreeApp() {
             const orient = toolModalBodyEl.querySelector('#expPaperOrient')?.value || 'landscape';
             const assets = await preloadHeritageAssets();
             const svg = state.layout_mode === 'fan'
-                ? buildFanChartSvg(state, state.fanRootId, { maxDepth: state.fanDepth, spanDeg: state.fanSpan })
+                ? buildFanChartSvg(state, state.fanRootId, buildFanExportOpts(assets))
                 : buildPosterSvg(state, getCurrentTreeLayoutForExport(), readExportOpts(assets));
             if (!openPrintPosterWindow(svg, state.title, paper, orient)) {
                 showToast('Trình duyệt đang chặn cửa sổ bật lên (pop-up). Hãy cho phép để mở bản in.');
@@ -2811,7 +2832,16 @@ function initFamilyTreeApp() {
         if (!previewModalEl?.classList.contains('is-open')) return;
 
         const svgStr = previewState.mode === 'fan'
-            ? buildFanChartSvg(state, state.fanRootId, { maxDepth: state.fanDepth, spanDeg: state.fanSpan })
+            ? buildFanChartSvg(state, state.fanRootId, {
+                maxDepth: state.fanDepth,
+                spanDeg: state.fanSpan,
+                heritageArt: true,
+                heritageCards: previewState.heritageCards,
+                showScroll: state.settings.show_scroll_banner !== false,
+                showCouplets: state.settings.show_couplets !== false,
+                showSeal: true,
+                assets,
+            })
             : buildPosterSvg(state, getCurrentTreeLayoutForExport(), {
                 layoutMode: state.layout_mode === 'horizontal' ? 'horizontal' : 'vertical',
                 heritageArt: true,
@@ -2856,7 +2886,7 @@ function initFamilyTreeApp() {
         if (previewToggleCardsBtn) {
             previewToggleCardsBtn.classList.toggle('is-active', previewState.heritageCards);
             previewToggleCardsBtn.textContent = previewState.heritageCards ? '🎨 Phân Màu Đời' : '⬜ Thẻ Trắng Cổ Điển';
-            previewToggleCardsBtn.hidden = previewState.mode === 'fan';
+            previewToggleCardsBtn.hidden = false;
         }
         previewModalEl.classList.add('is-open');
         renderHeritagePreviewContent();
@@ -3827,7 +3857,7 @@ function initFamilyTreeApp() {
                     previewModalEl.querySelectorAll('[data-preview-mode]').forEach((b) => {
                         b.classList.toggle('is-active', b.dataset.previewMode === previewState.mode);
                     });
-                    if (previewToggleCardsBtn) previewToggleCardsBtn.hidden = previewState.mode === 'fan';
+                    if (previewToggleCardsBtn) previewToggleCardsBtn.hidden = false;
                     renderHeritagePreviewContent();
                 });
             });
@@ -3854,7 +3884,16 @@ function initFamilyTreeApp() {
                 try {
                     const assets = await preloadHeritageAssets();
                     const svg = previewState.mode === 'fan'
-                        ? buildFanChartSvg(state, state.fanRootId, { maxDepth: state.fanDepth, spanDeg: state.fanSpan })
+                        ? buildFanChartSvg(state, state.fanRootId, {
+                            maxDepth: state.fanDepth,
+                            spanDeg: state.fanSpan,
+                            heritageArt: true,
+                            heritageCards: previewState.heritageCards,
+                            showScroll: state.settings.show_scroll_banner !== false,
+                            showCouplets: state.settings.show_couplets !== false,
+                            showSeal: true,
+                            assets,
+                        })
                         : buildPosterSvg(state, getCurrentTreeLayoutForExport(), {
                             layoutMode: state.layout_mode === 'horizontal' ? 'horizontal' : 'vertical',
                             heritageArt: true,
@@ -3870,7 +3909,16 @@ function initFamilyTreeApp() {
             document.getElementById('mayhenFtPreviewDlSvg')?.addEventListener('click', async () => {
                 const assets = await preloadHeritageAssets();
                 const svg = previewState.mode === 'fan'
-                    ? buildFanChartSvg(state, state.fanRootId, { maxDepth: state.fanDepth, spanDeg: state.fanSpan })
+                    ? buildFanChartSvg(state, state.fanRootId, {
+                        maxDepth: state.fanDepth,
+                        spanDeg: state.fanSpan,
+                        heritageArt: true,
+                        heritageCards: previewState.heritageCards,
+                        showScroll: state.settings.show_scroll_banner !== false,
+                        showCouplets: state.settings.show_couplets !== false,
+                        showSeal: true,
+                        assets,
+                    })
                     : buildPosterSvg(state, getCurrentTreeLayoutForExport(), {
                         layoutMode: state.layout_mode === 'horizontal' ? 'horizontal' : 'vertical',
                         heritageArt: true,
@@ -3883,7 +3931,16 @@ function initFamilyTreeApp() {
             document.getElementById('mayhenFtPreviewPrint')?.addEventListener('click', async () => {
                 const assets = await preloadHeritageAssets();
                 const svg = previewState.mode === 'fan'
-                    ? buildFanChartSvg(state, state.fanRootId, { maxDepth: state.fanDepth, spanDeg: state.fanSpan })
+                    ? buildFanChartSvg(state, state.fanRootId, {
+                        maxDepth: state.fanDepth,
+                        spanDeg: state.fanSpan,
+                        heritageArt: true,
+                        heritageCards: previewState.heritageCards,
+                        showScroll: state.settings.show_scroll_banner !== false,
+                        showCouplets: state.settings.show_couplets !== false,
+                        showSeal: true,
+                        assets,
+                    })
                     : buildPosterSvg(state, getCurrentTreeLayoutForExport(), {
                         layoutMode: state.layout_mode === 'horizontal' ? 'horizontal' : 'vertical',
                         heritageArt: true,
@@ -3967,6 +4024,13 @@ function initFamilyTreeApp() {
         });
 
         // Fan Chart controls
+        const fanToggleHeritageBtn = document.getElementById('mayhenFtFanToggleHeritageBtn');
+        fanToggleHeritageBtn?.addEventListener('click', () => {
+            state.fanHeritage = !state.fanHeritage;
+            fanToggleHeritageBtn.classList.toggle('is-active', state.fanHeritage);
+            fanToggleHeritageBtn.textContent = state.fanHeritage ? '🏮 Quạt Hoàng Gia' : '🌿 Quạt Tối Giản';
+            renderFanChartView();
+        });
         fanRootSelectEl?.addEventListener('change', () => {
             state.fanRootId = fanRootSelectEl.value;
             renderFanChartView();
@@ -3979,19 +4043,39 @@ function initFamilyTreeApp() {
             state.fanDepth = Number(fanDepthSelectEl.value || 5);
             renderFanChartView();
         });
-        document.getElementById('mayhenFtFanDownloadSvg')?.addEventListener('click', () => {
-            const svg = buildFanChartSvg(state, state.fanRootId, { maxDepth: state.fanDepth, spanDeg: state.fanSpan });
-            downloadTextFile(svg, `${slugifyFilename(state.title)}-quat-tron.svg`, 'image/svg+xml;charset=utf-8');
-            showToast('Đã tải Phả Đồ Quạt Tròn Vector SVG!');
+        const buildCurrentFanExportSvg = async () => {
+            const assets = await preloadHeritageAssets();
+            return buildFanChartSvg(state, state.fanRootId, {
+                maxDepth: state.fanDepth,
+                spanDeg: state.fanSpan,
+                heritageArt: state.fanHeritage,
+                heritageCards: state.fanHeritage,
+                showScroll: state.settings.show_scroll_banner !== false,
+                showCouplets: state.settings.show_couplets !== false,
+                showSeal: true,
+                assets,
+            });
+        };
+        document.getElementById('mayhenFtFanDownloadSvg')?.addEventListener('click', async () => {
+            const svg = await buildCurrentFanExportSvg();
+            downloadTextFile(svg, `${slugifyFilename(state.title)}-quat-tron-hoang-gia.svg`, 'image/svg+xml;charset=utf-8');
+            showToast('Đã tải Phả Đồ Quạt Tròn Hoàng Gia Vector SVG!');
         });
         document.getElementById('mayhenFtFanDownloadPng')?.addEventListener('click', async () => {
-            const svg = buildFanChartSvg(state, state.fanRootId, { maxDepth: state.fanDepth, spanDeg: state.fanSpan });
-            await exportSvgToPng(svg, `${slugifyFilename(state.title)}-quat-tron-3x.png`, 3);
-            showToast('Đã tải ảnh PNG Quạt Tròn sắc nét!');
+            showToast('Đang kết xuất ảnh PNG Quạt Tròn Hoàng Gia 3x...');
+            try {
+                const svg = await buildCurrentFanExportSvg();
+                const res = await exportSvgToPng(svg, `${slugifyFilename(state.title)}-quat-tron-hoang-gia-3x.png`, 3);
+                showToast(`Đã tải ảnh PNG Quạt Tròn (${res.width}×${res.height}px)!`);
+            } catch {
+                showToast('Không thể xuất PNG Quạt. Vui lòng thử tải Vector SVG.');
+            }
         });
-        document.getElementById('mayhenFtFanPrintBtn')?.addEventListener('click', () => {
-            const svg = buildFanChartSvg(state, state.fanRootId, { maxDepth: state.fanDepth, spanDeg: state.fanSpan });
-            openPrintPosterWindow(svg, `${state.title} — Quạt Tròn`, 'A3', 'landscape');
+        document.getElementById('mayhenFtFanPrintBtn')?.addEventListener('click', async () => {
+            const svg = await buildCurrentFanExportSvg();
+            if (!openPrintPosterWindow(svg, `${state.title} — Quạt Tròn`, 'A3', 'landscape')) {
+                showToast('Vui lòng cho phép mở cửa sổ bật lên (pop-up) để in Quạt A3/A2.');
+            }
         });
 
         // Zoom & View Dock
