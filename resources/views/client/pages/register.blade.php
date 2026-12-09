@@ -115,7 +115,7 @@
                     @endif
 
                     <div class="mayhen_auth_social_wrap">
-                        <a href="{{ route('auth.google.redirect', array_filter(['redirect' => $redirect])) }}" class="mayhen_auth_google_btn">
+                        <a href="{{ route('auth.google.redirect', array_filter(['redirect' => $redirect])) }}" class="mayhen_auth_google_btn" data-turnstile-google-btn="1">
                             <svg class="mayhen_auth_google_icon" viewBox="0 0 24 24" aria-hidden="true">
                                 <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45c-.28 1.48-1.12 2.74-2.39 3.58v2.98h3.87c2.26-2.08 3.56-5.15 3.56-8.59z"/>
                                 <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-2.98c-1.07.72-2.45 1.14-4.06 1.14-3.12 0-5.77-2.11-6.72-4.95H1.28v3.08C3.25 21.3 7.31 24 12 24z"/>

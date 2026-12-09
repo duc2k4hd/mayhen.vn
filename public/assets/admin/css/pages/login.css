@@ -338,6 +338,9 @@ svg { display: block; }
 
 .mayhen_admin_login_options { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 2px 0 18px; }
 .mayhen_admin_login_turnstile { margin: 0 0 18px; width: 100%; }
+.mayhen_admin_login_turnstile[hidden],
+.mayhen_admin_login_turnstile .mayhen_turnstile_status_row[hidden],
+.mayhen_admin_login_turnstile .mayhen_turnstile_retry_btn[hidden] { display: none !important; }
 .mayhen_admin_login_turnstile .cf-turnstile { width: 100%; min-height: 65px; }
 .mayhen_admin_login_turnstile .mayhen_turnstile_status_row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 11.5px; line-height: 1.45; }
 .mayhen_admin_login_turnstile .mayhen_turnstile_status[data-state="pending"],

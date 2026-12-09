@@ -23,10 +23,8 @@
              data-size="{{ $size }}">
         </div>
 
-        <div class="mayhen_turnstile_status_row">
-            <span class="mayhen_turnstile_status" data-turnstile-status data-state="pending" role="status" aria-live="polite">
-                ⏳ Đang kết nối bảo mật Cloudflare Turnstile...
-            </span>
+        <div class="mayhen_turnstile_status_row" data-turnstile-status-row hidden>
+            <span class="mayhen_turnstile_status" data-turnstile-status data-state="idle" role="status" aria-live="polite"></span>
             <button type="button" class="mayhen_turnstile_retry_btn" data-turnstile-retry hidden>
                 ↻ Thử lại
             </button>

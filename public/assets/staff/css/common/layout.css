@@ -1320,6 +1320,12 @@
     margin: 2px 0;
 }
 
+.mayhen_staff_turnstile_wrap[hidden],
+.mayhen_staff_turnstile_wrap .mayhen_turnstile_status_row[hidden],
+.mayhen_staff_turnstile_wrap .mayhen_turnstile_retry_btn[hidden] {
+    display: none !important;
+}
+
 .mayhen_staff_turnstile_wrap .cf-turnstile {
     width: 100%;
     min-height: 65px;

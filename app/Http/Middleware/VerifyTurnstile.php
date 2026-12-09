@@ -638,6 +638,19 @@ class VerifyTurnstile
             ], 422);
         }
 
+        if ($request->isMethod('GET')) {
+            $referer = trim((string) $request->headers->get('referer', ''));
+            if ($referer === '') {
+                return redirect()->route('login')->withErrors([
+                    self::TOKEN_FIELD => $message,
+                ]);
+            }
+
+            return back()->withErrors([
+                self::TOKEN_FIELD => $message,
+            ]);
+        }
+
         return back()
             ->withInput($request->except('password', 'password_confirmation', '_token', self::TOKEN_FIELD))
             ->withErrors([

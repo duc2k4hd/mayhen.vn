@@ -597,7 +597,7 @@ Route::get('/dang-ky/xac-thuc/{token}', [AuthController::class, 'showCompleteEma
 Route::post('/dang-ky/xac-thuc/{token}', [AuthController::class, 'completeEmailRegistration'])->where('token', '[a-f0-9]{64}')->middleware('throttle:10,1')->name('register.verify.submit');
 
 // Đăng nhập & Hoàn tất tài khoản bằng Google OAuth 2.0 + PKCE S256
-Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect'])->middleware('throttle:20,1')->name('auth.google.redirect');
+Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect'])->middleware(['throttle:20,1', 'turnstile'])->name('auth.google.redirect');
 Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->middleware('throttle:20,1')->name('auth.google.callback');
 Route::get('/dang-ky/hoan-tat-google', [GoogleAuthController::class, 'showCompleteForm'])->middleware('throttle:20,1')->name('auth.google.complete');
 Route::post('/dang-ky/hoan-tat-google', [GoogleAuthController::class, 'completeRegistration'])->middleware('throttle:10,1')->name('auth.google.complete.submit');

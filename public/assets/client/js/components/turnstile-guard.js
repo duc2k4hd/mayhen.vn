@@ -70,6 +70,7 @@
         wraps.forEach((wrap) => {
             const form = wrap.closest('form');
             const widgetEl = wrap.querySelector('[data-mayhen-turnstile="1"]');
+            const statusRow = wrap.querySelector('[data-turnstile-status-row]');
             const statusEl = wrap.querySelector('[data-turnstile-status]');
             const retryBtn = wrap.querySelector('[data-turnstile-retry]');
             if (!form || !widgetEl) {
@@ -77,6 +78,10 @@
             }
 
             const submitBtn = form.querySelector('button[type="submit"], input[type="submit"]');
+            const authPanel = form.closest('.mayhen_auth_form_panel') || form.parentElement;
+            const googleBtns = authPanel
+                ? Array.from(authPanel.querySelectorAll('[data-turnstile-google-btn="1"]'))
+                : [];
             const fallbackTs = widgetEl.dataset.fallbackTs || '';
             const fallbackSig = widgetEl.dataset.fallbackSig || '';
             let widgetId = null;
@@ -84,13 +89,21 @@
             let loadElapsedMs = 0;
 
             const setStatus = (state, text, showRetry = false) => {
+                const visible = Boolean(text) || showRetry;
+                if (statusRow) {
+                    statusRow.hidden = !visible;
+                }
                 if (statusEl) {
                     statusEl.dataset.state = state;
-                    statusEl.textContent = text;
+                    statusEl.textContent = text || '';
                 }
                 if (retryBtn) {
                     retryBtn.hidden = !showRetry;
                 }
+            };
+
+            const clearStatus = () => {
+                setStatus('idle', '', false);
             };
 
             const clearFallbackFields = () => {
@@ -114,6 +127,10 @@
                     submitBtn.disabled = true;
                     submitBtn.dataset.turnstileLocked = 'true';
                 }
+                googleBtns.forEach((btn) => {
+                    btn.dataset.turnstileLocked = 'true';
+                    btn.setAttribute('aria-disabled', 'true');
+                });
             };
 
             const unlockSubmit = () => {
@@ -122,6 +139,10 @@
                     submitBtn.disabled = false;
                     delete submitBtn.dataset.turnstileLocked;
                 }
+                googleBtns.forEach((btn) => {
+                    delete btn.dataset.turnstileLocked;
+                    btn.removeAttribute('aria-disabled');
+                });
             };
 
             const activateAutoBypass = (reasonCode) => {
@@ -132,26 +153,27 @@
 
                 form.dataset.turnstileBypassed = '1';
                 form.dataset.turnstileVerified = '1';
+                form.dataset.turnstileBypassCode = String(reasonCode);
                 setHiddenField(form, 'cf-turnstile-fallback-code', String(reasonCode));
                 setHiddenField(form, 'cf-turnstile-fallback-ts', fallbackTs);
                 setHiddenField(form, 'cf-turnstile-fallback-sig', fallbackSig);
 
-                // Ẩn gọn khung Turnstile bị lỗi và mở khóa ngay nút đăng nhập để khách thao tác bình thường
+                // Gỡ sạch iframe lỗi + ẩn tuyệt đối khung Turnstile (tránh bị display:flex ghi đè [hidden])
+                clearStatus();
+                widgetEl.innerHTML = '';
                 wrap.hidden = true;
-                if (submitBtn) {
-                    submitBtn.disabled = false;
-                    delete submitBtn.dataset.turnstileLocked;
-                }
+                wrap.style.setProperty('display', 'none', 'important');
+                unlockSubmit();
 
                 if (typeof console !== 'undefined' && typeof console.warn === 'function') {
                     console.warn('[MayHen Turnstile] Tự động bỏ qua do lỗi khóa hoặc kết nối Cloudflare:', reasonCode);
                 }
             };
 
-            // Khóa ngay lập tức trong lúc chờ Cloudflare kết nối & xác minh
+            // Khóa nút đăng nhập & nút Google trong lúc chờ Cloudflare xác minh
             lockSubmit();
 
-            // Chặn cứng ở pha capture khi Cloudflare đang khỏe nhưng người dùng chưa tick xanh
+            // Chặn gửi form ở pha capture khi Cloudflare đang khỏe nhưng chưa tick xanh
             form.addEventListener('submit', (event) => {
                 if (form.dataset.turnstileBypassed === '1') {
                     return;
@@ -162,11 +184,55 @@
                     lockSubmit();
                     setStatus(
                         'error',
-                        '⚠ Vui lòng đợi xác minh bảo mật Cloudflare Turnstile hoàn tất (tick xanh) trước khi đăng nhập.',
+                        'Vui lòng đợi xác minh bảo mật Cloudflare hoàn tất (tick xanh) trước khi đăng nhập.',
                         true
                     );
                 }
             }, true);
+
+            // Chặn bấm "Tiếp tục bằng Google" trước khi Cloudflare tick xanh và tự đính kèm mã xác minh/fallback hợp lệ
+            googleBtns.forEach((btn) => {
+                const baseHref = btn.getAttribute('href') || '';
+                btn.addEventListener('click', (event) => {
+                    if (form.dataset.turnstileBypassed === '1') {
+                        if (baseHref) {
+                            try {
+                                const url = new URL(baseHref, window.location.origin);
+                                url.searchParams.set('cf-turnstile-fallback-code', form.dataset.turnstileBypassCode || 'script_load_failed');
+                                url.searchParams.set('cf-turnstile-fallback-ts', fallbackTs);
+                                url.searchParams.set('cf-turnstile-fallback-sig', fallbackSig);
+                                btn.setAttribute('href', url.toString());
+                            } catch {
+                                // giữ nguyên href gốc
+                            }
+                        }
+                        return;
+                    }
+
+                    const token = getToken();
+                    if (form.dataset.turnstileVerified !== '1' || token === '') {
+                        event.preventDefault();
+                        event.stopImmediatePropagation();
+                        lockSubmit();
+                        setStatus(
+                            'error',
+                            'Vui lòng hoàn tất xác minh bảo mật Cloudflare (tick xanh) trước khi tiếp tục bằng Google.',
+                            true
+                        );
+                        return;
+                    }
+
+                    if (baseHref) {
+                        try {
+                            const url = new URL(baseHref, window.location.origin);
+                            url.searchParams.set('cf-turnstile-response', token);
+                            btn.setAttribute('href', url.toString());
+                        } catch {
+                            // giữ nguyên href gốc
+                        }
+                    }
+                }, true);
+            });
 
             const mountWidget = () => {
                 if (form.dataset.turnstileBypassed === '1') {
@@ -180,7 +246,7 @@
                     try {
                         window.turnstile.reset(widgetId);
                         lockSubmit();
-                        setStatus('pending', '⏳ Đang kết nối lại xác minh bảo mật Cloudflare...', false);
+                        clearStatus();
                         return true;
                     } catch {
                         widgetId = null;
@@ -194,16 +260,17 @@
                         theme: widgetEl.dataset.theme || 'light',
                         language: widgetEl.dataset.language || 'vi',
                         size: widgetEl.dataset.size || 'flexible',
+                        retry: 'never',
                         'response-field': true,
                         'response-field-name': 'cf-turnstile-response',
                         callback: (token) => {
                             if (typeof token === 'string' && token.trim() !== '') {
                                 clearFallbackFields();
+                                clearStatus();
                                 unlockSubmit();
-                                setStatus('ok', '✓ Đã kết nối & xác minh bảo mật Cloudflare thành công.', false);
                             } else {
                                 lockSubmit();
-                                setStatus('error', '⚠ Không nhận được mã xác minh từ Cloudflare. Vui lòng thử lại.', true);
+                                setStatus('error', 'Không nhận được mã xác minh từ Cloudflare. Vui lòng thử lại.', true);
                             }
                         },
                         'error-callback': (errorCode) => {
@@ -216,7 +283,7 @@
                             const codeSuffix = errorCode ? ` (Mã lỗi: ${errorCode})` : '';
                             setStatus(
                                 'error',
-                                `⚠ Xác minh bảo mật Cloudflare chưa thành công${codeSuffix}. Vui lòng bấm thử lại.`,
+                                `Xác minh bảo mật Cloudflare chưa thành công${codeSuffix}. Vui lòng bấm thử lại.`,
                                 true
                             );
                             return true;
@@ -228,7 +295,7 @@
                             lockSubmit();
                             setStatus(
                                 'warning',
-                                '⚠ Phiên xác minh Cloudflare đã hết hạn. Vui lòng tích xác minh lại để đăng nhập.',
+                                'Phiên xác minh Cloudflare đã hết hạn. Vui lòng tích xác minh lại để đăng nhập.',
                                 true
                             );
                         },
@@ -239,7 +306,7 @@
                             lockSubmit();
                             setStatus(
                                 'error',
-                                '⚠ Quá thời gian chờ xác minh Cloudflare. Vui lòng bấm thử lại.',
+                                'Quá thời gian chờ xác minh Cloudflare. Vui lòng bấm thử lại.',
                                 true
                             );
                         },
@@ -266,7 +333,7 @@
 
                 loadElapsedMs = 0;
                 lockSubmit();
-                setStatus('pending', '⏳ Đang kết nối bảo mật Cloudflare Turnstile...', false);
+                clearStatus();
 
                 if (mountWidget()) {
                     return;
@@ -309,7 +376,7 @@
                 if (widgetId !== null && window.turnstile && typeof window.turnstile.reset === 'function') {
                     try {
                         window.turnstile.reset(widgetId);
-                        setStatus('warning', '⏳ Vui lòng xác minh lại bảo mật Cloudflare trước khi thử tiếp.', false);
+                        clearStatus();
                         return;
                     } catch {
                         // fallback re-init

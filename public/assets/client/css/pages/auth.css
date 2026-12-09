@@ -379,6 +379,12 @@
     align-items: center;
 }
 
+.mayhen_auth_turnstile_wrap[hidden],
+.mayhen_auth_turnstile_wrap .mayhen_turnstile_status_row[hidden],
+.mayhen_auth_turnstile_wrap .mayhen_turnstile_retry_btn[hidden] {
+    display: none !important;
+}
+
 .mayhen_auth_turnstile_wrap .cf-turnstile {
     width: 100%;
     min-height: 65px;
@@ -424,11 +430,9 @@
     cursor: pointer;
 }
 
-.mayhen_auth_pill_btn_submit:disabled {
-    opacity: 0.52;
+.mayhen_auth_google_btn[data-turnstile-locked="true"] {
+    opacity: 0.55;
     cursor: not-allowed;
-    transform: none;
-    box-shadow: none;
 }
 
 /* ==========================================================================
@@ -471,6 +475,13 @@
 
 .mayhen_auth_pill_btn_submit:active {
     transform: translateY(0);
+}
+
+.mayhen_auth_pill_btn_submit:disabled {
+    opacity: 0.52;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
 }
 
 /* Dòng chuyển đổi Đăng ký / Đăng nhập dưới nút */
