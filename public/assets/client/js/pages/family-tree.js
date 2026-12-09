@@ -35,6 +35,9 @@ import {
     createQuickPresetMembers,
 } from './family-tree/genealogy-core.js';
 import {
+    HERITAGE_ASSET_URLS,
+    preloadHeritageAssets,
+    getLoadedHeritageAssets,
     getThemePalette,
     slugifyFilename,
     downloadTextFile,
@@ -241,6 +244,16 @@ function initFamilyTreeApp() {
     const canvasMottoEl = document.getElementById('mayhenFtCanvasMotto');
     const canvasTitleEl = document.getElementById('mayhenFtCanvasTitle');
     const canvasSubEl = document.getElementById('mayhenFtCanvasSub');
+    const heritageCrownEl = document.getElementById('mayhenFtHeritageCrown');
+    const viewerCoupletLeftEl = document.getElementById('mayhenFtViewerCoupletLeft');
+    const viewerCoupletRightEl = document.getElementById('mayhenFtViewerCoupletRight');
+    const toggleHeritageViewBtn = document.getElementById('mayhenFtToggleHeritageViewBtn');
+    const mobileHeritageToggleBtn = document.getElementById('mayhenFtMobileHeritageToggle');
+    const previewModalEl = document.getElementById('mayhenFtPreviewModal');
+    const previewViewportEl = document.getElementById('mayhenFtPreviewViewport');
+    const previewStageEl = document.getElementById('mayhenFtPreviewStage');
+    const previewZoomPctEl = document.getElementById('mayhenFtPreviewZoomPct');
+    const previewToggleCardsBtn = document.getElementById('mayhenFtPreviewToggleCardsBtn');
     const topTreeNameEl = document.getElementById('mayhenFtTopTreeName');
     const topStatsEl = document.getElementById('mayhenFtTopStats');
     const auditBadgeEl = document.getElementById('mayhenFtAuditBadge');
@@ -921,7 +934,10 @@ function initFamilyTreeApp() {
             }
         }
         if (canvasHeaderEl) {
-            const showHeader = state.settings.show_scroll_banner !== false;
+            const hideForHeritageCrown = appEl.classList.contains('is-heritage-view')
+                && state.layout_mode === 'vertical'
+                && Boolean(heritageCrownEl);
+            const showHeader = state.settings.show_scroll_banner !== false && !hideForHeritageCrown;
             canvasHeaderEl.style.display = showHeader ? '' : 'none';
             if (canvasMottoEl) {
                 const motto = (state.settings.scroll_motto || '').trim();
@@ -971,14 +987,59 @@ function initFamilyTreeApp() {
 
         let minX = Infinity;
         let minY = Infinity;
+        let realMaxX = -Infinity;
         let maxX = 1200;
         let maxY = 800;
         Object.values(positions).forEach((p) => {
             minX = Math.min(minX, p.x);
             minY = Math.min(minY, p.y);
+            realMaxX = Math.max(realMaxX, p.x + p.w);
             maxX = Math.max(maxX, p.x + p.w + 260);
             maxY = Math.max(maxY, p.y + p.h + 260);
         });
+
+        // 0. Vẽ Đỉnh Cuốn Thư + Song Long Chầu & Liễn Câu Đối Đỏ trên Link Chia Sẻ (Bản Hoàng Gia)
+        const isHeritageVertical = appEl.classList.contains('is-heritage-view') && !isHorizontal;
+        if (heritageCrownEl) {
+            if (isHeritageVertical && isFinite(minX) && isFinite(minY) && isFinite(realMaxX)) {
+                const centerX = (minX + realMaxX) / 2;
+                const s = state.settings || {};
+                const motto = String(s.scroll_motto || 'ẨM THỦY TƯ NGUYÊN').normalize('NFC').trim();
+                const titleText = String(state.title || 'Gia Phả Dòng Họ').normalize('NFC').trim();
+                const hallText = String(state.ancestral_hall || '').normalize('NFC').trim();
+                heritageCrownEl.hidden = false;
+                heritageCrownEl.style.left = `${Math.round(centerX - 430)}px`;
+                heritageCrownEl.style.top = `${Math.round(minY - 246)}px`;
+                heritageCrownEl.innerHTML = `
+                    <img class="mayhen_family_tree_crown_dragon is-left" src="${escapeHtml(HERITAGE_ASSET_URLS.dragon)}" alt="" aria-hidden="true">
+                    <div class="mayhen_family_tree_crown_scroll">
+                        <img class="mayhen_family_tree_crown_scroll_img" src="${escapeHtml(HERITAGE_ASSET_URLS.cuonThu)}" alt="" aria-hidden="true">
+                        <div class="mayhen_family_tree_crown_scroll_text">
+                            ${motto ? `<span class="mayhen_family_tree_crown_motto">${escapeHtml(motto)}</span>` : ''}
+                            <strong class="mayhen_family_tree_crown_title">${escapeHtml(titleText)}</strong>
+                            ${hallText ? `<span class="mayhen_family_tree_crown_sub">${escapeHtml(hallText)}</span>` : ''}
+                        </div>
+                    </div>
+                    <img class="mayhen_family_tree_crown_dragon is-right" src="${escapeHtml(HERITAGE_ASSET_URLS.dragon)}" alt="" aria-hidden="true">
+                `;
+            } else {
+                heritageCrownEl.hidden = true;
+            }
+        }
+
+        if (viewerCoupletLeftEl && viewerCoupletRightEl) {
+            const showHeritageCouplets = appEl.classList.contains('is-heritage-view')
+                && state.settings.show_couplets !== false;
+            const renderVerticalWords = (txt) => String(txt || '')
+                .normalize('NFC')
+                .trim()
+                .split(/\s+/)
+                .filter(Boolean)
+                .map((w) => `<span>${escapeHtml(w)}</span>`)
+                .join('');
+            viewerCoupletLeftEl.innerHTML = showHeritageCouplets ? renderVerticalWords(state.settings.couplet_left) : '';
+            viewerCoupletRightEl.innerHTML = showHeritageCouplets ? renderVerticalWords(state.settings.couplet_right) : '';
+        }
 
         // 1. Vẽ Thước đo Đời (Generation Ruler)
         if (rulerEl) {
@@ -988,11 +1049,14 @@ function initFamilyTreeApp() {
                 rulerEl.innerHTML = genBands.map((b) => {
                     const stylePos = isHorizontal
                         ? `left:${b.coord}px; top:${topAnchor}px; width:${b.size}px; text-align:center;`
-                        : `left:${leftAnchor}px; top:${b.coord + Math.max(0, (b.size - 44) / 2)}px; width:128px;`;
+                        : `left:${leftAnchor}px; top:${b.coord + Math.max(0, (b.size - 44) / 2)}px; width:132px;`;
                     const shortName = b.label.replace(/\s*\(Đời \d+\)/, '');
                     return `<div class="mayhen_family_tree_gen_band_tag" style="${stylePos}">
-                        <strong>Đời ${b.gen}</strong>
-                        <small>${escapeHtml(shortName)} (${b.count})</small>
+                        <span class="mayhen_family_tree_gen_band_num">${b.gen}</span>
+                        <div>
+                            <strong>Đời ${b.gen}</strong>
+                            <small>${escapeHtml(shortName)} (${b.count})</small>
+                        </div>
                     </div>`;
                 }).join('');
             } else {
@@ -1073,6 +1137,7 @@ function initFamilyTreeApp() {
             }
             card.className = classes.join(' ');
             card.dataset.memberId = m.id;
+            card.dataset.gen = String(Math.min(6, Math.max(1, Number(m.generation || 1))));
             card.style.left = `${pos.x}px`;
             card.style.top = `${pos.y}px`;
             card.style.width = `${pos.w}px`;
@@ -1617,17 +1682,30 @@ function initFamilyTreeApp() {
             maxY = Math.max(maxY, p.y + p.h);
         });
 
-        const rulerOffset = (state.settings.show_gen_ruler !== false && state.layout_mode === 'vertical') ? 130 : 20;
+        const includeCrown = appEl.classList.contains('is-heritage-view')
+            && state.layout_mode === 'vertical'
+            && heritageCrownEl
+            && !heritageCrownEl.hidden;
+
+        if (includeCrown) {
+            const cx = (minX + maxX) / 2;
+            minY -= 252;
+            minX = Math.min(minX, cx - 440);
+            maxX = Math.max(maxX, cx + 440);
+        }
+
+        const rulerOffset = (state.settings.show_gen_ruler !== false && state.layout_mode === 'vertical') ? 136 : 20;
+        const coupletPad = (appEl.classList.contains('is-heritage-view') && window.innerWidth > 1080) ? 140 : 44;
         const treeW = Math.max(260, (maxX - minX) + rulerOffset + 80);
-        const treeH = Math.max(220, (maxY - minY) + 140);
+        const treeH = Math.max(220, (maxY - minY) + (includeCrown ? 84 : 140));
         const vw = viewportEl.clientWidth || 960;
         const vh = viewportEl.clientHeight || 620;
 
-        const scaleX = (vw - 44) / treeW;
-        const scaleY = (vh - 108) / treeH;
-        state.zoom = Math.max(0.28, Math.min(1.08, Math.min(scaleX, scaleY)));
-        state.panX = Math.round((vw - (maxX - minX) * state.zoom) / 2 - minX * state.zoom + (rulerOffset > 40 ? 40 * state.zoom : 0));
-        state.panY = Math.round(Math.max(76, (vh - (maxY - minY) * state.zoom) / 2) - minY * state.zoom);
+        const scaleX = (vw - coupletPad) / treeW;
+        const scaleY = (vh - (includeCrown ? 62 : 108)) / treeH;
+        state.zoom = Math.max(0.24, Math.min(1.06, Math.min(scaleX, scaleY)));
+        state.panX = Math.round((vw - (maxX - minX) * state.zoom) / 2 - minX * state.zoom + (rulerOffset > 40 ? 34 * state.zoom : 0));
+        state.panY = Math.round(Math.max(includeCrown ? 28 : 76, (vh - (maxY - minY) * state.zoom) / 2) - minY * state.zoom);
         updateTransform();
     }
 
@@ -2495,11 +2573,23 @@ function initFamilyTreeApp() {
     function openExportStudioModal() {
         const s = state.settings || {};
         openToolModal('📦 Trung Tâm Xuất File & In Gia Phả Chuyên Nghiệp', `
+            <div class="mayhen_family_tree_export_preview_box">
+                <div class="mayhen_family_tree_export_preview_head">
+                    <strong>🏮 Xem Trước Bản Phả Đồ Hoàng Gia (Cập nhật trực tiếp theo tùy chọn)</strong>
+                    ${previewModalEl ? `<button type="button" class="mayhen_family_tree_preview_act_btn is-cta" id="expBtnOpenFullPreview">🔍 Phóng To Toàn Màn Hình</button>` : ''}
+                </div>
+                <div class="mayhen_family_tree_export_preview_stage" id="expLivePreviewStage" title="Bấm để xem phóng to toàn màn hình">
+                    <div class="mayhen_family_tree_preview_loading">Đang nạp họa tiết Cuốn Thư, Song Long &amp; Trống Đồng...</div>
+                </div>
+            </div>
+
             <div style="padding:10px 12px; border-radius:10px; background:#FAF5EB; border:1px solid #E5D4B3; margin-bottom:10px;">
                 <strong style="font-size:12px; color:var(--mh-ft-primary); display:block; margin-bottom:6px;">Tùy chọn trang trí khi xuất Poster / In khổ lớn:</strong>
                 <div class="mayhen_family_tree_check_grid">
+                    <label class="mayhen_family_tree_check_item"><input type="checkbox" id="expOptHeritageArt" checked> 🐉 Cuốn Thư, Song Long &amp; Trống Đồng</label>
+                    <label class="mayhen_family_tree_check_item"><input type="checkbox" id="expOptHeritageCards" checked> 🎨 Thẻ phân màu theo từng Đời</label>
                     <label class="mayhen_family_tree_check_item"><input type="checkbox" id="expOptScroll" ${s.show_scroll_banner !== false ? 'checked' : ''}> Hoành Phi &amp; Tiêu đề</label>
-                    <label class="mayhen_family_tree_check_item"><input type="checkbox" id="expOptCouplets" ${s.show_couplets !== false ? 'checked' : ''}> Cặp Câu Đối 2 bên</label>
+                    <label class="mayhen_family_tree_check_item"><input type="checkbox" id="expOptCouplets" ${s.show_couplets !== false ? 'checked' : ''}> Cặp Câu Đối Lụa Đỏ 2 bên</label>
                     <label class="mayhen_family_tree_check_item"><input type="checkbox" id="expOptRuler" ${s.show_gen_ruler !== false ? 'checked' : ''}> Thước đo từng Đời</label>
                     <label class="mayhen_family_tree_check_item"><input type="checkbox" id="expOptAvatars" ${s.show_avatars !== false ? 'checked' : ''}> Nhúng ảnh chân dung thật</label>
                     <label class="mayhen_family_tree_check_item"><input type="checkbox" id="expOptSeal" checked> Dấu triện đỏ "GIA PHẢ"</label>
@@ -2510,7 +2600,7 @@ function initFamilyTreeApp() {
             <div class="mayhen_family_tree_export_grid">
                 <div class="mayhen_family_tree_export_card is-featured">
                     <h4>🖼 Ảnh PNG Siêu Nét (HiDPI 2x / 3x / 4K)</h4>
-                    <p>Xuất ảnh chất lượng cao gửi Zalo gia đình, đăng Facebook hoặc in khung ảnh treo phòng khách.</p>
+                    <p>Xuất ảnh Bản Hoàng Gia đầy đủ Cuốn Thư, Song Long, Trống Đồng, Hoa Sen gửi Zalo hoặc in khung treo phòng khách.</p>
                     <div class="mayhen_family_tree_export_actions">
                         <button type="button" class="mayhen_family_tree_pill_btn" data-exp-png="2">⬇ PNG 2x</button>
                         <button type="button" class="mayhen_family_tree_pill_btn is-active" data-exp-png="3">⬇ PNG 3x Nét</button>
@@ -2520,7 +2610,7 @@ function initFamilyTreeApp() {
 
                 <div class="mayhen_family_tree_export_card is-featured">
                     <h4>📐 Vector SVG (In Bạt / Khổ A0 Không Vỡ Nét)</h4>
-                    <p>Định dạng đồ họa Vector phóng to 10 mét vẫn sắc nét tuyệt đối. Mang ra mọi tiệm in hoặc mở bằng Corel / Illustrator.</p>
+                    <p>Định dạng đồ họa Vector nhúng sẵn toàn bộ họa tiết di sản — phóng to 10 mét vẫn sắc nét tuyệt đối cho tiệm in / Corel.</p>
                     <div class="mayhen_family_tree_export_actions">
                         <button type="button" class="mayhen_family_tree_pill_btn is-active" id="expBtnSvgPoster">📐 Tải Poster SVG</button>
                         <button type="button" class="mayhen_family_tree_pill_btn" id="expBtnSvgFan">🌀 Quạt Tròn SVG</button>
@@ -2529,7 +2619,7 @@ function initFamilyTreeApp() {
 
                 <div class="mayhen_family_tree_export_card">
                     <h4>🖨 In Phả Đồ / Lưu PDF Theo Khổ Giấy</h4>
-                    <p>Tự động căn vừa khổ giấy chuẩn từ A4 đến A0 (treo Từ đường) và lưu trực tiếp thành file PDF Vector.</p>
+                    <p>Tự động căn vừa khổ giấy chuẩn từ A4 đến A0 (treo Từ đường) và lưu trực tiếp thành file PDF sắc nét.</p>
                     <div style="display:flex; gap:6px; margin-bottom:6px;">
                         <select id="expPaperSize" class="mayhen_family_tree_select" style="padding:5px 8px; font-size:12px;">
                             <option value="A4">Khổ A4 (210×297mm)</option>
@@ -2569,26 +2659,58 @@ function initFamilyTreeApp() {
             </div>
         `, true);
 
-        const readExportOpts = () => ({
+        const readExportOpts = (assets = getLoadedHeritageAssets()) => ({
             layoutMode: state.layout_mode === 'horizontal' ? 'horizontal' : 'vertical',
+            heritageArt: Boolean(toolModalBodyEl.querySelector('#expOptHeritageArt')?.checked),
+            heritageCards: Boolean(toolModalBodyEl.querySelector('#expOptHeritageCards')?.checked),
             showScroll: Boolean(toolModalBodyEl.querySelector('#expOptScroll')?.checked),
             showCouplets: Boolean(toolModalBodyEl.querySelector('#expOptCouplets')?.checked),
             showRuler: Boolean(toolModalBodyEl.querySelector('#expOptRuler')?.checked),
             showAvatars: Boolean(toolModalBodyEl.querySelector('#expOptAvatars')?.checked),
             showSeal: Boolean(toolModalBodyEl.querySelector('#expOptSeal')?.checked),
             showLegend: Boolean(toolModalBodyEl.querySelector('#expOptLegend')?.checked),
+            assets,
         });
+
+        const livePreviewStage = toolModalBodyEl.querySelector('#expLivePreviewStage');
+        const refreshExportLivePreview = async () => {
+            if (!livePreviewStage) return;
+            const assets = await preloadHeritageAssets();
+            if (!toolModalEl?.classList.contains('is-open')) return;
+            const svg = state.layout_mode === 'fan'
+                ? buildFanChartSvg(state, state.fanRootId, { maxDepth: state.fanDepth, spanDeg: state.fanSpan })
+                : buildPosterSvg(state, getCurrentTreeLayoutForExport(), readExportOpts(assets));
+            livePreviewStage.innerHTML = svg;
+        };
+        refreshExportLivePreview();
+
+        toolModalBodyEl.querySelectorAll('.mayhen_family_tree_check_grid input[type="checkbox"]').forEach((chk) => {
+            chk.addEventListener('change', refreshExportLivePreview);
+        });
+
+        const openFullPreviewFromExport = () => {
+            if (!previewModalEl) return;
+            const opts = readExportOpts();
+            closeToolModal();
+            openHeritagePreviewModal({
+                mode: state.layout_mode === 'fan' ? 'fan' : 'poster',
+                heritageCards: opts.heritageCards,
+            });
+        };
+        toolModalBodyEl.querySelector('#expBtnOpenFullPreview')?.addEventListener('click', openFullPreviewFromExport);
+        livePreviewStage?.addEventListener('click', openFullPreviewFromExport);
 
         const baseName = slugifyFilename(state.title);
 
         toolModalBodyEl.querySelectorAll('[data-exp-png]').forEach((btn) => {
             btn.addEventListener('click', async () => {
                 const scale = Number(btn.dataset.expPng || 2);
-                showToast(`Đang kết xuất ảnh PNG ${scale}x sắc nét...`);
+                showToast(`Đang kết xuất ảnh PNG ${scale}x Bản Hoàng Gia...`);
                 try {
+                    const assets = await preloadHeritageAssets();
                     const svg = state.layout_mode === 'fan'
                         ? buildFanChartSvg(state, state.fanRootId, { maxDepth: state.fanDepth, spanDeg: state.fanSpan })
-                        : buildPosterSvg(state, getCurrentTreeLayoutForExport(), readExportOpts());
+                        : buildPosterSvg(state, getCurrentTreeLayoutForExport(), readExportOpts(assets));
                     const res = await exportSvgToPng(svg, `${baseName}-${scale}x.png`, scale);
                     showToast(`Đã tải ảnh PNG (${res.width}×${res.height}px)!`);
                 } catch {
@@ -2597,10 +2719,11 @@ function initFamilyTreeApp() {
             });
         });
 
-        toolModalBodyEl.querySelector('#expBtnSvgPoster')?.addEventListener('click', () => {
-            const svg = buildPosterSvg(state, getCurrentTreeLayoutForExport(), readExportOpts());
+        toolModalBodyEl.querySelector('#expBtnSvgPoster')?.addEventListener('click', async () => {
+            const assets = await preloadHeritageAssets();
+            const svg = buildPosterSvg(state, getCurrentTreeLayoutForExport(), readExportOpts(assets));
             downloadTextFile(svg, `${baseName}-vector-A0.svg`, 'image/svg+xml;charset=utf-8');
-            showToast('Đã tải file Vector SVG siêu nét (in khổ lớn A0 không vỡ nét)!');
+            showToast('Đã tải file Vector SVG Bản Hoàng Gia siêu nét (in khổ lớn A0 không vỡ nét)!');
         });
 
         toolModalBodyEl.querySelector('#expBtnSvgFan')?.addEventListener('click', () => {
@@ -2609,12 +2732,13 @@ function initFamilyTreeApp() {
             showToast('Đã tải file Phả Đồ Quạt Tròn Vector SVG!');
         });
 
-        toolModalBodyEl.querySelector('#expBtnPrintPoster')?.addEventListener('click', () => {
+        toolModalBodyEl.querySelector('#expBtnPrintPoster')?.addEventListener('click', async () => {
             const paper = toolModalBodyEl.querySelector('#expPaperSize')?.value || 'A3';
             const orient = toolModalBodyEl.querySelector('#expPaperOrient')?.value || 'landscape';
+            const assets = await preloadHeritageAssets();
             const svg = state.layout_mode === 'fan'
                 ? buildFanChartSvg(state, state.fanRootId, { maxDepth: state.fanDepth, spanDeg: state.fanSpan })
-                : buildPosterSvg(state, getCurrentTreeLayoutForExport(), readExportOpts());
+                : buildPosterSvg(state, getCurrentTreeLayoutForExport(), readExportOpts(assets));
             if (!openPrintPosterWindow(svg, state.title, paper, orient)) {
                 showToast('Trình duyệt đang chặn cửa sổ bật lên (pop-up). Hãy cho phép để mở bản in.');
             }
@@ -2657,6 +2781,105 @@ function initFamilyTreeApp() {
             downloadTextFile(exportMemorialsToIcs(state), `${baseName}-lich-gio.ics`, 'text/calendar;charset=utf-8');
             showToast('Đã tải file Lịch Giỗ (.ics) nạp Google / Apple Calendar.');
         });
+    }
+
+    // =========================================================================
+    // XEM TRƯỚC BẢN HOÀNG GIA TOÀN MÀN HÌNH TRONG STUDIO (LIVE INTERACTIVE PREVIEW)
+    // =========================================================================
+    const previewState = {
+        mode: 'poster',
+        heritageCards: true,
+        zoom: 1,
+        naturalWidth: 1400,
+    };
+
+    function applyPreviewZoom() {
+        if (!previewStageEl || !previewViewportEl) return;
+        const availW = Math.max(320, previewViewportEl.clientWidth - 48);
+        const baseW = Math.min(availW, previewState.naturalWidth);
+        const targetW = Math.round(baseW * previewState.zoom);
+        previewStageEl.style.width = `${targetW}px`;
+        if (previewZoomPctEl) {
+            previewZoomPctEl.textContent = `${Math.round(previewState.zoom * 100)}%`;
+        }
+    }
+
+    async function renderHeritagePreviewContent() {
+        if (!previewStageEl) return;
+        previewStageEl.innerHTML = '<div class="mayhen_family_tree_preview_loading">Đang kết xuất bản Phả Đồ Hoàng Gia sắc nét...</div>';
+        const assets = await preloadHeritageAssets();
+        if (!previewModalEl?.classList.contains('is-open')) return;
+
+        const svgStr = previewState.mode === 'fan'
+            ? buildFanChartSvg(state, state.fanRootId, { maxDepth: state.fanDepth, spanDeg: state.fanSpan })
+            : buildPosterSvg(state, getCurrentTreeLayoutForExport(), {
+                layoutMode: state.layout_mode === 'horizontal' ? 'horizontal' : 'vertical',
+                heritageArt: true,
+                heritageCards: previewState.heritageCards,
+                showScroll: state.settings.show_scroll_banner !== false,
+                showCouplets: state.settings.show_couplets !== false,
+                showRuler: state.settings.show_gen_ruler !== false,
+                showAvatars: state.settings.show_avatars !== false,
+                showSeal: true,
+                showLegend: true,
+                assets,
+            });
+
+        const wMatch = svgStr.match(/width="(\d+)"/);
+        previewState.naturalWidth = wMatch ? Number(wMatch[1]) : 1400;
+        previewStageEl.innerHTML = svgStr;
+        applyPreviewZoom();
+
+        previewStageEl.querySelectorAll('[data-preview-member-id], [data-fan-member-id]').forEach((g) => {
+            g.addEventListener('click', () => {
+                const mid = g.getAttribute('data-preview-member-id') || g.getAttribute('data-fan-member-id');
+                const person = mid ? getMember(mid) : null;
+                if (!person) return;
+                const role = getMemberDisplayRole(person);
+                const dates = `${person.birth_solar || '?'} – ${person.is_alive === false ? (person.death_solar || '?') : 'Nay'}`;
+                showToast(`👤 ${person.name} (Đời ${person.generation || 1})${role ? ` • ${role}` : ''} • ${dates}`);
+            });
+        });
+    }
+
+    function openHeritagePreviewModal(opts = {}) {
+        if (!previewModalEl) return;
+        syncOpenDrawerFormToState();
+        if (opts.mode) previewState.mode = opts.mode;
+        else previewState.mode = state.layout_mode === 'fan' ? 'fan' : 'poster';
+        if (typeof opts.heritageCards === 'boolean') previewState.heritageCards = opts.heritageCards;
+        previewState.zoom = 1;
+
+        previewModalEl.querySelectorAll('[data-preview-mode]').forEach((b) => {
+            b.classList.toggle('is-active', b.dataset.previewMode === previewState.mode);
+        });
+        if (previewToggleCardsBtn) {
+            previewToggleCardsBtn.classList.toggle('is-active', previewState.heritageCards);
+            previewToggleCardsBtn.textContent = previewState.heritageCards ? '🎨 Phân Màu Đời' : '⬜ Thẻ Trắng Cổ Điển';
+            previewToggleCardsBtn.hidden = previewState.mode === 'fan';
+        }
+        previewModalEl.classList.add('is-open');
+        renderHeritagePreviewContent();
+    }
+
+    function closeHeritagePreviewModal() {
+        previewModalEl?.classList.remove('is-open');
+    }
+
+    function toggleViewerHeritageMode() {
+        const isNextHeritage = !appEl.classList.contains('is-heritage-view');
+        appEl.classList.toggle('is-heritage-view', isNextHeritage);
+        if (toggleHeritageViewBtn) {
+            toggleHeritageViewBtn.classList.toggle('is-active', isNextHeritage);
+            toggleHeritageViewBtn.textContent = isNextHeritage ? '🏮 Bản Hoàng Gia' : '🌿 Bản Tối Giản';
+        }
+        if (mobileHeritageToggleBtn) {
+            mobileHeritageToggleBtn.classList.toggle('is-gold', isNextHeritage);
+            mobileHeritageToggleBtn.textContent = isNextHeritage ? '🏮 Hoàng Gia' : '🌿 Tối Giản';
+        }
+        renderAll();
+        fitTreeToViewport();
+        showToast(isNextHeritage ? '🏮 Đã bật giao diện Phả Đồ Hoàng Gia.' : '🌿 Đã chuyển sang giao diện Tối Giản.');
     }
 
     /** 2. NHẬP HÀNG LOẠT TỪ EXCEL CSV / GEDCOM (.ged) / JSON */
@@ -3157,6 +3380,7 @@ function initFamilyTreeApp() {
     function openMobileCategoryMenu() {
         const tiles = isStudio
             ? `
+                <button type="button" class="mayhen_family_tree_mmenu_tile is-primary" data-mm="preview"><span>👁</span>Xem Bản Đẹp</button>
                 <button type="button" class="mayhen_family_tree_mmenu_tile is-primary" data-mm="export"><span>📦</span>Xuất &amp; In A0</button>
                 <button type="button" class="mayhen_family_tree_mmenu_tile" data-mm="tab:info"><span>🎨</span>Họ &amp; 6 Mẫu</button>
                 <button type="button" class="mayhen_family_tree_mmenu_tile" data-mm="tab:chronicle"><span>📜</span>Phả Ký</button>
@@ -3168,6 +3392,7 @@ function initFamilyTreeApp() {
                 <button type="button" class="mayhen_family_tree_mmenu_tile is-primary" data-mm="tab:publish"><span>✦</span>Link Thật</button>
             `
             : `
+                <button type="button" class="mayhen_family_tree_mmenu_tile is-primary" data-mm="toggle-heritage"><span>🏮</span>Bản Hoàng Gia</button>
                 <button type="button" class="mayhen_family_tree_mmenu_tile is-primary" data-mm="export"><span>📦</span>Xuất &amp; In A0</button>
                 <button type="button" class="mayhen_family_tree_mmenu_tile" data-mm="layout:vertical"><span>🌳</span>Phả Đồ Đứng</button>
                 <button type="button" class="mayhen_family_tree_mmenu_tile" data-mm="layout:horizontal"><span>↔</span>Phả Đồ Ngang</button>
@@ -3186,6 +3411,8 @@ function initFamilyTreeApp() {
                 closeToolModal();
                 if (cmd.startsWith('tab:')) openMobileSidebar(cmd.slice(4));
                 else if (cmd.startsWith('layout:')) setLayoutMode(cmd.slice(7));
+                else if (cmd === 'preview') openHeritagePreviewModal();
+                else if (cmd === 'toggle-heritage') toggleViewerHeritageMode();
                 else if (cmd === 'export') openExportStudioModal();
                 else if (cmd === 'import') openImportModal();
                 else if (cmd === 'anniversary') openAnniversaryModal();
@@ -3586,11 +3813,124 @@ function initFamilyTreeApp() {
         document.getElementById('mayhenFtBtnImport')?.addEventListener('click', openImportModal);
         document.getElementById('mayhenFtBtnExportStudio')?.addEventListener('click', openExportStudioModal);
         document.getElementById('mayhenFtExportPng')?.addEventListener('click', openExportStudioModal);
+        document.getElementById('mayhenFtBtnPreviewHeritage')?.addEventListener('click', () => openHeritagePreviewModal());
+        document.getElementById('mayhenFtStagePreviewBtn')?.addEventListener('click', () => openHeritagePreviewModal());
+        toggleHeritageViewBtn?.addEventListener('click', toggleViewerHeritageMode);
+
+        // Điều khiển Overlay Xem Trước Bản Hoàng Gia trong Studio
+        if (previewModalEl) {
+            document.getElementById('mayhenFtPreviewClose')?.addEventListener('click', closeHeritagePreviewModal);
+            previewModalEl.querySelectorAll('[data-preview-mode]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    previewState.mode = btn.dataset.previewMode === 'fan' ? 'fan' : 'poster';
+                    previewState.zoom = 1;
+                    previewModalEl.querySelectorAll('[data-preview-mode]').forEach((b) => {
+                        b.classList.toggle('is-active', b.dataset.previewMode === previewState.mode);
+                    });
+                    if (previewToggleCardsBtn) previewToggleCardsBtn.hidden = previewState.mode === 'fan';
+                    renderHeritagePreviewContent();
+                });
+            });
+            previewToggleCardsBtn?.addEventListener('click', () => {
+                previewState.heritageCards = !previewState.heritageCards;
+                previewToggleCardsBtn.classList.toggle('is-active', previewState.heritageCards);
+                previewToggleCardsBtn.textContent = previewState.heritageCards ? '🎨 Phân Màu Đời' : '⬜ Thẻ Trắng Cổ Điển';
+                renderHeritagePreviewContent();
+            });
+            document.getElementById('mayhenFtPreviewZoomIn')?.addEventListener('click', () => {
+                previewState.zoom = Math.min(2.6, Number((previewState.zoom + 0.2).toFixed(2)));
+                applyPreviewZoom();
+            });
+            document.getElementById('mayhenFtPreviewZoomOut')?.addEventListener('click', () => {
+                previewState.zoom = Math.max(0.5, Number((previewState.zoom - 0.2).toFixed(2)));
+                applyPreviewZoom();
+            });
+            document.getElementById('mayhenFtPreviewZoomFit')?.addEventListener('click', () => {
+                previewState.zoom = 1;
+                applyPreviewZoom();
+            });
+            document.getElementById('mayhenFtPreviewDlPng')?.addEventListener('click', async () => {
+                showToast('Đang kết xuất ảnh PNG 3x Bản Hoàng Gia...');
+                try {
+                    const assets = await preloadHeritageAssets();
+                    const svg = previewState.mode === 'fan'
+                        ? buildFanChartSvg(state, state.fanRootId, { maxDepth: state.fanDepth, spanDeg: state.fanSpan })
+                        : buildPosterSvg(state, getCurrentTreeLayoutForExport(), {
+                            layoutMode: state.layout_mode === 'horizontal' ? 'horizontal' : 'vertical',
+                            heritageArt: true,
+                            heritageCards: previewState.heritageCards,
+                            assets,
+                        });
+                    const res = await exportSvgToPng(svg, `${slugifyFilename(state.title)}-hoang-gia-3x.png`, 3);
+                    showToast(`Đã tải ảnh PNG Hoàng Gia (${res.width}×${res.height}px)!`);
+                } catch {
+                    showToast('Không thể xuất PNG. Vui lòng thử tải Vector SVG.');
+                }
+            });
+            document.getElementById('mayhenFtPreviewDlSvg')?.addEventListener('click', async () => {
+                const assets = await preloadHeritageAssets();
+                const svg = previewState.mode === 'fan'
+                    ? buildFanChartSvg(state, state.fanRootId, { maxDepth: state.fanDepth, spanDeg: state.fanSpan })
+                    : buildPosterSvg(state, getCurrentTreeLayoutForExport(), {
+                        layoutMode: state.layout_mode === 'horizontal' ? 'horizontal' : 'vertical',
+                        heritageArt: true,
+                        heritageCards: previewState.heritageCards,
+                        assets,
+                    });
+                downloadTextFile(svg, `${slugifyFilename(state.title)}-hoang-gia-A0.svg`, 'image/svg+xml;charset=utf-8');
+                showToast('Đã tải file Vector SVG Hoàng Gia (in khổ lớn A0 không vỡ nét)!');
+            });
+            document.getElementById('mayhenFtPreviewPrint')?.addEventListener('click', async () => {
+                const assets = await preloadHeritageAssets();
+                const svg = previewState.mode === 'fan'
+                    ? buildFanChartSvg(state, state.fanRootId, { maxDepth: state.fanDepth, spanDeg: state.fanSpan })
+                    : buildPosterSvg(state, getCurrentTreeLayoutForExport(), {
+                        layoutMode: state.layout_mode === 'horizontal' ? 'horizontal' : 'vertical',
+                        heritageArt: true,
+                        heritageCards: previewState.heritageCards,
+                        assets,
+                    });
+                if (!openPrintPosterWindow(svg, state.title, 'A3', 'landscape')) {
+                    showToast('Vui lòng cho phép cửa sổ bật lên (pop-up) để mở bản in.');
+                }
+            });
+            document.getElementById('mayhenFtPreviewPublish')?.addEventListener('click', () => {
+                closeHeritagePreviewModal();
+                document.getElementById('mayhenFtTopPublishBtn')?.click();
+            });
+
+            // Kéo chuột để cuộn mượt trong Viewport Xem Trước
+            if (previewViewportEl) {
+                let isDraggingPreview = false;
+                let dragStartX = 0;
+                let dragStartY = 0;
+                let startScrollLeft = 0;
+                let startScrollTop = 0;
+                previewViewportEl.addEventListener('pointerdown', (e) => {
+                    if (e.button !== 0 || e.target.closest('[data-preview-member-id], [data-fan-member-id]')) return;
+                    isDraggingPreview = true;
+                    dragStartX = e.clientX;
+                    dragStartY = e.clientY;
+                    startScrollLeft = previewViewportEl.scrollLeft;
+                    startScrollTop = previewViewportEl.scrollTop;
+                });
+                window.addEventListener('pointermove', (e) => {
+                    if (!isDraggingPreview) return;
+                    previewViewportEl.scrollLeft = startScrollLeft - (e.clientX - dragStartX);
+                    previewViewportEl.scrollTop = startScrollTop - (e.clientY - dragStartY);
+                });
+                window.addEventListener('pointerup', () => {
+                    isDraggingPreview = false;
+                });
+            }
+        }
 
         document.querySelectorAll('[data-mobile-tool]').forEach((btn) => {
             btn.addEventListener('click', () => {
                 const t = btn.dataset.mobileTool;
-                if (t === 'anniversary') openAnniversaryModal();
+                if (t === 'preview') openHeritagePreviewModal();
+                else if (t === 'toggle-heritage') toggleViewerHeritageMode();
+                else if (t === 'anniversary') openAnniversaryModal();
                 else if (t === 'kinship') openKinshipModal();
                 else if (t === 'analytics') openAnalyticsModal();
                 else if (t === 'directory') openDirectoryModal();
@@ -3840,6 +4180,7 @@ function initFamilyTreeApp() {
                 e.preventDefault();
                 searchInput.focus();
             } else if (e.key === 'Escape') {
+                closeHeritagePreviewModal();
                 closeLeaveGuardModal();
                 closeToolModal();
                 closeDrawer();
@@ -3855,6 +4196,11 @@ function initFamilyTreeApp() {
     bindCanvasPointerInteractions();
     setLayoutMode(state.layout_mode);
     updateHistoryButtons();
+
+    // Tải trước âm thầm 4 họa tiết Di Sản dạng Data-URL để bấm Xem Trước & Xuất PNG/SVG tức thì
+    window.setTimeout(() => {
+        preloadHeritageAssets();
+    }, 1200);
 
     if (restoredFromLocalDraft) {
         const anchor = document.querySelector('.mayhen_family_tree_tab_panel[data-panel="info"] .mayhen_family_tree_field');

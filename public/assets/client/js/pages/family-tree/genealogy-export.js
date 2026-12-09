@@ -25,6 +25,73 @@ import {
 
 export const IMPERIAL_DRAGON_BG_URL = '/assets/client/images/family-tree/imperial-dragon-wave-bg.webp';
 
+export const HERITAGE_ASSET_URLS = {
+    cuonThu: '/assets/client/images/family-tree/heritage-cuon-thu.webp',
+    dragon: '/assets/client/images/family-tree/heritage-dragon.webp',
+    trongDong: '/assets/client/images/family-tree/heritage-trong-dong.webp',
+    lotus: '/assets/client/images/family-tree/heritage-lotus.webp',
+};
+
+// Bộ màu thẻ phân tầng theo Đời chuẩn Phả Đồ Truyền Thống Việt Nam (Đời 1 Đỏ Son -> Đời 2 Vàng -> Đời 3 Ngọc -> Đời 4 Hồng Sen -> Đời 5 Lam Cổ)
+export const GEN_HERITAGE_THEMES = [
+    { bg: '#991522', bgEnd: '#750D17', border: '#E4BC62', innerBorder: '#F6DE9B', ink: '#FFFDF7', sub: '#FFE496', muted: '#F4D8A8', pillBg: 'rgba(255,228,150,0.22)', pillInk: '#FFE9A8', isDark: true },
+    { bg: '#FFF1C9', bgEnd: '#F6D98B', border: '#C98A1C', innerBorder: '#9A1A26', ink: '#3B180B', sub: '#8F1521', muted: '#6E4A16', pillBg: 'rgba(154,26,38,0.14)', pillInk: '#85182A', isDark: false },
+    { bg: '#EDF6EF', bgEnd: '#D6EBDD', border: '#2D6B4F', innerBorder: '#C5A059', ink: '#163024', sub: '#1E543D', muted: '#466556', pillBg: 'rgba(30,84,61,0.14)', pillInk: '#1A4B36', isDark: false },
+    { bg: '#FDF1F3', bgEnd: '#F6DCE1', border: '#A83850', innerBorder: '#CFA860', ink: '#3B151E', sub: '#8F2138', muted: '#744853', pillBg: 'rgba(143,33,56,0.13)', pillInk: '#85182A', isDark: false },
+    { bg: '#EDF4FA', bgEnd: '#D7E7F5', border: '#2A557D', innerBorder: '#B78C4A', ink: '#152A40', sub: '#1B4369', muted: '#4B637A', pillBg: 'rgba(27,67,105,0.14)', pillInk: '#1B3B5A', isDark: false },
+    { bg: '#FFFDF6', bgEnd: '#F4EAD4', border: '#B6893B', innerBorder: '#8D6E63', ink: '#261C15', sub: '#6E4B18', muted: '#695948', pillBg: 'rgba(182,137,59,0.18)', pillInk: '#6E4B18', isDark: false },
+];
+
+export function getGenHeritageStyle(gen) {
+    const idx = Math.max(0, Math.min(GEN_HERITAGE_THEMES.length - 1, Number(gen || 1) - 1));
+    return GEN_HERITAGE_THEMES[idx];
+}
+
+let cachedHeritageDataUrls = null;
+let heritageLoadPromise = null;
+
+async function fetchUrlAsDataUrl(url) {
+    try {
+        const res = await fetch(url, { credentials: 'same-origin' });
+        if (!res.ok) return url;
+        const blob = await res.blob();
+        return await new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : url);
+            reader.onerror = () => resolve(url);
+            reader.readAsDataURL(blob);
+        });
+    } catch {
+        return url;
+    }
+}
+
+/**
+ * Tải trước & lưu đệm 4 họa tiết Di Sản dạng Data-URL để nhúng nội tuyến 100%
+ * vào file Vector SVG và ảnh PNG HiDPI 2x/3x/4K (không bao giờ lỗi mất ảnh khi xuất).
+ */
+export async function preloadHeritageAssets() {
+    if (cachedHeritageDataUrls) return cachedHeritageDataUrls;
+    if (heritageLoadPromise) return heritageLoadPromise;
+    if (typeof window === 'undefined' || typeof fetch !== 'function') {
+        return { ...HERITAGE_ASSET_URLS };
+    }
+    heritageLoadPromise = Promise.all([
+        fetchUrlAsDataUrl(HERITAGE_ASSET_URLS.cuonThu),
+        fetchUrlAsDataUrl(HERITAGE_ASSET_URLS.dragon),
+        fetchUrlAsDataUrl(HERITAGE_ASSET_URLS.trongDong),
+        fetchUrlAsDataUrl(HERITAGE_ASSET_URLS.lotus),
+    ]).then(([cuonThu, dragon, trongDong, lotus]) => {
+        cachedHeritageDataUrls = { cuonThu, dragon, trongDong, lotus };
+        return cachedHeritageDataUrls;
+    }).catch(() => ({ ...HERITAGE_ASSET_URLS }));
+    return heritageLoadPromise;
+}
+
+export function getLoadedHeritageAssets() {
+    return cachedHeritageDataUrls || HERITAGE_ASSET_URLS;
+}
+
 // Tuyệt đối KHÔNG dùng Georgia trong SVG/PNG vì Georgia trên Windows thiếu nhóm dấu kép Tiếng Việt (ế, ề, ố, ắ...) gây tách dấu chiếm chỗ.
 const SVG_SERIF = "'Times New Roman', 'Noto Serif', 'Liberation Serif', serif";
 const SVG_SANS = "'Segoe UI', Arial, Helvetica, sans-serif";
@@ -201,9 +268,13 @@ function buildConnectorPathD(conn, lineStyle, isHorizontal, ox, oy) {
 }
 
 /**
- * Tạo Poster Vector SVG chất lượng in ấn khổ lớn A0/A1/A2/A3/A4.
- * Bao gồm: Viền cổ điển 2 lớp, Hồi văn 4 góc, Hoành phi, Câu đối, Thước đo đời,
- * Dấu triện đỏ, Ảnh chân dung bo tròn nhúng trực tiếp, Chú giải & Thống kê.
+ * Tạo Poster Vector SVG Phả Đồ Di Sản Hoàng Gia chất lượng in ấn khổ lớn A0/A1/A2/A3/A4.
+ * Học trọn tinh hoa Phả Đồ Truyền Thống Việt Nam:
+ * - Viền gấm vàng 2 lớp + 4 góc Hồi Văn cổ điển.
+ * - Mặt Trống Đồng Đông Sơn chìm sang trọng giữa nền giấy.
+ * - Cuốn Thư Hoàng Kim Đỏ Son + Cặp Song Long Chầu đối xứng đỉnh phả đồ.
+ * - Liễn Câu Đối Lụa Đỏ Trục Gỗ Vàng 2 bên trái/phải + Đầm Hoa Sen Hồng 2 góc đáy.
+ * - Thẻ phân màu uy nghiêm theo từng Đời (Đời 1 Đỏ Son -> Đời 2 Vàng -> Đời 3 Ngọc -> Đời 4 Hồng Sen -> Đời 5 Lam Cổ).
  */
 export function buildPosterSvg(state, layoutData, exportOpts = {}) {
     const settings = state.settings || {};
@@ -219,6 +290,9 @@ export function buildPosterSvg(state, layoutData, exportOpts = {}) {
     const showBranches = exportOpts.showBranches !== undefined ? exportOpts.showBranches : settings.show_branches !== false;
     const showLegend = exportOpts.showLegend !== false;
     const showSeal = exportOpts.showSeal !== false;
+    const heritageArt = exportOpts.heritageArt !== false;
+    const heritageCards = exportOpts.heritageCards !== false;
+    const assets = exportOpts.assets || getLoadedHeritageAssets();
     const lineStyle = settings.line_style === 'curved' ? 'curved' : 'orthogonal';
 
     const items = Object.values(layoutData?.positions || {});
@@ -240,72 +314,143 @@ export function buildPosterSvg(state, layoutData, exportOpts = {}) {
         maxY = Math.max(maxY, p.y + p.h);
     });
 
-    const treeW = Math.max(640, maxX - minX);
-    const treeH = Math.max(260, maxY - minY);
+    const treeW = Math.max(760, maxX - minX);
+    const treeH = Math.max(300, maxY - minY);
 
-    const rulerW = showRuler && !isHorizontal ? 132 : 0;
-    const coupletSideW = showCouplets && (settings.couplet_left || settings.couplet_right) ? 74 : 0;
-    const padSide = 56;
-    const headerH = showScroll ? 210 : 126;
-    const footerH = showLegend ? 96 : 44;
+    const rulerW = showRuler && !isHorizontal ? 130 : 0;
+    const coupletSideW = showCouplets && (settings.couplet_left || settings.couplet_right) ? 92 : 0;
+    const padSide = 54;
+    const headerH = showScroll ? (heritageArt ? 310 : 210) : 130;
+    const footerH = showLegend ? 108 : 54;
 
-    const totalW = Math.max(1080, Math.round(treeW + rulerW + coupletSideW * 2 + padSide * 2));
-    const totalH = Math.max(760, Math.round(headerH + treeH + footerH + 64));
+    const totalW = Math.max(1280, Math.round(treeW + rulerW + coupletSideW * 2 + padSide * 2));
+    const totalH = Math.max(880, Math.round(headerH + treeH + footerH + 76));
 
     const contentAreaX = padSide + coupletSideW + rulerW;
     const contentAreaW = totalW - contentAreaX - padSide - coupletSideW;
     const ox = Math.round(contentAreaX + Math.max(0, (contentAreaW - treeW) / 2) - minX);
-    const oy = Math.round(headerH + 28 - minY);
+    const oy = Math.round(headerH + 22 - minY);
 
     const defs = [];
     const layers = [];
 
-    // 1. Defs: gradient nền, khung thẻ, clipPath ảnh chân dung
+    // 1. Defs: Nền giấy lụa cổ, viền gấm hoa văn vàng, gradient thẻ theo Đời, bóng đổ mềm
+    const genGrads = GEN_HERITAGE_THEMES.map((g, i) => `
+        <linearGradient id="mhGenGrad_${i}" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="${g.bg}"/>
+            <stop offset="100%" stop-color="${g.bgEnd}"/>
+        </linearGradient>
+    `).join('');
+
     defs.push(`
         <linearGradient id="mhBgGrad" x1="0%" y1="0%" x2="0%" y2="100%">
             <stop offset="0%" stop-color="${palette.paper}"/>
-            <stop offset="100%" stop-color="${palette.bg}"/>
+            <stop offset="55%" stop-color="${palette.bg}"/>
+            <stop offset="100%" stop-color="${palette.paper}"/>
         </linearGradient>
         <linearGradient id="mhPlaqueGrad" x1="0%" y1="0%" x2="100%" y2="0%">
             <stop offset="0%" stop-color="${palette.plaqueBg}"/>
             <stop offset="50%" stop-color="${palette.primary}"/>
             <stop offset="100%" stop-color="${palette.plaqueBg}"/>
         </linearGradient>
-        <filter id="mhCardShadow" x="-8%" y="-8%" width="116%" height="122%">
-            <feDropShadow dx="0" dy="3" stdDeviation="3.5" flood-color="#1C1917" flood-opacity="0.1"/>
+        <linearGradient id="mhCoupletSilk" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#6F0E18"/>
+            <stop offset="50%" stop-color="#9B1623"/>
+            <stop offset="100%" stop-color="#6F0E18"/>
+        </linearGradient>
+        <linearGradient id="mhGoldRoller" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#F6DC8C"/>
+            <stop offset="50%" stop-color="#C6912E"/>
+            <stop offset="100%" stop-color="#875C16"/>
+        </linearGradient>
+        <pattern id="mhBrocadeTile" width="24" height="24" patternUnits="userSpaceOnUse">
+            <rect width="24" height="24" fill="${palette.accent}" fill-opacity="0.16"/>
+            <path d="M 0 12 L 12 0 L 24 12 L 12 24 Z" fill="none" stroke="${palette.accent}" stroke-width="1.2" stroke-opacity="0.72"/>
+            <circle cx="12" cy="12" r="2.6" fill="none" stroke="${palette.primary}" stroke-width="0.9" stroke-opacity="0.55"/>
+        </pattern>
+        <filter id="mhCardShadow" x="-8%" y="-8%" width="116%" height="124%">
+            <feDropShadow dx="0" dy="3" stdDeviation="3.5" flood-color="#24150E" flood-opacity="0.13"/>
         </filter>
+        <filter id="mhTitleGlow" x="-8%" y="-8%" width="116%" height="124%">
+            <feDropShadow dx="0" dy="1.5" stdDeviation="1.5" flood-color="#3E050A" flood-opacity="0.75"/>
+        </filter>
+        ${genGrads}
     `);
 
-    // 2. Nền & Khung viền cổ điển 2 lớp + 4 hồi văn góc
+    // 2. Nền giấy cổ + Viền gấm hoàng kim 3 lớp + Hồi văn 4 góc
     layers.push(`<rect x="0" y="0" width="${totalW}" height="${totalH}" fill="url(#mhBgGrad)"/>`);
-    layers.push(`<rect x="16" y="16" width="${totalW - 32}" height="${totalH - 32}" rx="8" fill="none" stroke="${palette.accent}" stroke-width="3"/>`);
-    layers.push(`<rect x="25" y="25" width="${totalW - 50}" height="${totalH - 50}" rx="5" fill="none" stroke="${palette.primary}" stroke-width="1.2" stroke-opacity="0.55"/>`);
+    // Dải khung gấm vàng xung quanh viền
+    layers.push(`<rect x="10" y="10" width="${totalW - 20}" height="${totalH - 20}" rx="8" fill="none" stroke="url(#mhBrocadeTile)" stroke-width="14"/>`);
+    layers.push(`<rect x="10" y="10" width="${totalW - 20}" height="${totalH - 20}" rx="8" fill="none" stroke="${palette.accent}" stroke-width="2.6"/>`);
+    layers.push(`<rect x="20" y="20" width="${totalW - 40}" height="${totalH - 40}" rx="5" fill="none" stroke="${palette.primary}" stroke-width="1.5" stroke-opacity="0.78"/>`);
+    layers.push(`<rect x="25" y="25" width="${totalW - 50}" height="${totalH - 50}" rx="4" fill="none" stroke="${palette.accent}" stroke-width="0.9" stroke-opacity="0.7"/>`);
+    layers.push(buildCornerFretworkSvg(totalW, totalH, palette.primary, 25));
 
-    // 4 họa tiết hồi văn góc
-    const corners = [
-        [25, 25, 1, 1],
-        [totalW - 25, 25, -1, 1],
-        [25, totalH - 25, 1, -1],
-        [totalW - 25, totalH - 25, -1, -1],
-    ];
-    corners.forEach(([cx, cy, sx, sy]) => {
+    // 3. Mặt Trống Đồng Đông Sơn chìm sang trọng chính giữa phả đồ
+    const centerX = Math.round(totalW / 2);
+    if (heritageArt && assets.trongDong) {
+        const drumSize = Math.round(Math.min(totalW * 0.56, totalH * 0.72, 740));
+        const drumX = Math.round(centerX - drumSize / 2);
+        const drumY = Math.round(headerH + Math.max(10, (treeH - drumSize * 0.72) / 2) - 40);
+        layers.push(`<image href="${svgEsc(assets.trongDong)}" x="${drumX}" y="${drumY}" width="${drumSize}" height="${drumSize}" opacity="0.16" preserveAspectRatio="xMidYMid meet"/>`);
+    }
+
+    // 4. Đầm Hoa Sen Hồng 2 góc đáy (đối xứng trái & phải)
+    if (heritageArt && assets.lotus) {
+        const lotusS = Math.round(Math.min(185, Math.max(130, totalW * 0.13)));
+        const lotusY = totalH - footerH - lotusS + 16;
+        layers.push(`<image href="${svgEsc(assets.lotus)}" x="30" y="${lotusY}" width="${lotusS}" height="${lotusS}" opacity="0.92" preserveAspectRatio="xMidYMax meet"/>`);
+        layers.push(`<g transform="translate(${totalW - 30}, ${lotusY}) scale(-1, 1)"><image href="${svgEsc(assets.lotus)}" x="0" y="0" width="${lotusS}" height="${lotusS}" opacity="0.92" preserveAspectRatio="xMidYMax meet"/></g>`);
+    }
+
+    // 5. Đỉnh Phả Đồ: CUỐN THƯ HOÀNG KIM ĐỎ SON + SONG LONG CHẦU ĐỐI XỨNG + TÊN DÒNG HỌ
+    const titleText = (state.title || 'Gia Phả Dòng Họ').trim();
+    const hallText = (state.ancestral_hall || '').trim();
+    const motto = (settings.scroll_motto || 'ẨM THỦY TƯ NGUYÊN').trim();
+    const mottoSub = (settings.scroll_sub || '').trim();
+
+    if (showScroll && heritageArt && assets.cuonThu) {
+        const scrollW = Math.min(540, Math.round(totalW * 0.44));
+        const scrollH = Math.round(scrollW * (415 / 782));
+        const scrollX = Math.round(centerX - scrollW / 2);
+        const scrollY = 26;
+
+        // Cặp Song Long Chầu 2 bên Cuốn Thư (chầu vào tâm)
+        if (assets.dragon) {
+            const drW = Math.min(255, Math.round((totalW - scrollW - 180) / 2));
+            if (drW >= 135) {
+                const drH = Math.round(drW * (286 / 525));
+                const drY = Math.round(scrollY + scrollH * 0.24);
+                const leftDrX = scrollX - drW + 10;
+                const rightDrAnchorX = scrollX + scrollW - 10 + drW;
+                layers.push(`<image href="${svgEsc(assets.dragon)}" x="${leftDrX}" y="${drY}" width="${drW}" height="${drH}" preserveAspectRatio="xMidYMid meet"/>`);
+                layers.push(`<g transform="translate(${rightDrAnchorX}, ${drY}) scale(-1, 1)"><image href="${svgEsc(assets.dragon)}" x="0" y="0" width="${drW}" height="${drH}" preserveAspectRatio="xMidYMid meet"/></g>`);
+            }
+        }
+
+        // Ảnh Cuốn Thư trống chữ ở giữa
+        layers.push(`<image href="${svgEsc(assets.cuonThu)}" x="${scrollX}" y="${scrollY}" width="${scrollW}" height="${scrollH}" preserveAspectRatio="xMidYMid meet"/>`);
+
+        // Ghép chữ Hoành Phi + Tên Dòng Họ uy nghiêm vào đúng khung đỏ giữa Cuốn Thư
+        const innerCenterY = scrollY + Math.round(scrollH * 0.52);
+        const titleUpper = titleText.toUpperCase();
+        const titleFontSize = titleUpper.length > 26 ? 19 : (titleUpper.length > 20 ? 22 : 25);
         layers.push(`
-            <g transform="translate(${cx},${cy}) scale(${sx},${sy})" fill="none" stroke="${palette.accent}" stroke-width="2">
-                <path d="M 4 28 L 4 4 L 28 4"/>
-                <path d="M 10 22 L 10 10 L 22 10" stroke="${palette.primary}" stroke-width="1.3"/>
-                <circle cx="16" cy="16" r="2.2" fill="${palette.accent}" stroke="none"/>
+            <g filter="url(#mhTitleGlow)">
+                <text x="${centerX}" y="${innerCenterY - 24}" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="12.5" letter-spacing="2.4" fill="#FCE7A4">${svgEsc(motto)}</text>
+                <text x="${centerX}" y="${innerCenterY + 6}" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="${titleFontSize}" fill="#FFE89C">${svgEsc(truncateText(titleUpper, 34))}</text>
+                ${hallText ? `<text x="${centerX}" y="${innerCenterY + 29}" text-anchor="middle" font-family="${SVG_SANS}" font-weight="600" font-size="10.5" fill="#F9E5BA">${svgEsc(truncateText(hallText, 44))}</text>` : ''}
             </g>
         `);
-    });
 
-    // 3. Hoành Phi / Cuốn Thư & Tiêu đề Dòng Họ
-    const centerX = Math.round(totalW / 2);
-    const titleText = state.title || 'Gia Phả Dòng Họ';
-    const hallText = state.ancestral_hall || '';
-    const motto = settings.scroll_motto || 'ẨM THỦY TƯ NGUYÊN';
-    const mottoSub = settings.scroll_sub || '';
-
-    if (showScroll) {
+        const subRibbon = [
+            mottoSub,
+            settings.founded_year ? `Lập phả năm ${settings.founded_year}` : '',
+        ].filter(Boolean).join('  •  ');
+        if (subRibbon) {
+            layers.push(`<text x="${centerX}" y="${scrollY + scrollH + 14}" text-anchor="middle" font-family="${SVG_SERIF}" font-style="italic" font-size="13" fill="${palette.muted}">${svgEsc(subRibbon)}</text>`);
+        }
+    } else if (showScroll) {
         const plaqueW = Math.min(540, totalW - 220);
         const plaqueX = Math.round(centerX - plaqueW / 2);
         layers.push(`
@@ -332,82 +477,93 @@ export function buildPosterSvg(state, layoutData, exportOpts = {}) {
         }
     }
 
-    // 4. Dấu triện đỏ truyền thống (góc phải trên)
+    // 6. Dấu Triện Son Đỏ truyền thống (góc phải trên)
     if (showSeal) {
-        const sealX = totalW - 110;
-        const sealY = 46;
+        const sealX = totalW - 102;
+        const sealY = 40;
         layers.push(`
             <g transform="translate(${sealX}, ${sealY})">
-                <rect x="0" y="0" width="58" height="58" rx="6" fill="none" stroke="${palette.seal}" stroke-width="2.5" stroke-opacity="0.88"/>
-                <rect x="4" y="4" width="50" height="50" rx="3" fill="${palette.seal}" fill-opacity="0.06" stroke="${palette.seal}" stroke-width="1" stroke-opacity="0.7"/>
-                <text x="29" y="25" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="13" fill="${palette.seal}" fill-opacity="0.9">GIA</text>
-                <text x="29" y="44" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="13" fill="${palette.seal}" fill-opacity="0.9">PHẢ</text>
+                <rect x="0" y="0" width="56" height="56" rx="6" fill="#FFFDF8" fill-opacity="0.88" stroke="${palette.seal}" stroke-width="2.5"/>
+                <rect x="4" y="4" width="48" height="48" rx="3" fill="${palette.seal}" fill-opacity="0.08" stroke="${palette.seal}" stroke-width="1"/>
+                <text x="28" y="24" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="13" fill="${palette.seal}">GIA</text>
+                <text x="28" y="43" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="13" fill="${palette.seal}">PHẢ</text>
             </g>
         `);
     }
 
-    // 5. Câu đối hai bên lề (căn dọc gọn gàng)
+    // 7. Liễn Câu Đối Lụa Đỏ Trục Gỗ Vàng treo đối xứng 2 bên lề
     if (showCouplets && (settings.couplet_left || settings.couplet_right)) {
-        const renderCoupletRibbon = (xPos, text) => {
+        const renderCoupletScroll = (xPos, text) => {
             if (!text) return;
             const words = String(text).trim().split(/\s+/);
-            const bandTop = headerH + 18;
-            const bandH = Math.min(totalH - headerH - footerH - 40, Math.max(240, words.length * 30 + 36));
-            const step = (bandH - 32) / Math.max(1, words.length);
-            let inner = `<rect x="${xPos}" y="${bandTop}" width="46" height="${bandH}" rx="8" fill="${palette.plaqueBg}" fill-opacity="0.92" stroke="${palette.accent}" stroke-width="1.6"/>`;
-            inner += `<rect x="${xPos + 4}" y="${bandTop + 4}" width="38" height="${bandH - 8}" rx="5" fill="none" stroke="${palette.accent}" stroke-width="0.7" stroke-opacity="0.65"/>`;
+            const bandTop = Math.max(150, headerH - 70);
+            const maxBandH = totalH - bandTop - footerH - 125;
+            const bandH = Math.min(Math.max(250, maxBandH), Math.max(250, words.length * 36 + 52));
+            const step = (bandH - 46) / Math.max(1, words.length);
+            const rw = 52;
+            let inner = '';
+            // Trục cuốn vàng trên & dưới
+            inner += `<rect x="${xPos - 7}" y="${bandTop - 8}" width="${rw + 14}" height="11" rx="5.5" fill="url(#mhGoldRoller)" stroke="#6B440D" stroke-width="1"/>`;
+            inner += `<rect x="${xPos - 7}" y="${bandTop + bandH - 3}" width="${rw + 14}" height="11" rx="5.5" fill="url(#mhGoldRoller)" stroke="#6B440D" stroke-width="1"/>`;
+            // Thân liễn lụa đỏ viền vàng 2 lớp
+            inner += `<rect x="${xPos}" y="${bandTop}" width="${rw}" height="${bandH}" rx="3" fill="url(#mhCoupletSilk)" stroke="#E4BC62" stroke-width="1.8"/>`;
+            inner += `<rect x="${xPos + 4}" y="${bandTop + 5}" width="${rw - 8}" height="${bandH - 10}" rx="2" fill="none" stroke="#F4D582" stroke-width="0.8" stroke-opacity="0.72"/>`;
             words.forEach((w, idx) => {
-                const ty = Math.round(bandTop + 26 + idx * step);
-                inner += `<text x="${xPos + 23}" y="${ty}" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="12.5" fill="${palette.plaqueText}">${svgEsc(w)}</text>`;
+                const ty = Math.round(bandTop + 34 + idx * step);
+                inner += `<text x="${xPos + rw / 2}" y="${ty}" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="14" fill="#FFE699">${svgEsc(w)}</text>`;
             });
-            layers.push(`<g>${inner}</g>`);
+            layers.push(`<g filter="url(#mhCardShadow)">${inner}</g>`);
         };
-        renderCoupletRibbon(42, settings.couplet_left);
-        renderCoupletRibbon(totalW - 88, settings.couplet_right);
+        renderCoupletScroll(42, settings.couplet_left);
+        renderCoupletScroll(totalW - 94, settings.couplet_right);
     }
 
-    // 6. Thước đo Đời bên trái (khi xuất Phả Đồ Đứng)
+    // 8. Huy hiệu Thước Đo Đời cổ điển (vòng tròn đỏ số Đời + nhãn Thủy Tổ / Nhị Thế...)
     if (showRuler && !isHorizontal && Array.isArray(layoutData.genBands)) {
         const rulerX = padSide + coupletSideW;
         layoutData.genBands.forEach((band) => {
             const by = Math.round(band.coord + oy);
             const bh = band.size;
-            layers.push(`<line x1="${rulerX + 114}" y1="${by + bh / 2}" x2="${totalW - padSide - coupletSideW}" y2="${by + bh / 2}" stroke="${palette.accent}" stroke-width="0.8" stroke-dasharray="4 6" stroke-opacity="0.4"/>`);
+            const cyBand = by + Math.round(bh / 2);
+            const genStyle = getGenHeritageStyle(band.gen);
+            layers.push(`<line x1="${rulerX + 114}" y1="${cyBand}" x2="${totalW - padSide - coupletSideW}" y2="${cyBand}" stroke="${palette.accent}" stroke-width="0.8" stroke-dasharray="4 6" stroke-opacity="0.42"/>`);
             layers.push(`
-                <g transform="translate(${rulerX}, ${by + Math.round((bh - 42) / 2)})">
-                    <rect x="0" y="0" width="112" height="42" rx="8" fill="${palette.cardBg}" stroke="${palette.accent}" stroke-width="1.2"/>
-                    <text x="56" y="18" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="12.5" fill="${palette.primary}">Đời ${band.gen}</text>
-                    <text x="56" y="33" text-anchor="middle" font-family="${SVG_SANS}" font-size="9.5" fill="${palette.muted}">${svgEsc(truncateText(band.label.replace(/\s*\(Đời \d+\)/, ''), 16))}</text>
+                <g transform="translate(${rulerX}, ${cyBand - 22})">
+                    <rect x="0" y="0" width="114" height="44" rx="22" fill="${palette.cardBg}" fill-opacity="0.94" stroke="${genStyle.border}" stroke-width="1.5"/>
+                    <circle cx="22" cy="22" r="15" fill="${genStyle.isDark ? genStyle.bg : genStyle.border}"/>
+                    <text x="22" y="27" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="13.5" fill="#FFFDF8">${band.gen}</text>
+                    <text x="44" y="19" font-family="${SVG_SERIF}" font-weight="700" font-size="12" fill="${palette.primary}">Đời ${band.gen}</text>
+                    <text x="44" y="33" font-family="${SVG_SANS}" font-size="9.2" fill="${palette.muted}">${svgEsc(truncateText(band.label.replace(/\s*\(Đời \d+\)/, ''), 12))}</text>
                 </g>
             `);
         });
     }
 
-    // 7. Đường nối phả hệ (Hôn phối đa thê + Cha mẹ -> Con ruột / Con nuôi)
+    // 9. Đường nối phả hệ (Hôn phối đa thê + Cha mẹ -> Con ruột / Con nuôi)
     const connGroup = [];
     (layoutData.connectors || []).forEach((c) => {
         const d = buildConnectorPathD(c, lineStyle, isHorizontal, ox, oy);
         if (c.type === 'spouse') {
             const isDivorced = c.spouseType === 'ly_hon';
             const isSecondary = c.spouseType === 'ke_that' || c.spouseType === 'thu_that';
-            const stroke = isDivorced ? '#B91C1C' : (isSecondary ? '#C28A2B' : palette.primary);
+            const stroke = isDivorced ? '#B91C1C' : (isSecondary ? '#C28A2B' : '#9B1623');
             const dash = isDivorced ? '4 4' : (isSecondary ? '6 3' : '');
-            connGroup.push(`<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${isDivorced ? 2 : 2.6}" ${dash ? `stroke-dasharray="${dash}"` : ''} stroke-linecap="round"/>`);
+            connGroup.push(`<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${isDivorced ? 2 : 2.8}" ${dash ? `stroke-dasharray="${dash}"` : ''} stroke-linecap="round"/>`);
             const mx = (c.x1 + c.x2) / 2 + ox;
             const my = (c.y1 + c.y2) / 2 + oy;
             if (isDivorced) {
                 connGroup.push(`<line x1="${mx - 5}" y1="${my - 6}" x2="${mx + 5}" y2="${my + 6}" stroke="#B91C1C" stroke-width="2"/>`);
             } else {
-                connGroup.push(`<circle cx="${mx}" cy="${my}" r="3.2" fill="${stroke}"/>`);
+                connGroup.push(`<circle cx="${mx}" cy="${my}" r="3.6" fill="${stroke}" stroke="#FFE89C" stroke-width="1"/>`);
             }
         } else {
             const isAdopted = c.childRelation === 'nuoi';
-            connGroup.push(`<path d="${d}" fill="none" stroke="${isAdopted ? '#7C5A2B' : palette.line}" stroke-width="2" ${isAdopted ? 'stroke-dasharray="6 4"' : ''} stroke-linecap="round" stroke-linejoin="round"/>`);
+            connGroup.push(`<path d="${d}" fill="none" stroke="${isAdopted ? '#7C5A2B' : palette.line}" stroke-width="2.1" ${isAdopted ? 'stroke-dasharray="6 4"' : ''} stroke-linecap="round" stroke-linejoin="round"/>`);
         }
     });
     layers.push(`<g>${connGroup.join('')}</g>`);
 
-    // 8. Thẻ Thành Viên (có nhúng ảnh chân dung thật bằng clipPath)
+    // 10. Thẻ Thành Viên (Phân màu truyền thống theo từng Đời hoặc Trắng cổ điển)
     const cardsGroup = [];
     items.forEach((p, idx) => {
         const m = p.member;
@@ -416,55 +572,66 @@ export function buildPosterSvg(state, layoutData, exportOpts = {}) {
         const w = p.w;
         const h = p.h;
         const isDeceased = m.is_alive === false;
+        const genNum = Math.max(1, Number(m.generation || 1));
+        const genIdx = Math.min(GEN_HERITAGE_THEMES.length - 1, genNum - 1);
+        const gTheme = GEN_HERITAGE_THEMES[genIdx];
         const branchColor = getBranchColor(settings, m.clan_branch, palette.primary);
-        const cardFill = isDeceased ? palette.deceasedBg : palette.cardBg;
-        const borderStroke = isDeceased ? palette.primary : palette.accent;
 
-        let cardSvg = `<g filter="url(#mhCardShadow)">`;
-        cardSvg += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="${cardFill}" stroke="${borderStroke}" stroke-width="${isDeceased ? 2.2 : 1.6}"/>`;
-        if (isDeceased) {
-            cardSvg += `<rect x="${x + 3.5}" y="${y + 3.5}" width="${w - 7}" height="${h - 7}" rx="9" fill="none" stroke="${palette.accent}" stroke-width="0.8"/>`;
+        const cardFill = heritageCards ? `url(#mhGenGrad_${genIdx})` : (isDeceased ? palette.deceasedBg : palette.cardBg);
+        const borderStroke = heritageCards ? gTheme.border : (isDeceased ? palette.primary : palette.accent);
+        const innerStroke = heritageCards ? gTheme.innerBorder : palette.accent;
+        const inkCol = heritageCards ? gTheme.ink : palette.ink;
+        const subCol = heritageCards ? gTheme.sub : palette.primary;
+        const mutedCol = heritageCards ? gTheme.muted : palette.muted;
+        const pillBg = heritageCards ? gTheme.pillBg : `${palette.accent}38`;
+        const pillInk = heritageCards ? gTheme.pillInk : palette.primary;
+
+        let cardSvg = `<g class="mayhen_ft_poster_node" data-preview-member-id="${svgEsc(m.id)}" filter="url(#mhCardShadow)" style="cursor:pointer;">`;
+        cardSvg += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="11" fill="${cardFill}" stroke="${borderStroke}" stroke-width="${isDeceased || (heritageCards && genNum === 1) ? 2.3 : 1.7}"/>`;
+        if (isDeceased || (heritageCards && genNum === 1)) {
+            cardSvg += `<rect x="${x + 3.5}" y="${y + 3.5}" width="${w - 7}" height="${h - 7}" rx="8" fill="none" stroke="${innerStroke}" stroke-width="0.85" stroke-opacity="0.8"/>`;
         }
-        // Thanh màu nhận diện Chi / Phái ở cạnh trái
-        if (showBranches && m.clan_branch) {
+        if (showBranches && m.clan_branch && !(heritageCards && genNum === 1)) {
             cardSvg += `<rect x="${x + 1}" y="${y + 10}" width="4" height="${h - 20}" rx="2" fill="${branchColor}"/>`;
         }
 
-        // Ảnh đại diện bo tròn hoặc chữ cái đầu
+        // Ảnh chân dung bo tròn hoặc chữ cái đầu
         let textLeft = x + 13;
         if (showAvatars) {
             const avR = 18;
             const avCx = x + 28;
             const avCy = y + 32;
-            const avBg = m.gender === 'F' ? '#9E5B68' : palette.primary;
+            const avBg = (heritageCards && gTheme.isDark)
+                ? '#680A14'
+                : (m.gender === 'F' ? '#9E5B68' : palette.primary);
             const safeAvatar = m.avatar_url && (m.avatar_url.startsWith('data:image/') || m.avatar_url.startsWith('http://') || m.avatar_url.startsWith('https://') || m.avatar_url.startsWith('/'));
             if (safeAvatar) {
                 const clipId = `mhAvClip_${idx}`;
                 defs.push(`<clipPath id="${clipId}"><circle cx="${avCx}" cy="${avCy}" r="${avR}"/></clipPath>`);
-                cardSvg += `<circle cx="${avCx}" cy="${avCy}" r="${avR + 1.5}" fill="none" stroke="${palette.accent}" stroke-width="1.3"/>`;
+                cardSvg += `<circle cx="${avCx}" cy="${avCy}" r="${avR + 1.5}" fill="none" stroke="${innerStroke}" stroke-width="1.4"/>`;
                 cardSvg += `<image href="${svgEsc(m.avatar_url)}" x="${avCx - avR}" y="${avCy - avR}" width="${avR * 2}" height="${avR * 2}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${clipId})"/>`;
             } else {
-                cardSvg += `<circle cx="${avCx}" cy="${avCy}" r="${avR}" fill="${avBg}" stroke="${palette.accent}" stroke-width="1.2"/>`;
-                cardSvg += `<text x="${avCx}" y="${avCy + 5}" text-anchor="middle" font-family="${SVG_SANS}" font-weight="700" font-size="14" fill="#FFFFFF">${svgEsc(getInitialChar(m.name))}</text>`;
+                cardSvg += `<circle cx="${avCx}" cy="${avCy}" r="${avR}" fill="${avBg}" stroke="${innerStroke}" stroke-width="1.3"/>`;
+                cardSvg += `<text x="${avCx}" y="${avCy + 5}" text-anchor="middle" font-family="${SVG_SANS}" font-weight="700" font-size="14" fill="#FFFDF8">${svgEsc(getInitialChar(m.name))}</text>`;
             }
             textLeft = x + 54;
         }
 
         const maxChars = showAvatars ? 19 : 25;
-        cardSvg += `<text x="${textLeft}" y="${y + 27}" font-family="${SVG_SANS}" font-weight="700" font-size="12.5" fill="${palette.ink}">${svgEsc(truncateText(m.name, maxChars))}</text>`;
+        cardSvg += `<text x="${textLeft}" y="${y + 27}" font-family="${SVG_SANS}" font-weight="700" font-size="12.5" fill="${inkCol}">${svgEsc(truncateText(m.name, maxChars))}</text>`;
 
         if (showTitles) {
             const roleStr = getMemberDisplayRole(m);
-            cardSvg += `<text x="${textLeft}" y="${y + 43}" font-family="${SVG_SANS}" font-size="10.2" fill="${palette.primary}">${svgEsc(truncateText(roleStr, maxChars + 4))}</text>`;
+            cardSvg += `<text x="${textLeft}" y="${y + 43}" font-family="${SVG_SANS}" font-size="10.2" fill="${subCol}">${svgEsc(truncateText(roleStr, maxChars + 4))}</text>`;
         }
 
-        // Dòng dưới: Đời + Chi + Năm sinh/mất 4 chữ số gọn / Giỗ Âm
+        // Dòng dưới: Đời + Năm sinh/mất 4 chữ số / Giỗ Âm
         const dividerY = y + h - 30;
-        cardSvg += `<line x1="${x + 11}" y1="${dividerY}" x2="${x + w - 11}" y2="${dividerY}" stroke="${palette.accent}" stroke-width="0.7" stroke-dasharray="2 2" stroke-opacity="0.65"/>`;
+        cardSvg += `<line x1="${x + 11}" y1="${dividerY}" x2="${x + w - 11}" y2="${dividerY}" stroke="${innerStroke}" stroke-width="0.7" stroke-dasharray="2 2" stroke-opacity="0.65"/>`;
 
-        const pillText = `Đời ${m.generation || 1}`;
-        cardSvg += `<rect x="${x + 11}" y="${dividerY + 6}" width="42" height="17" rx="8.5" fill="${palette.accent}" fill-opacity="0.22"/>`;
-        cardSvg += `<text x="${x + 32}" y="${dividerY + 18}" text-anchor="middle" font-family="${SVG_SANS}" font-weight="700" font-size="9.2" fill="${palette.primary}">${pillText}</text>`;
+        const pillText = `Đời ${genNum}`;
+        cardSvg += `<rect x="${x + 11}" y="${dividerY + 6}" width="42" height="17" rx="8.5" fill="${pillBg}"/>`;
+        cardSvg += `<text x="${x + 32}" y="${dividerY + 18}" text-anchor="middle" font-family="${SVG_SANS}" font-weight="700" font-size="9.2" fill="${pillInk}">${pillText}</text>`;
 
         if (showDates) {
             let rightInfo = formatCompactYears(m);
@@ -474,7 +641,7 @@ export function buildPosterSvg(state, layoutData, exportOpts = {}) {
                 const ageObj = computeAgeAndLongevity(m);
                 if (isDeceased && ageObj.age && rightInfo) rightInfo = `${rightInfo} (${ageObj.age}t)`;
             }
-            cardSvg += `<text x="${x + w - 11}" y="${dividerY + 18}" text-anchor="end" font-family="${SVG_SANS}" font-size="9.5" fill="${palette.muted}">${svgEsc(truncateText(rightInfo, 22))}</text>`;
+            cardSvg += `<text x="${x + w - 11}" y="${dividerY + 18}" text-anchor="end" font-family="${SVG_SANS}" font-size="9.5" fill="${mutedCol}">${svgEsc(truncateText(rightInfo, 22))}</text>`;
         }
 
         cardSvg += `</g>`;
@@ -482,10 +649,10 @@ export function buildPosterSvg(state, layoutData, exportOpts = {}) {
     });
     layers.push(`<g>${cardsGroup.join('')}</g>`);
 
-    // 9. Thanh chú giải & Thông tin biên soạn phía dưới
+    // 11. Thanh chú giải & Thông tin biên soạn phía dưới
     if (showLegend) {
-        const fy = totalH - footerH + 14;
-        layers.push(`<line x1="48" y1="${fy}" x2="${totalW - 48}" y2="${fy}" stroke="${palette.accent}" stroke-width="1" stroke-opacity="0.7"/>`);
+        const fy = totalH - footerH + 18;
+        layers.push(`<line x1="160" y1="${fy}" x2="${totalW - 160}" y2="${fy}" stroke="${palette.accent}" stroke-width="1.1" stroke-opacity="0.75"/>`);
 
         const totalMembers = (state.members || []).length;
         const maxGen = Math.max(1, ...(state.members || []).map((m) => Number(m.generation || 1)));
@@ -496,9 +663,9 @@ export function buildPosterSvg(state, layoutData, exportOpts = {}) {
             'Gia Phả Mây Hẹn (mayhen.vn)',
         ].filter(Boolean).join('  •  ');
 
-        layers.push(`<text x="52" y="${fy + 28}" font-family="${SVG_SANS}" font-size="11.5" fill="${palette.muted}">${svgEsc(leftLegend)}</text>`);
-        layers.push(`<text x="${totalW - 52}" y="${fy + 28}" text-anchor="end" font-family="${SVG_SANS}" font-weight="600" font-size="11.5" fill="${palette.primary}">${svgEsc(rightMeta)}</text>`);
-        layers.push(`<text x="${centerX}" y="${fy + 52}" text-anchor="middle" font-family="${SVG_SERIF}" font-style="italic" font-size="12" fill="${palette.muted}">“Cây có gốc mới nở cành xanh ngọn — Nước có nguồn mới bủa khắp sông sâu”</text>`);
+        layers.push(`<text x="${centerX}" y="${fy + 25}" text-anchor="middle" font-family="${SVG_SANS}" font-weight="600" font-size="11.5" fill="${palette.primary}">${svgEsc(rightMeta)}</text>`);
+        layers.push(`<text x="${centerX}" y="${fy + 45}" text-anchor="middle" font-family="${SVG_SANS}" font-size="10.8" fill="${palette.muted}">${svgEsc(leftLegend)}</text>`);
+        layers.push(`<text x="${centerX}" y="${fy + 66}" text-anchor="middle" font-family="${SVG_SERIF}" font-style="italic" font-size="12" fill="${palette.muted}">“Cây có gốc mới nở cành xanh ngọn — Nước có nguồn mới bủa khắp sông sâu”</text>`);
     }
 
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${totalW}" height="${totalH}" viewBox="0 0 ${totalW} ${totalH}">
@@ -888,13 +1055,16 @@ export function exportSvgToPng(svgString, filename, desiredScale = 2) {
         const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const img = new Image();
-        img.onload = () => {
+        img.onload = async () => {
             try {
+                if (typeof img.decode === 'function') {
+                    await img.decode().catch(() => {});
+                }
                 const canvas = document.createElement('canvas');
                 canvas.width = Math.round(rawW * scale);
                 canvas.height = Math.round(rawH * scale);
                 const ctx = canvas.getContext('2d');
-                ctx.fillStyle = '#FAF5EB';
+                ctx.fillStyle = '#FDF7E8';
                 ctx.fillRect(0, 0, canvas.width, canvas.height);
                 ctx.scale(scale, scale);
                 ctx.drawImage(img, 0, 0, rawW, rawH);

@@ -3609,3 +3609,676 @@
         border-radius: 12px;
     }
 }
+
+/* ============================================================================
+ * BẢN PHẢ ĐỒ HOÀNG GIA (LINK CHIA SẺ + XEM TRƯỚC STUDIO + THUMBNAIL XUẤT FILE)
+ * Cuốn Thư Đỏ Son • Song Long Chầu • Trống Đồng Đông Sơn • Câu Đối • Hoa Sen
+ * ============================================================================ */
+
+.mayhen_family_tree_top_preview_btn {
+    background: linear-gradient(135deg, rgba(226, 190, 104, 0.24) 0%, rgba(184, 139, 56, 0.2) 100%) !important;
+    border-color: #E2BE68 !important;
+    color: #FBE6B2 !important;
+}
+.mayhen_family_tree_top_preview_btn:hover {
+    background: linear-gradient(135deg, rgba(226, 190, 104, 0.38) 0%, rgba(184, 139, 56, 0.32) 100%) !important;
+    color: #FFFDF7 !important;
+}
+
+.mayhen_family_tree_pill_btn.is-heritage-preview {
+    background: linear-gradient(135deg, #FFF7E2 0%, #F7E4B4 100%);
+    border-color: #CFA860;
+    color: #7A1420;
+    font-weight: 700;
+}
+.mayhen_family_tree_pill_btn.is-heritage-preview:hover {
+    background: linear-gradient(135deg, #FCEEC8 0%, #F0D188 100%);
+    border-color: #B4822C;
+}
+.mayhen_family_tree_pill_btn.is-heritage-preview.is-active {
+    background: linear-gradient(135deg, #8F1522 0%, #6F0D18 100%);
+    border-color: #DFBA62;
+    color: #FCE6A6;
+    box-shadow: 0 3px 10px rgba(133, 24, 42, 0.24);
+}
+
+.mayhen_family_tree_mchip.is-gold {
+    background: linear-gradient(135deg, #FFF6DC 0%, #F5DFA6 100%);
+    border-color: #C9962B;
+    color: #7A1420;
+    font-weight: 700;
+}
+
+/* Ẩn lớp mỹ thuật di sản khi ở chế độ Tối Giản */
+.mayhen_family_tree_heritage_frame,
+.mayhen_family_tree_heritage_drum,
+.mayhen_family_tree_heritage_couplet,
+.mayhen_family_tree_heritage_lotus,
+.mayhen_family_tree_heritage_crown {
+    display: none;
+}
+
+/* Bật Bản Hoàng Gia trên Link Chia Sẻ (Viewer Mode) */
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_canvas_viewport {
+    background-color: #FDF7E8;
+    background-image:
+        radial-gradient(circle at 50% 44%, rgba(255, 253, 246, 0.88) 0%, rgba(248, 236, 206, 0.72) 62%, rgba(235, 214, 168, 0.56) 100%),
+        radial-gradient(rgba(198, 154, 72, 0.14) 1px, transparent 1px);
+    background-size: 100% 100%, 26px 26px;
+}
+
+/* Khung viền gấm vàng 2 lớp bọc quanh sân khấu */
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_heritage_frame {
+    display: block;
+    position: absolute;
+    inset: 10px;
+    border: 2.5px solid #C9962B;
+    border-radius: 6px;
+    pointer-events: none;
+    z-index: 4;
+    box-shadow: inset 0 0 0 4px rgba(253, 247, 232, 0.85), inset 0 0 0 5.5px rgba(143, 21, 34, 0.55);
+}
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_heritage_frame::before,
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_heritage_frame::after {
+    content: '';
+    position: absolute;
+    inset: 8px;
+    border: 1px dashed rgba(201, 150, 43, 0.52);
+    border-radius: 3px;
+    pointer-events: none;
+}
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_heritage_frame::after {
+    inset: -3px;
+    border: none;
+    background:
+        linear-gradient(135deg, #9A1A26 0 14px, transparent 14px) top left / 22px 22px no-repeat,
+        linear-gradient(225deg, #9A1A26 0 14px, transparent 14px) top right / 22px 22px no-repeat,
+        linear-gradient(45deg, #9A1A26 0 14px, transparent 14px) bottom left / 22px 22px no-repeat,
+        linear-gradient(315deg, #9A1A26 0 14px, transparent 14px) bottom right / 22px 22px no-repeat;
+}
+
+/* Mặt Trống Đồng Đông Sơn chìm sang trọng chính giữa */
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_heritage_drum {
+    display: block;
+    position: absolute;
+    top: 52%;
+    left: 50%;
+    width: min(640px, 74vmin);
+    height: min(640px, 74vmin);
+    transform: translate(-50%, -50%);
+    object-fit: contain;
+    opacity: 0.14;
+    pointer-events: none;
+    z-index: 1;
+    user-select: none;
+}
+
+/* Liễn Câu Đối Lụa Đỏ Trục Gỗ Vàng 2 bên sân khấu Viewer */
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_heritage_couplet {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    position: absolute;
+    top: 46%;
+    transform: translateY(-50%);
+    width: 48px;
+    padding: 18px 5px;
+    background: linear-gradient(180deg, #9B1623 0%, #7C0E19 52%, #9B1623 100%);
+    border: 1.8px solid #E5BF64;
+    border-radius: 5px;
+    box-shadow: 0 8px 22px rgba(58, 12, 16, 0.24), inset 0 0 0 2px rgba(247, 223, 152, 0.32);
+    color: #FCE5A2;
+    font-family: 'MayhenV3EditorialSerif', 'Times New Roman', serif;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    pointer-events: none;
+    z-index: 5;
+    text-shadow: 0 1px 2px rgba(40, 5, 8, 0.65);
+}
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_heritage_couplet:empty {
+    display: none;
+}
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_heritage_couplet.is-left {
+    left: 24px;
+}
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_heritage_couplet.is-right {
+    right: 24px;
+}
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_heritage_couplet::before,
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_heritage_couplet::after {
+    content: '';
+    position: absolute;
+    left: -6px;
+    right: -6px;
+    height: 9px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #8B5E16 0%, #F4D88A 50%, #8B5E16 100%);
+    border: 1px solid #6E470D;
+    box-shadow: 0 2px 5px rgba(28, 18, 10, 0.28);
+}
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_heritage_couplet::before {
+    top: -5px;
+}
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_heritage_couplet::after {
+    bottom: -5px;
+}
+
+/* Đầm Hoa Sen Hồng 2 góc đáy */
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_heritage_lotus {
+    display: block;
+    position: absolute;
+    bottom: 14px;
+    width: 158px;
+    height: auto;
+    opacity: 0.88;
+    pointer-events: none;
+    z-index: 3;
+    user-select: none;
+    filter: drop-shadow(0 6px 12px rgba(60, 30, 18, 0.14));
+}
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_heritage_lotus.is-left {
+    left: 16px;
+}
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_heritage_lotus.is-right {
+    right: 16px;
+    transform: scaleX(-1);
+}
+
+/* Đỉnh Phả Đồ Hoàng Gia trong không gian World (Cuốn Thư + Song Long Chầu) */
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_heritage_crown {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    position: absolute;
+    width: 860px;
+    height: 224px;
+    pointer-events: none;
+    z-index: 4;
+    user-select: none;
+}
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_heritage_crown[hidden] {
+    display: none;
+}
+.mayhen_family_tree_crown_dragon {
+    width: 215px;
+    height: auto;
+    object-fit: contain;
+    filter: drop-shadow(0 6px 12px rgba(78, 45, 10, 0.22));
+    flex-shrink: 0;
+}
+.mayhen_family_tree_crown_dragon.is-right {
+    transform: scaleX(-1);
+}
+.mayhen_family_tree_crown_scroll {
+    position: relative;
+    width: 400px;
+    height: 214px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.mayhen_family_tree_crown_scroll_img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 8px 18px rgba(84, 24, 16, 0.26));
+}
+.mayhen_family_tree_crown_scroll_text {
+    position: relative;
+    z-index: 2;
+    width: 64%;
+    text-align: center;
+    padding-top: 22px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+}
+.mayhen_family_tree_crown_motto {
+    font-family: 'MayhenV3EditorialSerif', 'Times New Roman', serif;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: #FBE6A2;
+    text-transform: uppercase;
+    text-shadow: 0 1px 3px rgba(42, 4, 8, 0.82);
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.mayhen_family_tree_crown_title {
+    font-family: 'MayhenV3EditorialSerif', 'Times New Roman', serif;
+    font-size: 19px;
+    font-weight: 800;
+    line-height: 1.2;
+    color: #FFF4C8;
+    text-shadow: 0 2px 5px rgba(45, 5, 9, 0.88);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.mayhen_family_tree_crown_sub {
+    font-family: 'MayhenV3EditorialSerif', 'Times New Roman', serif;
+    font-size: 10px;
+    font-style: italic;
+    color: #F6DCA0;
+    text-shadow: 0 1px 2px rgba(42, 4, 8, 0.82);
+    max-width: 96%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Đẩy world lên trên lớp Trống Đồng */
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_world {
+    z-index: 6;
+}
+
+/* Huy hiệu tròn số Đời trên Thước Đo Đời trong Bản Hoàng Gia */
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_gen_band_tag {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 10px 4px 5px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #FFFDF6 0%, #FAF0D7 100%);
+    border: 1.4px solid #C9962B;
+    box-shadow: 0 4px 12px rgba(84, 48, 12, 0.12);
+}
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_gen_band_num {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: linear-gradient(135deg, #9C1624 0%, #740D17 100%);
+    border: 1.4px solid #E8C468;
+    color: #FFF3C4;
+    font-family: 'MayhenV3EditorialSerif', 'Times New Roman', serif;
+    font-size: 11.5px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.mayhen_family_tree_gen_band_num {
+    display: none;
+}
+
+/* THẺ PHÂN MÀU THEO TỪNG ĐỜI TRONG BẢN HOÀNG GIA (Đời 1 Đỏ Son -> Đời 2 Vàng -> Đời 3 Ngọc -> Đời 4 Hồng Sen -> Đời 5 Lam Cổ) */
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_node[data-gen="1"] {
+    background: linear-gradient(160deg, #9B1623 0%, #750D17 100%);
+    border: 2px solid #E4BC62;
+    box-shadow: 0 10px 26px rgba(117, 13, 23, 0.34), inset 0 0 0 2px rgba(246, 222, 155, 0.32);
+}
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_node[data-gen="1"] .mayhen_family_tree_node_name {
+    color: #FFFDF7;
+}
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_node[data-gen="1"] .mayhen_family_tree_node_other {
+    color: #FFE496;
+}
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_node[data-gen="1"] .mayhen_family_tree_node_badges {
+    color: #F4D8A8;
+    border-top-color: rgba(244, 216, 168, 0.35);
+}
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_node[data-gen="1"] .mayhen_family_tree_gen_pill {
+    background: rgba(255, 228, 150, 0.22);
+    color: #FFE9A8;
+}
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_node[data-gen="1"] .mayhen_family_tree_avatar {
+    border-color: #F7DA88;
+    background: #5C0A12;
+}
+
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_node[data-gen="2"] {
+    background: linear-gradient(160deg, #FFF3CE 0%, #F5D88B 100%);
+    border-color: #C98A1C;
+    box-shadow: 0 8px 20px rgba(164, 112, 24, 0.18);
+}
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_node[data-gen="2"] .mayhen_family_tree_node_name {
+    color: #3B180B;
+}
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_node[data-gen="2"] .mayhen_family_tree_node_other {
+    color: #8F1521;
+}
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_node[data-gen="2"] .mayhen_family_tree_node_badges {
+    color: #6E4A16;
+    border-top-color: rgba(154, 26, 38, 0.24);
+}
+
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_node[data-gen="3"] {
+    background: linear-gradient(160deg, #EFF8F1 0%, #D7ECDE 100%);
+    border-color: #2D6B4F;
+    box-shadow: 0 7px 18px rgba(30, 84, 61, 0.14);
+}
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_node[data-gen="3"] .mayhen_family_tree_node_name {
+    color: #163024;
+}
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_node[data-gen="3"] .mayhen_family_tree_node_other {
+    color: #1E543D;
+}
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_node[data-gen="3"] .mayhen_family_tree_gen_pill {
+    background: rgba(30, 84, 61, 0.15);
+    color: #1A4B36;
+}
+
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_node[data-gen="4"] {
+    background: linear-gradient(160deg, #FEF2F4 0%, #F7DCE2 100%);
+    border-color: #A83850;
+    box-shadow: 0 7px 18px rgba(143, 33, 56, 0.14);
+}
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_node[data-gen="4"] .mayhen_family_tree_node_name {
+    color: #3B151E;
+}
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_node[data-gen="4"] .mayhen_family_tree_node_other {
+    color: #8F2138;
+}
+
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_node[data-gen="5"] {
+    background: linear-gradient(160deg, #EFF5FB 0%, #D8E8F6 100%);
+    border-color: #2A557D;
+    box-shadow: 0 7px 18px rgba(27, 67, 105, 0.14);
+}
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_node[data-gen="5"] .mayhen_family_tree_node_name {
+    color: #152A40;
+}
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_node[data-gen="5"] .mayhen_family_tree_node_other {
+    color: #1B4369;
+}
+
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_node[data-gen="6"] {
+    background: linear-gradient(160deg, #FFFDF6 0%, #F4EAD4 100%);
+    border-color: #B6893B;
+}
+
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_node.is-kinship-highlight .mayhen_family_tree_node_name,
+.mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_node.is-kinship-highlight .mayhen_family_tree_node_other {
+    color: #5E2C04 !important;
+}
+
+/* ============================================================================
+ * OVERLAY XEM TRƯỚC BẢN HOÀNG GIA TRONG STUDIO (FULL-SCREEN INTERACTIVE)
+ * ============================================================================ */
+.mayhen_family_tree_preview_overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    display: none;
+    flex-direction: column;
+    background: #1C1613;
+    color: #FAF5EB;
+}
+.mayhen_family_tree_preview_overlay.is-open {
+    display: flex;
+}
+
+.mayhen_family_tree_preview_bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 8px 14px;
+    background: linear-gradient(180deg, #2B1315 0%, #1F0D0F 100%);
+    border-bottom: 1.5px solid #CFA860;
+    flex-shrink: 0;
+}
+.mayhen_family_tree_preview_head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+.mayhen_family_tree_preview_back_btn {
+    border: 1px solid rgba(226, 190, 104, 0.72);
+    background: rgba(255, 255, 255, 0.08);
+    color: #FCE6A6;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.mayhen_family_tree_preview_back_btn:hover {
+    background: rgba(226, 190, 104, 0.22);
+}
+.mayhen_family_tree_preview_heading {
+    min-width: 0;
+}
+.mayhen_family_tree_preview_heading strong {
+    display: block;
+    font-family: 'MayhenV3EditorialSerif', 'Times New Roman', serif;
+    font-size: 14.5px;
+    color: #FCEBC3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.mayhen_family_tree_preview_heading small {
+    display: block;
+    font-size: 11px;
+    color: #D7C2A0;
+}
+
+.mayhen_family_tree_preview_controls,
+.mayhen_family_tree_preview_actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.mayhen_family_tree_preview_seg {
+    display: inline-flex;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(226, 190, 104, 0.45);
+    border-radius: 999px;
+    padding: 2px;
+}
+.mayhen_family_tree_preview_seg_btn {
+    border: none;
+    background: transparent;
+    color: #EBD8B5;
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+}
+.mayhen_family_tree_preview_seg_btn.is-active {
+    background: #CFA860;
+    color: #240D0F;
+}
+
+.mayhen_family_tree_preview_ctrl_btn,
+.mayhen_family_tree_preview_act_btn {
+    border: 1px solid rgba(226, 190, 104, 0.55);
+    background: rgba(255, 255, 255, 0.08);
+    color: #FAF0DC;
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 5px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.mayhen_family_tree_preview_ctrl_btn:hover,
+.mayhen_family_tree_preview_act_btn:hover {
+    background: rgba(226, 190, 104, 0.24);
+}
+.mayhen_family_tree_preview_ctrl_btn.is-active {
+    background: rgba(207, 168, 96, 0.3);
+    border-color: #F5D585;
+    color: #FFF3C8;
+}
+.mayhen_family_tree_preview_act_btn.is-cta {
+    background: linear-gradient(135deg, #E2BE68 0%, #B88B38 100%);
+    border-color: #F5DC93;
+    color: #240B0D;
+}
+
+.mayhen_family_tree_preview_zoom {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(226, 190, 104, 0.42);
+}
+.mayhen_family_tree_preview_zoom button {
+    border: none;
+    background: transparent;
+    color: #FCE6A6;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 3px 7px;
+    border-radius: 999px;
+    cursor: pointer;
+}
+.mayhen_family_tree_preview_zoom button:hover {
+    background: rgba(226, 190, 104, 0.25);
+}
+.mayhen_family_tree_preview_zoom span {
+    font-size: 11px;
+    font-weight: 700;
+    color: #FAF0DC;
+    min-width: 36px;
+    text-align: center;
+}
+
+.mayhen_family_tree_preview_viewport {
+    flex: 1;
+    overflow: auto;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 22px 24px;
+    background:
+        radial-gradient(circle at 50% 30%, #2D221E 0%, #171210 100%);
+    cursor: grab;
+    -webkit-overflow-scrolling: touch;
+}
+.mayhen_family_tree_preview_viewport:active {
+    cursor: grabbing;
+}
+.mayhen_family_tree_preview_canvas_wrap {
+    margin: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: width 0.14s ease;
+}
+.mayhen_family_tree_preview_canvas_wrap svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 10px;
+    box-shadow: 0 24px 68px rgba(0, 0, 0, 0.58), 0 0 0 1px rgba(224, 188, 100, 0.45);
+    background: #FDF7E8;
+}
+.mayhen_family_tree_preview_canvas_wrap [data-preview-member-id] {
+    cursor: pointer;
+    transition: opacity 0.14s ease, filter 0.14s ease;
+}
+.mayhen_family_tree_preview_canvas_wrap [data-preview-member-id]:hover {
+    filter: brightness(1.04) drop-shadow(0 0 6px rgba(207, 168, 96, 0.72));
+}
+.mayhen_family_tree_preview_loading {
+    padding: 40px 28px;
+    font-size: 14px;
+    color: #F5DC93;
+    font-weight: 600;
+}
+.mayhen_family_tree_preview_foot {
+    padding: 6px 14px;
+    background: #140D0D;
+    border-top: 1px solid rgba(207, 168, 96, 0.3);
+    font-size: 11.5px;
+    color: #D7C2A0;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+/* Khung xem trước trực tiếp trong Modal Xuất & In */
+.mayhen_family_tree_export_preview_box {
+    border: 1.5px solid #CFA860;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #2A1916 0%, #1C1311 100%);
+    padding: 10px;
+    margin-bottom: 12px;
+}
+.mayhen_family_tree_export_preview_head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+}
+.mayhen_family_tree_export_preview_head strong {
+    font-size: 12.5px;
+    color: #FCE6A6;
+}
+.mayhen_family_tree_export_preview_stage {
+    max-height: 250px;
+    overflow: hidden;
+    border-radius: 8px;
+    background: #FDF7E8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+}
+.mayhen_family_tree_export_preview_stage svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 250px;
+}
+
+@media (max-width: 1080px) {
+    .mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_heritage_couplet {
+        display: none;
+    }
+}
+
+@media (max-width: 991px) {
+    .mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_heritage_frame {
+        inset: 6px;
+        border-width: 2px;
+    }
+    .mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_heritage_lotus {
+        width: 96px;
+        bottom: 62px;
+        opacity: 0.72;
+    }
+    .mayhen_family_tree_workspace.is-heritage-view .mayhen_family_tree_heritage_drum {
+        opacity: 0.11;
+    }
+    .mayhen_family_tree_preview_heading small,
+    .mayhen_family_tree_preview_foot {
+        display: none;
+    }
+    .mayhen_family_tree_preview_bar {
+        padding: 7px 10px;
+        gap: 6px;
+    }
+    .mayhen_family_tree_preview_viewport {
+        padding: 10px;
+    }
+}

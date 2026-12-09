@@ -42,7 +42,7 @@
         </div>
     </div>
 @else
-    <div class="mayhen_family_tree_workspace mayhen_family_tree_theme_{{ $themeSlug }}"
+    <div class="mayhen_family_tree_workspace mayhen_family_tree_theme_{{ $themeSlug }} is-heritage-view"
          id="mayhenFamilyTreeApp"
          data-mode="viewer">
 
@@ -82,6 +82,7 @@
             <button type="button" class="mayhen_family_tree_mchip" data-layout-btn="horizontal">↔ Ngang</button>
             <button type="button" class="mayhen_family_tree_mchip" data-layout-btn="fan">🌀 Quạt</button>
             <button type="button" class="mayhen_family_tree_mchip" data-layout-btn="chronicle">📖 Phả Ký</button>
+            <button type="button" class="mayhen_family_tree_mchip is-gold" data-mobile-tool="toggle-heritage" id="mayhenFtMobileHeritageToggle">🏮 Hoàng Gia</button>
             <button type="button" class="mayhen_family_tree_mchip" data-mobile-tool="anniversary">🕯️ Giỗ</button>
             <button type="button" class="mayhen_family_tree_mchip" data-mobile-tool="kinship">🧭 Xưng Hô</button>
             <button type="button" class="mayhen_family_tree_mchip" data-mobile-tool="directory">📋 Danh Bạ</button>
@@ -104,6 +105,10 @@
                             <option value="">Tất cả Chi / Phái</option>
                         </select>
 
+                        <button type="button" class="mayhen_family_tree_pill_btn is-heritage-preview is-active" id="mayhenFtToggleHeritageViewBtn" title="Chuyển đổi giữa giao diện Phả Đồ Hoàng Gia (Cuốn Thư, Song Long, Trống Đồng) và giao diện Tối Giản">
+                            🏮 Bản Hoàng Gia
+                        </button>
+
                         <button type="button" class="mayhen_family_tree_pill_btn is-warn" id="mayhenFtResetFocusBtn" hidden>
                             ✕ Thoát lọc nhánh
                         </button>
@@ -125,6 +130,23 @@
                 </div>
 
                 <div class="mayhen_family_tree_canvas_viewport" id="mayhenFtViewport">
+                    {{-- LỚP MỸ THUẬT DI SẢN HOÀNG GIA (HIỂN THỊ MẶC ĐỊNH TRÊN LINK CHIA SẺ) --}}
+                    <div class="mayhen_family_tree_heritage_frame" aria-hidden="true"></div>
+                    <img class="mayhen_family_tree_heritage_drum"
+                         src="{{ asset('assets/client/images/family-tree/heritage-trong-dong.webp') }}"
+                         alt=""
+                         aria-hidden="true">
+                    <div class="mayhen_family_tree_heritage_couplet is-left" id="mayhenFtViewerCoupletLeft" aria-hidden="true"></div>
+                    <div class="mayhen_family_tree_heritage_couplet is-right" id="mayhenFtViewerCoupletRight" aria-hidden="true"></div>
+                    <img class="mayhen_family_tree_heritage_lotus is-left"
+                         src="{{ asset('assets/client/images/family-tree/heritage-lotus.webp') }}"
+                         alt=""
+                         aria-hidden="true">
+                    <img class="mayhen_family_tree_heritage_lotus is-right"
+                         src="{{ asset('assets/client/images/family-tree/heritage-lotus.webp') }}"
+                         alt=""
+                         aria-hidden="true">
+
                     <div class="mayhen_family_tree_canvas_header" id="mayhenFtCanvasHeader">
                         <span class="mayhen_family_tree_canvas_motto" id="mayhenFtCanvasMotto">{{ $settings['scroll_motto'] ?? 'ẨM THỦY TƯ NGUYÊN' }}</span>
                         <div class="mayhen_family_tree_canvas_title_row">
@@ -134,6 +156,7 @@
                     </div>
 
                     <div class="mayhen_family_tree_world" id="mayhenFtWorld">
+                        <div class="mayhen_family_tree_heritage_crown" id="mayhenFtHeritageCrown" hidden></div>
                         <div class="mayhen_family_tree_gen_ruler" id="mayhenFtGenRuler"></div>
                         <svg class="mayhen_family_tree_svg_lines" id="mayhenFtSvgLines" width="4000" height="3000"></svg>
                         <div id="mayhenFtNodes"></div>

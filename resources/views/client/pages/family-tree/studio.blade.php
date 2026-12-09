@@ -66,6 +66,10 @@
                 📥 <span class="mayhen_family_tree_hide_lg">Nhập</span>
             </button>
 
+            <button type="button" class="mayhen_family_tree_top_link mayhen_family_tree_top_preview_btn" id="mayhenFtBtnPreviewHeritage" title="Xem trước bản Phả Đồ Hoàng Gia (Cuốn Thư, Song Long, Trống Đồng) đúng như khi in và gửi link">
+                👁 <span class="mayhen_family_tree_hide_xs">Xem Trước</span>
+            </button>
+
             <button type="button" class="mayhen_family_tree_top_link" id="mayhenFtBtnExportStudio" title="Xuất PNG 4K, Vector SVG, In A0–A4, Sách A4, Excel, GEDCOM">
                 📦 <span class="mayhen_family_tree_hide_xs">Xuất &amp; In</span>
             </button>
@@ -88,6 +92,7 @@
         <button type="button" class="mayhen_family_tree_mchip" data-layout-btn="horizontal">↔ Ngang</button>
         <button type="button" class="mayhen_family_tree_mchip" data-layout-btn="fan">🌀 Quạt</button>
         <button type="button" class="mayhen_family_tree_mchip" data-layout-btn="chronicle">📖 Phả Ký</button>
+        <button type="button" class="mayhen_family_tree_mchip is-gold" data-mobile-tool="preview">👁 Xem Trước</button>
         <button type="button" class="mayhen_family_tree_mchip" data-mobile-tool="anniversary">🕯️ Giỗ</button>
         <button type="button" class="mayhen_family_tree_mchip" data-mobile-tool="kinship">🧭 Xưng Hô</button>
         <button type="button" class="mayhen_family_tree_mchip" data-mobile-tool="analytics">📊 Kiểm Lỗi</button>
@@ -393,6 +398,7 @@
                     <button type="button" class="mayhen_family_tree_pill_btn" id="mayhenFtBtnAnniversary" title="Lịch Giỗ 12 tháng Âm lịch & tải lịch .ics">🕯️ Lịch Giỗ</button>
                     <button type="button" class="mayhen_family_tree_pill_btn" id="mayhenFtBtnKinship" title="Tra cứu xưng hô 9 đời (Cửu Tộc) & chiếu sáng cây">🧭 Xưng Hô</button>
                     <button type="button" class="mayhen_family_tree_pill_btn" id="mayhenFtBtnDirectory" title="Xem bảng danh bạ toàn dòng họ">📋 Danh Bạ</button>
+                    <button type="button" class="mayhen_family_tree_pill_btn is-heritage-preview" id="mayhenFtStagePreviewBtn" title="Xem trước bản Phả Đồ Hoàng Gia (In & Link chia sẻ)">👁 Xem Trước</button>
                     <button type="button" class="mayhen_family_tree_pill_btn is-accent" id="mayhenFtExportPng" title="Xuất PNG 4K, Vector SVG, In A0–A4, Sách A4">⬇ Xuất / In</button>
                 </div>
             </div>
@@ -579,6 +585,56 @@
 </div>
 
 <div class="mayhen_family_tree_toast" id="mayhenFtToast"></div>
+
+{{-- OVERLAY XEM TRƯỚC BẢN HOÀNG GIA (TRỰC QUAN TRƯỚC KHI IN & TẠO LINK THẬT) --}}
+<div class="mayhen_family_tree_preview_overlay" id="mayhenFtPreviewModal" role="dialog" aria-modal="true" aria-labelledby="mayhenFtPreviewTitle">
+    <header class="mayhen_family_tree_preview_bar">
+        <div class="mayhen_family_tree_preview_head">
+            <button type="button" class="mayhen_family_tree_preview_back_btn" id="mayhenFtPreviewClose">
+                &larr; Quay Lại Sửa
+            </button>
+            <div class="mayhen_family_tree_preview_heading">
+                <strong id="mayhenFtPreviewTitle">🏮 Xem Trước Bản Phả Đồ Hoàng Gia</strong>
+                <small>Đúng 100% giao diện khách nhận link &amp; bản in khổ lớn A0–A4</small>
+            </div>
+        </div>
+
+        <div class="mayhen_family_tree_preview_controls">
+            <div class="mayhen_family_tree_preview_seg" role="group" aria-label="Chế độ xem trước">
+                <button type="button" class="mayhen_family_tree_preview_seg_btn is-active" data-preview-mode="poster">🏮 Phả Đồ</button>
+                <button type="button" class="mayhen_family_tree_preview_seg_btn" data-preview-mode="fan">🌀 Quạt Tròn</button>
+            </div>
+
+            <button type="button" class="mayhen_family_tree_preview_ctrl_btn is-active" id="mayhenFtPreviewToggleCardsBtn" title="Bật / tắt thẻ phân màu theo từng Đời">
+                🎨 Phân Màu Đời
+            </button>
+
+            <div class="mayhen_family_tree_preview_zoom" role="group" aria-label="Thu phóng bản xem trước">
+                <button type="button" id="mayhenFtPreviewZoomOut" title="Thu nhỏ">−</button>
+                <span id="mayhenFtPreviewZoomPct">100%</span>
+                <button type="button" id="mayhenFtPreviewZoomIn" title="Phóng to">+</button>
+                <button type="button" id="mayhenFtPreviewZoomFit" title="Căn vừa khung">Vừa</button>
+            </div>
+        </div>
+
+        <div class="mayhen_family_tree_preview_actions">
+            <button type="button" class="mayhen_family_tree_preview_act_btn" id="mayhenFtPreviewDlPng">⬇ PNG 3x</button>
+            <button type="button" class="mayhen_family_tree_preview_act_btn" id="mayhenFtPreviewDlSvg">📐 SVG A0</button>
+            <button type="button" class="mayhen_family_tree_preview_act_btn" id="mayhenFtPreviewPrint">🖨 In / PDF</button>
+            <button type="button" class="mayhen_family_tree_preview_act_btn is-cta" id="mayhenFtPreviewPublish">✦ Link Thật</button>
+        </div>
+    </header>
+
+    <div class="mayhen_family_tree_preview_viewport" id="mayhenFtPreviewViewport">
+        <div class="mayhen_family_tree_preview_canvas_wrap" id="mayhenFtPreviewStage">
+            <div class="mayhen_family_tree_preview_loading">Đang kết xuất bản Phả Đồ Hoàng Gia...</div>
+        </div>
+    </div>
+
+    <div class="mayhen_family_tree_preview_foot">
+        <span>✦ Mẹo: Kéo để di chuyển • Bấm <strong>+/−</strong> để phóng to kiểm tra từng chữ • Bấm trực tiếp vào thẻ thành viên để xem nhanh hồ sơ</span>
+    </div>
+</div>
 
 <script id="mayhenFamilyTreeBootstrap" type="application/json">@json($initialTreeData, JSON_UNESCAPED_UNICODE)</script>
 @endsection
