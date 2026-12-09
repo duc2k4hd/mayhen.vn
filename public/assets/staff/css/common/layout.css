@@ -1314,3 +1314,20 @@
     flex-shrink: 0;
     background: #F8FAFC;
 }
+
+.mayhen_staff_turnstile_wrap {
+    width: 100%;
+    margin: 2px 0;
+}
+
+.mayhen_staff_turnstile_wrap .cf-turnstile {
+    width: 100%;
+    min-height: 65px;
+}
+
+.mayhen_staff_turnstile_error {
+    margin: 6px 0 0;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #DC2626;
+}

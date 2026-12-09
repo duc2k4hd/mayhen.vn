@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [StaffAuthController::class, 'index'])->name('index');
 Route::get('/login', [StaffAuthController::class, 'showLoginForm'])->name('login');
 Route::post('/login', [StaffAuthController::class, 'login'])
-    ->middleware('throttle:auth_attempts')
+    ->middleware(['throttle:auth_attempts', 'turnstile'])
     ->name('login.submit');
 
 Route::middleware('staff.auth')->group(function () {

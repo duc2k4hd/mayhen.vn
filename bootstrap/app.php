@@ -12,6 +12,7 @@ use App\Http\Middleware\SeoRedirectMiddleware;
 use App\Http\Middleware\StaffAuthenticate;
 use App\Http\Middleware\SupportImpersonationMiddleware;
 use App\Http\Middleware\TrackToolUserActivity;
+use App\Http\Middleware\VerifyTurnstile;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -45,6 +46,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'staff.permission' => EnsureStaffPermission::class,
             'partner' => EnsureUserIsPartner::class,
             'ai_chat.not_banned' => EnsureAiChatbotNotBanned::class,
+            'turnstile' => VerifyTurnstile::class,
         ]);
 
         $middleware->preventRequestForgery(except: [

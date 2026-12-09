@@ -18,6 +18,7 @@
 
     <link rel="stylesheet" href="{{ asset_v('assets/staff/css/common/base.css') }}">
     <link rel="stylesheet" href="{{ asset_v('assets/staff/css/common/layout.css') }}">
+    <x-turnstile-script />
 </head>
 <body class="mayhen_staff_login_page">
     <main class="mayhen_staff_login_card">
@@ -57,6 +58,11 @@
                 <input type="checkbox" name="remember" value="1" checked>
                 <span>Ghi nhớ phiên đăng nhập trên thiết bị này</span>
             </label>
+
+            <x-turnstile-widget
+                wrapper-class="mayhen_staff_turnstile_wrap"
+                error-class="mayhen_staff_turnstile_error"
+            />
 
             <button type="submit" class="mayhen_staff_btn mayhen_staff_btn--primary" style="width: 100%; min-height: 42px;">
                 Vào Cổng Nhân Viên &rarr;

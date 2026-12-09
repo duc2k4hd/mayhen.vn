@@ -85,7 +85,7 @@ use Illuminate\Support\Facades\Route;
 // 1. Điều hướng thông minh & Xác thực Quản trị viên
 Route::get('/', [AdminAuthController::class, 'index'])->name('index');
 Route::get('/login', [AdminAuthController::class, 'showLoginForm'])->name('login');
-Route::post('/login', [AdminAuthController::class, 'login'])->middleware('throttle:auth_attempts')->name('login.submit');
+Route::post('/login', [AdminAuthController::class, 'login'])->middleware(['throttle:auth_attempts', 'turnstile'])->name('login.submit');
 Route::post('/logout', [AdminAuthController::class, 'logout'])->name('logout');
 
 // 2. Không gian Quản trị được bảo vệ bởi middleware admin.auth

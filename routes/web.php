@@ -588,11 +588,11 @@ Route::get('/thiep/{slug}/lich-ngay-cuoi.ics', [WeddingTimelineController::class
 Route::get('/thong-bao/{id}/click', [AnnouncementInteractionController::class, 'trackClick'])->name('announcement.click');
 Route::post('/api/thong-bao/{id}/impression', [AnnouncementInteractionController::class, 'trackImpression'])->name('announcement.impression');
 
-// Authentication (Email Verification Token 1-lần 24h + Google OAuth 2.0 PKCE)
+// Authentication (Email Verification Token 1-lần 24h + Google OAuth 2.0 PKCE + Cloudflare Turnstile)
 Route::get('/dang-nhap', [AuthController::class, 'showLoginForm'])->name('login');
-Route::post('/dang-nhap', [AuthController::class, 'login'])->middleware('throttle:auth_attempts')->name('login.submit');
+Route::post('/dang-nhap', [AuthController::class, 'login'])->middleware(['throttle:auth_attempts', 'turnstile'])->name('login.submit');
 Route::get('/dang-ky', [AuthController::class, 'showRegisterForm'])->name('register');
-Route::post('/dang-ky', [AuthController::class, 'register'])->middleware('throttle:6,1')->name('register.submit');
+Route::post('/dang-ky', [AuthController::class, 'register'])->middleware(['throttle:6,1', 'turnstile'])->name('register.submit');
 Route::get('/dang-ky/xac-thuc/{token}', [AuthController::class, 'showCompleteEmailRegistration'])->where('token', '[a-f0-9]{64}')->middleware('throttle:20,1')->name('register.verify');
 Route::post('/dang-ky/xac-thuc/{token}', [AuthController::class, 'completeEmailRegistration'])->where('token', '[a-f0-9]{64}')->middleware('throttle:10,1')->name('register.verify.submit');
 

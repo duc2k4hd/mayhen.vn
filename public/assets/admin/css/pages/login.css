@@ -336,7 +336,9 @@ svg { display: block; }
 .mayhen_admin_login_password_toggle[data-visible="true"] .mayhen_admin_login_password_icon_visible { display: none; }
 .mayhen_admin_login_password_toggle[data-visible="true"] .mayhen_admin_login_password_icon_hidden { display: block; }
 
-.mayhen_admin_login_options { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 2px 0 26px; }
+.mayhen_admin_login_options { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 2px 0 18px; }
+.mayhen_admin_login_turnstile { margin: 0 0 18px; width: 100%; }
+.mayhen_admin_login_turnstile .cf-turnstile { width: 100%; min-height: 65px; }
 .mayhen_admin_login_remember { display: inline-flex; gap: 9px; align-items: center; cursor: pointer; color: #746867; font-size: 12px; }
 .mayhen_admin_login_remember input { width: 16px; height: 16px; margin: 0; accent-color: var(--mayhen-admin-primary); cursor: pointer; }
 .mayhen_admin_login_forgot {

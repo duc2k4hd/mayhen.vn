@@ -21,6 +21,7 @@
 
     <!-- Admin Isolated Login Stylesheet -->
     <link rel="stylesheet" href="{{ asset_v('assets/admin/css/pages/login.css') }}">
+    <x-turnstile-script />
 </head>
 <body class="mayhen_admin_login_body">
     <main class="mayhen_admin_login_page">
@@ -165,6 +166,13 @@
                             <span class="mayhen_admin_login_forgot" style="cursor: default; color: #a38879;">Bảo mật</span>
                         </div>
 
+                        {{-- Xác minh Cloudflare Turnstile --}}
+                        <x-turnstile-widget
+                            wrapper-class="mayhen_admin_login_turnstile"
+                            error-class="mayhen_admin_login_field_error"
+                            error-id="mayhen_admin_login_turnstile_error"
+                        />
+
                         {{-- Nút Đăng nhập --}}
                         <button class="mayhen_admin_login_submit" id="mayhen_admin_login_submit" type="submit">
                             <span id="mayhen_admin_login_submit_label">Vào không gian quản trị</span>
@@ -210,6 +218,21 @@
             const message = document.getElementById("mayhen_admin_login_message");
             const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute("content") || "";
             const storageKey = "mayhen_admin_login_remembered_email";
+            const turnstileErrorEl = document.getElementById("mayhen_admin_login_turnstile_error");
+            const hasTurnstileWidget = Boolean(form.querySelector(".cf-turnstile"));
+
+            function getTurnstileToken() {
+                const input = form.querySelector('input[name="cf-turnstile-response"]');
+                return input && typeof input.value === "string" ? input.value.trim() : "";
+            }
+
+            function resetTurnstileWidget() {
+                if (window.turnstile && typeof window.turnstile.reset === "function") {
+                    try {
+                        window.turnstile.reset();
+                    } catch (_) {}
+                }
+            }
 
             function setMessage(value, type) {
                 message.textContent = value;
@@ -243,6 +266,20 @@
                     if (!firstInvalid) firstInvalid = password;
                 } else {
                     setError(password, "mayhen_admin_login_password_error", "");
+                }
+
+                if (hasTurnstileWidget) {
+                    const turnstileToken = getTurnstileToken();
+                    if (!turnstileToken) {
+                        if (turnstileErrorEl) {
+                            turnstileErrorEl.textContent = "Vui lòng tích chọn xác minh bạn là con người trước khi đăng nhập.";
+                        }
+                        if (!firstInvalid) {
+                            setMessage("Vui lòng hoàn tất xác minh bảo mật Cloudflare Turnstile.", "error");
+                        }
+                        return false;
+                    }
+                    if (turnstileErrorEl) turnstileErrorEl.textContent = "";
                 }
 
                 if (firstInvalid) firstInvalid.focus();
@@ -319,15 +356,20 @@
                         body: JSON.stringify({ 
                             email: email.value.trim(), 
                             password: password.value,
-                            remember: remember.checked
+                            remember: remember.checked,
+                            "cf-turnstile-response": getTurnstileToken()
                         })
                     });
 
                     const data = await response.json().catch(() => ({}));
 
                     if (!response.ok) {
+                        resetTurnstileWidget();
                         let errorText = data.message || "Đăng nhập chưa thành công. Vui lòng kiểm tra lại.";
                         if (data.errors) {
+                            if (Array.isArray(data.errors["cf-turnstile-response"]) && data.errors["cf-turnstile-response"][0] && turnstileErrorEl) {
+                                turnstileErrorEl.textContent = data.errors["cf-turnstile-response"][0];
+                            }
                             const firstErr = Object.values(data.errors)[0];
                             if (Array.isArray(firstErr) && firstErr[0]) errorText = firstErr[0];
                         }

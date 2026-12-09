@@ -151,6 +151,11 @@
                         </a>
                     </div>
 
+                    <x-turnstile-widget
+                        wrapper-class="mayhen_auth_turnstile_wrap"
+                        error-class="mayhen_auth_field_error"
+                    />
+
                     <div class="mayhen_auth_btn_container">
                         <button type="submit" class="mayhen_auth_pill_btn_submit">
                             ĐĂNG NHẬP
@@ -167,3 +172,7 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+    <x-turnstile-script />
+@endpush

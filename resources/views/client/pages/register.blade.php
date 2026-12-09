@@ -159,6 +159,11 @@
                             <span>Hệ thống gửi <strong>liên kết xác thực dùng 1 lần</strong> (hiệu lực 24 giờ) để chống email rác. Sau khi nhấp liên kết, bạn mới nhập thông tin cơ bản và mật khẩu.</span>
                         </div>
 
+                        <x-turnstile-widget
+                            wrapper-class="mayhen_auth_turnstile_wrap"
+                            error-class="mayhen_auth_field_error"
+                        />
+
                         <div class="mayhen_auth_btn_container">
                             <button type="submit" class="mayhen_auth_pill_btn_submit">
                                 GỬI LIÊN KẾT XÁC THỰC
@@ -178,6 +183,7 @@
 @endsection
 
 @push('scripts')
+<x-turnstile-script />
 <script>
     (function() {
         try {
