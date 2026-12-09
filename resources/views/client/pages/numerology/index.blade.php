@@ -79,32 +79,64 @@
      data-store-url="{{ route('numerology.store') }}"
      data-can-ai="{{ $canUseAi ? '1' : '0' }}">
 
-    {{-- 1. HERO EDITORIAL & KHUNG TRA CỨU 3 BƯỚC TUẦN TỰ --}}
+    {{-- 1. HERO 2 CỘT CHUẨN LANDING PAGE & KHUNG TRA CỨU 3 BƯỚC TUẦN TỰ --}}
     <section class="mayhen_numerology_hero">
-        <div class="mayhen_numerology_container">
+        <div class="mayhen_numerology_container mayhen_numerology_container--wide">
             <div class="mayhen_numerology_hero_grid">
-                <div>
-                    <span class="mayhen_numerology_eyebrow">Mây Hẹn · Dấu Ấn Con Số — Pythagorean &amp; Biểu Đồ Ngày Sinh</span>
+                <div class="mayhen_numerology_hero_copy">
+                    <span class="mayhen_numerology_eyebrow">
+                        <span class="mayhen_numerology_eyebrow_dot" aria-hidden="true"></span>
+                        Mây Hẹn &middot; Dấu Ấn Con Số — Pythagorean &amp; Biểu Đồ Ngày Sinh
+                    </span>
                     <h1 class="mayhen_numerology_h1">
-                        Tra Cứu <em>Thần Số Học Online</em> &amp; Thần Số Học Tình Duyên Miễn Phí
+                        Tra Cứu <em>Thần Số Học Online</em> &amp;<br><em>Thần Số Học Tình Duyên</em> Miễn Phí
                     </h1>
                     <p class="mayhen_numerology_lead">
                         Khám phá những con số gắn với ngày sinh và họ tên của bạn. Hiểu thêm về bản thân, tình yêu và những điều hai người có thể cùng vun đắp — minh bạch 100% từng phép tính, không bói toán mê tín.
                     </p>
 
-                    <div class="mayhen_numerology_mode_switch" role="navigation" aria-label="Hai chế độ tra cứu chính">
-                        <a href="{{ route('numerology.index') }}" class="mayhen_numerology_mode_btn is-active">Thần Số Học Cá Nhân</a>
-                        <a href="{{ route('numerology.love.index') }}" class="mayhen_numerology_mode_btn">Thần Số Học Tình Duyên</a>
+                    <div class="mayhen_numerology_hero_actions" role="navigation" aria-label="Điều hướng chế độ tra cứu Thần Số Học">
+                        <a href="#numBirthDay" class="mayhen_numerology_hero_btn_primary">
+                            <span>Tra Cá Nhân</span>
+                            <span class="mayhen_numerology_hero_btn_pill">Miễn phí</span>
+                            <span aria-hidden="true">&rarr;</span>
+                        </a>
+                        <a href="{{ route('numerology.love.index') }}" class="mayhen_numerology_hero_btn_outline">
+                            Tình Duyên (2 Người)
+                        </a>
+                        @if($canUseAi)
+                            <a href="{{ route('numerology.profiles') }}" class="mayhen_numerology_hero_btn_gold">
+                                Hồ Sơ Đã Lưu
+                            </a>
+                        @else
+                            <a href="{{ route('login', ['redirect' => route('numerology.index')]) }}" class="mayhen_numerology_hero_btn_gold">
+                                Đăng Nhập (0đ)
+                            </a>
+                        @endif
+                    </div>
+
+                    <div class="mayhen_numerology_hero_metrics" aria-label="Điểm nổi bật">
+                        <div class="mayhen_numerology_hero_metric">
+                            <strong>12 Con Số</strong>
+                            <span>Số Chủ Đạo &amp; Master 11, 22, 33</span>
+                        </div>
+                        <div class="mayhen_numerology_hero_metric">
+                            <strong>Chuẩn Tiếng Việt</strong>
+                            <span>Minh bạch dấu, Đ và chữ Y</span>
+                        </div>
+                        <div class="mayhen_numerology_hero_metric">
+                            <strong>100% Miễn Phí</strong>
+                            <span>Biểu đồ 3&times;3 &amp; 4 Đỉnh cao</span>
+                        </div>
                     </div>
 
                     <div class="mayhen_numerology_status_line">
                         @if($canUseAi)
-                            <span>Gói hiện tại: <strong>{{ $currentPlanLabel }}</strong></span>
+                            <span>&#10003; Gói: <strong>{{ $currentPlanLabel }}</strong></span>
                             <span>Còn <strong>{{ $quota['daily_remaining'] }}/{{ $quota['daily_limit'] }}</strong> lượt AI hôm nay ({{ $quota['cooldown_label'] }})</span>
-                            <a href="{{ route('numerology.profiles') }}">Hồ Sơ Đã Lưu &rarr;</a>
                         @else
                             <span>Khách xem miễn phí tức thời toàn bộ chỉ số &amp; cách tính.</span>
-                            <a href="{{ route('login', ['redirect' => route('numerology.index')]) }}">Đăng nhập 0đ để lưu hồ sơ &amp; mở AI 6 tầng &rarr;</a>
+                            <a href="{{ route('login', ['redirect' => route('numerology.index')]) }}">Đăng nhập 0đ mở AI 6 tầng &rarr;</a>
                         @endif
                     </div>
                 </div>
