@@ -398,6 +398,17 @@
     margin-bottom: 16px;
 }
 
+.mayhen_marriage_handoff_banner {
+    padding: 11px 14px;
+    margin-bottom: 14px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #FBF4E4 0%, #F5EFE2 100%);
+    border: 1px solid rgba(199, 159, 87, 0.55);
+    color: #4E342E;
+    font-size: 13px;
+    line-height: 1.55;
+}
+
 .mayhen_marriage_loading_overlay {
     position: fixed;
     inset: 0;
@@ -405,13 +416,14 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 20px;
-    background: rgba(41, 20, 24, 0.84);
-    backdrop-filter: blur(8px);
+    padding: 18px;
+    background: radial-gradient(circle at 50% 35%, rgba(84, 20, 34, 0.88) 0%, rgba(28, 10, 14, 0.94) 100%);
+    backdrop-filter: blur(10px);
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    transition: opacity 0.28s ease, visibility 0.28s ease;
+    transition: opacity 0.32s ease, visibility 0.32s ease;
+    overflow-y: auto;
 }
 
 .mayhen_marriage_loading_overlay.is-visible {
@@ -420,31 +432,302 @@
     pointer-events: auto;
 }
 
+.mayhen_marriage_loading_ambient {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.mayhen_marriage_sparkle {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #F8E5B8 0%, rgba(207, 168, 96, 0) 75%);
+    opacity: 0.55;
+    animation: mayhenMarriageFloat 6.5s ease-in-out infinite;
+}
+
+.mayhen_marriage_sparkle--1 { top: 22%; left: 24%; animation-delay: 0s; }
+.mayhen_marriage_sparkle--2 { top: 30%; right: 22%; width: 8px; height: 8px; animation-delay: 1.4s; }
+.mayhen_marriage_sparkle--3 { bottom: 26%; left: 28%; width: 7px; height: 7px; animation-delay: 2.6s; }
+.mayhen_marriage_sparkle--4 { bottom: 22%; right: 26%; animation-delay: 3.8s; }
+
+@keyframes mayhenMarriageFloat {
+    0%, 100% {
+        transform: translateY(0) scale(0.9);
+        opacity: 0.25;
+    }
+    50% {
+        transform: translateY(-16px) scale(1.25);
+        opacity: 0.78;
+    }
+}
+
 .mayhen_marriage_loading_card {
+    position: relative;
     width: 100%;
-    max-width: 430px;
-    background: linear-gradient(165deg, #4B121D 0%, #240B10 100%);
-    border: 1px solid rgba(207, 168, 96, 0.5);
-    border-radius: 20px;
-    padding: 28px 24px;
+    max-width: 470px;
+    background: linear-gradient(168deg, rgba(78, 18, 30, 0.96) 0%, rgba(36, 11, 16, 0.98) 100%);
+    border: 1px solid rgba(212, 175, 106, 0.48);
+    border-radius: 22px;
+    padding: 26px 24px 22px;
     text-align: center;
     color: #FAF5EB;
-    box-shadow: 0 28px 64px rgba(0, 0, 0, 0.48);
+    box-shadow: 0 32px 72px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(244, 220, 170, 0.22);
+    transform: translateY(10px) scale(0.98);
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mayhen_marriage_loading_overlay.is-visible .mayhen_marriage_loading_card {
+    transform: translateY(0) scale(1);
+}
+
+.mayhen_marriage_loading_emblem {
+    position: relative;
+    width: 108px;
+    height: 108px;
+    margin: 0 auto 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mayhen_marriage_loading_orbit {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    animation: mayhenMarriageSpin 14s linear infinite;
+}
+
+.mayhen_marriage_orbit_outer {
+    fill: none;
+    stroke: rgba(244, 220, 170, 0.35);
+    stroke-width: 1.2;
+    stroke-dasharray: 6 5;
+}
+
+.mayhen_marriage_orbit_inner {
+    fill: none;
+    stroke: rgba(207, 168, 96, 0.55);
+    stroke-width: 1;
+}
+
+.mayhen_marriage_orbit_dot {
+    fill: #F8E5B8;
+    filter: drop-shadow(0 0 6px rgba(248, 229, 184, 0.85));
+}
+
+@keyframes mayhenMarriageSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
 }
 
 .mayhen_marriage_loading_seal {
-    width: 86px;
-    height: 86px;
-    margin: 0 auto 16px;
+    position: relative;
+    z-index: 2;
+    width: 72px;
+    height: 72px;
     border-radius: 50%;
-    border: 2px solid #CFA860;
+    background: radial-gradient(circle at 32% 28%, rgba(164, 34, 56, 0.92), rgba(96, 17, 30, 0.96));
+    border: 1.8px solid #DFB973;
     display: flex;
     align-items: center;
     justify-content: center;
     font-family: var(--mayhen-marriage-serif);
-    font-size: 36px;
+    font-size: 32px;
+    color: #F8E5B8;
+    box-shadow: 0 0 26px rgba(223, 185, 115, 0.28);
+    animation: mayhenMarriageSealBreath 2.4s ease-in-out infinite;
+}
+
+@keyframes mayhenMarriageSealBreath {
+    0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 0 20px rgba(223, 185, 115, 0.24);
+    }
+    50% {
+        transform: scale(1.045);
+        box-shadow: 0 0 34px rgba(248, 229, 184, 0.44);
+    }
+}
+
+.mayhen_marriage_loading_title {
+    font-family: var(--mayhen-marriage-serif);
+    font-size: 24px;
+    font-weight: 700;
+    color: #FAF5EB;
+    margin: 0 0 4px;
+    letter-spacing: 0.01em;
+}
+
+.mayhen_marriage_loading_pair {
+    font-size: 13.5px;
+    font-weight: 600;
     color: #F4DCAA;
-    animation: mayhenMarriagePulse 1.8s ease-in-out infinite;
+    margin: 0 0 16px;
+}
+
+.mayhen_marriage_loading_progress_wrap {
+    margin-bottom: 14px;
+}
+
+.mayhen_marriage_loading_progress_track {
+    width: 100%;
+    height: 7px;
+    border-radius: 999px;
+    background: rgba(250, 245, 235, 0.14);
+    overflow: hidden;
+}
+
+.mayhen_marriage_loading_progress_bar {
+    height: 100%;
+    width: 8%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #CFA860 0%, #F8E5B8 50%, #CFA860 100%);
+    background-size: 200% 100%;
+    transition: width 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    animation: mayhenMarriageShimmer 2s linear infinite;
+}
+
+@keyframes mayhenMarriageShimmer {
+    from { background-position: 200% 0; }
+    to { background-position: 0 0; }
+}
+
+.mayhen_marriage_loading_meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 7px;
+    font-size: 12px;
+    color: rgba(250, 245, 235, 0.84);
+}
+
+.mayhen_marriage_loading_steps {
+    list-style: none;
+    margin: 0 0 14px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: rgba(250, 245, 235, 0.06);
+    border: 1px solid rgba(244, 220, 170, 0.16);
+    text-align: left;
+    display: grid;
+    gap: 7px;
+}
+
+.mayhen_marriage_loading_steps li {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 12.6px;
+    color: rgba(250, 245, 235, 0.56);
+    transition: color 0.25s ease;
+}
+
+.mayhen_marriage_loading_steps li i {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(244, 220, 170, 0.35);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-style: normal;
+    font-size: 9px;
+    transition: all 0.25s ease;
+}
+
+.mayhen_marriage_loading_steps li.is-active {
+    color: #FAF5EB;
+    font-weight: 600;
+}
+
+.mayhen_marriage_loading_steps li.is-active i {
+    border-color: #F8E5B8;
+    background: rgba(248, 229, 184, 0.22);
+    box-shadow: 0 0 0 3px rgba(248, 229, 184, 0.16);
+}
+
+.mayhen_marriage_loading_steps li.is-done {
+    color: #E7D2A3;
+}
+
+.mayhen_marriage_loading_steps li.is-done i {
+    border-color: #54B689;
+    background: #2C8A61;
+    color: #FFFFFF;
+}
+
+.mayhen_marriage_loading_steps li.is-done i::before {
+    content: '✓';
+}
+
+.mayhen_marriage_loading_quote_box {
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: rgba(244, 220, 170, 0.08);
+    border: 1px dashed rgba(244, 220, 170, 0.24);
+    margin-bottom: 14px;
+}
+
+.mayhen_marriage_loading_quote {
+    margin: 0;
+    font-family: var(--mayhen-marriage-serif);
+    font-size: 13.8px;
+    font-style: italic;
+    line-height: 1.5;
+    color: rgba(250, 245, 235, 0.9);
+    transition: opacity 0.26s ease;
+}
+
+.mayhen_marriage_loading_quote.is-fading {
+    opacity: 0;
+}
+
+.mayhen_marriage_loading_cancel {
+    background: transparent;
+    border: 1px solid rgba(244, 220, 170, 0.34);
+    color: rgba(250, 245, 235, 0.8);
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.mayhen_marriage_loading_cancel:hover {
+    background: rgba(250, 245, 235, 0.12);
+    color: #FFFFFF;
+    border-color: rgba(244, 220, 170, 0.65);
+}
+
+@media (max-width: 520px) {
+    .mayhen_marriage_loading_card {
+        padding: 20px 16px 18px;
+        border-radius: 18px;
+    }
+    .mayhen_marriage_loading_emblem {
+        width: 92px;
+        height: 92px;
+    }
+    .mayhen_marriage_loading_seal {
+        width: 62px;
+        height: 62px;
+        font-size: 28px;
+    }
+    .mayhen_marriage_loading_title {
+        font-size: 21px;
+    }
+    .mayhen_marriage_loading_steps {
+        padding: 10px 12px;
+        gap: 6px;
+    }
 }
 
 @keyframes mayhenMarriagePulse {

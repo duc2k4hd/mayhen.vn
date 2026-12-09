@@ -130,7 +130,7 @@
                                 <span class="mayhen_cao_ly_hero_ai_arrow" aria-hidden="true">&rarr;</span>
                             </a>
                             <span class="mayhen_cao_ly_hero_ai_note">
-                                Giữ nguyên năm sinh vừa nhập &bull; Đối chiếu 6 lớp cổ truyền &amp; AI diễn giải sâu (tự động dùng phân tích dân gian cổ truyền nếu AI chưa bật)
+                                Mang sẵn năm sinh sang trang Xem Tuổi Vợ Chồng để nhập thêm họ tên, ngày tháng sinh &amp; luận chi tiết
                             </span>
                         </div>
                     </div>

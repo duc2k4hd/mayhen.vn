@@ -48,6 +48,8 @@
                         @endif
                     </div>
 
+                    <div id="mayhenMarriageHandoffBanner" class="mayhen_marriage_handoff_banner" style="display:none;"></div>
+
                     <form id="mayhenMarriageForm" data-endpoint="{{ route('marriage.analyze') }}">
                         <div style="padding:12px;background:#FAF5EB;border:1px solid var(--mayhen-cao-ly-border);border-radius:12px;margin-bottom:12px;">
                             <div style="font-weight:700;color:#1E4D3B;font-size:13.5px;margin-bottom:8px;">Người Chồng (Can Chồng)</div>
@@ -330,12 +332,51 @@
 @endphp
 <script type="application/ld+json">{!! json_encode($compatSchema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
 
-{{-- Màn hình phủ Animation chờ toàn trang --}}
-<div id="mayhenMarriageLoadingOverlay" class="mayhen_marriage_loading_overlay" aria-hidden="true" role="status">
+{{-- Màn hình phủ Animation chờ cao cấp & êm dịu khi luận giải --}}
+<div id="mayhenMarriageLoadingOverlay" class="mayhen_marriage_loading_overlay" aria-hidden="true" role="status" aria-live="polite">
+    <div class="mayhen_marriage_loading_ambient" aria-hidden="true">
+        <span class="mayhen_marriage_sparkle mayhen_marriage_sparkle--1"></span>
+        <span class="mayhen_marriage_sparkle mayhen_marriage_sparkle--2"></span>
+        <span class="mayhen_marriage_sparkle mayhen_marriage_sparkle--3"></span>
+        <span class="mayhen_marriage_sparkle mayhen_marriage_sparkle--4"></span>
+    </div>
     <div class="mayhen_marriage_loading_card">
-        <div class="mayhen_marriage_loading_seal">囍</div>
-        <h3 style="font-family:var(--mayhen-marriage-serif);font-size:25px;color:#FAF5EB;margin:0 0 8px;">Đang Mở Sổ Nhân Duyên...</h3>
-        <p style="font-size:13.5px;color:rgba(250,245,235,0.86);margin:0;">Đang đối chiếu Cao Ly Đầu Hình, Can Chi, Nạp Âm, Bát Trạch Du Niên và hoàn thiện bài luận.</p>
+        <div class="mayhen_marriage_loading_emblem" aria-hidden="true">
+            <svg class="mayhen_marriage_loading_orbit" viewBox="0 0 120 120">
+                <circle class="mayhen_marriage_orbit_outer" cx="60" cy="60" r="54" />
+                <circle class="mayhen_marriage_orbit_inner" cx="60" cy="60" r="44" />
+                <circle class="mayhen_marriage_orbit_dot" cx="60" cy="6" r="3.5" />
+            </svg>
+            <div class="mayhen_marriage_loading_seal">囍</div>
+        </div>
+
+        <h3 class="mayhen_marriage_loading_title">Đang Luận Giải Nhân Duyên</h3>
+        <p id="mayhenMarriageLoadingPair" class="mayhen_marriage_loading_pair">Đang chuẩn bị hồ sơ đối chiếu 6 lớp cổ học...</p>
+
+        <div class="mayhen_marriage_loading_progress_wrap">
+            <div class="mayhen_marriage_loading_progress_track">
+                <div id="mayhenMarriageLoadingBar" class="mayhen_marriage_loading_progress_bar"></div>
+            </div>
+            <div class="mayhen_marriage_loading_meta">
+                <span id="mayhenMarriageLoadingStage">Đang khởi tạo đối chiếu...</span>
+                <span id="mayhenMarriageLoadingTime">0s</span>
+            </div>
+        </div>
+
+        <ul id="mayhenMarriageLoadingSteps" class="mayhen_marriage_loading_steps">
+            <li data-step="0"><i></i><span>Xác định Can Chi &amp; mốc Tết Nguyên Đán</span></li>
+            <li data-step="1"><i></i><span>Tra cứu 120 tổ hợp Cao Ly Đầu Hình</span></li>
+            <li data-step="2"><i></i><span>Đối chiếu Ngũ Hành Nạp Âm (60 Hoa Giáp)</span></li>
+            <li data-step="3"><i></i><span>Phối Cung Phi &amp; Bát Trạch Du Niên 8&times;8</span></li>
+            <li data-step="4"><i></i><span>Xem năm cưới Kim Lâu &amp; nền dân gian cổ truyền</span></li>
+            <li data-step="5"><i></i><span id="mayhenMarriageLoadingFinalStep">AI diễn giải chuyên sâu &amp; lưu Sổ Nhân Duyên</span></li>
+        </ul>
+
+        <div class="mayhen_marriage_loading_quote_box">
+            <p id="mayhenMarriageLoadingQuote" class="mayhen_marriage_loading_quote">“Thuận vợ thuận chồng, tát biển Đông cũng cạn — hiểu nhau sớm là khởi đầu của một mái ấm bền lâu.”</p>
+        </div>
+
+        <button type="button" id="mayhenMarriageLoadingCancelBtn" class="mayhen_marriage_loading_cancel">Hủy chờ &amp; quay lại chỉnh sửa</button>
     </div>
 </div>
 

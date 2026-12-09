@@ -101,7 +101,7 @@ import { bindFormDraft, showDraftRestoredBanner } from '../common/tool-draft.js'
                     wife_year: wYear,
                     husband_calendar_type: 'lunar',
                     wife_calendar_type: 'lunar',
-                    auto_analyze: true,
+                    prefill_only: true,
                     use_ai: true,
                     ts: Date.now(),
                 }));
@@ -651,18 +651,153 @@ import { bindFormDraft, showDraftRestoredBanner } from '../common/tool-draft.js'
             baguaCtrl = initBaguaWheel(1, 4);
         }
 
-        // Loading overlay
+        // Loading overlay (Hiệu ứng nghi lễ luận giải êm dịu & minh bạch từng bước)
         const overlay = document.getElementById('mayhenMarriageLoadingOverlay');
-        const showLoading = () => {
+        const loadingPairEl = document.getElementById('mayhenMarriageLoadingPair');
+        const loadingBarEl = document.getElementById('mayhenMarriageLoadingBar');
+        const loadingStageEl = document.getElementById('mayhenMarriageLoadingStage');
+        const loadingTimeEl = document.getElementById('mayhenMarriageLoadingTime');
+        const loadingQuoteEl = document.getElementById('mayhenMarriageLoadingQuote');
+        const loadingFinalStepEl = document.getElementById('mayhenMarriageLoadingFinalStep');
+        const loadingStepsEls = Array.from(document.querySelectorAll('#mayhenMarriageLoadingSteps li'));
+        const loadingCancelBtn = document.getElementById('mayhenMarriageLoadingCancelBtn');
+
+        const SOOTHING_QUOTES = [
+            '“Thuận vợ thuận chồng, tát biển Đông cũng cạn — hiểu nhau sớm là khởi đầu của một mái ấm bền lâu.”',
+            '“Cổ học giúp soi rõ điểm đồng điệu và khác biệt, còn sự lắng nghe và thương nhau mỗi ngày mới làm nên trăm năm.”',
+            '“Các cụ xưa xem tuổi không phải để ngăn cản, mà để hai nhà biết trước điểm cần nhường nhịn và nâng đỡ nhau.”',
+            '“Mỗi lớp Can Chi, Nạp Âm, Bát Trạch đều là một góc nhìn; ghép đủ 6 lớp mới thấy trọn bức tranh nhân duyên.”',
+            '“Một cuộc hôn nhân đẹp bắt đầu từ sự tôn trọng hai bên gia đình và sự chân thành giữa hai người.”',
+        ];
+
+        const STAGE_LABELS_AI = [
+            'Đang quy đổi Can Chi & mốc Tết Nguyên Đán...',
+            'Đang tra cứu 120 tổ hợp Cao Ly Đầu Hình...',
+            'Đang đối chiếu Ngũ Hành Nạp Âm 60 Hoa Giáp...',
+            'Đang phối Cung Phi & Bát Trạch Du Niên 8×8...',
+            'Đang kiểm tra Kim Lâu & tổng hợp nền dân gian...',
+            'AI đang diễn giải sâu từng lớp & lưu Sổ Nhân Duyên...',
+        ];
+
+        const STAGE_LABELS_FOLK = [
+            'Đang quy đổi Can Chi & mốc Tết Nguyên Đán...',
+            'Đang tra cứu 120 tổ hợp Cao Ly Đầu Hình...',
+            'Đang đối chiếu Ngũ Hành Nạp Âm 60 Hoa Giáp...',
+            'Đang phối Cung Phi & Bát Trạch Du Niên 8×8...',
+            'Đang kiểm tra Kim Lâu năm cưới...',
+            'Đang hoàn thiện bản Phân Tích Dân Gian 6 lớp...',
+        ];
+
+        let overlayTickTimer = null;
+        let overlayQuoteTimer = null;
+        let activeAbortController = null;
+
+        function setLoadingVisualState(stepIndex, percent, stageText) {
+            if (loadingBarEl) loadingBarEl.style.width = `${Math.min(100, Math.max(4, percent))}%`;
+            if (loadingStageEl && stageText) loadingStageEl.textContent = stageText;
+            loadingStepsEls.forEach((li, idx) => {
+                li.classList.toggle('is-done', idx < stepIndex);
+                li.classList.toggle('is-active', idx === stepIndex);
+            });
+        }
+
+        function showLoading(options = {}) {
             if (!overlay) return;
+            const wantsAi = Boolean(options.useAi);
+            const hLabel = options.husbandLabel || `Chồng ${options.husbandYear || ''}`.trim();
+            const wLabel = options.wifeLabel || `Vợ ${options.wifeYear || ''}`.trim();
+            if (loadingPairEl) {
+                loadingPairEl.textContent = `${hLabel} × ${wLabel}`;
+            }
+            if (loadingFinalStepEl) {
+                loadingFinalStepEl.textContent = wantsAi
+                    ? 'AI diễn giải chuyên sâu & lưu Sổ Nhân Duyên'
+                    : 'Hoàn thiện Phân Tích Dân Gian & lưu Sổ Nhân Duyên';
+            }
+
+            const labels = wantsAi ? STAGE_LABELS_AI : STAGE_LABELS_FOLK;
+            let elapsed = 0;
+            let quoteIdx = 0;
+            if (loadingTimeEl) loadingTimeEl.textContent = '0s';
+            if (loadingQuoteEl) {
+                loadingQuoteEl.textContent = SOOTHING_QUOTES[0];
+                loadingQuoteEl.classList.remove('is-fading');
+            }
+            setLoadingVisualState(0, 8, labels[0]);
+
+            clearInterval(overlayTickTimer);
+            clearInterval(overlayQuoteTimer);
+
+            overlayTickTimer = setInterval(() => {
+                elapsed += 1;
+                if (loadingTimeEl) loadingTimeEl.textContent = `${elapsed}s`;
+
+                let stepIdx = 0;
+                let pct = 12;
+                if (wantsAi) {
+                    if (elapsed < 2) { stepIdx = 0; pct = 14; }
+                    else if (elapsed < 4) { stepIdx = 1; pct = 28; }
+                    else if (elapsed < 6) { stepIdx = 2; pct = 42; }
+                    else if (elapsed < 8) { stepIdx = 3; pct = 56; }
+                    else if (elapsed < 10) { stepIdx = 4; pct = 70; }
+                    else {
+                        stepIdx = 5;
+                        // Tiến chậm dần đều từ 72% đến 95% trong lúc chờ AI suy luận sâu
+                        pct = Math.min(95, 72 + Math.round((elapsed - 10) * 0.7));
+                    }
+                } else {
+                    stepIdx = Math.min(5, elapsed);
+                    pct = Math.min(92, 18 + elapsed * 16);
+                }
+                setLoadingVisualState(stepIdx, pct, labels[stepIdx]);
+            }, 1000);
+
+            overlayQuoteTimer = setInterval(() => {
+                if (!loadingQuoteEl) return;
+                quoteIdx = (quoteIdx + 1) % SOOTHING_QUOTES.length;
+                loadingQuoteEl.classList.add('is-fading');
+                setTimeout(() => {
+                    loadingQuoteEl.textContent = SOOTHING_QUOTES[quoteIdx];
+                    loadingQuoteEl.classList.remove('is-fading');
+                }, 260);
+            }, 5200);
+
             overlay.classList.add('is-visible');
+            overlay.setAttribute('aria-hidden', 'false');
             document.body.style.overflow = 'hidden';
-        };
-        const hideLoading = () => {
+        }
+
+        function finishLoadingAnimation(message = 'Hoàn tất bài luận nhân duyên!') {
+            clearInterval(overlayTickTimer);
+            clearInterval(overlayQuoteTimer);
+            overlayTickTimer = null;
+            overlayQuoteTimer = null;
+            loadingStepsEls.forEach((li) => {
+                li.classList.add('is-done');
+                li.classList.remove('is-active');
+            });
+            if (loadingBarEl) loadingBarEl.style.width = '100%';
+            if (loadingStageEl) loadingStageEl.textContent = message;
+        }
+
+        function hideLoading() {
+            clearInterval(overlayTickTimer);
+            clearInterval(overlayQuoteTimer);
+            overlayTickTimer = null;
+            overlayQuoteTimer = null;
             if (!overlay) return;
             overlay.classList.remove('is-visible');
+            overlay.setAttribute('aria-hidden', 'true');
             document.body.style.overflow = '';
-        };
+        }
+
+        loadingCancelBtn?.addEventListener('click', () => {
+            if (activeAbortController) {
+                activeAbortController.abort();
+                activeAbortController = null;
+            }
+            hideLoading();
+        });
 
         // Main compatibility form
         const form = document.getElementById('mayhenMarriageForm');
@@ -693,26 +828,11 @@ import { bindFormDraft, showDraftRestoredBanner } from '../common/tool-draft.js'
                     wife_calendar_type: sessionHandoff.wife_calendar_type === 'solar' ? 'solar' : 'lunar',
                     wedding_year: Number(form.querySelector('[name="wedding_year"]')?.value || (new Date().getFullYear() + 1)),
                     from_caoly: true,
-                    auto_analyze: Boolean(sessionHandoff.auto_analyze),
                     use_ai: Boolean(sessionHandoff.use_ai),
                 }
                 : (initialPayload.prefill || null);
 
-            const quotaInfo = initialPayload.quota || null;
             const fromCaoLy = Boolean(prefill?.from_caoly);
-
-            if (sessionHandoff) {
-                const hYearEl = form.querySelector('[name="husband_year"]');
-                const wYearEl = form.querySelector('[name="wife_year"]');
-                const hCalEl = form.querySelector('[name="husband_calendar_type"]');
-                const wCalEl = form.querySelector('[name="wife_calendar_type"]');
-                const useAiEl = form.querySelector('[name="use_ai"]');
-                if (hYearEl) hYearEl.value = String(prefill.husband_year);
-                if (wYearEl) wYearEl.value = String(prefill.wife_year);
-                if (hCalEl) hCalEl.value = prefill.husband_calendar_type;
-                if (wCalEl) wCalEl.value = prefill.wife_calendar_type;
-                if (useAiEl && prefill.use_ai) useAiEl.checked = true;
-            }
 
             const formDraft = fromCaoLy
                 ? { saveNow: () => {}, clear: () => {} }
@@ -728,153 +848,65 @@ import { bindFormDraft, showDraftRestoredBanner } from '../common/tool-draft.js'
                     },
                 });
 
-            let activeAiAbort = null;
-            let activeAiTimer = null;
+            // Khi đi từ /cao-ly-dau-hinh sang: CHỈ điền sẵn năm sinh + cập nhật nhanh Hai Vòng Kết Duyên, đợi người dùng nhập đủ thông tin rồi mới bấm luận
+            if (fromCaoLy) {
+                const hYearEl = form.querySelector('[name="husband_year"]');
+                const wYearEl = form.querySelector('[name="wife_year"]');
+                const hCalEl = form.querySelector('[name="husband_calendar_type"]');
+                const wCalEl = form.querySelector('[name="wife_calendar_type"]');
+                const useAiEl = form.querySelector('[name="use_ai"]');
+                const saveEl = form.querySelector('[name="save_report"]');
+                if (hYearEl) hYearEl.value = String(prefill.husband_year);
+                if (wYearEl) wYearEl.value = String(prefill.wife_year);
+                if (hCalEl) hCalEl.value = prefill.husband_calendar_type;
+                if (wCalEl) wCalEl.value = prefill.wife_calendar_type;
+                if (useAiEl && prefill.use_ai) useAiEl.checked = true;
+                if (saveEl) saveEl.checked = true;
 
-            function stopAiProgress() {
-                if (activeAiTimer) {
-                    clearInterval(activeAiTimer);
-                    activeAiTimer = null;
-                }
-                if (activeAiAbort) {
-                    activeAiAbort.abort();
-                    activeAiAbort = null;
-                }
-            }
-
-            function renderAiPendingBanner(onCancel) {
-                const modeBar = document.getElementById('mayhenMarriageModeBar');
-                if (!modeBar) return;
-                let seconds = 0;
-                modeBar.innerHTML = `
-                    <div class="mayhen_marriage_mode_row">
-                        <span class="mayhen_marriage_mode_pill mayhen_marriage_mode_pill--loading">
-                            <span class="mayhen_marriage_pulse_dot" aria-hidden="true"></span>
-                            Đang gọi AI diễn giải chuyên sâu từ nền cổ học... (<span id="mayhenMarriageAiElapsed">0s</span>)
-                        </span>
-                        <button type="button" id="mayhenMarriageCancelAiBtn" class="mayhen_marriage_mode_cancel">Dùng bản Dân Gian ngay</button>
-                    </div>
-                    <span class="mayhen_marriage_mode_note">Bên dưới đang hiển thị sẵn <strong>Phân Tích Dân Gian Chuẩn Cổ Truyền (6 Lớp)</strong> để bạn đọc trước; nội dung sẽ tự động nâng cấp ngay khi AI trả lời xong.</span>
-                `;
-                const elapsedEl = document.getElementById('mayhenMarriageAiElapsed');
-                activeAiTimer = setInterval(() => {
-                    seconds += 1;
-                    if (elapsedEl) elapsedEl.textContent = `${seconds}s`;
-                }, 1000);
-                document.getElementById('mayhenMarriageCancelAiBtn')?.addEventListener('click', () => {
-                    stopAiProgress();
-                    if (typeof onCancel === 'function') onCancel();
-                });
-            }
-
-            async function runProgressiveAnalysis(payload, options = {}) {
-                stopAiProgress();
-                const endpoint = form.getAttribute('data-endpoint');
-                const wantsAi = Boolean(payload.use_ai);
-                const errEl = document.getElementById('mayhenMarriageFormError');
-                if (errEl) errEl.innerHTML = '';
-
-                // Bước 1: Luôn tính & hiển thị tức thì 6 lớp + Phân Tích Dân Gian (< 0.3s) để không bao giờ treo màn hình
-                let folkRes = null;
-                try {
-                    folkRes = await postJson(endpoint, { ...payload, use_ai: false, save_report: false });
-                    renderCompatibilityWorkspace(folkRes.analysis, folkRes.ai_report, baguaCtrl, {
-                        statusNote: options.folkStatusNote || '',
-                    });
-                } catch (err) {
-                    if (errEl) errEl.textContent = err.message || 'Không thể phân tích dữ liệu.';
-                    return;
+                const banner = document.getElementById('mayhenMarriageHandoffBanner');
+                if (banner) {
+                    banner.style.display = 'block';
+                    banner.innerHTML = `✦ Đã chuyển sẵn năm sinh <strong>Chồng ${esc(prefill.husband_year)}</strong> &times; <strong>Vợ ${esc(prefill.wife_year)}</strong> từ Cao Ly Đầu Hình. Mời bạn bổ sung thêm họ tên, ngày/tháng sinh (nếu có) rồi bấm <strong>Xem Tuổi Vợ Chồng &amp; Cao Ly Ngay</strong> để luận chi tiết.`;
                 }
 
-                document.getElementById('mayhenMarriageAnalysisSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-
-                if (!wantsAi) {
-                    if (payload.save_report) {
-                        try {
-                            const saveRes = await postJson(endpoint, payload);
-                            if (saveRes.saved_url) {
-                                formDraft.clear();
-                                window.location.href = saveRes.saved_url;
-                            }
-                        } catch (err) {
-                            if (errEl) {
-                                if (err.status === 401) {
-                                    formDraft.saveNow();
-                                    const loginUrl = err.data?.login_url || `/dang-nhap?redirect=${encodeURIComponent(window.location.pathname)}`;
-                                    errEl.innerHTML = `${esc(err.message)} <a href="${esc(loginUrl)}" style="color:#85182A;font-weight:700;margin-left:6px;text-decoration:underline;">Đăng nhập ngay &rarr;</a>`;
-                                } else {
-                                    errEl.innerHTML = `${esc(err.message)} <a href="/bang-gia" style="color:#1E4D3B;font-weight:600;margin-left:4px;">Xem Bảng Giá &rarr;</a>`;
-                                }
-                            }
+                // Cập nhật nhanh khung xem trước bên phải (không bật AI, không bật overlay)
+                if (sessionHandoff) {
+                    postJson(form.getAttribute('data-endpoint'), {
+                        husband_name: '',
+                        husband_calendar_type: prefill.husband_calendar_type,
+                        husband_year: Number(prefill.husband_year),
+                        wife_name: '',
+                        wife_calendar_type: prefill.wife_calendar_type,
+                        wife_year: Number(prefill.wife_year),
+                        wedding_year: Number(prefill.wedding_year),
+                        save_report: false,
+                        use_ai: false,
+                    }).then((previewRes) => {
+                        if (previewRes?.analysis) {
+                            renderCompatibilityWorkspace(previewRes.analysis, previewRes.ai_report, baguaCtrl);
                         }
-                    }
-                    return;
+                    }).catch(() => {});
                 }
 
-                // Bước 2: Gọi AI chạy nền không khóa giao diện + đồng hồ đếm giây trực tiếp
-                const controller = new AbortController();
-                activeAiAbort = controller;
-                renderAiPendingBanner(() => {
-                    renderCompatibilityWorkspace(folkRes.analysis, folkRes.ai_report, baguaCtrl, {
-                        statusNote: 'Bạn đã chọn đọc ngay bản <strong>Phân Tích Dân Gian Chuẩn Cổ Truyền (6 Lớp)</strong> đầy đủ cho cặp tuổi này.',
-                    });
-                });
-
-                try {
-                    const aiRes = await postJson(endpoint, payload, controller.signal);
-                    if (activeAiTimer) {
-                        clearInterval(activeAiTimer);
-                        activeAiTimer = null;
-                    }
-                    activeAiAbort = null;
-
-                    if (options.redirectOnSave && aiRes.saved_url && !aiRes.ai_fallback_used) {
-                        formDraft.clear();
-                        window.location.href = aiRes.saved_url;
-                        return;
-                    }
-
-                    const note = aiRes.ai_fallback_used
-                        ? 'Hệ thống AI hiện tạm bận nên đang giữ nguyên bản <strong>Phân Tích Dân Gian Chuẩn Cổ Truyền (6 Lớp)</strong> đầy đủ cho hai bạn (không trừ lượt AI).'
-                        : (options.aiSuccessNote || 'AI đã diễn giải chuyên sâu dựa trên đúng 6 lớp cổ học đã tính cho hai bạn.');
-
-                    renderCompatibilityWorkspace(aiRes.analysis, aiRes.ai_report, baguaCtrl, {
-                        statusNote: note,
-                        savedUrl: aiRes.saved_url || null,
-                    });
-                } catch (err) {
-                    if (activeAiTimer) {
-                        clearInterval(activeAiTimer);
-                        activeAiTimer = null;
-                    }
-                    activeAiAbort = null;
-                    if (err?.name === 'AbortError') return;
-
-                    let fallbackNote = 'Hệ thống AI hiện tạm bận hoặc phản hồi chậm nên đang hiển thị đầy đủ <strong>Phân Tích Dân Gian Chuẩn Cổ Truyền (6 Lớp)</strong> cho hai bạn (không trừ lượt AI).';
-                    if (err.status === 401) {
-                        const loginUrl = err.data?.login_url || `/dang-nhap?redirect=${encodeURIComponent(window.location.pathname)}`;
-                        fallbackNote = `Đang hiển thị đầy đủ <strong>Phân Tích Dân Gian Chuẩn Cổ Truyền (6 Lớp)</strong>. <a href="${esc(loginUrl)}" style="color:#85182A;font-weight:700;text-decoration:underline;">Đăng nhập miễn phí</a> để bật thêm AI diễn giải sâu.`;
-                    } else if (err.status === 429 && err.message) {
-                        fallbackNote = `${esc(err.message)} — Hệ thống đang hiển thị đầy đủ <strong>Phân Tích Dân Gian Chuẩn Cổ Truyền (6 Lớp)</strong>.`;
-                    }
-
-                    renderCompatibilityWorkspace(folkRes.analysis, folkRes.ai_report, baguaCtrl, {
-                        statusNote: fallbackNote,
-                    });
-                }
+                setTimeout(() => {
+                    form.querySelector('[name="husband_name"]')?.focus();
+                }, 150);
             }
 
             form.addEventListener('submit', async (e) => {
                 e.preventDefault();
                 formDraft.saveNow();
+                const errEl = document.getElementById('mayhenMarriageFormError');
+                if (errEl) errEl.innerHTML = '';
+
                 const fd = new FormData(form);
                 const payload = {
-                    husband_name: fd.get('husband_name') || '',
+                    husband_name: String(fd.get('husband_name') || '').trim(),
                     husband_calendar_type: fd.get('husband_calendar_type') || 'solar',
                     husband_year: Number(fd.get('husband_year')),
                     husband_month: fd.get('husband_month') ? Number(fd.get('husband_month')) : null,
                     husband_day: fd.get('husband_day') ? Number(fd.get('husband_day')) : null,
-                    wife_name: fd.get('wife_name') || '',
+                    wife_name: String(fd.get('wife_name') || '').trim(),
                     wife_calendar_type: fd.get('wife_calendar_type') || 'solar',
                     wife_year: Number(fd.get('wife_year')),
                     wife_month: fd.get('wife_month') ? Number(fd.get('wife_month')) : null,
@@ -884,40 +916,89 @@ import { bindFormDraft, showDraftRestoredBanner } from '../common/tool-draft.js'
                     use_ai: fd.get('use_ai') === '1',
                 };
 
-                await runProgressiveAnalysis(payload, { redirectOnSave: true });
-            });
+                const husbandLabel = payload.husband_name
+                    ? `${payload.husband_name} (${payload.husband_year})`
+                    : `Chồng (${payload.husband_year})`;
+                const wifeLabel = payload.wife_name
+                    ? `${payload.wife_name} (${payload.wife_year})`
+                    : `Vợ (${payload.wife_year})`;
 
-            // Auto-handoff from /cao-ly-dau-hinh (qua sessionStorage sạch URL): hiển thị tức thì Phân Tích Dân Gian rồi tự động nâng cấp bằng AI không treo màn hình
-            if (prefill?.auto_analyze) {
-                const canAutoAi = Boolean(
-                    prefill.use_ai
-                    && quotaInfo?.is_logged_in
-                    && Number(quotaInfo.remaining_today) > 0
-                    && Number(quotaInfo.cooldown_remaining) === 0
-                );
+                if (activeAbortController) activeAbortController.abort();
+                activeAbortController = new AbortController();
 
-                const folkNote = canAutoAi
-                    ? ''
-                    : (!quotaInfo?.is_logged_in
-                        ? `Đang hiển thị đầy đủ <strong>Phân Tích Dân Gian Chuẩn Cổ Truyền (6 Lớp)</strong> cho cặp tuổi bạn vừa nhập. <a href="${esc(quotaInfo?.login_url || '/dang-nhap')}" style="color:#85182A;font-weight:700;text-decoration:underline;">Đăng nhập miễn phí</a> để bật thêm AI diễn giải sâu.`
-                        : 'Lượt AI hôm nay đang nghỉ giãn cách hoặc đã hết, nên hệ thống trình bày ngay bản <strong>Phân Tích Dân Gian Chuẩn Cổ Truyền (6 Lớp)</strong> đầy đủ cho hai bạn.');
-
-                runProgressiveAnalysis({
-                    husband_name: '',
-                    husband_calendar_type: prefill.husband_calendar_type || 'lunar',
-                    husband_year: Number(prefill.husband_year),
-                    wife_name: '',
-                    wife_calendar_type: prefill.wife_calendar_type || 'lunar',
-                    wife_year: Number(prefill.wife_year),
-                    wedding_year: Number(prefill.wedding_year),
-                    save_report: false,
-                    use_ai: canAutoAi,
-                }, {
-                    redirectOnSave: false,
-                    folkStatusNote: folkNote,
-                    aiSuccessNote: 'AI đã diễn giải chuyên sâu dựa trên đúng 6 lớp cổ học của cặp tuổi bạn vừa chuyển từ Cao Ly Đầu Hình.',
+                showLoading({
+                    useAi: payload.use_ai,
+                    husbandLabel,
+                    wifeLabel,
+                    husbandYear: payload.husband_year,
+                    wifeYear: payload.wife_year,
                 });
-            }
+
+                const endpoint = form.getAttribute('data-endpoint');
+                const handleSuccess = async (res, fallbackStatusNote = '') => {
+                    finishLoadingAnimation(
+                        res.saved_url
+                            ? 'Đã hoàn tất bài luận — đang mở trang hồ sơ...'
+                            : 'Đã hoàn tất bài luận nhân duyên!'
+                    );
+                    await new Promise((r) => setTimeout(r, 380));
+                    if (res.saved_url) {
+                        formDraft.clear();
+                        window.location.href = res.saved_url;
+                        return;
+                    }
+                    const note = fallbackStatusNote || (res.ai_fallback_used
+                        ? 'Hệ thống AI hiện tạm bận nên đã tự động trình bày bản <strong>Phân Tích Dân Gian Chuẩn Cổ Truyền (6 Lớp)</strong> đầy đủ và rõ ràng nhất cho hai bạn (không trừ lượt AI).'
+                        : '');
+                    renderCompatibilityWorkspace(res.analysis, res.ai_report, baguaCtrl, {
+                        statusNote: note,
+                    });
+                    hideLoading();
+                    document.getElementById('mayhenMarriageAnalysisSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                };
+
+                try {
+                    const [res] = await Promise.all([
+                        postJson(endpoint, payload, activeAbortController.signal),
+                        new Promise((r) => setTimeout(r, 900)),
+                    ]);
+                    activeAbortController = null;
+                    await handleSuccess(res);
+                } catch (err) {
+                    if (err?.name === 'AbortError') return;
+
+                    // Nếu bật AI mà máy chủ AI phản hồi chậm/lỗi 5xx, tự động chuyển sang bản Phân Tích Dân Gian 6 lớp (vẫn lưu & chuyển sang trang kết quả)
+                    if (payload.use_ai && (!err.status || err.status >= 500)) {
+                        try {
+                            if (loadingStageEl) {
+                                loadingStageEl.textContent = 'AI phản hồi chậm — đang hoàn thiện bản Phân Tích Dân Gian 6 lớp...';
+                            }
+                            const folkRes = await postJson(endpoint, {
+                                ...payload,
+                                use_ai: false,
+                            }, activeAbortController?.signal);
+                            activeAbortController = null;
+                            await handleSuccess(
+                                folkRes,
+                                'Hệ thống AI hiện tạm bận nên Mây Hẹn đã tự động hoàn thiện bản <strong>Phân Tích Dân Gian Chuẩn Cổ Truyền (6 Lớp)</strong> đầy đủ cho hai bạn (không trừ lượt AI).'
+                            );
+                            return;
+                        } catch (_) {}
+                    }
+
+                    activeAbortController = null;
+                    hideLoading();
+                    if (errEl) {
+                        if (err.status === 401) {
+                            formDraft.saveNow();
+                            const loginUrl = err.data?.login_url || `/dang-nhap?redirect=${encodeURIComponent(window.location.pathname)}`;
+                            errEl.innerHTML = `${esc(err.message)} <a href="${esc(loginUrl)}" style="color:#85182A;font-weight:700;margin-left:6px;text-decoration:underline;">Đăng nhập ngay &rarr;</a>`;
+                        } else {
+                            errEl.innerHTML = `${esc(err.message)} <a href="/bang-gia" style="color:#1E4D3B;font-weight:600;margin-left:4px;">Xem Bảng Giá &rarr;</a>`;
+                        }
+                    }
+                }
+            });
         }
 
         // Toggle Share on Sổ Nhân Duyên
