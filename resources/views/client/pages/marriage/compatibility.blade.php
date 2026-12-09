@@ -334,8 +334,8 @@
 <div id="mayhenMarriageLoadingOverlay" class="mayhen_marriage_loading_overlay" aria-hidden="true" role="status">
     <div class="mayhen_marriage_loading_card">
         <div class="mayhen_marriage_loading_seal">囍</div>
-        <h3 style="font-family:var(--mayhen-marriage-serif);font-size:25px;margin:0 0 8px;">Đang Mở Sổ Nhân Duyên...</h3>
-        <p style="font-size:13.5px;color:rgba(250,245,235,0.82);margin:0;">Đang đối chiếu Cao Ly Đầu Hình, Can Chi, Nạp Âm, Bát Trạch Du Niên và hoàn thiện bài luận.</p>
+        <h3 style="font-family:var(--mayhen-marriage-serif);font-size:25px;color:#FAF5EB;margin:0 0 8px;">Đang Mở Sổ Nhân Duyên...</h3>
+        <p style="font-size:13.5px;color:rgba(250,245,235,0.86);margin:0;">Đang đối chiếu Cao Ly Đầu Hình, Can Chi, Nạp Âm, Bát Trạch Du Niên và hoàn thiện bài luận.</p>
     </div>
 </div>
 

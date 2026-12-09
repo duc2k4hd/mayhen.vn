@@ -50,6 +50,7 @@ class MarriageAiInterpreterService
                     'TUYỆT ĐỐI KHÔNG tự tính lại hay thay đổi bất kỳ dữ kiện nào: Can Chi, Nạp Âm, Cao Ly Đầu Hình, Thiên Can, Địa Chi, Cung Phi Bát Trạch, Du Niên, Kim Lâu.',
                     'Văn phong sạch sẽ, tôn trọng trí tuệ dân gian thời xưa của các cụ nhưng diễn đạt rõ ràng, hiện đại, nhân văn.',
                     'CẤM tạo % hợp nhau, CẤM khẳng định ly hôn/tử vong/ngoại tình/hủy cưới/cúng giải hạn.',
+                    'Viết cô đọng, sắc nét, mỗi mục 3–5 câu giàu giá trị thực tiễn, không dài dòng lặp ý.',
                     'Trả về DUY NHẤT JSON: {"summary":"...","caoly_layer":"...","canchi_layer":"...","napam_and_kua":"...","conflict_synthesis":"...","family_dialogue_guide":"...","practical_actions":["...","...","...","...","..."]}',
                 ]);
 
@@ -99,7 +100,7 @@ class MarriageAiInterpreterService
                     userPrompt: '<verified_marriage_data>'.json_encode($payload, JSON_UNESCAPED_UNICODE)."</verified_marriage_data>\n<classical_folk_foundation>".json_encode($folkAnchors, JSON_UNESCAPED_UNICODE).'</classical_folk_foundation>',
                     model: $model,
                     temperature: 0.25,
-                    maxTokens: 1800,
+                    maxTokens: 1400,
                     timeoutSeconds: 75
                 );
 
