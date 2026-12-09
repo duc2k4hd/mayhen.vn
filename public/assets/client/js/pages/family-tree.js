@@ -65,29 +65,38 @@ function openSharedCollaboratorsModal({ apiUrl, treeTitle, toolModalEl, toolModa
     toolModalBoxEl?.classList.add('is-wide');
     toolModalBodyEl.innerHTML = `
         <p style="font-size:12.8px; color:#5C5349; margin:0 0 10px; line-height:1.55;">
-            Thêm <strong>Email</strong> hoặc <strong>Số điện thoại</strong> tài khoản con cháu để cấp quyền <strong>Chỉ Xem</strong> (vào thẳng không cần mật khẩu) hoặc <strong>Xem &amp; Sửa</strong> (được mở Studio cùng bổ sung thành viên).
-            Nếu con cháu chưa tạo tài khoản, chỉ cần nhập đúng Email — ngay khi họ đăng ký sẽ tự nhận quyền!
+            Nhập <strong>Email tài khoản Mây Hẹn</strong> của con cháu (bắt buộc đã đăng ký tài khoản trên hệ thống) để cấp quyền <strong>Chỉ Xem</strong> hoặc <strong>Xem &amp; Sửa</strong>. Số điện thoại chỉ là thông tin phụ, không bắt buộc nhập.
         </p>
 
-        <form id="mayhenFtCollabAddForm" class="mayhen_family_tree_collab_form">
-            <div class="mayhen_family_tree_field" style="margin:0;">
-                <label for="mayhenFtCollabIdent">Email hoặc SĐT tài khoản con cháu *</label>
-                <input type="text" id="mayhenFtCollabIdent" name="identifier" class="mayhen_family_tree_input" placeholder="VD: con.trai@gmail.com hoặc 0912..." required>
+        <form id="mayhenFtCollabAddForm" class="mayhen_family_tree_collab_form" novalidate>
+            <div class="mayhen_family_tree_collab_row_grid">
+                <div class="mayhen_family_tree_field" style="margin:0;">
+                    <label for="mayhenFtCollabEmail">Email tài khoản con cháu *</label>
+                    <input type="email" id="mayhenFtCollabEmail" name="email" class="mayhen_family_tree_input" placeholder="VD: con.trai@gmail.com" autocomplete="off" required>
+                    <div id="mayhenFtCollabEmailStatus" class="mayhen_family_tree_collab_email_status" hidden></div>
+                </div>
+                <div class="mayhen_family_tree_field" style="margin:0;">
+                    <label for="mayhenFtCollabPhone">Số điện thoại <span style="font-weight:400; color:#7A7065;">(không bắt buộc)</span></label>
+                    <input type="tel" id="mayhenFtCollabPhone" name="phone" class="mayhen_family_tree_input" placeholder="VD: 0912 345 678 (phụ)">
+                </div>
             </div>
-            <div class="mayhen_family_tree_field" style="margin:0;">
-                <label for="mayhenFtCollabNote">Vai vế / Ghi chú</label>
-                <input type="text" id="mayhenFtCollabNote" name="relation_note" class="mayhen_family_tree_input" placeholder="VD: Con trưởng, Cháu đích tôn...">
+
+            <div class="mayhen_family_tree_collab_row_grid is-bottom">
+                <div class="mayhen_family_tree_field" style="margin:0;">
+                    <label for="mayhenFtCollabNote">Vai vế / Ghi chú</label>
+                    <input type="text" id="mayhenFtCollabNote" name="relation_note" class="mayhen_family_tree_input" placeholder="VD: Con trưởng, Cháu đích tôn...">
+                </div>
+                <div class="mayhen_family_tree_field" style="margin:0;">
+                    <label for="mayhenFtCollabPerm">Mức quyền</label>
+                    <select id="mayhenFtCollabPerm" name="permission" class="mayhen_family_tree_select">
+                        <option value="view">👁 Chỉ Xem</option>
+                        <option value="edit">✎ Xem &amp; Sửa</option>
+                    </select>
+                </div>
+                <button type="submit" class="mayhen_family_tree_btn_primary" id="mayhenFtCollabSubmitBtn" style="padding:9px 16px; font-size:12.5px; white-space:nowrap;" disabled>
+                    + Thêm
+                </button>
             </div>
-            <div class="mayhen_family_tree_field" style="margin:0;">
-                <label for="mayhenFtCollabPerm">Mức quyền</label>
-                <select id="mayhenFtCollabPerm" name="permission" class="mayhen_family_tree_select">
-                    <option value="view">👁 Chỉ Xem</option>
-                    <option value="edit">✎ Xem &amp; Sửa</option>
-                </select>
-            </div>
-            <button type="submit" class="mayhen_family_tree_btn_primary" id="mayhenFtCollabSubmitBtn" style="padding:9px 14px; font-size:12.5px; white-space:nowrap;">
-                + Thêm
-            </button>
         </form>
 
         <div id="mayhenFtCollabListBox" class="mayhen_family_tree_collab_list">
@@ -99,9 +108,128 @@ function openSharedCollaboratorsModal({ apiUrl, treeTitle, toolModalEl, toolModa
     const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
     const listBox = toolModalBodyEl.querySelector('#mayhenFtCollabListBox');
     const formEl = toolModalBodyEl.querySelector('#mayhenFtCollabAddForm');
+    const emailEl = toolModalBodyEl.querySelector('#mayhenFtCollabEmail');
+    const phoneEl = toolModalBodyEl.querySelector('#mayhenFtCollabPhone');
+    const noteEl = toolModalBodyEl.querySelector('#mayhenFtCollabNote');
+    const permEl = toolModalBodyEl.querySelector('#mayhenFtCollabPerm');
+    const emailStatusEl = toolModalBodyEl.querySelector('#mayhenFtCollabEmailStatus');
     const submitBtn = toolModalBodyEl.querySelector('#mayhenFtCollabSubmitBtn');
 
     let currentItems = [];
+    let verifiedEmail = '';
+    let isEmailValidInSystem = false;
+    let verifySeq = 0;
+    let verifyTimer = null;
+
+    const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+    const setEmailStatus = (stateKind, text) => {
+        if (!emailStatusEl) return;
+        if (!text) {
+            emailStatusEl.hidden = true;
+            emailStatusEl.textContent = '';
+            emailStatusEl.className = 'mayhen_family_tree_collab_email_status';
+            return;
+        }
+        emailStatusEl.hidden = false;
+        emailStatusEl.textContent = text;
+        emailStatusEl.className = `mayhen_family_tree_collab_email_status is-${stateKind}`;
+    };
+
+    const verifyEmailNow = async () => {
+        const raw = (emailEl?.value || '').trim().toLowerCase();
+        if (!raw) {
+            verifiedEmail = '';
+            isEmailValidInSystem = false;
+            submitBtn.disabled = true;
+            setEmailStatus('', '');
+            return false;
+        }
+        if (!EMAIL_REGEX.test(raw)) {
+            verifiedEmail = '';
+            isEmailValidInSystem = false;
+            submitBtn.disabled = true;
+            setEmailStatus('invalid', '✕ Định dạng email chưa hợp lệ (VD: ten@gmail.com).');
+            return false;
+        }
+        if (raw === verifiedEmail && isEmailValidInSystem) {
+            submitBtn.disabled = false;
+            return true;
+        }
+
+        const seq = ++verifySeq;
+        isEmailValidInSystem = false;
+        submitBtn.disabled = true;
+        setEmailStatus('checking', '⏳ Đang xác nhận email trên hệ thống Mây Hẹn...');
+
+        try {
+            const res = await fetch(`${apiUrl}/kiem-tra-email`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrf,
+                },
+                body: JSON.stringify({ email: raw }),
+            });
+            const data = await res.json();
+            if (seq !== verifySeq) return false;
+
+            if (!res.ok || !data.success || !data.can_add) {
+                verifiedEmail = '';
+                isEmailValidInSystem = false;
+                submitBtn.disabled = true;
+                setEmailStatus('invalid', `✕ ${data.message || 'Email chưa tồn tại trên hệ thống — không thể thêm.'}`);
+                return false;
+            }
+
+            verifiedEmail = raw;
+            isEmailValidInSystem = true;
+            submitBtn.disabled = false;
+            setEmailStatus('valid', data.message || `✓ Tài khoản hợp lệ: ${data.user?.name || raw}`);
+            if (phoneEl && !phoneEl.value.trim() && data.user?.phone) {
+                phoneEl.value = data.user.phone;
+            }
+            return true;
+        } catch {
+            if (seq !== verifySeq) return false;
+            verifiedEmail = '';
+            isEmailValidInSystem = false;
+            submitBtn.disabled = true;
+            setEmailStatus('invalid', '✕ Lỗi kết nối khi kiểm tra email. Vui lòng thử lại.');
+            return false;
+        }
+    };
+
+    emailEl?.addEventListener('input', () => {
+        const raw = (emailEl.value || '').trim().toLowerCase();
+        if (raw !== verifiedEmail) {
+            isEmailValidInSystem = false;
+            submitBtn.disabled = true;
+        }
+        clearTimeout(verifyTimer);
+        if (!raw) {
+            setEmailStatus('', '');
+            return;
+        }
+        if (EMAIL_REGEX.test(raw)) {
+            verifyTimer = setTimeout(() => { verifyEmailNow(); }, 450);
+        } else {
+            setEmailStatus('', '');
+        }
+    });
+    emailEl?.addEventListener('blur', () => {
+        clearTimeout(verifyTimer);
+        if ((emailEl.value || '').trim()) {
+            verifyEmailNow();
+        }
+    });
+    emailEl?.addEventListener('change', () => {
+        clearTimeout(verifyTimer);
+        if ((emailEl.value || '').trim()) {
+            verifyEmailNow();
+        }
+    });
 
     const renderList = () => {
         if (!listBox) return;
@@ -112,7 +240,7 @@ function openSharedCollaboratorsModal({ apiUrl, treeTitle, toolModalEl, toolModa
             listBox.innerHTML = `
                 <div class="mayhen_family_tree_collab_empty">
                     Chưa có tài khoản con cháu nào được phân quyền riêng.<br>
-                    Hãy nhập Email hoặc Số điện thoại ở khung phía trên để thêm ngay!
+                    Hãy nhập Email tài khoản Mây Hẹn của con cháu ở khung phía trên để thêm!
                 </div>
             `;
             return;
@@ -121,8 +249,8 @@ function openSharedCollaboratorsModal({ apiUrl, treeTitle, toolModalEl, toolModa
         listBox.innerHTML = currentItems.map((c) => {
             const displayName = c.name ? `${c.name} (${c.email})` : c.email;
             const statusBadge = c.is_registered
-                ? '<span class="mayhen_family_tree_collab_status is-linked">✓ Đã có tài khoản</span>'
-                : '<span class="mayhen_family_tree_collab_status is-pending">⏳ Chờ đăng ký đúng email</span>';
+                ? '<span class="mayhen_family_tree_collab_status is-linked">✓ Đã xác thực</span>'
+                : '<span class="mayhen_family_tree_collab_status is-pending">⏳ Chờ liên kết</span>';
             const metaParts = [
                 c.relation_note ? `Vai vế: ${c.relation_note}` : '',
                 c.phone ? `SĐT: ${c.phone}` : '',
@@ -224,11 +352,16 @@ function openSharedCollaboratorsModal({ apiUrl, treeTitle, toolModalEl, toolModa
 
     formEl?.addEventListener('submit', async (e) => {
         e.preventDefault();
-        const identEl = formEl.querySelector('#mayhenFtCollabIdent');
-        const noteEl = formEl.querySelector('#mayhenFtCollabNote');
-        const permEl = formEl.querySelector('#mayhenFtCollabPerm');
-        const identifier = (identEl?.value || '').trim();
-        if (!identifier) return;
+        const emailVal = (emailEl?.value || '').trim().toLowerCase();
+        if (!emailVal) {
+            setEmailStatus('invalid', '✕ Vui lòng nhập Email tài khoản con cháu.');
+            emailEl?.focus();
+            return;
+        }
+        if (!isEmailValidInSystem || emailVal !== verifiedEmail) {
+            const ok = await verifyEmailNow();
+            if (!ok) return;
+        }
 
         submitBtn.disabled = true;
         submitBtn.textContent = 'Đang thêm...';
@@ -241,27 +374,34 @@ function openSharedCollaboratorsModal({ apiUrl, treeTitle, toolModalEl, toolModa
                     'X-CSRF-TOKEN': csrf,
                 },
                 body: JSON.stringify({
-                    identifier,
+                    email: emailVal,
+                    phone: (phoneEl?.value || '').trim(),
                     relation_note: (noteEl?.value || '').trim(),
                     permission: permEl?.value === 'edit' ? 'edit' : 'view',
                 }),
             });
             const data = await res.json();
             if (!res.ok || !data.success) {
-                notify(data.message || 'Không thể thêm tài khoản.');
+                const errMsg = data.message || 'Không thể thêm tài khoản.';
+                setEmailStatus('invalid', `✕ ${errMsg}`);
+                notify(errMsg);
             } else {
                 const saved = data.collaborator;
                 currentItems = [saved, ...currentItems.filter((x) => String(x.id) !== String(saved.id))];
-                if (identEl) identEl.value = '';
+                if (emailEl) emailEl.value = '';
+                if (phoneEl) phoneEl.value = '';
                 if (noteEl) noteEl.value = '';
+                verifiedEmail = '';
+                isEmailValidInSystem = false;
+                setEmailStatus('', '');
                 notify(data.message || 'Đã thêm quyền thành viên dòng họ!');
                 renderList();
             }
         } catch {
             notify('Lỗi kết nối mạng khi thêm tài khoản con cháu.');
         } finally {
-            submitBtn.disabled = false;
             submitBtn.textContent = '+ Thêm';
+            submitBtn.disabled = !isEmailValidInSystem;
         }
     });
 
@@ -3890,7 +4030,7 @@ function initFamilyTreeApp() {
                 if (openCollabBtn) openCollabBtn.disabled = false;
                 const hintEl = document.getElementById('mayhenFtSidebarCollabHint');
                 if (hintEl) {
-                    hintEl.innerHTML = 'Thêm Email hoặc SĐT tài khoản con cháu để cấp quyền <strong>Chỉ Xem</strong> hoặc <strong>Xem &amp; Sửa</strong> cùng xây dựng gia phả.';
+                    hintEl.innerHTML = 'Nhập <strong>Email tài khoản Mây Hẹn</strong> của con cháu (bắt buộc đã đăng ký) để cấp quyền <strong>Chỉ Xem</strong> hoặc <strong>Xem &amp; Sửa</strong>. Số điện thoại chỉ là phụ, không bắt buộc.';
                 }
             }
             const shareUrl = data.public_url || '';

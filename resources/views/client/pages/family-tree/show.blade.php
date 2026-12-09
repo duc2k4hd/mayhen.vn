@@ -50,14 +50,14 @@
             @else
                 <p class="mayhen_family_tree_gate_desc">
                     Gia phả này được chủ dòng họ cài đặt riêng tư chỉ dành cho con cháu được cấp quyền tài khoản.
-                    Vui lòng đăng nhập đúng tài khoản (hoặc đăng ký đúng email đã được mời) để xem gia phả.
+                    Vui lòng đăng nhập đúng tài khoản đã được chủ gia phả cấp quyền để xem gia phả.
                 </p>
                 <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
                     <a href="{{ route('login', ['redirect' => $currentShowPath]) }}" class="mayhen_family_tree_btn_primary">
                         Đăng Nhập Tài Khoản Con Cháu &rarr;
                     </a>
                     <a href="{{ route('register', ['redirect' => $currentShowPath]) }}" class="mayhen_family_tree_btn_gold">
-                        Đăng Ký Bằng Email Được Mời
+                        Đăng Ký Tài Khoản Mây Hẹn
                     </a>
                 </div>
             @endauth

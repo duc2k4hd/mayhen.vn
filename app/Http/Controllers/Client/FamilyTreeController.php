@@ -394,7 +394,69 @@ class FamilyTreeController extends Controller
     }
 
     /**
-     * Thêm tài khoản con cháu (theo Email hoặc Số điện thoại) để Xem hoặc Sửa gia phả.
+     * Kiểm tra Email tài khoản con cháu đã tồn tại trên hệ thống Mây Hẹn hay chưa (trước khi thêm phân quyền).
+     */
+    public function checkCollaboratorEmail(Request $request, string $slug): JsonResponse
+    {
+        $tree = FamilyTree::where('slug', $slug)->firstOrFail();
+        if (! $tree->canUserManageCollaborators($request->user())) {
+            return response()->json(['success' => false, 'message' => 'Chỉ chủ gia phả mới có quyền kiểm tra phân quyền.'], 403);
+        }
+
+        $validated = $request->validate([
+            'email' => ['required', 'email', 'max:190'],
+        ]);
+
+        $email = mb_strtolower(trim((string) $validated['email']));
+        $matchedUser = User::whereRaw('LOWER(email) = ?', [$email])
+            ->where('email', '!=', 'guest@mayhen.vn')
+            ->first(['id', 'name', 'email', 'phone']);
+
+        if (! $matchedUser) {
+            return response()->json([
+                'success' => true,
+                'exists' => false,
+                'can_add' => false,
+                'message' => 'Email này chưa tồn tại trên hệ thống Mây Hẹn. Con cháu cần đăng ký tài khoản bằng email này trước mới thêm được.',
+            ]);
+        }
+
+        if ($matchedUser->id === $tree->user_id) {
+            return response()->json([
+                'success' => true,
+                'exists' => true,
+                'is_owner' => true,
+                'can_add' => false,
+                'message' => 'Email này là Chủ gia phả nên đã có toàn quyền Xem & Sửa.',
+            ]);
+        }
+
+        $existing = $tree->collaborators()
+            ->where(function ($q) use ($matchedUser, $email): void {
+                $q->where('user_id', $matchedUser->id)->orWhere('invited_email', $email);
+            })
+            ->first(['id', 'permission']);
+
+        return response()->json([
+            'success' => true,
+            'exists' => true,
+            'is_owner' => false,
+            'can_add' => true,
+            'already_added' => $existing !== null,
+            'existing_permission' => $existing?->permission,
+            'user' => [
+                'name' => $matchedUser->name,
+                'email' => $matchedUser->email,
+                'phone' => $matchedUser->phone ?? '',
+            ],
+            'message' => $existing
+                ? "✓ Tìm thấy tài khoản {$matchedUser->name} (đang có quyền ".($existing->permission === 'edit' ? 'Xem & Sửa' : 'Chỉ Xem').' — bấm Thêm để cập nhật).'
+                : "✓ Xác nhận tài khoản hợp lệ: {$matchedUser->name}",
+        ]);
+    }
+
+    /**
+     * Thêm tài khoản con cháu (bắt buộc Email đã tồn tại trong hệ thống, SĐT là thông tin phụ không bắt buộc) để Xem hoặc Sửa gia phả.
      */
     public function storeCollaborator(Request $request, string $slug): JsonResponse
     {
@@ -405,54 +467,37 @@ class FamilyTreeController extends Controller
         }
 
         $validated = $request->validate([
-            'identifier' => ['required', 'string', 'min:4', 'max:190'],
+            'email' => ['required', 'email', 'max:190'],
+            'phone' => ['nullable', 'string', 'max:30'],
             'permission' => ['required', 'string', 'in:view,edit'],
             'relation_note' => ['nullable', 'string', 'max:100', new NoProfanity],
         ]);
 
-        $rawIdentifier = trim((string) $validated['identifier']);
-        $isEmail = filter_var($rawIdentifier, FILTER_VALIDATE_EMAIL) !== false;
-        $matchedUser = null;
-        $invitedEmail = '';
-        $invitedPhone = null;
+        $invitedEmail = mb_strtolower(trim((string) $validated['email']));
+        $matchedUser = User::whereRaw('LOWER(email) = ?', [$invitedEmail])
+            ->where('email', '!=', 'guest@mayhen.vn')
+            ->first();
 
-        if ($isEmail) {
-            $invitedEmail = mb_strtolower($rawIdentifier);
-            $matchedUser = User::whereRaw('LOWER(email) = ?', [$invitedEmail])->first();
-            if ($matchedUser && $matchedUser->phone) {
-                $invitedPhone = (string) $matchedUser->phone;
-            }
-        } else {
-            $digits = preg_replace('/[^0-9+]/', '', $rawIdentifier) ?? '';
-            if (strlen($digits) < 8) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Vui lòng nhập Email hợp lệ hoặc Số điện thoại đã đăng ký tài khoản Mây Hẹn.',
-                ], 422);
-            }
-            $normalizedLocal = preg_replace('/^\+?84/', '0', $digits) ?? $digits;
-            $matchedUser = User::where('phone', $digits)
-                ->orWhere('phone', $normalizedLocal)
-                ->first();
-
-            if (! $matchedUser) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Chưa tìm thấy tài khoản Mây Hẹn dùng số điện thoại này. Bạn có thể nhập Email của con cháu để mời trước!',
-                ], 422);
-            }
-            $invitedEmail = mb_strtolower((string) $matchedUser->email);
-            $invitedPhone = (string) ($matchedUser->phone ?: $normalizedLocal);
+        if (! $matchedUser) {
+            return response()->json([
+                'success' => false,
+                'code' => 'EMAIL_NOT_FOUND',
+                'message' => 'Email này chưa tồn tại trên hệ thống Mây Hẹn. Không thể thêm — vui lòng nhắc con cháu đăng ký tài khoản bằng email này trước.',
+            ], 422);
         }
 
-        if ($matchedUser && $matchedUser->id === $tree->user_id) {
+        if ($matchedUser->id === $tree->user_id) {
             return response()->json([
                 'success' => false,
                 'message' => 'Tài khoản này là Chủ gia phả nên đã có toàn quyền Xem & Sửa.',
             ], 422);
         }
 
-        $alreadyExists = $tree->collaborators()->where('invited_email', $invitedEmail)->exists();
+        $alreadyExists = $tree->collaborators()
+            ->where(function ($q) use ($matchedUser, $invitedEmail): void {
+                $q->where('user_id', $matchedUser->id)->orWhere('invited_email', $invitedEmail);
+            })
+            ->exists();
         if (! $alreadyExists && $tree->collaborators()->count() >= 100) {
             return response()->json([
                 'success' => false,
@@ -460,6 +505,9 @@ class FamilyTreeController extends Controller
             ], 422);
         }
 
+        $cleanPhone = preg_replace('/[^0-9+\s.-]/', '', trim((string) ($validated['phone'] ?? ''))) ?? '';
+        $cleanPhone = mb_substr(trim($cleanPhone), 0, 30);
+        $invitedPhone = $cleanPhone !== '' ? $cleanPhone : ($matchedUser->phone ? (string) $matchedUser->phone : null);
         $relationNote = trim(strip_tags((string) ($validated['relation_note'] ?? '')));
         $permission = $validated['permission'] === FamilyTreeCollaborator::PERMISSION_EDIT
             ? FamilyTreeCollaborator::PERMISSION_EDIT
@@ -471,7 +519,7 @@ class FamilyTreeController extends Controller
                 'invited_email' => $invitedEmail,
             ],
             [
-                'user_id' => $matchedUser?->id,
+                'user_id' => $matchedUser->id,
                 'invited_phone' => $invitedPhone,
                 'relation_note' => $relationNote !== '' ? $relationNote : null,
                 'permission' => $permission,
@@ -481,13 +529,10 @@ class FamilyTreeController extends Controller
         $collab->load('user:id,name,email,phone,avatar');
 
         $permLabel = $permission === FamilyTreeCollaborator::PERMISSION_EDIT ? 'Xem & Sửa' : 'Chỉ Xem';
-        $statusMsg = $matchedUser
-            ? "Đã cấp quyền {$permLabel} cho tài khoản {$matchedUser->name} ({$invitedEmail})."
-            : "Đã lưu quyền {$permLabel} cho {$invitedEmail}. Khi người thân đăng ký / đăng nhập đúng email này sẽ tự động có quyền ngay!";
 
         return response()->json([
             'success' => true,
-            'message' => $statusMsg,
+            'message' => "Đã cấp quyền {$permLabel} cho tài khoản {$matchedUser->name} ({$invitedEmail}).",
             'collaborator' => $collab->toApiPayload(),
         ]);
     }

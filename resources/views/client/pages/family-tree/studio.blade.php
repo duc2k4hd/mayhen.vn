@@ -390,7 +390,7 @@
                             </div>
                             <p class="mayhen_family_tree_collab_sidebar_hint" id="mayhenFtSidebarCollabHint">
                                 @if($canManageCollaborators)
-                                    Thêm Email hoặc SĐT tài khoản con cháu để cấp quyền <strong>Chỉ Xem</strong> hoặc <strong>Xem &amp; Sửa</strong> cùng xây dựng gia phả.
+                                    Nhập <strong>Email tài khoản Mây Hẹn</strong> của con cháu (bắt buộc đã đăng ký) để cấp quyền <strong>Chỉ Xem</strong> hoặc <strong>Xem &amp; Sửa</strong>. Số điện thoại chỉ là phụ, không bắt buộc.
                                 @else
                                     Hãy bấm <strong>Xuất Bản &amp; Tạo Link Thật</strong> ở trên trước, sau đó bạn có thể thêm tài khoản con cháu để Xem hoặc Sửa ngay tại đây.
                                 @endif

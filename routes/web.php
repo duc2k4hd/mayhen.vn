@@ -209,6 +209,7 @@ Route::prefix('gia-pha')->name('family_tree.')->group(function () {
     Route::post('/xuat-ban', [FamilyTreeController::class, 'publish'])->middleware('throttle:editor_actions')->name('publish');
     Route::get('/cua-toi', [FamilyTreeController::class, 'myTrees'])->middleware('auth')->name('my_trees');
     Route::get('/{slug}/phan-quyen', [FamilyTreeController::class, 'collaborators'])->middleware('auth')->name('collaborators.index');
+    Route::post('/{slug}/phan-quyen/kiem-tra-email', [FamilyTreeController::class, 'checkCollaboratorEmail'])->middleware(['auth', 'throttle:editor_actions'])->name('collaborators.check_email');
     Route::post('/{slug}/phan-quyen', [FamilyTreeController::class, 'storeCollaborator'])->middleware(['auth', 'throttle:editor_actions'])->name('collaborators.store');
     Route::patch('/{slug}/phan-quyen/{collaboratorId}', [FamilyTreeController::class, 'updateCollaborator'])->middleware(['auth', 'throttle:editor_actions'])->name('collaborators.update');
     Route::delete('/{slug}/phan-quyen/{collaboratorId}', [FamilyTreeController::class, 'destroyCollaborator'])->middleware(['auth', 'throttle:editor_actions'])->name('collaborators.destroy');
