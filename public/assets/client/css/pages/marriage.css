@@ -731,3 +731,468 @@
     line-height: 1.65;
     color: var(--mayhen-cao-ly-brown);
 }
+
+/* ==========================================================================
+   CAO LY ĐẦU HÌNH — BALANCED EDITORIAL HERO & INTERACTIVE WORKSPACE
+   ========================================================================== */
+.mayhen_marriage_container--wide {
+    max-width: 1260px;
+}
+
+.mayhen_cao_ly_hero {
+    padding: 28px 0 36px;
+    background:
+        radial-gradient(circle at 86% 10%, rgba(133, 24, 42, 0.06), transparent 44%),
+        radial-gradient(rgba(184, 155, 106, 0.16) 1px, transparent 1px),
+        linear-gradient(180deg, #FAF5EA 0%, #FCF9F2 100%);
+    background-size: auto, 24px 24px, auto;
+}
+
+.mayhen_cao_ly_hero_head {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.85fr);
+    gap: 28px;
+    align-items: end;
+    margin-bottom: 18px;
+}
+
+.mayhen_cao_ly_hero_intro .mayhen_marriage_eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(255, 253, 248, 0.92);
+    border: 1px solid var(--mayhen-cao-ly-border);
+    letter-spacing: 0.08em;
+    font-size: 11px;
+    margin-bottom: 10px;
+}
+
+.mayhen_cao_ly_eyebrow_dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--mayhen-cao-ly-crimson);
+    flex-shrink: 0;
+}
+
+.mayhen_cao_ly_hero_intro .mayhen_marriage_h1 {
+    font-size: clamp(27px, 3.1vw, 39px);
+    line-height: 1.15;
+    margin: 0 0 8px;
+}
+
+.mayhen_cao_ly_hero_intro .mayhen_marriage_lead {
+    font-size: 14.5px;
+    line-height: 1.6;
+    margin: 0;
+    max-width: 660px;
+}
+
+.mayhen_cao_ly_hero_stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    background: rgba(255, 253, 248, 0.9);
+    border: 1px solid var(--mayhen-cao-ly-border);
+    border-radius: 14px;
+    padding: 12px 6px;
+}
+
+.mayhen_cao_ly_stat_item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 0 11px;
+    border-right: 1px solid rgba(178, 146, 94, 0.25);
+}
+
+.mayhen_cao_ly_stat_item:last-child {
+    border-right: none;
+}
+
+.mayhen_cao_ly_stat_item strong {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--mayhen-cao-ly-crimson);
+}
+
+.mayhen_cao_ly_stat_item span {
+    font-size: 11.5px;
+    line-height: 1.38;
+    color: var(--mayhen-cao-ly-muted);
+}
+
+.mayhen_cao_ly_workspace {
+    grid-template-columns: minmax(0, 0.98fr) minmax(0, 1.02fr);
+    gap: 22px;
+    align-items: stretch;
+}
+
+.mayhen_cao_ly_wheel_card {
+    padding: 18px 20px;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.mayhen_cao_ly_quick_bar {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 13px;
+    background: var(--mayhen-cao-ly-ivory);
+    border: 1px solid var(--mayhen-cao-ly-border);
+    text-align: left;
+}
+
+.mayhen_cao_ly_quick_head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 9px;
+    flex-wrap: wrap;
+}
+
+.mayhen_cao_ly_quick_title {
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--mayhen-cao-ly-brown);
+}
+
+.mayhen_cao_ly_year_readout {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--mayhen-cao-ly-jade);
+    background: rgba(30, 77, 59, 0.08);
+    border: 1px solid rgba(30, 77, 59, 0.2);
+    padding: 2px 9px;
+    border-radius: 999px;
+}
+
+.mayhen_cao_ly_year_grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr);
+    gap: 8px;
+    align-items: end;
+}
+
+.mayhen_cao_ly_label_jade {
+    color: var(--mayhen-cao-ly-jade) !important;
+}
+
+.mayhen_cao_ly_label_crimson {
+    color: var(--mayhen-cao-ly-crimson) !important;
+}
+
+.mayhen_cao_ly_swap_btn {
+    height: 38px;
+    width: 36px;
+    border-radius: 10px;
+    border: 1px solid var(--mayhen-cao-ly-border);
+    background: #FFFFFF;
+    color: var(--mayhen-cao-ly-crimson);
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+}
+
+.mayhen_cao_ly_swap_btn:hover {
+    background: rgba(133, 24, 42, 0.08);
+    border-color: var(--mayhen-cao-ly-crimson);
+    transform: rotate(180deg);
+}
+
+.mayhen_cao_ly_presets {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 9px;
+}
+
+.mayhen_cao_ly_preset_label {
+    font-size: 11.5px;
+    color: var(--mayhen-cao-ly-muted);
+    font-weight: 600;
+}
+
+.mayhen_cao_ly_preset_btn {
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--mayhen-cao-ly-border);
+    background: #FFFFFF;
+    color: var(--mayhen-cao-ly-brown);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.mayhen_cao_ly_preset_btn:hover,
+.mayhen_cao_ly_preset_btn.is-active {
+    background: var(--mayhen-cao-ly-crimson);
+    border-color: var(--mayhen-cao-ly-crimson);
+    color: #FAF5EB;
+}
+
+.mayhen_cao_ly_wheel_stage {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.mayhen_cao_ly_wheel_stage .mayhen_cao_ly_wheel_svg {
+    max-width: 340px;
+}
+
+.mayhen_cao_ly_wheel_legend {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--mayhen-cao-ly-muted);
+}
+
+.mayhen_cao_ly_wheel_legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.mayhen_cao_ly_dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+.mayhen_cao_ly_dot--jade {
+    background: var(--mayhen-cao-ly-jade);
+}
+
+.mayhen_cao_ly_dot--crimson {
+    background: var(--mayhen-cao-ly-crimson);
+}
+
+.mayhen_cao_ly_select_row {
+    width: 100%;
+    margin: 0;
+    text-align: left;
+}
+
+/* Right Result Card — Full-height Balanced Layout */
+.mayhen_cao_ly_result_card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 20px 22px;
+}
+
+.mayhen_cao_ly_result_body {
+    flex: 1;
+}
+
+.mayhen_cao_ly_res_head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+
+.mayhen_cao_ly_res_kicker {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--mayhen-cao-ly-muted);
+}
+
+.mayhen_cao_ly_res_title {
+    font-family: var(--mayhen-marriage-serif);
+    font-size: clamp(26px, 2.5vw, 33px);
+    font-weight: 700;
+    line-height: 1.12;
+    color: var(--mayhen-cao-ly-crimson);
+    margin-top: 3px;
+}
+
+.mayhen_cao_ly_res_seal {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    background: var(--mayhen-cao-ly-ivory);
+    border: 1.5px solid var(--mayhen-cao-ly-gold);
+    color: var(--mayhen-cao-ly-crimson);
+    font-family: var(--mayhen-marriage-serif);
+    font-size: 24px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.mayhen_cao_ly_res_badges {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+}
+
+.mayhen_cao_ly_res_panels {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.mayhen_cao_ly_res_panel {
+    padding: 11px 13px;
+    border-radius: 11px;
+    background: var(--mayhen-cao-ly-ivory);
+    border: 1px solid rgba(178, 146, 94, 0.25);
+}
+
+.mayhen_cao_ly_res_panel--modern {
+    background: rgba(30, 77, 59, 0.05);
+    border-color: rgba(30, 77, 59, 0.2);
+}
+
+.mayhen_cao_ly_res_panel--tip {
+    background: rgba(207, 168, 96, 0.1);
+    border-color: rgba(184, 155, 106, 0.35);
+}
+
+.mayhen_cao_ly_res_panel_label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--mayhen-cao-ly-brown);
+    margin-bottom: 4px;
+}
+
+.mayhen_cao_ly_res_panel--modern .mayhen_cao_ly_res_panel_label {
+    color: var(--mayhen-cao-ly-jade);
+}
+
+.mayhen_cao_ly_res_panel p {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.58;
+    color: var(--mayhen-cao-ly-ink);
+}
+
+.mayhen_cao_ly_res_detail_wrap {
+    margin-bottom: 4px;
+}
+
+.mayhen_cao_ly_result_foot {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--mayhen-cao-ly-border);
+}
+
+.mayhen_cao_ly_source_note {
+    font-size: 12px;
+    color: var(--mayhen-cao-ly-muted);
+    line-height: 1.55;
+    margin-bottom: 12px;
+}
+
+.mayhen_cao_ly_result_actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+@media (max-width: 960px) {
+    .mayhen_cao_ly_hero_head {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+    }
+    .mayhen_cao_ly_workspace {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 640px) {
+    .mayhen_cao_ly_hero {
+        padding: 16px 0 22px;
+    }
+    .mayhen_cao_ly_hero_intro {
+        text-align: center;
+    }
+    .mayhen_cao_ly_hero_intro .mayhen_marriage_eyebrow {
+        font-size: 10px;
+        padding: 3px 10px;
+        margin-bottom: 8px;
+    }
+    .mayhen_cao_ly_hero_intro .mayhen_marriage_h1 {
+        font-size: 24px;
+        line-height: 1.22;
+    }
+    .mayhen_cao_ly_hero_intro .mayhen_marriage_lead {
+        font-size: 13px;
+        line-height: 1.55;
+    }
+    .mayhen_cao_ly_hero_stats {
+        padding: 9px 4px;
+    }
+    .mayhen_cao_ly_stat_item {
+        align-items: center;
+        text-align: center;
+        padding: 0 5px;
+    }
+    .mayhen_cao_ly_stat_item strong {
+        font-size: 11.5px;
+    }
+    .mayhen_cao_ly_stat_item span {
+        font-size: 10px;
+    }
+    .mayhen_cao_ly_wheel_card,
+    .mayhen_cao_ly_result_card {
+        padding: 14px 12px;
+    }
+    .mayhen_cao_ly_quick_bar {
+        padding: 10px 10px;
+    }
+    .mayhen_cao_ly_year_grid .mayhen_marriage_input {
+        font-size: 16px;
+        padding: 8px 10px;
+    }
+    .mayhen_cao_ly_wheel_stage .mayhen_cao_ly_wheel_svg {
+        max-width: 300px;
+    }
+    .mayhen_cao_ly_res_seal {
+        width: 48px;
+        height: 48px;
+        font-size: 20px;
+    }
+    .mayhen_cao_ly_result_actions {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+    }
+    .mayhen_cao_ly_result_actions > a {
+        width: 100%;
+        box-sizing: border-box;
+    }
+    .mayhen_cao_ly_res_detail_wrap > a {
+        width: 100%;
+        box-sizing: border-box;
+    }
+}

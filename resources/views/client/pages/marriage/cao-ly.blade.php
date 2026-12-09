@@ -10,13 +10,35 @@
 
 @section('content')
 <div class="mayhen_marriage_page">
-    <section class="mayhen_marriage_hero">
-        <div class="mayhen_marriage_container">
-            <div class="mayhen_marriage_eyebrow">✦ MÂY HẸN – DUYÊN HỢP · PHÉP TRA CÓ HƯỚNG CAN CHỒNG × CHI VỢ</div>
-            <h1 class="mayhen_marriage_h1">{{ $pageMeta['h1'] }}</h1>
-            <p class="mayhen_marriage_lead">
-                Thấu hiểu nhân duyên, cùng nhau vun đắp trăm năm. Tra cứu trọn bộ 120 tổ hợp Cao Ly Đầu Hình theo quy tắc cổ truyền <strong>Nam dụng Thiên Can – Nữ dụng Địa Chi</strong> với Vòng Thiên Văn Đồng Ngọc, 6 Huy Chương Lục Cảnh và Bảng Tra 120 quẻ tương tác miễn phí.
-            </p>
+    <section class="mayhen_marriage_hero mayhen_cao_ly_hero">
+        <div class="mayhen_marriage_container mayhen_marriage_container--wide">
+            <div class="mayhen_cao_ly_hero_head">
+                <div class="mayhen_cao_ly_hero_intro">
+                    <div class="mayhen_marriage_eyebrow">
+                        <span class="mayhen_cao_ly_eyebrow_dot" aria-hidden="true"></span>
+                        Mây Hẹn – Duyên Hợp &bull; Phép Tra Can Chồng &times; Chi Vợ
+                    </div>
+                    <h1 class="mayhen_marriage_h1">{{ $pageMeta['h1'] }}</h1>
+                    <p class="mayhen_marriage_lead">
+                        Thấu hiểu nhân duyên, cùng nhau vun đắp trăm năm. Nhập nhanh <strong>năm sinh hai vợ chồng</strong> hoặc chạm trực tiếp lên Vòng Thiên Văn để tra chuẩn 120 tổ hợp <strong>Nam dụng Thiên Can – Nữ dụng Địa Chi</strong> theo góc nhìn văn hóa nhân văn.
+                    </p>
+                </div>
+
+                <div class="mayhen_cao_ly_hero_stats" aria-label="Giá trị công cụ">
+                    <div class="mayhen_cao_ly_stat_item">
+                        <strong>120 Tổ Hợp</strong>
+                        <span>10 Thiên Can &times; 12 Địa Chi</span>
+                    </div>
+                    <div class="mayhen_cao_ly_stat_item">
+                        <strong>6 Lục Cảnh</strong>
+                        <span>Diễn giải nhân văn, không hù dọa</span>
+                    </div>
+                    <div class="mayhen_cao_ly_stat_item">
+                        <strong>100% Miễn Phí</strong>
+                        <span>Tra ngay tức thì, 0 quảng cáo</span>
+                    </div>
+                </div>
+            </div>
 
             <nav class="mayhen_marriage_nav" aria-label="Điều hướng Duyên Hợp">
                 <a href="{{ route('marriage.caoly.index') }}" class="mayhen_marriage_pill {{ $subView === null ? 'is-active' : '' }}">Vòng Tra Cao Ly</a>
@@ -28,18 +50,48 @@
                 @endauth
             </nav>
 
-            {{-- 1. VÒNG THIÊN VĂN ĐỒNG & NGỌC 10 THIÊN CAN × 12 ĐỊA CHI --}}
-            <div class="mayhen_marriage_two_col">
-                <div class="mayhen_marriage_card mayhen_cao_ly_wheel_wrap">
-                    <div style="font-size:11px;letter-spacing:0.14em;color:#9A7228;font-weight:600;">MÂY HẸN · DUYÊN HỢP</div>
-                    <h2 class="mayhen_marriage_card_title" style="color:#85182A;">Cao Ly Đầu Hình</h2>
-                    <p class="mayhen_marriage_card_sub" style="margin-bottom:10px;"><em>Thiên Can chồng kết nối Địa Chi vợ (bấm trực tiếp trên vòng tròn)</em></p>
+            {{-- 1. KHÔNG GIAN TRA CỨU TƯƠNG TÁC: NĂM SINH + VÒNG THIÊN VĂN ĐỒNG NGỌC + LUẬN GIẢI --}}
+            <div class="mayhen_marriage_two_col mayhen_cao_ly_workspace">
+                <div class="mayhen_marriage_card mayhen_cao_ly_wheel_wrap mayhen_cao_ly_wheel_card">
+                    {{-- Thanh tra nhanh theo Năm Sinh (tự quy đổi Can Chồng × Chi Vợ tức thì) --}}
+                    <div class="mayhen_cao_ly_quick_bar">
+                        <div class="mayhen_cao_ly_quick_head">
+                            <span class="mayhen_cao_ly_quick_title">Tra nhanh theo năm sinh Âm lịch</span>
+                            <span id="mayhenCaoLyYearReadout" class="mayhen_cao_ly_year_readout">Canh Ngọ &times; Tân Mùi</span>
+                        </div>
+                        <div class="mayhen_cao_ly_year_grid">
+                            <div class="mayhen_marriage_field">
+                                <label for="mayhenCaoLyHusbandYear" class="mayhen_cao_ly_label_jade">Năm sinh chồng</label>
+                                <input type="number" id="mayhenCaoLyHusbandYear" class="mayhen_marriage_input" value="1990" min="1940" max="2020" inputmode="numeric" placeholder="VD: 1995">
+                            </div>
+                            <button type="button" id="mayhenCaoLySwapBtn" class="mayhen_cao_ly_swap_btn" title="Đảo vai trò Chồng ↔ Vợ để xem phép tra có hướng" aria-label="Đảo năm sinh chồng và vợ">
+                                &#8644;
+                            </button>
+                            <div class="mayhen_marriage_field">
+                                <label for="mayhenCaoLyWifeYear" class="mayhen_cao_ly_label_crimson">Năm sinh vợ</label>
+                                <input type="number" id="mayhenCaoLyWifeYear" class="mayhen_marriage_input" value="1991" min="1940" max="2020" inputmode="numeric" placeholder="VD: 1998">
+                            </div>
+                        </div>
+                        <div class="mayhen_cao_ly_presets" role="group" aria-label="Thử nhanh cặp tuổi phổ biến">
+                            <span class="mayhen_cao_ly_preset_label">Thử nhanh:</span>
+                            <button type="button" class="mayhen_cao_ly_preset_btn is-active" data-cl-pair="1990,1991">90 &times; 91</button>
+                            <button type="button" class="mayhen_cao_ly_preset_btn" data-cl-pair="1995,1998">95 &times; 98</button>
+                            <button type="button" class="mayhen_cao_ly_preset_btn" data-cl-pair="1997,1999">97 &times; 99</button>
+                            <button type="button" class="mayhen_cao_ly_preset_btn" data-cl-pair="2000,2002">00 &times; 02</button>
+                        </div>
+                    </div>
 
-                    <div id="mayhenCaoLyWheelSvgWrap"></div>
+                    <div class="mayhen_cao_ly_wheel_stage">
+                        <div id="mayhenCaoLyWheelSvgWrap"></div>
+                        <div class="mayhen_cao_ly_wheel_legend">
+                            <span><i class="mayhen_cao_ly_dot mayhen_cao_ly_dot--jade" aria-hidden="true"></i> Vòng trong: Thiên Can chồng</span>
+                            <span><i class="mayhen_cao_ly_dot mayhen_cao_ly_dot--crimson" aria-hidden="true"></i> Vòng ngoài: Địa Chi vợ</span>
+                        </div>
+                    </div>
 
-                    <div class="mayhen_marriage_form_row" style="width:100%;margin-top:14px;text-align:left;">
+                    <div class="mayhen_marriage_form_row mayhen_cao_ly_select_row">
                         <div class="mayhen_marriage_field">
-                            <label for="mayhenCaoLyStemSelect" style="color:#1E4D3B;">Thiên Can chồng</label>
+                            <label for="mayhenCaoLyStemSelect" class="mayhen_cao_ly_label_jade">Thiên Can chồng</label>
                             <select id="mayhenCaoLyStemSelect" class="mayhen_marriage_select">
                                 @foreach ($stems as $idx => $s)
                                     <option value="{{ $idx }}" @selected($idx === 6)>{{ $s['hanzi'] }} – {{ $s['name'] }} ({{ $s['yin_yang'] }} {{ $s['element'] }})</option>
@@ -47,7 +99,7 @@
                             </select>
                         </div>
                         <div class="mayhen_marriage_field">
-                            <label for="mayhenCaoLyBranchSelect" style="color:#85182A;">Địa Chi vợ</label>
+                            <label for="mayhenCaoLyBranchSelect" class="mayhen_cao_ly_label_crimson">Địa Chi vợ</label>
                             <select id="mayhenCaoLyBranchSelect" class="mayhen_marriage_select">
                                 @foreach ($branches as $idx => $b)
                                     <option value="{{ $idx }}" @selected($idx === 7)>{{ $b['hanzi'] }} – {{ $b['name'] }} ({{ $b['zodiac'] }})</option>
@@ -57,14 +109,17 @@
                     </div>
                 </div>
 
-                <div class="mayhen_marriage_card">
-                    <div id="mayhenCaoLyResultBox"></div>
-                    <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--mayhen-cao-ly-border);font-size:12.5px;color:#6E6259;line-height:1.6;">
-                        <strong>Lưu ý minh bạch nguồn dữ liệu:</strong> Cao Ly Đầu Hình là phép tra có hướng (Can chồng × Chi vợ); đảo vai trò hai người sẽ cho tổ hợp khác. Các bản in cổ truyền có thể tồn tại dị bản phân loại — Mây Hẹn giữ thuật ngữ lịch sử và diễn giải bằng ngôn ngữ nhân văn, không dự đoán chia ly hay tuổi thọ.
-                    </div>
-                    <div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;">
-                        <a href="{{ route('marriage.compatibility.index') }}" class="mayhen_marriage_btn">Xem Tuổi Vợ Chồng Đa Phương Pháp &rarr;</a>
-                        <a href="{{ route('bazi.love') }}" class="mayhen_marriage_btn mayhen_marriage_btn--outline">Bát Tự Tình Duyên</a>
+                <div class="mayhen_marriage_card mayhen_cao_ly_result_card">
+                    <div id="mayhenCaoLyResultBox" class="mayhen_cao_ly_result_body"></div>
+
+                    <div class="mayhen_cao_ly_result_foot">
+                        <div class="mayhen_cao_ly_source_note">
+                            <strong>Minh bạch nguồn dữ liệu:</strong> Cao Ly Đầu Hình là phép tra có hướng (Can chồng &times; Chi vợ); bấm nút <strong>&#8644;</strong> để thấy khi đảo vai trò sẽ ra tổ hợp khác. Mây Hẹn diễn giải bằng ngôn ngữ nhân văn, không dự đoán chia ly hay tuổi thọ.
+                        </div>
+                        <div class="mayhen_cao_ly_result_actions">
+                            <a href="{{ route('marriage.compatibility.index') }}" class="mayhen_marriage_btn">Xem Tuổi Vợ Chồng Đa Phương Pháp &rarr;</a>
+                            <a href="{{ route('bazi.love') }}" class="mayhen_marriage_btn mayhen_marriage_btn--outline">Bát Tự Tình Duyên</a>
+                        </div>
                     </div>
                 </div>
             </div>

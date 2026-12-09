@@ -81,8 +81,46 @@ import { bindFormDraft, showDraftRestoredBanner } from '../common/tool-draft.js'
 
         const stemSelect = document.getElementById('mayhenCaoLyStemSelect');
         const branchSelect = document.getElementById('mayhenCaoLyBranchSelect');
+        const husbandYearInput = document.getElementById('mayhenCaoLyHusbandYear');
+        const wifeYearInput = document.getElementById('mayhenCaoLyWifeYear');
+        const swapBtn = document.getElementById('mayhenCaoLySwapBtn');
+        const yearReadout = document.getElementById('mayhenCaoLyYearReadout');
+        const presetBtns = Array.from(document.querySelectorAll('[data-cl-pair]'));
         const resultBox = document.getElementById('mayhenCaoLyResultBox');
         const matrixBox = document.getElementById('mayhenCaoLyMatrixDetail');
+
+        function yearToStemIndex(year) {
+            return (((year - 4) % 10) + 10) % 10;
+        }
+
+        function yearToBranchIndex(year) {
+            return (((year - 4) % 12) + 12) % 12;
+        }
+
+        function formatYearCanChi(year) {
+            const s = stems[yearToStemIndex(year)];
+            const b = branches[yearToBranchIndex(year)];
+            return s && b ? `${s.name} ${b.name}` : String(year);
+        }
+
+        function syncPresetButtons(hYear, wYear) {
+            const pairKey = `${hYear},${wYear}`;
+            presetBtns.forEach((btn) => {
+                btn.classList.toggle('is-active', btn.getAttribute('data-cl-pair') === pairKey);
+            });
+        }
+
+        function applyBirthYears(hYear, wYear) {
+            if (!Number.isInteger(hYear) || !Number.isInteger(wYear)) return;
+            if (hYear < 1900 || hYear > 2100 || wYear < 1900 || wYear > 2100) return;
+            activeStem = yearToStemIndex(hYear);
+            activeBranch = yearToBranchIndex(wYear);
+            if (yearReadout) {
+                yearReadout.textContent = `${formatYearCanChi(hYear)} × ${formatYearCanChi(wYear)}`;
+            }
+            syncPresetButtons(hYear, wYear);
+            paintAll();
+        }
 
         function paintAll() {
             const cx = 220, cy = 220;
@@ -150,16 +188,38 @@ import { bindFormDraft, showDraftRestoredBanner } from '../common/tool-draft.js'
 
             const rec = recordByKey[`${activeStem}_${activeBranch}`];
             if (rec && resultBox) {
+                const coupleTip = rec.scene && rec.scene.couple_tip ? rec.scene.couple_tip : '';
                 resultBox.innerHTML = `
-                    <div style="font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:#6E6259;">TỔ HỢP ĐANG TRA CỨU · ${esc(rec.id)}</div>
-                    <div style="font-family:var(--mayhen-marriage-serif);font-size:30px;font-weight:700;color:#85182A;margin:4px 0;">${esc(rec.combination_name)} (${esc(rec.hanzi)})</div>
-                    <div style="margin-bottom:10px;">
-                        <span class="mayhen_marriage_badge" style="background:${rec.scene.color}20;color:${rec.scene.color};border-color:${rec.scene.color}50;">${esc(rec.scene.name)} · ${esc(rec.scene.keyword)}</span>
-                        <span class="mayhen_marriage_badge mayhen_marriage_badge--crimson" style="margin-left:6px;">${esc(rec.element_relation)}</span>
+                    <div class="mayhen_cao_ly_res_head">
+                        <div class="mayhen_cao_ly_res_head_main">
+                            <div class="mayhen_cao_ly_res_kicker">TỔ HỢP ĐANG TRA CỨU · ${esc(rec.id)} · #${rec.order}/120</div>
+                            <div class="mayhen_cao_ly_res_title">${esc(rec.combination_name)}</div>
+                        </div>
+                        <div class="mayhen_cao_ly_res_seal" aria-hidden="true">${esc(rec.hanzi)}</div>
                     </div>
-                    <p style="font-size:13.8px;line-height:1.65;margin:0 0 8px;">${esc(rec.tradition_summary)}</p>
-                    <p style="font-size:13.5px;line-height:1.6;color:#1E4D3B;margin:0 0 10px;"><strong>Góc nhìn hiện đại Mây Hẹn:</strong> ${esc(rec.modern_guidance)}</p>
-                    <a href="/cao-ly-dau-hinh/${esc(rec.slug)}" class="mayhen_marriage_btn mayhen_marriage_btn--outline mayhen_marriage_btn--sm">Xem trang chi tiết tổ hợp ${esc(rec.combination_name)} &rarr;</a>
+                    <div class="mayhen_cao_ly_res_badges">
+                        <span class="mayhen_marriage_badge" style="background:${rec.scene.color}18;color:${rec.scene.color};border-color:${rec.scene.color}48;">${esc(rec.scene.name)} · ${esc(rec.scene.keyword)}</span>
+                        <span class="mayhen_marriage_badge mayhen_marriage_badge--crimson">${esc(rec.element_relation)}</span>
+                    </div>
+                    <div class="mayhen_cao_ly_res_panels">
+                        <div class="mayhen_cao_ly_res_panel">
+                            <div class="mayhen_cao_ly_res_panel_label">Ngữ cảnh cổ truyền</div>
+                            <p>${esc(rec.tradition_summary)}</p>
+                        </div>
+                        <div class="mayhen_cao_ly_res_panel mayhen_cao_ly_res_panel--modern">
+                            <div class="mayhen_cao_ly_res_panel_label">Góc nhìn hiện đại Mây Hẹn</div>
+                            <p>${esc(rec.modern_guidance)}</p>
+                        </div>
+                        ${coupleTip ? `
+                        <div class="mayhen_cao_ly_res_panel mayhen_cao_ly_res_panel--tip">
+                            <div class="mayhen_cao_ly_res_panel_label">Gợi ý vun đắp thực tế</div>
+                            <p>${esc(coupleTip)}</p>
+                        </div>
+                        ` : ''}
+                    </div>
+                    <div class="mayhen_cao_ly_res_detail_wrap">
+                        <a href="/cao-ly-dau-hinh/${esc(rec.slug)}" class="mayhen_marriage_btn mayhen_marriage_btn--outline mayhen_marriage_btn--sm">Xem trang chi tiết tổ hợp ${esc(rec.combination_name)} &rarr;</a>
+                    </div>
                 `;
             }
 
@@ -187,20 +247,55 @@ import { bindFormDraft, showDraftRestoredBanner } from '../common/tool-draft.js'
         if (stemSelect) {
             stemSelect.addEventListener('change', () => {
                 activeStem = Number(stemSelect.value);
+                if (yearReadout) yearReadout.textContent = `Can ${stems[activeStem]?.name || ''} × Chi ${branches[activeBranch]?.name || ''}`;
+                syncPresetButtons(0, 0);
                 paintAll();
             });
         }
         if (branchSelect) {
             branchSelect.addEventListener('change', () => {
                 activeBranch = Number(branchSelect.value);
+                if (yearReadout) yearReadout.textContent = `Can ${stems[activeStem]?.name || ''} × Chi ${branches[activeBranch]?.name || ''}`;
+                syncPresetButtons(0, 0);
                 paintAll();
             });
         }
+
+        const handleYearInput = () => {
+            const hVal = parseInt(husbandYearInput?.value || '', 10);
+            const wVal = parseInt(wifeYearInput?.value || '', 10);
+            if (hVal >= 1940 && hVal <= 2020 && wVal >= 1940 && wVal <= 2020) {
+                applyBirthYears(hVal, wVal);
+            }
+        };
+        husbandYearInput?.addEventListener('input', handleYearInput);
+        wifeYearInput?.addEventListener('input', handleYearInput);
+
+        swapBtn?.addEventListener('click', () => {
+            if (!husbandYearInput || !wifeYearInput) return;
+            const prevH = husbandYearInput.value;
+            husbandYearInput.value = wifeYearInput.value;
+            wifeYearInput.value = prevH;
+            handleYearInput();
+        });
+
+        presetBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const [hStr, wStr] = (btn.getAttribute('data-cl-pair') || '').split(',');
+                const hYear = parseInt(hStr, 10);
+                const wYear = parseInt(wStr, 10);
+                if (husbandYearInput) husbandYearInput.value = String(hYear);
+                if (wifeYearInput) wifeYearInput.value = String(wYear);
+                applyBirthYears(hYear, wYear);
+            });
+        });
 
         document.querySelectorAll('.mayhen_cao_ly_matrix_cell').forEach((btn) => {
             btn.addEventListener('click', () => {
                 activeStem = Number(btn.getAttribute('data-s'));
                 activeBranch = Number(btn.getAttribute('data-b'));
+                if (yearReadout) yearReadout.textContent = `Can ${stems[activeStem]?.name || ''} × Chi ${branches[activeBranch]?.name || ''}`;
+                syncPresetButtons(0, 0);
                 paintAll();
             });
         });
