@@ -86,6 +86,7 @@ import { bindFormDraft, showDraftRestoredBanner } from '../common/tool-draft.js'
         const swapBtn = document.getElementById('mayhenCaoLySwapBtn');
         const yearReadout = document.getElementById('mayhenCaoLyYearReadout');
         const presetBtns = Array.from(document.querySelectorAll('[data-cl-pair]'));
+        const heroPreview = document.getElementById('mayhenCaoLyHeroPreview');
         const resultBox = document.getElementById('mayhenCaoLyResultBox');
         const matrixBox = document.getElementById('mayhenCaoLyMatrixDetail');
 
@@ -187,6 +188,23 @@ import { bindFormDraft, showDraftRestoredBanner } from '../common/tool-draft.js'
             if (branchSelect) branchSelect.value = String(activeBranch);
 
             const rec = recordByKey[`${activeStem}_${activeBranch}`];
+            if (rec && heroPreview) {
+                heroPreview.innerHTML = `
+                    <div class="mayhen_cao_ly_hp_top">
+                        <div>
+                            <span class="mayhen_cao_ly_hp_code">${esc(rec.id)} &bull; Quẻ #${rec.order}/120</span>
+                            <strong class="mayhen_cao_ly_hp_name">${esc(rec.combination_name)}</strong>
+                        </div>
+                        <span class="mayhen_cao_ly_hp_seal" aria-hidden="true">${esc(rec.hanzi)}</span>
+                    </div>
+                    <div class="mayhen_cao_ly_hp_badges">
+                        <span class="mayhen_marriage_badge" style="background:${rec.scene.color}18;color:${rec.scene.color};border-color:${rec.scene.color}48;">${esc(rec.scene.name)} &bull; ${esc(rec.scene.keyword)}</span>
+                        <span class="mayhen_marriage_badge mayhen_marriage_badge--crimson">${esc(rec.element_relation)}</span>
+                    </div>
+                    <p class="mayhen_cao_ly_hp_desc">${esc(rec.modern_guidance)}</p>
+                `;
+            }
+
             if (rec && resultBox) {
                 const coupleTip = rec.scene && rec.scene.couple_tip ? rec.scene.couple_tip : '';
                 resultBox.innerHTML = `
