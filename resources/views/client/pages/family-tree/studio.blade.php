@@ -446,6 +446,13 @@
                         <label>Gốc quạt:
                             <select id="mayhenFtFanRootSelect" class="mayhen_family_tree_mini_select"></select>
                         </label>
+                        <label>Kiểu quạt:
+                            <select id="mayhenFtFanSpanSelect" class="mayhen_family_tree_mini_select">
+                                <option value="180" selected>Quạt 180° Cổ Điển</option>
+                                <option value="220">Quạt 220° Xòe Rộng</option>
+                                <option value="360">Vòng Tròn 360°</option>
+                            </select>
+                        </label>
                         <label>Số đời:
                             <select id="mayhenFtFanDepthSelect" class="mayhen_family_tree_mini_select">
                                 <option value="3">3 đời</option>

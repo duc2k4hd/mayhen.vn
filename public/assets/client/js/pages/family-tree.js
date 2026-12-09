@@ -130,6 +130,8 @@ function initFamilyTreeApp() {
         kinshipHighlightIds: new Set(),
         fanRootId: null,
         fanDepth: 5,
+        fanSpan: 180,
+        chronicleStyle: 'imperial',
         zoom: 0.9,
         panX: 80,
         panY: 84,
@@ -213,6 +215,7 @@ function initFamilyTreeApp() {
     const fanStageEl = document.getElementById('mayhenFtFanStage');
     const fanRootSelectEl = document.getElementById('mayhenFtFanRootSelect');
     const fanDepthSelectEl = document.getElementById('mayhenFtFanDepthSelect');
+    const fanSpanSelectEl = document.getElementById('mayhenFtFanSpanSelect');
     const chronicleEl = document.getElementById('mayhenFtChronicleView');
     const sidebarEl = document.getElementById('mayhenFtSidebar');
     const drawerEl = document.getElementById('mayhenFtDrawer');
@@ -1215,7 +1218,10 @@ function initFamilyTreeApp() {
                 .map((m) => `<option value="${escapeHtml(m.id)}" ${m.id === currentRoot ? 'selected' : ''}>Đời ${m.generation || 1} — ${escapeHtml(m.name)}</option>`)
                 .join('');
         }
-        const svgStr = buildFanChartSvg(state, state.fanRootId, { maxDepth: state.fanDepth });
+        const svgStr = buildFanChartSvg(state, state.fanRootId, {
+            maxDepth: state.fanDepth,
+            spanDeg: state.fanSpan,
+        });
         fanStageEl.innerHTML = svgStr;
         fanStageEl.querySelectorAll('[data-fan-member-id]').forEach((g) => {
             g.addEventListener('click', () => {
@@ -1239,13 +1245,18 @@ function initFamilyTreeApp() {
         });
         const sortedGens = Array.from(byGen.keys()).sort((a, b) => a - b);
         const s = state.settings || {};
+        const isParchment = state.chronicleStyle === 'parchment';
+
+        chronicleEl.classList.toggle('is-parchment-bg', isParchment);
+
+        const cornerSvg = '<svg class="mayhen_family_tree_book_corner %POS%" viewBox="0 0 56 56" fill="none" stroke="#E0BC64" stroke-width="1.8" aria-hidden="true"><path d="M4 52V4H52M12 42V12H42M20 32V20H32M4 26H20M26 4V20"/></svg>';
 
         const gensHtml = sortedGens.map((g) => {
             const list = byGen.get(g).slice().sort((a, b) => Number(a.birth_order || 1) - Number(b.birth_order || 1));
             return `
-                <div class="mayhen_family_tree_book_section">
-                    <h3>${escapeHtml(getClassicalGenLabel(g))} (${list.length} thành viên)</h3>
-                    <div style="display:grid; gap:9px;">
+                <section class="mayhen_family_tree_book_section">
+                    <h3>${escapeHtml(getClassicalGenLabel(g))} <span>(${list.length} thành viên)</span></h3>
+                    <div class="mayhen_family_tree_book_members_grid">
                         ${list.map((m) => {
                             const ageObj = computeAgeAndLongevity(m);
                             const spouses = (m.spouse_ids || []).map((sid) => {
@@ -1261,64 +1272,85 @@ function initFamilyTreeApp() {
                             ].filter(Boolean).join(' • ');
 
                             return `
-                                <div data-chronicle-member-id="${escapeHtml(m.id)}" style="cursor:pointer; padding:11px 13px; border:1px solid #E5DAC9; border-radius:11px; background:#FCFBF8;">
-                                    <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; align-items:center;">
-                                        <div>
-                                            <strong style="font-size:14.5px; color:#1F1D1A;">${escapeHtml(m.name)}</strong>
-                                            ${m.title_role && TITLE_ROLE_LABELS[m.title_role] ? `<span class="mayhen_family_tree_gen_pill" style="margin-left:6px;">${escapeHtml(TITLE_ROLE_LABELS[m.title_role])}</span>` : ''}
-                                            ${m.clan_branch ? `<span class="mayhen_family_tree_gen_pill" style="margin-left:4px;">${escapeHtml(m.clan_branch)}</span>` : ''}
+                                <div class="mayhen_family_tree_book_member_card" data-chronicle-member-id="${escapeHtml(m.id)}">
+                                    <div class="mayhen_family_tree_avatar ${m.gender === 'F' ? 'is-female' : ''}" style="width:40px; height:40px; font-size:14px;">
+                                        ${m.avatar_url ? `<img src="${escapeHtml(m.avatar_url)}" alt="${escapeHtml(m.name)}" loading="lazy">` : escapeHtml(getInitial(m.name))}
+                                    </div>
+                                    <div class="mayhen_family_tree_book_member_body">
+                                        <div class="mayhen_family_tree_book_member_top">
+                                            <div>
+                                                <span class="mayhen_family_tree_book_member_name">${escapeHtml(m.name)}</span>
+                                                ${m.title_role && TITLE_ROLE_LABELS[m.title_role] ? `<span class="mayhen_family_tree_book_pill">${escapeHtml(TITLE_ROLE_LABELS[m.title_role])}</span>` : ''}
+                                                ${m.clan_branch ? `<span class="mayhen_family_tree_book_pill">${escapeHtml(m.clan_branch)}</span>` : ''}
+                                            </div>
+                                            <span class="mayhen_family_tree_book_life">
+                                                ${escapeHtml(m.birth_solar || '?')} – ${m.is_alive === false ? escapeHtml(m.death_solar || '?') : 'Nay'}
+                                                ${ageObj.label ? ` • ${escapeHtml(ageObj.label)}` : ''}
+                                            </span>
                                         </div>
-                                        <span style="font-size:12px; color:#6A635B; font-weight:600;">
-                                            ${escapeHtml(m.birth_solar || '?')} – ${m.is_alive === false ? escapeHtml(m.death_solar || '?') : 'Nay'}
-                                            ${ageObj.label ? ` • ${escapeHtml(ageObj.label)}` : ''}
-                                        </span>
+                                        ${classicalNames ? `<div class="mayhen_family_tree_book_classical">${escapeHtml(classicalNames)}</div>` : ''}
+                                        <div class="mayhen_family_tree_book_meta">
+                                            ${parents ? `<span><strong>Cha/Mẹ:</strong> ${escapeHtml(parents)} • </span>` : ''}
+                                            ${spouses ? `<span><strong>Hôn phối:</strong> ${escapeHtml(spouses)} • </span>` : ''}
+                                            ${m.death_anniversary ? `<span><strong>Giỗ ÂL:</strong> ${escapeHtml(m.death_anniversary)} • </span>` : ''}
+                                            ${m.burial_place ? `<span><strong>An táng:</strong> ${escapeHtml(m.burial_place)} • </span>` : ''}
+                                            ${m.occupation ? `<span><strong>Nghề nghiệp:</strong> ${escapeHtml(m.occupation)}</span>` : ''}
+                                        </div>
+                                        ${m.bio ? `<p class="mayhen_family_tree_book_bio">${escapeHtml(m.bio)}</p>` : ''}
                                     </div>
-                                    ${classicalNames ? `<div style="font-size:12px; color:var(--mh-ft-primary); margin-top:3px;"><em>${escapeHtml(classicalNames)}</em></div>` : ''}
-                                    <div style="font-size:12.2px; color:#4A433C; margin-top:5px; line-height:1.55;">
-                                        ${parents ? `<span><strong>Cha/Mẹ:</strong> ${escapeHtml(parents)} • </span>` : ''}
-                                        ${spouses ? `<span><strong>Hôn phối:</strong> ${escapeHtml(spouses)} • </span>` : ''}
-                                        ${m.death_anniversary ? `<span style="color:#85182A;"><strong>Giỗ ÂL:</strong> ${escapeHtml(m.death_anniversary)} • </span>` : ''}
-                                        ${m.occupation ? `<span><strong>Nghề nghiệp:</strong> ${escapeHtml(m.occupation)}</span>` : ''}
-                                    </div>
-                                    ${m.bio ? `<p style="font-size:12.2px; color:#5C5349; margin:5px 0 0; line-height:1.55;">${escapeHtml(m.bio)}</p>` : ''}
                                 </div>`;
                         }).join('')}
                     </div>
-                </div>`;
+                </section>`;
         }).join('');
 
         chronicleEl.innerHTML = `
-            <article class="mayhen_family_tree_book_sheet">
-                <div style="text-align:center; margin-bottom:10px;">
-                    ${s.scroll_motto ? `<span class="mayhen_family_tree_canvas_motto" style="font-size:12px; padding:4px 14px;">${escapeHtml(s.scroll_motto)}</span>` : ''}
-                </div>
-                <h2>${escapeHtml(state.title)}</h2>
-                <p style="text-align:center; color:#6A635B; font-size:13px; margin:0 0 12px;">
-                    ${escapeHtml(state.ancestral_hall || 'Từ đường dòng họ')}
-                    ${s.ancestral_hall_map ? ` • <a href="${escapeHtml(s.ancestral_hall_map)}" target="_blank" rel="noopener noreferrer" style="color:var(--mh-ft-primary); font-weight:700;">📍 Chỉ đường Google Maps</a>` : ''}
-                </p>
-                <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin-bottom:16px;">
-                    <button type="button" class="mayhen_family_tree_pill_btn is-accent" id="mayhenFtChroniclePrintBook">🖨 In Cuốn Gia Phả A4 Cổ Điển</button>
-                    <button type="button" class="mayhen_family_tree_pill_btn" id="mayhenFtChronicleOpenMemorial">🕯️ Xem Lịch Giỗ 12 Tháng</button>
-                </div>
+            <article class="mayhen_family_tree_book_sheet ${isParchment ? 'is-parchment' : ''}">
+                <div class="mayhen_family_tree_book_frame"></div>
+                ${cornerSvg.replace('%POS%', 'is-tl')}
+                ${cornerSvg.replace('%POS%', 'is-tr')}
+                ${cornerSvg.replace('%POS%', 'is-bl')}
+                ${cornerSvg.replace('%POS%', 'is-br')}
 
-                ${(s.couplet_left || s.couplet_right) ? `
-                    <div class="mayhen_family_tree_grid_2" style="margin-bottom:14px;">
-                        <div style="text-align:center; padding:10px; border:1px solid var(--mh-ft-accent); border-radius:10px; background:#FAF5EB; color:var(--mh-ft-primary); font-family:'MayhenV3EditorialSerif',Georgia,serif; font-weight:700;">${escapeHtml(s.couplet_left || '')}</div>
-                        <div style="text-align:center; padding:10px; border:1px solid var(--mh-ft-accent); border-radius:10px; background:#FAF5EB; color:var(--mh-ft-primary); font-family:'MayhenV3EditorialSerif',Georgia,serif; font-weight:700;">${escapeHtml(s.couplet_right || '')}</div>
-                    </div>` : ''}
+                <div class="mayhen_family_tree_book_inner">
+                    <header class="mayhen_family_tree_book_hero">
+                        ${s.scroll_motto ? `<div class="mayhen_family_tree_book_plaque">${escapeHtml(s.scroll_motto)}</div>` : ''}
+                        <div class="mayhen_family_tree_book_callig">Phả Ký Dòng Họ</div>
+                        <h2>${escapeHtml(state.title)}</h2>
+                        <p class="mayhen_family_tree_book_hall">
+                            ${escapeHtml(state.ancestral_hall || 'Từ đường dòng họ')}
+                            ${s.ancestral_hall_map ? ` • <a href="${escapeHtml(s.ancestral_hall_map)}" target="_blank" rel="noopener noreferrer">📍 Chỉ đường Google Maps</a>` : ''}
+                        </p>
 
-                <div class="mayhen_family_tree_book_section">
-                    <h3>I. Phả Ký &amp; Lời Nói Đầu</h3>
-                    <p style="white-space:pre-line; font-size:14px; line-height:1.7; color:#38322C;">${escapeHtml(state.intro_chronicle || 'Chưa cập nhật phả ký.')}</p>
+                        <div class="mayhen_family_tree_book_actions">
+                            <button type="button" class="mayhen_family_tree_book_btn is-gold" id="mayhenFtChroniclePrintBook">🖨 In Cuốn Gia Phả A4 Cổ Điển</button>
+                            <button type="button" class="mayhen_family_tree_book_btn" id="mayhenFtChronicleOpenMemorial">🕯️ Lịch Giỗ 12 Tháng</button>
+                            <button type="button" class="mayhen_family_tree_book_btn" id="mayhenFtChronicleToggleTheme">
+                                ${isParchment ? '🏮 Nền Sơn Son Rồng Vàng' : '📜 Chuyển Nền Giấy Dó Sáng'}
+                            </button>
+                        </div>
+
+                        ${(s.couplet_left || s.couplet_right) ? `
+                            <div class="mayhen_family_tree_book_couplets">
+                                <div class="mayhen_family_tree_book_couplet">${escapeHtml(s.couplet_left || '')}</div>
+                                <div class="mayhen_family_tree_book_couplet">${escapeHtml(s.couplet_right || '')}</div>
+                            </div>` : ''}
+
+                        <div class="mayhen_family_tree_book_seal">GIA<br>PHẢ</div>
+                    </header>
+
+                    <section class="mayhen_family_tree_book_section">
+                        <h3>Lời Nói Đầu &amp; Phả Ký</h3>
+                        <p class="mayhen_family_tree_book_prose">${escapeHtml(state.intro_chronicle || 'Chưa cập nhật phả ký.')}</p>
+                    </section>
+
+                    <section class="mayhen_family_tree_book_section">
+                        <h3>Tộc Ước &amp; Gia Huấn</h3>
+                        <p class="mayhen_family_tree_book_prose">${escapeHtml(state.clan_rules || 'Chưa cập nhật tộc ước.')}</p>
+                    </section>
+
+                    ${gensHtml}
                 </div>
-
-                <div class="mayhen_family_tree_book_section">
-                    <h3>II. Tộc Ước &amp; Gia Huấn</h3>
-                    <p style="white-space:pre-line; font-size:14px; line-height:1.7; color:#38322C;">${escapeHtml(state.clan_rules || 'Chưa cập nhật tộc ước.')}</p>
-                </div>
-
-                ${gensHtml}
             </article>
         `;
 
@@ -1326,6 +1358,10 @@ function initFamilyTreeApp() {
             if (!openPrintBookWindow(state)) showToast('Vui lòng cho phép mở cửa sổ bật lên (pop-up) để in Sách A4.');
         });
         chronicleEl.querySelector('#mayhenFtChronicleOpenMemorial')?.addEventListener('click', openAnniversaryModal);
+        chronicleEl.querySelector('#mayhenFtChronicleToggleTheme')?.addEventListener('click', () => {
+            state.chronicleStyle = state.chronicleStyle === 'parchment' ? 'imperial' : 'parchment';
+            renderChronicleView();
+        });
         chronicleEl.querySelectorAll('[data-chronicle-member-id]').forEach((el) => {
             el.addEventListener('click', () => {
                 const mid = el.getAttribute('data-chronicle-member-id');
@@ -2551,7 +2587,7 @@ function initFamilyTreeApp() {
                 showToast(`Đang kết xuất ảnh PNG ${scale}x sắc nét...`);
                 try {
                     const svg = state.layout_mode === 'fan'
-                        ? buildFanChartSvg(state, state.fanRootId, { maxDepth: state.fanDepth })
+                        ? buildFanChartSvg(state, state.fanRootId, { maxDepth: state.fanDepth, spanDeg: state.fanSpan })
                         : buildPosterSvg(state, getCurrentTreeLayoutForExport(), readExportOpts());
                     const res = await exportSvgToPng(svg, `${baseName}-${scale}x.png`, scale);
                     showToast(`Đã tải ảnh PNG (${res.width}×${res.height}px)!`);
@@ -2568,7 +2604,7 @@ function initFamilyTreeApp() {
         });
 
         toolModalBodyEl.querySelector('#expBtnSvgFan')?.addEventListener('click', () => {
-            const svg = buildFanChartSvg(state, state.fanRootId, { maxDepth: state.fanDepth });
+            const svg = buildFanChartSvg(state, state.fanRootId, { maxDepth: state.fanDepth, spanDeg: state.fanSpan });
             downloadTextFile(svg, `${baseName}-quat-tron.svg`, 'image/svg+xml;charset=utf-8');
             showToast('Đã tải file Phả Đồ Quạt Tròn Vector SVG!');
         });
@@ -2577,7 +2613,7 @@ function initFamilyTreeApp() {
             const paper = toolModalBodyEl.querySelector('#expPaperSize')?.value || 'A3';
             const orient = toolModalBodyEl.querySelector('#expPaperOrient')?.value || 'landscape';
             const svg = state.layout_mode === 'fan'
-                ? buildFanChartSvg(state, state.fanRootId, { maxDepth: state.fanDepth })
+                ? buildFanChartSvg(state, state.fanRootId, { maxDepth: state.fanDepth, spanDeg: state.fanSpan })
                 : buildPosterSvg(state, getCurrentTreeLayoutForExport(), readExportOpts());
             if (!openPrintPosterWindow(svg, state.title, paper, orient)) {
                 showToast('Trình duyệt đang chặn cửa sổ bật lên (pop-up). Hãy cho phép để mở bản in.');
@@ -3595,22 +3631,26 @@ function initFamilyTreeApp() {
             state.fanRootId = fanRootSelectEl.value;
             renderFanChartView();
         });
+        fanSpanSelectEl?.addEventListener('change', () => {
+            state.fanSpan = Number(fanSpanSelectEl.value || 180);
+            renderFanChartView();
+        });
         fanDepthSelectEl?.addEventListener('change', () => {
             state.fanDepth = Number(fanDepthSelectEl.value || 5);
             renderFanChartView();
         });
         document.getElementById('mayhenFtFanDownloadSvg')?.addEventListener('click', () => {
-            const svg = buildFanChartSvg(state, state.fanRootId, { maxDepth: state.fanDepth });
+            const svg = buildFanChartSvg(state, state.fanRootId, { maxDepth: state.fanDepth, spanDeg: state.fanSpan });
             downloadTextFile(svg, `${slugifyFilename(state.title)}-quat-tron.svg`, 'image/svg+xml;charset=utf-8');
             showToast('Đã tải Phả Đồ Quạt Tròn Vector SVG!');
         });
         document.getElementById('mayhenFtFanDownloadPng')?.addEventListener('click', async () => {
-            const svg = buildFanChartSvg(state, state.fanRootId, { maxDepth: state.fanDepth });
+            const svg = buildFanChartSvg(state, state.fanRootId, { maxDepth: state.fanDepth, spanDeg: state.fanSpan });
             await exportSvgToPng(svg, `${slugifyFilename(state.title)}-quat-tron-3x.png`, 3);
             showToast('Đã tải ảnh PNG Quạt Tròn sắc nét!');
         });
         document.getElementById('mayhenFtFanPrintBtn')?.addEventListener('click', () => {
-            const svg = buildFanChartSvg(state, state.fanRootId, { maxDepth: state.fanDepth });
+            const svg = buildFanChartSvg(state, state.fanRootId, { maxDepth: state.fanDepth, spanDeg: state.fanSpan });
             openPrintPosterWindow(svg, `${state.title} — Quạt Tròn`, 'A3', 'landscape');
         });
 

@@ -15,12 +15,15 @@ import {
     SPOUSE_TYPE_LABELS,
     CHILD_RELATION_LABELS,
     escapeHtml,
+    extractYear,
     computeAgeAndLongevity,
     getClassicalGenLabel,
     getMemberDisplayRole,
     getSpouseRelationType,
     parseLunarDayMonth,
 } from './genealogy-core.js';
+
+export const IMPERIAL_DRAGON_BG_URL = '/assets/client/images/family-tree/imperial-dragon-wave-bg.webp';
 
 export const THEME_PALETTES = {
     'hoang-kim-tu-duong': {
@@ -501,17 +504,55 @@ export function buildPosterSvg(state, layoutData, exportOpts = {}) {
     </svg>`;
 }
 
+function formatCompactYears(member) {
+    const bY = extractYear(member?.birth_solar);
+    const dY = extractYear(member?.death_solar);
+    if (member?.is_alive === false) {
+        if (bY && dY) return `${bY} – ${dY}`;
+        if (bY) return `${bY} – ?`;
+        if (dY) return `? – ${dY}`;
+        if (member.death_anniversary) return `Giỗ ${member.death_anniversary}`;
+        return 'Đã khuất';
+    }
+    if (bY) return `${bY} – Nay`;
+    return '';
+}
+
+function buildCornerFretworkSvg(width, height, color, inset = 18) {
+    const corners = [
+        [inset, inset, 1, 1],
+        [width - inset, inset, -1, 1],
+        [inset, height - inset, 1, -1],
+        [width - inset, height - inset, -1, -1],
+    ];
+    return corners.map(([x, y, sx, sy]) => `
+        <g transform="translate(${x},${y}) scale(${sx},${sy})" fill="none" stroke="${color}" stroke-width="1.6" stroke-linecap="square">
+            <path d="M 0 38 L 0 0 L 38 0"/>
+            <path d="M 7 30 L 7 7 L 30 7"/>
+            <path d="M 14 22 L 14 14 L 22 14"/>
+            <path d="M 0 18 L 14 18 M 18 0 L 18 14"/>
+            <path d="M 7 24 L 24 24 L 24 7" stroke-opacity="0.72"/>
+        </g>
+    `).join('');
+}
+
 /**
- * Xây dựng Phả Đồ Quạt Tròn (Fan Chart SVG — 210° bán nguyệt cổ điển) tối đa 6 đời.
- * Vừa hiển thị tương tác trực tiếp trên sân khấu (bấm vào từng nan quạt để mở hồ sơ),
- * vừa xuất thẳng ra file Vector SVG / PNG / In khung tranh tuyệt đẹp!
+ * Xây dựng Phả Đồ Quạt Tròn Hoàng Gia (Fan Chart SVG — 180° Bán Nguyệt / 220° Xòe Rộng / 360° Đại Tộc).
+ * - Đầy đủ nan quạt & vòng cung nền cân đối 100% (không bị khuyết lệch khi các nhánh khác độ sâu).
+ * - Chữ cong mềm mại bám theo cung tròn (SVG textPath) với nan rộng và chữ hướng tâm thẳng đọc xuôi với nan hẹp.
+ * - Hiển thị năm sinh–mất 4 chữ số gọn đẹp, tên Hôn phối, viền màu Chi/Phái, Hoành phi & Dấu triện đỏ.
  */
 export function buildFanChartSvg(state, rootMemberId = null, options = {}) {
     const members = state.members || [];
+    const settings = state.settings || {};
     const palette = getThemePalette(state.template_style);
-    const width = options.width || 1120;
-    const height = options.height || 680;
+    const spanMode = [180, 220, 360].includes(Number(options.spanDeg)) ? Number(options.spanDeg) : 180;
     const maxDepth = Math.min(6, Math.max(2, Number(options.maxDepth || 5)));
+
+    const isFull = spanMode === 360;
+    const isWide = spanMode === 220;
+    const width = options.width || (isFull ? 1160 : 1240);
+    const height = options.height || (isFull ? 1160 : (isWide ? 840 : 780));
 
     if (members.length === 0) {
         return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
@@ -521,16 +562,22 @@ export function buildFanChartSvg(state, rootMemberId = null, options = {}) {
     }
 
     const map = new Map(members.map((m) => [m.id, m]));
-    let root = (rootMemberId && map.get(rootMemberId))
+    const root = (rootMemberId && map.get(rootMemberId))
         || members.find((m) => Number(m.generation || 1) === 1 && m.gender === 'M')
         || members.find((m) => Number(m.generation || 1) === 1)
         || members[0];
 
-    // Xây cây con (hậu duệ) từ root tối đa maxDepth tầng
+    // Xây cây hậu duệ từ root tối đa maxDepth tầng + đo chiều sâu thực tế để tự giãn đầy khung quạt
     const visited = new Set();
+    let maxReachedDepth = 0;
+    let includedCount = 0;
+
     function buildTree(member, depth) {
         if (!member || visited.has(member.id) || depth >= maxDepth) return null;
         visited.add(member.id);
+        includedCount++;
+        if (depth > maxReachedDepth) maxReachedDepth = depth;
+
         const spouses = (member.spouse_ids || []).map((sid) => map.get(sid)).filter(Boolean);
         const spouseIds = spouses.map((s) => s.id);
         const childList = members
@@ -539,72 +586,196 @@ export function buildFanChartSvg(state, rootMemberId = null, options = {}) {
             .sort((a, b) => Number(a.birth_order || 1) - Number(b.birth_order || 1));
 
         const children = childList.map((c) => buildTree(c, depth + 1)).filter(Boolean);
-        const weight = children.length > 0 ? children.reduce((sum, ch) => sum + ch.weight, 0) : 1;
+        const rawSum = children.reduce((sum, ch) => sum + ch.weight, 0);
+        // Cân bằng độ mở góc: nhánh ít con vẫn giữ độ rộng dễ đọc, không bị ép dẹt
+        const weight = children.length > 0 ? Math.max(1.25, rawSum) : 1;
         return { member, spouses, depth, children, weight };
     }
 
     const tree = buildTree(root, 0);
+    const totalRings = Math.max(1, maxReachedDepth); // số vòng ngoài xung quanh tâm
     const cx = Math.round(width / 2);
-    const cy = Math.round(height - 96);
-    const innerR = 86;
-    const ringThickness = Math.min(92, Math.floor((Math.min(width / 2 - 48, cy - 86) - innerR) / Math.max(1, maxDepth - 1)));
+    const cy = isFull ? 635 : (isWide ? 625 : 686);
+    const innerR = isFull ? 94 : 102;
+    const maxRadiusY = isFull ? 448 : (cy - 178);
+    const maxRadiusX = (width / 2) - 74;
+    const outerR = Math.min(maxRadiusX, maxRadiusY);
+    const ringThickness = Math.max(58, Math.floor((outerR - innerR) / totalRings));
+    const effectiveOuterR = innerR + ringThickness * totalRings;
 
-    const startDeg = -195;
-    const totalDeg = 210;
+    const startDeg = isFull ? -90 : (isWide ? -200 : -180);
+    const totalDeg = spanMode;
     const degToRad = (deg) => (deg * Math.PI) / 180;
 
-    function arcWedgePath(r1, r2, a1Deg, a2Deg) {
-        const a1 = degToRad(a1Deg);
-        const a2 = degToRad(a2Deg);
-        const largeArc = (a2Deg - a1Deg) > 180 ? 1 : 0;
-        const x1 = cx + r2 * Math.cos(a1);
-        const y1 = cy + r2 * Math.sin(a1);
-        const x2 = cx + r2 * Math.cos(a2);
-        const y2 = cy + r2 * Math.sin(a2);
-        const x3 = cx + r1 * Math.cos(a2);
-        const y3 = cy + r1 * Math.sin(a2);
-        const x4 = cx + r1 * Math.cos(a1);
-        const y4 = cy + r1 * Math.sin(a1);
-        return `M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${r2} ${r2} 0 ${largeArc} 1 ${x2.toFixed(1)} ${y2.toFixed(1)} L ${x3.toFixed(1)} ${y3.toFixed(1)} A ${r1} ${r1} 0 ${largeArc} 0 ${x4.toFixed(1)} ${y4.toFixed(1)} Z`;
+    function polar(r, deg) {
+        const rad = degToRad(deg);
+        return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
     }
 
-    const ringTints = [palette.primary, '#FAF1E1', '#F5E7CE', '#EFE0C4', '#E8D5B4', '#E2CBA4'];
+    function arcWedgePath(r1, r2, a1Deg, a2Deg) {
+        const span = Math.max(0.5, a2Deg - a1Deg);
+        const largeArc = span > 180 ? 1 : 0;
+        const p1 = polar(r2, a1Deg);
+        const p2 = polar(r2, a2Deg);
+        const p3 = polar(r1, a2Deg);
+        const p4 = polar(r1, a1Deg);
+        return `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} A ${r2} ${r2} 0 ${largeArc} 1 ${p2.x.toFixed(1)} ${p2.y.toFixed(1)} L ${p3.x.toFixed(1)} ${p3.y.toFixed(1)} A ${r1} ${r1} 0 ${largeArc} 0 ${p4.x.toFixed(1)} ${p4.y.toFixed(1)} Z`;
+    }
+
+    function textArcPath(r, a1Deg, a2Deg, reverse = false) {
+        const pStart = polar(r, reverse ? a2Deg : a1Deg);
+        const pEnd = polar(r, reverse ? a1Deg : a2Deg);
+        const largeArc = Math.abs(a2Deg - a1Deg) > 180 ? 1 : 0;
+        const sweep = reverse ? 0 : 1;
+        return `M ${pStart.x.toFixed(1)} ${pStart.y.toFixed(1)} A ${r.toFixed(1)} ${r.toFixed(1)} 0 ${largeArc} ${sweep} ${pEnd.x.toFixed(1)} ${pEnd.y.toFixed(1)}`;
+    }
+
+    function outerTrimArc(r, a1Deg, a2Deg) {
+        const p1 = polar(r, a1Deg);
+        const p2 = polar(r, a2Deg);
+        const largeArc = (a2Deg - a1Deg) > 180 ? 1 : 0;
+        return `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} A ${r.toFixed(1)} ${r.toFixed(1)} 0 ${largeArc} 1 ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+    }
+
+    const defs = [];
+    defs.push(`
+        <linearGradient id="mhFanBgGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="${palette.paper}"/>
+            <stop offset="100%" stop-color="${palette.bg}"/>
+        </linearGradient>
+        <radialGradient id="mhFanCenterGrad" cx="50%" cy="38%" r="68%">
+            <stop offset="0%" stop-color="${palette.primary}"/>
+            <stop offset="100%" stop-color="${palette.plaqueBg}"/>
+        </radialGradient>
+        <linearGradient id="mhFanPlaqueGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="${palette.plaqueBg}"/>
+            <stop offset="50%" stop-color="${palette.primary}"/>
+            <stop offset="100%" stop-color="${palette.plaqueBg}"/>
+        </linearGradient>
+        <filter id="mhFanShadow" x="-6%" y="-6%" width="112%" height="116%">
+            <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#2B1A12" flood-opacity="0.14"/>
+        </filter>
+    `);
+
+    // 1. Nền các vòng cung & nan quạt đầy đủ phía sau (giữ dáng quạt tròn trịa, uy nghi dù các nhánh dài ngắn khác nhau)
+    const backdropParts = [];
+    if (isFull) {
+        backdropParts.push(`<circle cx="${cx}" cy="${cy}" r="${effectiveOuterR + 8}" fill="none" stroke="${palette.accent}" stroke-width="2.2"/>`);
+        backdropParts.push(`<circle cx="${cx}" cy="${cy}" r="${effectiveOuterR + 3}" fill="${palette.paper}" fill-opacity="0.65" stroke="${palette.primary}" stroke-width="0.9" stroke-opacity="0.4"/>`);
+        for (let ring = 1; ring <= totalRings; ring++) {
+            const rr = innerR + ring * ringThickness;
+            backdropParts.push(`<circle cx="${cx}" cy="${cy}" r="${rr}" fill="none" stroke="${palette.accent}" stroke-width="0.9" stroke-dasharray="4 5" stroke-opacity="0.5"/>`);
+        }
+    } else {
+        backdropParts.push(`<path d="${arcWedgePath(innerR - 2, effectiveOuterR + 8, startDeg - 1.2, startDeg + totalDeg + 1.2)}" fill="${palette.paper}" fill-opacity="0.72" stroke="${palette.accent}" stroke-width="2.4"/>`);
+        backdropParts.push(`<path d="${outerTrimArc(effectiveOuterR + 3, startDeg - 0.6, startDeg + totalDeg + 0.6)}" fill="none" stroke="${palette.primary}" stroke-width="0.9" stroke-opacity="0.45"/>`);
+        for (let ring = 1; ring <= totalRings; ring++) {
+            const rr = innerR + ring * ringThickness;
+            backdropParts.push(`<path d="${outerTrimArc(rr, startDeg, startDeg + totalDeg)}" fill="none" stroke="${palette.accent}" stroke-width="0.9" stroke-dasharray="4 5" stroke-opacity="0.52"/>`);
+        }
+        // Nan tia nhẹ chia đều 12 khung quạt cổ điển
+        const ribStep = totalDeg / 12;
+        for (let deg = startDeg; deg <= startDeg + totalDeg + 0.1; deg += ribStep) {
+            const pIn = polar(innerR, deg);
+            const pOut = polar(effectiveOuterR, deg);
+            backdropParts.push(`<line x1="${pIn.x.toFixed(1)}" y1="${pIn.y.toFixed(1)}" x2="${pOut.x.toFixed(1)}" y2="${pOut.y.toFixed(1)}" stroke="${palette.accent}" stroke-width="0.7" stroke-opacity="0.32"/>`);
+        }
+        // Chấm hoa văn vàng dọc vành ngoài quạt
+        for (let deg = startDeg + ribStep / 2; deg < startDeg + totalDeg; deg += ribStep) {
+            const dotP = polar(effectiveOuterR + 4.5, deg);
+            backdropParts.push(`<circle cx="${dotP.x.toFixed(1)}" cy="${dotP.y.toFixed(1)}" r="2" fill="${palette.accent}"/>`);
+        }
+    }
+
+    // 2. Vẽ từng nan quạt thành viên
+    const ringTints = [palette.primary, '#FFFDF7', '#FAF0DC', '#F4E4C8', '#ECD8B6', '#E4CBA4'];
     const slices = [];
+    let pathSeq = 0;
 
     function renderNodeArc(node, aStart, aEnd) {
         if (node.depth > 0) {
-            const r1 = innerR + (node.depth - 1) * ringThickness;
-            const r2 = r1 + ringThickness - 3;
-            const fill = node.member.is_alive === false ? palette.deceasedBg : (ringTints[node.depth] || '#FFFDF8');
-            const midDeg = (aStart + aEnd) / 2;
-            const midRad = degToRad(midDeg);
+            const gapDeg = isFull && totalDeg >= 360 && aEnd - aStart >= 359 ? 0.6 : Math.min(0.9, (aEnd - aStart) * 0.03);
+            const sDeg = aStart + gapDeg;
+            const eDeg = aEnd - gapDeg;
+            const spanDeg = Math.max(1, eDeg - sDeg);
+            const r1 = innerR + (node.depth - 1) * ringThickness + 2;
+            const r2 = innerR + node.depth * ringThickness - 3;
             const rMid = (r1 + r2) / 2;
-            const tx = cx + rMid * Math.cos(midRad);
-            const ty = cy + rMid * Math.sin(midRad);
-            const spanDeg = aEnd - aStart;
+            const midDeg = (sDeg + eDeg) / 2;
+            const isDeceased = node.member.is_alive === false;
+            const fill = isDeceased ? palette.deceasedBg : (ringTints[node.depth] || '#FFFDF8');
+            const branchColor = getBranchColor(settings, node.member.clan_branch, palette.primary);
 
-            // Xoay chữ gọn gàng hướng tâm hoặc tiếp tuyến tùy độ rộng nan quạt
-            const rotate = spanDeg < 22 ? (midDeg > -90 ? midDeg : midDeg + 180) : (midDeg + 90);
-            const maxChars = spanDeg < 14 ? 11 : (spanDeg < 26 ? 15 : 22);
-            const label = truncateText(node.member.name, maxChars);
-            const years = node.member.birth_solar
-                ? `${node.member.birth_solar}${node.member.is_alive === false ? `–${node.member.death_solar || '?'}` : ''}`
-                : `Đời ${node.member.generation || node.depth + 1}`;
+            const arcLen = rMid * degToRad(spanDeg);
+            const useCurvedText = arcLen >= Math.min(92, ringThickness * 0.88);
+            const years = formatCompactYears(node.member);
+            const spouseStr = node.spouses.length > 0
+                ? `& ${node.spouses[0].name}`
+                : (node.member.title_role && TITLE_ROLE_LABELS[node.member.title_role] ? TITLE_ROLE_LABELS[node.member.title_role] : '');
+
+            let textMarkup = '';
+
+            if (useCurvedText) {
+                // Nếu nan ở nửa dưới vòng 360° (0° < midDeg < 180°) -> vẽ cung ngược để chữ luôn thuận mắt đọc từ trái sang phải!
+                const normMid = ((midDeg % 360) + 360) % 360;
+                const reverseCurve = normMid > 10 && normMid < 170;
+
+                const hasThreeLines = ringThickness >= 92 && spouseStr && years;
+                const hasTwoLines = ringThickness >= 64 && (years || spouseStr);
+                const nameChars = Math.max(10, Math.floor(arcLen / 7.8));
+                const subChars = Math.max(10, Math.floor(arcLen / 6.6));
+                const nameFontSize = ringThickness >= 105 && arcLen >= 160 ? 13.5 : (arcLen >= 115 ? 12 : 10.8);
+
+                const id1 = `mhFanP_${++pathSeq}`;
+                const rName = hasThreeLines ? (rMid + 17) : (hasTwoLines ? (rMid + 9) : rMid);
+                defs.push(`<path id="${id1}" d="${textArcPath(rName, sDeg + 1, eDeg - 1, reverseCurve)}"/>`);
+                textMarkup += `<text font-family="'Inter', Arial, sans-serif" font-weight="700" font-size="${nameFontSize}" fill="${palette.ink}"><textPath href="#${id1}" startOffset="50%" text-anchor="middle">${svgEsc(truncateText(node.member.name, nameChars))}</textPath></text>`;
+
+                if (hasThreeLines) {
+                    const id2 = `mhFanP_${++pathSeq}`;
+                    const id3 = `mhFanP_${++pathSeq}`;
+                    defs.push(`<path id="${id2}" d="${textArcPath(rMid - 1, sDeg + 1, eDeg - 1, reverseCurve)}"/>`);
+                    defs.push(`<path id="${id3}" d="${textArcPath(rMid - 18, sDeg + 1, eDeg - 1, reverseCurve)}"/>`);
+                    textMarkup += `<text font-family="'Inter', Arial, sans-serif" font-weight="600" font-size="10.2" fill="${palette.primary}"><textPath href="#${id2}" startOffset="50%" text-anchor="middle">${svgEsc(truncateText(spouseStr, subChars))}</textPath></text>`;
+                    textMarkup += `<text font-family="'Inter', Arial, sans-serif" font-size="9.6" fill="${palette.muted}"><textPath href="#${id3}" startOffset="50%" text-anchor="middle">${svgEsc(years)}</textPath></text>`;
+                } else if (hasTwoLines) {
+                    const id2 = `mhFanP_${++pathSeq}`;
+                    const subLine = years || spouseStr;
+                    defs.push(`<path id="${id2}" d="${textArcPath(rMid - 10, sDeg + 1, eDeg - 1, reverseCurve)}"/>`);
+                    textMarkup += `<text font-family="'Inter', Arial, sans-serif" font-size="9.8" fill="${palette.muted}"><textPath href="#${id2}" startOffset="50%" text-anchor="middle">${svgEsc(truncateText(subLine, subChars))}</textPath></text>`;
+                }
+            } else {
+                // Nan hẹp: chữ hướng tâm luôn lật thuận mắt đọc từ trái sang phải (không bao giờ lộn ngược!)
+                const pt = polar(rMid, midDeg);
+                let rot = midDeg;
+                const norm = ((midDeg % 360) + 360) % 360;
+                if (norm > 90 && norm < 270) {
+                    rot += 180;
+                }
+                const maxChars = Math.max(9, Math.floor((r2 - r1 - 14) / 6.2));
+                const showYears = arcLen >= 26 && years;
+                const fSize = arcLen < 22 ? 9.2 : 10.6;
+                textMarkup = `
+                    <g transform="translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)}) rotate(${rot.toFixed(1)})">
+                        <text x="0" y="${showYears ? -2 : 3.5}" text-anchor="middle" font-family="'Inter', Arial, sans-serif" font-weight="700" font-size="${fSize}" fill="${palette.ink}">${svgEsc(truncateText(node.member.name, maxChars))}</text>
+                        ${showYears ? `<text x="0" y="10.5" text-anchor="middle" font-family="'Inter', Arial, sans-serif" font-size="8.8" fill="${palette.muted}">${svgEsc(years)}</text>` : ''}
+                    </g>
+                `;
+            }
 
             slices.push(`
                 <g class="mayhen_ft_fan_slice" data-fan-member-id="${svgEsc(node.member.id)}" style="cursor:pointer;">
-                    <path d="${arcWedgePath(r1, r2, aStart + 0.4, aEnd - 0.4)}" fill="${fill}" stroke="${palette.accent}" stroke-width="1.4"/>
-                    <g transform="translate(${tx.toFixed(1)}, ${ty.toFixed(1)}) rotate(${rotate.toFixed(1)})">
-                        <text x="0" y="${spanDeg < 16 ? 3 : -3}" text-anchor="middle" font-family="'Inter', Arial, sans-serif" font-weight="700" font-size="${spanDeg < 14 ? 9.5 : 11}" fill="${palette.ink}">${svgEsc(label)}</text>
-                        ${spanDeg >= 14 ? `<text x="0" y="11" text-anchor="middle" font-family="'Inter', Arial, sans-serif" font-size="9" fill="${palette.muted}">${svgEsc(years)}</text>` : ''}
-                    </g>
+                    <path d="${arcWedgePath(r1, r2, sDeg, eDeg)}" fill="${fill}" stroke="${isDeceased ? palette.primary : palette.accent}" stroke-width="${isDeceased ? 1.8 : 1.4}"/>
+                    <path d="${outerTrimArc(r2 - 1.5, sDeg + 0.4, eDeg - 0.4)}" fill="none" stroke="${branchColor}" stroke-width="3.2" stroke-opacity="0.82"/>
+                    ${isDeceased ? `<path d="${arcWedgePath(r1 + 3.5, r2 - 4, sDeg + 0.5, eDeg - 0.5)}" fill="none" stroke="${palette.accent}" stroke-width="0.7" stroke-opacity="0.7"/>` : ''}
+                    ${textMarkup}
                 </g>
             `);
         }
 
         let cursor = aStart;
         node.children.forEach((ch) => {
-            const share = ((aEnd - aStart) * ch.weight) / Math.max(1, node.weight);
+            const share = ((aEnd - aStart) * ch.weight) / Math.max(0.01, node.weight);
             renderNodeArc(ch, cursor, cursor + share);
             cursor += share;
         });
@@ -614,21 +785,79 @@ export function buildFanChartSvg(state, rootMemberId = null, options = {}) {
         renderNodeArc(tree, startDeg, startDeg + totalDeg);
     }
 
+    // 3. Nhãn số Đời dọc chân quạt 180° (nhìn phát hiểu ngay từng vòng đời)
+    const genRimLabels = [];
+    if (spanMode === 180) {
+        const baseY = cy + 16;
+        genRimLabels.push(`<line x1="${cx - effectiveOuterR - 8}" y1="${cy}" x2="${cx + effectiveOuterR + 8}" y2="${cy}" stroke="${palette.accent}" stroke-width="2.2"/>`);
+        for (let ring = 1; ring <= totalRings; ring++) {
+            const rMid = innerR + (ring - 0.5) * ringThickness;
+            const genNum = Number(root.generation || 1) + ring;
+            genRimLabels.push(`<text x="${(cx - rMid).toFixed(1)}" y="${baseY}" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="10.5" fill="${palette.primary}">Đời ${genNum}</text>`);
+            genRimLabels.push(`<text x="${(cx + rMid).toFixed(1)}" y="${baseY}" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="10.5" fill="${palette.primary}">Đời ${genNum}</text>`);
+        }
+    }
+
+    // 4. Tâm Quạt (Thủy Tổ / Gốc Quạt)
+    const rootYears = formatCompactYears(root);
     const spousesLine = (tree?.spouses || []).map((s) => s.name).join(' • ');
+    const centerMedallion = isFull
+        ? `
+            <circle cx="${cx}" cy="${cy}" r="${innerR - 3}" fill="url(#mhFanCenterGrad)" stroke="${palette.accent}" stroke-width="3.2"/>
+            <circle cx="${cx}" cy="${cy}" r="${innerR - 9}" fill="none" stroke="${palette.accent}" stroke-width="0.9" stroke-opacity="0.72"/>
+            <text x="${cx}" y="${cy - 18}" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="14" fill="#FFFDF8">${svgEsc(truncateText(root.name, 18))}</text>
+            <text x="${cx}" y="${cy + 1}" text-anchor="middle" font-family="'Inter', Arial, sans-serif" font-weight="700" font-size="10.5" fill="${palette.plaqueText}">${svgEsc(getClassicalGenLabel(root.generation || 1))}</text>
+            ${rootYears ? `<text x="${cx}" y="${cy + 17}" text-anchor="middle" font-family="'Inter', Arial, sans-serif" font-size="9.5" fill="#F6E8CC">${svgEsc(rootYears)}</text>` : ''}
+            ${spousesLine ? `<text x="${cx}" y="${cy + 33}" text-anchor="middle" font-family="'Inter', Arial, sans-serif" font-size="9.5" fill="#F0D9AD">&amp; ${svgEsc(truncateText(spousesLine, 22))}</text>` : ''}
+        `
+        : `
+            <path d="M ${cx - innerR + 2} ${cy} A ${innerR - 2} ${innerR - 2} 0 0 1 ${cx + innerR - 2} ${cy} Z" fill="url(#mhFanCenterGrad)" stroke="${palette.accent}" stroke-width="3"/>
+            <path d="M ${cx - innerR + 9} ${cy - 3} A ${innerR - 9} ${innerR - 9} 0 0 1 ${cx + innerR - 9} ${cy - 3}" fill="none" stroke="${palette.accent}" stroke-width="0.9" stroke-opacity="0.7"/>
+            <text x="${cx}" y="${cy - 54}" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="14.5" fill="#FFFDF8">${svgEsc(truncateText(root.name, 20))}</text>
+            <text x="${cx}" y="${cy - 35}" text-anchor="middle" font-family="'Inter', Arial, sans-serif" font-weight="700" font-size="10.5" fill="${palette.plaqueText}">${svgEsc(getClassicalGenLabel(root.generation || 1))}</text>
+            ${rootYears ? `<text x="${cx}" y="${cy - 20}" text-anchor="middle" font-family="'Inter', Arial, sans-serif" font-size="9.5" fill="#F6E8CC">${svgEsc(rootYears)}</text>` : ''}
+            ${spousesLine ? `<text x="${cx}" y="${cy - 6}" text-anchor="middle" font-family="'Inter', Arial, sans-serif" font-size="9.5" fill="#F0D9AD">&amp; ${svgEsc(truncateText(spousesLine, 24))}</text>` : ''}
+        `;
+
+    // 5. Hoành Phi + Tiêu Đề + Dấu Triện Đỏ
+    const motto = (settings.scroll_motto || 'ẨM THỦY TƯ NGUYÊN').trim();
+    const plaqueW = Math.min(360, width - 300);
+    const plaqueX = Math.round(cx - plaqueW / 2);
 
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
-        <rect width="${width}" height="${height}" fill="${palette.bg}"/>
-        <rect x="14" y="14" width="${width - 28}" height="${height - 28}" rx="12" fill="none" stroke="${palette.accent}" stroke-width="2"/>
-        <text x="${cx}" y="48" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="24" fill="${palette.primary}">${svgEsc(state.title || 'Phả Đồ Quạt Tròn')}</text>
-        <text x="${cx}" y="70" text-anchor="middle" font-family="'Inter', Arial, sans-serif" font-size="12" fill="${palette.muted}">Phả Đồ Hình Quạt • Gốc: ${svgEsc(root.name)} (Đời ${root.generation || 1})</text>
-        ${slices.join('\n')}
-        <g class="mayhen_ft_fan_slice" data-fan-member-id="${svgEsc(root.id)}" style="cursor:pointer;">
-            <circle cx="${cx}" cy="${cy}" r="${innerR - 4}" fill="${palette.primary}" stroke="${palette.accent}" stroke-width="3"/>
-            <text x="${cx}" y="${cy - 10}" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="13.5" fill="#FFFDF8">${svgEsc(truncateText(root.name, 18))}</text>
-            <text x="${cx}" y="${cy + 9}" text-anchor="middle" font-family="'Inter', Arial, sans-serif" font-size="10.5" fill="${palette.plaqueText}">${svgEsc(getClassicalGenLabel(root.generation || 1))}</text>
-            ${spousesLine ? `<text x="${cx}" y="${cy + 27}" text-anchor="middle" font-family="'Inter', Arial, sans-serif" font-size="9.5" fill="#F3E6CE">&amp; ${svgEsc(truncateText(spousesLine, 22))}</text>` : ''}
+        <defs>${defs.join('')}</defs>
+        <rect width="${width}" height="${height}" fill="url(#mhFanBgGrad)"/>
+        <rect x="14" y="14" width="${width - 28}" height="${height - 28}" rx="10" fill="none" stroke="${palette.accent}" stroke-width="2.4"/>
+        <rect x="21" y="21" width="${width - 42}" height="${height - 42}" rx="6" fill="none" stroke="${palette.primary}" stroke-width="1" stroke-opacity="0.45"/>
+        ${buildCornerFretworkSvg(width, height, palette.accent, 21)}
+
+        <g>
+            <rect x="${plaqueX}" y="32" width="${plaqueW}" height="34" rx="17" fill="url(#mhFanPlaqueGrad)" stroke="${palette.accent}" stroke-width="1.6"/>
+            <text x="${cx}" y="54" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="14" letter-spacing="2.8" fill="${palette.plaqueText}">${svgEsc(motto)}</text>
         </g>
-        <text x="${cx}" y="${height - 28}" text-anchor="middle" font-family="'Inter', Arial, sans-serif" font-size="11" fill="${palette.muted}">Bấm vào từng nan quạt để xem / sửa hồ sơ • Gia Phả Mây Hẹn</text>
+
+        <text x="${cx}" y="102" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="30" fill="${palette.primary}">${svgEsc(state.title || 'Phả Đồ Quạt Tròn')}</text>
+        <text x="${cx}" y="125" text-anchor="middle" font-family="'Inter', Arial, sans-serif" font-size="12.5" fill="${palette.muted}">Phả Đồ Quạt Tròn • Gốc: ${svgEsc(root.name)} (Đời ${root.generation || 1}) • ${includedCount} thành viên • ${totalRings + 1} thế hệ</text>
+        <line x1="${cx - 160}" y1="139" x2="${cx + 160}" y2="139" stroke="${palette.accent}" stroke-width="1.2"/>
+        <circle cx="${cx}" cy="139" r="3" fill="${palette.primary}"/>
+
+        <g transform="translate(${width - 96}, 38)">
+            <rect x="0" y="0" width="52" height="52" rx="6" fill="none" stroke="${palette.seal}" stroke-width="2.2" stroke-opacity="0.88"/>
+            <rect x="4" y="4" width="44" height="44" rx="3" fill="${palette.seal}" fill-opacity="0.06" stroke="${palette.seal}" stroke-width="0.9" stroke-opacity="0.7"/>
+            <text x="26" y="23" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="11.5" fill="${palette.seal}">GIA</text>
+            <text x="26" y="40" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="11.5" fill="${palette.seal}">PHẢ</text>
+        </g>
+
+        <g filter="url(#mhFanShadow)">
+            ${backdropParts.join('\n')}
+            ${slices.join('\n')}
+            ${genRimLabels.join('\n')}
+            <g class="mayhen_ft_fan_slice" data-fan-member-id="${svgEsc(root.id)}" style="cursor:pointer;">
+                ${centerMedallion}
+            </g>
+        </g>
+
+        <text x="${cx}" y="${height - 32}" text-anchor="middle" font-family="'Inter', Arial, sans-serif" font-size="11.5" fill="${palette.muted}">Bấm trực tiếp vào từng nan quạt để xem hoặc sửa hồ sơ • Gia Phả Mây Hẹn (mayhen.vn)</text>
     </svg>`;
 }
 
@@ -840,67 +1069,103 @@ export function openPrintBookWindow(state) {
             </tr>`).join('')
         : '<tr><td colspan="5" style="text-align:center;">Chưa có thành viên nào được ghi ngày giỗ Âm lịch.</td></tr>';
 
+    const origin = window.location.origin || '';
+    const dragonBgFull = `${origin}${IMPERIAL_DRAGON_BG_URL}`;
+    const fontCssUrl = `${origin}/assets/client/css/common/invitation-fonts-v3.css`;
+
     win.document.open();
     win.document.write(`<!DOCTYPE html>
 <html lang="vi">
 <head>
 <meta charset="utf-8">
 <title>Cuốn Gia Phả A4 — ${escapeHtml(state.title || 'Gia Phả')}</title>
+<link rel="stylesheet" href="${escapeHtml(fontCssUrl)}">
 <style>
-    @page { size: A4 portrait; margin: 16mm 14mm; }
+    @page { size: A4 portrait; margin: 14mm 12mm; }
     * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-    body { margin: 0; background: #EDE6DA; font-family: Georgia, 'Times New Roman', serif; color: #1F1D1A; line-height: 1.55; }
+    body { margin: 0; background: #2D090B; font-family: 'MayhenV3EditorialSerif', Georgia, 'Times New Roman', serif; color: #1F1D1A; line-height: 1.55; }
     .print_bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; padding: 10px 18px; background: #1C1917; color: #FAF5EB; font-family: -apple-system, sans-serif; border-bottom: 1px solid #CFA860; }
     .print_btn { padding: 8px 16px; border-radius: 8px; border: 1px solid #CFA860; background: #85182A; color: #FFF; font-weight: 700; cursor: pointer; }
     .book_wrap { max-width: 820px; margin: 22px auto 48px; }
-    .cover_page { background: ${palette.bg}; border: 4px double ${palette.accent}; padding: 48px 42px; text-align: center; min-height: 980px; display: flex; flex-direction: column; justify-content: space-between; page-break-after: always; box-shadow: 0 18px 46px rgba(0,0,0,0.12); }
-    .plaque { display: inline-block; padding: 12px 32px; background: ${palette.primary}; color: ${palette.plaqueText}; border: 2px solid ${palette.accent}; border-radius: 8px; font-size: 20px; font-weight: 700; letter-spacing: 3px; }
-    .cover_title { font-size: 38px; color: ${palette.primary}; margin: 24px 0 10px; line-height: 1.25; }
-    .cover_couplets { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 28px auto; max-width: 600px; }
-    .cover_couplet_box { padding: 14px; border: 1.5px solid ${palette.accent}; background: #FFFDF8; color: ${palette.primary}; font-weight: 700; font-size: 15px; border-radius: 8px; }
-    .cover_seal { width: 66px; height: 66px; margin: 18px auto 0; border: 2.5px solid ${palette.seal}; border-radius: 6px; display: flex; align-items: center; justify-content: center; color: ${palette.seal}; font-weight: 700; font-size: 14px; line-height: 1.2; }
-    .book_page { background: #FFF; padding: 34px 36px; margin-top: 18px; border: 1px solid #DFD3C2; }
-    .book_h2 { font-size: 22px; color: ${palette.primary}; border-bottom: 2px solid ${palette.accent}; padding-bottom: 6px; margin: 0 0 14px; }
+    .cover_page {
+        position: relative;
+        background-color: #4A0A0C;
+        background-image: linear-gradient(180deg, rgba(48,6,8,0.58) 0%, rgba(74,10,12,0.44) 50%, rgba(40,5,7,0.72) 100%), url('${escapeHtml(dragonBgFull)}');
+        background-size: cover;
+        background-position: center;
+        padding: 58px 46px;
+        text-align: center;
+        min-height: 990px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        page-break-after: always;
+        box-shadow: 0 22px 54px rgba(0,0,0,0.45);
+        color: #F7E7C4;
+        overflow: hidden;
+    }
+    .cover_frame { position: absolute; inset: 18px; border: 1.5px solid #D9B35C; pointer-events: none; }
+    .cover_frame::after { content: ''; position: absolute; inset: 6px; border: 0.8px solid rgba(217,179,92,0.55); }
+    .cover_corner { position: absolute; width: 52px; height: 52px; pointer-events: none; }
+    .cover_corner.tl { top: 12px; left: 12px; }
+    .cover_corner.tr { top: 12px; right: 12px; transform: scaleX(-1); }
+    .cover_corner.bl { bottom: 12px; left: 12px; transform: scaleY(-1); }
+    .cover_corner.br { bottom: 12px; right: 12px; transform: scale(-1); }
+    .plaque { display: inline-block; padding: 10px 30px; background: rgba(54,7,9,0.82); color: #F0CE74; border: 1.5px solid #D9B35C; border-radius: 6px; font-size: 18px; font-weight: 700; letter-spacing: 3.5px; }
+    .cover_kicker_callig { font-family: 'MayhenV3Calligraphy', 'MayhenV3Pattaya', Georgia, serif; font-size: 46px; color: #E8C56B; margin: 16px 0 4px; font-weight: 400; text-shadow: 0 3px 16px rgba(0,0,0,0.55); line-height: 1.25; }
+    .cover_title { font-family: 'MayhenV3EditorialSerif', Georgia, serif; font-size: 36px; color: #FCEBC3; margin: 6px 0 12px; line-height: 1.25; letter-spacing: 0.04em; text-shadow: 0 2px 12px rgba(0,0,0,0.45); }
+    .cover_couplets { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 26px auto; max-width: 620px; }
+    .cover_couplet_box { padding: 14px 16px; border: 1.2px solid rgba(217,179,92,0.85); background: rgba(45,6,8,0.72); color: #F4DA92; font-weight: 700; font-size: 15px; border-radius: 6px; }
+    .cover_seal { width: 68px; height: 68px; margin: 18px auto 0; border: 2.5px solid #E5B95B; background: rgba(145,20,28,0.85); border-radius: 6px; display: flex; align-items: center; justify-content: center; color: #FBE4A4; font-weight: 700; font-size: 14px; line-height: 1.2; box-shadow: 0 4px 14px rgba(0,0,0,0.35); }
+    .book_page { background: #FDF9F0; padding: 34px 36px; margin-top: 18px; border: 2px solid #D9B35C; }
+    .book_h2 { font-family: 'MayhenV3Calligraphy', 'MayhenV3Pattaya', Georgia, serif; font-size: 30px; font-weight: 400; color: #6E1018; border-bottom: 1.5px solid #CFA860; padding-bottom: 6px; margin: 0 0 14px; }
     .book_gen_block { margin-top: 20px; }
-    .book_gen_block h3 { font-size: 17px; color: ${palette.primary}; background: ${palette.bg}; border-left: 4px solid ${palette.primary}; padding: 7px 12px; margin: 0 0 10px; }
-    .book_gen_block h3 span { font-size: 12.5px; color: #6A635B; font-weight: 400; }
-    .book_member_card { border: 1px solid #E5DAC9; border-radius: 8px; padding: 11px 14px; margin-bottom: 9px; page-break-inside: avoid; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 12.5px; }
-    .book_member_top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; border-bottom: 1px dashed #EAE0D0; padding-bottom: 5px; margin-bottom: 6px; }
+    .book_gen_block h3 { font-size: 17px; color: #FCEBC3; background: linear-gradient(90deg, #5A0D12 0%, #7C1520 100%); border-left: 4px solid #D9B35C; padding: 7px 14px; margin: 0 0 10px; border-radius: 4px; }
+    .book_gen_block h3 span { font-size: 12.5px; color: #EBD29D; font-weight: 400; }
+    .book_member_card { border: 1px solid #DFCCA8; border-radius: 8px; background: #FFFDF8; padding: 11px 14px; margin-bottom: 9px; page-break-inside: avoid; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 12.5px; }
+    .book_member_top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; border-bottom: 1px dashed #E5D4B3; padding-bottom: 5px; margin-bottom: 6px; }
     .book_member_title strong { font-size: 14.5px; color: #1F1D1A; }
     .badge, .badge_branch, .badge_soft { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 700; margin-left: 5px; }
-    .badge { background: ${palette.primary}; color: #FFF; }
+    .badge { background: #7A1420; color: #FCEBC3; }
     .badge_branch { background: #FAF1DF; color: #6E4E1B; border: 1px solid #DECBA9; }
     .badge_soft { background: #F0EFEA; color: #5C5349; }
     .book_member_life { font-size: 11.5px; color: #6A635B; font-weight: 600; }
-    .book_meta_line { font-size: 12px; color: ${palette.primary}; margin-bottom: 5px; }
+    .book_meta_line { font-size: 12px; color: #7A1420; margin-bottom: 5px; }
     .book_meta_grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; }
     .book_note { margin: 6px 0 0; font-size: 12px; color: #4A423A; }
     table { width: 100%; border-collapse: collapse; font-family: -apple-system, sans-serif; font-size: 12.5px; }
-    th, td { border: 1px solid #DFD3C2; padding: 8px 10px; text-align: left; }
-    th { background: ${palette.bg}; color: ${palette.primary}; }
+    th, td { border: 1px solid #DFCCA8; padding: 8px 10px; text-align: left; }
+    th { background: #5A0D12; color: #F7E1A4; }
     @media print {
         body { background: #FFF; }
         .print_bar { display: none !important; }
         .book_wrap { margin: 0; max-width: none; }
-        .cover_page { box-shadow: none; min-height: 255mm; }
-        .book_page { border: none; padding: 0; margin-top: 0; page-break-before: always; }
+        .cover_page { box-shadow: none; min-height: 262mm; }
+        .book_page { border: 1.5px solid #CFA860; padding: 18px 20px; margin-top: 0; page-break-before: always; }
     }
 </style>
 </head>
 <body>
     <div class="print_bar">
-        <strong>Cuốn Gia Phả A4 Cổ Điển — ${escapeHtml(state.title || '')} (${members.length} thành viên)</strong>
+        <strong>Cuốn Gia Phả A4 Cổ Điển (Sơn Son Thếp Vàng) — ${escapeHtml(state.title || '')} (${members.length} thành viên)</strong>
         <button type="button" class="print_btn" onclick="window.print()">🖨 In Sách / Lưu PDF A4</button>
     </div>
     <div class="book_wrap">
         <div class="cover_page">
-            <div>
+            <div class="cover_frame"></div>
+            <svg class="cover_corner tl" viewBox="0 0 56 56" fill="none" stroke="#E0BC64" stroke-width="1.8"><path d="M4 52V4H52M12 42V12H42M20 32V20H32M4 26H20M26 4V20"/></svg>
+            <svg class="cover_corner tr" viewBox="0 0 56 56" fill="none" stroke="#E0BC64" stroke-width="1.8"><path d="M4 52V4H52M12 42V12H42M20 32V20H32M4 26H20M26 4V20"/></svg>
+            <svg class="cover_corner bl" viewBox="0 0 56 56" fill="none" stroke="#E0BC64" stroke-width="1.8"><path d="M4 52V4H52M12 42V12H42M20 32V20H32M4 26H20M26 4V20"/></svg>
+            <svg class="cover_corner br" viewBox="0 0 56 56" fill="none" stroke="#E0BC64" stroke-width="1.8"><path d="M4 52V4H52M12 42V12H42M20 32V20H32M4 26H20M26 4V20"/></svg>
+
+            <div style="position:relative; z-index:2;">
                 <div class="plaque">${escapeHtml(settings.scroll_motto || 'ẨM THỦY TƯ NGUYÊN')}</div>
-                <p style="font-style:italic; color:#6A635B; margin-top:10px;">${escapeHtml(settings.scroll_sub || '')}</p>
+                <p style="font-style:italic; color:#E7CF9B; margin-top:10px; font-size:14px;">${escapeHtml(settings.scroll_sub || '')}</p>
             </div>
-            <div>
+            <div style="position:relative; z-index:2;">
+                <div class="cover_kicker_callig">Phả Ký Dòng Họ</div>
                 <h1 class="cover_title">${escapeHtml(state.title || 'GIA PHẢ DÒNG HỌ')}</h1>
-                <p style="font-size:16px; color:#5C5349; margin:0;">${escapeHtml(state.ancestral_hall || '')}</p>
+                <p style="font-size:15.5px; color:#EBD6AA; margin:0;">${escapeHtml(state.ancestral_hall || '')}</p>
                 ${(settings.couplet_left || settings.couplet_right) ? `
                 <div class="cover_couplets">
                     <div class="cover_couplet_box">${escapeHtml(settings.couplet_left || '')}</div>
@@ -908,9 +1173,9 @@ export function openPrintBookWindow(state) {
                 </div>` : ''}
                 <div class="cover_seal">GIA<br>PHẢ</div>
             </div>
-            <div style="font-size:13.5px; color:#5C5349;">
-                <p style="margin:4px 0;">Tổng số: <strong>${members.length} thành viên</strong> • <strong>${sortedGens.length} thế hệ</strong> • <strong>${memorials.length} ngày giỗ Âm lịch</strong></p>
-                ${settings.compiler_name ? `<p style="margin:4px 0;">Người biên soạn: <strong>${escapeHtml(settings.compiler_name)}</strong></p>` : ''}
+            <div style="position:relative; z-index:2; font-size:13.5px; color:#EBD6AA;">
+                <p style="margin:4px 0;">Tổng số: <strong style="color:#FBE6AF;">${members.length} thành viên</strong> • <strong style="color:#FBE6AF;">${sortedGens.length} thế hệ</strong> • <strong style="color:#FBE6AF;">${memorials.length} ngày giỗ Âm lịch</strong></p>
+                ${settings.compiler_name ? `<p style="margin:4px 0;">Người biên soạn: <strong style="color:#FBE6AF;">${escapeHtml(settings.compiler_name)}</strong></p>` : ''}
                 <p style="margin:4px 0;">Lập phả năm ${escapeHtml(settings.founded_year || new Date().getFullYear())} • Lưu trữ số hóa tại MayHen.vn</p>
             </div>
         </div>

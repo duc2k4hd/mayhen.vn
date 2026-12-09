@@ -1819,44 +1819,375 @@
     stroke-width: 2.2;
 }
 
-/* Chế độ Phả Ký Cổ Điển */
+/* Chế độ Phả Ký Cổ Điển — Sơn Son Rồng Vàng Thủy Ba (Chuẩn Mỹ Thuật Truyền Thống) */
 .mayhen_family_tree_chronicle_view {
     flex: 1;
     overflow-y: auto;
-    padding: 20px 16px 48px;
+    padding: 20px 16px 56px;
     display: none;
     -webkit-overflow-scrolling: touch;
+    background: linear-gradient(180deg, #320608 0%, #240406 100%);
 }
 .mayhen_family_tree_chronicle_view.is-active {
     display: block;
 }
+.mayhen_family_tree_chronicle_view.is-parchment-bg {
+    background: var(--mh-ft-bg);
+}
 
 .mayhen_family_tree_book_sheet {
-    max-width: 860px;
+    position: relative;
+    max-width: 900px;
     margin: 0 auto;
-    background: #FFFFFF;
-    border: 2px solid var(--mh-ft-accent);
-    border-radius: 16px;
-    padding: 30px 28px;
-    box-shadow: 0 16px 40px rgba(28, 25, 23, 0.08);
+    border-radius: 14px;
+    overflow: hidden;
+    background-color: #4A0A0C;
+    background-image:
+        linear-gradient(180deg, rgba(46, 5, 7, 0.56) 0%, rgba(62, 8, 10, 0.5) 45%, rgba(42, 5, 7, 0.72) 100%),
+        url('../../images/family-tree/imperial-dragon-wave-bg.webp');
+    background-size: auto, 640px auto;
+    background-repeat: no-repeat, repeat;
+    border: 2px solid #D9B35C;
+    padding: 40px 38px 36px;
+    box-shadow: 0 24px 56px rgba(15, 2, 3, 0.52);
+    color: #F8EBD0;
+}
+
+.mayhen_family_tree_book_frame {
+    position: absolute;
+    inset: 12px;
+    border: 1.2px solid rgba(224, 188, 100, 0.85);
+    pointer-events: none;
+    z-index: 1;
+}
+.mayhen_family_tree_book_frame::after {
+    content: '';
+    position: absolute;
+    inset: 5px;
+    border: 0.7px solid rgba(224, 188, 100, 0.42);
+}
+
+.mayhen_family_tree_book_corner {
+    position: absolute;
+    width: 48px;
+    height: 48px;
+    pointer-events: none;
+    z-index: 2;
+}
+.mayhen_family_tree_book_corner.is-tl { top: 6px; left: 6px; }
+.mayhen_family_tree_book_corner.is-tr { top: 6px; right: 6px; transform: scaleX(-1); }
+.mayhen_family_tree_book_corner.is-bl { bottom: 6px; left: 6px; transform: scaleY(-1); }
+.mayhen_family_tree_book_corner.is-br { bottom: 6px; right: 6px; transform: scale(-1); }
+
+.mayhen_family_tree_book_inner {
+    position: relative;
+    z-index: 3;
+}
+
+/* Phần Bìa & Hoành Phi Rồng Vàng */
+.mayhen_family_tree_book_hero {
+    text-align: center;
+    padding: 16px 14px 24px;
+    border-bottom: 1px solid rgba(224, 188, 100, 0.36);
+}
+.mayhen_family_tree_book_plaque {
+    display: inline-block;
+    padding: 6px 22px;
+    border-radius: 999px;
+    border: 1.2px solid #DFBA62;
+    background: rgba(50, 6, 8, 0.82);
+    color: #F4D37B;
+    font-family: 'MayhenV3EditorialSerif', Georgia, serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+}
+.mayhen_family_tree_book_callig {
+    font-family: 'MayhenV3Calligraphy', 'MayhenV3Pattaya', 'MayhenV3RoyalSerif', Georgia, serif;
+    font-size: clamp(34px, 5vw, 52px);
+    font-weight: 400;
+    color: #EBC86E;
+    margin: 14px 0 4px;
+    line-height: 1.24;
+    text-shadow: 0 3px 16px rgba(0, 0, 0, 0.55);
 }
 .mayhen_family_tree_book_sheet h2 {
     font-family: 'MayhenV3EditorialSerif', Georgia, serif;
-    color: var(--mh-ft-primary);
-    font-size: 25px;
-    margin: 0 0 8px;
+    color: #FCEBC3;
+    font-size: clamp(21px, 3vw, 28px);
+    margin: 2px 0 8px;
     text-align: center;
+    letter-spacing: 0.03em;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
 }
+.mayhen_family_tree_book_hall {
+    font-size: 13px;
+    color: #EBD4A7;
+    margin: 0 0 14px;
+}
+.mayhen_family_tree_book_hall a {
+    color: #F7D77E;
+    font-weight: 700;
+    text-decoration: underline;
+}
+
+.mayhen_family_tree_book_actions {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+.mayhen_family_tree_book_btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(224, 188, 100, 0.72);
+    background: rgba(45, 6, 8, 0.78);
+    color: #FBE6B2;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.15s ease, transform 0.15s ease;
+}
+.mayhen_family_tree_book_btn:hover {
+    background: rgba(125, 19, 28, 0.92);
+    transform: translateY(-1px);
+}
+.mayhen_family_tree_book_btn.is-gold {
+    background: linear-gradient(135deg, #E2BE68 0%, #B88B38 100%);
+    color: #2B080A;
+    border-color: #F5DC93;
+}
+
+.mayhen_family_tree_book_couplets {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    max-width: 680px;
+    margin: 0 auto 14px;
+}
+.mayhen_family_tree_book_couplet {
+    padding: 11px 14px;
+    border: 1px solid rgba(224, 188, 100, 0.68);
+    border-radius: 8px;
+    background: rgba(42, 5, 7, 0.72);
+    color: #F5DA8F;
+    font-family: 'MayhenV3EditorialSerif', Georgia, serif;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.45;
+}
+
+.mayhen_family_tree_book_seal {
+    width: 56px;
+    height: 56px;
+    margin: 12px auto 0;
+    border: 2px solid #E5BF64;
+    border-radius: 6px;
+    background: rgba(138, 19, 27, 0.88);
+    color: #FCE4A2;
+    font-family: 'MayhenV3EditorialSerif', Georgia, serif;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.36);
+}
+
+/* Nội dung Phả Ký, Tộc Ước & Phả Hệ */
 .mayhen_family_tree_book_section {
-    margin-top: 22px;
-    padding-top: 18px;
-    border-top: 1px solid #EADFD0;
+    margin-top: 20px;
+    padding: 20px 22px;
+    border-radius: 12px;
+    background: rgba(42, 5, 7, 0.76);
+    border: 1px solid rgba(224, 188, 100, 0.45);
+    backdrop-filter: blur(2px);
 }
 .mayhen_family_tree_book_section h3 {
-    font-family: 'MayhenV3EditorialSerif', Georgia, serif;
-    color: var(--mh-ft-primary);
-    font-size: 17.5px;
+    font-family: 'MayhenV3Calligraphy', 'MayhenV3Pattaya', 'MayhenV3EditorialSerif', Georgia, serif;
+    color: #EBC86E;
+    font-size: 27px;
+    font-weight: 400;
     margin: 0 0 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid rgba(224, 188, 100, 0.32);
+    line-height: 1.3;
+}
+.mayhen_family_tree_book_section h3 span {
+    font-family: var(--mayhen-font-sans, 'Inter', sans-serif);
+    font-size: 12px;
+    color: #DEC491;
+    margin-left: 6px;
+}
+.mayhen_family_tree_book_prose {
+    white-space: pre-line;
+    font-size: 14.5px;
+    line-height: 1.78;
+    color: #FAF0DC;
+    margin: 0;
+}
+
+.mayhen_family_tree_book_members_grid {
+    display: grid;
+    gap: 10px;
+}
+.mayhen_family_tree_book_member_card {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    cursor: pointer;
+    padding: 12px 14px;
+    border: 1px solid rgba(224, 188, 100, 0.38);
+    border-radius: 10px;
+    background: rgba(58, 9, 12, 0.72);
+    transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.14s ease;
+}
+.mayhen_family_tree_book_member_card:hover {
+    border-color: #EBC86E;
+    background: rgba(78, 13, 17, 0.88);
+    transform: translateY(-1px);
+}
+.mayhen_family_tree_book_member_body {
+    flex: 1;
+    min-width: 0;
+}
+.mayhen_family_tree_book_member_top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.mayhen_family_tree_book_member_name {
+    font-size: 15px;
+    font-weight: 700;
+    color: #FCEBC3;
+}
+.mayhen_family_tree_book_pill {
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(224, 188, 100, 0.2);
+    border: 1px solid rgba(224, 188, 100, 0.45);
+    color: #F5D98C;
+    font-size: 10.5px;
+    font-weight: 700;
+    margin-left: 5px;
+}
+.mayhen_family_tree_book_life {
+    font-size: 12px;
+    color: #DFC695;
+    font-weight: 600;
+}
+.mayhen_family_tree_book_classical {
+    font-size: 12px;
+    color: #F0CB73;
+    font-style: italic;
+    margin-top: 3px;
+}
+.mayhen_family_tree_book_meta {
+    font-size: 12.2px;
+    color: #F1E1C2;
+    margin-top: 5px;
+    line-height: 1.55;
+}
+.mayhen_family_tree_book_meta strong {
+    color: #F5D585;
+}
+.mayhen_family_tree_book_bio {
+    font-size: 12.3px;
+    color: #E5D1AC;
+    margin: 5px 0 0;
+    line-height: 1.58;
+}
+
+/* Chế độ Giấy Dó Sáng (khi người dùng bấm chuyển từ Sơn Son sang Giấy Dó) */
+.mayhen_family_tree_book_sheet.is-parchment {
+    background: #FDF9F0;
+    color: #1F1D1A;
+    box-shadow: 0 18px 42px rgba(28, 25, 23, 0.1);
+}
+.mayhen_family_tree_book_sheet.is-parchment .mayhen_family_tree_book_hero {
+    margin: -40px -38px 20px;
+    padding: 46px 38px 28px;
+    background-color: #4A0A0C;
+    background-image:
+        linear-gradient(180deg, rgba(46, 5, 7, 0.56) 0%, rgba(62, 8, 10, 0.48) 55%, rgba(42, 5, 7, 0.74) 100%),
+        url('../../images/family-tree/imperial-dragon-wave-bg.webp');
+    background-size: auto, 640px auto;
+    border-bottom: 2px solid #D9B35C;
+}
+.mayhen_family_tree_book_sheet.is-parchment .mayhen_family_tree_book_section {
+    background: #FFFFFF;
+    border-color: #E5D4B3;
+}
+.mayhen_family_tree_book_sheet.is-parchment .mayhen_family_tree_book_section h3 {
+    color: #7A1420;
+    border-bottom-color: #E8D9BE;
+}
+.mayhen_family_tree_book_sheet.is-parchment .mayhen_family_tree_book_section h3 span {
+    color: #6A635B;
+}
+.mayhen_family_tree_book_sheet.is-parchment .mayhen_family_tree_book_prose {
+    color: #38322C;
+}
+.mayhen_family_tree_book_sheet.is-parchment .mayhen_family_tree_book_member_card {
+    background: #FCFBF8;
+    border-color: #E5DAC9;
+}
+.mayhen_family_tree_book_sheet.is-parchment .mayhen_family_tree_book_member_card:hover {
+    background: #FFF8EE;
+    border-color: #CFA860;
+}
+.mayhen_family_tree_book_sheet.is-parchment .mayhen_family_tree_book_member_name {
+    color: #1F1D1A;
+}
+.mayhen_family_tree_book_sheet.is-parchment .mayhen_family_tree_book_pill {
+    background: #FAF0DA;
+    border-color: #DEC699;
+    color: #7A4F12;
+}
+.mayhen_family_tree_book_sheet.is-parchment .mayhen_family_tree_book_life {
+    color: #6A635B;
+}
+.mayhen_family_tree_book_sheet.is-parchment .mayhen_family_tree_book_classical {
+    color: #85182A;
+}
+.mayhen_family_tree_book_sheet.is-parchment .mayhen_family_tree_book_meta {
+    color: #4A433C;
+}
+.mayhen_family_tree_book_sheet.is-parchment .mayhen_family_tree_book_meta strong {
+    color: #2B241E;
+}
+.mayhen_family_tree_book_sheet.is-parchment .mayhen_family_tree_book_bio {
+    color: #5C5349;
+}
+
+@media (max-width: 720px) {
+    .mayhen_family_tree_book_sheet {
+        padding: 26px 16px 24px;
+    }
+    .mayhen_family_tree_book_sheet.is-parchment .mayhen_family_tree_book_hero {
+        margin: -26px -16px 16px;
+        padding: 32px 16px 22px;
+    }
+    .mayhen_family_tree_book_couplets {
+        grid-template-columns: 1fr;
+    }
+    .mayhen_family_tree_book_section {
+        padding: 14px 13px;
+    }
+    .mayhen_family_tree_book_corner {
+        width: 34px;
+        height: 34px;
+    }
 }
 
 /* Drawer chi tiết thành viên & Chỉnh sửa đầy đủ Phả Học */
@@ -2491,7 +2822,11 @@
         max-height: 86dvh;
     }
     .mayhen_family_tree_book_sheet {
-        padding: 18px 14px;
+        padding: 24px 14px 22px;
+    }
+    .mayhen_family_tree_book_sheet.is-parchment .mayhen_family_tree_book_hero {
+        margin: -24px -14px 16px;
+        padding: 30px 14px 22px;
     }
 }
 
