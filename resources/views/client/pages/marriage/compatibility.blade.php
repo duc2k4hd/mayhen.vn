@@ -67,7 +67,7 @@
                             <div class="mayhen_marriage_form_row mayhen_marriage_form_row--3">
                                 <div class="mayhen_marriage_field">
                                     <label>Năm sinh *</label>
-                                    <input name="husband_year" type="number" min="1900" max="2100" value="{{ $prefill['husband_year'] ?? 1990 }}" class="mayhen_marriage_input" required>
+                                    <input name="husband_year" type="number" min="1900" max="2100" value="{{ $prefill['husband_year'] ?? 2004 }}" class="mayhen_marriage_input" required>
                                 </div>
                                 <div class="mayhen_marriage_field">
                                     <label>Tháng (tùy chọn)</label>
@@ -98,7 +98,7 @@
                             <div class="mayhen_marriage_form_row mayhen_marriage_form_row--3">
                                 <div class="mayhen_marriage_field">
                                     <label>Năm sinh *</label>
-                                    <input name="wife_year" type="number" min="1900" max="2100" value="{{ $prefill['wife_year'] ?? 1991 }}" class="mayhen_marriage_input" required>
+                                    <input name="wife_year" type="number" min="1900" max="2100" value="{{ $prefill['wife_year'] ?? 2002 }}" class="mayhen_marriage_input" required>
                                 </div>
                                 <div class="mayhen_marriage_field">
                                     <label>Tháng (tùy chọn)</label>

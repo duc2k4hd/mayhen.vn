@@ -76,7 +76,7 @@
                     <div class="mayhen_cao_ly_hero_vbar">
                         <div class="mayhen_cao_ly_presets" role="group" aria-label="Thử nhanh cặp tuổi phổ biến">
                             <span class="mayhen_cao_ly_preset_label">Thử nhanh:</span>
-                            <button type="button" class="mayhen_cao_ly_preset_btn is-active" data-cl-pair="1990,1991">90 &times; 91</button>
+                            <button type="button" class="mayhen_cao_ly_preset_btn is-active" data-cl-pair="2004,2002">04 &times; 02</button>
                             <button type="button" class="mayhen_cao_ly_preset_btn" data-cl-pair="1995,1998">95 &times; 98</button>
                             <button type="button" class="mayhen_cao_ly_preset_btn" data-cl-pair="1997,1999">97 &times; 99</button>
                             <button type="button" class="mayhen_cao_ly_preset_btn" data-cl-pair="2000,2002">00 &times; 02</button>
@@ -87,20 +87,20 @@
                     <div class="mayhen_cao_ly_hero_canvas">
                         <div class="mayhen_cao_ly_quick_head">
                             <span class="mayhen_cao_ly_quick_title">Nhập năm sinh Âm lịch</span>
-                            <span id="mayhenCaoLyYearReadout" class="mayhen_cao_ly_year_readout">Canh Ngọ &times; Tân Mùi</span>
+                            <span id="mayhenCaoLyYearReadout" class="mayhen_cao_ly_year_readout">Giáp Thân &times; Nhâm Ngọ</span>
                         </div>
 
                         <div class="mayhen_cao_ly_year_grid">
                             <div class="mayhen_marriage_field">
                                 <label for="mayhenCaoLyHusbandYear" class="mayhen_cao_ly_label_jade">Năm sinh chồng</label>
-                                <input type="number" id="mayhenCaoLyHusbandYear" class="mayhen_marriage_input" value="1990" min="1920" max="2030" inputmode="numeric" placeholder="VD: 1995">
+                                <input type="number" id="mayhenCaoLyHusbandYear" class="mayhen_marriage_input" value="2004" min="1920" max="2030" inputmode="numeric" placeholder="VD: 2004">
                             </div>
                             <button type="button" id="mayhenCaoLySwapBtn" class="mayhen_cao_ly_swap_btn" title="Đảo vai trò Chồng ↔ Vợ để xem phép tra có hướng" aria-label="Đảo năm sinh chồng và vợ">
                                 &#8644;
                             </button>
                             <div class="mayhen_marriage_field">
                                 <label for="mayhenCaoLyWifeYear" class="mayhen_cao_ly_label_crimson">Năm sinh vợ</label>
-                                <input type="number" id="mayhenCaoLyWifeYear" class="mayhen_marriage_input" value="1991" min="1920" max="2030" inputmode="numeric" placeholder="VD: 1998">
+                                <input type="number" id="mayhenCaoLyWifeYear" class="mayhen_marriage_input" value="2002" min="1920" max="2030" inputmode="numeric" placeholder="VD: 2002">
                             </div>
                         </div>
 
@@ -122,7 +122,7 @@
 
                         <div class="mayhen_cao_ly_hero_ai_wrap">
                             <a
-                                href="{{ route('marriage.compatibility.index', ['husband_year' => 1990, 'wife_year' => 1991, 'husband_calendar_type' => 'lunar', 'wife_calendar_type' => 'lunar', 'auto_analyze' => 1, 'use_ai' => 1]) }}"
+                                href="{{ route('marriage.compatibility.index', ['husband_year' => 2004, 'wife_year' => 2002, 'husband_calendar_type' => 'lunar', 'wife_calendar_type' => 'lunar', 'auto_analyze' => 1, 'use_ai' => 1]) }}"
                                 id="mayhenCaoLyGoAiBtn"
                                 data-compat-base="{{ route('marriage.compatibility.index') }}"
                                 class="mayhen_cao_ly_hero_ai_btn"
@@ -172,7 +172,7 @@
                             <label for="mayhenCaoLyStemSelect" class="mayhen_cao_ly_label_jade">Thiên Can chồng</label>
                             <select id="mayhenCaoLyStemSelect" class="mayhen_marriage_select">
                                 @foreach ($stems as $idx => $s)
-                                    <option value="{{ $idx }}" @selected($idx === 6)>{{ $s['hanzi'] }} – {{ $s['name'] }} ({{ $s['yin_yang'] }} {{ $s['element'] }})</option>
+                                    <option value="{{ $idx }}" @selected($idx === 0)>{{ $s['hanzi'] }} – {{ $s['name'] }} ({{ $s['yin_yang'] }} {{ $s['element'] }})</option>
                                 @endforeach
                             </select>
                         </div>
@@ -180,7 +180,7 @@
                             <label for="mayhenCaoLyBranchSelect" class="mayhen_cao_ly_label_crimson">Địa Chi vợ</label>
                             <select id="mayhenCaoLyBranchSelect" class="mayhen_marriage_select">
                                 @foreach ($branches as $idx => $b)
-                                    <option value="{{ $idx }}" @selected($idx === 7)>{{ $b['hanzi'] }} – {{ $b['name'] }} ({{ $b['zodiac'] }})</option>
+                                    <option value="{{ $idx }}" @selected($idx === 6)>{{ $b['hanzi'] }} – {{ $b['name'] }} ({{ $b['zodiac'] }})</option>
                                 @endforeach
                             </select>
                         </div>

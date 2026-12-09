@@ -76,8 +76,8 @@ import { bindFormDraft, showDraftRestoredBanner } from '../common/tool-draft.js'
             recordByKey[`${r.husband_stem_index}_${r.wife_branch_index}`] = r;
         });
 
-        let activeStem = 6;   // Canh
-        let activeBranch = 7; // Mùi
+        let activeStem = 0;   // Giáp (2004)
+        let activeBranch = 6; // Ngọ (2002)
 
         const stemSelect = document.getElementById('mayhenCaoLyStemSelect');
         const branchSelect = document.getElementById('mayhenCaoLyBranchSelect');

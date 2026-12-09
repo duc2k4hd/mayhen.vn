@@ -53,7 +53,7 @@ class MarriageCompatibilityController extends Controller
     public function caoLyIndex(Request $request, ?string $subView = null): View
     {
         $all120 = CaoLyRegistry::getAll120();
-        $defaultRecord = CaoLyRegistry::lookup(6, 7); // Canh - Mùi (1990 - 1991 minh họa chuẩn ảnh mẫu)
+        $defaultRecord = CaoLyRegistry::lookup(0, 6); // Giáp - Ngọ (2004 - 2002 mặc định)
 
         $pageMeta = match ($subView) {
             'bang-tra' => [
@@ -124,14 +124,14 @@ class MarriageCompatibilityController extends Controller
         $defaultWeddingYear = now('Asia/Ho_Chi_Minh')->year + 1;
         $hasPrefill = $request->filled('husband_year') || $request->filled('wife_year');
 
-        $husbandYear = (int) $request->query('husband_year', 1990);
+        $husbandYear = (int) $request->query('husband_year', 2004);
         if ($husbandYear < 1900 || $husbandYear > 2100) {
-            $husbandYear = 1990;
+            $husbandYear = 2004;
         }
 
-        $wifeYear = (int) $request->query('wife_year', 1991);
+        $wifeYear = (int) $request->query('wife_year', 2002);
         if ($wifeYear < 1900 || $wifeYear > 2100) {
-            $wifeYear = 1991;
+            $wifeYear = 2002;
         }
 
         $husbandCal = in_array($request->query('husband_calendar_type'), ['solar', 'lunar'], true)
