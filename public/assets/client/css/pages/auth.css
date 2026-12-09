@@ -386,6 +386,51 @@
     justify-content: center;
 }
 
+.mayhen_auth_turnstile_wrap .mayhen_turnstile_status_row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 6px;
+    font-size: 0.78rem;
+    line-height: 1.45;
+}
+
+.mayhen_auth_turnstile_wrap .mayhen_turnstile_status[data-state="pending"],
+.mayhen_auth_turnstile_wrap .mayhen_turnstile_status[data-state="warning"] {
+    color: #9A6700;
+}
+
+.mayhen_auth_turnstile_wrap .mayhen_turnstile_status[data-state="ok"] {
+    color: #166534;
+    font-weight: 600;
+}
+
+.mayhen_auth_turnstile_wrap .mayhen_turnstile_status[data-state="error"] {
+    color: #B91C1C;
+    font-weight: 600;
+}
+
+.mayhen_auth_turnstile_wrap .mayhen_turnstile_retry_btn {
+    flex-shrink: 0;
+    border: 1px solid #D6C7B2;
+    background: #FFFDF8;
+    color: #5C462A;
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.mayhen_auth_pill_btn_submit:disabled {
+    opacity: 0.52;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
 /* ==========================================================================
    6. SUBMIT PILL BUTTON & SWITCH LINK
    ========================================================================== */

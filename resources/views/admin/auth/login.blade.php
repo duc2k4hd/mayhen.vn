@@ -227,10 +227,8 @@
             }
 
             function resetTurnstileWidget() {
-                if (window.turnstile && typeof window.turnstile.reset === "function") {
-                    try {
-                        window.turnstile.reset();
-                    } catch (_) {}
+                if (hasTurnstileWidget) {
+                    form.dispatchEvent(new CustomEvent("mayhen:turnstile-reset"));
                 }
             }
 
@@ -287,7 +285,7 @@
             }
 
             function setLoading(value) {
-                submit.disabled = value;
+                submit.disabled = value || (hasTurnstileWidget && form.dataset.turnstileVerified !== "1");
                 submit.dataset.loading = String(value);
                 submitLabel.textContent = value ? "Đang xác thực..." : "Vào không gian quản trị";
                 const iconEl = document.getElementById("mayhen_admin_login_submit_icon");

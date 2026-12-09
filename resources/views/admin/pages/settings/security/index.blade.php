@@ -310,6 +310,24 @@
                     </div>
                 </div>
 
+                {{-- Cloudflare Turnstile Toggle (Bảo mật đăng nhập 4 cổng) --}}
+                <div style="padding: 16px; background: #F4F9F6; border: 1px solid #B7DEC2; border-radius: 8px;">
+                    <label style="display: flex; gap: 12px; align-items: flex-start; cursor: pointer;">
+                        <input type="checkbox" name="turnstile_enabled" value="1" {{ !empty($rateLimitConfigs['turnstile_enabled']) ? 'checked' : '' }} style="margin-top: 3px; width: 16px; height: 16px; accent-color: #166534;">
+                        <div>
+                            <strong style="color: #166534; font-size: 14px;">Bật Xác Minh Bảo Mật Cloudflare Turnstile Khi Đăng Nhập</strong>
+                            <div style="font-size: 12px; color: #1F4E2E; margin-top: 3px; line-height: 1.5;">
+                                Áp dụng riêng cho 4 trang <code>/dang-nhap</code>, <code>/dang-ky</code>, <code>/admin</code> và <code>/staff</code> (tuyệt đối không nạp JS ở các trang khác). Khi <strong>BẬT</strong>, hệ thống khóa nút đăng nhập và từ chối tuyệt đối cho đến khi Cloudflare xác minh thành công (Fail-Closed). Khi <strong>TẮT</strong>, mọi luồng đăng nhập hoạt động bình thường không cần Cloudflare.
+                                @if (empty($rateLimitConfigs['turnstile_has_keys']))
+                                    <div style="color: #B91C1C; margin-top: 4px; font-weight: 600;">
+                                        ⚠ Hiện chưa thấy đủ TURNSTILE_SITE_KEY / TURNSTILE_SECRET_KEY (trong .env hoặc Thiết Lập Nền Tảng → An Ninh). Hãy cấu hình đủ khóa trước khi bật để tránh khóa đăng nhập.
+                                    </div>
+                                @endif
+                            </div>
+                        </div>
+                    </label>
+                </div>
+
                 {{-- Strict Mode Under Attack --}}
                 <div style="padding: 16px; background: #fffdfa; border: 1px solid #d4a373; border-radius: 8px;">
                     <label style="display: flex; gap: 12px; align-items: flex-start; cursor: pointer;">

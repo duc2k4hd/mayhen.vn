@@ -1331,3 +1331,45 @@
     font-weight: 600;
     color: #DC2626;
 }
+
+.mayhen_staff_turnstile_wrap .mayhen_turnstile_status_row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 6px;
+    font-size: 0.76rem;
+    line-height: 1.45;
+}
+
+.mayhen_staff_turnstile_wrap .mayhen_turnstile_status[data-state="pending"],
+.mayhen_staff_turnstile_wrap .mayhen_turnstile_status[data-state="warning"] {
+    color: #9A6700;
+}
+
+.mayhen_staff_turnstile_wrap .mayhen_turnstile_status[data-state="ok"] {
+    color: #166534;
+    font-weight: 600;
+}
+
+.mayhen_staff_turnstile_wrap .mayhen_turnstile_status[data-state="error"] {
+    color: #DC2626;
+    font-weight: 600;
+}
+
+.mayhen_staff_turnstile_wrap .mayhen_turnstile_retry_btn {
+    flex-shrink: 0;
+    border: 1px solid var(--mh-staff-border);
+    background: #F8FAFC;
+    color: #1D4ED8;
+    border-radius: 6px;
+    padding: 3px 9px;
+    font-size: 0.73rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.mayhen_staff_btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}

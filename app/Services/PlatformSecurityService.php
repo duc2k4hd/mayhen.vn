@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Http\Middleware\VerifyTurnstile;
 use App\Models\PlatformSetting;
 use App\Models\SecurityIpRule;
 use App\Models\SecurityThreatLog;
@@ -41,6 +42,8 @@ class PlatformSecurityService
             'wishes_rate_limit_per_minute' => (int) PlatformSetting::getValue('security', 'wishes_rate_limit_per_minute', 15),
             'api_rate_limit_per_minute' => (int) PlatformSetting::getValue('security', 'api_rate_limit_per_minute', 60),
             'strict_rate_limiting' => (bool) PlatformSetting::getValue('security', 'strict_rate_limiting', false),
+            'turnstile_enabled' => VerifyTurnstile::isEnabled(),
+            'turnstile_has_keys' => VerifyTurnstile::hasConfiguredKeys(),
         ];
     }
 
@@ -55,6 +58,7 @@ class PlatformSecurityService
             'wishes_rate_limit_per_minute' => (int) ($data['wishes_rate_limit_per_minute'] ?? 15),
             'api_rate_limit_per_minute' => (int) ($data['api_rate_limit_per_minute'] ?? 60),
             'strict_rate_limiting' => ! empty($data['strict_rate_limiting']) ? '1' : '0',
+            'turnstile_enabled' => ! empty($data['turnstile_enabled']) ? '1' : '0',
         ];
 
         foreach ($configs as $key => $val) {

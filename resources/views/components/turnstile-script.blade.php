@@ -1,3 +1,6 @@
 @if (\App\Http\Middleware\VerifyTurnstile::isEnabled())
-    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+    @if (\App\Http\Middleware\VerifyTurnstile::hasConfiguredKeys())
+        <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+    @endif
+    <script type="module" src="{{ asset_v('assets/client/js/components/turnstile-guard.js') }}"></script>
 @endif

@@ -94,6 +94,7 @@ class AdminSecurityController extends Controller
             'wishes_rate_limit_per_minute' => ['required', 'integer', 'min:5', 'max:100'],
             'api_rate_limit_per_minute' => ['required', 'integer', 'min:10', 'max:1000'],
             'strict_rate_limiting' => ['nullable', 'boolean'],
+            'turnstile_enabled' => ['nullable', 'boolean'],
         ]);
 
         $this->securityService->updateRateLimitConfigs($validated, $request->user());

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Http\Middleware\VerifyTurnstile;
 use App\Mail\AdminPaymentTestMail;
 use App\Mail\AdminSmtpTestMail;
 use App\Models\PlatformSetting;
@@ -183,6 +184,27 @@ class PlatformConfigurationService
                     'auto_hide_report_threshold' => ['label' => 'Ngưỡng Tự Động Ẩn Khi Bị Báo Cáo', 'default' => '3', 'is_secret' => false, 'type' => 'text', 'help' => 'Tự động tạm ẩn lời chúc/ảnh cưới khi có đủ số lượng báo cáo vi phạm chờ duyệt (Mục 17.3 PRD V3).'],
                     'google_client_id' => ['label' => 'Google OAuth Client ID', 'default' => '', 'is_secret' => false, 'type' => 'text', 'help' => 'Client ID từ Google Cloud Console để bật đăng nhập bằng Google. Nếu để trống sẽ tự lấy biến GOOGLE_CLIENT_ID trong .env.'],
                     'google_client_secret' => ['label' => 'Google OAuth Client Secret', 'default' => '', 'is_secret' => true, 'type' => 'password', 'help' => 'Client Secret bí mật từ Google Cloud Console (lưu bảo mật). Nếu để trống sẽ tự lấy biến GOOGLE_CLIENT_SECRET trong .env.'],
+                    'turnstile_enabled' => [
+                        'label' => 'Bật Xác Minh Bảo Mật Cloudflare Turnstile Khi Đăng Nhập',
+                        'default' => VerifyTurnstile::defaultEnabledFromConfig() ? '1' : '0',
+                        'is_secret' => false,
+                        'type' => 'toggle',
+                        'help' => 'Bật để yêu cầu xác minh Cloudflare Turnstile thành công trên 4 trang /dang-nhap, /dang-ky, /admin và /staff (Fail-Closed: chưa tick thành công sẽ khóa đăng nhập). Tắt để đăng nhập/đăng ký hoạt động bình thường không cần Cloudflare.',
+                    ],
+                    'turnstile_site_key' => [
+                        'label' => 'Cloudflare Turnstile Site Key (Tùy chọn ghi đè .env)',
+                        'default' => '',
+                        'is_secret' => false,
+                        'type' => 'text',
+                        'help' => 'Để trống để dùng tự động TURNSTILE_SITE_KEY trong .env. Lưu ý: tên miền truy cập (vd: mayhen.vn, localhost) phải được khai báo trong Hostname Management của widget Turnstile trên Cloudflare.',
+                    ],
+                    'turnstile_secret_key' => [
+                        'label' => 'Cloudflare Turnstile Secret Key (Tùy chọn ghi đè .env)',
+                        'default' => '',
+                        'is_secret' => true,
+                        'type' => 'password',
+                        'help' => 'Khóa bí mật dùng để xác thực server-side với Cloudflare (lưu bảo mật). Để trống sẽ tự lấy TURNSTILE_SECRET_KEY trong .env.',
+                    ],
                 ],
             ],
 
