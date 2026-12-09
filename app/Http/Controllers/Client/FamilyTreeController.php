@@ -384,11 +384,14 @@ class FamilyTreeController extends Controller
             ->map(fn (FamilyTreeCollaborator $c): array => $c->toApiPayload())
             ->values();
 
+        $tree->loadMissing('user:id,email');
+
         return response()->json([
             'success' => true,
             'tree_slug' => $tree->slug,
             'tree_title' => $tree->title,
             'visibility' => $tree->visibility,
+            'owner_email' => mb_strtolower(trim((string) ($tree->user?->email ?? ''))),
             'collaborators' => $list,
         ]);
     }
@@ -412,6 +415,17 @@ class FamilyTreeController extends Controller
             ->where('email', '!=', 'guest@mayhen.vn')
             ->first(['id', 'name', 'email', 'role']);
 
+        // Kiểm tra email Chủ gia phả TRƯỚC (kể cả khi chủ gia phả là Admin/Staff) để bỏ qua nhẹ nhàng, tránh báo lỗi sai
+        if ($matchedUser && (int) $matchedUser->id === (int) $tree->user_id) {
+            return response()->json([
+                'success' => true,
+                'exists' => true,
+                'is_owner' => true,
+                'can_add' => false,
+                'message' => 'Email này đã là Chủ gia phả (có sẵn toàn quyền Xem & Sửa), không cần thêm vào danh sách con cháu.',
+            ]);
+        }
+
         if (! $matchedUser || $matchedUser->canAccessAdminPanel() || $matchedUser->canAccessStaffPortal()) {
             return response()->json([
                 'success' => true,
@@ -433,16 +447,6 @@ class FamilyTreeController extends Controller
             ], 429);
         }
         Cache::put($dailyCheckKey, $checkedToday + 1, now()->endOfDay());
-
-        if ($matchedUser->id === $tree->user_id) {
-            return response()->json([
-                'success' => true,
-                'exists' => true,
-                'is_owner' => true,
-                'can_add' => false,
-                'message' => 'Email này là Chủ gia phả nên đã có toàn quyền Xem & Sửa.',
-            ]);
-        }
 
         $existing = $tree->collaborators()
             ->where(function ($q) use ($matchedUser, $email): void {
@@ -490,18 +494,21 @@ class FamilyTreeController extends Controller
             ->where('email', '!=', 'guest@mayhen.vn')
             ->first();
 
+        // Nếu nhập chính email Chủ gia phả -> bỏ qua an toàn, không ghi trùng vào bảng collaborators
+        if ($matchedUser && (int) $matchedUser->id === (int) $tree->user_id) {
+            return response()->json([
+                'success' => true,
+                'skipped_owner' => true,
+                'is_owner' => true,
+                'message' => 'Email này đã là Chủ gia phả (có sẵn toàn quyền Xem & Sửa), không cần thêm lại.',
+            ]);
+        }
+
         if (! $matchedUser || $matchedUser->canAccessAdminPanel() || $matchedUser->canAccessStaffPortal()) {
             return response()->json([
                 'success' => false,
                 'code' => 'EMAIL_NOT_FOUND',
                 'message' => 'Email này chưa tồn tại trên hệ thống Mây Hẹn. Không thể thêm — vui lòng nhắc con cháu đăng ký tài khoản bằng email này trước.',
-            ], 422);
-        }
-
-        if ($matchedUser->id === $tree->user_id) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Tài khoản này là Chủ gia phả nên đã có toàn quyền Xem & Sửa.',
             ], 422);
         }
 

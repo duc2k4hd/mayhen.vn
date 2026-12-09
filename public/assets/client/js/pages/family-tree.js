@@ -116,6 +116,7 @@ function openSharedCollaboratorsModal({ apiUrl, treeTitle, toolModalEl, toolModa
     const submitBtn = toolModalBodyEl.querySelector('#mayhenFtCollabSubmitBtn');
 
     let currentItems = [];
+    let ownerEmail = '';
     let verifiedEmail = '';
     let isEmailValidInSystem = false;
     let verifySeq = 0;
@@ -152,6 +153,13 @@ function openSharedCollaboratorsModal({ apiUrl, treeTitle, toolModalEl, toolModa
             setEmailStatus('invalid', '✕ Định dạng email chưa hợp lệ (VD: ten@gmail.com).');
             return false;
         }
+        if (ownerEmail && raw === ownerEmail) {
+            verifiedEmail = '';
+            isEmailValidInSystem = false;
+            submitBtn.disabled = true;
+            setEmailStatus('checking', '👑 Email này đã là Chủ gia phả (có sẵn toàn quyền Xem & Sửa), không cần thêm.');
+            return false;
+        }
         if (raw === verifiedEmail && isEmailValidInSystem) {
             submitBtn.disabled = false;
             return true;
@@ -179,7 +187,12 @@ function openSharedCollaboratorsModal({ apiUrl, treeTitle, toolModalEl, toolModa
                 verifiedEmail = '';
                 isEmailValidInSystem = false;
                 submitBtn.disabled = true;
-                setEmailStatus('invalid', `✕ ${data.message || 'Email chưa tồn tại trên hệ thống — không thể thêm.'}`);
+                if (data.is_owner) {
+                    ownerEmail = raw;
+                    setEmailStatus('checking', `👑 ${data.message || 'Email này đã là Chủ gia phả, không cần thêm.'}`);
+                } else {
+                    setEmailStatus('invalid', `✕ ${data.message || 'Email chưa tồn tại trên hệ thống — không thể thêm.'}`);
+                }
                 return false;
             }
 
@@ -340,6 +353,7 @@ function openSharedCollaboratorsModal({ apiUrl, treeTitle, toolModalEl, toolModa
                 if (listBox) listBox.innerHTML = `<div class="mayhen_family_tree_collab_empty">${escapeHtml(data.message || 'Không thể tải danh sách phân quyền.')}</div>`;
                 return;
             }
+            ownerEmail = String(data.owner_email || '').trim().toLowerCase();
             currentItems = Array.isArray(data.collaborators) ? data.collaborators : [];
             renderList();
         } catch {
@@ -382,6 +396,12 @@ function openSharedCollaboratorsModal({ apiUrl, treeTitle, toolModalEl, toolModa
                 const errMsg = data.message || 'Không thể thêm tài khoản.';
                 setEmailStatus('invalid', `✕ ${errMsg}`);
                 notify(errMsg);
+            } else if (data.skipped_owner || data.is_owner || !data.collaborator) {
+                ownerEmail = emailVal;
+                verifiedEmail = '';
+                isEmailValidInSystem = false;
+                setEmailStatus('checking', `👑 ${data.message || 'Email này đã là Chủ gia phả, không cần thêm.'}`);
+                notify(data.message || 'Email này đã là Chủ gia phả, không cần thêm.');
             } else {
                 const saved = data.collaborator;
                 currentItems = [saved, ...currentItems.filter((x) => String(x.id) !== String(saved.id))];
