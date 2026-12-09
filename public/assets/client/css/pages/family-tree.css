@@ -3739,18 +3739,20 @@
     }
 
     .mayhen_family_tree_container {
-        padding: 0 12px;
+        padding: 0 14px;
         box-sizing: border-box;
     }
 
     .mayhen_family_tree_hero {
-        padding: 18px 0 26px;
-        background: #FCFBF9;
+        padding: 18px 0 24px;
+        background:
+            radial-gradient(circle at 50% 0%, rgba(207, 168, 96, 0.14) 0%, rgba(252, 251, 249, 0) 56%),
+            linear-gradient(180deg, #FAF6EE 0%, #FCFBF9 100%);
     }
 
     .mayhen_family_tree_hero_grid {
         grid-template-columns: minmax(0, 1fr);
-        gap: 18px;
+        gap: 16px;
     }
 
     .mayhen_family_tree_hero_grid > * {
@@ -3758,58 +3760,85 @@
         max-width: 100%;
     }
 
+    .mayhen_family_tree_hero_copy {
+        align-items: center;
+        text-align: center;
+        width: 100%;
+    }
+
     .mayhen_family_tree_kicker {
-        padding: 0;
-        background: transparent;
-        border: 0;
+        padding: 4px 11px;
+        background: rgba(255, 255, 255, 0.92);
+        border: 1px solid #E5D7C3;
         font-size: 10.5px;
-        letter-spacing: 0.05em;
-        margin-bottom: 6px;
+        letter-spacing: 0.04em;
+        margin-bottom: 10px;
     }
 
     .mayhen_family_tree_hero_h1 {
-        font-size: 24px;
-        line-height: 1.24;
-        margin-bottom: 8px;
+        font-size: 25px;
+        line-height: 1.22;
+        margin-bottom: 10px;
     }
 
     .mayhen_family_tree_hero_lead {
         font-size: 13.5px;
-        line-height: 1.55;
-        margin-bottom: 14px;
+        line-height: 1.58;
+        max-width: 100%;
+        margin: 0 auto 16px;
     }
 
-    /* Clean balanced CTA grid */
+    /* Full-width balanced CTA grid on Mobile */
     .mayhen_family_tree_hero_actions {
+        width: 100%;
         display: grid;
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 8px;
-        margin-bottom: 14px;
+        margin-bottom: 0;
     }
 
     .mayhen_family_tree_hero_actions > .mayhen_family_tree_btn_primary {
+        grid-column: 1 / -1;
+        min-height: 44px;
+        font-size: 14px;
+    }
+
+    .mayhen_family_tree_hero_actions > a:last-child:nth-child(2) {
         grid-column: 1 / -1;
     }
 
     .mayhen_family_tree_hero_actions > a,
     .mayhen_family_tree_hero_actions > button {
         width: 100%;
+        min-height: 40px;
         padding: 10px 10px;
-        font-size: 12.5px;
+        font-size: 13px;
         text-align: center;
         justify-content: center;
         box-sizing: border-box;
     }
 
     .mayhen_family_tree_hero_metrics {
+        width: 100%;
+        max-width: 100%;
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 8px;
+        gap: 0;
         margin-top: 14px;
-        padding-top: 12px;
+        padding: 10px 4px;
+        border: 1px solid #EAE0CF;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.82);
     }
 
     .mayhen_family_tree_hero_metric {
-        padding-right: 6px;
+        align-items: center;
+        text-align: center;
+        padding: 0 6px;
+        border-right: 1px solid #ECE2D2;
+    }
+
+    .mayhen_family_tree_hero_metric:last-child {
+        border-right: none;
     }
 
     .mayhen_family_tree_hero_metric strong {
@@ -3817,13 +3846,27 @@
     }
 
     .mayhen_family_tree_hero_metric span {
-        font-size: 10.5px;
+        font-size: 10.2px;
+        line-height: 1.35;
     }
 
     .mayhen_family_tree_hero_visual {
         padding: 10px;
         border-radius: 14px;
         box-shadow: 0 6px 20px rgba(28, 25, 23, 0.06);
+    }
+
+    .mayhen_family_tree_hero_toolbar {
+        padding: 0 2px 9px;
+    }
+
+    .mayhen_family_tree_hero_swatch_label {
+        font-size: 11px;
+    }
+
+    .mayhen_family_tree_hero_try_btn {
+        font-size: 11px;
+        padding: 3px 9px;
     }
 
     .mayhen_family_tree_mini_diagram {
@@ -3837,28 +3880,55 @@
     }
 
     .mayhen_family_tree_mini_title {
-        font-size: 12px;
+        font-size: 11.8px;
     }
 
     .mayhen_family_tree_mini_meta {
-        font-size: 10px;
+        font-size: 9.8px;
         padding: 2px 6px;
+    }
+
+    .mayhen_family_tree_mini_row--couple {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 12px minmax(0, 1fr);
+        align-items: center;
+    }
+
+    .mayhen_family_tree_mini_spouse_dash {
+        width: 12px;
+    }
+
+    .mayhen_family_tree_mini_row--three {
+        gap: 6px;
+    }
+
+    .mayhen_family_tree_mini_row--three .mayhen_family_tree_mini_node {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        padding: 6px 4px;
+        gap: 4px;
+    }
+
+    .mayhen_family_tree_mini_row--three .mayhen_family_tree_mini_text {
+        width: 100%;
     }
 
     .mayhen_family_tree_mini_row--gen3 {
         max-width: 100%;
+        gap: 6px;
     }
 
     .mayhen_family_tree_mini_node {
         min-width: 0;
-        padding: 5px 6px;
-        gap: 5px;
+        padding: 6px 7px;
+        gap: 6px;
     }
 
     .mayhen_family_tree_mini_avatar {
-        width: 21px;
-        height: 21px;
-        font-size: 9.5px;
+        width: 22px;
+        height: 22px;
+        font-size: 10px;
     }
 
     .mayhen_family_tree_mini_node strong {
@@ -3869,9 +3939,20 @@
         font-size: 9.2px;
     }
 
+    .mayhen_family_tree_hero_inspector {
+        padding: 8px 10px;
+    }
+
+    .mayhen_family_tree_hero_ins_info {
+        font-size: 11.2px;
+        justify-content: flex-start;
+        text-align: left;
+    }
+
     .mayhen_family_tree_hero_caps {
+        justify-content: center;
         font-size: 10.8px;
-        gap: 6px 8px;
+        gap: 6px 12px;
     }
 
     .mayhen_family_tree_section {
