@@ -23,7 +23,13 @@
                         Duyên Hợp Mây Hẹn &bull; 120 Tổ Hợp Can Chồng &times; Chi Vợ
                     </span>
 
-                    <h1 class="mayhen_cao_ly_hero_h1">{{ $pageMeta['h1'] }}</h1>
+                    @if ($subView === null)
+                        <h1 class="mayhen_cao_ly_hero_h1">
+                            <span>Xem Cao Ly Đầu Hình</span> &amp;<br><span>Xem Tuổi Vợ Chồng</span> Online Miễn Phí
+                        </h1>
+                    @else
+                        <h1 class="mayhen_cao_ly_hero_h1">{{ $pageMeta['h1'] }}</h1>
+                    @endif
 
                     <p class="mayhen_cao_ly_hero_lead">
                         Thấu hiểu nhân duyên, cùng nhau vun đắp trăm năm. Tra cứu trọn bộ 120 tổ hợp Cao Ly Đầu Hình theo quy tắc cổ truyền <strong>Nam dụng Thiên Can – Nữ dụng Địa Chi</strong> với Vòng Thiên Văn Đồng Ngọc, 6 Huy Chương Lục Cảnh và Bảng Tra 120 quẻ tương tác miễn phí.
@@ -31,12 +37,12 @@
 
                     <div class="mayhen_cao_ly_hero_actions">
                         <a href="#vong-tra-cao-ly" class="mayhen_cao_ly_btn_primary">
-                            <span>Mở Vòng Tra Cao Ly</span>
+                            <span>Mở Vòng Tra</span>
                             <span class="mayhen_cao_ly_btn_pill">Miễn phí</span>
                             <span aria-hidden="true">&rarr;</span>
                         </a>
                         <a href="#bang-tra-120" class="mayhen_cao_ly_btn_outline">
-                            Bảng Tra 120 Quẻ
+                            Bảng 120 Quẻ
                         </a>
                         @auth
                             <a href="{{ route('marriage.book.index') }}" class="mayhen_cao_ly_btn_gold">
