@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
 use App\Models\FamilyTree;
+use App\Models\FamilyTreeCollaborator;
+use App\Models\User;
 use App\Rules\NoProfanity;
 use App\Services\FamilyTreeService;
 use App\Services\PlanAccessService;
@@ -73,6 +75,10 @@ class FamilyTreeController extends Controller
             'isTemplatePreview' => true,
             'familyTreeModel' => null,
             'isLocked' => false,
+            'isPrivateDenied' => false,
+            'accessRole' => FamilyTree::ACCESS_NONE,
+            'canEdit' => false,
+            'canManageCollaborators' => false,
         ]);
     }
 
@@ -91,13 +97,21 @@ class FamilyTreeController extends Controller
         $currentPlanLabel = $this->planAccess->getTierLabel($currentPlanSlug);
 
         $editingTree = null;
+        $accessRole = 'new';
         $treeSlug = trim((string) $request->query('tree', ''));
         if ($treeSlug !== '' && $user && ! $this->planAccess->isGuestUser($user)) {
             $found = FamilyTree::where('slug', $treeSlug)->first();
-            if ($found && ($found->user_id === $user->id || $user->isAdmin())) {
+            if ($found && $found->canUserEdit($user)) {
                 $editingTree = $found;
+                $accessRole = $found->resolveUserAccessRole($user);
+                $canCreateRealLink = true;
             }
         }
+
+        $canManageCollaborators = $editingTree !== null && $accessRole === FamilyTree::ACCESS_OWNER;
+        $initialCollaborators = $canManageCollaborators
+            ? $editingTree->collaborators()->with('user:id,name,email,phone,avatar')->get()->map(fn (FamilyTreeCollaborator $c): array => $c->toApiPayload())->values()->all()
+            : [];
 
         $initialTreeData = $editingTree ? [
             'id' => $editingTree->id,
@@ -111,6 +125,10 @@ class FamilyTreeController extends Controller
             'clan_rules' => $editingTree->clan_rules ?? '',
             'visibility' => $editingTree->visibility,
             'can_create_real_link' => $canCreateRealLink,
+            'access_role' => $accessRole,
+            'can_manage_collaborators' => $canManageCollaborators,
+            'collaborators_url' => $canManageCollaborators ? route('family_tree.collaborators.index', $editingTree->slug) : '',
+            'collaborators' => $initialCollaborators,
             'settings' => $this->familyTreeService->sanitizeSettings($editingTree->settings_json, $editingTree->template_style),
             'members' => is_array($editingTree->members_json) ? $editingTree->members_json : [],
         ] : [
@@ -125,6 +143,10 @@ class FamilyTreeController extends Controller
             'clan_rules' => $selectedTemplate['sample_rules'],
             'visibility' => 'public',
             'can_create_real_link' => $canCreateRealLink,
+            'access_role' => 'new',
+            'can_manage_collaborators' => false,
+            'collaborators_url' => '',
+            'collaborators' => [],
             'settings' => $this->familyTreeService->sanitizeSettings($selectedTemplate['sample_settings'] ?? null, $selectedTemplate['slug']),
             'members' => $selectedTemplate['sample_members'],
         ];
@@ -134,6 +156,8 @@ class FamilyTreeController extends Controller
             'selectedTemplate',
             'initialTreeData',
             'editingTree',
+            'accessRole',
+            'canManageCollaborators',
             'canCreateRealLink',
             'currentPlanSlug',
             'currentPlanLabel'
@@ -156,7 +180,16 @@ class FamilyTreeController extends Controller
         }
 
         $user = $request->user();
-        if (! $this->familyTreeService->canCreateRealLink($user)) {
+        $incomingTreeId = $request->input('tree_id') ? (int) $request->input('tree_id') : null;
+        $isCollaboratorEditingExisting = false;
+        if ($incomingTreeId && $user && ! $this->planAccess->isGuestUser($user)) {
+            $existingCheck = FamilyTree::find($incomingTreeId);
+            if ($existingCheck && $existingCheck->canUserEdit($user)) {
+                $isCollaboratorEditingExisting = true;
+            }
+        }
+
+        if (! $isCollaboratorEditingExisting && ! $this->familyTreeService->canCreateRealLink($user)) {
             $studioRedirect = route('family_tree.studio', [], false);
 
             return response()->json([
@@ -177,7 +210,7 @@ class FamilyTreeController extends Controller
             'layout_mode' => ['nullable', 'string', 'in:'.implode(',', FamilyTreeService::ALLOWED_LAYOUTS)],
             'intro_chronicle' => ['nullable', 'string', 'max:12000', new NoProfanity],
             'clan_rules' => ['nullable', 'string', 'max:12000', new NoProfanity],
-            'visibility' => ['nullable', 'string', 'in:public,password'],
+            'visibility' => ['nullable', 'string', 'in:public,password,private'],
             'access_password' => ['nullable', 'string', 'min:4', 'max:40'],
             'settings' => ['nullable', 'array'],
             'members' => ['required', 'array', 'min:1', 'max:'.FamilyTreeService::MAX_MEMBERS],
@@ -208,9 +241,11 @@ class FamilyTreeController extends Controller
 
         $outcome = $lock->block(5, function () use ($user, $validated, $members, $settings, $effectivePlan, $treeId): array {
             return DB::transaction(function () use ($user, $validated, $members, $settings, $effectivePlan, $treeId): array {
+                $isOwnerAction = true;
                 if ($treeId) {
                     $tree = FamilyTree::whereKey($treeId)->lockForUpdate()->first();
-                    if (! $tree || ($tree->user_id !== $user->id && ! $user->isAdmin())) {
+                    $roleOnTree = $tree ? $tree->resolveUserAccessRole($user) : FamilyTree::ACCESS_NONE;
+                    if (! $tree || ! in_array($roleOnTree, [FamilyTree::ACCESS_OWNER, FamilyTree::ACCESS_EDIT], true)) {
                         return [
                             'status' => 403,
                             'body' => [
@@ -219,6 +254,7 @@ class FamilyTreeController extends Controller
                             ],
                         ];
                     }
+                    $isOwnerAction = $roleOnTree === FamilyTree::ACCESS_OWNER;
                 } else {
                     $maxTrees = $this->familyTreeService->getMaxTreesForUser($user);
                     $currentCount = FamilyTree::where('user_id', $user->id)->lockForUpdate()->count();
@@ -241,7 +277,6 @@ class FamilyTreeController extends Controller
                     $tree->expires_at = $this->planAccess->calculateInvitationExpiresAt($effectivePlan);
                 }
 
-                $visibility = $validated['visibility'] ?? 'public';
                 $tree->title = $validated['title'];
                 $tree->family_surname = $validated['family_surname'] ?? '';
                 $tree->ancestral_hall = $validated['ancestral_hall'] ?? '';
@@ -251,13 +286,18 @@ class FamilyTreeController extends Controller
                 $tree->clan_rules = $validated['clan_rules'] ?? '';
                 $tree->members_json = $members;
                 $tree->settings_json = $settings;
-                $tree->visibility = $visibility;
                 $tree->is_published = true;
 
-                if ($visibility === 'password' && ! empty($validated['access_password'])) {
-                    $tree->access_password = Hash::make($validated['access_password']);
-                } elseif ($visibility === 'public') {
-                    $tree->access_password = null;
+                // Chỉ Chủ gia phả mới được thay đổi chế độ bảo mật / mật khẩu dòng họ
+                if ($isOwnerAction) {
+                    $visibility = $validated['visibility'] ?? 'public';
+                    $tree->visibility = $visibility;
+
+                    if ($visibility === 'password' && ! empty($validated['access_password'])) {
+                        $tree->access_password = Hash::make($validated['access_password']);
+                    } elseif ($visibility !== 'password') {
+                        $tree->access_password = null;
+                    }
                 }
 
                 $tree->save();
@@ -266,11 +306,13 @@ class FamilyTreeController extends Controller
                     'status' => 200,
                     'body' => [
                         'success' => true,
-                        'message' => 'Đã xuất bản link Gia Phả Online thành công!',
+                        'message' => $isOwnerAction ? 'Đã xuất bản link Gia Phả Online thành công!' : 'Đã lưu cập nhật gia phả dòng họ thành công!',
                         'tree_id' => $tree->id,
                         'slug' => $tree->slug,
                         'public_url' => route('family_tree.show', $tree->slug),
                         'studio_url' => route('family_tree.studio', ['tree' => $tree->slug]),
+                        'collaborators_url' => $isOwnerAction ? route('family_tree.collaborators.index', $tree->slug) : '',
+                        'can_manage_collaborators' => $isOwnerAction,
                         'expires_at_label' => $tree->expires_at ? $tree->expires_at->format('d/m/Y') : 'Vĩnh viễn',
                     ],
                 ];
@@ -281,14 +323,37 @@ class FamilyTreeController extends Controller
     }
 
     /**
-     * Danh sách Gia Phả đã tạo link thật của tài khoản (/gia-pha/cua-toi).
+     * Danh sách Gia Phả đã tạo link thật và Gia Phả được dòng họ chia sẻ (/gia-pha/cua-toi).
      */
     public function myTrees(Request $request): View
     {
         $user = $request->user();
         $trees = FamilyTree::where('user_id', $user->id)
+            ->withCount('collaborators')
             ->latest('updated_at')
             ->get();
+
+        $email = mb_strtolower(trim((string) $user->email));
+        $sharedEntries = FamilyTreeCollaborator::query()
+            ->with(['familyTree' => fn ($q) => $q->with('user:id,name,email')])
+            ->where(function ($q) use ($user, $email): void {
+                $q->where('user_id', $user->id);
+                if ($email !== '') {
+                    $q->orWhere('invited_email', $email);
+                }
+            })
+            ->whereHas('familyTree', fn ($q) => $q->where('user_id', '!=', $user->id))
+            ->latest('updated_at')
+            ->get()
+            ->unique('family_tree_id')
+            ->values();
+
+        // Tự động gắn user_id cho những lời mời gửi theo email trước khi con cháu đăng ký tài khoản
+        foreach ($sharedEntries as $entry) {
+            if ($entry->user_id === null) {
+                $entry->forceFill(['user_id' => $user->id])->saveQuietly();
+            }
+        }
 
         $currentPlanSlug = $this->planAccess->getEffectivePlanSlug($user);
         $currentPlanLabel = $this->planAccess->getTierLabel($currentPlanSlug);
@@ -296,10 +361,187 @@ class FamilyTreeController extends Controller
 
         return view('client.pages.family-tree.my-trees', compact(
             'trees',
+            'sharedEntries',
             'currentPlanSlug',
             'currentPlanLabel',
             'maxTrees'
         ));
+    }
+
+    /**
+     * Lấy danh sách tài khoản con cháu được phân quyền Xem / Sửa (chỉ Chủ gia phả / Admin).
+     */
+    public function collaborators(Request $request, string $slug): JsonResponse
+    {
+        $tree = FamilyTree::where('slug', $slug)->firstOrFail();
+        if (! $tree->canUserManageCollaborators($request->user())) {
+            return response()->json(['success' => false, 'message' => 'Chỉ chủ gia phả mới có quyền quản lý phân quyền.'], 403);
+        }
+
+        $list = $tree->collaborators()
+            ->with('user:id,name,email,phone,avatar')
+            ->get()
+            ->map(fn (FamilyTreeCollaborator $c): array => $c->toApiPayload())
+            ->values();
+
+        return response()->json([
+            'success' => true,
+            'tree_slug' => $tree->slug,
+            'tree_title' => $tree->title,
+            'visibility' => $tree->visibility,
+            'collaborators' => $list,
+        ]);
+    }
+
+    /**
+     * Thêm tài khoản con cháu (theo Email hoặc Số điện thoại) để Xem hoặc Sửa gia phả.
+     */
+    public function storeCollaborator(Request $request, string $slug): JsonResponse
+    {
+        $tree = FamilyTree::where('slug', $slug)->firstOrFail();
+        $owner = $request->user();
+        if (! $tree->canUserManageCollaborators($owner)) {
+            return response()->json(['success' => false, 'message' => 'Chỉ chủ gia phả mới có quyền thêm tài khoản con cháu.'], 403);
+        }
+
+        $validated = $request->validate([
+            'identifier' => ['required', 'string', 'min:4', 'max:190'],
+            'permission' => ['required', 'string', 'in:view,edit'],
+            'relation_note' => ['nullable', 'string', 'max:100', new NoProfanity],
+        ]);
+
+        $rawIdentifier = trim((string) $validated['identifier']);
+        $isEmail = filter_var($rawIdentifier, FILTER_VALIDATE_EMAIL) !== false;
+        $matchedUser = null;
+        $invitedEmail = '';
+        $invitedPhone = null;
+
+        if ($isEmail) {
+            $invitedEmail = mb_strtolower($rawIdentifier);
+            $matchedUser = User::whereRaw('LOWER(email) = ?', [$invitedEmail])->first();
+            if ($matchedUser && $matchedUser->phone) {
+                $invitedPhone = (string) $matchedUser->phone;
+            }
+        } else {
+            $digits = preg_replace('/[^0-9+]/', '', $rawIdentifier) ?? '';
+            if (strlen($digits) < 8) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Vui lòng nhập Email hợp lệ hoặc Số điện thoại đã đăng ký tài khoản Mây Hẹn.',
+                ], 422);
+            }
+            $normalizedLocal = preg_replace('/^\+?84/', '0', $digits) ?? $digits;
+            $matchedUser = User::where('phone', $digits)
+                ->orWhere('phone', $normalizedLocal)
+                ->first();
+
+            if (! $matchedUser) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Chưa tìm thấy tài khoản Mây Hẹn dùng số điện thoại này. Bạn có thể nhập Email của con cháu để mời trước!',
+                ], 422);
+            }
+            $invitedEmail = mb_strtolower((string) $matchedUser->email);
+            $invitedPhone = (string) ($matchedUser->phone ?: $normalizedLocal);
+        }
+
+        if ($matchedUser && $matchedUser->id === $tree->user_id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tài khoản này là Chủ gia phả nên đã có toàn quyền Xem & Sửa.',
+            ], 422);
+        }
+
+        $alreadyExists = $tree->collaborators()->where('invited_email', $invitedEmail)->exists();
+        if (! $alreadyExists && $tree->collaborators()->count() >= 100) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Mỗi gia phả hỗ trợ tối đa 100 tài khoản con cháu được phân quyền riêng.',
+            ], 422);
+        }
+
+        $relationNote = trim(strip_tags((string) ($validated['relation_note'] ?? '')));
+        $permission = $validated['permission'] === FamilyTreeCollaborator::PERMISSION_EDIT
+            ? FamilyTreeCollaborator::PERMISSION_EDIT
+            : FamilyTreeCollaborator::PERMISSION_VIEW;
+
+        $collab = FamilyTreeCollaborator::updateOrCreate(
+            [
+                'family_tree_id' => $tree->id,
+                'invited_email' => $invitedEmail,
+            ],
+            [
+                'user_id' => $matchedUser?->id,
+                'invited_phone' => $invitedPhone,
+                'relation_note' => $relationNote !== '' ? $relationNote : null,
+                'permission' => $permission,
+                'invited_by' => $owner?->id,
+            ]
+        );
+        $collab->load('user:id,name,email,phone,avatar');
+
+        $permLabel = $permission === FamilyTreeCollaborator::PERMISSION_EDIT ? 'Xem & Sửa' : 'Chỉ Xem';
+        $statusMsg = $matchedUser
+            ? "Đã cấp quyền {$permLabel} cho tài khoản {$matchedUser->name} ({$invitedEmail})."
+            : "Đã lưu quyền {$permLabel} cho {$invitedEmail}. Khi người thân đăng ký / đăng nhập đúng email này sẽ tự động có quyền ngay!";
+
+        return response()->json([
+            'success' => true,
+            'message' => $statusMsg,
+            'collaborator' => $collab->toApiPayload(),
+        ]);
+    }
+
+    /**
+     * Đổi quyền Xem <-> Sửa hoặc cập nhật ghi chú vai vế cho tài khoản con cháu.
+     */
+    public function updateCollaborator(Request $request, string $slug, int $collaboratorId): JsonResponse
+    {
+        $tree = FamilyTree::where('slug', $slug)->firstOrFail();
+        if (! $tree->canUserManageCollaborators($request->user())) {
+            return response()->json(['success' => false, 'message' => 'Chỉ chủ gia phả mới có quyền thay đổi phân quyền.'], 403);
+        }
+
+        $collab = $tree->collaborators()->whereKey($collaboratorId)->firstOrFail();
+        $validated = $request->validate([
+            'permission' => ['required', 'string', 'in:view,edit'],
+            'relation_note' => ['nullable', 'string', 'max:100', new NoProfanity],
+        ]);
+
+        $collab->permission = $validated['permission'] === FamilyTreeCollaborator::PERMISSION_EDIT
+            ? FamilyTreeCollaborator::PERMISSION_EDIT
+            : FamilyTreeCollaborator::PERMISSION_VIEW;
+        if (array_key_exists('relation_note', $validated)) {
+            $note = trim(strip_tags((string) ($validated['relation_note'] ?? '')));
+            $collab->relation_note = $note !== '' ? $note : null;
+        }
+        $collab->save();
+        $collab->load('user:id,name,email,phone,avatar');
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Đã cập nhật quyền thành viên dòng họ.',
+            'collaborator' => $collab->toApiPayload(),
+        ]);
+    }
+
+    /**
+     * Thu hồi quyền truy cập của tài khoản con cháu.
+     */
+    public function destroyCollaborator(Request $request, string $slug, int $collaboratorId): JsonResponse
+    {
+        $tree = FamilyTree::where('slug', $slug)->firstOrFail();
+        if (! $tree->canUserManageCollaborators($request->user())) {
+            return response()->json(['success' => false, 'message' => 'Chỉ chủ gia phả mới có quyền thu hồi phân quyền.'], 403);
+        }
+
+        $collab = $tree->collaborators()->whereKey($collaboratorId)->firstOrFail();
+        $collab->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Đã thu hồi quyền truy cập của tài khoản khỏi gia phả.',
+        ]);
     }
 
     /**
@@ -335,14 +577,24 @@ class FamilyTreeController extends Controller
         }
 
         $user = $request->user();
-        $isOwnerOrAdmin = $user && ($user->id === $tree->user_id || $user->isAdmin());
+        $accessRole = $tree->resolveUserAccessRole($user);
+        $isPrivilegedViewer = in_array($accessRole, [
+            FamilyTree::ACCESS_OWNER,
+            FamilyTree::ACCESS_EDIT,
+            FamilyTree::ACCESS_VIEW,
+        ], true);
+
+        $isPrivateDenied = $tree->visibility === 'private' && ! $isPrivilegedViewer;
         $sessionKey = 'family_tree_unlocked_'.$tree->id;
-        $isLocked = $tree->visibility === 'password'
+        $isLocked = ! $isPrivateDenied
+            && $tree->visibility === 'password'
             && ! empty($tree->access_password)
-            && ! $isOwnerOrAdmin
+            && ! $isPrivilegedViewer
             && ! $request->session()->get($sessionKey, false);
 
-        if (! $isLocked) {
+        $isBlocked = $isPrivateDenied || $isLocked;
+
+        if (! $isBlocked) {
             // Khử trùng lượt xem theo IP trong 10 phút để chống spam F5 ghi DB liên tục
             $viewDedupKey = 'ft_view:'.$tree->id.':'.sha1((string) $request->ip());
             if (Cache::add($viewDedupKey, 1, now()->addMinutes(10))) {
@@ -352,7 +604,9 @@ class FamilyTreeController extends Controller
 
         $templates = $this->familyTreeService->getTemplates();
         $template = $templates[$tree->template_style] ?? $templates['hoang-kim-tu-duong'];
-        $members = (! $isLocked && is_array($tree->members_json)) ? $tree->members_json : [];
+        $members = (! $isBlocked && is_array($tree->members_json)) ? $tree->members_json : [];
+        $canEdit = in_array($accessRole, [FamilyTree::ACCESS_OWNER, FamilyTree::ACCESS_EDIT], true);
+        $canManageCollaborators = $accessRole === FamilyTree::ACCESS_OWNER;
 
         $treeData = [
             'id' => $tree->id,
@@ -362,9 +616,14 @@ class FamilyTreeController extends Controller
             'ancestral_hall' => $tree->ancestral_hall ?? '',
             'template_style' => $tree->template_style,
             'layout_mode' => $tree->layout_mode,
-            'intro_chronicle' => $isLocked ? '' : ($tree->intro_chronicle ?? ''),
-            'clan_rules' => $isLocked ? '' : ($tree->clan_rules ?? ''),
-            'settings' => $isLocked ? $this->familyTreeService->getDefaultSettings($tree->template_style) : $this->familyTreeService->sanitizeSettings($tree->settings_json, $tree->template_style),
+            'visibility' => $tree->visibility,
+            'access_role' => $accessRole,
+            'can_edit' => $canEdit,
+            'can_manage_collaborators' => $canManageCollaborators,
+            'collaborators_url' => $canManageCollaborators ? route('family_tree.collaborators.index', $tree->slug) : '',
+            'intro_chronicle' => $isBlocked ? '' : ($tree->intro_chronicle ?? ''),
+            'clan_rules' => $isBlocked ? '' : ($tree->clan_rules ?? ''),
+            'settings' => $isBlocked ? $this->familyTreeService->getDefaultSettings($tree->template_style) : $this->familyTreeService->sanitizeSettings($tree->settings_json, $tree->template_style),
             'members' => $members,
         ];
 
@@ -377,6 +636,10 @@ class FamilyTreeController extends Controller
             'isTemplatePreview' => false,
             'familyTreeModel' => $tree,
             'isLocked' => $isLocked,
+            'isPrivateDenied' => $isPrivateDenied,
+            'accessRole' => $accessRole,
+            'canEdit' => $canEdit,
+            'canManageCollaborators' => $canManageCollaborators,
         ]);
     }
 

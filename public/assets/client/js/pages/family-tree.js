@@ -54,6 +54,220 @@ const AUTO_SAVE_INTERVAL_MS = 5000;
 const MAX_HISTORY_STEPS = 40;
 const MAX_MEMBERS = 500;
 
+/**
+ * Hộp thoại dùng chung để Chủ gia phả quản lý tài khoản con cháu (Thêm / Đổi quyền Xem ↔ Sửa / Thu hồi).
+ * Hoạt động đồng nhất ở cả Studio, Link Chia Sẻ và trang Gia Phả Của Tôi (/gia-pha/cua-toi).
+ */
+function openSharedCollaboratorsModal({ apiUrl, treeTitle, toolModalEl, toolModalBoxEl, toolModalTitleEl, toolModalBodyEl, notify, onListChanged }) {
+    if (!apiUrl || !toolModalEl || !toolModalTitleEl || !toolModalBodyEl) return;
+
+    toolModalTitleEl.textContent = `👥 Phân Quyền Con Cháu — ${treeTitle || 'Gia Phả'}`;
+    toolModalBoxEl?.classList.add('is-wide');
+    toolModalBodyEl.innerHTML = `
+        <p style="font-size:12.8px; color:#5C5349; margin:0 0 10px; line-height:1.55;">
+            Thêm <strong>Email</strong> hoặc <strong>Số điện thoại</strong> tài khoản con cháu để cấp quyền <strong>Chỉ Xem</strong> (vào thẳng không cần mật khẩu) hoặc <strong>Xem &amp; Sửa</strong> (được mở Studio cùng bổ sung thành viên).
+            Nếu con cháu chưa tạo tài khoản, chỉ cần nhập đúng Email — ngay khi họ đăng ký sẽ tự nhận quyền!
+        </p>
+
+        <form id="mayhenFtCollabAddForm" class="mayhen_family_tree_collab_form">
+            <div class="mayhen_family_tree_field" style="margin:0;">
+                <label for="mayhenFtCollabIdent">Email hoặc SĐT tài khoản con cháu *</label>
+                <input type="text" id="mayhenFtCollabIdent" name="identifier" class="mayhen_family_tree_input" placeholder="VD: con.trai@gmail.com hoặc 0912..." required>
+            </div>
+            <div class="mayhen_family_tree_field" style="margin:0;">
+                <label for="mayhenFtCollabNote">Vai vế / Ghi chú</label>
+                <input type="text" id="mayhenFtCollabNote" name="relation_note" class="mayhen_family_tree_input" placeholder="VD: Con trưởng, Cháu đích tôn...">
+            </div>
+            <div class="mayhen_family_tree_field" style="margin:0;">
+                <label for="mayhenFtCollabPerm">Mức quyền</label>
+                <select id="mayhenFtCollabPerm" name="permission" class="mayhen_family_tree_select">
+                    <option value="view">👁 Chỉ Xem</option>
+                    <option value="edit">✎ Xem &amp; Sửa</option>
+                </select>
+            </div>
+            <button type="submit" class="mayhen_family_tree_btn_primary" id="mayhenFtCollabSubmitBtn" style="padding:9px 14px; font-size:12.5px; white-space:nowrap;">
+                + Thêm
+            </button>
+        </form>
+
+        <div id="mayhenFtCollabListBox" class="mayhen_family_tree_collab_list">
+            <div class="mayhen_family_tree_collab_empty">Đang tải danh sách tài khoản con cháu...</div>
+        </div>
+    `;
+    toolModalEl.classList.add('is-open');
+
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+    const listBox = toolModalBodyEl.querySelector('#mayhenFtCollabListBox');
+    const formEl = toolModalBodyEl.querySelector('#mayhenFtCollabAddForm');
+    const submitBtn = toolModalBodyEl.querySelector('#mayhenFtCollabSubmitBtn');
+
+    let currentItems = [];
+
+    const renderList = () => {
+        if (!listBox) return;
+        if (typeof onListChanged === 'function') {
+            onListChanged(currentItems);
+        }
+        if (currentItems.length === 0) {
+            listBox.innerHTML = `
+                <div class="mayhen_family_tree_collab_empty">
+                    Chưa có tài khoản con cháu nào được phân quyền riêng.<br>
+                    Hãy nhập Email hoặc Số điện thoại ở khung phía trên để thêm ngay!
+                </div>
+            `;
+            return;
+        }
+
+        listBox.innerHTML = currentItems.map((c) => {
+            const displayName = c.name ? `${c.name} (${c.email})` : c.email;
+            const statusBadge = c.is_registered
+                ? '<span class="mayhen_family_tree_collab_status is-linked">✓ Đã có tài khoản</span>'
+                : '<span class="mayhen_family_tree_collab_status is-pending">⏳ Chờ đăng ký đúng email</span>';
+            const metaParts = [
+                c.relation_note ? `Vai vế: ${c.relation_note}` : '',
+                c.phone ? `SĐT: ${c.phone}` : '',
+                c.created_at_label ? `Thêm ngày ${c.created_at_label}` : '',
+            ].filter(Boolean).join(' • ');
+
+            return `
+                <div class="mayhen_family_tree_collab_row" data-collab-row="${c.id}">
+                    <div class="mayhen_family_tree_collab_info">
+                        <strong>${escapeHtml(displayName)} ${statusBadge}</strong>
+                        <small>${escapeHtml(metaParts || 'Thành viên dòng họ được chia sẻ')}</small>
+                    </div>
+                    <div class="mayhen_family_tree_collab_controls">
+                        <select class="mayhen_family_tree_mini_select" data-collab-perm-select="${c.id}" aria-label="Đổi quyền thành viên">
+                            <option value="view" ${c.permission === 'view' ? 'selected' : ''}>👁 Chỉ Xem</option>
+                            <option value="edit" ${c.permission === 'edit' ? 'selected' : ''}>✎ Xem &amp; Sửa</option>
+                        </select>
+                        <button type="button" class="mayhen_family_tree_pill_btn" data-collab-remove="${c.id}" style="color:#B91C1C; border-color:#E5B8B8;" title="Thu hồi quyền">
+                            ✕ Gỡ
+                        </button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        listBox.querySelectorAll('[data-collab-perm-select]').forEach((sel) => {
+            sel.addEventListener('change', async () => {
+                const cid = sel.dataset.collabPermSelect;
+                const nextPerm = sel.value === 'edit' ? 'edit' : 'view';
+                sel.disabled = true;
+                try {
+                    const res = await fetch(`${apiUrl}/${encodeURIComponent(cid)}`, {
+                        method: 'PATCH',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            Accept: 'application/json',
+                            'X-CSRF-TOKEN': csrf,
+                        },
+                        body: JSON.stringify({ permission: nextPerm }),
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.success) {
+                        notify(data.message || 'Không thể đổi quyền lúc này.');
+                    } else {
+                        currentItems = currentItems.map((item) => (String(item.id) === String(cid) ? data.collaborator : item));
+                        notify(nextPerm === 'edit' ? 'Đã nâng lên quyền Xem & Sửa.' : 'Đã chuyển về quyền Chỉ Xem.');
+                    }
+                } catch {
+                    notify('Lỗi kết nối khi cập nhật quyền.');
+                } finally {
+                    renderList();
+                }
+            });
+        });
+
+        listBox.querySelectorAll('[data-collab-remove]').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                const cid = btn.dataset.collabRemove;
+                if (!window.confirm('Thu hồi quyền truy cập của tài khoản này khỏi gia phả?')) return;
+                btn.disabled = true;
+                try {
+                    const res = await fetch(`${apiUrl}/${encodeURIComponent(cid)}`, {
+                        method: 'DELETE',
+                        headers: {
+                            Accept: 'application/json',
+                            'X-CSRF-TOKEN': csrf,
+                        },
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.success) {
+                        notify(data.message || 'Không thể thu hồi quyền.');
+                    } else {
+                        currentItems = currentItems.filter((item) => String(item.id) !== String(cid));
+                        notify('Đã thu hồi quyền truy cập khỏi gia phả.');
+                    }
+                } catch {
+                    notify('Lỗi kết nối khi thu hồi quyền.');
+                } finally {
+                    renderList();
+                }
+            });
+        });
+    };
+
+    const loadList = async () => {
+        try {
+            const res = await fetch(apiUrl, { headers: { Accept: 'application/json' } });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                if (listBox) listBox.innerHTML = `<div class="mayhen_family_tree_collab_empty">${escapeHtml(data.message || 'Không thể tải danh sách phân quyền.')}</div>`;
+                return;
+            }
+            currentItems = Array.isArray(data.collaborators) ? data.collaborators : [];
+            renderList();
+        } catch {
+            if (listBox) listBox.innerHTML = '<div class="mayhen_family_tree_collab_empty">Lỗi kết nối khi tải danh sách phân quyền.</div>';
+        }
+    };
+
+    formEl?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const identEl = formEl.querySelector('#mayhenFtCollabIdent');
+        const noteEl = formEl.querySelector('#mayhenFtCollabNote');
+        const permEl = formEl.querySelector('#mayhenFtCollabPerm');
+        const identifier = (identEl?.value || '').trim();
+        if (!identifier) return;
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Đang thêm...';
+        try {
+            const res = await fetch(apiUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrf,
+                },
+                body: JSON.stringify({
+                    identifier,
+                    relation_note: (noteEl?.value || '').trim(),
+                    permission: permEl?.value === 'edit' ? 'edit' : 'view',
+                }),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                notify(data.message || 'Không thể thêm tài khoản.');
+            } else {
+                const saved = data.collaborator;
+                currentItems = [saved, ...currentItems.filter((x) => String(x.id) !== String(saved.id))];
+                if (identEl) identEl.value = '';
+                if (noteEl) noteEl.value = '';
+                notify(data.message || 'Đã thêm quyền thành viên dòng họ!');
+                renderList();
+            }
+        } catch {
+            notify('Lỗi kết nối mạng khi thêm tài khoản con cháu.');
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = '+ Thêm';
+        }
+    });
+
+    loadList();
+}
+
 const DEFAULT_SETTINGS = {
     scroll_motto: 'ẨM THỦY TƯ NGUYÊN',
     scroll_sub: 'Uống nước nhớ nguồn • Đức lưu quang',
@@ -124,6 +338,9 @@ function initFamilyTreeApp() {
         layout_mode: bootstrap.layout_mode || 'vertical',
         visibility: bootstrap.visibility || 'public',
         can_create_real_link: Boolean(bootstrap.can_create_real_link),
+        access_role: bootstrap.access_role || (isStudio ? 'new' : 'none'),
+        can_manage_collaborators: Boolean(bootstrap.can_manage_collaborators),
+        collaborators_url: bootstrap.collaborators_url || '',
         settings: mergeSettings(bootstrap.settings),
         members: originalBootstrapSnapshot.members.map((m) => ({ ...m, parent_ids: [...m.parent_ids], spouse_ids: [...m.spouse_ids], spouse_relations: m.spouse_relations.map((r) => ({ ...r })) })),
         selectedId: null,
@@ -135,6 +352,9 @@ function initFamilyTreeApp() {
         fanDepth: 5,
         fanSpan: 180,
         fanHeritage: true,
+        viewerHeritageCards: true,
+        viewerPosterZoom: 1,
+        viewerPosterNaturalW: 1400,
         chronicleStyle: 'imperial',
         zoom: 0.9,
         panX: 80,
@@ -250,6 +470,12 @@ function initFamilyTreeApp() {
     const viewerCoupletRightEl = document.getElementById('mayhenFtViewerCoupletRight');
     const toggleHeritageViewBtn = document.getElementById('mayhenFtToggleHeritageViewBtn');
     const mobileHeritageToggleBtn = document.getElementById('mayhenFtMobileHeritageToggle');
+    const viewerPosterViewEl = document.getElementById('mayhenFtViewerPosterView');
+    const viewerPosterStageEl = document.getElementById('mayhenFtViewerPosterStage');
+    const viewerZoomGroupEl = document.getElementById('mayhenFtViewerZoomGroup');
+    const viewerZoomPctEl = document.getElementById('mayhenFtViewerZoomPct');
+    const viewerToggleCardsBtn = document.getElementById('mayhenFtViewerToggleCardsBtn');
+    const isReadonlyPosterViewer = !isStudio && Boolean(viewerPosterStageEl);
     const previewModalEl = document.getElementById('mayhenFtPreviewModal');
     const previewViewportEl = document.getElementById('mayhenFtPreviewViewport');
     const previewStageEl = document.getElementById('mayhenFtPreviewStage');
@@ -969,6 +1195,36 @@ function initFamilyTreeApp() {
         nodeQuickBarEl.style.top = `${pos.y - 8}px`;
     }
 
+    function applyViewerPosterZoom() {
+        if (!viewerPosterStageEl || !viewerPosterViewEl) return;
+        const availW = Math.max(300, viewerPosterViewEl.clientWidth - 44);
+        const baseW = Math.min(availW, state.viewerPosterNaturalW || 1400);
+        viewerPosterStageEl.style.width = `${Math.round(baseW * state.viewerPosterZoom)}px`;
+        if (viewerZoomPctEl) {
+            viewerZoomPctEl.textContent = `${Math.round(state.viewerPosterZoom * 100)}%`;
+        }
+    }
+
+    function applyViewerPosterHighlights() {
+        if (!viewerPosterStageEl) return;
+        const hasKinship = state.kinshipHighlightIds.size > 0;
+        viewerPosterStageEl.querySelectorAll('[data-preview-member-id]').forEach((g) => {
+            const mid = g.getAttribute('data-preview-member-id');
+            g.classList.toggle('is-viewer-selected', Boolean(mid && mid === state.selectedId));
+            g.classList.toggle('is-viewer-highlight', Boolean(hasKinship && mid && state.kinshipHighlightIds.has(mid)));
+            g.classList.toggle('is-viewer-dim', Boolean(hasKinship && mid && !state.kinshipHighlightIds.has(mid)));
+        });
+    }
+
+    function toggleViewerHeritageCards() {
+        state.viewerHeritageCards = !state.viewerHeritageCards;
+        if (viewerToggleCardsBtn) {
+            viewerToggleCardsBtn.classList.toggle('is-active', state.viewerHeritageCards);
+            viewerToggleCardsBtn.textContent = state.viewerHeritageCards ? '🎨 Phân Màu Đời' : '⬜ Thẻ Trắng Cổ Điển';
+        }
+        renderAll();
+    }
+
     function renderTreeCanvas() {
         const isHorizontal = state.layout_mode === 'horizontal';
         const isCompact = state.settings.node_density === 'compact';
@@ -980,6 +1236,41 @@ function initFamilyTreeApp() {
             compact: isCompact,
         });
         state.layoutData = layout;
+
+        // CHẾ ĐỘ LINK CHIA SẺ CHỈ XEM (TRANH VECTOR HOÀNG GIA — KHÓA KÉO CHUỘT, BẤM TỪNG NGƯỜI XEM CHI TIẾT)
+        if (isReadonlyPosterViewer && viewerPosterStageEl) {
+            const svgStr = buildPosterSvg(state, layout, {
+                layoutMode: isHorizontal ? 'horizontal' : 'vertical',
+                heritageArt: true,
+                heritageCards: state.viewerHeritageCards,
+                showScroll: state.settings.show_scroll_banner !== false,
+                showCouplets: state.settings.show_couplets !== false,
+                showRuler: state.settings.show_gen_ruler !== false,
+                showAvatars: state.settings.show_avatars !== false,
+                showSeal: true,
+                showLegend: true,
+                assets: getLoadedHeritageAssets(),
+            });
+            const wMatch = svgStr.match(/width="(\d+)"/);
+            state.viewerPosterNaturalW = wMatch ? Number(wMatch[1]) : 1400;
+            viewerPosterStageEl.innerHTML = svgStr;
+            applyViewerPosterZoom();
+            applyViewerPosterHighlights();
+
+            viewerPosterStageEl.querySelectorAll('[data-preview-member-id]').forEach((g) => {
+                g.addEventListener('click', () => {
+                    const mid = g.getAttribute('data-preview-member-id');
+                    if (mid && getMember(mid)) {
+                        state.selectedId = mid;
+                        applyViewerPosterHighlights();
+                        openMemberDrawer(mid);
+                    }
+                });
+            });
+            return;
+        }
+
+        if (!svgEl || !nodesEl) return;
 
         const { positions, connectors, genBands } = layout;
         const palette = getThemePalette(state.template_style);
@@ -1287,8 +1578,8 @@ function initFamilyTreeApp() {
         const svgStr = buildFanChartSvg(state, state.fanRootId, {
             maxDepth: state.fanDepth,
             spanDeg: state.fanSpan,
-            heritageArt: state.fanHeritage,
-            heritageCards: state.fanHeritage,
+            heritageArt: isReadonlyPosterViewer ? true : state.fanHeritage,
+            heritageCards: isReadonlyPosterViewer ? state.viewerHeritageCards : state.fanHeritage,
             showScroll: state.settings.show_scroll_banner !== false,
             showCouplets: state.settings.show_couplets !== false,
             showSeal: true,
@@ -1659,12 +1950,18 @@ function initFamilyTreeApp() {
 
     function setLayoutMode(nextMode) {
         state.layout_mode = ['vertical', 'horizontal', 'fan', 'chronicle'].includes(nextMode) ? nextMode : 'vertical';
+        const isTree = state.layout_mode === 'vertical' || state.layout_mode === 'horizontal';
         document.querySelectorAll('[data-layout-btn]').forEach((b) => {
-            b.classList.toggle('is-active', b.dataset.layoutBtn === state.layout_mode);
+            const match = isReadonlyPosterViewer && b.dataset.layoutBtn === 'vertical'
+                ? isTree
+                : b.dataset.layoutBtn === state.layout_mode;
+            b.classList.toggle('is-active', match);
         });
 
-        const isTree = state.layout_mode === 'vertical' || state.layout_mode === 'horizontal';
         if (viewportEl) viewportEl.style.display = isTree ? '' : 'none';
+        if (viewerPosterViewEl) viewerPosterViewEl.style.display = isTree ? '' : 'none';
+        if (viewerZoomGroupEl) viewerZoomGroupEl.style.display = isTree ? '' : 'none';
+        if (viewerToggleCardsBtn) viewerToggleCardsBtn.style.display = state.layout_mode === 'chronicle' ? 'none' : '';
         if (fanViewEl) fanViewEl.classList.toggle('is-active', state.layout_mode === 'fan');
         if (chronicleEl) chronicleEl.classList.toggle('is-active', state.layout_mode === 'chronicle');
 
@@ -1673,6 +1970,11 @@ function initFamilyTreeApp() {
     }
 
     function fitTreeToViewport() {
+        if (isReadonlyPosterViewer) {
+            state.viewerPosterZoom = 1;
+            applyViewerPosterZoom();
+            return;
+        }
         if (!viewportEl || !state.layoutData?.positions) return;
         const items = Object.values(state.layoutData.positions);
         if (items.length === 0) return;
@@ -1716,6 +2018,17 @@ function initFamilyTreeApp() {
     }
 
     function focusMemberOnCanvas(memberId) {
+        if (isReadonlyPosterViewer) {
+            if (state.layout_mode !== 'vertical' && state.layout_mode !== 'horizontal') {
+                setLayoutMode('vertical');
+            }
+            applyViewerPosterHighlights();
+            const targetNode = viewerPosterStageEl?.querySelector(`[data-preview-member-id="${CSS.escape(String(memberId))}"]`);
+            if (targetNode && typeof targetNode.scrollIntoView === 'function') {
+                targetNode.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+            }
+            return;
+        }
         if (!viewportEl || !state.layoutData?.positions?.[memberId]) return;
         if (state.layout_mode !== 'vertical' && state.layout_mode !== 'horizontal') {
             setLayoutMode('vertical');
@@ -3407,11 +3720,32 @@ function initFamilyTreeApp() {
         });
     }
 
+    function openCurrentTreeCollaboratorsModal() {
+        if (!state.can_manage_collaborators || !state.collaborators_url) {
+            showToast('Hãy xuất bản link gia phả thật trước khi thêm tài khoản con cháu.');
+            return;
+        }
+        openSharedCollaboratorsModal({
+            apiUrl: state.collaborators_url,
+            treeTitle: state.title,
+            toolModalEl,
+            toolModalBoxEl,
+            toolModalTitleEl,
+            toolModalBodyEl,
+            notify: showToast,
+            onListChanged: (items) => {
+                const cntEl = document.getElementById('mayhenFtSidebarCollabCount');
+                if (cntEl) cntEl.textContent = `${items.length} người`;
+            },
+        });
+    }
+
     function openMobileCategoryMenu() {
         const tiles = isStudio
             ? `
                 <button type="button" class="mayhen_family_tree_mmenu_tile is-primary" data-mm="preview"><span>👁</span>Xem Bản Đẹp</button>
                 <button type="button" class="mayhen_family_tree_mmenu_tile is-primary" data-mm="export"><span>📦</span>Xuất &amp; In A0</button>
+                ${state.can_manage_collaborators ? '<button type="button" class="mayhen_family_tree_mmenu_tile" data-mm="collaborators"><span>👥</span>Phân Quyền</button>' : ''}
                 <button type="button" class="mayhen_family_tree_mmenu_tile" data-mm="tab:info"><span>🎨</span>Họ &amp; 6 Mẫu</button>
                 <button type="button" class="mayhen_family_tree_mmenu_tile" data-mm="tab:chronicle"><span>📜</span>Phả Ký</button>
                 <button type="button" class="mayhen_family_tree_mmenu_tile" data-mm="anniversary"><span>🕯️</span>Lịch Giỗ</button>
@@ -3422,10 +3756,10 @@ function initFamilyTreeApp() {
                 <button type="button" class="mayhen_family_tree_mmenu_tile is-primary" data-mm="tab:publish"><span>✦</span>Link Thật</button>
             `
             : `
-                <button type="button" class="mayhen_family_tree_mmenu_tile is-primary" data-mm="toggle-heritage"><span>🏮</span>Bản Hoàng Gia</button>
                 <button type="button" class="mayhen_family_tree_mmenu_tile is-primary" data-mm="export"><span>📦</span>Xuất &amp; In A0</button>
-                <button type="button" class="mayhen_family_tree_mmenu_tile" data-mm="layout:vertical"><span>🌳</span>Phả Đồ Đứng</button>
-                <button type="button" class="mayhen_family_tree_mmenu_tile" data-mm="layout:horizontal"><span>↔</span>Phả Đồ Ngang</button>
+                ${state.can_manage_collaborators ? '<button type="button" class="mayhen_family_tree_mmenu_tile is-primary" data-mm="collaborators"><span>👥</span>Phân Quyền</button>' : ''}
+                <button type="button" class="mayhen_family_tree_mmenu_tile" data-mm="toggle-cards"><span>🎨</span>Phân Màu Đời</button>
+                <button type="button" class="mayhen_family_tree_mmenu_tile" data-mm="layout:vertical"><span>🏮</span>Tranh Phả Đồ</button>
                 <button type="button" class="mayhen_family_tree_mmenu_tile" data-mm="layout:fan"><span>🌀</span>Quạt Tròn</button>
                 <button type="button" class="mayhen_family_tree_mmenu_tile" data-mm="layout:chronicle"><span>📖</span>Cuốn Phả Ký</button>
                 <button type="button" class="mayhen_family_tree_mmenu_tile" data-mm="analytics"><span>📊</span>Thống Kê</button>
@@ -3442,6 +3776,8 @@ function initFamilyTreeApp() {
                 if (cmd.startsWith('tab:')) openMobileSidebar(cmd.slice(4));
                 else if (cmd.startsWith('layout:')) setLayoutMode(cmd.slice(7));
                 else if (cmd === 'preview') openHeritagePreviewModal();
+                else if (cmd === 'collaborators') openCurrentTreeCollaboratorsModal();
+                else if (cmd === 'toggle-cards') toggleViewerHeritageCards();
                 else if (cmd === 'toggle-heritage') toggleViewerHeritageMode();
                 else if (cmd === 'export') openExportStudioModal();
                 else if (cmd === 'import') openImportModal();
@@ -3547,6 +3883,16 @@ function initFamilyTreeApp() {
             const prevStorageKey = getDraftStorageKey();
             state.id = data.tree_id || state.id;
             state.slug = data.slug || state.slug;
+            if (data.can_manage_collaborators && data.collaborators_url) {
+                state.can_manage_collaborators = true;
+                state.collaborators_url = data.collaborators_url;
+                const openCollabBtn = document.getElementById('mayhenFtOpenCollabFromSidebar');
+                if (openCollabBtn) openCollabBtn.disabled = false;
+                const hintEl = document.getElementById('mayhenFtSidebarCollabHint');
+                if (hintEl) {
+                    hintEl.innerHTML = 'Thêm Email hoặc SĐT tài khoản con cháu để cấp quyền <strong>Chỉ Xem</strong> hoặc <strong>Xem &amp; Sửa</strong> cùng xây dựng gia phả.';
+                }
+            }
             const shareUrl = data.public_url || '';
             try {
                 localStorage.removeItem(prevStorageKey);
@@ -3566,21 +3912,23 @@ function initFamilyTreeApp() {
             if (resultEl && shareUrl) {
                 resultEl.hidden = false;
                 resultEl.innerHTML = `
-                    <strong style="color:#1E4D3B; display:block; margin-bottom:6px;">✓ Xuất bản gia phả thành công!</strong>
+                    <strong style="color:#1E4D3B; display:block; margin-bottom:6px;">✓ ${escapeHtml(data.message || 'Xuất bản gia phả thành công!')}</strong>
                     <div style="word-break:break-all; font-size:12px; margin-bottom:8px;">
                         <a href="${escapeHtml(shareUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--mh-ft-primary); font-weight:700;">${escapeHtml(shareUrl)}</a>
                     </div>
                     <div style="display:flex; gap:6px; flex-wrap:wrap;">
                         <button type="button" class="mayhen_family_tree_pill_btn is-active" id="mayhenFtCopyShareUrl">📋 Sao chép Link</button>
                         <a href="${escapeHtml(shareUrl)}" target="_blank" rel="noopener noreferrer" class="mayhen_family_tree_pill_btn">↗ Mở Xem Ngay</a>
+                        ${state.can_manage_collaborators ? '<button type="button" class="mayhen_family_tree_pill_btn is-heritage-preview" id="mayhenFtResultOpenCollab">👥 Phân Quyền Con Cháu</button>' : ''}
                     </div>
                 `;
                 resultEl.querySelector('#mayhenFtCopyShareUrl')?.addEventListener('click', () => {
                     navigator.clipboard?.writeText(shareUrl);
                     showToast('Đã sao chép đường dẫn gia phả vào bộ nhớ tạm!');
                 });
+                resultEl.querySelector('#mayhenFtResultOpenCollab')?.addEventListener('click', openCurrentTreeCollaboratorsModal);
             }
-            showToast('✦ Đã xuất bản link gia phả thật thành công!');
+            showToast(data.message || '✦ Đã xuất bản link gia phả thật thành công!');
         } catch {
             showToast('Lỗi kết nối mạng khi lưu gia phả. Dữ liệu nháp vẫn được giữ an toàn.');
         } finally {
@@ -3845,7 +4193,27 @@ function initFamilyTreeApp() {
         document.getElementById('mayhenFtExportPng')?.addEventListener('click', openExportStudioModal);
         document.getElementById('mayhenFtBtnPreviewHeritage')?.addEventListener('click', () => openHeritagePreviewModal());
         document.getElementById('mayhenFtStagePreviewBtn')?.addEventListener('click', () => openHeritagePreviewModal());
+        document.getElementById('mayhenFtBtnCollaborators')?.addEventListener('click', openCurrentTreeCollaboratorsModal);
+        document.getElementById('mayhenFtOpenCollabFromSidebar')?.addEventListener('click', openCurrentTreeCollaboratorsModal);
         toggleHeritageViewBtn?.addEventListener('click', toggleViewerHeritageMode);
+
+        // Điều khiển Trình Chiếu Tranh Phả Đồ Hoàng Gia Chỉ Xem (KHÔNG kéo chuột — thu phóng bằng nút)
+        viewerToggleCardsBtn?.addEventListener('click', toggleViewerHeritageCards);
+        document.getElementById('mayhenFtViewerZoomIn')?.addEventListener('click', () => {
+            state.viewerPosterZoom = Math.min(2.6, Number((state.viewerPosterZoom + 0.2).toFixed(2)));
+            applyViewerPosterZoom();
+        });
+        document.getElementById('mayhenFtViewerZoomOut')?.addEventListener('click', () => {
+            state.viewerPosterZoom = Math.max(0.5, Number((state.viewerPosterZoom - 0.2).toFixed(2)));
+            applyViewerPosterZoom();
+        });
+        document.getElementById('mayhenFtViewerZoomFit')?.addEventListener('click', () => {
+            state.viewerPosterZoom = 1;
+            applyViewerPosterZoom();
+        });
+        if (isReadonlyPosterViewer) {
+            window.addEventListener('resize', applyViewerPosterZoom);
+        }
 
         // Điều khiển Overlay Xem Trước Bản Hoàng Gia trong Studio
         if (previewModalEl) {
@@ -3986,6 +4354,8 @@ function initFamilyTreeApp() {
             btn.addEventListener('click', () => {
                 const t = btn.dataset.mobileTool;
                 if (t === 'preview') openHeritagePreviewModal();
+                else if (t === 'collaborators') openCurrentTreeCollaboratorsModal();
+                else if (t === 'toggle-cards') toggleViewerHeritageCards();
                 else if (t === 'toggle-heritage') toggleViewerHeritageMode();
                 else if (t === 'anniversary') openAnniversaryModal();
                 else if (t === 'kinship') openKinshipModal();
@@ -4277,7 +4647,10 @@ function initFamilyTreeApp() {
     applyThemeClass();
     syncSidebarInputsFromState();
     bindGlobalEvents();
-    bindCanvasPointerInteractions();
+    // CHỈ kích hoạt pan/kéo-thả trên Studio chỉnh sửa; trang Link Chia Sẻ khóa hoàn toàn thao tác kéo chuột!
+    if (isStudio) {
+        bindCanvasPointerInteractions();
+    }
     setLayoutMode(state.layout_mode);
     updateHistoryButtons();
 
@@ -4297,8 +4670,59 @@ function initFamilyTreeApp() {
     }
 }
 
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initFamilyTreeApp);
-} else {
+/**
+ * Kích hoạt nút "👥 Phân Quyền" trên trang danh sách /gia-pha/cua-toi (my-trees.blade.php)
+ */
+function initMyTreesCollaboratorButtons() {
+    const triggers = document.querySelectorAll('[data-open-collaborators-url]');
+    if (triggers.length === 0) return;
+
+    const toolModalEl = document.getElementById('mayhenFtToolModal');
+    const toolModalBoxEl = document.getElementById('mayhenFtToolModalBox');
+    const toolModalTitleEl = document.getElementById('mayhenFtToolModalTitle');
+    const toolModalBodyEl = document.getElementById('mayhenFtToolModalBody');
+    const toastEl = document.getElementById('mayhenFtToast');
+    let toastTimer = null;
+
+    const notify = (msg) => {
+        if (!toastEl) return;
+        toastEl.textContent = msg;
+        toastEl.classList.add('is-show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('is-show'), 3200);
+    };
+
+    const closeModal = () => toolModalEl?.classList.remove('is-open');
+    document.getElementById('mayhenFtToolModalClose')?.addEventListener('click', closeModal);
+    toolModalEl?.addEventListener('click', (e) => {
+        if (e.target === toolModalEl) closeModal();
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeModal();
+    });
+
+    triggers.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            openSharedCollaboratorsModal({
+                apiUrl: btn.dataset.openCollaboratorsUrl,
+                treeTitle: btn.dataset.openCollaboratorsTitle || 'Gia Phả',
+                toolModalEl,
+                toolModalBoxEl,
+                toolModalTitleEl,
+                toolModalBodyEl,
+                notify,
+            });
+        });
+    });
+}
+
+function bootFamilyTreeModule() {
     initFamilyTreeApp();
+    initMyTreesCollaboratorButtons();
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootFamilyTreeModule);
+} else {
+    bootFamilyTreeModule();
 }

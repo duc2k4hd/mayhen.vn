@@ -5,6 +5,9 @@
     $themeSlug = $initialTreeData['template_style'] ?? 'hoang-kim-tu-duong';
     $studioReturnUrl = request()->getRequestUri() ?: route('family_tree.studio', [], false);
     $settings = $initialTreeData['settings'] ?? [];
+    $accessRole = $accessRole ?? 'new';
+    $canManageCollaborators = !empty($canManageCollaborators);
+    $isCollaboratorEditor = $accessRole === 'edit';
 @endphp
 
 @section('title', 'Studio Tạo Gia Phả Online Chuẩn Phả Học | ' . $brandName)
@@ -73,6 +76,12 @@
             <button type="button" class="mayhen_family_tree_top_link" id="mayhenFtBtnExportStudio" title="Xuất PNG 4K, Vector SVG, In A0–A4, Sách A4, Excel, GEDCOM">
                 📦 <span class="mayhen_family_tree_hide_xs">Xuất &amp; In</span>
             </button>
+
+            @if($canManageCollaborators)
+                <button type="button" class="mayhen_family_tree_top_link mayhen_family_tree_hide_sm" id="mayhenFtBtnCollaborators" title="Thêm tài khoản con cháu để Xem hoặc Sửa gia phả">
+                    👥 <span class="mayhen_family_tree_hide_lg">Phân Quyền</span>
+                </button>
+            @endif
 
             @auth
                 <a href="{{ route('family_tree.my_trees') }}" class="mayhen_family_tree_top_link mayhen_family_tree_hide_lg">
@@ -328,40 +337,73 @@
                     </button>
                 </div>
 
-                {{-- TAB 4: XUẤT BẢN LINK THẬT & BẢO MẬT --}}
+                {{-- TAB 4: XUẤT BẢN LINK THẬT, BẢO MẬT & PHÂN QUYỀN CON CHÁU --}}
                 <div class="mayhen_family_tree_tab_panel" data-panel="publish">
-                    <div class="mayhen_family_tree_info_box">
-                        <strong>Quyền tạo link thật: Gói Premium (0đ)</strong>
-                        <p>
-                            @if($canCreateRealLink)
-                                Tài khoản của bạn đang ở gói <strong>{{ $currentPlanLabel }}</strong> — đủ điều kiện xuất bản link gia phả thật ngay lập tức.
-                            @else
-                                Bạn đang dùng thử miễn phí. Hãy đăng nhập tài khoản Mây Hẹn để nhận miễn phí gói <strong>Thành Viên (Premium)</strong> và tạo link chia sẻ thật cho dòng họ.
-                            @endif
-                        </p>
-                    </div>
+                    @if($isCollaboratorEditor)
+                        <div class="mayhen_family_tree_info_box">
+                            <strong>✎ Quyền Cộng Tác Chỉnh Sửa (Con Cháu)</strong>
+                            <p>
+                                Bạn đang được Chủ gia phả cấp quyền <strong>Xem &amp; Sửa</strong> cây gia phả này. Mọi thay đổi sau khi bấm lưu sẽ cập nhật trực tiếp lên link dòng họ. Cài đặt mật khẩu và danh sách phân quyền chỉ Chủ gia phả mới thay đổi được.
+                            </p>
+                        </div>
+                    @else
+                        <div class="mayhen_family_tree_info_box">
+                            <strong>Quyền tạo link thật: Gói Premium (0đ)</strong>
+                            <p>
+                                @if($canCreateRealLink)
+                                    Tài khoản của bạn đang ở gói <strong>{{ $currentPlanLabel }}</strong> — đủ điều kiện xuất bản link gia phả thật và phân quyền cho tài khoản con cháu.
+                                @else
+                                    Bạn đang dùng thử miễn phí. Hãy đăng nhập tài khoản Mây Hẹn để nhận miễn phí gói <strong>Thành Viên (Premium)</strong> và tạo link chia sẻ thật cho dòng họ.
+                                @endif
+                            </p>
+                        </div>
 
-                    <div class="mayhen_family_tree_field">
-                        <label for="mayhenFtVisibilitySelect">Chế độ bảo mật link chia sẻ</label>
-                        <select id="mayhenFtVisibilitySelect" class="mayhen_family_tree_select">
-                            <option value="public" {{ ($initialTreeData['visibility'] ?? 'public') === 'public' ? 'selected' : '' }}>Ai có link đều xem được (vẫn ẩn khỏi Google)</option>
-                            <option value="password" {{ ($initialTreeData['visibility'] ?? '') === 'password' ? 'selected' : '' }}>Khóa bằng mật khẩu dòng họ</option>
-                        </select>
-                    </div>
+                        <div class="mayhen_family_tree_field">
+                            <label for="mayhenFtVisibilitySelect">Chế độ bảo mật link chia sẻ</label>
+                            <select id="mayhenFtVisibilitySelect" class="mayhen_family_tree_select">
+                                <option value="public" {{ ($initialTreeData['visibility'] ?? 'public') === 'public' ? 'selected' : '' }}>Ai có link đều xem được (ẩn khỏi Google)</option>
+                                <option value="password" {{ ($initialTreeData['visibility'] ?? '') === 'password' ? 'selected' : '' }}>Khóa bằng mật khẩu dòng họ (con cháu có quyền vào thẳng)</option>
+                                <option value="private" {{ ($initialTreeData['visibility'] ?? '') === 'private' ? 'selected' : '' }}>Nội bộ: Chỉ chủ gia phả &amp; tài khoản con cháu được cấp quyền</option>
+                            </select>
+                        </div>
 
-                    <div class="mayhen_family_tree_field" id="mayhenFtPasswordWrap" @if(($initialTreeData['visibility'] ?? '') !== 'password') hidden @endif>
-                        <label for="mayhenFtPasswordInput">Mật khẩu mở xem gia phả (tối thiểu 4 ký tự)</label>
-                        <input type="password" id="mayhenFtPasswordInput" class="mayhen_family_tree_input" placeholder="Nhập mật khẩu...">
-                    </div>
+                        <div class="mayhen_family_tree_field" id="mayhenFtPasswordWrap" @if(($initialTreeData['visibility'] ?? '') !== 'password') hidden @endif>
+                            <label for="mayhenFtPasswordInput">Mật khẩu mở xem gia phả (tối thiểu 4 ký tự)</label>
+                            <input type="password" id="mayhenFtPasswordInput" class="mayhen_family_tree_input" placeholder="Nhập mật khẩu...">
+                        </div>
+                    @endif
 
                     <button type="button"
                             class="mayhen_family_tree_btn_primary mayhen_family_tree_full_btn"
                             id="mayhenFtPublishBtn"
                             data-publish-url="{{ route('family_tree.publish') }}">
-                        {{ !empty($editingTree) ? '💾 Cập Nhật Link Gia Phả Thật' : '✦ Xuất Bản & Tạo Link Thật' }}
+                        {{ !empty($editingTree) ? ($isCollaboratorEditor ? '💾 Lưu Cập Nhật Gia Phả' : '💾 Cập Nhật Link Gia Phả Thật') : '✦ Xuất Bản & Tạo Link Thật' }}
                     </button>
 
                     <div id="mayhenFtPublishResult" class="mayhen_family_tree_publish_result" hidden></div>
+
+                    @if(!$isCollaboratorEditor)
+                        <div class="mayhen_family_tree_collab_sidebar_box" id="mayhenFtSidebarCollabBox">
+                            <div class="mayhen_family_tree_collab_sidebar_head">
+                                <strong>👥 Phân Quyền Tài Khoản Con Cháu</strong>
+                                <span id="mayhenFtSidebarCollabCount" class="mayhen_family_tree_gen_pill">{{ count($initialTreeData['collaborators'] ?? []) }} người</span>
+                            </div>
+                            <p class="mayhen_family_tree_collab_sidebar_hint" id="mayhenFtSidebarCollabHint">
+                                @if($canManageCollaborators)
+                                    Thêm Email hoặc SĐT tài khoản con cháu để cấp quyền <strong>Chỉ Xem</strong> hoặc <strong>Xem &amp; Sửa</strong> cùng xây dựng gia phả.
+                                @else
+                                    Hãy bấm <strong>Xuất Bản &amp; Tạo Link Thật</strong> ở trên trước, sau đó bạn có thể thêm tài khoản con cháu để Xem hoặc Sửa ngay tại đây.
+                                @endif
+                            </p>
+                            <button type="button"
+                                    class="mayhen_family_tree_quick_add_btn is-primary"
+                                    id="mayhenFtOpenCollabFromSidebar"
+                                    style="width:100%;"
+                                    @if(!$canManageCollaborators) disabled @endif>
+                                👥 Quản Lý Tài Khoản Con Cháu (Xem | Sửa)
+                            </button>
+                        </div>
+                    @endif
                 </div>
             </div>
         </aside>
