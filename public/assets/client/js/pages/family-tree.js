@@ -47,6 +47,7 @@ import {
 
 const DRAFT_STORAGE_KEY = 'mayhen_family_tree_draft_v2';
 const LEGACY_DRAFT_KEY = 'mayhen_family_tree_draft_v1';
+const AUTO_SAVE_INTERVAL_MS = 5000;
 const MAX_HISTORY_STEPS = 40;
 const MAX_MEMBERS = 500;
 
@@ -136,25 +137,58 @@ function initFamilyTreeApp() {
         auditData: null,
     };
 
+    function getDraftStorageKey() {
+        return state.id ? `${DRAFT_STORAGE_KEY}:tree:${state.id}` : DRAFT_STORAGE_KEY;
+    }
+
+    function computeStateFingerprint() {
+        return JSON.stringify({
+            title: state.title,
+            family_surname: state.family_surname,
+            ancestral_hall: state.ancestral_hall,
+            intro_chronicle: state.intro_chronicle,
+            clan_rules: state.clan_rules,
+            template_style: state.template_style,
+            layout_mode: state.layout_mode,
+            visibility: state.visibility,
+            settings: state.settings,
+            members: state.members,
+        });
+    }
+
+    const serverBaselineFingerprint = computeStateFingerprint();
     let restoredFromLocalDraft = false;
     const urlParams = new URLSearchParams(window.location.search);
     const hasExplicitTemplateParam = urlParams.has('mau');
 
-    if (isStudio && !state.id && !hasExplicitTemplateParam) {
+    if (isStudio && (!hasExplicitTemplateParam || state.id)) {
         try {
-            const rawDraft = localStorage.getItem(DRAFT_STORAGE_KEY) || localStorage.getItem(LEGACY_DRAFT_KEY);
+            const storageKey = getDraftStorageKey();
+            const rawDraft = localStorage.getItem(storageKey)
+                || (!state.id ? localStorage.getItem(LEGACY_DRAFT_KEY) : null);
             if (rawDraft) {
                 const parsed = JSON.parse(rawDraft);
                 if (parsed && Array.isArray(parsed.members) && parsed.members.length > 0) {
-                    state.title = parsed.title || state.title;
-                    state.family_surname = parsed.family_surname || state.family_surname;
-                    state.ancestral_hall = parsed.ancestral_hall ?? state.ancestral_hall;
-                    state.intro_chronicle = parsed.intro_chronicle ?? state.intro_chronicle;
-                    state.clan_rules = parsed.clan_rules ?? state.clan_rules;
-                    state.template_style = parsed.template_style || state.template_style;
-                    if (parsed.settings) state.settings = mergeSettings(parsed.settings);
-                    state.members = parsed.members.map((m) => ensureMemberShape(m));
-                    restoredFromLocalDraft = true;
+                    const candidateTitle = parsed.title || state.title;
+                    const candidateSurname = parsed.family_surname || state.family_surname;
+                    const candidateHall = parsed.ancestral_hall ?? state.ancestral_hall;
+                    const candidateIntro = parsed.intro_chronicle ?? state.intro_chronicle;
+                    const candidateRules = parsed.clan_rules ?? state.clan_rules;
+                    const candidateStyle = parsed.template_style || state.template_style;
+                    const candidateSettings = parsed.settings ? mergeSettings(parsed.settings) : state.settings;
+                    const candidateMembers = parsed.members.map((m) => ensureMemberShape(m));
+
+                    state.title = candidateTitle;
+                    state.family_surname = candidateSurname;
+                    state.ancestral_hall = candidateHall;
+                    state.intro_chronicle = candidateIntro;
+                    state.clan_rules = candidateRules;
+                    state.template_style = candidateStyle;
+                    state.settings = candidateSettings;
+                    state.members = candidateMembers;
+                    if (computeStateFingerprint() !== serverBaselineFingerprint) {
+                        restoredFromLocalDraft = true;
+                    }
                 }
             }
         } catch {
@@ -189,6 +223,15 @@ function initFamilyTreeApp() {
     const toolModalTitleEl = document.getElementById('mayhenFtToolModalTitle');
     const toolModalBodyEl = document.getElementById('mayhenFtToolModalBody');
     const premiumModalEl = document.getElementById('mayhenFtPremiumModal');
+    const leaveModalEl = document.getElementById('mayhenFtLeaveModal');
+    const leaveModalTitleEl = document.getElementById('mayhenFtLeaveModalTitle');
+    const leaveModalDescEl = document.getElementById('mayhenFtLeaveModalDesc');
+    const leaveLastSavedEl = document.getElementById('mayhenFtLeaveLastSaved');
+    const leaveSaveStayBtn = document.getElementById('mayhenFtLeaveSaveStayBtn');
+    const leaveStayBtn = document.getElementById('mayhenFtLeaveStayBtn');
+    const leaveProceedBtn = document.getElementById('mayhenFtLeaveProceedBtn');
+    const autosaveStatusEl = document.getElementById('mayhenFtAutosaveStatus');
+    const autosaveLabelEl = document.getElementById('mayhenFtAutosaveLabel');
     const toastEl = document.getElementById('mayhenFtToast');
     const zoomLabelEl = document.getElementById('mayhenFtZoomLabel');
     const canvasHeaderEl = document.getElementById('mayhenFtCanvasHeader');
@@ -293,22 +336,182 @@ function initFamilyTreeApp() {
         toastTimer = setTimeout(() => toastEl.classList.remove('is-visible'), 2900);
     }
 
-    function saveDraft() {
-        if (!isStudio) return;
+    // =========================================================================
+    // HỆ THỐNG AUTO-SAVE MỖI 5 GIÂY & POPUP TỰ CODE CHỐNG RỜI TRANG / F5 NHẦM
+    // =========================================================================
+    let sessionBaselineFingerprint = computeStateFingerprint();
+    let lastPersistedFingerprint = sessionBaselineFingerprint;
+    let hasPendingAutosave = false;
+    let hasOpenDrawerUnsavedEdits = false;
+    let activeDrawerMemberId = null;
+    let lastSavedTimeLabel = '';
+    let allowDirectUnload = false;
+    let pendingLeaveAction = null; // { type: 'link' | 'reload', url?: string, label?: string }
+
+    function formatClockNow() {
+        const d = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
+    function updateAutosaveBadge(statusMode, text) {
+        if (!autosaveStatusEl || !autosaveLabelEl) return;
+        autosaveStatusEl.classList.remove('is-idle', 'is-dirty', 'is-saved', 'is-cloud');
+        autosaveStatusEl.classList.add(`is-${statusMode}`);
+        autosaveLabelEl.textContent = text;
+    }
+
+    function hasUnsavedSessionChanges() {
+        if (!isStudio) return false;
+        if (hasOpenDrawerUnsavedEdits) return true;
+        return computeStateFingerprint() !== sessionBaselineFingerprint;
+    }
+
+    function syncOpenDrawerFormToState() {
+        if (!isStudio || !hasOpenDrawerUnsavedEdits || !activeDrawerMemberId) return false;
+        const form = drawerBodyEl?.querySelector('#mayhenFtEditForm');
+        const m = getMember(activeDrawerMemberId);
+        if (!form || !m) {
+            hasOpenDrawerUnsavedEdits = false;
+            return false;
+        }
+        const fd = new FormData(form);
+        const nextName = String(fd.get('name') || '').trim();
+        if (nextName) m.name = nextName;
+        m.gender = fd.get('gender') === 'F' ? 'F' : 'M';
+        m.title_role = String(fd.get('title_role') || '');
+        m.generation = Math.max(1, Math.min(30, Number(fd.get('generation') || 1)));
+        m.birth_order = Math.max(1, Number(fd.get('birth_order') || 1));
+        m.clan_branch = String(fd.get('clan_branch') || '').trim();
+        m.lineage_type = String(fd.get('lineage_type') || 'noi_toc');
+        m.child_relation = String(fd.get('child_relation') || 'ruot');
+        m.courtesy_name = String(fd.get('courtesy_name') || '').trim();
+        m.pseudonym = String(fd.get('pseudonym') || '').trim();
+        m.posthumous_name = String(fd.get('posthumous_name') || '').trim();
+        m.other_name = String(fd.get('other_name') || '').trim();
+        m.is_alive = fd.get('is_alive') === '1';
+        m.birth_solar = String(fd.get('birth_solar') || '').trim();
+        m.birth_lunar = String(fd.get('birth_lunar') || '').trim();
+        m.death_solar = String(fd.get('death_solar') || '').trim();
+        m.death_anniversary = String(fd.get('death_anniversary') || '').trim();
+        m.hometown = String(fd.get('hometown') || '').trim();
+        m.residence = String(fd.get('residence') || '').trim();
+        m.education = String(fd.get('education') || '').trim();
+        m.occupation = String(fd.get('occupation') || '').trim();
+        m.burial_place = String(fd.get('burial_place') || '').trim();
+        m.burial_maps_url = String(fd.get('burial_maps_url') || '').trim();
+        m.phone = String(fd.get('phone') || '').trim();
+        m.achievements = String(fd.get('achievements') || '').trim();
+        m.bio = String(fd.get('bio') || '').trim();
+
+        const nextParents = [];
+        const fId = String(fd.get('father_id') || '');
+        const mId = String(fd.get('mother_id') || '');
+        if (fId && fId !== m.id && !isDescendant(m.id, fId)) nextParents.push(fId);
+        if (mId && mId !== m.id && mId !== fId && !isDescendant(m.id, mId)) nextParents.push(mId);
+        m.parent_ids = nextParents;
+
+        hasOpenDrawerUnsavedEdits = false;
+        return true;
+    }
+
+    function persistDraftNow(reason = 'auto') {
+        if (!isStudio) return false;
+        const flushedDrawer = syncOpenDrawerFormToState();
+        const currentFp = computeStateFingerprint();
+        if (reason === 'auto' && !hasPendingAutosave && !flushedDrawer && currentFp === lastPersistedFingerprint) {
+            return false;
+        }
         try {
-            localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({
+            localStorage.setItem(getDraftStorageKey(), JSON.stringify({
+                tree_id: state.id || null,
+                slug: state.slug || null,
+                saved_at: Date.now(),
                 title: state.title,
                 family_surname: state.family_surname,
                 ancestral_hall: state.ancestral_hall,
                 intro_chronicle: state.intro_chronicle,
                 clan_rules: state.clan_rules,
                 template_style: state.template_style,
+                layout_mode: state.layout_mode,
+                visibility: state.visibility,
                 settings: state.settings,
                 members: state.members,
             }));
+            lastPersistedFingerprint = currentFp;
+            hasPendingAutosave = false;
+            lastSavedTimeLabel = formatClockNow();
+            updateAutosaveBadge('saved', `Tự lưu ${lastSavedTimeLabel}`);
+            if (flushedDrawer) {
+                renderAll();
+            }
+            return true;
         } catch {
-            // Bỏ qua
+            return false;
         }
+    }
+
+    function saveDraft(immediate = false) {
+        if (!isStudio) return;
+        hasPendingAutosave = true;
+        if (immediate) {
+            persistDraftNow('instant');
+        } else {
+            updateAutosaveBadge('dirty', 'Đang sửa...');
+        }
+    }
+
+    function closeLeaveGuardModal() {
+        pendingLeaveAction = null;
+        leaveModalEl?.classList.remove('is-open');
+    }
+
+    function openLeaveGuardModal(action) {
+        if (!leaveModalEl) return;
+        pendingLeaveAction = action;
+        const isReload = action?.type === 'reload';
+        const targetLabel = action?.label ? ` "${action.label}"` : '';
+
+        if (leaveModalTitleEl) {
+            leaveModalTitleEl.textContent = isReload
+                ? 'Bạn sắp tải lại trang Studio Gia Phả'
+                : 'Bạn đang rời khỏi Studio Gia Phả';
+        }
+        if (leaveModalDescEl) {
+            leaveModalDescEl.textContent = isReload
+                ? 'Bạn đang có thay đổi mới chưa xuất bản. Hãy xác nhận xem bạn muốn ở lại tiếp tục hay lưu bản nháp rồi mới tải lại trang.'
+                : `Bạn vừa bấm sang liên kết${targetLabel} khi đang có thay đổi mới. Hệ thống hỏi lại để tránh bấm nhầm mất công dựng gia phả.`;
+        }
+        if (leaveLastSavedEl) {
+            if (hasPendingAutosave || hasOpenDrawerUnsavedEdits) {
+                leaveLastSavedEl.textContent = lastSavedTimeLabel
+                    ? `Có thay đổi mới sau ${lastSavedTimeLabel}`
+                    : 'Có thay đổi mới (chờ nhịp tự lưu 5s)';
+            } else {
+                leaveLastSavedEl.textContent = lastSavedTimeLabel
+                    ? `Đã tự lưu nháp lúc ${lastSavedTimeLabel}`
+                    : 'Bản nháp đã sẵn sàng lưu';
+            }
+        }
+        if (leaveSaveStayBtn) {
+            leaveSaveStayBtn.textContent = state.can_create_real_link
+                ? '☁️ Lưu Lên Đám Mây & Ở Lại'
+                : '💾 Lưu Nháp Ngay & Ở Lại';
+        }
+        if (leaveProceedBtn) {
+            leaveProceedBtn.textContent = isReload
+                ? '↻ Lưu Nháp & Tải Lại Trang'
+                : '↗ Lưu Nháp & Rời Trang';
+        }
+        leaveModalEl.classList.add('is-open');
+    }
+
+    if (isStudio) {
+        window.setInterval(() => {
+            if (hasPendingAutosave || hasOpenDrawerUnsavedEdits || computeStateFingerprint() !== lastPersistedFingerprint) {
+                persistDraftNow('auto');
+            }
+        }, AUTO_SAVE_INTERVAL_MS);
     }
 
     function getMember(id) {
@@ -1742,14 +1945,26 @@ function initFamilyTreeApp() {
     // DRAWER CHI TIẾT & CHỈNH SỬA THÀNH VIÊN (CHUẨN PHẢ HỌC VIỆT NAM)
     // =========================================================================
     function closeDrawer() {
+        if (hasOpenDrawerUnsavedEdits) {
+            syncOpenDrawerFormToState();
+            saveDraft();
+            renderAll();
+        }
+        activeDrawerMemberId = null;
         drawerEl?.classList.remove('is-open');
     }
 
     function openMemberDrawer(memberId) {
+        if (hasOpenDrawerUnsavedEdits && activeDrawerMemberId && activeDrawerMemberId !== memberId) {
+            syncOpenDrawerFormToState();
+            saveDraft();
+        }
         const m = getMember(memberId);
         if (!m || !drawerEl || !drawerBodyEl) return;
 
         state.selectedId = m.id;
+        activeDrawerMemberId = m.id;
+        hasOpenDrawerUnsavedEdits = false;
         drawerTitleEl.textContent = isStudio ? `Chỉnh sửa: ${m.name}` : `Hồ sơ: ${m.name}`;
 
         if (!isStudio) {
@@ -2084,7 +2299,16 @@ function initFamilyTreeApp() {
             openMemberDrawer(m.id);
         });
 
-        drawerBodyEl.querySelector('#mayhenFtEditForm')?.addEventListener('submit', (e) => {
+        const editFormEl = drawerBodyEl.querySelector('#mayhenFtEditForm');
+        const markDrawerFormDirty = () => {
+            hasOpenDrawerUnsavedEdits = true;
+            hasPendingAutosave = true;
+            updateAutosaveBadge('dirty', 'Đang sửa hồ sơ...');
+        };
+        editFormEl?.addEventListener('input', markDrawerFormDirty);
+        editFormEl?.addEventListener('change', markDrawerFormDirty);
+
+        editFormEl?.addEventListener('submit', (e) => {
             e.preventDefault();
             const fd = new FormData(e.target);
             pushHistory();
@@ -2122,8 +2346,9 @@ function initFamilyTreeApp() {
             if (mId && mId !== m.id && mId !== fId && !isDescendant(m.id, mId)) nextParents.push(mId);
             m.parent_ids = nextParents;
 
+            hasOpenDrawerUnsavedEdits = false;
             drawerTitleEl.textContent = `Chỉnh sửa: ${m.name}`;
-            saveDraft();
+            saveDraft(true);
             renderAll();
             showToast(`Đã lưu hồ sơ "${m.name}".`);
         });
@@ -2969,8 +3194,9 @@ function initFamilyTreeApp() {
     }
 
     async function handlePublish() {
+        syncOpenDrawerFormToState();
         if (!state.can_create_real_link) {
-            saveDraft();
+            saveDraft(true);
             premiumModalEl?.classList.add('is-open');
             return;
         }
@@ -3025,11 +3251,24 @@ function initFamilyTreeApp() {
                 return;
             }
 
+            const prevStorageKey = getDraftStorageKey();
             state.id = data.tree_id || state.id;
             state.slug = data.slug || state.slug;
             const shareUrl = data.public_url || '';
-            localStorage.removeItem(DRAFT_STORAGE_KEY);
-            localStorage.removeItem(LEGACY_DRAFT_KEY);
+            try {
+                localStorage.removeItem(prevStorageKey);
+                localStorage.removeItem(getDraftStorageKey());
+                localStorage.removeItem(DRAFT_STORAGE_KEY);
+                localStorage.removeItem(LEGACY_DRAFT_KEY);
+            } catch {
+                // Bỏ qua
+            }
+            hasOpenDrawerUnsavedEdits = false;
+            hasPendingAutosave = false;
+            sessionBaselineFingerprint = computeStateFingerprint();
+            lastPersistedFingerprint = sessionBaselineFingerprint;
+            lastSavedTimeLabel = formatClockNow();
+            updateAutosaveBadge('cloud', `Đã lưu ${lastSavedTimeLabel}`);
 
             if (resultEl && shareUrl) {
                 resultEl.hidden = false;
@@ -3201,7 +3440,14 @@ function initFamilyTreeApp() {
             state.branchFilter = '';
             state.collapsedIds.clear();
             state.kinshipHighlightIds.clear();
+            localStorage.removeItem(getDraftStorageKey());
             localStorage.removeItem(DRAFT_STORAGE_KEY);
+            localStorage.removeItem(LEGACY_DRAFT_KEY);
+            sessionBaselineFingerprint = computeStateFingerprint();
+            lastPersistedFingerprint = sessionBaselineFingerprint;
+            hasPendingAutosave = false;
+            hasOpenDrawerUnsavedEdits = false;
+            updateAutosaveBadge('idle', 'Tự lưu 5s');
             syncSidebarInputsFromState();
             renderAll();
             fitTreeToViewport();
@@ -3425,6 +3671,95 @@ function initFamilyTreeApp() {
             }
         });
 
+        // Bấm huy hiệu Auto-save trên Topbar -> lưu nháp ngay lập tức
+        autosaveStatusEl?.addEventListener('click', () => {
+            if (persistDraftNow('manual')) {
+                showToast(`💾 Đã lưu bản nháp lúc ${lastSavedTimeLabel}.`);
+            } else {
+                showToast('✓ Dữ liệu hiện tại đã được lưu an toàn.');
+            }
+        });
+
+        // Cho phép luồng đăng nhập / đăng ký từ Modal Premium tự lưu nháp & đi thẳng không bị hỏi lại
+        ['mayhenFtModalLoginLink', 'mayhenFtModalRegisterLink'].forEach((id) => {
+            document.getElementById(id)?.addEventListener('click', () => {
+                persistDraftNow('auth');
+                allowDirectUnload = true;
+            });
+        });
+
+        // Popup tự code xác nhận khi rời trang / tải lại trang lúc có thay đổi mới
+        leaveStayBtn?.addEventListener('click', closeLeaveGuardModal);
+        leaveModalEl?.addEventListener('click', (e) => {
+            if (e.target === leaveModalEl) closeLeaveGuardModal();
+        });
+        leaveSaveStayBtn?.addEventListener('click', async () => {
+            const canCloud = state.can_create_real_link;
+            closeLeaveGuardModal();
+            persistDraftNow('manual');
+            if (canCloud) {
+                await handlePublish();
+            } else {
+                showToast(`💾 Đã lưu bản nháp lúc ${lastSavedTimeLabel}. Bạn có thể tiếp tục dựng gia phả!`);
+            }
+        });
+        leaveProceedBtn?.addEventListener('click', () => {
+            const act = pendingLeaveAction;
+            persistDraftNow('leave');
+            allowDirectUnload = true;
+            closeLeaveGuardModal();
+            if (act?.type === 'reload') {
+                window.location.reload();
+            } else if (act?.type === 'link' && act.url) {
+                window.location.href = act.url;
+            }
+        });
+
+        // Chặn bấm nhầm thẻ <a> trong trang khi có thay đổi mới -> hiện Popup tự code
+        if (isStudio) {
+            document.addEventListener('click', (e) => {
+                if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                const link = e.target.closest('a[href]');
+                if (!link) return;
+                if (link.id === 'mayhenFtModalLoginLink' || link.id === 'mayhenFtModalRegisterLink') return;
+                if (link.target === '_blank' || link.hasAttribute('download')) return;
+                const rawHref = (link.getAttribute('href') || '').trim();
+                if (!rawHref || rawHref.startsWith('#') || rawHref.startsWith('javascript:') || rawHref.startsWith('mailto:') || rawHref.startsWith('tel:')) {
+                    return;
+                }
+                if (!hasUnsavedSessionChanges()) return;
+
+                e.preventDefault();
+                e.stopPropagation();
+                openLeaveGuardModal({
+                    type: 'link',
+                    url: link.href,
+                    label: (link.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 48),
+                });
+            }, true);
+
+            // Tự động lưu ngay khi ẩn tab / đóng trang & phòng vệ mức trình duyệt khi bấm nút Reload/Đóng tab trình duyệt
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'hidden' && (hasPendingAutosave || hasOpenDrawerUnsavedEdits)) {
+                    persistDraftNow('visibility');
+                }
+            });
+            window.addEventListener('pagehide', () => {
+                if (hasPendingAutosave || hasOpenDrawerUnsavedEdits) {
+                    persistDraftNow('pagehide');
+                }
+            });
+            window.addEventListener('beforeunload', (e) => {
+                if (hasPendingAutosave || hasOpenDrawerUnsavedEdits) {
+                    persistDraftNow('beforeunload');
+                }
+                if (!allowDirectUnload && hasUnsavedSessionChanges()) {
+                    e.preventDefault();
+                    e.returnValue = '';
+                }
+            });
+        }
+
         // Đóng Drawer / Modals
         document.getElementById('mayhenFtDrawerClose')?.addEventListener('click', closeDrawer);
         document.getElementById('mayhenFtToolModalClose')?.addEventListener('click', closeToolModal);
@@ -3432,10 +3767,26 @@ function initFamilyTreeApp() {
         document.getElementById('mayhenFtPremiumModalClose')?.addEventListener('click', () => premiumModalEl?.classList.remove('is-open'));
         premiumModalEl?.addEventListener('click', (e) => { if (e.target === premiumModalEl) premiumModalEl.classList.remove('is-open'); });
 
-        // Phím tắt bàn phím (Ctrl+Z, Ctrl+Y, /, Escape)
+        // Phím tắt bàn phím (F5 / Ctrl+R, Ctrl+S, Ctrl+Z, Ctrl+Y, /, Escape)
         document.addEventListener('keydown', (e) => {
             const tag = (e.target?.tagName || '').toUpperCase();
             const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+
+            // Chặn bấm nhầm F5 hoặc Ctrl+R / Cmd+R khi có thay đổi mới -> hiện Popup tự code
+            const isReloadShortcut = e.key === 'F5' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'r');
+            if (isStudio && isReloadShortcut && hasUnsavedSessionChanges()) {
+                e.preventDefault();
+                openLeaveGuardModal({ type: 'reload', label: 'Tải lại trang' });
+                return;
+            }
+
+            // Ctrl+S / Cmd+S -> lưu nháp tức thì
+            if (isStudio && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+                e.preventDefault();
+                persistDraftNow('manual');
+                showToast(`💾 Đã lưu bản nháp lúc ${lastSavedTimeLabel || formatClockNow()}.`);
+                return;
+            }
 
             if ((e.ctrlKey || e.metaKey) && !isTyping) {
                 if (e.key.toLowerCase() === 'z' && !e.shiftKey) {
@@ -3449,6 +3800,7 @@ function initFamilyTreeApp() {
                 e.preventDefault();
                 searchInput.focus();
             } else if (e.key === 'Escape') {
+                closeLeaveGuardModal();
                 closeToolModal();
                 closeDrawer();
                 premiumModalEl?.classList.remove('is-open');

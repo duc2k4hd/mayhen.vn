@@ -777,6 +777,116 @@
     filter: brightness(1.06);
 }
 
+/* Huy hiệu trạng thái Auto-save 5s gọn đẹp trên Topbar */
+.mayhen_family_tree_autosave_pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.08);
+    color: #E7DFD3;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+.mayhen_family_tree_autosave_pill:hover {
+    background: rgba(255, 255, 255, 0.15);
+    border-color: rgba(207, 168, 96, 0.5);
+}
+.mayhen_family_tree_autosave_dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #9CA3AF;
+    flex-shrink: 0;
+}
+.mayhen_family_tree_autosave_pill.is-dirty {
+    background: rgba(217, 119, 6, 0.2);
+    border-color: rgba(245, 158, 11, 0.55);
+    color: #FDE68A;
+}
+.mayhen_family_tree_autosave_pill.is-dirty .mayhen_family_tree_autosave_dot {
+    background: #F59E0B;
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.28);
+}
+.mayhen_family_tree_autosave_pill.is-saved,
+.mayhen_family_tree_autosave_pill.is-cloud {
+    background: rgba(22, 163, 74, 0.18);
+    border-color: rgba(74, 222, 128, 0.45);
+    color: #BBF7D0;
+}
+.mayhen_family_tree_autosave_pill.is-saved .mayhen_family_tree_autosave_dot,
+.mayhen_family_tree_autosave_pill.is-cloud .mayhen_family_tree_autosave_dot {
+    background: #4ADE80;
+}
+
+/* Popup tự code xác nhận khi rời trang / tải lại trang có thay đổi mới */
+.mayhen_family_tree_leave_modal {
+    max-width: 480px;
+    text-align: center;
+}
+.mayhen_family_tree_leave_icon {
+    width: 52px;
+    height: 52px;
+    margin: 0 auto 10px;
+    border-radius: 50%;
+    background: #FAF3E3;
+    border: 1.5px solid #CFA860;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+}
+.mayhen_family_tree_leave_meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 9px 12px;
+    margin: 0 0 16px;
+    border-radius: 10px;
+    background: #FAF6EE;
+    border: 1px solid #E5D4B3;
+    font-size: 12px;
+    color: #5C5349;
+}
+.mayhen_family_tree_leave_meta strong {
+    color: #1E4D3B;
+}
+.mayhen_family_tree_leave_actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.mayhen_family_tree_leave_actions > button {
+    width: 100%;
+    justify-content: center;
+    padding: 10px 14px;
+}
+.mayhen_family_tree_leave_proceed_btn {
+    color: #85182A;
+    border-color: #DFB5BA;
+}
+.mayhen_family_tree_leave_proceed_btn:hover {
+    background: #FFF2F3;
+    border-color: #85182A;
+}
+
+@media (max-width: 720px) {
+    .mayhen_family_tree_autosave_pill {
+        padding: 4px 7px;
+        font-size: 10px;
+        gap: 4px;
+    }
+}
+
 .mayhen_family_tree_brand_title {
     min-width: 0;
     overflow: hidden;

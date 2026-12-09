@@ -40,6 +40,14 @@
         </div>
 
         <div class="mayhen_family_tree_topbar_group">
+            <button type="button"
+                    class="mayhen_family_tree_autosave_pill is-idle"
+                    id="mayhenFtAutosaveStatus"
+                    title="Hệ thống tự động lưu nháp mỗi 5 giây khi có thay đổi. Bấm để lưu ngay lập tức.">
+                <span class="mayhen_family_tree_autosave_dot" aria-hidden="true"></span>
+                <span id="mayhenFtAutosaveLabel">Tự lưu 5s</span>
+            </button>
+
             <div class="mayhen_family_tree_history_group" role="group" aria-label="Hoàn tác và làm lại">
                 <button type="button" class="mayhen_family_tree_history_btn" id="mayhenFtUndoBtn" disabled title="Hoàn tác (Ctrl+Z)">
                     ↶ <span class="mayhen_family_tree_hide_md">Hoàn tác</span>
@@ -529,6 +537,35 @@
             </a>
             <button type="button" class="mayhen_family_tree_btn_outline" id="mayhenFtPremiumModalClose">
                 Tiếp Tục Dùng Thử
+            </button>
+        </div>
+    </div>
+</div>
+
+{{-- POPUP TỰ CODE CẢNH BÁO KHI RỜI TRANG / TẢI LẠI TRANG LÚC CÓ THAY ĐỔI MỚI --}}
+<div class="mayhen_family_tree_modal_backdrop" id="mayhenFtLeaveModal" role="dialog" aria-modal="true" aria-labelledby="mayhenFtLeaveModalTitle">
+    <div class="mayhen_family_tree_modal mayhen_family_tree_leave_modal">
+        <div class="mayhen_family_tree_leave_icon" aria-hidden="true">🛡️</div>
+        <span class="mayhen_family_tree_kicker">Bảo vệ công sức dựng gia phả</span>
+        <h2 class="mayhen_family_tree_modal_serif_h2" id="mayhenFtLeaveModalTitle">
+            Bạn đang có thay đổi mới trên gia phả
+        </h2>
+        <p class="mayhen_family_tree_modal_lead" id="mayhenFtLeaveModalDesc">
+            Bạn vừa bấm sang đường dẫn khác hoặc tải lại trang. Hệ thống đã bật chế độ tự động lưu nháp mỗi 5 giây để tránh thất lạc dữ liệu.
+        </p>
+        <div class="mayhen_family_tree_leave_meta" id="mayhenFtLeaveModalMeta">
+            <span>⏱ Tự động lưu mỗi 5 giây</span>
+            <strong id="mayhenFtLeaveLastSaved">Đang kiểm tra trạng thái lưu...</strong>
+        </div>
+        <div class="mayhen_family_tree_leave_actions">
+            <button type="button" class="mayhen_family_tree_btn_primary" id="mayhenFtLeaveSaveStayBtn">
+                💾 Lưu Ngay &amp; Ở Lại
+            </button>
+            <button type="button" class="mayhen_family_tree_btn_gold" id="mayhenFtLeaveStayBtn">
+                ↩ Ở Lại Tiếp Tục
+            </button>
+            <button type="button" class="mayhen_family_tree_btn_outline mayhen_family_tree_leave_proceed_btn" id="mayhenFtLeaveProceedBtn">
+                ↗ Lưu Nháp &amp; Rời Trang
             </button>
         </div>
     </div>
