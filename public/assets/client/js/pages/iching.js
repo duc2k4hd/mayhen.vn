@@ -909,11 +909,27 @@ document.addEventListener('DOMContentLoaded', () => {
         tab.addEventListener('click', () => {
             activeMethod = tab.getAttribute('data-method') || 'coins_3';
             document.querySelectorAll('.mayhen_iching_method_tab').forEach((t) => t.classList.toggle('is-active', t === tab));
+            document.querySelectorAll('.mayhen_iching_hero_method_card').forEach((c) => {
+                c.classList.toggle('is-active', c.getAttribute('data-hero-method') === activeMethod);
+            });
             document.querySelectorAll('.mayhen_iching_stage_panel').forEach((p) => {
                 p.classList.toggle('is-active', p.getAttribute('data-stage-panel') === activeMethod);
             });
             currentIdempotencyKey = generateIdempotencyKey();
             saveDraft();
+        });
+    });
+
+    // Chọn nhanh phương thức từ Hero 2 cột -> kích hoạt tab & cuộn mượt xuống Bàn Gieo Quẻ
+    document.querySelectorAll('.mayhen_iching_hero_method_card').forEach((card) => {
+        card.addEventListener('click', () => {
+            const method = card.getAttribute('data-hero-method') || 'coins_3';
+            const targetTab = document.querySelector(`.mayhen_iching_method_tab[data-method="${method}"]`);
+            if (targetTab) {
+                targetTab.click();
+            }
+            const altarBand = document.getElementById('ban-gieo-que');
+            altarBand?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         });
     });
 
