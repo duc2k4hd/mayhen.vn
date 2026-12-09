@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\VerifyTurnstile;
 use App\Services\PlatformSecurityService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -112,5 +113,34 @@ class AdminSecurityController extends Controller
 
         return redirect()->route('admin.settings.security.index', ['tab' => 'rate-limits'])
             ->with('success', 'Đã làm sạch bộ đệm Rate Limiter Cache. Mọi giới hạn tạm thời đã được gỡ bỏ cho người dùng.');
+    }
+
+    /**
+     * Xóa mạch ngắt tự động bỏ qua Cloudflare Turnstile và kiểm tra lại kết nối khóa ngay lập tức.
+     */
+    public function resetTurnstileCircuit(): RedirectResponse
+    {
+        VerifyTurnstile::clearHealthState();
+
+        if (! VerifyTurnstile::isEnabled()) {
+            return redirect()->route('admin.settings.security.index', ['tab' => 'rate-limits'])
+                ->with('info', 'Cloudflare Turnstile hiện đang ở trạng thái TẮT.');
+        }
+
+        if (! VerifyTurnstile::hasValidConfiguredKeys()) {
+            return redirect()->route('admin.settings.security.index', ['tab' => 'rate-limits'])
+                ->with('warning', 'Site Key hoặc Secret Key chưa được cấu hình đủ/đúng định dạng. Hệ thống vẫn tự động bỏ qua Turnstile để không gián đoạn đăng nhập.');
+        }
+
+        $healthy = VerifyTurnstile::checkServerHealth(true);
+        if (! $healthy) {
+            $bypass = VerifyTurnstile::getAutoBypassState();
+
+            return redirect()->route('admin.settings.security.index', ['tab' => 'rate-limits'])
+                ->with('warning', $bypass['reason'] ?? 'Kết nối Cloudflare Turnstile vẫn đang lỗi. Hệ thống tiếp tục tự động bỏ qua để bảo vệ luồng đăng nhập.');
+        }
+
+        return redirect()->route('admin.settings.security.index', ['tab' => 'rate-limits'])
+            ->with('success', 'Kết nối Cloudflare Turnstile và khóa cấu hình đã hợp lệ! Chế độ bảo vệ đăng nhập đã được kích hoạt lại.');
     }
 }

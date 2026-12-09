@@ -57,6 +57,7 @@
         <env name="TURNSTILE_ENABLED" value="false"/>
         <env name="TURNSTILE_SITE_KEY" value=""/>
         <env name="TURNSTILE_SECRET_KEY" value=""/>
+        <env name="TURNSTILE_PREFLIGHT_ENABLED" value="false"/>
         <env name="NINEROUTER_ENABLED" value="false"/>
     </php>
 </phpunit>

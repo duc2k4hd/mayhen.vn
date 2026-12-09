@@ -6,24 +6,26 @@
     'size' => 'flexible',
 ])
 
-@if (\App\Http\Middleware\VerifyTurnstile::isEnabled())
+@if (\App\Http\Middleware\VerifyTurnstile::shouldEnforce())
     @php
-        $hasKeys = \App\Http\Middleware\VerifyTurnstile::hasConfiguredKeys();
         $siteKey = \App\Http\Middleware\VerifyTurnstile::siteKey();
+        $fallbackMeta = \App\Http\Middleware\VerifyTurnstile::createClientFallbackSignature(request());
     @endphp
     <div class="{{ $wrapperClass }}" data-mayhen-turnstile-wrap="1">
         <div class="cf-turnstile"
              data-mayhen-turnstile="1"
-             data-configured="{{ $hasKeys ? '1' : '0' }}"
+             data-configured="1"
              data-sitekey="{{ $siteKey }}"
+             data-fallback-ts="{{ $fallbackMeta['ts'] }}"
+             data-fallback-sig="{{ $fallbackMeta['sig'] }}"
              data-theme="{{ $theme }}"
              data-language="vi"
              data-size="{{ $size }}">
         </div>
 
         <div class="mayhen_turnstile_status_row">
-            <span class="mayhen_turnstile_status" data-turnstile-status data-state="{{ $hasKeys ? 'pending' : 'error' }}" role="status" aria-live="polite">
-                {{ $hasKeys ? '⏳ Đang kết nối bảo mật Cloudflare Turnstile...' : '⚠ Cloudflare Turnstile đang bật nhưng chưa đủ khóa Site Key / Secret Key.' }}
+            <span class="mayhen_turnstile_status" data-turnstile-status data-state="pending" role="status" aria-live="polite">
+                ⏳ Đang kết nối bảo mật Cloudflare Turnstile...
             </span>
             <button type="button" class="mayhen_turnstile_retry_btn" data-turnstile-retry hidden>
                 ↻ Thử lại

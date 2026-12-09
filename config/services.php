@@ -69,6 +69,8 @@ return [
         'enabled' => env('TURNSTILE_ENABLED'),
         'site_key' => env('TURNSTILE_SITE_KEY'),
         'secret_key' => env('TURNSTILE_SECRET_KEY'),
+        'preflight_enabled' => filter_var(env('TURNSTILE_PREFLIGHT_ENABLED', true), FILTER_VALIDATE_BOOL),
+        'bypass_ttl_seconds' => (int) env('TURNSTILE_BYPASS_TTL_SECONDS', 900),
     ],
 
     'slack' => [

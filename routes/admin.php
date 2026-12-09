@@ -489,6 +489,7 @@ Route::middleware('admin.auth')->group(function () {
             Route::delete('/ip-rules/{id}', [AdminSecurityController::class, 'destroyIpRule'])->name('ip_rules.destroy');
             Route::put('/rate-limits', [AdminSecurityController::class, 'updateRateLimits'])->name('rate_limits.update');
             Route::post('/flush-cache', [AdminSecurityController::class, 'flushCache'])->name('flush_cache');
+            Route::post('/turnstile/reset', [AdminSecurityController::class, 'resetTurnstileCircuit'])->name('turnstile.reset');
         });
 
         // Phân Hệ Cấu Hình Cổng Tin Nhắn SMS & Zalo ZNS (Mục 174 PRD V3)

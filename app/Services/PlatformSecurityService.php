@@ -43,7 +43,8 @@ class PlatformSecurityService
             'api_rate_limit_per_minute' => (int) PlatformSetting::getValue('security', 'api_rate_limit_per_minute', 60),
             'strict_rate_limiting' => (bool) PlatformSetting::getValue('security', 'strict_rate_limiting', false),
             'turnstile_enabled' => VerifyTurnstile::isEnabled(),
-            'turnstile_has_keys' => VerifyTurnstile::hasConfiguredKeys(),
+            'turnstile_has_keys' => VerifyTurnstile::hasValidConfiguredKeys(),
+            'turnstile_status' => VerifyTurnstile::getDiagnosticStatus(),
         ];
     }
 
@@ -64,6 +65,8 @@ class PlatformSecurityService
         foreach ($configs as $key => $val) {
             PlatformSetting::setValue('security', $key, $val, $admin?->id);
         }
+
+        VerifyTurnstile::clearHealthState();
 
         AuditLogger::log(
             'SECURITY_RATE_LIMITS_UPDATED',

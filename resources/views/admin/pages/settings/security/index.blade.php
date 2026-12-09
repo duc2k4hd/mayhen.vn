@@ -311,16 +311,39 @@
                 </div>
 
                 {{-- Cloudflare Turnstile Toggle (Bảo mật đăng nhập 4 cổng) --}}
+                @php
+                    $turnstileStatus = $rateLimitConfigs['turnstile_status'] ?? [];
+                    $turnstileBypass = $turnstileStatus['auto_bypass'] ?? null;
+                    $turnstileClientErr = $turnstileStatus['last_client_error'] ?? null;
+                @endphp
                 <div style="padding: 16px; background: #F4F9F6; border: 1px solid #B7DEC2; border-radius: 8px;">
                     <label style="display: flex; gap: 12px; align-items: flex-start; cursor: pointer;">
                         <input type="checkbox" name="turnstile_enabled" value="1" {{ !empty($rateLimitConfigs['turnstile_enabled']) ? 'checked' : '' }} style="margin-top: 3px; width: 16px; height: 16px; accent-color: #166534;">
                         <div>
                             <strong style="color: #166534; font-size: 14px;">Bật Xác Minh Bảo Mật Cloudflare Turnstile Khi Đăng Nhập</strong>
                             <div style="font-size: 12px; color: #1F4E2E; margin-top: 3px; line-height: 1.5;">
-                                Áp dụng riêng cho 4 trang <code>/dang-nhap</code>, <code>/dang-ky</code>, <code>/admin</code> và <code>/staff</code> (tuyệt đối không nạp JS ở các trang khác). Khi <strong>BẬT</strong>, hệ thống khóa nút đăng nhập và từ chối tuyệt đối cho đến khi Cloudflare xác minh thành công (Fail-Closed). Khi <strong>TẮT</strong>, mọi luồng đăng nhập hoạt động bình thường không cần Cloudflare.
-                                @if (empty($rateLimitConfigs['turnstile_has_keys']))
-                                    <div style="color: #B91C1C; margin-top: 4px; font-weight: 600;">
-                                        ⚠ Hiện chưa thấy đủ TURNSTILE_SITE_KEY / TURNSTILE_SECRET_KEY (trong .env hoặc Thiết Lập Nền Tảng → An Ninh). Hãy cấu hình đủ khóa trước khi bật để tránh khóa đăng nhập.
+                                Áp dụng riêng cho 4 trang <code>/dang-nhap</code>, <code>/dang-ky</code>, <code>/admin</code> và <code>/staff</code> (tuyệt đối không nạp JS ở các trang khác). Khi Cloudflare khỏe mạnh sẽ khóa nút đăng nhập tới khi xác minh thành công (tick xanh); <strong>nếu Cloudflare gặp lỗi kết nối hoặc lỗi khóa (thiếu/sai Site Key, Secret Key, sai tên miền) hệ thống sẽ tự động bỏ qua</strong> để luồng đăng nhập của khách hàng luôn thông suốt.
+                                @if (!empty($rateLimitConfigs['turnstile_enabled']) && empty($rateLimitConfigs['turnstile_has_keys']))
+                                    <div style="color: #9A3412; margin-top: 6px; padding: 8px 10px; background: #FFF7ED; border: 1px solid #FED7AA; border-radius: 6px; font-weight: 600;">
+                                        ⚠ Hiện chưa cấu hình đủ hoặc sai định dạng TURNSTILE_SITE_KEY / TURNSTILE_SECRET_KEY — hệ thống đang tự động bỏ qua Turnstile để không gián đoạn đăng nhập.
+                                    </div>
+                                @elseif (!empty($turnstileBypass))
+                                    <div style="color: #9A3412; margin-top: 6px; padding: 8px 10px; background: #FFF7ED; border: 1px solid #FED7AA; border-radius: 6px;">
+                                        <div style="font-weight: 600;">⚠ Đang tự động tạm bỏ qua Turnstile (Mã: <code>{{ $turnstileBypass['code'] ?? 'error' }}</code>)</div>
+                                        <div style="margin-top: 2px;">{{ $turnstileBypass['reason'] ?? '' }}</div>
+                                        <div style="margin-top: 8px;">
+                                            <button type="submit" form="mayhen_turnstile_reset_form" class="mayhen_admin_btn mayhen_admin_btn_outline" style="padding: 5px 10px; font-size: 12px;">
+                                                ↻ Kiểm tra kết nối &amp; Kích hoạt lại ngay
+                                            </button>
+                                        </div>
+                                    </div>
+                                @elseif (!empty($turnstileClientErr) && !empty($rateLimitConfigs['turnstile_enabled']))
+                                    <div style="color: #9A3412; margin-top: 6px; padding: 8px 10px; background: #FFF7ED; border: 1px solid #FED7AA; border-radius: 6px;">
+                                        <strong>⚠ Ghi nhận lỗi widget phía trình duyệt:</strong> Mã <code>{{ $turnstileClientErr['code'] ?? '' }}</code> tại <code>{{ $turnstileClientErr['host'] ?? '' }}</code> (hệ thống đã tự bỏ qua để khách vẫn đăng nhập bình thường). Hãy kiểm tra lại Site Key và danh sách tên miền (Hostname Management) trên Cloudflare.
+                                    </div>
+                                @elseif (!empty($turnstileStatus['actively_protecting']))
+                                    <div style="color: #15803D; margin-top: 6px; font-weight: 600;">
+                                        ✓ Đang hoạt động bảo vệ 4 trang đăng nhập &amp; đăng ký.
                                     </div>
                                 @endif
                             </div>
@@ -347,6 +370,9 @@
                     Lưu Thay Đổi Cấu Hình Ngưỡng
                 </button>
             </div>
+        </form>
+        <form id="mayhen_turnstile_reset_form" action="{{ route('admin.settings.security.turnstile.reset') }}" method="POST" hidden>
+            @csrf
         </form>
     </div>
 @endif

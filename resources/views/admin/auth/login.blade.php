@@ -226,8 +226,19 @@
                 return input && typeof input.value === "string" ? input.value.trim() : "";
             }
 
+            function getTurnstileFallbackPayload() {
+                if (form.dataset.turnstileBypassed !== "1") {
+                    return {};
+                }
+                return {
+                    "cf-turnstile-fallback-code": form.querySelector('input[name="cf-turnstile-fallback-code"]')?.value || "",
+                    "cf-turnstile-fallback-ts": form.querySelector('input[name="cf-turnstile-fallback-ts"]')?.value || "",
+                    "cf-turnstile-fallback-sig": form.querySelector('input[name="cf-turnstile-fallback-sig"]')?.value || ""
+                };
+            }
+
             function resetTurnstileWidget() {
-                if (hasTurnstileWidget) {
+                if (hasTurnstileWidget && form.dataset.turnstileBypassed !== "1") {
                     form.dispatchEvent(new CustomEvent("mayhen:turnstile-reset"));
                 }
             }
@@ -266,7 +277,7 @@
                     setError(password, "mayhen_admin_login_password_error", "");
                 }
 
-                if (hasTurnstileWidget) {
+                if (hasTurnstileWidget && form.dataset.turnstileBypassed !== "1") {
                     const turnstileToken = getTurnstileToken();
                     if (!turnstileToken) {
                         if (turnstileErrorEl) {
@@ -285,7 +296,7 @@
             }
 
             function setLoading(value) {
-                submit.disabled = value || (hasTurnstileWidget && form.dataset.turnstileVerified !== "1");
+                submit.disabled = value || (hasTurnstileWidget && form.dataset.turnstileBypassed !== "1" && form.dataset.turnstileVerified !== "1");
                 submit.dataset.loading = String(value);
                 submitLabel.textContent = value ? "Đang xác thực..." : "Vào không gian quản trị";
                 const iconEl = document.getElementById("mayhen_admin_login_submit_icon");
@@ -351,12 +362,12 @@
                             "Accept": "application/json",
                             "X-CSRF-TOKEN": csrfToken
                         },
-                        body: JSON.stringify({ 
+                        body: JSON.stringify(Object.assign({ 
                             email: email.value.trim(), 
                             password: password.value,
                             remember: remember.checked,
                             "cf-turnstile-response": getTurnstileToken()
-                        })
+                        }, getTurnstileFallbackPayload()))
                     });
 
                     const data = await response.json().catch(() => ({}));

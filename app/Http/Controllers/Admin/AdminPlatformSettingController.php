@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Client\HomeController;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\VerifyTurnstile;
 use App\Models\PlatformSetting;
 use App\Models\PlatformSettingHistory;
 use App\Services\PlatformConfigurationService;
@@ -116,6 +117,9 @@ class AdminPlatformSettingController extends Controller
         Cache::forget('platform_setting_brand_seo_pinterest_site');
         if ($group === PlatformSetting::GROUP_BRAND_SEO) {
             PlatformSetting::invalidateBrandCaches();
+        }
+        if ($group === PlatformSetting::GROUP_SECURITY) {
+            VerifyTurnstile::clearHealthState();
         }
 
         if ($result['updated'] === 0) {

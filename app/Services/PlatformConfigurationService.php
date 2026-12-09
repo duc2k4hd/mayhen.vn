@@ -189,7 +189,7 @@ class PlatformConfigurationService
                         'default' => VerifyTurnstile::defaultEnabledFromConfig() ? '1' : '0',
                         'is_secret' => false,
                         'type' => 'toggle',
-                        'help' => 'Bật để yêu cầu xác minh Cloudflare Turnstile thành công trên 4 trang /dang-nhap, /dang-ky, /admin và /staff (Fail-Closed: chưa tick thành công sẽ khóa đăng nhập). Tắt để đăng nhập/đăng ký hoạt động bình thường không cần Cloudflare.',
+                        'help' => 'Bật để yêu cầu xác minh Cloudflare Turnstile trên 4 trang /dang-nhap, /dang-ky, /admin và /staff. Khi Cloudflare khỏe mạnh sẽ khóa nút đăng nhập tới khi tick xanh; nếu Cloudflare gặp lỗi kết nối hoặc lỗi khóa (thiếu/sai Site Key, Secret Key, sai tên miền) hệ thống tự động bỏ qua để không gián đoạn khách hàng. Tắt để đăng nhập hoạt động bình thường không cần Cloudflare.',
                     ],
                     'turnstile_site_key' => [
                         'label' => 'Cloudflare Turnstile Site Key (Tùy chọn ghi đè .env)',
