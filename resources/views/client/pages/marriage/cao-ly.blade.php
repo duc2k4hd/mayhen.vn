@@ -93,14 +93,14 @@
                         <div class="mayhen_cao_ly_year_grid">
                             <div class="mayhen_marriage_field">
                                 <label for="mayhenCaoLyHusbandYear" class="mayhen_cao_ly_label_jade">Năm sinh chồng</label>
-                                <input type="number" id="mayhenCaoLyHusbandYear" class="mayhen_marriage_input" value="1990" min="1940" max="2020" inputmode="numeric" placeholder="VD: 1995">
+                                <input type="number" id="mayhenCaoLyHusbandYear" class="mayhen_marriage_input" value="1990" min="1920" max="2030" inputmode="numeric" placeholder="VD: 1995">
                             </div>
                             <button type="button" id="mayhenCaoLySwapBtn" class="mayhen_cao_ly_swap_btn" title="Đảo vai trò Chồng ↔ Vợ để xem phép tra có hướng" aria-label="Đảo năm sinh chồng và vợ">
                                 &#8644;
                             </button>
                             <div class="mayhen_marriage_field">
                                 <label for="mayhenCaoLyWifeYear" class="mayhen_cao_ly_label_crimson">Năm sinh vợ</label>
-                                <input type="number" id="mayhenCaoLyWifeYear" class="mayhen_marriage_input" value="1991" min="1940" max="2020" inputmode="numeric" placeholder="VD: 1998">
+                                <input type="number" id="mayhenCaoLyWifeYear" class="mayhen_marriage_input" value="1991" min="1920" max="2030" inputmode="numeric" placeholder="VD: 1998">
                             </div>
                         </div>
 
@@ -118,6 +118,21 @@
                                 <span class="mayhen_marriage_badge mayhen_marriage_badge--crimson">{{ $defaultRecord['element_relation'] }}</span>
                             </div>
                             <p class="mayhen_cao_ly_hp_desc">{{ $defaultRecord['modern_guidance'] }}</p>
+                        </div>
+
+                        <div class="mayhen_cao_ly_hero_ai_wrap">
+                            <a
+                                href="{{ route('marriage.compatibility.index', ['husband_year' => 1990, 'wife_year' => 1991, 'husband_calendar_type' => 'lunar', 'wife_calendar_type' => 'lunar', 'auto_analyze' => 1, 'use_ai' => 1]) }}"
+                                id="mayhenCaoLyGoAiBtn"
+                                data-compat-base="{{ route('marriage.compatibility.index') }}"
+                                class="mayhen_cao_ly_hero_ai_btn"
+                            >
+                                <span>&#10022; Luận Chi Tiết Tuổi Vợ Chồng Bằng AI</span>
+                                <span class="mayhen_cao_ly_hero_ai_arrow" aria-hidden="true">&rarr;</span>
+                            </a>
+                            <span class="mayhen_cao_ly_hero_ai_note">
+                                Giữ nguyên năm sinh vừa nhập &bull; Đối chiếu 6 lớp cổ truyền &amp; AI diễn giải sâu (tự động dùng phân tích dân gian cổ truyền nếu AI chưa bật)
+                            </span>
                         </div>
                     </div>
 

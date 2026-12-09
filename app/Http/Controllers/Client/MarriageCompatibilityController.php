@@ -121,17 +121,55 @@ class MarriageCompatibilityController extends Controller
      */
     public function compatibilityIndex(Request $request): View
     {
+        $defaultWeddingYear = now('Asia/Ho_Chi_Minh')->year + 1;
+        $hasPrefill = $request->filled('husband_year') || $request->filled('wife_year');
+
+        $husbandYear = (int) $request->query('husband_year', 1990);
+        if ($husbandYear < 1900 || $husbandYear > 2100) {
+            $husbandYear = 1990;
+        }
+
+        $wifeYear = (int) $request->query('wife_year', 1991);
+        if ($wifeYear < 1900 || $wifeYear > 2100) {
+            $wifeYear = 1991;
+        }
+
+        $husbandCal = in_array($request->query('husband_calendar_type'), ['solar', 'lunar'], true)
+            ? (string) $request->query('husband_calendar_type')
+            : ($hasPrefill ? 'lunar' : 'solar');
+
+        $wifeCal = in_array($request->query('wife_calendar_type'), ['solar', 'lunar'], true)
+            ? (string) $request->query('wife_calendar_type')
+            : ($hasPrefill ? 'lunar' : 'solar');
+
+        $weddingYear = (int) $request->query('wedding_year', $defaultWeddingYear);
+        if ($weddingYear < 1950 || $weddingYear > 2100) {
+            $weddingYear = $defaultWeddingYear;
+        }
+
         $sample = $this->engine->analyze(
-            ['name' => 'Chồng Canh Ngọ', 'year' => 1990, 'calendar_type' => 'solar'],
-            ['name' => 'Vợ Tân Mùi', 'year' => 1991, 'calendar_type' => 'solar'],
-            now('Asia/Ho_Chi_Minh')->year + 1
+            ['name' => '', 'year' => $husbandYear, 'calendar_type' => $husbandCal],
+            ['name' => '', 'year' => $wifeYear, 'calendar_type' => $wifeCal],
+            $weddingYear
         );
         $sampleAi = $this->ai->interpret($sample, allowAi: false);
         $quota = $this->getUserQuota($request->user());
 
+        $prefill = [
+            'husband_year' => $husbandYear,
+            'wife_year' => $wifeYear,
+            'husband_calendar_type' => $husbandCal,
+            'wife_calendar_type' => $wifeCal,
+            'wedding_year' => $weddingYear,
+            'from_caoly' => $hasPrefill,
+            'auto_analyze' => $hasPrefill && $request->boolean('auto_analyze'),
+            'use_ai' => $hasPrefill && $request->boolean('use_ai', true),
+        ];
+
         return view('client.pages.marriage.compatibility', [
             'sample' => $sample,
             'sampleAi' => $sampleAi,
+            'prefill' => $prefill,
             'trigrams' => KuaDuNienEngine::TRIGRAMS,
             'duNienMatrix' => KuaDuNienEngine::MATRIX,
             'duNienMeta' => KuaDuNienEngine::DU_NIEN_META,
@@ -228,9 +266,10 @@ class MarriageCompatibilityController extends Controller
         }
 
         $aiReport = $this->ai->interpret($analysis, allowAi: $wantsAi && $user !== null);
+        $usedAiSuccessfully = (bool) ($aiReport['ai_powered'] ?? false);
 
         $savedSlug = null;
-        if (($wantsSave || $wantsAi) && $user !== null) {
+        if (($wantsSave || $usedAiSuccessfully) && $user !== null) {
             $title = sprintf(
                 '%s (%s) & %s (%s)',
                 $analysis['husband']['name'] ?: 'Chồng '.$analysis['husband']['lunar_year'],
@@ -267,6 +306,7 @@ class MarriageCompatibilityController extends Controller
             'success' => true,
             'analysis' => $analysis,
             'ai_report' => $aiReport,
+            'ai_fallback_used' => $wantsAi && ! $usedAiSuccessfully,
             'saved_slug' => $savedSlug,
             'saved_url' => $savedSlug ? route('marriage.book.show', ['slug' => $savedSlug]) : null,
             'quota' => $this->getUserQuota($user),

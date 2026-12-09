@@ -46,8 +46,12 @@
 
         <section class="mayhen_marriage_section">
             <div class="mayhen_marriage_card">
-                <h2 class="mayhen_marriage_card_title">Bài Luận Nhân Duyên Đa Phương Pháp</h2>
+                <div class="mayhen_marriage_analysis_head">
+                    <h2 class="mayhen_marriage_card_title">Bài Luận Nhân Duyên Đa Phương Pháp</h2>
+                    <div id="mayhenMarriageModeBar" class="mayhen_marriage_mode_bar"></div>
+                </div>
                 <div id="mayhenMarriageAiBox" class="mayhen_marriage_two_col"></div>
+                <div id="mayhenMarriageActionsBox" class="mayhen_marriage_actions_box"></div>
             </div>
         </section>
 

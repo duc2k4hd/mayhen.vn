@@ -59,15 +59,15 @@
                                 <div class="mayhen_marriage_field">
                                     <label>Loại lịch</label>
                                     <select name="husband_calendar_type" class="mayhen_marriage_select">
-                                        <option value="solar">Dương lịch</option>
-                                        <option value="lunar">Âm lịch Việt Nam</option>
+                                        <option value="solar" @selected(($prefill['husband_calendar_type'] ?? 'solar') === 'solar')>Dương lịch</option>
+                                        <option value="lunar" @selected(($prefill['husband_calendar_type'] ?? 'solar') === 'lunar')>Âm lịch Việt Nam</option>
                                     </select>
                                 </div>
                             </div>
                             <div class="mayhen_marriage_form_row mayhen_marriage_form_row--3">
                                 <div class="mayhen_marriage_field">
                                     <label>Năm sinh *</label>
-                                    <input name="husband_year" type="number" min="1900" max="2100" value="1990" class="mayhen_marriage_input" required>
+                                    <input name="husband_year" type="number" min="1900" max="2100" value="{{ $prefill['husband_year'] ?? 1990 }}" class="mayhen_marriage_input" required>
                                 </div>
                                 <div class="mayhen_marriage_field">
                                     <label>Tháng (tùy chọn)</label>
@@ -90,15 +90,15 @@
                                 <div class="mayhen_marriage_field">
                                     <label>Loại lịch</label>
                                     <select name="wife_calendar_type" class="mayhen_marriage_select">
-                                        <option value="solar">Dương lịch</option>
-                                        <option value="lunar">Âm lịch Việt Nam</option>
+                                        <option value="solar" @selected(($prefill['wife_calendar_type'] ?? 'solar') === 'solar')>Dương lịch</option>
+                                        <option value="lunar" @selected(($prefill['wife_calendar_type'] ?? 'solar') === 'lunar')>Âm lịch Việt Nam</option>
                                     </select>
                                 </div>
                             </div>
                             <div class="mayhen_marriage_form_row mayhen_marriage_form_row--3">
                                 <div class="mayhen_marriage_field">
                                     <label>Năm sinh *</label>
-                                    <input name="wife_year" type="number" min="1900" max="2100" value="1991" class="mayhen_marriage_input" required>
+                                    <input name="wife_year" type="number" min="1900" max="2100" value="{{ $prefill['wife_year'] ?? 1991 }}" class="mayhen_marriage_input" required>
                                 </div>
                                 <div class="mayhen_marriage_field">
                                     <label>Tháng (tùy chọn)</label>
@@ -114,7 +114,7 @@
                         <div class="mayhen_marriage_form_row">
                             <div class="mayhen_marriage_field">
                                 <label>Năm dự kiến kết hôn</label>
-                                <input name="wedding_year" type="number" min="1950" max="2100" value="{{ now('Asia/Ho_Chi_Minh')->year + 1 }}" class="mayhen_marriage_input">
+                                <input name="wedding_year" type="number" min="1950" max="2100" value="{{ $prefill['wedding_year'] ?? (now('Asia/Ho_Chi_Minh')->year + 1) }}" class="mayhen_marriage_input">
                             </div>
                             <div class="mayhen_marriage_field" style="justify-content:flex-end;">
                                 @auth
@@ -122,7 +122,7 @@
                                         <input type="checkbox" name="save_report" value="1" checked> Lưu Sổ Nhân Duyên &amp; mở bài luận
                                     </label>
                                     <label style="display:inline-flex;align-items:center;gap:6px;">
-                                        <input type="checkbox" name="use_ai" value="1"> Bật AI luận giải chuyên sâu
+                                        <input type="checkbox" name="use_ai" value="1" @checked(! empty($prefill['use_ai']))> Bật AI luận giải chuyên sâu
                                     </label>
                                 @endauth
                             </div>
@@ -193,10 +193,14 @@
         </section>
 
         {{-- Luận giải đa phương pháp & Trao đổi với gia đình --}}
-        <section class="mayhen_marriage_section">
+        <section class="mayhen_marriage_section" id="mayhenMarriageAnalysisSection">
             <div class="mayhen_marriage_card">
-                <h2 class="mayhen_marriage_card_title">Luận Giải Nhân Duyên Có Căn Cứ &amp; Gợi Ý Trao Đổi Gia Đình</h2>
+                <div class="mayhen_marriage_analysis_head">
+                    <h2 class="mayhen_marriage_card_title">Luận Giải Nhân Duyên Có Căn Cứ &amp; Gợi Ý Trao Đổi Gia Đình</h2>
+                    <div id="mayhenMarriageModeBar" class="mayhen_marriage_mode_bar"></div>
+                </div>
                 <div id="mayhenMarriageAiBox" class="mayhen_marriage_two_col"></div>
+                <div id="mayhenMarriageActionsBox" class="mayhen_marriage_actions_box"></div>
             </div>
         </section>
 
@@ -335,7 +339,7 @@
     </div>
 </div>
 
-<script id="mayhenMarriageInitialData" type="application/json">{!! json_encode(['analysis' => $sample, 'aiReport' => $sampleAi], JSON_UNESCAPED_UNICODE) !!}</script>
+<script id="mayhenMarriageInitialData" type="application/json">{!! json_encode(['analysis' => $sample, 'aiReport' => $sampleAi, 'prefill' => $prefill ?? null, 'quota' => ['is_logged_in' => (bool) ($marriageQuota['is_logged_in'] ?? false), 'remaining_today' => (int) ($marriageQuota['remaining_today'] ?? 0), 'cooldown_remaining' => (int) ($marriageQuota['cooldown_remaining'] ?? 0), 'login_url' => route('login', ['redirect' => request()->fullUrl()])]], JSON_UNESCAPED_UNICODE) !!}</script>
 <script id="mayhenBaguaDataset" type="application/json">{!! json_encode(['trigrams' => $trigrams, 'matrix' => $duNienMatrix, 'du_nien_meta' => $duNienMeta], JSON_UNESCAPED_UNICODE) !!}</script>
 @endsection
 

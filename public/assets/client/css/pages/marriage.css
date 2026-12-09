@@ -1891,3 +1891,211 @@
         border-radius: 16px;
     }
 }
+
+/* =========================================================================
+   CAO LY -> XEM TUỔI VỢ CHỒNG AI / DÂN GIAN HANDOFF & ANALYSIS POLISH
+   ========================================================================= */
+.mayhen_cao_ly_hero_ai_wrap {
+    margin-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.mayhen_cao_ly_hero_ai_btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 11px 16px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #85182A 0%, #6A1020 100%);
+    border: 1px solid #6A1020;
+    color: #FFFDF8;
+    font-size: 13.8px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    text-decoration: none;
+    box-shadow: 0 8px 18px rgba(133, 24, 42, 0.22);
+    transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+    box-sizing: border-box;
+}
+
+.mayhen_cao_ly_hero_ai_btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 12px 24px rgba(133, 24, 42, 0.28);
+    background: linear-gradient(135deg, #981D32 0%, #781324 100%);
+    color: #FFFDF8;
+}
+
+.mayhen_cao_ly_hero_ai_arrow {
+    font-size: 15px;
+    transition: transform 0.18s ease;
+}
+
+.mayhen_cao_ly_hero_ai_btn:hover .mayhen_cao_ly_hero_ai_arrow {
+    transform: translateX(3px);
+}
+
+.mayhen_cao_ly_hero_ai_note {
+    display: block;
+    font-size: 11.5px;
+    line-height: 1.45;
+    color: #6B5D51;
+    text-align: center;
+}
+
+.mayhen_marriage_analysis_head {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.mayhen_marriage_analysis_head .mayhen_marriage_card_title {
+    margin-bottom: 0;
+}
+
+.mayhen_marriage_mode_bar {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: #FBF6EC;
+    border: 1px solid rgba(178, 146, 94, 0.34);
+}
+
+.mayhen_marriage_mode_row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+}
+
+.mayhen_marriage_mode_pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+}
+
+.mayhen_marriage_mode_pill--ai {
+    background: rgba(133, 24, 42, 0.1);
+    color: #85182A;
+    border: 1px solid rgba(133, 24, 42, 0.25);
+}
+
+.mayhen_marriage_mode_pill--folk {
+    background: rgba(30, 77, 59, 0.1);
+    color: #1E4D3B;
+    border: 1px solid rgba(30, 77, 59, 0.25);
+}
+
+.mayhen_marriage_mode_link {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #1E4D3B;
+    text-decoration: none;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #FFFFFF;
+    border: 1px solid rgba(30, 77, 59, 0.24);
+}
+
+.mayhen_marriage_mode_link:hover {
+    background: #1E4D3B;
+    color: #FFFDF8;
+}
+
+.mayhen_marriage_mode_note {
+    font-size: 12.8px;
+    line-height: 1.55;
+    color: #4E3F35;
+}
+
+.mayhen_marriage_ai_block {
+    padding: 16px 18px;
+    background: #FAF5EB;
+    border: 1px solid rgba(178, 146, 94, 0.3);
+    border-radius: 12px;
+}
+
+.mayhen_marriage_ai_block_title {
+    font-family: var(--mayhen-marriage-serif);
+    font-size: 19px;
+    margin: 0 0 8px;
+    color: #85182A;
+    line-height: 1.3;
+}
+
+.mayhen_marriage_ai_block_body {
+    margin: 0;
+    font-size: 13.8px;
+    line-height: 1.68;
+    color: #2E2520;
+}
+
+.mayhen_marriage_ai_block_body p {
+    margin: 0 0 8px;
+}
+
+.mayhen_marriage_ai_block_body p:last-child {
+    margin-bottom: 0;
+}
+
+.mayhen_marriage_actions_box {
+    margin-top: 16px;
+}
+
+.mayhen_marriage_actions_card {
+    padding: 16px 18px;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #F4F9F6 0%, #FAF5EB 100%);
+    border: 1px solid rgba(30, 77, 59, 0.24);
+}
+
+.mayhen_marriage_actions_title {
+    font-family: var(--mayhen-marriage-serif);
+    font-size: 19px;
+    margin: 0 0 10px;
+    color: #1E4D3B;
+}
+
+.mayhen_marriage_actions_list {
+    margin: 0;
+    padding-left: 20px;
+    display: grid;
+    gap: 8px;
+    font-size: 13.6px;
+    line-height: 1.62;
+    color: #2E2520;
+}
+
+.mayhen_marriage_actions_list li p {
+    margin: 0;
+}
+
+@media (max-width: 640px) {
+    .mayhen_cao_ly_hero_ai_btn {
+        font-size: 13.2px;
+        padding: 11px 12px;
+    }
+    .mayhen_marriage_ai_block,
+    .mayhen_marriage_actions_card {
+        padding: 14px;
+    }
+    .mayhen_marriage_ai_block_title,
+    .mayhen_marriage_actions_title {
+        font-size: 17.5px;
+    }
+    .mayhen_marriage_mode_bar {
+        padding: 10px 12px;
+    }
+}
