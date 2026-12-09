@@ -60,6 +60,7 @@ class FamilyTreeController extends Controller
             'layout_mode' => 'vertical',
             'intro_chronicle' => $template['sample_chronicle'],
             'clan_rules' => $template['sample_rules'],
+            'settings' => $this->familyTreeService->sanitizeSettings($template['sample_settings'] ?? null, $template['slug']),
             'members' => $template['sample_members'],
         ];
 
@@ -109,6 +110,8 @@ class FamilyTreeController extends Controller
             'intro_chronicle' => $editingTree->intro_chronicle ?? '',
             'clan_rules' => $editingTree->clan_rules ?? '',
             'visibility' => $editingTree->visibility,
+            'can_create_real_link' => $canCreateRealLink,
+            'settings' => $this->familyTreeService->sanitizeSettings($editingTree->settings_json, $editingTree->template_style),
             'members' => is_array($editingTree->members_json) ? $editingTree->members_json : [],
         ] : [
             'id' => null,
@@ -121,6 +124,8 @@ class FamilyTreeController extends Controller
             'intro_chronicle' => $selectedTemplate['sample_chronicle'],
             'clan_rules' => $selectedTemplate['sample_rules'],
             'visibility' => 'public',
+            'can_create_real_link' => $canCreateRealLink,
+            'settings' => $this->familyTreeService->sanitizeSettings($selectedTemplate['sample_settings'] ?? null, $selectedTemplate['slug']),
             'members' => $selectedTemplate['sample_members'],
         ];
 
@@ -168,16 +173,18 @@ class FamilyTreeController extends Controller
             'title' => ['required', 'string', 'min:3', 'max:180', new NoProfanity],
             'family_surname' => ['nullable', 'string', 'max:80', new NoProfanity],
             'ancestral_hall' => ['nullable', 'string', 'max:180', new NoProfanity],
-            'template_style' => ['required', 'string', 'in:hoang-kim-tu-duong,thanh-ngoc-gia-phong,tram-mac-co-dien,toi-gian-hien-dai'],
-            'layout_mode' => ['nullable', 'string', 'in:vertical,horizontal,chronicle'],
-            'intro_chronicle' => ['nullable', 'string', 'max:6000', new NoProfanity],
-            'clan_rules' => ['nullable', 'string', 'max:6000', new NoProfanity],
+            'template_style' => ['required', 'string', 'in:'.implode(',', FamilyTreeService::ALLOWED_TEMPLATES)],
+            'layout_mode' => ['nullable', 'string', 'in:'.implode(',', FamilyTreeService::ALLOWED_LAYOUTS)],
+            'intro_chronicle' => ['nullable', 'string', 'max:12000', new NoProfanity],
+            'clan_rules' => ['nullable', 'string', 'max:12000', new NoProfanity],
             'visibility' => ['nullable', 'string', 'in:public,password'],
             'access_password' => ['nullable', 'string', 'min:4', 'max:40'],
+            'settings' => ['nullable', 'array'],
             'members' => ['required', 'array', 'min:1', 'max:'.FamilyTreeService::MAX_MEMBERS],
         ]);
 
         $members = $this->familyTreeService->sanitizeMembers($validated['members']);
+        $settings = $this->familyTreeService->sanitizeSettings($validated['settings'] ?? null, $validated['template_style']);
         if ($members === []) {
             return response()->json([
                 'success' => false,
@@ -199,8 +206,8 @@ class FamilyTreeController extends Controller
         // Khóa tuần tự theo user_id + DB::transaction để chống Race Condition tạo vượt hạn mức gói
         $lock = Cache::lock('family_tree_publish_user_'.$user->id, 10);
 
-        $outcome = $lock->block(5, function () use ($user, $validated, $members, $effectivePlan, $treeId): array {
-            return DB::transaction(function () use ($user, $validated, $members, $effectivePlan, $treeId): array {
+        $outcome = $lock->block(5, function () use ($user, $validated, $members, $settings, $effectivePlan, $treeId): array {
+            return DB::transaction(function () use ($user, $validated, $members, $settings, $effectivePlan, $treeId): array {
                 if ($treeId) {
                     $tree = FamilyTree::whereKey($treeId)->lockForUpdate()->first();
                     if (! $tree || ($tree->user_id !== $user->id && ! $user->isAdmin())) {
@@ -243,6 +250,7 @@ class FamilyTreeController extends Controller
                 $tree->intro_chronicle = $validated['intro_chronicle'] ?? '';
                 $tree->clan_rules = $validated['clan_rules'] ?? '';
                 $tree->members_json = $members;
+                $tree->settings_json = $settings;
                 $tree->visibility = $visibility;
                 $tree->is_published = true;
 
@@ -356,6 +364,7 @@ class FamilyTreeController extends Controller
             'layout_mode' => $tree->layout_mode,
             'intro_chronicle' => $isLocked ? '' : ($tree->intro_chronicle ?? ''),
             'clan_rules' => $isLocked ? '' : ($tree->clan_rules ?? ''),
+            'settings' => $isLocked ? $this->familyTreeService->getDefaultSettings($tree->template_style) : $this->familyTreeService->sanitizeSettings($tree->settings_json, $tree->template_style),
             'members' => $members,
         ];
 

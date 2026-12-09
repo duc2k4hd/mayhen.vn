@@ -4,9 +4,10 @@
     $brandName = \App\Models\PlatformSetting::getBrandName();
     $themeSlug = $initialTreeData['template_style'] ?? 'hoang-kim-tu-duong';
     $studioReturnUrl = request()->getRequestUri() ?: route('family_tree.studio', [], false);
+    $settings = $initialTreeData['settings'] ?? [];
 @endphp
 
-@section('title', 'Studio Tạo Gia Phả Online Miễn Phí | ' . $brandName)
+@section('title', 'Studio Tạo Gia Phả Online Chuẩn Phả Học | ' . $brandName)
 @section('robots', 'noindex, nofollow')
 
 @push('styles')
@@ -19,95 +20,260 @@
      id="mayhenFamilyTreeApp"
      data-mode="studio">
 
-    {{-- TOPBAR STUDIO GIA PHẢ --}}
+    {{-- TOPBAR GỌN NHẸ TỐI ĐA KHÔNG GIAN --}}
     <header class="mayhen_family_tree_topbar">
         <div class="mayhen_family_tree_topbar_group">
-            <a href="{{ route('family_tree.index') }}" class="mayhen_family_tree_top_link">
-                &larr; Trang Gia Phả
+            <button type="button"
+                    class="mayhen_family_tree_icon_top_btn"
+                    id="mayhenFtToggleSidebarBtn"
+                    title="Thu gọn / Mở bảng điều khiển bên trái (tăng diện tích phả đồ)"
+                    aria-label="Thu gọn hoặc mở bảng điều khiển">
+                ◧
+            </button>
+            <a href="{{ route('family_tree.index') }}" class="mayhen_family_tree_top_link mayhen_family_tree_hide_xs">
+                &larr; Gia Phả
             </a>
             <div class="mayhen_family_tree_brand_title">
-                <strong>Studio Tạo Gia Phả Online</strong>
-                <small>Gói hiện tại: {{ $currentPlanLabel }} • Tạo &amp; xuất ảnh miễn phí</small>
+                <strong id="mayhenFtTopTreeName">{{ $initialTreeData['title'] }}</strong>
+                <small id="mayhenFtTopStats">Gói {{ $currentPlanLabel }} • Tạo &amp; xuất miễn phí</small>
             </div>
         </div>
 
         <div class="mayhen_family_tree_topbar_group">
-            <div class="mayhen_family_tree_history_group" role="group" aria-label="Hoàn tác và làm lại thao tác">
-                <button type="button" class="mayhen_family_tree_history_btn" id="mayhenFtUndoBtn" disabled title="Hoàn tác thao tác trước (Ctrl+Z)">
-                    ↶ Hoàn tác
+            <div class="mayhen_family_tree_history_group" role="group" aria-label="Hoàn tác và làm lại">
+                <button type="button" class="mayhen_family_tree_history_btn" id="mayhenFtUndoBtn" disabled title="Hoàn tác (Ctrl+Z)">
+                    ↶ <span class="mayhen_family_tree_hide_md">Hoàn tác</span>
                 </button>
-                <button type="button" class="mayhen_family_tree_history_btn" id="mayhenFtRedoBtn" disabled title="Làm lại thao tác (Ctrl+Y)">
-                    ↷ Làm lại
+                <button type="button" class="mayhen_family_tree_history_btn" id="mayhenFtRedoBtn" disabled title="Làm lại (Ctrl+Y)">
+                    ↷ <span class="mayhen_family_tree_hide_md">Làm lại</span>
                 </button>
             </div>
+
+            <button type="button" class="mayhen_family_tree_top_link mayhen_family_tree_hide_sm" id="mayhenFtBtnAnalytics" title="Thống kê nhân khẩu & Kiểm toán lỗi phả hệ">
+                📊 <span class="mayhen_family_tree_hide_lg">Thống kê</span>
+                <span class="mayhen_family_tree_audit_dot" id="mayhenFtAuditBadge" hidden>0</span>
+            </button>
+
+            <button type="button" class="mayhen_family_tree_top_link mayhen_family_tree_hide_sm" id="mayhenFtBtnImport" title="Nhập nhanh từ Excel CSV, GEDCOM (.ged) hoặc JSON">
+                📥 <span class="mayhen_family_tree_hide_lg">Nhập</span>
+            </button>
+
+            <button type="button" class="mayhen_family_tree_top_link" id="mayhenFtBtnExportStudio" title="Xuất PNG 4K, Vector SVG, In A0–A4, Sách A4, Excel, GEDCOM">
+                📦 <span class="mayhen_family_tree_hide_xs">Xuất &amp; In</span>
+            </button>
+
             @auth
-                <a href="{{ route('family_tree.my_trees') }}" class="mayhen_family_tree_top_link">
-                    Gia Phả Của Tôi
+                <a href="{{ route('family_tree.my_trees') }}" class="mayhen_family_tree_top_link mayhen_family_tree_hide_lg">
+                    Của tôi
                 </a>
             @endauth
-            <button type="button" class="mayhen_family_tree_top_link" id="mayhenFtResetDraftBtn">
-                ↺ Nạp lại mẫu gốc
-            </button>
+
             <button type="button" class="mayhen_family_tree_top_cta" id="mayhenFtTopPublishBtn">
-                ✦ Tạo Link Thật (Premium)
+                ✦ <span class="mayhen_family_tree_hide_xs">Link Thật</span>
             </button>
         </div>
     </header>
 
+    {{-- THANH CHIP NHANH 1 HÀNG CHỈ HIỆN TRÊN MOBILE (<= 991px) --}}
+    <div class="mayhen_family_tree_mobile_strip" aria-label="Phím tắt nhanh trên di động">
+        <button type="button" class="mayhen_family_tree_mchip is-active" data-layout-btn="vertical">🌳 Đứng</button>
+        <button type="button" class="mayhen_family_tree_mchip" data-layout-btn="horizontal">↔ Ngang</button>
+        <button type="button" class="mayhen_family_tree_mchip" data-layout-btn="fan">🌀 Quạt</button>
+        <button type="button" class="mayhen_family_tree_mchip" data-layout-btn="chronicle">📖 Phả Ký</button>
+        <button type="button" class="mayhen_family_tree_mchip" data-mobile-tool="anniversary">🕯️ Giỗ</button>
+        <button type="button" class="mayhen_family_tree_mchip" data-mobile-tool="kinship">🧭 Xưng Hô</button>
+        <button type="button" class="mayhen_family_tree_mchip" data-mobile-tool="analytics">📊 Kiểm Lỗi</button>
+        <button type="button" class="mayhen_family_tree_mchip" data-mobile-tool="directory">📋 Danh Bạ</button>
+        <button type="button" class="mayhen_family_tree_mchip" data-mobile-tool="import">📥 Nhập</button>
+        <button type="button" class="mayhen_family_tree_mchip is-accent" data-mobile-tool="export">📦 Xuất / In</button>
+    </div>
+
     <div class="mayhen_family_tree_main_split">
-        {{-- SIDEBAR 4 TAB BÊN TRÁI --}}
-        <aside class="mayhen_family_tree_sidebar" aria-label="Bảng điều khiển tạo gia phả">
+        {{-- SIDEBAR BÊN TRÁI (DESKTOP) / SHEET TRƯỢT (MOBILE) --}}
+        <aside class="mayhen_family_tree_sidebar" id="mayhenFtSidebar" aria-label="Bảng điều khiển tạo gia phả">
+            <div class="mayhen_family_tree_sidebar_mobile_head">
+                <strong>Bảng Điều Khiển Gia Phả</strong>
+                <button type="button" class="mayhen_family_tree_pill_btn" id="mayhenFtSidebarMobileClose">Đóng ✕</button>
+            </div>
+
             <div class="mayhen_family_tree_tab_bar">
-                <button type="button" class="mayhen_family_tree_tab_btn is-active" data-tab="info">1. Mẫu &amp; Họ</button>
+                <button type="button" class="mayhen_family_tree_tab_btn is-active" data-tab="info">1. Họ &amp; Mẫu</button>
                 <button type="button" class="mayhen_family_tree_tab_btn" data-tab="members">2. Thành viên</button>
                 <button type="button" class="mayhen_family_tree_tab_btn" data-tab="chronicle">3. Phả ký</button>
                 <button type="button" class="mayhen_family_tree_tab_btn" data-tab="publish">4. Link thật</button>
             </div>
 
             <div class="mayhen_family_tree_tab_body">
-                {{-- TAB 1: THÔNG TIN & MẪU GIA PHẢ --}}
+                {{-- TAB 1: THÔNG TIN DÒNG HỌ, 6 PHONG CÁCH, HOÀNH PHI CÂU ĐỐI & HIỂN THỊ --}}
                 <div class="mayhen_family_tree_tab_panel is-active" data-panel="info">
                     <div class="mayhen_family_tree_field">
                         <label for="mayhenFtTitleInput">Tên cuốn gia phả *</label>
                         <input type="text" id="mayhenFtTitleInput" class="mayhen_family_tree_input" value="{{ $initialTreeData['title'] }}">
                     </div>
-                    <div class="mayhen_family_tree_field">
-                        <label for="mayhenFtSurnameInput">Tên dòng họ / Chi nhánh</label>
-                        <input type="text" id="mayhenFtSurnameInput" class="mayhen_family_tree_input" value="{{ $initialTreeData['family_surname'] }}">
+
+                    <div class="mayhen_family_tree_grid_2">
+                        <div class="mayhen_family_tree_field">
+                            <label for="mayhenFtSurnameInput">Tên dòng họ</label>
+                            <input type="text" id="mayhenFtSurnameInput" class="mayhen_family_tree_input" value="{{ $initialTreeData['family_surname'] }}">
+                        </div>
+                        <div class="mayhen_family_tree_field">
+                            <label for="mayhenFtFoundedYearInput">Năm lập phả</label>
+                            <input type="text" id="mayhenFtFoundedYearInput" class="mayhen_family_tree_input" value="{{ $settings['founded_year'] ?? date('Y') }}" placeholder="VD: 2026">
+                        </div>
                     </div>
+
                     <div class="mayhen_family_tree_field">
                         <label for="mayhenFtHallInput">Từ đường / Quê gốc</label>
                         <input type="text" id="mayhenFtHallInput" class="mayhen_family_tree_input" value="{{ $initialTreeData['ancestral_hall'] }}">
                     </div>
 
+                    <div class="mayhen_family_tree_grid_2">
+                        <div class="mayhen_family_tree_field">
+                            <label for="mayhenFtCompilerInput">Người biên soạn</label>
+                            <input type="text" id="mayhenFtCompilerInput" class="mayhen_family_tree_input" value="{{ $settings['compiler_name'] ?? '' }}" placeholder="VD: Trưởng tộc Nguyễn...">
+                        </div>
+                        <div class="mayhen_family_tree_field">
+                            <label for="mayhenFtHallMapInput">Google Maps Từ đường</label>
+                            <input type="url" id="mayhenFtHallMapInput" class="mayhen_family_tree_input" value="{{ $settings['ancestral_hall_map'] ?? '' }}" placeholder="https://maps.google.com/...">
+                        </div>
+                    </div>
+
                     <div class="mayhen_family_tree_field">
-                        <label>Chọn mẫu phong cách phả đồ</label>
+                        <label>6 Phong cách phả đồ (In khổ lớn &amp; Online)</label>
                         <div class="mayhen_family_tree_theme_picker">
                             @foreach($templates as $tpl)
                                 <button type="button"
                                         class="mayhen_family_tree_theme_chip {{ $themeSlug === $tpl['slug'] ? 'is-active' : '' }}"
                                         data-theme-slug="{{ $tpl['slug'] }}">
-                                    <strong>{{ $tpl['name'] }}</strong>
-                                    <small>{{ $tpl['badge'] }}</small>
+                                    <span class="mayhen_family_tree_theme_swatch" style="background:{{ $tpl['primary_color'] }}; border-color:{{ $tpl['accent_color'] }};"></span>
+                                    <span class="mayhen_family_tree_theme_chip_text">
+                                        <strong>{{ $tpl['name'] }}</strong>
+                                        <small>{{ $tpl['badge'] }}</small>
+                                    </span>
                                 </button>
                             @endforeach
                         </div>
                     </div>
+
+                    {{-- HOÀNH PHI & CÂU ĐỐI --}}
+                    <details class="mayhen_family_tree_accordion" open>
+                        <summary>🏮 Hoành Phi &amp; Câu Đối Từ Đường</summary>
+                        <div class="mayhen_family_tree_accordion_body">
+                            <div class="mayhen_family_tree_field">
+                                <label for="mayhenFtMottoPresetSelect">Chọn nhanh Hoành phi cổ điển</label>
+                                <select id="mayhenFtMottoPresetSelect" class="mayhen_family_tree_select">
+                                    <option value="">— Chọn mẫu Hoành phi —</option>
+                                    <option value="0">ẨM THỦY TƯ NGUYÊN (Uống nước nhớ nguồn)</option>
+                                    <option value="1">ĐỨC LƯU QUANG (Công đức tổ tiên tỏa sáng)</option>
+                                    <option value="2">MỘC BẢN THỦY NGUYÊN (Cây có cội, nước có nguồn)</option>
+                                    <option value="3">VẠN CỔ LƯU PHƯƠNG (Tiếng thơm dòng tộc)</option>
+                                    <option value="4">PHÚC LỘC THỌ KHANG (Phúc đức tổ tông)</option>
+                                    <option value="5">CỘI NGUỒN YÊU THƯƠNG (Gia đình hiện đại)</option>
+                                </select>
+                            </div>
+                            <div class="mayhen_family_tree_field">
+                                <label for="mayhenFtMottoInput">Chữ Hoành Phi (Đại tự)</label>
+                                <input type="text" id="mayhenFtMottoInput" class="mayhen_family_tree_input" value="{{ $settings['scroll_motto'] ?? 'ẨM THỦY TƯ NGUYÊN' }}">
+                            </div>
+                            <div class="mayhen_family_tree_field">
+                                <label for="mayhenFtMottoSubInput">Diễn nghĩa / Phụ đề Hoành phi</label>
+                                <input type="text" id="mayhenFtMottoSubInput" class="mayhen_family_tree_input" value="{{ $settings['scroll_sub'] ?? '' }}">
+                            </div>
+                            <div class="mayhen_family_tree_field">
+                                <label for="mayhenFtCoupletPresetSelect">Chọn nhanh Câu Đối (khi xuất &amp; in A0)</label>
+                                <select id="mayhenFtCoupletPresetSelect" class="mayhen_family_tree_select">
+                                    <option value="">— Chọn cặp Câu đối —</option>
+                                    <option value="0">Tổ tông công đức – Tử hiếu tôn hiền</option>
+                                    <option value="1">Cây có gốc – Nước có nguồn</option>
+                                    <option value="2">Đức tổ lưu phương – Tôn hiền kế nghiệp</option>
+                                    <option value="3">Bách thế bản chi – Thiên thu hương hỏa</option>
+                                </select>
+                            </div>
+                            <div class="mayhen_family_tree_field">
+                                <label for="mayhenFtCoupletLeftInput">Câu đối vế trái</label>
+                                <input type="text" id="mayhenFtCoupletLeftInput" class="mayhen_family_tree_input" value="{{ $settings['couplet_left'] ?? '' }}">
+                            </div>
+                            <div class="mayhen_family_tree_field">
+                                <label for="mayhenFtCoupletRightInput">Câu đối vế phải</label>
+                                <input type="text" id="mayhenFtCoupletRightInput" class="mayhen_family_tree_input" value="{{ $settings['couplet_right'] ?? '' }}">
+                            </div>
+                        </div>
+                    </details>
+
+                    {{-- TÙY CHỈNH HIỂN THỊ & ĐƯỜNG NỐI --}}
+                    <details class="mayhen_family_tree_accordion">
+                        <summary>🎨 Tùy Chỉnh Hiển Thị &amp; Đường Nối</summary>
+                        <div class="mayhen_family_tree_accordion_body">
+                            <div class="mayhen_family_tree_grid_2">
+                                <div class="mayhen_family_tree_field">
+                                    <label for="mayhenFtLineStyleSelect">Kiểu đường nối</label>
+                                    <select id="mayhenFtLineStyleSelect" class="mayhen_family_tree_select">
+                                        <option value="orthogonal" {{ ($settings['line_style'] ?? 'orthogonal') === 'orthogonal' ? 'selected' : '' }}>Vuông góc cổ điển</option>
+                                        <option value="curved" {{ ($settings['line_style'] ?? '') === 'curved' ? 'selected' : '' }}>Cong mềm mại</option>
+                                    </select>
+                                </div>
+                                <div class="mayhen_family_tree_field">
+                                    <label for="mayhenFtDensitySelect">Kích cỡ thẻ</label>
+                                    <select id="mayhenFtDensitySelect" class="mayhen_family_tree_select">
+                                        <option value="standard" {{ ($settings['node_density'] ?? 'standard') === 'standard' ? 'selected' : '' }}>Tiêu chuẩn</option>
+                                        <option value="compact" {{ ($settings['node_density'] ?? '') === 'compact' ? 'selected' : '' }}>Gọn (cây lớn)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="mayhen_family_tree_check_grid">
+                                <label class="mayhen_family_tree_check_item"><input type="checkbox" id="mayhenFtToggleAvatars" {{ ($settings['show_avatars'] ?? true) ? 'checked' : '' }}> Ảnh chân dung</label>
+                                <label class="mayhen_family_tree_check_item"><input type="checkbox" id="mayhenFtToggleDates" {{ ($settings['show_dates'] ?? true) ? 'checked' : '' }}> Năm sinh / mất</label>
+                                <label class="mayhen_family_tree_check_item"><input type="checkbox" id="mayhenFtToggleAnniversary" {{ ($settings['show_anniversary'] ?? true) ? 'checked' : '' }}> Ngày giỗ ÂL</label>
+                                <label class="mayhen_family_tree_check_item"><input type="checkbox" id="mayhenFtToggleTitles" {{ ($settings['show_titles'] ?? true) ? 'checked' : '' }}> Danh xưng / Tự</label>
+                                <label class="mayhen_family_tree_check_item"><input type="checkbox" id="mayhenFtToggleBranches" {{ ($settings['show_branches'] ?? true) ? 'checked' : '' }}> Màu Chi / Phái</label>
+                                <label class="mayhen_family_tree_check_item"><input type="checkbox" id="mayhenFtToggleRuler" {{ ($settings['show_gen_ruler'] ?? true) ? 'checked' : '' }}> Thước đo Đời</label>
+                                <label class="mayhen_family_tree_check_item"><input type="checkbox" id="mayhenFtToggleScroll" {{ ($settings['show_scroll_banner'] ?? true) ? 'checked' : '' }}> Hoành phi</label>
+                                <label class="mayhen_family_tree_check_item"><input type="checkbox" id="mayhenFtToggleCouplets" {{ ($settings['show_couplets'] ?? true) ? 'checked' : '' }}> Câu đối (Xuất)</label>
+                            </div>
+                        </div>
+                    </details>
+
+                    {{-- QUẢN LÝ CHI / PHÁI --}}
+                    <details class="mayhen_family_tree_accordion">
+                        <summary>🌿 Quản Lý Chi / Phái Dòng Họ</summary>
+                        <div class="mayhen_family_tree_accordion_body">
+                            <div id="mayhenFtBranchesEditor" class="mayhen_family_tree_branch_list"></div>
+                            <div class="mayhen_family_tree_branch_add_row">
+                                <input type="text" id="mayhenFtNewBranchName" class="mayhen_family_tree_input" placeholder="Tên chi mới (VD: Chi Tư)...">
+                                <button type="button" class="mayhen_family_tree_pill_btn is-active" id="mayhenFtAddBranchBtn">+ Thêm</button>
+                            </div>
+                        </div>
+                    </details>
+
+                    {{-- BỘ KHỞI TẠO NHANH --}}
+                    <details class="mayhen_family_tree_accordion">
+                        <summary>⚡ Khởi Tạo Mẫu Nhanh / Đặt Lại</summary>
+                        <div class="mayhen_family_tree_accordion_body">
+                            <div class="mayhen_family_tree_preset_stack">
+                                <button type="button" class="mayhen_family_tree_quick_add_btn" id="mayhenFtResetDraftBtn">↺ Nạp mẫu chuẩn 4 đời (Đa thê • 16 người)</button>
+                                <button type="button" class="mayhen_family_tree_quick_add_btn" data-quick-preset="nuclear_3gen">👨‍👩‍👧‍👦 Mẫu gia đình gọn 3 đời (7 người)</button>
+                                <button type="button" class="mayhen_family_tree_quick_add_btn" data-quick-preset="blank_founder">🌱 Bắt đầu từ 1 Cụ Thủy Tổ (Trống)</button>
+                            </div>
+                        </div>
+                    </details>
                 </div>
 
-                {{-- TAB 2: DANH SÁCH THÀNH VIÊN --}}
+                {{-- TAB 2: DANH SÁCH THÀNH VIÊN & KÉO THẢ --}}
                 <div class="mayhen_family_tree_tab_panel" data-panel="members">
                     <div class="mayhen_family_tree_member_toolbar">
                         <div class="mayhen_family_tree_member_filter_row">
                             <input type="search"
                                    id="mayhenFtSidebarMemberSearch"
                                    class="mayhen_family_tree_input mayhen_family_tree_member_search_input"
-                                   placeholder="Lọc nhanh tên thành viên...">
+                                   placeholder="Tìm tên, tên tự, chi...">
                             <span class="mayhen_family_tree_member_stats" id="mayhenFtSidebarMemberStats"></span>
                         </div>
+
                         <div class="mayhen_family_tree_selected_bar" id="mayhenFtSelectedMemberBar">
                             Đang chọn: <strong id="mayhenFtSelectedMemberName">—</strong>
                         </div>
+
                         <div class="mayhen_family_tree_quick_add_grid">
                             <button type="button" class="mayhen_family_tree_quick_add_btn is-primary" id="mayhenFtAddStandaloneBtn" data-toolbar-add="child">
                                 + Thêm Con
@@ -122,8 +288,13 @@
                                 + Anh / Chị / Em
                             </button>
                         </div>
+
+                        <button type="button" class="mayhen_family_tree_quick_add_btn" id="mayhenFtOpenDirectoryFromSidebar">
+                            📋 Mở Bảng Danh Bạ Toàn Dòng Họ
+                        </button>
+
                         <div class="mayhen_family_tree_dnd_hint">
-                            <span>⠿</span> Kéo thẻ ở <strong>danh sách</strong> hoặc <strong>trực tiếp trên cây</strong> để chuyển đời, gán làm Con hoặc đổi thứ tự.
+                            <span>⠿</span> <strong>Kéo thả chuẩn phả học:</strong> Thả giữa thẻ = <em>Làm Con</em> • Thả góc phải trên = <em>Hôn phối</em> • Thả cạnh trái/phải = <em>Đổi thứ tự anh em</em> • Thả vùng trống = <em>Đổi Đời</em>.
                         </div>
                     </div>
                     <div id="mayhenFtSidebarMemberList" class="mayhen_family_tree_member_groups"></div>
@@ -133,19 +304,22 @@
                 <div class="mayhen_family_tree_tab_panel" data-panel="chronicle">
                     <div class="mayhen_family_tree_field">
                         <label for="mayhenFtIntroInput">Lời nói đầu &amp; Phả ký dòng họ</label>
-                        <textarea id="mayhenFtIntroInput" class="mayhen_family_tree_textarea" rows="6">{{ $initialTreeData['intro_chronicle'] }}</textarea>
+                        <textarea id="mayhenFtIntroInput" class="mayhen_family_tree_textarea" rows="7">{{ $initialTreeData['intro_chronicle'] }}</textarea>
                     </div>
                     <div class="mayhen_family_tree_field">
                         <label for="mayhenFtRulesInput">Tộc ước &amp; Gia huấn</label>
-                        <textarea id="mayhenFtRulesInput" class="mayhen_family_tree_textarea" rows="6">{{ $initialTreeData['clan_rules'] }}</textarea>
+                        <textarea id="mayhenFtRulesInput" class="mayhen_family_tree_textarea" rows="7">{{ $initialTreeData['clan_rules'] }}</textarea>
                     </div>
+                    <button type="button" class="mayhen_family_tree_quick_add_btn is-primary" id="mayhenFtQuickPrintBookBtn" style="width:100%;">
+                        📖 Xem &amp; In Cuốn Gia Phả A4 Cổ Điển
+                    </button>
                 </div>
 
                 {{-- TAB 4: XUẤT BẢN LINK THẬT & BẢO MẬT --}}
                 <div class="mayhen_family_tree_tab_panel" data-panel="publish">
-                    <div style="padding: 12px; border-radius: 12px; background: #FAF5EB; border: 1px solid #CFA860; margin-bottom: 14px;">
-                        <strong style="font-size: 13px; color: #85182A;">Quyền tạo link thật: Gói Premium (0đ)</strong>
-                        <p style="font-size: 12px; color: #5C5349; margin: 4px 0 0; line-height: 1.55;">
+                    <div class="mayhen_family_tree_info_box">
+                        <strong>Quyền tạo link thật: Gói Premium (0đ)</strong>
+                        <p>
                             @if($canCreateRealLink)
                                 Tài khoản của bạn đang ở gói <strong>{{ $currentPlanLabel }}</strong> — đủ điều kiện xuất bản link gia phả thật ngay lập tức.
                             @else
@@ -162,67 +336,154 @@
                         </select>
                     </div>
 
-                    <div class="mayhen_family_tree_field" id="mayhenFtPasswordWrap" style="{{ ($initialTreeData['visibility'] ?? '') === 'password' ? '' : 'display:none;' }}">
+                    <div class="mayhen_family_tree_field" id="mayhenFtPasswordWrap" @if(($initialTreeData['visibility'] ?? '') !== 'password') hidden @endif>
                         <label for="mayhenFtPasswordInput">Mật khẩu mở xem gia phả (tối thiểu 4 ký tự)</label>
                         <input type="password" id="mayhenFtPasswordInput" class="mayhen_family_tree_input" placeholder="Nhập mật khẩu...">
                     </div>
 
                     <button type="button"
-                            class="mayhen_family_tree_btn_primary"
+                            class="mayhen_family_tree_btn_primary mayhen_family_tree_full_btn"
                             id="mayhenFtPublishBtn"
-                            data-publish-url="{{ route('family_tree.publish') }}"
-                            style="width: 100%;">
+                            data-publish-url="{{ route('family_tree.publish') }}">
                         {{ !empty($editingTree) ? '💾 Cập Nhật Link Gia Phả Thật' : '✦ Xuất Bản & Tạo Link Thật' }}
                     </button>
 
-                    <div id="mayhenFtPublishResult" style="display:none; margin-top: 14px; padding: 12px; border-radius: 12px; background: #F0F7F2; border: 1px solid #96C4A4;"></div>
+                    <div id="mayhenFtPublishResult" class="mayhen_family_tree_publish_result" hidden></div>
                 </div>
             </div>
         </aside>
 
         {{-- SÂN KHẤU PHẢ ĐỒ TƯƠNG TÁC --}}
         <section class="mayhen_family_tree_stage_wrap" aria-label="Sân khấu cây gia phả">
+            {{-- RIBBON CÔNG CỤ GỌN 1 HÀNG (DESKTOP) --}}
             <div class="mayhen_family_tree_toolbar">
                 <div class="mayhen_family_tree_toolbar_group">
-                    <button type="button" class="mayhen_family_tree_pill_btn is-active" data-layout-btn="vertical">Phả Đồ Đứng</button>
-                    <button type="button" class="mayhen_family_tree_pill_btn" data-layout-btn="horizontal">Phả Đồ Ngang</button>
-                    <button type="button" class="mayhen_family_tree_pill_btn" data-layout-btn="chronicle">Cuốn Phả Ký</button>
+                    <div class="mayhen_family_tree_segmented" role="group" aria-label="Chế độ xem phả đồ">
+                        <button type="button" class="mayhen_family_tree_seg_btn is-active" data-layout-btn="vertical" title="Phả đồ đứng truyền thống">🌳 Đứng</button>
+                        <button type="button" class="mayhen_family_tree_seg_btn" data-layout-btn="horizontal" title="Phả đồ ngang trái sang phải">↔ Ngang</button>
+                        <button type="button" class="mayhen_family_tree_seg_btn" data-layout-btn="fan" title="Phả đồ hình quạt tròn cổ điển">🌀 Quạt</button>
+                        <button type="button" class="mayhen_family_tree_seg_btn" data-layout-btn="chronicle" title="Đọc dạng sách Cuốn Phả Ký">📖 Phả Ký</button>
+                    </div>
+
+                    <select id="mayhenFtStageBranchFilter" class="mayhen_family_tree_mini_select" aria-label="Lọc theo Chi hoặc Phái">
+                        <option value="">Tất cả Chi / Phái</option>
+                    </select>
+
+                    <button type="button" class="mayhen_family_tree_pill_btn is-warn" id="mayhenFtResetFocusBtn" hidden>
+                        ✕ Thoát lọc nhánh
+                    </button>
+                    <button type="button" class="mayhen_family_tree_pill_btn is-warn" id="mayhenFtClearKinshipHighlightBtn" hidden>
+                        ✕ Tắt chiếu sáng xưng hô
+                    </button>
                 </div>
 
                 <div class="mayhen_family_tree_toolbar_group">
                     <div class="mayhen_family_tree_search_box">
-                        <input type="search" id="mayhenFtSearchInput" class="mayhen_family_tree_search_input" placeholder="Tìm thành viên...">
+                        <input type="search" id="mayhenFtSearchInput" class="mayhen_family_tree_search_input" placeholder="Tìm tên, tự, chi... (/)">
                         <div id="mayhenFtSearchResults" class="mayhen_family_tree_search_results"></div>
                     </div>
-                    <button type="button" class="mayhen_family_tree_pill_btn" id="mayhenFtBtnAnniversary">🕯️ Lịch Giỗ</button>
-                    <button type="button" class="mayhen_family_tree_pill_btn" id="mayhenFtBtnKinship">🧭 Xưng Hô</button>
-                    <button type="button" class="mayhen_family_tree_pill_btn" id="mayhenFtExportPng">⬇ Xuất PNG</button>
-                    <button type="button" class="mayhen_family_tree_pill_btn" id="mayhenFtPrintBtn">🖨 In</button>
+                    <button type="button" class="mayhen_family_tree_pill_btn" id="mayhenFtBtnAnniversary" title="Lịch Giỗ 12 tháng Âm lịch & tải lịch .ics">🕯️ Lịch Giỗ</button>
+                    <button type="button" class="mayhen_family_tree_pill_btn" id="mayhenFtBtnKinship" title="Tra cứu xưng hô 9 đời (Cửu Tộc) & chiếu sáng cây">🧭 Xưng Hô</button>
+                    <button type="button" class="mayhen_family_tree_pill_btn" id="mayhenFtBtnDirectory" title="Xem bảng danh bạ toàn dòng họ">📋 Danh Bạ</button>
+                    <button type="button" class="mayhen_family_tree_pill_btn is-accent" id="mayhenFtExportPng" title="Xuất PNG 4K, Vector SVG, In A0–A4, Sách A4">⬇ Xuất / In</button>
                 </div>
             </div>
 
+            {{-- SÂN KHẤU CÂY GIA PHẢ (ĐỨNG & NGANG) --}}
             <div class="mayhen_family_tree_canvas_viewport" id="mayhenFtViewport">
-                <div class="mayhen_family_tree_canvas_header">
-                    <h1 id="mayhenFtCanvasTitle">{{ $initialTreeData['title'] }}</h1>
-                    <p id="mayhenFtCanvasSub"></p>
+                <div class="mayhen_family_tree_canvas_header" id="mayhenFtCanvasHeader">
+                    <span class="mayhen_family_tree_canvas_motto" id="mayhenFtCanvasMotto">{{ $settings['scroll_motto'] ?? 'ẨM THỦY TƯ NGUYÊN' }}</span>
+                    <div class="mayhen_family_tree_canvas_title_row">
+                        <h1 id="mayhenFtCanvasTitle">{{ $initialTreeData['title'] }}</h1>
+                        <p id="mayhenFtCanvasSub"></p>
+                    </div>
                 </div>
 
                 <div class="mayhen_family_tree_world" id="mayhenFtWorld">
+                    <div class="mayhen_family_tree_gen_ruler" id="mayhenFtGenRuler"></div>
                     <svg class="mayhen_family_tree_svg_lines" id="mayhenFtSvgLines" width="4000" height="3000"></svg>
                     <div id="mayhenFtNodes"></div>
+                    {{-- THANH THAO TÁC NHANH BÁM NGAY TRÊN THẺ ĐANG CHỌN --}}
+                    <div class="mayhen_family_tree_node_quick_bar" id="mayhenFtNodeQuickBar" hidden>
+                        <button type="button" data-node-quick="child" title="Thêm con cho người này">+ Con</button>
+                        <button type="button" data-node-quick="spouse" title="Thêm vợ hoặc chồng">+ Vợ/Chồng</button>
+                        <button type="button" data-node-quick="parent" title="Thêm cha hoặc mẹ">+ Cha/Mẹ</button>
+                        <button type="button" data-node-quick="sibling" title="Thêm anh, chị hoặc em">+ Anh/Em</button>
+                        <button type="button" data-node-quick="edit" class="is-accent" title="Mở hồ sơ chi tiết">✎ Sửa</button>
+                        <button type="button" data-node-quick="focus" title="Chỉ xem nhánh của người này">🔍 Nhánh</button>
+                    </div>
                 </div>
 
+                {{-- BẢN ĐỒ THU NHỎ (MINIMAP) GÓC DƯỚI TRÁI --}}
+                <div class="mayhen_family_tree_minimap" id="mayhenFtMinimap" title="Bấm vào bản đồ thu nhỏ để di chuyển nhanh">
+                    <canvas id="mayhenFtMinimapCanvas" width="152" height="96"></canvas>
+                </div>
+
+                {{-- THANH ZOOM & ĐIỀU KHIỂN GÓC DƯỚI PHẢI --}}
                 <div class="mayhen_family_tree_zoom_dock">
+                    <button type="button" id="mayhenFtToggleAllCollapseBtn" title="Thu gọn hoặc mở rộng toàn bộ nhánh">⊟</button>
+                    <button type="button" id="mayhenFtQuickDensityBtn" title="Chuyển chế độ thẻ Tiêu chuẩn / Gọn nhẹ">▤</button>
+                    <span class="mayhen_family_tree_dock_sep"></span>
                     <button type="button" id="mayhenFtZoomOut" title="Thu nhỏ">−</button>
-                    <span id="mayhenFtZoomLabel" style="font-size:12px; font-weight:700;">100%</span>
+                    <span id="mayhenFtZoomLabel" class="mayhen_family_tree_zoom_pct">100%</span>
                     <button type="button" id="mayhenFtZoomIn" title="Phóng to">+</button>
-                    <button type="button" id="mayhenFtZoomFit" title="Vừa màn hình">Vừa khung</button>
+                    <button type="button" id="mayhenFtZoomFit" title="Tự căn vừa màn hình">Vừa khung</button>
                 </div>
             </div>
 
+            {{-- SÂN KHẤU PHẢ ĐỒ QUẠT TRÒN (FAN CHART) --}}
+            <div class="mayhen_family_tree_fan_view" id="mayhenFtFanView">
+                <div class="mayhen_family_tree_fan_bar">
+                    <div class="mayhen_family_tree_fan_controls">
+                        <label>Gốc quạt:
+                            <select id="mayhenFtFanRootSelect" class="mayhen_family_tree_mini_select"></select>
+                        </label>
+                        <label>Số đời:
+                            <select id="mayhenFtFanDepthSelect" class="mayhen_family_tree_mini_select">
+                                <option value="3">3 đời</option>
+                                <option value="4">4 đời</option>
+                                <option value="5" selected>5 đời</option>
+                                <option value="6">6 đời</option>
+                            </select>
+                        </label>
+                    </div>
+                    <div class="mayhen_family_tree_fan_actions">
+                        <button type="button" class="mayhen_family_tree_pill_btn" id="mayhenFtFanDownloadPng">⬇ PNG Quạt</button>
+                        <button type="button" class="mayhen_family_tree_pill_btn" id="mayhenFtFanDownloadSvg">📐 SVG Vector</button>
+                        <button type="button" class="mayhen_family_tree_pill_btn is-active" id="mayhenFtFanPrintBtn">🖨 In Quạt A3/A2</button>
+                    </div>
+                </div>
+                <div class="mayhen_family_tree_fan_stage" id="mayhenFtFanStage"></div>
+            </div>
+
+            {{-- CHẾ ĐỘ CUỐN PHẢ KÝ CỔ ĐIỂN --}}
             <div class="mayhen_family_tree_chronicle_view" id="mayhenFtChronicleView"></div>
         </section>
     </div>
+
+    {{-- THANH ĐIỀU HƯỚNG DƯỚI CỐ ĐỊNH CHỈ HIỆN TRÊN MOBILE (<= 991px) --}}
+    <nav class="mayhen_family_tree_mobile_nav" aria-label="Điều hướng ứng dụng di động">
+        <button type="button" class="mayhen_family_tree_mnav_btn is-active" data-mobile-nav="canvas">
+            <span class="mayhen_family_tree_mnav_ico">🌳</span>
+            <span>Phả đồ</span>
+        </button>
+        <button type="button" class="mayhen_family_tree_mnav_btn" data-mobile-nav="members">
+            <span class="mayhen_family_tree_mnav_ico">👥</span>
+            <span>Thành viên</span>
+        </button>
+        <button type="button" class="mayhen_family_tree_mnav_btn is-fab" data-mobile-nav="quickadd">
+            <span class="mayhen_family_tree_mnav_ico">＋</span>
+            <span>Thêm</span>
+        </button>
+        <button type="button" class="mayhen_family_tree_mnav_btn" data-mobile-nav="menu">
+            <span class="mayhen_family_tree_mnav_ico">📂</span>
+            <span>Danh mục</span>
+        </button>
+        <button type="button" class="mayhen_family_tree_mnav_btn" data-mobile-nav="edit">
+            <span class="mayhen_family_tree_mnav_ico">✎</span>
+            <span>Hồ sơ</span>
+        </button>
+    </nav>
 </div>
 
 {{-- DRAWER CHI TIẾT / CHỈNH SỬA THÀNH VIÊN --}}
@@ -234,11 +495,11 @@
     <div class="mayhen_family_tree_drawer_body" id="mayhenFtDrawerBody"></div>
 </aside>
 
-{{-- MODAL CÔNG CỤ LỊCH GIỖ & XƯNG HÔ --}}
+{{-- MODAL ĐA NĂNG: XUẤT/IN, NHẬP, THỐNG KÊ, DANH BẠ, LỊCH GIỖ, XƯNG HÔ, DANH MỤC MOBILE --}}
 <div class="mayhen_family_tree_modal_backdrop" id="mayhenFtToolModal">
-    <div class="mayhen_family_tree_modal">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-            <h2 id="mayhenFtToolModalTitle" style="margin:0; font-size:19px; color:#85182A;">Công cụ gia phả</h2>
+    <div class="mayhen_family_tree_modal" id="mayhenFtToolModalBox">
+        <div class="mayhen_family_tree_modal_head">
+            <h2 id="mayhenFtToolModalTitle">Công cụ gia phả</h2>
             <button type="button" class="mayhen_family_tree_pill_btn" id="mayhenFtToolModalClose">✕</button>
         </div>
         <div id="mayhenFtToolModalBody"></div>
@@ -247,19 +508,19 @@
 
 {{-- MODAL YÊU CẦU ĐĂNG NHẬP GÓI PREMIUM KHI TẠO LINK THẬT --}}
 <div class="mayhen_family_tree_modal_backdrop" id="mayhenFtPremiumModal">
-    <div class="mayhen_family_tree_modal" style="text-align:center;">
+    <div class="mayhen_family_tree_modal mayhen_family_tree_modal_center">
         <span class="mayhen_family_tree_kicker">Đặc quyền Thành Viên (Premium 0đ)</span>
-        <h2 style="font-family:'MayhenV3EditorialSerif', Georgia, serif; margin:8px 0 10px; color:#1C1917;">
+        <h2 class="mayhen_family_tree_modal_serif_h2">
             Đăng Nhập Để Tạo Link Gia Phả Thật
         </h2>
-        <p style="font-size:14px; line-height:1.65; color:#544D45; margin:0 0 12px;">
-            Bạn vẫn có thể vẽ, lưu nháp trên máy và xuất ảnh PNG hoàn toàn miễn phí.
+        <p class="mayhen_family_tree_modal_lead">
+            Bạn vẫn có thể vẽ, lưu nháp trên máy, xuất ảnh PNG 4K, SVG in khổ lớn A0 và in sách A4 hoàn toàn miễn phí.
             Để xuất bản đường dẫn chia sẻ online cho dòng họ (kèm bảo mật mật khẩu), hãy đăng nhập hoặc tạo tài khoản Mây Hẹn để nhận ngay <strong>gói Thành Viên Premium miễn phí</strong>!
         </p>
-        <p style="font-size:13px; line-height:1.55; color:#1E4D3B; background:#F0F7F2; border:1px solid #B7D8C2; border-radius:10px; padding:10px 12px; margin:0 0 18px;">
+        <p class="mayhen_family_tree_modal_safe_box">
             ✦ Toàn bộ cây gia phả và thông tin bạn vừa nhập đã được <strong>tự động lưu an toàn</strong>. Sau khi đăng nhập hoặc đăng ký xong, hệ thống sẽ đưa bạn quay lại đúng trang này và giữ nguyên 100% dữ liệu.
         </p>
-        <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+        <div class="mayhen_family_tree_modal_cta_row">
             <a href="{{ route('login', ['redirect' => $studioReturnUrl]) }}" id="mayhenFtModalLoginLink" class="mayhen_family_tree_btn_primary">
                 Đăng Nhập Ngay &rarr;
             </a>

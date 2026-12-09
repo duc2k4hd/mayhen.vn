@@ -21,6 +21,7 @@ class FamilyTree extends Model
         'intro_chronicle',
         'clan_rules',
         'members_json',
+        'settings_json',
         'visibility',
         'access_password',
         'plan_slug',
@@ -37,6 +38,7 @@ class FamilyTree extends Model
     {
         return [
             'members_json' => 'array',
+            'settings_json' => 'array',
             'expires_at' => 'datetime',
             'view_count' => 'integer',
             'is_published' => 'boolean',

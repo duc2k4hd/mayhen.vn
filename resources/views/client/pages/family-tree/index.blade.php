@@ -105,7 +105,7 @@
                             ✦ Tạo Gia Phả Ngay (Miễn Phí) &rarr;
                         </a>
                         <a href="#mau-gia-pha" class="mayhen_family_tree_btn_outline">
-                            Xem 4 Mẫu Gia Phả Đẹp
+                            Xem 6 Mẫu Gia Phả Đẹp
                         </a>
                         @auth
                             <a href="{{ route('family_tree.my_trees') }}" class="mayhen_family_tree_btn_gold">
