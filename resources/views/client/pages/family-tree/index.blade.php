@@ -86,26 +86,34 @@
 
 @section('content')
 <div class="mayhen_family_tree_seo_page">
-    {{-- 1. HERO SECTION CHUẨN SEO --}}
+    {{-- 1. HERO SECTION CHUẨN SEO — CÂN ĐỐI & TƯƠNG TÁC TRỰC QUAN --}}
     <section class="mayhen_family_tree_hero">
-        <div class="mayhen_family_tree_container">
+        <div class="mayhen_family_tree_container mayhen_family_tree_container--hero">
             <div class="mayhen_family_tree_hero_grid">
-                <div>
-                    <span class="mayhen_family_tree_kicker">✦ Dịch vụ cộng đồng miễn phí • Văn hóa Việt</span>
+                <div class="mayhen_family_tree_hero_copy">
+                    <span class="mayhen_family_tree_kicker">
+                        <span class="mayhen_family_tree_kicker_dot" aria-hidden="true"></span>
+                        Dịch vụ cộng đồng miễn phí &bull; Chuẩn văn hóa Việt
+                    </span>
+
                     <h1 class="mayhen_family_tree_hero_h1">
-                        <span>Gia Phả Online</span> Tinh Tế — Tạo Gia Phả &amp; Lưu Giữ Cội Nguồn Dòng Họ
+                        <span>Gia Phả Online</span> Tinh Tế<br>Lưu Giữ Cội Nguồn Dòng Họ
                     </h1>
+
                     <p class="mayhen_family_tree_hero_lead">
-                        Công cụ <strong>tạo gia phả</strong> trực quan, đẹp và dễ nhìn nhất dành cho gia đình Việt.
-                        Tự động vẽ cây phả hệ đứng &amp; ngang nhiều thế hệ, lưu ngày giỗ Âm lịch, tra cứu xưng hô nội ngoại
-                        và xuất ảnh PNG nét căng để in treo từ đường hoàn toàn miễn phí.
+                        Công cụ <strong>tạo gia phả</strong> trực quan và dễ nhìn nhất cho gia đình Việt.
+                        Tự động vẽ cây phả hệ đứng &amp; ngang nhiều đời, nhắc ngày giỗ Âm lịch, tra cứu xưng hô nội ngoại
+                        và xuất ảnh PNG sắc nét để in treo từ đường hoàn toàn miễn phí.
                     </p>
+
                     <div class="mayhen_family_tree_hero_actions">
                         <a href="{{ route('family_tree.studio') }}" class="mayhen_family_tree_btn_primary">
-                            ✦ Tạo Gia Phả Ngay (Miễn Phí) &rarr;
+                            <span>Tạo Gia Phả Ngay</span>
+                            <span class="mayhen_family_tree_btn_pill">Miễn phí</span>
+                            <span aria-hidden="true">&rarr;</span>
                         </a>
                         <a href="#mau-gia-pha" class="mayhen_family_tree_btn_outline">
-                            Xem 6 Mẫu Gia Phả Đẹp
+                            Xem 6 Mẫu Đẹp
                         </a>
                         @auth
                             <a href="{{ route('family_tree.my_trees') }}" class="mayhen_family_tree_btn_gold">
@@ -113,42 +121,189 @@
                             </a>
                         @endauth
                     </div>
-                    <div class="mayhen_family_tree_trust_row">
-                        <span>✓ Tạo &amp; xuất ảnh 100% miễn phí</span>
-                        <span>✓ Đăng nhập gói Premium để tạo link thật</span>
-                        <span>✓ Bảo mật riêng tư (Noindex + Mật khẩu)</span>
+
+                    <div class="mayhen_family_tree_hero_metrics" aria-label="Điểm nổi bật">
+                        <div class="mayhen_family_tree_hero_metric">
+                            <strong>100% Miễn Phí</strong>
+                            <span>Tạo &amp; xuất ảnh PNG nét căng</span>
+                        </div>
+                        <div class="mayhen_family_tree_hero_metric">
+                            <strong>6 Mẫu Phả Đồ</strong>
+                            <span>Tự vẽ cây đứng &amp; ngang nhiều đời</span>
+                        </div>
+                        <div class="mayhen_family_tree_hero_metric">
+                            <strong>Riêng Tư Tuyệt Đối</strong>
+                            <span>Chặn Google (Noindex) &amp; mật khẩu</span>
+                        </div>
                     </div>
                 </div>
 
-                <div class="mayhen_family_tree_hero_visual" aria-label="Minh họa sơ đồ cây gia phả online">
+                {{-- Khung xem trước Studio Phả Đồ Tương Tác 3 Thế Hệ --}}
+                <div class="mayhen_family_tree_hero_visual is-theme-crimson" id="mayhen_ft_hero_visual" aria-label="Bản xem trước tương tác sơ đồ cây gia phả online">
+                    <div class="mayhen_family_tree_hero_toolbar">
+                        <div class="mayhen_family_tree_hero_swatches" role="group" aria-label="Đổi phong cách màu phả đồ">
+                            <span class="mayhen_family_tree_hero_swatch_label">Màu phả đồ:</span>
+                            <button type="button"
+                                    class="mayhen_family_tree_hero_swatch is-active"
+                                    data-ft-hero-theme="crimson"
+                                    data-ft-hero-url="{{ route('family_tree.studio', ['mau' => 'hoang-kim-tu-duong']) }}"
+                                    aria-label="Hoàng Kim Từ Đường"
+                                    aria-pressed="true"
+                                    title="Hoàng Kim Từ Đường"></button>
+                            <button type="button"
+                                    class="mayhen_family_tree_hero_swatch"
+                                    data-ft-hero-theme="jade"
+                                    data-ft-hero-url="{{ route('family_tree.studio', ['mau' => 'thanh-ngoc-gia-phong']) }}"
+                                    aria-label="Thanh Ngọc Gia Phong"
+                                    aria-pressed="false"
+                                    title="Thanh Ngọc Gia Phong"></button>
+                            <button type="button"
+                                    class="mayhen_family_tree_hero_swatch"
+                                    data-ft-hero-theme="ink"
+                                    data-ft-hero-url="{{ route('family_tree.studio', ['mau' => 'tram-mac-co-dien']) }}"
+                                    aria-label="Trầm Mặc Cổ Điển"
+                                    aria-pressed="false"
+                                    title="Trầm Mặc Cổ Điển"></button>
+                        </div>
+                        <a href="{{ route('family_tree.studio', ['mau' => 'hoang-kim-tu-duong']) }}"
+                           id="mayhen_ft_hero_try_link"
+                           class="mayhen_family_tree_hero_try_btn">
+                            Dùng mẫu này &rarr;
+                        </a>
+                    </div>
+
                     <div class="mayhen_family_tree_mini_diagram">
-                        <p class="mayhen_family_tree_mini_title">Phả Đồ Dòng Họ Nguyễn Văn</p>
-                        <div class="mayhen_family_tree_mini_row">
-                            <div class="mayhen_family_tree_mini_node">
-                                <strong>Cụ Nguyễn Văn Khang</strong>
-                                <small>Thủy Tổ • Giỗ 15/08 ÂL</small>
-                            </div>
-                            <div class="mayhen_family_tree_mini_node">
-                                <strong>Cụ Bà Đặng Thị Hạnh</strong>
-                                <small>Đời 1 • Giỗ 23/02 ÂL</small>
-                            </div>
+                        <div class="mayhen_family_tree_mini_head">
+                            <p class="mayhen_family_tree_mini_title">Phả Đồ Dòng Họ Nguyễn Văn</p>
+                            <span class="mayhen_family_tree_mini_meta">3 Thế Hệ &bull; 7 Thành Viên</span>
                         </div>
-                        <div class="mayhen_family_tree_mini_connector"></div>
-                        <div class="mayhen_family_tree_mini_branch_bar"></div>
-                        <div class="mayhen_family_tree_mini_row">
-                            <div class="mayhen_family_tree_mini_node">
-                                <strong>Nguyễn Văn Minh</strong>
-                                <small>Trưởng Nam (Đời 2)</small>
-                            </div>
-                            <div class="mayhen_family_tree_mini_node">
-                                <strong>Nguyễn Thị Mai</strong>
-                                <small>Trưởng Nữ (Đời 2)</small>
-                            </div>
-                            <div class="mayhen_family_tree_mini_node">
-                                <strong>Nguyễn Văn Hùng</strong>
-                                <small>Thứ Nam (Đời 2)</small>
-                            </div>
+
+                        {{-- Đời 1: Thủy Tổ --}}
+                        <div class="mayhen_family_tree_mini_row mayhen_family_tree_mini_row--couple">
+                            <button type="button"
+                                    class="mayhen_family_tree_mini_node is-root is-selected"
+                                    data-ft-hero-node
+                                    data-name="Cụ Nguyễn Văn Khang"
+                                    data-detail="Thủy Tổ (Đời 1) • Ngày giỗ: 15/08 Âm lịch • An táng tại quê nội">
+                                <span class="mayhen_family_tree_mini_avatar">K</span>
+                                <span class="mayhen_family_tree_mini_text">
+                                    <strong>Cụ Nguyễn Văn Khang</strong>
+                                    <small>Thủy Tổ &bull; Giỗ 15/08 ÂL</small>
+                                </span>
+                            </button>
+                            <span class="mayhen_family_tree_mini_spouse_dash" aria-hidden="true"></span>
+                            <button type="button"
+                                    class="mayhen_family_tree_mini_node is-root"
+                                    data-ft-hero-node
+                                    data-name="Cụ Bà Đặng Thị Hạnh"
+                                    data-detail="Chính thất Đời 1 • Ngày giỗ: 23/02 Âm lịch • Kém Cụ Ông 3 tuổi">
+                                <span class="mayhen_family_tree_mini_avatar is-female">H</span>
+                                <span class="mayhen_family_tree_mini_text">
+                                    <strong>Cụ Bà Đặng Thị Hạnh</strong>
+                                    <small>Đời 1 &bull; Giỗ 23/02 ÂL</small>
+                                </span>
+                            </button>
                         </div>
+
+                        {{-- Đường nối Bezier Đời 1 -> Đời 2 --}}
+                        <svg class="mayhen_family_tree_mini_svg" viewBox="0 0 420 26" preserveAspectRatio="none" aria-hidden="true">
+                            <path d="M 210 0 C 210 13, 72 11, 72 26" fill="none" stroke="currentColor" stroke-width="1.6" />
+                            <path d="M 210 0 L 210 26" fill="none" stroke="currentColor" stroke-width="1.6" />
+                            <path d="M 210 0 C 210 13, 348 11, 348 26" fill="none" stroke="currentColor" stroke-width="1.6" />
+                        </svg>
+
+                        {{-- Đời 2: 3 Người Con --}}
+                        <div class="mayhen_family_tree_mini_row mayhen_family_tree_mini_row--three">
+                            <button type="button"
+                                    class="mayhen_family_tree_mini_node"
+                                    data-ft-hero-node
+                                    data-name="Nguyễn Văn Minh"
+                                    data-detail="Trưởng Nam (Đời 2) • Gọi Cụ Khang là Cha • Chi trưởng dòng họ">
+                                <span class="mayhen_family_tree_mini_avatar">M</span>
+                                <span class="mayhen_family_tree_mini_text">
+                                    <strong>Nguyễn Văn Minh</strong>
+                                    <small>Trưởng Nam (Đời 2)</small>
+                                </span>
+                            </button>
+                            <button type="button"
+                                    class="mayhen_family_tree_mini_node"
+                                    data-ft-hero-node
+                                    data-name="Nguyễn Thị Mai"
+                                    data-detail="Trưởng Nữ (Đời 2) • Gọi Nguyễn Văn Minh là Anh Trai • Ngoại tộc">
+                                <span class="mayhen_family_tree_mini_avatar is-female">M</span>
+                                <span class="mayhen_family_tree_mini_text">
+                                    <strong>Nguyễn Thị Mai</strong>
+                                    <small>Trưởng Nữ (Đời 2)</small>
+                                </span>
+                            </button>
+                            <button type="button"
+                                    class="mayhen_family_tree_mini_node"
+                                    data-ft-hero-node
+                                    data-name="Nguyễn Văn Hùng"
+                                    data-detail="Thứ Nam (Đời 2) • Gọi Nguyễn Hoàng Nam là Cháu Gọi Bác/Chú">
+                                <span class="mayhen_family_tree_mini_avatar">H</span>
+                                <span class="mayhen_family_tree_mini_text">
+                                    <strong>Nguyễn Văn Hùng</strong>
+                                    <small>Thứ Nam (Đời 2)</small>
+                                </span>
+                            </button>
+                        </div>
+
+                        {{-- Đường nối nhánh phụ Đời 2 (Trưởng Nam) -> Đời 3 --}}
+                        <svg class="mayhen_family_tree_mini_svg mayhen_family_tree_mini_svg--sub" viewBox="0 0 420 22" preserveAspectRatio="none" aria-hidden="true">
+                            <path d="M 72 0 C 72 11, 56 10, 56 22" fill="none" stroke="currentColor" stroke-width="1.5" />
+                            <path d="M 72 0 C 72 11, 186 10, 186 22" fill="none" stroke="currentColor" stroke-width="1.5" />
+                        </svg>
+
+                        {{-- Đời 3: 2 Cháu Nội --}}
+                        <div class="mayhen_family_tree_mini_row mayhen_family_tree_mini_row--gen3">
+                            <button type="button"
+                                    class="mayhen_family_tree_mini_node is-compact"
+                                    data-ft-hero-node
+                                    data-name="Nguyễn Hoàng Nam"
+                                    data-detail="Cháu Đích Tôn (Đời 3) • Gọi Cụ Khang là Ông Nội • Gọi Nguyễn Văn Hùng là Chú Ruột">
+                                <span class="mayhen_family_tree_mini_avatar">N</span>
+                                <span class="mayhen_family_tree_mini_text">
+                                    <strong>Nguyễn Hoàng Nam</strong>
+                                    <small>Cháu Đích Tôn (Đời 3)</small>
+                                </span>
+                            </button>
+                            <button type="button"
+                                    class="mayhen_family_tree_mini_node is-compact"
+                                    data-ft-hero-node
+                                    data-name="Nguyễn Minh Anh"
+                                    data-detail="Cháu Gái (Đời 3) • Gọi Nguyễn Thị Mai là Cô Ruột • Gọi Hoàng Nam là Anh Trai">
+                                <span class="mayhen_family_tree_mini_avatar is-female">A</span>
+                                <span class="mayhen_family_tree_mini_text">
+                                    <strong>Nguyễn Minh Anh</strong>
+                                    <small>Cháu Gái (Đời 3)</small>
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+
+                    {{-- Thanh Tra Cứu Tương Tác Nhanh Ngay Dưới Cây --}}
+                    <div class="mayhen_family_tree_hero_inspector">
+                        <div class="mayhen_family_tree_hero_ins_info">
+                            <span class="mayhen_family_tree_hero_ins_badge">Chạm xem thử</span>
+                            <strong id="mayhen_ft_hero_ins_name">Cụ Nguyễn Văn Khang</strong>
+                            <span id="mayhen_ft_hero_ins_detail">Thủy Tổ (Đời 1) • Ngày giỗ: 15/08 Âm lịch • An táng tại quê nội</span>
+                        </div>
+                    </div>
+
+                    <div class="mayhen_family_tree_hero_caps">
+                        <span>
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                            Lịch giỗ Âm lịch
+                        </span>
+                        <span>
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                            Tra cứu xưng hô
+                        </span>
+                        <span>
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                            Xuất ảnh PNG in A0
+                        </span>
                     </div>
                 </div>
             </div>
@@ -385,3 +540,7 @@
     </section>
 </div>
 @endsection
+
+@push('scripts')
+    <script type="module" src="{{ asset_v('assets/client/js/pages/family-tree/hero-preview.js') }}"></script>
+@endpush
