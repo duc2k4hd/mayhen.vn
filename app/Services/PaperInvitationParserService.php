@@ -24,7 +24,9 @@ class PaperInvitationParserService
         $startTime = microtime(true);
 
         // 1. Lưu trữ an toàn tệp ảnh thiệp giấy lên Cloudflare R2 Object Storage
-        $filename = 'paper_scan_'.date('Ymd_His').'_'.Str::random(10).'.'.$file->getClientOriginalExtension();
+        $guessedExt = strtolower((string) $file->guessExtension());
+        $safeExt = in_array($guessedExt, ['jpg', 'jpeg', 'png', 'webp'], true) ? $guessedExt : 'jpg';
+        $filename = 'paper_scan_'.date('Ymd_His').'_'.Str::random(10).'.'.$safeExt;
         $r2 = app(CloudflareR2StorageService::class);
         $uploadRes = $r2->upload($file, 'paper_scans', $filename);
         $storedPath = $uploadRes['url'];

@@ -399,7 +399,9 @@ class WeddingGiftRegistryService
     public static function uploadCustomQrPhoto(Invitation $invitation, UploadedFile $file, string $side = 'groom'): string
     {
         $folder = 'invitations/'.$invitation->id.'/qr';
-        $fileName = $side.'_custom_qr_'.Str::random(10).'.'.$file->getClientOriginalExtension();
+        $guessedExt = strtolower((string) $file->guessExtension());
+        $safeExt = in_array($guessedExt, ['jpg', 'jpeg', 'png', 'webp'], true) ? $guessedExt : 'png';
+        $fileName = $side.'_custom_qr_'.Str::random(10).'.'.$safeExt;
 
         $r2 = app(CloudflareR2StorageService::class);
         $uploadRes = $r2->upload($file, $folder, $fileName);

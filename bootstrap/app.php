@@ -50,6 +50,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->preventRequestForgery(except: [
+            'api/payments/tinopay/webhook',
             'api/payments/sepay/webhook',
             'api/webhook/payment',
         ]);

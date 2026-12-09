@@ -22,6 +22,7 @@ use App\Services\TuVi\VietnameseCalendarService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use InvalidArgumentException;
@@ -722,6 +723,16 @@ class TuViController extends Controller
         if (! $this->canUseWithPremiumLogin($user)) {
             return response()->json(['success' => false, 'code' => 'PREMIUM_LOGIN_REQUIRED', 'message' => 'Vui lòng đăng nhập để sử dụng Nhân Duyên Song Mệnh miễn phí.'], 403);
         }
+
+        $quotaKey = sprintf('mayhen_tuvi_synastry_%d_%s', $user->id, now()->format('Ymd'));
+        $usedToday = (int) Cache::get($quotaKey, 0);
+        if (! $user->canAccessStaffPortal() && $usedToday >= 5) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Bạn đã đạt giới hạn 5 báo cáo Nhân Duyên Song Mệnh bằng AI trong hôm nay.',
+            ], 429);
+        }
+        Cache::put($quotaKey, $usedToday + 1, now()->endOfDay());
 
         $validated = $request->validate([
             'chart_a_id' => ['required', 'integer'],

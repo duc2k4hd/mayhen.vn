@@ -187,9 +187,6 @@ function openSharedCollaboratorsModal({ apiUrl, treeTitle, toolModalEl, toolModa
             isEmailValidInSystem = true;
             submitBtn.disabled = false;
             setEmailStatus('valid', data.message || `✓ Tài khoản hợp lệ: ${data.user?.name || raw}`);
-            if (phoneEl && !phoneEl.value.trim() && data.user?.phone) {
-                phoneEl.value = data.user.phone;
-            }
             return true;
         } catch {
             if (seq !== verifySeq) return false;

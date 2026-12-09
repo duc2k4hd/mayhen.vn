@@ -39,7 +39,7 @@ class PartnerRegistrationController extends Controller
             'phone' => ['required', 'string', 'max:20', 'regex:/^[0-9+\-\s()]{8,20}$/'],
             'email' => ['required', 'string', 'email', 'max:255'],
             'address' => ['nullable', 'string', 'max:500'],
-            'website' => ['nullable', 'string', 'max:255'],
+            'website' => ['nullable', 'url:http,https', 'max:255'],
             'partner_type' => ['nullable', 'string', 'max:50'],
         ], [
             'business_name.required' => 'Vui lòng nhập tên Studio, Ảnh Viện hoặc Thương Hiệu Cưới của bạn.',
@@ -68,9 +68,14 @@ class PartnerRegistrationController extends Controller
             ]);
 
             auth()->login($user);
+            $request->session()->regenerate();
         } else {
-            // Nâng cấp role người dùng hiện tại thành partner
-            if ($user->role !== 'admin' && $user->role !== 'manager') {
+            if ($user->partner()->exists()) {
+                return redirect()->route('partner.dashboard')->with('info', 'Tài khoản của bạn đã đăng ký hồ sơ Đối tác Studio.');
+            }
+
+            // Không hạ cấp hoặc ghi đè vai trò của nhân sự / quản trị viên nội bộ
+            if (! $user->canAccessAdminPanel() && ! $user->canAccessStaffPortal()) {
                 $user->update(['role' => 'partner']);
             }
         }

@@ -118,6 +118,7 @@ use App\Http\Controllers\Partner\PartnerWeddingController;
 use App\Http\Middleware\DetectCustomDomain;
 use App\Http\Middleware\SupportImpersonationMiddleware;
 use App\Models\PlatformSetting;
+use App\Models\Wedding;
 use App\Services\CustomerDelightService;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -209,8 +210,8 @@ Route::prefix('gia-pha')->name('family_tree.')->group(function () {
     Route::post('/xuat-ban', [FamilyTreeController::class, 'publish'])->middleware('throttle:editor_actions')->name('publish');
     Route::get('/cua-toi', [FamilyTreeController::class, 'myTrees'])->middleware('auth')->name('my_trees');
     Route::get('/{slug}/phan-quyen', [FamilyTreeController::class, 'collaborators'])->middleware('auth')->name('collaborators.index');
-    Route::post('/{slug}/phan-quyen/kiem-tra-email', [FamilyTreeController::class, 'checkCollaboratorEmail'])->middleware(['auth', 'throttle:editor_actions'])->name('collaborators.check_email');
-    Route::post('/{slug}/phan-quyen', [FamilyTreeController::class, 'storeCollaborator'])->middleware(['auth', 'throttle:editor_actions'])->name('collaborators.store');
+    Route::post('/{slug}/phan-quyen/kiem-tra-email', [FamilyTreeController::class, 'checkCollaboratorEmail'])->middleware(['auth', 'throttle:10,1'])->name('collaborators.check_email');
+    Route::post('/{slug}/phan-quyen', [FamilyTreeController::class, 'storeCollaborator'])->middleware(['auth', 'throttle:10,1'])->name('collaborators.store');
     Route::patch('/{slug}/phan-quyen/{collaboratorId}', [FamilyTreeController::class, 'updateCollaborator'])->middleware(['auth', 'throttle:editor_actions'])->name('collaborators.update');
     Route::delete('/{slug}/phan-quyen/{collaboratorId}', [FamilyTreeController::class, 'destroyCollaborator'])->middleware(['auth', 'throttle:editor_actions'])->name('collaborators.destroy');
     Route::delete('/{slug}', [FamilyTreeController::class, 'destroy'])->middleware('auth')->name('destroy');
@@ -323,12 +324,12 @@ Route::prefix('lich-am')->name('calendar.')->group(function () {
     Route::delete('/lich-cua-toi/{id}', [CalendarController::class, 'destroyEvent'])->middleware('auth')->name('events.destroy');
     Route::get('/lich-cua-toi/xuat-ics', [CalendarController::class, 'exportIcs'])->middleware('auth')->name('events.export_ics');
 
-    Route::get('/api/ngay', [CalendarController::class, 'apiDay'])->name('api.day');
-    Route::get('/api/thang', [CalendarController::class, 'apiMonth'])->name('api.month');
+    Route::get('/api/ngay', [CalendarController::class, 'apiDay'])->middleware('throttle:public_browse')->name('api.day');
+    Route::get('/api/thang', [CalendarController::class, 'apiMonth'])->middleware('throttle:public_browse')->name('api.month');
     Route::post('/api/doi-ngay', [CalendarController::class, 'apiConvert'])->middleware('throttle:60,1')->name('api.convert');
     Route::post('/api/tim-ngay-tot', [CalendarController::class, 'apiFindDates'])->middleware('throttle:30,1')->name('api.find_dates');
     Route::post('/api/tinh-ngay-gio', [CalendarController::class, 'apiAnniversary'])->middleware('throttle:60,1')->name('api.anniversary');
-    Route::post('/api/hoi-ai', [CalendarController::class, 'apiAskAi'])->middleware('throttle:20,1')->name('api.ask_ai');
+    Route::post('/api/hoi-ai', [CalendarController::class, 'apiAskAi'])->middleware(['auth', 'throttle:20,1'])->name('api.ask_ai');
 });
 
 // Tra Cứu Bát Tự & Lập Lá Số Tứ Trụ Online Miễn Phí — Mây Hẹn – Tứ Trụ Nhân Sinh (/bat-tu)
@@ -573,8 +574,11 @@ Route::get('/api/editor/readiness/{id}', [InvitationEditorController::class, 're
 Route::post('/api/editor/publish-impact/{id}', [InvitationEditorController::class, 'publishImpact'])->middleware(['auth', 'throttle:30,1'])->name('invitation.publish_impact');
 Route::get('/api/editor/family-approval/{id}', [FamilyApprovalController::class, 'status'])->middleware(['auth', 'throttle:30,1'])->name('family_approval.status');
 Route::get('/api/thiep/{id}/events', [WeddingEventController::class, 'apiEvents'])->name('invitation.events.api');
-Route::get('/api/vietqr/banks', [VietQrController::class, 'banks'])->name('api.vietqr.banks');
-Route::get('/api/vietqr/{bank}/{account}', [VietQrController::class, 'generate'])->name('api.vietqr.generate');
+Route::get('/api/vietqr/banks', [VietQrController::class, 'banks'])->middleware('throttle:public_browse')->name('api.vietqr.banks');
+Route::get('/api/vietqr/{bank}/{account}', [VietQrController::class, 'generate'])
+    ->where(['bank' => '[A-Za-z0-9_-]{2,20}', 'account' => '[A-Za-z0-9]{4,30}'])
+    ->middleware('throttle:60,1')
+    ->name('api.vietqr.generate');
 Route::get('/thiep/{slug}/share-card.svg', [ZaloShareController::class, 'shareCardSvg'])->name('invitation.share_card');
 Route::get('/thiep/{slug}/slide-trinh-chieu', [WeddingSlideshowController::class, 'play'])->name('invitation.slideshow.play');
 Route::get('/thiep/{slug}', [InvitationEditorController::class, 'show'])->name('invitation.show');
@@ -586,12 +590,12 @@ Route::post('/thiep/{slug}/wishes', [GuestController::class, 'submitWish'])->mid
 Route::post('/thiep/{slug}/wishes/{wishId}/reply', [GuestController::class, 'replyWish'])->middleware('throttle:guest_interactions')->name('invitation.wish.reply');
 Route::post('/api/thiep/wishes/{wishId}/report', [ContentReportController::class, 'reportWish'])->middleware('throttle:30,1')->name('invitation.wish.report');
 Route::post('/api/thiep/photos/{photoId}/report', [ContentReportController::class, 'reportPhoto'])->middleware('throttle:30,1')->name('invitation.photo.report');
-Route::get('/thiep/{invitation:slug}/tai-du-lieu', [WeddingArchiveExportController::class, 'download'])->name('invitation.download_archive');
+Route::get('/thiep/{invitation:slug}/tai-du-lieu', [WeddingArchiveExportController::class, 'download'])->middleware('throttle:10,1')->name('invitation.download_archive');
 Route::get('/thiep/{slug}/lich-ngay-cuoi.ics', [WeddingTimelineController::class, 'downloadIcs'])->name('invitation.timeline.download_ics');
 
 // Tương tác Thông Báo Công Khai & Banner (Mục 147 PRD V3)
-Route::get('/thong-bao/{id}/click', [AnnouncementInteractionController::class, 'trackClick'])->name('announcement.click');
-Route::post('/api/thong-bao/{id}/impression', [AnnouncementInteractionController::class, 'trackImpression'])->name('announcement.impression');
+Route::get('/thong-bao/{id}/click', [AnnouncementInteractionController::class, 'trackClick'])->middleware('throttle:60,1')->name('announcement.click');
+Route::post('/api/thong-bao/{id}/impression', [AnnouncementInteractionController::class, 'trackImpression'])->middleware('throttle:60,1')->name('announcement.impression');
 
 // Authentication (Email Verification Token 1-lần 24h + Google OAuth 2.0 PKCE + Cloudflare Turnstile)
 Route::get('/dang-nhap', [AuthController::class, 'showLoginForm'])->name('login');
@@ -858,7 +862,7 @@ Route::prefix('tai-khoan')->middleware('auth')->name('account.')->group(function
     Route::post('/thiep/{id}/xuat-ban', [AccountController::class, 'togglePublish'])->name('invitations.toggle_publish');
     Route::get('/thiep/{id}/vong-doi', [InvitationRenewalController::class, 'lifecycle'])->name('invitations.lifecycle');
     Route::post('/thiep/{id}/gia-han', [InvitationRenewalController::class, 'initiateRenewal'])->name('invitations.renew');
-    Route::get('/thiep/{invitation}/tai-du-lieu', [WeddingArchiveExportController::class, 'download'])->name('invitations.download_archive');
+    Route::get('/thiep/{invitation}/tai-du-lieu', [WeddingArchiveExportController::class, 'download'])->middleware('throttle:10,1')->name('invitations.download_archive');
     Route::get('/don-hang', [AccountController::class, 'orders'])->name('orders');
     Route::get('/ho-so', [AccountController::class, 'profile'])->name('profile');
     Route::post('/ho-so', [AccountController::class, 'updateProfile'])->name('profile.update');
@@ -885,7 +889,7 @@ Route::prefix('tai-khoan')->middleware('auth')->name('account.')->group(function
     Route::post('/thiep/{id}/thiep-theo-nhom', [SmartGroupInvitationController::class, 'update'])->name('smart_groups.update');
     Route::get('/thiep/{id}/am-nhac', [WeddingMusicController::class, 'index'])->name('music.index');
     Route::post('/thiep/{id}/am-nhac', [WeddingMusicController::class, 'update'])->name('music.update');
-    Route::post('/thiep/{id}/am-nhac/upload', [WeddingMusicController::class, 'upload'])->name('music.upload');
+    Route::post('/thiep/{id}/am-nhac/upload', [WeddingMusicController::class, 'upload'])->middleware('throttle:upload_actions')->name('music.upload');
     Route::get('/thiep/{id}/thong-bao-khan-cap', [WeddingBroadcastController::class, 'index'])->name('broadcast.index');
     Route::post('/thiep/{id}/thong-bao-khan-cap', [WeddingBroadcastController::class, 'update'])->name('broadcast.update');
     Route::post('/thiep/{id}/thong-bao-khan-cap/tat', [WeddingBroadcastController::class, 'deactivate'])->name('broadcast.deactivate');
@@ -893,14 +897,14 @@ Route::prefix('tai-khoan')->middleware('auth')->name('account.')->group(function
     Route::post('/thiep/{id}/tem-sap-hoang-gia', [WeddingWaxSealController::class, 'update'])->name('wax_seal.update');
     Route::get('/thiep/{id}/hanh-trinh-yeu', [LoveStoryController::class, 'index'])->name('love_story.index');
     Route::post('/thiep/{id}/hanh-trinh-yeu', [LoveStoryController::class, 'update'])->name('love_story.update');
-    Route::post('/thiep/{id}/hanh-trinh-yeu/upload-photo', [LoveStoryController::class, 'uploadPhoto'])->name('love_story.upload_photo');
+    Route::post('/thiep/{id}/hanh-trinh-yeu/upload-photo', [LoveStoryController::class, 'uploadPhoto'])->middleware('throttle:upload_actions')->name('love_story.upload_photo');
     Route::get('/thiep/{id}/han-chot-khao-sat-rsvp', [RsvpEnforcementController::class, 'index'])->name('rsvp_enforcement.index');
     Route::post('/thiep/{id}/han-chot-khao-sat-rsvp', [RsvpEnforcementController::class, 'update'])->name('rsvp_enforcement.update');
     Route::get('/thiep/{id}/han-chot-khao-sat-rsvp/xuat-danh-sach-xe', [RsvpEnforcementController::class, 'exportShuttleManifest'])->name('rsvp_enforcement.export_shuttle');
     Route::get('/thiep/{id}/han-chot-khao-sat-rsvp/xuat-bep-thuc-don', [RsvpEnforcementController::class, 'exportDietaryManifest'])->name('rsvp_enforcement.export_dietary');
     Route::get('/thiep/{id}/bang-mau-dresscode', [WeddingDresscodeController::class, 'index'])->name('dresscode.index');
     Route::post('/thiep/{id}/bang-mau-dresscode', [WeddingDresscodeController::class, 'update'])->name('dresscode.update');
-    Route::post('/thiep/{id}/bang-mau-dresscode/upload-moodboard', [WeddingDresscodeController::class, 'uploadMoodboard'])->name('dresscode.upload_moodboard');
+    Route::post('/thiep/{id}/bang-mau-dresscode/upload-moodboard', [WeddingDresscodeController::class, 'uploadMoodboard'])->middleware('throttle:upload_actions')->name('dresscode.upload_moodboard');
     Route::get('/thiep/{id}/lich-trinh-ngay-cuoi', [WeddingTimelineController::class, 'index'])->name('timeline.index');
     Route::post('/thiep/{id}/lich-trinh-ngay-cuoi', [WeddingTimelineController::class, 'update'])->name('timeline.update');
     Route::get('/thiep/{id}/lich-trinh-ngay-cuoi/tai-ics', [WeddingTimelineController::class, 'downloadIcs'])->name('timeline.download_ics');
@@ -908,10 +912,10 @@ Route::prefix('tai-khoan')->middleware('auth')->name('account.')->group(function
     Route::post('/thiep/{id}/ban-do-thoi-tiet', [WeddingLocationAdvisoryController::class, 'update'])->name('location_advisory.update');
     Route::get('/thiep/{id}/album-anh-cuoi', [WeddingGalleryController::class, 'index'])->name('gallery.index');
     Route::post('/thiep/{id}/album-anh-cuoi', [WeddingGalleryController::class, 'update'])->name('gallery.update');
-    Route::post('/thiep/{id}/album-anh-cuoi/upload-anh', [WeddingGalleryController::class, 'uploadPhoto'])->name('gallery.upload_photo');
+    Route::post('/thiep/{id}/album-anh-cuoi/upload-anh', [WeddingGalleryController::class, 'uploadPhoto'])->middleware('throttle:upload_actions')->name('gallery.upload_photo');
     Route::get('/thiep/{id}/hop-mung-cuoi', [WeddingGiftRegistryController::class, 'index'])->name('gift_registry.index');
     Route::post('/thiep/{id}/hop-mung-cuoi', [WeddingGiftRegistryController::class, 'update'])->name('gift_registry.update');
-    Route::post('/thiep/{id}/hop-mung-cuoi/upload-qr', [WeddingGiftRegistryController::class, 'uploadCustomQr'])->name('gift_registry.upload_qr');
+    Route::post('/thiep/{id}/hop-mung-cuoi/upload-qr', [WeddingGiftRegistryController::class, 'uploadCustomQr'])->middleware('throttle:upload_actions')->name('gift_registry.upload_qr');
     Route::get('/thiep/{id}/so-ky-ten', [WeddingInteractiveEndingController::class, 'index'])->name('interactive_ending.index');
     Route::post('/thiep/{id}/so-ky-ten', [WeddingInteractiveEndingController::class, 'update'])->name('interactive_ending.update');
     Route::post('/thiep/{id}/so-ky-ten/kiem-duyet/{wishId}', [WeddingInteractiveEndingController::class, 'moderateWish'])->name('interactive_ending.moderate_wish');
@@ -981,7 +985,7 @@ Route::prefix('tai-khoan')->middleware('auth')->name('account.')->group(function
     Route::post('/thiep/{id}/webhooks', [WebhookController::class, 'store'])->name('webhooks.store');
     Route::put('/thiep/{id}/webhooks/{webhookId}', [WebhookController::class, 'update'])->name('webhooks.update');
     Route::delete('/thiep/{id}/webhooks/{webhookId}', [WebhookController::class, 'destroy'])->name('webhooks.destroy');
-    Route::post('/thiep/{id}/webhooks/{webhookId}/ping', [WebhookController::class, 'ping'])->name('webhooks.ping');
+    Route::post('/thiep/{id}/webhooks/{webhookId}/ping', [WebhookController::class, 'ping'])->middleware('throttle:10,1')->name('webhooks.ping');
 
     // Kế Hoạch & Sổ Dự Toán Ngân Sách Cưới (Wedding Planner & Budget Engine - Master PRD V3 Section 36)
     Route::get('/thiep/{id}/ke-hoach-cuoi', [WeddingPlannerController::class, 'index'])->name('planner.index');
@@ -1161,7 +1165,7 @@ Route::prefix('tai-khoan')->group(function () {
     Route::post('/thiep/{id}/album-khach/{photoId}/duyet', [PhotoDropController::class, 'toggleApproval'])->name('photo_drop.toggleApproval');
     Route::post('/thiep/{id}/album-khach/duyet-tat-ca', [PhotoDropController::class, 'approveAll'])->name('photo_drop.approveAll');
     Route::delete('/thiep/{id}/album-khach/{photoId}', [PhotoDropController::class, 'destroy'])->name('photo_drop.destroy');
-    Route::get('/thiep/{id}/album-khach/tai-zip', [PhotoDropController::class, 'downloadZip'])->name('photo_drop.downloadZip');
+    Route::get('/thiep/{id}/album-khach/tai-zip', [PhotoDropController::class, 'downloadZip'])->middleware('throttle:10,1')->name('photo_drop.downloadZip');
 
     // Sơ Đồ Xếp Bàn Tiệc Trực Quan (Seating Planner Studio - TASK-V3-02)
     Route::get('/thiep/{id}/so-do-ban-tiec', [SeatingPlannerController::class, 'index'])->name('seating.index');
@@ -1289,14 +1293,26 @@ Route::post('/api/feedback/submit', function (Request $request) {
         'wedding_id' => 'nullable|integer|exists:weddings,id',
     ]);
 
-    $feedback = CustomerDelightService::recordFeedback($validated, $request->user());
+    $user = $request->user();
+    if (! empty($validated['wedding_id'])) {
+        $ownsWedding = $user && Wedding::query()
+            ->where('id', (int) $validated['wedding_id'])
+            ->where('user_id', $user->id)
+            ->exists();
+
+        if (! $ownsWedding) {
+            $validated['wedding_id'] = null;
+        }
+    }
+
+    $feedback = CustomerDelightService::recordFeedback($validated, $user);
 
     return response()->json([
         'success' => true,
         'message' => 'Cảm ơn bạn đã gửi ý kiến phản hồi cho '.PlatformSetting::getBrandName().'!',
         'feedback_id' => $feedback->id,
     ]);
-})->middleware('throttle:20,1')->name('feedback.submit');
+})->middleware('throttle:10,1')->name('feedback.submit');
 Route::permanentRedirect('/huong-dan', '/docs');
 Route::permanentRedirect('/huong-dan-tao-thiep', '/docs');
 Route::get('/ve-may-hen', [PageController::class, 'about'])->name('about');

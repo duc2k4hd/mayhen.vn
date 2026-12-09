@@ -356,6 +356,7 @@ class MetaversePublicController extends Controller
                     default => $candidate->user_id === null
                         && $candidate->guest_id === null
                         && $candidate->role === $role
+                        && $candidate->ip_address === $request->ip()
                         && ! $this->spatial->isParticipantCurrentlyOnline($event, $candidate),
                 };
 
@@ -607,6 +608,13 @@ class MetaversePublicController extends Controller
     public function liveState(Request $request, string $slug): JsonResponse
     {
         $event = MetaverseEvent::where('slug', $slug)->firstOrFail();
+        if (! $event->allow_public_access) {
+            $user = $request->user();
+            $isOwnerOrAdmin = $user && ($user->isAdmin() || ($event->wedding && (int) $event->wedding->user_id === (int) $user->id));
+            if (! $isOwnerOrAdmin) {
+                $this->requireParticipant($request, $event);
+            }
+        }
         $sync = $this->lifecycle->syncEventState($event);
         $store = $this->cache->store();
 

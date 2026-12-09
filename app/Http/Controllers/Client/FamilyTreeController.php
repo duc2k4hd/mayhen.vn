@@ -410,9 +410,9 @@ class FamilyTreeController extends Controller
         $email = mb_strtolower(trim((string) $validated['email']));
         $matchedUser = User::whereRaw('LOWER(email) = ?', [$email])
             ->where('email', '!=', 'guest@mayhen.vn')
-            ->first(['id', 'name', 'email', 'phone']);
+            ->first(['id', 'name', 'email', 'role']);
 
-        if (! $matchedUser) {
+        if (! $matchedUser || $matchedUser->canAccessAdminPanel() || $matchedUser->canAccessStaffPortal()) {
             return response()->json([
                 'success' => true,
                 'exists' => false,
@@ -420,6 +420,19 @@ class FamilyTreeController extends Controller
                 'message' => 'Email này chưa tồn tại trên hệ thống Mây Hẹn. Con cháu cần đăng ký tài khoản bằng email này trước mới thêm được.',
             ]);
         }
+
+        $owner = $request->user();
+        $dailyCheckKey = sprintf('mayhen_ft_email_check_%d_%s', $owner->id, now()->format('Ymd'));
+        $checkedToday = (int) Cache::get($dailyCheckKey, 0);
+        if (! $owner->canAccessStaffPortal() && $checkedToday >= 50) {
+            return response()->json([
+                'success' => false,
+                'exists' => false,
+                'can_add' => false,
+                'message' => 'Bạn đã đạt giới hạn 50 lần kiểm tra email trong hôm nay. Vui lòng thử lại vào ngày mai.',
+            ], 429);
+        }
+        Cache::put($dailyCheckKey, $checkedToday + 1, now()->endOfDay());
 
         if ($matchedUser->id === $tree->user_id) {
             return response()->json([
@@ -447,7 +460,6 @@ class FamilyTreeController extends Controller
             'user' => [
                 'name' => $matchedUser->name,
                 'email' => $matchedUser->email,
-                'phone' => $matchedUser->phone ?? '',
             ],
             'message' => $existing
                 ? "✓ Tìm thấy tài khoản {$matchedUser->name} (đang có quyền ".($existing->permission === 'edit' ? 'Xem & Sửa' : 'Chỉ Xem').' — bấm Thêm để cập nhật).'
@@ -478,7 +490,7 @@ class FamilyTreeController extends Controller
             ->where('email', '!=', 'guest@mayhen.vn')
             ->first();
 
-        if (! $matchedUser) {
+        if (! $matchedUser || $matchedUser->canAccessAdminPanel() || $matchedUser->canAccessStaffPortal()) {
             return response()->json([
                 'success' => false,
                 'code' => 'EMAIL_NOT_FOUND',
@@ -507,7 +519,7 @@ class FamilyTreeController extends Controller
 
         $cleanPhone = preg_replace('/[^0-9+\s.-]/', '', trim((string) ($validated['phone'] ?? ''))) ?? '';
         $cleanPhone = mb_substr(trim($cleanPhone), 0, 30);
-        $invitedPhone = $cleanPhone !== '' ? $cleanPhone : ($matchedUser->phone ? (string) $matchedUser->phone : null);
+        $invitedPhone = $cleanPhone !== '' ? $cleanPhone : null;
         $relationNote = trim(strip_tags((string) ($validated['relation_note'] ?? '')));
         $permission = $validated['permission'] === FamilyTreeCollaborator::PERMISSION_EDIT
             ? FamilyTreeCollaborator::PERMISSION_EDIT
@@ -633,9 +645,8 @@ class FamilyTreeController extends Controller
         $sessionKey = 'family_tree_unlocked_'.$tree->id;
         $isLocked = ! $isPrivateDenied
             && $tree->visibility === 'password'
-            && ! empty($tree->access_password)
             && ! $isPrivilegedViewer
-            && ! $request->session()->get($sessionKey, false);
+            && (empty($tree->access_password) || ! $request->session()->get($sessionKey, false));
 
         $isBlocked = $isPrivateDenied || $isLocked;
 

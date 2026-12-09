@@ -163,6 +163,10 @@ class PartnerWeddingController extends Controller
         $partner = $this->resolvePartner();
         $wedding = $partner->weddings()->findOrFail($weddingId);
 
+        if ($this->isWeddingAlreadyClaimedByClient($wedding, $partner)) {
+            return back()->with('error', 'Thiệp cưới này đã được bàn giao cho cặp đôi sở hữu nên không thể tạo mã bàn giao mới.');
+        }
+
         $newCode = $wedding->generateHandoverCode(30);
 
         AuditLogger::log(
@@ -184,6 +188,10 @@ class PartnerWeddingController extends Controller
         $partner = $this->resolvePartner();
         $wedding = $partner->weddings()->findOrFail($weddingId);
 
+        if ($this->isWeddingAlreadyClaimedByClient($wedding, $partner)) {
+            return back()->with('error', 'Thiệp cưới này đã được cặp đôi tiếp nhận và không còn mã bàn giao hiệu lực.');
+        }
+
         $wedding->revokeHandoverCode();
 
         AuditLogger::log(
@@ -195,6 +203,19 @@ class PartnerWeddingController extends Controller
         );
 
         return back()->with('success', 'Đã thu hồi mã bàn giao thành công. Mã cũ đã bị vô hiệu hóa hoàn toàn.');
+    }
+
+    /**
+     * Kiểm tra thiệp đã được bàn giao sang tài khoản cặp đôi chưa để ngăn Studio cấp lại mã cướp quyền.
+     */
+    protected function isWeddingAlreadyClaimedByClient(Wedding $wedding, Partner $partner): bool
+    {
+        $extra = is_array($wedding->extra_data) ? $wedding->extra_data : [];
+        if (! empty($extra['handover_claimed_at']) || ! empty($extra['handover_history'])) {
+            return true;
+        }
+
+        return $wedding->user_id !== null && (int) $wedding->user_id !== (int) $partner->user_id;
     }
 
     /**

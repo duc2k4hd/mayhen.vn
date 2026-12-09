@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Client;
 use App\Http\Controllers\Controller;
 use App\Models\Invitation;
 use App\Models\WeddingWish;
+use App\Rules\NoProfanity;
 use App\Services\GuestInteractionService;
 use App\Services\WeddingInteractiveEndingService;
 use Illuminate\Http\JsonResponse;
@@ -162,21 +163,35 @@ class WeddingInteractiveEndingController extends Controller
             return response()->json(['success' => false, 'message' => $error['message']], $error['status']);
         }
 
+        $endingConfig = $this->endingService->getConfig($invitation);
+        if (! ($endingConfig['signature_enabled'] ?? true)) {
+            return response()->json(['success' => false, 'message' => 'Tính năng sổ ký tên đang tạm đóng trên thiệp này.'], 403);
+        }
+
+        $hasPassword = ! empty($invitation->password) || ! empty($invitation->password_hash);
+        if ($hasPassword) {
+            $user = Auth::user();
+            $isOwner = $user && ($user->isAdmin() || ($invitation->wedding && (int) $invitation->wedding->user_id === (int) $user->id));
+            if (! $isOwner && ! $request->session()->get('invitation_unlocked_'.$invitation->id, false)) {
+                return response()->json(['success' => false, 'message' => 'Vui lòng mở khóa thiệp cưới trước khi ký tên.'], 403);
+            }
+        }
+
         $request->validate([
-            'guest_name' => 'required|string|max:100',
+            'guest_name' => ['required', 'string', 'max:100', new NoProfanity],
             'signature_data' => 'required|string|max:1500000',
-            'wish_id' => 'nullable|integer',
         ], [
             'guest_name.required' => 'Vui lòng nhập tên của bạn trước khi lưu chữ ký.',
             'signature_data.required' => 'Vui lòng ký tên trên bảng vẽ trước khi bấm lưu.',
         ]);
 
         try {
+            // Không nhận wish_id tùy ý từ client công khai để tránh ghi đè chữ ký của khách mời khác
             $url = $interaction->saveAutograph(
                 $invitation,
                 $request->input('guest_name'),
                 $request->input('signature_data'),
-                $request->input('wish_id') ? (int) $request->input('wish_id') : null,
+                null,
                 $request->ip()
             );
 

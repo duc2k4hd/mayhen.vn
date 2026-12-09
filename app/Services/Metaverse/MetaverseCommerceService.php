@@ -90,6 +90,7 @@ class MetaverseCommerceService
         if ($idempotencyKey !== null && $idempotencyKey !== '') {
             $existing = MetaverseGiftOrder::where('idempotency_key', $idempotencyKey)
                 ->where('metaverse_event_id', $event->id)
+                ->where('participant_id', $participant->id)
                 ->first();
             if ($existing) {
                 return [
@@ -173,6 +174,7 @@ class MetaverseCommerceService
         if ($idempotencyKey !== null && $idempotencyKey !== '') {
             $existing = MetaverseMcBooking::where('idempotency_key', $idempotencyKey)
                 ->where('metaverse_event_id', $event->id)
+                ->where('participant_id', $participant->id)
                 ->first();
             if ($existing) {
                 return [

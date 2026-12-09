@@ -580,6 +580,14 @@ class CalendarController extends Controller
      */
     public function apiAskAi(Request $request): JsonResponse
     {
+        $user = $request->user();
+        if (! $user) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Vui lòng đăng nhập tài khoản để sử dụng trợ lý AI Lịch Vạn Niên.',
+            ], 401);
+        }
+
         $validated = $request->validate([
             'date' => ['required', 'date_format:Y-m-d'],
             'question' => ['required', 'string', 'min:3', 'max:360'],
@@ -589,6 +597,19 @@ class CalendarController extends Controller
         if (! checkdate($mo, $d, $y) || $y < VietnameseCalendarEngine::MIN_YEAR || $y > VietnameseCalendarEngine::MAX_YEAR) {
             return response()->json(['success' => false, 'message' => 'Ngày tra cứu không hợp lệ.'], 422);
         }
+
+        $dailyLimit = $user->canAccessStaffPortal() ? 50 : 15;
+        $quotaKey = sprintf('mayhen_cal_ai_quota_%d_%s', $user->id, now()->format('Ymd'));
+        $usedToday = (int) Cache::get($quotaKey, 0);
+
+        if ($usedToday >= $dailyLimit) {
+            return response()->json([
+                'success' => false,
+                'message' => "Bạn đã đạt giới hạn {$dailyLimit} lượt hỏi AI Lịch Vạn Niên trong hôm nay. Vui lòng quay lại vào ngày mai.",
+            ], 429);
+        }
+
+        Cache::put($quotaKey, $usedToday + 1, now()->endOfDay());
 
         $bundle = $this->buildDayBundle($d, $mo, $y);
         $res = $this->ai->answerQuestion(trim($validated['question']), $bundle);
@@ -600,11 +621,28 @@ class CalendarController extends Controller
         ]);
     }
 
+    protected function normalizeCity(string $city): string
+    {
+        $allowedCities = ['ha-noi', 'tp-hcm', 'da-nang', 'hue', 'can-tho', 'hai-phong', 'nha-trang'];
+        $clean = strtolower(trim($city));
+
+        return in_array($clean, $allowedCities, true) ? $clean : 'ha-noi';
+    }
+
+    protected function normalizeMode(string $mode): string
+    {
+        return $mode === VietnameseCalendarEngine::MODE_HISTORICAL
+            ? VietnameseCalendarEngine::MODE_HISTORICAL
+            : VietnameseCalendarEngine::MODE_MODERN;
+    }
+
     /**
      * @return array<string, mixed>
      */
     protected function buildDayBundle(int $day, int $month, int $year, string $city = 'ha-noi', string $mode = VietnameseCalendarEngine::MODE_MODERN): array
     {
+        $city = $this->normalizeCity($city);
+        $mode = $this->normalizeMode($mode);
         $cacheKey = sprintf('mayhen_cal_day_%04d%02d%02d_%s_%s_%s', $year, $month, $day, $city, $mode, VietnameseCalendarEngine::ENGINE_VERSION);
 
         return Cache::remember($cacheKey, 21600, function () use ($day, $month, $year, $city, $mode): array {
@@ -634,6 +672,7 @@ class CalendarController extends Controller
      */
     protected function buildMonthGrid(int $year, int $month, string $mode = VietnameseCalendarEngine::MODE_MODERN): array
     {
+        $mode = $this->normalizeMode($mode);
         $cacheKey = sprintf('mayhen_cal_month_%04d%02d_%s_%s', $year, $month, $mode, VietnameseCalendarEngine::ENGINE_VERSION);
 
         return Cache::remember($cacheKey, 43200, function () use ($year, $month, $mode): array {

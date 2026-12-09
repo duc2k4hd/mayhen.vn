@@ -449,16 +449,36 @@
                         card.style.opacity = '0';
                         card.style.transform = 'scale(0.8)';
 
-                        card.innerHTML = `
-                            ${sig.is_pinned ? '<div class="mayhen_mosaic_pin_badge">★</div>' : ''}
-                            <div class="mayhen_mosaic_item_canvas">
-                                <img src="${sig.signature_url}" alt="Chữ ký của ${sig.name}" loading="lazy">
-                            </div>
-                            <div class="mayhen_mosaic_item_footer">
-                                <div class="mayhen_mosaic_item_name">${sig.name}</div>
-                                <div class="mayhen_mosaic_item_time">Vừa xong</div>
-                            </div>
-                        `;
+                        if (sig.is_pinned) {
+                            const pinBadge = document.createElement('div');
+                            pinBadge.className = 'mayhen_mosaic_pin_badge';
+                            pinBadge.textContent = '★';
+                            card.appendChild(pinBadge);
+                        }
+
+                        const canvasBox = document.createElement('div');
+                        canvasBox.className = 'mayhen_mosaic_item_canvas';
+                        const img = document.createElement('img');
+                        const rawUrl = String(sig.signature_url || '');
+                        if (/^(https?:\/\/|\/|data:image\/(png|jpeg|webp);base64,)/i.test(rawUrl)) {
+                            img.src = rawUrl;
+                        }
+                        img.alt = 'Chữ ký của ' + String(sig.name || 'Quan khách');
+                        img.loading = 'lazy';
+                        canvasBox.appendChild(img);
+                        card.appendChild(canvasBox);
+
+                        const footer = document.createElement('div');
+                        footer.className = 'mayhen_mosaic_item_footer';
+                        const nameEl = document.createElement('div');
+                        nameEl.className = 'mayhen_mosaic_item_name';
+                        nameEl.textContent = String(sig.name || '');
+                        const timeEl = document.createElement('div');
+                        timeEl.className = 'mayhen_mosaic_item_time';
+                        timeEl.textContent = 'Vừa xong';
+                        footer.appendChild(nameEl);
+                        footer.appendChild(timeEl);
+                        card.appendChild(footer);
 
                         grid.prepend(card);
                         setTimeout(() => {

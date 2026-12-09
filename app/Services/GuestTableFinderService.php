@@ -196,15 +196,9 @@ class GuestTableFinderService
         }
 
         $cleanKeyword = trim($keyword);
-        if (mb_strlen($cleanKeyword) < 2) {
-            return [
-                'found' => false,
-                'message' => 'Vui lòng nhập tối thiểu 2 ký tự tên hoặc 4 số cuối điện thoại.',
-                'results' => [],
-            ];
-        }
+        $escapedKeyword = addcslashes($cleanKeyword, '%_\\');
 
-        // Tìm kiếm khách mời theo Tên hoặc Số Điện Thoại
+        // Tìm kiếm khách mời theo Tên hoặc Số Điện Thoại (escape wildcard chống dump toàn bộ danh sách bằng %%)
         $query = Guest::where('wedding_id', $wedding->id);
 
         $isDigits = ctype_digit($cleanKeyword);
@@ -216,9 +210,16 @@ class GuestTableFinderService
                     'results' => [],
                 ];
             }
-            $query->where('phone', 'like', "%{$cleanKeyword}%");
+            $query->where('phone', 'like', "%{$escapedKeyword}%");
         } else {
-            $query->where('name', 'like', "%{$cleanKeyword}%");
+            if (mb_strlen($cleanKeyword) < 3) {
+                return [
+                    'found' => false,
+                    'message' => 'Vui lòng nhập tối thiểu 3 ký tự họ tên hoặc 4 chữ số cuối số điện thoại.',
+                    'results' => [],
+                ];
+            }
+            $query->where('name', 'like', "%{$escapedKeyword}%");
         }
 
         $guests = $query->take(6)->get();

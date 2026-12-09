@@ -1069,6 +1069,10 @@ class CuratedInvitationService
         $groomName = trim((string) ($input['groom_name'] ?? ''));
         $brideName = trim((string) ($input['bride_name'] ?? ''));
 
+        // Kiểm tra hạn mức tạo thiệp TRƯỚC khi gọi LLM để tránh đốt token khi user đã hết quota
+        $planAccess = app(PlanAccessService::class);
+        $planAccess->assertCanCreateInvitation($user);
+
         $aiContent = $copyAdapter !== null
             ? $copyAdapter(['groom_name' => $groomName, 'bride_name' => $brideName], $style)
             : $this->generateCuratedContent(['groom_name' => $groomName, 'bride_name' => $brideName], $style);

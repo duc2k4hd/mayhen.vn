@@ -65,54 +65,75 @@ class AppServiceProvider extends ServiceProvider
             PlatformSetting::applyMailRuntimeConfiguration();
         }
 
-        // Rate limiter thông minh cho khách mời (lời chúc, RSVP):
-        // Phân biệt theo Session ID hoặc IP, giúp 1000 khách chung WiFi nhà hàng tiệc cưới không bị chặn chéo lẫn nhau
+        // Rate limiter thông minh 2 tầng cho khách mời (lời chúc, RSVP):
+        // Tầng 1 theo Session ID (1000 khách chung WiFi tiệc cưới không chặn chéo), Tầng 2 trần IP chống bot xóa cookie.
         RateLimiter::for('guest_interactions', function (Request $request) {
-            $key = $request->session()->getId() ?: $request->ip();
+            $sessionKey = $request->session()->getId() ?: $request->ip();
 
-            return Limit::perMinute(60)->by($key);
+            return [
+                Limit::perMinute(60)->by('gi_sess:'.$sessionKey),
+                Limit::perMinute(240)->by('gi_ip:'.$request->ip()),
+            ];
         });
 
-        // Rate limiter cho đăng nhập / đăng ký (chống Brute-force theo Email + IP)
+        // Rate limiter 2 tầng cho đăng nhập / đăng ký (chống Brute-force theo Email đã chuẩn hóa + trần IP)
         RateLimiter::for('auth_attempts', function (Request $request) {
-            $key = (string) ($request->input('email', '').'|'.$request->ip());
+            $normalizedEmail = mb_strtolower(trim((string) $request->input('email', '')));
 
-            return Limit::perMinute(15)->by($key);
+            return [
+                Limit::perMinute(15)->by('auth_email:'.$normalizedEmail.'|'.$request->ip()),
+                Limit::perMinute(40)->by('auth_ip:'.$request->ip()),
+            ];
         });
 
-        // Rate limiter cho thao tác phòng thu / biên tập thiệp cưới
+        // Rate limiter 2 tầng cho thao tác phòng thu / biên tập thiệp cưới
         RateLimiter::for('editor_actions', function (Request $request) {
-            $key = (string) ($request->user()?->id ?: $request->session()->getId() ?: $request->ip());
+            $actorKey = (string) ($request->user()?->id ?: $request->session()->getId() ?: $request->ip());
 
-            return Limit::perMinute(120)->by($key);
+            return [
+                Limit::perMinute(120)->by('ed_actor:'.$actorKey),
+                Limit::perMinute(300)->by('ed_ip:'.$request->ip()),
+            ];
         });
 
         // Rate limiter bảo vệ tải tệp ảnh lên hệ thống (Chống DoS lưu trữ)
         RateLimiter::for('upload_actions', function (Request $request) {
             $key = (string) ($request->user()?->id ?: $request->ip());
 
-            return Limit::perMinute(30)->by($key);
+            return [
+                Limit::perMinute(30)->by('up_actor:'.$key),
+                Limit::perMinute(60)->by('up_ip:'.$request->ip()),
+            ];
         });
 
-        // Rate limiter cho tìm kiếm tài liệu hướng dẫn (Chống spam API search)
+        // Rate limiter 2 tầng cho tìm kiếm tài liệu hướng dẫn (Chống spam API search)
         RateLimiter::for('docs_search', function (Request $request) {
-            $key = (string) ($request->user()?->id ?: $request->session()->getId() ?: $request->ip());
+            $actorKey = (string) ($request->user()?->id ?: $request->session()->getId() ?: $request->ip());
 
-            return Limit::perMinute(60)->by($key);
+            return [
+                Limit::perMinute(60)->by('docs_actor:'.$actorKey),
+                Limit::perMinute(150)->by('docs_ip:'.$request->ip()),
+            ];
         });
 
-        // Rate limiter cho Trợ Lý Chatbot AI Mây Hẹn (Chống spam & cạn kiệt quota)
+        // Rate limiter 2 tầng cho Trợ Lý Chatbot AI Mây Hẹn (Chống spam & cạn kiệt quota khi bot xóa cookie)
         RateLimiter::for('chatbot_messages', function (Request $request) {
-            $key = (string) ($request->user()?->id ?: $request->session()->getId() ?: $request->ip());
+            $actorKey = (string) ($request->user()?->id ?: $request->session()->getId() ?: $request->ip());
 
-            return Limit::perMinute(25)->by($key);
+            return [
+                Limit::perMinute(25)->by('chat_actor:'.$actorKey),
+                Limit::perMinute(60)->by('chat_ip:'.$request->ip()),
+            ];
         });
 
-        // Rate limiter cho đề xuất huấn luyện AI từ khách hàng (Chống spam hàng đợi duyệt)
+        // Rate limiter 2 tầng cho đề xuất huấn luyện AI từ khách hàng (Chống spam hàng đợi duyệt)
         RateLimiter::for('chatbot_training', function (Request $request) {
-            $key = (string) ($request->user()?->id ?: $request->session()->getId() ?: $request->ip());
+            $actorKey = (string) ($request->user()?->id ?: $request->session()->getId() ?: $request->ip());
 
-            return Limit::perMinute(6)->by($key);
+            return [
+                Limit::perMinute(6)->by('train_actor:'.$actorKey),
+                Limit::perMinute(15)->by('train_ip:'.$request->ip()),
+            ];
         });
 
         // Rate limiter chống DDoS / HTTP Flood cho các trang công khai & sitemap (không ảnh hưởng khách thật)
@@ -129,19 +150,27 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(45)->by($key);
         });
 
-        // Rate limiter theo từng phiên khách Metaverse (dựa trên Bearer JWT thay vì IP chung Wi-Fi sảnh cưới -> chịu tải hàng nghìn khách cùng 1 mạng!)
+        // Rate limiter 2 tầng cho phiên khách Metaverse (chống giả mạo token ngẫu nhiên để né rate limit)
         RateLimiter::for('metaverse_sync', function (Request $request) {
-            $token = $request->bearerToken() ?: (string) $request->header('X-Metaverse-Token', '') ?: (string) $request->input('token', '');
-            $key = $token !== '' ? 'mv_tok:'.hash('xxh64', $token) : 'mv_ip:'.$request->ip();
+            $token = trim((string) ($request->bearerToken() ?: $request->header('X-Metaverse-Token', '') ?: $request->input('token', '')));
+            $validShape = strlen($token) >= 24 && substr_count($token, '.') >= 1;
+            $key = $validShape ? 'mv_tok:'.hash('xxh64', $token) : 'mv_ip:'.$request->ip();
 
-            return Limit::perMinute(180)->by($key);
+            return [
+                Limit::perMinute(180)->by($key),
+                Limit::perMinute(1200)->by('mv_sync_ip:'.$request->ip()),
+            ];
         });
 
         RateLimiter::for('metaverse_action', function (Request $request) {
-            $token = $request->bearerToken() ?: (string) $request->header('X-Metaverse-Token', '') ?: (string) $request->input('token', '');
-            $key = $token !== '' ? 'mv_act:'.hash('xxh64', $token) : 'mv_ip:'.$request->ip();
+            $token = trim((string) ($request->bearerToken() ?: $request->header('X-Metaverse-Token', '') ?: $request->input('token', '')));
+            $validShape = strlen($token) >= 24 && substr_count($token, '.') >= 1;
+            $key = $validShape ? 'mv_act:'.hash('xxh64', $token) : 'mv_ip:'.$request->ip();
 
-            return Limit::perMinute(90)->by($key);
+            return [
+                Limit::perMinute(90)->by($key),
+                Limit::perMinute(400)->by('mv_act_ip:'.$request->ip()),
+            ];
         });
 
         // Rate limiters cho Cộng Đồng Đối Tác Cưới Hỏi (/community) — kiểm soát chặt chống spam & lạm dụng

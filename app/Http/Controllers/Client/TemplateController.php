@@ -319,7 +319,7 @@ class TemplateController extends Controller
         if (in_array($cleanPath, ['styles.css', 'script.js'], true)) {
             $rootCandidate = $baseDir.DIRECTORY_SEPARATOR.$cleanPath;
             $realRoot = realpath($rootCandidate);
-            if ($realRoot !== false && is_file($realRoot) && str_starts_with($realRoot, $realBaseDir)) {
+            if ($realRoot !== false && is_file($realRoot) && str_starts_with($realRoot, $realBaseDir.DIRECTORY_SEPARATOR)) {
                 $realTarget = $realRoot;
             }
         }
@@ -333,14 +333,14 @@ class TemplateController extends Controller
                 // 1. Thử tìm đường dẫn trực tiếp
                 $candidatePath = $assetsDir.DIRECTORY_SEPARATOR.$cleanPath;
                 $realCandidate = realpath($candidatePath);
-                if ($realCandidate !== false && is_file($realCandidate) && str_starts_with($realCandidate, $realAssetsDir)) {
+                if ($realCandidate !== false && is_file($realCandidate) && str_starts_with($realCandidate, $realAssetsDir.DIRECTORY_SEPARATOR)) {
                     $realTarget = $realCandidate;
                 } else {
                     // 2. Chống lặp tiền tố "assets/" (do styles.css nằm ở /assets/styles.css gọi url("assets/..."))
                     $trimmedPath = preg_replace('#^assets/#', '', $cleanPath);
                     $candidateTrimmed = $assetsDir.DIRECTORY_SEPARATOR.$trimmedPath;
                     $realTrimmed = realpath($candidateTrimmed);
-                    if ($realTrimmed !== false && is_file($realTrimmed) && str_starts_with($realTrimmed, $realAssetsDir)) {
+                    if ($realTrimmed !== false && is_file($realTrimmed) && str_starts_with($realTrimmed, $realAssetsDir.DIRECTORY_SEPARATOR)) {
                         $realTarget = $realTrimmed;
                     }
                 }

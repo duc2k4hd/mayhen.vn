@@ -88,6 +88,14 @@ class NineRouterProviderAdapter implements LlmProviderInterface
             return $this->failChat($resolvedModel, 'circuit_open');
         }
 
+        if (! $this->governance->hasRemainingDailyTokenBudget()) {
+            Log::warning('NineRouter daily token budget exhausted; blocking outbound LLM request.', [
+                'model' => $resolvedModel,
+            ]);
+
+            return $this->failChat($resolvedModel, 'daily_token_budget_exhausted');
+        }
+
         $candidateModels = array_values(array_unique(array_filter([
             $resolvedModel,
             trim((string) ($policy['reviewer_model'] ?? '')),

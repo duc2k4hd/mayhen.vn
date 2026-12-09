@@ -18,6 +18,18 @@ class SupportImpersonationMiddleware
         'account.password.update',
         'account.profile.update',
         'account.privacy.erase',
+        'account.invitations.destroy',
+        'account.gifts.update_banking',
+        'account.webhooks.store',
+        'account.webhooks.update',
+        'memory.purge_guest_pii',
+        'checkout.process',
+        'family_tree.destroy',
+    ];
+
+    protected array $allowedDuringImpersonation = [
+        'admin.impersonation.leave',
+        'client.impersonation.leave',
     ];
 
     public function __construct(
@@ -44,8 +56,12 @@ class SupportImpersonationMiddleware
         if ($this->impersonationService->isImpersonating()) {
             $currentRouteName = $request->route()?->getName();
 
-            // Chặn đứng các hành vi nhạy cảm (Đổi mật khẩu, đổi email, xóa tài khoản)
-            if ($currentRouteName && in_array($currentRouteName, $this->guardedRouteNames, true)) {
+            // Chặn đứng truy cập trang quản trị nội bộ & các hành vi nhạy cảm (Đổi mật khẩu, tài chính, xóa dữ liệu)
+            $isBlockedInternalPanel = $currentRouteName
+                && (str_starts_with($currentRouteName, 'admin.') || str_starts_with($currentRouteName, 'staff.'))
+                && ! in_array($currentRouteName, $this->allowedDuringImpersonation, true);
+
+            if ($isBlockedInternalPanel || ($currentRouteName && in_array($currentRouteName, $this->guardedRouteNames, true))) {
                 if ($request->expectsJson()) {
                     return response()->json([
                         'message' => 'Hành động này bị vô hiệu hóa trong chế độ hỗ trợ khách hàng để bảo vệ quyền riêng tư (Mục 17.2 PRD V3).',

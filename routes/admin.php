@@ -627,18 +627,7 @@ Route::middleware('admin.auth')->group(function () {
         Route::get('/radar', [AdminIntelligenceController::class, 'readinessRadar'])->name('radar');
         Route::get('/funnel', [AdminIntelligenceController::class, 'funnel'])->name('funnel');
         Route::get('/inbox', [AdminIntelligenceController::class, 'actionInbox'])->name('inbox');
-        Route::prefix('inbox/mail')->name('mail.')->group(function () {
-            Route::post('/sync', [AdminWebmailController::class, 'sync'])->name('sync');
-            Route::post('/send', [AdminWebmailController::class, 'send'])->name('send');
-            Route::get('/messages/{id}', [AdminWebmailController::class, 'showMessage'])->name('message.show');
-            Route::post('/messages/{id}/toggle-read', [AdminWebmailController::class, 'toggleRead'])->name('message.toggle_read');
-            Route::post('/messages/{id}/toggle-star', [AdminWebmailController::class, 'toggleStar'])->name('message.toggle_star');
-            Route::delete('/messages/{id}', [AdminWebmailController::class, 'destroyMessage'])->name('message.destroy');
-            Route::get('/messages/{id}/attachment/{index}', [AdminWebmailController::class, 'downloadAttachment'])->name('attachment');
-            Route::post('/mailboxes/{id}', [AdminWebmailController::class, 'updateMailbox'])->name('mailbox.update');
-            Route::post('/mailboxes/{id}/test', [AdminWebmailController::class, 'testMailbox'])->name('mailbox.test');
-        });
-        Route::prefix('inbox/mail')->name('mail.')->group(function () {
+        Route::prefix('inbox/mail')->name('mail.')->middleware('admin.super')->group(function () {
             Route::post('/sync', [AdminWebmailController::class, 'sync'])->name('sync');
             Route::post('/send', [AdminWebmailController::class, 'send'])->name('send');
             Route::get('/messages/{id}', [AdminWebmailController::class, 'showMessage'])->name('message.show');

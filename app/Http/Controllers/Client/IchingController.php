@@ -18,6 +18,7 @@ use App\Services\PlanAccessService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -500,6 +501,19 @@ class IchingController extends Controller
         if (! $this->canAccessPrivateReading($request->user(), $reading)) {
             abort(403);
         }
+
+        $actorKey = $request->user()
+            ? 'u_'.$request->user()->id
+            : 'ip_'.sha1((string) $request->ip());
+        $quotaKey = 'mayhen_iching_reinterpret_'.$actorKey.'_'.now()->format('Ymd');
+        $usedToday = (int) Cache::get($quotaKey, 0);
+        if ($usedToday >= 5) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Bạn đã đạt giới hạn 5 lượt luận giải lại Kinh Dịch bằng AI trong hôm nay. Vui lòng thử lại vào ngày mai.',
+            ], 429);
+        }
+        Cache::put($quotaKey, $usedToday + 1, now()->endOfDay());
 
         $analysis = $this->rebuildAnalysisFromReading($reading);
         $questionForAi = $reading->is_question_redacted

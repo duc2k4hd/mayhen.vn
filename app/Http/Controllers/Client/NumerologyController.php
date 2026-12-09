@@ -23,6 +23,7 @@ use App\Services\PlanAccessService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use InvalidArgumentException;
@@ -678,6 +679,16 @@ class NumerologyController extends Controller
                 'login_url' => route('login', ['redirect' => route('numerology.love.index')]),
             ], 403);
         }
+
+        $quotaKey = sprintf('mayhen_numerology_love_%d_%s', $user->id, now()->format('Ymd'));
+        $usedToday = (int) Cache::get($quotaKey, 0);
+        if (! $user->canAccessStaffPortal() && $usedToday >= 5) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Bạn đã đạt giới hạn 5 báo cáo Thần Số Học Tình Duyên bằng AI trong hôm nay.',
+            ], 429);
+        }
+        Cache::put($quotaKey, $usedToday + 1, now()->endOfDay());
 
         $validated = $request->validate([
             'person_a_name' => ['nullable', 'string', 'max:160', new NoProfanity],

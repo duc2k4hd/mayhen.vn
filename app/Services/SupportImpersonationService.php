@@ -47,7 +47,15 @@ class SupportImpersonationService
             throw new \InvalidArgumentException('Không thể kích hoạt chế độ hỗ trợ trên chính tài khoản của bạn.');
         }
 
+        if ($targetCustomer->canAccessAdminPanel() || $targetCustomer->canAccessStaffPortal()) {
+            throw new \InvalidArgumentException('Không được phép giả danh tài khoản Quản trị viên hoặc Nhân viên nội bộ.');
+        }
+
         $expiresAt = now()->addMinutes($ttlMinutes)->timestamp;
+
+        // Chuyển Auth sang khách hàng & tái tạo ID phiên để chống Session Fixation
+        Auth::login($targetCustomer);
+        session()->regenerate();
 
         // Lưu thông tin phiên kiểm toán vào Session
         session()->put(self::SESSION_ORIGINAL_ADMIN_ID, $admin->id);
@@ -58,9 +66,6 @@ class SupportImpersonationService
         session()->put(self::SESSION_REASON, $reason);
         session()->put(self::SESSION_TICKET, $ticketCode);
         session()->save();
-
-        // Chuyển Auth sang khách hàng
-        Auth::login($targetCustomer);
 
         // Ghi nhật ký kiểm toán hệ thống
         AuditLogger::log(
@@ -93,7 +98,7 @@ class SupportImpersonationService
      */
     public function stopImpersonation(): ?User
     {
-        if (! $this->isImpersonating()) {
+        if (! Session::has(self::SESSION_ORIGINAL_ADMIN_ID)) {
             return null;
         }
 
@@ -114,13 +119,14 @@ class SupportImpersonationService
             self::SESSION_REASON,
             self::SESSION_TICKET,
         ]);
-        session()->save();
 
         if ($admin) {
             Auth::login($admin);
         } else {
             Auth::logout();
         }
+        session()->regenerate();
+        session()->save();
 
         // Ghi nhật ký kiểm toán kết thúc phiên
         AuditLogger::log(

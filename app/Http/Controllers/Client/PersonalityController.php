@@ -22,6 +22,7 @@ use App\Services\PlanAccessService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -418,6 +419,15 @@ class PersonalityController extends Controller
         $this->claimGuestSessionIfMatched($request, $session);
         $this->authorizeSessionAccess($request, $session);
 
+        if ($session->ai_status === 'ready' && ! empty($session->ai_report_json)) {
+            return response()->json([
+                'ok' => true,
+                'source' => 'cached_ready',
+                'report' => $session->ai_report_json,
+                'quota' => $this->getUserAiQuota($request->user()),
+            ]);
+        }
+
         $quota = $this->getUserAiQuota($request->user());
         if (! $quota['allowed']) {
             return response()->json([
@@ -427,6 +437,18 @@ class PersonalityController extends Controller
                 'quota' => $quota,
             ], 429);
         }
+
+        $dailyCacheKey = sprintf('mayhen_personality_ai_%d_%s', $request->user()->id, now()->format('Ymd'));
+        $usedCacheToday = (int) Cache::get($dailyCacheKey, 0);
+        if (! $request->user()->canAccessStaffPortal() && $usedCacheToday >= 8) {
+            return response()->json([
+                'ok' => false,
+                'quota_exceeded' => true,
+                'message' => 'Bạn đã đạt giới hạn lượt phân tích AI tính cách trong hôm nay.',
+                'quota' => $quota,
+            ], 429);
+        }
+        Cache::put($dailyCacheKey, $usedCacheToday + 1, now()->endOfDay());
 
         $aiRes = $this->aiService->generate12LayerReport($session);
         $session->update([
@@ -705,6 +727,10 @@ class PersonalityController extends Controller
 
     public function joinCouple(Request $request): RedirectResponse
     {
+        if (! auth()->check()) {
+            return redirect()->route('login')->with('error', 'Vui lòng đăng nhập để tham gia kết nối cặp đôi.');
+        }
+
         $validated = $request->validate([
             'invite_code' => ['required', 'string', 'max:32'],
             'session_b_id' => ['required', 'integer', 'exists:personality_sessions,id'],
@@ -715,6 +741,10 @@ class PersonalityController extends Controller
         $report = PersonalityCoupleReport::query()
             ->where('invite_code', strtoupper(trim($validated['invite_code'])))
             ->firstOrFail();
+
+        if ($report->session_b_id !== null) {
+            return back()->with('error', 'Mã mời này đã được kết nối với một hồ sơ khác và không thể ghi đè.');
+        }
 
         $sessionB = PersonalitySession::query()->findOrFail($validated['session_b_id']);
         $this->authorizeSessionAccess($request, $sessionB);

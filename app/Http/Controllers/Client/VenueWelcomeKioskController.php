@@ -118,7 +118,7 @@ class VenueWelcomeKioskController extends Controller
 
         $config = $this->kioskService->getConfig($invitation);
 
-        if (! $config['enabled']) {
+        if (! $config['enabled'] || $invitation->isLocked() || ! $invitation->is_published || $invitation->isExpired()) {
             abort(404, 'Màn hình chào mừng sảnh cưới của hôn lễ này hiện chưa được kích hoạt.');
         }
 
@@ -138,9 +138,20 @@ class VenueWelcomeKioskController extends Controller
     {
         $invitation = Invitation::with('wedding')->where('slug', $slug)->firstOrFail();
         $wedding = $invitation->wedding;
+        $config = $this->kioskService->getConfig($invitation);
 
-        if (! $wedding) {
-            return response()->json(['success' => false, 'checkin' => null]);
+        if (! $wedding || ! $config['enabled'] || $invitation->isLocked() || ! $invitation->is_published || $invitation->isExpired()) {
+            return response()->json(['success' => false, 'checkin' => null], 403);
+        }
+
+        $user = Auth::user();
+        $isOwnerOrAdmin = $user && ($user->isAdmin() || (int) $wedding->user_id === (int) $user->id);
+        $configuredPin = trim((string) ($config['access_pin'] ?? ''));
+        if (! $isOwnerOrAdmin && $configuredPin !== '') {
+            $providedPin = trim((string) ($request->query('pin') ?? $request->header('X-Kiosk-Pin', '')));
+            if ($providedPin === '' || ! hash_equals($configuredPin, $providedPin)) {
+                return response()->json(['success' => false, 'message' => 'Yêu cầu mã PIN Kiosk hợp lệ.'], 403);
+            }
         }
 
         $sinceTimestampMs = $request->query('since') ? (int) $request->query('since') : null;

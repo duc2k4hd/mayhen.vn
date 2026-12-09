@@ -324,7 +324,8 @@ class WeddingDresscodeService
      */
     public static function uploadMoodboardImage(Invitation $invitation, UploadedFile $file): string
     {
-        $extension = strtolower($file->getClientOriginalExtension());
+        $guessedExt = strtolower((string) $file->guessExtension());
+        $extension = in_array($guessedExt, ['jpg', 'jpeg', 'png', 'webp'], true) ? $guessedExt : 'jpg';
         $filename = 'moodboard-'.Str::random(16).'.'.$extension;
         $directory = 'invitations/'.$invitation->id.'/dresscode';
 

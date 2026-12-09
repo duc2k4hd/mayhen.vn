@@ -127,28 +127,44 @@ class CloudflareR2StorageService
         $directory = trim($directory, '/');
 
         $allowedExtensions = [
-            'jpeg', 'png', 'jpg', 'webp', 'gif', 'heic', 'heif', 'avif', 'svg',
+            'jpeg', 'png', 'jpg', 'webp', 'gif', 'heic', 'heif', 'avif',
             'mp3', 'm4a', 'wav', 'aac', 'ogg', 'pdf',
         ];
 
+        $sanitizeCustomFilename = static function (?string $rawName, string $safeExt) use ($allowedExtensions): ?string {
+            if ($rawName === null || trim($rawName) === '') {
+                return null;
+            }
+            $base = basename(str_replace('\\', '/', trim($rawName)));
+            $nameWithoutExt = pathinfo($base, PATHINFO_FILENAME);
+            $nameWithoutExt = preg_replace('/[^a-zA-Z0-9._-]/', '_', (string) $nameWithoutExt) ?: 'media';
+            $customExt = strtolower((string) pathinfo($base, PATHINFO_EXTENSION));
+            $finalExt = in_array($customExt, $allowedExtensions, true) ? $customExt : $safeExt;
+
+            return $nameWithoutExt.'.'.$finalExt;
+        };
+
         // 1. Phân giải tên tệp và nội dung
         if ($file instanceof UploadedFile) {
-            $ext = strtolower($file->guessExtension() ?: $file->getClientOriginalExtension());
-            if (empty($ext) || ! in_array($ext, $allowedExtensions, true)) {
+            $ext = strtolower((string) $file->guessExtension());
+            if ($ext === '' || ! in_array($ext, $allowedExtensions, true)) {
                 $ext = 'jpg';
             }
 
-            $filename = $customFilename ?: self::buildReadableFilename($file->getClientOriginalName(), $ext);
+            $filename = $sanitizeCustomFilename($customFilename, $ext) ?: self::buildReadableFilename($file->getClientOriginalName(), $ext);
             $mimeType = $file->getMimeType() ?: 'application/octet-stream';
             $content = (string) file_get_contents($file->getRealPath());
         } elseif (is_string($file) && file_exists($file)) {
             $ext = strtolower(pathinfo($file, PATHINFO_EXTENSION) ?: 'jpg');
-            $filename = $customFilename ?: self::buildReadableFilename(basename($file), $ext);
+            if (! in_array($ext, $allowedExtensions, true)) {
+                $ext = 'jpg';
+            }
+            $filename = $sanitizeCustomFilename($customFilename, $ext) ?: self::buildReadableFilename(basename($file), $ext);
             $mimeType = mime_content_type($file) ?: 'application/octet-stream';
             $content = (string) file_get_contents($file);
         } else {
             // Chuỗi nội dung raw (ví dụ base64 decode ảnh chữ ký / photo wish)
-            $filename = $customFilename ?: self::buildReadableFilename('media', 'bin');
+            $filename = $sanitizeCustomFilename($customFilename, 'png') ?: self::buildReadableFilename('media', 'png');
             $mimeType = $this->guessMimeTypeFromFilename($filename);
             $content = (string) $file;
         }

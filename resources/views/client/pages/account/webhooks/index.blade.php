@@ -97,7 +97,16 @@
                             <span>Gửi Thử (Ping)</span>
                         </button>
 
-                        <button type="button" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" onclick="openEditModal({{ json_encode($webhook) }})">
+                        @php
+                            $safeWebhookPayload = [
+                                'id' => $webhook->id,
+                                'name' => $webhook->name,
+                                'payload_url' => $webhook->payload_url,
+                                'events' => $webhook->events ?? [],
+                                'is_active' => (bool) $webhook->is_active,
+                            ];
+                        @endphp
+                        <button type="button" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" onclick='openEditModal(@json($safeWebhookPayload))'>
                             Sửa
                         </button>
 

@@ -9,6 +9,7 @@ use App\Models\MetaverseLivestream;
 use App\Models\MetaverseMcBooking;
 use App\Models\MetaverseParticipant;
 use App\Models\WeddingWish;
+use App\Rules\NoProfanity;
 use App\Services\Metaverse\MetaverseAuditService;
 use App\Services\Metaverse\MetaverseCommerceService;
 use App\Services\Metaverse\MetaverseLifecycleService;
@@ -138,9 +139,12 @@ class MetaverseCommerceController extends Controller
     /**
      * Public 3D Client: Tải khung hình Livestream mới nhất cho 2 màn LED 16:9 (Zero SQL).
      */
-    public function latestLivestreamFrame(string $slug): Response
+    public function latestLivestreamFrame(Request $request, string $slug): Response
     {
         $event = MetaverseEvent::findCachedBySlug($slug) ?? abort(404);
+        if (! $event->allow_public_access) {
+            $this->requireParticipant($request, $event);
+        }
         $frame = $this->livestream->getLatestFrame($event);
 
         if (! $frame) {
@@ -160,6 +164,9 @@ class MetaverseCommerceController extends Controller
     public function latestLivestreamAudio(Request $request, string $slug): Response
     {
         $event = MetaverseEvent::findCachedBySlug($slug) ?? abort(404);
+        if (! $event->allow_public_access) {
+            $this->requireParticipant($request, $event);
+        }
         $seq = $request->query('seq');
         $requestedSeq = is_numeric($seq) && (int) $seq > 0 ? (int) $seq : null;
         $chunk = $this->livestream->getLatestAudioChunk($event, $requestedSeq);
@@ -267,8 +274,12 @@ class MetaverseCommerceController extends Controller
             return response()->json(['ok' => false, 'message' => 'Sự kiện đã đóng sổ lưu bút trực tuyến.'], 403);
         }
 
+        if ($participant->isBanned() || $participant->is_muted_by_host) {
+            return response()->json(['ok' => false, 'message' => 'Bạn hiện đang bị tạm khóa quyền gửi lời chúc trong sảnh cưới.'], 403);
+        }
+
         $validated = $request->validate([
-            'message' => ['required', 'string', 'min:2', 'max:500'],
+            'message' => ['required', 'string', 'min:2', 'max:500', new NoProfanity],
         ]);
 
         $clean = trim(strip_tags($validated['message']));

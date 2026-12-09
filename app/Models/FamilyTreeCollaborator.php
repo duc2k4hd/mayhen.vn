@@ -53,7 +53,7 @@ class FamilyTreeCollaborator extends Model
             'user_id' => $this->user_id,
             'name' => $linkedUser?->name ?: '',
             'email' => $this->invited_email,
-            'phone' => $linkedUser?->phone ?: ($this->invited_phone ?? ''),
+            'phone' => $this->invited_phone ?? '',
             'avatar' => $linkedUser?->avatar ?: '',
             'relation_note' => $this->relation_note ?? '',
             'permission' => $this->permission === self::PERMISSION_EDIT ? self::PERMISSION_EDIT : self::PERMISSION_VIEW,

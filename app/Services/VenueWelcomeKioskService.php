@@ -75,7 +75,7 @@ class VenueWelcomeKioskService
         }
 
         return [
-            'enabled' => (bool) ($kioskConfig['enabled'] ?? true),
+            'enabled' => (bool) ($kioskConfig['enabled'] ?? false),
             'kiosk_title' => (string) ($kioskConfig['kiosk_title'] ?? 'Chào Mừng Quý Khách Tới Dự Lễ Thành Hôn'),
             'welcome_duration_seconds' => max(4, min(30, (int) ($kioskConfig['welcome_duration_seconds'] ?? 8))),
             'sound_enabled' => (bool) ($kioskConfig['sound_enabled'] ?? true),
@@ -202,6 +202,9 @@ class VenueWelcomeKioskService
         $extra = $wedding && is_array($wedding->extra_data) ? $wedding->extra_data : (json_decode((string) ($wedding?->extra_data ?? '{}'), true) ?: []);
         $partyTime = $extra['party_time'] ?? ($extra['event_party_time'] ?? '11:00');
 
+        $publicConfig = $config;
+        unset($publicConfig['access_pin']);
+
         return [
             'groom_name' => $wedding?->groom_name ?? 'Chú Rể',
             'bride_name' => $wedding?->bride_name ?? 'Cô Dâu',
@@ -209,7 +212,7 @@ class VenueWelcomeKioskService
             'wedding_date' => $weddingDate,
             'wedding_date_formatted' => $weddingDateFormatted,
             'party_time' => $partyTime,
-            'config' => $config,
+            'config' => $publicConfig,
             'recent_guests' => $recentGuests,
             'total_checked_in' => $totalCheckedIn,
             'total_guests' => $totalGuests,

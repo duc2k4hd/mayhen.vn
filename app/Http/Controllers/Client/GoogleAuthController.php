@@ -397,17 +397,21 @@ class GoogleAuthController extends Controller
 
     protected function resolveSafeRedirect(?string $url, string $default): string
     {
-        if (empty($url)) {
+        if (empty($url) || str_contains($url, '\\')) {
             return $default;
         }
 
-        $parsed = parse_url($url);
-        if (! $parsed) {
+        $parsed = parse_url(trim($url));
+        if (! is_array($parsed) || isset($parsed['user']) || isset($parsed['pass'])) {
+            return $default;
+        }
+
+        if (isset($parsed['scheme']) && ! in_array(strtolower($parsed['scheme']), ['http', 'https'], true)) {
             return $default;
         }
 
         if (isset($parsed['host'])) {
-            $appHost = parse_url(config('app.url'), PHP_URL_HOST);
+            $appHost = parse_url((string) config('app.url'), PHP_URL_HOST);
             $requestHost = request()->getHost();
             if ($parsed['host'] !== $appHost && $parsed['host'] !== $requestHost) {
                 return $default;
@@ -426,6 +430,8 @@ class GoogleAuthController extends Controller
             }
         }
 
-        return $url;
+        $query = isset($parsed['query']) ? '?'.$parsed['query'] : '';
+
+        return $path.$query;
     }
 }

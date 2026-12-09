@@ -115,6 +115,25 @@ class PhotoDropController extends Controller
             ], 403);
         }
 
+        $hasPassword = ! empty($invitation->password) || ! empty($invitation->password_hash);
+        if ($hasPassword) {
+            $user = $request->user();
+            $isOwner = $user && ($user->isAdmin() || (int) $wedding->user_id === (int) $user->id);
+            if (! $isOwner && ! $request->session()->get('invitation_unlocked_'.$invitation->id, false)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Vui lòng mở khóa thiệp cưới trước khi gửi ảnh kỷ niệm.',
+                ], 403);
+            }
+        }
+
+        if ($wedding->guestPhotos()->count() >= 200) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Album ảnh kỷ niệm đã đạt giới hạn lưu trữ 200 ảnh cho hôn lễ này.',
+            ], 422);
+        }
+
         $validated = $request->validate([
             'uploader_name' => ['required', 'string', 'max:150', new NoProfanity],
             'caption' => ['nullable', 'string', 'max:255', new NoProfanity],

@@ -315,9 +315,12 @@ class LiveWallController extends Controller
             ];
         }
 
-        // 4. Ảnh kỷ niệm đính kèm cùng lời chúc phúc (Wish Photos - IDEA-D04)
+        // 4. Ảnh kỷ niệm đính kèm cùng lời chúc phúc (Wish Photos - IDEA-D04, loại trừ lời chúc riêng tư)
         $wishPhotos = $wedding->wishes()
             ->where('is_approved', true)
+            ->where(function ($q): void {
+                $q->where('is_private', false)->orWhereNull('is_private');
+            })
             ->whereNotNull('photo_url')
             ->latest()
             ->limit(30)

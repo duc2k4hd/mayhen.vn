@@ -524,6 +524,14 @@ class VerifyTurnstile
             return false;
         }
 
+        // Chống bot lạm dụng mã fallback từ trình duyệt để brute-force đăng nhập hàng loạt
+        $ipCapKey = 'mayhen_turnstile_fb_ip_'.sha1((string) $request->ip());
+        $usedFallbackCount = (int) Cache::get($ipCapKey, 0);
+        if ($usedFallbackCount >= 5) {
+            return false;
+        }
+        Cache::put($ipCapKey, $usedFallbackCount + 1, 900);
+
         Cache::put(self::CACHE_LAST_CLIENT_ERROR_KEY, [
             'code' => $code,
             'host' => $host,

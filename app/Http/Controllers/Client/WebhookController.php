@@ -45,7 +45,7 @@ class WebhookController extends Controller
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'payload_url' => 'required|url|max:1000',
+            'payload_url' => 'required|url:http,https|max:1000',
             'events' => 'required|array|min:1',
             'events.*' => 'string|in:rsvp.submitted,wish.created,gift.received',
         ], [
@@ -55,6 +55,12 @@ class WebhookController extends Controller
             'events.required' => 'Vui lòng chọn ít nhất 1 sự kiện để nhận thông báo.',
             'events.min' => 'Vui lòng chọn ít nhất 1 sự kiện để nhận thông báo.',
         ]);
+
+        if (! OutboundWebhookService::isSafePublicWebhookUrl($validated['payload_url'])) {
+            return back()->withInput()->withErrors([
+                'payload_url' => 'URL webhook không được trỏ tới địa chỉ nội bộ hoặc tên miền không phân giải được.',
+            ]);
+        }
 
         $webhook = $wedding->outboundWebhooks()->create([
             'name' => trim($validated['name']),
@@ -87,10 +93,16 @@ class WebhookController extends Controller
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'payload_url' => 'required|url|max:1000',
+            'payload_url' => 'required|url:http,https|max:1000',
             'events' => 'required|array|min:1',
             'events.*' => 'string|in:rsvp.submitted,wish.created,gift.received',
         ]);
+
+        if (! OutboundWebhookService::isSafePublicWebhookUrl($validated['payload_url'])) {
+            return back()->withInput()->withErrors([
+                'payload_url' => 'URL webhook không được trỏ tới địa chỉ nội bộ hoặc tên miền không phân giải được.',
+            ]);
+        }
 
         $webhook->update([
             'name' => trim($validated['name']),

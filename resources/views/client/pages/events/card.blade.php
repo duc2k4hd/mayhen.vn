@@ -183,8 +183,13 @@
                 @endif
             </button>
 
+            @php
+                $safeMapUrl = (is_string($inv->map_url ?? null) && preg_match('/^https?:\/\//i', trim($inv->map_url)))
+                    ? trim($inv->map_url)
+                    : '#';
+            @endphp
             <div class="mayhen_event_dock_quick_grid">
-                <a href="{{ $inv->map_url ?: '#' }}"
+                <a href="{{ $safeMapUrl }}"
                    target="_blank"
                    rel="noopener noreferrer"
                    class="mayhen_event_dock_tile"
