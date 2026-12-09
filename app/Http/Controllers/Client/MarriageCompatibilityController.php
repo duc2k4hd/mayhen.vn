@@ -136,11 +136,11 @@ class MarriageCompatibilityController extends Controller
 
         $husbandCal = in_array($request->query('husband_calendar_type'), ['solar', 'lunar'], true)
             ? (string) $request->query('husband_calendar_type')
-            : ($hasPrefill ? 'lunar' : 'solar');
+            : 'solar';
 
         $wifeCal = in_array($request->query('wife_calendar_type'), ['solar', 'lunar'], true)
             ? (string) $request->query('wife_calendar_type')
-            : ($hasPrefill ? 'lunar' : 'solar');
+            : 'solar';
 
         $weddingYear = (int) $request->query('wedding_year', $defaultWeddingYear);
         if ($weddingYear < 1950 || $weddingYear > 2100) {

@@ -99,8 +99,8 @@ import { bindFormDraft, showDraftRestoredBanner } from '../common/tool-draft.js'
                 sessionStorage.setItem(HANDOFF_STORAGE_KEY, JSON.stringify({
                     husband_year: hYear,
                     wife_year: wYear,
-                    husband_calendar_type: 'lunar',
-                    wife_calendar_type: 'lunar',
+                    husband_calendar_type: 'solar',
+                    wife_calendar_type: 'solar',
                     prefill_only: true,
                     use_ai: true,
                     ts: Date.now(),
@@ -824,8 +824,8 @@ import { bindFormDraft, showDraftRestoredBanner } from '../common/tool-draft.js'
                 ? {
                     husband_year: Number(sessionHandoff.husband_year) || 2004,
                     wife_year: Number(sessionHandoff.wife_year) || 2002,
-                    husband_calendar_type: sessionHandoff.husband_calendar_type === 'solar' ? 'solar' : 'lunar',
-                    wife_calendar_type: sessionHandoff.wife_calendar_type === 'solar' ? 'solar' : 'lunar',
+                    husband_calendar_type: sessionHandoff.husband_calendar_type === 'lunar' ? 'lunar' : 'solar',
+                    wife_calendar_type: sessionHandoff.wife_calendar_type === 'lunar' ? 'lunar' : 'solar',
                     wedding_year: Number(form.querySelector('[name="wedding_year"]')?.value || (new Date().getFullYear() + 1)),
                     from_caoly: true,
                     use_ai: Boolean(sessionHandoff.use_ai),
