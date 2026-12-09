@@ -13,7 +13,7 @@
     <div class="mayhen_family_tree_container">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px; margin-bottom:26px;">
             <div>
-                <h1 style="font-family:'MayhenV3EditorialSerif', Georgia, serif; font-size:30px; margin:0 0 6px;">
+                <h1 style="font-family:'MayhenV3EditorialSerif', 'Times New Roman', serif; font-size:30px; margin:0 0 6px;">
                     Gia Phả Online Của Tôi
                 </h1>
                 <p style="margin:0; font-size:14px; color:#5C5349;">
@@ -48,7 +48,7 @@
                     @endphp
                     <article class="mayhen_family_tree_my_card">
                         <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
-                            <h2 style="font-family:'MayhenV3EditorialSerif', Georgia, serif; font-size:19px; margin:0; color:#85182A;">
+                            <h2 style="font-family:'MayhenV3EditorialSerif', 'Times New Roman', serif; font-size:19px; margin:0; color:#85182A;">
                                 {{ $tree->title }}
                             </h2>
                             <span style="font-size:11px; padding:3px 9px; border-radius:999px; background:#FAF5EB; border:1px solid #CFA860; font-weight:700;">

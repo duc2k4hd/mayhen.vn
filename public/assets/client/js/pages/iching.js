@@ -519,13 +519,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     <circle cx="60" cy="60" r="49" fill="none" stroke="#6E4711" stroke-width="1.4" opacity="0.7" />
                     <rect x="41.5" y="41.5" width="37" height="37" rx="2" fill="none" stroke="#FFE9A8" stroke-width="2.6" />
                     <rect x="43.5" y="43.5" width="33" height="33" rx="1.5" fill="none" stroke="#6E4711" stroke-width="1.2" />
-                    <g fill="#5C380C" font-family="'MayhenV3EditorialSerif', 'Noto Serif SC', Georgia, serif" font-weight="700" font-size="21" text-anchor="middle">
+                    <g fill="#5C380C" font-family="'MayhenV3EditorialSerif', 'Noto Serif SC', 'Times New Roman', serif" font-weight="700" font-size="21" text-anchor="middle">
                         <text x="60" y="33.5">易</text>
                         <text x="60" y="102.5">經</text>
                         <text x="94" y="67.5">通</text>
                         <text x="26" y="67.5">寶</text>
                     </g>
-                    <g fill="#FFF2C2" opacity="0.35" font-family="'MayhenV3EditorialSerif', 'Noto Serif SC', Georgia, serif" font-weight="700" font-size="21" text-anchor="middle">
+                    <g fill="#FFF2C2" opacity="0.35" font-family="'MayhenV3EditorialSerif', 'Noto Serif SC', 'Times New Roman', serif" font-weight="700" font-size="21" text-anchor="middle">
                         <text x="59.4" y="32.9">易</text>
                         <text x="59.4" y="101.9">經</text>
                         <text x="93.4" y="66.9">通</text>
@@ -2046,7 +2046,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <div style="text-align:center; margin-bottom:14px;">
                 <span class="mayhen_iching_level_pill">Quẻ #${h.no} ${escapeHtml(h.unicode || '')} • ${escapeHtml(h.guidance_state_ref || h.level)}</span>
                 <div class="mayhen_iching_hex_svg_wrap">${buildHexagramSvg(h.code, [])}</div>
-                <h3 style="font-family:'MayhenV3EditorialSerif', Georgia, serif; font-size:24px; margin:0 0 4px; color:#85182A;">
+                <h3 style="font-family:'MayhenV3EditorialSerif', 'Times New Roman', serif; font-size:24px; margin:0 0 4px; color:#85182A;">
                     ${escapeHtml(h.name)} (${escapeHtml(h.hanzi)})
                 </h3>
                 <p style="font-size:13px; color:#6A635B; margin:0;">${escapeHtml(h.trigram_pair_label)}</p>

@@ -25,6 +25,10 @@ import {
 
 export const IMPERIAL_DRAGON_BG_URL = '/assets/client/images/family-tree/imperial-dragon-wave-bg.webp';
 
+// Tuyệt đối KHÔNG dùng Georgia trong SVG/PNG vì Georgia trên Windows thiếu nhóm dấu kép Tiếng Việt (ế, ề, ố, ắ...) gây tách dấu chiếm chỗ.
+const SVG_SERIF = "'Times New Roman', 'Noto Serif', 'Liberation Serif', serif";
+const SVG_SANS = "'Segoe UI', Arial, Helvetica, sans-serif";
+
 export const THEME_PALETTES = {
     'hoang-kim-tu-duong': {
         primary: '#85182A',
@@ -141,6 +145,7 @@ export function downloadTextFile(content, filename, mimeType = 'text/plain;chars
 
 function svgEsc(str) {
     return String(str ?? '')
+        .normalize('NFC')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -220,7 +225,7 @@ export function buildPosterSvg(state, layoutData, exportOpts = {}) {
     if (items.length === 0) {
         return `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="420" viewBox="0 0 900 420">
             <rect width="900" height="420" fill="${palette.bg}"/>
-            <text x="450" y="215" text-anchor="middle" font-family="Georgia, serif" font-size="22" fill="${palette.primary}">Chưa có thành viên để xuất phả đồ</text>
+            <text x="450" y="215" text-anchor="middle" font-family="${SVG_SERIF}" font-size="22" fill="${palette.primary}">Chưa có thành viên để xuất phả đồ</text>
         </svg>`;
     }
 
@@ -307,23 +312,23 @@ export function buildPosterSvg(state, layoutData, exportOpts = {}) {
             <g>
                 <rect x="${plaqueX}" y="42" width="${plaqueW}" height="56" rx="10" fill="url(#mhPlaqueGrad)" stroke="${palette.accent}" stroke-width="2.4"/>
                 <rect x="${plaqueX + 6}" y="48" width="${plaqueW - 12}" height="44" rx="6" fill="none" stroke="${palette.accent}" stroke-width="0.9" stroke-opacity="0.7"/>
-                <text x="${centerX}" y="77" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="22" letter-spacing="3.5" fill="${palette.plaqueText}">${svgEsc(motto)}</text>
+                <text x="${centerX}" y="77" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="22" letter-spacing="3.5" fill="${palette.plaqueText}">${svgEsc(motto)}</text>
             </g>
         `);
         if (mottoSub) {
-            layers.push(`<text x="${centerX}" y="116" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="12.5" fill="${palette.muted}">${svgEsc(mottoSub)}</text>`);
+            layers.push(`<text x="${centerX}" y="116" text-anchor="middle" font-family="${SVG_SERIF}" font-style="italic" font-size="13.5" fill="${palette.muted}">${svgEsc(mottoSub)}</text>`);
         }
-        layers.push(`<text x="${centerX}" y="152" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="30" fill="${palette.primary}">${svgEsc(titleText)}</text>`);
+        layers.push(`<text x="${centerX}" y="152" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="31" fill="${palette.primary}">${svgEsc(titleText)}</text>`);
         const subMeta = [hallText, settings.founded_year ? `Lập phả năm ${settings.founded_year}` : ''].filter(Boolean).join('  •  ');
         if (subMeta) {
-            layers.push(`<text x="${centerX}" y="177" text-anchor="middle" font-family="'Inter', Arial, sans-serif" font-size="13" fill="${palette.muted}">${svgEsc(subMeta)}</text>`);
+            layers.push(`<text x="${centerX}" y="177" text-anchor="middle" font-family="${SVG_SANS}" font-size="13" fill="${palette.muted}">${svgEsc(subMeta)}</text>`);
         }
         layers.push(`<line x1="${centerX - 180}" y1="194" x2="${centerX + 180}" y2="194" stroke="${palette.accent}" stroke-width="1.3"/>`);
         layers.push(`<circle cx="${centerX}" cy="194" r="3.5" fill="${palette.primary}"/>`);
     } else {
-        layers.push(`<text x="${centerX}" y="78" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="30" fill="${palette.primary}">${svgEsc(titleText)}</text>`);
+        layers.push(`<text x="${centerX}" y="78" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="31" fill="${palette.primary}">${svgEsc(titleText)}</text>`);
         if (hallText) {
-            layers.push(`<text x="${centerX}" y="103" text-anchor="middle" font-family="'Inter', Arial, sans-serif" font-size="13" fill="${palette.muted}">${svgEsc(hallText)}</text>`);
+            layers.push(`<text x="${centerX}" y="103" text-anchor="middle" font-family="${SVG_SANS}" font-size="13" fill="${palette.muted}">${svgEsc(hallText)}</text>`);
         }
     }
 
@@ -335,8 +340,8 @@ export function buildPosterSvg(state, layoutData, exportOpts = {}) {
             <g transform="translate(${sealX}, ${sealY})">
                 <rect x="0" y="0" width="58" height="58" rx="6" fill="none" stroke="${palette.seal}" stroke-width="2.5" stroke-opacity="0.88"/>
                 <rect x="4" y="4" width="50" height="50" rx="3" fill="${palette.seal}" fill-opacity="0.06" stroke="${palette.seal}" stroke-width="1" stroke-opacity="0.7"/>
-                <text x="29" y="25" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="13" fill="${palette.seal}" fill-opacity="0.9">GIA</text>
-                <text x="29" y="44" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="13" fill="${palette.seal}" fill-opacity="0.9">PHẢ</text>
+                <text x="29" y="25" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="13" fill="${palette.seal}" fill-opacity="0.9">GIA</text>
+                <text x="29" y="44" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="13" fill="${palette.seal}" fill-opacity="0.9">PHẢ</text>
             </g>
         `);
     }
@@ -353,7 +358,7 @@ export function buildPosterSvg(state, layoutData, exportOpts = {}) {
             inner += `<rect x="${xPos + 4}" y="${bandTop + 4}" width="38" height="${bandH - 8}" rx="5" fill="none" stroke="${palette.accent}" stroke-width="0.7" stroke-opacity="0.65"/>`;
             words.forEach((w, idx) => {
                 const ty = Math.round(bandTop + 26 + idx * step);
-                inner += `<text x="${xPos + 23}" y="${ty}" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="11.5" fill="${palette.plaqueText}">${svgEsc(w)}</text>`;
+                inner += `<text x="${xPos + 23}" y="${ty}" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="12.5" fill="${palette.plaqueText}">${svgEsc(w)}</text>`;
             });
             layers.push(`<g>${inner}</g>`);
         };
@@ -371,8 +376,8 @@ export function buildPosterSvg(state, layoutData, exportOpts = {}) {
             layers.push(`
                 <g transform="translate(${rulerX}, ${by + Math.round((bh - 42) / 2)})">
                     <rect x="0" y="0" width="112" height="42" rx="8" fill="${palette.cardBg}" stroke="${palette.accent}" stroke-width="1.2"/>
-                    <text x="56" y="18" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="11.5" fill="${palette.primary}">Đời ${band.gen}</text>
-                    <text x="56" y="33" text-anchor="middle" font-family="'Inter', Arial, sans-serif" font-size="9.5" fill="${palette.muted}">${svgEsc(truncateText(band.label.replace(/\s*\(Đời \d+\)/, ''), 16))}</text>
+                    <text x="56" y="18" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="12.5" fill="${palette.primary}">Đời ${band.gen}</text>
+                    <text x="56" y="33" text-anchor="middle" font-family="${SVG_SANS}" font-size="9.5" fill="${palette.muted}">${svgEsc(truncateText(band.label.replace(/\s*\(Đời \d+\)/, ''), 16))}</text>
                 </g>
             `);
         });
@@ -440,38 +445,36 @@ export function buildPosterSvg(state, layoutData, exportOpts = {}) {
                 cardSvg += `<image href="${svgEsc(m.avatar_url)}" x="${avCx - avR}" y="${avCy - avR}" width="${avR * 2}" height="${avR * 2}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${clipId})"/>`;
             } else {
                 cardSvg += `<circle cx="${avCx}" cy="${avCy}" r="${avR}" fill="${avBg}" stroke="${palette.accent}" stroke-width="1.2"/>`;
-                cardSvg += `<text x="${avCx}" y="${avCy + 5}" text-anchor="middle" font-family="'Inter', Arial, sans-serif" font-weight="700" font-size="14" fill="#FFFFFF">${svgEsc(getInitialChar(m.name))}</text>`;
+                cardSvg += `<text x="${avCx}" y="${avCy + 5}" text-anchor="middle" font-family="${SVG_SANS}" font-weight="700" font-size="14" fill="#FFFFFF">${svgEsc(getInitialChar(m.name))}</text>`;
             }
             textLeft = x + 54;
         }
 
         const maxChars = showAvatars ? 19 : 25;
-        cardSvg += `<text x="${textLeft}" y="${y + 27}" font-family="'Inter', Arial, sans-serif" font-weight="700" font-size="12.5" fill="${palette.ink}">${svgEsc(truncateText(m.name, maxChars))}</text>`;
+        cardSvg += `<text x="${textLeft}" y="${y + 27}" font-family="${SVG_SANS}" font-weight="700" font-size="12.5" fill="${palette.ink}">${svgEsc(truncateText(m.name, maxChars))}</text>`;
 
         if (showTitles) {
             const roleStr = getMemberDisplayRole(m);
-            cardSvg += `<text x="${textLeft}" y="${y + 43}" font-family="'Inter', Arial, sans-serif" font-size="10.2" fill="${palette.primary}">${svgEsc(truncateText(roleStr, maxChars + 4))}</text>`;
+            cardSvg += `<text x="${textLeft}" y="${y + 43}" font-family="${SVG_SANS}" font-size="10.2" fill="${palette.primary}">${svgEsc(truncateText(roleStr, maxChars + 4))}</text>`;
         }
 
-        // Dòng dưới: Đời + Chi + Năm sinh/mất / Giỗ Âm
+        // Dòng dưới: Đời + Chi + Năm sinh/mất 4 chữ số gọn / Giỗ Âm
         const dividerY = y + h - 30;
         cardSvg += `<line x1="${x + 11}" y1="${dividerY}" x2="${x + w - 11}" y2="${dividerY}" stroke="${palette.accent}" stroke-width="0.7" stroke-dasharray="2 2" stroke-opacity="0.65"/>`;
 
         const pillText = `Đời ${m.generation || 1}`;
         cardSvg += `<rect x="${x + 11}" y="${dividerY + 6}" width="42" height="17" rx="8.5" fill="${palette.accent}" fill-opacity="0.22"/>`;
-        cardSvg += `<text x="${x + 32}" y="${dividerY + 18}" text-anchor="middle" font-family="'Inter', Arial, sans-serif" font-weight="700" font-size="9.2" fill="${palette.primary}">${pillText}</text>`;
+        cardSvg += `<text x="${x + 32}" y="${dividerY + 18}" text-anchor="middle" font-family="${SVG_SANS}" font-weight="700" font-size="9.2" fill="${palette.primary}">${pillText}</text>`;
 
         if (showDates) {
-            const b = m.birth_solar || '?';
-            const d = isDeceased ? (m.death_solar || '?') : 'Nay';
-            let rightInfo = `${b}–${d}`;
+            let rightInfo = formatCompactYears(m);
             if (isDeceased && showAnniversary && m.death_anniversary) {
                 rightInfo = `Giỗ ${m.death_anniversary}`;
             } else {
                 const ageObj = computeAgeAndLongevity(m);
-                if (isDeceased && ageObj.age) rightInfo = `${b}–${d} (${ageObj.age}t)`;
+                if (isDeceased && ageObj.age && rightInfo) rightInfo = `${rightInfo} (${ageObj.age}t)`;
             }
-            cardSvg += `<text x="${x + w - 11}" y="${dividerY + 18}" text-anchor="end" font-family="'Inter', Arial, sans-serif" font-size="9.5" fill="${palette.muted}">${svgEsc(truncateText(rightInfo, 22))}</text>`;
+            cardSvg += `<text x="${x + w - 11}" y="${dividerY + 18}" text-anchor="end" font-family="${SVG_SANS}" font-size="9.5" fill="${palette.muted}">${svgEsc(truncateText(rightInfo, 22))}</text>`;
         }
 
         cardSvg += `</g>`;
@@ -493,9 +496,9 @@ export function buildPosterSvg(state, layoutData, exportOpts = {}) {
             'Gia Phả Mây Hẹn (mayhen.vn)',
         ].filter(Boolean).join('  •  ');
 
-        layers.push(`<text x="52" y="${fy + 28}" font-family="'Inter', Arial, sans-serif" font-size="11.5" fill="${palette.muted}">${svgEsc(leftLegend)}</text>`);
-        layers.push(`<text x="${totalW - 52}" y="${fy + 28}" text-anchor="end" font-family="'Inter', Arial, sans-serif" font-weight="600" font-size="11.5" fill="${palette.primary}">${svgEsc(rightMeta)}</text>`);
-        layers.push(`<text x="${centerX}" y="${fy + 52}" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="11" fill="${palette.muted}">“Cây có gốc mới nở cành xanh ngọn — Nước có nguồn mới bủa khắp sông sâu”</text>`);
+        layers.push(`<text x="52" y="${fy + 28}" font-family="${SVG_SANS}" font-size="11.5" fill="${palette.muted}">${svgEsc(leftLegend)}</text>`);
+        layers.push(`<text x="${totalW - 52}" y="${fy + 28}" text-anchor="end" font-family="${SVG_SANS}" font-weight="600" font-size="11.5" fill="${palette.primary}">${svgEsc(rightMeta)}</text>`);
+        layers.push(`<text x="${centerX}" y="${fy + 52}" text-anchor="middle" font-family="${SVG_SERIF}" font-style="italic" font-size="12" fill="${palette.muted}">“Cây có gốc mới nở cành xanh ngọn — Nước có nguồn mới bủa khắp sông sâu”</text>`);
     }
 
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${totalW}" height="${totalH}" viewBox="0 0 ${totalW} ${totalH}">
@@ -557,7 +560,7 @@ export function buildFanChartSvg(state, rootMemberId = null, options = {}) {
     if (members.length === 0) {
         return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
             <rect width="${width}" height="${height}" fill="${palette.bg}"/>
-            <text x="${width / 2}" y="${height / 2}" text-anchor="middle" font-family="Georgia, serif" font-size="20" fill="${palette.primary}">Chưa có thành viên để vẽ Phả Đồ Quạt Tròn</text>
+            <text x="${width / 2}" y="${height / 2}" text-anchor="middle" font-family="${SVG_SERIF}" font-size="20" fill="${palette.primary}">Chưa có thành viên để vẽ Phả Đồ Quạt Tròn</text>
         </svg>`;
     }
 
@@ -729,20 +732,20 @@ export function buildFanChartSvg(state, rootMemberId = null, options = {}) {
                 const id1 = `mhFanP_${++pathSeq}`;
                 const rName = hasThreeLines ? (rMid + 17) : (hasTwoLines ? (rMid + 9) : rMid);
                 defs.push(`<path id="${id1}" d="${textArcPath(rName, sDeg + 1, eDeg - 1, reverseCurve)}"/>`);
-                textMarkup += `<text font-family="'Inter', Arial, sans-serif" font-weight="700" font-size="${nameFontSize}" fill="${palette.ink}"><textPath href="#${id1}" startOffset="50%" text-anchor="middle">${svgEsc(truncateText(node.member.name, nameChars))}</textPath></text>`;
+                textMarkup += `<text font-family="${SVG_SANS}" font-weight="700" font-size="${nameFontSize}" fill="${palette.ink}"><textPath href="#${id1}" startOffset="50%" text-anchor="middle">${svgEsc(truncateText(node.member.name, nameChars))}</textPath></text>`;
 
                 if (hasThreeLines) {
                     const id2 = `mhFanP_${++pathSeq}`;
                     const id3 = `mhFanP_${++pathSeq}`;
                     defs.push(`<path id="${id2}" d="${textArcPath(rMid - 1, sDeg + 1, eDeg - 1, reverseCurve)}"/>`);
                     defs.push(`<path id="${id3}" d="${textArcPath(rMid - 18, sDeg + 1, eDeg - 1, reverseCurve)}"/>`);
-                    textMarkup += `<text font-family="'Inter', Arial, sans-serif" font-weight="600" font-size="10.2" fill="${palette.primary}"><textPath href="#${id2}" startOffset="50%" text-anchor="middle">${svgEsc(truncateText(spouseStr, subChars))}</textPath></text>`;
-                    textMarkup += `<text font-family="'Inter', Arial, sans-serif" font-size="9.6" fill="${palette.muted}"><textPath href="#${id3}" startOffset="50%" text-anchor="middle">${svgEsc(years)}</textPath></text>`;
+                    textMarkup += `<text font-family="${SVG_SANS}" font-weight="600" font-size="10.2" fill="${palette.primary}"><textPath href="#${id2}" startOffset="50%" text-anchor="middle">${svgEsc(truncateText(spouseStr, subChars))}</textPath></text>`;
+                    textMarkup += `<text font-family="${SVG_SANS}" font-size="9.6" fill="${palette.muted}"><textPath href="#${id3}" startOffset="50%" text-anchor="middle">${svgEsc(years)}</textPath></text>`;
                 } else if (hasTwoLines) {
                     const id2 = `mhFanP_${++pathSeq}`;
                     const subLine = years || spouseStr;
                     defs.push(`<path id="${id2}" d="${textArcPath(rMid - 10, sDeg + 1, eDeg - 1, reverseCurve)}"/>`);
-                    textMarkup += `<text font-family="'Inter', Arial, sans-serif" font-size="9.8" fill="${palette.muted}"><textPath href="#${id2}" startOffset="50%" text-anchor="middle">${svgEsc(truncateText(subLine, subChars))}</textPath></text>`;
+                    textMarkup += `<text font-family="${SVG_SANS}" font-size="9.8" fill="${palette.muted}"><textPath href="#${id2}" startOffset="50%" text-anchor="middle">${svgEsc(truncateText(subLine, subChars))}</textPath></text>`;
                 }
             } else {
                 // Nan hẹp: chữ hướng tâm luôn lật thuận mắt đọc từ trái sang phải (không bao giờ lộn ngược!)
@@ -757,8 +760,8 @@ export function buildFanChartSvg(state, rootMemberId = null, options = {}) {
                 const fSize = arcLen < 22 ? 9.2 : 10.6;
                 textMarkup = `
                     <g transform="translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)}) rotate(${rot.toFixed(1)})">
-                        <text x="0" y="${showYears ? -2 : 3.5}" text-anchor="middle" font-family="'Inter', Arial, sans-serif" font-weight="700" font-size="${fSize}" fill="${palette.ink}">${svgEsc(truncateText(node.member.name, maxChars))}</text>
-                        ${showYears ? `<text x="0" y="10.5" text-anchor="middle" font-family="'Inter', Arial, sans-serif" font-size="8.8" fill="${palette.muted}">${svgEsc(years)}</text>` : ''}
+                        <text x="0" y="${showYears ? -2 : 3.5}" text-anchor="middle" font-family="${SVG_SANS}" font-weight="700" font-size="${fSize}" fill="${palette.ink}">${svgEsc(truncateText(node.member.name, maxChars))}</text>
+                        ${showYears ? `<text x="0" y="10.5" text-anchor="middle" font-family="${SVG_SANS}" font-size="8.8" fill="${palette.muted}">${svgEsc(years)}</text>` : ''}
                     </g>
                 `;
             }
@@ -793,8 +796,8 @@ export function buildFanChartSvg(state, rootMemberId = null, options = {}) {
         for (let ring = 1; ring <= totalRings; ring++) {
             const rMid = innerR + (ring - 0.5) * ringThickness;
             const genNum = Number(root.generation || 1) + ring;
-            genRimLabels.push(`<text x="${(cx - rMid).toFixed(1)}" y="${baseY}" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="10.5" fill="${palette.primary}">Đời ${genNum}</text>`);
-            genRimLabels.push(`<text x="${(cx + rMid).toFixed(1)}" y="${baseY}" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="10.5" fill="${palette.primary}">Đời ${genNum}</text>`);
+            genRimLabels.push(`<text x="${(cx - rMid).toFixed(1)}" y="${baseY}" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="11" fill="${palette.primary}">Đời ${genNum}</text>`);
+            genRimLabels.push(`<text x="${(cx + rMid).toFixed(1)}" y="${baseY}" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="11" fill="${palette.primary}">Đời ${genNum}</text>`);
         }
     }
 
@@ -805,18 +808,18 @@ export function buildFanChartSvg(state, rootMemberId = null, options = {}) {
         ? `
             <circle cx="${cx}" cy="${cy}" r="${innerR - 3}" fill="url(#mhFanCenterGrad)" stroke="${palette.accent}" stroke-width="3.2"/>
             <circle cx="${cx}" cy="${cy}" r="${innerR - 9}" fill="none" stroke="${palette.accent}" stroke-width="0.9" stroke-opacity="0.72"/>
-            <text x="${cx}" y="${cy - 18}" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="14" fill="#FFFDF8">${svgEsc(truncateText(root.name, 18))}</text>
-            <text x="${cx}" y="${cy + 1}" text-anchor="middle" font-family="'Inter', Arial, sans-serif" font-weight="700" font-size="10.5" fill="${palette.plaqueText}">${svgEsc(getClassicalGenLabel(root.generation || 1))}</text>
-            ${rootYears ? `<text x="${cx}" y="${cy + 17}" text-anchor="middle" font-family="'Inter', Arial, sans-serif" font-size="9.5" fill="#F6E8CC">${svgEsc(rootYears)}</text>` : ''}
-            ${spousesLine ? `<text x="${cx}" y="${cy + 33}" text-anchor="middle" font-family="'Inter', Arial, sans-serif" font-size="9.5" fill="#F0D9AD">&amp; ${svgEsc(truncateText(spousesLine, 22))}</text>` : ''}
+            <text x="${cx}" y="${cy - 18}" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="14.5" fill="#FFFDF8">${svgEsc(truncateText(root.name, 18))}</text>
+            <text x="${cx}" y="${cy + 1}" text-anchor="middle" font-family="${SVG_SANS}" font-weight="700" font-size="10.5" fill="${palette.plaqueText}">${svgEsc(getClassicalGenLabel(root.generation || 1))}</text>
+            ${rootYears ? `<text x="${cx}" y="${cy + 17}" text-anchor="middle" font-family="${SVG_SANS}" font-size="9.5" fill="#F6E8CC">${svgEsc(rootYears)}</text>` : ''}
+            ${spousesLine ? `<text x="${cx}" y="${cy + 33}" text-anchor="middle" font-family="${SVG_SANS}" font-size="9.5" fill="#F0D9AD">&amp; ${svgEsc(truncateText(spousesLine, 22))}</text>` : ''}
         `
         : `
             <path d="M ${cx - innerR + 2} ${cy} A ${innerR - 2} ${innerR - 2} 0 0 1 ${cx + innerR - 2} ${cy} Z" fill="url(#mhFanCenterGrad)" stroke="${palette.accent}" stroke-width="3"/>
             <path d="M ${cx - innerR + 9} ${cy - 3} A ${innerR - 9} ${innerR - 9} 0 0 1 ${cx + innerR - 9} ${cy - 3}" fill="none" stroke="${palette.accent}" stroke-width="0.9" stroke-opacity="0.7"/>
-            <text x="${cx}" y="${cy - 54}" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="14.5" fill="#FFFDF8">${svgEsc(truncateText(root.name, 20))}</text>
-            <text x="${cx}" y="${cy - 35}" text-anchor="middle" font-family="'Inter', Arial, sans-serif" font-weight="700" font-size="10.5" fill="${palette.plaqueText}">${svgEsc(getClassicalGenLabel(root.generation || 1))}</text>
-            ${rootYears ? `<text x="${cx}" y="${cy - 20}" text-anchor="middle" font-family="'Inter', Arial, sans-serif" font-size="9.5" fill="#F6E8CC">${svgEsc(rootYears)}</text>` : ''}
-            ${spousesLine ? `<text x="${cx}" y="${cy - 6}" text-anchor="middle" font-family="'Inter', Arial, sans-serif" font-size="9.5" fill="#F0D9AD">&amp; ${svgEsc(truncateText(spousesLine, 24))}</text>` : ''}
+            <text x="${cx}" y="${cy - 54}" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="15" fill="#FFFDF8">${svgEsc(truncateText(root.name, 20))}</text>
+            <text x="${cx}" y="${cy - 35}" text-anchor="middle" font-family="${SVG_SANS}" font-weight="700" font-size="10.5" fill="${palette.plaqueText}">${svgEsc(getClassicalGenLabel(root.generation || 1))}</text>
+            ${rootYears ? `<text x="${cx}" y="${cy - 20}" text-anchor="middle" font-family="${SVG_SANS}" font-size="9.5" fill="#F6E8CC">${svgEsc(rootYears)}</text>` : ''}
+            ${spousesLine ? `<text x="${cx}" y="${cy - 6}" text-anchor="middle" font-family="${SVG_SANS}" font-size="9.5" fill="#F0D9AD">&amp; ${svgEsc(truncateText(spousesLine, 24))}</text>` : ''}
         `;
 
     // 5. Hoành Phi + Tiêu Đề + Dấu Triện Đỏ
@@ -833,19 +836,19 @@ export function buildFanChartSvg(state, rootMemberId = null, options = {}) {
 
         <g>
             <rect x="${plaqueX}" y="32" width="${plaqueW}" height="34" rx="17" fill="url(#mhFanPlaqueGrad)" stroke="${palette.accent}" stroke-width="1.6"/>
-            <text x="${cx}" y="54" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="14" letter-spacing="2.8" fill="${palette.plaqueText}">${svgEsc(motto)}</text>
+            <text x="${cx}" y="54" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="14.5" letter-spacing="2.8" fill="${palette.plaqueText}">${svgEsc(motto)}</text>
         </g>
 
-        <text x="${cx}" y="102" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="30" fill="${palette.primary}">${svgEsc(state.title || 'Phả Đồ Quạt Tròn')}</text>
-        <text x="${cx}" y="125" text-anchor="middle" font-family="'Inter', Arial, sans-serif" font-size="12.5" fill="${palette.muted}">Phả Đồ Quạt Tròn • Gốc: ${svgEsc(root.name)} (Đời ${root.generation || 1}) • ${includedCount} thành viên • ${totalRings + 1} thế hệ</text>
+        <text x="${cx}" y="102" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="31" fill="${palette.primary}">${svgEsc(state.title || 'Phả Đồ Quạt Tròn')}</text>
+        <text x="${cx}" y="125" text-anchor="middle" font-family="${SVG_SANS}" font-size="12.5" fill="${palette.muted}">Phả Đồ Quạt Tròn • Gốc: ${svgEsc(root.name)} (Đời ${root.generation || 1}) • ${includedCount} thành viên • ${totalRings + 1} thế hệ</text>
         <line x1="${cx - 160}" y1="139" x2="${cx + 160}" y2="139" stroke="${palette.accent}" stroke-width="1.2"/>
         <circle cx="${cx}" cy="139" r="3" fill="${palette.primary}"/>
 
         <g transform="translate(${width - 96}, 38)">
             <rect x="0" y="0" width="52" height="52" rx="6" fill="none" stroke="${palette.seal}" stroke-width="2.2" stroke-opacity="0.88"/>
             <rect x="4" y="4" width="44" height="44" rx="3" fill="${palette.seal}" fill-opacity="0.06" stroke="${palette.seal}" stroke-width="0.9" stroke-opacity="0.7"/>
-            <text x="26" y="23" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="11.5" fill="${palette.seal}">GIA</text>
-            <text x="26" y="40" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="11.5" fill="${palette.seal}">PHẢ</text>
+            <text x="26" y="23" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="11.5" fill="${palette.seal}">GIA</text>
+            <text x="26" y="40" text-anchor="middle" font-family="${SVG_SERIF}" font-weight="700" font-size="11.5" fill="${palette.seal}">PHẢ</text>
         </g>
 
         <g filter="url(#mhFanShadow)">
@@ -857,7 +860,7 @@ export function buildFanChartSvg(state, rootMemberId = null, options = {}) {
             </g>
         </g>
 
-        <text x="${cx}" y="${height - 32}" text-anchor="middle" font-family="'Inter', Arial, sans-serif" font-size="11.5" fill="${palette.muted}">Bấm trực tiếp vào từng nan quạt để xem hoặc sửa hồ sơ • Gia Phả Mây Hẹn (mayhen.vn)</text>
+        <text x="${cx}" y="${height - 32}" text-anchor="middle" font-family="${SVG_SANS}" font-size="11.5" fill="${palette.muted}">Bấm trực tiếp vào từng nan quạt để xem hoặc sửa hồ sơ • Gia Phả Mây Hẹn (mayhen.vn)</text>
     </svg>`;
 }
 
@@ -1083,7 +1086,7 @@ export function openPrintBookWindow(state) {
 <style>
     @page { size: A4 portrait; margin: 14mm 12mm; }
     * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-    body { margin: 0; background: #2D090B; font-family: 'MayhenV3EditorialSerif', Georgia, 'Times New Roman', serif; color: #1F1D1A; line-height: 1.55; }
+    body { margin: 0; background: #2D090B; font-family: 'MayhenV3EditorialSerif', 'Times New Roman', 'Noto Serif', serif; color: #1F1D1A; line-height: 1.55; }
     .print_bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; padding: 10px 18px; background: #1C1917; color: #FAF5EB; font-family: -apple-system, sans-serif; border-bottom: 1px solid #CFA860; }
     .print_btn { padding: 8px 16px; border-radius: 8px; border: 1px solid #CFA860; background: #85182A; color: #FFF; font-weight: 700; cursor: pointer; }
     .book_wrap { max-width: 820px; margin: 22px auto 48px; }
@@ -1112,13 +1115,13 @@ export function openPrintBookWindow(state) {
     .cover_corner.bl { bottom: 12px; left: 12px; transform: scaleY(-1); }
     .cover_corner.br { bottom: 12px; right: 12px; transform: scale(-1); }
     .plaque { display: inline-block; padding: 10px 30px; background: rgba(54,7,9,0.82); color: #F0CE74; border: 1.5px solid #D9B35C; border-radius: 6px; font-size: 18px; font-weight: 700; letter-spacing: 3.5px; }
-    .cover_kicker_callig { font-family: 'MayhenV3Calligraphy', 'MayhenV3Pattaya', Georgia, serif; font-size: 46px; color: #E8C56B; margin: 16px 0 4px; font-weight: 400; text-shadow: 0 3px 16px rgba(0,0,0,0.55); line-height: 1.25; }
-    .cover_title { font-family: 'MayhenV3EditorialSerif', Georgia, serif; font-size: 36px; color: #FCEBC3; margin: 6px 0 12px; line-height: 1.25; letter-spacing: 0.04em; text-shadow: 0 2px 12px rgba(0,0,0,0.45); }
+    .cover_kicker_callig { font-family: 'MayhenV3Calligraphy', 'MayhenV3Pattaya', 'Times New Roman', serif; font-size: 46px; color: #E8C56B; margin: 16px 0 4px; font-weight: 400; text-shadow: 0 3px 16px rgba(0,0,0,0.55); line-height: 1.25; }
+    .cover_title { font-family: 'MayhenV3EditorialSerif', 'Times New Roman', 'Noto Serif', serif; font-size: 36px; color: #FCEBC3; margin: 6px 0 12px; line-height: 1.25; letter-spacing: 0.04em; text-shadow: 0 2px 12px rgba(0,0,0,0.45); }
     .cover_couplets { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 26px auto; max-width: 620px; }
     .cover_couplet_box { padding: 14px 16px; border: 1.2px solid rgba(217,179,92,0.85); background: rgba(45,6,8,0.72); color: #F4DA92; font-weight: 700; font-size: 15px; border-radius: 6px; }
     .cover_seal { width: 68px; height: 68px; margin: 18px auto 0; border: 2.5px solid #E5B95B; background: rgba(145,20,28,0.85); border-radius: 6px; display: flex; align-items: center; justify-content: center; color: #FBE4A4; font-weight: 700; font-size: 14px; line-height: 1.2; box-shadow: 0 4px 14px rgba(0,0,0,0.35); }
     .book_page { background: #FDF9F0; padding: 34px 36px; margin-top: 18px; border: 2px solid #D9B35C; }
-    .book_h2 { font-family: 'MayhenV3Calligraphy', 'MayhenV3Pattaya', Georgia, serif; font-size: 30px; font-weight: 400; color: #6E1018; border-bottom: 1.5px solid #CFA860; padding-bottom: 6px; margin: 0 0 14px; }
+    .book_h2 { font-family: 'MayhenV3Calligraphy', 'MayhenV3Pattaya', 'Times New Roman', serif; font-size: 30px; font-weight: 400; color: #6E1018; border-bottom: 1.5px solid #CFA860; padding-bottom: 6px; margin: 0 0 14px; }
     .book_gen_block { margin-top: 20px; }
     .book_gen_block h3 { font-size: 17px; color: #FCEBC3; background: linear-gradient(90deg, #5A0D12 0%, #7C1520 100%); border-left: 4px solid #D9B35C; padding: 7px 14px; margin: 0 0 10px; border-radius: 4px; }
     .book_gen_block h3 span { font-size: 12.5px; color: #EBD29D; font-weight: 400; }

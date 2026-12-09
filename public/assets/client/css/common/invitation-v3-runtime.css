@@ -85,7 +85,7 @@
     line-height: 1.35;
     text-align: center;
     color: #2B2523;
-    font-family: var(--font-heading, 'MayhenV3EditorialSerif', Georgia, serif);
+    font-family: var(--font-heading, 'MayhenV3EditorialSerif', 'Times New Roman', serif);
 }
 
 /* Overlay SVG Sticker / Divider / Shape */

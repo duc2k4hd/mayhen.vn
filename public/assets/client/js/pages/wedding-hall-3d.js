@@ -439,7 +439,7 @@ export class MayhenHall3DEngine {
                 // Couple Monogram Label on LED Backdrop
                 const ledCenter = this._project(stage.x + stage.width / 2, stage.y + 10, 56);
                 ctx.save();
-                ctx.font = '600 ' + Math.max(10, Math.round(13 * ledCenter.scale)) + 'px "Playfair Display", Georgia, serif';
+                ctx.font = '600 ' + Math.max(10, Math.round(13 * ledCenter.scale)) + 'px "Playfair Display", "Times New Roman", serif';
                 ctx.fillStyle = palette.backdropText;
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
@@ -660,7 +660,7 @@ export class MayhenHall3DEngine {
         ctx.fillStyle = 'rgba(24, 20, 17, 0.88)';
         ctx.fillRect(0, 0, this.displayWidth, 44);
         ctx.fillStyle = '#F6E7CA';
-        ctx.font = '600 14px "Playfair Display", Georgia, serif';
+        ctx.font = '600 14px "Playfair Display", "Times New Roman", serif';
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
         ctx.fillText('SƠ ĐỒ PHỐI CẢNH SẢNH TIỆC 3D — ' + this.coupleTitle.toUpperCase(), 16, 22);

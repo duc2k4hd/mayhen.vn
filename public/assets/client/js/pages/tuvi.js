@@ -349,7 +349,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
                     <div>
                         <span class="mayhen_tuvi_badge">Lá ${idx + 1}/12 • ${escapeHtml(palace.can_chi)} • Đại Hạn ${palace.dai_han_start}–${palace.dai_han_end} tuổi${palace.is_than ? ' • CƯ THÂN' : ''}</span>
-                        <h3 style="font-family:'MayhenV3EditorialSerif', Georgia, serif; font-size:22px; margin:0; color:#85182A;">
+                        <h3 style="font-family:'MayhenV3EditorialSerif', 'Times New Roman', serif; font-size:22px; margin:0; color:#85182A;">
                             ${escapeHtml(palace.name)} (${escapeHtml(palace.hanzi)}) — ${escapeHtml(meta.card_title || '')}
                         </h3>
                     </div>
@@ -561,7 +561,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             <span class="mayhen_tuvi_badge" style="margin:0;">${escapeHtml(info.group_label)}${info.element ? ` • Hành ${escapeHtml(info.element)}` : ''} • Tại ${escapeHtml(pName)}</span>
                             ${natureBadge}
                         </div>
-                        <h4 style="margin:6px 0 0; font-size:18px; color:#85182A; font-family:'MayhenV3EditorialSerif', Georgia, serif;">
+                        <h4 style="margin:6px 0 0; font-size:18px; color:#85182A; font-family:'MayhenV3EditorialSerif', 'Times New Roman', serif;">
                             ✦ Sao ${escapeHtml(info.name)} ${info.hanzi ? `<small style="color:#6B5F52;">(${escapeHtml(info.hanzi)})</small>` : ''}
                         </h4>
                     </div>
@@ -617,7 +617,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="mayhen_tuvi_star_popover_head">
                     <div>
                         <span class="mayhen_tuvi_badge">Từ Điển Tức Thì • ${escapeHtml(palaceObj.name)} (${escapeHtml(palaceObj.can_chi)})</span>
-                        <h4 style="margin:6px 0 0; font-size:18px; color:#85182A; font-family:'MayhenV3EditorialSerif', Georgia, serif;">
+                        <h4 style="margin:6px 0 0; font-size:18px; color:#85182A; font-family:'MayhenV3EditorialSerif', 'Times New Roman', serif;">
                             Giải Mã Toàn Bộ ${stars.length} Sao &amp; Vòng Sao Trong ${escapeHtml(palaceObj.name)}
                         </h4>
                     </div>

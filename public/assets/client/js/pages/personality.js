@@ -460,11 +460,11 @@ const initShareCardExport = () => {
             ctx.fillText('MÂY HẸN • THE ART OF PERSONALITY', canvas.width / 2, 140);
 
             ctx.fillStyle = '#292524';
-            ctx.font = '700 132px Georgia, serif';
+            ctx.font = '700 132px "MayhenV3EditorialSerif", "Times New Roman", serif';
             ctx.fillText(code, canvas.width / 2, Math.round(canvas.height * 0.42));
 
             ctx.fillStyle = '#85182A';
-            ctx.font = '600 44px Georgia, serif';
+            ctx.font = '600 44px "MayhenV3EditorialSerif", "Times New Roman", serif';
             ctx.fillText(artTitle, canvas.width / 2, Math.round(canvas.height * 0.50));
 
             ctx.fillStyle = '#4E342E';

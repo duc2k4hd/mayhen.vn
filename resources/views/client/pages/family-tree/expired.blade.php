@@ -11,7 +11,7 @@
 <div class="mayhen_family_tree_gate_page">
     <div class="mayhen_family_tree_gate_card">
         <span class="mayhen_family_tree_kicker">Hết hạn lưu trữ</span>
-        <h1 style="font-family:'MayhenV3EditorialSerif', Georgia, serif; font-size:24px; margin:8px 0 10px;">
+        <h1 style="font-family:'MayhenV3EditorialSerif', 'Times New Roman', serif; font-size:24px; margin:8px 0 10px;">
             {{ $tree->title }}
         </h1>
         <p style="font-size:14px; color:#5C5349; line-height:1.65; margin:0 0 20px;">

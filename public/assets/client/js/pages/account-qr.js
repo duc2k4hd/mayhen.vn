@@ -184,7 +184,7 @@ document.addEventListener('DOMContentLoaded', () => {
         ctx.letterSpacing = '6px';
         ctx.fillText('TRÂN TRỌNG KÍNH MỜI', W / 2, 160);
 
-        ctx.font = 'italic 400 15px "Cormorant Garamond", Georgia, serif';
+        ctx.font = 'italic 400 15px "Cormorant Garamond", "Times New Roman", serif';
         ctx.fillStyle = '#7A726A';
         ctx.letterSpacing = '3px';
         ctx.fillText('QUÉT MÃ ĐỂ XEM THIỆP CƯỚI TRỰC TUYẾN', W / 2, 195);
@@ -203,7 +203,7 @@ document.addEventListener('DOMContentLoaded', () => {
         ctx.fill();
 
         // Tên Cô Dâu & Chú Rể
-        ctx.font = '600 52px "Cormorant Garamond", Georgia, serif';
+        ctx.font = '600 52px "Cormorant Garamond", "Times New Roman", serif';
         ctx.fillStyle = '#1F1D1A';
         ctx.letterSpacing = '1px';
         ctx.fillText(data.coupleName, W / 2, 300);
@@ -273,7 +273,7 @@ document.addEventListener('DOMContentLoaded', () => {
         ctx.lineTo(W / 2 + 100, 1240);
         ctx.stroke();
 
-        ctx.font = '600 14px "Cormorant Garamond", Georgia, serif';
+        ctx.font = '600 14px "Cormorant Garamond", "Times New Roman", serif';
         ctx.fillStyle = '#B8935D';
         ctx.letterSpacing = '4px';
         ctx.fillText('M Â Y   H Ẹ N', W / 2, 1275);

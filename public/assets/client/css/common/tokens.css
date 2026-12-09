@@ -3,10 +3,10 @@
  * Quiet Luxury, Minimal, Romantic Aesthetic
  */
 
-/* Fallback Font Metric Overrides (Chống CLS = 0.000 khi Google Fonts tải xong) */
+/* Fallback Font Metric Overrides (Chống CLS = 0.000 & hỗ trợ đầy đủ dấu kép Tiếng Việt — tuyệt đối không dùng Georgia) */
 @font-face {
     font-family: 'Playfair Display Fallback';
-    src: local('Georgia'), local('Times New Roman');
+    src: local('Times New Roman'), local('Cambria'), local('Liberation Serif');
     size-adjust: 97%;
     ascent-override: 108%;
     descent-override: 25%;
@@ -51,7 +51,7 @@
     --mayhen-color-danger: #C0392B;
 
     /* Typography */
-    --mayhen-font-serif: 'Playfair Display', 'Playfair Display Fallback', Georgia, 'Times New Roman', serif;
+    --mayhen-font-serif: 'Playfair Display', 'Playfair Display Fallback', 'Times New Roman', 'Noto Serif', serif;
     --mayhen-font-sans: 'Inter', 'Inter Fallback', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     --mayhen-font-script: var(--mayhen-font-serif);
 

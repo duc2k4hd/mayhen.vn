@@ -5,10 +5,10 @@
  */
 
 export const FONT_STACKS = {
-    'editorial-serif': "'MayhenV3EditorialSerif', Georgia, 'Times New Roman', serif",
-    'royal-serif': "'MayhenV3RoyalSerif', Georgia, 'Times New Roman', serif",
-    'classic-display': "'MayhenV3ClassicDisplay', Georgia, 'Times New Roman', serif",
-    'philosopher-serif': "'MayhenV3Philosopher', Georgia, serif",
+    'editorial-serif': "'MayhenV3EditorialSerif', 'Times New Roman', serif",
+    'royal-serif': "'MayhenV3RoyalSerif', 'Times New Roman', serif",
+    'classic-display': "'MayhenV3ClassicDisplay', 'Times New Roman', serif",
+    'philosopher-serif': "'MayhenV3Philosopher', 'Times New Roman', serif",
     'modern-sans': "'MayhenV3ModernSans', system-ui, -apple-system, sans-serif",
     'humanist-sans': "'MayhenV3HumanistSans', system-ui, -apple-system, sans-serif",
     'jura-geometric': "'MayhenV3Jura', system-ui, sans-serif",
@@ -16,7 +16,7 @@ export const FONT_STACKS = {
     'wedding-signature': "'MayhenV3Signature', cursive",
     'indulge-script': "'MayhenV3Indulge', cursive",
     'pattaya-script': "'MayhenV3Pattaya', cursive",
-    'editorial-condensed': "'MayhenV3Condensed', Georgia, serif",
+    'editorial-condensed': "'MayhenV3Condensed', 'Times New Roman', serif",
 };
 
 export const SECTION_CANONICAL_MAP = {

@@ -1317,7 +1317,7 @@ async function exportMoodboardPng() {
     ctx.fillText('MÂY HẸN · GÓC PHỐI & DỰ TRÙ ĐỒ CƯỚI', padX, 66);
 
     ctx.fillStyle = theme.ink;
-    ctx.font = '600 34px Georgia, "Times New Roman", serif';
+    ctx.font = '600 34px "MayhenV3EditorialSerif", "Times New Roman", serif';
     ctx.fillText(truncateText(ctx, title, W - padX * 2), padX, 110);
 
     ctx.fillStyle = theme.muted;
@@ -1403,7 +1403,7 @@ async function exportMoodboardPng() {
     ctx.fillText(`Xem chi tiết & mua giá ưu đãi tại mayhen.vn/shop${extraNote}`, padX, footY);
 
     ctx.fillStyle = theme.accent;
-    ctx.font = '700 17px Georgia, serif';
+    ctx.font = '700 17px "MayhenV3EditorialSerif", "Times New Roman", serif';
     const brandSign = 'MAYHEN.VN';
     ctx.fillText(brandSign, W - padX - ctx.measureText(brandSign).width, footY);
 

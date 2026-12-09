@@ -363,7 +363,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div data-grid-digit-inspector class="mayhen_numerology_note_box" style="margin-bottom:14px;">
                         Chạm vào bất kỳ ô số nào trong Biểu đồ ngày sinh 3×3 để đọc phân tích chi tiết tần suất xuất hiện.
                     </div>
-                    <h4 style="font-family:'MayhenV3EditorialSerif',Georgia,serif; margin:0 0 8px;">Các Đường Mũi Tên Hiện Diện</h4>
+                    <h4 style="font-family:'MayhenV3EditorialSerif','Times New Roman',serif; margin:0 0 8px;">Các Đường Mũi Tên Hiện Diện</h4>
                     ${arrowsSummaryHtml}
                 </div>
             </div>
@@ -2125,7 +2125,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     </div>
                     <div>
                         <span class="mayhen_numerology_chapter_tag">${escapeHtml(c.method_name)} • ${escapeHtml(c.completeness_label)}</span>
-                        <h2 style="font-family:'MayhenV3EditorialSerif',Georgia,serif; margin:0 0 8px;">${escapeHtml(interp.headline)}</h2>
+                        <h2 style="font-family:'MayhenV3EditorialSerif','Times New Roman',serif; margin:0 0 8px;">${escapeHtml(interp.headline)}</h2>
                         <p style="font-size:15px; line-height:1.72; margin:0 0 12px;">${escapeHtml(interp.summary)}</p>
                         <div class="mayhen_numerology_note_box">${escapeHtml(core.life_path_comparison?.explanation || '')}</div>
                     </div>
@@ -2160,7 +2160,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 </details>
 
                 <div style="margin-bottom:24px;">
-                    <h3 style="font-family:'MayhenV3EditorialSerif',Georgia,serif; margin:0 0 12px;">Biểu Đồ Ngày Sinh 3×3 (Lớp Độc Lập Theo David A. Phillips)</h3>
+                    <h3 style="font-family:'MayhenV3EditorialSerif','Times New Roman',serif; margin:0 0 12px;">Biểu Đồ Ngày Sinh 3×3 (Lớp Độc Lập Theo David A. Phillips)</h3>
                     <div data-instant-birthchart></div>
                 </div>
 
