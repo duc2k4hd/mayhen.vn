@@ -383,6 +383,26 @@
     .mayhen_event_catalog_layout {
         grid-template-columns: 250px minmax(0, 1fr);
     }
+
+    .mayhen_event_filter_sidebar {
+        position: sticky;
+        top: 92px;
+        max-height: calc(100vh - 112px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(197, 168, 128, 0.48) transparent;
+        box-shadow: 0 12px 28px -20px rgba(31, 29, 26, 0.18);
+    }
+
+    .mayhen_event_filter_sidebar::-webkit-scrollbar {
+        width: 5px;
+    }
+
+    .mayhen_event_filter_sidebar::-webkit-scrollbar-thumb {
+        background: rgba(197, 168, 128, 0.48);
+        border-radius: 999px;
+    }
 }
 
 .mayhen_event_filter_sidebar {
