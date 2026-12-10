@@ -80,15 +80,6 @@
                     <div class="mayhen_client_chatbot_badge_verified">Dữ liệu xác thực từ hệ thống {{ $chatbotBrandName }}</div>
                 </div>
             </div>
-
-            {{-- Gợi ý câu hỏi nhanh --}}
-            <div class="mayhen_client_chatbot_quick_chips" id="mayhenChatbotQuickChips">
-                <button type="button" class="mayhen_client_chatbot_chip" data-prompt="Gợi ý mẫu thiệp cưới phong cách sang trọng">Mẫu thiệp sang trọng</button>
-                <button type="button" class="mayhen_client_chatbot_chip" data-prompt="Có những mẫu thiệp cưới miễn phí nào đẹp?">Mẫu thiệp miễn phí</button>
-                <button type="button" class="mayhen_client_chatbot_chip" data-prompt="Hướng dẫn tạo thiệp cưới cho người mới bắt đầu">Hướng dẫn tạo thiệp</button>
-                <button type="button" class="mayhen_client_chatbot_chip" data-prompt="Bảng giá gói dịch vụ Mây Hẹn là bao nhiêu?">Bảng giá &amp; gói</button>
-                <button type="button" class="mayhen_client_chatbot_chip" data-prompt="Cách quản lý khách mời, RSVP và điểm danh QR">Khách mời &amp; QR</button>
-            </div>
         </div>
 
         {{-- Nút cuộn nhanh xuống tin nhắn mới nhất (hiện khi người dùng cuộn lên) --}}
@@ -104,6 +95,15 @@
                 <polyline points="19 12 12 19 5 12"></polyline>
             </svg>
         </button>
+
+        {{-- Dải câu hỏi nhanh nằm ngay trên ô nhập câu hỏi (cuộn ngang dạng pill, ẩn từng câu sau khi chọn) --}}
+        <div class="mayhen_client_chatbot_quick_chips" id="mayhenChatbotQuickChips" aria-label="Câu hỏi nhanh">
+            <button type="button" class="mayhen_client_chatbot_chip" data-prompt="Gợi ý mẫu thiệp cưới phong cách sang trọng">Mẫu thiệp sang trọng?</button>
+            <button type="button" class="mayhen_client_chatbot_chip" data-prompt="Bảng giá gói dịch vụ Mây Hẹn là bao nhiêu?">Bảng giá tham khảo?</button>
+            <button type="button" class="mayhen_client_chatbot_chip" data-prompt="Có những mẫu thiệp cưới miễn phí nào đẹp?">Mẫu thiệp miễn phí?</button>
+            <button type="button" class="mayhen_client_chatbot_chip" data-prompt="Hướng dẫn tạo thiệp cưới cho người mới bắt đầu">Hướng dẫn tạo thiệp?</button>
+            <button type="button" class="mayhen_client_chatbot_chip" data-prompt="Cách quản lý khách mời, RSVP và điểm danh QR">Khách mời &amp; điểm danh QR?</button>
+        </div>
 
         {{-- Thanh nhập câu hỏi --}}
         <form class="mayhen_client_chatbot_composer" id="mayhenChatbotForm" autocomplete="off">

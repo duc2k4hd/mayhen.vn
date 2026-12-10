@@ -54,6 +54,7 @@ const initMayhenChatbot = () => {
     bindChatbotLogoFallback();
 
     const HISTORY_STORAGE_KEY = 'mayhen_client_chatbot_history_v1';
+    const USED_CHIPS_STORAGE_KEY = 'mayhen_client_chatbot_used_chips_v1';
     const OPEN_STATE_KEY = 'mayhen_client_chatbot_open_v1';
     const DEVICE_ID_KEY = 'mayhen_client_device_id_v1';
     const BANNED_UNTIL_KEY = 'mayhen_chatbot_banned_until_v1';
@@ -62,6 +63,69 @@ const initMayhenChatbot = () => {
 
     let isBusy = false;
     let chatHistory = [];
+    let usedQuickChips = new Set();
+
+    const loadUsedQuickChips = () => {
+        try {
+            const raw = window.localStorage.getItem(USED_CHIPS_STORAGE_KEY);
+            if (!raw) {
+                return new Set();
+            }
+            const parsed = JSON.parse(raw);
+            if (!parsed || !Array.isArray(parsed.items)) {
+                return new Set();
+            }
+            if (typeof parsed.updatedAt === 'number' && (Date.now() - parsed.updatedAt) > HISTORY_TTL_MS) {
+                window.localStorage.removeItem(USED_CHIPS_STORAGE_KEY);
+                return new Set();
+            }
+            return new Set(parsed.items.filter((item) => typeof item === 'string'));
+        } catch {
+            return new Set();
+        }
+    };
+
+    const saveUsedQuickChips = () => {
+        try {
+            window.localStorage.setItem(
+                USED_CHIPS_STORAGE_KEY,
+                JSON.stringify({ updatedAt: Date.now(), items: Array.from(usedQuickChips) })
+            );
+        } catch {
+            // Silent ignore
+        }
+    };
+
+    const syncQuickChipsVisibility = () => {
+        if (!quickChipsEl) {
+            return;
+        }
+        if (isCurrentlyBanned()) {
+            quickChipsEl.hidden = true;
+            return;
+        }
+        const chips = Array.from(quickChipsEl.querySelectorAll('.mayhen_client_chatbot_chip'));
+        let visibleCount = 0;
+        chips.forEach((chip) => {
+            const prompt = (chip.getAttribute('data-prompt') || '').trim();
+            const isUsed = prompt !== '' && usedQuickChips.has(prompt);
+            chip.hidden = isUsed;
+            if (!isUsed) {
+                visibleCount += 1;
+            }
+        });
+        quickChipsEl.hidden = visibleCount === 0;
+    };
+
+    const markQuickChipUsed = (promptText) => {
+        const normalized = String(promptText || '').trim();
+        if (!normalized) {
+            return;
+        }
+        usedQuickChips.add(normalized);
+        saveUsedQuickChips();
+        syncQuickChipsVisibility();
+    };
 
     const getOrCreateDeviceId = () => {
         try {
@@ -141,6 +205,7 @@ const initMayhenChatbot = () => {
         if (form) {
             form.classList.remove('mayhen_client_chatbot_form--banned');
         }
+        syncQuickChipsVisibility();
     };
 
     const syncBanState = () => {
@@ -978,9 +1043,7 @@ const initMayhenChatbot = () => {
         if (sendBtn) {
             sendBtn.disabled = true;
         }
-        if (quickChipsEl) {
-            quickChipsEl.hidden = true;
-        }
+        markQuickChipUsed(trimmed);
 
         appendUserBubble(trimmed);
         const typingEl = appendTypingBubble();
@@ -1063,15 +1126,15 @@ const initMayhenChatbot = () => {
             return;
         }
         chatHistory = [];
+        usedQuickChips = new Set();
         try {
             window.localStorage.removeItem(HISTORY_STORAGE_KEY);
+            window.localStorage.removeItem(USED_CHIPS_STORAGE_KEY);
         } catch {
             // Silent ignore
         }
         messagesEl?.querySelectorAll('[data-dynamic-msg="1"]').forEach((node) => node.remove());
-        if (quickChipsEl) {
-            quickChipsEl.hidden = false;
-        }
+        syncQuickChipsVisibility();
         if (clearBtn) {
             clearBtn.hidden = true;
         }
@@ -1086,13 +1149,11 @@ const initMayhenChatbot = () => {
         scrollToBottom();
     });
 
-    // Khôi phục lịch sử hội thoại đã lưu khi người dùng tải lại hoặc chuyển trang
+    // Khôi phục danh sách câu hỏi nhanh đã chọn & lịch sử hội thoại
+    usedQuickChips = loadUsedQuickChips();
     const restoredHistory = loadChatHistory();
     if (restoredHistory.length > 0) {
         chatHistory = restoredHistory;
-        if (quickChipsEl) {
-            quickChipsEl.hidden = true;
-        }
         if (clearBtn) {
             clearBtn.hidden = false;
         }
@@ -1101,12 +1162,14 @@ const initMayhenChatbot = () => {
                 return;
             }
             if (item.role === 'user' && typeof item.text === 'string' && item.text.trim() !== '') {
+                usedQuickChips.add(item.text.trim());
                 appendUserBubble(item.text, false);
             } else if (item.role === 'bot' && item.data && typeof item.data === 'object') {
                 appendBotResponse(item.data, item.question || '', false, item.feedback || null, false);
             }
         });
     }
+    syncQuickChipsVisibility();
 
     if (loadOpenState()) {
         setPopupOpen(true, false);
@@ -1120,14 +1183,23 @@ const initMayhenChatbot = () => {
 
     quickChipsEl?.addEventListener('click', (event) => {
         const btn = event.target.closest('.mayhen_client_chatbot_chip');
-        if (!btn) {
+        if (!btn || isBusy) {
             return;
         }
         const prompt = btn.getAttribute('data-prompt') || '';
         if (prompt) {
+            markQuickChipUsed(prompt);
             askChatbot(prompt);
         }
     });
+
+    // Hỗ trợ lăn chuột dọc để trượt ngang dải câu hỏi nhanh trên Desktop
+    quickChipsEl?.addEventListener('wheel', (event) => {
+        if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
+            quickChipsEl.scrollLeft += event.deltaY;
+            event.preventDefault();
+        }
+    }, { passive: false });
 
     form?.addEventListener('submit', (event) => {
         event.preventDefault();
