@@ -3743,7 +3743,7 @@
         background: #F6EFE6;
     }
 
-    /* 2-Column Boutique Template Grid (Half the scroll length, crisp Paperless Post cards) */
+    /* 2-Column Boutique Template Grid (Proportional miniature card + clean badge lane) */
     .mayhen_event_tpl_grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 10px;
@@ -3752,71 +3752,85 @@
 
     .mayhen_event_tpl_card {
         border-radius: 14px;
-        box-shadow: 0 3px 12px rgba(28, 25, 23, 0.04);
+        box-shadow: 0 3px 12px rgba(28, 25, 23, 0.05);
+        display: flex;
+        flex-direction: column;
     }
 
     .mayhen_event_pp_showcase {
-        height: 172px;
-        padding: 10px;
+        position: relative;
+        height: 184px;
+        padding: 32px 8px 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
     }
 
     .mayhen_event_pp_front_card {
-        width: 96px;
-        min-height: 124px;
-        margin-right: 24px;
-        margin-top: 6px;
-        padding: 8px 6px;
-        font-size: 8px;
-    }
-
-    .mayhen_event_pp_artwork svg {
-        width: 34px;
-        height: 34px;
-        margin: 1px auto 3px;
+        width: 150px;
+        height: 202px;
+        min-height: 202px;
+        flex-shrink: 0;
+        margin: -34px 18px -34px -22px;
+        padding: 0;
+        transform: scale(0.65);
+        transform-origin: center center;
+        border-radius: 6px;
+        box-shadow: 0 10px 22px rgba(28, 25, 23, 0.16);
     }
 
     .mayhen_event_pp_env_back {
-        width: 88px;
-        height: 82px;
+        width: 76px;
+        height: 78px;
         right: 10px;
-        bottom: 12px;
+        bottom: 14px;
     }
 
     .mayhen_event_pp_env_flap {
-        top: -42px;
-        height: 43px;
+        top: -38px;
+        height: 39px;
     }
 
     .mayhen_event_pp_env_liner {
-        top: -36px;
-        left: 6px;
-        right: 6px;
-        height: 74px;
+        top: -32px;
+        left: 5px;
+        right: 5px;
+        height: 68px;
     }
 
     .mayhen_event_pp_env_back.has-real-envelope-img {
-        width: 102px;
-        height: 138px;
-        right: 4px;
-        bottom: 8px;
+        width: 88px;
+        height: 124px;
+        right: 6px;
+        bottom: 10px;
     }
 
     .mayhen_event_tpl_pro_tag,
     .mayhen_event_tpl_mode_tag {
         top: 7px;
         padding: 2px 6px;
-        font-size: 9px;
+        font-size: 8.5px;
+        line-height: 1.3;
+        letter-spacing: 0.02em;
+        white-space: nowrap;
+        max-width: calc(52% - 8px);
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
     .mayhen_event_tpl_pro_tag { left: 7px; }
     .mayhen_event_tpl_mode_tag { right: 7px; }
 
     .mayhen_event_tpl_body {
         padding: 10px 10px 11px;
+        display: flex;
+        flex-direction: column;
+        flex: 1;
     }
 
     .mayhen_event_tpl_name {
-        font-size: 13.5px;
-        line-height: 1.28;
+        font-size: 13px;
+        line-height: 1.3;
         margin-bottom: 4px;
         display: -webkit-box;
         -webkit-line-clamp: 2;
@@ -3827,7 +3841,7 @@
     .mayhen_event_tpl_tagline {
         font-size: 11px;
         line-height: 1.4;
-        margin-bottom: 8px;
+        margin-bottom: 10px;
         display: -webkit-box;
         -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
@@ -3836,8 +3850,8 @@
 
     .mayhen_event_tpl_actions {
         grid-template-columns: 1fr;
-        gap: 5px;
-        margin-top: 6px;
+        gap: 6px;
+        margin-top: auto;
     }
 
     .mayhen_event_btn_outline,
@@ -3845,5 +3859,6 @@
         padding: 7px 8px;
         font-size: 11.5px;
         border-radius: 8px;
+        text-align: center;
     }
 }
