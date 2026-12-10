@@ -77,7 +77,6 @@
             <div class="mayhen_client_chatbot_msg mayhen_client_chatbot_msg_bot">
                 <div class="mayhen_client_chatbot_bubble">
                     <p class="mayhen_client_chatbot_text">Xin chào! Mây luôn sẵn sàng đồng hành cùng bạn tại {{ $chatbotBrandName }}. Mây có thể gợi ý mẫu thiệp đúng phong cách bạn thích, tư vấn gói dịch vụ phù hợp hoặc hướng dẫn bạn tạo thiệp cưới ngay hôm nay.</p>
-                    <div class="mayhen_client_chatbot_badge_verified">Dữ liệu xác thực từ hệ thống {{ $chatbotBrandName }}</div>
                 </div>
             </div>
         </div>

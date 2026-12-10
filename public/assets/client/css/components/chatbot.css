@@ -498,8 +498,21 @@ body.mayhen_client_chatbot_locked {
     overflow-x: auto;
     overflow-y: hidden;
     -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
+    overscroll-behavior-x: contain;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
     scrollbar-width: none;
     flex-shrink: 0;
+}
+
+.mayhen_client_chatbot_quick_chips.is-dragging {
+    cursor: grabbing;
+}
+
+.mayhen_client_chatbot_quick_chips.is-dragging .mayhen_client_chatbot_chip {
+    cursor: grabbing;
 }
 
 .mayhen_client_chatbot_quick_chips::-webkit-scrollbar {

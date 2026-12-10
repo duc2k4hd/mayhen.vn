@@ -535,6 +535,10 @@ const initMayhenChatbot = () => {
             return;
         }
         const target = event.target instanceof Element ? event.target : null;
+        const inQuickChips = Boolean(quickChipsEl && target && quickChipsEl.contains(target));
+        if (inQuickChips) {
+            return;
+        }
         const inMessages = Boolean(messagesEl && target && messagesEl.contains(target));
         if (!inMessages) {
             event.preventDefault();
@@ -808,7 +812,7 @@ const initMayhenChatbot = () => {
         messagesEl.appendChild(wrap);
         scrollToBottom(true);
 
-        const replyText = data.reply || 'Mây chưa tìm thấy thông tin phù hợp trong hệ thống.';
+        const replyText = data.reply || 'Mây chưa tìm thấy thông tin phù hợp, bạn có thể nhắn rõ hơn giúp Mây nhé.';
         if (animate) {
             await animateBotTextStream(textGroup, replyText);
         } else {
@@ -1181,7 +1185,54 @@ const initMayhenChatbot = () => {
         }
     });
 
+    let chipsDragActive = false;
+    let chipsDidDrag = false;
+    let chipsStartX = 0;
+    let chipsStartScrollLeft = 0;
+
+    quickChipsEl?.addEventListener('mousedown', (event) => {
+        if (event.button !== 0) {
+            return;
+        }
+        chipsDragActive = true;
+        chipsDidDrag = false;
+        chipsStartX = event.clientX;
+        chipsStartScrollLeft = quickChipsEl.scrollLeft;
+        quickChipsEl.classList.add('is-dragging');
+    });
+
+    window.addEventListener('mousemove', (event) => {
+        if (!chipsDragActive || !quickChipsEl) {
+            return;
+        }
+        const dx = event.clientX - chipsStartX;
+        if (Math.abs(dx) > 5) {
+            chipsDidDrag = true;
+        }
+        if (chipsDidDrag) {
+            quickChipsEl.scrollLeft = chipsStartScrollLeft - dx;
+        }
+    });
+
+    window.addEventListener('mouseup', () => {
+        if (!chipsDragActive) {
+            return;
+        }
+        chipsDragActive = false;
+        quickChipsEl?.classList.remove('is-dragging');
+        if (chipsDidDrag) {
+            setTimeout(() => {
+                chipsDidDrag = false;
+            }, 60);
+        }
+    });
+
     quickChipsEl?.addEventListener('click', (event) => {
+        if (chipsDidDrag) {
+            event.preventDefault();
+            event.stopPropagation();
+            return;
+        }
         const btn = event.target.closest('.mayhen_client_chatbot_chip');
         if (!btn || isBusy) {
             return;
