@@ -381,41 +381,121 @@
 
 @media (min-width: 980px) {
     .mayhen_event_catalog_layout {
-        grid-template-columns: 250px minmax(0, 1fr);
+        grid-template-columns: 248px minmax(0, 1fr);
     }
 
     .mayhen_event_filter_sidebar {
         position: sticky;
-        top: 92px;
-        max-height: calc(100vh - 112px);
+        top: 88px;
+        max-height: calc(100vh - 108px);
         overflow-y: auto;
         overscroll-behavior: contain;
         scrollbar-width: thin;
-        scrollbar-color: rgba(197, 168, 128, 0.48) transparent;
-        box-shadow: 0 12px 28px -20px rgba(31, 29, 26, 0.18);
+        scrollbar-color: rgba(145, 132, 118, 0.24) transparent;
+        box-shadow: 0 8px 24px -18px rgba(31, 29, 26, 0.14);
+    }
+
+    .mayhen_event_filter_sidebar:hover {
+        scrollbar-color: rgba(145, 132, 118, 0.45) transparent;
     }
 
     .mayhen_event_filter_sidebar::-webkit-scrollbar {
-        width: 5px;
+        width: 3px;
+    }
+
+    .mayhen_event_filter_sidebar::-webkit-scrollbar-track {
+        background: transparent;
     }
 
     .mayhen_event_filter_sidebar::-webkit-scrollbar-thumb {
-        background: rgba(197, 168, 128, 0.48);
+        background: rgba(145, 132, 118, 0.22);
         border-radius: 999px;
+    }
+
+    .mayhen_event_filter_sidebar:hover::-webkit-scrollbar-thumb {
+        background: rgba(145, 132, 118, 0.46);
     }
 }
 
 .mayhen_event_filter_sidebar {
     background: #FFFFFF;
-    border: 1px solid #E6DDD0;
-    border-radius: 18px;
-    padding: 20px 18px;
+    border: 1px solid #EAE2D6;
+    border-radius: 16px;
+    padding: 16px 15px;
+    font-family: var(--font-sans, 'Inter', -apple-system, BlinkMacSystemFont, sans-serif);
+}
+
+.mayhen_event_filter_top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 11px;
+}
+
+.mayhen_event_filter_top_title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #1F1D1A;
+    letter-spacing: -0.01em;
+}
+
+.mayhen_event_filter_reset {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #85182A;
+    text-decoration: none;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(133, 24, 42, 0.08);
+    transition: background 0.16s ease;
+}
+
+.mayhen_event_filter_reset:hover {
+    background: rgba(133, 24, 42, 0.15);
+}
+
+.mayhen_event_search_box {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.mayhen_event_search_icon {
+    position: absolute;
+    left: 11px;
+    color: #9A8F82;
+    pointer-events: none;
+}
+
+.mayhen_event_search_input {
+    width: 100%;
+    height: 36px;
+    padding: 0 11px 0 33px;
+    border-radius: 10px;
+    border: 1px solid #E5DDD0;
+    background: #FAF8F5;
+    color: #1F1D1A;
+    font-family: inherit;
+    font-size: 12.5px;
+    outline: none;
+    transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+
+.mayhen_event_search_input::placeholder {
+    color: #9B9084;
+}
+
+.mayhen_event_search_input:focus {
+    background: #FFFFFF;
+    border-color: #C5A880;
+    box-shadow: 0 0 0 3px rgba(197, 168, 128, 0.16);
 }
 
 .mayhen_event_filter_group {
-    padding-bottom: 16px;
-    margin-bottom: 16px;
-    border-bottom: 1px solid #EFE8DC;
+    padding-bottom: 13px;
+    margin-bottom: 13px;
+    border-bottom: 1px solid #F2ECE3;
 }
 
 .mayhen_event_filter_group:last-child {
@@ -425,12 +505,40 @@
 }
 
 .mayhen_event_filter_heading {
-    font-size: 12px;
+    font-family: var(--font-sans, 'Inter', -apple-system, BlinkMacSystemFont, sans-serif);
+    font-size: 11px;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: #1F1D1A;
-    margin: 0 0 10px;
+    letter-spacing: 0.07em;
+    color: #8C8175;
+    margin: 0 0 8px;
+}
+
+.mayhen_event_filter_summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    user-select: none;
+}
+
+.mayhen_event_filter_summary::-webkit-details-marker {
+    display: none;
+}
+
+.mayhen_event_filter_chev {
+    color: #A09486;
+    transition: transform 0.18s ease;
+    flex-shrink: 0;
+}
+
+.mayhen_event_filter_details:not([open]) .mayhen_event_filter_summary {
+    margin-bottom: 0;
+}
+
+.mayhen_event_filter_details:not([open]) .mayhen_event_filter_chev {
+    transform: rotate(-90deg);
 }
 
 .mayhen_event_filter_list {
@@ -439,48 +547,75 @@
     margin: 0;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 2px;
 }
 
 .mayhen_event_filter_link {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 6px 10px;
+    gap: 8px;
+    padding: 6px 9px;
     border-radius: 8px;
-    font-size: 13px;
-    color: #5C5349;
+    font-size: 12.8px;
+    line-height: 1.38;
+    color: #4E463E;
     text-decoration: none;
-    transition: background 0.18s;
+    transition: background 0.15s ease, color 0.15s ease;
 }
 
-.mayhen_event_filter_link:hover,
+.mayhen_event_filter_link:hover {
+    background: #F8F4EE;
+    color: #1F1D1A;
+}
+
 .mayhen_event_filter_link.is-active {
     background: #F6EFE6;
     color: #85182A;
     font-weight: 600;
 }
 
+.mayhen_event_filter_count {
+    font-size: 11px;
+    font-weight: 600;
+    color: #7D7266;
+    background: #EFE9DF;
+    padding: 1px 7px;
+    border-radius: 999px;
+    flex-shrink: 0;
+}
+
+.mayhen_event_filter_link.is-active .mayhen_event_filter_count {
+    background: rgba(133, 24, 42, 0.11);
+    color: #85182A;
+}
+
 .mayhen_event_color_dots {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px 8px;
+    justify-items: center;
+    padding: 2px 4px;
 }
 
 .mayhen_event_color_dot_link {
-    width: 26px;
-    height: 26px;
+    width: 28px;
+    height: 28px;
     border-radius: 50%;
     border: 2px solid #FFFFFF;
-    box-shadow: 0 0 0 1px #D8CFC2;
+    box-shadow: 0 0 0 1px rgba(31, 29, 26, 0.16);
     display: inline-block;
-    transition: transform 0.18s;
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
 }
 
-.mayhen_event_color_dot_link:hover,
+.mayhen_event_color_dot_link:hover {
+    transform: scale(1.1);
+    box-shadow: 0 0 0 1.5px #8C8175;
+}
+
 .mayhen_event_color_dot_link.is-active {
-    transform: scale(1.15);
-    box-shadow: 0 0 0 2px #1F1D1A;
+    transform: scale(1.1);
+    box-shadow: 0 0 0 2px #85182A;
 }
 
 /* Templates Grid */
@@ -3532,8 +3667,17 @@
 
     /* Compact horizontal filter bar on mobile */
     .mayhen_event_filter_sidebar {
-        padding: 12px;
+        padding: 13px 12px;
         border-radius: 14px;
+    }
+
+    .mayhen_event_filter_top {
+        margin-bottom: 9px;
+    }
+
+    .mayhen_event_search_input {
+        height: 38px;
+        font-size: 14px;
     }
 
     .mayhen_event_filter_group {
@@ -3546,10 +3690,33 @@
         margin-bottom: 7px;
     }
 
+    .mayhen_event_color_dots {
+        display: flex;
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        overflow-x: auto;
+        gap: 10px;
+        padding: 3px 2px;
+        touch-action: pan-x;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .mayhen_event_color_dots::-webkit-scrollbar {
+        display: none;
+    }
+
+    .mayhen_event_color_dot_link {
+        flex: 0 0 auto;
+        width: 28px;
+        height: 28px;
+    }
+
     .mayhen_event_filter_list {
         flex-direction: row;
         flex-wrap: nowrap;
         overflow-x: auto;
+        touch-action: pan-x;
         scrollbar-width: none;
         -webkit-overflow-scrolling: touch;
         gap: 6px;
@@ -3564,16 +3731,16 @@
 
     .mayhen_event_filter_link {
         white-space: nowrap;
-        padding: 5px 10px;
+        padding: 6px 11px;
         border: 1px solid #E8E0D4;
         border-radius: 999px;
-        font-size: 11.5px;
-        gap: 5px;
+        font-size: 12px;
+        gap: 6px;
         background: #FCFBF9;
     }
     .mayhen_event_filter_link.is-active {
         border-color: #85182A;
-        background: #FFF6F4;
+        background: #F6EFE6;
     }
 
     /* 2-Column Boutique Template Grid (Half the scroll length, crisp Paperless Post cards) */

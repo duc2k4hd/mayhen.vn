@@ -90,50 +90,80 @@
         <div class="mayhen_event_catalog_layout">
 
             {{-- CỘT TRÁI: BỘ LỌC CHUYÊN SÂU --}}
+            @php
+                $hasActiveEventFilter = !empty($filters['q'])
+                    || !empty($filters['mode'])
+                    || !empty($filters['envelope_color'])
+                    || !empty($filters['card_border'])
+                    || !empty($selectedCategorySlug);
+            @endphp
             <aside class="mayhen_event_filter_sidebar" aria-label="Bộ lọc mẫu thiệp sự kiện">
-                <div class="mayhen_event_filter_group">
-                    <h3 class="mayhen_event_filter_heading">Tìm kiếm nhanh</h3>
-                    <form method="GET" action="{{ route('event_invitations.index') }}">
-                        <input type="text" name="q" value="{{ $filters['q'] ?? '' }}" class="mayhen_event_input" placeholder="Tìm Tết, Giáng sinh, Thôi nôi..." style="font-size: 12.5px; padding: 8px 11px;">
+                <div class="mayhen_event_filter_top">
+                    <span class="mayhen_event_filter_top_title">Bộ lọc mẫu</span>
+                    @if($hasActiveEventFilter)
+                        <a href="{{ route('event_invitations.index') }}" class="mayhen_event_filter_reset">Xóa lọc</a>
+                    @endif
+                </div>
+
+                <div class="mayhen_event_filter_group mayhen_event_filter_group--search">
+                    <form method="GET" action="{{ route('event_invitations.index') }}" class="mayhen_event_search_box">
+                        <svg class="mayhen_event_search_icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                        <input
+                            type="search"
+                            name="q"
+                            value="{{ $filters['q'] ?? '' }}"
+                            class="mayhen_event_search_input"
+                            placeholder="Tìm Tết, Giáng sinh, Thôi nôi..."
+                            aria-label="Tìm kiếm mẫu thiệp sự kiện"
+                        >
                     </form>
                 </div>
 
                 <div class="mayhen_event_filter_group">
-                    <h3 class="mayhen_event_filter_heading">Loại Thiệp</h3>
+                    <h3 class="mayhen_event_filter_heading">Loại thiệp</h3>
                     <ul class="mayhen_event_filter_list">
                         <li>
                             <a href="{{ route('event_invitations.index') }}" class="mayhen_event_filter_link {{ empty($filters['mode']) && empty($selectedCategorySlug) ? 'is-active' : '' }}">
                                 <span>Tất cả mẫu thiệp</span>
-                                <span>30</span>
+                                <span class="mayhen_event_filter_count">30</span>
                             </a>
                         </li>
                         <li>
                             <a href="{{ route('event_invitations.index', ['mode' => 'invitation']) }}" class="mayhen_event_filter_link {{ ($filters['mode'] ?? '') === 'invitation' ? 'is-active' : '' }}">
-                                <span>Thiệp Mời Tiệc (Có Bản Đồ &amp; RSVP)</span>
+                                <span>Thiệp mời tiệc &amp; RSVP</span>
                             </a>
                         </li>
                         <li>
                             <a href="{{ route('event_invitations.index', ['mode' => 'greeting']) }}" class="mayhen_event_filter_link {{ ($filters['mode'] ?? '') === 'greeting' ? 'is-active' : '' }}">
-                                <span>Thiệp Chúc Mừng &amp; Lì Xì Từ Xa</span>
+                                <span>Thiệp chúc mừng &amp; Lì xì</span>
                             </a>
                         </li>
                     </ul>
                 </div>
 
                 <div class="mayhen_event_filter_group">
-                    <h3 class="mayhen_event_filter_heading">Màu Phong Bì 3D</h3>
+                    <h3 class="mayhen_event_filter_heading">Màu phong bì 3D</h3>
                     <div class="mayhen_event_color_dots">
                         @foreach($envelopeColors as $envKey => $envVal)
                             <a href="{{ route('event_invitations.index', array_filter(['category' => $selectedCategorySlug, 'envelope_color' => $envKey])) }}"
                                class="mayhen_event_color_dot_link {{ ($filters['envelope_color'] ?? '') === $envKey ? 'is-active' : '' }}"
                                style="background-color: {{ $envVal['hex'] }};"
-                               title="{{ $envVal['name'] }}"></a>
+                               title="{{ $envVal['name'] }}"
+                               aria-label="Lọc theo màu phong bì {{ $envVal['name'] }}"></a>
                         @endforeach
                     </div>
                 </div>
 
-                <div class="mayhen_event_filter_group">
-                    <h3 class="mayhen_event_filter_heading">Khung Viền Mặt Thiệp</h3>
+                <details class="mayhen_event_filter_group mayhen_event_filter_details" open>
+                    <summary class="mayhen_event_filter_heading mayhen_event_filter_summary">
+                        <span>Khung viền mặt thiệp</span>
+                        <svg class="mayhen_event_filter_chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                    </summary>
                     <ul class="mayhen_event_filter_list">
                         @foreach($cardBorders as $bKey => $bVal)
                             <li>
@@ -144,10 +174,15 @@
                             </li>
                         @endforeach
                     </ul>
-                </div>
+                </details>
 
-                <div class="mayhen_event_filter_group">
-                    <h3 class="mayhen_event_filter_heading">10 Dịp Lễ Việt Nam</h3>
+                <details class="mayhen_event_filter_group mayhen_event_filter_details" open>
+                    <summary class="mayhen_event_filter_heading mayhen_event_filter_summary">
+                        <span>10 dịp lễ Việt Nam</span>
+                        <svg class="mayhen_event_filter_chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                    </summary>
                     <ul class="mayhen_event_filter_list">
                         @foreach($categories as $cat)
                             <li>
@@ -157,7 +192,7 @@
                             </li>
                         @endforeach
                     </ul>
-                </div>
+                </details>
             </aside>
 
             {{-- CỘT PHẢI: LƯỚI 30 MẪU THIỆP + PHONG BÌ 3D LÓT HOA VĂN --}}
