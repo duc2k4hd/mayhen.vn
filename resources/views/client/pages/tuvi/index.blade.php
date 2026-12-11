@@ -475,20 +475,24 @@
         </div>
     </section>
 
-    {{-- 2. XEM TRƯỚC THẬP NHỊ THIÊN MỆNH BÀI 3D — XÒE QUẠT TRÊN TAY (100% TRÊN 1 MÀN, KHÔNG THANH CUỘN) --}}
-    <section class="mayhen_tuvi_deck_section">
+    {{-- 2. XEM TRƯỚC THẬP NHỊ THIÊN MỆNH BÀI 3D — SÂN KHẤU VÒM CUNG THIÊN VĂN KẾT NỐI ĐỘNG --}}
+    <section class="mayhen_tuvi_deck_section mayhen_tuvi_deck_section--editorial">
         <canvas class="mayhen_tuvi_starfield_canvas" aria-hidden="true"></canvas>
-        <div class="mayhen_tuvi_container">
+        <div class="mayhen_tuvi_deck_bg_dots" aria-hidden="true"></div>
+        <div class="mayhen_tuvi_hero_container">
             <div class="mayhen_tuvi_deck_head">
-                <div>
-                    <span class="mayhen_tuvi_kicker">✦ Không phải Tarot ngẫu nhiên • 12 Cung Thật Xòe Quạt Trên Tay</span>
-                    <h2>Xem Trước Thập Nhị Thiên Mệnh Bài 3D</h2>
+                <div class="mayhen_tuvi_deck_copy">
+                    <span class="mayhen_tuvi_kicker">
+                        <span class="mayhen_tuvi_kicker_dot" aria-hidden="true"></span>
+                        <span>Không phải Tarot ngẫu nhiên &bull; 12 Cung Thật Xòe Quạt Trên Tay</span>
+                    </span>
+                    <h2>Xem Trước <span>Thập Nhị Thiên Mệnh Bài 3D</span></h2>
                     <p>
                         Toàn bộ 12 lá bài xòe trọn trên một khung hình — chạm vào bất kỳ lá nào để xem cách Chính tinh, Tứ Hóa và Đại Hạn của bạn hiện ra.
                         Đã mở thử: <strong data-tuvi-explored-count>0/12</strong> lá.
                     </p>
                 </div>
-                <div class="mayhen_tuvi_btn_row">
+                <div class="mayhen_tuvi_btn_row mayhen_tuvi_deck_controls">
                     <div class="mayhen_tuvi_quality_bar" role="group" aria-label="Chất lượng hiệu ứng">
                         <button type="button" class="mayhen_tuvi_quality_btn" data-tuvi-quality="high">Đầy đủ 3D</button>
                         <button type="button" class="mayhen_tuvi_quality_btn" data-tuvi-quality="balanced">Cân bằng</button>
@@ -500,9 +504,79 @@
             </div>
 
             <div class="mayhen_tuvi_fan_stage" data-tuvi-fan-stage>
+                {{-- Vòm cung thiên văn 12 cung kết nối động phía sau quạt 3D --}}
+                <svg class="mayhen_tuvi_fan_arc_svg" viewBox="0 0 1120 370" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+                    <defs>
+                        <path id="mhFanArcOuter" d="M 90 345 A 470 470 0 0 1 1030 345" />
+                        <path id="mhFanArcMid" d="M 165 345 A 395 395 0 0 1 955 345" />
+                        <path id="mhFanArcInner" d="M 265 345 A 295 295 0 0 1 855 345" />
+                    </defs>
+
+                    {{-- 3 Vòm cung đồng tâm hairline Vàng Champagne --}}
+                    <g class="mayhen_tuvi_arc_base">
+                        <use href="#mhFanArcOuter" />
+                        <use href="#mhFanArcInner" />
+                    </g>
+
+                    {{-- Vòm cung nét đứt kết nối 12 cung chuyển động --}}
+                    <g class="mayhen_tuvi_arc_flow">
+                        <use href="#mhFanArcMid" class="is-arc-dash-a" />
+                        <use href="#mhFanArcOuter" class="is-arc-dash-b" />
+                    </g>
+
+                    {{-- Các tia hướng tâm chia nhịp thiên văn --}}
+                    <g class="mayhen_tuvi_arc_rays">
+                        <line x1="560" y1="345" x2="180" y2="128" />
+                        <line x1="560" y1="345" x2="325" y2="32" />
+                        <line x1="560" y1="345" x2="560" y2="8" />
+                        <line x1="560" y1="345" x2="795" y2="32" />
+                        <line x1="560" y1="345" x2="940" y2="128" />
+                    </g>
+
+                    {{-- 5 Hạt xung tín hiệu chạy 2 chiều dọc vòm cung quạt --}}
+                    <g class="mayhen_tuvi_arc_pulses">
+                        <circle r="3.4" class="is-pulse-crimson">
+                            <animateMotion dur="5.2s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
+                                <mpath href="#mhFanArcOuter" />
+                            </animateMotion>
+                        </circle>
+                        <circle r="3" class="is-pulse-gold">
+                            <animateMotion dur="5.2s" begin="2.6s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear">
+                                <mpath href="#mhFanArcOuter" />
+                            </animateMotion>
+                        </circle>
+                        <circle r="3.2" class="is-pulse-crimson">
+                            <animateMotion dur="4.4s" begin="0.8s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
+                                <mpath href="#mhFanArcMid" />
+                            </animateMotion>
+                        </circle>
+                        <circle r="2.8" class="is-pulse-gold">
+                            <animateMotion dur="4.4s" begin="2.9s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear">
+                                <mpath href="#mhFanArcMid" />
+                            </animateMotion>
+                        </circle>
+                        <circle r="2.6" class="is-pulse-crimson">
+                            <animateMotion dur="3.8s" begin="1.4s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
+                                <mpath href="#mhFanArcInner" />
+                            </animateMotion>
+                        </circle>
+                    </g>
+
+                    {{-- Điểm neo 2 đầu vòm cung --}}
+                    <g class="mayhen_tuvi_arc_anchors">
+                        <circle cx="90" cy="345" r="3" />
+                        <circle cx="1030" cy="345" r="3" />
+                        <circle cx="165" cy="345" r="2.6" />
+                        <circle cx="955" cy="345" r="2.6" />
+                    </g>
+                </svg>
+
                 <div class="mayhen_tuvi_fan_hand" data-tuvi-deck-carousel></div>
             </div>
-            <p class="mayhen_tuvi_fan_hint">✦ Rê chuột để tách nhẹ từng lá bài trên quạt • Bấm vào bất kỳ lá nào để lật 3D mở giải mã cung ✦</p>
+            <p class="mayhen_tuvi_fan_hint">
+                <span class="mayhen_tuvi_fan_hint_dot" aria-hidden="true"></span>
+                <span>Rê chuột để tách nhẹ từng lá bài trên quạt &bull; Bấm vào bất kỳ lá nào để lật 3D mở giải mã cung</span>
+            </p>
             <div class="mayhen_tuvi_card_drawer" data-tuvi-card-drawer aria-live="polite"></div>
         </div>
     </section>

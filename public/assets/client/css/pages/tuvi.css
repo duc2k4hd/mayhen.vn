@@ -3672,7 +3672,334 @@ body.mayhen_tuvi_chat_locked {
     .mayhen_tuvi_kicker_dot::after,
     .mayhen_tuvi_flow_lines use,
     .mayhen_tuvi_dipper_stars circle,
-    .mayhen_tuvi_palace_live i {
+    .mayhen_tuvi_palace_live i,
+    .mayhen_tuvi_arc_flow use,
+    .mayhen_tuvi_fan_hint_dot {
         animation: none !important;
+    }
+}
+
+/* ==========================================================================
+   THẬP NHỊ THIÊN MỆNH BÀI 3D (/tu-vi) — SÂN KHẤU VÒM CUNG THIÊN VĂN QUIET LUXURY
+   Đồng bộ nền kem ấm thương hiệu Mây Hẹn • Tôn nổi 12 lá bài 3D • Vòm cung kết nối 60fps
+   ========================================================================== */
+.mayhen_tuvi_deck_section.mayhen_tuvi_deck_section--editorial {
+    position: relative;
+    overflow: hidden;
+    padding: 40px 0 46px;
+    background: linear-gradient(180deg, #FDFBF7 0%, #F6EFE3 56%, #FAF6EE 100%) !important;
+    color: #1F1915;
+    border-bottom: 1px solid #EAE0CE;
+}
+
+.mayhen_tuvi_deck_section--editorial .mayhen_tuvi_starfield_canvas {
+    display: none;
+}
+
+.mayhen_tuvi_deck_bg_dots {
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(184, 145, 82, 0.16) 1px, transparent 1px);
+    background-size: 22px 22px;
+    mask-image: radial-gradient(ellipse at 50% 60%, #000 40%, transparent 94%);
+    -webkit-mask-image: radial-gradient(ellipse at 50% 60%, #000 40%, transparent 94%);
+    pointer-events: none;
+}
+
+.mayhen_tuvi_deck_section--editorial .mayhen_tuvi_deck_head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 16px 24px;
+    margin-bottom: 18px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #E8DEC9;
+}
+
+.mayhen_tuvi_deck_copy {
+    max-width: 680px;
+}
+
+.mayhen_tuvi_deck_section--editorial .mayhen_tuvi_kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0;
+    border-radius: 0;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid rgba(184, 145, 82, 0.36);
+    color: #7D1B2B;
+    font-size: 10.8px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+}
+
+.mayhen_tuvi_deck_section--editorial .mayhen_tuvi_deck_head h2 {
+    font-family: var(--mayhen-font-serif, 'MayhenV3EditorialSerif', 'Playfair Display', 'Times New Roman', serif);
+    font-size: clamp(23px, 2.5vw, 33px);
+    line-height: 1.2;
+    color: #1F1915;
+    margin: 0 0 6px;
+}
+
+.mayhen_tuvi_deck_section--editorial .mayhen_tuvi_deck_head h2 span {
+    color: #85182A;
+}
+
+.mayhen_tuvi_deck_section--editorial .mayhen_tuvi_deck_head p {
+    margin: 0;
+    font-size: 13.8px;
+    line-height: 1.58;
+    color: #544A42;
+}
+
+.mayhen_tuvi_deck_section--editorial .mayhen_tuvi_deck_head p strong {
+    color: #85182A;
+    font-weight: 700;
+}
+
+.mayhen_tuvi_deck_controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.mayhen_tuvi_deck_section--editorial .mayhen_tuvi_quality_bar {
+    background: #FFFFFF;
+    border: 1px solid #E2D3BA;
+    padding: 3px;
+    gap: 3px;
+}
+
+.mayhen_tuvi_deck_section--editorial .mayhen_tuvi_quality_btn {
+    color: #5C5248;
+    padding: 5px 11px;
+    font-size: 11.5px;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.mayhen_tuvi_deck_section--editorial .mayhen_tuvi_quality_btn:hover {
+    color: #1F1915;
+}
+
+.mayhen_tuvi_deck_section--editorial .mayhen_tuvi_quality_btn.is-active {
+    background: #85182A;
+    color: #FAF5EB;
+}
+
+.mayhen_tuvi_deck_section--editorial .mayhen_tuvi_btn_gold {
+    background: #85182A;
+    border: 1px solid #85182A;
+    color: #FAF5EB;
+    border-radius: 9px;
+    box-shadow: none;
+}
+
+.mayhen_tuvi_deck_section--editorial .mayhen_tuvi_btn_gold:hover {
+    background: #6D1221;
+    border-color: #6D1221;
+}
+
+.mayhen_tuvi_deck_section--editorial .mayhen_tuvi_btn_outline {
+    background: #FFFFFF;
+    border: 1px solid #D9CBB5;
+    color: #26201B;
+    border-radius: 9px;
+}
+
+.mayhen_tuvi_deck_section--editorial .mayhen_tuvi_btn_outline:hover {
+    border-color: #85182A;
+    color: #85182A;
+}
+
+/* Sân khấu Vòm Cung Thiên Văn & 12 Lá Bài 3D */
+.mayhen_tuvi_deck_section--editorial .mayhen_tuvi_fan_stage {
+    height: 376px;
+    margin: 6px auto 12px;
+    isolation: isolate;
+}
+
+.mayhen_tuvi_fan_arc_svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.mayhen_tuvi_arc_base use {
+    fill: none;
+    stroke: rgba(184, 145, 82, 0.28);
+    stroke-width: 1.1;
+}
+
+.mayhen_tuvi_arc_flow use {
+    fill: none;
+    stroke-linecap: round;
+}
+
+.mayhen_tuvi_arc_flow .is-arc-dash-a {
+    stroke: rgba(133, 24, 42, 0.34);
+    stroke-width: 1.25;
+    stroke-dasharray: 5 11;
+    animation: mayhenTuViDash 4.2s linear infinite;
+}
+
+.mayhen_tuvi_arc_flow .is-arc-dash-b {
+    stroke: rgba(184, 139, 66, 0.44);
+    stroke-width: 1.1;
+    stroke-dasharray: 3 10;
+    animation: mayhenTuViDash 5.6s linear infinite reverse;
+}
+
+.mayhen_tuvi_arc_rays line {
+    stroke: rgba(184, 145, 82, 0.16);
+    stroke-width: 1;
+    stroke-dasharray: 3 6;
+}
+
+.mayhen_tuvi_arc_pulses .is-pulse-crimson {
+    fill: #85182A;
+}
+
+.mayhen_tuvi_arc_pulses .is-pulse-gold {
+    fill: #B88B42;
+}
+
+.mayhen_tuvi_arc_anchors circle {
+    fill: #FAF6EE;
+    stroke: #B88B42;
+    stroke-width: 1.5;
+}
+
+.mayhen_tuvi_deck_section--editorial .mayhen_tuvi_fan_hand {
+    z-index: 2;
+}
+
+/* Chiều sâu 3D sắc nét + vệt ánh kim lướt chéo trên từng lá bài */
+.mayhen_tuvi_deck_section--editorial .mayhen_tuvi_card3d_face {
+    border: 1.5px solid #CFA860;
+    box-shadow:
+        0 18px 34px rgba(31, 25, 21, 0.24),
+        0 4px 10px rgba(31, 25, 21, 0.14),
+        inset 0 0 0 4px rgba(13, 20, 38, 0.42),
+        inset 0 0 0 5px rgba(207, 168, 96, 0.36);
+}
+
+.mayhen_tuvi_deck_section--editorial .mayhen_tuvi_card3d_face::after {
+    content: "";
+    position: absolute;
+    inset: -40%;
+    background: linear-gradient(120deg, transparent 42%, rgba(255, 240, 200, 0.24) 50%, transparent 58%);
+    transform: translateX(-110%);
+    transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+}
+
+.mayhen_tuvi_deck_section--editorial .mayhen_tuvi_card3d_wrap:hover .mayhen_tuvi_card3d_face::after,
+.mayhen_tuvi_deck_section--editorial .mayhen_tuvi_card3d_wrap.is-selected .mayhen_tuvi_card3d_face::after {
+    transform: translateX(110%);
+}
+
+.mayhen_tuvi_deck_section--editorial .mayhen_tuvi_card3d_wrap:hover .mayhen_tuvi_card3d_face {
+    border-color: #EBC984;
+    box-shadow:
+        0 24px 44px rgba(31, 25, 21, 0.28),
+        0 0 0 1.5px rgba(207, 168, 96, 0.65);
+}
+
+.mayhen_tuvi_deck_section--editorial .mayhen_tuvi_card3d_wrap.is-selected .mayhen_tuvi_card3d_face {
+    border-color: #CFA860;
+    box-shadow:
+        0 28px 52px rgba(31, 25, 21, 0.32),
+        0 0 0 2px #CFA860,
+        0 0 26px rgba(184, 139, 66, 0.34);
+}
+
+.mayhen_tuvi_deck_section--editorial .mayhen_tuvi_fan_hint {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    margin: 4px 0 0;
+    padding: 8px 12px;
+    border-top: 1px solid #E8DEC9;
+    font-size: 12px;
+    font-weight: 500;
+    color: #5C5248;
+    text-align: center;
+}
+
+.mayhen_tuvi_fan_hint_dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #85182A;
+    flex-shrink: 0;
+    animation: mayhenTuViStarPulse 2.2s ease-in-out infinite;
+}
+
+.mayhen_tuvi_deck_section--editorial .mayhen_tuvi_card_drawer {
+    margin-top: 14px;
+    color: #1F1915;
+}
+
+@media (max-width: 768px) {
+    .mayhen_tuvi_deck_section.mayhen_tuvi_deck_section--editorial {
+        padding: 22px 0 28px;
+    }
+
+    .mayhen_tuvi_deck_section--editorial .mayhen_tuvi_deck_head {
+        margin-bottom: 12px;
+        padding-bottom: 12px;
+        gap: 10px;
+    }
+
+    .mayhen_tuvi_deck_section--editorial .mayhen_tuvi_deck_head h2 {
+        font-size: 20px;
+    }
+
+    .mayhen_tuvi_deck_section--editorial .mayhen_tuvi_deck_head p {
+        font-size: 12.5px;
+    }
+
+    .mayhen_tuvi_deck_controls {
+        width: 100%;
+        gap: 6px;
+    }
+
+    .mayhen_tuvi_deck_section--editorial .mayhen_tuvi_quality_bar {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .mayhen_tuvi_deck_section--editorial .mayhen_tuvi_quality_btn {
+        text-align: center;
+        padding: 6px 6px;
+        font-size: 11px;
+    }
+
+    .mayhen_tuvi_deck_controls > button {
+        flex: 1 1 calc(50% - 4px);
+        justify-content: center;
+        min-height: 36px;
+    }
+
+    .mayhen_tuvi_deck_section--editorial .mayhen_tuvi_fan_stage {
+        height: 310px;
+        margin: 2px auto 6px;
+    }
+
+    .mayhen_tuvi_deck_section--editorial .mayhen_tuvi_fan_hint {
+        font-size: 11px;
+        padding: 7px 6px 0;
     }
 }
