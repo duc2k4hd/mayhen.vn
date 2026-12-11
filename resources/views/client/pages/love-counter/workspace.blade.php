@@ -874,6 +874,53 @@
                     </article>
 
                     <article class="mayhen_love_card mayhen_love_settings_card">
+                        <h3 class="mayhen_love_card_title">Thông báo qua Email</h3>
+                        <p class="mayhen_love_muted_note">Chỉ gửi những khoảnh khắc thực sự quan trọng từ <strong>{{ \App\Models\PlatformSetting::getNoreplyEmail() }}</strong>, tuyệt đối không gửi thư rác.</p>
+                        <div class="mayhen_love_pref_block">
+                            <div class="mayhen_love_pref_row">
+                                <div>
+                                    <strong>Nhận thông báo qua Email</strong>
+                                    <p class="mayhen_love_muted_note">Bật hoặc tắt toàn bộ thư thông báo cho cặp đôi.</p>
+                                </div>
+                                <label class="mayhen_love_switch">
+                                    <input type="checkbox" data-email-pref="enabled" checked>
+                                    <span class="mayhen_love_switch_slider"></span>
+                                </label>
+                            </div>
+                            <div class="mayhen_love_pref_row">
+                                <div>
+                                    <strong>Lời nhắn cho nhau &amp; Điều ước hoàn thành</strong>
+                                    <p class="mayhen_love_muted_note">Báo qua email cho nửa kia khi có lời nhắn mới hoặc hoàn thành điều ước (có giãn cách chống gửi dồn).</p>
+                                </div>
+                                <label class="mayhen_love_switch">
+                                    <input type="checkbox" data-email-pref="direct_messages" checked>
+                                    <span class="mayhen_love_switch_slider"></span>
+                                </label>
+                            </div>
+                            <div class="mayhen_love_pref_row">
+                                <div>
+                                    <strong>Sự kiện, Sinh nhật &amp; Cột mốc (00:00)</strong>
+                                    <p class="mayhen_love_muted_note">Tự động gửi lời chúc mừng lúc 00:00 đúng ngày sự kiện đếm ngược, sinh nhật hoặc mốc 100 ngày, 1 năm, 500 ngày...</p>
+                                </div>
+                                <label class="mayhen_love_switch">
+                                    <input type="checkbox" data-email-pref="events_and_milestones" checked>
+                                    <span class="mayhen_love_switch_slider"></span>
+                                </label>
+                            </div>
+                            <div class="mayhen_love_pref_row">
+                                <div>
+                                    <strong>Thư hỏi thăm dịu dàng định kỳ</strong>
+                                    <p class="mayhen_love_muted_note">Thi thoảng gửi 1 lời hỏi thăm nhẹ nhàng (tối đa 1 lần mỗi 14 ngày, không gửi trùng ngày có sự kiện).</p>
+                                </div>
+                                <label class="mayhen_love_switch">
+                                    <input type="checkbox" data-email-pref="warm_checkins" checked>
+                                    <span class="mayhen_love_switch_slider"></span>
+                                </label>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="mayhen_love_card mayhen_love_settings_card">
                         <h3 class="mayhen_love_card_title">Làm mới dữ liệu</h3>
                         <p class="mayhen_love_muted_note">Mọi kỷ niệm và ảnh của hai bạn đều được lưu riêng trên tài khoản. Nếu muốn bắt đầu lại từ trang trắng, bạn có thể xóa toàn bộ kỷ niệm, sự kiện, điều ước và ảnh đã tải (vẫn giữ tên, ngày yêu và kết nối 2 email).</p>
                         <div class="mayhen_love_data_actions">

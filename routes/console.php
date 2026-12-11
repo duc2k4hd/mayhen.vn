@@ -13,6 +13,16 @@ Artisan::command('inspire', function () {
 // Tự động kiểm tra và gửi thư thời gian kỷ niệm ngày cưới lúc 08:00 sáng
 Schedule::command('mayhen:check-time-capsules')->dailyAt('08:00');
 
+// Đếm Ngày Yêu Online: Đúng 00:00 gửi email chúc mừng sự kiện, cột mốc yêu nhau & sinh nhật từ no-reply@mayhen.vn
+Schedule::command('mayhen:send-love-counter-emails --slot=midnight')
+    ->dailyAt('00:00')
+    ->withoutOverlapping();
+
+// Đếm Ngày Yêu Online: 09:30 sáng gửi thư hỏi thăm dịu dàng ngẫu nhiên (giãn cách tối thiểu 14 ngày, không gửi trùng ngày sự kiện)
+Schedule::command('mayhen:send-love-counter-emails --slot=checkin')
+    ->dailyAt('09:30')
+    ->withoutOverlapping();
+
 // Tự động dọn dẹp dữ liệu AI Memory & Chat Logs quá hạn Retention lúc 03:30 sáng
 Schedule::command('mayhen:ai-retention-purge')->dailyAt('03:30');
 

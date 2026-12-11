@@ -33,7 +33,8 @@ class LoveCounterService
     ];
 
     public function __construct(
-        protected CloudflareR2StorageService $r2Storage
+        protected CloudflareR2StorageService $r2Storage,
+        protected LoveCounterEmailService $emailService
     ) {}
 
     /**
@@ -835,7 +836,7 @@ class LoveCounterService
 
         $userEmail = $this->normalizeEmail((string) $user->email);
 
-        return DB::transaction(function () use ($user, $userEmail, $cleanToken): LoveCouple {
+        $pairedCouple = DB::transaction(function () use ($user, $userEmail, $cleanToken): LoveCouple {
             /** @var LoveCouple|null $targetCouple */
             $targetCouple = LoveCouple::query()
                 ->where('invite_token', $cleanToken)
@@ -914,6 +915,10 @@ class LoveCounterService
 
             return $targetCouple->fresh();
         });
+
+        $this->emailService->sendCouplePairedEmail($pairedCouple);
+
+        return $pairedCouple;
     }
 
     /**
@@ -1074,6 +1079,19 @@ class LoveCounterService
             $couple->settings_json = $settings;
         }
 
+        if (isset($data['email_notifications']) && is_array($data['email_notifications'])) {
+            $settings = is_array($couple->settings_json) ? $couple->settings_json : [];
+            $currentEmailPrefs = $this->emailService->getEmailPreferences($couple);
+            foreach (['enabled', 'direct_messages', 'events_and_milestones', 'warm_checkins'] as $prefKey) {
+                if (array_key_exists($prefKey, $data['email_notifications'])) {
+                    $currentEmailPrefs[$prefKey] = (bool) $data['email_notifications'][$prefKey];
+                }
+            }
+            $settings['setup_completed'] = true;
+            $settings['email_notifications'] = $currentEmailPrefs;
+            $couple->settings_json = $settings;
+        }
+
         $couple->save();
 
         return $couple->fresh();
@@ -1111,13 +1129,17 @@ class LoveCounterService
         $couple->love_note_author = $cleanAuthor;
         $couple->save();
 
-        return $couple->notes()->create([
+        $note = $couple->notes()->create([
             'sender_user_id' => $user->id,
             'sender_name' => $defaultSender,
             'type' => in_array($type, [LoveNote::TYPE_NOTE, LoveNote::TYPE_PING], true) ? $type : LoveNote::TYPE_NOTE,
             'message' => $cleanMessage,
             'is_read' => false,
         ]);
+
+        $this->emailService->sendDirectLoveNoteEmail($couple, $user, $cleanMessage, $cleanAuthor);
+
+        return $note;
     }
 
     /**
@@ -1293,10 +1315,11 @@ class LoveCounterService
      *
      * @param  array<string, mixed>  $data
      */
-    public function toggleOrUpdateWish(LoveCouple $couple, int $wishId, array $data): LoveWish
+    public function toggleOrUpdateWish(LoveCouple $couple, int $wishId, array $data, ?User $actor = null): LoveWish
     {
         /** @var LoveWish $wish */
         $wish = $couple->wishes()->whereKey($wishId)->firstOrFail();
+        $wasCompleted = (bool) $wish->is_completed;
 
         if (array_key_exists('is_completed', $data)) {
             $completed = (bool) $data['is_completed'];
@@ -1320,8 +1343,13 @@ class LoveCounterService
         }
 
         $wish->save();
+        $freshWish = $wish->fresh();
 
-        return $wish->fresh();
+        if (! $wasCompleted && (bool) $freshWish->is_completed && $actor !== null) {
+            $this->emailService->sendWishCompletedEmail($couple, $actor, $freshWish);
+        }
+
+        return $freshWish;
     }
 
     public function deleteWish(LoveCouple $couple, int $wishId): void
@@ -1581,6 +1609,7 @@ class LoveCounterService
                 'base_trips_count' => (int) $couple->base_trips_count,
                 'base_photos_count' => (int) $couple->base_photos_count,
                 'base_dates_count' => (int) $couple->base_dates_count,
+                'email_notifications' => $this->emailService->getEmailPreferences($couple),
             ],
             'stats' => [
                 'days_together' => $daysTogether,

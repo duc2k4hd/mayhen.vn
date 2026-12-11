@@ -732,6 +732,9 @@ class LoveCounterApp {
         document.getElementById('mayhenLoveProfileForm')?.addEventListener('submit', (ev) => this.handleSaveProfileForm(ev));
         document.getElementById('mayhenLoveHomeContentForm')?.addEventListener('submit', (ev) => this.handleSaveHomeContentForm(ev));
         document.getElementById('mayhenLoveHeartsSwitch')?.addEventListener('change', (ev) => this.handleToggleFloatingHearts(ev.target.checked));
+        document.querySelectorAll('[data-email-pref]').forEach((input) => {
+            input.addEventListener('change', () => this.handleSaveEmailPrefs());
+        });
         document.getElementById('mayhenLoveResetSampleBtn')?.addEventListener('click', () => this.handleResetSample());
     }
 
@@ -1548,6 +1551,20 @@ class LoveCounterApp {
 
         const heartsSw = document.getElementById('mayhenLoveHeartsSwitch');
         if (heartsSw) heartsSw.checked = Boolean(c.floating_hearts_enabled);
+
+        const emailPrefs = c.email_notifications || {
+            enabled: true,
+            direct_messages: true,
+            events_and_milestones: true,
+            warm_checkins: true,
+        };
+        document.querySelectorAll('[data-email-pref]').forEach((input) => {
+            const key = input.getAttribute('data-email-pref');
+            input.checked = emailPrefs[key] !== false;
+            if (key !== 'enabled') {
+                input.disabled = emailPrefs.enabled === false;
+            }
+        });
 
         document.querySelectorAll('[data-select-theme]').forEach((btn) => {
             btn.classList.toggle('is-active', btn.getAttribute('data-select-theme') === (c.accent_theme || 'terracotta'));
@@ -2546,6 +2563,24 @@ class LoveCounterApp {
                 this.saveDemoToStorage();
             }
             this.renderAll();
+        } catch (err) {
+            this.toast(err.message, true);
+        }
+    }
+
+    async handleSaveEmailPrefs() {
+        const prefs = {};
+        document.querySelectorAll('[data-email-pref]').forEach((input) => {
+            prefs[input.getAttribute('data-email-pref')] = Boolean(input.checked);
+        });
+        try {
+            if (this.state.is_authenticated) {
+                await this.apiRequest(this.endpoints.settings, 'POST', { email_notifications: prefs });
+            } else if (this.state.couple) {
+                this.state.couple.email_notifications = prefs;
+            }
+            this.renderSettingsForms();
+            this.toast('Đã lưu tùy chọn thông báo qua Email.');
         } catch (err) {
             this.toast(err.message, true);
         }

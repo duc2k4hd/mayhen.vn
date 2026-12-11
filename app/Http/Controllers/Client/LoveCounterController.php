@@ -241,6 +241,11 @@ class LoveCounterController extends Controller
             'milestone_key' => ['nullable', 'string', 'max:20'],
             'milestone_photo_url' => ['nullable', 'string', 'max:255'],
             'onboarding_dismissed' => ['nullable', 'boolean'],
+            'email_notifications' => ['nullable', 'array'],
+            'email_notifications.enabled' => ['nullable', 'boolean'],
+            'email_notifications.direct_messages' => ['nullable', 'boolean'],
+            'email_notifications.events_and_milestones' => ['nullable', 'boolean'],
+            'email_notifications.warm_checkins' => ['nullable', 'boolean'],
         ]);
 
         $user = $request->user();
@@ -486,7 +491,7 @@ class LoveCounterController extends Controller
 
         $user = $request->user();
         $couple = $this->loveCounterService->resolveOrCreateCoupleForUser($user);
-        $this->loveCounterService->toggleOrUpdateWish($couple, $wishId, $validated);
+        $this->loveCounterService->toggleOrUpdateWish($couple, $wishId, $validated, $user);
 
         return response()->json([
             'success' => true,

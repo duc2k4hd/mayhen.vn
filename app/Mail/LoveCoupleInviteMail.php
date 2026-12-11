@@ -8,6 +8,7 @@ use App\Models\LoveCouple;
 use App\Models\PlatformSetting;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
@@ -28,6 +29,7 @@ class LoveCoupleInviteMail extends Mailable
         $brandName = PlatformSetting::getBrandName();
 
         return new Envelope(
+            from: new Address(PlatformSetting::getNoreplyEmail(), $brandName),
             subject: "{$this->inviterName} mời bạn cùng Đếm Ngày Yêu trên {$brandName}",
         );
     }

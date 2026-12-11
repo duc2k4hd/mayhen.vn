@@ -116,6 +116,11 @@ class LoveCouple extends Model
         return $this->hasMany(LoveNote::class, 'love_couple_id');
     }
 
+    public function emailDispatches(): HasMany
+    {
+        return $this->hasMany(LoveEmailDispatch::class, 'love_couple_id');
+    }
+
     public function isMember(User $user): bool
     {
         return (int) $this->partner_one_user_id === (int) $user->id
