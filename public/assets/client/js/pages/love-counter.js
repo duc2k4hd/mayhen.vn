@@ -36,6 +36,34 @@ function escapeHtml(value) {
         .replace(/'/g, '&#39;');
 }
 
+function getInitialLetter(name, fallback = 'Y') {
+    const words = String(name || '').trim().split(/\s+/).filter(Boolean);
+    const target = words.length ? words[words.length - 1] : fallback;
+    return target.charAt(0).toUpperCase();
+}
+
+function buildAvatarInnerHtml(url, name, toneClass = 'is-p1') {
+    if (url) {
+        return `<img src="${escapeHtml(url)}" alt="${escapeHtml(name || 'Ảnh đại diện')}" loading="lazy">`;
+    }
+    return `<span class="mayhen_love_avatar_monogram ${toneClass}" aria-hidden="true">${escapeHtml(getInitialLetter(name))}</span>`;
+}
+
+function setFormPreviewImage(imgId, emptyId, url) {
+    const img = document.getElementById(imgId);
+    const empty = document.getElementById(emptyId);
+    if (!img || !empty) return;
+    if (url) {
+        img.src = url;
+        img.hidden = false;
+        empty.hidden = true;
+    } else {
+        img.removeAttribute('src');
+        img.hidden = true;
+        empty.hidden = false;
+    }
+}
+
 function formatViNumber(num) {
     return new Intl.NumberFormat('vi-VN').format(Number(num) || 0);
 }
@@ -424,18 +452,28 @@ class LoveCounterApp {
 
             const polaroidTrigger = ev.target.closest('[data-polaroid-slot]');
             if (polaroidTrigger) {
+                if (!this.state.couple) return;
                 const slot = polaroidTrigger.getAttribute('data-polaroid-slot');
                 const imgUrl = this.state.couple[slot];
-                this.openLightbox(imgUrl, 'Khoảnh khắc đáng nhớ trên Trang chủ', { type: 'couple_field', field: slot });
+                if (imgUrl) {
+                    this.openLightbox(imgUrl, 'Khoảnh khắc đáng nhớ trên Trang chủ', { type: 'couple_field', field: slot });
+                } else {
+                    this.triggerHiddenUpload({ type: 'couple_field', field: slot });
+                }
                 return;
             }
 
             if (ev.target.closest('[data-open-lightbox-today="true"]')) {
-                this.openLightbox(
-                    this.state.couple.today_moment_photo_url,
-                    this.state.couple.today_moment_caption,
-                    { type: 'open_today_modal' }
-                );
+                if (!this.state.couple) return;
+                if (this.state.couple.today_moment_photo_url) {
+                    this.openLightbox(
+                        this.state.couple.today_moment_photo_url,
+                        this.state.couple.today_moment_caption,
+                        { type: 'open_today_modal' }
+                    );
+                } else {
+                    this.openModal('today-moment');
+                }
                 return;
             }
 
@@ -587,6 +625,14 @@ class LoveCounterApp {
             if (span) span.textContent = this.mobileSingleCol ? '1 cột' : '2 cột';
         });
 
+        // Khởi tạo cặp đôi mới (màn hình Onboarding sạch, không dữ liệu giả)
+        const setupDateInput = document.getElementById('mayhenLoveSetupDate');
+        setupDateInput?.addEventListener('input', () => this.updateSetupDatePreview());
+        setupDateInput?.addEventListener('change', () => this.updateSetupDatePreview());
+        document.getElementById('mayhenLoveSetupForm')?.addEventListener('submit', (ev) => this.handleSubmitSetup(ev));
+        document.getElementById('mayhenLoveSetupAcceptBtn')?.addEventListener('click', () => this.handleAcceptIncomingInvite());
+        document.getElementById('mayhenLoveDismissChecklistBtn')?.addEventListener('click', () => this.handleDismissChecklist());
+
         // Chấp nhận lời mời đến từ banner
         document.getElementById('mayhenLoveAcceptIncomingBtn')?.addEventListener('click', () => {
             this.handleAcceptIncomingInvite();
@@ -628,7 +674,7 @@ class LoveCounterApp {
                 if (url) {
                     const form = document.getElementById('mayhenLoveMemoryForm');
                     form.elements.photo_url.value = url;
-                    document.getElementById('mayhenLoveMemPreviewImg').src = url;
+                    setFormPreviewImage('mayhenLoveMemPreviewImg', 'mayhenLoveMemPreviewEmpty', url);
                     this.toast('Đã tải ảnh xem trước Polaroid!');
                 }
             } catch (err) {
@@ -663,7 +709,7 @@ class LoveCounterApp {
                 const url = await this.uploadImageFile(file);
                 if (url) {
                     document.getElementById('mayhenLoveTodayForm').elements.today_moment_photo_url.value = url;
-                    document.getElementById('mayhenLoveTodayPreviewImg').src = url;
+                    setFormPreviewImage('mayhenLoveTodayPreviewImg', 'mayhenLoveTodayPreviewEmpty', url);
                     this.toast('Đã tải ảnh Khoảnh khắc hôm nay!');
                 }
             } catch (err) {
@@ -729,10 +775,77 @@ class LoveCounterApp {
 
     getActiveStatusText() {
         const c = this.state.couple;
-        return c.current_slot === 2 ? (c.partner_two.status || 'Hôm nay thật vui') : (c.partner_one.status || 'Đang nhớ bạn...');
+        if (!c) return '';
+        return c.current_slot === 2 ? (c.partner_two.status || '') : (c.partner_one.status || '');
+    }
+
+    updateSetupDatePreview() {
+        const input = document.getElementById('mayhenLoveSetupDate');
+        const box = document.getElementById('mayhenLoveSetupDatePreview');
+        const daysEl = document.getElementById('mayhenLoveSetupPreviewDays');
+        const subEl = document.getElementById('mayhenLoveSetupPreviewSub');
+        if (!input || !box || !daysEl || !subEl) return;
+
+        const iso = input.value;
+        if (!iso) {
+            box.hidden = true;
+            return;
+        }
+        const calc = computeDateBreakdown(iso);
+        daysEl.textContent = `${formatViNumber(calc.daysTogether)} ngày bên nhau`;
+        subEl.textContent = `Từ ${formatDateDots(iso)} • ${calc.years} năm ${calc.months} tháng ${calc.days} ngày`;
+        box.hidden = false;
+    }
+
+    renderSetupScreen() {
+        const incomingCard = document.getElementById('mayhenLoveSetupIncomingCard');
+        const inv = this.state.incoming_invite;
+        if (incomingCard) {
+            if (inv) {
+                incomingCard.hidden = false;
+                const avHost = document.getElementById('mayhenLoveSetupIncomingAvatar');
+                if (avHost) avHost.innerHTML = buildAvatarInnerHtml(inv.inviter_avatar, inv.inviter_name, 'is-p1');
+                const titleEl = document.getElementById('mayhenLoveSetupIncomingTitle');
+                if (titleEl) titleEl.textContent = `${inv.inviter_name} mời bạn cùng Đếm Ngày Yêu!`;
+                const metaEl = document.getElementById('mayhenLoveSetupIncomingMeta');
+                if (metaEl) metaEl.textContent = `Từ email ${inv.inviter_email} • Ngày bắt đầu yêu: ${inv.start_date_display}`;
+            } else {
+                incomingCard.hidden = true;
+            }
+        }
+
+        const p1Input = document.getElementById('mayhenLoveSetupP1');
+        if (p1Input && !p1Input.value && this.state.current_user?.name) {
+            p1Input.value = this.state.current_user.name;
+        }
+        this.updateSetupDatePreview();
     }
 
     renderAll() {
+        const needsSetup = Boolean(this.state.needs_setup || !this.state.couple);
+        this.root.setAttribute('data-needs-setup', needsSetup ? '1' : '0');
+
+        const setupScreen = document.getElementById('mayhenLoveSetupScreen');
+        const mainShell = document.getElementById('mayhenLoveMainShell');
+        const bottomNav = document.getElementById('mayhenLoveBottomNav');
+        const sidebarToggle = document.getElementById('mayhenLoveSidebarToggle');
+        const topProfile = document.getElementById('mayhenLoveTopProfileBtn');
+        const notifWrap = document.getElementById('mayhenLoveNotifWrap');
+        const topSettings = document.getElementById('mayhenLoveTopSettingsBtn');
+
+        if (setupScreen) setupScreen.hidden = !needsSetup;
+        if (mainShell) mainShell.hidden = needsSetup;
+        if (bottomNav) bottomNav.hidden = needsSetup;
+        if (sidebarToggle) sidebarToggle.hidden = needsSetup;
+        if (topProfile) topProfile.hidden = needsSetup;
+        if (notifWrap) notifWrap.hidden = needsSetup;
+        if (topSettings) topSettings.hidden = needsSetup;
+
+        if (needsSetup) {
+            this.renderSetupScreen();
+            return;
+        }
+
         const c = this.state.couple;
         this.root.setAttribute('data-theme', c.accent_theme || 'terracotta');
 
@@ -741,21 +854,26 @@ class LoveCounterApp {
             counterCard.classList.toggle('is-hearts-off', !c.floating_hearts_enabled);
         }
 
+        const activeStatus = this.getActiveStatusText();
+        const todayCaption = c.today_moment_caption || '';
+        const noteContent = c.love_note_content || '';
+        const noteAuthor = c.love_note_author || '';
+
         // Bind texts
         const textMap = {
             couple_amp_names: `${c.partner_one.name} & ${c.partner_two.name}`,
             'partner_one.name': c.partner_one.name,
             'partner_two.name': c.partner_two.name,
-            active_status: this.getActiveStatusText(),
+            active_status: activeStatus || 'Thêm dòng cảm xúc...',
             days_formatted: formatDayComma(c.days_together),
             start_date_display: c.start_date_display,
             start_date_full_line: `Kể từ ngày ${c.start_date_display} • ${c.breakdown.years} năm ${c.breakdown.months} tháng ${c.breakdown.days} ngày`,
             next_milestone_left: `Còn ${this.state.milestones.next.days_left} ngày tới`,
             next_milestone_desc: `${this.state.milestones.next.title} (${this.state.milestones.next.date_short})`,
             next_milestone_scale: this.state.milestones.next.scale_end_label,
-            today_moment_caption: c.today_moment_caption,
-            love_note_content: c.love_note_content,
-            love_note_author: c.love_note_author,
+            today_moment_caption: todayCaption || 'Bấm để thêm ảnh và dòng chú thích khoảnh khắc hôm nay...',
+            love_note_content: noteContent || 'Chưa có lời nhắn nào. Bấm cây bút góc phải để viết đôi lời ấm áp cho người thương.',
+            love_note_author: noteAuthor,
             weather_temp: this.state.weather_hint?.temp || '22°C',
             weather_summary: this.state.weather_hint?.summary || 'Trời se lạnh, nhớ mặc ấm nhé',
         };
@@ -763,40 +881,73 @@ class LoveCounterApp {
         Object.entries(textMap).forEach(([key, val]) => {
             this.root.querySelectorAll(`[data-bind-text="${key}"]`).forEach((el) => {
                 el.textContent = val;
+                if (key === 'today_moment_caption') {
+                    el.classList.toggle('is-placeholder', !todayCaption);
+                }
+                if (key === 'love_note_content') {
+                    el.classList.toggle('is-placeholder', !noteContent);
+                }
             });
         });
 
-        // Bind image sources
-        const srcMap = {
+        // Render avatar slots (ảnh thật của người dùng hoặc chữ cái đầu tối giản — tuyệt đối không chèn ảnh người lạ)
+        const p1AvatarHtml = buildAvatarInnerHtml(c.partner_one.avatar, c.partner_one.name, 'is-p1');
+        const p2AvatarHtml = buildAvatarInnerHtml(c.partner_two.avatar, c.partner_two.name, 'is-p2');
+        this.root.querySelectorAll('[data-avatar-slot="partner_one"]').forEach((el) => { el.innerHTML = p1AvatarHtml; });
+        this.root.querySelectorAll('[data-avatar-slot="partner_two"]').forEach((el) => { el.innerHTML = p2AvatarHtml; });
+
+        // Render 2 khung Polaroid nhỏ trên thẻ đếm ngày & 5 ô ảnh trong Cài đặt
+        const slotUrlMap = {
             'partner_one.avatar': c.partner_one.avatar,
             'partner_two.avatar': c.partner_two.avatar,
             cover_photo_url: c.cover_photo_url,
             polaroid_one_url: c.polaroid_one_url,
             polaroid_two_url: c.polaroid_two_url,
-            today_moment_photo_url: c.today_moment_photo_url,
         };
-        Object.entries(srcMap).forEach(([key, val]) => {
-            if (!val) return;
-            this.root.querySelectorAll(`[data-bind-src="${key}"]`).forEach((img) => {
-                if (img.getAttribute('src') !== val) img.setAttribute('src', val);
-            });
+        this.root.querySelectorAll('[data-photo-slot]').forEach((el) => {
+            const key = el.getAttribute('data-photo-slot');
+            const url = slotUrlMap[key] || null;
+            if (el.classList.contains('mayhen_love_polaroid_img_wrap')) {
+                el.innerHTML = url
+                    ? `<img src="${escapeHtml(url)}" alt="Ảnh kỷ niệm của hai bạn" loading="lazy">`
+                    : `<span class="mayhen_love_polaroid_empty">${SVG_ICONS.camera}<span>Thêm ảnh</span></span>`;
+            } else {
+                el.classList.toggle('has-photo', Boolean(url));
+                el.innerHTML = url
+                    ? `<img src="${escapeHtml(url)}" alt="Ảnh đã tải lên" loading="lazy">`
+                    : SVG_ICONS.camera;
+            }
         });
+
+        // Render khung Khoảnh khắc hôm nay
+        const todayHost = document.getElementById('mayhenLoveTodayPhotoHost');
+        if (todayHost) {
+            todayHost.innerHTML = c.today_moment_photo_url
+                ? `<img src="${escapeHtml(c.today_moment_photo_url)}" alt="Khoảnh khắc hôm nay của hai bạn" loading="lazy">`
+                : `<div class="mayhen_love_today_empty">${SVG_ICONS.camera}<strong>Thêm ảnh hôm nay</strong><span>Bấm vào đây để lưu khoảnh khắc thật của hai bạn</span></div>`;
+        }
+
+        // Render ảnh bìa Mobile Hero (nền chuyển sắc ấm nếu chưa tải ảnh bìa)
+        const mobileHeroMedia = document.getElementById('mayhenLoveMobileHeroMedia');
+        if (mobileHeroMedia) {
+            mobileHeroMedia.innerHTML = c.cover_photo_url
+                ? `<img src="${escapeHtml(c.cover_photo_url)}" alt="Ảnh bìa cặp đôi" class="mayhen_love_mobile_hero_img">`
+                : `<div class="mayhen_love_mobile_hero_empty_bg"><button type="button" class="mayhen_love_mobile_add_cover_btn" data-quick-upload="cover_photo_url">${SVG_ICONS.camera}<span>Thêm ảnh bìa</span></button></div>`;
+        }
 
         const homeProgress = document.getElementById('mayhenLoveHomeProgressFill');
         if (homeProgress) {
             homeProgress.style.width = `${this.state.milestones.next.progress_percent}%`;
         }
 
-        // Banners
-        const guestBanner = document.getElementById('mayhenLoveGuestBanner');
-        if (guestBanner) guestBanner.hidden = Boolean(this.state.is_authenticated);
-
+        // Banner lời mời đến
         const incomingBanner = document.getElementById('mayhenLoveIncomingInviteBanner');
         if (incomingBanner) {
             const inv = this.state.incoming_invite;
             if (inv) {
                 incomingBanner.hidden = false;
-                document.getElementById('mayhenLoveIncomingAvatar').src = inv.inviter_avatar;
+                const invAv = document.getElementById('mayhenLoveIncomingAvatar');
+                if (invAv) invAv.innerHTML = buildAvatarInnerHtml(inv.inviter_avatar, inv.inviter_name, 'is-p1');
                 document.getElementById('mayhenLoveIncomingTitle').textContent = `${inv.inviter_name} mời bạn cùng Đếm Ngày Yêu!`;
                 document.getElementById('mayhenLoveIncomingMeta').textContent = `Từ email ${inv.inviter_email} • Ngày bắt đầu yêu: ${inv.start_date_display}`;
             } else {
@@ -808,11 +959,7 @@ class LoveCounterApp {
         const pairDot = document.getElementById('mayhenLoveSidebarPairDot');
         const pairText = document.getElementById('mayhenLoveSidebarPairText');
         const mobileSync = document.getElementById('mayhenLoveMobileSyncBadge');
-        if (!this.state.is_authenticated) {
-            pairDot?.classList.remove('is-paired');
-            if (pairText) pairText.textContent = 'Đăng nhập kết nối 2 người';
-            if (mobileSync) mobileSync.textContent = '✓ Đang dùng thử';
-        } else if (c.invite_status === 'paired') {
+        if (c.invite_status === 'paired') {
             pairDot?.classList.add('is-paired');
             if (pairText) pairText.textContent = 'Đã kết nối hai người';
             if (mobileSync) mobileSync.textContent = '✓ Đã kết nối hai người';
@@ -826,6 +973,7 @@ class LoveCounterApp {
             if (mobileSync) mobileSync.textContent = '○ Chưa kết nối người thương';
         }
 
+        this.renderChecklist();
         this.renderNotifications();
         this.renderHomeCountdowns();
         this.renderMemories();
@@ -839,6 +987,68 @@ class LoveCounterApp {
         if (this.liveCounterMode) {
             this.updateLiveCounterDisplay();
         }
+    }
+
+    renderChecklist() {
+        const card = document.getElementById('mayhenLoveChecklistCard');
+        const listHost = document.getElementById('mayhenLoveChecklistItems');
+        const progEl = document.getElementById('mayhenLoveChecklistProgress');
+        if (!card || !listHost || !progEl) return;
+
+        const c = this.state.couple;
+        const steps = [
+            {
+                id: 'pair',
+                label: c.invite_status === 'paired' ? 'Đã kết nối 2 email' : 'Mời email người thương',
+                done: c.invite_status === 'paired' || c.invite_status === 'pending',
+                action: 'pairing',
+            },
+            {
+                id: 'today',
+                label: 'Thêm ảnh Khoảnh khắc hôm nay',
+                done: Boolean(c.today_moment_photo_url),
+                action: 'today-moment',
+            },
+            {
+                id: 'memory',
+                label: 'Lưu kỷ niệm đầu tiên',
+                done: (this.state.memories || []).length > 0,
+                action: 'memory-form',
+            },
+            {
+                id: 'wish',
+                label: 'Viết điều ước chung đầu tiên',
+                done: (this.state.wishes || []).length > 0,
+                action: 'wish-form',
+            },
+        ];
+
+        const doneCount = steps.filter((s) => s.done).length;
+        if (this.state.onboarding_dismissed || doneCount === steps.length) {
+            card.hidden = true;
+            return;
+        }
+
+        card.hidden = false;
+        progEl.textContent = `${doneCount}/${steps.length} hoàn thành`;
+        listHost.innerHTML = steps.map((step) => `
+            <button type="button" class="mayhen_love_checklist_step ${step.done ? 'is-done' : ''}" data-checklist-action="${step.action}">
+                <span class="mayhen_love_checklist_dot" aria-hidden="true">${step.done ? '&#10003;' : ''}</span>
+                <span>${escapeHtml(step.label)}</span>
+            </button>
+        `).join('');
+
+        listHost.querySelectorAll('[data-checklist-action]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const act = btn.getAttribute('data-checklist-action');
+                if (act === 'pairing') {
+                    this.switchView('settings');
+                    document.getElementById('mayhenLovePairingSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                } else {
+                    this.openModal(act);
+                }
+            });
+        });
     }
 
     renderNotifications() {
@@ -910,19 +1120,23 @@ class LoveCounterApp {
         });
 
         if (!filtered.length) {
-            grid.innerHTML = `
-                <div class="mayhen_love_empty_state">
-                    <p>Chưa tìm thấy kỷ niệm nào khớp với bộ lọc hiện tại.</p>
-                </div>
-            `;
+            const hasAny = (this.state.memories || []).length > 0;
+            grid.innerHTML = hasAny
+                ? '<div class="mayhen_love_empty_state"><p>Chưa tìm thấy kỷ niệm nào khớp với bộ lọc hiện tại.</p></div>'
+                : '<div class="mayhen_love_empty_state"><p>Nhật ký của hai bạn đang chờ trang kỷ niệm đầu tiên.</p><button type="button" class="mayhen_love_btn mayhen_love_btn--primary mayhen_love_btn--sm" data-open-modal="memory-form" style="margin-top:12px;">+ Thêm kỷ niệm đầu tiên</button></div>';
             return;
         }
 
         grid.innerHTML = filtered.map((m, idx) => {
             const isPolaroid = Boolean(m.polaroid) || idx === 0;
-            const mediaHtml = isPolaroid
-                ? `<div class="mayhen_love_memory_media is-polaroid"><div class="mayhen_love_memory_polaroid_frame"><img src="${escapeHtml(m.photo_url)}" alt="${escapeHtml(m.title)}" loading="lazy"></div></div>`
-                : `<div class="mayhen_love_memory_media"><img src="${escapeHtml(m.photo_url)}" alt="${escapeHtml(m.title)}" loading="lazy"></div>`;
+            let mediaHtml = '';
+            if (m.photo_url) {
+                mediaHtml = isPolaroid
+                    ? `<div class="mayhen_love_memory_media is-polaroid"><div class="mayhen_love_memory_polaroid_frame"><img src="${escapeHtml(m.photo_url)}" alt="${escapeHtml(m.title)}" loading="lazy"></div></div>`
+                    : `<div class="mayhen_love_memory_media"><img src="${escapeHtml(m.photo_url)}" alt="${escapeHtml(m.title)}" loading="lazy"></div>`;
+            } else {
+                mediaHtml = `<div class="mayhen_love_memory_media mayhen_love_memory_media--empty">${SVG_ICONS.heart}</div>`;
+            }
 
             const tagsHtml = (m.hashtags || []).map((tag) => `
                 <button type="button" class="mayhen_love_hashtag" data-filter-tag="${escapeHtml(tag)}">${escapeHtml(tag)}</button>
@@ -1052,8 +1266,10 @@ class LoveCounterApp {
                     <p class="mayhen_love_timeline_date">Đạt mốc ngày ${escapeHtml(m.date_display)}</p>
                     <p class="mayhen_love_timeline_note">${escapeHtml(m.note)}</p>
                 </div>
-                <button type="button" class="mayhen_love_mini_polaroid" data-milestone-photo-key="${escapeHtml(m.key)}" title="Xem hoặc gắn ảnh cho cột mốc này">
-                    <img src="${escapeHtml(m.photo_url)}" alt="${escapeHtml(m.title)}" loading="lazy">
+                <button type="button" class="mayhen_love_mini_polaroid" data-milestone-photo-key="${escapeHtml(m.key)}" title="${m.photo_url ? 'Xem hoặc đổi ảnh cho cột mốc này' : 'Bấm để gắn ảnh kỷ niệm cho cột mốc này'}">
+                    ${m.photo_url
+                        ? `<img src="${escapeHtml(m.photo_url)}" alt="${escapeHtml(m.title)}" loading="lazy">`
+                        : `<span class="mayhen_love_mini_polaroid_empty">${SVG_ICONS.camera}<span>Ảnh</span></span>`}
                 </button>
             </div>
         `).join('');
@@ -1065,7 +1281,11 @@ class LoveCounterApp {
                 const key = btn.getAttribute('data-milestone-photo-key');
                 const found = items.find((i) => String(i.key) === String(key));
                 if (!found) return;
-                this.openLightbox(found.photo_url, `${found.title} (${found.date_display})`, { type: 'milestone_photo', key });
+                if (found.photo_url) {
+                    this.openLightbox(found.photo_url, `${found.title} (${found.date_display})`, { type: 'milestone_photo', key });
+                } else {
+                    this.triggerHiddenUpload({ type: 'milestone_photo', key });
+                }
             });
         });
     }
@@ -1186,7 +1406,12 @@ class LoveCounterApp {
         if (!host) return;
         const moods = this.state.moods || [];
         if (!moods.length) {
-            host.innerHTML = '<p class="mayhen_love_muted_note">Chưa có dữ liệu tâm trạng.</p>';
+            host.innerHTML = `
+                <div class="mayhen_love_mood_empty">
+                    <p>Chưa có bản ghi tâm trạng nào. Chọn cảm xúc hôm nay để bắt đầu vẽ biểu đồ gắn kết của hai bạn.</p>
+                    <button type="button" class="mayhen_love_btn mayhen_love_btn--soft mayhen_love_btn--xs" data-open-modal="mood-form">+ Ghi tâm trạng hôm nay</button>
+                </div>
+            `;
             return;
         }
 
@@ -1198,17 +1423,26 @@ class LoveCounterApp {
         const usableW = W - padX * 2;
         const usableH = H - padTop - padBottom;
         const stepX = moods.length > 1 ? usableW / (moods.length - 1) : 0;
+        const baseY = padTop + usableH;
 
         const yOf = (score) => padTop + usableH - ((Math.max(1, Math.min(5, score)) - 1) / 4) * usableH;
 
-        const p1Pts = moods.map((m, i) => ({ x: padX + i * stepX, y: yOf(m.p1_score) }));
-        const p2Pts = moods.map((m, i) => ({ x: padX + i * stepX, y: yOf(m.p2_score) }));
+        const p1Pts = [];
+        const p2Pts = [];
+        moods.forEach((m, i) => {
+            const x = padX + i * stepX;
+            if (m.p1_score !== null && m.p1_score !== undefined) {
+                p1Pts.push({ x, y: yOf(m.p1_score), idx: i });
+            }
+            if (m.p2_score !== null && m.p2_score !== undefined) {
+                p2Pts.push({ x, y: yOf(m.p2_score), idx: i });
+            }
+        });
 
-        const path1 = buildSmoothPath(p1Pts);
-        const path2 = buildSmoothPath(p2Pts);
-        const baseY = padTop + usableH;
-        const area1 = `${path1} L ${p1Pts[p1Pts.length - 1].x.toFixed(2)} ${baseY} L ${p1Pts[0].x.toFixed(2)} ${baseY} Z`;
-        const area2 = `${path2} L ${p2Pts[p2Pts.length - 1].x.toFixed(2)} ${baseY} L ${p2Pts[0].x.toFixed(2)} ${baseY} Z`;
+        const path1 = p1Pts.length > 1 ? buildSmoothPath(p1Pts) : '';
+        const path2 = p2Pts.length > 1 ? buildSmoothPath(p2Pts) : '';
+        const area1 = path1 ? `${path1} L ${p1Pts[p1Pts.length - 1].x.toFixed(2)} ${baseY} L ${p1Pts[0].x.toFixed(2)} ${baseY} Z` : '';
+        const area2 = path2 ? `${path2} L ${p2Pts[p2Pts.length - 1].x.toFixed(2)} ${baseY} L ${p2Pts[0].x.toFixed(2)} ${baseY} Z` : '';
 
         const gridLines = [1, 2, 3, 4, 5].map((lvl) => {
             const y = yOf(lvl).toFixed(1);
@@ -1222,11 +1456,17 @@ class LoveCounterApp {
 
         const hitCircles = moods.map((m, i) => {
             const x = (padX + i * stepX).toFixed(1);
+            const c1 = (m.p1_score !== null && m.p1_score !== undefined)
+                ? `<circle cx="${x}" cy="${yOf(m.p1_score).toFixed(1)}" r="4.5" fill="#FFFFFF" stroke="var(--ml-accent)" stroke-width="2.2"/>`
+                : '';
+            const c2 = (m.p2_score !== null && m.p2_score !== undefined)
+                ? `<circle cx="${x}" cy="${yOf(m.p2_score).toFixed(1)}" r="4.5" fill="#FFFFFF" stroke="var(--ml-sage)" stroke-width="2.2"/>`
+                : '';
             return `
                 <g class="mayhen_love_chart_col" data-mood-idx="${i}" style="cursor:pointer;">
                     <rect x="${(padX + i * stepX - Math.max(18, stepX / 2)).toFixed(1)}" y="0" width="${Math.max(36, stepX).toFixed(1)}" height="${H}" fill="transparent"/>
-                    <circle cx="${x}" cy="${p1Pts[i].y.toFixed(1)}" r="4" fill="#FFFFFF" stroke="var(--ml-accent)" stroke-width="2.2"/>
-                    <circle cx="${x}" cy="${p2Pts[i].y.toFixed(1)}" r="4" fill="#FFFFFF" stroke="var(--ml-sage)" stroke-width="2.2"/>
+                    ${c1}
+                    ${c2}
                 </g>
             `;
         }).join('');
@@ -1244,10 +1484,10 @@ class LoveCounterApp {
                     </linearGradient>
                 </defs>
                 ${gridLines}
-                <path d="${area2}" fill="url(#mlArea2_${uid})"/>
-                <path d="${area1}" fill="url(#mlArea1_${uid})"/>
-                <path d="${path2}" fill="none" stroke="var(--ml-sage)" stroke-width="2.3" stroke-linecap="round"/>
-                <path d="${path1}" fill="none" stroke="var(--ml-accent)" stroke-width="2.4" stroke-linecap="round"/>
+                ${area2 ? `<path d="${area2}" fill="url(#mlArea2_${uid})"/>` : ''}
+                ${area1 ? `<path d="${area1}" fill="url(#mlArea1_${uid})"/>` : ''}
+                ${path2 ? `<path d="${path2}" fill="none" stroke="var(--ml-sage)" stroke-width="2.3" stroke-linecap="round"/>` : ''}
+                ${path1 ? `<path d="${path1}" fill="none" stroke="var(--ml-accent)" stroke-width="2.4" stroke-linecap="round"/>` : ''}
                 ${hitCircles}
                 ${xLabels}
             </svg>
@@ -1342,14 +1582,14 @@ class LoveCounterApp {
                 <div class="mayhen_love_pair_box">
                     <div class="mayhen_love_pair_emails">
                         <div class="mayhen_love_email_card">
-                            <img src="${escapeHtml(c.partner_one.avatar)}" alt="${escapeHtml(c.partner_one.name)}">
+                            <span class="mayhen_love_avatar_slot mayhen_love_avatar_slot--md">${buildAvatarInnerHtml(c.partner_one.avatar, c.partner_one.name, 'is-p1')}</span>
                             <div>
                                 <strong>${escapeHtml(c.partner_one.name)}</strong>
                                 <span>${escapeHtml(c.partner_one.email || '')}</span>
                             </div>
                         </div>
                         <div class="mayhen_love_email_card">
-                            <img src="${escapeHtml(c.partner_two.avatar)}" alt="${escapeHtml(c.partner_two.name)}">
+                            <span class="mayhen_love_avatar_slot mayhen_love_avatar_slot--md">${buildAvatarInnerHtml(c.partner_two.avatar, c.partner_two.name, 'is-p2')}</span>
                             <div>
                                 <strong>${escapeHtml(c.partner_two.name)}</strong>
                                 <span>${escapeHtml(c.partner_two.email || '')}</span>
@@ -1502,7 +1742,7 @@ class LoveCounterApp {
                     </button>
                     <button type="button" class="mayhen_love_widget_tile" data-sheet-action="note">
                         <strong>Lời nhắn yêu thương</strong>
-                        <span>${escapeHtml(c.love_note_content)}</span>
+                        <span>${escapeHtml(c.love_note_content || 'Viết lời nhắn yêu thương cho nửa kia')}</span>
                     </button>
                 </div>
             </div>
@@ -1529,13 +1769,17 @@ class LoveCounterApp {
         this.closeAllModals();
         document.getElementById('mayhenLoveModalBackdrop').hidden = false;
 
+        if (name === 'guide') {
+            document.getElementById('mayhenLoveModalGuide').hidden = false;
+            return;
+        }
         if (name === 'memory-form') {
             const form = document.getElementById('mayhenLoveMemoryForm');
             form.reset();
             form.elements.memory_id.value = '';
-            form.elements.photo_url.value = '/assets/client/images/love-counter/memory-cafe.webp';
+            form.elements.photo_url.value = '';
             form.elements.memory_date.value = new Date().toISOString().slice(0, 10);
-            document.getElementById('mayhenLoveMemPreviewImg').src = '/assets/client/images/love-counter/memory-cafe.webp';
+            setFormPreviewImage('mayhenLoveMemPreviewImg', 'mayhenLoveMemPreviewEmpty', '');
             document.getElementById('mayhenLoveMemoryFormTitle').textContent = 'Thêm kỷ niệm mới';
             document.getElementById('mayhenLoveModalMemoryForm').hidden = false;
             return;
@@ -1551,16 +1795,17 @@ class LoveCounterApp {
         }
         if (name === 'love-note') {
             const form = document.getElementById('mayhenLoveNoteForm');
-            form.elements.message.value = this.state.couple.love_note_content || '';
-            form.elements.author.value = this.state.couple.love_note_author || '';
+            form.elements.message.value = this.state.couple?.love_note_content || '';
+            form.elements.author.value = this.state.couple?.love_note_author || '';
             document.getElementById('mayhenLoveModalLoveNote').hidden = false;
             return;
         }
         if (name === 'today-moment') {
             const form = document.getElementById('mayhenLoveTodayForm');
-            form.elements.today_moment_photo_url.value = this.state.couple.today_moment_photo_url || '';
-            form.elements.today_moment_caption.value = this.state.couple.today_moment_caption || '';
-            document.getElementById('mayhenLoveTodayPreviewImg').src = this.state.couple.today_moment_photo_url || '';
+            const photoUrl = this.state.couple?.today_moment_photo_url || '';
+            form.elements.today_moment_photo_url.value = photoUrl;
+            form.elements.today_moment_caption.value = this.state.couple?.today_moment_caption || '';
+            setFormPreviewImage('mayhenLoveTodayPreviewImg', 'mayhenLoveTodayPreviewEmpty', photoUrl);
             document.getElementById('mayhenLoveModalTodayMoment').hidden = false;
             return;
         }
@@ -1616,7 +1861,7 @@ class LoveCounterApp {
         `).join('');
 
         body.innerHTML = `
-            <img src="${escapeHtml(m.photo_url)}" alt="${escapeHtml(m.title)}" class="mayhen_love_mem_detail_img">
+            ${m.photo_url ? `<img src="${escapeHtml(m.photo_url)}" alt="${escapeHtml(m.title)}" class="mayhen_love_mem_detail_img">` : ''}
             <div class="mayhen_love_mem_detail_meta">
                 <span>${escapeHtml(m.memory_date_display)}</span>
                 <span>&bull;</span>
@@ -1658,8 +1903,8 @@ class LoveCounterApp {
             form.elements.category.value = m.category;
             form.elements.hashtags.value = (m.hashtags || []).join(' ');
             form.elements.content.value = m.content;
-            form.elements.photo_url.value = m.photo_url;
-            document.getElementById('mayhenLoveMemPreviewImg').src = m.photo_url;
+            form.elements.photo_url.value = m.photo_url || '';
+            setFormPreviewImage('mayhenLoveMemPreviewImg', 'mayhenLoveMemPreviewEmpty', m.photo_url || '');
             document.getElementById('mayhenLoveMemoryFormTitle').textContent = 'Chỉnh sửa kỷ niệm';
         });
 
@@ -1716,8 +1961,54 @@ class LoveCounterApp {
     }
 
     /* ----------------------------------------------------------------------
-       ACTION HANDLERS (REAL DB API + DEMO FALLBACK)
+       ACTION HANDLERS (REAL DB API + SETUP)
     ---------------------------------------------------------------------- */
+    async handleSubmitSetup(ev) {
+        ev.preventDefault();
+        const form = ev.target;
+        const submitBtn = document.getElementById('mayhenLoveSetupSubmitBtn');
+        const payload = {
+            partner_one_name: form.elements.partner_one_name.value.trim(),
+            partner_two_name: form.elements.partner_two_name.value.trim(),
+            start_date: form.elements.start_date.value,
+            partner_email: form.elements.partner_email.value.trim() || null,
+        };
+
+        if (!payload.partner_one_name || !payload.partner_two_name || !payload.start_date) {
+            this.toast('Vui lòng điền tên hai bạn và ngày bắt đầu yêu.', true);
+            return;
+        }
+
+        if (submitBtn) submitBtn.disabled = true;
+        try {
+            const data = await this.apiRequest(this.endpoints.setup, 'POST', payload);
+            this.renderAll();
+            this.toast(data.mail_warning || data.message || 'Đã khởi tạo trang Đếm Ngày Yêu của hai bạn!', false, true);
+            if (data.invite_url && data.mail_warning) {
+                this.switchView('settings');
+                document.getElementById('mayhenLovePairingSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        } catch (err) {
+            this.toast(err.message, true);
+        } finally {
+            if (submitBtn) submitBtn.disabled = false;
+        }
+    }
+
+    async handleDismissChecklist() {
+        try {
+            if (this.state.is_authenticated) {
+                await this.apiRequest(this.endpoints.settings, 'POST', { onboarding_dismissed: true });
+            } else {
+                this.state.onboarding_dismissed = true;
+            }
+            this.renderChecklist();
+        } catch {
+            const card = document.getElementById('mayhenLoveChecklistCard');
+            if (card) card.hidden = true;
+        }
+    }
+
     async handleQuickUploadCompleted(target, file) {
         try {
             const url = await this.uploadImageFile(file);
@@ -1898,7 +2189,7 @@ class LoveCounterApp {
             category: form.elements.category.value,
             hashtags: form.elements.hashtags.value.trim(),
             content: form.elements.content.value.trim(),
-            photo_url: form.elements.photo_url.value.trim() || '/assets/client/images/love-counter/memory-cafe.webp',
+            photo_url: form.elements.photo_url.value.trim() || null,
         };
 
         try {
@@ -2261,7 +2552,7 @@ class LoveCounterApp {
     }
 
     async handleResetSample() {
-        if (!window.confirm('Khôi phục lại bộ dữ liệu mẫu ban đầu cho trang Đếm Ngày Yêu?')) return;
+        if (!window.confirm('Xóa toàn bộ kỷ niệm, sự kiện, điều ước, tâm trạng và ảnh đã tải để bắt đầu lại từ trang trắng? (Tên hai bạn, ngày yêu và kết nối 2 email vẫn được giữ nguyên)')) return;
         try {
             if (this.state.is_authenticated) {
                 await this.apiRequest(this.endpoints.reset, 'POST', {});
@@ -2270,7 +2561,7 @@ class LoveCounterApp {
                 this.state = structuredClone(this.defaultDemoSnapshot);
             }
             this.renderAll();
-            this.toast('Đã khôi phục dữ liệu mẫu ban đầu!');
+            this.toast('Đã xóa dữ liệu cũ và làm mới trang Đếm Ngày Yêu sạch sẽ!');
         } catch (err) {
             this.toast(err.message, true);
         }

@@ -75,7 +75,44 @@ class LoveCounterController extends Controller
     }
 
     /**
-     * Làm mới trạng thái JSON cho ứng dụng khi đã đăng nhập.
+     * Thiết lập ban đầu cho cặp đôi mới (tên 2 người, ngày yêu thật & mời email tùy chọn).
+     */
+    public function setupCouple(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'partner_one_name' => ['required', 'string', 'max:80'],
+            'partner_two_name' => ['required', 'string', 'max:80'],
+            'start_date' => ['required', 'date', 'before_or_equal:today'],
+            'partner_email' => ['nullable', 'email', 'max:190'],
+        ], [
+            'partner_one_name.required' => 'Vui lòng nhập tên của bạn.',
+            'partner_two_name.required' => 'Vui lòng nhập tên người thương.',
+            'start_date.required' => 'Vui lòng chọn ngày bắt đầu yêu của hai bạn.',
+            'start_date.before_or_equal' => 'Ngày bắt đầu yêu không được lớn hơn hôm nay.',
+            'partner_email.email' => 'Địa chỉ email của người thương chưa đúng định dạng.',
+        ]);
+
+        $user = $request->user();
+        $result = $this->loveCounterService->initializeCoupleSetup($user, $validated);
+
+        $msg = 'Đã tạo xong trang Đếm Ngày Yêu của hai bạn!';
+        if (! empty($validated['partner_email'])) {
+            $msg = $result['mail_sent']
+                ? 'Đã khởi tạo thành công và gửi lời mời kết nối tới email của người thương!'
+                : 'Đã khởi tạo thành công! Bạn có thể sao chép đường link lời mời trong mục Cài đặt để gửi Zalo.';
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => $msg,
+            'invite_url' => $result['invite_url'],
+            'mail_warning' => $result['mail_warning'],
+            'state' => $this->loveCounterService->buildPageState($user),
+        ]);
+    }
+
+    /**
+     * Làm mới trạng thái JSON cho trang quản lý khi đã đăng nhập.
      */
     public function state(Request $request): JsonResponse
     {
@@ -203,6 +240,7 @@ class LoveCounterController extends Controller
             'base_dates_count' => ['nullable', 'integer', 'min:0', 'max:9999'],
             'milestone_key' => ['nullable', 'string', 'max:20'],
             'milestone_photo_url' => ['nullable', 'string', 'max:255'],
+            'onboarding_dismissed' => ['nullable', 'boolean'],
         ]);
 
         $user = $request->user();
@@ -527,7 +565,7 @@ class LoveCounterController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Đã khôi phục dữ liệu mẫu ban đầu.',
+            'message' => 'Đã làm mới sạch toàn bộ dữ liệu cá nhân về trạng thái ban đầu.',
             'state' => $this->loveCounterService->buildPageState($user),
         ]);
     }

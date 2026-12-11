@@ -1466,6 +1466,7 @@ Route::prefix('dem-ngay-yeu')->name('love_counter.')->group(function () {
 
     Route::prefix('api')->middleware('auth')->group(function () {
         Route::get('/state', [LoveCounterController::class, 'state'])->middleware('throttle:editor_actions')->name('api.state');
+        Route::post('/khoi-tao', [LoveCounterController::class, 'setupCouple'])->middleware('throttle:20,1')->name('api.setup');
         Route::post('/moi-nguoi-yeu', [LoveCounterController::class, 'invitePartner'])->middleware('throttle:10,1')->name('api.invite');
         Route::post('/chap-nhan-loi-moi', [LoveCounterController::class, 'acceptInviteApi'])->middleware('throttle:15,1')->name('api.accept');
         Route::post('/huy-loi-moi', [LoveCounterController::class, 'cancelInvite'])->middleware('throttle:15,1')->name('api.cancel_invite');

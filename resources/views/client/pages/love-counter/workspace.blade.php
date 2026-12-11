@@ -2,10 +2,13 @@
 
 @php
     $brandName = \App\Models\PlatformSetting::getBrandName();
+    $needsSetup = (bool) ($initialState['needs_setup'] ?? false);
     $coupleData = $initialState['couple'] ?? [];
+    $currentUser = $initialState['current_user'] ?? [];
     $accentTheme = $coupleData['accent_theme'] ?? 'terracotta';
 
     $apiEndpoints = [
+        'setup' => route('love_counter.api.setup'),
         'state' => route('love_counter.api.state'),
         'invite' => route('love_counter.api.invite'),
         'accept' => route('love_counter.api.accept'),
@@ -46,13 +49,13 @@
 @endpush
 
 @section('content')
-<div class="mayhen_love_app" id="mayhenLoveApp" data-theme="{{ $accentTheme }}" data-view="home">
+<div class="mayhen_love_app" id="mayhenLoveApp" data-theme="{{ $accentTheme }}" data-view="home" data-needs-setup="{{ $needsSetup ? '1' : '0' }}">
     <script type="application/json" id="mayhenLoveBootstrap">{!! json_encode($bootstrapPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}</script>
 
     {{-- Thanh đầu trang Desktop & Tablet --}}
     <header class="mayhen_love_topbar" aria-label="Thanh đầu trang Đếm Ngày Yêu">
         <div class="mayhen_love_topbar_left">
-            <button type="button" class="mayhen_love_icon_btn mayhen_love_tablet_menu_btn" id="mayhenLoveSidebarToggle" aria-label="Mở danh mục">
+            <button type="button" class="mayhen_love_icon_btn mayhen_love_tablet_menu_btn" id="mayhenLoveSidebarToggle" aria-label="Mở danh mục" @if($needsSetup) hidden @endif>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
             </button>
             <button type="button" class="mayhen_love_brand" data-nav-view="home" aria-label="Về Trang chủ Đếm Ngày Yêu">
@@ -71,17 +74,22 @@
         </div>
 
         <div class="mayhen_love_topbar_right">
-            <button type="button" class="mayhen_love_top_profile" data-nav-view="settings" aria-label="Mở nhanh hồ sơ cặp đôi">
+            <button type="button" class="mayhen_love_guide_pill" id="mayhenLoveGuideBtn" data-open-modal="guide" aria-label="Xem hướng dẫn sử dụng">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                <span>Hướng dẫn</span>
+            </button>
+
+            <button type="button" class="mayhen_love_top_profile" id="mayhenLoveTopProfileBtn" data-nav-view="settings" aria-label="Mở nhanh hồ sơ cặp đôi" @if($needsSetup) hidden @endif>
                 <span class="mayhen_love_avatar_pair_sm">
-                    <img src="{{ $coupleData['partner_one']['avatar'] ?? asset('assets/client/images/love-counter/avatar-him.webp') }}" width="30" height="30" alt="Ảnh đại diện người thứ nhất" data-bind-src="partner_one.avatar">
-                    <img src="{{ $coupleData['partner_two']['avatar'] ?? asset('assets/client/images/love-counter/avatar-her.webp') }}" width="30" height="30" alt="Ảnh đại diện người thứ hai" data-bind-src="partner_two.avatar">
+                    <span class="mayhen_love_avatar_slot mayhen_love_avatar_slot--sm" data-avatar-slot="partner_one"></span>
+                    <span class="mayhen_love_avatar_slot mayhen_love_avatar_slot--sm" data-avatar-slot="partner_two"></span>
                 </span>
                 <span class="mayhen_love_top_names" data-bind-text="couple_amp_names">
-                    {{ ($coupleData['partner_one']['name'] ?? 'Bạn') . ' & ' . ($coupleData['partner_two']['name'] ?? 'Người thương') }}
+                    {{ ($coupleData['partner_one']['name'] ?? ($currentUser['name'] ?? 'Bạn')) . ' & ' . ($coupleData['partner_two']['name'] ?? 'Người thương') }}
                 </span>
             </button>
 
-            <div class="mayhen_love_notif_wrap">
+            <div class="mayhen_love_notif_wrap" id="mayhenLoveNotifWrap" @if($needsSetup) hidden @endif>
                 <button type="button" class="mayhen_love_icon_btn" id="mayhenLoveBellBtn" aria-label="Nhắc ngày kỷ niệm và lời nhắn" aria-expanded="false">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>
@@ -98,7 +106,7 @@
                 </div>
             </div>
 
-            <button type="button" class="mayhen_love_icon_btn" data-nav-view="settings" aria-label="Mở Cài đặt">
+            <button type="button" class="mayhen_love_icon_btn" id="mayhenLoveTopSettingsBtn" data-nav-view="settings" aria-label="Mở Cài đặt" @if($needsSetup) hidden @endif>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="12" cy="12" r="3"/>
                     <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08A1.65 1.65 0 0 0 10 3.09V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
@@ -107,10 +115,112 @@
         </div>
     </header>
 
+    {{-- Màn hình khởi tạo ban đầu cho cặp đôi mới (sạch 100%, không dữ liệu giả, kèm hướng dẫn) --}}
+    <section class="mayhen_love_setup_screen" id="mayhenLoveSetupScreen" aria-label="Thiết lập trang Đếm Ngày Yêu" @if(! $needsSetup) hidden @endif>
+        <div class="mayhen_love_setup_container">
+            <div class="mayhen_love_setup_incoming" id="mayhenLoveSetupIncomingCard" hidden>
+                <div class="mayhen_love_setup_incoming_info">
+                    <span class="mayhen_love_avatar_slot mayhen_love_avatar_slot--md" id="mayhenLoveSetupIncomingAvatar"></span>
+                    <div>
+                        <span class="mayhen_love_setup_incoming_tag">Lời mời kết nối đang chờ</span>
+                        <strong id="mayhenLoveSetupIncomingTitle">Bạn nhận được lời mời kết nối!</strong>
+                        <p id="mayhenLoveSetupIncomingMeta">Bấm đồng ý để dùng chung trang Đếm Ngày Yêu cùng người thương, không cần tạo mới.</p>
+                    </div>
+                </div>
+                <button type="button" class="mayhen_love_btn mayhen_love_btn--primary" id="mayhenLoveSetupAcceptBtn">Đồng ý kết nối ngay</button>
+            </div>
+
+            <div class="mayhen_love_setup_grid">
+                <article class="mayhen_love_card mayhen_love_setup_card">
+                    <span class="mayhen_love_setup_eyebrow">Bắt đầu góc kỷ niệm riêng tư</span>
+                    <h1 class="mayhen_love_setup_title">Thiết lập trang Đếm Ngày Yêu của hai bạn</h1>
+                    <p class="mayhen_love_setup_lead">
+                        Điền tên và ngày bắt đầu yêu thật của hai bạn. Trang của bạn sẽ hoàn toàn sạch sẽ — không có ảnh người lạ hay kỷ niệm giả — để chính hai bạn tự lưu giữ từng khoảnh khắc.
+                    </p>
+
+                    <form id="mayhenLoveSetupForm" class="mayhen_love_form">
+                        <div class="mayhen_love_form_row2">
+                            <label class="mayhen_love_field">
+                                <span>Tên của bạn</span>
+                                <input type="text" name="partner_one_name" id="mayhenLoveSetupP1" maxlength="80" required value="{{ $currentUser['name'] ?? '' }}" placeholder="Ví dụ: Duy Anh">
+                            </label>
+                            <label class="mayhen_love_field">
+                                <span>Tên người thương</span>
+                                <input type="text" name="partner_two_name" id="mayhenLoveSetupP2" maxlength="80" required placeholder="Ví dụ: Khánh Linh">
+                            </label>
+                        </div>
+
+                        <label class="mayhen_love_field">
+                            <span>Ngày hai bạn bắt đầu yêu nhau</span>
+                            <input type="date" name="start_date" id="mayhenLoveSetupDate" max="{{ now()->format('Y-m-d') }}" required>
+                        </label>
+
+                        <div class="mayhen_love_setup_preview" id="mayhenLoveSetupDatePreview" hidden>
+                            <span class="mayhen_love_setup_preview_days" id="mayhenLoveSetupPreviewDays">0 ngày</span>
+                            <span class="mayhen_love_setup_preview_sub" id="mayhenLoveSetupPreviewSub">Chọn ngày bắt đầu yêu để xem số ngày bên nhau</span>
+                        </div>
+
+                        <label class="mayhen_love_field">
+                            <span>Email của người thương <small>(không bắt buộc ngay)</small></span>
+                            <input type="email" name="partner_email" id="mayhenLoveSetupEmail" maxlength="190" placeholder="nguoiyeu@gmail.com">
+                            <span class="mayhen_love_field_help">Mỗi cặp đôi chỉ gắn kết duy nhất 2 địa chỉ email. Bạn có thể bỏ trống để dùng trước rồi mời sau trong mục Cài đặt.</span>
+                        </label>
+
+                        <div class="mayhen_love_setup_actions">
+                            <button type="submit" class="mayhen_love_btn mayhen_love_btn--primary mayhen_love_btn--lg" id="mayhenLoveSetupSubmitBtn">
+                                Tạo trang Đếm Ngày Yêu &rarr;
+                            </button>
+                        </div>
+                    </form>
+                </article>
+
+                <aside class="mayhen_love_card mayhen_love_setup_guide" aria-label="Hướng dẫn sử dụng nhanh">
+                    <span class="mayhen_love_setup_eyebrow">Hướng dẫn nhanh trong 1 phút</span>
+                    <h2 class="mayhen_love_setup_guide_title">Cách sử dụng Đếm Ngày Yêu</h2>
+
+                    <ol class="mayhen_love_setup_steps">
+                        <li>
+                            <span class="mayhen_love_setup_step_num">1</span>
+                            <div>
+                                <strong>Nhập ngày yêu &amp; kết nối 2 email</strong>
+                                <p>Điền ngày bắt đầu yêu để bộ đếm tự tính số ngày, tháng, năm và mọi cột mốc sắp tới. Mời thêm email người thương để cả hai xem chung.</p>
+                            </div>
+                        </li>
+                        <li>
+                            <span class="mayhen_love_setup_step_num">2</span>
+                            <div>
+                                <strong>Tự tải ảnh của chính hai bạn</strong>
+                                <p>Sau khi vào Trang chủ, bấm vào vòng tròn ảnh đại diện hoặc khung ảnh Polaroid để tải ảnh chụp của hai người từ máy tính hay điện thoại.</p>
+                            </div>
+                        </li>
+                        <li>
+                            <span class="mayhen_love_setup_step_num">3</span>
+                            <div>
+                                <strong>Lưu nhật ký, cột mốc &amp; sổ ước nguyện</strong>
+                                <p>Ghi lại chuyến đi, buổi hẹn hò kèm ảnh, tạo đếm ngược sinh nhật và tích hoàn thành từng điều hai bạn mơ ước làm cùng nhau.</p>
+                            </div>
+                        </li>
+                        <li>
+                            <span class="mayhen_love_setup_step_num">4</span>
+                            <div>
+                                <strong>Gửi lời nhắn &amp; ghi tâm trạng hằng ngày</strong>
+                                <p>Để lại vài dòng yêu thương cho nửa kia mỗi ngày và chọn cảm xúc trong ngày để vẽ biểu đồ gắn kết của riêng hai người.</p>
+                            </div>
+                        </li>
+                    </ol>
+
+                    <div class="mayhen_love_setup_reassure">
+                        <span>Riêng tư tuyệt đối &middot; Chỉ 2 email được xem &middot; Tự động lưu trên tài khoản của bạn</span>
+                    </div>
+                </aside>
+            </div>
+        </div>
+    </section>
+
     <div class="mayhen_love_drawer_backdrop" id="mayhenLoveDrawerBackdrop" hidden></div>
 
     {{-- Thân quản lý: Sidebar trái + Vùng nội dung phải --}}
-    <div class="mayhen_love_shell">
+    <div class="mayhen_love_shell" id="mayhenLoveMainShell" @if($needsSetup) hidden @endif>
         <aside class="mayhen_love_sidebar" id="mayhenLoveSidebar" aria-label="Điều hướng chính">
             <nav class="mayhen_love_nav">
                 <button type="button" class="mayhen_love_nav_item is-active" data-nav-view="home">
@@ -152,6 +262,9 @@
             <div class="mayhen_love_mobile_pagebar" id="mayhenLoveMobilePagebar">
                 <h1 class="mayhen_love_mobile_pagetitle" id="mayhenLoveMobilePageTitle">Nhật ký</h1>
                 <div class="mayhen_love_mobile_pageactions">
+                    <button type="button" class="mayhen_love_icon_btn" data-open-modal="guide" aria-label="Hướng dẫn sử dụng">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    </button>
                     <button type="button" class="mayhen_love_icon_btn" id="mayhenLoveMobileSearchToggle" aria-label="Tìm kiếm kỷ niệm">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                     </button>
@@ -165,7 +278,7 @@
             <div class="mayhen_love_banner_stack" id="mayhenLoveBannerStack">
                 <div class="mayhen_love_invite_banner" id="mayhenLoveIncomingInviteBanner" hidden>
                     <div class="mayhen_love_invite_banner_left">
-                        <img src="{{ asset('assets/client/images/love-counter/avatar-him.webp') }}" width="40" height="40" alt="Người gửi lời mời" id="mayhenLoveIncomingAvatar">
+                        <span class="mayhen_love_avatar_slot mayhen_love_avatar_slot--sm" id="mayhenLoveIncomingAvatar"></span>
                         <div>
                             <strong id="mayhenLoveIncomingTitle">Bạn nhận được lời mời kết nối!</strong>
                             <span id="mayhenLoveIncomingMeta">Đồng ý để cùng đếm ngày yêu và lưu giữ nhật ký chung.</span>
@@ -179,10 +292,25 @@
                  TRANG 1: TRANG CHỦ (DESKTOP BENTO + MOBILE NATIVE HERO)
             ============================================================ --}}
             <section class="mayhen_love_view is-active" data-view-panel="home" aria-label="Trang chủ đếm ngày yêu">
+                {{-- Thanh gợi ý 4 bước khởi đầu cho cặp đôi mới (tự ẩn khi hoàn thành hoặc bấm ẩn) --}}
+                <div class="mayhen_love_checklist" id="mayhenLoveChecklistCard" hidden>
+                    <div class="mayhen_love_checklist_head">
+                        <div>
+                            <strong class="mayhen_love_checklist_title">Gợi ý bắt đầu cho hai bạn</strong>
+                            <span class="mayhen_love_checklist_progress" id="mayhenLoveChecklistProgress">0/4 hoàn thành</span>
+                        </div>
+                        <div class="mayhen_love_checklist_head_actions">
+                            <button type="button" class="mayhen_love_text_btn" data-open-modal="guide">Xem hướng dẫn chi tiết</button>
+                            <button type="button" class="mayhen_love_text_btn mayhen_love_text_btn--muted" id="mayhenLoveDismissChecklistBtn">Ẩn gợi ý</button>
+                        </div>
+                    </div>
+                    <div class="mayhen_love_checklist_grid" id="mayhenLoveChecklistItems"></div>
+                </div>
+
                 {{-- Mobile Hero Photo Header (<= 768px) --}}
                 <div class="mayhen_love_mobile_home">
-                    <div class="mayhen_love_mobile_hero">
-                        <img src="{{ $coupleData['cover_photo_url'] ?? asset('assets/client/images/love-counter/couple-hero.webp') }}" width="640" height="480" alt="Ảnh bìa cặp đôi" class="mayhen_love_mobile_hero_img" data-bind-src="cover_photo_url">
+                    <div class="mayhen_love_mobile_hero" id="mayhenLoveMobileHero">
+                        <div class="mayhen_love_mobile_hero_media" id="mayhenLoveMobileHeroMedia"></div>
                         <div class="mayhen_love_mobile_hero_fade" aria-hidden="true"></div>
 
                         <div class="mayhen_love_mobile_hero_bar">
@@ -191,6 +319,9 @@
                                 <span>Đếm Ngày Yêu</span>
                             </a>
                             <div class="mayhen_love_mobile_hero_actions">
+                                <button type="button" class="mayhen_love_hero_icon_btn" data-open-modal="guide" aria-label="Hướng dẫn sử dụng">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                                </button>
                                 <button type="button" class="mayhen_love_hero_icon_btn" id="mayhenLoveOpenWidgetSheetBtn" aria-label="Mở Tiện ích nhanh">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.8"/><rect x="14" y="3" width="7" height="7" rx="1.8"/><rect x="3" y="14" width="7" height="7" rx="1.8"/><rect x="14" y="14" width="7" height="7" rx="1.8"/></svg>
                                 </button>
@@ -202,15 +333,15 @@
 
                         <div class="mayhen_love_mobile_hero_counter">
                             <button type="button" class="mayhen_love_mobile_days_btn" id="mayhenLoveOpenMilestoneSheetBtn" aria-label="Xem Cột mốc và Kỷ niệm">
-                                <span class="mayhen_love_mobile_days_num" data-bind-text="days_formatted">{{ number_format((int) ($coupleData['days_together'] ?? 365), 0, '.', ',') }}</span>
+                                <span class="mayhen_love_mobile_days_num" data-bind-text="days_formatted">{{ number_format((int) ($coupleData['days_together'] ?? 0), 0, '.', ',') }}</span>
                                 <span class="mayhen_love_mobile_days_sub">ngày bên nhau</span>
                             </button>
                             <div class="mayhen_love_mobile_avatars">
                                 <button type="button" class="mayhen_love_avatar_ring_sm" data-quick-upload="partner_one_avatar" aria-label="Đổi ảnh người thứ nhất">
-                                    <img src="{{ $coupleData['partner_one']['avatar'] ?? asset('assets/client/images/love-counter/avatar-him.webp') }}" width="56" height="56" alt="Ảnh đại diện 1" data-bind-src="partner_one.avatar">
+                                    <span class="mayhen_love_avatar_slot mayhen_love_avatar_slot--md" data-avatar-slot="partner_one"></span>
                                 </button>
                                 <button type="button" class="mayhen_love_avatar_ring_sm" data-quick-upload="partner_two_avatar" aria-label="Đổi ảnh người thứ hai">
-                                    <img src="{{ $coupleData['partner_two']['avatar'] ?? asset('assets/client/images/love-counter/avatar-her.webp') }}" width="56" height="56" alt="Ảnh đại diện 2" data-bind-src="partner_two.avatar">
+                                    <span class="mayhen_love_avatar_slot mayhen_love_avatar_slot--md" data-avatar-slot="partner_two"></span>
                                 </button>
                             </div>
                         </div>
@@ -279,17 +410,15 @@
                                 <span class="mayhen_love_bg_heart h6"></span>
                             </div>
 
-                            <button type="button" class="mayhen_love_polaroid mayhen_love_polaroid--tl" data-polaroid-slot="polaroid_one_url" aria-label="Xem hoặc thay khung ảnh kỷ niệm bên trái">
-                                <span class="mayhen_love_polaroid_img_wrap">
-                                    <img src="{{ $coupleData['polaroid_one_url'] ?? asset('assets/client/images/love-counter/couple-hero.webp') }}" width="96" height="100" alt="Khung ảnh kỷ niệm bên trái" data-bind-src="polaroid_one_url">
-                                </span>
+                            <button type="button" class="mayhen_love_polaroid mayhen_love_polaroid--tl" data-polaroid-slot="polaroid_one_url" aria-label="Thêm hoặc xem khung ảnh kỷ niệm bên trái">
+                                <span class="mayhen_love_polaroid_img_wrap" data-photo-slot="polaroid_one_url"></span>
                             </button>
 
                             <div class="mayhen_love_counter_center">
                                 <p class="mayhen_love_counter_lead">Hai đứa mình đã bên nhau</p>
                                 <button type="button" class="mayhen_love_counter_trigger" id="mayhenLoveCounterToggleBtn" title="Bấm để chuyển chế độ đếm trực tiếp từng giây">
                                     <span class="mayhen_love_counter_big" id="mayhenLoveCounterPrimary">
-                                        <span class="mayhen_love_counter_num" data-bind-text="days_formatted">{{ number_format((int) ($coupleData['days_together'] ?? 365), 0, '.', ',') }}</span>
+                                        <span class="mayhen_love_counter_num" data-bind-text="days_formatted">{{ number_format((int) ($coupleData['days_together'] ?? 0), 0, '.', ',') }}</span>
                                         <span class="mayhen_love_counter_unit">ngày</span>
                                     </span>
                                     <span class="mayhen_love_counter_live" id="mayhenLoveCounterLive" hidden></span>
@@ -299,23 +428,21 @@
                                 </p>
                             </div>
 
-                            <button type="button" class="mayhen_love_polaroid mayhen_love_polaroid--br" data-polaroid-slot="polaroid_two_url" aria-label="Xem hoặc thay khung ảnh kỷ niệm bên phải">
-                                <span class="mayhen_love_polaroid_img_wrap">
-                                    <img src="{{ $coupleData['polaroid_two_url'] ?? asset('assets/client/images/love-counter/couple-flowers.webp') }}" width="96" height="100" alt="Khung ảnh kỷ niệm bên phải" data-bind-src="polaroid_two_url">
-                                </span>
+                            <button type="button" class="mayhen_love_polaroid mayhen_love_polaroid--br" data-polaroid-slot="polaroid_two_url" aria-label="Thêm hoặc xem khung ảnh kỷ niệm bên phải">
+                                <span class="mayhen_love_polaroid_img_wrap" data-photo-slot="polaroid_two_url"></span>
                             </button>
                         </article>
 
                         <article class="mayhen_love_card mayhen_love_profile_card">
                             <div class="mayhen_love_couple_avatars">
-                                <button type="button" class="mayhen_love_avatar_ring" data-quick-upload="partner_one_avatar" title="Bấm để đổi ảnh đại diện">
-                                    <img src="{{ $coupleData['partner_one']['avatar'] ?? asset('assets/client/images/love-counter/avatar-him.webp') }}" width="84" height="84" alt="Ảnh đại diện người thứ nhất" data-bind-src="partner_one.avatar">
+                                <button type="button" class="mayhen_love_avatar_ring" data-quick-upload="partner_one_avatar" title="Bấm để tải ảnh đại diện">
+                                    <span class="mayhen_love_avatar_slot mayhen_love_avatar_slot--lg" data-avatar-slot="partner_one"></span>
                                 </button>
                                 <svg class="mayhen_love_avatar_connector" viewBox="0 0 64 26" fill="none" aria-hidden="true">
                                     <path d="M4 18 C 18 4, 46 22, 60 8" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
                                 </svg>
-                                <button type="button" class="mayhen_love_avatar_ring" data-quick-upload="partner_two_avatar" title="Bấm để đổi ảnh đại diện">
-                                    <img src="{{ $coupleData['partner_two']['avatar'] ?? asset('assets/client/images/love-counter/avatar-her.webp') }}" width="84" height="84" alt="Ảnh đại diện người thứ hai" data-bind-src="partner_two.avatar">
+                                <button type="button" class="mayhen_love_avatar_ring" data-quick-upload="partner_two_avatar" title="Bấm để tải ảnh đại diện">
+                                    <span class="mayhen_love_avatar_slot mayhen_love_avatar_slot--lg" data-avatar-slot="partner_two"></span>
                                 </button>
                             </div>
 
@@ -376,8 +503,8 @@
 
                                     <button type="button" class="mayhen_love_quick_row" data-nav-view="settings">
                                         <span class="mayhen_love_avatar_pair_xs">
-                                            <img src="{{ $coupleData['partner_one']['avatar'] ?? asset('assets/client/images/love-counter/avatar-him.webp') }}" width="26" height="26" alt="Avatar 1" data-bind-src="partner_one.avatar">
-                                            <img src="{{ $coupleData['partner_two']['avatar'] ?? asset('assets/client/images/love-counter/avatar-her.webp') }}" width="26" height="26" alt="Avatar 2" data-bind-src="partner_two.avatar">
+                                            <span class="mayhen_love_avatar_slot mayhen_love_avatar_slot--xs" data-avatar-slot="partner_one"></span>
+                                            <span class="mayhen_love_avatar_slot mayhen_love_avatar_slot--xs" data-avatar-slot="partner_two"></span>
                                         </span>
                                         <span class="mayhen_love_quick_label" data-bind-text="couple_amp_names">
                                             {{ ($coupleData['partner_one']['name'] ?? 'Bạn') . ' & ' . ($coupleData['partner_two']['name'] ?? 'Người thương') }}
@@ -396,10 +523,8 @@
                                 </button>
                             </div>
 
-                            <figure class="mayhen_love_today_polaroid" data-open-lightbox-today="true" tabindex="0" role="button" aria-label="Xem lớn ảnh Khoảnh khắc hôm nay">
-                                <div class="mayhen_love_today_img_box">
-                                    <img src="{{ $coupleData['today_moment_photo_url'] ?? asset('assets/client/images/love-counter/couple-icecream.webp') }}" width="264" height="248" alt="Khoảnh khắc hôm nay của hai bạn" data-bind-src="today_moment_photo_url">
-                                </div>
+                            <figure class="mayhen_love_today_polaroid" data-open-lightbox-today="true" tabindex="0" role="button" aria-label="Thêm hoặc xem ảnh Khoảnh khắc hôm nay">
+                                <div class="mayhen_love_today_img_box" id="mayhenLoveTodayPhotoHost"></div>
                                 <figcaption class="mayhen_love_today_caption" data-bind-text="today_moment_caption">
                                     {{ $coupleData['today_moment_caption'] ?? '' }}
                                 </figcaption>
@@ -556,8 +681,8 @@
                 <div class="mayhen_love_card mayhen_love_mobile_sync_card">
                     <div class="mayhen_love_mobile_sync_left">
                         <span class="mayhen_love_avatar_pair_md">
-                            <img src="{{ $coupleData['partner_one']['avatar'] ?? asset('assets/client/images/love-counter/avatar-him.webp') }}" width="40" height="40" alt="Avatar 1" data-bind-src="partner_one.avatar">
-                            <img src="{{ $coupleData['partner_two']['avatar'] ?? asset('assets/client/images/love-counter/avatar-her.webp') }}" width="40" height="40" alt="Avatar 2" data-bind-src="partner_two.avatar">
+                            <span class="mayhen_love_avatar_slot mayhen_love_avatar_slot--sm" data-avatar-slot="partner_one"></span>
+                            <span class="mayhen_love_avatar_slot mayhen_love_avatar_slot--sm" data-avatar-slot="partner_two"></span>
                         </span>
                         <div>
                             <strong class="mayhen_love_mobile_sync_names">
@@ -646,26 +771,26 @@
                             </div>
 
                             <div class="mayhen_love_photo_slots">
-                                <p class="mayhen_love_field_label">Ảnh cá nhân hóa trên Trang chủ</p>
+                                <p class="mayhen_love_field_label">Ảnh cá nhân hóa trên Trang chủ (bấm từng ô để tải ảnh thật của hai bạn)</p>
                                 <div class="mayhen_love_photo_slot_grid">
                                     <button type="button" class="mayhen_love_photo_slot" data-quick-upload="partner_one_avatar">
-                                        <img src="{{ asset('assets/client/images/love-counter/avatar-him.webp') }}" width="72" height="72" alt="Avatar 1" data-bind-src="partner_one.avatar">
+                                        <span class="mayhen_love_photo_slot_thumb" data-photo-slot="partner_one.avatar"></span>
                                         <span>Ảnh đại diện 1</span>
                                     </button>
                                     <button type="button" class="mayhen_love_photo_slot" data-quick-upload="partner_two_avatar">
-                                        <img src="{{ asset('assets/client/images/love-counter/avatar-her.webp') }}" width="72" height="72" alt="Avatar 2" data-bind-src="partner_two.avatar">
+                                        <span class="mayhen_love_photo_slot_thumb" data-photo-slot="partner_two.avatar"></span>
                                         <span>Ảnh đại diện 2</span>
                                     </button>
                                     <button type="button" class="mayhen_love_photo_slot" data-quick-upload="cover_photo_url">
-                                        <img src="{{ asset('assets/client/images/love-counter/couple-hero.webp') }}" width="72" height="72" alt="Ảnh bìa điện thoại" data-bind-src="cover_photo_url">
+                                        <span class="mayhen_love_photo_slot_thumb" data-photo-slot="cover_photo_url"></span>
                                         <span>Ảnh bìa Mobile</span>
                                     </button>
                                     <button type="button" class="mayhen_love_photo_slot" data-quick-upload="polaroid_one_url">
-                                        <img src="{{ asset('assets/client/images/love-counter/couple-hero.webp') }}" width="72" height="72" alt="Ảnh góc trái" data-bind-src="polaroid_one_url">
+                                        <span class="mayhen_love_photo_slot_thumb" data-photo-slot="polaroid_one_url"></span>
                                         <span>Ảnh góc trái</span>
                                     </button>
                                     <button type="button" class="mayhen_love_photo_slot" data-quick-upload="polaroid_two_url">
-                                        <img src="{{ asset('assets/client/images/love-counter/couple-flowers.webp') }}" width="72" height="72" alt="Ảnh góc phải" data-bind-src="polaroid_two_url">
+                                        <span class="mayhen_love_photo_slot_thumb" data-photo-slot="polaroid_two_url"></span>
                                         <span>Ảnh góc phải</span>
                                     </button>
                                 </div>
@@ -749,10 +874,10 @@
                     </article>
 
                     <article class="mayhen_love_card mayhen_love_settings_card">
-                        <h3 class="mayhen_love_card_title">Đặt lại dữ liệu mẫu</h3>
-                        <p class="mayhen_love_muted_note">Mọi kỷ niệm và ảnh của hai bạn đều tự động lưu lại. Bạn có thể đặt lại về bộ dữ liệu mẫu ban đầu bất cứ lúc nào (vẫn giữ kết nối 2 email).</p>
+                        <h3 class="mayhen_love_card_title">Làm mới dữ liệu</h3>
+                        <p class="mayhen_love_muted_note">Mọi kỷ niệm và ảnh của hai bạn đều được lưu riêng trên tài khoản. Nếu muốn bắt đầu lại từ trang trắng, bạn có thể xóa toàn bộ kỷ niệm, sự kiện, điều ước và ảnh đã tải (vẫn giữ tên, ngày yêu và kết nối 2 email).</p>
                         <div class="mayhen_love_data_actions">
-                            <button type="button" class="mayhen_love_btn mayhen_love_btn--ghost" id="mayhenLoveResetSampleBtn">Khôi phục dữ liệu mẫu ban đầu</button>
+                            <button type="button" class="mayhen_love_btn mayhen_love_btn--ghost" id="mayhenLoveResetSampleBtn">Xóa dữ liệu &amp; làm mới từ đầu</button>
                         </div>
                     </article>
                 </div>
@@ -761,7 +886,7 @@
     </div>
 
     {{-- Mobile Bottom Navigation Bar (5 nút chuẩn ảnh thiết kế mẫu) --}}
-    <nav class="mayhen_love_bottom_nav" aria-label="Điều hướng đáy trên điện thoại">
+    <nav class="mayhen_love_bottom_nav" id="mayhenLoveBottomNav" aria-label="Điều hướng đáy trên điện thoại" @if($needsSetup) hidden @endif>
         <button type="button" class="mayhen_love_bnav_item is-active" data-nav-view="home" aria-label="Trang chủ">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>
             <span>Trang chủ</span>
@@ -828,8 +953,9 @@
             <input type="hidden" name="memory_id" value="">
             <input type="hidden" name="photo_url" value="">
             <div class="mayhen_love_polaroid_picker">
-                <div class="mayhen_love_polaroid_preview">
-                    <img src="{{ asset('assets/client/images/love-counter/memory-cafe.webp') }}" width="86" height="86" alt="Xem trước ảnh kỷ niệm" id="mayhenLoveMemPreviewImg">
+                <div class="mayhen_love_polaroid_preview" id="mayhenLoveMemPreviewBox">
+                    <img alt="Xem trước ảnh kỷ niệm" id="mayhenLoveMemPreviewImg" hidden>
+                    <span class="mayhen_love_picker_empty" id="mayhenLoveMemPreviewEmpty">Chưa chọn ảnh</span>
                 </div>
                 <div class="mayhen_love_polaroid_picker_meta">
                     <label class="mayhen_love_btn mayhen_love_btn--soft mayhen_love_btn--sm mayhen_love_file_label">
@@ -970,8 +1096,9 @@
         <form id="mayhenLoveTodayForm" class="mayhen_love_form">
             <input type="hidden" name="today_moment_photo_url" value="">
             <div class="mayhen_love_polaroid_picker">
-                <div class="mayhen_love_polaroid_preview">
-                    <img src="{{ asset('assets/client/images/love-counter/couple-icecream.webp') }}" width="86" height="86" alt="Xem trước ảnh hôm nay" id="mayhenLoveTodayPreviewImg">
+                <div class="mayhen_love_polaroid_preview" id="mayhenLoveTodayPreviewBox">
+                    <img alt="Xem trước ảnh hôm nay" id="mayhenLoveTodayPreviewImg" hidden>
+                    <span class="mayhen_love_picker_empty" id="mayhenLoveTodayPreviewEmpty">Chưa chọn ảnh</span>
                 </div>
                 <div class="mayhen_love_polaroid_picker_meta">
                     <label class="mayhen_love_btn mayhen_love_btn--soft mayhen_love_btn--sm mayhen_love_file_label">
@@ -1031,10 +1158,49 @@
         </form>
     </div>
 
+    <div class="mayhen_love_modal mayhen_love_modal--wide" id="mayhenLoveModalGuide" hidden role="dialog" aria-modal="true" aria-label="Hướng dẫn sử dụng Đếm Ngày Yêu">
+        <div class="mayhen_love_modal_head">
+            <h3>Hướng dẫn sử dụng Đếm Ngày Yêu</h3>
+            <button type="button" class="mayhen_love_modal_close" data-close-modal="true" aria-label="Đóng">&times;</button>
+        </div>
+        <div class="mayhen_love_guide_body">
+            <p class="mayhen_love_muted_note">Không gian này hoàn toàn riêng tư và chỉ lưu dữ liệu thật của hai bạn. Dưới đây là 6 thao tác chính để sử dụng trọn vẹn:</p>
+            <ol class="mayhen_love_guide_list">
+                <li>
+                    <strong>1. Kết nối đúng 2 email riêng tư</strong>
+                    <p>Mở mục <em>Cài đặt</em> &rarr; nhập email của người thương rồi bấm gửi lời mời, hoặc sao chép đường link gửi qua Zalo. Khi nửa kia bấm đồng ý, cả hai cùng dùng chung dữ liệu và không ai khác có thể ghép thêm.</p>
+                </li>
+                <li>
+                    <strong>2. Đếm ngày yêu &amp; chuyển chế độ đếm từng giây</strong>
+                    <p>Chạm trực tiếp vào con số ngày ở giữa Trang chủ để chuyển đổi qua lại giữa hiển thị tổng số ngày và đồng hồ đếm từng năm, tháng, ngày, giờ, phút, giây.</p>
+                </li>
+                <li>
+                    <strong>3. Tải ảnh đại diện &amp; khung ảnh của hai bạn</strong>
+                    <p>Bấm vào hai vòng tròn ảnh đại diện, hai khung ảnh Polaroid hai bên số ngày, hoặc thẻ <em>Khoảnh khắc hôm nay</em> để chọn ảnh thật từ điện thoại hay máy tính.</p>
+                </li>
+                <li>
+                    <strong>4. Lưu Nhật ký yêu thương</strong>
+                    <p>Vào mục <em>Kỷ niệm</em> &rarr; bấm <em>+ Thêm kỷ niệm</em> để lưu ảnh, ngày diễn ra, thẻ gợi nhớ (#ĐàLạt, #HẹnHò...), thả tim và viết bình luận qua lại giữa hai người.</p>
+                </li>
+                <li>
+                    <strong>5. Sự kiện đếm ngược &amp; Cột mốc tự động</strong>
+                    <p>Các cột mốc 100 ngày, 1 năm, 500 ngày, 1.000 ngày... được tự tính từ ngày bắt đầu yêu. Bấm <em>+ Thêm sự kiện</em> để tạo đếm ngược sinh nhật hay chuyến đi sắp tới, và bấm vào từng mốc đã qua để gắn ảnh kỷ niệm.</p>
+                </li>
+                <li>
+                    <strong>6. Sổ ước nguyện &amp; Biểu đồ tâm trạng chung</strong>
+                    <p>Ghi lại những điều cả hai muốn làm cùng nhau, đánh dấu hoàn thành kèm ảnh chứng nhận; mỗi ngày chọn cảm xúc của bạn ở mục <em>Thống kê</em> để vẽ đường sóng gắn kết của hai người.</p>
+                </li>
+            </ol>
+            <div class="mayhen_love_form_actions">
+                <button type="button" class="mayhen_love_btn mayhen_love_btn--primary" data-close-modal="true">Đã hiểu, bắt đầu ngay</button>
+            </div>
+        </div>
+    </div>
+
     <div class="mayhen_love_lightbox" id="mayhenLoveLightbox" hidden role="dialog" aria-modal="true" aria-label="Xem ảnh lớn">
         <button type="button" class="mayhen_love_lightbox_close" id="mayhenLoveLightboxClose" aria-label="Đóng xem ảnh">&times;</button>
         <div class="mayhen_love_lightbox_frame">
-            <img src="{{ asset('assets/client/images/love-counter/couple-hero.webp') }}" alt="Ảnh kỷ niệm phóng to" id="mayhenLoveLightboxImg">
+            <img alt="Ảnh kỷ niệm phóng to" id="mayhenLoveLightboxImg">
             <div class="mayhen_love_lightbox_bar">
                 <p id="mayhenLoveLightboxCaption"></p>
                 <button type="button" class="mayhen_love_btn mayhen_love_btn--soft mayhen_love_btn--sm" id="mayhenLoveLightboxReplaceBtn" hidden>Thay ảnh này</button>

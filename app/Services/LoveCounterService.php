@@ -37,7 +37,7 @@ class LoveCounterService
     ) {}
 
     /**
-     * Xây dựng payload đầy đủ cho giao diện /dem-ngay-yeu (hỗ trợ cả khách xem mẫu lẫn tài khoản đã đăng nhập).
+     * Xây dựng payload đầy đủ cho trang Đếm Ngày Yêu (hỗ trợ cả trạng thái chưa khởi tạo lẫn đã thiết lập).
      *
      * @return array<string, mixed>
      */
@@ -47,8 +47,12 @@ class LoveCounterService
             return $this->buildDemoState();
         }
 
-        $couple = $this->resolveOrCreateCoupleForUser($user);
+        $couple = $this->findCoupleForUser($user);
         $incomingInvite = $this->findIncomingInviteForUser($user, $couple);
+
+        if ($couple === null || $this->isLegacyAutoSeededCouple($couple)) {
+            return $this->buildNeedsSetupState($user, $incomingInvite);
+        }
 
         return $this->serializeCoupleState($couple, $user, $incomingInvite);
     }
@@ -237,7 +241,7 @@ class LoveCounterService
             '500' => self::ASSET_BASE.'memory-dinner.webp',
             '1000' => self::ASSET_BASE.'memory-dalat.webp',
         ];
-        $milestones = $this->computeMilestones($startDate, $today, $milestonePhotos);
+        $milestones = $this->computeMilestones($startDate, $today, $milestonePhotos, true);
 
         $notifications = [
             [
@@ -269,6 +273,8 @@ class LoveCounterService
         return [
             'is_authenticated' => false,
             'is_demo' => true,
+            'needs_setup' => false,
+            'onboarding_dismissed' => true,
             'current_user' => null,
             'incoming_invite' => null,
             'couple' => [
@@ -331,17 +337,184 @@ class LoveCounterService
     }
 
     /**
-     * Tìm cặp đôi của người dùng hoặc khởi tạo không gian solo mới (có sẵn dữ liệu khởi đầu gọn đẹp).
+     * Tìm cặp đôi hiện có của người dùng (không tự ý sinh dữ liệu giả).
      */
-    public function resolveOrCreateCoupleForUser(User $user): LoveCouple
+    public function findCoupleForUser(User $user): ?LoveCouple
     {
-        $existing = LoveCouple::query()
+        return LoveCouple::query()
             ->where(function ($query) use ($user): void {
                 $query->where('partner_one_user_id', $user->id)
                     ->orWhere('partner_two_user_id', $user->id);
             })
             ->orderByRaw("CASE WHEN invite_status = 'paired' THEN 0 WHEN invite_status = 'pending' THEN 1 ELSE 2 END")
             ->first();
+    }
+
+    /**
+     * Nhận diện bản ghi cũ từng bị tạo tự động kèm dữ liệu giả trước khi có bước khởi tạo.
+     */
+    protected function isLegacyAutoSeededCouple(LoveCouple $couple): bool
+    {
+        $settings = is_array($couple->settings_json) ? $couple->settings_json : [];
+        if (! empty($settings['setup_completed'])) {
+            return false;
+        }
+
+        if ($couple->invite_status !== LoveCouple::STATUS_SOLO) {
+            return false;
+        }
+
+        $hasStockPartnerTwo = is_string($couple->partner_two_avatar)
+            && str_starts_with($couple->partner_two_avatar, self::ASSET_BASE);
+        $hasStockTodayPhoto = is_string($couple->today_moment_photo_url)
+            && str_starts_with($couple->today_moment_photo_url, self::ASSET_BASE);
+
+        return $couple->partner_two_name === 'Người thương'
+            && ($hasStockPartnerTwo || $hasStockTodayPhoto || $couple->love_note_content === 'Hôm nay đi làm nhớ giữ ấm nhé!');
+    }
+
+    /**
+     * Trạng thái chờ khởi tạo ban đầu cho người dùng mới (sạch 100%, không dữ liệu giả, không ảnh người lạ).
+     *
+     * @param  array<string, mixed>|null  $incomingInvite
+     * @return array<string, mixed>
+     */
+    protected function buildNeedsSetupState(User $user, ?array $incomingInvite = null): array
+    {
+        return [
+            'is_authenticated' => true,
+            'is_demo' => false,
+            'needs_setup' => true,
+            'onboarding_dismissed' => false,
+            'current_user' => [
+                'id' => $user->id,
+                'name' => $this->cleanPersonName((string) $user->name, ''),
+                'email' => $user->email,
+            ],
+            'incoming_invite' => $incomingInvite,
+            'couple' => null,
+            'stats' => [
+                'days_together' => 0,
+                'trips_count' => 0,
+                'photos_count' => 0,
+                'dates_count' => 0,
+            ],
+            'milestones' => [
+                'next' => null,
+                'past' => [],
+                'upcoming_list' => [],
+            ],
+            'memories' => [],
+            'events' => [],
+            'wishes' => [],
+            'moods' => [],
+            'notifications' => [],
+            'unread_notifications_count' => 0,
+            'weather_hint' => $this->buildWarmWeatherHint(),
+        ];
+    }
+
+    /**
+     * Khởi tạo không gian Đếm Ngày Yêu sạch từ thông tin thật của hai bạn (tùy chọn mời email người thương ngay).
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{couple: LoveCouple, invite_url: ?string, mail_sent: bool, mail_warning: ?string}
+     */
+    public function initializeCoupleSetup(User $user, array $data): array
+    {
+        $p1Name = $this->cleanPersonName((string) ($data['partner_one_name'] ?? $user->name), 'Bạn');
+        $p2Name = $this->cleanPersonName((string) ($data['partner_two_name'] ?? ''), 'Người thương');
+        $startDate = CarbonImmutable::parse((string) $data['start_date'])->format('Y-m-d');
+        $rawPartnerEmail = trim((string) ($data['partner_email'] ?? ''));
+
+        $existing = $this->findCoupleForUser($user);
+        $excludeId = ($existing !== null && ! $this->isLegacyAutoSeededCouple($existing)) ? $existing->id : null;
+
+        if ($rawPartnerEmail !== '') {
+            $this->assertPartnerEmailAvailableForInvite($rawPartnerEmail, $user, $excludeId);
+        }
+
+        $couple = DB::transaction(function () use ($user, $p1Name, $p2Name, $startDate): LoveCouple {
+            $current = $this->findCoupleForUser($user);
+
+            if ($current !== null && $this->isLegacyAutoSeededCouple($current)) {
+                $current->delete();
+                $current = null;
+            }
+
+            if ($current !== null) {
+                $current->partner_one_name = $p1Name;
+                $current->partner_one_nickname = $current->partner_one_nickname ?: $p1Name;
+                $current->partner_two_name = $p2Name;
+                $current->partner_two_nickname = $current->partner_two_nickname ?: $p2Name;
+                $current->start_date = $startDate;
+                $settings = is_array($current->settings_json) ? $current->settings_json : [];
+                $settings['setup_completed'] = true;
+                $settings['onboarding_dismissed'] = (bool) ($settings['onboarding_dismissed'] ?? false);
+                $current->settings_json = $settings;
+                $current->save();
+
+                return $current->fresh();
+            }
+
+            return LoveCouple::create([
+                'partner_one_user_id' => $user->id,
+                'partner_one_email' => $this->normalizeEmail((string) $user->email),
+                'partner_one_name' => $p1Name,
+                'partner_one_nickname' => $p1Name,
+                'partner_one_avatar' => $this->resolveUserAvatarOrNull($user),
+                'partner_one_status' => null,
+                'partner_two_name' => $p2Name,
+                'partner_two_nickname' => $p2Name,
+                'partner_two_avatar' => null,
+                'partner_two_status' => null,
+                'invite_status' => LoveCouple::STATUS_SOLO,
+                'start_date' => $startDate,
+                'cover_photo_url' => null,
+                'polaroid_one_url' => null,
+                'polaroid_two_url' => null,
+                'today_moment_photo_url' => null,
+                'today_moment_caption' => null,
+                'love_note_content' => null,
+                'love_note_author' => null,
+                'accent_theme' => LoveCouple::THEME_TERRACOTTA,
+                'floating_hearts_enabled' => true,
+                'base_trips_count' => 0,
+                'base_photos_count' => 0,
+                'base_dates_count' => 0,
+                'milestone_photos_json' => [],
+                'settings_json' => [
+                    'setup_completed' => true,
+                    'onboarding_dismissed' => false,
+                ],
+            ]);
+        });
+
+        if ($rawPartnerEmail !== '' && ! $couple->isPaired()) {
+            $inviteResult = $this->invitePartnerByEmail($couple, $user, $rawPartnerEmail, $p2Name);
+
+            return [
+                'couple' => $inviteResult['couple'],
+                'invite_url' => $inviteResult['invite_url'],
+                'mail_sent' => $inviteResult['mail_sent'],
+                'mail_warning' => $inviteResult['mail_warning'],
+            ];
+        }
+
+        return [
+            'couple' => $couple,
+            'invite_url' => null,
+            'mail_sent' => false,
+            'mail_warning' => null,
+        ];
+    }
+
+    /**
+     * Tìm cặp đôi của người dùng hoặc tạo không gian sạch (tuyệt đối không tự chèn dữ liệu giả hay ảnh người lạ).
+     */
+    public function resolveOrCreateCoupleForUser(User $user): LoveCouple
+    {
+        $existing = $this->findCoupleForUser($user);
 
         if ($existing !== null) {
             return $existing;
@@ -363,40 +536,37 @@ class LoveCounterService
             $userEmail = $this->normalizeEmail((string) $user->email);
             $displayName = $this->cleanPersonName((string) $user->name, 'Bạn');
 
-            $couple = LoveCouple::create([
+            return LoveCouple::create([
                 'partner_one_user_id' => $user->id,
                 'partner_one_email' => $userEmail,
                 'partner_one_name' => $displayName,
                 'partner_one_nickname' => $displayName,
-                'partner_one_avatar' => $this->resolveUserAvatar($user, self::ASSET_BASE.'avatar-him.webp'),
-                'partner_one_status' => 'Đang nhớ bạn...',
+                'partner_one_avatar' => $this->resolveUserAvatarOrNull($user),
+                'partner_one_status' => null,
                 'partner_two_name' => 'Người thương',
                 'partner_two_nickname' => 'Người thương',
-                'partner_two_avatar' => self::ASSET_BASE.'avatar-her.webp',
-                'partner_two_status' => 'Chờ ghép đôi cùng bạn',
+                'partner_two_avatar' => null,
+                'partner_two_status' => null,
                 'invite_status' => LoveCouple::STATUS_SOLO,
-                'start_date' => CarbonImmutable::today()->subDays(365)->format('Y-m-d'),
-                'cover_photo_url' => self::ASSET_BASE.'couple-hero.webp',
-                'polaroid_one_url' => self::ASSET_BASE.'couple-hero.webp',
-                'polaroid_two_url' => self::ASSET_BASE.'couple-flowers.webp',
-                'today_moment_photo_url' => self::ASSET_BASE.'couple-icecream.webp',
-                'today_moment_caption' => 'Bắt đầu lưu giữ những khoảnh khắc dịu dàng bên nhau...',
-                'love_note_content' => 'Hôm nay đi làm nhớ giữ ấm nhé!',
-                'love_note_author' => 'Thương nhiều - '.$displayName,
+                'start_date' => CarbonImmutable::today()->format('Y-m-d'),
+                'cover_photo_url' => null,
+                'polaroid_one_url' => null,
+                'polaroid_two_url' => null,
+                'today_moment_photo_url' => null,
+                'today_moment_caption' => null,
+                'love_note_content' => null,
+                'love_note_author' => null,
                 'accent_theme' => LoveCouple::THEME_TERRACOTTA,
                 'floating_hearts_enabled' => true,
-                'base_trips_count' => 2,
-                'base_photos_count' => 24,
-                'base_dates_count' => 12,
-                'milestone_photos_json' => [
-                    '100' => self::ASSET_BASE.'memory-cafe.webp',
-                    '365' => self::ASSET_BASE.'couple-flowers.webp',
+                'base_trips_count' => 0,
+                'base_photos_count' => 0,
+                'base_dates_count' => 0,
+                'milestone_photos_json' => [],
+                'settings_json' => [
+                    'setup_completed' => true,
+                    'onboarding_dismissed' => false,
                 ],
             ]);
-
-            $this->seedStarterRecords($couple, $user);
-
-            return $couple;
         });
     }
 
@@ -432,11 +602,79 @@ class LoveCounterService
             'token' => $pending->invite_token,
             'inviter_name' => $pending->partner_one_name,
             'inviter_email' => $pending->partner_one_email,
-            'inviter_avatar' => $this->resolveAsset($pending->partner_one_avatar, self::ASSET_BASE.'avatar-him.webp'),
+            'inviter_avatar' => $this->resolveAssetOrNull($pending->partner_one_avatar),
             'start_date_display' => $pending->start_date ? $pending->start_date->format('d.m.Y') : '',
             'invited_at_human' => $pending->invited_at ? $pending->invited_at->diffForHumans() : 'Vừa gửi',
             'accept_url' => route('love_counter.accept', ['token' => $pending->invite_token]),
         ];
+    }
+
+    /**
+     * Kiểm tra email người thương hợp lệ và chưa thuộc cặp đôi nào khác.
+     */
+    protected function assertPartnerEmailAvailableForInvite(string $rawEmail, User $actor, ?int $excludeCoupleId = null): ?User
+    {
+        $targetEmail = $this->normalizeEmail($rawEmail);
+        $actorEmail = $this->normalizeEmail((string) $actor->email);
+
+        if ($targetEmail === '' || ! filter_var($targetEmail, FILTER_VALIDATE_EMAIL)) {
+            throw ValidationException::withMessages([
+                'email' => 'Vui lòng nhập địa chỉ email hợp lệ của người thương.',
+            ]);
+        }
+
+        if ($targetEmail === $actorEmail) {
+            throw ValidationException::withMessages([
+                'email' => 'Bạn không thể tự mời chính email của mình. Hãy nhập email của người yêu.',
+            ]);
+        }
+
+        if ($targetEmail === 'guest@mayhen.vn') {
+            throw ValidationException::withMessages([
+                'email' => 'Không thể gửi lời mời kết nối tới tài khoản dùng thử.',
+            ]);
+        }
+
+        $targetUser = User::query()
+            ->whereRaw('LOWER(email) = ?', [$targetEmail])
+            ->first();
+
+        if ($targetUser !== null && in_array((string) $targetUser->role, ['admin', 'staff'], true)) {
+            throw ValidationException::withMessages([
+                'email' => 'Không thể gửi lời mời kết nối tới địa chỉ email này.',
+            ]);
+        }
+
+        $emailAlreadyBound = LoveCouple::query()
+            ->when($excludeCoupleId !== null, static fn ($q) => $q->where('id', '!=', $excludeCoupleId))
+            ->where(function ($query) use ($targetEmail, $targetUser): void {
+                $query->where(function ($q) use ($targetEmail): void {
+                    $q->whereIn('invite_status', [LoveCouple::STATUS_PAIRED, LoveCouple::STATUS_PENDING])
+                        ->where(function ($sub) use ($targetEmail): void {
+                            $sub->whereRaw('LOWER(partner_one_email) = ?', [$targetEmail])
+                                ->orWhereRaw('LOWER(partner_two_email) = ?', [$targetEmail]);
+                        });
+                });
+
+                if ($targetUser !== null) {
+                    $query->orWhere(function ($q) use ($targetUser): void {
+                        $q->where('invite_status', LoveCouple::STATUS_PAIRED)
+                            ->where(function ($sub) use ($targetUser): void {
+                                $sub->where('partner_one_user_id', $targetUser->id)
+                                    ->orWhere('partner_two_user_id', $targetUser->id);
+                            });
+                    });
+                }
+            })
+            ->exists();
+
+        if ($emailAlreadyBound) {
+            throw ValidationException::withMessages([
+                'email' => 'Email này hiện đã thuộc một cặp đôi khác hoặc đang có lời mời chờ xác nhận. Mỗi email chỉ được gắn kết trong 1 cặp đôi duy nhất.',
+            ]);
+        }
+
+        return $targetUser;
     }
 
     /**
@@ -655,12 +893,15 @@ class LoveCounterService
                 $targetCouple->partner_two_name = $this->cleanPersonName((string) $user->name, 'Người thương');
             }
             if ($targetCouple->partner_two_avatar === null || str_starts_with($targetCouple->partner_two_avatar, self::ASSET_BASE)) {
-                $targetCouple->partner_two_avatar = $this->resolveUserAvatar($user, self::ASSET_BASE.'avatar-her.webp');
+                $targetCouple->partner_two_avatar = $this->resolveUserAvatarOrNull($user);
             }
-            $targetCouple->partner_two_status = 'Đã ghép đôi cùng nhau';
+            $targetCouple->partner_two_status = $targetCouple->partner_two_status ?: 'Đã kết nối cùng nhau';
             $targetCouple->invite_status = LoveCouple::STATUS_PAIRED;
             $targetCouple->paired_at = now();
             $targetCouple->invite_token = null;
+            $settings = is_array($targetCouple->settings_json) ? $targetCouple->settings_json : [];
+            $settings['setup_completed'] = true;
+            $targetCouple->settings_json = $settings;
             $targetCouple->save();
 
             $targetCouple->notes()->create([
@@ -826,6 +1067,13 @@ class LoveCounterService
             }
         }
 
+        if (array_key_exists('onboarding_dismissed', $data)) {
+            $settings = is_array($couple->settings_json) ? $couple->settings_json : [];
+            $settings['setup_completed'] = true;
+            $settings['onboarding_dismissed'] = (bool) $data['onboarding_dismissed'];
+            $couple->settings_json = $settings;
+        }
+
         $couple->save();
 
         return $couple->fresh();
@@ -881,8 +1129,8 @@ class LoveCounterService
     {
         $hashtags = $this->normalizeHashtags($data['hashtags'] ?? []);
         $photoUrl = isset($data['photo_url']) && is_string($data['photo_url'])
-            ? ($this->sanitizeImageUrl($data['photo_url']) ?? self::ASSET_BASE.'memory-cafe.webp')
-            : self::ASSET_BASE.'memory-cafe.webp';
+            ? $this->sanitizeImageUrl($data['photo_url'])
+            : null;
 
         return $couple->memories()->create([
             'created_by_user_id' => $user->id,
@@ -1137,38 +1385,37 @@ class LoveCounterService
     }
 
     /**
-     * Khôi phục dữ liệu mẫu đẹp ban đầu (giữ nguyên thông tin ghép đôi 2 email).
+     * Xóa sạch dữ liệu kỷ niệm/sự kiện/ước nguyện/tâm trạng/ảnh để làm mới từ đầu (giữ tên, ngày yêu & kết nối 2 email).
      */
     public function resetSampleData(LoveCouple $couple, User $user): LoveCouple
     {
-        return DB::transaction(function () use ($couple, $user): LoveCouple {
+        return DB::transaction(function () use ($couple): LoveCouple {
             $couple->memories()->delete();
             $couple->events()->delete();
             $couple->wishes()->delete();
             $couple->moods()->delete();
+            $couple->notes()->delete();
 
-            $couple->start_date = CarbonImmutable::parse('2023-02-14')->format('Y-m-d');
-            $couple->cover_photo_url = self::ASSET_BASE.'couple-hero.webp';
-            $couple->polaroid_one_url = self::ASSET_BASE.'couple-hero.webp';
-            $couple->polaroid_two_url = self::ASSET_BASE.'couple-flowers.webp';
-            $couple->today_moment_photo_url = self::ASSET_BASE.'couple-icecream.webp';
-            $couple->today_moment_caption = 'Hôm nay đi ăn kem hồ Tây, trời se lạnh...';
-            $couple->love_note_content = 'Hôm nay đi làm nhớ giữ ấm nhé!';
-            $couple->love_note_author = 'Thương nhiều - '.$couple->partner_two_name;
+            $couple->cover_photo_url = null;
+            $couple->polaroid_one_url = null;
+            $couple->polaroid_two_url = null;
+            $couple->today_moment_photo_url = null;
+            $couple->today_moment_caption = null;
+            $couple->love_note_content = null;
+            $couple->love_note_author = null;
+            $couple->partner_one_status = null;
+            $couple->partner_two_status = null;
             $couple->accent_theme = LoveCouple::THEME_TERRACOTTA;
             $couple->floating_hearts_enabled = true;
-            $couple->base_trips_count = 30;
-            $couple->base_photos_count = 1534;
-            $couple->base_dates_count = 84;
-            $couple->milestone_photos_json = [
-                '100' => self::ASSET_BASE.'memory-cafe.webp',
-                '365' => self::ASSET_BASE.'couple-flowers.webp',
-                '500' => self::ASSET_BASE.'memory-dinner.webp',
-                '1000' => self::ASSET_BASE.'memory-dalat.webp',
-            ];
+            $couple->base_trips_count = 0;
+            $couple->base_photos_count = 0;
+            $couple->base_dates_count = 0;
+            $couple->milestone_photos_json = [];
+            $settings = is_array($couple->settings_json) ? $couple->settings_json : [];
+            $settings['setup_completed'] = true;
+            $settings['onboarding_dismissed'] = false;
+            $couple->settings_json = $settings;
             $couple->save();
-
-            $this->seedStarterRecords($couple, $user);
 
             return $couple->fresh();
         });
@@ -1214,7 +1461,7 @@ class LoveCounterService
                 'category' => $m->category,
                 'category_label' => $this->categoryLabel($m->category),
                 'content' => $m->content,
-                'photo_url' => $this->resolveAsset($m->photo_url, self::ASSET_BASE.'memory-cafe.webp'),
+                'photo_url' => $this->resolveAssetOrNull($m->photo_url),
                 'hashtags' => is_array($m->hashtags_json) ? array_values($m->hashtags_json) : [],
                 'likes_count' => (int) $m->likes_count,
                 'liked_by_me' => in_array($uid, $likedBy, true),
@@ -1247,7 +1494,7 @@ class LoveCounterService
 
         $moods = $this->buildMoodSeriesFromCollection($couple->moods->all(), $today);
         $milestonePhotos = is_array($couple->milestone_photos_json) ? $couple->milestone_photos_json : [];
-        $milestones = $this->computeMilestones($startDate, $today, $milestonePhotos);
+        $milestones = $this->computeMilestones($startDate, $today, $milestonePhotos, false);
 
         $notifications = $couple->notes->map(static function (LoveNote $n): array {
             return [
@@ -1279,9 +1526,13 @@ class LoveCounterService
             ? route('love_counter.accept', ['token' => $couple->invite_token])
             : null;
 
+        $settings = is_array($couple->settings_json) ? $couple->settings_json : [];
+
         return [
             'is_authenticated' => true,
             'is_demo' => false,
+            'needs_setup' => false,
+            'onboarding_dismissed' => (bool) ($settings['onboarding_dismissed'] ?? false),
             'current_user' => [
                 'id' => $user->id,
                 'name' => $user->name,
@@ -1299,16 +1550,16 @@ class LoveCounterService
                     'nickname' => $couple->partner_one_nickname ?: $couple->partner_one_name,
                     'email' => $couple->partner_one_email,
                     'birthday' => $couple->partner_one_birthday ? $couple->partner_one_birthday->format('Y-m-d') : '',
-                    'avatar' => $this->resolveAsset($couple->partner_one_avatar, self::ASSET_BASE.'avatar-him.webp'),
-                    'status' => $couple->partner_one_status ?: 'Đang nhớ bạn...',
+                    'avatar' => $this->resolveAssetOrNull($couple->partner_one_avatar),
+                    'status' => $couple->partner_one_status ?: '',
                 ],
                 'partner_two' => [
                     'name' => $couple->partner_two_name,
                     'nickname' => $couple->partner_two_nickname ?: $couple->partner_two_name,
                     'email' => $couple->partner_two_email,
                     'birthday' => $couple->partner_two_birthday ? $couple->partner_two_birthday->format('Y-m-d') : '',
-                    'avatar' => $this->resolveAsset($couple->partner_two_avatar, self::ASSET_BASE.'avatar-her.webp'),
-                    'status' => $couple->partner_two_status ?: 'Hôm nay thật vui',
+                    'avatar' => $this->resolveAssetOrNull($couple->partner_two_avatar),
+                    'status' => $couple->partner_two_status ?: '',
                 ],
                 'start_date' => $startDate->format('Y-m-d'),
                 'start_date_display' => $startDate->format('d.m.Y'),
@@ -1318,13 +1569,13 @@ class LoveCounterService
                     'months' => (int) $diff->m,
                     'days' => (int) $diff->d,
                 ],
-                'cover_photo_url' => $this->resolveAsset($couple->cover_photo_url, self::ASSET_BASE.'couple-hero.webp'),
-                'polaroid_one_url' => $this->resolveAsset($couple->polaroid_one_url, self::ASSET_BASE.'couple-hero.webp'),
-                'polaroid_two_url' => $this->resolveAsset($couple->polaroid_two_url, self::ASSET_BASE.'couple-flowers.webp'),
-                'today_moment_photo_url' => $this->resolveAsset($couple->today_moment_photo_url, self::ASSET_BASE.'couple-icecream.webp'),
-                'today_moment_caption' => $couple->today_moment_caption ?: 'Hôm nay đi ăn kem hồ Tây, trời se lạnh...',
-                'love_note_content' => $couple->love_note_content ?: 'Hôm nay đi làm nhớ giữ ấm nhé!',
-                'love_note_author' => $couple->love_note_author ?: 'Thương nhiều',
+                'cover_photo_url' => $this->resolveAssetOrNull($couple->cover_photo_url),
+                'polaroid_one_url' => $this->resolveAssetOrNull($couple->polaroid_one_url),
+                'polaroid_two_url' => $this->resolveAssetOrNull($couple->polaroid_two_url),
+                'today_moment_photo_url' => $this->resolveAssetOrNull($couple->today_moment_photo_url),
+                'today_moment_caption' => $couple->today_moment_caption ?: '',
+                'love_note_content' => $couple->love_note_content ?: '',
+                'love_note_author' => $couple->love_note_author ?: '',
                 'accent_theme' => in_array($couple->accent_theme, self::ALLOWED_THEMES, true) ? $couple->accent_theme : LoveCouple::THEME_TERRACOTTA,
                 'floating_hearts_enabled' => (bool) $couple->floating_hearts_enabled,
                 'base_trips_count' => (int) $couple->base_trips_count,
@@ -1480,7 +1731,7 @@ class LoveCounterService
      * @param  array<string, string>  $milestonePhotos
      * @return array{next: array<string, mixed>, past: list<array<string, mixed>>, upcoming_list: list<array<string, mixed>>}
      */
-    protected function computeMilestones(CarbonImmutable $startDate, CarbonImmutable $today, array $milestonePhotos): array
+    protected function computeMilestones(CarbonImmutable $startDate, CarbonImmutable $today, array $milestonePhotos, bool $useDemoPhotos = false): array
     {
         $daysTogether = $startDate->greaterThan($today) ? 0 : (int) $startDate->diffInDays($today);
 
@@ -1520,8 +1771,8 @@ class LoveCounterService
         foreach ($candidates as $item) {
             $targetDate = $startDate->addDays($item['days']);
             $photo = isset($milestonePhotos[$item['key']])
-                ? $this->resolveAsset($milestonePhotos[$item['key']], $item['default_photo'])
-                : $item['default_photo'];
+                ? $this->resolveAssetOrNull($milestonePhotos[$item['key']])
+                : ($useDemoPhotos ? $item['default_photo'] : null);
 
             $entry = [
                 'key' => $item['key'],
@@ -1558,7 +1809,7 @@ class LoveCounterService
             'days_left' => 10,
             'progress_percent' => 80,
             'scale_end_label' => '100 ngày',
-            'photo_url' => self::ASSET_BASE.'couple-hero.webp',
+            'photo_url' => $useDemoPhotos ? self::ASSET_BASE.'couple-hero.webp' : null,
         ];
 
         // Scale cuối của thẻ "Cột mốc sắp tới" trên Trang chủ làm tròn đẹp (1.500 ngày / 2.000 ngày...)
@@ -1639,6 +1890,10 @@ class LoveCounterService
      */
     protected function buildMoodSeriesFromCollection(array $rows, CarbonImmutable $today): array
     {
+        if ($rows === []) {
+            return [];
+        }
+
         $indexed = [];
         foreach ($rows as $row) {
             $d = $row->mood_date ? $row->mood_date->format('Y-m-d') : '';
@@ -1650,16 +1905,13 @@ class LoveCounterService
             }
         }
 
-        $fallback = $this->buildDemoMoodSeries($today);
         $series = [];
-
         for ($i = 6; $i >= 0; $i--) {
             $day = $today->subDays($i);
             $iso = $day->format('Y-m-d');
-            $fb = $fallback[6 - $i];
 
-            $p1 = $indexed[$iso][1] ?? ['score' => $fb['p1_score'], 'label' => $fb['p1_label']];
-            $p2 = $indexed[$iso][2] ?? ['score' => $fb['p2_score'], 'label' => $fb['p2_label']];
+            $p1 = $indexed[$iso][1] ?? ['score' => null, 'label' => 'Chưa ghi'];
+            $p2 = $indexed[$iso][2] ?? ['score' => null, 'label' => 'Chưa ghi'];
 
             $series[] = [
                 'date' => $iso,
@@ -1772,6 +2024,32 @@ class LoveCounterService
         foreach ($allowedHosts as $allowed) {
             if (strtolower((string) $allowed) === $host) {
                 return Str::limit($trimmed, 255, '');
+            }
+        }
+
+        return null;
+    }
+
+    protected function resolveAssetOrNull(?string $value): ?string
+    {
+        if ($value === null || trim($value) === '') {
+            return null;
+        }
+
+        $clean = $this->sanitizeImageUrl($value);
+        if ($clean === null || str_starts_with($clean, self::ASSET_BASE)) {
+            return null;
+        }
+
+        return $clean;
+    }
+
+    protected function resolveUserAvatarOrNull(User $user): ?string
+    {
+        if (! empty($user->avatar) && is_string($user->avatar)) {
+            $safe = $this->sanitizeImageUrl($user->avatar);
+            if ($safe !== null && ! str_starts_with($safe, self::ASSET_BASE)) {
+                return $safe;
             }
         }
 
