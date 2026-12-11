@@ -115,104 +115,150 @@
         </div>
     </header>
 
-    {{-- Màn hình khởi tạo ban đầu cho cặp đôi mới (sạch 100%, không dữ liệu giả, kèm hướng dẫn) --}}
+    {{-- Màn hình khởi tạo kiểu App nền mở (ít card, xem trước trực tiếp 2 người + kết nối SVG 60fps) --}}
     <section class="mayhen_love_setup_screen" id="mayhenLoveSetupScreen" aria-label="Thiết lập trang Đếm Ngày Yêu" @if(! $needsSetup) hidden @endif>
-        <div class="mayhen_love_setup_container">
-            <div class="mayhen_love_setup_incoming" id="mayhenLoveSetupIncomingCard" hidden>
-                <div class="mayhen_love_setup_incoming_info">
-                    <span class="mayhen_love_avatar_slot mayhen_love_avatar_slot--md" id="mayhenLoveSetupIncomingAvatar"></span>
-                    <div>
-                        <span class="mayhen_love_setup_incoming_tag">Lời mời kết nối đang chờ</span>
-                        <strong id="mayhenLoveSetupIncomingTitle">Bạn nhận được lời mời kết nối!</strong>
-                        <p id="mayhenLoveSetupIncomingMeta">Bấm đồng ý để dùng chung trang Đếm Ngày Yêu cùng người thương, không cần tạo mới.</p>
-                    </div>
+        <div class="mayhen_love_setup_split">
+            {{-- Cột Trái: Sân khấu Xem Trước Sống kiểu App + Đường nối 2 trái tim SVG + Hướng dẫn gọn hairline --}}
+            <aside class="mayhen_love_setup_stage" aria-label="Xem trước trang Đếm Ngày Yêu">
+                <div class="mayhen_love_setup_kicker">
+                    <span class="mayhen_love_live_dot" aria-hidden="true"></span>
+                    <span>Không gian riêng tư &middot; Chỉ 2 email</span>
                 </div>
-                <button type="button" class="mayhen_love_btn mayhen_love_btn--primary" id="mayhenLoveSetupAcceptBtn">Đồng ý kết nối ngay</button>
-            </div>
 
-            <div class="mayhen_love_setup_grid">
-                <article class="mayhen_love_card mayhen_love_setup_card">
-                    <span class="mayhen_love_setup_eyebrow">Bắt đầu góc kỷ niệm riêng tư</span>
-                    <h1 class="mayhen_love_setup_title">Thiết lập trang Đếm Ngày Yêu của hai bạn</h1>
-                    <p class="mayhen_love_setup_lead">
-                        Điền tên và ngày bắt đầu yêu thật của hai bạn. Trang của bạn sẽ hoàn toàn sạch sẽ — không có ảnh người lạ hay kỷ niệm giả — để chính hai bạn tự lưu giữ từng khoảnh khắc.
+                <div class="mayhen_love_setup_live_stage">
+                    <div class="mayhen_love_setup_pair_visual">
+                        <span class="mayhen_love_setup_avatar_node is-p1" id="mayhenLoveSetupPreviewA1" aria-hidden="true">B</span>
+
+                        <svg class="mayhen_love_setup_conn_svg" viewBox="0 0 180 48" fill="none" aria-hidden="true">
+                            <path id="mlSetupPathA" d="M 8 24 C 46 6, 134 42, 172 24" stroke="rgba(184, 139, 66, 0.34)" stroke-width="1.2" stroke-linecap="round"/>
+                            <path d="M 8 24 C 46 6, 134 42, 172 24" stroke="rgba(200, 122, 109, 0.58)" stroke-width="1.35" stroke-dasharray="4 7" stroke-linecap="round" class="mayhen_love_setup_dash_flow"/>
+                            <path id="mlSetupPathB" d="M 172 24 C 134 6, 46 42, 8 24" stroke="rgba(143, 168, 149, 0.32)" stroke-width="1" stroke-dasharray="3 8" stroke-linecap="round"/>
+                            <circle r="3" fill="#C87A6D">
+                                <animateMotion dur="3.4s" repeatCount="indefinite" rotate="auto">
+                                    <mpath href="#mlSetupPathA"/>
+                                </animateMotion>
+                            </circle>
+                            <circle r="2.4" fill="#8FA895">
+                                <animateMotion dur="4.2s" begin="1.1s" repeatCount="indefinite" rotate="auto">
+                                    <mpath href="#mlSetupPathB"/>
+                                </animateMotion>
+                            </circle>
+                            <circle cx="90" cy="24" r="11" fill="#FFFDFB" stroke="rgba(200, 122, 109, 0.32)" stroke-width="1.1"/>
+                            <path d="M90 29.2s-5.1-3.3-5.1-6.9a2.85 2.85 0 0 1 5.1-1.7 2.85 2.85 0 0 1 5.1 1.7c0 3.6-5.1 6.9-5.1 6.9Z" fill="#C87A6D"/>
+                        </svg>
+
+                        <span class="mayhen_love_setup_avatar_node is-p2" id="mayhenLoveSetupPreviewA2" aria-hidden="true">N</span>
+                    </div>
+
+                    <p class="mayhen_love_setup_live_names" id="mayhenLoveSetupPreviewNames">
+                        {{ ($currentUser['name'] ?? 'Bạn') }} <span class="mayhen_love_heart_sep">&#10084;</span> Người thương
                     </p>
 
-                    <form id="mayhenLoveSetupForm" class="mayhen_love_form">
-                        <div class="mayhen_love_form_row2">
-                            <label class="mayhen_love_field">
-                                <span>Tên của bạn</span>
-                                <input type="text" name="partner_one_name" id="mayhenLoveSetupP1" maxlength="80" required value="{{ $currentUser['name'] ?? '' }}" placeholder="Ví dụ: Duy Anh">
-                            </label>
-                            <label class="mayhen_love_field">
-                                <span>Tên người thương</span>
-                                <input type="text" name="partner_two_name" id="mayhenLoveSetupP2" maxlength="80" required placeholder="Ví dụ: Khánh Linh">
-                            </label>
-                        </div>
-
-                        <label class="mayhen_love_field">
-                            <span>Ngày hai bạn bắt đầu yêu nhau</span>
-                            <input type="date" name="start_date" id="mayhenLoveSetupDate" max="{{ now()->format('Y-m-d') }}" required>
-                        </label>
-
-                        <div class="mayhen_love_setup_preview" id="mayhenLoveSetupDatePreview" hidden>
-                            <span class="mayhen_love_setup_preview_days" id="mayhenLoveSetupPreviewDays">0 ngày</span>
-                            <span class="mayhen_love_setup_preview_sub" id="mayhenLoveSetupPreviewSub">Chọn ngày bắt đầu yêu để xem số ngày bên nhau</span>
-                        </div>
-
-                        <label class="mayhen_love_field">
-                            <span>Email của người thương <small>(không bắt buộc ngay)</small></span>
-                            <input type="email" name="partner_email" id="mayhenLoveSetupEmail" maxlength="190" placeholder="nguoiyeu@gmail.com">
-                            <span class="mayhen_love_field_help">Mỗi cặp đôi chỉ gắn kết duy nhất 2 địa chỉ email. Bạn có thể bỏ trống để dùng trước rồi mời sau trong mục Cài đặt.</span>
-                        </label>
-
-                        <div class="mayhen_love_setup_actions">
-                            <button type="submit" class="mayhen_love_btn mayhen_love_btn--primary mayhen_love_btn--lg" id="mayhenLoveSetupSubmitBtn">
-                                Tạo trang Đếm Ngày Yêu &rarr;
-                            </button>
-                        </div>
-                    </form>
-                </article>
-
-                <aside class="mayhen_love_card mayhen_love_setup_guide" aria-label="Hướng dẫn sử dụng nhanh">
-                    <span class="mayhen_love_setup_eyebrow">Hướng dẫn nhanh trong 1 phút</span>
-                    <h2 class="mayhen_love_setup_guide_title">Cách sử dụng Đếm Ngày Yêu</h2>
-
-                    <ol class="mayhen_love_setup_steps">
-                        <li>
-                            <span class="mayhen_love_setup_step_num">1</span>
-                            <div>
-                                <strong>Nhập ngày yêu &amp; kết nối 2 email</strong>
-                                <p>Điền ngày bắt đầu yêu để bộ đếm tự tính số ngày, tháng, năm và mọi cột mốc sắp tới. Mời thêm email người thương để cả hai xem chung.</p>
-                            </div>
-                        </li>
-                        <li>
-                            <span class="mayhen_love_setup_step_num">2</span>
-                            <div>
-                                <strong>Tự tải ảnh của chính hai bạn</strong>
-                                <p>Sau khi vào Trang chủ, bấm vào vòng tròn ảnh đại diện hoặc khung ảnh Polaroid để tải ảnh chụp của hai người từ máy tính hay điện thoại.</p>
-                            </div>
-                        </li>
-                        <li>
-                            <span class="mayhen_love_setup_step_num">3</span>
-                            <div>
-                                <strong>Lưu nhật ký, cột mốc &amp; sổ ước nguyện</strong>
-                                <p>Ghi lại chuyến đi, buổi hẹn hò kèm ảnh, tạo đếm ngược sinh nhật và tích hoàn thành từng điều hai bạn mơ ước làm cùng nhau.</p>
-                            </div>
-                        </li>
-                        <li>
-                            <span class="mayhen_love_setup_step_num">4</span>
-                            <div>
-                                <strong>Gửi lời nhắn &amp; ghi tâm trạng hằng ngày</strong>
-                                <p>Để lại vài dòng yêu thương cho nửa kia mỗi ngày và chọn cảm xúc trong ngày để vẽ biểu đồ gắn kết của riêng hai người.</p>
-                            </div>
-                        </li>
-                    </ol>
-
-                    <div class="mayhen_love_setup_reassure">
-                        <span>Riêng tư tuyệt đối &middot; Chỉ 2 email được xem &middot; Tự động lưu trên tài khoản của bạn</span>
+                    <div class="mayhen_love_setup_live_counter">
+                        <span class="mayhen_love_setup_preview_days" id="mayhenLoveSetupPreviewDays">0 ngày</span>
+                        <span class="mayhen_love_setup_preview_sub" id="mayhenLoveSetupPreviewSub">Chọn ngày bắt đầu yêu để xem số ngày bên nhau</span>
                     </div>
-                </aside>
+                </div>
+
+                <div class="mayhen_love_setup_metrics">
+                    <div class="mayhen_love_setup_metric">
+                        <strong>2 Email</strong>
+                        <span>Khóa riêng tư tuyệt đối</span>
+                    </div>
+                    <div class="mayhen_love_setup_metric">
+                        <strong>00:00</strong>
+                        <span>Tự nhắc sự kiện &amp; cột mốc</span>
+                    </div>
+                    <div class="mayhen_love_setup_metric">
+                        <strong>0 Ảnh giả</strong>
+                        <span>100% kỷ niệm thật của bạn</span>
+                    </div>
+                </div>
+
+                <ol class="mayhen_love_setup_steps">
+                    <li>
+                        <span class="mayhen_love_setup_step_num">01</span>
+                        <div>
+                            <strong>Chọn ngày yêu &amp; mời 1 email người thương</strong>
+                            <span>Tự tính số ngày, cột mốc và đồng bộ giữa 2 tài khoản.</span>
+                        </div>
+                    </li>
+                    <li>
+                        <span class="mayhen_love_setup_step_num">02</span>
+                        <div>
+                            <strong>Tải ảnh đại diện &amp; ảnh Polaroid của hai bạn</strong>
+                            <span>Chạm trực tiếp vào từng khung ảnh để lưu khoảnh khắc thật.</span>
+                        </div>
+                    </li>
+                    <li>
+                        <span class="mayhen_love_setup_step_num">03</span>
+                        <div>
+                            <strong>Lưu nhật ký, sổ ước nguyện &amp; lời nhắn mỗi ngày</strong>
+                            <span>Nhận thư chúc mừng 00:00 vào ngày sự kiện, cột mốc &amp; sinh nhật.</span>
+                        </div>
+                    </li>
+                </ol>
+            </aside>
+
+            {{-- Cột Phải: Bề mặt thiết lập phẳng kiểu App --}}
+            <div class="mayhen_love_setup_panel">
+                <div class="mayhen_love_setup_incoming" id="mayhenLoveSetupIncomingCard" hidden>
+                    <div class="mayhen_love_setup_incoming_info">
+                        <span class="mayhen_love_avatar_slot mayhen_love_avatar_slot--md" id="mayhenLoveSetupIncomingAvatar"></span>
+                        <div>
+                            <span class="mayhen_love_setup_incoming_tag">Lời mời kết nối đang chờ</span>
+                            <strong id="mayhenLoveSetupIncomingTitle">Bạn nhận được lời mời kết nối!</strong>
+                            <p id="mayhenLoveSetupIncomingMeta">Bấm đồng ý để dùng chung trang Đếm Ngày Yêu cùng người thương.</p>
+                        </div>
+                    </div>
+                    <button type="button" class="mayhen_love_btn mayhen_love_btn--primary mayhen_love_btn--sm" id="mayhenLoveSetupAcceptBtn">Đồng ý kết nối</button>
+                </div>
+
+                <div class="mayhen_love_setup_panel_head">
+                    <h1 class="mayhen_love_setup_title">Thiết lập Đếm Ngày Yêu</h1>
+                    <p class="mayhen_love_setup_lead">
+                        Nhập tên và ngày bắt đầu yêu thật của hai bạn để mở không gian kỷ niệm riêng tư.
+                    </p>
+                </div>
+
+                <form id="mayhenLoveSetupForm" class="mayhen_love_form mayhen_love_setup_form">
+                    <div class="mayhen_love_form_row2">
+                        <label class="mayhen_love_field">
+                            <span>Tên của bạn</span>
+                            <input type="text" name="partner_one_name" id="mayhenLoveSetupP1" maxlength="80" required value="{{ $currentUser['name'] ?? '' }}" placeholder="Ví dụ: Duy Anh">
+                        </label>
+                        <label class="mayhen_love_field">
+                            <span>Tên người thương</span>
+                            <input type="text" name="partner_two_name" id="mayhenLoveSetupP2" maxlength="80" required placeholder="Ví dụ: Khánh Linh">
+                        </label>
+                    </div>
+
+                    <label class="mayhen_love_field">
+                        <span>Ngày hai bạn bắt đầu yêu nhau</span>
+                        <input type="date" name="start_date" id="mayhenLoveSetupDate" max="{{ now()->format('Y-m-d') }}" required>
+                    </label>
+
+                    <div class="mayhen_love_setup_preview" id="mayhenLoveSetupDatePreview" hidden>
+                        <span class="mayhen_love_setup_preview_badge" id="mayhenLoveSetupDatePreviewText"></span>
+                    </div>
+
+                    <label class="mayhen_love_field">
+                        <span>Email người thương <small>(không bắt buộc ngay)</small></span>
+                        <input type="email" name="partner_email" id="mayhenLoveSetupEmail" maxlength="190" placeholder="nguoiyeu@gmail.com">
+                        <span class="mayhen_love_field_help">Mỗi cặp đôi chỉ gắn kết duy nhất 2 email. Có thể để trống và mời sau trong Cài đặt.</span>
+                    </label>
+
+                    <div class="mayhen_love_setup_actions">
+                        <button type="submit" class="mayhen_love_btn mayhen_love_btn--primary mayhen_love_btn--lg" id="mayhenLoveSetupSubmitBtn">
+                            Bắt đầu Đếm Ngày Yêu &rarr;
+                        </button>
+                    </div>
+                </form>
+
+                <div class="mayhen_love_setup_panel_foot">
+                    <span>Miễn phí &middot; Tự động lưu trên tài khoản</span>
+                    <button type="button" class="mayhen_love_text_btn" data-open-modal="guide">Xem hướng dẫn 6 bước</button>
+                </div>
             </div>
         </div>
     </section>

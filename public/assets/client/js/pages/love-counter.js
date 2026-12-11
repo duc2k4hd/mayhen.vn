@@ -625,10 +625,12 @@ class LoveCounterApp {
             if (span) span.textContent = this.mobileSingleCol ? '1 cột' : '2 cột';
         });
 
-        // Khởi tạo cặp đôi mới (màn hình Onboarding sạch, không dữ liệu giả)
+        // Khởi tạo cặp đôi mới (màn hình Onboarding kiểu App xem trước trực tiếp)
         const setupDateInput = document.getElementById('mayhenLoveSetupDate');
         setupDateInput?.addEventListener('input', () => this.updateSetupDatePreview());
         setupDateInput?.addEventListener('change', () => this.updateSetupDatePreview());
+        document.getElementById('mayhenLoveSetupP1')?.addEventListener('input', () => this.updateSetupNamePreview());
+        document.getElementById('mayhenLoveSetupP2')?.addEventListener('input', () => this.updateSetupNamePreview());
         document.getElementById('mayhenLoveSetupForm')?.addEventListener('submit', (ev) => this.handleSubmitSetup(ev));
         document.getElementById('mayhenLoveSetupAcceptBtn')?.addEventListener('click', () => this.handleAcceptIncomingInvite());
         document.getElementById('mayhenLoveDismissChecklistBtn')?.addEventListener('click', () => this.handleDismissChecklist());
@@ -782,22 +784,41 @@ class LoveCounterApp {
         return c.current_slot === 2 ? (c.partner_two.status || '') : (c.partner_one.status || '');
     }
 
+    updateSetupNamePreview() {
+        const p1 = (document.getElementById('mayhenLoveSetupP1')?.value || '').trim() || (this.state.current_user?.name || 'Bạn');
+        const p2 = (document.getElementById('mayhenLoveSetupP2')?.value || '').trim() || 'Người thương';
+        const a1 = document.getElementById('mayhenLoveSetupPreviewA1');
+        const a2 = document.getElementById('mayhenLoveSetupPreviewA2');
+        const namesEl = document.getElementById('mayhenLoveSetupPreviewNames');
+        if (a1) a1.textContent = getInitialLetter(p1, 'B');
+        if (a2) a2.textContent = getInitialLetter(p2, 'N');
+        if (namesEl) {
+            namesEl.innerHTML = `${escapeHtml(p1)} <span class="mayhen_love_heart_sep">&#10084;</span> ${escapeHtml(p2)}`;
+        }
+    }
+
     updateSetupDatePreview() {
         const input = document.getElementById('mayhenLoveSetupDate');
         const box = document.getElementById('mayhenLoveSetupDatePreview');
+        const badgeEl = document.getElementById('mayhenLoveSetupDatePreviewText');
         const daysEl = document.getElementById('mayhenLoveSetupPreviewDays');
         const subEl = document.getElementById('mayhenLoveSetupPreviewSub');
-        if (!input || !box || !daysEl || !subEl) return;
+        if (!input || !daysEl || !subEl) return;
 
         const iso = input.value;
         if (!iso) {
-            box.hidden = true;
+            if (box) box.hidden = true;
+            daysEl.textContent = '0 ngày';
+            subEl.textContent = 'Chọn ngày bắt đầu yêu để xem số ngày bên nhau';
             return;
         }
         const calc = computeDateBreakdown(iso);
-        daysEl.textContent = `${formatViNumber(calc.daysTogether)} ngày bên nhau`;
-        subEl.textContent = `Từ ${formatDateDots(iso)} • ${calc.years} năm ${calc.months} tháng ${calc.days} ngày`;
-        box.hidden = false;
+        const daysLabel = `${formatViNumber(calc.daysTogether)} ngày`;
+        const fullSub = `Từ ${formatDateDots(iso)} • ${calc.years} năm ${calc.months} tháng ${calc.days} ngày`;
+        daysEl.textContent = daysLabel;
+        subEl.textContent = fullSub;
+        if (badgeEl) badgeEl.textContent = `Đã bên nhau ${daysLabel} (${calc.years} năm ${calc.months} tháng ${calc.days} ngày)`;
+        if (box) box.hidden = false;
     }
 
     renderSetupScreen() {
@@ -821,6 +842,7 @@ class LoveCounterApp {
         if (p1Input && !p1Input.value && this.state.current_user?.name) {
             p1Input.value = this.state.current_user.name;
         }
+        this.updateSetupNamePreview();
         this.updateSetupDatePreview();
     }
 
