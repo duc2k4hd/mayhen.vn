@@ -28,7 +28,7 @@ class LoveCoupleInviteMail extends Mailable
         $brandName = PlatformSetting::getBrandName();
 
         return new Envelope(
-            subject: "{$this->inviterName} mời bạn cùng đếm ngày yêu trên Chúng Mình — {$brandName}",
+            subject: "{$this->inviterName} mời bạn cùng Đếm Ngày Yêu trên {$brandName}",
         );
     }
 

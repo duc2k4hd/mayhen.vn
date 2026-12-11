@@ -193,7 +193,7 @@
                                             <span class="mayhen_client_header_nav_dropdown_title">Đếm Ngày Yêu</span>
                                             <span class="mayhen_client_header_mega_badge">Mới</span>
                                         </span>
-                                        <span class="mayhen_client_header_nav_dropdown_sub">Chúng Mình: ghép đôi 2 email &amp; nhật ký Polaroid</span>
+                                        <span class="mayhen_client_header_nav_dropdown_sub">Đếm ngày yêu, nhật ký ảnh &amp; kết nối 2 email</span>
                                     </span>
                                 </a>
 
@@ -672,7 +672,7 @@
                         </span>
                         <div class="mayhen_client_drawer_row_text">
                             <span class="mayhen_client_drawer_row_title">Đếm Ngày Yêu</span>
-                            <span class="mayhen_client_drawer_row_sub">Chúng Mình 2 email</span>
+                            <span class="mayhen_client_drawer_row_sub">Kết nối 2 người miễn phí</span>
                         </div>
                     </a>
 

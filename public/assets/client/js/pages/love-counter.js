@@ -1,16 +1,16 @@
 /* ==========================================================================
-   CHÚNG MÌNH — ĐẾM NGÀY YÊU (/dem-ngay-yeu)
+   ĐẾM NGÀY YÊU ONLINE — MÂY HẸN (/dem-ngay-yeu)
    Pure Vanilla JavaScript ES Module — Không thư viện ngoài
    ========================================================================== */
 
 const DEMO_STORAGE_KEY = 'mayhen_love_counter_demo_v1';
 
 const VIEW_TITLES_MOBILE = {
-    home: 'Chúng Mình',
+    home: 'Đếm Ngày Yêu',
     memories: 'Nhật ký',
     milestones: 'Cột mốc',
     wishes: 'Sổ ước nguyện',
-    stats: 'Thống kê & Cài đặt',
+    stats: 'Thống kê',
     settings: 'Cài đặt',
 };
 
@@ -139,7 +139,7 @@ function recomputeDemoDerived(state) {
     (state.milestones?.upcoming_list || []).forEach((m) => { milestonesMap[m.key] = m.photo_url; });
 
     const presets = [
-        { key: '1', days: 1, title: 'Ngày đầu bên nhau', note: 'Chương đầu tiên của cuốn nhật ký Chúng Mình.', fallback: '/assets/client/images/love-counter/memory-cafe.webp' },
+        { key: '1', days: 1, title: 'Ngày đầu bên nhau', note: 'Chương đầu tiên trong cuốn nhật ký yêu thương của hai bạn.', fallback: '/assets/client/images/love-counter/memory-cafe.webp' },
         { key: '100', days: 100, title: 'Kỷ niệm 100 ngày', note: 'Trăm ngày đầu tiên ngọt ngào và bẽn lẽn.', fallback: '/assets/client/images/love-counter/memory-cafe.webp' },
         { key: '200', days: 200, title: 'Kỷ niệm 200 ngày', note: 'Hai trăm ngày quen dần nhịp sống có nhau.', fallback: '/assets/client/images/love-counter/couple-icecream.webp' },
         { key: '365', days: 365, title: 'Kỷ niệm 1 năm', note: 'Trọn bốn mùa xuân hạ thu đông tay trong tay.', fallback: '/assets/client/images/love-counter/couple-flowers.webp' },
@@ -368,6 +368,14 @@ class LoveCounterApp {
        BIND EVENTS
     ---------------------------------------------------------------------- */
     bindGlobalEvents() {
+        // Nút mở nhanh khu vực kết nối email từ Hero SEO
+        document.querySelectorAll('[data-hero-open-pairing="true"]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                this.switchView('settings');
+                document.getElementById('mayhenLovePairingSection')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            });
+        });
+
         // Điều hướng View
         this.root.addEventListener('click', (ev) => {
             const navTrigger = ev.target.closest('[data-nav-view]');
@@ -789,7 +797,7 @@ class LoveCounterApp {
             if (inv) {
                 incomingBanner.hidden = false;
                 document.getElementById('mayhenLoveIncomingAvatar').src = inv.inviter_avatar;
-                document.getElementById('mayhenLoveIncomingTitle').textContent = `${inv.inviter_name} mời bạn ghép đôi trên Chúng Mình!`;
+                document.getElementById('mayhenLoveIncomingTitle').textContent = `${inv.inviter_name} mời bạn cùng Đếm Ngày Yêu!`;
                 document.getElementById('mayhenLoveIncomingMeta').textContent = `Từ email ${inv.inviter_email} • Ngày bắt đầu yêu: ${inv.start_date_display}`;
             } else {
                 incomingBanner.hidden = true;
@@ -802,20 +810,20 @@ class LoveCounterApp {
         const mobileSync = document.getElementById('mayhenLoveMobileSyncBadge');
         if (!this.state.is_authenticated) {
             pairDot?.classList.remove('is-paired');
-            if (pairText) pairText.textContent = 'Đăng nhập để ghép 2 email';
-            if (mobileSync) mobileSync.textContent = '✓ Chế độ xem thử';
+            if (pairText) pairText.textContent = 'Đăng nhập kết nối 2 người';
+            if (mobileSync) mobileSync.textContent = '✓ Đang dùng thử';
         } else if (c.invite_status === 'paired') {
             pairDot?.classList.add('is-paired');
-            if (pairText) pairText.textContent = 'Đã ghép đôi 2/2 email';
-            if (mobileSync) mobileSync.textContent = '✓ Đã đồng bộ 2 email';
+            if (pairText) pairText.textContent = 'Đã kết nối hai người';
+            if (mobileSync) mobileSync.textContent = '✓ Đã kết nối hai người';
         } else if (c.invite_status === 'pending') {
             pairDot?.classList.remove('is-paired');
-            if (pairText) pairText.textContent = 'Đang chờ người yêu xác nhận';
-            if (mobileSync) mobileSync.textContent = '⏳ Chờ xác nhận email';
+            if (pairText) pairText.textContent = 'Đang chờ người yêu đồng ý';
+            if (mobileSync) mobileSync.textContent = '⏳ Chờ người thương đồng ý';
         } else {
             pairDot?.classList.remove('is-paired');
             if (pairText) pairText.textContent = 'Mời người yêu qua Email';
-            if (mobileSync) mobileSync.textContent = '○ Chưa mời người thương';
+            if (mobileSync) mobileSync.textContent = '○ Chưa kết nối người thương';
         }
 
         this.renderNotifications();
@@ -1318,7 +1326,7 @@ class LoveCounterApp {
             badge.classList.remove('is-paired');
             body.innerHTML = `
                 <div class="mayhen_love_pair_box">
-                    <p class="mayhen_love_muted_note">Đăng nhập tài khoản Mây Hẹn (miễn phí 100%) để khởi tạo không gian riêng cho hai bạn và gửi lời mời ghép đôi tới email của người thương.</p>
+                    <p class="mayhen_love_muted_note">Đăng nhập miễn phí để lưu ảnh kỷ niệm lâu dài và gửi lời mời kết nối tới email của người thương.</p>
                     <div>
                         <a href="${escapeHtml(this.endpoints.login)}" class="mayhen_love_btn mayhen_love_btn--primary">Đăng nhập để mời người yêu qua Email</a>
                     </div>
@@ -1328,7 +1336,7 @@ class LoveCounterApp {
         }
 
         if (c.invite_status === 'paired') {
-            badge.textContent = '✓ Đã ghép đôi (2/2 email)';
+            badge.textContent = '✓ Đã kết nối hai người';
             badge.classList.add('is-paired');
             body.innerHTML = `
                 <div class="mayhen_love_pair_box">
@@ -1349,7 +1357,7 @@ class LoveCounterApp {
                         </div>
                     </div>
                     <div class="mayhen_love_form_actions">
-                        <button type="button" class="mayhen_love_btn mayhen_love_btn--danger-text" id="mayhenLoveUnpairBtn">Hủy liên kết ghép đôi</button>
+                        <button type="button" class="mayhen_love_btn mayhen_love_btn--danger-text" id="mayhenLoveUnpairBtn">Hủy kết nối hai người</button>
                     </div>
                 </div>
             `;
@@ -1358,12 +1366,12 @@ class LoveCounterApp {
         }
 
         if (c.invite_status === 'pending') {
-            badge.textContent = 'Đang chờ xác nhận (1/2 email)';
+            badge.textContent = 'Đang chờ người thương đồng ý';
             badge.classList.remove('is-paired');
             body.innerHTML = `
                 <div class="mayhen_love_pair_box">
                     <p class="mayhen_love_muted_note">
-                        Đã gửi lời mời ghép đôi tới <strong>${escapeHtml(c.partner_two.email || '')}</strong>. Người yêu chỉ cần mở email hoặc bấm vào liên kết dưới đây và đăng nhập đúng email đó để hoàn tất ghép đôi.
+                        Đã gửi lời mời kết nối tới <strong>${escapeHtml(c.partner_two.email || '')}</strong>. Người yêu chỉ cần mở email hoặc bấm đường link bên dưới và đăng nhập đúng email đó.
                     </p>
                     <div class="mayhen_love_invite_link_row">
                         <input type="text" class="mayhen_love_invite_link_input" id="mayhenLoveInviteUrlInput" readonly value="${escapeHtml(c.invite_url || '')}">
@@ -1377,16 +1385,16 @@ class LoveCounterApp {
                 if (!url) return;
                 try {
                     await navigator.clipboard.writeText(url);
-                    this.toast('Đã sao chép đường link lời mời ghép đôi!');
+                    this.toast('Đã sao chép đường link lời mời!');
                 } catch {
-                    this.toast('Vui lòng bôi đen ô liên kết để sao chép.');
+                    this.toast('Vui lòng bôi đen ô đường link để sao chép.');
                 }
             });
             document.getElementById('mayhenLoveCancelInviteBtn')?.addEventListener('click', () => this.handleCancelInvite());
             return;
         }
 
-        badge.textContent = 'Chưa mời nửa kia (1/2 email)';
+        badge.textContent = 'Chưa mời người thương';
         badge.classList.remove('is-paired');
         body.innerHTML = `
             <form id="mayhenLoveInviteForm" class="mayhen_love_pair_box">
@@ -1401,7 +1409,7 @@ class LoveCounterApp {
                     </label>
                     <button type="submit" class="mayhen_love_btn mayhen_love_btn--primary">Gửi lời mời qua Email</button>
                 </div>
-                <p class="mayhen_love_muted_note">Email của bạn: <strong>${escapeHtml(c.partner_one.email || '')}</strong>. Mỗi cặp đôi chỉ kết nối đúng 2 email duy nhất, đảm bảo sự riêng tư tuyệt đối.</p>
+                <p class="mayhen_love_muted_note">Email của bạn: <strong>${escapeHtml(c.partner_one.email || '')}</strong>. Mỗi cặp đôi chỉ kết nối duy nhất 2 địa chỉ email để giữ trọn sự riêng tư.</p>
             </form>
         `;
         document.getElementById('mayhenLoveInviteForm')?.addEventListener('submit', (ev) => this.handleInvitePartner(ev));
@@ -1473,11 +1481,11 @@ class LoveCounterApp {
         const firstEvent = this.state.events?.[0];
         body.innerHTML = `
             <div class="mayhen_love_widget_sheet_group">
-                <h3>Tiện ích Trang chủ</h3>
+                <h4>Tiện ích Trang chủ</h4>
                 <div class="mayhen_love_widget_sheet_grid">
                     <button type="button" class="mayhen_love_widget_tile" data-sheet-action="milestones">
                         <strong>${formatDayComma(c.days_together)} ngày</strong>
-                        <span>Chúng mình đã bên nhau từ ${escapeHtml(c.start_date_display)}</span>
+                        <span>Hai bạn đã bên nhau từ ${escapeHtml(c.start_date_display)}</span>
                     </button>
                     <button type="button" class="mayhen_love_widget_tile" data-sheet-action="milestones">
                         <strong>Còn ${next?.days_left || 0} ngày</strong>
@@ -1486,7 +1494,7 @@ class LoveCounterApp {
                 </div>
             </div>
             <div class="mayhen_love_widget_sheet_group">
-                <h3>Thao tác nhanh</h3>
+                <h4>Thao tác nhanh</h4>
                 <div class="mayhen_love_widget_sheet_grid">
                     <button type="button" class="mayhen_love_widget_tile" data-sheet-action="event">
                         <strong>Đếm ngược đặc biệt</strong>
@@ -2253,7 +2261,7 @@ class LoveCounterApp {
     }
 
     async handleResetSample() {
-        if (!window.confirm('Khôi phục lại toàn bộ dữ liệu mẫu ban đầu của Chúng Mình?')) return;
+        if (!window.confirm('Khôi phục lại bộ dữ liệu mẫu ban đầu cho trang Đếm Ngày Yêu?')) return;
         try {
             if (this.state.is_authenticated) {
                 await this.apiRequest(this.endpoints.reset, 'POST', {});
@@ -2338,6 +2346,6 @@ document.addEventListener('DOMContentLoaded', () => {
             new LoveCounterApp(root, bootstrap);
         }
     } catch (err) {
-        console.error('Không thể khởi tạo ứng dụng Chúng Mình:', err);
+        console.error('Không thể khởi tạo Đếm Ngày Yêu:', err);
     }
 });

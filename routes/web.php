@@ -1458,9 +1458,10 @@ Route::prefix('api/ai-chatbot')->name('client.ai_chatbot.')->middleware('ai_chat
         ->name('memory.forget');
 });
 
-// Ứng Dụng Đếm Ngày Yêu "Chúng Mình" (/dem-ngay-yeu — 1 cặp đôi = 2 email duy nhất)
+// Đếm Ngày Yêu Online: /dem-ngay-yeu (Trang SEO công khai) & /dem-ngay-yeu/nhat-ky (Trang quản lý yêu riêng tư 2 email)
 Route::prefix('dem-ngay-yeu')->name('love_counter.')->group(function () {
     Route::get('/', [LoveCounterController::class, 'index'])->middleware('throttle:public_browse')->name('index');
+    Route::get('/nhat-ky', [LoveCounterController::class, 'workspace'])->middleware('auth')->name('workspace');
     Route::get('/chap-nhan/{token}', [LoveCounterController::class, 'acceptInviteLink'])->middleware('throttle:20,1')->name('accept');
 
     Route::prefix('api')->middleware('auth')->group(function () {

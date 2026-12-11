@@ -54,7 +54,7 @@ class LoveCounterService
     }
 
     /**
-     * Trả về dữ liệu mẫu chuẩn xác theo thiết kế "Chúng Mình" cho khách chưa đăng nhập.
+     * Trả về dữ liệu mẫu cho trang Đếm Ngày Yêu Online khi khách chưa đăng nhập.
      *
      * @return array<string, mixed>
      */
@@ -164,7 +164,7 @@ class LoveCounterService
             $this->formatEventItem(201, 'Sinh nhật Linh', $today->addDays(15), true, LoveEvent::TONE_BLUSH, 'Đặt bánh kem vị trà bá tước và bó hoa màu kem ấm.'),
             $this->formatEventItem(202, 'Chuyến đi Đà Lạt', $today->addDays(32), false, LoveEvent::TONE_SAGE, 'Ở homestay đồi thông và săn mây buổi sớm.'),
             $this->formatEventItem(203, 'Sinh nhật Duy Anh', $today->addDays(74), true, LoveEvent::TONE_BLUSH, 'Chuẩn bị một bữa tối ấm cúng tự tay nấu.'),
-            $this->formatEventItem(204, 'Kỷ niệm ngày yêu tiếp theo', $this->nextAnnualDate($startDate, $today), true, LoveEvent::TONE_SAGE, 'Viết thêm một trang mới vào cuốn nhật ký Chúng Mình.'),
+            $this->formatEventItem(204, 'Kỷ niệm ngày yêu tiếp theo', $this->nextAnnualDate($startDate, $today), true, LoveEvent::TONE_SAGE, 'Viết thêm một trang mới vào cuốn nhật ký yêu thương của hai bạn.'),
         ];
 
         $wishes = [
@@ -242,7 +242,7 @@ class LoveCounterService
         $notifications = [
             [
                 'id' => 401,
-                'sender_name' => 'Hệ thống nhắc hẹn',
+                'sender_name' => 'Nhắc ngày kỷ niệm',
                 'type' => LoveNote::TYPE_SYSTEM,
                 'message' => sprintf('Còn %d ngày nữa đến %s (%s)', $milestones['next']['days_left'], $milestones['next']['title'], $milestones['next']['date_short']),
                 'is_read' => false,
@@ -473,7 +473,7 @@ class LoveCounterService
 
         if ($targetUser !== null && in_array((string) $targetUser->role, ['admin', 'staff'], true)) {
             throw ValidationException::withMessages([
-                'email' => 'Không thể ghép đôi với tài khoản quản trị nội bộ của hệ thống.',
+                'email' => 'Không thể gửi lời mời kết nối tới địa chỉ email này.',
             ]);
         }
 
@@ -483,13 +483,13 @@ class LoveCounterService
 
             if ((int) $locked->partner_one_user_id !== (int) $actor->id) {
                 throw ValidationException::withMessages([
-                    'email' => 'Chỉ người khởi tạo không gian mới có quyền gửi lời mời ghép đôi.',
+                    'email' => 'Chỉ người tạo trang Đếm Ngày Yêu này mới có thể gửi lời mời kết nối.',
                 ]);
             }
 
             if ($locked->isPaired()) {
                 throw ValidationException::withMessages([
-                    'email' => 'Không gian Chúng Mình này đã ghép đôi đủ 2 tài khoản (2/2). Mỗi cặp đôi chỉ hỗ trợ duy nhất 2 email.',
+                    'email' => 'Hai bạn đã kết nối đủ 2 người rồi. Mỗi cặp đôi chỉ gắn kết duy nhất 2 địa chỉ email.',
                 ]);
             }
 
@@ -572,7 +572,7 @@ class LoveCounterService
                 'target_email' => $targetEmail,
                 'error' => $e->getMessage(),
             ]);
-            $mailWarning = 'Hệ thống gửi thư tạm gián đoạn, bạn có thể sao chép ngay đường link lời mời bên dưới để gửi cho người yêu qua Zalo.';
+            $mailWarning = 'Chưa gửi được thư tự động lúc này, bạn có thể sao chép ngay đường link bên dưới để gửi cho người yêu qua Zalo.';
         }
 
         return [
@@ -638,7 +638,7 @@ class LoveCounterService
 
             if ($alreadyPairedElsewhere) {
                 throw ValidationException::withMessages([
-                    'token' => 'Tài khoản của bạn hiện đang ghép đôi trong một không gian Chúng Mình khác. Vui lòng hủy ghép đôi cũ trước khi nhận lời mời mới.',
+                    'token' => 'Email của bạn hiện đang kết nối với một người khác. Hãy hủy kết nối cũ trước khi đồng ý lời mời mới.',
                 ]);
             }
 
@@ -667,7 +667,7 @@ class LoveCounterService
                 'sender_user_id' => $user->id,
                 'sender_name' => $targetCouple->partner_two_name,
                 'type' => LoveNote::TYPE_SYSTEM,
-                'message' => "{$targetCouple->partner_two_name} đã chấp nhận ghép đôi! Từ giờ hai bạn cùng chia sẻ chung không gian Chúng Mình.",
+                'message' => "{$targetCouple->partner_two_name} đã đồng ý kết nối! Từ giờ hai bạn cùng chia sẻ chung trang Đếm Ngày Yêu này.",
                 'is_read' => false,
             ]);
 
@@ -1485,7 +1485,7 @@ class LoveCounterService
         $daysTogether = $startDate->greaterThan($today) ? 0 : (int) $startDate->diffInDays($today);
 
         $candidates = [
-            ['key' => '1', 'days' => 1, 'title' => 'Ngày đầu bên nhau', 'note' => 'Chương đầu tiên của cuốn nhật ký Chúng Mình.', 'default_photo' => self::ASSET_BASE.'memory-cafe.webp'],
+            ['key' => '1', 'days' => 1, 'title' => 'Ngày đầu bên nhau', 'note' => 'Chương đầu tiên trong cuốn nhật ký yêu thương của hai bạn.', 'default_photo' => self::ASSET_BASE.'memory-cafe.webp'],
             ['key' => '100', 'days' => 100, 'title' => 'Kỷ niệm 100 ngày', 'note' => 'Trăm ngày đầu tiên ngọt ngào và bẽn lẽn.', 'default_photo' => self::ASSET_BASE.'memory-cafe.webp'],
             ['key' => '200', 'days' => 200, 'title' => 'Kỷ niệm 200 ngày', 'note' => 'Hai trăm ngày quen dần nhịp sống có nhau.', 'default_photo' => self::ASSET_BASE.'couple-icecream.webp'],
             ['key' => '365', 'days' => 365, 'title' => 'Kỷ niệm 1 năm', 'note' => 'Trọn bốn mùa xuân hạ thu đông tay trong tay.', 'default_photo' => self::ASSET_BASE.'couple-flowers.webp'],

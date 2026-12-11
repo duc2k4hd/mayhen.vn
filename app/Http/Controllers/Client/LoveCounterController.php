@@ -25,14 +25,24 @@ class LoveCounterController extends Controller
     ) {}
 
     /**
-     * Trang ứng dụng Đếm Ngày Yêu "Chúng Mình" (/dem-ngay-yeu).
+     * Trang SEO công khai Đếm Ngày Yêu Online (/dem-ngay-yeu).
      */
-    public function index(Request $request): View
+    public function index(): View
     {
-        $user = Auth::user();
+        return view('client.pages.love-counter.index', [
+            'isAuthenticated' => Auth::check(),
+        ]);
+    }
+
+    /**
+     * Trang chức năng & quản lý Đếm Ngày Yêu riêng tư (/dem-ngay-yeu/nhat-ky — yêu cầu đăng nhập).
+     */
+    public function workspace(Request $request): View
+    {
+        $user = $request->user();
         $initialState = $this->loveCounterService->buildPageState($user);
 
-        return view('client.pages.love-counter.index', [
+        return view('client.pages.love-counter.workspace', [
             'initialState' => $initialState,
             'flashNotice' => $request->session()->get('love_counter_notice'),
             'flashError' => $request->session()->get('love_counter_error'),
@@ -40,7 +50,7 @@ class LoveCounterController extends Controller
     }
 
     /**
-     * Chấp nhận lời mời ghép đôi qua đường dẫn email / Zalo (/dem-ngay-yeu/chap-nhan/{token}).
+     * Chấp nhận lời mời kết nối qua đường dẫn email / Zalo (/dem-ngay-yeu/chap-nhan/{token}).
      */
     public function acceptInviteLink(Request $request, string $token): RedirectResponse
     {
@@ -48,18 +58,18 @@ class LoveCounterController extends Controller
         if ($user === null) {
             return redirect()->route('login', [
                 'redirect' => route('love_counter.accept', ['token' => $token], false),
-            ])->with('info', 'Vui lòng đăng nhập bằng đúng email nhận lời mời để ghép đôi trên Chúng Mình.');
+            ])->with('info', 'Hãy đăng nhập bằng đúng email nhận lời mời để kết nối Đếm Ngày Yêu cùng người thương.');
         }
 
         try {
             $couple = $this->loveCounterService->acceptInviteByToken($user, $token);
 
-            return redirect()->route('love_counter.index')
-                ->with('love_counter_notice', "Ghép đôi thành công cùng {$couple->partner_one_name}! Hai bạn đã kết nối chung không gian Chúng Mình.");
+            return redirect()->route('love_counter.workspace')
+                ->with('love_counter_notice', "Kết nối thành công cùng {$couple->partner_one_name}! Hai bạn đã dùng chung trang Đếm Ngày Yêu.");
         } catch (ValidationException $e) {
-            $firstMessage = collect($e->errors())->flatten()->first() ?: 'Không thể xác nhận lời mời ghép đôi.';
+            $firstMessage = collect($e->errors())->flatten()->first() ?: 'Không thể xác nhận lời mời kết nối.';
 
-            return redirect()->route('love_counter.index')
+            return redirect()->route('love_counter.workspace')
                 ->with('love_counter_error', $firstMessage);
         }
     }

@@ -1,0 +1,866 @@
+/* ==========================================================================
+   TRANG SEO ĐẾM NGÀY YÊU ONLINE (/dem-ngay-yeu) — SIÊU NHẸ, CHUẨN QUIET LUXURY
+   Pure Vanilla CSS — Prefix mayhen_love_*
+   ========================================================================== */
+
+.mayhen_love_seo_page {
+    --ml-cream: #FAF6EE;
+    --ml-cream-soft: #FDFBF7;
+    --ml-crimson: #85182A;
+    --ml-crimson-hover: #6D1221;
+    --ml-terracotta: #C87A6D;
+    --ml-gold: #B88B42;
+    --ml-hairline: #E6D9C4;
+    --ml-ink: #1F1915;
+    --ml-muted: #5C5249;
+    --ml-font-serif: var(--mayhen-font-serif, 'Playfair Display', 'Times New Roman', serif);
+    --ml-font-sans: var(--mayhen-font-sans, 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif);
+
+    background: #FFFFFF;
+    color: var(--ml-ink);
+    font-family: var(--ml-font-sans);
+    overflow-x: clip;
+}
+
+.mayhen_love_seo_page *,
+.mayhen_love_seo_page *::before,
+.mayhen_love_seo_page *::after {
+    box-sizing: border-box;
+}
+
+/* ==========================================================================
+   1. HERO SEO NỀN MỞ (MAX-WIDTH 1400PX RIÊNG HERO)
+   ========================================================================== */
+.mayhen_love_hero {
+    background:
+        radial-gradient(rgba(184, 145, 82, 0.16) 1px, transparent 1px),
+        linear-gradient(180deg, #FAF6EE 0%, #FDFBF7 78%, #FFFFFF 100%);
+    background-size: 22px 22px, 100% 100%;
+    border-bottom: 1px solid var(--ml-hairline);
+    padding: 26px 0 46px;
+}
+
+.mayhen_love_hero_container {
+    width: 100%;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 28px;
+}
+
+.mayhen_love_breadcrumb {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--ml-muted);
+    margin-bottom: 18px;
+}
+
+.mayhen_love_breadcrumb a {
+    color: var(--ml-muted);
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+.mayhen_love_breadcrumb a:hover {
+    color: var(--ml-crimson);
+}
+
+.mayhen_love_breadcrumb [aria-current="page"] {
+    color: var(--ml-ink);
+    font-weight: 500;
+}
+
+.mayhen_love_hero_grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(320px, 0.92fr);
+    gap: 36px;
+    align-items: center;
+}
+
+.mayhen_love_hero_copy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.mayhen_love_kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid rgba(184, 139, 66, 0.42);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: #7D1B2B;
+    margin-bottom: 14px;
+}
+
+.mayhen_love_kicker_dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ml-crimson);
+    position: relative;
+}
+
+.mayhen_love_kicker_dot::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+    border: 1px solid rgba(133, 24, 42, 0.45);
+    animation: mayhenLoveKickerPing 2.2s ease-out infinite;
+}
+
+@keyframes mayhenLoveKickerPing {
+    0% { transform: scale(0.7); opacity: 0.85; }
+    100% { transform: scale(2.1); opacity: 0; }
+}
+
+.mayhen_love_hero_h1 {
+    margin: 0 0 14px;
+    font-family: var(--ml-font-serif);
+    font-size: clamp(28px, 3vw, 42px);
+    font-weight: 600;
+    line-height: 1.18;
+    letter-spacing: -0.015em;
+    color: var(--ml-ink);
+}
+
+.mayhen_love_hero_h1 em {
+    font-style: italic;
+    color: var(--ml-crimson);
+}
+
+.mayhen_love_hero_lead {
+    margin: 0 0 22px;
+    font-size: 15.5px;
+    line-height: 1.68;
+    color: var(--ml-muted);
+    max-width: 620px;
+}
+
+.mayhen_love_hero_actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 26px;
+}
+
+.mayhen_love_cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 22px;
+    border-radius: 12px;
+    font-size: 14.5px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: background 0.2s ease, border-color 0.2s ease, transform 0.18s ease, color 0.2s ease;
+}
+
+.mayhen_love_cta svg {
+    width: 16px;
+    height: 16px;
+}
+
+.mayhen_love_cta--primary {
+    background: var(--ml-crimson);
+    color: #FFFFFF;
+}
+
+.mayhen_love_cta--primary:hover {
+    background: var(--ml-crimson-hover);
+    transform: translateY(-1px);
+}
+
+.mayhen_love_cta--secondary {
+    background: rgba(255, 255, 255, 0.9);
+    color: var(--ml-ink);
+    border-color: var(--ml-hairline);
+}
+
+.mayhen_love_cta--secondary:hover {
+    background: #FFFFFF;
+    border-color: var(--ml-gold);
+    color: var(--ml-crimson);
+}
+
+.mayhen_love_hero_metrics {
+    width: 100%;
+    max-width: 610px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid var(--ml-hairline);
+    padding-top: 16px;
+}
+
+.mayhen_love_hero_metric {
+    padding: 0 14px;
+    border-left: 1px solid #EAE0CF;
+}
+
+.mayhen_love_hero_metric:first-child {
+    padding-left: 0;
+    border-left: none;
+}
+
+.mayhen_love_hero_metric strong {
+    display: block;
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--ml-ink);
+    margin-bottom: 2px;
+}
+
+.mayhen_love_hero_metric span {
+    display: block;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--ml-muted);
+}
+
+/* Đồ họa kết nối 2 trái tim & nhịp đếm ngày */
+.mayhen_love_hero_stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 500 / 320;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mayhen_love_hero_svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.mayhen_love_orbit_cw {
+    transform-origin: 250px 160px;
+    animation: mayhenLoveSpinCw 44s linear infinite;
+}
+
+.mayhen_love_orbit_ccw {
+    transform-origin: 250px 160px;
+    animation: mayhenLoveSpinCcw 36s linear infinite;
+}
+
+@keyframes mayhenLoveSpinCw {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+@keyframes mayhenLoveSpinCcw {
+    from { transform: rotate(360deg); }
+    to { transform: rotate(0deg); }
+}
+
+.mayhen_love_flow_line {
+    animation: mayhenLoveDashFlow 3.2s linear infinite;
+}
+
+.mayhen_love_flow_line--rev {
+    animation-direction: reverse;
+    animation-duration: 3.8s;
+}
+
+@keyframes mayhenLoveDashFlow {
+    from { stroke-dashoffset: 0; }
+    to { stroke-dashoffset: -42; }
+}
+
+.mayhen_love_stage_node {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    z-index: 2;
+}
+
+.mayhen_love_stage_node--left { left: 10%; }
+.mayhen_love_stage_node--right { right: 10%; }
+
+.mayhen_love_stage_node img {
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    object-fit: cover;
+    padding: 3px;
+    background: #FFFFFF;
+    border: 1.5px solid rgba(184, 139, 66, 0.6);
+    box-shadow: 0 8px 18px rgba(46, 37, 34, 0.08);
+}
+
+.mayhen_love_stage_node span {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ml-muted);
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid var(--ml-hairline);
+    border-radius: 999px;
+    padding: 2px 9px;
+}
+
+.mayhen_love_stage_core {
+    position: relative;
+    z-index: 2;
+    width: 146px;
+    height: 146px;
+    border-radius: 50%;
+    background: rgba(255, 253, 251, 0.96);
+    border: 1px solid rgba(184, 139, 66, 0.45);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    box-shadow: 0 12px 28px rgba(46, 37, 34, 0.06);
+}
+
+.mayhen_love_stage_pulse {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 1px solid rgba(184, 139, 66, 0.36);
+    animation: mayhenLoveCorePulse 3.4s ease-out infinite;
+    pointer-events: none;
+}
+
+.mayhen_love_stage_pulse--2 { animation-delay: 1.7s; }
+
+@keyframes mayhenLoveCorePulse {
+    0% { transform: scale(0.92); opacity: 0.65; }
+    100% { transform: scale(1.42); opacity: 0; }
+}
+
+.mayhen_love_stage_days {
+    font-family: var(--ml-font-serif);
+    font-size: 32px;
+    font-weight: 600;
+    color: var(--ml-terracotta);
+    line-height: 1.05;
+}
+
+.mayhen_love_stage_unit {
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--ml-muted);
+}
+
+/* ==========================================================================
+   2. CÁC SECTION NỘI DUNG SEO & CÔNG CỤ TÍNH NHANH
+   ========================================================================== */
+.mayhen_love_section {
+    padding: 58px 0;
+    background: #FFFFFF;
+    border-top: 1px solid #EFE5D8;
+}
+
+.mayhen_love_section--tinted {
+    background: #FAF6EE;
+}
+
+.mayhen_love_container {
+    width: 100%;
+    max-width: 1160px;
+    margin: 0 auto;
+    padding: 0 24px;
+}
+
+.mayhen_love_eyebrow {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--ml-crimson);
+    margin-bottom: 8px;
+}
+
+.mayhen_love_section_head {
+    max-width: 720px;
+    margin-bottom: 34px;
+}
+
+.mayhen_love_section_head h2 {
+    margin: 0 0 10px;
+    font-family: var(--ml-font-serif);
+    font-size: clamp(24px, 2.5vw, 33px);
+    font-weight: 600;
+    line-height: 1.24;
+    color: var(--ml-ink);
+}
+
+.mayhen_love_section_head p {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.65;
+    color: var(--ml-muted);
+}
+
+/* Công cụ tính nhanh số ngày yêu trên trang SEO */
+.mayhen_love_calc_shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
+    gap: 32px;
+    align-items: center;
+    padding: 32px 34px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, #FFFDFB 0%, #FAF3EB 100%);
+    border: 1px solid var(--ml-hairline);
+}
+
+.mayhen_love_calc_left h2 {
+    margin: 0 0 10px;
+    font-family: var(--ml-font-serif);
+    font-size: clamp(23px, 2.4vw, 30px);
+    font-weight: 600;
+    color: var(--ml-ink);
+}
+
+.mayhen_love_calc_left p {
+    margin: 0 0 20px;
+    font-size: 14.5px;
+    line-height: 1.65;
+    color: var(--ml-muted);
+}
+
+.mayhen_love_calc_inputs {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.mayhen_love_calc_field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1;
+    min-width: 190px;
+}
+
+.mayhen_love_calc_field span {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ml-muted);
+}
+
+.mayhen_love_calc_field input {
+    height: 46px;
+    padding: 0 14px;
+    border-radius: 11px;
+    border: 1px solid var(--ml-hairline);
+    background: #FFFFFF;
+    font-size: 15px;
+    font-family: inherit;
+    color: var(--ml-ink);
+}
+
+.mayhen_love_calc_field input:focus {
+    outline: none;
+    border-color: var(--ml-crimson);
+    box-shadow: 0 0 0 3px rgba(133, 24, 42, 0.14);
+}
+
+.mayhen_love_calc_go {
+    height: 46px;
+}
+
+.mayhen_love_calc_result {
+    padding: 24px 26px;
+    border-radius: 16px;
+    background: #FFFFFF;
+    border: 1px solid var(--ml-hairline);
+    text-align: center;
+}
+
+.mayhen_love_calc_big {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+    color: var(--ml-terracotta);
+}
+
+.mayhen_love_calc_big strong {
+    font-family: var(--ml-font-serif);
+    font-size: clamp(40px, 4vw, 54px);
+    font-weight: 600;
+    line-height: 1;
+}
+
+.mayhen_love_calc_big span {
+    font-family: var(--ml-font-serif);
+    font-size: 20px;
+}
+
+.mayhen_love_calc_breakdown {
+    margin: 8px 0 18px;
+    font-size: 14px;
+    color: var(--ml-muted);
+}
+
+.mayhen_love_calc_mini_grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding-top: 14px;
+    border-top: 1px solid #EFE5D8;
+}
+
+.mayhen_love_calc_mini_grid strong {
+    display: block;
+    font-size: 14px;
+    color: var(--ml-ink);
+}
+
+.mayhen_love_calc_mini_grid span {
+    font-size: 12px;
+    color: var(--ml-muted);
+}
+
+/* Showcase 4 trải nghiệm */
+.mayhen_love_showcase_grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+}
+
+.mayhen_love_showcase_item {
+    background: #FFFFFF;
+    border: 1px solid var(--ml-hairline);
+    border-radius: 18px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.mayhen_love_showcase_media {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background: #F6EFE6;
+}
+
+.mayhen_love_showcase_media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.45s ease;
+}
+
+.mayhen_love_showcase_item:hover .mayhen_love_showcase_media img {
+    transform: scale(1.035);
+}
+
+.mayhen_love_showcase_item h3 {
+    margin: 18px 20px 8px;
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--ml-ink);
+}
+
+.mayhen_love_showcase_item p {
+    margin: 0 20px 20px;
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--ml-muted);
+}
+
+/* 6 tính năng hairline mở */
+.mayhen_love_feature_grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px 32px;
+}
+
+.mayhen_love_feature_item {
+    padding-top: 18px;
+    border-top: 1px solid var(--ml-hairline);
+}
+
+.mayhen_love_feature_num {
+    display: inline-block;
+    font-family: var(--ml-font-serif);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ml-gold);
+    margin-bottom: 8px;
+}
+
+.mayhen_love_feature_item h3 {
+    margin: 0 0 8px;
+    font-size: 16.5px;
+    font-weight: 600;
+    color: var(--ml-ink);
+    line-height: 1.35;
+}
+
+.mayhen_love_feature_item p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.68;
+    color: var(--ml-muted);
+}
+
+/* 3 bước */
+.mayhen_love_steps_grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px;
+}
+
+.mayhen_love_steps_grid li {
+    padding: 22px 24px;
+    background: rgba(255, 255, 255, 0.9);
+    border: 1px solid var(--ml-hairline);
+    border-radius: 16px;
+}
+
+.mayhen_love_step_badge {
+    display: inline-block;
+    padding: 4px 11px;
+    border-radius: 999px;
+    background: #F6EAE4;
+    color: var(--ml-crimson);
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 12px;
+}
+
+.mayhen_love_steps_grid h3 {
+    margin: 0 0 8px;
+    font-size: 16.5px;
+    font-weight: 600;
+    color: var(--ml-ink);
+}
+
+.mayhen_love_steps_grid p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--ml-muted);
+}
+
+/* Bảng cột mốc */
+.mayhen_love_table_scroll {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border: 1px solid var(--ml-hairline);
+    border-radius: 16px;
+    background: #FDFBF7;
+}
+
+.mayhen_love_guide_table {
+    width: 100%;
+    min-width: 620px;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.mayhen_love_guide_table th,
+.mayhen_love_guide_table td {
+    text-align: left;
+    padding: 14px 18px;
+    border-bottom: 1px solid #EFE5D8;
+    vertical-align: top;
+    line-height: 1.6;
+}
+
+.mayhen_love_guide_table th {
+    background: #FAF6EE;
+    font-weight: 600;
+    color: var(--ml-ink);
+    font-size: 13.5px;
+}
+
+.mayhen_love_guide_table tbody tr:last-child td { border-bottom: none; }
+.mayhen_love_guide_table td strong { color: var(--ml-crimson); white-space: nowrap; }
+
+/* FAQ + Bottom CTA + Related Links */
+.mayhen_love_faq_list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 34px;
+}
+
+.mayhen_love_faq_item {
+    background: #FFFFFF;
+    border: 1px solid var(--ml-hairline);
+    border-radius: 14px;
+    padding: 16px 20px;
+}
+
+.mayhen_love_faq_item summary {
+    font-size: 15.5px;
+    font-weight: 600;
+    color: var(--ml-ink);
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+}
+
+.mayhen_love_faq_item summary::-webkit-details-marker { display: none; }
+.mayhen_love_faq_item summary::after { content: '+'; font-size: 20px; font-weight: 400; color: var(--ml-crimson); flex-shrink: 0; }
+.mayhen_love_faq_item[open] summary::after { content: '−'; }
+
+.mayhen_love_faq_item p {
+    margin: 12px 0 0;
+    padding-top: 12px;
+    border-top: 1px solid #F3EAE0;
+    font-size: 14.5px;
+    line-height: 1.68;
+    color: var(--ml-muted);
+}
+
+.mayhen_love_bottom_cta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+    padding: 26px 28px;
+    border-radius: 18px;
+    background: #FFFFFF;
+    border: 1px solid var(--ml-hairline);
+    margin-bottom: 32px;
+}
+
+.mayhen_love_bottom_cta h3 {
+    margin: 0 0 6px;
+    font-family: var(--ml-font-serif);
+    font-size: 23px;
+    color: var(--ml-ink);
+}
+
+.mayhen_love_bottom_cta p {
+    margin: 0;
+    font-size: 14.5px;
+    color: var(--ml-muted);
+}
+
+.mayhen_love_related_bar {
+    padding-top: 26px;
+    border-top: 1px solid var(--ml-hairline);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    flex-wrap: wrap;
+}
+
+.mayhen_love_related_copy h3 {
+    margin: 0 0 4px;
+    font-family: var(--ml-font-serif);
+    font-size: 20px;
+    color: var(--ml-ink);
+}
+
+.mayhen_love_related_copy p {
+    margin: 0;
+    font-size: 13.5px;
+    color: var(--ml-muted);
+}
+
+.mayhen_love_related_links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+}
+
+.mayhen_love_related_links a {
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--ml-hairline);
+    background: #FFFFFF;
+    color: var(--ml-ink);
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.mayhen_love_related_links a:hover {
+    border-color: var(--ml-crimson);
+    color: var(--ml-crimson);
+}
+
+/* ==========================================================================
+   RESPONSIVE — TABLET & MOBILE
+   ========================================================================== */
+@media (max-width: 1024px) {
+    .mayhen_love_hero_grid,
+    .mayhen_love_calc_shell {
+        grid-template-columns: 1fr;
+    }
+
+    .mayhen_love_hero_stage {
+        max-width: 520px;
+        margin: 0 auto;
+    }
+
+    .mayhen_love_feature_grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .mayhen_love_steps_grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 768px) {
+    .mayhen_love_hero { padding: 16px 0 26px; }
+    .mayhen_love_hero_container { padding: 0 14px; }
+    .mayhen_love_breadcrumb { font-size: 12px; margin-bottom: 12px; }
+    .mayhen_love_hero_h1 { font-size: 24px; line-height: 1.22; }
+    .mayhen_love_hero_lead { font-size: 14px; margin-bottom: 16px; }
+    .mayhen_love_hero_actions { width: 100%; flex-direction: column; align-items: stretch; gap: 9px; margin-bottom: 18px; }
+    .mayhen_love_cta { width: 100%; }
+    .mayhen_love_hero_metric { padding: 0 8px; }
+    .mayhen_love_hero_metric strong { font-size: 12.5px; }
+    .mayhen_love_hero_metric span { font-size: 11px; }
+
+    .mayhen_love_hero_stage { aspect-ratio: 16 / 9.2; max-height: 196px; }
+    .mayhen_love_stage_node--left { left: 4%; }
+    .mayhen_love_stage_node--right { right: 4%; }
+    .mayhen_love_stage_node img { width: 42px; height: 42px; }
+    .mayhen_love_stage_core { width: 108px; height: 108px; }
+    .mayhen_love_stage_days { font-size: 24px; }
+    .mayhen_love_stage_unit { font-size: 10.5px; }
+
+    .mayhen_love_section { padding: 36px 0; }
+    .mayhen_love_container { padding: 0 14px; }
+    .mayhen_love_calc_shell { padding: 20px 16px; gap: 20px; }
+    .mayhen_love_showcase_grid,
+    .mayhen_love_feature_grid { grid-template-columns: 1fr; }
+    .mayhen_love_bottom_cta { padding: 20px 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mayhen_love_kicker_dot::after,
+    .mayhen_love_orbit_cw,
+    .mayhen_love_orbit_ccw,
+    .mayhen_love_flow_line,
+    .mayhen_love_stage_pulse {
+        animation: none !important;
+    }
+}
