@@ -2182,84 +2182,106 @@
 }
 
 /* ==========================================================================
-   GIEO QUẺ KINH DỊCH (/gieo-que) — 2-COLUMN LANDING HERO & BALANCED ALTAR
+   GIEO QUẺ KINH DỊCH (/gieo-que) — FULL-WIDTH 1400PX MONOCHROME + BAGUA DIAL
    ========================================================================== */
 .mayhen_iching_container--wide {
-    max-width: 1260px;
+    width: 100%;
+    max-width: 1400px;
 }
 
-.mayhen_iching_hero {
-    padding: 38px 0 44px;
-    background:
-        radial-gradient(circle at 82% 14%, rgba(207, 168, 96, 0.14) 0%, rgba(252, 251, 249, 0) 52%),
-        radial-gradient(rgba(184, 155, 106, 0.15) 1px, transparent 1px),
-        linear-gradient(180deg, #FAF5EA 0%, #FDFBF6 100%);
-    background-size: auto, 24px 24px, auto;
-    border-bottom: 1px solid #EAE0CE;
+.mayhen_iching_hero.mayhen_iching_hero--celestial {
+    padding: 24px 0 32px;
+    background: #FAF9F7;
+    border-bottom: 1px solid rgba(22, 21, 19, 0.09);
+}
+
+.mayhen_iching_hero_shell {
+    background: #FFFFFF;
+    border: 1px solid rgba(22, 21, 19, 0.11);
+    border-radius: 22px;
+    padding: 22px 24px;
+    box-shadow: 0 14px 36px rgba(22, 21, 19, 0.045);
+    position: relative;
+    overflow: hidden;
 }
 
 .mayhen_iching_hero_grid {
     display: grid;
-    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
-    gap: 38px;
-    align-items: center;
+    grid-template-columns: minmax(0, 1.06fr) 256px minmax(0, 1.04fr);
+    gap: 20px;
+    align-items: stretch;
 }
 
 .mayhen_iching_hero_copy {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
+    justify-content: center;
     text-align: left;
+    min-width: 0;
 }
 
-.mayhen_iching_kicker {
+.mayhen_iching_hero--celestial .mayhen_iching_kicker {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 5px 13px;
+    padding: 5px 12px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.9);
-    border: 1px solid #E5D7C3;
-    color: #7D1B2B;
-    font-size: 11px;
+    background: #FAF9F7;
+    border: 1px solid rgba(22, 21, 19, 0.14);
+    color: #161513;
+    font-size: 10.8px;
     font-weight: 700;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
-    margin-bottom: 14px;
+    margin-bottom: 12px;
 }
 
 .mayhen_iching_kicker_dot {
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: #85182A;
+    background: #161513;
     flex-shrink: 0;
+    position: relative;
 }
 
-.mayhen_iching_hero_h1 {
-    font-size: clamp(29px, 3.2vw, 42px);
-    line-height: 1.18;
-    letter-spacing: -0.012em;
-    margin: 0 0 12px;
+.mayhen_iching_kicker_dot::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+    border: 1px solid rgba(22, 21, 19, 0.45);
+    animation: mayhenIchingPing 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.mayhen_iching_hero--celestial .mayhen_iching_hero_h1 {
+    font-size: clamp(27px, 2.75vw, 40px);
+    line-height: 1.16;
+    letter-spacing: -0.015em;
+    color: #161513;
+    margin: 0 0 11px;
     text-align: left;
 }
 
-.mayhen_iching_hero_h1 span {
-    color: #85182A;
+.mayhen_iching_hero--celestial .mayhen_iching_hero_h1 span {
+    color: #161513;
+    font-style: italic;
+    font-weight: 600;
 }
 
-.mayhen_iching_hero_quote {
-    font-size: 15px;
-    line-height: 1.65;
-    color: #4D453E;
-    margin: 0 0 22px;
-    max-width: 550px;
+.mayhen_iching_hero--celestial .mayhen_iching_hero_quote {
+    font-size: 14.2px;
+    line-height: 1.62;
+    color: #524F4A;
+    margin: 0 0 18px;
+    max-width: 520px;
     text-align: left;
 }
 
 .mayhen_iching_hero_actions {
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
 }
@@ -2271,8 +2293,8 @@
     align-items: center;
     justify-content: center;
     gap: 7px;
-    padding: 11px 16px;
-    border-radius: 11px;
+    padding: 10px 15px;
+    border-radius: 10px;
     font-size: 13px;
     font-weight: 700;
     text-decoration: none;
@@ -2282,67 +2304,67 @@
     transition: transform 0.18s ease, box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
-.mayhen_iching_hero_btn_primary {
-    background: linear-gradient(135deg, #85182A 0%, #641120 100%);
-    color: #FAF5EB;
-    box-shadow: 0 8px 20px rgba(133, 24, 42, 0.2);
+.mayhen_iching_hero--celestial .mayhen_iching_hero_btn_primary {
+    background: #161513;
+    color: #FFFFFF;
+    box-shadow: 0 8px 20px rgba(22, 21, 19, 0.16);
 }
 
-.mayhen_iching_hero_btn_primary:hover {
+.mayhen_iching_hero--celestial .mayhen_iching_hero_btn_primary:hover {
     transform: translateY(-1px);
-    box-shadow: 0 12px 26px rgba(133, 24, 42, 0.26);
+    background: #2A2825;
+    box-shadow: 0 12px 26px rgba(22, 21, 19, 0.22);
 }
 
-.mayhen_iching_hero_btn_pill {
+.mayhen_iching_hero--celestial .mayhen_iching_hero_btn_pill {
     padding: 2px 7px;
     border-radius: 999px;
-    background: rgba(250, 245, 235, 0.18);
-    border: 1px solid rgba(250, 245, 235, 0.28);
-    font-size: 11px;
+    background: rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.26);
+    font-size: 10.5px;
     font-weight: 600;
-    color: #FDF7EC;
+    color: #FFFFFF;
 }
 
-.mayhen_iching_hero_btn_outline {
+.mayhen_iching_hero--celestial .mayhen_iching_hero_btn_outline {
     background: #FFFFFF;
-    border-color: #DACDBA;
-    color: #26201B;
+    border-color: rgba(22, 21, 19, 0.2);
+    color: #161513;
 }
 
-.mayhen_iching_hero_btn_outline:hover {
-    border-color: #85182A;
-    color: #85182A;
+.mayhen_iching_hero--celestial .mayhen_iching_hero_btn_outline:hover {
+    border-color: #161513;
+    background: #FAF9F7;
 }
 
-.mayhen_iching_hero_btn_gold {
-    background: #FBF4E6;
-    border-color: #D9BF90;
-    color: #6B2D18;
+.mayhen_iching_hero--celestial .mayhen_iching_hero_btn_gold {
+    background: #FAF9F7;
+    border-color: rgba(22, 21, 19, 0.15);
+    color: #161513;
 }
 
-.mayhen_iching_hero_btn_gold:hover {
-    background: #F5E8CE;
-    border-color: #C29C5A;
+.mayhen_iching_hero--celestial .mayhen_iching_hero_btn_gold:hover {
+    background: #F0EEEA;
+    border-color: #161513;
     transform: translateY(-1px);
 }
 
 .mayhen_iching_hero_metrics {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px;
+    gap: 12px;
     width: 100%;
-    max-width: 560px;
-    margin-top: 22px;
-    padding-top: 16px;
-    border-top: 1px solid #E8DEC9;
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(22, 21, 19, 0.1);
 }
 
 .mayhen_iching_hero_metric {
     display: flex;
     flex-direction: column;
     gap: 2px;
-    padding-right: 12px;
-    border-right: 1px solid #EDE4D4;
+    padding-right: 10px;
+    border-right: 1px solid rgba(22, 21, 19, 0.1);
 }
 
 .mayhen_iching_hero_metric:last-child {
@@ -2351,24 +2373,232 @@
 }
 
 .mayhen_iching_hero_metric strong {
-    font-size: 13.5px;
+    font-size: 13px;
     font-weight: 700;
-    color: #1F1B17;
+    color: #161513;
 }
 
 .mayhen_iching_hero_metric span {
-    font-size: 12px;
-    line-height: 1.42;
-    color: #6A6156;
+    font-size: 11.5px;
+    line-height: 1.4;
+    color: #6B6760;
 }
 
-/* Right Hero Quick-Method Card */
-.mayhen_iching_hero_visual {
+/* KHỐI GIỮA: LA BÀN BÁT QUÁI THIÊN VĂN ĐỘNG */
+.mayhen_iching_hero_dial {
+    position: relative;
+    border-radius: 16px;
+    border: 1px solid rgba(22, 21, 19, 0.1);
+    background: #FAF9F7;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 312px;
+    overflow: hidden;
+    isolation: isolate;
+}
+
+.mayhen_iching_dial_bg_dots {
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(22, 21, 19, 0.13) 1px, transparent 1px);
+    background-size: 18px 18px;
+    mask-image: radial-gradient(circle at 50% 48%, #000 42%, transparent 90%);
+    -webkit-mask-image: radial-gradient(circle at 50% 48%, #000 42%, transparent 90%);
+    pointer-events: none;
+}
+
+.mayhen_iching_dial_bridge {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.mayhen_iching_bridge_base use {
+    fill: none;
+    stroke: rgba(22, 21, 19, 0.1);
+    stroke-width: 1;
+}
+
+.mayhen_iching_bridge_flow use {
+    fill: none;
+    stroke: rgba(22, 21, 19, 0.36);
+    stroke-width: 1.15;
+    stroke-dasharray: 4 8;
+    animation: mayhenIchingDash 3.2s linear infinite;
+}
+
+.mayhen_iching_bridge_pulse {
+    fill: #161513;
+}
+
+.mayhen_iching_bagua_stage {
+    position: relative;
+    z-index: 2;
+    width: 214px;
+    height: 214px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mayhen_iching_bagua_ripple {
+    position: absolute;
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    border: 1px solid rgba(22, 21, 19, 0.22);
+    animation: mayhenIchingRipple 4s cubic-bezier(0.2, 0.65, 0.3, 1) infinite;
+    pointer-events: none;
+}
+
+.mayhen_iching_bagua_ripple--2 {
+    animation-delay: 2s;
+}
+
+.mayhen_iching_bagua_ring_outer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    animation: mayhenIchingSpinCW 48s linear infinite;
+}
+
+.mayhen_iching_bagua_ring_inner {
+    position: absolute;
+    width: 146px;
+    height: 146px;
+    animation: mayhenIchingSpinCCW 32s linear infinite;
+}
+
+.mayhen_iching_bagua_ring_outer .is-ring-hairline,
+.mayhen_iching_bagua_ring_inner .is-ring-hairline {
+    fill: none;
+    stroke: rgba(22, 21, 19, 0.16);
+    stroke-width: 1;
+}
+
+.mayhen_iching_bagua_ring_outer .is-ring-dashed {
+    fill: none;
+    stroke: rgba(22, 21, 19, 0.14);
+    stroke-width: 1;
+    stroke-dasharray: 3 5;
+}
+
+.mayhen_iching_bagua_ring_inner .is-ticks-ring {
+    fill: none;
+    stroke: rgba(22, 21, 19, 0.34);
+    stroke-width: 3.5;
+    stroke-dasharray: 1.5 15.8;
+}
+
+.mayhen_iching_trigrams_text text {
+    font-size: 13px;
+    fill: #161513;
+    font-weight: 600;
+}
+
+.mayhen_iching_hexagram_core {
+    position: relative;
+    z-index: 3;
+    width: 82px;
+    height: 82px;
+    border-radius: 50%;
     background: #FFFFFF;
-    border: 1px solid #E4D8C5;
-    border-radius: 20px;
-    padding: 14px;
-    box-shadow: 0 18px 44px rgba(34, 24, 16, 0.08);
+    border: 1.2px solid rgba(22, 21, 19, 0.24);
+    box-shadow: 0 10px 24px rgba(22, 21, 19, 0.08);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    animation: mayhenIchingBreath 4.6s ease-in-out infinite;
+}
+
+.mayhen_iching_hex_lines {
+    width: 34px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.mayhen_iching_hex_lines .is-yang {
+    display: block;
+    width: 100%;
+    height: 2.5px;
+    border-radius: 2px;
+    background: #161513;
+}
+
+.mayhen_iching_hex_lines .is-yin {
+    display: flex;
+    justify-content: space-between;
+    gap: 5px;
+    width: 100%;
+    height: 2.5px;
+}
+
+.mayhen_iching_hex_lines .is-yin i {
+    flex: 1;
+    display: block;
+    height: 100%;
+    border-radius: 2px;
+    background: #161513;
+    opacity: 0.72;
+}
+
+.mayhen_iching_hex_caption {
+    font-size: 8.5px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    color: #161513;
+    line-height: 1;
+}
+
+.mayhen_iching_dial_status {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 9px;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.9);
+    border: 1px solid rgba(22, 21, 19, 0.09);
+    font-size: 10px;
+    font-weight: 600;
+    color: #524F4A;
+    white-space: nowrap;
+}
+
+.mayhen_iching_dial_status i {
+    width: 5.5px;
+    height: 5.5px;
+    border-radius: 50%;
+    background: #161513;
+    display: inline-block;
+    flex-shrink: 0;
+    animation: mayhenIchingNodePulse 2s ease-in-out infinite;
+}
+
+/* KHỐI PHẢI: CHỌN NHANH 4 PHÉP KHỞI QUẺ ĐƠN SẮC HAIRLINE */
+.mayhen_iching_hero--celestial .mayhen_iching_hero_visual {
+    background: #FAF9F7;
+    border: 1px solid rgba(22, 21, 19, 0.11);
+    border-radius: 16px;
+    padding: 13px 14px;
+    box-shadow: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
 }
 
 .mayhen_iching_hero_vhead {
@@ -2377,75 +2607,99 @@
     justify-content: space-between;
     gap: 8px;
     flex-wrap: wrap;
-    padding: 2px 4px 10px;
+    padding: 0 2px 9px;
     font-size: 12px;
 }
 
-.mayhen_iching_hero_quota_pill {
-    padding: 2px 9px;
-    border-radius: 999px;
-    background: #FAF5EA;
-    border: 1px solid #E5D7C3;
-    color: #4A4038;
-    font-size: 11.5px;
+.mayhen_iching_hero--celestial .mayhen_iching_status_ok {
+    color: #161513;
+    font-weight: 700;
 }
 
-.mayhen_iching_hero_canvas {
-    background-color: #FBF6EC;
-    background-image: radial-gradient(rgba(199, 159, 87, 0.24) 1px, transparent 1px);
-    background-size: 16px 16px;
-    border: 1.5px solid rgba(199, 159, 87, 0.68);
-    border-radius: 14px;
-    padding: 13px 12px;
-    box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.55);
+.mayhen_iching_hero--celestial .mayhen_iching_status_link {
+    color: #161513;
+    font-weight: 700;
+    border-bottom: 1px solid rgba(22, 21, 19, 0.45);
+    padding-bottom: 1px;
+}
+
+.mayhen_iching_hero--celestial .mayhen_iching_hero_quota_pill {
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: #FFFFFF;
+    border: 1px solid rgba(22, 21, 19, 0.13);
+    color: #524F4A;
+    font-size: 11px;
+}
+
+.mayhen_iching_hero--celestial .mayhen_iching_hero_canvas {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    box-shadow: none;
 }
 
 .mayhen_iching_hero_canvas_title {
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: #6B5E52;
-    margin-bottom: 10px;
+    color: #6B6760;
+    margin-bottom: 8px;
 }
 
 .mayhen_iching_hero_method_grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 9px;
+    gap: 8px;
 }
 
-.mayhen_iching_hero_method_card {
+.mayhen_iching_hero--celestial .mayhen_iching_hero_method_card {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     gap: 3px;
     text-align: left;
     padding: 11px 12px;
-    border-radius: 11px;
+    border-radius: 12px;
     background: #FFFFFF;
-    border: 1.2px solid #E6D8C0;
+    border: 1px solid rgba(22, 21, 19, 0.12);
     cursor: pointer;
+    position: relative;
     transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
-.mayhen_iching_hero_method_card:hover {
+.mayhen_iching_hero--celestial .mayhen_iching_hero_method_card:hover {
     transform: translateY(-2px);
-    border-color: #85182A;
+    border-color: #161513;
 }
 
-.mayhen_iching_hero_method_card.is-active {
-    border-color: #85182A;
-    box-shadow: 0 0 0 2px rgba(133, 24, 42, 0.14), 0 6px 14px rgba(31, 25, 21, 0.06);
+.mayhen_iching_hero--celestial .mayhen_iching_hero_method_card.is-active {
+    border-color: #161513;
+    box-shadow: 0 0 0 1.5px #161513, 0 8px 18px rgba(22, 21, 19, 0.07);
 }
 
-.mayhen_iching_hm_badge {
-    font-size: 10px;
+.mayhen_iching_hero--celestial .mayhen_iching_hero_method_card.is-active::after {
+    content: "";
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #161513;
+    animation: mayhenIchingNodePulse 2s ease-in-out infinite;
+}
+
+.mayhen_iching_hero--celestial .mayhen_iching_hm_badge {
+    font-size: 9.5px;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: #85182A;
-    background: rgba(133, 24, 42, 0.08);
+    letter-spacing: 0.06em;
+    color: #161513;
+    background: #F2F0EC;
+    border: 1px solid rgba(22, 21, 19, 0.08);
     padding: 1px 7px;
     border-radius: 999px;
     margin-bottom: 2px;
@@ -2454,32 +2708,67 @@
 .mayhen_iching_hero_method_card strong {
     font-size: 13px;
     font-weight: 700;
-    color: #1F1915;
+    color: #161513;
 }
 
 .mayhen_iching_hero_method_card small {
-    font-size: 11.2px;
+    font-size: 11px;
     line-height: 1.38;
-    color: #6E6257;
+    color: #6B6760;
 }
 
-.mayhen_iching_hero_caps {
+.mayhen_iching_hero--celestial .mayhen_iching_hero_caps {
     display: flex;
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 6px 10px;
     margin-top: 10px;
-    padding: 8px 4px 2px;
-    border-top: 1px solid #EFE7DA;
-    font-size: 11.5px;
+    padding: 8px 2px 0;
+    border-top: 1px solid rgba(22, 21, 19, 0.09);
+    font-size: 11px;
     font-weight: 600;
-    color: #655C52;
+    color: #524F4A;
+}
+
+@keyframes mayhenIchingPing {
+    0% { transform: scale(0.9); opacity: 0.75; }
+    75%, 100% { transform: scale(2.1); opacity: 0; }
+}
+
+@keyframes mayhenIchingDash {
+    from { stroke-dashoffset: 0; }
+    to { stroke-dashoffset: -36; }
+}
+
+@keyframes mayhenIchingRipple {
+    0% { transform: scale(0.75); opacity: 0.5; }
+    100% { transform: scale(2.1); opacity: 0; }
+}
+
+@keyframes mayhenIchingSpinCW {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+@keyframes mayhenIchingSpinCCW {
+    from { transform: rotate(360deg); }
+    to { transform: rotate(0deg); }
+}
+
+@keyframes mayhenIchingBreath {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.035); }
+}
+
+@keyframes mayhenIchingNodePulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.32; transform: scale(0.78); }
 }
 
 /* Band 2: Altar Band (clean white full-bleed band) */
 .mayhen_iching_altar_band {
-    padding: 44px 0 54px;
+    padding: 40px 0 54px;
     background: #FFFFFF;
     border-bottom: 1px solid #EFE7DA;
 }
@@ -2499,108 +2788,264 @@
     white-space: nowrap;
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 1180px) {
+    .mayhen_iching_hero_grid {
+        grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+        gap: 16px;
+    }
+
+    .mayhen_iching_hero_dial {
+        grid-column: 1 / -1;
+        order: 2;
+        min-height: 118px;
+        flex-direction: row;
+        padding: 10px 16px;
+    }
+
+    .mayhen_iching_hero_visual {
+        order: 3;
+        grid-column: 1 / -1;
+    }
+
+    .mayhen_iching_bagua_stage {
+        width: 92px;
+        height: 92px;
+        margin-bottom: 0;
+    }
+
+    .mayhen_iching_bagua_ring_inner {
+        width: 64px;
+        height: 64px;
+    }
+
+    .mayhen_iching_hexagram_core {
+        width: 44px;
+        height: 44px;
+        gap: 2px;
+    }
+
+    .mayhen_iching_hex_lines {
+        width: 20px;
+        gap: 2px;
+    }
+
+    .mayhen_iching_hex_lines .is-yang,
+    .mayhen_iching_hex_lines .is-yin {
+        height: 1.8px;
+    }
+
+    .mayhen_iching_hex_caption {
+        font-size: 6px;
+    }
+
+    .mayhen_iching_dial_status {
+        position: relative;
+        left: auto;
+        right: auto;
+        bottom: auto;
+        margin-left: 14px;
+    }
+}
+
+@media (max-width: 900px) {
     .mayhen_iching_hero_grid {
         grid-template-columns: minmax(0, 1fr);
-        gap: 22px;
+    }
+
+    .mayhen_iching_hero_copy {
+        grid-column: auto;
     }
 }
 
 @media (max-width: 640px) {
-    .mayhen_iching_hero {
-        padding: 18px 0 24px;
+    .mayhen_iching_container {
+        padding: 0 12px;
     }
+
+    .mayhen_iching_hero.mayhen_iching_hero--celestial {
+        padding: 12px 0 16px;
+    }
+
+    .mayhen_iching_hero_shell {
+        padding: 14px 12px;
+        border-radius: 16px;
+        box-shadow: 0 6px 20px rgba(22, 21, 19, 0.04);
+    }
+
+    .mayhen_iching_hero_grid {
+        gap: 12px;
+    }
+
     .mayhen_iching_hero_copy {
-        align-items: center;
-        text-align: center;
+        align-items: flex-start;
+        text-align: left;
         width: 100%;
     }
-    .mayhen_iching_kicker {
-        font-size: 10px;
-        padding: 4px 11px;
-        margin-bottom: 10px;
+
+    .mayhen_iching_hero--celestial .mayhen_iching_kicker {
+        font-size: 9.8px;
+        padding: 4px 10px;
+        margin-bottom: 8px;
     }
-    .mayhen_iching_hero_h1 {
-        font-size: 25px;
+
+    .mayhen_iching_hero--celestial .mayhen_iching_hero_h1 {
+        font-size: 22px;
         line-height: 1.22;
-        text-align: center;
-        margin-bottom: 10px;
+        text-align: left;
+        margin-bottom: 7px;
     }
-    .mayhen_iching_hero_quote {
-        font-size: 13.4px;
-        line-height: 1.56;
-        text-align: center;
-        margin: 0 auto 16px;
+
+    .mayhen_iching_hero--celestial .mayhen_iching_hero_quote {
+        font-size: 12.5px;
+        line-height: 1.5;
+        text-align: left;
+        margin: 0 0 12px;
     }
+
     .mayhen_iching_hero_actions {
         width: 100%;
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 8px;
+        gap: 7px;
     }
+
     .mayhen_iching_hero_actions > .mayhen_iching_hero_btn_primary {
         grid-column: 1 / -1;
-        min-height: 44px;
-        font-size: 14px;
+        min-height: 41px;
+        font-size: 13.5px;
     }
+
     .mayhen_iching_hero_actions > a {
         width: 100%;
-        min-height: 40px;
-        padding: 10px 10px;
-        font-size: 13px;
+        min-height: 37px;
+        padding: 8px 10px;
+        font-size: 12.5px;
         box-sizing: border-box;
     }
+
     .mayhen_iching_hero_metrics {
         width: 100%;
         max-width: 100%;
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 0;
-        margin-top: 14px;
-        padding: 10px 4px;
-        border: 1px solid #EAE0CF;
-        border-radius: 12px;
-        background: rgba(255, 255, 255, 0.86);
+        margin-top: 12px;
+        padding: 9px 2px 0;
     }
+
     .mayhen_iching_hero_metric {
-        align-items: center;
-        text-align: center;
-        padding: 0 5px;
-        border-right: 1px solid #ECE2D2;
+        align-items: flex-start;
+        text-align: left;
+        padding: 0 6px;
+        border-right: 1px solid rgba(22, 21, 19, 0.1);
     }
+
+    .mayhen_iching_hero_metric:first-child {
+        padding-left: 0;
+    }
+
     .mayhen_iching_hero_metric:last-child {
         border-right: none;
+        padding-right: 0;
     }
+
     .mayhen_iching_hero_metric strong {
-        font-size: 11.5px;
+        font-size: 11px;
     }
+
     .mayhen_iching_hero_metric span {
+        font-size: 9.8px;
+        line-height: 1.32;
+    }
+
+    .mayhen_iching_hero_dial {
+        min-height: 88px;
+        padding: 8px 12px;
+        border-radius: 13px;
+        justify-content: center;
+        gap: 10px;
+    }
+
+    .mayhen_iching_bagua_stage {
+        width: 72px;
+        height: 72px;
+        flex-shrink: 0;
+    }
+
+    .mayhen_iching_bagua_ring_inner {
+        width: 50px;
+        height: 50px;
+    }
+
+    .mayhen_iching_bagua_ripple {
+        width: 48px;
+        height: 48px;
+    }
+
+    .mayhen_iching_hexagram_core {
+        width: 34px;
+        height: 34px;
+    }
+
+    .mayhen_iching_hex_lines {
+        width: 16px;
+        gap: 1.6px;
+    }
+
+    .mayhen_iching_hex_lines .is-yang,
+    .mayhen_iching_hex_lines .is-yin {
+        height: 1.5px;
+    }
+
+    .mayhen_iching_hex_caption {
+        display: none;
+    }
+
+    .mayhen_iching_dial_status {
+        margin-left: 0;
         font-size: 10px;
-        line-height: 1.35;
+        padding: 5px 10px;
     }
-    .mayhen_iching_hero_visual {
+
+    .mayhen_iching_hero--celestial .mayhen_iching_hero_visual {
         padding: 10px;
-        border-radius: 15px;
+        border-radius: 13px;
     }
-    .mayhen_iching_hero_canvas {
-        padding: 10px 9px;
-    }
+
     .mayhen_iching_hero_method_grid {
         gap: 7px;
     }
-    .mayhen_iching_hero_method_card {
+
+    .mayhen_iching_hero--celestial .mayhen_iching_hero_method_card {
         padding: 9px 9px;
     }
+
     .mayhen_iching_hero_method_card strong {
         font-size: 12px;
     }
+
     .mayhen_iching_hero_method_card small {
-        font-size: 10.5px;
+        font-size: 10.2px;
     }
-    .mayhen_iching_hero_caps {
+
+    .mayhen_iching_hero--celestial .mayhen_iching_hero_caps {
         justify-content: center;
-        font-size: 10.5px;
+        font-size: 10px;
     }
+
     .mayhen_iching_altar_band {
         padding: 20px 0 28px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mayhen_iching_kicker_dot::after,
+    .mayhen_iching_bridge_flow use,
+    .mayhen_iching_bagua_ripple,
+    .mayhen_iching_bagua_ring_outer,
+    .mayhen_iching_bagua_ring_inner,
+    .mayhen_iching_hexagram_core,
+    .mayhen_iching_dial_status i,
+    .mayhen_iching_hero--celestial .mayhen_iching_hero_method_card.is-active::after {
+        animation: none !important;
     }
 }

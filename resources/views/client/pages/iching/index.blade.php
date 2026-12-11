@@ -108,106 +108,200 @@
      data-cooldown-label="{{ $castQuota['cooldown_label'] ?? '5 phút/lần' }}"
      data-latest-reading-url="{{ $castQuota['latest_reading_url'] ?? '' }}">
 
-    {{-- 1. HERO 2 CỘT CHUẨN LANDING PAGE (CÂN ĐỐI TRÊN MỌI THIẾT BỊ) --}}
-    <section class="mayhen_iching_hero">
+    {{-- 1. HERO 3 KHỐI FULL-WIDTH (MAX 1400PX) ĐƠN SẮC + LA BÀN BÁT QUÁI THIÊN VĂN ĐỘNG --}}
+    <section class="mayhen_iching_hero mayhen_iching_hero--celestial">
         <div class="mayhen_iching_container mayhen_iching_container--wide">
-            <div class="mayhen_iching_hero_grid">
-                <div class="mayhen_iching_hero_copy">
-                    <span class="mayhen_iching_kicker">
-                        <span class="mayhen_iching_kicker_dot" aria-hidden="true"></span>
-                        Mây Hẹn Dịch Tâm &bull; Chuẩn Cổ Học &amp; Minh Bạch Thuật Toán
-                    </span>
+            <div class="mayhen_iching_hero_shell">
+                <div class="mayhen_iching_hero_grid">
+                    {{-- KHỐI TRÁI: NỘI DUNG, HÀNH ĐỘNG & CHỈ SỐ --}}
+                    <div class="mayhen_iching_hero_copy">
+                        <span class="mayhen_iching_kicker">
+                            <span class="mayhen_iching_kicker_dot" aria-hidden="true"></span>
+                            Mây Hẹn Dịch Tâm &bull; Chuẩn Cổ Học &amp; Minh Bạch Thuật Toán
+                        </span>
 
-                    <h1 class="mayhen_iching_hero_h1">
-                        <span>Gieo một quẻ Dịch</span>,<br>hiểu thêm một <span>hướng đi</span>
-                    </h1>
+                        <h1 class="mayhen_iching_hero_h1">
+                            <span>Gieo một quẻ Dịch</span>,<br>hiểu thêm một <span>hướng đi</span>
+                        </h1>
 
-                    <p class="mayhen_iching_hero_quote">
-                        “Một quẻ Dịch không quyết định tương lai của bạn, nhưng có thể giúp bạn nhìn lại hiện tại và cân nhắc những lựa chọn phía trước.”
-                    </p>
+                        <p class="mayhen_iching_hero_quote">
+                            “Một quẻ Dịch không quyết định tương lai của bạn, nhưng có thể giúp bạn nhìn lại hiện tại và cân nhắc những lựa chọn phía trước.”
+                        </p>
 
-                    <div class="mayhen_iching_hero_actions">
-                        <a href="#ban-gieo-que" class="mayhen_iching_hero_btn_primary">
-                            <span>Bắt Đầu Gieo Quẻ</span>
-                            <span class="mayhen_iching_hero_btn_pill">Miễn phí</span>
-                            <span aria-hidden="true">&rarr;</span>
-                        </a>
-                        <a href="#tra-cuu-64-que" class="mayhen_iching_hero_btn_outline">
-                            Tra 64 Quẻ
-                        </a>
-                        @if($canCastFree)
-                            <a href="{{ route('iching.history') }}" class="mayhen_iching_hero_btn_gold">
-                                Sổ Quẻ ({{ $recentReadings->count() }})
+                        <div class="mayhen_iching_hero_actions">
+                            <a href="#ban-gieo-que" class="mayhen_iching_hero_btn_primary">
+                                <span>Bắt Đầu Gieo Quẻ</span>
+                                <span class="mayhen_iching_hero_btn_pill">Miễn phí</span>
+                                <span aria-hidden="true">&rarr;</span>
                             </a>
-                        @else
-                            <a href="{{ route('login', ['redirect' => route('iching.index')]) }}" class="mayhen_iching_hero_btn_gold">
-                                Đăng Nhập (0đ)
+                            <a href="#tra-cuu-64-que" class="mayhen_iching_hero_btn_outline">
+                                Tra 64 Quẻ
                             </a>
-                        @endif
-                    </div>
-
-                    <div class="mayhen_iching_hero_metrics" aria-label="Điểm nổi bật">
-                        <div class="mayhen_iching_hero_metric">
-                            <strong>4 Phương Pháp</strong>
-                            <span>3 Xu · Xu Thật · Mai Hoa · Đầu Năm</span>
+                            @if($canCastFree)
+                                <a href="{{ route('iching.history') }}" class="mayhen_iching_hero_btn_gold">
+                                    Sổ Quẻ ({{ $recentReadings->count() }})
+                                </a>
+                            @else
+                                <a href="{{ route('login', ['redirect' => route('iching.index')]) }}" class="mayhen_iching_hero_btn_gold">
+                                    Đăng Nhập (0đ)
+                                </a>
+                            @endif
                         </div>
-                        <div class="mayhen_iching_hero_metric">
-                            <strong>64 Quẻ Chu Dịch</strong>
-                            <span>Minh bạch Chu Hy &amp; Thể–Dụng</span>
-                        </div>
-                        <div class="mayhen_iching_hero_metric">
-                            <strong>Riêng Tư Tuyệt Đối</strong>
-                            <span>Lưu Sổ Quẻ kín, 0 hù dọa</span>
-                        </div>
-                    </div>
-                </div>
 
-                {{-- Cột Phải: Trạng Thái Lượt Gieo & Chọn Nhanh 4 Phép Khởi Quẻ --}}
-                <div class="mayhen_iching_hero_visual" aria-label="Chọn nhanh phương pháp gieo quẻ">
-                    <div class="mayhen_iching_hero_vhead">
-                        @if($canCastFree)
-                            <span class="mayhen_iching_status_ok">&#10003; Miễn phí ({{ $currentPlanLabel }})</span>
-                            <span class="mayhen_iching_hero_quota_pill">
-                                Còn <strong id="mayhenIchingQuotaRemainText">{{ $castQuota['daily_remaining'] ?? 5 }}/{{ $castQuota['daily_limit'] ?? 5 }}</strong> lượt ({{ $castQuota['cooldown_label'] ?? '5 phút/lần' }})
-                            </span>
-                        @else
-                            <span class="mayhen_iching_status_ok">Tra 64 quẻ miễn phí</span>
-                            <a href="{{ route('login', ['redirect' => route('iching.index')]) }}" class="mayhen_iching_status_link">
-                                Premium 0đ &rarr;
-                            </a>
-                        @endif
-                    </div>
-
-                    <div class="mayhen_iching_hero_canvas">
-                        <div class="mayhen_iching_hero_canvas_title">Chọn nhanh phép khởi quẻ</div>
-                        <div class="mayhen_iching_hero_method_grid">
-                            <button type="button" class="mayhen_iching_hero_method_card is-active" data-hero-method="coins_3">
-                                <span class="mayhen_iching_hm_badge">Phổ biến</span>
-                                <strong>3 Đồng Xu Chu Dịch</strong>
-                                <small>Tung 6 lần chuẩn xác suất 1/8 : 3/8</small>
-                            </button>
-                            <button type="button" class="mayhen_iching_hero_method_card" data-hero-method="coins_manual">
-                                <span class="mayhen_iching_hm_badge">Thủ công</span>
-                                <strong>Tự Gieo Xu Thật</strong>
-                                <small>Nhập 6 hào từ đồng xu thật của bạn</small>
-                            </button>
-                            <button type="button" class="mayhen_iching_hero_method_card" data-hero-method="mai_hoa">
-                                <span class="mayhen_iching_hm_badge">Cổ học</span>
-                                <strong>Mai Hoa Dịch Số</strong>
-                                <small>Âm lịch VN (UTC+7) hoặc 2 số</small>
-                            </button>
-                            <button type="button" class="mayhen_iching_hero_method_card" data-hero-method="spring_blessing">
-                                <span class="mayhen_iching_hm_badge">Khai xuân</span>
-                                <strong>Quẻ Đầu Năm</strong>
-                                <small>Khai xuân an lành (lõi 3 đồng xu)</small>
-                            </button>
+                        <div class="mayhen_iching_hero_metrics" aria-label="Điểm nổi bật">
+                            <div class="mayhen_iching_hero_metric">
+                                <strong>4 Phương Pháp</strong>
+                                <span>3 Xu · Xu Thật · Mai Hoa · Đầu Năm</span>
+                            </div>
+                            <div class="mayhen_iching_hero_metric">
+                                <strong>64 Quẻ Chu Dịch</strong>
+                                <span>Minh bạch Chu Hy &amp; Thể–Dụng</span>
+                            </div>
+                            <div class="mayhen_iching_hero_metric">
+                                <strong>Riêng Tư Tuyệt Đối</strong>
+                                <span>Lưu Sổ Quẻ kín, 0 hù dọa</span>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="mayhen_iching_hero_caps">
-                        <span>Chuẩn Quy Tắc Chu Hy</span>
-                        <span>25 Tổ Hợp Ngũ Hành</span>
-                        <span>Lưu Sổ Quẻ Riêng Tư</span>
+                    {{-- KHỐI GIỮA: LA BÀN BÁT QUÁI THIÊN VĂN & 6 HÀO CHU DỊCH KẾT NỐI ĐỘNG --}}
+                    <div class="mayhen_iching_hero_dial" aria-hidden="true">
+                        <div class="mayhen_iching_dial_bg_dots"></div>
+
+                        {{-- Đường nối tín hiệu ngang Trái <-> La Bàn <-> Phải --}}
+                        <svg class="mayhen_iching_dial_bridge" viewBox="0 0 260 320" preserveAspectRatio="xMidYMid meet">
+                            <defs>
+                                <path id="mhIchingBridgeL" d="M 4 152 L 130 152" />
+                                <path id="mhIchingBridgeR" d="M 130 152 L 256 152" />
+                                <path id="mhIchingBridgeT" d="M 130 18 L 130 152" />
+                                <path id="mhIchingBridgeB" d="M 130 152 L 130 284" />
+                            </defs>
+                            <g class="mayhen_iching_bridge_base">
+                                <use href="#mhIchingBridgeL" />
+                                <use href="#mhIchingBridgeR" />
+                                <use href="#mhIchingBridgeT" />
+                                <use href="#mhIchingBridgeB" />
+                            </g>
+                            <g class="mayhen_iching_bridge_flow">
+                                <use href="#mhIchingBridgeL" />
+                                <use href="#mhIchingBridgeR" />
+                            </g>
+                            <circle r="3" class="mayhen_iching_bridge_pulse">
+                                <animateMotion dur="2.8s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
+                                    <mpath href="#mhIchingBridgeL" />
+                                </animateMotion>
+                            </circle>
+                            <circle r="3" class="mayhen_iching_bridge_pulse">
+                                <animateMotion dur="2.8s" begin="1.4s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
+                                    <mpath href="#mhIchingBridgeR" />
+                                </animateMotion>
+                            </circle>
+                            <circle r="2.4" class="mayhen_iching_bridge_pulse">
+                                <animateMotion dur="3.6s" begin="0.6s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
+                                    <mpath href="#mhIchingBridgeT" />
+                                </animateMotion>
+                            </circle>
+                            <circle r="2.4" class="mayhen_iching_bridge_pulse">
+                                <animateMotion dur="3.6s" begin="2.1s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
+                                    <mpath href="#mhIchingBridgeB" />
+                                </animateMotion>
+                            </circle>
+                        </svg>
+
+                        {{-- Vòng La Bàn Bát Quái Đồng Tâm --}}
+                        <div class="mayhen_iching_bagua_stage">
+                            <span class="mayhen_iching_bagua_ripple mayhen_iching_bagua_ripple--1"></span>
+                            <span class="mayhen_iching_bagua_ripple mayhen_iching_bagua_ripple--2"></span>
+
+                            {{-- Vòng ngoài: 8 Quẻ Bát Quái xoay chậm --}}
+                            <svg class="mayhen_iching_bagua_ring_outer" viewBox="0 0 220 220">
+                                <circle cx="110" cy="110" r="102" class="is-ring-hairline" />
+                                <circle cx="110" cy="110" r="78" class="is-ring-dashed" />
+                                <g class="mayhen_iching_trigrams_text" text-anchor="middle" dominant-baseline="central">
+                                    <text x="110" y="21">☰</text>
+                                    <text x="173" y="47" transform="rotate(45 173 47)">☱</text>
+                                    <text x="199" y="110" transform="rotate(90 199 110)">☲</text>
+                                    <text x="173" y="173" transform="rotate(135 173 173)">☳</text>
+                                    <text x="110" y="199" transform="rotate(180 110 199)">☴</text>
+                                    <text x="47" y="173" transform="rotate(225 47 173)">☵</text>
+                                    <text x="21" y="110" transform="rotate(270 21 110)">☶</text>
+                                    <text x="47" y="47" transform="rotate(315 47 47)">☷</text>
+                                </g>
+                            </svg>
+
+                            {{-- Vòng trong: 24 vạch thiên văn xoay ngược chiều --}}
+                            <svg class="mayhen_iching_bagua_ring_inner" viewBox="0 0 150 150">
+                                <circle cx="75" cy="75" r="66" class="is-ticks-ring" />
+                                <circle cx="75" cy="75" r="54" class="is-ring-hairline" />
+                            </svg>
+
+                            {{-- Tâm La Bàn: 6 Hào Chu Dịch nhịp thở --}}
+                            <div class="mayhen_iching_hexagram_core">
+                                <div class="mayhen_iching_hex_lines">
+                                    <span class="is-yang"></span>
+                                    <span class="is-yin"><i></i><i></i></span>
+                                    <span class="is-yang"></span>
+                                    <span class="is-yin"><i></i><i></i></span>
+                                    <span class="is-yang"></span>
+                                    <span class="is-yang"></span>
+                                </div>
+                                <span class="mayhen_iching_hex_caption">64 QUẺ</span>
+                            </div>
+                        </div>
+
+                        <div class="mayhen_iching_dial_status">
+                            <i></i>
+                            <span>Bát Quái Chu Dịch • Minh Bạch Thuật Toán</span>
+                        </div>
+                    </div>
+
+                    {{-- KHỐI PHẢI: TRẠNG THÁI LƯỢT GIEO & CHỌN NHANH 4 PHÉP KHỞI QUẺ --}}
+                    <div class="mayhen_iching_hero_visual" aria-label="Chọn nhanh phương pháp gieo quẻ">
+                        <div class="mayhen_iching_hero_vhead">
+                            @if($canCastFree)
+                                <span class="mayhen_iching_status_ok">&#10003; Miễn phí ({{ $currentPlanLabel }})</span>
+                                <span class="mayhen_iching_hero_quota_pill">
+                                    Còn <strong id="mayhenIchingQuotaRemainText">{{ $castQuota['daily_remaining'] ?? 5 }}/{{ $castQuota['daily_limit'] ?? 5 }}</strong> lượt ({{ $castQuota['cooldown_label'] ?? '5 phút/lần' }})
+                                </span>
+                            @else
+                                <span class="mayhen_iching_status_ok">Tra 64 quẻ miễn phí</span>
+                                <a href="{{ route('login', ['redirect' => route('iching.index')]) }}" class="mayhen_iching_status_link">
+                                    Premium 0đ &rarr;
+                                </a>
+                            @endif
+                        </div>
+
+                        <div class="mayhen_iching_hero_canvas">
+                            <div class="mayhen_iching_hero_canvas_title">Chọn nhanh phép khởi quẻ</div>
+                            <div class="mayhen_iching_hero_method_grid">
+                                <button type="button" class="mayhen_iching_hero_method_card is-active" data-hero-method="coins_3">
+                                    <span class="mayhen_iching_hm_badge">Phổ biến</span>
+                                    <strong>3 Đồng Xu Chu Dịch</strong>
+                                    <small>Tung 6 lần chuẩn xác suất 1/8 : 3/8</small>
+                                </button>
+                                <button type="button" class="mayhen_iching_hero_method_card" data-hero-method="coins_manual">
+                                    <span class="mayhen_iching_hm_badge">Thủ công</span>
+                                    <strong>Tự Gieo Xu Thật</strong>
+                                    <small>Nhập 6 hào từ đồng xu thật của bạn</small>
+                                </button>
+                                <button type="button" class="mayhen_iching_hero_method_card" data-hero-method="mai_hoa">
+                                    <span class="mayhen_iching_hm_badge">Cổ học</span>
+                                    <strong>Mai Hoa Dịch Số</strong>
+                                    <small>Âm lịch VN (UTC+7) hoặc 2 số</small>
+                                </button>
+                                <button type="button" class="mayhen_iching_hero_method_card" data-hero-method="spring_blessing">
+                                    <span class="mayhen_iching_hm_badge">Khai xuân</span>
+                                    <strong>Quẻ Đầu Năm</strong>
+                                    <small>Khai xuân an lành (lõi 3 đồng xu)</small>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="mayhen_iching_hero_caps">
+                            <span>Chuẩn Quy Tắc Chu Hy</span>
+                            <span>25 Tổ Hợp Ngũ Hành</span>
+                            <span>Lưu Sổ Quẻ Riêng Tư</span>
+                        </div>
                     </div>
                 </div>
             </div>
