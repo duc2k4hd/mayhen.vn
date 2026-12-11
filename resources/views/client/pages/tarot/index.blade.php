@@ -349,14 +349,14 @@
                             <button type="button" class="mayhen_tarot_tier_btn" data-tarot-tier="5" role="tab">
                                 <span class="mayhen_tarot_tier_num">5 LÁ</span>
                                 <span class="mayhen_tarot_tier_info">
-                                    <strong>Xem Chuyên Sâu (5 Lá) <span style="font-size:10px; padding:1px 6px; border-radius:99px; background:rgba(217,180,100,0.22); color:#F2DFB3;">PLUS+</span></strong>
+                                    <strong>Xem Chuyên Sâu (5 Lá) <span class="mayhen_tarot_tier_badge mayhen_tarot_tier_badge--plus">PLUS+</span></strong>
                                     <small>Đào sâu 5 tầng · Đa chiều</small>
                                 </span>
                             </button>
                             <button type="button" class="mayhen_tarot_tier_btn mayhen_tarot_tier_btn--ext" data-tarot-tier="ext" role="tab">
                                 <span class="mayhen_tarot_tier_num">7–10</span>
                                 <span class="mayhen_tarot_tier_info">
-                                    <strong>Mở Rộng Đặc Biệt <span style="font-size:10px; padding:1px 6px; border-radius:99px; background:rgba(133,24,42,0.55); color:#FFE4E8;">PRO</span></strong>
+                                    <strong>Mở Rộng Đặc Biệt <span class="mayhen_tarot_tier_badge mayhen_tarot_tier_badge--pro">PRO</span></strong>
                                     <small>Nhân Duyên 7 lá · Celtic Cross 10 lá</small>
                                 </span>
                             </button>
@@ -439,11 +439,11 @@
                         </div>
 
                         <div class="mayhen_tarot_actions_bar">
-                            <div style="font-size: 12.8px; color: rgba(248, 245, 238, 0.86); line-height: 1.5;">
+                            <div class="mayhen_tarot_quota_summary">
                                 @if ($canUseTarot)
                                     ✦ Gói <strong>{{ $currentPlanLabel }}</strong> · Còn <strong>{{ $tarotQuota['daily_remaining'] }}/{{ $tarotQuota['daily_limit'] }}</strong> lượt hôm nay ({{ $tarotQuota['cooldown_label'] }}) · Tối đa <strong>{{ $tarotQuota['max_card_count'] }} lá</strong>
                                     @if (($tarotQuota['plan_slug'] ?? 'premium') !== 'pro')
-                                        · <a href="{{ route('pricing') }}" style="color: #F2DFB3; text-decoration: underline;">Nâng cấp Plus/Pro</a>
+                                        · <a href="{{ route('pricing') }}" class="mayhen_tarot_upgrade_link">Nâng cấp Plus/Pro</a>
                                     @endif
                                 @else
                                     @php
@@ -452,7 +452,7 @@
                                     ✦ Đăng nhập để rút bài &amp; luận giải AI 6 tầng (<strong>Free:</strong> {{ $tarotQuotaCfg->formatTierSummary('free', 'tarot') }} · <strong>Premium 0đ:</strong> 1–3 lá · {{ $tarotQuotaCfg->formatTierSummary('premium', 'tarot') }} · <strong>Plus:</strong> 5 lá · {{ $tarotQuotaCfg->formatTierSummary('plus', 'tarot') }} · <strong>Pro:</strong> 7–10 lá · {{ $tarotQuotaCfg->formatTierSummary('pro', 'tarot') }}).
                                 @endif
                             </div>
-                            <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                            <div class="mayhen_tarot_actions_btns">
                                 @if ($canUseTarot)
                                     <button type="button" id="tarotQuickDrawBtn" class="mayhen_tarot_btn_secondary">
                                         ⚡ Rút Nhanh Không Hoàn Lại
@@ -505,7 +505,7 @@
 
                 <!-- Panel B: Manual Physical Deck Input -->
                 <div id="tarotManualPanel" class="mayhen_tarot_manual_panel">
-                    <p style="font-size: 13.5px; color: rgba(250, 245, 235, 0.82); margin: 0 0 16px;">
+                    <p class="mayhen_tarot_manual_intro">
                         Bạn đã tự xáo và rút lá từ bộ bài Tarot giấy ngoài đời? Chọn kiểu trải bài, nhập chính xác từng lá bài (Xuôi/Ngược) để Mây Hẹn tổng hợp luận giải 6 tầng và lưu vào Sổ Bài.
                     </p>
                     <div class="mayhen_tarot_form_grid">

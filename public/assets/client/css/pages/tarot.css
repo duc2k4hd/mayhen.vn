@@ -2931,28 +2931,114 @@
 .mayhen_tarot_hero--editorial .mayhen_tarot_btn_primary {
     background: #85182A;
     color: #FAF5EB;
-    border-color: #85182A;
+    border: 1px solid #85182A;
+    border-radius: 10px;
     box-shadow: none;
 }
 
 .mayhen_tarot_hero--editorial .mayhen_tarot_btn_primary:hover {
     background: #6D1221;
+    border-color: #6D1221;
 }
 
+.mayhen_tarot_hero--editorial .mayhen_tarot_btn_secondary,
 .mayhen_tarot_hero--editorial .mayhen_tarot_btn_ghost {
-    background: #FFFFFF;
+    background: #FAF6EE;
     border: 1px solid #D9CBB5;
     color: #26201B;
+    border-radius: 10px;
+    font-weight: 600;
 }
 
+.mayhen_tarot_hero--editorial .mayhen_tarot_btn_secondary:hover,
 .mayhen_tarot_hero--editorial .mayhen_tarot_btn_ghost:hover {
+    background: #FFFFFF;
     border-color: #85182A;
     color: #85182A;
 }
 
+.mayhen_tarot_tier_badge {
+    display: inline-block;
+    font-size: 9.5px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 999px;
+    vertical-align: middle;
+    margin-left: 3px;
+}
+
+.mayhen_tarot_tier_badge--plus {
+    background: #F4E7CC;
+    color: #7D5418;
+    border: 1px solid #DEC9A4;
+}
+
+.mayhen_tarot_tier_badge--pro {
+    background: #85182A;
+    color: #FAF5EB;
+}
+
+.mayhen_tarot_hero--editorial .mayhen_tarot_actions_bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px 18px;
+    padding-top: 14px;
+    margin-top: 6px;
+    border-top: 1px solid #EAE0CE;
+}
+
+.mayhen_tarot_quota_summary {
+    flex: 1 1 320px;
+    font-size: 12.8px;
+    line-height: 1.55;
+    color: #4A4038;
+}
+
+.mayhen_tarot_quota_summary strong {
+    color: #1F1915;
+    font-weight: 700;
+}
+
+.mayhen_tarot_upgrade_link {
+    color: #85182A;
+    font-weight: 700;
+    text-decoration: none;
+    border-bottom: 1px solid rgba(133, 24, 42, 0.42);
+}
+
+.mayhen_tarot_actions_btns {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.mayhen_tarot_manual_intro {
+    font-size: 13.5px;
+    line-height: 1.58;
+    color: #4A4038;
+    margin: 0 0 16px;
+}
+
+.mayhen_tarot_hero--editorial .mayhen_tarot_table_status {
+    color: #1F1915;
+}
+
+.mayhen_tarot_hero--editorial .mayhen_tarot_table_hint {
+    color: #544A42;
+}
+
+.mayhen_tarot_hero--editorial .mayhen_tarot_hash_pill {
+    background: #FAF6EE;
+    border: 1px solid #E2D3BA;
+    color: #7D5418;
+}
+
 .mayhen_tarot_hero--editorial .mayhen_tarot_quota_note,
 .mayhen_tarot_hero--editorial .mayhen_tarot_helper_note {
-    color: #5C5248;
+    color: #4A4038;
 }
 
 @keyframes mayhenTarotPing {
@@ -3165,6 +3251,36 @@
     .mayhen_tarot_hero--editorial .mayhen_tarot_stage_card {
         padding: 14px 12px;
         border-radius: 12px;
+    }
+
+    .mayhen_tarot_hero--editorial .mayhen_tarot_actions_bar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        padding-top: 12px;
+    }
+
+    .mayhen_tarot_quota_summary {
+        flex: none;
+        font-size: 12px;
+        line-height: 1.52;
+    }
+
+    .mayhen_tarot_actions_btns {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+        width: 100%;
+    }
+
+    .mayhen_tarot_actions_btns > a,
+    .mayhen_tarot_actions_btns > button {
+        width: 100%;
+        min-height: 42px;
+        justify-content: center;
+        text-align: center;
+        box-sizing: border-box;
+        font-size: 13.5px;
     }
 
     .mayhen_tarot_hero--editorial .mayhen_tarot_input,
