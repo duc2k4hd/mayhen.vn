@@ -94,42 +94,162 @@
 
 @section('content')
 <div class="mayhen_tarot_page" id="mayhenTarotApp">
-    <!-- 1. Velvet Emerald 3D Reading Table Hero -->
-    <section class="mayhen_tarot_hero">
-        <div class="mayhen_tarot_container">
-            <div class="mayhen_tarot_hero_head">
-                <div class="mayhen_tarot_eyebrow">
-                    <span>{{ $pageMeta['eyebrow'] ?? '✦ MÂY HẸN – THE ART OF TAROT · RIDER–WAITE–SMITH 78 LÁ' }}</span>
-                </div>
-                <h1 class="mayhen_tarot_title">{{ $pageMeta['h1'] ?? 'Xem Tarot Online & Bói Bài Tarot Online Miễn Phí' }}</h1>
-                <p class="mayhen_tarot_subtitle">
-                    {{ $pageMeta['subtitle'] ?? '' }}
-                </p>
+    <!-- 1. Open Editorial Full-Width Hero (max 1400px) + 3-Card Tarot Constellation Stage -->
+    <section class="mayhen_tarot_hero mayhen_tarot_hero--editorial">
+        <div class="mayhen_tarot_hero_bg_dots" aria-hidden="true"></div>
+        <div class="mayhen_tarot_hero_container">
+            <div class="mayhen_tarot_hero_grid">
+                {{-- CỘT TRÁI: OPEN TYPOGRAPHY, CHỈ SỐ & THANH CÔNG CỤ --}}
+                <div class="mayhen_tarot_hero_head">
+                    <div class="mayhen_tarot_eyebrow">
+                        <span class="mayhen_tarot_eyebrow_dot" aria-hidden="true"></span>
+                        <span>{{ $pageMeta['eyebrow'] ?? 'MÂY HẸN – THE ART OF TAROT · RIDER–WAITE–SMITH 78 LÁ' }}</span>
+                    </div>
+                    <h1 class="mayhen_tarot_title">{{ $pageMeta['h1'] ?? 'Xem Tarot Online & Bói Bài Tarot Online Miễn Phí' }}</h1>
+                    <p class="mayhen_tarot_subtitle">
+                        {{ $pageMeta['subtitle'] ?? '' }}
+                    </p>
 
-                <div class="mayhen_tarot_toolbar">
-                    <button type="button" id="tarotSoundToggle" class="mayhen_tarot_chip_btn" aria-pressed="false">
-                        🔇 Âm thanh lá bài: TẮT
-                    </button>
-                    <select id="tarotPerfMode" class="mayhen_tarot_perf_select" aria-label="Chế độ hiệu ứng">
-                        <option value="high">Hiệu ứng 3D Cao cấp</option>
-                        <option value="balanced">Cân bằng</option>
-                        <option value="lightweight">Nhẹ (2D Tối giản)</option>
-                    </select>
-                    <a href="{{ route('tarot.library') }}" class="mayhen_tarot_chip_btn">📖 Bách Khoa 78 Lá Bài</a>
-                    @auth
-                        <a href="{{ route('tarot.journal.index') }}" class="mayhen_tarot_chip_btn">📓 Sổ Bài Tarot Của Tôi</a>
-                    @endauth
-                </div>
-            </div>
+                    <div class="mayhen_tarot_hero_metrics" aria-label="Điểm nổi bật Tarot Mây Hẹn">
+                        <div class="mayhen_tarot_hero_metric">
+                            <strong>78 Lá RWS</strong>
+                            <span>Chuẩn Strength VIII · Justice XI</span>
+                        </div>
+                        <div class="mayhen_tarot_hero_metric">
+                            <strong>CSPRNG SHA-256</strong>
+                            <span>Xáo bài ngẫu nhiên minh bạch</span>
+                        </div>
+                        <div class="mayhen_tarot_hero_metric">
+                            <strong>Luận Giải 6 Tầng</strong>
+                            <span>Sâu sắc, riêng tư &amp; 0 hù dọa</span>
+                        </div>
+                    </div>
 
-            <div style="text-align: center;">
-                <div class="mayhen_tarot_mode_tabs" role="tablist" aria-label="Chế độ trải bài">
-                    <button type="button" class="mayhen_tarot_mode_tab is-active" data-tarot-mode-tab="online" role="tab">
-                        ✦ Trải Bài 3D Trực Tuyến
-                    </button>
-                    <button type="button" class="mayhen_tarot_mode_tab" data-tarot-mode-tab="manual" role="tab">
-                        🃏 Nhập Lá Từ Bộ Bài Vật Lý
-                    </button>
+                    <div class="mayhen_tarot_toolbar">
+                        <button type="button" id="tarotSoundToggle" class="mayhen_tarot_chip_btn" aria-pressed="false">
+                            🔇 Âm thanh lá bài: TẮT
+                        </button>
+                        <select id="tarotPerfMode" class="mayhen_tarot_perf_select" aria-label="Chế độ hiệu ứng">
+                            <option value="high">Hiệu ứng 3D Cao cấp</option>
+                            <option value="balanced">Cân bằng</option>
+                            <option value="lightweight">Nhẹ (2D Tối giản)</option>
+                        </select>
+                        <a href="{{ route('tarot.library') }}" class="mayhen_tarot_chip_btn">📖 Bách Khoa 78 Lá Bài</a>
+                        @auth
+                            <a href="{{ route('tarot.journal.index') }}" class="mayhen_tarot_chip_btn">📓 Sổ Bài Tarot Của Tôi</a>
+                        @endauth
+                    </div>
+
+                    <div class="mayhen_tarot_mode_wrap">
+                        <div class="mayhen_tarot_mode_tabs" role="tablist" aria-label="Chế độ trải bài">
+                            <button type="button" class="mayhen_tarot_mode_tab is-active" data-tarot-mode-tab="online" role="tab">
+                                ✦ Trải Bài 3D Trực Tuyến
+                            </button>
+                            <button type="button" class="mayhen_tarot_mode_tab" data-tarot-mode-tab="manual" role="tab">
+                                🃏 Nhập Lá Từ Bộ Bài Vật Lý
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- CỘT PHẢI: SÂN KHẤU 3 LÁ BÀI TAROT 3D & CHÒM SAO KẾT NỐI ĐỘNG (NỀN MỞ, 0 CARD DÀY) --}}
+                <div class="mayhen_tarot_constellation_stage" aria-hidden="true">
+                    <div class="mayhen_tarot_orbit mayhen_tarot_orbit--outer"></div>
+                    <div class="mayhen_tarot_orbit mayhen_tarot_orbit--inner"></div>
+
+                    {{-- Đường chòm sao kết nối 3 lá bài + 5 hạt xung tín hiệu --}}
+                    <svg class="mayhen_tarot_constellation_svg" viewBox="0 0 500 320" preserveAspectRatio="xMidYMid meet">
+                        <defs>
+                            <path id="mhTarotArc1" d="M 76 232 Q 250 38 424 232" />
+                            <path id="mhTarotLinkL" d="M 118 174 Q 184 96 250 132" />
+                            <path id="mhTarotLinkR" d="M 250 132 Q 316 96 382 174" />
+                            <path id="mhTarotBaseLine" d="M 96 252 Q 250 286 404 252" />
+                        </defs>
+
+                        {{-- Cung trăng mảnh & đường nền chòm sao --}}
+                        <g class="mayhen_tarot_svg_base">
+                            <use href="#mhTarotArc1" />
+                            <use href="#mhTarotBaseLine" />
+                            <path d="M 250 34 A 16 16 0 1 0 264 56 A 12 12 0 1 1 250 34 Z" class="is-moon-crescent" />
+                        </g>
+
+                        {{-- Đường nối 3 lá nét đứt chuyển động --}}
+                        <g class="mayhen_tarot_svg_flow">
+                            <use href="#mhTarotArc1" class="is-dash-a" />
+                            <use href="#mhTarotLinkL" class="is-dash-b" />
+                            <use href="#mhTarotLinkR" class="is-dash-b" />
+                        </g>
+
+                        {{-- 5 Hạt xung tín hiệu kết nối 3 lá bài --}}
+                        <g class="mayhen_tarot_svg_pulses">
+                            <circle r="3.2" class="is-crimson">
+                                <animateMotion dur="4.2s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
+                                    <mpath href="#mhTarotArc1" />
+                                </animateMotion>
+                            </circle>
+                            <circle r="2.8" class="is-gold">
+                                <animateMotion dur="4.2s" begin="2.1s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear">
+                                    <mpath href="#mhTarotArc1" />
+                                </animateMotion>
+                            </circle>
+                            <circle r="2.8" class="is-crimson">
+                                <animateMotion dur="2.9s" begin="0.4s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
+                                    <mpath href="#mhTarotLinkL" />
+                                </animateMotion>
+                            </circle>
+                            <circle r="2.8" class="is-crimson">
+                                <animateMotion dur="2.9s" begin="1.5s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
+                                    <mpath href="#mhTarotLinkR" />
+                                </animateMotion>
+                            </circle>
+                            <circle r="2.5" class="is-gold">
+                                <animateMotion dur="3.6s" begin="0.9s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
+                                    <mpath href="#mhTarotBaseLine" />
+                                </animateMotion>
+                            </circle>
+                        </g>
+
+                        {{-- Điểm neo chòm sao --}}
+                        <g class="mayhen_tarot_svg_anchors">
+                            <circle cx="76" cy="232" r="2.6" />
+                            <circle cx="424" cy="232" r="2.6" />
+                            <circle cx="96" cy="252" r="2.2" />
+                            <circle cx="404" cy="252" r="2.2" />
+                        </g>
+                    </svg>
+
+                    {{-- 3 Lá Bài Tarot 3D Xòe Quạt Lơ Lửng --}}
+                    <div class="mayhen_tarot_trio_deck">
+                        <div class="mayhen_tarot_mini_card mayhen_tarot_mini_card--left">
+                            <span class="mayhen_tarot_mc_num">I</span>
+                            <svg class="mayhen_tarot_mc_icon" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3">
+                                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                            </svg>
+                            <span class="mayhen_tarot_mc_label">QUÁ KHỨ</span>
+                        </div>
+
+                        <div class="mayhen_tarot_mini_card mayhen_tarot_mini_card--center">
+                            <span class="mayhen_tarot_mc_num">II</span>
+                            <svg class="mayhen_tarot_mc_icon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3">
+                                <circle cx="12" cy="12" r="4" />
+                                <path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12" />
+                            </svg>
+                            <span class="mayhen_tarot_mc_label">HIỆN TẠI</span>
+                        </div>
+
+                        <div class="mayhen_tarot_mini_card mayhen_tarot_mini_card--right">
+                            <span class="mayhen_tarot_mc_num">III</span>
+                            <svg class="mayhen_tarot_mc_icon" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3">
+                                <path d="M12 2.5L14.5 9.5L21.5 12L14.5 14.5L12 21.5L9.5 14.5L2.5 12L9.5 9.5L12 2.5Z" />
+                            </svg>
+                            <span class="mayhen_tarot_mc_label">TƯƠNG LAI</span>
+                        </div>
+                    </div>
+
+                    <div class="mayhen_tarot_stage_caption">
+                        <i></i>
+                        <span>78 Lá Rider–Waite–Smith &bull; Kết nối trực giác &amp; SHA-256</span>
+                    </div>
                 </div>
             </div>
 
