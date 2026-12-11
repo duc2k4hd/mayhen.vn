@@ -152,35 +152,49 @@
                     </div>
                 </div>
 
-                {{-- CỘT PHẢI: SÂN KHẤU 3 LÁ BÀI TAROT 3D & CHÒM SAO KẾT NỐI ĐỘNG (NỀN MỞ, 0 CARD DÀY) --}}
+                {{-- CỘT PHẢI: SÂN KHẤU 3 LÁ BÀI TAROT 3D + 6 NÚT VỆ TINH & CHÒM SAO KẾT NỐI ĐẦY ĐẶN --}}
                 <div class="mayhen_tarot_constellation_stage" aria-hidden="true">
                     <div class="mayhen_tarot_orbit mayhen_tarot_orbit--outer"></div>
                     <div class="mayhen_tarot_orbit mayhen_tarot_orbit--inner"></div>
 
-                    {{-- Đường chòm sao kết nối 3 lá bài + 5 hạt xung tín hiệu --}}
-                    <svg class="mayhen_tarot_constellation_svg" viewBox="0 0 500 320" preserveAspectRatio="xMidYMid meet">
+                    {{-- Đường chòm sao & 6 tuyến Bézier kết nối 6 nút vệ tinh <-> 3 lá bài trung tâm --}}
+                    <svg class="mayhen_tarot_constellation_svg" viewBox="0 0 600 330" preserveAspectRatio="xMidYMid meet">
                         <defs>
-                            <path id="mhTarotArc1" d="M 76 232 Q 250 38 424 232" />
-                            <path id="mhTarotLinkL" d="M 118 174 Q 184 96 250 132" />
-                            <path id="mhTarotLinkR" d="M 250 132 Q 316 96 382 174" />
-                            <path id="mhTarotBaseLine" d="M 96 252 Q 250 286 404 252" />
+                            <path id="mhTarotArc1" d="M 122 244 Q 300 22 478 244" />
+                            <path id="mhTarotBaseLine" d="M 148 258 Q 300 294 452 258" />
+                            <path id="mhTarotNetL1" d="M 88 58 C 168 58, 212 118, 262 146" />
+                            <path id="mhTarotNetL2" d="M 76 156 C 148 156, 198 156, 250 156" />
+                            <path id="mhTarotNetL3" d="M 92 246 C 168 246, 212 192, 262 168" />
+                            <path id="mhTarotNetR1" d="M 338 146 C 388 118, 432 58, 512 58" />
+                            <path id="mhTarotNetR2" d="M 350 156 C 402 156, 452 156, 524 156" />
+                            <path id="mhTarotNetR3" d="M 338 168 C 388 192, 432 246, 508 246" />
                         </defs>
 
                         {{-- Cung trăng mảnh & đường nền chòm sao --}}
                         <g class="mayhen_tarot_svg_base">
                             <use href="#mhTarotArc1" />
                             <use href="#mhTarotBaseLine" />
-                            <path d="M 250 34 A 16 16 0 1 0 264 56 A 12 12 0 1 1 250 34 Z" class="is-moon-crescent" />
+                            <use href="#mhTarotNetL1" />
+                            <use href="#mhTarotNetL2" />
+                            <use href="#mhTarotNetL3" />
+                            <use href="#mhTarotNetR1" />
+                            <use href="#mhTarotNetR2" />
+                            <use href="#mhTarotNetR3" />
+                            <path d="M 300 22 A 15 15 0 1 0 313 42 A 11 11 0 1 1 300 22 Z" class="is-moon-crescent" />
                         </g>
 
-                        {{-- Đường nối 3 lá nét đứt chuyển động --}}
+                        {{-- Đường nối nét đứt chuyển động nhịp kết nối --}}
                         <g class="mayhen_tarot_svg_flow">
                             <use href="#mhTarotArc1" class="is-dash-a" />
-                            <use href="#mhTarotLinkL" class="is-dash-b" />
-                            <use href="#mhTarotLinkR" class="is-dash-b" />
+                            <use href="#mhTarotNetL1" class="is-dash-b" />
+                            <use href="#mhTarotNetL2" class="is-dash-a" />
+                            <use href="#mhTarotNetL3" class="is-dash-b" />
+                            <use href="#mhTarotNetR1" class="is-dash-b" />
+                            <use href="#mhTarotNetR2" class="is-dash-a" />
+                            <use href="#mhTarotNetR3" class="is-dash-b" />
                         </g>
 
-                        {{-- 5 Hạt xung tín hiệu kết nối 3 lá bài --}}
+                        {{-- 8 Hạt xung tín hiệu truyền 2 chiều liên tục --}}
                         <g class="mayhen_tarot_svg_pulses">
                             <circle r="3.2" class="is-crimson">
                                 <animateMotion dur="4.2s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
@@ -192,31 +206,74 @@
                                     <mpath href="#mhTarotArc1" />
                                 </animateMotion>
                             </circle>
-                            <circle r="2.8" class="is-crimson">
-                                <animateMotion dur="2.9s" begin="0.4s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
-                                    <mpath href="#mhTarotLinkL" />
+                            <circle r="2.9" class="is-crimson">
+                                <animateMotion dur="3.1s" begin="0.2s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
+                                    <mpath href="#mhTarotNetL1" />
                                 </animateMotion>
                             </circle>
-                            <circle r="2.8" class="is-crimson">
-                                <animateMotion dur="2.9s" begin="1.5s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
-                                    <mpath href="#mhTarotLinkR" />
+                            <circle r="2.6" class="is-gold">
+                                <animateMotion dur="2.8s" begin="0.9s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
+                                    <mpath href="#mhTarotNetL2" />
                                 </animateMotion>
                             </circle>
-                            <circle r="2.5" class="is-gold">
-                                <animateMotion dur="3.6s" begin="0.9s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
-                                    <mpath href="#mhTarotBaseLine" />
+                            <circle r="2.9" class="is-crimson">
+                                <animateMotion dur="3.4s" begin="1.4s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
+                                    <mpath href="#mhTarotNetL3" />
+                                </animateMotion>
+                            </circle>
+                            <circle r="2.9" class="is-crimson">
+                                <animateMotion dur="3.1s" begin="0.6s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
+                                    <mpath href="#mhTarotNetR1" />
+                                </animateMotion>
+                            </circle>
+                            <circle r="2.6" class="is-gold">
+                                <animateMotion dur="2.8s" begin="1.3s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
+                                    <mpath href="#mhTarotNetR2" />
+                                </animateMotion>
+                            </circle>
+                            <circle r="2.9" class="is-crimson">
+                                <animateMotion dur="3.4s" begin="1.9s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
+                                    <mpath href="#mhTarotNetR3" />
                                 </animateMotion>
                             </circle>
                         </g>
 
                         {{-- Điểm neo chòm sao --}}
                         <g class="mayhen_tarot_svg_anchors">
-                            <circle cx="76" cy="232" r="2.6" />
-                            <circle cx="424" cy="232" r="2.6" />
-                            <circle cx="96" cy="252" r="2.2" />
-                            <circle cx="404" cy="252" r="2.2" />
+                            <circle cx="88" cy="58" r="2.6" />
+                            <circle cx="76" cy="156" r="2.6" />
+                            <circle cx="92" cy="246" r="2.6" />
+                            <circle cx="512" cy="58" r="2.6" />
+                            <circle cx="524" cy="156" r="2.6" />
+                            <circle cx="508" cy="246" r="2.6" />
                         </g>
                     </svg>
+
+                    {{-- 6 Nút Vệ Tinh Chuyên Môn Tarot Kết Nối Đối Xứng 2 Bên --}}
+                    <div class="mayhen_tarot_node mayhen_tarot_node--l1">
+                        <span class="mayhen_tarot_node_dot"></span>
+                        <span>22 Lá Ẩn Chính</span>
+                    </div>
+                    <div class="mayhen_tarot_node mayhen_tarot_node--l2">
+                        <span class="mayhen_tarot_node_dot"></span>
+                        <span>4 Nguyên Tố</span>
+                    </div>
+                    <div class="mayhen_tarot_node mayhen_tarot_node--l3">
+                        <span class="mayhen_tarot_node_dot"></span>
+                        <span>Xuôi • Ngược 50/50</span>
+                    </div>
+                    <div class="mayhen_tarot_node mayhen_tarot_node--r1">
+                        <span class="mayhen_tarot_node_dot"></span>
+                        <span>56 Lá Ẩn Phụ</span>
+                    </div>
+                    <div class="mayhen_tarot_node mayhen_tarot_node--r2">
+                        <span class="mayhen_tarot_node_dot"></span>
+                        <span>Xác Thực SHA-256</span>
+                    </div>
+                    <div class="mayhen_tarot_node mayhen_tarot_node--r3">
+                        <span class="mayhen_tarot_node_dot"></span>
+                        <span>Luận Giải AI 6 Tầng</span>
+                    </div>
 
                     {{-- 3 Lá Bài Tarot 3D Xòe Quạt Lơ Lửng --}}
                     <div class="mayhen_tarot_trio_deck">

@@ -2411,8 +2411,8 @@
 
 .mayhen_tarot_hero_grid {
     display: grid;
-    grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
-    gap: 28px;
+    grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+    gap: 24px;
     align-items: center;
     margin-bottom: 24px;
 }
@@ -2563,7 +2563,7 @@
 /* Cột Phải: Sân Khấu 3 Lá Bài Tarot 3D & Chòm Sao Kết Nối (Nền Mở, 0 Card Dày) */
 .mayhen_tarot_constellation_stage {
     position: relative;
-    min-height: 310px;
+    min-height: 326px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -2572,25 +2572,25 @@
 
 .mayhen_tarot_orbit {
     position: absolute;
-    top: 48%;
+    top: 47%;
     left: 50%;
     border-radius: 50%;
     pointer-events: none;
 }
 
 .mayhen_tarot_orbit--outer {
-    width: 286px;
-    height: 286px;
-    margin: -143px 0 0 -143px;
-    border: 1px dashed rgba(184, 139, 66, 0.28);
+    width: 310px;
+    height: 310px;
+    margin: -155px 0 0 -155px;
+    border: 1px dashed rgba(184, 139, 66, 0.36);
     animation: mayhenTarotSpinCW 50s linear infinite;
 }
 
 .mayhen_tarot_orbit--inner {
-    width: 204px;
-    height: 204px;
-    margin: -102px 0 0 -102px;
-    border: 1px solid rgba(133, 24, 42, 0.14);
+    width: 220px;
+    height: 220px;
+    margin: -110px 0 0 -110px;
+    border: 1px solid rgba(133, 24, 42, 0.2);
     animation: mayhenTarotSpinCCW 34s linear infinite;
 }
 
@@ -2605,13 +2605,13 @@
 
 .mayhen_tarot_svg_base use {
     fill: none;
-    stroke: rgba(184, 145, 82, 0.28);
-    stroke-width: 1.1;
+    stroke: rgba(184, 145, 82, 0.34);
+    stroke-width: 1.15;
 }
 
 .mayhen_tarot_svg_base .is-moon-crescent {
     fill: #B88B42;
-    opacity: 0.72;
+    opacity: 0.82;
 }
 
 .mayhen_tarot_svg_flow use {
@@ -2620,15 +2620,15 @@
 }
 
 .mayhen_tarot_svg_flow .is-dash-a {
-    stroke: rgba(133, 24, 42, 0.36);
-    stroke-width: 1.2;
+    stroke: rgba(133, 24, 42, 0.44);
+    stroke-width: 1.25;
     stroke-dasharray: 4 10;
     animation: mayhenTarotDash 4s linear infinite;
 }
 
 .mayhen_tarot_svg_flow .is-dash-b {
-    stroke: rgba(184, 139, 66, 0.5);
-    stroke-width: 1.15;
+    stroke: rgba(184, 139, 66, 0.56);
+    stroke-width: 1.2;
     stroke-dasharray: 3 8;
     animation: mayhenTarotDash 3.2s linear infinite;
 }
@@ -2642,22 +2642,62 @@
     stroke-width: 1.4;
 }
 
-/* 3 Lá Bài Tarot 3D Xòe Quạt */
+/* 6 Nút Vệ Tinh Chuyên Môn Tarot Đối Xứng 2 Bên */
+.mayhen_tarot_node {
+    position: absolute;
+    z-index: 4;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid #E5D7C1;
+    box-shadow: 0 4px 12px rgba(31, 25, 21, 0.05);
+    font-size: 11.2px;
+    font-weight: 600;
+    color: #2A231E;
+    white-space: nowrap;
+}
+
+.mayhen_tarot_node_dot {
+    width: 5.5px;
+    height: 5.5px;
+    border-radius: 50%;
+    background: #85182A;
+    flex-shrink: 0;
+    animation: mayhenTarotDotPulse 2.6s ease-in-out infinite;
+}
+
+.mayhen_tarot_node--l1 { top: 11%; left: 1.5%; animation: mayhenTarotFloatC 5.4s ease-in-out infinite; }
+.mayhen_tarot_node--l2 { top: 43%; left: 0.5%; animation: mayhenTarotFloatC 6.0s ease-in-out infinite 0.5s; }
+.mayhen_tarot_node--l3 { bottom: 18%; left: 1.5%; animation: mayhenTarotFloatC 5.7s ease-in-out infinite 1.1s; }
+.mayhen_tarot_node--r1 { top: 11%; right: 1.5%; animation: mayhenTarotFloatC 5.6s ease-in-out infinite 0.3s; }
+.mayhen_tarot_node--r2 { top: 43%; right: 0.5%; animation: mayhenTarotFloatC 5.2s ease-in-out infinite 0.9s; }
+.mayhen_tarot_node--r3 { bottom: 18%; right: 1.5%; animation: mayhenTarotFloatC 6.1s ease-in-out infinite 1.4s; }
+
+.mayhen_tarot_node--l2 .mayhen_tarot_node_dot { animation-delay: 0.4s; background: #B88B42; }
+.mayhen_tarot_node--l3 .mayhen_tarot_node_dot { animation-delay: 0.9s; }
+.mayhen_tarot_node--r1 .mayhen_tarot_node_dot { animation-delay: 1.3s; background: #B88B42; }
+.mayhen_tarot_node--r2 .mayhen_tarot_node_dot { animation-delay: 1.8s; }
+.mayhen_tarot_node--r3 .mayhen_tarot_node_dot { animation-delay: 2.2s; background: #B88B42; }
+
+/* 3 Lá Bài Tarot 3D Xòe Quạt (Tách thoáng rõ đủ 3 nhãn Quá Khứ · Hiện Tại · Tương Lai) */
 .mayhen_tarot_trio_deck {
     position: relative;
     z-index: 3;
-    width: 300px;
+    width: 316px;
     height: 196px;
     display: flex;
     align-items: center;
     justify-content: center;
-    transform: translateY(-6px);
+    transform: translateY(-8px);
 }
 
 .mayhen_tarot_mini_card {
     position: absolute;
-    width: 102px;
-    height: 158px;
+    width: 96px;
+    height: 150px;
     border-radius: 12px;
     background: linear-gradient(155deg, #251B18 0%, #171210 100%);
     border: 1.4px solid #CFA860;
@@ -2670,7 +2710,7 @@
     flex-direction: column;
     align-items: center;
     justify-content: space-between;
-    padding: 11px 8px;
+    padding: 11px 7px;
     overflow: hidden;
 }
 
@@ -2684,17 +2724,17 @@
 }
 
 .mayhen_tarot_mini_card--left {
-    left: 20px;
+    left: 6px;
     bottom: 6px;
     background: linear-gradient(155deg, #1E3B30 0%, #11241D 100%);
-    transform: rotate(-15deg);
+    transform: rotate(-16deg);
     animation: mayhenTarotFloatL 5.2s ease-in-out infinite;
 }
 
 .mayhen_tarot_mini_card--center {
     z-index: 3;
-    width: 112px;
-    height: 172px;
+    width: 106px;
+    height: 164px;
     background: linear-gradient(155deg, #85182A 0%, #580F1B 100%);
     border-color: #EBC984;
     box-shadow:
@@ -2706,10 +2746,10 @@
 }
 
 .mayhen_tarot_mini_card--right {
-    right: 20px;
+    right: 6px;
     bottom: 6px;
     background: linear-gradient(155deg, #27202D 0%, #16121B 100%);
-    transform: rotate(15deg);
+    transform: rotate(16deg);
     animation: mayhenTarotFloatR 5.6s ease-in-out infinite;
 }
 
@@ -3055,41 +3095,59 @@
 
     .mayhen_tarot_constellation_stage {
         min-height: 0;
-        aspect-ratio: 16 / 10;
+        aspect-ratio: 16 / 10.5;
     }
 
+    .mayhen_tarot_node {
+        padding: 3.5px 6.5px;
+        gap: 4px;
+        font-size: 8.8px;
+    }
+
+    .mayhen_tarot_node_dot {
+        width: 4px;
+        height: 4px;
+    }
+
+    .mayhen_tarot_node--l1 { top: 8%; left: 1%; }
+    .mayhen_tarot_node--l2 { top: 41%; left: 0.5%; }
+    .mayhen_tarot_node--l3 { bottom: 20%; left: 1%; }
+    .mayhen_tarot_node--r1 { top: 8%; right: 1%; }
+    .mayhen_tarot_node--r2 { top: 41%; right: 0.5%; }
+    .mayhen_tarot_node--r3 { bottom: 20%; right: 1%; }
+
     .mayhen_tarot_orbit--outer {
-        width: 184px;
-        height: 184px;
-        margin: -92px 0 0 -92px;
+        width: 170px;
+        height: 170px;
+        margin: -85px 0 0 -85px;
     }
 
     .mayhen_tarot_orbit--inner {
-        width: 130px;
-        height: 130px;
-        margin: -65px 0 0 -65px;
+        width: 120px;
+        height: 120px;
+        margin: -60px 0 0 -60px;
     }
 
     .mayhen_tarot_trio_deck {
-        width: 224px;
-        height: 140px;
+        width: 196px;
+        height: 126px;
         transform: translateY(-8px);
     }
 
     .mayhen_tarot_mini_card {
-        width: 72px;
-        height: 112px;
-        padding: 8px 6px;
-        border-radius: 9px;
+        width: 62px;
+        height: 98px;
+        padding: 7px 4px;
+        border-radius: 8px;
     }
 
     .mayhen_tarot_mini_card--center {
-        width: 80px;
-        height: 124px;
+        width: 68px;
+        height: 108px;
     }
 
-    .mayhen_tarot_mini_card--left { left: 16px; }
-    .mayhen_tarot_mini_card--right { right: 16px; }
+    .mayhen_tarot_mini_card--left { left: 4px; }
+    .mayhen_tarot_mini_card--right { right: 4px; }
 
     .mayhen_tarot_mc_icon {
         width: 20px;
@@ -3120,6 +3178,8 @@
     .mayhen_tarot_eyebrow_dot::after,
     .mayhen_tarot_orbit,
     .mayhen_tarot_svg_flow use,
+    .mayhen_tarot_node,
+    .mayhen_tarot_node_dot,
     .mayhen_tarot_mini_card,
     .mayhen_tarot_mini_card::after,
     .mayhen_tarot_stage_caption i {
