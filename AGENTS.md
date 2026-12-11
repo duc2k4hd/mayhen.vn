@@ -211,6 +211,7 @@ Activate and read the corresponding skill in `.agents/skills/` before executing:
 - Architecture / Folders -> `mayhen-project-architecture`
 - Brand, Colors, Typography -> `mayhen-brand-design`
 - UI/UX, Responsive, Mobile -> `mayhen-ui-ux`
+- Founder Hero / Landing / Editorial UI/UX & Connected Animations -> `mayhen-founder-ui-ux`
 - Blade Templates -> `mayhen-blade`
 - CSS Styling & Prefix -> `mayhen-css`
 - JavaScript & DOM -> `mayhen-javascript`
