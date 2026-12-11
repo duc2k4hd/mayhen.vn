@@ -101,36 +101,167 @@
      data-preview-url="{{ route('tuvi.preview_calendar') }}"
      data-can-use="{{ $canUseFree ? '1' : '0' }}">
 
-    {{-- 1. KHÔNG GIAN THIÊN VĂN PHƯƠNG ĐÔNG & WIZARD 4 BƯỚC --}}
-    <section class="mayhen_tuvi_celestial_hero">
+    {{-- 1. HERO OPEN-CANVAS FULL-WIDTH (MAX 1400PX, CHỈ RIÊNG HERO) + TINH BÀN 12 CUNG TỬ VI ĐỘNG --}}
+    <section class="mayhen_tuvi_celestial_hero mayhen_tuvi_celestial_hero--editorial">
         <canvas class="mayhen_tuvi_starfield_canvas" aria-hidden="true"></canvas>
-        <div class="mayhen_tuvi_container">
-            <div class="mayhen_tuvi_hero_head">
-                <span class="mayhen_tuvi_kicker">✦ Mây Hẹn – Thiên Mệnh • Chuẩn Nam Phái Việt Nam ({{ $manifest['rule_version'] ?? 'vn_nam_phai_v1.0.0' }})</span>
-                <h1 class="mayhen_tuvi_hero_h1">
-                    <span>Hiểu mình, hiểu người</span>, vun đắp nhân duyên
-                </h1>
-                <p class="mayhen_tuvi_hero_lead">
-                    Lập lá số Tử Vi Đẩu Số tất định chuẩn quy tắc Nam Phái, khám phá 12 Thiên Mệnh Bài 3D gắn chặt dữ liệu thật từng cung và nhận bản luận giải AI 6 tầng nhân văn, minh bạch căn cứ.
-                </p>
+        <div class="mayhen_tuvi_hero_bg_dots" aria-hidden="true"></div>
+        <div class="mayhen_tuvi_hero_container">
+            <div class="mayhen_tuvi_hero_grid">
+                {{-- KHỐI TRÁI: OPEN TYPOGRAPHY (KHÔNG ĐÓNG HỘP CARD) --}}
+                <div class="mayhen_tuvi_hero_head">
+                    <span class="mayhen_tuvi_kicker">
+                        <span class="mayhen_tuvi_kicker_dot" aria-hidden="true"></span>
+                        <span>Mây Hẹn – Thiên Mệnh &bull; Chuẩn Nam Phái Việt Nam ({{ $manifest['rule_version'] ?? 'vn_nam_phai_v1.0.0' }})</span>
+                    </span>
+                    <h1 class="mayhen_tuvi_hero_h1">
+                        <span>Hiểu mình, hiểu người</span>,<br>vun đắp nhân duyên
+                    </h1>
+                    <p class="mayhen_tuvi_hero_lead">
+                        Lập lá số Tử Vi Đẩu Số tất định chuẩn quy tắc Nam Phái, khám phá 12 Thiên Mệnh Bài 3D gắn chặt dữ liệu thật từng cung và nhận bản luận giải AI 6 tầng nhân văn, minh bạch căn cứ.
+                    </p>
 
-                <div class="mayhen_tuvi_status_bar">
-                    @if($canUseFree)
-                        <span>Gói hiện tại: <strong>{{ $currentPlanLabel }}</strong></span>
-                        <span>•</span>
-                        <span>Còn <strong>{{ $castQuota['daily_remaining'] }}/{{ $castQuota['daily_limit'] }}</strong> lượt lập lá số AI hôm nay ({{ $castQuota['cooldown_label'] }})</span>
-                        <span>•</span>
-                        <a href="{{ route('tuvi.profiles') }}" class="mayhen_tuvi_status_link">Hồ Sơ Thiên Mệnh &rarr;</a>
-                    @else
-                        <span>Miễn phí lập lá số &amp; luận giải AI 6 tầng khi đăng nhập gói <strong>Thành Viên Premium 0đ</strong></span>
-                        <span>•</span>
-                        <a href="{{ route('login', ['redirect' => route('tuvi.index')]) }}" class="mayhen_tuvi_status_link">Đăng nhập miễn phí &rarr;</a>
-                    @endif
+                    <div class="mayhen_tuvi_hero_metrics" aria-label="Điểm nổi bật Tử Vi Nam Phái">
+                        <div class="mayhen_tuvi_hero_metric">
+                            <strong>12 Cung Chuẩn</strong>
+                            <span>Thiên Bàn 4&times;4 &amp; Tam Phương</span>
+                        </div>
+                        <div class="mayhen_tuvi_hero_metric">
+                            <strong>108+ Chính Phụ Tinh</strong>
+                            <span>An sao Nam Phái &amp; Tứ Hóa</span>
+                        </div>
+                        <div class="mayhen_tuvi_hero_metric">
+                            <strong>100% Riêng Tư</strong>
+                            <span>Ẩn danh AI, 0 hù dọa</span>
+                        </div>
+                    </div>
+
+                    <div class="mayhen_tuvi_status_bar">
+                        @if($canUseFree)
+                            <span class="mayhen_tuvi_status_ok">&#10003; Gói: <strong>{{ $currentPlanLabel }}</strong></span>
+                            <span>&bull;</span>
+                            <span>Còn <strong>{{ $castQuota['daily_remaining'] }}/{{ $castQuota['daily_limit'] }}</strong> lượt AI hôm nay ({{ $castQuota['cooldown_label'] }})</span>
+                            <span>&bull;</span>
+                            <a href="{{ route('tuvi.profiles') }}" class="mayhen_tuvi_status_link">Hồ Sơ Thiên Mệnh &rarr;</a>
+                        @else
+                            <span>Miễn phí lập lá số &amp; luận giải AI 6 tầng với gói <strong>Thành Viên Premium 0đ</strong></span>
+                            <a href="{{ route('login', ['redirect' => route('tuvi.index')]) }}" class="mayhen_tuvi_status_link">Đăng nhập miễn phí &rarr;</a>
+                        @endif
+                    </div>
                 </div>
-            </div>
 
-            {{-- FORM LẬP LÁ SỐ 3 TAB TUẦN TỰ — PHẢI NHẬP XONG TAB TRƯỚC MỚI MỞ TAB TIẾP THEO --}}
-            <div class="mayhen_tuvi_wizard_card">
+                {{-- KHỐI GIỮA: TINH BÀN 12 CUNG TỬ VI & TAM PHƯƠNG TỨ CHÍNH ĐỘNG (NỀN MỞ, KHÔNG CARD) --}}
+                <div class="mayhen_tuvi_palace_stage" aria-hidden="true">
+                    <svg class="mayhen_tuvi_palace_svg" viewBox="0 0 240 280" preserveAspectRatio="xMidYMid meet">
+                        <defs>
+                            {{-- Tam Hợp Mệnh - Tài Bạch - Quan Lộc & Xung Chiếu Mệnh - Thiên Di & Trục nối sang Form --}}
+                            <path id="mhTuViTri" d="M 42 204 L 198 150 L 146 42 Z" />
+                            <path id="mhTuViAxis" d="M 42 204 L 198 42" />
+                            <path id="mhTuViBridge" d="M 8 123 L 42 123 L 198 123 L 232 123" />
+                            <path id="mhTuViDipper" d="M 84 108 L 99 102 L 114 110 L 128 118 L 144 114 L 154 128 L 136 135" />
+                        </defs>
+
+                        {{-- Khung Tinh Bàn 12 Cung (4x4 ngoài, Thiên Bàn giữa) --}}
+                        <g class="mayhen_tuvi_grid_hairlines">
+                            <rect x="16" y="16" width="208" height="214" rx="8" fill="none" />
+                            <rect x="68" y="69" width="104" height="108" rx="4" fill="none" />
+                            {{-- Đường chia 4 cột dọc (phần trên & dưới) --}}
+                            <line x1="68" y1="16" x2="68" y2="230" />
+                            <line x1="120" y1="16" x2="120" y2="69" />
+                            <line x1="120" y1="177" x2="120" y2="230" />
+                            <line x1="172" y1="16" x2="172" y2="230" />
+                            {{-- Đường chia 4 hàng ngang (phần trái & phải) --}}
+                            <line x1="16" y1="69" x2="224" y2="69" />
+                            <line x1="16" y1="123" x2="68" y2="123" />
+                            <line x1="172" y1="123" x2="224" y2="123" />
+                            <line x1="16" y1="177" x2="224" y2="177" />
+                        </g>
+
+                        {{-- Tia Tam Phương Tứ Chính & Chòm Sao Bắc Đẩu --}}
+                        <g class="mayhen_tuvi_flow_lines">
+                            <use href="#mhTuViTri" class="is-tri-flow" />
+                            <use href="#mhTuViAxis" class="is-axis-flow" />
+                            <use href="#mhTuViBridge" class="is-bridge-flow" />
+                            <use href="#mhTuViDipper" class="is-dipper-line" />
+                        </g>
+
+                        {{-- 7 Ngôi sao Bắc Đẩu trong Thiên Bàn giữa --}}
+                        <g class="mayhen_tuvi_dipper_stars">
+                            <circle cx="84" cy="108" r="2.1" />
+                            <circle cx="99" cy="102" r="2.1" />
+                            <circle cx="114" cy="110" r="2.3" />
+                            <circle cx="128" cy="118" r="2.4" />
+                            <circle cx="144" cy="114" r="2.1" />
+                            <circle cx="154" cy="128" r="2.1" />
+                            <circle cx="136" cy="135" r="2.1" />
+                        </g>
+
+                        {{-- Nhãn 12 Cung Cổ Học --}}
+                        <g class="mayhen_tuvi_palace_names" text-anchor="middle" dominant-baseline="central">
+                            <text x="42" y="42">PHỤ</text>
+                            <text x="94" y="42">PHÚC</text>
+                            <text x="146" y="42" class="is-key-palace">QUAN</text>
+                            <text x="198" y="42" class="is-key-palace">DI</text>
+
+                            <text x="42" y="96">HUYNH</text>
+                            <text x="198" y="96">NÔ</text>
+
+                            <text x="42" y="150">PHU</text>
+                            <text x="198" y="150" class="is-key-palace">TÀI</text>
+
+                            <text x="42" y="204" class="is-key-palace">MỆNH</text>
+                            <text x="94" y="204">TỬ</text>
+                            <text x="146" y="204">ĐIỀN</text>
+                            <text x="198" y="204">TẬT</text>
+
+                            <text x="120" y="158" class="is-center-tag">THIÊN BÀN</text>
+                            <text x="120" y="254" class="is-bottom-tag">TAM PHƯƠNG TỨ CHÍNH &bull; 12 CUNG</text>
+                        </g>
+
+                        {{-- 5 Hạt Xung Tín Hiệu Kết Nối Liên Tục --}}
+                        <g class="mayhen_tuvi_pulses">
+                            <circle r="3" class="mayhen_tuvi_pulse_dot">
+                                <animateMotion dur="4.2s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
+                                    <mpath href="#mhTuViTri" />
+                                </animateMotion>
+                            </circle>
+                            <circle r="2.8" class="mayhen_tuvi_pulse_dot">
+                                <animateMotion dur="3.1s" begin="0.5s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
+                                    <mpath href="#mhTuViAxis" />
+                                </animateMotion>
+                            </circle>
+                            <circle r="2.8" class="mayhen_tuvi_pulse_dot">
+                                <animateMotion dur="3.1s" begin="2.0s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear">
+                                    <mpath href="#mhTuViAxis" />
+                                </animateMotion>
+                            </circle>
+                            <circle r="3" class="mayhen_tuvi_pulse_dot">
+                                <animateMotion dur="2.9s" begin="0.3s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
+                                    <mpath href="#mhTuViBridge" />
+                                </animateMotion>
+                            </circle>
+                            <circle r="2.3" class="mayhen_tuvi_pulse_dot">
+                                <animateMotion dur="3.6s" begin="1.1s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
+                                    <mpath href="#mhTuViDipper" />
+                                </animateMotion>
+                            </circle>
+                        </g>
+
+                        {{-- Điểm neo kết nối 2 bên --}}
+                        <g class="mayhen_tuvi_anchors">
+                            <circle cx="8" cy="123" r="2.5" />
+                            <circle cx="232" cy="123" r="2.5" />
+                        </g>
+                    </svg>
+
+                    {{-- Thanh dải gọn riêng cho Mobile --}}
+                    <div class="mayhen_tuvi_palace_mobile_meta">
+                        <span class="mayhen_tuvi_palace_live"><i></i> Kết nối Tinh Bàn 12 Cung</span>
+                        <small>Tam Phương Tứ Chính &bull; An sao Nam Phái &bull; 108+ Tinh Đẩu</small>
+                    </div>
+                </div>
+
+                {{-- KHỐI PHẢI: FORM LẬP LÁ SỐ 3 TAB TUẦN TỰ PHẲNG HAIRLINE --}}
+                <div class="mayhen_tuvi_wizard_card">
                 <div class="mayhen_tuvi_stepper_bar" role="tablist" aria-label="3 bước lập lá số Tử Vi">
                     <button type="button" class="mayhen_tuvi_step_tab is-active" data-tuvi-tab="1" aria-selected="true">
                         <span class="mayhen_tuvi_step_num" data-tab-num="1">1</span>
@@ -339,6 +470,7 @@
                         </div>
                     </div>
                 </div>
+            </div>
             </div>
         </div>
     </section>
