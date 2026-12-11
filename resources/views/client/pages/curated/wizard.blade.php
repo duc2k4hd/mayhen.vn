@@ -123,22 +123,189 @@
 <div class="mayhen_curated_wizard_page">
     <div class="mayhen_curated_wizard_container">
 
-        {{-- Header Tiêu Đề --}}
-        <header class="mayhen_curated_wizard_header">
-            <span class="mayhen_curated_kicker">✦ TẠO THIỆP CƯỚI BẰNG AI &bull; NHANH CHÓNG &amp; TINH TẾ</span>
-            <h1 class="mayhen_curated_title">Tạo Thiệp Cưới Bằng AI — Tạo Thiệp Mời Cưới Nhanh &amp; Độc Bản</h1>
-            <p class="mayhen_curated_subtitle">
-                Tạo Thiệp Cưới Độc Bản Dành Riêng Cho Bạn: chỉ cần nhập tên đôi uyên ương, chọn phong cách và tông màu — trợ lý AI viết lời mời chân thành, {{ $wizardBrandName }} tự phối bố cục tinh tế trong 30 giây.
-            </p>
+        {{-- Header Tiêu Đề 2 Cột Tối Giản Đơn Sắc + Mạng Kết Nối AI --}}
+        <header class="mayhen_curated_wizard_header mayhen_curated_wizard_header--split">
+            <div class="mayhen_curated_hero_grid">
+                {{-- CỘT TRÁI: NỘI DUNG CHỮ, CHỈ SỐ & BƯỚC NHANH --}}
+                <div class="mayhen_curated_hero_content">
+                    <div class="mayhen_curated_kicker">
+                        <span class="mayhen_curated_live_dot" aria-hidden="true"></span>
+                        <span>TẠO THIỆP CƯỚI BẰNG AI &bull; NHANH CHÓNG &amp; TINH TẾ</span>
+                    </div>
 
-            {{-- Thanh bước nhanh (Quick Step Pills) --}}
-            <nav class="mayhen_curated_step_pills" aria-label="Các bước tạo thiệp">
-                <a href="#step-couple" class="step_pill is-active"><span class="step_pill_dot">1</span> Đôi uyên ương</a>
-                <a href="#step-style" class="step_pill"><span class="step_pill_dot">2</span> Phong cách</a>
-                <a href="#step-palette" class="step_pill"><span class="step_pill_dot">3</span> Bảng màu</a>
-                <a href="#step-event" class="step_pill"><span class="step_pill_dot">4</span> Thời gian &amp; Sảnh</a>
-                <a href="#huong-dan-tao-thiep-ai" class="step_pill"><span class="step_pill_dot">?</span> Hướng dẫn chi tiết</a>
-            </nav>
+                    <h1 class="mayhen_curated_title">
+                        Tạo Thiệp Cưới Bằng AI — Tạo Thiệp Mời Cưới Nhanh &amp; Độc Bản
+                    </h1>
+
+                    <p class="mayhen_curated_subtitle">
+                        Chỉ cần nhập tên đôi uyên ương, chọn phong cách và tông màu — trợ lý AI viết lời mời chân thành, {{ $wizardBrandName }} tự phối bố cục tinh tế trong <strong>30 giây</strong>.
+                    </p>
+
+                    <div class="mayhen_curated_hero_metrics" aria-label="Thông số nổi bật">
+                        <div class="mayhen_curated_hero_metric">
+                            <strong>30 Giây</strong>
+                            <span>Hoàn thiện bố cục</span>
+                        </div>
+                        <div class="mayhen_curated_hero_metric">
+                            <strong>4 &times; 5</strong>
+                            <span>Phong cách &amp; Màu</span>
+                        </div>
+                        <div class="mayhen_curated_hero_metric">
+                            <strong>Độc Bản</strong>
+                            <span>AI viết lời mời</span>
+                        </div>
+                    </div>
+
+                    {{-- Thanh bước nhanh (Quick Step Pills) --}}
+                    <nav class="mayhen_curated_step_pills" aria-label="Các bước tạo thiệp">
+                        <a href="#step-couple" class="step_pill is-active"><span class="step_pill_dot">1</span> Đôi uyên ương</a>
+                        <a href="#step-style" class="step_pill"><span class="step_pill_dot">2</span> Phong cách</a>
+                        <a href="#step-palette" class="step_pill"><span class="step_pill_dot">3</span> Bảng màu</a>
+                        <a href="#step-event" class="step_pill"><span class="step_pill_dot">4</span> Thời gian &amp; Sảnh</a>
+                        <a href="#huong-dan-tao-thiep-ai" class="step_pill"><span class="step_pill_dot">?</span> Hướng dẫn chi tiết</a>
+                    </nav>
+                </div>
+
+                {{-- CỘT PHẢI: SÂN KHẤU MẠNG KẾT NỐI AI (INPUT -> LÕI AI -> THIỆP ĐỘC BẢN) --}}
+                <div class="mayhen_curated_ai_stage" aria-hidden="true">
+                    <div class="mayhen_curated_stage_grid_bg"></div>
+                    <div class="mayhen_curated_stage_scanline"></div>
+                    <div class="mayhen_curated_stage_orbit mayhen_curated_stage_orbit--outer"></div>
+                    <div class="mayhen_curated_stage_orbit mayhen_curated_stage_orbit--inner"></div>
+
+                    <svg class="mayhen_curated_stage_svg" viewBox="0 0 520 330" preserveAspectRatio="xMidYMid meet">
+                        <defs>
+                            {{-- 3 luồng dữ liệu đầu vào -> Lõi AI --}}
+                            <path id="mhAiIn1" d="M 96 66 C 165 66, 195 156, 260 156" />
+                            <path id="mhAiIn2" d="M 86 156 C 150 156, 192 156, 260 156" />
+                            <path id="mhAiIn3" d="M 96 246 C 165 246, 195 156, 260 156" />
+                            {{-- 3 luồng kiến tạo từ Lõi AI -> Đầu ra thiệp --}}
+                            <path id="mhAiOut1" d="M 260 156 C 325 156, 355 66, 424 66" />
+                            <path id="mhAiOut2" d="M 260 156 C 328 156, 370 156, 434 156" />
+                            <path id="mhAiOut3" d="M 260 156 C 325 156, 355 246, 424 246" />
+                        </defs>
+
+                        {{-- Đường dẫn nền siêu mảnh --}}
+                        <g class="mayhen_curated_svg_base">
+                            <use href="#mhAiIn1" />
+                            <use href="#mhAiIn2" />
+                            <use href="#mhAiIn3" />
+                            <use href="#mhAiOut1" />
+                            <use href="#mhAiOut2" />
+                            <use href="#mhAiOut3" />
+                        </g>
+
+                        {{-- Đường dẫn nét đứt chuyển động theo chiều luồng AI --}}
+                        <g class="mayhen_curated_svg_flow">
+                            <use href="#mhAiIn1" class="is-flow-1" />
+                            <use href="#mhAiIn2" class="is-flow-2" />
+                            <use href="#mhAiIn3" class="is-flow-3" />
+                            <use href="#mhAiOut1" class="is-flow-1" />
+                            <use href="#mhAiOut2" class="is-flow-2" />
+                            <use href="#mhAiOut3" class="is-flow-3" />
+                        </g>
+
+                        {{-- 6 hạt tín hiệu truyền liên tục Trái -> Tâm AI -> Phải --}}
+                        <g class="mayhen_curated_svg_pulses">
+                            <circle r="3.1" class="mayhen_curated_pulse_dot">
+                                <animateMotion dur="3.0s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
+                                    <mpath href="#mhAiIn1" />
+                                </animateMotion>
+                            </circle>
+                            <circle r="2.8" class="mayhen_curated_pulse_dot">
+                                <animateMotion dur="2.7s" begin="0.8s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
+                                    <mpath href="#mhAiIn2" />
+                                </animateMotion>
+                            </circle>
+                            <circle r="3.1" class="mayhen_curated_pulse_dot">
+                                <animateMotion dur="3.3s" begin="0.4s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
+                                    <mpath href="#mhAiIn3" />
+                                </animateMotion>
+                            </circle>
+                            <circle r="3.1" class="mayhen_curated_pulse_dot">
+                                <animateMotion dur="3.0s" begin="1.5s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
+                                    <mpath href="#mhAiOut1" />
+                                </animateMotion>
+                            </circle>
+                            <circle r="2.8" class="mayhen_curated_pulse_dot">
+                                <animateMotion dur="2.7s" begin="2.1s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
+                                    <mpath href="#mhAiOut2" />
+                                </animateMotion>
+                            </circle>
+                            <circle r="3.1" class="mayhen_curated_pulse_dot">
+                                <animateMotion dur="3.3s" begin="1.8s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
+                                    <mpath href="#mhAiOut3" />
+                                </animateMotion>
+                            </circle>
+                        </g>
+
+                        {{-- Điểm neo đầu nối --}}
+                        <g class="mayhen_curated_svg_anchors">
+                            <circle cx="96" cy="66" r="2.5" />
+                            <circle cx="86" cy="156" r="2.5" />
+                            <circle cx="96" cy="246" r="2.5" />
+                            <circle cx="424" cy="66" r="2.5" />
+                            <circle cx="434" cy="156" r="2.5" />
+                            <circle cx="424" cy="246" r="2.5" />
+                        </g>
+                    </svg>
+
+                    {{-- Trạm Trung Tâm: Lõi AI Atelier + 3 Vòng Sóng Radar --}}
+                    <div class="mayhen_curated_ai_core">
+                        <span class="mayhen_curated_core_ripple mayhen_curated_core_ripple--1"></span>
+                        <span class="mayhen_curated_core_ripple mayhen_curated_core_ripple--2"></span>
+                        <span class="mayhen_curated_core_ripple mayhen_curated_core_ripple--3"></span>
+
+                        <div class="mayhen_curated_core_card">
+                            <div class="mayhen_curated_core_emblem">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M12 2.5L14.4 9.6L21.5 12L14.4 14.4L12 21.5L9.6 14.4L2.5 12L9.6 9.6L12 2.5Z" />
+                                </svg>
+                            </div>
+                            <span class="mayhen_curated_core_label">AI ATELIER</span>
+                            <span class="mayhen_curated_core_sub">Tự Phối 30s</span>
+                        </div>
+                    </div>
+
+                    {{-- 3 Nút Đầu Vào (Trái) --}}
+                    <div class="mayhen_curated_node mayhen_curated_node--in1">
+                        <span class="mayhen_curated_node_dot"></span>
+                        <span>Tên Đôi Uyên Ương</span>
+                    </div>
+                    <div class="mayhen_curated_node mayhen_curated_node--in2">
+                        <span class="mayhen_curated_node_dot"></span>
+                        <span>Phong Cách • Màu</span>
+                    </div>
+                    <div class="mayhen_curated_node mayhen_curated_node--in3">
+                        <span class="mayhen_curated_node_dot"></span>
+                        <span>Ngày Cưới • Sảnh</span>
+                    </div>
+
+                    {{-- 3 Nút Đầu Ra (Phải) --}}
+                    <div class="mayhen_curated_node mayhen_curated_node--out1">
+                        <span class="mayhen_curated_node_dot"></span>
+                        <span>AI Viết Lời Mời</span>
+                    </div>
+                    <div class="mayhen_curated_node mayhen_curated_node--out2">
+                        <span class="mayhen_curated_node_dot"></span>
+                        <span>Phối 7 / 10 Mục</span>
+                    </div>
+                    <div class="mayhen_curated_node mayhen_curated_node--out3">
+                        <span class="mayhen_curated_node_dot"></span>
+                        <span>Zalo • RSVP • QR</span>
+                    </div>
+
+                    {{-- Thanh trạng thái đáy sân khấu --}}
+                    <div class="mayhen_curated_stage_statusbar">
+                        <span class="mayhen_curated_status_live">
+                            <i></i>
+                            Đang kết nối AI kiến tạo
+                        </span>
+                        <span class="mayhen_curated_status_sep">&bull;</span>
+                        <span>Xem trước trực tiếp 100%</span>
+                    </div>
+                </div>
+            </div>
         </header>
 
         @guest

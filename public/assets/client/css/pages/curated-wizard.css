@@ -23,60 +23,142 @@
     margin: 0 auto;
 }
 
-/* Header */
+/* Header 2 Cột Tối Giản Đơn Sắc + Mạng Kết Nối AI (/tao-thiep-tu-dong) */
 .mayhen_curated_wizard_header {
-    text-align: center;
-    margin-bottom: 28px;
+    text-align: left;
+    margin-bottom: 22px;
 }
 
 @media (min-width: 768px) {
     .mayhen_curated_wizard_header {
-        margin-bottom: 36px;
+        margin-bottom: 28px;
     }
+}
+
+.mayhen_curated_hero_grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    gap: 26px;
+    align-items: stretch;
+    background: #FFFFFF;
+    border: 1px solid rgba(22, 21, 19, 0.1);
+    border-radius: 22px;
+    padding: 24px 26px;
+    box-shadow: 0 14px 36px rgba(22, 21, 19, 0.045);
+    position: relative;
+    overflow: hidden;
+}
+
+.mayhen_curated_hero_content {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 13px;
+    min-width: 0;
 }
 
 .mayhen_curated_kicker {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
+    width: fit-content;
+    max-width: 100%;
     font-size: 11px;
     font-weight: 700;
-    letter-spacing: 2.5px;
+    letter-spacing: 0.09em;
     text-transform: uppercase;
-    color: #8C6D3F;
-    margin-bottom: 12px;
-    background: var(--mayhen-color-primary-soft, #F5EFE6);
-    padding: 6px 16px;
+    color: #161513;
+    margin: 0;
+    background: #FAF9F7;
+    padding: 5px 12px;
     border-radius: 999px;
-    border: 1px solid rgba(197, 168, 128, 0.35);
+    border: 1px solid rgba(22, 21, 19, 0.14);
+}
+
+.mayhen_curated_live_dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #161513;
+    flex-shrink: 0;
+    position: relative;
+}
+
+.mayhen_curated_live_dot::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+    border: 1px solid rgba(22, 21, 19, 0.45);
+    animation: mayhenCuratedPing 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
 }
 
 .mayhen_curated_title {
-    font-family: var(--mayhen-font-serif, 'Playfair Display', Georgia, serif);
-    font-size: clamp(26px, 5vw, 44px);
+    font-family: var(--mayhen-font-serif, 'Playfair Display', 'Times New Roman', serif);
+    font-size: clamp(24px, 3vw, 37px);
     line-height: 1.18;
+    letter-spacing: -0.015em;
     font-weight: 600;
-    color: var(--mayhen-color-text-main, #1C1917);
-    margin: 0 0 10px 0;
+    color: #161513;
+    margin: 0;
 }
 
 .mayhen_curated_subtitle {
     font-size: 14.5px;
-    line-height: 1.6;
-    color: var(--mayhen-color-text-muted, #6A6560);
-    max-width: 620px;
-    margin: 0 auto;
+    line-height: 1.62;
+    color: #524F4A;
+    max-width: 560px;
+    margin: 0;
 }
 
-/* Quick Step Pills */
+.mayhen_curated_subtitle strong {
+    color: #161513;
+    font-weight: 600;
+}
+
+.mayhen_curated_hero_metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid rgba(22, 21, 19, 0.1);
+    border-bottom: 1px solid rgba(22, 21, 19, 0.1);
+    padding: 10px 0;
+    gap: 10px;
+}
+
+.mayhen_curated_hero_metric {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.mayhen_curated_hero_metric:not(:first-child) {
+    padding-left: 12px;
+    border-left: 1px solid rgba(22, 21, 19, 0.1);
+}
+
+.mayhen_curated_hero_metric strong {
+    font-family: var(--mayhen-font-serif, 'Playfair Display', 'Times New Roman', serif);
+    font-size: 17.5px;
+    line-height: 1.2;
+    font-weight: 600;
+    color: #161513;
+}
+
+.mayhen_curated_hero_metric span {
+    font-size: 11.5px;
+    color: #6B6760;
+    line-height: 1.3;
+}
+
+/* Quick Step Pills (Đơn sắc hairline tinh gọn) */
 .mayhen_curated_step_pills {
     display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 8px;
-    margin-top: 20px;
-    overflow-x: auto;
-    padding: 2px 4px 6px;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 2px;
+    padding: 0;
     scrollbar-width: none;
 }
 .mayhen_curated_step_pills::-webkit-scrollbar { display: none; }
@@ -85,36 +167,524 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 6px 13px;
+    padding: 5px 11px;
     border-radius: 999px;
-    background: #FFFFFF;
-    border: 1px solid var(--mayhen-color-border, #E8E3DA);
-    color: var(--mayhen-color-text-muted, #6A6560);
-    font-size: 12.5px;
+    background: #FAF9F7;
+    border: 1px solid rgba(22, 21, 19, 0.13);
+    color: #524F4A;
+    font-size: 12px;
     font-weight: 500;
     text-decoration: none;
     white-space: nowrap;
-    transition: all 0.2s ease;
+    transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
 }
 
 .step_pill:hover,
 .step_pill.is-active {
-    border-color: var(--mayhen-color-primary, #C5A880);
-    background: var(--mayhen-color-primary-soft, #F5EFE6);
-    color: var(--mayhen-color-text-main, #1C1917);
+    border-color: #161513;
+    background: #161513;
+    color: #FFFFFF;
 }
 
 .step_pill_dot {
-    width: 19px;
-    height: 19px;
+    width: 17px;
+    height: 17px;
     border-radius: 50%;
-    background: var(--mayhen-color-primary, #C5A880);
-    color: #FFFFFF;
-    font-size: 11px;
+    background: rgba(22, 21, 19, 0.12);
+    color: #161513;
+    font-size: 10.5px;
     font-weight: 700;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.step_pill:hover .step_pill_dot,
+.step_pill.is-active .step_pill_dot {
+    background: #FFFFFF;
+    color: #161513;
+}
+
+/* Sân khấu Mạng Kết Nối AI (Bên Phải) */
+.mayhen_curated_ai_stage {
+    position: relative;
+    min-height: 310px;
+    border-radius: 16px;
+    border: 1px solid rgba(22, 21, 19, 0.11);
+    background: #FAF9F7;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    isolation: isolate;
+}
+
+.mayhen_curated_stage_grid_bg {
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(22, 21, 19, 0.14) 1px, transparent 1px);
+    background-size: 20px 20px;
+    mask-image: radial-gradient(ellipse at 50% 48%, #000 45%, transparent 92%);
+    -webkit-mask-image: radial-gradient(ellipse at 50% 48%, #000 45%, transparent 92%);
+    pointer-events: none;
+}
+
+.mayhen_curated_stage_scanline {
+    position: absolute;
+    inset: 0 auto 0 -30%;
+    width: 30%;
+    background: linear-gradient(90deg, transparent 0%, rgba(22, 21, 19, 0.04) 50%, transparent 100%);
+    animation: mayhenCuratedScan 6.5s ease-in-out infinite;
+    pointer-events: none;
+}
+
+.mayhen_curated_stage_orbit {
+    position: absolute;
+    top: 47.3%;
+    left: 50%;
+    border-radius: 50%;
+    border: 1px dashed rgba(22, 21, 19, 0.13);
+    pointer-events: none;
+}
+
+.mayhen_curated_stage_orbit--outer {
+    width: 236px;
+    height: 236px;
+    margin: -118px 0 0 -118px;
+    animation: mayhenCuratedOrbitCW 44s linear infinite;
+}
+
+.mayhen_curated_stage_orbit--inner {
+    width: 152px;
+    height: 152px;
+    margin: -76px 0 0 -76px;
+    border-style: solid;
+    border-color: rgba(22, 21, 19, 0.08);
+    animation: mayhenCuratedOrbitCCW 28s linear infinite;
+}
+
+.mayhen_curated_stage_svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.mayhen_curated_svg_base use {
+    fill: none;
+    stroke: rgba(22, 21, 19, 0.11);
+    stroke-width: 1.1;
+}
+
+.mayhen_curated_svg_flow use {
+    fill: none;
+    stroke: rgba(22, 21, 19, 0.42);
+    stroke-width: 1.25;
+    stroke-dasharray: 4 10;
+    stroke-linecap: round;
+}
+
+.mayhen_curated_svg_flow .is-flow-1 { animation: mayhenCuratedDash 3.2s linear infinite; }
+.mayhen_curated_svg_flow .is-flow-2 { animation: mayhenCuratedDash 2.8s linear infinite; }
+.mayhen_curated_svg_flow .is-flow-3 { animation: mayhenCuratedDash 3.6s linear infinite; }
+
+.mayhen_curated_pulse_dot {
+    fill: #161513;
+}
+
+.mayhen_curated_svg_anchors circle {
+    fill: #FFFFFF;
+    stroke: #161513;
+    stroke-width: 1.3;
+}
+
+/* Trạm Lõi AI Trung Tâm */
+.mayhen_curated_ai_core {
+    position: relative;
+    z-index: 3;
+    transform: translateY(-9px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mayhen_curated_core_ripple {
+    position: absolute;
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    border: 1px solid rgba(22, 21, 19, 0.22);
+    animation: mayhenCuratedRipple 3.6s cubic-bezier(0.2, 0.65, 0.3, 1) infinite;
+    pointer-events: none;
+}
+
+.mayhen_curated_core_ripple--2 { animation-delay: 1.2s; }
+.mayhen_curated_core_ripple--3 { animation-delay: 2.4s; }
+
+.mayhen_curated_core_card {
+    position: relative;
+    z-index: 2;
+    width: 108px;
+    padding: 13px 10px 10px;
+    border-radius: 16px;
+    background: #FFFFFF;
+    border: 1px solid rgba(22, 21, 19, 0.22);
+    box-shadow: 0 12px 28px rgba(22, 21, 19, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    animation: mayhenCuratedBreath 4.6s ease-in-out infinite;
+}
+
+.mayhen_curated_core_emblem {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: #161513;
+    color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mayhen_curated_core_emblem svg {
+    animation: mayhenCuratedStarSpin 10s ease-in-out infinite;
+}
+
+.mayhen_curated_core_label {
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    color: #161513;
+    line-height: 1.1;
+}
+
+.mayhen_curated_core_sub {
+    font-size: 10px;
+    color: #6B6760;
+    line-height: 1;
+}
+
+/* 6 Nút Vệ Tinh Đầu Vào & Đầu Ra */
+.mayhen_curated_node {
+    position: absolute;
+    z-index: 4;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid rgba(22, 21, 19, 0.14);
+    box-shadow: 0 6px 18px rgba(22, 21, 19, 0.05);
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #161513;
+    white-space: nowrap;
+}
+
+.mayhen_curated_node_dot {
+    width: 5.5px;
+    height: 5.5px;
+    border-radius: 50%;
+    background: #161513;
+    flex-shrink: 0;
+    animation: mayhenCuratedNodePulse 2.6s ease-in-out infinite;
+}
+
+.mayhen_curated_node--in1 { top: 13%; left: 3.5%; animation: mayhenCuratedFloatA 5.2s ease-in-out infinite; }
+.mayhen_curated_node--in2 { top: 43%; left: 2.5%; animation: mayhenCuratedFloatB 5.9s ease-in-out infinite; }
+.mayhen_curated_node--in3 { bottom: 19%; left: 3.5%; animation: mayhenCuratedFloatA 6.2s ease-in-out infinite; }
+.mayhen_curated_node--out1 { top: 13%; right: 3.5%; animation: mayhenCuratedFloatB 5.6s ease-in-out infinite; }
+.mayhen_curated_node--out2 { top: 43%; right: 2.5%; animation: mayhenCuratedFloatA 5.3s ease-in-out infinite; }
+.mayhen_curated_node--out3 { bottom: 19%; right: 3.5%; animation: mayhenCuratedFloatB 5.8s ease-in-out infinite; }
+
+.mayhen_curated_node--in2 .mayhen_curated_node_dot { animation-delay: 0.45s; }
+.mayhen_curated_node--in3 .mayhen_curated_node_dot { animation-delay: 0.9s; }
+.mayhen_curated_node--out1 .mayhen_curated_node_dot { animation-delay: 1.35s; }
+.mayhen_curated_node--out2 .mayhen_curated_node_dot { animation-delay: 1.8s; }
+.mayhen_curated_node--out3 .mayhen_curated_node_dot { animation-delay: 2.2s; }
+
+/* Thanh trạng thái đáy sân khấu */
+.mayhen_curated_stage_statusbar {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 10px;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.9);
+    border: 1px solid rgba(22, 21, 19, 0.09);
+    font-size: 11px;
+    color: #524F4A;
+    font-weight: 500;
+}
+
+.mayhen_curated_status_live {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #161513;
+    font-weight: 600;
+}
+
+.mayhen_curated_status_live i {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #161513;
+    animation: mayhenCuratedNodePulse 1.8s ease-in-out infinite;
+}
+
+.mayhen_curated_status_sep {
+    opacity: 0.4;
+}
+
+@keyframes mayhenCuratedPing {
+    0% { transform: scale(0.9); opacity: 0.75; }
+    75%, 100% { transform: scale(2.1); opacity: 0; }
+}
+
+@keyframes mayhenCuratedScan {
+    0% { transform: translateX(0); opacity: 0; }
+    20%, 80% { opacity: 1; }
+    100% { transform: translateX(460%); opacity: 0; }
+}
+
+@keyframes mayhenCuratedOrbitCW {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+@keyframes mayhenCuratedOrbitCCW {
+    from { transform: rotate(360deg); }
+    to { transform: rotate(0deg); }
+}
+
+@keyframes mayhenCuratedDash {
+    from { stroke-dashoffset: 0; }
+    to { stroke-dashoffset: -42; }
+}
+
+@keyframes mayhenCuratedRipple {
+    0% { transform: scale(0.75); opacity: 0.55; }
+    100% { transform: scale(2.35); opacity: 0; }
+}
+
+@keyframes mayhenCuratedBreath {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+}
+
+@keyframes mayhenCuratedStarSpin {
+    0%, 100% { transform: rotate(0deg) scale(1); }
+    50% { transform: rotate(180deg) scale(1.08); }
+}
+
+@keyframes mayhenCuratedFloatA {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-5px); }
+}
+
+@keyframes mayhenCuratedFloatB {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(5px); }
+}
+
+@keyframes mayhenCuratedNodePulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.35; transform: scale(0.78); }
+}
+
+@media (max-width: 1024px) {
+    .mayhen_curated_hero_grid {
+        grid-template-columns: 1fr;
+        gap: 18px;
+        padding: 20px;
+    }
+
+    .mayhen_curated_ai_stage {
+        min-height: 268px;
+    }
+}
+
+@media (max-width: 767px) {
+    .mayhen_curated_wizard_page {
+        padding: 14px 12px 76px;
+    }
+
+    .mayhen_curated_wizard_header {
+        margin-bottom: 14px;
+    }
+
+    .mayhen_curated_hero_grid {
+        gap: 12px;
+        padding: 14px 13px;
+        border-radius: 16px;
+        box-shadow: 0 6px 20px rgba(22, 21, 19, 0.04);
+    }
+
+    .mayhen_curated_hero_content {
+        gap: 9px;
+    }
+
+    .mayhen_curated_kicker {
+        padding: 4px 10px;
+        font-size: 9.8px;
+        letter-spacing: 0.05em;
+    }
+
+    .mayhen_curated_title {
+        font-size: 21px;
+        line-height: 1.22;
+    }
+
+    .mayhen_curated_subtitle {
+        font-size: 12.5px;
+        line-height: 1.5;
+    }
+
+    .mayhen_curated_hero_metrics {
+        padding: 8px 0;
+        gap: 6px;
+    }
+
+    .mayhen_curated_hero_metric:not(:first-child) {
+        padding-left: 8px;
+    }
+
+    .mayhen_curated_hero_metric strong {
+        font-size: 15px;
+    }
+
+    .mayhen_curated_hero_metric span {
+        font-size: 10.5px;
+    }
+
+    .mayhen_curated_step_pills {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 2px;
+        gap: 6px;
+    }
+
+    .step_pill {
+        padding: 4px 9px;
+        font-size: 11px;
+        gap: 5px;
+    }
+
+    .step_pill_dot {
+        width: 15px;
+        height: 15px;
+        font-size: 9.5px;
+    }
+
+    .mayhen_curated_ai_stage {
+        min-height: 0;
+        aspect-ratio: 16 / 10;
+        border-radius: 13px;
+    }
+
+    .mayhen_curated_stage_orbit--outer {
+        width: 164px;
+        height: 164px;
+        margin: -82px 0 0 -82px;
+    }
+
+    .mayhen_curated_stage_orbit--inner {
+        width: 106px;
+        height: 106px;
+        margin: -53px 0 0 -53px;
+    }
+
+    .mayhen_curated_ai_core {
+        transform: translateY(-7px);
+    }
+
+    .mayhen_curated_core_ripple {
+        width: 68px;
+        height: 68px;
+    }
+
+    .mayhen_curated_core_card {
+        width: 78px;
+        padding: 8px 6px 7px;
+        border-radius: 12px;
+        gap: 3px;
+    }
+
+    .mayhen_curated_core_emblem {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+    }
+
+    .mayhen_curated_core_emblem svg {
+        width: 16px;
+        height: 16px;
+    }
+
+    .mayhen_curated_core_label {
+        font-size: 7.5px;
+        letter-spacing: 0.08em;
+    }
+
+    .mayhen_curated_core_sub {
+        font-size: 8.5px;
+    }
+
+    .mayhen_curated_node {
+        padding: 4px 7px;
+        gap: 4px;
+        font-size: 9.5px;
+    }
+
+    .mayhen_curated_node_dot {
+        width: 4.5px;
+        height: 4.5px;
+    }
+
+    .mayhen_curated_node--in1 { top: 9%; left: 2%; }
+    .mayhen_curated_node--in2 { top: 41%; left: 1.5%; }
+    .mayhen_curated_node--in3 { bottom: 20%; left: 2%; }
+    .mayhen_curated_node--out1 { top: 9%; right: 2%; }
+    .mayhen_curated_node--out2 { top: 41%; right: 1.5%; }
+    .mayhen_curated_node--out3 { bottom: 20%; right: 2%; }
+
+    .mayhen_curated_stage_statusbar {
+        left: 8px;
+        right: 8px;
+        bottom: 7px;
+        padding: 4px 8px;
+        font-size: 9.8px;
+        gap: 5px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mayhen_curated_live_dot::after,
+    .mayhen_curated_stage_scanline,
+    .mayhen_curated_stage_orbit,
+    .mayhen_curated_svg_flow use,
+    .mayhen_curated_core_ripple,
+    .mayhen_curated_core_card,
+    .mayhen_curated_core_emblem svg,
+    .mayhen_curated_node,
+    .mayhen_curated_node_dot,
+    .mayhen_curated_status_live i {
+        animation: none !important;
+    }
 }
 
 /* Error Alert */
