@@ -79,10 +79,12 @@
      data-store-url="{{ route('numerology.store') }}"
      data-can-ai="{{ $canUseAi ? '1' : '0' }}">
 
-    {{-- 1. HERO 2 CỘT CHUẨN LANDING PAGE & KHUNG TRA CỨU 3 BƯỚC TUẦN TỰ --}}
-    <section class="mayhen_numerology_hero">
-        <div class="mayhen_numerology_container mayhen_numerology_container--wide">
+    {{-- 1. HERO OPEN-CANVAS FULL-WIDTH (MAX 1400PX, CHỈ RIÊNG HERO) + MA TRẬN PYTHAGOREAN ĐỘNG --}}
+    <section class="mayhen_numerology_hero mayhen_numerology_hero--editorial">
+        <div class="mayhen_numerology_hero_bg_dots" aria-hidden="true"></div>
+        <div class="mayhen_numerology_hero_container">
             <div class="mayhen_numerology_hero_grid">
+                {{-- KHỐI TRÁI: TYPOGRAPHY MỞ (KHÔNG ĐÓNG HỘP CARD) --}}
                 <div class="mayhen_numerology_hero_copy">
                     <span class="mayhen_numerology_eyebrow">
                         <span class="mayhen_numerology_eyebrow_dot" aria-hidden="true"></span>
@@ -141,7 +143,102 @@
                     </div>
                 </div>
 
-                {{-- KHUNG TRA CỨU 3 TAB TUẦN TỰ CÓ KHÓA --}}
+                {{-- KHỐI GIỮA: MA TRẬN PYTHAGOREAN 3×3 & KIM TỰ THÁP 4 ĐỈNH CAO (NỀN MỞ, KHÔNG CARD) --}}
+                <div class="mayhen_numerology_matrix_stage" aria-hidden="true">
+                    <svg class="mayhen_numerology_matrix_svg" viewBox="0 0 230 330" preserveAspectRatio="xMidYMid meet">
+                        <defs>
+                            {{-- Các đường kết nối trục biểu đồ 3x3 & đường dẫn sang form --}}
+                            <path id="mhNumDiag" d="M 48 188 L 115 121 L 182 54" />
+                            <path id="mhNumRowTop" d="M 48 54 L 182 54" />
+                            <path id="mhNumBridge" d="M 12 121 L 48 121 L 182 121 L 218 121" />
+                            <path id="mhNumPyramidL" d="M 42 288 L 115 224 L 188 288" />
+                            <path id="mhNumPyramidInner" d="M 76 288 L 115 252 L 154 288" />
+                        </defs>
+
+                        {{-- Lưới 3x3 hairline siêu mảnh --}}
+                        <g class="mayhen_num_grid_lines">
+                            <line x1="82" y1="24" x2="82" y2="216" />
+                            <line x1="148" y1="24" x2="148" y2="216" />
+                            <line x1="18" y1="88" x2="212" y2="88" />
+                            <line x1="18" y1="154" x2="212" y2="154" />
+                            <rect x="18" y="24" width="194" height="192" rx="8" fill="none" />
+                        </g>
+
+                        {{-- Đường mũi tên Quyết Tâm (1-5-9), Trí Tuệ (3-6-9) & Trục kết nối ngang --}}
+                        <g class="mayhen_num_flow_paths">
+                            <use href="#mhNumDiag" class="is-dash-fast" />
+                            <use href="#mhNumRowTop" class="is-dash-slow" />
+                            <use href="#mhNumBridge" class="is-dash-mid" />
+                            <use href="#mhNumPyramidL" class="is-dash-slow" />
+                            <use href="#mhNumPyramidInner" class="is-pyramid-base" />
+                        </g>
+
+                        {{-- 9 Con Số Biểu Đồ Ngày Sinh Pythagorean --}}
+                        <g class="mayhen_num_matrix_digits" text-anchor="middle" dominant-baseline="central">
+                            <text x="48" y="54">3</text>
+                            <text x="115" y="54">6</text>
+                            <text x="182" y="54" class="is-key-digit">9</text>
+
+                            <text x="48" y="121">2</text>
+                            <text x="115" y="121" class="is-key-digit">5</text>
+                            <text x="182" y="121">8</text>
+
+                            <text x="48" y="188" class="is-key-digit">1</text>
+                            <text x="115" y="188">4</text>
+                            <text x="182" y="188">7</text>
+                        </g>
+
+                        {{-- Nhãn Kim Tự Tháp 4 Đỉnh Cao & Master Numbers --}}
+                        <g class="mayhen_num_pyramid_labels" text-anchor="middle">
+                            <text x="115" y="213" class="is-mini-tag">PYTHAGOREAN 3×3</text>
+                            <text x="115" y="308" class="is-master-tag">MASTER 11 &middot; 22 &middot; 33 &bull; 4 ĐỈNH CAO</text>
+                        </g>
+
+                        {{-- 5 Hạt Xung Tín Hiệu Kết Nối Liên Tục --}}
+                        <g class="mayhen_num_pulses">
+                            <circle r="3" class="mayhen_num_pulse_dot">
+                                <animateMotion dur="3.1s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
+                                    <mpath href="#mhNumDiag" />
+                                </animateMotion>
+                            </circle>
+                            <circle r="2.6" class="mayhen_num_pulse_dot">
+                                <animateMotion dur="3.6s" begin="0.7s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
+                                    <mpath href="#mhNumRowTop" />
+                                </animateMotion>
+                            </circle>
+                            <circle r="3" class="mayhen_num_pulse_dot">
+                                <animateMotion dur="2.9s" begin="0.3s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
+                                    <mpath href="#mhNumBridge" />
+                                </animateMotion>
+                            </circle>
+                            <circle r="2.6" class="mayhen_num_pulse_dot">
+                                <animateMotion dur="4.0s" begin="1.1s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
+                                    <mpath href="#mhNumPyramidL" />
+                                </animateMotion>
+                            </circle>
+                            <circle r="2.4" class="mayhen_num_pulse_dot">
+                                <animateMotion dur="3.4s" begin="1.6s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear">
+                                    <mpath href="#mhNumPyramidInner" />
+                                </animateMotion>
+                            </circle>
+                        </g>
+
+                        {{-- Điểm neo kết nối 2 bên --}}
+                        <g class="mayhen_num_anchors">
+                            <circle cx="12" cy="121" r="2.5" />
+                            <circle cx="218" cy="121" r="2.5" />
+                            <circle cx="115" cy="224" r="2.8" />
+                        </g>
+                    </svg>
+
+                    {{-- Thanh dải gọn riêng cho Mobile --}}
+                    <div class="mayhen_numerology_matrix_mobile_meta">
+                        <span class="mayhen_numerology_matrix_live"><i></i> Kết nối Ma Trận 3&times;3</span>
+                        <small>12 Chỉ Số &bull; Master 11, 22, 33 &bull; 4 Đỉnh Cao</small>
+                    </div>
+                </div>
+
+                {{-- KHỐI PHẢI: KHUNG TRA CỨU 3 TAB TUẦN TỰ TỐI GIẢN (PHẲNG HAIRLINE, ÍT CẢM GIÁC CARD) --}}
                 <div class="mayhen_numerology_sheet">
                     <div class="mayhen_numerology_stepper" role="tablist" aria-label="3 bước tra cứu Thần Số Học">
                         <button type="button" class="mayhen_numerology_step_btn is-active" data-num-tab="1">
