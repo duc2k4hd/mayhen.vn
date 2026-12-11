@@ -305,11 +305,11 @@
     grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
     gap: 28px;
     align-items: stretch;
-    background: #FFFFFF;
-    border: 1px solid rgba(22, 21, 19, 0.1);
-    border-radius: 22px;
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid #E8DEC9;
+    border-radius: 18px;
     padding: 26px 28px;
-    box-shadow: 0 14px 36px rgba(22, 21, 19, 0.045);
+    box-shadow: none;
     position: relative;
     overflow: hidden;
 }
@@ -330,9 +330,9 @@
     max-width: 100%;
     padding: 5px 12px;
     border-radius: 999px;
-    background: #FAF9F7;
-    border: 1px solid rgba(22, 21, 19, 0.14);
-    color: #161513;
+    background: #FAF5EB;
+    border: 1px solid #E5D7C1;
+    color: #7D1B2B;
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.08em;
@@ -343,7 +343,7 @@
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: #161513;
+    background: #85182A;
     flex-shrink: 0;
     position: relative;
 }
@@ -353,7 +353,7 @@
     position: absolute;
     inset: -4px;
     border-radius: 50%;
-    border: 1px solid rgba(22, 21, 19, 0.45);
+    border: 1px solid rgba(133, 24, 42, 0.45);
     animation: mayhenEvtPing 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
 }
 
@@ -421,10 +421,10 @@
     gap: 7px;
     padding: 9px 13px;
     border-radius: 11px;
-    background: #FAF9F7;
-    border: 1px solid rgba(22, 21, 19, 0.11);
+    background: #FAF6EE;
+    border: 1px solid #E6D9C4;
     font-size: 12.5px;
-    color: #524F4A;
+    color: #544A42;
 }
 
 .mayhen_event_notice_icon {
@@ -434,33 +434,33 @@
     width: 22px;
     height: 22px;
     border-radius: 50%;
-    border: 1px solid rgba(22, 21, 19, 0.16);
+    border: 1px solid #DEC9A4;
     background: #FFFFFF;
-    color: #161513;
+    color: #85182A;
     flex-shrink: 0;
 }
 
 .mayhen_event_hero--split .mayhen_event_wedding_notice a {
-    color: #161513;
+    color: #85182A;
     font-weight: 700;
     text-decoration: none;
-    border-bottom: 1px solid rgba(22, 21, 19, 0.45);
+    border-bottom: 1px solid rgba(133, 24, 42, 0.42);
     padding-bottom: 1px;
     transition: opacity 0.2s ease, border-color 0.2s ease;
 }
 
 .mayhen_event_hero--split .mayhen_event_wedding_notice a:hover {
-    opacity: 0.72;
-    border-color: #161513;
+    opacity: 0.78;
+    border-color: #85182A;
 }
 
-/* Sân khấu kết nối động bên phải (Monochrome Connected Network) */
+/* Sân khấu kết nối động bên phải (Màu Mây Hẹn Quiet Luxury) */
 .mayhen_event_hero_stage {
     position: relative;
     min-height: 310px;
-    border-radius: 16px;
-    border: 1px solid rgba(22, 21, 19, 0.11);
-    background: #FAF9F7;
+    border-radius: 14px;
+    border: 1px solid #EAE0CE;
+    background: #FAF6EE;
     overflow: hidden;
     display: flex;
     align-items: center;
@@ -471,7 +471,7 @@
 .mayhen_event_stage_grid_bg {
     position: absolute;
     inset: 0;
-    background-image: radial-gradient(rgba(22, 21, 19, 0.14) 1px, transparent 1px);
+    background-image: radial-gradient(rgba(184, 145, 82, 0.2) 1px, transparent 1px);
     background-size: 20px 20px;
     mask-image: radial-gradient(ellipse at 50% 48%, #000 45%, transparent 92%);
     -webkit-mask-image: radial-gradient(ellipse at 50% 48%, #000 45%, transparent 92%);
@@ -483,7 +483,7 @@
     top: 47.6%;
     left: 50%;
     border-radius: 50%;
-    border: 1px dashed rgba(22, 21, 19, 0.13);
+    border: 1px dashed rgba(184, 139, 66, 0.28);
     pointer-events: none;
 }
 
@@ -499,7 +499,7 @@
     height: 158px;
     margin: -79px 0 0 -79px;
     border-style: solid;
-    border-color: rgba(22, 21, 19, 0.08);
+    border-color: rgba(133, 24, 42, 0.14);
     animation: mayhenEvtOrbitCCW 28s linear infinite;
 }
 
@@ -513,13 +513,13 @@
 
 .mayhen_event_svg_base_lines use {
     fill: none;
-    stroke: rgba(22, 21, 19, 0.11);
+    stroke: rgba(184, 145, 82, 0.26);
     stroke-width: 1.1;
 }
 
 .mayhen_event_svg_flow_lines use {
     fill: none;
-    stroke: rgba(22, 21, 19, 0.42);
+    stroke: rgba(133, 24, 42, 0.4);
     stroke-width: 1.2;
     stroke-dasharray: 4 10;
     stroke-linecap: round;
@@ -538,12 +538,12 @@
 }
 
 .mayhen_event_pulse_dot {
-    fill: #161513;
+    fill: #85182A;
 }
 
 .mayhen_event_svg_anchors circle {
-    fill: #FFFFFF;
-    stroke: #161513;
+    fill: #FAF6EE;
+    stroke: #B88B42;
     stroke-width: 1.3;
 }
 
@@ -562,7 +562,7 @@
     width: 96px;
     height: 96px;
     border-radius: 50%;
-    border: 1px solid rgba(22, 21, 19, 0.24);
+    border: 1px solid rgba(184, 139, 66, 0.34);
     animation: mayhenEvtRipple 3.6s cubic-bezier(0.2, 0.65, 0.3, 1) infinite;
     pointer-events: none;
 }
@@ -580,10 +580,10 @@
     z-index: 2;
     width: 108px;
     padding: 13px 10px 10px;
-    border-radius: 16px;
+    border-radius: 14px;
     background: #FFFFFF;
-    border: 1px solid rgba(22, 21, 19, 0.2);
-    box-shadow: 0 12px 28px rgba(22, 21, 19, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    border: 1px solid #DEC9A4;
+    box-shadow: 0 10px 24px rgba(31, 25, 21, 0.06);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -596,8 +596,8 @@
     width: 58px;
     height: 38px;
     border-radius: 5px;
-    background: #FAF9F7;
-    border: 1.4px solid #161513;
+    background: #FAF5EB;
+    border: 1.4px solid #8C6D3F;
     perspective: 220px;
 }
 
@@ -608,7 +608,7 @@
     top: 4px;
     height: 28px;
     background: #FFFFFF;
-    border: 1px solid rgba(22, 21, 19, 0.28);
+    border: 1px solid #DEC9A4;
     border-radius: 3px;
     padding: 5px 6px;
     display: flex;
@@ -622,7 +622,7 @@
     display: block;
     height: 1.5px;
     border-radius: 2px;
-    background: rgba(22, 21, 19, 0.45);
+    background: rgba(133, 24, 42, 0.45);
 }
 
 .mayhen_event_mini_env_sheet span:first-child { width: 65%; }
@@ -635,8 +635,8 @@
     right: -1px;
     top: -1px;
     height: 22px;
-    background: #FFFFFF;
-    border-bottom: 1.3px solid #161513;
+    background: #FFFDF9;
+    border-bottom: 1.3px solid #8C6D3F;
     clip-path: polygon(0 0, 100% 0, 50% 100%);
     transform-origin: top center;
     z-index: 3;
@@ -646,8 +646,8 @@
 .mayhen_event_mini_env_body {
     position: absolute;
     inset: 0;
-    background: linear-gradient(155deg, transparent 48%, rgba(22, 21, 19, 0.08) 49%, transparent 51%),
-        linear-gradient(205deg, transparent 48%, rgba(22, 21, 19, 0.08) 49%, transparent 51%);
+    background: linear-gradient(155deg, transparent 48%, rgba(184, 139, 66, 0.12) 49%, transparent 51%),
+        linear-gradient(205deg, transparent 48%, rgba(184, 139, 66, 0.12) 49%, transparent 51%);
     z-index: 2;
     pointer-events: none;
 }
@@ -660,8 +660,8 @@
     width: 18px;
     height: 18px;
     border-radius: 50%;
-    background: #161513;
-    color: #FFFFFF;
+    background: #85182A;
+    color: #F6E6C2;
     font-size: 7.5px;
     font-weight: 800;
     letter-spacing: 0.03em;
@@ -675,7 +675,7 @@
     font-size: 9.5px;
     font-weight: 800;
     letter-spacing: 0.12em;
-    color: #161513;
+    color: #85182A;
     line-height: 1;
 }
 
@@ -689,11 +689,11 @@
     padding: 6px 11px;
     border-radius: 999px;
     background: rgba(255, 255, 255, 0.94);
-    border: 1px solid rgba(22, 21, 19, 0.14);
-    box-shadow: 0 6px 18px rgba(22, 21, 19, 0.05);
+    border: 1px solid #E5D7C1;
+    box-shadow: 0 4px 12px rgba(31, 25, 21, 0.04);
     font-size: 11.5px;
     font-weight: 600;
-    color: #161513;
+    color: #2A231E;
     white-space: nowrap;
     transition: border-color 0.22s ease, transform 0.22s ease;
 }
@@ -702,7 +702,7 @@
     width: 5.5px;
     height: 5.5px;
     border-radius: 50%;
-    background: #161513;
+    background: #85182A;
     flex-shrink: 0;
     animation: mayhenEvtNodePulse 2.8s ease-in-out infinite;
 }
@@ -753,7 +753,7 @@
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: #161513;
+    background: #85182A;
     animation: mayhenEvtNodePulse 1.8s ease-in-out infinite;
 }
 
