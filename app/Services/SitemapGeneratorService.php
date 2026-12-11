@@ -290,6 +290,7 @@ class SitemapGeneratorService
             ['loc' => route('slideshow.landing'), 'priority' => '0.88', 'changefreq' => 'weekly', 'lastmod' => $now],
             ['loc' => route('rsvp_seating.landing'), 'priority' => '0.9', 'changefreq' => 'weekly', 'lastmod' => $now],
             ['loc' => route('family_tree.index'), 'priority' => '0.9', 'changefreq' => 'weekly', 'lastmod' => $now],
+            ['loc' => route('love_counter.index'), 'priority' => '0.92', 'changefreq' => 'weekly', 'lastmod' => $now],
             ['loc' => route('iching.index'), 'priority' => '0.9', 'changefreq' => 'weekly', 'lastmod' => $now],
             ['loc' => route('iching.library'), 'priority' => '0.88', 'changefreq' => 'monthly', 'lastmod' => $this->resolveCultureLastmodIso($now)],
             ['loc' => route('tuvi.index'), 'priority' => '0.9', 'changefreq' => 'weekly', 'lastmod' => $now],

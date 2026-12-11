@@ -45,6 +45,7 @@ use App\Http\Controllers\Client\InvitationRenewalController;
 use App\Http\Controllers\Client\LastMinuteLogController;
 use App\Http\Controllers\Client\LiveCoordinationController;
 use App\Http\Controllers\Client\LiveWallController;
+use App\Http\Controllers\Client\LoveCounterController;
 use App\Http\Controllers\Client\LoveStoryController;
 use App\Http\Controllers\Client\MarriageCompatibilityController;
 use App\Http\Controllers\Client\MemoryVaultController;
@@ -1455,6 +1456,43 @@ Route::prefix('api/ai-chatbot')->name('client.ai_chatbot.')->middleware('ai_chat
     Route::delete('/memory', [AiChatbotController::class, 'forgetMemory'])
         ->middleware('throttle:chatbot_messages')
         ->name('memory.forget');
+});
+
+// Ứng Dụng Đếm Ngày Yêu "Chúng Mình" (/dem-ngay-yeu — 1 cặp đôi = 2 email duy nhất)
+Route::prefix('dem-ngay-yeu')->name('love_counter.')->group(function () {
+    Route::get('/', [LoveCounterController::class, 'index'])->middleware('throttle:public_browse')->name('index');
+    Route::get('/chap-nhan/{token}', [LoveCounterController::class, 'acceptInviteLink'])->middleware('throttle:20,1')->name('accept');
+
+    Route::prefix('api')->middleware('auth')->group(function () {
+        Route::get('/state', [LoveCounterController::class, 'state'])->middleware('throttle:editor_actions')->name('api.state');
+        Route::post('/moi-nguoi-yeu', [LoveCounterController::class, 'invitePartner'])->middleware('throttle:10,1')->name('api.invite');
+        Route::post('/chap-nhan-loi-moi', [LoveCounterController::class, 'acceptInviteApi'])->middleware('throttle:15,1')->name('api.accept');
+        Route::post('/huy-loi-moi', [LoveCounterController::class, 'cancelInvite'])->middleware('throttle:15,1')->name('api.cancel_invite');
+        Route::post('/huy-ghep-doi', [LoveCounterController::class, 'unpair'])->middleware('throttle:10,1')->name('api.unpair');
+
+        Route::post('/cai-dat', [LoveCounterController::class, 'updateSettings'])->middleware('throttle:editor_actions')->name('api.settings');
+        Route::post('/trang-thai', [LoveCounterController::class, 'updateStatus'])->middleware('throttle:editor_actions')->name('api.status');
+        Route::post('/loi-nhan', [LoveCounterController::class, 'sendLoveNote'])->middleware('throttle:editor_actions')->name('api.note');
+        Route::post('/thong-bao/da-doc', [LoveCounterController::class, 'markNotificationsRead'])->middleware('throttle:editor_actions')->name('api.notifications_read');
+
+        Route::post('/ky-niem', [LoveCounterController::class, 'storeMemory'])->middleware('throttle:editor_actions')->name('api.memories.store');
+        Route::put('/ky-niem/{memoryId}', [LoveCounterController::class, 'updateMemory'])->whereNumber('memoryId')->middleware('throttle:editor_actions')->name('api.memories.update');
+        Route::delete('/ky-niem/{memoryId}', [LoveCounterController::class, 'destroyMemory'])->whereNumber('memoryId')->middleware('throttle:editor_actions')->name('api.memories.destroy');
+        Route::post('/ky-niem/{memoryId}/thich', [LoveCounterController::class, 'toggleMemoryLike'])->whereNumber('memoryId')->middleware('throttle:editor_actions')->name('api.memories.like');
+        Route::post('/ky-niem/{memoryId}/binh-luan', [LoveCounterController::class, 'addMemoryComment'])->whereNumber('memoryId')->middleware('throttle:editor_actions')->name('api.memories.comment');
+
+        Route::post('/su-kien', [LoveCounterController::class, 'storeEvent'])->middleware('throttle:editor_actions')->name('api.events.store');
+        Route::put('/su-kien/{eventId}', [LoveCounterController::class, 'updateEvent'])->whereNumber('eventId')->middleware('throttle:editor_actions')->name('api.events.update');
+        Route::delete('/su-kien/{eventId}', [LoveCounterController::class, 'destroyEvent'])->whereNumber('eventId')->middleware('throttle:editor_actions')->name('api.events.destroy');
+
+        Route::post('/uoc-nguyen', [LoveCounterController::class, 'storeWish'])->middleware('throttle:editor_actions')->name('api.wishes.store');
+        Route::post('/uoc-nguyen/{wishId}', [LoveCounterController::class, 'toggleWish'])->whereNumber('wishId')->middleware('throttle:editor_actions')->name('api.wishes.toggle');
+        Route::delete('/uoc-nguyen/{wishId}', [LoveCounterController::class, 'destroyWish'])->whereNumber('wishId')->middleware('throttle:editor_actions')->name('api.wishes.destroy');
+
+        Route::post('/tam-trang', [LoveCounterController::class, 'storeMood'])->middleware('throttle:editor_actions')->name('api.moods.store');
+        Route::post('/tai-anh', [LoveCounterController::class, 'uploadPhoto'])->middleware('throttle:upload_actions')->name('api.upload');
+        Route::post('/khoi-phuc-mau', [LoveCounterController::class, 'resetDemo'])->middleware('throttle:10,1')->name('api.reset');
+    });
 });
 
 // Admin Management Panel

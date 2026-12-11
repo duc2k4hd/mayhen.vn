@@ -184,6 +184,19 @@
                                     </span>
                                 </a>
 
+                                <a href="{{ route('love_counter.index') }}" class="mayhen_client_header_mega_card {{ request()->routeIs('love_counter.*') ? 'is-active' : '' }}" role="menuitem">
+                                    <span class="mayhen_client_header_mega_icon" aria-hidden="true">
+                                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z"/></svg>
+                                    </span>
+                                    <span class="mayhen_client_header_mega_text">
+                                        <span class="mayhen_client_header_mega_title_row">
+                                            <span class="mayhen_client_header_nav_dropdown_title">Đếm Ngày Yêu</span>
+                                            <span class="mayhen_client_header_mega_badge">Mới</span>
+                                        </span>
+                                        <span class="mayhen_client_header_nav_dropdown_sub">Chúng Mình: ghép đôi 2 email &amp; nhật ký Polaroid</span>
+                                    </span>
+                                </a>
+
                                 <a href="{{ route('shop.index') }}" class="mayhen_client_header_mega_card mayhen_client_header_mega_card_featured {{ request()->routeIs('shop.*') ? 'is-active' : '' }}" role="menuitem">
                                     <span class="mayhen_client_header_mega_icon" aria-hidden="true">
                                         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
@@ -650,6 +663,16 @@
                         <div class="mayhen_client_drawer_row_text">
                             <span class="mayhen_client_drawer_row_title">Dựng Gia Phả</span>
                             <span class="mayhen_client_drawer_row_sub">Cây dòng họ miễn phí</span>
+                        </div>
+                    </a>
+
+                    <a href="{{ route('love_counter.index') }}" class="mayhen_client_drawer_tool_card {{ request()->routeIs('love_counter.*') ? 'is-active' : '' }}" data-tool-group="wedding">
+                        <span class="mayhen_client_drawer_icon_box">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z"/></svg>
+                        </span>
+                        <div class="mayhen_client_drawer_row_text">
+                            <span class="mayhen_client_drawer_row_title">Đếm Ngày Yêu</span>
+                            <span class="mayhen_client_drawer_row_sub">Chúng Mình 2 email</span>
                         </div>
                     </a>
 

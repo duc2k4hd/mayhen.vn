@@ -73,6 +73,8 @@
         'thiep/*',
         'loi-moi/*',
         'gia-pha/*',
+        'dem-ngay-yeu/chap-nhan*',
+        'dem-ngay-yeu/api*',
         'gieo-que/so-que*',
         'gieo-que/ket-qua*',
         'gieo-que/chia-se*',
