@@ -610,106 +610,182 @@
             </div>
         </section>
 
-        <!-- 8. Cẩm Nang & Kiến Thức Lịch Vạn Niên Chuẩn Thiên Văn Việt Nam (SEO Content Top 1) -->
+        <!-- 8. Cẩm Nang & Kiến Thức Lịch Vạn Niên Chuẩn Thiên Văn Việt Nam (Editorial Landing Page SEO) -->
         <section class="mayhen_calendar_section mayhen_calendar_section--hairline" aria-labelledby="calSeoGuideTitle">
             <div class="mayhen_calendar_section_head">
                 <div>
                     <div class="mayhen_calendar_eyebrow">CẨM NANG LỊCH PHÁP &amp; THIÊN VĂN HỌC VIỆT NAM</div>
                     <h2 class="mayhen_calendar_section_title" id="calSeoGuideTitle">Hướng Dẫn Xem Lịch Âm Hôm Nay &amp; Lịch Vạn Niên {{ $d['solar']['year'] }} Chuẩn Xác</h2>
                     <p class="mayhen_calendar_section_lead">
-                        Hiểu đúng cấu trúc Lịch Âm Dương Việt Nam (múi giờ UTC+7), cách phân biệt Ngày Hoàng Đạo – Hắc Đạo, 12 Giờ Hoàng Đạo, Thập Nhị Kiến Trừ và 24 Tiết Khí để chủ động lên kế hoạch cưới hỏi, khai trương, xuất hành và lễ giỗ gia đình.
+                        Hiểu đúng cấu trúc Lịch Âm Dương Việt Nam (múi giờ UTC+7), cách đọc nhanh Ngày Hoàng Đạo – Hắc Đạo, 12 Giờ Hoàng Đạo, Thập Nhị Kiến Trừ và 24 Tiết Khí để chủ động lên kế hoạch cưới hỏi, khai trương, xuất hành và lễ giỗ gia đình.
                     </p>
                 </div>
             </div>
 
-            <div class="mayhen_calendar_seo_grid">
-                <article class="mayhen_calendar_seo_article">
-                    <h3>Hôm nay âm lịch là ngày mấy? Cách đọc nhanh tờ lịch vạn niên</h3>
+            <!-- 8A. Giải mã ngày hôm nay + Sân khấu SVG Kinh Tuyến 105°Đ vs 120°Đ (60fps, không đóng card) -->
+            <div class="mayhen_calendar_editorial_split">
+                <article class="mayhen_calendar_editorial_story">
+                    <div class="mayhen_calendar_chapter_kicker">01 · GIẢI MÃ TỜ LỊCH HÔM NAY</div>
+                    <h3>Hôm nay âm lịch là ngày mấy? Cách đọc nhanh lịch vạn niên</h3>
                     <p>
                         Theo chuẩn Lịch Việt Nam UTC+7, ngày Dương lịch <strong>{{ $d['solar']['label'] }}</strong> ({{ $d['solar']['weekday_name'] }}) tương ứng với ngày <strong>{{ str_pad((string) $d['lunar']['day'], 2, '0', STR_PAD_LEFT) }}/{{ str_pad((string) $d['lunar']['month'], 2, '0', STR_PAD_LEFT) }}{{ $d['lunar']['is_leap_month'] ? ' (Nhuận)' : '' }} Âm lịch</strong>, năm <strong>{{ $d['can_chi']['year']['label'] }}</strong>, tháng <strong>{{ $d['can_chi']['month']['label'] }}</strong>, ngày <strong>{{ $d['can_chi']['day']['label'] }}</strong> (Nạp Âm <strong>{{ $d['can_chi']['day']['nap_am']['name'] }}</strong>). Ngày đang xem thuộc <strong>{{ $alm['day_quality']['label'] }} ({{ $alm['day_quality']['god_name'] }})</strong>, Trực <strong>{{ $alm['truc']['name'] }}</strong>, sao <strong>{{ $alm['mansion']['name'] }}</strong> và đang nằm trong tiết khí <strong>{{ $term['current']['name'] }}</strong>.
                     </p>
-                    <ul class="mayhen_calendar_seo_list">
-                        <li><strong>Can Chi &amp; Nạp Âm:</strong> Tổ hợp 10 Thiên Can và 12 Địa Chi theo chu kỳ Lục Thập Hoa Giáp (60 ngày) giúp đối chiếu ngũ hành và tuổi xung khắc.</li>
-                        <li><strong>Thập Nhị Kiến Trừ (12 Trực):</strong> Gồm Kiến, Trừ, Mãn, Bình, Định, Chấp, Phá, Nguy, Thành, Thu, Khai, Bế — cơ sở quan trọng khi chọn ngày động thổ, khai trương, cưới hỏi.</li>
-                        <li><strong>Nhị Thập Bát Tú (28 Sao):</strong> Chu kỳ 28 chòm sao cổ truyền kết hợp cùng Lục Diệu và hướng Hỷ Thần – Tài Thần để tham khảo khung giờ xuất hành thuận lợi.</li>
-                    </ul>
+
+                    <div class="mayhen_calendar_pillar_list">
+                        <div class="mayhen_calendar_pillar_item">
+                            <span class="mayhen_calendar_pillar_num">01</span>
+                            <div>
+                                <strong>Can Chi &amp; Nạp Âm Ngũ Hành</strong>
+                                <p>Tổ hợp 10 Thiên Can và 12 Địa Chi theo chu kỳ Lục Thập Hoa Giáp (60 ngày) giúp đối chiếu ngũ hành và tuổi xung khắc.</p>
+                            </div>
+                        </div>
+                        <div class="mayhen_calendar_pillar_item">
+                            <span class="mayhen_calendar_pillar_num">02</span>
+                            <div>
+                                <strong>Thập Nhị Kiến Trừ (12 Trực)</strong>
+                                <p>Gồm Kiến, Trừ, Mãn, Bình, Định, Chấp, Phá, Nguy, Thành, Thu, Khai, Bế — cơ sở quan trọng khi chọn ngày động thổ, khai trương, cưới hỏi.</p>
+                            </div>
+                        </div>
+                        <div class="mayhen_calendar_pillar_item">
+                            <span class="mayhen_calendar_pillar_num">03</span>
+                            <div>
+                                <strong>Nhị Thập Bát Tú (28 Sao) &amp; Hướng Xuất Hành</strong>
+                                <p>Chu kỳ 28 chòm sao cổ truyền kết hợp cùng Lục Diệu và hướng Hỷ Thần – Tài Thần để chọn khung giờ khởi hành thuận lợi.</p>
+                            </div>
+                        </div>
+                    </div>
                 </article>
 
-                <article class="mayhen_calendar_seo_article">
+                <article class="mayhen_calendar_editorial_astro">
+                    <div class="mayhen_calendar_chapter_kicker">02 · CHUẨN THIÊN VĂN UTC+7</div>
                     <h3>Vì sao Lịch Âm Việt Nam (UTC+7) khác Lịch Trung Quốc (UTC+8)?</h3>
+
+                    {{-- Đồ họa SVG trực quan kinh tuyến 105°Đ Hà Nội vs 120°Đ Bắc Kinh (Pure SVG + CSS 60fps) --}}
+                    <div class="mayhen_calendar_meridian_stage" aria-hidden="true">
+                        <svg class="mayhen_calendar_meridian_svg" viewBox="0 0 420 148" fill="none">
+                            <ellipse cx="210" cy="82" rx="176" ry="48" stroke="rgba(184, 139, 66, 0.28)" stroke-width="1"/>
+                            <ellipse cx="210" cy="82" rx="116" ry="48" stroke="rgba(184, 139, 66, 0.22)" stroke-width="1" stroke-dasharray="3 4"/>
+                            <line x1="24" y1="82" x2="396" y2="82" stroke="rgba(184, 139, 66, 0.34)" stroke-width="1"/>
+
+                            {{-- Đường kinh tuyến 105°Đ (Việt Nam UTC+7) & 120°Đ (Trung Quốc UTC+8) --}}
+                            <line x1="146" y1="22" x2="146" y2="128" stroke="#85182A" stroke-width="1.4" stroke-dasharray="4 4"/>
+                            <line x1="274" y1="22" x2="274" y2="128" stroke="#B88B42" stroke-width="1.2" stroke-dasharray="4 4"/>
+
+                            {{-- Cung chuyển động điểm Sóc (Trăng Non) qua ranh giới 23:00–00:59 --}}
+                            <path id="mhCalMeridianArc" d="M 56 82 Q 210 18 364 82" stroke="rgba(133, 24, 42, 0.42)" stroke-width="1.3" stroke-dasharray="4 6" class="mayhen_calendar_arc_flow"/>
+                            <circle r="6" fill="rgba(133, 24, 42, 0.16)">
+                                <animateMotion dur="8s" repeatCount="indefinite"><mpath href="#mhCalMeridianArc"/></animateMotion>
+                            </circle>
+                            <circle r="3.4" fill="#85182A">
+                                <animateMotion dur="8s" repeatCount="indefinite"><mpath href="#mhCalMeridianArc"/></animateMotion>
+                            </circle>
+
+                            {{-- Điểm nút 2 kinh tuyến --}}
+                            <circle cx="146" cy="59" r="4.5" fill="#FAF6EE" stroke="#85182A" stroke-width="1.8"/>
+                            <circle cx="274" cy="59" r="4.5" fill="#FAF6EE" stroke="#B88B42" stroke-width="1.8"/>
+
+                            <text x="146" y="16" text-anchor="middle" fill="#85182A" font-size="10" font-weight="700">HÀ NỘI · 105°Đ (UTC+7)</text>
+                            <text x="146" y="142" text-anchor="middle" fill="#85182A" font-size="9.5" font-weight="600">23:30 Hôm nay</text>
+
+                            <text x="274" y="16" text-anchor="middle" fill="#8C6A3E" font-size="10" font-weight="700">BẮC KINH · 120°Đ (UTC+8)</text>
+                            <text x="274" y="142" text-anchor="middle" fill="#6B6156" font-size="9.5" font-weight="600">00:30 Ngày mai</text>
+                        </svg>
+                    </div>
+
                     <p>
-                        Lịch Âm Việt Nam thực chất là <strong>Lịch Âm – Dương (Lunisolar Calendar)</strong>: tháng được định theo chu kỳ tuần trăng (ngày Mùng 1 luôn chứa thời điểm <strong>Sóc</strong> — Trăng Non thiên văn), còn năm được đồng bộ với chu kỳ Mặt Trời thông qua <strong>24 Tiết Khí</strong> và quy tắc chèn <strong>tháng nhuận</strong> (tháng không chứa Trung Khí).
-                    </p>
-                    <p>
-                        Do Việt Nam dùng kinh tuyến chuẩn <strong>105° Đông (UTC+7)</strong> còn Trung Quốc dùng <strong>120° Đông (UTC+8)</strong>, chỉ cần thời điểm Sóc hoặc Trung Khí rơi vào khung 23:00–23:59 giờ Hà Nội thì tại Bắc Kinh đã bước sang ngày hôm sau. Đó là lý do các trang tra cứu dùng dữ liệu ngoại lai dễ bị lệch Mùng 1, lệch ngày Tết Nguyên Đán hoặc sai tháng nhuận. Tại Mây Hẹn, toàn bộ lịch năm 1900–2100 đều được tính trực tiếp bằng thuật toán thiên văn <strong>Jean Meeus / Hồ Ngọc Đức</strong> đúng múi giờ Việt Nam.
+                        Lịch Âm Việt Nam là <strong>Lịch Âm – Dương (Lunisolar)</strong> định ngày Mùng 1 theo thời điểm <strong>Sóc</strong> (Trăng Non) và định tháng nhuận theo <strong>Trung Khí</strong>. Vì Việt Nam dùng kinh tuyến <strong>105° Đông (UTC+7)</strong> còn Trung Quốc dùng <strong>120° Đông (UTC+8)</strong>, khi điểm Sóc rơi vào khung 23:00–23:59 giờ Việt Nam thì hai nước sẽ lệch nhau 1 ngày hoặc khác tháng nhuận. Toàn bộ lịch 1900–2100 tại Mây Hẹn tính trực tiếp bằng thuật toán thiên văn <strong>Jean Meeus / Hồ Ngọc Đức</strong> đúng múi giờ Việt Nam.
                     </p>
                 </article>
             </div>
 
-            <div class="mayhen_calendar_table_wrap">
-                <table class="mayhen_calendar_table" aria-label="Bảng tra cứu 6 Ngày Hoàng Đạo và 6 Ngày Hắc Đạo theo Ngọc Hạp Thông Thư">
-                    <thead>
-                        <tr>
-                            <th>Phân loại</th>
-                            <th>Tên 6 vị thần (Ngọc Hạp Thông Thư)</th>
-                            <th>Ý nghĩa dân gian &amp; ứng dụng chọn ngày</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td><strong style="color: #1E4D3B;">6 Ngày Hoàng Đạo</strong></td>
-                            <td>Thanh Long · Minh Đường · Kim Quỹ · Bảo Quang (Thiên Đức) · Ngọc Đường · Tư Mệnh</td>
-                            <td>Biểu trưng cho cát khí hài hòa, thường được ưu tiên khi tổ chức <strong>cưới hỏi, ăn hỏi, khai trương, ký kết, nhập trạch, xuất hành</strong>.</td>
-                        </tr>
-                        <tr>
-                            <td><strong style="color: #57534E;">6 Ngày Hắc Đạo</strong></td>
-                            <td>Thiên Hình · Chu Tước · Bạch Hổ · Thiên Lao · Nguyên Vũ · Câu Trận</td>
-                            <td>Theo quan niệm truyền thống nên thận trọng với đại sự; nếu lịch trình thực tế bắt buộc, có thể chọn <strong>Giờ Hoàng Đạo</strong> trong ngày để cân bằng.</td>
-                        </tr>
-                        <tr>
-                            <td><strong style="color: #85182A;">12 Giờ Hoàng Đạo</strong></td>
-                            <td>Tý (23–01h), Sửu (01–03h), Dần (03–05h), Mão (05–07h), Thìn (07–09h), Tỵ (09–11h), Ngọ (11–13h), Mùi (13–15h), Thân (15–17h), Dậu (17–19h), Tuất (19–21h), Hợi (21–23h)</td>
-                            <td>Mỗi ngày có đúng <strong>6 khung giờ Hoàng Đạo</strong> (tô vàng trên Đồng Hồ 12 Thời Thần phía trên) để chọn giờ rước dâu, cúng lễ hoặc khởi hành.</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
+            <!-- 8B. 3 Cột Mở Hoàng Đạo · Hắc Đạo · 12 Thời Thần (Thay thế bảng kẻ ô khô khan) -->
+            <div class="mayhen_calendar_tri_strip" role="region" aria-label="Phân loại 6 Ngày Hoàng Đạo, 6 Ngày Hắc Đạo và 12 Giờ Hoàng Đạo">
+                <div class="mayhen_calendar_tri_col mayhen_calendar_tri_col--jade">
+                    <div class="mayhen_calendar_tri_kicker">01 · CÁT KHÍ HÒA HỢP</div>
+                    <h3>6 Ngày Hoàng Đạo</h3>
+                    <div class="mayhen_calendar_tri_tags">
+                        <span>Thanh Long</span><span>Minh Đường</span><span>Kim Quỹ</span><span>Bảo Quang</span><span>Ngọc Đường</span><span>Tư Mệnh</span>
+                    </div>
+                    <p>Biểu trưng cho cát khí thuận hòa theo Ngọc Hạp Thông Thư, thường được ưu tiên khi tổ chức <strong>cưới hỏi, ăn hỏi, khai trương, ký kết, nhập trạch, xuất hành</strong>.</p>
+                </div>
 
-            <!-- Internal Linking Silo: Lịch theo năm & Hệ sinh thái công cụ -->
-            <div class="mayhen_calendar_silo_bar">
-                <span class="mayhen_calendar_silo_label">Tra cứu lịch âm theo năm:</span>
-                @foreach (range($d['solar']['year'] - 1, $d['solar']['year'] + 4) as $yr)
-                    <a href="{{ route('calendar.year', ['year' => $yr]) }}" class="mayhen_calendar_pill_link">Lịch Âm {{ $yr }}</a>
-                @endforeach
-            </div>
-            <div class="mayhen_calendar_silo_bar" style="margin-top: 12px; padding-top: 12px;">
-                <span class="mayhen_calendar_silo_label">Công cụ liên quan:</span>
-                <a href="{{ route('calendar.converter') }}" class="mayhen_calendar_pill_link">Đổi Ngày Âm Dương</a>
-                <a href="{{ route('calendar.solar_terms') }}" class="mayhen_calendar_pill_link">Bảng 24 Tiết Khí</a>
-                <a href="{{ route('calendar.anniversary') }}" class="mayhen_calendar_pill_link">Tính Ngày Giỗ 6 Năm</a>
-                <a href="{{ route('wedding.dates.index') }}" class="mayhen_calendar_pill_link">Xem Ngày Cưới Tốt</a>
-                <a href="{{ route('marriage.compatibility.index') }}" class="mayhen_calendar_pill_link">Xem Tuổi Vợ Chồng</a>
-                <a href="{{ route('bazi.index') }}" class="mayhen_calendar_pill_link">Tra Cứu Bát Tự</a>
-                <a href="{{ route('tuvi.index') }}" class="mayhen_calendar_pill_link">Lập Lá Số Tử Vi</a>
-            </div>
-        </section>
+                <div class="mayhen_calendar_tri_col mayhen_calendar_tri_col--muted">
+                    <div class="mayhen_calendar_tri_kicker">02 · CẦN THẬN TRỌNG</div>
+                    <h3>6 Ngày Hắc Đạo</h3>
+                    <div class="mayhen_calendar_tri_tags">
+                        <span>Thiên Hình</span><span>Chu Tước</span><span>Bạch Hổ</span><span>Thiên Lao</span><span>Nguyên Vũ</span><span>Câu Trận</span>
+                    </div>
+                    <p>Theo tập quán truyền thống nên cân nhắc khi khởi sự đại sự; nếu lịch thực tế bắt buộc, có thể chọn đúng <strong>Giờ Hoàng Đạo</strong> trong ngày để hài hòa.</p>
+                </div>
 
-        <!-- 9. Câu Hỏi Thường Gặp (FAQ Accordion thuần HTML khớp 100% JSON-LD FAQPage) -->
-        <section class="mayhen_calendar_section mayhen_calendar_section--hairline" aria-labelledby="calFaqTitle">
-            <div class="mayhen_calendar_section_head">
-                <div>
-                    <div class="mayhen_calendar_eyebrow">GIẢI ĐÁP NHANH · CHUẨN THIÊN VĂN VIỆT NAM</div>
-                    <h2 class="mayhen_calendar_section_title" id="calFaqTitle">Câu Hỏi Thường Gặp Về Lịch Âm &amp; Lịch Vạn Niên</h2>
+                <div class="mayhen_calendar_tri_col mayhen_calendar_tri_col--crimson">
+                    <div class="mayhen_calendar_tri_kicker">03 · 12 THỜI THẦN TRONG NGÀY</div>
+                    <h3>12 Giờ Hoàng Đạo</h3>
+                    <div class="mayhen_calendar_tri_tags">
+                        <span>Tý 23–01h</span><span>Sửu 01–03h</span><span>Dần 03–05h</span><span>Mão 05–07h</span><span>Thìn 07–09h</span><span>Tỵ 09–11h</span><span>Ngọ 11–13h</span><span>Mùi 13–15h</span><span>Thân 15–17h</span><span>Dậu 17–19h</span><span>Tuất 19–21h</span><span>Hợi 21–23h</span>
+                    </div>
+                    <p>Mỗi ngày có đúng <strong>6 khung giờ Hoàng Đạo</strong> (tô vàng trên Đồng Hồ 12 Thời Thần phía trên) để chọn giờ rước dâu, cúng lễ hoặc khởi hành.</p>
                 </div>
             </div>
 
-            <div class="mayhen_calendar_faq_list">
-                @foreach ($calFaqs as $idx => $faq)
-                    <details class="mayhen_calendar_faq_item" @if ($idx === 0) open @endif>
-                        <summary class="mayhen_calendar_faq_q">{{ $faq['q'] }}</summary>
-                        <div class="mayhen_calendar_faq_a">{{ $faq['a'] }}</div>
-                    </details>
-                @endforeach
+            <!-- 8C. Mạng Lưới Tra Cứu Nhanh Kiểu Tạp Chí (Editorial Silo Directory) -->
+            <div class="mayhen_calendar_directory">
+                <div class="mayhen_calendar_directory_col">
+                    <div class="mayhen_calendar_chapter_kicker">TRA CỨU LỊCH ÂM THEO NĂM</div>
+                    <div class="mayhen_calendar_year_index">
+                        @foreach (range($d['solar']['year'] - 1, $d['solar']['year'] + 4) as $yr)
+                            <a href="{{ route('calendar.year', ['year' => $yr]) }}" class="mayhen_calendar_year_link {{ $yr === $d['solar']['year'] ? 'is-current' : '' }}">
+                                <span class="mayhen_calendar_year_num">{{ $yr }}</span>
+                                <span class="mayhen_calendar_year_sub">Lịch Vạn Niên ↗</span>
+                            </a>
+                        @endforeach
+                    </div>
+                </div>
+
+                <div class="mayhen_calendar_directory_col">
+                    <div class="mayhen_calendar_chapter_kicker">HỆ SINH THÁI CÔNG CỤ LIÊN QUAN</div>
+                    <div class="mayhen_calendar_tool_index">
+                        <a href="{{ route('calendar.converter') }}" class="mayhen_calendar_tool_link"><span>Đổi Ngày Âm Dương 1900–2100</span><span aria-hidden="true">→</span></a>
+                        <a href="{{ route('calendar.solar_terms') }}" class="mayhen_calendar_tool_link"><span>Bảng 24 Tiết Khí Giờ UTC+7</span><span aria-hidden="true">→</span></a>
+                        <a href="{{ route('calendar.anniversary') }}" class="mayhen_calendar_tool_link"><span>Tính Ngày Giỗ Âm Lịch 6 Năm</span><span aria-hidden="true">→</span></a>
+                        <a href="{{ route('wedding.dates.index') }}" class="mayhen_calendar_tool_link"><span>Xem Ngày Cưới Tốt Hợp Tuổi</span><span aria-hidden="true">→</span></a>
+                        <a href="{{ route('marriage.compatibility.index') }}" class="mayhen_calendar_tool_link"><span>Xem Tuổi Vợ Chồng 6 Lớp</span><span aria-hidden="true">→</span></a>
+                        <a href="{{ route('bazi.index') }}" class="mayhen_calendar_tool_link"><span>Tra Cứu Bát Tự Tứ Trụ</span><span aria-hidden="true">→</span></a>
+                        <a href="{{ route('tuvi.index') }}" class="mayhen_calendar_tool_link"><span>Lập Lá Số Tử Vi Trọn Đời</span><span aria-hidden="true">→</span></a>
+                        <a href="{{ route('calendar.my_events') }}" class="mayhen_calendar_tool_link"><span>Lịch Gia Đình &amp; Xuất File ICS</span><span aria-hidden="true">→</span></a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 9. Câu Hỏi Thường Gặp (Editorial 2 Cột Bất Đối Xứng + Số Thứ Tự Tạp Chí khớp 100% JSON-LD FAQPage) -->
+        <section class="mayhen_calendar_section mayhen_calendar_section--hairline" aria-labelledby="calFaqTitle">
+            <div class="mayhen_calendar_faq_layout">
+                <div class="mayhen_calendar_faq_aside">
+                    <div class="mayhen_calendar_eyebrow">GIẢI ĐÁP NHANH · CHUẨN THIÊN VĂN</div>
+                    <h2 class="mayhen_calendar_section_title" id="calFaqTitle">Câu Hỏi Thường Gặp Về Lịch Âm &amp; Lịch Vạn Niên</h2>
+                    <p class="mayhen_calendar_section_lead">
+                        Tổng hợp những thắc mắc phổ biến nhất về cách tính lịch âm Việt Nam UTC+7, ngày Hoàng Đạo, tháng nhuận và 24 tiết khí.
+                    </p>
+                    <div class="mayhen_calendar_faq_metrics">
+                        <div><strong>1900–2100</strong><span>Phạm vi lịch</span></div>
+                        <div><strong>UTC+7</strong><span>Chuẩn Việt Nam</span></div>
+                        <div><strong>24 Tiết</strong><span>Chính xác từng phút</span></div>
+                    </div>
+                    <a href="{{ route('calendar.converter') }}" class="mayhen_calendar_btn_outline" style="margin-top: 16px;">Mở Công Cụ Đổi Ngày →</a>
+                </div>
+
+                <div class="mayhen_calendar_faq_list">
+                    @foreach ($calFaqs as $idx => $faq)
+                        <details class="mayhen_calendar_faq_item" @if ($idx === 0) open @endif>
+                            <summary class="mayhen_calendar_faq_q">
+                                <span class="mayhen_calendar_faq_num">{{ str_pad((string) ($idx + 1), 2, '0', STR_PAD_LEFT) }}</span>
+                                <span class="mayhen_calendar_faq_text">{{ $faq['q'] }}</span>
+                            </summary>
+                            <div class="mayhen_calendar_faq_a">{{ $faq['a'] }}</div>
+                        </details>
+                    @endforeach
+                </div>
             </div>
         </section>
     </div>
