@@ -644,3 +644,939 @@
         padding: 26px 20px;
     }
 }
+
+/* ==========================================================================
+   /cong-cu — OPEN EDITORIAL LANDING PAGE (1400PX, ZERO HEAVY CARDS, 60FPS SVG)
+   Prefix: mayhen_seo_hub_*
+   ========================================================================== */
+.mayhen_seo_hub_page {
+    background: #faf6ee;
+    color: #1f1915;
+    padding-bottom: 84px;
+}
+
+.mayhen_seo_hub_container {
+    width: 100%;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 24px;
+    box-sizing: border-box;
+}
+
+/* Hero Open Editorial */
+.mayhen_seo_hub_hero {
+    background:
+        radial-gradient(rgba(184, 145, 82, 0.16) 1px, transparent 1px),
+        linear-gradient(180deg, #faf6ee 0%, #fdfbf7 100%);
+    background-size: 22px 22px, 100% 100%;
+    border-bottom: 1px solid #e6d9c4;
+    padding: 36px 0 0;
+}
+
+.mayhen_seo_hub_hero_grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+    gap: 36px;
+    align-items: center;
+    padding-bottom: 28px;
+}
+
+.mayhen_seo_hub_eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: #85182a;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #e6d9c4;
+    margin-bottom: 16px;
+}
+
+.mayhen_seo_hub_live_dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #85182a;
+    box-shadow: 0 0 0 0 rgba(133, 24, 42, 0.45);
+    animation: mayhenSeoHubPulse 2.4s ease-out infinite;
+}
+
+.mayhen_seo_hub_h1 {
+    font-family: var(--mayhen-font-serif, "Playfair Display", "Times New Roman", serif);
+    font-size: clamp(2rem, 3.3vw, 3.05rem);
+    line-height: 1.16;
+    font-weight: 500;
+    color: #1f1915;
+    margin: 0 0 14px;
+    letter-spacing: -0.01em;
+}
+
+.mayhen_seo_hub_h1 em {
+    font-style: italic;
+    color: #85182a;
+}
+
+.mayhen_seo_hub_lead {
+    font-size: 15.5px;
+    line-height: 1.72;
+    color: #544a42;
+    max-width: 62ch;
+    margin: 0 0 22px;
+}
+
+.mayhen_seo_hub_metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid #e6d9c4;
+    border-bottom: 1px solid #e6d9c4;
+    padding: 14px 0;
+    margin-bottom: 22px;
+    max-width: 520px;
+}
+
+.mayhen_seo_hub_metric {
+    padding-right: 14px;
+}
+
+.mayhen_seo_hub_metric:not(:first-child) {
+    border-left: 1px solid #e6d9c4;
+    padding-left: 16px;
+}
+
+.mayhen_seo_hub_metric strong {
+    display: block;
+    font-family: var(--mayhen-font-serif, "Playfair Display", "Times New Roman", serif);
+    font-size: 22px;
+    font-weight: 600;
+    color: #85182a;
+    line-height: 1.15;
+}
+
+.mayhen_seo_hub_metric span {
+    display: block;
+    font-size: 12px;
+    color: #6b6156;
+    margin-top: 2px;
+}
+
+.mayhen_seo_hub_actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+}
+
+.mayhen_seo_hub_btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 11px 22px;
+    border-radius: 999px;
+    font-size: 13.5px;
+    font-weight: 600;
+    text-decoration: none;
+    border: 1px solid transparent;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.18s ease;
+}
+
+.mayhen_seo_hub_btn:hover {
+    transform: translateY(-1px);
+}
+
+.mayhen_seo_hub_btn--primary {
+    background: #85182a;
+    color: #fffdf8;
+}
+
+.mayhen_seo_hub_btn--primary:hover {
+    background: #6a1120;
+}
+
+.mayhen_seo_hub_btn--outline {
+    background: #fffdf9;
+    color: #1f1915;
+    border-color: #dec9a4;
+}
+
+.mayhen_seo_hub_btn--outline:hover {
+    border-color: #85182a;
+    color: #85182a;
+}
+
+/* Hero Constellation SVG Stage (Open, Zero Card) */
+.mayhen_seo_hub_stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.mayhen_seo_hub_svg {
+    width: 100%;
+    max-width: 540px;
+    height: auto;
+    display: block;
+}
+
+.mayhen_seo_hub_orbit_outer {
+    transform-origin: 270px 165px;
+    animation: mayhenSeoHubSpin 44s linear infinite;
+}
+
+.mayhen_seo_hub_orbit_inner {
+    transform-origin: 270px 165px;
+    animation: mayhenSeoHubSpinReverse 32s linear infinite;
+}
+
+.mayhen_seo_hub_flow {
+    animation: mayhenSeoHubDash 14s linear infinite;
+}
+
+.mayhen_seo_hub_radar {
+    transform-origin: 270px 165px;
+    animation: mayhenSeoHubRadar 3.6s ease-out infinite;
+}
+
+.mayhen_seo_hub_stage_caption {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: #8c6a3e;
+    margin-top: 2px;
+}
+
+/* Quick Jump Bar */
+.mayhen_seo_hub_jumpbar {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    border-top: 1px solid #e6d9c4;
+}
+
+.mayhen_seo_hub_jumpbar::-webkit-scrollbar {
+    display: none;
+}
+
+.mayhen_seo_hub_jump_link {
+    flex: 1 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 14px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #544a42;
+    text-decoration: none;
+    white-space: nowrap;
+    border-right: 1px solid #ece1ce;
+    transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.mayhen_seo_hub_jump_link:last-child {
+    border-right: none;
+}
+
+.mayhen_seo_hub_jump_link span {
+    font-size: 11px;
+    font-weight: 700;
+    color: #b88b42;
+}
+
+.mayhen_seo_hub_jump_link:hover {
+    background: rgba(184, 139, 66, 0.08);
+    color: #85182a;
+}
+
+/* Sections & Editorial Headers */
+.mayhen_seo_hub_section {
+    padding-top: 52px;
+}
+
+.mayhen_seo_hub_section--hairline {
+    margin-top: 52px;
+    padding-top: 44px;
+    border-top: 1px solid #e6d9c4;
+}
+
+.mayhen_seo_hub_sec_head {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    gap: 24px 40px;
+    align-items: end;
+    margin-bottom: 26px;
+}
+
+.mayhen_seo_hub_sec_title_wrap {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+}
+
+.mayhen_seo_hub_sec_num {
+    font-family: var(--mayhen-font-serif, "Playfair Display", "Times New Roman", serif);
+    font-size: 38px;
+    line-height: 0.92;
+    font-weight: 500;
+    color: #cfa860;
+    flex-shrink: 0;
+}
+
+.mayhen_seo_hub_sec_kicker {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #85182a;
+    margin-bottom: 4px;
+}
+
+.mayhen_seo_hub_h2 {
+    font-family: var(--mayhen-font-serif, "Playfair Display", "Times New Roman", serif);
+    font-size: clamp(1.5rem, 2.3vw, 2.05rem);
+    font-weight: 500;
+    line-height: 1.22;
+    color: #1f1915;
+    margin: 0;
+}
+
+.mayhen_seo_hub_sec_desc {
+    font-size: 14.5px;
+    line-height: 1.68;
+    color: #5c5248;
+    margin: 0;
+}
+
+/* Chapter 01: 2-Column Open Editorial Index Grid (ZERO Boxed Cards) */
+.mayhen_seo_hub_index_grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-top: 1px solid #e6d9c4;
+    border-bottom: 1px solid #e6d9c4;
+    background: #fffdf9;
+}
+
+.mayhen_seo_hub_row {
+    padding: 24px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border-bottom: 1px solid #efe5d4;
+    transition: background-color 0.2s ease;
+}
+
+.mayhen_seo_hub_index_grid .mayhen_seo_hub_row:nth-child(odd) {
+    border-right: 1px solid #efe5d4;
+}
+
+.mayhen_seo_hub_index_grid .mayhen_seo_hub_row:nth-last-child(-n+2) {
+    border-bottom: none;
+}
+
+.mayhen_seo_hub_row:hover {
+    background: #faf4e8;
+}
+
+.mayhen_seo_hub_row_top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.mayhen_seo_hub_row_num {
+    font-family: var(--mayhen-font-serif, "Playfair Display", "Times New Roman", serif);
+    font-size: 15px;
+    font-weight: 600;
+    color: #b88b42;
+}
+
+.mayhen_seo_hub_row_tag {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #85182a;
+}
+
+.mayhen_seo_hub_row_tag--jade {
+    color: #1e4d3b;
+}
+
+.mayhen_seo_hub_row_title {
+    font-family: var(--mayhen-font-serif, "Playfair Display", "Times New Roman", serif);
+    font-size: 21px;
+    font-weight: 500;
+    line-height: 1.3;
+    margin: 0;
+}
+
+.mayhen_seo_hub_row_title a {
+    color: #1f1915;
+    text-decoration: none;
+    transition: color 0.18s ease;
+}
+
+.mayhen_seo_hub_row:hover .mayhen_seo_hub_row_title a {
+    color: #85182a;
+}
+
+.mayhen_seo_hub_row_desc {
+    font-size: 14px;
+    line-height: 1.65;
+    color: #5c5248;
+    margin: 0;
+    flex: 1;
+}
+
+.mayhen_seo_hub_row_actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 18px;
+    margin-top: 8px;
+}
+
+.mayhen_seo_hub_action_main {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #85182a;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: gap 0.18s ease, color 0.18s ease;
+}
+
+.mayhen_seo_hub_action_main:hover {
+    gap: 9px;
+    color: #61101e;
+}
+
+.mayhen_seo_hub_action_sub {
+    font-size: 13px;
+    color: #6f6458;
+    text-decoration: none;
+    border-bottom: 1px dashed rgba(111, 100, 88, 0.45);
+    padding-bottom: 1px;
+    transition: color 0.18s ease, border-color 0.18s ease;
+}
+
+.mayhen_seo_hub_action_sub:hover {
+    color: #1f1915;
+    border-color: #1f1915;
+}
+
+/* Chapter 02: 1 Featured + 2x2 Balanced Grid (Fixes awkward 5-card orphan hole) */
+.mayhen_seo_hub_wedding_split {
+    display: grid;
+    grid-template-columns: 0.78fr 1.22fr;
+    border-top: 1px solid #e6d9c4;
+    border-bottom: 1px solid #e6d9c4;
+    background: #fffdf9;
+}
+
+.mayhen_seo_hub_featured {
+    padding: 30px 32px;
+    background: linear-gradient(160deg, #faf3e6 0%, #f5ebda 100%);
+    border-right: 1px solid #e6d9c4;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.mayhen_seo_hub_featured_top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.mayhen_seo_hub_featured_mark {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: #8c6a3e;
+}
+
+.mayhen_seo_hub_featured_title {
+    font-family: var(--mayhen-font-serif, "Playfair Display", "Times New Roman", serif);
+    font-size: clamp(24px, 2.2vw, 30px);
+    font-weight: 500;
+    line-height: 1.24;
+    margin: 4px 0 0;
+}
+
+.mayhen_seo_hub_featured_title a {
+    color: #1f1915;
+    text-decoration: none;
+}
+
+.mayhen_seo_hub_featured_title a:hover {
+    color: #85182a;
+}
+
+.mayhen_seo_hub_featured_desc {
+    font-size: 14.5px;
+    line-height: 1.7;
+    color: #544a42;
+    margin: 0;
+}
+
+.mayhen_seo_hub_featured_points {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 8px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(184, 139, 66, 0.34);
+}
+
+.mayhen_seo_hub_featured_points span {
+    font-size: 13px;
+    font-weight: 600;
+    color: #1e4d3b;
+    padding-left: 16px;
+    position: relative;
+}
+
+.mayhen_seo_hub_featured_points span::before {
+    content: "✦";
+    position: absolute;
+    left: 0;
+    color: #b88b42;
+    font-size: 11px;
+}
+
+.mayhen_seo_hub_wedding_grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.mayhen_seo_hub_wedding_grid .mayhen_seo_hub_row:nth-child(odd) {
+    border-right: 1px solid #efe5d4;
+}
+
+.mayhen_seo_hub_wedding_grid .mayhen_seo_hub_row:nth-last-child(-n+2) {
+    border-bottom: none;
+}
+
+/* Chapter 03: 4-Column Open Hairline Strip with Accent Top-Bars */
+.mayhen_seo_hub_quad_strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-top: 1px solid #e6d9c4;
+    border-bottom: 1px solid #e6d9c4;
+    background: #fffdf9;
+}
+
+.mayhen_seo_hub_quad_col {
+    padding: 24px 24px 26px;
+    border-top: 2px solid transparent;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: background-color 0.2s ease;
+}
+
+.mayhen_seo_hub_quad_col:hover {
+    background: #faf4e8;
+}
+
+.mayhen_seo_hub_quad_col:not(:first-child) {
+    border-left: 1px solid #efe5d4;
+}
+
+.mayhen_seo_hub_quad_col--crimson {
+    border-top-color: #85182a;
+}
+
+.mayhen_seo_hub_quad_col--gold {
+    border-top-color: #b88b42;
+}
+
+.mayhen_seo_hub_quad_col--jade {
+    border-top-color: #1e4d3b;
+}
+
+.mayhen_seo_hub_quad_kicker {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: #8c6a3e;
+}
+
+.mayhen_seo_hub_quad_col h3 {
+    font-family: var(--mayhen-font-serif, "Playfair Display", "Times New Roman", serif);
+    font-size: 20px;
+    font-weight: 500;
+    margin: 0;
+    line-height: 1.3;
+}
+
+.mayhen_seo_hub_quad_col h3 a {
+    color: #1f1915;
+    text-decoration: none;
+}
+
+.mayhen_seo_hub_quad_col:hover h3 a {
+    color: #85182a;
+}
+
+.mayhen_seo_hub_quad_col p {
+    font-size: 13.5px;
+    line-height: 1.65;
+    color: #5c5248;
+    margin: 0;
+    flex: 1;
+}
+
+/* Chapter 04: 2-Column Editorial FAQ + Deep Emerald CTA Band */
+.mayhen_seo_hub_faq_layout {
+    display: grid;
+    grid-template-columns: 0.4fr 0.6fr;
+    gap: 44px;
+    align-items: start;
+}
+
+.mayhen_seo_hub_faq_aside {
+    position: sticky;
+    top: 96px;
+}
+
+.mayhen_seo_hub_faq_trust {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 20px;
+    padding: 14px 0;
+    border-top: 1px solid #e6d9c4;
+    border-bottom: 1px solid #e6d9c4;
+}
+
+.mayhen_seo_hub_faq_trust strong {
+    display: block;
+    font-family: var(--mayhen-font-serif, "Playfair Display", "Times New Roman", serif);
+    font-size: 19px;
+    font-weight: 600;
+    color: #85182a;
+}
+
+.mayhen_seo_hub_faq_trust span {
+    display: block;
+    font-size: 11px;
+    color: #6b6156;
+    margin-top: 2px;
+}
+
+.mayhen_seo_hub_faq_list {
+    border-top: 1px solid #e6d9c4;
+}
+
+.mayhen_seo_hub_faq_item {
+    border-bottom: 1px solid #e6d9c4;
+}
+
+.mayhen_seo_hub_faq_q {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 18px 4px;
+    font-family: var(--mayhen-font-serif, "Playfair Display", "Times New Roman", serif);
+    font-size: 18px;
+    font-weight: 500;
+    color: #1f1915;
+    cursor: pointer;
+    transition: color 0.18s ease;
+}
+
+.mayhen_seo_hub_faq_q::-webkit-details-marker {
+    display: none;
+}
+
+.mayhen_seo_hub_faq_num {
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #b88b42;
+    width: 24px;
+    flex-shrink: 0;
+}
+
+.mayhen_seo_hub_faq_text {
+    flex: 1;
+    line-height: 1.38;
+}
+
+.mayhen_seo_hub_faq_q::after {
+    content: "+";
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+    font-size: 20px;
+    color: #85182a;
+    flex-shrink: 0;
+}
+
+.mayhen_seo_hub_faq_item[open] .mayhen_seo_hub_faq_q {
+    color: #85182a;
+}
+
+.mayhen_seo_hub_faq_item[open] .mayhen_seo_hub_faq_q::after {
+    content: "−";
+}
+
+.mayhen_seo_hub_faq_a {
+    padding: 0 4px 18px 38px;
+    margin: 0;
+    font-size: 14.5px;
+    line-height: 1.72;
+    color: #5c5248;
+}
+
+.mayhen_seo_hub_cta {
+    margin-top: 52px;
+    background: linear-gradient(135deg, #143629 0%, #1e4d3b 55%, #112d22 100%);
+    border-radius: 16px;
+    padding: 36px 40px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 24px;
+    color: #fdf8ef;
+    border: 1px solid rgba(212, 175, 106, 0.28);
+}
+
+.mayhen_seo_hub_cta_kicker {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: #e5c487;
+    margin-bottom: 6px;
+}
+
+.mayhen_seo_hub_cta_title {
+    font-family: var(--mayhen-font-serif, "Playfair Display", "Times New Roman", serif);
+    font-size: clamp(1.4rem, 2.2vw, 1.9rem);
+    font-weight: 500;
+    margin: 0 0 8px;
+    color: #fdf8ef;
+}
+
+.mayhen_seo_hub_cta_desc {
+    margin: 0;
+    color: rgba(253, 248, 239, 0.84);
+    font-size: 14.5px;
+    max-width: 60ch;
+    line-height: 1.65;
+}
+
+.mayhen_seo_hub_cta_actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+/* Keyframes 60fps */
+@keyframes mayhenSeoHubPulse {
+    0% { box-shadow: 0 0 0 0 rgba(133, 24, 42, 0.45); }
+    70% { box-shadow: 0 0 0 8px rgba(133, 24, 42, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(133, 24, 42, 0); }
+}
+
+@keyframes mayhenSeoHubSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+@keyframes mayhenSeoHubSpinReverse {
+    from { transform: rotate(360deg); }
+    to { transform: rotate(0deg); }
+}
+
+@keyframes mayhenSeoHubDash {
+    from { stroke-dashoffset: 0; }
+    to { stroke-dashoffset: -120; }
+}
+
+@keyframes mayhenSeoHubRadar {
+    0% { transform: scale(0.92); opacity: 0.6; }
+    70% { transform: scale(1.24); opacity: 0; }
+    100% { transform: scale(1.24); opacity: 0; }
+}
+
+/* Responsive Tablet & Mobile */
+@media (max-width: 1024px) {
+    .mayhen_seo_hub_hero_grid,
+    .mayhen_seo_hub_sec_head,
+    .mayhen_seo_hub_wedding_split,
+    .mayhen_seo_hub_faq_layout {
+        grid-template-columns: 1fr;
+    }
+
+    .mayhen_seo_hub_featured {
+        border-right: none;
+        border-bottom: 1px solid #e6d9c4;
+    }
+
+    .mayhen_seo_hub_quad_strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .mayhen_seo_hub_quad_col:nth-child(odd) {
+        border-left: none;
+    }
+
+    .mayhen_seo_hub_quad_col:nth-child(n+3) {
+        border-top: 1px solid #efe5d4;
+    }
+
+    .mayhen_seo_hub_faq_aside {
+        position: static;
+    }
+}
+
+@media (max-width: 640px) {
+    .mayhen_seo_hub_container {
+        padding: 0 12px;
+    }
+
+    .mayhen_seo_hub_hero {
+        padding: 20px 0 0;
+    }
+
+    .mayhen_seo_hub_hero_grid {
+        gap: 20px;
+        padding-bottom: 18px;
+    }
+
+    .mayhen_seo_hub_h1 {
+        font-size: 1.75rem;
+    }
+
+    .mayhen_seo_hub_lead {
+        font-size: 14px;
+        margin-bottom: 16px;
+    }
+
+    .mayhen_seo_hub_metrics {
+        padding: 10px 0;
+        margin-bottom: 16px;
+    }
+
+    .mayhen_seo_hub_metric strong {
+        font-size: 17px;
+    }
+
+    .mayhen_seo_hub_metric span {
+        font-size: 11px;
+    }
+
+    .mayhen_seo_hub_actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .mayhen_seo_hub_actions .mayhen_seo_hub_btn--primary {
+        grid-column: 1 / -1;
+    }
+
+    .mayhen_seo_hub_btn {
+        padding: 10px 14px;
+        font-size: 13px;
+    }
+
+    .mayhen_seo_hub_jump_link {
+        padding: 11px 14px;
+        font-size: 12px;
+    }
+
+    .mayhen_seo_hub_section {
+        padding-top: 32px;
+    }
+
+    .mayhen_seo_hub_section--hairline {
+        margin-top: 32px;
+        padding-top: 28px;
+    }
+
+    .mayhen_seo_hub_sec_num {
+        font-size: 28px;
+    }
+
+    .mayhen_seo_hub_index_grid,
+    .mayhen_seo_hub_wedding_grid,
+    .mayhen_seo_hub_quad_strip {
+        grid-template-columns: 1fr;
+    }
+
+    .mayhen_seo_hub_index_grid .mayhen_seo_hub_row:nth-child(odd),
+    .mayhen_seo_hub_wedding_grid .mayhen_seo_hub_row:nth-child(odd),
+    .mayhen_seo_hub_quad_col:not(:first-child) {
+        border-right: none;
+        border-left: none;
+    }
+
+    .mayhen_seo_hub_index_grid .mayhen_seo_hub_row:nth-last-child(-n+2),
+    .mayhen_seo_hub_wedding_grid .mayhen_seo_hub_row:nth-last-child(-n+2) {
+        border-bottom: 1px solid #efe5d4;
+    }
+
+    .mayhen_seo_hub_index_grid .mayhen_seo_hub_row:last-child,
+    .mayhen_seo_hub_wedding_grid .mayhen_seo_hub_row:last-child {
+        border-bottom: none;
+    }
+
+    .mayhen_seo_hub_row,
+    .mayhen_seo_hub_featured,
+    .mayhen_seo_hub_quad_col {
+        padding: 18px 14px;
+    }
+
+    .mayhen_seo_hub_row_title {
+        font-size: 18.5px;
+    }
+
+    .mayhen_seo_hub_faq_q {
+        font-size: 15.5px;
+        padding: 14px 2px;
+        gap: 10px;
+    }
+
+    .mayhen_seo_hub_faq_a {
+        padding: 0 2px 14px 34px;
+        font-size: 13.5px;
+    }
+
+    .mayhen_seo_hub_cta {
+        margin-top: 32px;
+        padding: 24px 18px;
+    }
+
+    .mayhen_seo_hub_cta_actions {
+        width: 100%;
+    }
+
+    .mayhen_seo_hub_cta_actions .mayhen_seo_btn {
+        flex: 1 1 auto;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mayhen_seo_hub_live_dot,
+    .mayhen_seo_hub_orbit_outer,
+    .mayhen_seo_hub_orbit_inner,
+    .mayhen_seo_hub_flow,
+    .mayhen_seo_hub_radar {
+        animation: none !important;
+    }
+}
