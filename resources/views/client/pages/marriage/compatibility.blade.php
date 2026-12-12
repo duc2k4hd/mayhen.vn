@@ -10,25 +10,137 @@
 
 @section('content')
 <div class="mayhen_marriage_page">
-    <section class="mayhen_marriage_hero">
+    <section class="mayhen_marriage_hero mayhen_marriage_hero--editorial">
+        <div class="mayhen_marriage_hero_container">
+            <div class="mayhen_marriage_hero_grid">
+                <div class="mayhen_marriage_hero_copy">
+                    <div class="mayhen_marriage_eyebrow mayhen_marriage_eyebrow--editorial">
+                        <span class="mayhen_marriage_live_dot" aria-hidden="true"></span>
+                        <span>MÂY HẸN – DUYÊN HỢP · ĐỐI CHIẾU ĐA PHƯƠNG PHÁP KHÔNG CHẤM % GIẢ</span>
+                    </div>
+
+                    <h1 class="mayhen_marriage_h1 mayhen_marriage_h1--editorial">{{ $pageMeta['h1'] }}</h1>
+
+                    <p class="mayhen_marriage_lead mayhen_marriage_lead--editorial">
+                        Khám phá đồng thời 6 lớp tri thức hợp hôn cổ truyền: <strong>Can Chi</strong>, <strong>Ngũ Hành Nạp Âm</strong>, <strong>Cung Phi &amp; Bát Trạch Du Niên 8×8</strong>, <strong>Cao Ly Đầu Hình</strong> và <strong>Kim Lâu năm cưới</strong> — trình bày minh bạch, nhân văn và không chấm điểm % hợp nhau giả.
+                    </p>
+
+                    <div class="mayhen_marriage_metrics" aria-label="Điểm nổi bật đối chiếu hợp hôn">
+                        <div class="mayhen_marriage_metric">
+                            <strong>6 Lớp Cổ Học</strong>
+                            <span>Can Chi · Nạp Âm · Bát Trạch</span>
+                        </div>
+                        <div class="mayhen_marriage_metric">
+                            <strong>64 Quẻ Du Niên</strong>
+                            <span>Phối cung 8×8 &amp; 120 Cao Ly</span>
+                        </div>
+                        <div class="mayhen_marriage_metric">
+                            <strong>100% Minh Bạch</strong>
+                            <span>Chuẩn Tết Âm · 0% chấm giả</span>
+                        </div>
+                    </div>
+
+                    <nav class="mayhen_marriage_nav mayhen_marriage_nav--editorial" aria-label="Điều hướng Xem Tuổi Vợ Chồng">
+                        <a href="{{ route('marriage.compatibility.index') }}" class="mayhen_marriage_pill is-active">Xem Tuổi Vợ Chồng</a>
+                        <a href="{{ route('marriage.caoly.index') }}" class="mayhen_marriage_pill">Vòng Tra Cao Ly Đầu Hình</a>
+                        <a href="{{ route('marriage.caoly.matrix') }}" class="mayhen_marriage_pill">Bảng Tra 120 Tổ Hợp</a>
+                        <a href="{{ route('bazi.love') }}" class="mayhen_marriage_pill">Bát Tự Tình Duyên</a>
+                        <a href="{{ route('calendar.index') }}" class="mayhen_marriage_pill">Xem Ngày Cưới (Lịch Âm)</a>
+                        @auth
+                            <a href="{{ route('marriage.book.index') }}" class="mayhen_marriage_pill">Sổ Nhân Duyên Của Tôi</a>
+                        @endauth
+                    </nav>
+                </div>
+
+                {{-- Sân khấu Đồ Họa Kết Nối: Giao Điểm Venn 2 Vòng Bản Mệnh & 6 Lớp Hợp Hôn (Pure SVG + CSS 60fps) --}}
+                <div class="mayhen_marriage_hero_stage" aria-hidden="true">
+                    <svg class="mayhen_marriage_venn_svg" viewBox="0 0 460 284" fill="none">
+                        {{-- Đường kết nối từ 6 lớp tri thức về Giao Điểm Duyên Hợp --}}
+                        <path id="mhMarPath1" d="M 68 54 C 130 54, 174 96, 230 142" stroke="rgba(184, 139, 66, 0.34)" stroke-width="1.1"/>
+                        <path id="mhMarPath2" d="M 52 142 C 118 142, 168 142, 230 142" stroke="rgba(184, 139, 66, 0.34)" stroke-width="1.1"/>
+                        <path id="mhMarPath3" d="M 68 230 C 130 230, 174 188, 230 142" stroke="rgba(184, 139, 66, 0.34)" stroke-width="1.1"/>
+                        <path id="mhMarPath4" d="M 392 54 C 330 54, 286 96, 230 142" stroke="rgba(184, 139, 66, 0.34)" stroke-width="1.1"/>
+                        <path id="mhMarPath5" d="M 408 142 C 342 142, 292 142, 230 142" stroke="rgba(184, 139, 66, 0.34)" stroke-width="1.1"/>
+                        <path id="mhMarPath6" d="M 392 230 C 330 230, 286 188, 230 142" stroke="rgba(184, 139, 66, 0.34)" stroke-width="1.1"/>
+
+                        {{-- Lớp dòng chảy nét đứt chuyển động --}}
+                        <path d="M 68 54 C 130 54, 174 96, 230 142" stroke="rgba(30, 77, 59, 0.42)" stroke-width="1.2" stroke-dasharray="4 9" class="mayhen_marriage_flow_line"/>
+                        <path d="M 68 230 C 130 230, 174 188, 230 142" stroke="rgba(30, 77, 59, 0.38)" stroke-width="1.2" stroke-dasharray="4 9" class="mayhen_marriage_flow_line"/>
+                        <path d="M 392 54 C 330 54, 286 96, 230 142" stroke="rgba(133, 24, 42, 0.44)" stroke-width="1.2" stroke-dasharray="4 9" class="mayhen_marriage_flow_line"/>
+                        <path d="M 392 230 C 330 230, 286 188, 230 142" stroke="rgba(133, 24, 42, 0.4)" stroke-width="1.2" stroke-dasharray="4 9" class="mayhen_marriage_flow_line"/>
+
+                        {{-- 2 Vòng tròn Bản Mệnh Venn Giao Nhau (Nam Thiên Can — Nữ Địa Chi) --}}
+                        <g class="mayhen_marriage_orbit_left">
+                            <circle cx="182" cy="142" r="82" stroke="rgba(30, 77, 59, 0.28)" stroke-width="1.25" fill="rgba(30, 77, 59, 0.03)"/>
+                            <circle cx="182" cy="142" r="94" stroke="rgba(184, 139, 66, 0.3)" stroke-width="1" stroke-dasharray="3 7"/>
+                        </g>
+                        <g class="mayhen_marriage_orbit_right">
+                            <circle cx="278" cy="142" r="82" stroke="rgba(133, 24, 42, 0.3)" stroke-width="1.25" fill="rgba(133, 24, 42, 0.035)"/>
+                            <circle cx="278" cy="142" r="94" stroke="rgba(184, 139, 66, 0.3)" stroke-width="1" stroke-dasharray="3 7"/>
+                        </g>
+
+                        {{-- Nhãn tinh gọn trên 2 vòng Venn --}}
+                        <text x="148" y="138" text-anchor="middle" fill="#1E4D3B" font-size="10.5" font-weight="700" letter-spacing="0.06em">NAM</text>
+                        <text x="148" y="153" text-anchor="middle" fill="#544A42" font-size="9.5">Thiên Can</text>
+                        <text x="312" y="138" text-anchor="middle" fill="#85182A" font-size="10.5" font-weight="700" letter-spacing="0.06em">NỮ</text>
+                        <text x="312" y="153" text-anchor="middle" fill="#544A42" font-size="9.5">Địa Chi</text>
+
+                        {{-- Sóng hòa hợp lan tỏa từ Giao Điểm --}}
+                        <circle cx="230" cy="142" r="24" stroke="rgba(184, 139, 66, 0.42)" stroke-width="1" class="mayhen_marriage_radar_ring r1"/>
+                        <circle cx="230" cy="142" r="24" stroke="rgba(133, 24, 42, 0.32)" stroke-width="1" class="mayhen_marriage_radar_ring r2"/>
+
+                        {{-- Tâm Giao Điểm Duyên Hợp (Dấu Triện Song Hỷ) --}}
+                        <circle cx="230" cy="142" r="24" fill="#FFFDF8" stroke="#B88B42" stroke-width="1.35"/>
+                        <circle cx="230" cy="142" r="19" fill="rgba(133, 24, 42, 0.08)" stroke="rgba(133, 24, 42, 0.38)" stroke-width="1"/>
+                        <text x="230" y="148" text-anchor="middle" fill="#85182A" font-size="18" font-weight="700">囍</text>
+
+                        {{-- 6 Hạt xung tín hiệu chạy về tâm Giao Điểm --}}
+                        <circle r="2.8" fill="#1E4D3B">
+                            <animateMotion dur="3.4s" repeatCount="indefinite"><mpath href="#mhMarPath1"/></animateMotion>
+                        </circle>
+                        <circle r="2.6" fill="#B88B42">
+                            <animateMotion dur="2.9s" begin="0.6s" repeatCount="indefinite"><mpath href="#mhMarPath2"/></animateMotion>
+                        </circle>
+                        <circle r="2.8" fill="#1E4D3B">
+                            <animateMotion dur="3.8s" begin="1.2s" repeatCount="indefinite"><mpath href="#mhMarPath3"/></animateMotion>
+                        </circle>
+                        <circle r="2.8" fill="#85182A">
+                            <animateMotion dur="3.2s" begin="0.3s" repeatCount="indefinite"><mpath href="#mhMarPath4"/></animateMotion>
+                        </circle>
+                        <circle r="2.6" fill="#B88B42">
+                            <animateMotion dur="3.0s" begin="0.9s" repeatCount="indefinite"><mpath href="#mhMarPath5"/></animateMotion>
+                        </circle>
+                        <circle r="2.8" fill="#85182A">
+                            <animateMotion dur="3.6s" begin="1.5s" repeatCount="indefinite"><mpath href="#mhMarPath6"/></animateMotion>
+                        </circle>
+
+                        {{-- 6 Điểm neo vệ tinh --}}
+                        <circle cx="68" cy="54" r="3" fill="#FAF6EE" stroke="#1E4D3B" stroke-width="1.4"/>
+                        <circle cx="52" cy="142" r="3" fill="#FAF6EE" stroke="#B88B42" stroke-width="1.4"/>
+                        <circle cx="68" cy="230" r="3" fill="#FAF6EE" stroke="#1E4D3B" stroke-width="1.4"/>
+                        <circle cx="392" cy="54" r="3" fill="#FAF6EE" stroke="#85182A" stroke-width="1.4"/>
+                        <circle cx="408" cy="142" r="3" fill="#FAF6EE" stroke="#B88B42" stroke-width="1.4"/>
+                        <circle cx="392" cy="230" r="3" fill="#FAF6EE" stroke="#85182A" stroke-width="1.4"/>
+                    </svg>
+
+                    {{-- 6 Nhãn vệ tinh chuyên môn nổi nhẹ 2 bên --}}
+                    <span class="mayhen_marriage_node mayhen_marriage_node--tl">Thiên Can</span>
+                    <span class="mayhen_marriage_node mayhen_marriage_node--ml">Ngũ Hành</span>
+                    <span class="mayhen_marriage_node mayhen_marriage_node--bl">Cung Phi</span>
+                    <span class="mayhen_marriage_node mayhen_marriage_node--tr">Địa Chi</span>
+                    <span class="mayhen_marriage_node mayhen_marriage_node--mr">Cao Ly</span>
+                    <span class="mayhen_marriage_node mayhen_marriage_node--br">Kim Lâu</span>
+
+                    <div class="mayhen_marriage_stage_caption">
+                        <span>Giao điểm bản mệnh · Đối chiếu độc lập 6 tầng cổ học</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="mayhen_marriage_workspace_section">
         <div class="mayhen_marriage_container">
-            <div class="mayhen_marriage_eyebrow">✦ MÂY HẸN – DUYÊN HỢP · ĐỐI CHIẾU ĐA PHƯƠNG PHÁP KHÔNG CHẤM % GIẢ</div>
-            <h1 class="mayhen_marriage_h1">{{ $pageMeta['h1'] }}</h1>
-            <p class="mayhen_marriage_lead">
-                Khám phá đồng thời 6 lớp tri thức hợp hôn cổ truyền: <strong>Can Chi</strong>, <strong>Ngũ Hành Nạp Âm</strong>, <strong>Cung Phi &amp; Bát Trạch Du Niên 8×8</strong>, <strong>Cao Ly Đầu Hình</strong> và <strong>Kim Lâu năm cưới</strong> — trình bày minh bạch, nhân văn và không chấm điểm % hợp nhau giả.
-            </p>
-
-            <nav class="mayhen_marriage_nav" aria-label="Điều hướng Xem Tuổi Vợ Chồng">
-                <a href="{{ route('marriage.compatibility.index') }}" class="mayhen_marriage_pill is-active">Xem Tuổi Vợ Chồng</a>
-                <a href="{{ route('marriage.caoly.index') }}" class="mayhen_marriage_pill">Vòng Tra Cao Ly Đầu Hình</a>
-                <a href="{{ route('marriage.caoly.matrix') }}" class="mayhen_marriage_pill">Bảng Tra 120 Tổ Hợp</a>
-                <a href="{{ route('bazi.love') }}" class="mayhen_marriage_pill">Bát Tự Tình Duyên</a>
-                <a href="{{ route('calendar.index') }}" class="mayhen_marriage_pill">Xem Ngày Cưới (Lịch Âm)</a>
-                @auth
-                    <a href="{{ route('marriage.book.index') }}" class="mayhen_marriage_pill">Sổ Nhân Duyên Của Tôi</a>
-                @endauth
-            </nav>
-
             <div class="mayhen_marriage_two_col">
                 {{-- Form Nhập Thông Tin Hai Người --}}
                 <div class="mayhen_marriage_card">

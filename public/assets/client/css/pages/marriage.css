@@ -16,7 +16,7 @@
     --mayhen-cao-ly-brown: #4E342E;
     --mayhen-cao-ly-muted: #6E6259;
     --mayhen-cao-ly-border: rgba(178, 146, 94, 0.34);
-    --mayhen-marriage-serif: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
+    --mayhen-marriage-serif: var(--mayhen-font-serif, 'Playfair Display', 'Times New Roman', serif);
     --mayhen-marriage-sans: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif;
 }
 
@@ -42,6 +42,318 @@
         radial-gradient(circle at 86% 14%, rgba(133, 24, 42, 0.06), transparent 44%),
         radial-gradient(circle at 12% 18%, rgba(207, 168, 96, 0.14), transparent 44%),
         var(--mayhen-cao-ly-ivory);
+}
+
+/* HERO EDITORIAL NỀN MỞ FULL-WIDTH 1400PX CHO /xem-tuoi-vo-chong (CHUẨN mayhen-founder-ui-ux) */
+.mayhen_marriage_hero--editorial {
+    padding: 30px 0 28px;
+    background:
+        radial-gradient(rgba(184, 145, 82, 0.17) 1px, transparent 1px),
+        linear-gradient(180deg, #FAF6EE 0%, #FDFBF7 100%);
+    background-size: 22px 22px, 100% 100%;
+    border-bottom: 1px solid #E6D9C4;
+}
+
+.mayhen_marriage_hero_container {
+    width: 100%;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 24px;
+    box-sizing: border-box;
+}
+
+.mayhen_marriage_hero_grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    gap: 36px;
+    align-items: center;
+}
+
+.mayhen_marriage_hero_copy {
+    min-width: 0;
+}
+
+.mayhen_marriage_eyebrow--editorial {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 6px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid rgba(184, 145, 82, 0.42);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: #7D1B2B;
+}
+
+.mayhen_marriage_live_dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #85182A;
+    flex-shrink: 0;
+    box-shadow: 0 0 0 0 rgba(133, 24, 42, 0.45);
+    animation: mayhenMarriageLivePulse 2.2s ease-out infinite;
+}
+
+@keyframes mayhenMarriageLivePulse {
+    0% { box-shadow: 0 0 0 0 rgba(133, 24, 42, 0.45); }
+    70% { box-shadow: 0 0 0 8px rgba(133, 24, 42, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(133, 24, 42, 0); }
+}
+
+.mayhen_marriage_h1--editorial {
+    font-size: clamp(27px, 2.9vw, 40px);
+    line-height: 1.18;
+    letter-spacing: -0.015em;
+    color: #1F1915;
+    margin: 0 0 12px;
+}
+
+.mayhen_marriage_lead--editorial {
+    font-size: 14.5px;
+    line-height: 1.66;
+    color: #544A42;
+    max-width: 640px;
+    margin: 0 0 18px;
+}
+
+.mayhen_marriage_metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid #E6D9C4;
+    border-bottom: 1px solid #E6D9C4;
+    padding: 12px 0;
+    margin-bottom: 18px;
+}
+
+.mayhen_marriage_metric {
+    padding: 0 14px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.mayhen_marriage_metric:first-child {
+    padding-left: 0;
+}
+
+.mayhen_marriage_metric:not(:first-child) {
+    border-left: 1px solid #EAE0CF;
+}
+
+.mayhen_marriage_metric strong {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #1F1915;
+    line-height: 1.25;
+}
+
+.mayhen_marriage_metric span {
+    font-size: 12px;
+    color: #6B6156;
+    line-height: 1.35;
+}
+
+.mayhen_marriage_nav--editorial {
+    margin-bottom: 0;
+    gap: 7px;
+}
+
+.mayhen_marriage_hero_stage {
+    position: relative;
+    min-width: 0;
+    width: 100%;
+    aspect-ratio: 460 / 284;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mayhen_marriage_venn_svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    overflow: visible;
+}
+
+.mayhen_marriage_flow_line {
+    animation: mayhenMarriageDashFlow 3.4s linear infinite;
+}
+
+@keyframes mayhenMarriageDashFlow {
+    to { stroke-dashoffset: -52; }
+}
+
+.mayhen_marriage_orbit_left {
+    transform-origin: 182px 142px;
+    animation: mayhenMarriageOrbitCW 44s linear infinite;
+}
+
+.mayhen_marriage_orbit_right {
+    transform-origin: 278px 142px;
+    animation: mayhenMarriageOrbitCCW 48s linear infinite;
+}
+
+@keyframes mayhenMarriageOrbitCW {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes mayhenMarriageOrbitCCW {
+    to { transform: rotate(-360deg); }
+}
+
+.mayhen_marriage_radar_ring {
+    transform-origin: 230px 142px;
+    animation: mayhenMarriageRadar 3.6s ease-out infinite;
+}
+
+.mayhen_marriage_radar_ring.r2 {
+    animation-delay: 1.8s;
+}
+
+@keyframes mayhenMarriageRadar {
+    0% { transform: scale(0.85); opacity: 0.58; }
+    100% { transform: scale(2.25); opacity: 0; }
+}
+
+.mayhen_marriage_node {
+    position: absolute;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(255, 253, 248, 0.92);
+    border: 1px solid #E4D7C3;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #2A231E;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.mayhen_marriage_node--tl { top: 12%; left: 0; border-color: rgba(30, 77, 59, 0.3); color: #1E4D3B; }
+.mayhen_marriage_node--ml { top: 45%; left: 0; border-color: rgba(184, 139, 66, 0.42); }
+.mayhen_marriage_node--bl { bottom: 13%; left: 0; border-color: rgba(30, 77, 59, 0.3); color: #1E4D3B; }
+.mayhen_marriage_node--tr { top: 12%; right: 0; border-color: rgba(133, 24, 42, 0.32); color: #85182A; }
+.mayhen_marriage_node--mr { top: 45%; right: 0; border-color: rgba(184, 139, 66, 0.42); }
+.mayhen_marriage_node--br { bottom: 13%; right: 0; border-color: rgba(133, 24, 42, 0.32); color: #85182A; }
+
+.mayhen_marriage_stage_caption {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    transform: translateX(-50%);
+    padding: 3px 12px;
+    border-radius: 999px;
+    border: 1px solid #E6D9C4;
+    background: rgba(250, 246, 238, 0.92);
+    font-size: 11px;
+    color: #6B6156;
+    white-space: nowrap;
+}
+
+.mayhen_marriage_workspace_section {
+    padding: 28px 0 0;
+}
+
+@media (max-width: 1024px) {
+    .mayhen_marriage_hero_grid {
+        grid-template-columns: 1fr;
+        gap: 22px;
+    }
+
+    .mayhen_marriage_hero_stage {
+        max-width: 520px;
+        margin: 0 auto;
+    }
+}
+
+@media (max-width: 640px) {
+    .mayhen_marriage_hero--editorial {
+        padding: 16px 0 18px;
+    }
+
+    .mayhen_marriage_hero_container {
+        padding: 0 12px;
+    }
+
+    .mayhen_marriage_eyebrow--editorial {
+        font-size: 10px;
+        margin-bottom: 8px;
+    }
+
+    .mayhen_marriage_h1--editorial {
+        font-size: 22px;
+        line-height: 1.24;
+        margin-bottom: 8px;
+    }
+
+    .mayhen_marriage_lead--editorial {
+        font-size: 13.5px;
+        margin-bottom: 12px;
+    }
+
+    .mayhen_marriage_metrics {
+        padding: 9px 0;
+        margin-bottom: 12px;
+    }
+
+    .mayhen_marriage_metric {
+        padding: 0 8px;
+    }
+
+    .mayhen_marriage_metric strong {
+        font-size: 12px;
+    }
+
+    .mayhen_marriage_metric span {
+        font-size: 10px;
+    }
+
+    .mayhen_marriage_nav--editorial {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding-bottom: 2px;
+    }
+
+    .mayhen_marriage_nav--editorial::-webkit-scrollbar {
+        display: none;
+    }
+
+    .mayhen_marriage_nav--editorial .mayhen_marriage_pill {
+        flex-shrink: 0;
+        padding: 6px 11px;
+        font-size: 12px;
+    }
+
+    .mayhen_marriage_hero_stage {
+        max-width: 100%;
+    }
+
+    .mayhen_marriage_node {
+        font-size: 9.5px;
+        padding: 3px 7px;
+    }
+
+    .mayhen_marriage_stage_caption {
+        font-size: 10px;
+        padding: 2px 9px;
+    }
+
+    .mayhen_marriage_workspace_section {
+        padding-top: 18px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mayhen_marriage_live_dot,
+    .mayhen_marriage_flow_line,
+    .mayhen_marriage_orbit_left,
+    .mayhen_marriage_orbit_right,
+    .mayhen_marriage_radar_ring {
+        animation: none !important;
+    }
 }
 
 .mayhen_marriage_eyebrow {
