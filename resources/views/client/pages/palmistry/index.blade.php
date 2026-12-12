@@ -64,20 +64,21 @@
     data-history-url="{{ route('api.palmistry.history') }}"
     data-login-url="{{ route('login') }}"
 >
-    {{-- 1. HERO FINE ART PALMISTRY --}}
-    <section class="mayhen_palmistry_hero">
-        <div class="mayhen_palmistry_container">
-            <nav class="mayhen_palmistry_breadcrumb mayhen_palmistry_breadcrumb--light" aria-label="Breadcrumb">
-                <a href="{{ route('home') }}">Trang chủ</a>
-                <span aria-hidden="true">/</span>
-                <span>Dấu Ấn Bàn Tay — Xem Chỉ Tay Online</span>
-            </nav>
+    {{-- 1. HERO DEEP JADE BOTANICAL PALMISTRY ATELIER (ĐỘC BẢN, KHÔNG ĐÓNG KHUNG CARD) --}}
+    <section class="mayhen_palmistry_hero mayhen_palmistry_hero--atelier">
+        <div class="mayhen_palmistry_hero_container">
+            <div class="mayhen_palmistry_hero_grid mayhen_palmistry_hero_grid--atelier">
+                <div class="mayhen_palmistry_hero_copy">
+                    <div class="mayhen_palmistry_kicker mayhen_palmistry_kicker--atelier">
+                        <span class="mayhen_palmistry_live_dot" aria-hidden="true"></span>
+                        <span>MÂY HẸN – THE ART OF PALMISTRY · AI THỊ GIÁC 2D</span>
+                    </div>
 
-            <div class="mayhen_palmistry_hero_grid">
-                <div>
-                    <p class="mayhen_palmistry_kicker mayhen_palmistry_kicker--gold">Mây Hẹn – The Art of Palmistry · Dấu Ấn Bàn Tay</p>
-                    <h1 class="mayhen_palmistry_h1">Xem Chỉ Tay Online &amp; Bói Chỉ Tay Qua Ảnh Bằng AI Miễn Phí</h1>
-                    <p class="mayhen_palmistry_lead">
+                    <h1 class="mayhen_palmistry_h1 mayhen_palmistry_h1--atelier">
+                        Xem Chỉ Tay Online &amp; <em>Bói Chỉ Tay Qua Ảnh</em> Bằng AI Miễn Phí
+                    </h1>
+
+                    <p class="mayhen_palmistry_lead mayhen_palmistry_lead--atelier">
                         Khám phá những đường nét mang dấu ấn riêng trên lòng bàn tay của bạn qua bản đồ 2D bám sát từng nếp tay thật và bài luận giải chi tiết, dễ hiểu bằng tiếng Việt tự nhiên.
                     </p>
 
@@ -93,30 +94,80 @@
                         </button>
                     </div>
 
-                    <div class="mayhen_palmistry_entitlement_bar" id="palmEntitlementBar" aria-live="polite">
+                    <div class="mayhen_palmistry_entitlement_bar mayhen_palmistry_entitlement_bar--inline" id="palmEntitlementBar" aria-live="polite">
                         <span class="mayhen_palmistry_plan_badge">Đang kiểm tra quyền gói...</span>
                         <span>Thư viện kiến thức và bản mẫu mở miễn phí. Phân tích ảnh cá nhân áp dụng cho gói Premium, Plus và Pro.</span>
                     </div>
                 </div>
 
-                <aside class="mayhen_palmistry_hero_sculpture" aria-label="Minh họa cấu trúc bốn đường chỉ tay">
-                    <svg class="mayhen_palmistry_hero_svg" viewBox="0 0 280 340" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Bản đồ giải phẫu 4 đường chỉ tay chính">
-                        <circle cx="140" cy="175" r="118" stroke="#CFA860" stroke-opacity="0.28" stroke-dasharray="4 6"/>
-                        <circle cx="140" cy="175" r="96" stroke="#CFA860" stroke-opacity="0.18"/>
-                        <path d="M96 312 C92 276 85 250 70 222 C54 195 45 170 46 150 C47 134 60 126 72 135 C82 143 90 162 96 176 L96 82 C96 68 112 67 114 80 L119 138 L128 52 C130 39 146 39 148 52 L151 134 L164 60 C167 48 182 50 181 63 L178 140 L198 86 C203 74 217 80 213 93 L199 160 C212 178 218 212 212 246 C206 278 195 296 190 312 Z" fill="#183F30" stroke="#CFA860" stroke-width="1.8"/>
-                        <path d="M98 148 Q126 184 123 252" stroke="#7AE0B2" stroke-width="2.6" stroke-linecap="round"/>
-                        <path d="M98 148 Q144 157 192 178" stroke="#8BC4EA" stroke-width="2.6" stroke-linecap="round"/>
-                        <path d="M198 134 Q155 131 116 118" stroke="#F08A9B" stroke-width="2.6" stroke-linecap="round"/>
-                        <path d="M150 242 Q154 192 153 132" stroke="#E8C67A" stroke-width="2.2" stroke-dasharray="5 4" stroke-linecap="round"/>
-                        <circle cx="98" cy="148" r="4" fill="#FAF5EB"/>
-                        <circle cx="198" cy="134" r="4" fill="#FAF5EB"/>
-                        <circle cx="150" cy="242" r="4" fill="#FAF5EB"/>
+                {{-- Trạm Quét Sinh Trắc Bàn Tay 2D Mở (0 hộp card, 4 góc thước ngắm + tia quét laser + 4 hạt xung đường chỉ tay 60fps) --}}
+                <aside class="mayhen_palmistry_scanner_stage" aria-label="Minh họa quét 4 đường chỉ tay chính">
+                    <span class="mayhen_palmistry_vf mayhen_palmistry_vf--tl" aria-hidden="true"></span>
+                    <span class="mayhen_palmistry_vf mayhen_palmistry_vf--tr" aria-hidden="true"></span>
+                    <span class="mayhen_palmistry_vf mayhen_palmistry_vf--bl" aria-hidden="true"></span>
+                    <span class="mayhen_palmistry_vf mayhen_palmistry_vf--br" aria-hidden="true"></span>
+                    <span class="mayhen_palmistry_scanline" aria-hidden="true"></span>
+
+                    <svg class="mayhen_palmistry_scanner_svg" viewBox="0 0 420 330" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Bản đồ sinh trắc 4 đường chỉ tay chính">
+                        {{-- Vòng đo tọa độ sinh trắc quay cực chậm --}}
+                        <g class="mayhen_palmistry_reticle">
+                            <circle cx="210" cy="176" r="126" stroke="#E5CD96" stroke-opacity="0.22" stroke-width="1" stroke-dasharray="3 7"/>
+                            <circle cx="210" cy="176" r="98" stroke="#E5CD96" stroke-opacity="0.14" stroke-width="1"/>
+                        </g>
+
+                        {{-- Đường nét giải phẫu bàn tay mảnh sang trọng --}}
+                        <g transform="translate(70, 4)">
+                            <path d="M96 306 C92 272 85 246 70 218 C54 191 45 166 46 146 C47 130 60 122 72 131 C82 139 90 158 96 172 L96 78 C96 64 112 63 114 76 L119 134 L128 48 C130 35 146 35 148 48 L151 130 L164 56 C167 44 182 46 181 59 L178 136 L198 82 C203 70 217 76 213 89 L199 156 C212 174 218 208 212 242 C206 274 195 292 190 306 Z" fill="rgba(229, 205, 150, 0.04)" stroke="#E5CD96" stroke-opacity="0.78" stroke-width="1.45"/>
+
+                            {{-- 4 Đường chỉ tay chính có đường dẫn ID cho hạt xung 60fps --}}
+                            <path id="mhPalmLife" d="M98 144 Q126 182 123 250" stroke="#E3C27F" stroke-width="2.4" stroke-linecap="round"/>
+                            <path id="mhPalmHead" d="M98 144 Q146 154 194 176" stroke="#7DE0BE" stroke-width="2.3" stroke-linecap="round"/>
+                            <path id="mhPalmHeart" d="M198 130 Q154 127 116 114" stroke="#F0949E" stroke-width="2.4" stroke-linecap="round"/>
+                            <path id="mhPalmFate" d="M150 246 Q154 192 153 128" stroke="#FAF6EE" stroke-opacity="0.86" stroke-width="1.9" stroke-dasharray="4 4" stroke-linecap="round"/>
+
+                            {{-- 4 Hạt xung ánh sáng lướt dọc từng đường chỉ tay --}}
+                            <circle r="3.2" fill="#E3C27F">
+                                <animateMotion dur="3.6s" repeatCount="indefinite"><mpath href="#mhPalmLife"/></animateMotion>
+                            </circle>
+                            <circle r="3" fill="#7DE0BE">
+                                <animateMotion dur="3.2s" begin="0.5s" repeatCount="indefinite"><mpath href="#mhPalmHead"/></animateMotion>
+                            </circle>
+                            <circle r="3.2" fill="#F0949E">
+                                <animateMotion dur="3.0s" begin="1.1s" repeatCount="indefinite"><mpath href="#mhPalmHeart"/></animateMotion>
+                            </circle>
+                            <circle r="2.6" fill="#FAF6EE">
+                                <animateMotion dur="3.8s" begin="1.6s" repeatCount="indefinite"><mpath href="#mhPalmFate"/></animateMotion>
+                            </circle>
+
+                            {{-- Điểm neo sinh trắc --}}
+                            <circle cx="98" cy="144" r="3.5" fill="#0F2D22" stroke="#E5CD96" stroke-width="1.5"/>
+                            <circle cx="198" cy="130" r="3.5" fill="#0F2D22" stroke="#F0949E" stroke-width="1.5"/>
+                            <circle cx="150" cy="246" r="3.5" fill="#0F2D22" stroke="#FAF6EE" stroke-width="1.5"/>
+                        </g>
+
+                        {{-- 4 Đường dẫn chú thích giải phẫu (Leader lines) chỉ thẳng vào từng đường chỉ tay --}}
+                        <path d="M 268 134 L 312 104 L 392 104" stroke="rgba(240, 148, 158, 0.55)" stroke-width="1"/>
+                        <text x="392" y="98" text-anchor="end" fill="#F6BCC3" font-size="11" font-weight="600">Tâm Đạo</text>
+
+                        <path d="M 264 180 L 314 180 L 392 180" stroke="rgba(125, 224, 190, 0.55)" stroke-width="1"/>
+                        <text x="392" y="174" text-anchor="end" fill="#A6EBD4" font-size="11" font-weight="600">Trí Đạo</text>
+
+                        <path d="M 188 214 L 112 246 L 26 246" stroke="rgba(227, 194, 127, 0.55)" stroke-width="1"/>
+                        <text x="26" y="240" text-anchor="start" fill="#EBD39E" font-size="11" font-weight="600">Sinh Đạo</text>
+
+                        <path d="M 222 250 L 306 266 L 392 266" stroke="rgba(250, 246, 238, 0.45)" stroke-width="1"/>
+                        <text x="392" y="260" text-anchor="end" fill="#FAF6EE" font-size="11" font-weight="600">Vận Mệnh</text>
                     </svg>
-                    <p class="mayhen_palmistry_hero_caption">Sinh Đạo · Trí Đạo · Tâm Đạo · Đường Vận Mệnh</p>
+
+                    <div class="mayhen_palmistry_scanner_meta">
+                        <span>EXIF/GPS: Đã xóa 100%</span>
+                        <span>·</span>
+                        <span>Khớp 4 đường chỉ chính &amp; 7 gò bàn tay</span>
+                    </div>
                 </aside>
             </div>
 
-            <div class="mayhen_palmistry_pillars_strip">
+            <div class="mayhen_palmistry_pillars_strip mayhen_palmistry_pillars_strip--atelier">
                 <div class="mayhen_palmistry_pillar_item">
                     <span class="mayhen_palmistry_pillar_num">01</span>
                     <div>
