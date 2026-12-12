@@ -67,35 +67,134 @@
 @endpush
 
 @section('content')
-<div class="mayhen_wedding_planner_page"
+<div class="mayhen_wedding_planner_page mayhen_wedding_planner_page--editorial"
      data-wedding-page="planner-landing"
      data-quick-budget-url="{{ route('wedding.api.quick_budget') }}"
      data-script-url="{{ route('wedding.api.generate_script') }}"
      data-demo-floorplan="{{ json_encode($demoFloorplan, JSON_UNESCAPED_UNICODE) }}">
-    <div class="mayhen_wedding_planner_container">
-        <nav class="mayhen_wedding_seo_breadcrumb" aria-label="Breadcrumb">
-            <a href="{{ route('home') }}">Trang chủ</a>
-            <span>/</span>
-            <span>Tổ Chức Đám Cưới</span>
-        </nav>
+    <section class="mayhen_wedding_date_hero_editorial mayhen_wedding_planner_hero--editorial">
+        <div class="mayhen_wedding_date_hero_container">
+            <div class="mayhen_wedding_date_hero_grid">
+                <div class="mayhen_wedding_date_hero_copy">
+                    <div class="mayhen_wedding_date_eyebrow">
+                        <span class="mayhen_wedding_date_live_dot" aria-hidden="true"></span>
+                        <span>MÂY HẸN – STUDIO KẾ HOẠCH CƯỚI 3D &amp; ĐỒNG BỘ CẶP ĐÔI TRỰC TUYẾN</span>
+                    </div>
 
-        <section class="mayhen_wedding_planner_hero">
-            <span class="mayhen_wedding_planner_eyebrow">Mây Hẹn – Studio Kế Hoạch Cưới 3D &amp; Đồng Bộ Cặp Đôi Trực Tuyến</span>
-            <h1 class="mayhen_wedding_planner_h1">Tổ Chức Đám Cưới &amp; Lập Kế Hoạch Hôn Lễ 3D Online Miễn Phí</h1>
-            <p class="mayhen_wedding_planner_lead">Cùng người thương quản trị trọn vẹn đám cưới trên một không gian duy nhất: Ghép đôi tài khoản Cô dâu ♥ Chú rể, Checklist 35+ việc 3 miền tự tính hạn, Ngân sách hai họ, Sổ tiền mừng riêng tư, Kịch bản 3 buổi và Mô hình Sảnh Tiệc 3D tự xếp bàn đồng bộ trực tiếp từ Thiệp Cưới Online.</p>
-            <nav class="mayhen_wedding_planner_subnav">
-                <a href="{{ route('wedding.planner.index') }}" class="mayhen_wedding_planner_pill is-active">Lập Kế Hoạch Cưới 3D</a>
-                <a href="{{ route('wedding.tutorial') }}" class="mayhen_wedding_planner_pill">Hướng Dẫn 6 Bước A–Z</a>
-                <a href="{{ route('wedding.dates.index') }}" class="mayhen_wedding_planner_pill">Xem Ngày Cưới Âm Lịch</a>
-                <a href="{{ route('wedding.ceremonies') }}" class="mayhen_wedding_planner_pill">Nghi Lễ 3 Miền &amp; Pháp Lý</a>
-                <a href="{{ route('shop.index') }}" class="mayhen_wedding_planner_pill">Shop Phụ Kiện &amp; Sính Lễ Cưới &nearr;</a>
-                @auth
-                    <a href="{{ route('wedding.workspace.index') }}" class="mayhen_wedding_planner_pill mayhen_wedding_planner_pill--crimson">Hồ Sơ Đám Cưới Của Tôi ({{ $userProjects->count() }})</a>
-                @else
-                    <a href="{{ route('login', ['redirect' => route('wedding.workspace.index')]) }}" class="mayhen_wedding_planner_pill mayhen_wedding_planner_pill--crimson">Đăng Nhập Mở Studio 3D</a>
-                @endauth
-            </nav>
-        </section>
+                    <h1 class="mayhen_wedding_date_h1">Tổ Chức Đám Cưới &amp; Lập Kế Hoạch Hôn Lễ 3D Online Miễn Phí</h1>
+                    <p class="mayhen_wedding_date_lead">
+                        Cùng người thương quản trị trọn vẹn đám cưới trên một không gian duy nhất: Ghép đôi tài khoản Cô dâu ♥ Chú rể, Checklist 35+ việc 3 miền tự tính hạn, Ngân sách hai họ, Sổ tiền mừng riêng tư, Kịch bản 3 buổi và Mô hình Sảnh Tiệc 3D tự xếp bàn đồng bộ trực tiếp từ Thiệp Cưới Online.
+                    </p>
+
+                    <div class="mayhen_wedding_date_metrics" aria-label="Năng lực Studio Kế Hoạch Cưới 3D">
+                        <div class="mayhen_wedding_date_metric">
+                            <strong>35+ Đầu Việc</strong>
+                            <span>6 giai đoạn · 3 miền Bắc Trung Nam</span>
+                        </div>
+                        <div class="mayhen_wedding_date_metric">
+                            <strong>Sảnh Tiệc 3D</strong>
+                            <span>Tự xếp bàn · Chống trùng khách</span>
+                        </div>
+                        <div class="mayhen_wedding_date_metric">
+                            <strong>Đồng Bộ 2 Người</strong>
+                            <span>Cô dâu ♥ Chú rể &amp; Thiệp RSVP</span>
+                        </div>
+                    </div>
+
+                    <nav class="mayhen_wedding_planner_subnav mayhen_wedding_date_subnav" aria-label="Điều hướng Studio Tổ Chức Đám Cưới">
+                        <a href="{{ route('wedding.planner.index') }}" class="mayhen_wedding_planner_pill is-active">Lập Kế Hoạch Cưới 3D</a>
+                        <a href="{{ route('wedding.tutorial') }}" class="mayhen_wedding_planner_pill">Hướng Dẫn 6 Bước A–Z</a>
+                        <a href="{{ route('wedding.dates.index') }}" class="mayhen_wedding_planner_pill">Xem Ngày Cưới Âm Lịch</a>
+                        <a href="{{ route('wedding.ceremonies') }}" class="mayhen_wedding_planner_pill">Nghi Lễ 3 Miền &amp; Pháp Lý</a>
+                        <a href="{{ route('shop.index') }}" class="mayhen_wedding_planner_pill">Shop Phụ Kiện &amp; Sính Lễ Cưới &nearr;</a>
+                        @auth
+                            <a href="{{ route('wedding.workspace.index') }}" class="mayhen_wedding_planner_pill mayhen_wedding_planner_pill--crimson">Hồ Sơ Đám Cưới Của Tôi ({{ $userProjects->count() }})</a>
+                        @else
+                            <a href="{{ route('login', ['redirect' => route('wedding.workspace.index')]) }}" class="mayhen_wedding_planner_pill mayhen_wedding_planner_pill--crimson">Đăng Nhập Mở Studio 3D</a>
+                        @endauth
+                    </nav>
+                </div>
+
+                {{-- Sân khấu Bản Đồ Kiến Trúc Sảnh Tiệc Cưới 3D & Đồng Bộ Trực Tuyến (Pure SVG + CSS 60fps) --}}
+                <div class="mayhen_wedding_planner_blueprint_stage" aria-hidden="true">
+                    <svg class="mayhen_wedding_planner_bp_svg" viewBox="0 0 460 288" fill="none">
+                        {{-- Khung kiến trúc mặt bằng sảnh tiệc mảnh --}}
+                        <rect x="86" y="20" width="288" height="236" rx="14" stroke="rgba(184, 139, 66, 0.38)" stroke-width="1.15" stroke-dasharray="5 5" fill="rgba(255, 253, 248, 0.56)"/>
+
+                        {{-- Sân khấu màn LED trên cùng --}}
+                        <rect x="148" y="34" width="164" height="32" rx="8" fill="#FFFDF8" stroke="#B88B42" stroke-width="1.25"/>
+                        <text x="230" y="54" text-anchor="middle" fill="#85182A" font-size="10.5" font-weight="700" letter-spacing="0.08em">SÂN KHẤU · 3D HALL</text>
+
+                        {{-- Lối đi thảm đỏ trung tâm --}}
+                        <path id="mhWpAisle" d="M 230 242 L 230 68" stroke="rgba(133, 24, 42, 0.28)" stroke-width="14" stroke-linecap="round"/>
+                        <path d="M 230 242 L 230 68" stroke="#85182A" stroke-width="1.35" stroke-dasharray="4 7" class="mayhen_wedding_date_flow"/>
+
+                        {{-- 4 tuyến kết nối từ 4 trụ cột về Tâm Sảnh Tiệc --}}
+                        <path id="mhWpSync1" d="M 38 78 C 90 78, 120 96, 152 114" stroke="rgba(30, 77, 59, 0.35)" stroke-width="1.15" stroke-dasharray="4 7" class="mayhen_wedding_date_flow"/>
+                        <path id="mhWpSync2" d="M 38 198 C 90 198, 120 186, 152 178" stroke="rgba(184, 139, 66, 0.42)" stroke-width="1.15" stroke-dasharray="4 7" class="mayhen_wedding_date_flow"/>
+                        <path id="mhWpSync3" d="M 422 78 C 370 78, 340 96, 308 114" stroke="rgba(133, 24, 42, 0.38)" stroke-width="1.15" stroke-dasharray="4 7" class="mayhen_wedding_date_flow"/>
+                        <path id="mhWpSync4" d="M 422 198 C 370 198, 340 186, 308 178" stroke="rgba(184, 139, 66, 0.42)" stroke-width="1.15" stroke-dasharray="4 7" class="mayhen_wedding_date_flow"/>
+
+                        {{-- 4 Bàn tiệc tròn 3D có ghế xung quanh (Nhà Trai, VIP, Nhà Gái, Bạn Bè) --}}
+                        <g class="mayhen_wedding_bp_table">
+                            <circle cx="152" cy="114" r="24" fill="#FFFDF8" stroke="#1E4D3B" stroke-width="1.2"/>
+                            <circle cx="152" cy="114" r="30" stroke="rgba(30, 77, 59, 0.38)" stroke-width="3" stroke-dasharray="2 10"/>
+                            <text x="152" y="117" text-anchor="middle" fill="#1E4D3B" font-size="9" font-weight="700">Nhà Trai</text>
+                        </g>
+                        <g class="mayhen_wedding_bp_table">
+                            <circle cx="152" cy="184" r="24" fill="#FFFDF8" stroke="#B88B42" stroke-width="1.2"/>
+                            <circle cx="152" cy="184" r="30" stroke="rgba(184, 139, 66, 0.48)" stroke-width="3" stroke-dasharray="2 10"/>
+                            <text x="152" y="187" text-anchor="middle" fill="#6B5328" font-size="9" font-weight="700">Bàn VIP</text>
+                        </g>
+                        <g class="mayhen_wedding_bp_table">
+                            <circle cx="308" cy="114" r="24" fill="#FFFDF8" stroke="#85182A" stroke-width="1.2"/>
+                            <circle cx="308" cy="114" r="30" stroke="rgba(133, 24, 42, 0.38)" stroke-width="3" stroke-dasharray="2 10"/>
+                            <text x="308" y="117" text-anchor="middle" fill="#85182A" font-size="9" font-weight="700">Nhà Gái</text>
+                        </g>
+                        <g class="mayhen_wedding_bp_table">
+                            <circle cx="308" cy="184" r="24" fill="#FFFDF8" stroke="#B88B42" stroke-width="1.2"/>
+                            <circle cx="308" cy="184" r="30" stroke="rgba(184, 139, 66, 0.48)" stroke-width="3" stroke-dasharray="2 10"/>
+                            <text x="308" y="187" text-anchor="middle" fill="#6B5328" font-size="9" font-weight="700">Bạn Bè</text>
+                        </g>
+
+                        {{-- Cổng hoa & Sóng đồng bộ ở lối vào --}}
+                        <circle cx="230" cy="148" r="14" stroke="rgba(133, 24, 42, 0.35)" stroke-width="1" class="mayhen_wedding_bp_radar r1"/>
+                        <circle cx="230" cy="148" r="14" stroke="rgba(184, 139, 66, 0.42)" stroke-width="1" class="mayhen_wedding_bp_radar r2"/>
+                        <circle cx="230" cy="148" r="16" fill="#FFFDF8" stroke="#85182A" stroke-width="1.25"/>
+                        <text x="230" y="152" text-anchor="middle" fill="#85182A" font-size="11" font-weight="700">3D</text>
+
+                        {{-- Cổng hoa đáy sảnh --}}
+                        <rect x="180" y="238" width="100" height="22" rx="999" fill="#FFFDF8" stroke="#B88B42" stroke-width="1.15"/>
+                        <text x="230" y="252" text-anchor="middle" fill="#544A42" font-size="9.5" font-weight="600">Cổng Hoa · Lễ Tân</text>
+
+                        {{-- 5 Hạt xung đồng bộ chạy 60fps --}}
+                        <circle r="2.8" fill="#85182A">
+                            <animateMotion dur="3.4s" repeatCount="indefinite"><mpath href="#mhWpAisle"/></animateMotion>
+                        </circle>
+                        <circle r="2.6" fill="#1E4D3B">
+                            <animateMotion dur="3.0s" begin="0.3s" repeatCount="indefinite"><mpath href="#mhWpSync1"/></animateMotion>
+                        </circle>
+                        <circle r="2.6" fill="#B88B42">
+                            <animateMotion dur="3.5s" begin="0.9s" repeatCount="indefinite"><mpath href="#mhWpSync2"/></animateMotion>
+                        </circle>
+                        <circle r="2.6" fill="#85182A">
+                            <animateMotion dur="3.1s" begin="0.6s" repeatCount="indefinite"><mpath href="#mhWpSync3"/></animateMotion>
+                        </circle>
+                        <circle r="2.6" fill="#B88B42">
+                            <animateMotion dur="3.6s" begin="1.3s" repeatCount="indefinite"><mpath href="#mhWpSync4"/></animateMotion>
+                        </circle>
+                    </svg>
+
+                    <span class="mayhen_wedding_bp_chip mayhen_wedding_bp_chip--tl">Checklist 35+</span>
+                    <span class="mayhen_wedding_bp_chip mayhen_wedding_bp_chip--bl">Ngân Sách VND</span>
+                    <span class="mayhen_wedding_bp_chip mayhen_wedding_bp_chip--tr">Đồng Bộ RSVP</span>
+                    <span class="mayhen_wedding_bp_chip mayhen_wedding_bp_chip--br">Sổ Tiền Mừng</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="mayhen_wedding_planner_container mayhen_wedding_date_body_container">
 
         {{-- KHÔNG GIAN SẢNH TIỆC CƯỚI 3D TƯƠNG TÁC THẾ HỆ MỚI --}}
         <section class="mayhen_wedding_planner_card">

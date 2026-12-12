@@ -30,9 +30,54 @@
     min-height: 75vh;
 }
 
-.mayhen_wedding_date_page {
+.mayhen_wedding_date_page,
+.mayhen_wedding_planner_page--editorial {
     padding-top: 0;
 }
+
+.mayhen_wedding_planner_blueprint_stage {
+    position: relative;
+    min-width: 0;
+    width: 100%;
+    aspect-ratio: 460 / 288;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mayhen_wedding_planner_bp_svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    overflow: visible;
+}
+
+.mayhen_wedding_bp_radar {
+    transform-origin: 230px 148px;
+    animation: mayhenWdRadar 3.6s ease-out infinite;
+}
+
+.mayhen_wedding_bp_radar.r2 {
+    animation-delay: 1.8s;
+}
+
+.mayhen_wedding_bp_chip {
+    position: absolute;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(255, 253, 248, 0.94);
+    border: 1px solid #E4D7C3;
+    font-size: 11px;
+    font-weight: 600;
+    color: #2A231E;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.mayhen_wedding_bp_chip--tl { top: 20%; left: 0; border-color: rgba(30, 77, 59, 0.34); color: #1E4D3B; }
+.mayhen_wedding_bp_chip--bl { bottom: 22%; left: 0; border-color: rgba(184, 139, 66, 0.45); color: #6B5328; }
+.mayhen_wedding_bp_chip--tr { top: 20%; right: 0; border-color: rgba(133, 24, 42, 0.34); color: #85182A; }
+.mayhen_wedding_bp_chip--br { bottom: 22%; right: 0; border-color: rgba(184, 139, 66, 0.45); color: #6B5328; }
 
 .mayhen_wedding_date_body_container {
     padding-top: 28px;
@@ -315,6 +360,11 @@
         padding: 2px 8px;
     }
 
+    .mayhen_wedding_bp_chip {
+        font-size: 9.5px;
+        padding: 3px 7px;
+    }
+
     .mayhen_wedding_date_body_container {
         padding-top: 16px;
     }
@@ -325,7 +375,8 @@
     .mayhen_wedding_date_flow,
     .mayhen_wedding_date_ring_outer,
     .mayhen_wedding_date_ring_inner,
-    .mayhen_wedding_date_radar {
+    .mayhen_wedding_date_radar,
+    .mayhen_wedding_bp_radar {
         animation: none !important;
     }
 }
