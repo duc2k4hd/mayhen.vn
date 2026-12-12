@@ -467,93 +467,157 @@
     font-size: 13px;
 }
 
-/* Right Celestial Night Card: 3D Moon Phase + Sun Times */
+/* Right Astronomical Moonphase Dial: Warm Ivory & Champagne Gold Horology (Sáng sang, không u tối) */
 .mayhen_calendar_night_card {
     background:
-        radial-gradient(circle at 30% 25%, rgba(36, 56, 92, 0.65), var(--mayhen-calendar-night) 75%);
-    color: #FAF5EB;
-    border: 1px solid rgba(207, 168, 96, 0.34);
+        radial-gradient(circle at 22% 24%, rgba(207, 168, 96, 0.16), transparent 52%),
+        linear-gradient(160deg, #FFFDF9 0%, #FAF3E6 100%);
+    color: #1F1915;
+    border: 1px solid rgba(184, 139, 66, 0.36);
     border-radius: 18px;
-    padding: 22px 24px;
+    padding: 24px 26px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 16px;
-    box-shadow: 0 18px 44px rgba(16, 28, 44, 0.18);
+    gap: 20px;
+    box-shadow: 0 12px 32px rgba(41, 37, 36, 0.055);
 }
 
 .mayhen_calendar_moon_row {
     display: grid;
-    grid-template-columns: 138px 1fr;
-    gap: 18px;
+    grid-template-columns: 148px minmax(0, 1fr);
+    gap: 20px;
     align-items: center;
 }
 
+.mayhen_calendar_moon_bezel {
+    position: relative;
+    width: 146px;
+    height: 146px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mayhen_calendar_moon_ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 1px dashed rgba(184, 139, 66, 0.55);
+    pointer-events: none;
+    animation: mayhenCalMoonBezelSpin 48s linear infinite;
+}
+
+@keyframes mayhenCalMoonBezelSpin {
+    to { transform: rotate(360deg); }
+}
+
 .mayhen_calendar_moon_canvas {
-    width: 136px;
-    height: 136px;
+    width: 130px;
+    height: 130px;
     border-radius: 50%;
     display: block;
-    filter: drop-shadow(0 0 22px rgba(233, 210, 160, 0.22));
+    filter: drop-shadow(0 8px 18px rgba(133, 98, 42, 0.18));
+}
+
+.mayhen_calendar_moon_copy {
+    min-width: 0;
 }
 
 .mayhen_calendar_night_kicker {
     font-size: 10.5px;
     font-weight: 700;
-    letter-spacing: 0.18em;
+    letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: var(--mayhen-calendar-gold-soft);
-    margin-bottom: 4px;
+    color: #85182A;
+    margin-bottom: 5px;
 }
 
 .mayhen_calendar_moon_name {
-    font-family: var(--mayhen-calendar-serif);
-    font-size: 22px;
-    color: #FFFDF8;
-    margin: 0 0 6px;
+    font-family: var(--mayhen-font-serif, 'Playfair Display', 'Times New Roman', serif);
+    font-size: 24px;
+    font-weight: 600;
+    color: #1F1915;
+    margin: 0 0 7px;
+    line-height: 1.22;
 }
 
 .mayhen_calendar_night_meta {
-    font-size: 12.8px;
+    font-size: 13px;
     line-height: 1.6;
-    color: rgba(250, 245, 235, 0.84);
+    color: #544A42;
+    margin: 0;
+}
+
+.mayhen_calendar_night_next {
+    margin: 8px 0 0;
+    padding-top: 8px;
+    border-top: 1px solid rgba(184, 139, 66, 0.28);
+    font-size: 12px;
+    font-weight: 600;
+    color: #8C6A3E;
+    line-height: 1.5;
+}
+
+.mayhen_calendar_sun_section {
+    padding-top: 16px;
+    border-top: 1px solid #E6D9C4;
+}
+
+.mayhen_calendar_sun_head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.mayhen_calendar_sun_head .mayhen_calendar_night_kicker {
     margin: 0;
 }
 
 .mayhen_calendar_sun_bar {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
-    padding-top: 14px;
-    border-top: 1px solid rgba(207, 168, 96, 0.22);
+    border-top: 1px solid #EAE0CF;
+    border-bottom: 1px solid #EAE0CF;
+    padding: 12px 0;
 }
 
 .mayhen_calendar_sun_cell {
-    background: rgba(255, 253, 248, 0.06);
-    border: 1px solid rgba(207, 168, 96, 0.2);
-    border-radius: 10px;
-    padding: 8px 10px;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 0 10px;
     text-align: center;
+}
+
+.mayhen_calendar_sun_cell:not(:first-child) {
+    border-left: 1px solid #EAE0CF;
 }
 
 .mayhen_calendar_sun_cell span {
     display: block;
-    font-size: 11px;
-    color: var(--mayhen-calendar-gold-soft);
+    font-size: 11.5px;
+    color: #6B6156;
+    margin-bottom: 3px;
 }
 
 .mayhen_calendar_sun_cell strong {
-    font-size: 14.5px;
-    color: #FFFDF8;
+    font-family: var(--mayhen-font-serif, 'Playfair Display', 'Times New Roman', serif);
+    font-size: 19px;
+    font-weight: 600;
+    color: #85182A;
 }
 
 .mayhen_calendar_city_select {
-    background: rgba(16, 28, 44, 0.9);
-    border: 1px solid rgba(207, 168, 96, 0.42);
-    color: #FAF5EB;
-    border-radius: 8px;
-    padding: 4px 10px;
-    font-size: 12px;
+    background: #FFFFFF;
+    border: 1px solid #DEC9A4;
+    color: #1F1915;
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 12.5px;
+    font-weight: 600;
 }
 
 /* --------------------------------------------------------------------------
@@ -1015,15 +1079,33 @@
         padding-right: 0;
         padding-bottom: 14px;
     }
-    .mayhen_calendar_moon_card {
-        padding: 16px 14px;
-        border-radius: 14px;
+    .mayhen_calendar_night_card {
+        padding: 18px 14px;
+        border-radius: 16px;
+        gap: 16px;
     }
     .mayhen_calendar_moon_row {
         grid-template-columns: 1fr;
         text-align: center;
         justify-items: center;
-        gap: 10px;
+        gap: 12px;
+    }
+    .mayhen_calendar_moon_bezel {
+        width: 112px;
+        height: 112px;
+    }
+    .mayhen_calendar_moon_canvas {
+        width: 96px;
+        height: 96px;
+    }
+    .mayhen_calendar_night_title {
+        font-size: 20px;
+    }
+    .mayhen_calendar_sun_cell {
+        padding: 4px 6px;
+    }
+    .mayhen_calendar_sun_cell strong {
+        font-size: 16px;
     }
     .mayhen_calendar_card {
         padding: 15px 12px;
@@ -1117,5 +1199,8 @@
 @media (prefers-reduced-motion: reduce) {
     .mayhen_calendar_bloc_card {
         transition: none !important;
+    }
+    .mayhen_calendar_moon_ring {
+        animation: none !important;
     }
 }

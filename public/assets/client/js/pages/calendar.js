@@ -35,13 +35,13 @@ import { formatSafeAiMarkdown } from '../common/markdown-safe.js';
         const r = size * 0.44;
         ctx.clearRect(0, 0, size, size);
 
-        // Soft ambient celestial halo
-        const halo = ctx.createRadialGradient(cx, cy, r * 0.85, cx, cy, r * 1.15);
-        halo.addColorStop(0, 'rgba(233, 210, 160, 0.22)');
-        halo.addColorStop(1, 'rgba(233, 210, 160, 0)');
+        // Soft golden celestial halo
+        const halo = ctx.createRadialGradient(cx, cy, r * 0.82, cx, cy, r * 1.16);
+        halo.addColorStop(0, 'rgba(207, 168, 96, 0.32)');
+        halo.addColorStop(1, 'rgba(207, 168, 96, 0)');
         ctx.fillStyle = halo;
         ctx.beginPath();
-        ctx.arc(cx, cy, r * 1.15, 0, Math.PI * 2);
+        ctx.arc(cx, cy, r * 1.16, 0, Math.PI * 2);
         ctx.fill();
 
         // Clip to Moon disc
@@ -50,54 +50,67 @@ import { formatSafeAiMarkdown } from '../common/markdown-safe.js';
         ctx.arc(cx, cy, r, 0, Math.PI * 2);
         ctx.clip();
 
-        // Lit lunar parchment-silver sphere base
-        const baseGrad = ctx.createRadialGradient(cx - r * 0.2, cy - r * 0.2, r * 0.1, cx, cy, r);
-        baseGrad.addColorStop(0, '#FBF4DF');
-        baseGrad.addColorStop(0.65, '#E3D5B4');
-        baseGrad.addColorStop(1, '#AE9C78');
+        // Luminous warm champagne-pearl lit lunar sphere
+        const baseGrad = ctx.createRadialGradient(cx - r * 0.22, cy - r * 0.22, r * 0.08, cx, cy, r);
+        baseGrad.addColorStop(0, '#FFFDF6');
+        baseGrad.addColorStop(0.55, '#F2DCAA');
+        baseGrad.addColorStop(1, '#C99D52');
         ctx.fillStyle = baseGrad;
         ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
 
-        // Realistic deterministic lunar maria (dark volcanic plains)
+        // Soft feathered lunar maria (tinh tế, không còn đốm thô)
         const maria = [
-            [-0.25, -0.22, 0.28], [0.18, -0.18, 0.24], [0.32, 0.08, 0.2],
-            [-0.12, 0.22, 0.22], [0.05, -0.42, 0.16], [-0.42, 0.05, 0.18],
+            [-0.22, -0.20, 0.30], [0.18, -0.16, 0.25], [0.28, 0.12, 0.22],
+            [-0.10, 0.24, 0.24], [-0.36, 0.08, 0.19],
         ];
-        ctx.fillStyle = 'rgba(84, 78, 68, 0.24)';
         maria.forEach(([mx, my, mr]) => {
+            const mg = ctx.createRadialGradient(
+                cx + mx * r, cy + my * r, 0,
+                cx + mx * r, cy + my * r, mr * r
+            );
+            mg.addColorStop(0, 'rgba(138, 108, 66, 0.20)');
+            mg.addColorStop(1, 'rgba(138, 108, 66, 0)');
+            ctx.fillStyle = mg;
             ctx.beginPath();
             ctx.arc(cx + mx * r, cy + my * r, mr * r, 0, Math.PI * 2);
             ctx.fill();
         });
 
-        // Accurate phase terminator (0 = New Moon, 0.25 = First Quarter right lit, 0.5 = Full Moon, 0.75 = Last Quarter left lit)
+        // Accurate phase terminator with warm twilight bronze-espresso shadow (không đen xám u tối)
         const f = ((Number(cycleFraction) % 1) + 1) % 1;
         const phaseRad = f * Math.PI * 2;
         const cosP = Math.cos(phaseRad);
         const waxing = f < 0.5;
 
-        ctx.fillStyle = 'rgba(13, 22, 36, 0.91)';
+        const shadowGrad = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+        shadowGrad.addColorStop(0, 'rgba(56, 44, 38, 0.84)');
+        shadowGrad.addColorStop(1, 'rgba(34, 28, 25, 0.90)');
+        ctx.fillStyle = shadowGrad;
         ctx.beginPath();
         if (waxing) {
-            // Left hemisphere dark
             ctx.arc(cx, cy, r + 1, Math.PI / 2, Math.PI * 1.5, false);
             ctx.ellipse(cx, cy, Math.abs(cosP) * r, r + 1, 0, -Math.PI / 2, Math.PI / 2, cosP < 0);
         } else {
-            // Right hemisphere dark
             ctx.arc(cx, cy, r + 1, -Math.PI / 2, Math.PI / 2, false);
             ctx.ellipse(cx, cy, Math.abs(cosP) * r, r + 1, 0, Math.PI / 2, Math.PI * 1.5, cosP < 0);
         }
         ctx.closePath();
         ctx.fill();
 
-        // Subtle limb shadow for 3D spherical depth
-        const limb = ctx.createRadialGradient(cx, cy, r * 0.72, cx, cy, r);
+        // Subtle warm golden rim light for refined 3D horology sphere depth
+        const limb = ctx.createRadialGradient(cx, cy, r * 0.74, cx, cy, r);
         limb.addColorStop(0, 'rgba(0,0,0,0)');
-        limb.addColorStop(1, 'rgba(0,0,0,0.34)');
+        limb.addColorStop(1, 'rgba(207, 168, 96, 0.28)');
         ctx.fillStyle = limb;
         ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
-
         ctx.restore();
+
+        // Crisp 1.5px champagne gold rim border
+        ctx.beginPath();
+        ctx.arc(cx, cy, r - 0.75, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(184, 139, 66, 0.58)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
     }
 
     /* ----------------------------------------------------------------------

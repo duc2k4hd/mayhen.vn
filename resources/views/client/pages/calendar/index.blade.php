@@ -242,25 +242,28 @@
                     </div>
                 </div>
 
-                <!-- Right: 3D Moon Phase & Solar Elevation Card -->
-                <div class="mayhen_calendar_night_card">
+                <!-- Right: Luminous Astronomical Moonphase & Solar Dial (Sáng sang chuẩn đồng hồ thiên văn) -->
+                <div class="mayhen_calendar_night_card mayhen_calendar_night_card--luminous">
                     <div class="mayhen_calendar_moon_row">
-                        <canvas id="calMoonCanvas" class="mayhen_calendar_moon_canvas" width="272" height="272" aria-label="Mô hình pha Mặt Trăng thiên văn"></canvas>
-                        <div>
+                        <div class="mayhen_calendar_moon_bezel">
+                            <span class="mayhen_calendar_moon_ring" aria-hidden="true"></span>
+                            <canvas id="calMoonCanvas" class="mayhen_calendar_moon_canvas" width="272" height="272" aria-label="Mô hình pha Mặt Trăng thiên văn"></canvas>
+                        </div>
+                        <div class="mayhen_calendar_moon_copy">
                             <div class="mayhen_calendar_night_kicker">✦ PHA MẶT TRĂNG THIÊN VĂN</div>
                             <h2 class="mayhen_calendar_moon_name" id="calMoonName">{{ $moon['phase_name'] }}</h2>
                             <p class="mayhen_calendar_night_meta" id="calMoonMeta">
                                 Chiếu sáng {{ $moon['illumination_pct'] }}% · Tuổi Trăng {{ $moon['age_days'] }} ngày · {{ $moon['trend_label'] }}
                             </p>
-                            <p class="mayhen_calendar_night_meta" style="margin-top: 6px; font-size: 12px; color: #E9D2A0;" id="calMoonNext">
+                            <p class="mayhen_calendar_night_next" id="calMoonNext">
                                 Trăng tròn kế tiếp: {{ $moon['next_full_moon_vn'] }} · Trăng non: {{ $moon['next_new_moon_vn'] }}
                             </p>
                         </div>
                     </div>
 
-                    <div>
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                            <span class="mayhen_calendar_night_kicker" style="margin: 0;">MẶT TRỜI MỌC &amp; LẶN THEO THÀNH PHỐ</span>
+                    <div class="mayhen_calendar_sun_section">
+                        <div class="mayhen_calendar_sun_head">
+                            <span class="mayhen_calendar_night_kicker">MẶT TRỜI MỌC &amp; LẶN THEO THÀNH PHỐ</span>
                             <select id="calCitySelect" class="mayhen_calendar_city_select" aria-label="Chọn thành phố Việt Nam">
                                 @foreach ($cities as $cKey => $cMeta)
                                     <option value="{{ $cKey }}" @selected($sun['city_key'] === $cKey)>{{ $cMeta['name'] }}</option>
