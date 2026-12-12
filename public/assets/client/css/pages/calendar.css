@@ -45,6 +45,180 @@
     padding: 32px 0 42px;
 }
 
+/* Editorial Masthead 1400px + Quỹ Đạo Chân Trời 8 Pha Mặt Trăng 60fps (/lich-am) */
+.mayhen_calendar_hero--editorial {
+    background:
+        radial-gradient(rgba(184, 145, 82, 0.16) 1px, transparent 1px),
+        linear-gradient(180deg, #FAF6EE 0%, #FDFBF7 100%);
+    background-size: 22px 22px, 100% 100%;
+    border-bottom: 1px solid #E6D9C4;
+    padding: 26px 0 36px;
+}
+
+.mayhen_calendar_hero_container {
+    width: 100%;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 24px;
+    box-sizing: border-box;
+}
+
+.mayhen_calendar_hero_top--editorial {
+    display: grid;
+    grid-template-columns: minmax(0, 1.16fr) minmax(0, 0.84fr);
+    align-items: center;
+    gap: 28px;
+    padding-bottom: 20px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid #E6D9C4;
+}
+
+.mayhen_calendar_masthead_copy {
+    min-width: 0;
+}
+
+.mayhen_calendar_eyebrow--editorial {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 5px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid rgba(184, 145, 82, 0.42);
+    letter-spacing: 0.08em;
+    font-size: 11px;
+    color: #7D1B2B;
+}
+
+.mayhen_calendar_live_dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #85182A;
+    flex-shrink: 0;
+    box-shadow: 0 0 0 0 rgba(133, 24, 42, 0.45);
+    animation: mayhenCalLivePulse 2.2s ease-out infinite;
+}
+
+@keyframes mayhenCalLivePulse {
+    0% { box-shadow: 0 0 0 0 rgba(133, 24, 42, 0.45); }
+    70% { box-shadow: 0 0 0 8px rgba(133, 24, 42, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(133, 24, 42, 0); }
+}
+
+.mayhen_calendar_h1--editorial {
+    font-family: var(--mayhen-font-serif, 'Playfair Display', 'Times New Roman', serif);
+    font-size: clamp(25px, 2.8vw, 38px);
+    font-weight: 600;
+    line-height: 1.18;
+    letter-spacing: -0.015em;
+    color: #1F1915;
+    margin: 0 0 14px;
+}
+
+.mayhen_calendar_quick_links--editorial {
+    gap: 7px;
+}
+
+.mayhen_calendar_ephemeris_stage {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+.mayhen_calendar_ephemeris_svg {
+    width: 100%;
+    max-width: 470px;
+    height: auto;
+    display: block;
+    overflow: visible;
+}
+
+.mayhen_calendar_arc_flow {
+    animation: mayhenCalArcFlow 3.4s linear infinite;
+}
+
+@keyframes mayhenCalArcFlow {
+    to { stroke-dashoffset: -48; }
+}
+
+.mayhen_calendar_ephemeris_caption {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+    justify-content: center;
+    font-size: 11.5px;
+    color: #6B6156;
+}
+
+@media (max-width: 1024px) {
+    .mayhen_calendar_hero_top--editorial {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+
+    .mayhen_calendar_ephemeris_svg {
+        max-width: 460px;
+    }
+}
+
+@media (max-width: 640px) {
+    .mayhen_calendar_hero--editorial {
+        padding: 16px 0 22px;
+    }
+
+    .mayhen_calendar_hero_container {
+        padding: 0 12px;
+    }
+
+    .mayhen_calendar_hero_top--editorial {
+        padding-bottom: 14px;
+        margin-bottom: 16px;
+    }
+
+    .mayhen_calendar_eyebrow--editorial {
+        font-size: 10px;
+        margin-bottom: 8px;
+    }
+
+    .mayhen_calendar_h1--editorial {
+        font-size: 21px;
+        line-height: 1.24;
+        margin-bottom: 10px;
+    }
+
+    .mayhen_calendar_quick_links--editorial {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding-bottom: 2px;
+    }
+
+    .mayhen_calendar_quick_links--editorial::-webkit-scrollbar {
+        display: none;
+    }
+
+    .mayhen_calendar_quick_links--editorial .mayhen_calendar_pill_link {
+        flex-shrink: 0;
+        padding: 6px 11px;
+        font-size: 12px;
+    }
+
+    .mayhen_calendar_ephemeris_caption {
+        font-size: 10.5px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mayhen_calendar_live_dot,
+    .mayhen_calendar_arc_flow {
+        animation: none !important;
+    }
+}
+
 .mayhen_calendar_hero_top {
     display: flex;
     justify-content: space-between;

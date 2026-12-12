@@ -83,20 +83,91 @@
 @endphp
 
 <div class="mayhen_calendar_page">
-    <!-- 1. Hero: Tờ Lịch Bloc 3D + Mặt Trăng 3D & Mặt Trời -->
-    <section class="mayhen_calendar_hero">
-        <div class="mayhen_calendar_container">
-            <div class="mayhen_calendar_hero_top">
-                <div>
-                    <div class="mayhen_calendar_eyebrow">✦ MÂY HẸN – VẠN NIÊN LỊCH · CHUẨN VIỆT NAM UTC+7</div>
-                    <h1 class="mayhen_calendar_h1">{{ $pageMeta['h1'] ?? 'Xem Lịch Âm & Lịch Vạn Niên Online Miễn Phí Hôm Nay' }}</h1>
+    <!-- 1. Hero: Masthead Thiên Văn Nền Mở 1400px + Tờ Lịch Bloc 3D & Pha Mặt Trăng -->
+    <section class="mayhen_calendar_hero mayhen_calendar_hero--editorial">
+        <div class="mayhen_calendar_hero_container">
+            <div class="mayhen_calendar_hero_top mayhen_calendar_hero_top--editorial">
+                <div class="mayhen_calendar_masthead_copy">
+                    <div class="mayhen_calendar_eyebrow mayhen_calendar_eyebrow--editorial">
+                        <span class="mayhen_calendar_live_dot" aria-hidden="true"></span>
+                        <span>MÂY HẸN – VẠN NIÊN LỊCH · CHUẨN VIỆT NAM UTC+7</span>
+                    </div>
+                    <h1 class="mayhen_calendar_h1 mayhen_calendar_h1--editorial">{{ $pageMeta['h1'] ?? 'Xem Lịch Âm & Lịch Vạn Niên Online Miễn Phí Hôm Nay' }}</h1>
+
+                    <div class="mayhen_calendar_quick_links mayhen_calendar_quick_links--editorial">
+                        <a href="{{ route('calendar.converter') }}" class="mayhen_calendar_pill_link">Đổi Ngày Âm Dương</a>
+                        <a href="{{ route('calendar.year', ['year' => $d['solar']['year']]) }}" class="mayhen_calendar_pill_link">Lịch Năm {{ $d['solar']['year'] }}</a>
+                        <a href="{{ route('calendar.solar_terms') }}" class="mayhen_calendar_pill_link">24 Tiết Khí</a>
+                        <a href="{{ route('calendar.anniversary') }}" class="mayhen_calendar_pill_link">Tính Ngày Giỗ</a>
+                        <a href="{{ route('calendar.my_events') }}" class="mayhen_calendar_pill_link">Lịch Gia Đình</a>
+                    </div>
                 </div>
-                <div class="mayhen_calendar_quick_links">
-                    <a href="{{ route('calendar.converter') }}" class="mayhen_calendar_pill_link">⇄ Đổi Ngày Âm Dương</a>
-                    <a href="{{ route('calendar.year', ['year' => $d['solar']['year']]) }}" class="mayhen_calendar_pill_link">📅 Lịch Năm {{ $d['solar']['year'] }}</a>
-                    <a href="{{ route('calendar.solar_terms') }}" class="mayhen_calendar_pill_link">☀ 24 Tiết Khí</a>
-                    <a href="{{ route('calendar.anniversary') }}" class="mayhen_calendar_pill_link">🕯 Tính Ngày Giỗ</a>
-                    <a href="{{ route('calendar.my_events') }}" class="mayhen_calendar_pill_link">🏡 Lịch Gia Đình</a>
+
+                {{-- Sân khấu Thiên Văn Ngang: Đường Chân Trời Mặt Trời & Chu Kỳ 8 Pha Mặt Trăng (Pure SVG + CSS 60fps) --}}
+                <div class="mayhen_calendar_ephemeris_stage" aria-hidden="true">
+                    <svg class="mayhen_calendar_ephemeris_svg" viewBox="0 0 460 124" fill="none">
+                        {{-- Đường chân trời mảnh --}}
+                        <line x1="18" y1="84" x2="442" y2="84" stroke="rgba(184, 139, 66, 0.42)" stroke-width="1"/>
+                        <line x1="230" y1="12" x2="230" y2="84" stroke="rgba(184, 139, 66, 0.24)" stroke-width="1" stroke-dasharray="3 4"/>
+
+                        {{-- Cung Mặt Trời từ Bình Minh → Chính Ngọ → Hoàng Hôn --}}
+                        <path id="mhCalSunArc" d="M 38 84 Q 230 -16 422 84" stroke="rgba(184, 139, 66, 0.34)" stroke-width="1.2"/>
+                        <path d="M 38 84 Q 230 -16 422 84" stroke="rgba(133, 24, 42, 0.48)" stroke-width="1.35" stroke-dasharray="4 8" class="mayhen_calendar_arc_flow"/>
+
+                        {{-- Hạt Mặt Trời lướt êm dọc cung chân trời --}}
+                        <circle r="6" fill="rgba(184, 139, 66, 0.24)">
+                            <animateMotion dur="9s" repeatCount="indefinite"><mpath href="#mhCalSunArc"/></animateMotion>
+                        </circle>
+                        <circle r="3.4" fill="#85182A">
+                            <animateMotion dur="9s" repeatCount="indefinite"><mpath href="#mhCalSunArc"/></animateMotion>
+                        </circle>
+
+                        {{-- 3 Điểm mốc Bình Minh · Chính Ngọ · Hoàng Hôn --}}
+                        <circle cx="38" cy="84" r="3.2" fill="#FAF6EE" stroke="#B88B42" stroke-width="1.4"/>
+                        <circle cx="230" cy="34" r="3.2" fill="#FAF6EE" stroke="#85182A" stroke-width="1.4"/>
+                        <circle cx="422" cy="84" r="3.2" fill="#FAF6EE" stroke="#1E4D3B" stroke-width="1.4"/>
+
+                        <text x="38" y="72" text-anchor="middle" fill="#6B6156" font-size="9.5" font-weight="600">{{ $sun['sunrise'] ?? '06:00' }}</text>
+                        <text x="230" y="23" text-anchor="middle" fill="#85182A" font-size="9.5" font-weight="700">Chính Ngọ · {{ $sun['solar_noon'] ?? '11:50' }}</text>
+                        <text x="422" y="72" text-anchor="middle" fill="#6B6156" font-size="9.5" font-weight="600">{{ $sun['sunset'] ?? '17:30' }}</text>
+
+                        {{-- Chu kỳ 8 Pha Mặt Trăng dọc chân đường chân trời --}}
+                        <g transform="translate(0, 102)">
+                            <circle cx="62" cy="0" r="6.5" fill="#1F1915" stroke="#B88B42" stroke-width="1"/>
+                            <g transform="translate(110, 0)">
+                                <circle cx="0" cy="0" r="6.5" fill="#1F1915" stroke="#B88B42" stroke-width="1"/>
+                                <path d="M 0 -6.5 A 6.5 6.5 0 0 1 0 6.5 A 3.6 6.5 0 0 0 0 -6.5 Z" fill="#E6C98C"/>
+                            </g>
+                            <g transform="translate(158, 0)">
+                                <circle cx="0" cy="0" r="6.5" fill="#1F1915" stroke="#B88B42" stroke-width="1"/>
+                                <path d="M 0 -6.5 A 6.5 6.5 0 0 1 0 6.5 Z" fill="#E6C98C"/>
+                            </g>
+                            <g transform="translate(206, 0)">
+                                <circle cx="0" cy="0" r="6.5" fill="#E6C98C" stroke="#B88B42" stroke-width="1"/>
+                                <path d="M 0 -6.5 A 6.5 6.5 0 0 0 0 6.5 A 3.4 6.5 0 0 1 0 -6.5 Z" fill="#1F1915"/>
+                            </g>
+                            <circle cx="254" cy="0" r="6.5" fill="#E6C98C" stroke="#85182A" stroke-width="1.3"/>
+                            <g transform="translate(302, 0)">
+                                <circle cx="0" cy="0" r="6.5" fill="#E6C98C" stroke="#B88B42" stroke-width="1"/>
+                                <path d="M 0 -6.5 A 6.5 6.5 0 0 1 0 6.5 A 3.4 6.5 0 0 0 0 -6.5 Z" fill="#1F1915"/>
+                            </g>
+                            <g transform="translate(350, 0)">
+                                <circle cx="0" cy="0" r="6.5" fill="#1F1915" stroke="#B88B42" stroke-width="1"/>
+                                <path d="M 0 -6.5 A 6.5 6.5 0 0 0 0 6.5 Z" fill="#E6C98C"/>
+                            </g>
+                            <g transform="translate(398, 0)">
+                                <circle cx="0" cy="0" r="6.5" fill="#1F1915" stroke="#B88B42" stroke-width="1"/>
+                                <path d="M 0 -6.5 A 6.5 6.5 0 0 0 0 6.5 A 3.6 6.5 0 0 1 0 -6.5 Z" fill="#E6C98C"/>
+                            </g>
+                        </g>
+                    </svg>
+                    <div class="mayhen_calendar_ephemeris_caption">
+                        <span>{{ $d['can_chi']['day']['label'] ?? '' }}</span>
+                        <span>·</span>
+                        <span>Tiết {{ $term['current']['name'] ?? '' }}</span>
+                        <span>·</span>
+                        <span>{{ $moon['name'] ?? 'Chu kỳ Mặt Trăng' }}</span>
+                    </div>
                 </div>
             </div>
 
