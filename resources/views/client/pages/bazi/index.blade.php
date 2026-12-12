@@ -10,46 +10,44 @@
 
 @section('content')
 <div class="mayhen_bazi_page">
-    {{-- HERO: PHẦN ĐẦU EDITORIAL 2 CỘT + FORM LẬP LÁ SỐ + KHÔNG GIAN TỨ TRỤ 3D --}}
-    <section class="mayhen_bazi_hero">
-        <div class="mayhen_bazi_container mayhen_bazi_container--wide">
-            <div class="mayhen_bazi_hero_top">
+    {{-- HERO: PHẦN ĐẦU EDITORIAL NỀN MỞ 1400PX + 4 CỘT TỨ TRỤ × NGŨ HÀNH 60FPS --}}
+    <section class="mayhen_bazi_hero mayhen_bazi_hero--editorial">
+        <div class="mayhen_bazi_hero_container">
+            <div class="mayhen_bazi_hero_top mayhen_bazi_hero_top--editorial">
                 <div class="mayhen_bazi_hero_intro">
-                    <div class="mayhen_bazi_eyebrow">
+                    <div class="mayhen_bazi_eyebrow mayhen_bazi_eyebrow--editorial">
                         <span class="mayhen_bazi_eyebrow_dot" aria-hidden="true"></span>
-                        Mây Hẹn – Tứ Trụ Nhân Sinh &bull; Chuẩn Tử Bình &amp; Thiên Văn Việt Nam
+                        <span>Mây Hẹn – Tứ Trụ Nhân Sinh &bull; Chuẩn Tử Bình &amp; Thiên Văn Việt Nam</span>
                     </div>
 
                     @if ($topic === null)
-                        <h1 class="mayhen_bazi_h1">
+                        <h1 class="mayhen_bazi_h1 mayhen_bazi_h1--editorial">
                             <span>Tra Cứu Bát Tự</span> &amp; <span>Lập Lá Số Tứ Trụ</span> Online Miễn Phí
                         </h1>
                     @else
-                        <h1 class="mayhen_bazi_h1">{{ $pageMeta['h1'] }}</h1>
+                        <h1 class="mayhen_bazi_h1 mayhen_bazi_h1--editorial">{{ $pageMeta['h1'] }}</h1>
                     @endif
 
-                    <p class="mayhen_bazi_lead">
+                    <p class="mayhen_bazi_lead mayhen_bazi_lead--editorial">
                         Hiểu bản thân, thấu hiểu nhân duyên, vun đắp cuộc sống. Lập lá số Bát Tự xác định 100% độc lập AI — đổi năm tại Lập Xuân, đổi tháng theo 12 mốc Tiết, hỗ trợ Giờ Mặt Trời Thực (True Solar Time), Tàng Can, Thập Thần, Cách Cục, Dụng Thần đa phương pháp và Đại Vận miễn phí.
                     </p>
-                </div>
 
-                <div class="mayhen_bazi_hero_aside">
-                    <div class="mayhen_bazi_hero_metrics" aria-label="Tiêu chuẩn lập lá số Bát Tự">
-                        <div class="mayhen_bazi_hero_metric">
+                    <div class="mayhen_bazi_metrics_hairline" aria-label="Tiêu chuẩn lập lá số Bát Tự">
+                        <div class="mayhen_bazi_metric_item">
                             <strong>100% Xác Định</strong>
-                            <span>Đổi năm Lập Xuân &amp; 12 mốc Tiết</span>
+                            <span>Đổi năm Lập Xuân &amp; 12 Tiết</span>
                         </div>
-                        <div class="mayhen_bazi_hero_metric">
+                        <div class="mayhen_bazi_metric_item">
                             <strong>Giờ Mặt Trời</strong>
-                            <span>Hiệu chỉnh kinh độ True Solar Time</span>
+                            <span>Hiệu chỉnh True Solar Time</span>
                         </div>
-                        <div class="mayhen_bazi_hero_metric">
+                        <div class="mayhen_bazi_metric_item">
                             <strong>Tứ Trụ 3D</strong>
-                            <span>Tàng Can, Thập Thần, Đại Vận</span>
+                            <span>Tàng Can · Thập Thần · Đại Vận</span>
                         </div>
                     </div>
 
-                    <div class="mayhen_bazi_hero_cta_row">
+                    <div class="mayhen_bazi_hero_cta_row mayhen_bazi_hero_cta_row--editorial">
                         <a href="{{ route('bazi.love') }}" class="mayhen_bazi_hero_btn_primary">
                             <span>Bát Tự Tình Duyên</span>
                             <span aria-hidden="true">&rarr;</span>
@@ -65,9 +63,101 @@
                         @endauth
                     </div>
                 </div>
+
+                {{-- Sân khấu Độc Bản: 4 Cột Tứ Trụ (Năm-Tháng-Ngày-Giờ) kết nối Vòng Ngũ Hành Tương Sinh 60fps --}}
+                <div class="mayhen_bazi_hero_stage" aria-hidden="true">
+                    <svg class="mayhen_bazi_hero_svg" viewBox="0 0 470 276" fill="none">
+                        {{-- Đường nối 4 Cột Tứ Trụ (Trái) → Vòng Ngũ Hành Tương Sinh (Phải) --}}
+                        <path id="mhBzLink1" d="M 186 68 C 220 68, 240 82, 266 106" stroke="rgba(184, 139, 66, 0.38)" stroke-width="1.15" stroke-dasharray="4 7" class="mayhen_bazi_flow_line"/>
+                        <path id="mhBzLink2" d="M 186 138 C 224 138, 238 138, 264 138" stroke="rgba(133, 24, 42, 0.48)" stroke-width="1.35" stroke-dasharray="4 7" class="mayhen_bazi_flow_line"/>
+                        <path id="mhBzLink3" d="M 186 208 C 220 208, 240 194, 266 170" stroke="rgba(30, 77, 59, 0.4)" stroke-width="1.15" stroke-dasharray="4 7" class="mayhen_bazi_flow_line"/>
+
+                        {{-- 4 Cột Tứ Trụ Kiến Trúc (Năm · Tháng · Ngày Nhật Chủ · Giờ) --}}
+                        <g>
+                            <rect x="10" y="38" width="38" height="196" rx="8" fill="#FFFDF8" stroke="rgba(184, 139, 66, 0.45)" stroke-width="1.1"/>
+                            <text x="29" y="64" text-anchor="middle" fill="#6E6259" font-size="9.5" font-weight="600">NĂM</text>
+                            <line x1="18" y1="76" x2="40" y2="76" stroke="rgba(184, 139, 66, 0.35)"/>
+                            <text x="29" y="114" text-anchor="middle" fill="#1E4D3B" font-size="14" font-weight="700">Can</text>
+                            <text x="29" y="164" text-anchor="middle" fill="#4E342E" font-size="14" font-weight="700">Chi</text>
+                            <text x="29" y="216" text-anchor="middle" fill="#9A7228" font-size="8.5">Niên</text>
+
+                            <rect x="56" y="38" width="38" height="196" rx="8" fill="#FFFDF8" stroke="rgba(184, 139, 66, 0.45)" stroke-width="1.1"/>
+                            <text x="75" y="64" text-anchor="middle" fill="#6E6259" font-size="9.5" font-weight="600">THÁNG</text>
+                            <line x1="64" y1="76" x2="86" y2="76" stroke="rgba(184, 139, 66, 0.35)"/>
+                            <text x="75" y="114" text-anchor="middle" fill="#1E4D3B" font-size="14" font-weight="700">Can</text>
+                            <text x="75" y="164" text-anchor="middle" fill="#4E342E" font-size="14" font-weight="700">Chi</text>
+                            <text x="75" y="216" text-anchor="middle" fill="#9A7228" font-size="8.5">Nguyệt</text>
+
+                            {{-- Cột Nhật Chủ nhấn Đỏ Son --}}
+                            <rect x="102" y="28" width="42" height="216" rx="9" fill="#FFFDF8" stroke="#85182A" stroke-width="1.5"/>
+                            <rect x="107" y="34" width="32" height="18" rx="4" fill="rgba(133, 24, 42, 0.1)"/>
+                            <text x="123" y="46" text-anchor="middle" fill="#85182A" font-size="8.5" font-weight="700">NHẬT</text>
+                            <text x="123" y="70" text-anchor="middle" fill="#85182A" font-size="9.5" font-weight="700">NGÀY</text>
+                            <line x1="110" y1="80" x2="136" y2="80" stroke="rgba(133, 24, 42, 0.28)"/>
+                            <text x="123" y="118" text-anchor="middle" fill="#85182A" font-size="15" font-weight="700">Chủ</text>
+                            <text x="123" y="168" text-anchor="middle" fill="#4E342E" font-size="14" font-weight="700">Chi</text>
+                            <text x="123" y="226" text-anchor="middle" fill="#85182A" font-size="8.5" font-weight="600">Bản Mệnh</text>
+
+                            <rect x="152" y="38" width="36" height="196" rx="8" fill="#FFFDF8" stroke="rgba(184, 139, 66, 0.45)" stroke-width="1.1"/>
+                            <text x="170" y="64" text-anchor="middle" fill="#6E6259" font-size="9.5" font-weight="600">GIỜ</text>
+                            <line x1="158" y1="76" x2="182" y2="76" stroke="rgba(184, 139, 66, 0.35)"/>
+                            <text x="170" y="114" text-anchor="middle" fill="#1E4D3B" font-size="14" font-weight="700">Can</text>
+                            <text x="170" y="164" text-anchor="middle" fill="#4E342E" font-size="14" font-weight="700">Chi</text>
+                            <text x="170" y="216" text-anchor="middle" fill="#9A7228" font-size="8.5">Thời</text>
+                        </g>
+
+                        {{-- Vòng Tròn Ngũ Hành Tương Sinh (Kim → Thủy → Mộc → Hỏa → Thổ) --}}
+                        <g class="mayhen_bazi_wu_orbit">
+                            <circle cx="352" cy="138" r="98" stroke="rgba(184, 139, 66, 0.3)" stroke-width="1" stroke-dasharray="3 6"/>
+                        </g>
+                        <circle id="mhBzWuRing" cx="352" cy="138" r="82" stroke="rgba(184, 139, 66, 0.42)" stroke-width="1.25"/>
+                        {{-- Ngôi sao tương khắc mờ siêu mảnh bên trong --}}
+                        <polygon points="352,56 400,204 274,113 430,113 304,204" stroke="rgba(184, 139, 66, 0.2)" stroke-width="0.95" fill="none"/>
+
+                        {{-- Tâm Dụng Thần & Cân Bằng --}}
+                        <circle cx="352" cy="138" r="24" fill="#FFFDF8" stroke="#B88B42" stroke-width="1.25"/>
+                        <text x="352" y="135" text-anchor="middle" fill="#85182A" font-size="9.5" font-weight="700">DỤNG</text>
+                        <text x="352" y="148" text-anchor="middle" fill="#1E4D3B" font-size="9.5" font-weight="700">THẦN</text>
+
+                        {{-- 5 Hành Ngũ Hành --}}
+                        <g>
+                            <circle cx="352" cy="56" r="19" fill="#FFFDF8" stroke="#85182A" stroke-width="1.3"/>
+                            <text x="352" y="60" text-anchor="middle" fill="#85182A" font-size="11" font-weight="700">Hỏa</text>
+
+                            <circle cx="430" cy="113" r="19" fill="#FFFDF8" stroke="#B88B42" stroke-width="1.3"/>
+                            <text x="430" y="117" text-anchor="middle" fill="#7D5E24" font-size="11" font-weight="700">Thổ</text>
+
+                            <circle cx="400" cy="204" r="19" fill="#FFFDF8" stroke="#6E6259" stroke-width="1.3"/>
+                            <text x="400" y="208" text-anchor="middle" fill="#4E453F" font-size="11" font-weight="700">Kim</text>
+
+                            <circle cx="304" cy="204" r="19" fill="#FFFDF8" stroke="#2D5A7B" stroke-width="1.3"/>
+                            <text x="304" y="208" text-anchor="middle" fill="#2D5A7B" font-size="11" font-weight="700">Thủy</text>
+
+                            <circle cx="274" cy="113" r="19" fill="#FFFDF8" stroke="#1E4D3B" stroke-width="1.3"/>
+                            <text x="274" y="117" text-anchor="middle" fill="#1E4D3B" font-size="11" font-weight="700">Mộc</text>
+                        </g>
+
+                        {{-- 5 Hạt xung Tứ Trụ → Ngũ Hành 60fps --}}
+                        <circle r="2.8" fill="#85182A">
+                            <animateMotion dur="3.0s" repeatCount="indefinite"><mpath href="#mhBzLink2"/></animateMotion>
+                        </circle>
+                        <circle r="2.4" fill="#B88B42">
+                            <animateMotion dur="3.4s" begin="0.5s" repeatCount="indefinite"><mpath href="#mhBzLink1"/></animateMotion>
+                        </circle>
+                        <circle r="2.4" fill="#1E4D3B">
+                            <animateMotion dur="3.6s" begin="1.0s" repeatCount="indefinite"><mpath href="#mhBzLink3"/></animateMotion>
+                        </circle>
+                        <circle r="3" fill="#85182A">
+                            <animateMotion dur="7.5s" repeatCount="indefinite" path="M 352 56 A 82 82 0 1 1 351.9 56 Z"/>
+                        </circle>
+                        <circle r="2.6" fill="#1E4D3B">
+                            <animateMotion dur="7.5s" begin="3.75s" repeatCount="indefinite" path="M 352 56 A 82 82 0 1 1 351.9 56 Z"/>
+                        </circle>
+                    </svg>
+                </div>
             </div>
 
-            <nav class="mayhen_bazi_quick_nav" aria-label="Phân mục Bát Tự">
+            <nav class="mayhen_bazi_quick_nav mayhen_bazi_quick_nav--editorial" aria-label="Phân mục Bát Tự">
                 <a href="{{ route('bazi.index') }}" class="mayhen_bazi_pill {{ $topic === null ? 'is-active' : '' }}">Lập Lá Số Tứ Trụ</a>
                 <a href="{{ route('bazi.love') }}" class="mayhen_bazi_pill">Bát Tự Tình Duyên</a>
                 <a href="{{ route('bazi.topic', ['topic' => 'dung-than']) }}" class="mayhen_bazi_pill {{ $topic === 'dung-than' ? 'is-active' : '' }}">Dụng Thần</a>
@@ -80,7 +170,11 @@
                     <a href="{{ route('bazi.profiles') }}" class="mayhen_bazi_pill">Hồ Sơ Của Tôi</a>
                 @endauth
             </nav>
+        </div>
+    </section>
 
+    <section class="mayhen_bazi_workspace_section">
+        <div class="mayhen_bazi_container mayhen_bazi_container--wide">
             <div class="mayhen_bazi_hero_grid">
                 {{-- Form Lập Lá Số --}}
                 <div class="mayhen_bazi_card">
