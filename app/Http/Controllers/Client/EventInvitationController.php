@@ -48,8 +48,9 @@ class EventInvitationController extends Controller
         $cardBorders = $this->eventService->getCardBorders();
 
         $user = $request->user();
-        $hasProPlan = $this->planAccess->canPublishEventInvitation($user);
-        $currentPlanLabel = $this->planAccess->getTierLabel($this->planAccess->getEffectivePlanSlug($user));
+        $eventQuota = $this->planAccess->getEventInvitationQuotaSummary($user);
+        $hasProPlan = $eventQuota['plan_slug'] === 'pro';
+        $currentPlanLabel = $eventQuota['plan_label'];
 
         return view('client.pages.events.index', compact(
             'categories',
@@ -61,7 +62,8 @@ class EventInvitationController extends Controller
             'selectedCategorySlug',
             'filters',
             'hasProPlan',
-            'currentPlanLabel'
+            'currentPlanLabel',
+            'eventQuota'
         ));
     }
 
@@ -98,8 +100,9 @@ class EventInvitationController extends Controller
         $cardBorders = $this->eventService->getCardBorders();
 
         $user = $request->user();
-        $hasProPlan = $this->planAccess->canPublishEventInvitation($user);
-        $currentPlanLabel = $this->planAccess->getTierLabel($this->planAccess->getEffectivePlanSlug($user));
+        $eventQuota = $this->planAccess->getEventInvitationQuotaSummary($user);
+        $hasProPlan = $eventQuota['plan_slug'] === 'pro';
+        $currentPlanLabel = $eventQuota['plan_label'];
 
         return view('client.pages.events.category', compact(
             'category',
@@ -114,7 +117,8 @@ class EventInvitationController extends Controller
             'cardBorders',
             'filters',
             'hasProPlan',
-            'currentPlanLabel'
+            'currentPlanLabel',
+            'eventQuota'
         ));
     }
 
@@ -224,10 +228,27 @@ class EventInvitationController extends Controller
 
         $draft = null;
         $draftId = (int) $request->query('draft', 0);
+        $claimToken = trim((string) $request->query('claim', ''));
+        $user = $request->user();
         if ($draftId > 0) {
             $candidate = EventInvitation::find($draftId);
-            if ($candidate && $this->canManageDraft($request, $candidate)) {
-                $draft = $candidate;
+            if ($candidate) {
+                $isClaimableAnonymous = $user !== null
+                    && ! $this->planAccess->isGuestUser($user)
+                    && $candidate->user_id === null
+                    && $claimToken !== ''
+                    && $this->verifyDraftClaimToken($candidate, $claimToken);
+
+                if ($isClaimableAnonymous) {
+                    $candidate->forceFill(['user_id' => $user->id])->save();
+                    $this->rememberOwnedEventDraft($request, $candidate->id);
+                    $draft = $candidate;
+                } elseif ($this->canManageDraft($request, $candidate)) {
+                    if ($user !== null && ! $this->planAccess->isGuestUser($user) && $candidate->user_id === null) {
+                        $candidate->forceFill(['user_id' => $user->id])->save();
+                    }
+                    $draft = $candidate;
+                }
             }
         }
 
@@ -272,9 +293,10 @@ class EventInvitationController extends Controller
             'custom_photo_data' => $draftCustom['custom_photo_data'] ?? '',
         ];
 
-        $user = $request->user();
-        $hasProPlan = $this->planAccess->canPublishEventInvitation($user);
-        $currentPlanLabel = $this->planAccess->getTierLabel($this->planAccess->getEffectivePlanSlug($user));
+        $eventQuota = $this->planAccess->getEventInvitationQuotaSummary($user);
+        $hasProPlan = $eventQuota['plan_slug'] === 'pro';
+        $currentPlanLabel = $eventQuota['plan_label'];
+        $returnedIntent = trim((string) $request->query('intent', ''));
 
         return view('client.pages.events.studio', compact(
             'template',
@@ -290,12 +312,16 @@ class EventInvitationController extends Controller
             'state',
             'draft',
             'hasProPlan',
-            'currentPlanLabel'
+            'currentPlanLabel',
+            'eventQuota',
+            'returnedIntent'
         ));
     }
 
     /**
-     * Lưu bản nháp Thiệp Sự Kiện (Ai cũng lưu nháp được để không mất dữ liệu vừa test).
+     * Lưu bản nháp Thiệp Sự Kiện.
+     * - Nếu chưa đăng nhập: lưu tạm an toàn vào DB + session, trả về login_url chứa redirect quay lại đúng bản nháp (không mất dữ liệu).
+     * - Nếu đã đăng nhập: lưu trực tiếp vào tài khoản và trả về hạn mức hiện tại.
      */
     public function saveDraft(Request $request): JsonResponse
     {
@@ -309,21 +335,44 @@ class EventInvitationController extends Controller
             }
         }
 
-        $invitation = $this->eventService->saveDraft($request->user(), $validated, $existing);
+        $user = $request->user();
+        $invitation = $this->eventService->saveDraft($user, $validated, $existing);
         $this->rememberOwnedEventDraft($request, $invitation->id);
+
+        if (! $user) {
+            $studioDraftUrl = $this->buildDraftReturnUrl($invitation, 'save');
+
+            return response()->json([
+                'success' => true,
+                'requires_login' => true,
+                'draft_id' => $invitation->id,
+                'slug' => $invitation->slug,
+                'status' => $invitation->status,
+                'draft_url' => $studioDraftUrl,
+                'login_url' => route('login', ['redirect' => $studioDraftUrl]),
+                'register_url' => route('register', ['redirect' => $studioDraftUrl]),
+                'message' => 'Bản thiết kế đã được lưu tạm an toàn! Đăng nhập để gắn thiệp vào tài khoản và tự động quay lại đúng màn hình này với đầy đủ dữ liệu.',
+            ]);
+        }
 
         return response()->json([
             'success' => true,
+            'requires_login' => false,
             'draft_id' => $invitation->id,
             'slug' => $invitation->slug,
             'status' => $invitation->status,
-            'message' => 'Đã lưu bản nháp thiệp sự kiện thành công!',
+            'quota' => $this->planAccess->getEventInvitationQuotaSummary($user),
+            'message' => 'Đã lưu bản nháp thiệp sự kiện vào tài khoản thành công!',
         ]);
     }
 
     /**
      * Xuất bản chính thức Thiệp Sự Kiện -> /loi-moi/{slug}.
-     * CỔNG KHÓA ĐẶC QUYỀN GÓI PRO.
+     * Luật hạn mức chuẩn:
+     * - Chưa đăng nhập / Free: chỉ tạo thử, không xuất được link (trả login_url quay lại đúng bản nháp).
+     * - Premium: tối đa 1 thiệp sự kiện.
+     * - Plus (còn hạn): tối đa 10 thiệp sự kiện.
+     * - Pro (còn hạn): không giới hạn tổng, tối đa 5 thiệp/ngày.
      */
     public function publish(Request $request): JsonResponse
     {
@@ -337,49 +386,53 @@ class EventInvitationController extends Controller
             }
         }
 
-        $invitation = $this->eventService->saveDraft($request->user(), $validated, $existing);
+        $user = $request->user();
+        $invitation = $this->eventService->saveDraft($user, $validated, $existing);
         $this->rememberOwnedEventDraft($request, $invitation->id);
 
-        $user = $request->user();
-        $studioDraftUrl = route('event_invitations.studio', [
-            'templateSlug' => $invitation->template_slug,
-            'draft' => $invitation->id,
-        ]);
-
         if (! $user) {
+            $studioDraftUrl = $this->buildDraftReturnUrl($invitation, 'publish');
+
             return response()->json([
                 'success' => false,
                 'code' => 'UNAUTHENTICATED',
                 'draft_id' => $invitation->id,
-                'message' => 'Bản thiết kế thiệp của bạn đã được lưu nháp! Vui lòng đăng nhập tài khoản Gói Pro VIP để xuất bản và lấy link gửi khách mời.',
+                'draft_url' => $studioDraftUrl,
+                'message' => 'Bản thiết kế thiệp của bạn đã được lưu tạm an toàn! Vui lòng đăng nhập để xuất bản lấy đường dẫn gửi khách mời (sau khi đăng nhập hệ thống sẽ tự quay lại đúng thiệp này với đầy đủ dữ liệu).',
                 'login_url' => route('login', ['redirect' => $studioDraftUrl]),
-                'upgrade_url' => route('checkout.show', 'pro'),
+                'register_url' => route('register', ['redirect' => $studioDraftUrl]),
             ], 401);
         }
 
-        if (! $this->planAccess->canPublishEventInvitation($user)) {
-            $currentTierLabel = $this->planAccess->getTierLabel($this->planAccess->getEffectivePlanSlug($user));
+        $result = $this->eventService->publishForUser($user, $invitation, $this->planAccess);
+
+        if (! $result['success']) {
+            $upgradePlan = $result['upgrade_plan'];
 
             return response()->json([
                 'success' => false,
-                'code' => 'PRO_PLAN_REQUIRED',
+                'code' => $result['code'],
                 'draft_id' => $invitation->id,
-                'current_plan' => $currentTierLabel,
-                'message' => "Bản thiết kế của bạn đã được lưu nháp an toàn! Tài khoản của bạn hiện ở mức {$currentTierLabel}. Đặc quyền Xuất bản Thiệp Sự Kiện Gia Đình & Mùa Lễ Hội thuộc về Thành Viên Gói Pro VIP (199.000đ).",
-                'upgrade_url' => route('checkout.show', 'pro'),
+                'current_plan' => $result['quota']['plan_label'] ?? '',
+                'quota' => $result['quota'],
+                'message' => $result['message'],
+                'upgrade_plan' => $upgradePlan,
+                'upgrade_url' => $upgradePlan ? route('checkout.show', $upgradePlan) : null,
                 'pricing_url' => route('pricing'),
-            ], 403);
+            ], $result['status_code']);
         }
 
-        $published = $this->eventService->publishForProUser($user, $invitation);
+        $published = $result['invitation'];
 
         return response()->json([
             'success' => true,
             'draft_id' => $published->id,
             'slug' => $published->slug,
             'status' => $published->status,
+            'is_update_existing' => $result['is_update_existing'],
+            'quota' => $result['quota'],
             'public_url' => route('event_invitations.public_show', $published->slug),
-            'message' => 'Đã xuất bản thiệp mời sự kiện thành công! Bạn có thể sao chép link gửi Zalo cho khách mời ngay.',
+            'message' => $result['message'],
         ]);
     }
 
@@ -539,6 +592,30 @@ class EventInvitationController extends Controller
             $owned[] = $id;
             $request->session()->put('owned_event_invitation_ids', $owned);
         }
+    }
+
+    protected function buildDraftReturnUrl(EventInvitation $invitation, string $intent = 'save'): string
+    {
+        return route('event_invitations.studio', [
+            'templateSlug' => $invitation->template_slug,
+            'draft' => $invitation->id,
+            'claim' => $this->makeDraftClaimToken($invitation),
+            'intent' => $intent,
+        ]);
+    }
+
+    protected function makeDraftClaimToken(EventInvitation $invitation): string
+    {
+        return hash_hmac(
+            'sha256',
+            'event-draft-claim:'.$invitation->id.':'.$invitation->slug,
+            (string) config('app.key')
+        );
+    }
+
+    protected function verifyDraftClaimToken(EventInvitation $invitation, string $token): bool
+    {
+        return hash_equals($this->makeDraftClaimToken($invitation), $token);
     }
 
     protected function canManageDraft(Request $request, EventInvitation $invitation): bool

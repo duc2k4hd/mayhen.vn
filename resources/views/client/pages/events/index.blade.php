@@ -445,23 +445,25 @@
 
         </div>
 
-        {{-- 4. BANNER ĐẶC QUYỀN GÓI PRO --}}
-        <section class="mayhen_event_pro_banner" aria-label="Đặc quyền Gói Pro VIP">
+        {{-- 4. BANNER HẠN MỨC CÁC GÓI THIỆP SỰ KIỆN --}}
+        <section class="mayhen_event_pro_banner" aria-label="Quyền lợi tạo và xuất bản Thiệp Sự Kiện theo gói">
             <div class="mayhen_event_pro_banner_copy">
                 <h2 class="mayhen_event_pro_banner_title">
                     @if($hasProPlan)
-                        ✦ Tài khoản của bạn đã kích hoạt Đặc Quyền Gói Pro VIP!
+                        ✦ Tài khoản Pro VIP của bạn được xuất bản Thiệp Sự Kiện không giới hạn tổng (tối đa 5 thiệp/ngày)!
+                    @elseif(!empty($eventQuota['can_publish']))
+                        ✦ {{ $eventQuota['plan_label'] }} — {{ $eventQuota['chip_label'] }}
                     @else
-                        ✦ Tạo thử &amp; Phối phong bì 3D miễn phí — Xuất bản không giới hạn với Gói Pro VIP
+                        ✦ Tạo thử &amp; Phối phong bì 3D miễn phí — Đăng nhập để xuất bản đường dẫn gửi Zalo
                     @endif
                 </h2>
                 <p class="mayhen_event_pro_banner_desc">
-                    Toàn bộ 30+ mẫu thiệp Chúc Tết, Trung Thu, Giáng Sinh, Đầy Tháng, Thôi Nôi, Sinh Nhật, Tân Gia, Tất Niên, Khai Trương &amp; Tốt Nghiệp đều mở sẵn để bạn tự tay phối màu phong bì, đổi lớp lót, tải ảnh và lưu nháp. Thành viên <strong>Gói Pro VIP (199.000đ)</strong> được xuất bản link <code>/loi-moi/slug</code> trọn đời mà không mất thêm bất kỳ chi phí nào.
+                    Mọi khách truy cập đều có thể tạo thử 30+ mẫu thiệp sự kiện trong Studio. Khi đăng nhập: tài khoản <strong>Premium</strong> được xuất bản <strong>1 thiệp</strong>, <strong>Gói Plus</strong> được <strong>10 thiệp</strong>, và <strong>Gói Pro VIP</strong> được xuất bản <strong>không giới hạn tổng số thiệp</strong> trong suốt thời hạn gói (tối đa 5 thiệp mới mỗi ngày).
                 </p>
             </div>
             @if(!$hasProPlan)
-                <a href="{{ route('checkout.show', 'pro') }}" class="mayhen_event_pro_banner_cta">
-                    Mở Khóa Gói Pro VIP (199k) &rarr;
+                <a href="{{ route('pricing') }}" class="mayhen_event_pro_banner_cta">
+                    Xem Bảng Giá &amp; Nâng Cấp &rarr;
                 </a>
             @endif
         </section>

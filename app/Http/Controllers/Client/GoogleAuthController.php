@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Client;
 use App\Http\Controllers\Controller;
 use App\Mail\AdminNewUserRegisteredMail;
 use App\Mail\CustomerWelcomeMail;
+use App\Models\EventInvitation;
 use App\Models\Invitation;
 use App\Models\PlatformSetting;
 use App\Models\User;
@@ -372,26 +373,33 @@ class GoogleAuthController extends Controller
     protected function syncOwnedInvitations(Request $request, User $user): void
     {
         $ownedSlugs = (array) $request->session()->get('owned_invitation_slugs', []);
-        if (empty($ownedSlugs)) {
-            return;
-        }
+        if (! empty($ownedSlugs)) {
+            $invitations = Invitation::withTrashed()
+                ->with('wedding')
+                ->whereIn('slug', $ownedSlugs)
+                ->get();
 
-        $invitations = Invitation::withTrashed()
-            ->with('wedding')
-            ->whereIn('slug', $ownedSlugs)
-            ->get();
+            $guestUser = User::where('email', 'guest@mayhen.vn')->first();
+            $guestUserId = $guestUser ? (int) $guestUser->id : null;
 
-        $guestUser = User::where('email', 'guest@mayhen.vn')->first();
-        $guestUserId = $guestUser ? (int) $guestUser->id : null;
-
-        foreach ($invitations as $invitation) {
-            if ($invitation->wedding) {
-                $currentOwnerId = (int) $invitation->wedding->user_id;
-                if ($currentOwnerId === 0 || ($guestUserId !== null && $currentOwnerId === $guestUserId)) {
-                    $invitation->wedding->update(['user_id' => $user->id]);
-                    $invitation->forceFill(['owner_user_id' => $user->id])->saveQuietly();
+            foreach ($invitations as $invitation) {
+                if ($invitation->wedding) {
+                    $currentOwnerId = (int) $invitation->wedding->user_id;
+                    if ($currentOwnerId === 0 || ($guestUserId !== null && $currentOwnerId === $guestUserId)) {
+                        $invitation->wedding->update(['user_id' => $user->id]);
+                        $invitation->forceFill(['owner_user_id' => $user->id])->saveQuietly();
+                    }
                 }
             }
+        }
+
+        // Đồng bộ các bản nháp Thiệp Sự Kiện được khách tạo trước khi đăng nhập Google (chỉ nhận bản chưa có chủ)
+        $ownedEventIds = array_values(array_filter(array_map('intval', (array) $request->session()->get('owned_event_invitation_ids', []))));
+        if (! empty($ownedEventIds)) {
+            EventInvitation::query()
+                ->whereIn('id', $ownedEventIds)
+                ->whereNull('user_id')
+                ->update(['user_id' => $user->id]);
         }
     }
 

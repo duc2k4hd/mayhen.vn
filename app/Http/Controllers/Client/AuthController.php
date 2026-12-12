@@ -7,6 +7,7 @@ use App\Mail\AdminNewUserRegisteredMail;
 use App\Mail\CustomerWelcomeMail;
 use App\Mail\EmailRegistrationVerificationMail;
 use App\Models\EmailRegistrationToken;
+use App\Models\EventInvitation;
 use App\Models\Invitation;
 use App\Models\PlatformSetting;
 use App\Models\User;
@@ -601,6 +602,15 @@ class AuthController extends Controller
                     }
                 }
             }
+        }
+
+        // Đồng bộ các bản nháp Thiệp Sự Kiện được khách tạo trước khi đăng nhập (chỉ nhận bản chưa có chủ)
+        $ownedEventIds = array_values(array_filter(array_map('intval', (array) $request->session()->get('owned_event_invitation_ids', []))));
+        if (! empty($ownedEventIds)) {
+            EventInvitation::query()
+                ->whereIn('id', $ownedEventIds)
+                ->whereNull('user_id')
+                ->update(['user_id' => $user->id]);
         }
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\EventInvitation;
 use App\Models\Invitation;
 use App\Models\Order;
 use App\Models\Plan;
@@ -58,6 +59,39 @@ class PlanAccessService
             'duration_months' => 12,
             'duration_days' => 365,
             'is_paid' => true,
+        ],
+    ];
+
+    /**
+     * Quy chuẩn hạn mức xuất bản Thiệp Sự Kiện (/thiep-su-kien -> /loi-moi/{slug}),
+     * tách biệt hoàn toàn với hạn mức Thiệp Cưới (PLAN_RULES):
+     * - Free / chưa đăng nhập: chỉ tạo thử trong Studio, KHÔNG xuất được link (max_total = 0).
+     * - Premium (tài khoản thường): tối đa 1 thiệp sự kiện đã xuất bản.
+     * - Plus (gói 6 tháng còn hạn): tối đa 10 thiệp sự kiện đã xuất bản.
+     * - Pro (gói 1 năm còn hạn): không giới hạn tổng số thiệp cho đến khi hết hạn, tối đa 5 thiệp mới/ngày.
+     *
+     * @var array<string, array{can_publish: bool, max_total: ?int, max_per_day: ?int}>
+     */
+    public const EVENT_INVITATION_RULES = [
+        'free' => [
+            'can_publish' => false,
+            'max_total' => 0,
+            'max_per_day' => 0,
+        ],
+        'premium' => [
+            'can_publish' => true,
+            'max_total' => 1,
+            'max_per_day' => null,
+        ],
+        'plus' => [
+            'can_publish' => true,
+            'max_total' => 10,
+            'max_per_day' => null,
+        ],
+        'pro' => [
+            'can_publish' => true,
+            'max_total' => null,
+            'max_per_day' => 5,
         ],
     ];
 
@@ -1012,8 +1046,9 @@ class PlanAccessService
     }
 
     /**
-     * Đặc quyền Xuất bản Thiệp Sự Kiện Gia Đình & Mùa Lễ Hội (/thiep-su-kien -> /loi-moi/{slug})
-     * yêu cầu người dùng đã đăng nhập và sở hữu Gói Pro VIP (1 năm) đang còn hạn (Admin miễn trừ).
+     * Kiểm tra tài khoản có quyền xuất bản Thiệp Sự Kiện (/thiep-su-kien -> /loi-moi/{slug}) hay không.
+     * - Free / chưa đăng nhập: KHÔNG được xuất bản link.
+     * - Premium (1 thiệp), Plus (10 thiệp), Pro (không giới hạn tổng, tối đa 5 thiệp/ngày khi còn hạn) & Admin: ĐƯỢC phép.
      */
     public function canPublishEventInvitation(?User $user): bool
     {
@@ -1021,7 +1056,275 @@ class PlanAccessService
             return false;
         }
 
-        return $this->hasPlanAtLeast($user, 'pro');
+        if ($user->isAdmin()) {
+            return true;
+        }
+
+        $tier = $this->getEffectivePlanSlug($user);
+
+        return (bool) (self::EVENT_INVITATION_RULES[$tier]['can_publish'] ?? false);
+    }
+
+    /**
+     * Tổng hợp đầy đủ hạn mức Thiệp Sự Kiện của người dùng (Single Source of Truth cho UI & API).
+     *
+     * @return array{
+     *   plan_slug: string,
+     *   plan_label: string,
+     *   is_admin: bool,
+     *   can_publish: bool,
+     *   is_unlimited_total: bool,
+     *   max_total: ?int,
+     *   used_total: int,
+     *   remaining_total: ?int,
+     *   max_per_day: ?int,
+     *   used_today: int,
+     *   remaining_today: ?int,
+     *   can_publish_new: bool,
+     *   limit_code: ?string,
+     *   limit_message: ?string,
+     *   upgrade_plan: ?string,
+     *   chip_label: string
+     * }
+     */
+    public function getEventInvitationQuotaSummary(?User $user): array
+    {
+        if (! $user) {
+            return [
+                'plan_slug' => 'free',
+                'plan_label' => $this->getTierLabel('free'),
+                'is_admin' => false,
+                'can_publish' => false,
+                'is_unlimited_total' => false,
+                'max_total' => 0,
+                'used_total' => 0,
+                'remaining_total' => 0,
+                'max_per_day' => 0,
+                'used_today' => 0,
+                'remaining_today' => 0,
+                'can_publish_new' => false,
+                'limit_code' => 'UNAUTHENTICATED',
+                'limit_message' => 'Bản thiết kế đã được lưu tạm an toàn! Vui lòng đăng nhập để xuất bản và lấy đường dẫn gửi khách mời.',
+                'upgrade_plan' => null,
+                'chip_label' => '✦ DÙNG THỬ (Chưa xuất link)',
+            ];
+        }
+
+        if ($user->isAdmin()) {
+            $usedTotal = EventInvitation::query()
+                ->where('user_id', $user->id)
+                ->published()
+                ->count();
+
+            return [
+                'plan_slug' => 'pro',
+                'plan_label' => 'Quản Trị Viên (Không giới hạn)',
+                'is_admin' => true,
+                'can_publish' => true,
+                'is_unlimited_total' => true,
+                'max_total' => null,
+                'used_total' => $usedTotal,
+                'remaining_total' => null,
+                'max_per_day' => null,
+                'used_today' => 0,
+                'remaining_today' => null,
+                'can_publish_new' => true,
+                'limit_code' => null,
+                'limit_message' => null,
+                'upgrade_plan' => null,
+                'chip_label' => '✦ ADMIN · Không giới hạn',
+            ];
+        }
+
+        if ($this->isGuestUser($user)) {
+            return [
+                'plan_slug' => 'free',
+                'plan_label' => $this->getTierLabel('free'),
+                'is_admin' => false,
+                'can_publish' => false,
+                'is_unlimited_total' => false,
+                'max_total' => 0,
+                'used_total' => 0,
+                'remaining_total' => 0,
+                'max_per_day' => 0,
+                'used_today' => 0,
+                'remaining_today' => 0,
+                'can_publish_new' => false,
+                'limit_code' => 'FREE_PLAN_RESTRICTED',
+                'limit_message' => 'Tài khoản dùng thử miễn phí chỉ được thiết kế thử trong Studio và chưa thể xuất đường dẫn công khai. Vui lòng đăng nhập tài khoản cá nhân để xuất bản thiệp.',
+                'upgrade_plan' => 'plus',
+                'chip_label' => '✦ GÓI FREE (Chưa xuất link)',
+            ];
+        }
+
+        // getEffectivePlanSlug() đã tự đồng bộ hạ cấp nếu Plus/Pro hết hạn
+        $tier = $this->getEffectivePlanSlug($user);
+        $rule = self::EVENT_INVITATION_RULES[$tier] ?? self::EVENT_INVITATION_RULES['free'];
+        $planLabel = $this->getTierLabel($tier);
+
+        $usedTotal = EventInvitation::query()
+            ->where('user_id', $user->id)
+            ->published()
+            ->count();
+
+        $usedToday = EventInvitation::query()
+            ->where('user_id', $user->id)
+            ->published()
+            ->whereBetween('published_at', [now()->startOfDay(), now()->endOfDay()])
+            ->count();
+
+        if (! $rule['can_publish']) {
+            return [
+                'plan_slug' => $tier,
+                'plan_label' => $planLabel,
+                'is_admin' => false,
+                'can_publish' => false,
+                'is_unlimited_total' => false,
+                'max_total' => 0,
+                'used_total' => $usedTotal,
+                'remaining_total' => 0,
+                'max_per_day' => 0,
+                'used_today' => $usedToday,
+                'remaining_today' => 0,
+                'can_publish_new' => false,
+                'limit_code' => 'FREE_PLAN_RESTRICTED',
+                'limit_message' => 'Gói Miễn Phí (Free) chỉ hỗ trợ tạo thử trong Studio và chưa thể xuất đường dẫn công khai. Vui lòng đăng ký tài khoản Thành Viên hoặc nâng cấp gói để xuất bản thiệp.',
+                'upgrade_plan' => 'plus',
+                'chip_label' => '✦ GÓI FREE (Chưa xuất link)',
+            ];
+        }
+
+        $maxTotal = $rule['max_total'];
+        $maxPerDay = $rule['max_per_day'];
+        $remainingTotal = $maxTotal !== null ? max(0, $maxTotal - $usedTotal) : null;
+        $remainingToday = $maxPerDay !== null ? max(0, $maxPerDay - $usedToday) : null;
+
+        $limitCode = null;
+        $limitMessage = null;
+        $upgradePlan = null;
+
+        if ($maxTotal !== null && $usedTotal >= $maxTotal) {
+            $limitCode = 'EVENT_QUOTA_TOTAL_EXCEEDED';
+            if ($tier === 'premium') {
+                $upgradePlan = 'plus';
+                $limitMessage = "Bản thiết kế đã được lưu nháp an toàn! Tài khoản {$planLabel} đã sử dụng hết {$usedTotal}/{$maxTotal} thiệp sự kiện. Hãy nâng cấp Gói Plus (tối đa 10 thiệp) hoặc Gói Pro VIP (không giới hạn tổng, tối đa 5 thiệp/ngày) để xuất bản thêm.";
+            } else {
+                $upgradePlan = 'pro';
+                $limitMessage = "Bản thiết kế đã được lưu nháp an toàn! Tài khoản {$planLabel} đã sử dụng hết {$usedTotal}/{$maxTotal} thiệp sự kiện. Hãy nâng cấp Gói Pro VIP để xuất bản không giới hạn số thiệp trong suốt thời hạn gói (tối đa 5 thiệp/ngày).";
+            }
+        } elseif ($maxPerDay !== null && $usedToday >= $maxPerDay) {
+            $limitCode = 'EVENT_QUOTA_DAILY_EXCEEDED';
+            $limitMessage = "Bản thiết kế đã được lưu nháp an toàn! Tài khoản {$planLabel} đã xuất bản đủ {$usedToday}/{$maxPerDay} thiệp sự kiện mới trong hôm nay. Bạn có thể tiếp tục xuất bản thiệp mới vào ngày mai (các thiệp đã xuất bản vẫn chỉnh sửa bình thường).";
+        }
+
+        $chipLabel = match ($tier) {
+            'pro' => "✦ PRO VIP · {$usedToday}/{$maxPerDay} hôm nay",
+            'plus' => "✦ PLUS · {$usedTotal}/{$maxTotal} thiệp",
+            'premium' => "✦ PREMIUM · {$usedTotal}/{$maxTotal} thiệp",
+            default => '✦ GÓI FREE (Chưa xuất link)',
+        };
+
+        return [
+            'plan_slug' => $tier,
+            'plan_label' => $planLabel,
+            'is_admin' => false,
+            'can_publish' => true,
+            'is_unlimited_total' => $maxTotal === null,
+            'max_total' => $maxTotal,
+            'used_total' => $usedTotal,
+            'remaining_total' => $remainingTotal,
+            'max_per_day' => $maxPerDay,
+            'used_today' => $usedToday,
+            'remaining_today' => $remainingToday,
+            'can_publish_new' => $limitCode === null,
+            'limit_code' => $limitCode,
+            'limit_message' => $limitMessage,
+            'upgrade_plan' => $upgradePlan,
+            'chip_label' => $chipLabel,
+        ];
+    }
+
+    /**
+     * Đánh giá chi tiết quyền xuất bản cho một bản nháp Thiệp Sự Kiện cụ thể.
+     * - Cập nhật lại thiệp ĐÃ xuất bản trước đó của chính chủ: KHÔNG tính thêm quota mới.
+     * - Xuất bản mới (draft -> published): áp dụng đúng hạn mức Free / Premium (1) / Plus (10) / Pro (5/ngày).
+     *
+     * @return array{
+     *   allowed: bool,
+     *   is_update_existing: bool,
+     *   status_code: int,
+     *   code: ?string,
+     *   message: ?string,
+     *   upgrade_plan: ?string,
+     *   quota: array<string, mixed>
+     * }
+     */
+    public function evaluateEventInvitationPublish(?User $user, ?EventInvitation $invitation = null): array
+    {
+        $quota = $this->getEventInvitationQuotaSummary($user);
+
+        if (! $user) {
+            return [
+                'allowed' => false,
+                'is_update_existing' => false,
+                'status_code' => 401,
+                'code' => 'UNAUTHENTICATED',
+                'message' => $quota['limit_message'],
+                'upgrade_plan' => null,
+                'quota' => $quota,
+            ];
+        }
+
+        if (! $quota['can_publish']) {
+            return [
+                'allowed' => false,
+                'is_update_existing' => false,
+                'status_code' => 403,
+                'code' => $quota['limit_code'] ?? 'FREE_PLAN_RESTRICTED',
+                'message' => $quota['limit_message'],
+                'upgrade_plan' => $quota['upgrade_plan'],
+                'quota' => $quota,
+            ];
+        }
+
+        // Chỉnh sửa lại thiệp ĐÃ xuất bản của chính mình (hoặc Admin) -> luôn cho phép, không tốn thêm lượt
+        if (
+            $invitation !== null
+            && $invitation->isPublished()
+            && ($user->isAdmin() || (int) $invitation->user_id === (int) $user->id)
+        ) {
+            return [
+                'allowed' => true,
+                'is_update_existing' => true,
+                'status_code' => 200,
+                'code' => null,
+                'message' => null,
+                'upgrade_plan' => null,
+                'quota' => $quota,
+            ];
+        }
+
+        if (! $quota['can_publish_new']) {
+            return [
+                'allowed' => false,
+                'is_update_existing' => false,
+                'status_code' => 403,
+                'code' => $quota['limit_code'],
+                'message' => $quota['limit_message'],
+                'upgrade_plan' => $quota['upgrade_plan'],
+                'quota' => $quota,
+            ];
+        }
+
+        return [
+            'allowed' => true,
+            'is_update_existing' => false,
+            'status_code' => 200,
+            'code' => null,
+            'message' => null,
+            'upgrade_plan' => null,
+            'quota' => $quota,
+        ];
     }
 
     /**

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\EventInvitation;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class EventInvitationService
@@ -1784,7 +1785,66 @@ class EventInvitationService
     }
 
     /**
-     * Xuất bản chính thức Thiệp Sự Kiện (Chỉ gọi khi người dùng đã được xác thực có Gói Pro).
+     * Xuất bản chính thức Thiệp Sự Kiện trong transaction có khóa hàng User (chống race-condition vượt hạn mức).
+     *
+     * @return array{
+     *   success: bool,
+     *   status_code: int,
+     *   code: ?string,
+     *   message: string,
+     *   is_update_existing: bool,
+     *   upgrade_plan: ?string,
+     *   invitation: EventInvitation,
+     *   quota: array<string, mixed>
+     * }
+     */
+    public function publishForUser(User $user, EventInvitation $invitation, PlanAccessService $planAccess): array
+    {
+        return DB::transaction(function () use ($user, $invitation, $planAccess): array {
+            /** @var User $lockedUser */
+            $lockedUser = User::query()->whereKey($user->id)->lockForUpdate()->first() ?? $user;
+            /** @var EventInvitation $lockedInvitation */
+            $lockedInvitation = EventInvitation::query()->whereKey($invitation->id)->lockForUpdate()->first() ?? $invitation;
+
+            $evaluation = $planAccess->evaluateEventInvitationPublish($lockedUser, $lockedInvitation);
+
+            if (! $evaluation['allowed']) {
+                return [
+                    'success' => false,
+                    'status_code' => $evaluation['status_code'],
+                    'code' => $evaluation['code'],
+                    'message' => (string) ($evaluation['message'] ?? 'Bạn chưa đủ điều kiện xuất bản thêm thiệp sự kiện.'),
+                    'is_update_existing' => false,
+                    'upgrade_plan' => $evaluation['upgrade_plan'],
+                    'invitation' => $lockedInvitation,
+                    'quota' => $evaluation['quota'],
+                ];
+            }
+
+            $lockedInvitation->user_id = $lockedUser->id;
+            $lockedInvitation->status = 'published';
+            $lockedInvitation->published_at = $lockedInvitation->published_at ?? now();
+            $lockedInvitation->save();
+
+            $freshQuota = $planAccess->getEventInvitationQuotaSummary($lockedUser);
+
+            return [
+                'success' => true,
+                'status_code' => 200,
+                'code' => null,
+                'message' => $evaluation['is_update_existing']
+                    ? 'Đã cập nhật nội dung thiệp sự kiện thành công! Đường dẫn cũ vẫn giữ nguyên.'
+                    : 'Đã xuất bản thiệp mời sự kiện thành công! Bạn có thể sao chép link gửi Zalo cho khách mời ngay.',
+                'is_update_existing' => $evaluation['is_update_existing'],
+                'upgrade_plan' => null,
+                'invitation' => $lockedInvitation,
+                'quota' => $freshQuota,
+            ];
+        });
+    }
+
+    /**
+     * Xuất bản chính thức Thiệp Sự Kiện (Giữ tương thích ngược cho các lệnh nội bộ cũ).
      */
     public function publishForProUser(User $user, EventInvitation $invitation): EventInvitation
     {

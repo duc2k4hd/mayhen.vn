@@ -13,7 +13,7 @@
 @section('robots', 'noindex, follow')
 
 @section('content')
-<div class="mayhen_event_studio_app" id="mayhenEventStudioApp" data-mobile-mode="split">
+<div class="mayhen_event_studio_app" id="mayhenEventStudioApp" data-mobile-mode="split" data-returned-intent="{{ $returnedIntent ?? '' }}" data-draft-restored="{{ $draft ? '1' : '0' }}">
 
     {{-- =========================================================================
          1. THANH ĐIỀU HÀNH STUDIO RIÊNG BIỆT (STANDALONE STUDIO TOPBAR)
@@ -83,10 +83,10 @@
             </button>
         </div>
 
-        {{-- Khu vực Phải: Huy hiệu gói + Lưu nháp + Xuất bản PRO --}}
+        {{-- Khu vực Phải: Huy hiệu gói & hạn mức + Lưu nháp + Xuất bản --}}
         <div class="mayhen_event_studio_topbar_right">
-            <span class="mayhen_event_studio_plan_chip {{ $hasProPlan ? 'is-pro' : '' }}">
-                {{ $hasProPlan ? '✦ GÓI PRO VIP' : '✦ DÙNG THỬ MIỄN PHÍ' }}
+            <span class="mayhen_event_studio_plan_chip {{ $eventQuota['can_publish'] ? 'is-pro' : '' }}" id="mayhenEventPlanChip">
+                {{ $eventQuota['chip_label'] }}
             </span>
 
             <button type="button" id="btnEventSaveDraftTop" data-trigger-save-draft class="mayhen_event_btn_outline mayhen_event_studio_top_action">
@@ -94,7 +94,7 @@
             </button>
 
             <button type="button" id="btnEventPublishProTop" data-trigger-publish-pro class="mayhen_event_btn_primary mayhen_event_studio_top_action">
-                ✦ Xuất Bản (PRO)
+                ✦ Xuất Bản &amp; Lấy Link
             </button>
         </div>
     </header>
@@ -460,7 +460,7 @@ Quý Đối Tác & Khách Hàng VIP</textarea>
                         Lưu Bản Nháp
                     </button>
                     <button type="button" id="btnEventPublishPro" data-trigger-publish-pro class="mayhen_event_btn_primary">
-                        ✦ Xuất Bản Thiệp (PRO)
+                        ✦ Xuất Bản &amp; Lấy Link
                     </button>
                 </div>
             </form>
@@ -621,20 +621,23 @@ Quý Đối Tác & Khách Hàng VIP</textarea>
     </div>
 </div>
 
-{{-- MODAL 1: CỔNG KHÓA ĐẶC QUYỀN GÓI PRO KHI BẤM XUẤT BẢN --}}
+{{-- MODAL 1: THÔNG BÁO ĐĂNG NHẬP LƯU AN TOÀN / HẠN MỨC GÓI THIỆP SỰ KIỆN --}}
 <div class="mayhen_event_modal_overlay" id="mayhenEventProModal" role="dialog" aria-modal="true">
     <div class="mayhen_event_modal_dialog">
         <button type="button" class="mayhen_event_modal_close" data-close-event-modal>&times;</button>
-        <span class="mayhen_event_pro_pill">✦ ĐẶC QUYỀN THÀNH VIÊN GÓI PRO VIP ✦</span>
-        <h2 style="font-family: var(--mayhen-font-serif, 'Playfair Display', Georgia, serif); font-size: 24px; margin: 4px 0 10px; color: #1F1D1A;">
+        <span class="mayhen_event_pro_pill" id="mayhenEventProModalPill">✦ QUYỀN XUẤT BẢN THIỆP SỰ KIỆN ✦</span>
+        <h2 id="mayhenEventProModalTitle" style="font-family: var(--mayhen-font-serif, 'Playfair Display', 'Times New Roman', serif); font-size: 24px; margin: 4px 0 10px; color: #1F1D1A;">
             Bản Nháp Đã Được Lưu An Toàn!
         </h2>
         <p id="mayhenEventProModalMessage" style="font-size: 14px; line-height: 1.65; color: #5C5349; margin: 0 0 20px;">
-            Đặc quyền Xuất bản &amp; Lấy link gửi Zalo cho toàn bộ 30+ mẫu Thiệp Tết, Trung Thu, Giáng Sinh, Đầy Tháng, Thôi Nôi, Sinh Nhật, Tân Gia, Tất Niên &amp; Khai Trương thuộc về Thành Viên Gói Pro VIP (199.000đ).
+            Đăng nhập tài khoản để xuất bản thiệp sự kiện: Premium (1 thiệp), Plus (10 thiệp), Pro VIP (không giới hạn tổng đến khi hết hạn, tối đa 5 thiệp/ngày).
         </p>
         <div style="display: flex; flex-direction: column; gap: 10px;">
-            <a href="{{ route('checkout.show', 'pro') }}" id="mayhenEventProModalPrimaryBtn" class="mayhen_event_btn_primary" style="padding: 14px 20px;">
-                Nâng Cấp Gói Pro VIP (199.000đ) Để Xuất Bản Ngay &rarr;
+            <a href="{{ route('login') }}" id="mayhenEventProModalPrimaryBtn" class="mayhen_event_btn_primary" style="padding: 14px 20px;">
+                Đăng Nhập &amp; Quay Lại Tiếp Tục &rarr;
+            </a>
+            <a href="{{ route('register') }}" id="mayhenEventProModalSecondaryBtn" class="mayhen_event_btn_outline" style="padding: 11px 18px; display: none;">
+                Chưa có tài khoản? Đăng Ký Miễn Phí
             </a>
             <button type="button" class="mayhen_event_btn_outline" data-close-event-modal>
                 Tiếp tục chỉnh sửa thử trong Studio

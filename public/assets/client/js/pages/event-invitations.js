@@ -740,14 +740,18 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     /* =====================================================================
-     * 3. SAVE DRAFT & PRO-GATED PUBLISH
+     * 3. SAVE DRAFT, AUTH RETURN SAFETY & TIER-QUOTA PUBLISH
      * ===================================================================== */
     const draftIdInput = document.getElementById('evtDraftIdInput');
     const statusToast = document.getElementById('mayhenEventStudioToast');
+    const planChipEl = document.getElementById('mayhenEventPlanChip');
 
     const proGateModal = document.getElementById('mayhenEventProModal');
+    const proGatePill = document.getElementById('mayhenEventProModalPill');
+    const proGateTitle = document.getElementById('mayhenEventProModalTitle');
     const proGateMsg = document.getElementById('mayhenEventProModalMessage');
     const proGatePrimaryBtn = document.getElementById('mayhenEventProModalPrimaryBtn');
+    const proGateSecondaryBtn = document.getElementById('mayhenEventProModalSecondaryBtn');
 
     const publishedModal = document.getElementById('mayhenEventPublishedModal');
     const publishedUrlInput = document.getElementById('mayhenEventPublishedUrl');
@@ -756,6 +760,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnCopyPublishedLink = document.getElementById('btnCopyEventPublishedUrl');
 
     let basePublicUrl = '';
+    const templateSlugVal = studioForm.querySelector('input[name="template_slug"]')?.value || '';
+    const backupStorageKey = templateSlugVal ? `mayhen_event_studio_backup_${templateSlugVal}` : '';
 
     function showStudioMessage(text) {
         if (!statusToast) return;
@@ -763,7 +769,84 @@ document.addEventListener('DOMContentLoaded', () => {
         statusToast.style.display = 'block';
         setTimeout(() => {
             statusToast.style.display = 'none';
-        }, 3600);
+        }, 4200);
+    }
+
+    function updatePlanChip(quota) {
+        if (!planChipEl || !quota || !quota.chip_label) return;
+        planChipEl.textContent = quota.chip_label;
+        planChipEl.classList.toggle('is-pro', Boolean(quota.can_publish));
+    }
+
+    function backupDraftPayloadToSession(payload) {
+        if (!backupStorageKey) return;
+        try {
+            const safeClone = { ...payload };
+            // Tránh tràn hạn mức sessionStorage nếu ảnh base64 quá lớn
+            if (typeof safeClone.custom_photo_data === 'string' && safeClone.custom_photo_data.length > 250000) {
+                safeClone.custom_photo_data = '';
+            }
+            window.sessionStorage.setItem(backupStorageKey, JSON.stringify(safeClone));
+        } catch (_e) {}
+    }
+
+    function syncDraftIdIntoUrl(draftId) {
+        if (!draftId || !window.history || !window.history.replaceState) return;
+        try {
+            const u = new URL(window.location.href);
+            u.searchParams.set('draft', String(draftId));
+            u.searchParams.delete('claim');
+            u.searchParams.delete('intent');
+            window.history.replaceState({}, '', u.toString());
+        } catch (_e) {}
+    }
+
+    function openGateModal({ pill, title, message, primaryText, primaryHref, secondaryText, secondaryHref }) {
+        if (proGatePill && pill) proGatePill.textContent = pill;
+        if (proGateTitle && title) proGateTitle.textContent = title;
+        if (proGateMsg && message) proGateMsg.textContent = message;
+
+        if (proGatePrimaryBtn) {
+            if (primaryHref && primaryText) {
+                proGatePrimaryBtn.href = primaryHref;
+                proGatePrimaryBtn.textContent = primaryText;
+                proGatePrimaryBtn.style.display = '';
+            } else {
+                proGatePrimaryBtn.style.display = 'none';
+            }
+        }
+
+        if (proGateSecondaryBtn) {
+            if (secondaryHref && secondaryText) {
+                proGateSecondaryBtn.href = secondaryHref;
+                proGateSecondaryBtn.textContent = secondaryText;
+                proGateSecondaryBtn.style.display = '';
+            } else {
+                proGateSecondaryBtn.style.display = 'none';
+            }
+        }
+
+        if (proGateModal) proGateModal.classList.add('is-open');
+    }
+
+    // Nếu vừa đăng nhập quay lại đúng bản nháp đã lưu -> dọn URL gọn và thông báo rõ ràng
+    if (studioApp) {
+        const returnedIntent = studioApp.getAttribute('data-returned-intent') || '';
+        const draftRestored = studioApp.getAttribute('data-draft-restored') === '1';
+        if (draftRestored && returnedIntent) {
+            if (backupStorageKey) {
+                try { window.sessionStorage.removeItem(backupStorageKey); } catch (_e) {}
+            }
+            if (draftIdInput?.value) {
+                syncDraftIdIntoUrl(draftIdInput.value);
+            }
+            markDirtyStatus('Đã khôi phục bản thiết kế an toàn');
+            showStudioMessage(
+                returnedIntent === 'publish'
+                    ? '✓ Chào mừng bạn quay lại! Toàn bộ dữ liệu thiệp đã được giữ nguyên — hãy bấm «Xuất Bản & Lấy Link».'
+                    : '✓ Chào mừng bạn quay lại! Toàn bộ bản nháp thiết kế của bạn đã được lưu vào tài khoản.'
+            );
+        }
     }
 
     function collectFormPayload() {
@@ -807,6 +890,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const saveBtns = document.querySelectorAll('[data-trigger-save-draft]');
         saveBtns.forEach((b) => { b.disabled = true; });
         markDirtyStatus('Đang lưu bản nháp...');
+        const payload = collectFormPayload();
         try {
             const res = await fetch('/thiep-su-kien/luu-nhap', {
                 method: 'POST',
@@ -815,13 +899,33 @@ document.addEventListener('DOMContentLoaded', () => {
                     Accept: 'application/json',
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify(collectFormPayload()),
+                body: JSON.stringify(payload),
             });
             const data = await res.json();
             if (res.ok && data.success) {
-                if (draftIdInput && data.draft_id) draftIdInput.value = String(data.draft_id);
-                markDirtyStatus('Đã lưu nháp an toàn');
-                showStudioMessage('✓ Đã lưu bản nháp thiết kế thiệp của bạn!');
+                if (draftIdInput && data.draft_id) {
+                    draftIdInput.value = String(data.draft_id);
+                    syncDraftIdIntoUrl(data.draft_id);
+                }
+                if (data.quota) updatePlanChip(data.quota);
+
+                if (data.requires_login && data.login_url) {
+                    backupDraftPayloadToSession(payload);
+                    markDirtyStatus('Đã lưu tạm • Đăng nhập để giữ vĩnh viễn');
+                    openGateModal({
+                        pill: '✦ LƯU THIỆP VÀO TÀI KHOẢN ✦',
+                        title: 'Bản Thiết Kế Đã Lưu Tạm An Toàn!',
+                        message: data.message,
+                        primaryText: 'Đăng Nhập & Quay Lại Tiếp Tục →',
+                        primaryHref: data.login_url,
+                        secondaryText: data.register_url ? 'Chưa có tài khoản? Đăng Ký Miễn Phí (Tặng 1 Thiệp)' : '',
+                        secondaryHref: data.register_url || '',
+                    });
+                    return;
+                }
+
+                markDirtyStatus('Đã lưu nháp vào tài khoản');
+                showStudioMessage(data.message || '✓ Đã lưu bản nháp thiết kế thiệp của bạn!');
             } else {
                 markDirtyStatus('Chưa lưu được');
                 showStudioMessage(data.message || 'Vui lòng kiểm tra lại thông tin.');
@@ -837,7 +941,8 @@ document.addEventListener('DOMContentLoaded', () => {
     async function handlePublishPro() {
         const pubBtns = document.querySelectorAll('[data-trigger-publish-pro]');
         pubBtns.forEach((b) => { b.disabled = true; });
-        markDirtyStatus('Đang kiểm tra & xuất bản...');
+        markDirtyStatus('Đang kiểm tra hạn mức & xuất bản...');
+        const payload = collectFormPayload();
         try {
             const res = await fetch('/thiep-su-kien/xuat-ban', {
                 method: 'POST',
@@ -846,27 +951,60 @@ document.addEventListener('DOMContentLoaded', () => {
                     Accept: 'application/json',
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify(collectFormPayload()),
+                body: JSON.stringify(payload),
             });
             const data = await res.json();
 
             if (data.draft_id && draftIdInput) {
                 draftIdInput.value = String(data.draft_id);
+                syncDraftIdIntoUrl(data.draft_id);
+            }
+            if (data.quota) updatePlanChip(data.quota);
+
+            if (res.status === 401) {
+                backupDraftPayloadToSession(payload);
+                markDirtyStatus('Đã lưu tạm • Cần đăng nhập để xuất link');
+                openGateModal({
+                    pill: '✦ ĐĂNG NHẬP ĐỂ XUẤT BẢN LINK ✦',
+                    title: 'Bản Thiết Kế Đã Được Giữ An Toàn!',
+                    message: data.message,
+                    primaryText: 'Đăng Nhập & Quay Lại Xuất Bản →',
+                    primaryHref: data.login_url,
+                    secondaryText: data.register_url ? 'Đăng Ký Tài Khoản Mới (Được Tạo 1 Thiệp Premium)' : '',
+                    secondaryHref: data.register_url || '',
+                });
+                return;
             }
 
-            if (res.status === 401 || res.status === 403) {
-                markDirtyStatus('Đã lưu nháp • Cần Gói Pro để xuất bản');
-                if (proGateMsg && data.message) proGateMsg.textContent = data.message;
-                if (proGatePrimaryBtn) {
-                    if (res.status === 401 && data.login_url) {
-                        proGatePrimaryBtn.href = data.login_url;
-                        proGatePrimaryBtn.textContent = 'Đăng Nhập Tài Khoản & Nâng Cấp Gói Pro →';
-                    } else if (data.upgrade_url) {
-                        proGatePrimaryBtn.href = data.upgrade_url;
-                        proGatePrimaryBtn.textContent = 'Nâng Cấp Gói Pro VIP (199.000đ) Để Xuất Bản Ngay →';
-                    }
+            if (res.status === 403) {
+                if (data.code === 'EVENT_QUOTA_DAILY_EXCEEDED') {
+                    markDirtyStatus('Đã dùng hết 5/5 thiệp hôm nay');
+                    openGateModal({
+                        pill: '✦ GIỚI HẠN TRONG NGÀY (GÓI PRO) ✦',
+                        title: 'Bạn Đã Xuất Bản Đủ 5 Thiệp Hôm Nay',
+                        message: data.message,
+                        primaryText: '',
+                        primaryHref: '',
+                        secondaryText: '',
+                        secondaryHref: '',
+                    });
+                    return;
                 }
-                if (proGateModal) proGateModal.classList.add('is-open');
+
+                markDirtyStatus('Đã lưu nháp • Đạt hạn mức gói');
+                const upgradePlan = data.upgrade_plan || 'plus';
+                const primaryLabel = upgradePlan === 'pro'
+                    ? 'Nâng Cấp Gói Pro VIP (Không Giới Hạn Tổng) →'
+                    : 'Nâng Cấp Gói Plus (Tối Đa 10 Thiệp) →';
+                openGateModal({
+                    pill: '✦ HẠN MỨC XUẤT BẢN THIỆP SỰ KIỆN ✦',
+                    title: 'Bản Nháp Đã Được Lưu An Toàn!',
+                    message: data.message,
+                    primaryText: data.upgrade_url ? primaryLabel : '',
+                    primaryHref: data.upgrade_url || '',
+                    secondaryText: data.pricing_url ? 'So Sánh Chi Tiết Các Gói Dịch Vụ' : '',
+                    secondaryHref: data.pricing_url || '',
+                });
                 return;
             }
 
