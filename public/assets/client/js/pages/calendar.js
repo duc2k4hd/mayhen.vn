@@ -82,9 +82,17 @@ import { formatSafeAiMarkdown } from '../common/markdown-safe.js';
         const cosP = Math.cos(phaseRad);
         const waxing = f < 0.5;
 
-        const shadowGrad = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
-        shadowGrad.addColorStop(0, 'rgba(56, 44, 38, 0.84)');
-        shadowGrad.addColorStop(1, 'rgba(34, 28, 25, 0.90)');
+        const shadowGrad = ctx.createRadialGradient(
+            cx + (waxing ? -r * 0.25 : r * 0.25),
+            cy - r * 0.12,
+            r * 0.1,
+            cx,
+            cy,
+            r * 1.1
+        );
+        shadowGrad.addColorStop(0, 'rgba(92, 82, 74, 0.54)');
+        shadowGrad.addColorStop(0.65, 'rgba(66, 58, 52, 0.68)');
+        shadowGrad.addColorStop(1, 'rgba(48, 42, 38, 0.76)');
         ctx.fillStyle = shadowGrad;
         ctx.beginPath();
         if (waxing) {

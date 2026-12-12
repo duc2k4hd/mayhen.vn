@@ -31,9 +31,11 @@
 }
 
 .mayhen_calendar_container {
-    max-width: 1200px;
+    width: 100%;
+    max-width: 1400px;
     margin: 0 auto;
-    padding: 0 20px;
+    padding: 0 24px;
+    box-sizing: border-box;
 }
 
 /* --------------------------------------------------------------------------
@@ -621,25 +623,67 @@
 }
 
 /* --------------------------------------------------------------------------
-   2. Interactive Month Grid + 12-Hour Astronomical Clock
+   2. Interactive Month Grid + 12-Hour Astronomical Clock (Open Editorial 1400px)
    -------------------------------------------------------------------------- */
 .mayhen_calendar_section {
-    padding-top: 40px;
+    padding-top: 36px;
+}
+
+.mayhen_calendar_section--hairline {
+    margin-top: 36px;
+    padding-top: 32px;
+    border-top: 1px solid #E6D9C4;
+}
+
+.mayhen_calendar_section_head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 12px 24px;
+    margin-bottom: 18px;
+}
+
+.mayhen_calendar_section_title {
+    font-family: var(--mayhen-calendar-serif);
+    font-size: clamp(22px, 2.2vw, 28px);
+    font-weight: 500;
+    line-height: 1.24;
+    color: var(--mayhen-calendar-ink);
+    margin: 4px 0 0;
+}
+
+.mayhen_calendar_section_lead {
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--mayhen-calendar-muted);
+    margin: 6px 0 0;
+    max-width: 780px;
 }
 
 .mayhen_calendar_two_col {
     display: grid;
-    grid-template-columns: 1.45fr 0.95fr;
+    grid-template-columns: 1.38fr 0.92fr;
     gap: 24px;
-    align-items: start;
+    align-items: stretch;
 }
 
 .mayhen_calendar_card {
-    background: var(--mayhen-calendar-paper);
-    border: 1px solid var(--mayhen-calendar-border);
+    background: #FFFDF9;
+    border: 1px solid #E6D9C4;
     border-radius: 16px;
-    padding: 24px;
-    box-shadow: 0 6px 20px rgba(41, 37, 36, 0.04);
+    padding: 24px 26px;
+    box-shadow: 0 4px 16px rgba(31, 25, 21, 0.03);
+    display: flex;
+    flex-direction: column;
+}
+
+.mayhen_calendar_card--flat {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    box-shadow: none;
 }
 
 .mayhen_calendar_card h2,
@@ -799,14 +843,20 @@
 .mayhen_calendar_almanac_grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px;
+    border-top: 1px solid #E6D9C4;
+    border-bottom: 1px solid #E6D9C4;
+    background: #FFFDF9;
 }
 
 .mayhen_calendar_almanac_box {
-    background: var(--mayhen-calendar-ivory);
-    border: 1px solid var(--mayhen-calendar-border);
-    border-radius: 12px;
-    padding: 15px;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 18px 20px;
+}
+
+.mayhen_calendar_almanac_box:not(:first-child) {
+    border-left: 1px solid #EAE0CF;
 }
 
 .mayhen_calendar_almanac_box span {
@@ -936,55 +986,245 @@
 }
 
 .mayhen_calendar_result_box {
-    background: var(--mayhen-calendar-ivory);
-    border: 1px solid rgba(207, 168, 96, 0.45);
-    border-radius: 12px;
-    padding: 16px 18px;
+    background: #FFFDF9;
+    border: 1px solid #E6D9C4;
+    border-left: 3px solid var(--mayhen-calendar-jade);
+    border-radius: 0 10px 10px 0;
+    padding: 15px 18px;
     font-size: 14px;
     line-height: 1.65;
-    margin-top: 12px;
+    margin-top: 16px;
 }
 
-/* 24 Solar Terms Grid & Countdowns */
+/* 24 Solar Terms Grid & Countdowns (Open Editorial Hairline) */
 .mayhen_calendar_countdown_grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px;
+    border-top: 1px solid #E6D9C4;
+    border-bottom: 1px solid #E6D9C4;
+    background: #FFFDF9;
 }
 
 .mayhen_calendar_countdown_card {
-    background: var(--mayhen-calendar-paper);
-    border: 1px solid var(--mayhen-calendar-border);
-    border-radius: 14px;
-    padding: 16px;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 20px 16px;
     text-align: center;
+}
+
+.mayhen_calendar_countdown_card:not(:first-child) {
+    border-left: 1px solid #EAE0CF;
 }
 
 .mayhen_calendar_countdown_days {
     font-family: var(--mayhen-calendar-serif);
-    font-size: 34px;
+    font-size: 38px;
     font-weight: 600;
     color: var(--mayhen-calendar-crimson);
-    line-height: 1.1;
+    line-height: 1.08;
 }
 
 .mayhen_calendar_terms_grid {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 10px;
+    gap: 1px;
+    background: #E6D9C4;
+    border: 1px solid #E6D9C4;
+    border-radius: 12px;
+    overflow: hidden;
 }
 
 .mayhen_calendar_term_item {
-    background: var(--mayhen-calendar-ivory);
-    border: 1px solid var(--mayhen-calendar-border);
-    border-radius: 10px;
-    padding: 10px;
+    background: #FFFDF9;
+    border: none;
+    border-radius: 0;
+    padding: 12px 13px;
     font-size: 12px;
+    transition: background-color 0.18s ease;
+}
+
+.mayhen_calendar_term_item:hover {
+    background: #FAF3E6;
 }
 
 .mayhen_calendar_term_item.is-current {
-    border-color: var(--mayhen-calendar-crimson);
-    background: rgba(133, 24, 42, 0.08);
+    background: rgba(133, 24, 42, 0.06);
+    box-shadow: inset 0 0 0 1.5px var(--mayhen-calendar-crimson);
+}
+
+/* Editorial CTA Band */
+.mayhen_calendar_cta_band {
+    background: linear-gradient(135deg, #FAF3E6 0%, #F4E9D7 100%);
+    border-top: 1px solid #DFCFAF;
+    border-bottom: 1px solid #DFCFAF;
+    border-radius: 14px;
+    padding: 26px 28px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 18px;
+}
+
+.mayhen_calendar_cta_actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+/* --------------------------------------------------------------------------
+   4. SEO Editorial Guide, Featured Snippet Table, Silo & FAQ Accordion
+   -------------------------------------------------------------------------- */
+.mayhen_calendar_seo_grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 40px;
+    margin-top: 18px;
+}
+
+.mayhen_calendar_seo_article h3 {
+    font-family: var(--mayhen-calendar-serif);
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--mayhen-calendar-ink);
+    margin: 0 0 10px;
+    line-height: 1.3;
+}
+
+.mayhen_calendar_seo_article p {
+    font-size: 14.5px;
+    line-height: 1.72;
+    color: var(--mayhen-calendar-muted);
+    margin: 0 0 12px;
+}
+
+.mayhen_calendar_seo_list {
+    margin: 0;
+    padding-left: 18px;
+    color: var(--mayhen-calendar-muted);
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.mayhen_calendar_seo_list li {
+    margin-bottom: 6px;
+}
+
+.mayhen_calendar_seo_list strong {
+    color: var(--mayhen-calendar-ink);
+}
+
+.mayhen_calendar_table_wrap {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    margin-top: 16px;
+    border: 1px solid #E6D9C4;
+    border-radius: 12px;
+    background: #FFFDF9;
+}
+
+.mayhen_calendar_table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    min-width: 620px;
+}
+
+.mayhen_calendar_table th,
+.mayhen_calendar_table td {
+    padding: 12px 16px;
+    text-align: left;
+    border-bottom: 1px solid #EFE5D4;
+    vertical-align: top;
+    line-height: 1.55;
+}
+
+.mayhen_calendar_table th {
+    background: #FAF3E6;
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #85182A;
+    font-weight: 700;
+}
+
+.mayhen_calendar_table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.mayhen_calendar_silo_bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid #E6D9C4;
+}
+
+.mayhen_calendar_silo_label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #8C6A3E;
+    margin-right: 4px;
+}
+
+.mayhen_calendar_faq_list {
+    margin-top: 16px;
+    border-top: 1px solid #E6D9C4;
+}
+
+.mayhen_calendar_faq_item {
+    border-bottom: 1px solid #E6D9C4;
+}
+
+.mayhen_calendar_faq_q {
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 4px;
+    font-family: var(--mayhen-calendar-serif);
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--mayhen-calendar-ink);
+    cursor: pointer;
+    transition: color 0.18s ease;
+}
+
+.mayhen_calendar_faq_q::-webkit-details-marker {
+    display: none;
+}
+
+.mayhen_calendar_faq_q::after {
+    content: "+";
+    font-family: var(--mayhen-calendar-sans);
+    font-size: 20px;
+    font-weight: 400;
+    color: #85182A;
+    flex-shrink: 0;
+    transition: transform 0.2s ease;
+}
+
+.mayhen_calendar_faq_item[open] .mayhen_calendar_faq_q {
+    color: #85182A;
+}
+
+.mayhen_calendar_faq_item[open] .mayhen_calendar_faq_q::after {
+    content: "−";
+}
+
+.mayhen_calendar_faq_a {
+    padding: 0 4px 16px;
+    font-size: 14.5px;
+    line-height: 1.72;
+    color: var(--mayhen-calendar-muted);
+    max-width: 920px;
 }
 
 /* Year 12-Month Grid */
@@ -997,12 +1237,23 @@
 @media (max-width: 1024px) {
     .mayhen_calendar_hero_grid,
     .mayhen_calendar_two_col,
-    .mayhen_calendar_year_grid {
+    .mayhen_calendar_year_grid,
+    .mayhen_calendar_seo_grid {
         grid-template-columns: 1fr;
     }
     .mayhen_calendar_almanac_grid,
     .mayhen_calendar_countdown_grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1px;
+        background: #E6D9C4;
+    }
+    .mayhen_calendar_almanac_box,
+    .mayhen_calendar_countdown_card {
+        background: #FFFDF9;
+    }
+    .mayhen_calendar_almanac_box:not(:first-child),
+    .mayhen_calendar_countdown_card:not(:first-child) {
+        border-left: none;
     }
     .mayhen_calendar_terms_grid {
         grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1155,19 +1406,45 @@
     .mayhen_calendar_almanac_grid,
     .mayhen_calendar_countdown_grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 9px;
+        gap: 1px;
+        background: #E6D9C4;
     }
     .mayhen_calendar_almanac_box,
     .mayhen_calendar_countdown_card {
-        padding: 12px 10px;
+        padding: 13px 11px;
+        background: #FFFDF9;
     }
     .mayhen_calendar_terms_grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 8px;
+        gap: 1px;
         max-height: 360px;
         overflow-y: auto;
-        padding: 2px;
         -webkit-overflow-scrolling: touch;
+    }
+    .mayhen_calendar_cta_band {
+        padding: 18px 14px;
+    }
+    .mayhen_calendar_cta_actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        width: 100%;
+    }
+    .mayhen_calendar_cta_actions .mayhen_calendar_btn_primary {
+        grid-column: 1 / -1;
+        width: 100%;
+        justify-content: center;
+    }
+    .mayhen_calendar_cta_actions .mayhen_calendar_btn_outline {
+        width: 100%;
+        justify-content: center;
+        text-align: center;
+        padding: 9px 8px;
+        font-size: 12px;
+    }
+    .mayhen_calendar_faq_q {
+        font-size: 15.5px;
+        padding: 13px 2px;
     }
     .mayhen_calendar_cell {
         min-height: 48px;
@@ -1175,24 +1452,6 @@
     }
     .mayhen_calendar_cell_solar {
         font-size: 13.5px;
-    }
-    .mayhen_calendar_section:last-of-type .mayhen_calendar_card > div:last-child {
-        display: grid !important;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 8px !important;
-        width: 100%;
-    }
-    .mayhen_calendar_section:last-of-type .mayhen_calendar_card > div:last-child .mayhen_calendar_btn_primary {
-        grid-column: 1 / -1;
-        width: 100%;
-        justify-content: center;
-    }
-    .mayhen_calendar_section:last-of-type .mayhen_calendar_card > div:last-child .mayhen_calendar_btn_outline {
-        width: 100%;
-        justify-content: center;
-        text-align: center;
-        padding: 9px 8px;
-        font-size: 12px;
     }
 }
 
