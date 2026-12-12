@@ -30,6 +30,306 @@
     min-height: 75vh;
 }
 
+.mayhen_wedding_date_page {
+    padding-top: 0;
+}
+
+.mayhen_wedding_date_body_container {
+    padding-top: 28px;
+}
+
+/* --- Hero Nền Mở 1400px & Đồng Hồ Thiên Văn Hỷ Sự 60fps (/xem-ngay-cuoi) --- */
+.mayhen_wedding_date_hero_editorial {
+    padding: 30px 0 28px;
+    background:
+        radial-gradient(rgba(184, 145, 82, 0.17) 1px, transparent 1px),
+        linear-gradient(180deg, #FAF6EE 0%, #FDFBF7 100%);
+    background-size: 22px 22px, 100% 100%;
+    border-bottom: 1px solid #E6D9C4;
+}
+
+.mayhen_wedding_date_hero_container {
+    width: 100%;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 24px;
+    box-sizing: border-box;
+}
+
+.mayhen_wedding_date_hero_grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    gap: 36px;
+    align-items: center;
+}
+
+.mayhen_wedding_date_hero_copy {
+    min-width: 0;
+}
+
+.mayhen_wedding_date_eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 6px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid rgba(184, 145, 82, 0.42);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #7D1B2B;
+}
+
+.mayhen_wedding_date_live_dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #85182A;
+    flex-shrink: 0;
+    box-shadow: 0 0 0 0 rgba(133, 24, 42, 0.45);
+    animation: mayhenWdLivePulse 2.2s ease-out infinite;
+}
+
+@keyframes mayhenWdLivePulse {
+    0% { box-shadow: 0 0 0 0 rgba(133, 24, 42, 0.45); }
+    70% { box-shadow: 0 0 0 8px rgba(133, 24, 42, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(133, 24, 42, 0); }
+}
+
+.mayhen_wedding_date_h1 {
+    font-family: var(--mayhen-font-serif, 'Playfair Display', 'Times New Roman', serif);
+    font-size: clamp(27px, 2.9vw, 40px);
+    line-height: 1.18;
+    letter-spacing: -0.015em;
+    color: #1F1915;
+    margin: 0 0 12px;
+    font-weight: 600;
+}
+
+.mayhen_wedding_date_lead {
+    font-size: 14.5px;
+    line-height: 1.66;
+    color: #544A42;
+    max-width: 650px;
+    margin: 0 0 18px;
+}
+
+.mayhen_wedding_date_metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid #E6D9C4;
+    border-bottom: 1px solid #E6D9C4;
+    padding: 12px 0;
+    margin-bottom: 18px;
+}
+
+.mayhen_wedding_date_metric {
+    padding: 0 14px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.mayhen_wedding_date_metric:first-child {
+    padding-left: 0;
+}
+
+.mayhen_wedding_date_metric:not(:first-child) {
+    border-left: 1px solid #EAE0CF;
+}
+
+.mayhen_wedding_date_metric strong {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #1F1915;
+    line-height: 1.25;
+}
+
+.mayhen_wedding_date_metric span {
+    font-size: 12px;
+    color: #6B6156;
+    line-height: 1.35;
+}
+
+.mayhen_wedding_date_subnav {
+    gap: 8px;
+}
+
+.mayhen_wedding_date_subnav .mayhen_wedding_planner_pill {
+    padding: 7px 14px;
+    font-size: 13px;
+}
+
+.mayhen_wedding_date_hero_stage {
+    position: relative;
+    min-width: 0;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.mayhen_wedding_date_dial_svg {
+    width: 100%;
+    max-width: 480px;
+    height: auto;
+    display: block;
+    overflow: visible;
+}
+
+.mayhen_wedding_date_flow {
+    animation: mayhenWdDashFlow 3.4s linear infinite;
+}
+
+@keyframes mayhenWdDashFlow {
+    to { stroke-dashoffset: -52; }
+}
+
+.mayhen_wedding_date_ring_outer {
+    transform-origin: 230px 143px;
+    animation: mayhenWdOrbitCW 52s linear infinite;
+}
+
+.mayhen_wedding_date_ring_inner {
+    transform-origin: 230px 143px;
+    animation: mayhenWdOrbitCCW 38s linear infinite;
+}
+
+@keyframes mayhenWdOrbitCW {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes mayhenWdOrbitCCW {
+    to { transform: rotate(-360deg); }
+}
+
+.mayhen_wedding_date_radar {
+    transform-origin: 230px 143px;
+    animation: mayhenWdRadar 3.8s ease-out infinite;
+}
+
+.mayhen_wedding_date_radar.r2 {
+    animation-delay: 1.9s;
+}
+
+@keyframes mayhenWdRadar {
+    0% { transform: scale(0.86); opacity: 0.56; }
+    100% { transform: scale(2.35); opacity: 0; }
+}
+
+.mayhen_wedding_date_stage_tags {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.mayhen_wedding_date_stage_tags span {
+    padding: 3px 11px;
+    border-radius: 999px;
+    border: 1px solid #E6D9C4;
+    background: rgba(255, 253, 248, 0.92);
+    font-size: 11px;
+    font-weight: 600;
+    color: #544A42;
+}
+
+@media (max-width: 1024px) {
+    .mayhen_wedding_date_hero_grid {
+        grid-template-columns: 1fr;
+        gap: 22px;
+    }
+
+    .mayhen_wedding_date_hero_stage {
+        max-width: 500px;
+        margin: 0 auto;
+    }
+}
+
+@media (max-width: 640px) {
+    .mayhen_wedding_date_hero_editorial {
+        padding: 16px 0 18px;
+    }
+
+    .mayhen_wedding_date_hero_container {
+        padding: 0 12px;
+    }
+
+    .mayhen_wedding_date_eyebrow {
+        font-size: 10px;
+        margin-bottom: 8px;
+    }
+
+    .mayhen_wedding_date_h1 {
+        font-size: 22px;
+        line-height: 1.24;
+        margin-bottom: 8px;
+    }
+
+    .mayhen_wedding_date_lead {
+        font-size: 13.5px;
+        margin-bottom: 12px;
+    }
+
+    .mayhen_wedding_date_metrics {
+        padding: 9px 0;
+        margin-bottom: 12px;
+    }
+
+    .mayhen_wedding_date_metric {
+        padding: 0 8px;
+    }
+
+    .mayhen_wedding_date_metric strong {
+        font-size: 12px;
+    }
+
+    .mayhen_wedding_date_metric span {
+        font-size: 10px;
+    }
+
+    .mayhen_wedding_date_subnav {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding-bottom: 2px;
+    }
+
+    .mayhen_wedding_date_subnav::-webkit-scrollbar {
+        display: none;
+    }
+
+    .mayhen_wedding_date_subnav .mayhen_wedding_planner_pill {
+        flex-shrink: 0;
+        padding: 6px 11px;
+        font-size: 12px;
+    }
+
+    .mayhen_wedding_date_stage_tags span {
+        font-size: 10px;
+        padding: 2px 8px;
+    }
+
+    .mayhen_wedding_date_body_container {
+        padding-top: 16px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mayhen_wedding_date_live_dot,
+    .mayhen_wedding_date_flow,
+    .mayhen_wedding_date_ring_outer,
+    .mayhen_wedding_date_ring_inner,
+    .mayhen_wedding_date_radar {
+        animation: none !important;
+    }
+}
+
 .mayhen_wedding_planner_container {
     max-width: 1200px;
     margin: 0 auto;

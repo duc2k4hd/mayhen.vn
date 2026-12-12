@@ -88,31 +88,125 @@
      data-find-url="{{ route('wedding.dates.find') }}"
      data-compare-url="{{ route('wedding.dates.compare') }}"
      data-initial="{{ json_encode($initialResult, JSON_UNESCAPED_UNICODE) }}">
-    <div class="mayhen_wedding_planner_container">
-        <nav class="mayhen_wedding_seo_breadcrumb" aria-label="Breadcrumb">
-            <a href="{{ route('home') }}">Trang chủ</a>
-            <span>/</span>
-            <a href="{{ route('wedding.dates.index') }}">Xem Ngày Cưới Hỏi</a>
-            @if ($focus)
-                <span>/</span>
-                <span>{{ $pageTitle }}</span>
-            @endif
-        </nav>
+    <section class="mayhen_wedding_date_hero_editorial">
+        <div class="mayhen_wedding_date_hero_container">
+            <div class="mayhen_wedding_date_hero_grid">
+                <div class="mayhen_wedding_date_hero_copy">
+                    <div class="mayhen_wedding_date_eyebrow">
+                        <span class="mayhen_wedding_date_live_dot" aria-hidden="true"></span>
+                        <span>MÂY HẸN – THE WEDDING JOURNEY · CHUẨN LỊCH VIỆT NAM UTC+7</span>
+                    </div>
 
-        <section class="mayhen_wedding_planner_hero">
-            <span class="mayhen_wedding_planner_eyebrow">Mây Hẹn – The Wedding Journey · Chuẩn Lịch Việt Nam UTC+7</span>
-            <h1 class="mayhen_wedding_planner_h1">{{ $pageTitle }}</h1>
-            <p class="mayhen_wedding_planner_lead">{{ $pageLead }}</p>
-            <nav class="mayhen_wedding_planner_subnav" aria-label="Điều hướng Hành Trình Hôn Lễ">
-                <a href="{{ route('wedding.dates.index') }}" class="mayhen_wedding_planner_pill {{ ! $focus ? 'is-active' : '' }}">Xem Ngày Cưới</a>
-                <a href="{{ route('wedding.dates.focus', ['focus' => 'ngay-an-hoi']) }}" class="mayhen_wedding_planner_pill {{ $focus === 'ngay-an-hoi' ? 'is-active' : '' }}">Ngày Ăn Hỏi</a>
-                <a href="{{ route('wedding.dates.focus', ['focus' => 'ngay-dam-ngo']) }}" class="mayhen_wedding_planner_pill {{ $focus === 'ngay-dam-ngo' ? 'is-active' : '' }}">Ngày Dạm Ngõ</a>
-                <a href="{{ route('wedding.dates.focus', ['focus' => 'gio-don-dau']) }}" class="mayhen_wedding_planner_pill {{ $focus === 'gio-don-dau' ? 'is-active' : '' }}">Giờ Đón Dâu</a>
-                <a href="{{ route('wedding.dates.focus', ['focus' => 'thang-dai-loi']) }}" class="mayhen_wedding_planner_pill {{ $focus === 'thang-dai-loi' ? 'is-active' : '' }}">Tháng Đại Lợi</a>
-                <a href="{{ route('wedding.dates.focus', ['focus' => 'kim-lau']) }}" class="mayhen_wedding_planner_pill {{ $focus === 'kim-lau' ? 'is-active' : '' }}">Tuổi Kim Lâu</a>
-                <a href="{{ route('wedding.planner.index') }}" class="mayhen_wedding_planner_pill mayhen_wedding_planner_pill--crimson">Tổ Chức Đám Cưới →</a>
-            </nav>
-        </section>
+                    <h1 class="mayhen_wedding_date_h1">{{ $pageTitle }}</h1>
+                    <p class="mayhen_wedding_date_lead">{{ $pageLead }}</p>
+
+                    <div class="mayhen_wedding_date_metrics" aria-label="Thông số xem ngày cưới">
+                        <div class="mayhen_wedding_date_metric">
+                            <strong>8 Nghi Lễ</strong>
+                            <span>Dạm ngõ · Ăn hỏi · Đón dâu</span>
+                        </div>
+                        <div class="mayhen_wedding_date_metric">
+                            <strong>12 Giờ Hoàng Đạo</strong>
+                            <span>Kèm 30p đệm di chuyển</span>
+                        </div>
+                        <div class="mayhen_wedding_date_metric">
+                            <strong>So Sánh 2–5 Ngày</strong>
+                            <span>Lọc cuối tuần &amp; ngày bận</span>
+                        </div>
+                    </div>
+
+                    <nav class="mayhen_wedding_planner_subnav mayhen_wedding_date_subnav" aria-label="Điều hướng Hành Trình Hôn Lễ">
+                        <a href="{{ route('wedding.dates.index') }}" class="mayhen_wedding_planner_pill {{ ! $focus ? 'is-active' : '' }}">Xem Ngày Cưới</a>
+                        <a href="{{ route('wedding.dates.focus', ['focus' => 'ngay-an-hoi']) }}" class="mayhen_wedding_planner_pill {{ $focus === 'ngay-an-hoi' ? 'is-active' : '' }}">Ngày Ăn Hỏi</a>
+                        <a href="{{ route('wedding.dates.focus', ['focus' => 'ngay-dam-ngo']) }}" class="mayhen_wedding_planner_pill {{ $focus === 'ngay-dam-ngo' ? 'is-active' : '' }}">Ngày Dạm Ngõ</a>
+                        <a href="{{ route('wedding.dates.focus', ['focus' => 'gio-don-dau']) }}" class="mayhen_wedding_planner_pill {{ $focus === 'gio-don-dau' ? 'is-active' : '' }}">Giờ Đón Dâu</a>
+                        <a href="{{ route('wedding.dates.focus', ['focus' => 'thang-dai-loi']) }}" class="mayhen_wedding_planner_pill {{ $focus === 'thang-dai-loi' ? 'is-active' : '' }}">Tháng Đại Lợi</a>
+                        <a href="{{ route('wedding.dates.focus', ['focus' => 'kim-lau']) }}" class="mayhen_wedding_planner_pill {{ $focus === 'kim-lau' ? 'is-active' : '' }}">Tuổi Kim Lâu</a>
+                        <a href="{{ route('wedding.planner.index') }}" class="mayhen_wedding_planner_pill mayhen_wedding_planner_pill--crimson">Tổ Chức Đám Cưới →</a>
+                    </nav>
+                </div>
+
+                {{-- Sân khấu Thiên Văn Hỷ Sự: Vòng Tròn Tiết Khí & Pha Mặt Trăng kết nối Dương Lịch ↔ Âm Lịch (Pure SVG + CSS 60fps) --}}
+                <div class="mayhen_wedding_date_hero_stage" aria-hidden="true">
+                    <svg class="mayhen_wedding_date_dial_svg" viewBox="0 0 460 286" fill="none">
+                        {{-- 2 Đường quỹ đạo kết nối Dương Lịch (Trái) ↔ Tâm Hoàng Đạo ↔ Âm Lịch (Phải) --}}
+                        <path id="mhWdArcTop" d="M 58 143 C 118 46, 342 46, 402 143" stroke="rgba(184, 139, 66, 0.34)" stroke-width="1.15"/>
+                        <path id="mhWdArcBot" d="M 402 143 C 342 240, 118 240, 58 143" stroke="rgba(184, 139, 66, 0.34)" stroke-width="1.15"/>
+                        <path id="mhWdAxis" d="M 58 143 L 402 143" stroke="rgba(184, 139, 66, 0.25)" stroke-width="1" stroke-dasharray="3 6"/>
+
+                        <path d="M 58 143 C 118 46, 342 46, 402 143" stroke="rgba(133, 24, 42, 0.42)" stroke-width="1.25" stroke-dasharray="4 9" class="mayhen_wedding_date_flow"/>
+                        <path d="M 402 143 C 342 240, 118 240, 58 143" stroke="rgba(30, 77, 59, 0.4)" stroke-width="1.25" stroke-dasharray="4 9" class="mayhen_wedding_date_flow"/>
+
+                        {{-- Vòng Tiết Khí ngoài (quay thuận chiều) --}}
+                        <g class="mayhen_wedding_date_ring_outer">
+                            <circle cx="230" cy="143" r="96" stroke="rgba(184, 139, 66, 0.38)" stroke-width="1.1" stroke-dasharray="2 6"/>
+                            <circle cx="230" cy="143" r="84" stroke="rgba(184, 139, 66, 0.28)" stroke-width="1"/>
+                            <line x1="230" y1="47" x2="230" y2="57" stroke="#B88B42" stroke-width="1.3"/>
+                            <line x1="230" y1="229" x2="230" y2="239" stroke="#B88B42" stroke-width="1.3"/>
+                            <line x1="134" y1="143" x2="144" y2="143" stroke="#B88B42" stroke-width="1.3"/>
+                            <line x1="316" y1="143" x2="326" y2="143" stroke="#B88B42" stroke-width="1.3"/>
+                            <line x1="162" y1="75" x2="169" y2="82" stroke="rgba(184, 139, 66, 0.7)" stroke-width="1.1"/>
+                            <line x1="291" y1="204" x2="298" y2="211" stroke="rgba(184, 139, 66, 0.7)" stroke-width="1.1"/>
+                            <line x1="298" y1="75" x2="291" y2="82" stroke="rgba(184, 139, 66, 0.7)" stroke-width="1.1"/>
+                            <line x1="169" y1="204" x2="162" y2="211" stroke="rgba(184, 139, 66, 0.7)" stroke-width="1.1"/>
+                        </g>
+
+                        {{-- Vòng 12 Giờ Hoàng Đạo trong (quay ngược chiều) --}}
+                        <g class="mayhen_wedding_date_ring_inner">
+                            <circle cx="230" cy="143" r="64" stroke="rgba(133, 24, 42, 0.28)" stroke-width="1.15" stroke-dasharray="6 5"/>
+                            <circle cx="230" cy="79" r="3" fill="#85182A"/>
+                            <circle cx="294" cy="143" r="2.6" fill="#1E4D3B"/>
+                            <circle cx="230" cy="207" r="3" fill="#B88B42"/>
+                            <circle cx="166" cy="143" r="2.6" fill="#1E4D3B"/>
+                        </g>
+
+                        {{-- Sóng Radar Hoàng Đạo từ tâm --}}
+                        <circle cx="230" cy="143" r="30" stroke="rgba(184, 139, 66, 0.44)" stroke-width="1" class="mayhen_wedding_date_radar r1"/>
+                        <circle cx="230" cy="143" r="30" stroke="rgba(133, 24, 42, 0.34)" stroke-width="1" class="mayhen_wedding_date_radar r2"/>
+
+                        {{-- Tâm Lịch Hỷ Sự Hoàng Đạo --}}
+                        <circle cx="230" cy="143" r="36" fill="#FFFDF8" stroke="#B88B42" stroke-width="1.35"/>
+                        <circle cx="230" cy="143" r="30" fill="rgba(133, 24, 42, 0.06)" stroke="rgba(133, 24, 42, 0.32)" stroke-width="1"/>
+                        <text x="230" y="139" text-anchor="middle" fill="#85182A" font-size="11.5" font-weight="700" letter-spacing="0.06em">HOÀNG ĐẠO</text>
+                        <text x="230" y="155" text-anchor="middle" fill="#544A42" font-size="9.5">12 Trực · UTC+7</text>
+
+                        {{-- Nút Dương Lịch (Trái — Mặt Trời) --}}
+                        <circle cx="58" cy="143" r="26" fill="#FFFDF8" stroke="#B88B42" stroke-width="1.25"/>
+                        <circle cx="58" cy="136" r="6" fill="rgba(184, 139, 66, 0.22)" stroke="#B88B42" stroke-width="1.4"/>
+                        <text x="58" y="157" text-anchor="middle" fill="#1F1915" font-size="9" font-weight="600">Dương</text>
+
+                        {{-- Nút Âm Lịch (Phải — Trăng Lưỡi Liềm) --}}
+                        <circle cx="402" cy="143" r="26" fill="#FFFDF8" stroke="rgba(133, 24, 42, 0.42)" stroke-width="1.25"/>
+                        <path d="M 405 130 A 7.5 7.5 0 1 0 405 143 A 5.8 5.8 0 1 1 405 130 Z" fill="#85182A"/>
+                        <text x="402" y="157" text-anchor="middle" fill="#1F1915" font-size="9" font-weight="600">Âm Lịch</text>
+
+                        {{-- 4 Hạt xung tín hiệu chuyển đổi Dương ↔ Âm 60fps --}}
+                        <circle r="3" fill="#85182A">
+                            <animateMotion dur="4.2s" repeatCount="indefinite"><mpath href="#mhWdArcTop"/></animateMotion>
+                        </circle>
+                        <circle r="2.5" fill="#B88B42">
+                            <animateMotion dur="4.2s" begin="2.1s" repeatCount="indefinite"><mpath href="#mhWdArcTop"/></animateMotion>
+                        </circle>
+                        <circle r="3" fill="#1E4D3B">
+                            <animateMotion dur="4.6s" begin="0.8s" repeatCount="indefinite"><mpath href="#mhWdArcBot"/></animateMotion>
+                        </circle>
+                        <circle r="2.4" fill="#B88B42">
+                            <animateMotion dur="3.6s" begin="1.4s" repeatCount="indefinite"><mpath href="#mhWdAxis"/></animateMotion>
+                        </circle>
+                    </svg>
+
+                    <div class="mayhen_wedding_date_stage_tags">
+                        <span>Dạm Ngõ</span>
+                        <span>Ăn Hỏi</span>
+                        <span>Đón Dâu</span>
+                        <span>Thành Hôn</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="mayhen_wedding_planner_container mayhen_wedding_date_body_container">
 
         {{-- KHÔNG GIAN LỊCH HỶ SỰ 3D TƯƠNG TÁC --}}
         <section class="mayhen_wedding_planner_card">
