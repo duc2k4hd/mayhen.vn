@@ -103,6 +103,8 @@ class EventInvitationController extends Controller
         $eventQuota = $this->planAccess->getEventInvitationQuotaSummary($user);
         $hasProPlan = $eventQuota['plan_slug'] === 'pro';
         $currentPlanLabel = $eventQuota['plan_label'];
+        $eventPricingRules = PlanAccessService::EVENT_INVITATION_RULES;
+        $isFilteredRequest = ! empty($filters['q']) || ! empty($filters['mode']) || ! empty($filters['envelope_color']) || ! empty($filters['card_border']);
 
         return view('client.pages.events.category', compact(
             'category',
@@ -118,7 +120,9 @@ class EventInvitationController extends Controller
             'filters',
             'hasProPlan',
             'currentPlanLabel',
-            'eventQuota'
+            'eventQuota',
+            'eventPricingRules',
+            'isFilteredRequest'
         ));
     }
 

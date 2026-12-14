@@ -57,6 +57,9 @@ Disallow: /xem-thu/
 Disallow: /xem-thu-tinh-nang/
 Disallow: /tao-thiep
 Disallow: /tao-thiep-tu-dong/
+Disallow: /thiep-su-kien/tao-thu/
+Disallow: /thiep-su-kien/luu-nhap
+Disallow: /thiep-su-kien/xuat-ban
 Disallow: /dem-ngay-yeu/
 Disallow: /tu-vi/la-so/
 Disallow: /tu-vi/ho-so

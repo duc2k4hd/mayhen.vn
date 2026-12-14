@@ -4566,3 +4566,82 @@
         text-align: center;
     }
 }
+
+/* ==========================================================================
+   SEO / GEO / AEO CATEGORY LANDING ENHANCEMENTS & WCAG 2.2 AA FOCUS
+   ========================================================================== */
+.mayhen_event_cat_hero_tagline {
+    margin: 4px 0 10px;
+    font-family: var(--mayhen-font-serif, 'MayhenV3EditorialSerif', serif);
+    font-size: clamp(16px, 1.5vw, 19px);
+    font-style: italic;
+    color: #85182A;
+    line-height: 1.4;
+}
+
+.mayhen_event_cat_direct_p {
+    margin: 0 0 16px;
+    font-size: 14.5px;
+    line-height: 1.68;
+    color: #4A4038;
+    max-width: 820px;
+}
+
+.mayhen_event_cat_timing_box {
+    margin-top: 18px;
+    padding: 16px 20px;
+    border-radius: 14px;
+    background: #FAF5EC;
+    border: 1px solid #E5D9C3;
+    border-left: 4px solid #85182A;
+}
+
+.mayhen_event_cat_timing_box h3 {
+    margin: 0 0 6px;
+    font-family: var(--mayhen-font-serif, 'MayhenV3EditorialSerif', serif);
+    font-size: 18px;
+    color: #85182A;
+}
+
+.mayhen_event_cat_timing_box p {
+    margin: 0;
+    font-size: 13.8px;
+    line-height: 1.65;
+    color: #342B24;
+}
+
+.mayhen_event_pro_banner_actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.mayhen_event_pro_banner_secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 11px 18px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 248, 236, 0.45);
+    color: #FFF8EC;
+    font-size: 13.5px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.mayhen_event_pro_banner_secondary:hover {
+    background: rgba(255, 248, 236, 0.12);
+    border-color: #FFF8EC;
+}
+
+.mayhen_event_cat_page a:focus-visible,
+.mayhen_event_cat_page button:focus-visible,
+.mayhen_event_cat_page summary:focus-visible,
+.mayhen_event_cat_page input:focus-visible,
+.mayhen_event_cat_page select:focus-visible {
+    outline: 2px solid #85182A;
+    outline-offset: 2px;
+}

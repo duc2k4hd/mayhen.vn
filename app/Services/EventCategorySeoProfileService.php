@@ -12,8 +12,338 @@ class EventCategorySeoProfileService
     public function getProfile(string $categorySlug): array
     {
         $profiles = $this->allProfiles();
+        $base = $profiles[$categorySlug] ?? $profiles['tet-nguyen-dan'];
+        $overrides = $this->commercialSeoOverrides()[$categorySlug] ?? $this->commercialSeoOverrides()['tet-nguyen-dan'];
 
-        return $profiles[$categorySlug] ?? $profiles['tet-nguyen-dan'];
+        $merged = array_merge($base, $overrides);
+
+        // Bổ sung 2 câu FAQ thương mại chuẩn xác về gói dịch vụ & giới hạn thực tế (tránh trùng lặp câu hỏi)
+        $baseFaqs = $base['faqs'] ?? [];
+        $extraFaqs = $overrides['extra_faqs'] ?? [];
+        $merged['faqs'] = array_values(array_merge($baseFaqs, $extraFaqs));
+
+        return $merged;
+    }
+
+    /**
+     * Cấu hình Commercial SEO, GEO, AEO & CRO chuyên biệt cho toàn bộ 10 danh mục /thiep-su-kien/*.
+     * Mỗi danh mục sở hữu 1 từ khóa chính, H1, Title, Meta Description, Direct Answer,
+     * bảng thông tin cần ghi, kinh nghiệm thời điểm gửi, kho lời mời mở rộng và CTA cuối trang riêng biệt.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    protected function commercialSeoOverrides(): array
+    {
+        return [
+            'tan-gia-nha-moi' => [
+                'primary_keyword' => 'thiệp mời tân gia',
+                'seo_title_override' => 'Mẫu Thiệp Mời Tân Gia Đẹp – Tạo Thiệp Online | Mây Hẹn',
+                'meta_description_override' => 'Khám phá mẫu thiệp mời tân gia đẹp của Mây Hẹn. Tự chỉnh sửa lời mời, ngày giờ, địa chỉ, bản đồ chỉ đường, RSVP và gửi thiệp online qua Zalo.',
+                'h1_title' => 'Mẫu Thiệp Mời Tân Gia Đẹp – Tự Tạo Thiệp Online',
+                'tagline' => 'An cư lạc nghiệp – Chia sẻ niềm vui tổ ấm mới.',
+                'direct_answer' => 'Thiệp mời tân gia là lời mời người thân, bạn bè và đồng nghiệp đến chung vui tại nhà mới của gia chủ. Mây Hẹn cung cấp các mẫu thiệp mời tân gia online có thể chỉnh sửa tên gia chủ, lời mời, ngày giờ và địa chỉ tổ chức; tùy theo mẫu và gói dịch vụ, thiệp tích hợp bản đồ Google Maps, xác nhận tham dự (RSVP) và cá nhân hóa tên khách mời gửi qua Zalo.',
+                'essential_info_heading' => 'Thiệp Mời Tân Gia Cần Ghi Những Thông Tin Gì?',
+                'essential_info_direct' => 'Một thiệp mời tân gia nên có tên gia chủ, lời mời, ngày giờ tổ chức và địa điểm rõ ràng. Tùy hoàn cảnh nhà phố hay chung cư, gia chủ có thể bổ sung bản đồ chỉ đường, hướng dẫn gửi xe, ngày âm lịch và yêu cầu xác nhận tham dự.',
+                'essential_info_rows' => [
+                    ['Tên gia chủ hoặc gia đình', 'Cơ bản', 'Ghi rõ tên vợ chồng hoặc đại diện gia đình chủ nhà.'],
+                    ['Lời mời tân gia', 'Cơ bản', 'Ngắn gọn, ấm áp, đúng vai vế người nhận.'],
+                    ['Ngày & giờ tổ chức tiệc', 'Cơ bản', 'Tách rõ giờ đón khách và giờ dùng tiệc; nếu có lễ nhập trạch riêng, ghi rõ hai khung giờ để tránh nhầm lẫn.'],
+                    ['Địa chỉ nhà mới', 'Cơ bản', 'Số nhà, đường, phường/xã; với chung cư cần thêm tên tòa nhà, tầng và số căn hộ.'],
+                    ['Bản đồ Google Maps & hướng dẫn gửi xe', 'Bổ sung', 'Giúp khách lần đầu đến nhà mới mở chỉ đường và biết vị trí đỗ xe ô tô/xe máy.'],
+                    ['Ngày Âm lịch & hạn xác nhận RSVP', 'Bổ sung', 'Không bắt buộc; hữu ích với họ hàng lớn tuổi và giúp gia chủ chủ động sắp xếp bàn tiệc.'],
+                ],
+                'timing_heading' => 'Nên Gửi Thiệp Mời Tân Gia Trước Bao Nhiêu Ngày?',
+                'timing_direct' => 'Với buổi tân gia thông thường, gia chủ có thể gửi lời mời trước khoảng 5–7 ngày để khách sắp xếp thời gian. Nếu khách ở xa hoặc buổi tiệc cần chuẩn bị nhiều, nên thông báo sớm hơn khoảng 10–14 ngày (đây là gợi ý thực tế, không phải quy tắc nghi lễ bắt buộc).',
+                'extended_wording_presets' => [
+                    ['label' => '1. Lời mời tân gia trang trọng', 'sub' => 'Phù hợp mời gia đình hai bên & khách quý', 'msg' => 'Kính gửi [Tên khách mời], sau thời gian vun đắp, gia đình [Tên gia chủ] đã hoàn thiện tổ ấm mới. Trân trọng kính mời Quý vị cùng gia đình tới dự buổi tiệc mừng tân gia vào lúc [Giờ tổ chức], ngày [Ngày tổ chức] tại [Địa chỉ]. Sự hiện diện của Quý vị là niềm vinh hạnh lớn đối với gia đình chúng tôi.'],
+                    ['label' => '2. Lời mời tân gia ngắn gọn, lịch sự', 'sub' => 'Dễ đọc nhanh trên điện thoại', 'msg' => 'Thân gửi [Tên khách mời], gia đình [Tên gia chủ] trân trọng mời bạn tới chung vui bữa tiệc tân gia nhà mới vào [Giờ tổ chức] ngày [Ngày tổ chức] tại [Địa chỉ]. Rất mong được đón tiếp bạn!'],
+                    ['label' => '3. Lời mời dành cho họ hàng', 'sub' => 'Ấm áp, gần gũi, đúng vai vế', 'msg' => 'Kính thưa [Tên khách mời], gia đình con/cháu [Tên gia chủ] vừa hoàn thiện ngôi nhà mới và xin phép tổ chức bữa cơm sum vầy mừng tân gia vào [Giờ tổ chức] ngày [Ngày tổ chức] tại [Địa chỉ]. Kính mong Ông Bà, Cô Chú và đại gia đình tới thăm nhà và chung vui cùng gia đình.'],
+                    ['label' => '4. Lời mời dành cho bạn bè thân thiết', 'sub' => 'Tự nhiên, vui vẻ, không khách sáo', 'msg' => 'Chào [Tên khách mời], cuối cùng nhà mới của [Tên gia chủ] cũng đã hoàn thiện! Mời bạn ghé thăm tổ ấm mới và dự bữa tiệc tân gia thân mật vào [Giờ tổ chức] ngày [Ngày tổ chức] tại [Địa chỉ] nhé. Nhớ xác nhận tham dự trên thiệp để mình chuẩn bị chu đáo!'],
+                    ['label' => '5. Lời mời dành cho đồng nghiệp', 'sub' => 'Lịch sự, thân thiện chốn công sở', 'msg' => 'Thân gửi anh/chị/em [Tên khách mời], nhân dịp về nhà mới, gia đình [Tên gia chủ] trân trọng mời mọi người tới thăm nhà và dự tiệc tân gia vào lúc [Giờ tổ chức] ngày [Ngày tổ chức] tại [Địa chỉ]. Rất mong có dịp đón tiếp anh/chị/em ngoài giờ làm việc!'],
+                    ['label' => '6. Lời mời cấp trên hoặc đối tác', 'sub' => 'Chuẩn mực, trang nhã', 'msg' => 'Kính gửi [Tên khách mời], nhân dịp hoàn thiện nơi an cư mới, gia đình [Tên gia chủ] trân trọng kính mời Anh/Chị tới dự buổi tiệc tân gia thân mật vào lúc [Giờ tổ chức] ngày [Ngày tổ chức] tại [Địa chỉ]. Rất hân hạnh được đón tiếp Anh/Chị.'],
+                    ['label' => '7. Lời mời tân gia căn hộ chung cư', 'sub' => 'Ghi rõ tòa nhà, tầng, gửi xe', 'msg' => 'Thân mời [Tên khách mời] tới chung vui tiệc tân gia căn hộ mới của [Tên gia chủ] vào [Giờ tổ chức] ngày [Ngày tổ chức] tại [Địa chỉ] (gửi xe tại hầm B1/B2, lên sảnh báo lễ tân hoặc gọi chủ nhà). Rất mong được đón tiếp!'],
+                    ['label' => '8. Lời mời tân gia nhà phố', 'sub' => 'Có mốc đường & hướng dẫn đỗ xe', 'msg' => 'Gia đình [Tên gia chủ] hân hoan kính mời [Tên khách mời] tới dự tiệc mừng tân gia nhà phố vào lúc [Giờ tổ chức] ngày [Ngày tổ chức] tại [Địa chỉ]. Bạn có thể bấm nút Bản Đồ trên thiệp để dẫn đường trực tiếp tới cổng nhà.'],
+                    ['label' => '9. Lời mời bữa cơm thân mật', 'sub' => 'Quy mô gia đình, ấm cúng', 'msg' => 'Nhân dịp dọn về nhà mới, [Tên gia chủ] làm mâm cơm gia đình ấm cúng vào [Giờ tổ chức] ngày [Ngày tổ chức] tại [Địa chỉ]. Thân mời [Tên khách mời] sang thăm nhà, uống chén trà nóng và dùng bữa cùng gia đình nhé.'],
+                    ['label' => '10. Tin nhắn gửi kèm link thiệp qua Zalo', 'sub' => 'Gọn gàng khi gửi qua ứng dụng nhắn tin', 'msg' => 'Em/Mình chào [Tên khách mời] ạ! Gia đình [Tên gia chủ] sắp tổ chức tiệc tân gia nhà mới vào [Giờ tổ chức] ngày [Ngày tổ chức]. Xin gửi [Tên khách mời] tấm thiệp mời online kèm bản đồ chỉ đường bên dưới, rất mong được đón tiếp ạ!'],
+                    ['label' => '11. Lời nhắc nhẹ trước ngày tân gia', 'sub' => 'Gửi trước 1 ngày để khách thuận tiện di chuyển', 'msg' => 'Chào [Tên khách mời], nhắc nhẹ lịch tiệc tân gia của gia đình [Tên gia chủ] vào [Giờ tổ chức] ngày mai ([Ngày tổ chức]) tại [Địa chỉ]. Bạn bấm lại link thiệp để xem bản đồ Google Maps và hướng dẫn gửi xe nhé. Hẹn gặp bạn!'],
+                    ['label' => '12. Lời cảm ơn sau buổi tiệc tân gia', 'sub' => 'Chu đáo, giữ trọn tình cảm sau sự kiện', 'msg' => 'Gia đình [Tên gia chủ] xin gửi lời cảm ơn chân thành tới [Tên khách mời] đã dành thời gian tới chung vui ngày tân gia và gửi những lời chúc tốt đẹp cho tổ ấm mới. Rất mong sớm có dịp đón tiếp bạn ghé chơi lại!'],
+                ],
+                'cta_heading' => 'Tạo Thiệp Mời Tân Gia Cho Tổ Ấm Mới Của Bạn',
+                'cta_desc' => 'Chọn mẫu thiệp tân gia phù hợp với nhà phố, chung cư hay biệt thự, tự chỉnh sửa nội dung trên điện thoại, xem trước hiệu ứng phong bì 3D và xuất bản đường dẫn gửi qua Zalo theo đúng quyền lợi gói dịch vụ.',
+                'cta_primary_label' => 'Chọn mẫu thiệp tân gia ngay',
+                'extra_faqs' => [
+                    [
+                        'q' => 'Tạo thiệp mời tân gia online trên Mây Hẹn có miễn phí không?',
+                        'a' => 'Bạn được xem mẫu, chỉnh sửa và tạo bản nháp hoàn toàn miễn phí trong Studio. Để xuất bản đường dẫn chia sẻ công khai: tài khoản đăng nhập Premium (0đ) được xuất bản miễn phí 1 thiệp sự kiện; gói Plus được 10 thiệp; gói Pro không giới hạn tổng số thiệp trong thời hạn gói (tối đa 5 thiệp mới/ngày).',
+                    ],
+                    [
+                        'q' => 'Khách mời có cần tải ứng dụng để xem thiệp tân gia và bấm chỉ đường không?',
+                        'a' => 'Không. Người nhận chỉ cần chạm vào đường dẫn gửi qua Zalo, Messenger hoặc SMS để mở thiệp ngay trên trình duyệt điện thoại, xem địa chỉ, bấm mở Google Maps và gửi xác nhận tham dự.',
+                    ],
+                    [
+                        'q' => 'Có thể sửa ngày giờ hoặc địa chỉ sau khi đã gửi thiệp tân gia không?',
+                        'a' => 'Có. Khi bạn chỉnh sửa lại thiệp đã xuất bản trong tài khoản Mây Hẹn và lưu lại, đường dẫn cũ tự động cập nhật nội dung mới mà không tốn thêm lượt xuất bản.',
+                    ],
+                    [
+                        'q' => 'Mây Hẹn có hỗ trợ tải file PSD/AI/PDF hoặc in thiệp tân gia giấy không?',
+                        'a' => 'Hiện tại Studio Thiệp Sự Kiện Mây Hẹn tập trung vào thiệp điện tử tương tác mở phong bì 3D, chưa cung cấp file thiết kế PSD/AI/PDF tải về và chưa hỗ trợ in thiệp tân gia giấy trực tiếp trong Studio.',
+                    ],
+                ],
+            ],
+
+            'tet-nguyen-dan' => [
+                'primary_keyword' => 'thiệp chúc tết online',
+                'seo_title_override' => 'Mẫu Thiệp Chúc Tết Online & Thiệp Mời Tân Niên Đẹp | Mây Hẹn',
+                'meta_description_override' => 'Tạo thiệp chúc Tết Nguyên Đán online và thiệp mời tiệc Tân Niên khai xuân đẹp trên Mây Hẹn. Chỉnh sửa lời chúc, phong bì 3D, VietQR lì xì và gửi qua Zalo.',
+                'h1_title' => 'Mẫu Thiệp Chúc Tết Online & Thiệp Mời Tân Niên Đẹp',
+                'tagline' => 'Cung chúc tân xuân – Gửi trọn lời chúc an khang đầu năm.',
+                'direct_answer' => 'Thiệp chúc Tết online và thiệp mời Tân Niên là hình thức gửi lời chúc năm mới hoặc mời họp mặt khai xuân qua đường dẫn điện tử. Trên Mây Hẹn, bạn có thể tự chỉnh sửa lời chúc, đổi màu phong bì 3D, bật hoặc tắt lịch tiệc và tùy chọn mã VietQR lì xì lấy lộc để gửi qua Zalo.',
+                'essential_info_heading' => 'Thiệp Chúc Tết & Thiệp Mời Tân Niên Cần Ghi Những Gì?',
+                'essential_info_direct' => 'Thiệp chúc Tết cần tên gia đình hoặc doanh nghiệp gửi chúc, danh xưng người nhận và lời chúc đầu năm rõ ràng; nếu là thiệp mời Tân Niên cần bổ sung ngày giờ, địa điểm và nút xác nhận tham dự.',
+                'essential_info_rows' => [
+                    ['Tên gia đình / doanh nghiệp gửi thiệp', 'Cơ bản', 'Giúp người nhận nhận diện ngay người gửi lời chúc đầu xuân.'],
+                    ['Danh xưng & lời chúc năm mới', 'Cơ bản', 'Điều chỉnh trang trọng cho đối tác hoặc ấm áp cho ông bà, họ hàng.'],
+                    ['Ngày giờ & địa điểm tiệc Tân Niên', 'Tùy chế độ', 'Chỉ bật khi mời họp mặt khai xuân; tắt đi nếu gửi thiệp chúc Tết thuần túy.'],
+                    ['Bản đồ chỉ đường & xác nhận RSVP', 'Bổ sung', 'Hỗ trợ khách mời tiệc Tân Niên dễ tìm nhà hàng và chốt sĩ số.'],
+                    ['Mã VietQR lì xì đầu năm', 'Tùy chọn', 'Bật khi muốn gửi kèm phong bao lì xì lấy lộc cho người thân ở xa.'],
+                ],
+                'timing_heading' => 'Nên Gửi Thiệp Chúc Tết & Tân Niên Vào Thời Điểm Nào?',
+                'timing_direct' => 'Thiệp chúc Tết doanh nghiệp nên gửi trước kỳ nghỉ Tết 3–7 ngày; thiệp chúc người thân thường gửi vào đêm Giao thừa hoặc mùng 1–3; thiệp mời tiệc Tân Niên nên gửi trước ngày tiệc 5–7 ngày.',
+                'cta_heading' => 'Tạo Thiệp Chúc Tết & Mời Tân Niên Cho Năm Mới',
+                'cta_desc' => 'Chọn mẫu thiệp xuân ưng ý, cá nhân hóa tên từng đối tác hoặc người thân và gửi trực tiếp qua Zalo chỉ trong vài bước.',
+                'cta_primary_label' => 'Chọn mẫu thiệp Tết ngay',
+                'extra_faqs' => [
+                    [
+                        'q' => 'Tạo thiệp chúc Tết online trên Mây Hẹn có mất phí không?',
+                        'a' => 'Bạn có thể tạo thử và xem trước miễn phí trong Studio. Tài khoản đăng nhập Premium (0đ) được xuất bản miễn phí 1 thiệp; gói Plus được 10 thiệp; gói Pro không giới hạn tổng số thiệp trong thời hạn gói (tối đa 5 thiệp mới/ngày).',
+                    ],
+                ],
+            ],
+
+            'tet-trung-thu' => [
+                'primary_keyword' => 'thiệp trung thu online',
+                'seo_title_override' => 'Mẫu Thiệp Trung Thu Online & Mời Đêm Hội Trăng Rằm Đẹp | Mây Hẹn',
+                'meta_description_override' => 'Khám phá mẫu thiệp Tết Trung Thu online đẹp cho doanh nghiệp, gia đình và đêm hội phá cỗ thiếu nhi. Tùy chỉnh lời chúc, lịch rước đèn, bản đồ và RSVP.',
+                'h1_title' => 'Mẫu Thiệp Trung Thu Online & Đêm Hội Trăng Rằm Đẹp',
+                'tagline' => 'Tết Đoàn Viên – Gửi ánh trăng rằm ấm áp tới đối tác và gia đình.',
+                'direct_answer' => 'Thiệp Trung Thu online giúp doanh nghiệp gửi lời tri ân dịp Rằm tháng Tám hoặc giúp chung cư, trường học mời phụ huynh và các bé tham dự Đêm Hội Trăng Rằm. Bạn có thể tự tùy biến lời chúc, khung trăng sen, bản đồ địa điểm và thu thập RSVP trực tuyến trên Mây Hẹn.',
+                'essential_info_heading' => 'Thiệp Tết Trung Thu Cần Ghi Những Thông Tin Gì?',
+                'essential_info_direct' => 'Thiệp chúc Trung Thu cần tên đơn vị/gia đình và lời chúc đoàn viên; thiệp mời Đêm Hội Trăng Rằm cần ghi rõ giờ đón khách, hoạt động phá cỗ và địa điểm tổ chức.',
+                'essential_info_rows' => [
+                    ['Tên đơn vị tổ chức / gia đình', 'Cơ bản', 'Ghi rõ tên công ty, ban quản trị chung cư, lớp học hoặc gia đình.'],
+                    ['Lời chúc Tết Đoàn Viên', 'Cơ bản', 'Ngắn gọn, ấm áp, phù hợp văn hóa truyền thống tháng Tám.'],
+                    ['Lịch rước đèn & giờ phá cỗ', 'Tùy chế độ', 'Cần ghi rõ khi tổ chức đêm hội thiếu nhi hoặc tiệc trà thưởng nguyệt.'],
+                    ['Địa chỉ & Google Maps', 'Bổ sung', 'Giúp phụ huynh và đối tác di chuyển thuận tiện tới sảnh hoặc sân chơi.'],
+                ],
+                'timing_heading' => 'Nên Gửi Thiệp Trung Thu Trước Bao Nhiêu Ngày?',
+                'timing_direct' => 'Nên gửi thiệp tri ân đối tác hoặc mời Đêm Hội Trăng Rằm trước Rằm tháng Tám khoảng 7–14 ngày để khách và phụ huynh chủ động sắp xếp lịch trình.',
+                'cta_heading' => 'Tạo Thiệp Tết Trung Thu Đẹp Ngay Hôm Nay',
+                'cta_desc' => 'Chọn mẫu ánh trăng thanh lịch, nhập lời chúc đoàn viên hoặc lịch phá cỗ và gửi nhanh qua Zalo.',
+                'cta_primary_label' => 'Chọn mẫu thiệp Trung Thu',
+                'extra_faqs' => [
+                    [
+                        'q' => 'Chi phí tạo thiệp Trung Thu online trên Mây Hẹn như thế nào?',
+                        'a' => 'Xem mẫu và tạo thử trong Studio hoàn toàn miễn phí. Đăng nhập tài khoản Premium (0đ) được xuất bản 1 thiệp miễn phí; gói Plus được 10 thiệp; gói Pro không giới hạn tổng số thiệp trong thời hạn gói (tối đa 5 thiệp mới/ngày).',
+                    ],
+                ],
+            ],
+
+            'giang-sinh-nam-moi' => [
+                'primary_keyword' => 'thiệp giáng sinh online',
+                'seo_title_override' => 'Mẫu Thiệp Giáng Sinh Online & Mời Tiệc Năm Mới Đẹp | Mây Hẹn',
+                'meta_description_override' => 'Tạo thiệp Giáng Sinh online và thiệp mời tiệc cuối năm, đón năm mới đẹp trên Mây Hẹn. Phong bì 3D lễ hội, dresscode, Google Maps và xác nhận tham dự RSVP.',
+                'h1_title' => 'Mẫu Thiệp Giáng Sinh Online & Mời Tiệc Năm Mới Đẹp',
+                'tagline' => 'Mùa lễ hội an lành – Kết nối trọn niềm vui cuối năm.',
+                'direct_answer' => 'Thiệp Giáng Sinh và Năm Mới online dùng để gửi lời chúc an lành hoặc mời bạn bè, đồng nghiệp tham dự tiệc tối Noel và đếm ngược giao thừa. Mây Hẹn cung cấp các mẫu phong bì 3D tông xanh thông, đỏ nhung, hỗ trợ ghi chú trang phục, trao quà và RSVP trực tuyến.',
+                'essential_info_heading' => 'Thiệp Mời Giáng Sinh & Năm Mới Nên Có Thông Tin Gì?',
+                'essential_info_direct' => 'Cần nêu rõ chủ đề tiệc, thời gian đón khách – khai tiệc, địa điểm kèm bản đồ, quy ước trang phục (dresscode) và lưu ý trò chơi trao quà nếu có.',
+                'essential_info_rows' => [
+                    ['Chủ đề tiệc & tên chủ tiệc', 'Cơ bản', 'Ví dụ: Tiệc Tối Giáng Sinh Ấm Cúng hoặc Đêm Đếm Ngược Chào Năm Mới.'],
+                    ['Thời gian đón khách & khai tiệc', 'Cơ bản', 'Đêm 24/12 và 31/12 thường đông giao thông nên cần tách rõ 2 mốc giờ.'],
+                    ['Địa chỉ & Google Maps', 'Cơ bản', 'Giúp khách tìm nhanh nhà hàng, quán lounge hoặc căn hộ tổ chức.'],
+                    ['Dresscode & quy ước trao quà', 'Bổ sung', 'Gợi ý tông màu trang phục và ngân sách quà tặng bí mật nếu có.'],
+                ],
+                'timing_heading' => 'Nên Gửi Thiệp Mời Giáng Sinh & Năm Mới Khi Nào?',
+                'timing_direct' => 'Thiệp mời tiệc Noel hoặc Year-End Party nên gửi trước 7–14 ngày vì lịch cuối năm thường kín; thiệp chúc mừng Giáng Sinh có thể gửi từ 22–24/12.',
+                'cta_heading' => 'Tạo Thiệp Giáng Sinh & Chào Năm Mới Ấn Tượng',
+                'cta_desc' => 'Chọn phong cách cây thông, vòng nguyệt quế hoặc tiệc tối hiện đại, chỉnh sửa trên điện thoại và gửi ngay cho bạn bè.',
+                'cta_primary_label' => 'Chọn mẫu thiệp Giáng Sinh',
+                'extra_faqs' => [
+                    [
+                        'q' => 'Tạo thiệp Giáng Sinh online trên Mây Hẹn có miễn phí không?',
+                        'a' => 'Bạn được xem mẫu và tạo thử miễn phí trong Studio. Tài khoản Premium (0đ) được xuất bản miễn phí 1 thiệp; gói Plus được 10 thiệp; gói Pro không giới hạn tổng số thiệp trong thời hạn gói (tối đa 5 thiệp mới/ngày).',
+                    ],
+                ],
+            ],
+
+            'day-thang-thoi-noi' => [
+                'primary_keyword' => 'thiệp mời đầy tháng thôi nôi',
+                'seo_title_override' => 'Mẫu Thiệp Mời Đầy Tháng, Thôi Nôi Online Đẹp Cho Bé | Mây Hẹn',
+                'meta_description_override' => 'Tạo thiệp mời đầy tháng, thiệp mời thôi nôi online đẹp cho bé trai & bé gái trên Mây Hẹn. Tải ảnh bé, ghi tên ở nhà, bản đồ nhà hàng và RSVP xác nhận tham dự.',
+                'h1_title' => 'Mẫu Thiệp Mời Đầy Tháng & Thôi Nôi Online Đẹp Cho Bé',
+                'tagline' => 'Mừng cột mốc đầu đời – Gửi trọn yêu thương của ba mẹ.',
+                'direct_answer' => 'Thiệp mời đầy tháng và thôi nôi là lời mời ông bà, họ hàng và bạn bè đến chung vui mừng bé tròn 1 tháng hoặc 1 tuổi. Mây Hẹn cung cấp các mẫu thiệp online tông pastel dễ thương, cho phép tải ảnh bé, ghi tên khai sinh – tên ở nhà, bản đồ nhà hàng và xác nhận tham dự RSVP.',
+                'essential_info_heading' => 'Thiệp Mời Đầy Tháng & Thôi Nôi Cần Ghi Những Gì?',
+                'essential_info_direct' => 'Cần ghi rõ tên khai sinh và tên ở nhà của bé, tên ba mẹ, ngày giờ đón khách – khai tiệc, địa chỉ nhà hàng/tư gia và nút bản đồ chỉ đường.',
+                'essential_info_rows' => [
+                    ['Tên khai sinh & tên ở nhà của bé', 'Cơ bản', 'Giúp khách thân quen nhận ra ngay bé yêu của gia đình.'],
+                    ['Tên ba mẹ (gia chủ)', 'Cơ bản', 'Rõ ràng khi gửi tới bạn bè, đồng nghiệp hai bên nội ngoại.'],
+                    ['Ngày giờ cúng mụ / giờ khai tiệc', 'Cơ bản', 'Nêu rõ giờ mời tiệc để khách không nhầm với giờ làm lễ gia đình.'],
+                    ['Ảnh bé & địa chỉ Google Maps', 'Bổ sung', 'Tạo dấu ấn cá nhân đáng yêu và giúp khách dễ tìm sảnh tiệc.'],
+                ],
+                'timing_heading' => 'Nên Gửi Thiệp Mời Đầy Tháng & Thôi Nôi Trước Mấy Ngày?',
+                'timing_direct' => 'Gia đình nên gửi thiệp mời trước buổi tiệc khoảng 5–10 ngày để ông bà, họ hàng và bạn bè chủ động sắp xếp thời gian tham dự.',
+                'cta_heading' => 'Tạo Thiệp Mời Đầy Tháng & Thôi Nôi Cho Bé Yêu',
+                'cta_desc' => 'Tải ảnh đáng yêu của bé lên mặt thiệp, điền thông tin buổi tiệc và gửi lời mời ấm áp tới hai bên gia đình qua Zalo.',
+                'cta_primary_label' => 'Chọn mẫu thiệp đầy tháng – thôi nôi',
+                'extra_faqs' => [
+                    [
+                        'q' => 'Chi phí tạo thiệp mời đầy tháng, thôi nôi online là bao nhiêu?',
+                        'a' => 'Bạn được xem mẫu và chỉnh sửa thử miễn phí trong Studio. Tài khoản Premium (0đ) được xuất bản miễn phí 1 thiệp sự kiện; gói Plus được 10 thiệp; gói Pro không giới hạn tổng số thiệp trong thời hạn gói (tối đa 5 thiệp mới/ngày).',
+                    ],
+                ],
+            ],
+
+            'sinh-nhat-tre-em' => [
+                'primary_keyword' => 'thiệp mời sinh nhật cho bé',
+                'seo_title_override' => 'Mẫu Thiệp Mời Sinh Nhật Cho Bé Online Đẹp, Dễ Thương | Mây Hẹn',
+                'meta_description_override' => 'Tự thiết kế thiệp mời sinh nhật cho bé trai, bé gái online trên Mây Hẹn. Nhiều chủ đề cổ tích, vũ trụ, tải ảnh bé, ghim bản đồ và theo dõi RSVP phụ huynh.',
+                'h1_title' => 'Mẫu Thiệp Mời Sinh Nhật Cho Bé Online Đẹp & Dễ Thương',
+                'tagline' => 'Mừng tuổi mới rực rỡ – Lưu giữ nụ cười tuổi thơ của bé.',
+                'direct_answer' => 'Thiệp mời sinh nhật cho bé giúp ba mẹ mời bạn học, phụ huynh và người thân đến chung vui ngày bé thêm tuổi mới. Các mẫu thiệp online trên Mây Hẹn có nhiều chủ đề tươi sáng, hỗ trợ chèn ảnh bé, ghim bản đồ địa điểm và thống kê số bé đi cùng qua RSVP.',
+                'essential_info_heading' => 'Thiệp Mời Sinh Nhật Cho Bé Cần Ghi Những Thông Tin Gì?',
+                'essential_info_direct' => 'Cần ghi tên bé, mốc tuổi mới, thời gian tổ chức, địa chỉ kèm bản đồ, số điện thoại ba mẹ và câu hỏi RSVP về số bé đi cùng hoặc lưu ý dị ứng thực phẩm.',
+                'essential_info_rows' => [
+                    ['Tên bé & tuổi mới', 'Cơ bản', 'Ví dụ: Mừng Sinh Nhật Bé Bảo An Tròn 5 Tuổi.'],
+                    ['Thời gian bắt đầu & kết thúc dự kiến', 'Cơ bản', 'Giúp phụ huynh chủ động giờ đưa đón các bé.'],
+                    ['Địa điểm & bản đồ Google Maps', 'Cơ bản', 'Tên nhà hàng, khu vui chơi hoặc địa chỉ tư gia.'],
+                    ['Lưu ý dị ứng & số bé đi cùng (RSVP)', 'Bổ sung', 'Giúp ba mẹ chuẩn bị thực đơn và phần quà nhỏ chu đáo cho từng bé.'],
+                ],
+                'timing_heading' => 'Nên Gửi Thiệp Mời Sinh Nhật Cho Bé Trước Bao Lâu?',
+                'timing_direct' => 'Ba mẹ nên gửi thiệp vào nhóm phụ huynh hoặc từng gia đình trước 5–7 ngày, đặc biệt khi tổ chức vào cuối tuần.',
+                'cta_heading' => 'Tạo Thiệp Mời Sinh Nhật Đáng Yêu Cho Bé Ngay',
+                'cta_desc' => 'Chọn chủ đề bé thích, tải ảnh sinh nhật của bé và gửi nhanh vào nhóm lớp hoặc gia đình qua Zalo.',
+                'cta_primary_label' => 'Chọn mẫu thiệp sinh nhật bé',
+                'extra_faqs' => [
+                    [
+                        'q' => 'Tạo thiệp mời sinh nhật cho bé trên Mây Hẹn có miễn phí không?',
+                        'a' => 'Bạn có thể tạo thử miễn phí trong Studio. Tài khoản đăng nhập Premium (0đ) được xuất bản miễn phí 1 thiệp; gói Plus được 10 thiệp; gói Pro không giới hạn tổng số thiệp trong thời hạn gói (tối đa 5 thiệp mới/ngày).',
+                    ],
+                ],
+            ],
+
+            'sinh-nhat-nguoi-lon' => [
+                'primary_keyword' => 'thiệp mời sinh nhật online',
+                'seo_title_override' => 'Mẫu Thiệp Mời Sinh Nhật Online Đẹp, Sang Trọng & Hiện Đại | Mây Hẹn',
+                'meta_description_override' => 'Khám phá mẫu thiệp mời sinh nhật người lớn, tiệc tối cocktail và mừng tuổi mới sang trọng trên Mây Hẹn. Tự chỉnh sửa lời mời, dresscode, bản đồ và RSVP.',
+                'h1_title' => 'Mẫu Thiệp Mời Sinh Nhật Online Đẹp & Sang Trọng',
+                'tagline' => 'Đêm tiệc tuổi mới tinh tế – Ghi dấu những khoảnh khắc đáng nhớ.',
+                'direct_answer' => 'Thiệp mời sinh nhật online dành cho người lớn giúp bạn tổ chức bữa tối thân mật, tiệc cocktail hoặc lễ mừng tuổi cột mốc (20, 25, 30, 40, mừng thọ) thật chỉn chu. Mây Hẹn hỗ trợ tùy biến lời mời, dresscode, bản đồ chỉ đường và RSVP ngay trên điện thoại.',
+                'essential_info_heading' => 'Thiệp Mời Sinh Nhật Người Lớn Cần Ghi Những Gì?',
+                'essential_info_direct' => 'Gồm tên chủ nhân bữa tiệc, thời gian đón khách, tên nhà hàng/lounge kèm địa chỉ Google Maps, quy ước trang phục (nếu có) và nút xác nhận tham dự.',
+                'essential_info_rows' => [
+                    ['Tên chủ nhân bữa tiệc & cột mốc', 'Cơ bản', 'Có thể nhấn mạnh sinh nhật 30 tuổi, tiệc mừng thọ hoặc bữa tối thân mật.'],
+                    ['Ngày, giờ đón khách & khai tiệc', 'Cơ bản', 'Rõ ràng để bạn bè sắp xếp công việc và di chuyển đúng giờ.'],
+                    ['Địa chỉ nhà hàng / lounge & Google Maps', 'Cơ bản', 'Kèm tên phòng VIP hoặc tầng nếu tổ chức tại nhà hàng lớn.'],
+                    ['Dresscode & lưu ý khẩu vị (RSVP)', 'Bổ sung', 'Giúp không khí tiệc đồng điệu và đặt bàn chuẩn xác hơn.'],
+                ],
+                'timing_heading' => 'Nên Gửi Thiệp Mời Sinh Nhật Trước Mấy Ngày?',
+                'timing_direct' => 'Với tiệc sinh nhật bạn bè hoặc gia đình, nên gửi thiệp trước 5–10 ngày để mọi người giữ lịch và xác nhận số lượng tham dự.',
+                'cta_heading' => 'Tạo Thiệp Mời Sinh Nhật Mang Dấu Ấn Riêng',
+                'cta_desc' => 'Chọn phong cách tối giản, cocktail hiện đại hoặc trang trọng, chỉnh sửa trong vài phút và gửi ngay qua Zalo.',
+                'cta_primary_label' => 'Chọn mẫu thiệp sinh nhật',
+                'extra_faqs' => [
+                    [
+                        'q' => 'Tạo thiệp mời sinh nhật online trên Mây Hẹn giá bao nhiêu?',
+                        'a' => 'Tạo thử trong Studio hoàn toàn miễn phí. Tài khoản Premium (0đ) được xuất bản miễn phí 1 thiệp sự kiện; gói Plus được 10 thiệp; gói Pro không giới hạn tổng số thiệp trong thời hạn gói (tối đa 5 thiệp mới/ngày).',
+                    ],
+                ],
+            ],
+
+            'tat-nien-khai-truong' => [
+                'primary_keyword' => 'thiệp mời khai trương tất niên',
+                'seo_title_override' => 'Mẫu Thiệp Mời Khai Trương & Thiệp Mời Tất Niên Online Sang Trọng | Mây Hẹn',
+                'meta_description_override' => 'Tạo thiệp mời khai trương cửa hàng, văn phòng và thiệp mời tiệc tất niên công ty (Year-End Party) trên Mây Hẹn. Cá nhân hóa tên đối tác, Google Maps và RSVP.',
+                'h1_title' => 'Mẫu Thiệp Mời Khai Trương & Tiệc Tất Niên Sang Trọng',
+                'tagline' => 'Khai trương hồng phát – Tất niên gắn kết cùng đối tác và đội ngũ.',
+                'direct_answer' => 'Thiệp mời khai trương và thiệp mời tất niên online giúp doanh nghiệp, cửa hàng gửi lời mời trang trọng tới đối tác, khách hàng và nhân sự qua Zalo hoặc Email. Mây Hẹn hỗ trợ chèn logo thương hiệu, cá nhân hóa tên từng khách mời, ghim Google Maps và thống kê xác nhận tham dự RSVP.',
+                'essential_info_heading' => 'Thiệp Mời Khai Trương & Tất Niên Cần Ghi Những Gì?',
+                'essential_info_direct' => 'Cần ghi rõ tên công ty/thương hiệu, tên sự kiện, giờ đón khách – giờ khai mạc/cắt băng, địa chỉ kèm tên sảnh, bản đồ chỉ đường và nút xác nhận tham dự.',
+                'essential_info_rows' => [
+                    ['Tên công ty / cửa hàng & logo', 'Cơ bản', 'Tăng độ nhận diện thương hiệu ngay khi mở phong bì 3D.'],
+                    ['Danh xưng Quý Đối Tác / Khách Mời', 'Cơ bản', 'Cá nhân hóa tên riêng từng khách hàng qua Tab Khách Mời.'],
+                    ['Giờ đón khách & giờ khai mạc / cắt băng', 'Cơ bản', 'Tách rõ 2 mốc thời gian giúp chương trình diễn ra đúng kịch bản.'],
+                    ['Tên trung tâm hội nghị / sảnh / bãi đỗ xe', 'Bổ sung', 'Kèm link Google Maps giúp đối tác di chuyển thuận lợi.'],
+                ],
+                'timing_heading' => 'Nên Gửi Thiệp Mời Khai Trương & Tất Niên Trước Bao Lâu?',
+                'timing_direct' => 'Nên gửi trước sự kiện 7–14 ngày đối với tiệc Tất Niên công ty và 5–10 ngày đối với lễ Khai Trương để đối tác kịp sắp xếp lịch trình.',
+                'cta_heading' => 'Tạo Thiệp Mời Khai Trương & Tất Niên Chuyên Nghiệp',
+                'cta_desc' => 'Chọn mẫu sang trọng hợp nhận diện thương hiệu, tạo link mời riêng cho từng đối tác và theo dõi RSVP tập trung.',
+                'cta_primary_label' => 'Chọn mẫu thiệp khai trương – tất niên',
+                'extra_faqs' => [
+                    [
+                        'q' => 'Chi phí tạo thiệp mời khai trương, tất niên trên Mây Hẹn như thế nào?',
+                        'a' => 'Bạn có thể thiết kế thử miễn phí trong Studio. Tài khoản Premium (0đ) được xuất bản miễn phí 1 thiệp; gói Plus được 10 thiệp; gói Pro không giới hạn tổng số thiệp trong thời hạn gói (tối đa 5 thiệp mới/ngày).',
+                    ],
+                ],
+            ],
+
+            'tot-nghiep-thanh-tuu' => [
+                'primary_keyword' => 'thiệp mời tốt nghiệp online',
+                'seo_title_override' => 'Mẫu Thiệp Mời Tốt Nghiệp Online Đẹp – Mời Lễ Nhận Bằng & Vinh Danh | Mây Hẹn',
+                'meta_description_override' => 'Tự tạo thiệp mời lễ tốt nghiệp đại học, thạc sĩ và tiệc vinh danh online trên Mây Hẹn. Chèn ảnh kỷ yếu, ghim bản đồ trường/hội trường, khung giờ chụp ảnh và RSVP.',
+                'h1_title' => 'Mẫu Thiệp Mời Lễ Tốt Nghiệp & Vinh Danh Online Đẹp',
+                'tagline' => 'Đánh dấu cột mốc trưởng thành – Lưu giữ khoảnh khắc thanh xuân.',
+                'direct_answer' => 'Thiệp mời tốt nghiệp online giúp tân cử nhân, tân thạc sĩ mời gia đình, thầy cô và bạn bè đến dự lễ trao bằng và chụp ảnh kỷ niệm. Mây Hẹn hỗ trợ chèn ảnh kỷ yếu, ghi rõ hội trường, cổng vào, khung giờ chụp ảnh và nút chỉ đường Google Maps gửi nhanh qua Zalo.',
+                'essential_info_heading' => 'Thiệp Mời Lễ Tốt Nghiệp Cần Ghi Những Thông Tin Gì?',
+                'essential_info_direct' => 'Nên ghi tên tân cử nhân/thạc sĩ, tên trường và khoa, ngày giờ làm lễ, khung giờ chụp ảnh ngoài sân trường, tên hội trường/cổng vào và số điện thoại liên hệ.',
+                'essential_info_rows' => [
+                    ['Tên tân cử nhân / người được vinh danh', 'Cơ bản', 'Kèm danh hiệu hoặc chuyên ngành nếu muốn tạo dấu ấn.'],
+                    ['Giờ làm lễ & khung giờ chụp ảnh', 'Cơ bản', 'Rất quan trọng để bạn bè biết giờ ra sân trường gặp gỡ và tặng hoa.'],
+                    ['Tên trường, hội trường & cổng vào', 'Cơ bản', 'Kèm link Google Maps để người thân lần đầu tới trường dễ tìm.'],
+                    ['Ảnh kỷ yếu & nút xác nhận tham dự', 'Bổ sung', 'Giúp tấm thiệp sinh động và dễ sắp xếp lịch chụp ảnh theo nhóm.'],
+                ],
+                'timing_heading' => 'Nên Gửi Thiệp Mời Tốt Nghiệp Trước Mấy Ngày?',
+                'timing_direct' => 'Nên gửi thiệp mời trước lễ tốt nghiệp khoảng 5–10 ngày để gia đình ở xa và bạn bè kịp thu xếp công việc đến chung vui.',
+                'cta_heading' => 'Tạo Thiệp Mời Lễ Tốt Nghiệp Lưu Dấu Thanh Xuân',
+                'cta_desc' => 'Chọn mẫu thiệp tốt nghiệp thanh lịch, tải ảnh kỷ yếu của bạn và gửi đường dẫn kèm bản đồ hội trường qua Zalo.',
+                'cta_primary_label' => 'Chọn mẫu thiệp tốt nghiệp',
+                'extra_faqs' => [
+                    [
+                        'q' => 'Sinh viên tạo thiệp mời tốt nghiệp trên Mây Hẹn có miễn phí không?',
+                        'a' => 'Có. Bạn được thiết kế thử miễn phí trong Studio và khi đăng nhập tài khoản Premium (0đ) sẽ được xuất bản miễn phí 1 thiệp sự kiện gửi qua Zalo.',
+                    ],
+                ],
+            ],
+
+            'ngay-le-chuc-mung' => [
+                'primary_keyword' => 'thiệp chúc mừng online',
+                'seo_title_override' => 'Mẫu Thiệp Chúc Mừng 8/3, 20/10, 20/11 & Kỷ Niệm Online Đẹp | Mây Hẹn',
+                'meta_description_override' => 'Tạo thiệp chúc mừng 8/3, 20/10, tri ân thầy cô 20/11 và thiệp kỷ niệm ngày cưới online trên Mây Hẹn. Phong bì mở nắp 3D, cá nhân hóa tên người nhận gửi qua Zalo.',
+                'h1_title' => 'Mẫu Thiệp Chúc Mừng 8/3, 20/10, 20/11 & Kỷ Niệm Đẹp',
+                'tagline' => 'Gửi trọn lời tri ân và yêu thương trong những ngày ý nghĩa nhất.',
+                'direct_answer' => 'Thiệp chúc mừng online giúp bạn gửi lời chúc tinh tế nhân ngày Quốc tế Phụ nữ 8/3, Phụ nữ Việt Nam 20/10, Nhà giáo Việt Nam 20/11 hoặc mời tiệc kỷ niệm ngày cưới. Mây Hẹn cho phép tùy biến lời chúc, tải ảnh kỷ niệm, cá nhân hóa tên từng người nhận và gửi trực tiếp qua Zalo.',
+                'essential_info_heading' => 'Thiệp Chúc Mừng & Thiệp Kỷ Niệm Nên Ghi Những Gì?',
+                'essential_info_direct' => 'Thiệp chúc mừng cần tên người nhận, dịp lễ và lời chúc chân thành; nếu là thiệp mời họp lớp 20/11 hoặc tiệc kỷ niệm ngày cưới thì bổ sung ngày giờ, địa điểm và RSVP.',
+                'essential_info_rows' => [
+                    ['Dịp lễ & danh xưng người nhận', 'Cơ bản', 'Ghi rõ tên Mẹ, Vợ, Thầy Cô hoặc đồng nghiệp để tăng sự trân trọng.'],
+                    ['Lời chúc hoặc lời tri ân riêng', 'Cơ bản', 'Có thể chọn lời văn mẫu trong Studio rồi thêm kỷ niệm cá nhân.'],
+                    ['Tên lớp / niên khóa hoặc số năm kỷ niệm', 'Bổ sung', 'Đặc biệt ý nghĩa với thiệp 20/11 và thiệp kỷ niệm ngày cưới.'],
+                    ['Ngày giờ, địa điểm & RSVP', 'Tùy chế độ', 'Bật khi tổ chức họp lớp hoặc bữa tối kỷ niệm; tắt nếu chỉ gửi lời chúc.'],
+                ],
+                'timing_heading' => 'Nên Gửi Thiệp Chúc Mừng & Kỷ Niệm Vào Lúc Nào?',
+                'timing_direct' => 'Thiệp chúc 8/3, 20/10, 20/11 nên gửi vào sáng sớm đúng ngày lễ hoặc tối hôm trước; thiệp mời họp lớp hay tiệc kỷ niệm nên gửi trước 5–7 ngày.',
+                'cta_heading' => 'Tạo Thiệp Chúc Mừng Tinh Tế Gửi Người Thương Yêu',
+                'cta_desc' => 'Chọn mẫu thiệp hợp dịp lễ, viết lời chúc chân thành và gửi ngay phong bì 3D mở nắp mượt mà qua Zalo.',
+                'cta_primary_label' => 'Chọn mẫu thiệp chúc mừng',
+                'extra_faqs' => [
+                    [
+                        'q' => 'Tạo thiệp chúc mừng 8/3, 20/10, 20/11 trên Mây Hẹn có miễn phí không?',
+                        'a' => 'Bạn được xem mẫu và tạo thử miễn phí trong Studio. Tài khoản đăng nhập Premium (0đ) được xuất bản miễn phí 1 thiệp sự kiện; gói Plus được 10 thiệp; gói Pro không giới hạn tổng số thiệp trong thời hạn gói (tối đa 5 thiệp mới/ngày).',
+                    ],
+                ],
+            ],
+        ];
     }
 
     /**

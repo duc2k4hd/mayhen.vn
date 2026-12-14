@@ -167,7 +167,7 @@ class EventInvitationService
                         'label' => 'Chúc Tết Ông Bà & Người Thân',
                         'badge' => 'MỪNG XUÂN ĐOÀN VIÊN • PHÚC LỘC THỌ TOÀN',
                         'sub' => 'Kính chúc Ông Bà, Cô Chú năm mới Bách Niên Giai Lão, Bình An Hạnh Phúc',
-                        'msg' => 'Mùa xuân mới lại về bên hiên nhà, con cháu kính chúc Ông Bà và đại gia đình luôn mạnh khỏe,笑口常開 (luôn nở nụ cười), gia đạo bình an, sum vầy ấm áp bên con cháu.',
+                        'msg' => 'Mùa xuân mới lại về bên hiên nhà, con cháu kính chúc Ông Bà và đại gia đình luôn mạnh khỏe, luôn nở nụ cười rạng rỡ, gia đạo bình an, sum vầy ấm áp bên con cháu.',
                     ],
                 ],
                 'faqs' => [
@@ -1217,19 +1217,34 @@ class EventInvitationService
             if (empty($tpl['slug']) || empty($tpl['category_slug'])) {
                 continue;
             }
+            $envelopeColorKey = $tpl['envelope_color'] ?? 'crimson-red';
+            $envelopeLinerKey = $tpl['envelope_liner'] ?? 'gold-foil';
+            $cardBorderKey = $tpl['card_border'] ?? 'gold-double';
+            $paletteKey = $tpl['default_palette'] ?? 'ruby';
+            $motifKey = $tpl['artwork_motif'] ?? 'tet-blossom';
+            $cardMode = $tpl['card_mode'] ?? 'invitation';
+
+            $rawTagline = trim((string) ($tpl['tagline'] ?? ''));
+            $isGenericTagline = $rawTagline === '' || str_starts_with($rawTagline, 'Thiết kế thiệp một trang hiện đại kèm phong bì mở nắp mềm mại');
+            $descriptiveTagline = $isGenericTagline
+                ? $this->buildDescriptiveTagline($tpl['name'], $paletteKey, $envelopeColorKey, $envelopeLinerKey, $cardBorderKey, $motifKey, $cardMode)
+                : $rawTagline;
+            $imageAlt = $this->buildTemplateImageAlt($tpl['name'], $envelopeColorKey, $envelopeLinerKey, $cardBorderKey, $paletteKey);
+
             $indexed[$tpl['slug']] = [
                 'slug' => $tpl['slug'],
                 'category_slug' => $tpl['category_slug'],
                 'name' => $tpl['name'],
-                'tagline' => $tpl['tagline'],
+                'tagline' => $descriptiveTagline,
+                'image_alt' => $imageAlt,
                 'tier' => 'pro',
-                'tier_badge' => 'Đặc Quyền Gói Pro',
-                'card_mode' => $tpl['card_mode'] ?? 'invitation',
-                'default_palette' => $tpl['default_palette'] ?? 'ruby',
-                'envelope_color' => $tpl['envelope_color'] ?? 'crimson-red',
-                'envelope_liner' => $tpl['envelope_liner'] ?? 'gold-foil',
-                'card_border' => $tpl['card_border'] ?? 'gold-double',
-                'artwork_motif' => $tpl['artwork_motif'] ?? 'tet-blossom',
+                'tier_badge' => 'Dùng thử miễn phí',
+                'card_mode' => $cardMode,
+                'default_palette' => $paletteKey,
+                'envelope_color' => $envelopeColorKey,
+                'envelope_liner' => $envelopeLinerKey,
+                'card_border' => $cardBorderKey,
+                'artwork_motif' => $motifKey,
                 'backdrop' => $tpl['backdrop'] ?? 'silk-cream',
                 'envelope_back_img' => $tpl['envelope_back_img'] ?? null,
                 'backdrop_img' => $tpl['backdrop_img'] ?? null,
@@ -1276,6 +1291,46 @@ class EventInvitationService
         }
 
         return $indexed;
+    }
+
+    /**
+     * Sinh mô tả thiết kế riêng biệt dựa trên thuộc tính thật của từng mẫu (tránh trùng lặp mô tả chung).
+     */
+    protected function buildDescriptiveTagline(
+        string $name,
+        string $paletteKey,
+        string $envelopeColorKey,
+        string $envelopeLinerKey,
+        string $cardBorderKey,
+        string $motifKey,
+        string $cardMode
+    ): string {
+        $envName = self::ENVELOPE_COLORS[$envelopeColorKey]['name'] ?? 'Kem mỹ thuật';
+        $linerName = self::ENVELOPE_LINERS[$envelopeLinerKey]['name'] ?? 'Nhũ vàng tinh tế';
+        $borderName = self::CARD_BORDERS[$cardBorderKey]['name'] ?? 'Viền tối giản';
+        $motifName = self::ARTWORK_MOTIFS[$motifKey]['name'] ?? 'Họa tiết sự kiện';
+        $modeNote = $cardMode === 'greeting'
+            ? 'chế độ thiệp chúc gửi nhanh kèm lời nhắn'
+            : 'tích hợp bản đồ chỉ đường & xác nhận tham dự RSVP';
+
+        return "Phong bì {$envName} phối lớp lót {$linerName}, {$borderName} cùng điểm nhấn {$motifName}; {$modeNote}.";
+    }
+
+    /**
+     * Sinh thuộc tính alt chuẩn Image SEO phản ánh đúng thiết kế thực tế của từng mẫu thiệp.
+     */
+    protected function buildTemplateImageAlt(
+        string $name,
+        string $envelopeColorKey,
+        string $envelopeLinerKey,
+        string $cardBorderKey,
+        string $paletteKey
+    ): string {
+        $envName = self::ENVELOPE_COLORS[$envelopeColorKey]['name'] ?? 'mỹ thuật';
+        $linerName = self::ENVELOPE_LINERS[$envelopeLinerKey]['name'] ?? 'hoa văn tinh tế';
+        $paletteName = self::PALETTES[$paletteKey]['name'] ?? 'tông màu thanh lịch';
+
+        return "Mẫu {$name} với phong bì {$envName}, lớp lót {$linerName} và bảng màu {$paletteName}";
     }
 
     /**

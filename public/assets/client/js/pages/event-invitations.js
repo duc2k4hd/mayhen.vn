@@ -1075,9 +1075,62 @@ document.addEventListener('click', async (event) => {
         const original = copyBtn.textContent;
         copyBtn.textContent = '✓ Đã sao chép';
         copyBtn.classList.add('is-copied');
+        const pageEl = document.querySelector('[data-event-category-slug]');
+        const catSlug = pageEl?.getAttribute('data-event-category-slug') || '';
+        try {
+            window.dataLayer = window.dataLayer || [];
+            window.dataLayer.push({
+                event: catSlug === 'tan-gia-nha-moi' ? 'housewarming_wording_copied' : 'event_wording_copied',
+                category_id: catSlug,
+            });
+        } catch (_e2) {}
         setTimeout(() => {
             copyBtn.textContent = original;
             copyBtn.classList.remove('is-copied');
         }, 1800);
     } catch (_e) {}
+});
+
+// Tự động lọc danh mục (Zero inline onchange) & GA4 dataLayer ẩn danh cho toàn bộ /thiep-su-kien/*
+document.addEventListener('DOMContentLoaded', () => {
+    const catPage = document.querySelector('[data-event-category-slug]');
+    if (!catPage) return;
+
+    const categorySlug = catPage.getAttribute('data-event-category-slug') || '';
+    const prefix = categorySlug === 'tan-gia-nha-moi' ? 'housewarming' : 'event';
+
+    const pushEvent = (eventName, params = {}) => {
+        try {
+            window.dataLayer = window.dataLayer || [];
+            window.dataLayer.push(Object.assign({ event: eventName, category_id: categorySlug }, params));
+        } catch (_e) {}
+    };
+
+    pushEvent(`${prefix}_category_view`);
+
+    catPage.querySelectorAll('[data-auto-submit-filter]').forEach((selectEl) => {
+        selectEl.addEventListener('change', () => {
+            pushEvent(`${prefix}_filter_used`, { filter_name: selectEl.getAttribute('name') || '' });
+            selectEl.form?.submit();
+        });
+    });
+
+    catPage.addEventListener('click', (e) => {
+        const previewBtn = e.target.closest?.('[data-event-track-preview]');
+        if (previewBtn) {
+            pushEvent(`${prefix}_template_previewed`, { template_id: previewBtn.getAttribute('data-event-track-preview') || '' });
+        }
+        const studioBtn = e.target.closest?.('[data-event-track-studio]');
+        if (studioBtn) {
+            pushEvent(`${prefix}_template_selected`, { template_id: studioBtn.getAttribute('data-event-track-studio') || '' });
+        }
+    });
+
+    catPage.querySelectorAll('[data-event-faq]').forEach((faqEl) => {
+        faqEl.addEventListener('toggle', () => {
+            if (faqEl.open) {
+                pushEvent(`${prefix}_faq_opened`, { faq_index: faqEl.getAttribute('data-event-faq') || '' });
+            }
+        });
+    });
 });
