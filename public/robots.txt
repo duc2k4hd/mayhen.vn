@@ -6,6 +6,7 @@ Allow: /mau-thiep
 Allow: /tao-thiep-tu-dong
 Allow: /thiep-su-kien
 Allow: /cong-cu
+Allow: /dem-ngay-yeu
 Allow: /dam-cuoi-online
 Allow: /slide-trinh-chieu-dam-cuoi
 Allow: /quan-ly-khach-moi-rsvp
@@ -49,6 +50,7 @@ Disallow: /xem-thu/
 Disallow: /xem-thu-tinh-nang/
 Disallow: /tao-thiep
 Disallow: /tao-thiep-tu-dong/
+Disallow: /dem-ngay-yeu/
 Disallow: /thiep/
 Disallow: /trinh-chieu/
 Disallow: /checkin/

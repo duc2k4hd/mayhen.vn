@@ -2,74 +2,119 @@
 
 @php
     $brandName = \App\Models\PlatformSetting::getBrandName();
+    $siteUrl = rtrim(route('home'), '/');
     $canonicalUrl = route('love_counter.index');
     $workspaceUrl = $isAuthenticated
         ? route('love_counter.workspace')
         : route('login', ['redirect' => route('love_counter.workspace', [], false)]);
     $ogImage = asset('assets/client/images/love-counter/couple-hero.webp');
+    $todayVn = \Carbon\CarbonImmutable::now(\App\Services\LoveDateCalculatorService::DEFAULT_TIMEZONE)->format('Y-m-d');
+    $milestonesList = \App\Services\LoveDateCalculatorService::MILESTONES;
 
     $faqItems = [
         [
-            'q' => 'Đếm Ngày Yêu Online trên ' . $brandName . ' có mất phí không?',
-            'a' => 'Hoàn toàn miễn phí. Bạn có thể tính nhanh số ngày yêu ngay trên trang này hoặc đăng nhập miễn phí để mở trang quản lý Đếm Ngày Yêu riêng tư, lưu nhật ký ảnh kỷ niệm, đếm ngược sinh nhật, lập sổ ước nguyện và kết nối cùng người thương qua email.',
+            'q' => 'Đếm ngày yêu là gì?',
+            'a' => 'Đếm ngày yêu là cách tính khoảng thời gian từ ngày bắt đầu mối quan hệ tình cảm đến ngày hiện tại, thường thể hiện bằng tổng số ngày, số tuần, số năm – tháng – ngày và danh sách các cột mốc kỷ niệm như 100 ngày, 1 năm hay 1.000 ngày.',
         ],
         [
-            'q' => 'Một cặp đôi kết nối được tối đa bao nhiêu email?',
-            'a' => 'Mỗi trang quản lý Đếm Ngày Yêu chỉ gắn kết duy nhất 2 địa chỉ email của hai bạn. Khi hai người đã kết nối với nhau, không ai thứ ba có thể tham gia và email của hai bạn cũng không thể kết nối trùng với người khác để bảo vệ sự riêng tư tuyệt đối.',
+            'q' => 'Làm thế nào để tính số ngày yêu nhau chính xác?',
+            'a' => 'Để tính số ngày yêu nhau chính xác, lấy ngày hiện tại trừ đi ngày bắt đầu yêu theo lịch Gregorian (có tính đủ các tháng 28, 29, 30, 31 ngày và năm nhuận). Nếu tính ngày bắt đầu là ngày 1, cộng thêm 1 ngày vào hiệu số vừa tính.',
         ],
         [
-            'q' => 'Khi đổi ngày bắt đầu yêu, các cột mốc 100 ngày, 1 năm hay 1.000 ngày có tự tính lại không?',
-            'a' => 'Có. Ngay khi bạn nhập hoặc chỉnh sửa ngày bắt đầu yêu, toàn bộ số ngày bên nhau, số năm – tháng – ngày và dòng thời gian các cột mốc 100 ngày, 200 ngày, 1 năm, 500 ngày, 2 năm, 1.000 ngày, 3 năm... sẽ tự động tính lại chính xác.',
+            'q' => 'Đếm ngày yêu online có miễn phí không?',
+            'a' => 'Có. Công cụ tính số ngày yêu, xem bảng 16 cột mốc kỷ niệm ngay trên trang này và trang quản lý nhật ký riêng tư 2 email đều được cung cấp miễn phí trên trình duyệt.',
         ],
         [
-            'q' => 'Người yêu chưa có tài khoản thì có gửi lời mời qua email được không?',
-            'a' => 'Được. Bạn chỉ cần nhập đúng email của người thương rồi gửi lời mời hoặc sao chép đường link gửi qua Zalo. Khi người thương đăng ký và đăng nhập bằng đúng email đó rồi bấm vào đường link, hai bạn sẽ tự động dùng chung một trang Đếm Ngày Yêu.',
+            'q' => 'Có cần đăng ký tài khoản để tính ngày yêu không?',
+            'a' => 'Không. Bạn có thể chọn ngày bắt đầu yêu, chuyển đổi quy ước ngày 0 hoặc ngày 1, xem toàn bộ cột mốc và sao chép kết quả ngay mà không cần đăng nhập hay để lại email.',
         ],
         [
-            'q' => 'Những kỷ niệm, ảnh chụp và lời nhắn của hai đứa có bị người lạ thấy trên Google không?',
-            'a' => 'Không. Trang quản lý Đếm Ngày Yêu của hai bạn hoàn toàn riêng tư, bắt buộc đăng nhập đúng 2 email đã kết nối mới xem được và luôn gắn thẻ chặn công cụ tìm kiếm để ảnh cá nhân không bao giờ bị lộ.',
+            'q' => 'Ngày bắt đầu yêu nên tính là ngày 0 hay ngày 1?',
+            'a' => 'Cả hai quy ước đều phổ biến: quy ước ngày 0 đo số ngày trọn vẹn đã trôi qua (tròn 1 ngày sau 24 giờ), còn quy ước ngày 1 đếm ngày bắt đầu là ngày thứ nhất bên nhau (tương tự nhiều ứng dụng đếm ngày yêu tại Việt Nam). Công cụ cho phép bạn chuyển đổi giữa hai quy ước chỉ với một chạm.',
         ],
         [
-            'q' => 'Có dùng mượt trên điện thoại iPhone và Android không cần tải app không?',
-            'a' => 'Có. Cả trang tính ngày yêu lẫn trang quản lý kỷ niệm đều thiết kế gọn nhẹ cho điện thoại iOS, Android và máy tính, mở trực tiếp trên trình duyệt mà không cần cài đặt nặng máy.',
+            'q' => 'Làm thế nào để tính ngày kỷ niệm 100 ngày yêu?',
+            'a' => 'Theo quy ước ngày 0, ngày kỷ niệm 100 ngày là ngày bắt đầu cộng thêm 100 ngày lịch; theo quy ước ngày 1, ngày kỷ niệm 100 ngày là ngày bắt đầu cộng thêm 99 ngày lịch. Ví dụ bắt đầu từ 14/02/2024: mốc 100 ngày rơi vào 24/05/2024 (ngày 0) hoặc 23/05/2024 (ngày 1).',
         ],
-    ];
-
-    $milestonesGuide = [
-        ['days' => '100 ngày', 'meaning' => 'Trăm ngày đầu ngọt ngào', 'idea' => 'Cột mốc tình yêu đầu tiên đánh dấu sự gắn bó sau giai đoạn tìm hiểu. Phù hợp cho một bữa tối ấm cúng và lưu bức ảnh kỷ niệm đầu tiên.'],
-        ['days' => '200 ngày', 'meaning' => 'Hơn nửa năm đồng hành', 'idea' => 'Hai người đã hiểu rõ thói quen, sở thích của nhau hơn. Thích hợp cho một chuyến đi ngắn cuối tuần hoặc cùng nhau nấu ăn tại nhà.'],
-        ['days' => '365 ngày (1 năm)', 'meaning' => 'Trọn vẹn bốn mùa bên nhau', 'idea' => 'Một năm xuân – hạ – thu – đông cùng đi qua mọi niềm vui nỗi buồn. Hãy viết một lá thư tay lưu lại trong nhật ký yêu thương của hai đứa.'],
-        ['days' => '500 ngày', 'meaning' => 'Nửa chặng đường nghìn ngày', 'idea' => 'Tình yêu trở nên bình yên, chín chắn và tin tưởng nhau sâu sắc hơn. Cùng nhau nhìn lại những điều đã hoàn thành trong Sổ ước nguyện.'],
-        ['days' => '730 ngày (2 năm)', 'meaning' => 'Hai năm bền chặt', 'idea' => 'Nhiều cặp đôi bắt đầu chia sẻ kế hoạch tương lai, công việc, gia đình và những chuyến du lịch xa đáng nhớ cùng nhau.'],
-        ['days' => '1.000 ngày', 'meaning' => 'Cột mốc nghìn ngày đáng nhớ', 'idea' => 'Hành trình gần 3 năm đồng hành đầy tự hào — dấu mốc rất nhiều cặp đôi chọn để chụp bộ ảnh kỷ niệm hoặc cầu hôn lãng mạn.'],
-        ['days' => '3 năm – 5 năm', 'meaning' => 'Sẵn sàng về chung một nhà', 'idea' => 'Khi tình yêu đã đủ độ chín, hai bạn có thể cùng xem tuổi vợ chồng, chọn ngày cưới đẹp và thiết kế thiệp cưới ngay trên ' . $brandName . '.'],
+        [
+            'q' => '365 ngày yêu có luôn bằng 1 năm không?',
+            'a' => 'Không. Trong năm nhuận có ngày 29/02, khoảng thời gian từ cùng một ngày năm trước đến đúng ngày đó năm sau là 366 ngày, nên mốc 365 ngày sẽ đến sớm hơn kỷ niệm 1 năm lịch đúng 1 ngày.',
+        ],
+        [
+            'q' => 'Công cụ có tính năm nhuận và ngày 29/02 không?',
+            'a' => 'Có. Thuật toán tính trực tiếp theo lịch Gregorian nên tự động nhận diện năm nhuận (như 2020, 2024, 2028). Nếu ngày bắt đầu yêu là 29/02, kỷ niệm năm lịch trong các năm không nhuận được quy ước nhất quán vào ngày 28/02.',
+        ],
+        [
+            'q' => 'Có thể đếm ngày yêu trên iPhone và Android không cần tải ứng dụng không?',
+            'a' => 'Có. Trang web hoạt động trực tiếp trên Safari (iOS), Chrome (Android) và máy tính để bàn mà không cần tải ứng dụng từ kho ứng dụng hay chiếm bộ nhớ thiết bị.',
+        ],
+        [
+            'q' => 'Có thể thay đổi ngày bắt đầu yêu và tự tính lại cột mốc không?',
+            'a' => 'Có. Ngay trên trang này bạn có thể đổi ngày hoặc bấm Đặt lại bất cứ lúc nào; trong trang quản lý riêng tư sau khi đăng nhập, khi chỉnh sửa ngày bắt đầu yêu thì mọi cột mốc và thống kê cũng tự động cập nhật theo.',
+        ],
+        [
+            'q' => 'Dữ liệu tính thử và nhật ký riêng tư được lưu trữ như thế nào?',
+            'a' => 'Khi bạn tính thử trên trang này mà chưa đăng nhập, ngày bắt đầu yêu được xử lý trực tiếp trên trình duyệt và không gửi về máy chủ. Khi bạn đăng nhập và mở trang quản lý riêng tư, dữ liệu nhật ký, ảnh và cột mốc được lưu gắn với tài khoản để đồng bộ giữa hai thiết bị.',
+        ],
+        [
+            'q' => 'Hai tài khoản có thể sử dụng chung một trang quản lý không?',
+            'a' => 'Có. Sau khi đăng nhập vào trang quản lý Đếm Ngày Yêu, bạn có thể gửi lời mời qua email hoặc liên kết cho người thương. Mỗi không gian quản lý chỉ gắn kết tối đa 2 địa chỉ email đã xác nhận.',
+        ],
     ];
 
     $schemaGraph = [
         '@context' => 'https://schema.org',
         '@graph' => [
             [
-                '@type' => 'WebPage',
-                '@id' => $canonicalUrl . '#webpage',
-                'url' => $canonicalUrl,
-                'name' => 'Đếm Ngày Yêu Online, Kết Nối Yêu Thương Miễn Phí | ' . $brandName,
-                'description' => 'Đếm ngày yêu online miễn phí trên ' . $brandName . ': tính nhanh số ngày bên nhau, tự tính cột mốc 100 ngày, 1 năm, 1.000 ngày, lưu nhật ký ảnh kỷ niệm, sổ ước nguyện và kết nối riêng tư 2 email.',
-                'inLanguage' => 'vi',
-                'isPartOf' => [
-                    '@type' => 'WebSite',
-                    'name' => $brandName,
-                    'url' => route('home'),
+                '@type' => 'Organization',
+                '@id' => $siteUrl . '/#organization',
+                'name' => 'Thiệp cưới ' . $brandName,
+                'alternateName' => $brandName,
+                'url' => $siteUrl,
+                'logo' => [
+                    '@type' => 'ImageObject',
+                    'url' => asset('assets/client/images/logo.webp'),
                 ],
             ],
             [
-                '@type' => 'SoftwareApplication',
-                'name' => 'Đếm Ngày Yêu Online — ' . $brandName,
+                '@type' => 'WebSite',
+                '@id' => $siteUrl . '/#website',
+                'name' => $brandName,
+                'url' => $siteUrl,
+                'inLanguage' => 'vi-VN',
+                'publisher' => ['@id' => $siteUrl . '/#organization'],
+            ],
+            [
+                '@type' => 'WebPage',
+                '@id' => $canonicalUrl . '#webpage',
+                'url' => $canonicalUrl,
+                'name' => 'Đếm Ngày Yêu Online Miễn Phí - Tính Ngày Yêu | ' . $brandName,
+                'description' => 'Đếm ngày yêu online miễn phí cùng ' . $brandName . '. Tính số ngày bên nhau, năm tháng ngày, theo dõi 16 cột mốc 100 ngày, 1 năm, 1.000 ngày chuẩn lịch Gregorian không cần tải ứng dụng.',
+                'inLanguage' => 'vi-VN',
+                'isPartOf' => ['@id' => $siteUrl . '/#website'],
+                'publisher' => ['@id' => $siteUrl . '/#organization'],
+                'mainEntity' => ['@id' => $canonicalUrl . '#app'],
+            ],
+            [
+                '@type' => 'WebApplication',
+                '@id' => $canonicalUrl . '#app',
+                'name' => 'Công cụ Đếm Ngày Yêu Online — ' . $brandName,
+                'description' => 'Công cụ đếm ngày yêu trực tuyến miễn phí giúp tính tổng số ngày bên nhau, năm tháng ngày, số tuần, quy ước ngày 0 hoặc ngày 1 và tự động tính 16 cột mốc kỷ niệm theo lịch Việt Nam (Asia/Ho_Chi_Minh).',
                 'url' => $canonicalUrl,
                 'applicationCategory' => 'LifestyleApplication',
                 'operatingSystem' => 'All',
-                'inLanguage' => 'vi',
-                'image' => $ogImage,
-                'description' => 'Công cụ đếm ngày yêu trực tuyến miễn phí cho các cặp đôi Việt Nam: tính số ngày bên nhau, tự tính cột mốc kỷ niệm 100 ngày, 1 năm, 1.000 ngày, nhật ký ảnh riêng tư và kết nối đúng 2 email.',
+                'browserRequirements' => 'Requires JavaScript',
+                'inLanguage' => 'vi-VN',
+                'isAccessibleForFree' => true,
+                'publisher' => ['@id' => $siteUrl . '/#organization'],
+                'featureList' => [
+                    'Tính số ngày yêu theo lịch Gregorian (có tính năm nhuận)',
+                    'Tùy chọn quy ước ngày bắt đầu là ngày 0 hoặc ngày 1',
+                    'Hiển thị năm, tháng, ngày, tổng số tuần và đồng hồ giờ phút giây',
+                    'Tính tự động 16 cột mốc kỷ niệm (mốc ngày cố định và mốc năm lịch)',
+                    'Sao chép và chia sẻ kết quả dạng văn bản không gắn dữ liệu vào URL',
+                    'Trang quản lý nhật ký ảnh, sổ ước nguyện và kết nối 2 email khi đăng nhập',
+                ],
                 'offers' => [
                     '@type' => 'Offer',
                     'price' => '0',
@@ -79,24 +124,9 @@
             [
                 '@type' => 'BreadcrumbList',
                 'itemListElement' => [
-                    [
-                        '@type' => 'ListItem',
-                        'position' => 1,
-                        'name' => 'Trang chủ',
-                        'item' => route('home'),
-                    ],
-                    [
-                        '@type' => 'ListItem',
-                        'position' => 2,
-                        'name' => 'Công cụ miễn phí',
-                        'item' => route('tools.hub'),
-                    ],
-                    [
-                        '@type' => 'ListItem',
-                        'position' => 3,
-                        'name' => 'Đếm Ngày Yêu Online',
-                        'item' => $canonicalUrl,
-                    ],
+                    ['@type' => 'ListItem', 'position' => 1, 'name' => 'Trang chủ', 'item' => route('home')],
+                    ['@type' => 'ListItem', 'position' => 2, 'name' => 'Công cụ miễn phí', 'item' => route('tools.hub')],
+                    ['@type' => 'ListItem', 'position' => 3, 'name' => 'Đếm Ngày Yêu Online', 'item' => $canonicalUrl],
                 ],
             ],
             [
@@ -114,14 +144,13 @@
     ];
 @endphp
 
-@section('title', 'Đếm Ngày Yêu Online, Kết Nối Yêu Thương Miễn Phí')
-@section('meta_description', 'Đếm ngày yêu online miễn phí trên ' . $brandName . ': tính chính xác số ngày yêu nhau, tự tính cột mốc 100 ngày, 1 năm, 1.000 ngày, lưu nhật ký ảnh kỷ niệm, sổ ước nguyện và kết nối riêng tư duy nhất 2 email.')
-@section('meta_keywords', 'đếm ngày yêu, đếm ngày yêu online, tính ngày yêu, đếm ngày yêu nhau, kỷ niệm ngày yêu, nhật ký tình yêu, sổ ước nguyện cặp đôi')
+@section('title', 'Đếm Ngày Yêu Online Miễn Phí - Tính Ngày Yêu')
+@section('meta_description', 'Đếm ngày yêu online miễn phí cùng ' . $brandName . '. Tính số ngày bên nhau, theo dõi cột mốc 100 ngày, 1 năm, 1.000 ngày chuẩn năm nhuận. Không cần tải ứng dụng.')
 @section('canonical', $canonicalUrl)
-@section('og_title', 'Đếm Ngày Yêu Online, Kết Nối Yêu Thương Miễn Phí | ' . $brandName)
-@section('og_description', 'Tính nhanh số ngày bên nhau, tự tính cột mốc 100 ngày, 1 năm, 1.000 ngày và mở trang Đếm Ngày Yêu riêng tư kết nối duy nhất 2 email của hai bạn.')
+@section('og_title', 'Đếm Ngày Yêu Online Miễn Phí - Tính Ngày Yêu | ' . $brandName)
+@section('og_description', 'Tính chính xác số ngày yêu nhau, năm tháng ngày và tự động lập bảng 16 cột mốc kỷ niệm ngay trên trình duyệt — không cần tải ứng dụng.')
 @section('og_image', $ogImage)
-@section('og_image_alt', 'Đếm Ngày Yêu Online — Kết nối yêu thương miễn phí trên ' . $brandName)
+@section('og_image_alt', 'Công cụ Đếm Ngày Yêu Online miễn phí trên ' . $brandName)
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset_v('assets/client/css/pages/love-counter-landing.css') }}">
@@ -132,368 +161,535 @@
 @endpush
 
 @section('content')
-<div class="mayhen_love_seo_page">
-    {{-- ====================================================================
-         1. HERO SEO NỀN MỞ (MAX-WIDTH 1400PX RIÊNG HERO — CHUẨN QUIET LUXURY)
-    ==================================================================== --}}
-    <section class="mayhen_love_hero" aria-label="Đếm Ngày Yêu Online">
-        <div class="mayhen_love_hero_container">
-            <nav class="mayhen_love_breadcrumb" aria-label="Đường dẫn trang">
-                <a href="{{ route('home') }}">Trang chủ</a>
-                <span aria-hidden="true">/</span>
-                <a href="{{ route('tools.hub') }}">Công cụ miễn phí</a>
-                <span aria-hidden="true">/</span>
-                <span aria-current="page">Đếm Ngày Yêu Online</span>
-            </nav>
+<div class="mayhen_love_seo_page" id="mayhenLoveLandingRoot" data-today-vn="{{ $todayVn }}">
 
+    {{-- ====================================================================
+         SECTION 02 & 03: TOOL-FIRST HERO + CÔNG CỤ ĐẾM NGÀY YÊU NGAY MÀN HÌNH ĐẦU
+    ==================================================================== --}}
+    <section class="mayhen_love_hero" id="mayhenLoveToolSection" aria-labelledby="mlHeroH1">
+        <div class="mayhen_love_hero_container">
             <div class="mayhen_love_hero_grid">
+                {{-- Cột Trái: H1 + Direct Answer (GEO/AEO) + Tín hiệu tin cậy --}}
                 <div class="mayhen_love_hero_copy">
                     <span class="mayhen_love_kicker">
                         <span class="mayhen_love_kicker_dot" aria-hidden="true"></span>
-                        {{ mb_strtoupper($brandName, 'UTF-8') }} &bull; ĐẾM NGÀY YÊU ONLINE MIỄN PHÍ
+                        {{ mb_strtoupper($brandName, 'UTF-8') }} &bull; CÔNG CỤ TÍNH NGÀY YÊU CHUẨN VIỆT NAM
                     </span>
 
-                    <h1 class="mayhen_love_hero_h1">
-                        Đếm Ngày Yêu Online, <em>Kết Nối Yêu Thương</em> Miễn Phí
+                    <h1 class="mayhen_love_hero_h1" id="mlHeroH1">
+                        Đếm Ngày Yêu Online <em>Miễn Phí</em>
                     </h1>
 
                     <p class="mayhen_love_hero_lead">
-                        Ghi nhớ từng ngày bên nhau chuẩn từng giây, tự tính mọi cột mốc 100 ngày, 1 năm, 1.000 ngày và mở cuốn nhật ký tình yêu riêng tư — kết nối duy nhất 2 địa chỉ email của hai bạn trên {{ $brandName }}.
+                        Đếm ngày yêu là cách tính khoảng thời gian từ ngày bắt đầu yêu nhau đến thời điểm hiện tại. Công cụ đếm ngày yêu online miễn phí của {{ $brandName }} giúp bạn tính số ngày bên nhau, xem chi tiết năm – tháng – ngày và xác định chính xác 16 cột mốc kỷ niệm ngay trên trình duyệt mà không cần tải ứng dụng.
                     </p>
-
-                    <div class="mayhen_love_hero_actions">
-                        <a href="{{ $workspaceUrl }}" class="mayhen_love_cta mayhen_love_cta--primary">
-                            {{ $isAuthenticated ? 'Vào trang Đếm Ngày Yêu của bạn' : 'Bắt đầu Đếm Ngày Yêu miễn phí' }}
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-                        </a>
-                        <a href="#mayhenLoveQuickCalc" class="mayhen_love_cta mayhen_love_cta--secondary">
-                            Tính thử số ngày yêu ngay
-                        </a>
-                    </div>
 
                     <div class="mayhen_love_hero_metrics">
                         <div class="mayhen_love_hero_metric">
-                            <strong>Miễn phí 100%</strong>
-                            <span>Mở trực tiếp trên web, không cần tải app</span>
+                            <strong>Không cần đăng nhập</strong>
+                            <span>Tính thử trực tiếp trên trình duyệt, không gửi ngày lên máy chủ</span>
                         </div>
                         <div class="mayhen_love_hero_metric">
-                            <strong>Riêng tư 2 email</strong>
-                            <span>1 cặp đôi chỉ gắn kết đúng 2 người</span>
+                            <strong>Chuẩn năm nhuận</strong>
+                            <span>Tách bạch mốc số ngày cố định và mốc năm lịch (UTC+7)</span>
                         </div>
                         <div class="mayhen_love_hero_metric">
-                            <strong>Tự tính cột mốc</strong>
-                            <span>100 ngày, 1 năm, 500 ngày, 1.000 ngày</span>
+                            <strong>Lưu riêng 2 email</strong>
+                            <span>Tùy chọn mở nhật ký ảnh &amp; sổ ước nguyện khi có nhu cầu</span>
                         </div>
                     </div>
+
+                    <nav class="mayhen_love_quick_nav" aria-label="Điều hướng nhanh trên trang">
+                        <a href="#mlFormulaHeading">Công thức tính</a>
+                        <a href="#mlMilestonesHeading">Bảng 16 cột mốc</a>
+                        <a href="#mlFeaturesHeading">Tính năng quản lý</a>
+                        <a href="#mlCompareHeading">Web vs App</a>
+                        <a href="#mlFaqHeading">Hỏi đáp (12)</a>
+                    </nav>
                 </div>
 
-                {{-- Sân khấu kết nối 2 trái tim & nhịp đếm ngày (SVG + Pure CSS 60fps) --}}
-                <div class="mayhen_love_hero_stage" aria-hidden="true">
-                    <svg class="mayhen_love_hero_svg" viewBox="0 0 500 320" fill="none">
-                        <defs>
-                            <path id="mlLandingArcTop" d="M 116 146 C 178 64, 322 64, 384 146" />
-                            <path id="mlLandingArcBot" d="M 384 174 C 322 256, 178 256, 116 174" />
-                            <path id="mlLandingAxis" d="M 122 160 L 378 160" />
-                        </defs>
-
-                        <g class="mayhen_love_orbit_cw">
-                            <circle cx="250" cy="160" r="118" stroke="rgba(184,139,66,0.28)" stroke-width="1" stroke-dasharray="3 7" />
-                        </g>
-                        <g class="mayhen_love_orbit_ccw">
-                            <circle cx="250" cy="160" r="88" stroke="rgba(200,122,109,0.26)" stroke-width="1" stroke-dasharray="2 6" />
-                        </g>
-
-                        <use href="#mlLandingArcTop" stroke="rgba(184,139,66,0.34)" stroke-width="1.15" />
-                        <use href="#mlLandingArcTop" class="mayhen_love_flow_line" stroke="rgba(133,24,42,0.45)" stroke-width="1.25" stroke-dasharray="5 9" />
-
-                        <use href="#mlLandingArcBot" stroke="rgba(184,139,66,0.34)" stroke-width="1.15" />
-                        <use href="#mlLandingArcBot" class="mayhen_love_flow_line mayhen_love_flow_line--rev" stroke="rgba(143,168,149,0.65)" stroke-width="1.25" stroke-dasharray="5 9" />
-
-                        <use href="#mlLandingAxis" stroke="rgba(184,139,66,0.32)" stroke-width="1" stroke-dasharray="4 6" />
-
-                        <circle r="3.4" fill="#85182A">
-                            <animateMotion dur="4.2s" repeatCount="indefinite"><mpath href="#mlLandingArcTop" /></animateMotion>
-                        </circle>
-                        <circle r="2.8" fill="#B88B42">
-                            <animateMotion dur="4.2s" begin="2.1s" repeatCount="indefinite"><mpath href="#mlLandingArcTop" /></animateMotion>
-                        </circle>
-                        <circle r="3.2" fill="#8FA895">
-                            <animateMotion dur="4.6s" begin="0.7s" repeatCount="indefinite"><mpath href="#mlLandingArcBot" /></animateMotion>
-                        </circle>
-                        <circle r="2.8" fill="#C87A6D">
-                            <animateMotion dur="3.4s" begin="1.1s" repeatCount="indefinite"><mpath href="#mlLandingAxis" /></animateMotion>
-                        </circle>
-
-                        <g>
-                            <circle cx="250" cy="42" r="3" fill="#FAF6EE" stroke="#B88B42" stroke-width="1.4" />
-                            <text x="250" y="28" text-anchor="middle" fill="#6B6156" font-size="11">100 NGÀY</text>
-
-                            <circle cx="250" cy="278" r="3" fill="#FAF6EE" stroke="#B88B42" stroke-width="1.4" />
-                            <text x="250" y="298" text-anchor="middle" fill="#6B6156" font-size="11">1.000 NGÀY</text>
-                        </g>
-                    </svg>
-
-                    <div class="mayhen_love_stage_node mayhen_love_stage_node--left">
-                        <img src="{{ asset('assets/client/images/love-counter/avatar-him.webp') }}" width="58" height="58" loading="eager" fetchpriority="high" alt="Chân dung bạn nam">
-                        <span>Email 1</span>
-                    </div>
-
-                    <div class="mayhen_love_stage_core">
-                        <span class="mayhen_love_stage_pulse"></span>
-                        <span class="mayhen_love_stage_pulse mayhen_love_stage_pulse--2"></span>
-                        <span class="mayhen_love_stage_days" id="mayhenLoveHeroDaysPreview">1,234</span>
-                        <span class="mayhen_love_stage_unit">ngày bên nhau</span>
-                    </div>
-
-                    <div class="mayhen_love_stage_node mayhen_love_stage_node--right">
-                        <img src="{{ asset('assets/client/images/love-counter/avatar-her.webp') }}" width="58" height="58" loading="eager" alt="Chân dung bạn nữ">
-                        <span>Email 2</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    {{-- ====================================================================
-         2. CÔNG CỤ TÍNH NHANH SỐ NGÀY YÊU NGAY TRÊN TRANG SEO (KHÔNG CẦN ĐĂNG NHẬP)
-    ==================================================================== --}}
-    <section class="mayhen_love_section" id="mayhenLoveQuickCalc" aria-labelledby="mlCalcHeading">
-        <div class="mayhen_love_container">
-            <div class="mayhen_love_calc_shell">
-                <div class="mayhen_love_calc_left">
-                    <span class="mayhen_love_eyebrow">TÍNH NHANH SỐ NGÀY YÊU</span>
-                    <h2 id="mlCalcHeading">Hai bạn đã bên nhau bao nhiêu ngày rồi?</h2>
-                    <p>Chọn ngày hai bạn bắt đầu yêu để xem ngay số ngày, số tuần, số tháng cùng cột mốc kỷ niệm tiếp theo — sau đó lưu lại vào trang riêng tư của hai người.</p>
-
-                    <div class="mayhen_love_calc_inputs">
-                        <label class="mayhen_love_calc_field">
-                            <span>Ngày bắt đầu yêu</span>
-                            <input type="date" id="mayhenLoveCalcDate" value="2023-02-14" max="{{ now()->format('Y-m-d') }}">
-                        </label>
-                        <a href="{{ $workspaceUrl }}" class="mayhen_love_cta mayhen_love_cta--primary mayhen_love_calc_go" id="mayhenLoveCalcGoBtn">
-                            Lưu &amp; kết nối hai người
-                        </a>
-                    </div>
-                </div>
-
-                <div class="mayhen_love_calc_result" aria-live="polite">
-                    <div class="mayhen_love_calc_big">
-                        <strong id="mayhenLoveCalcDays">1.396</strong>
-                        <span>ngày yêu nhau</span>
-                    </div>
-                    <p class="mayhen_love_calc_breakdown" id="mayhenLoveCalcBreakdown">3 năm • 9 tháng • 27 ngày</p>
-                    <div class="mayhen_love_calc_mini_grid">
+                {{-- Cột Phải: Công cụ Đếm Ngày Yêu Tương Tác Đầy Đủ (Nằm ngay Above-the-Fold) --}}
+                <div class="mayhen_love_tool_panel" aria-label="Công cụ tính số ngày yêu nhau">
+                    <div class="mayhen_love_tool_head">
                         <div>
-                            <strong id="mayhenLoveCalcWeeks">199 tuần</strong>
-                            <span>Tổng số tuần</span>
+                            <span class="mayhen_love_tool_kicker">CÔNG CỤ TÍNH NHANH · MÚI GIỜ VIỆT NAM (UTC+7)</span>
+                            <h2 class="mayhen_love_tool_title">Chọn ngày bắt đầu yêu của hai bạn</h2>
                         </div>
-                        <div>
-                            <strong id="mayhenLoveCalcNext">Kỷ niệm 1.500 ngày</strong>
-                            <span id="mayhenLoveCalcNextMeta">Còn 104 ngày tới</span>
+                        <button type="button" class="mayhen_love_text_btn" id="mayhenLoveSampleBtn">
+                            Thử ví dụ 14/02/2024
+                        </button>
+                    </div>
+
+                    <div class="mayhen_love_tool_controls">
+                        <div class="mayhen_love_field">
+                            <label for="mayhenLoveCalcDate">Ngày bắt đầu yêu</label>
+                            <input
+                                type="date"
+                                id="mayhenLoveCalcDate"
+                                name="start_date"
+                                min="1900-01-01"
+                                max="{{ $todayVn }}"
+                                autocomplete="off"
+                                aria-describedby="mayhenLoveCalcHint mayhenLoveCalcError"
+                            >
+                            <span class="mayhen_love_field_hint" id="mayhenLoveCalcHint">Hỗ trợ mọi mốc từ 1900 đến hôm nay ({{ \Carbon\CarbonImmutable::parse($todayVn)->format('d/m/Y') }}).</span>
                         </div>
+
+                        <div class="mayhen_love_mode_row" role="group" aria-label="Quy ước đếm ngày bắt đầu">
+                            <span class="mayhen_love_mode_label">Quy ước ngày đầu:</span>
+                            <div class="mayhen_love_segmented">
+                                <button type="button" class="mayhen_love_seg_btn is-active" id="mlModeZeroBtn" data-count-mode="zero" aria-pressed="true">
+                                    Ngày 0 <small>(đã trôi qua)</small>
+                                </button>
+                                <button type="button" class="mayhen_love_seg_btn" id="mlModeOneBtn" data-count-mode="one" aria-pressed="false">
+                                    Ngày 1 <small>(ngày thứ nhất)</small>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="mayhen_love_custom_row">
+                            <div class="mayhen_love_field mayhen_love_field--inline">
+                                <label for="mayhenLoveCustomMilestone">Kiểm tra mốc ngày tùy chỉnh (tùy chọn)</label>
+                                <input
+                                    type="number"
+                                    id="mayhenLoveCustomMilestone"
+                                    min="1"
+                                    max="36500"
+                                    inputmode="numeric"
+                                    placeholder="Ví dụ: 100, 365, 999..."
+                                >
+                            </div>
+                            <button type="button" class="mayhen_love_btn_reset" id="mayhenLoveResetBtn" disabled>
+                                Đặt lại
+                            </button>
+                        </div>
+
+                        <p class="mayhen_love_error_msg" id="mayhenLoveCalcError" role="alert" hidden></p>
+                    </div>
+
+                    {{-- Trạng thái trống ban đầu (KHÔNG hiển thị số demo gây hiểu nhầm) --}}
+                    <div class="mayhen_love_empty_state" id="mayhenLoveEmptyState">
+                        <p><strong>Chưa chọn ngày bắt đầu yêu.</strong> Chọn ngày ở ô phía trên để xem tổng số ngày, năm – tháng – ngày, số tuần và lịch 16 cột mốc kỷ niệm ngay lập tức.</p>
+                    </div>
+
+                    {{-- Kết quả tính toán thực tế (hiện ngay khi người dùng chọn ngày) --}}
+                    <div class="mayhen_love_result_area" id="mayhenLoveResultArea" hidden>
+                        <div class="mayhen_love_result_primary" aria-live="polite" aria-atomic="true">
+                            <div class="mayhen_love_result_big">
+                                <strong id="mayhenLoveCalcDays">0</strong>
+                                <span id="mayhenLoveCalcDaysUnit">ngày đã trôi qua</span>
+                            </div>
+                            <p class="mayhen_love_result_breakdown" id="mayhenLoveCalcBreakdown">0 năm · 0 tháng · 0 ngày</p>
+                        </div>
+
+                        <div class="mayhen_love_result_grid">
+                            <div class="mayhen_love_stat_cell">
+                                <span class="mayhen_love_stat_label">Tổng số tuần</span>
+                                <strong id="mayhenLoveCalcWeeks">0 tuần</strong>
+                            </div>
+                            <div class="mayhen_love_stat_cell">
+                                <span class="mayhen_love_stat_label">Cột mốc sắp tới</span>
+                                <strong id="mayhenLoveCalcNext">—</strong>
+                                <small id="mayhenLoveCalcNextMeta"></small>
+                            </div>
+                            <div class="mayhen_love_stat_cell">
+                                <span class="mayhen_love_stat_label">Giờ : Phút : Giây</span>
+                                {{-- Không đặt aria-live để tránh screen reader đọc lặp lại mỗi giây --}}
+                                <strong id="mayhenLoveLiveClock" aria-live="off">00:00:00</strong>
+                                <small>Tính từ 00:00 giờ VN</small>
+                            </div>
+                        </div>
+
+                        <div class="mayhen_love_custom_result" id="mayhenLoveCustomResult" hidden></div>
+
+                        <div class="mayhen_love_result_actions">
+                            <button type="button" class="mayhen_love_action_btn" id="mayhenLoveCopyBtn">
+                                Sao chép kết quả
+                            </button>
+                            <button type="button" class="mayhen_love_action_btn" id="mayhenLoveShareBtn">
+                                Chia sẻ văn bản
+                            </button>
+                            <a href="{{ $workspaceUrl }}" class="mayhen_love_action_btn mayhen_love_action_btn--primary" data-love-signup-cta="tool_result">
+                                {{ $isAuthenticated ? 'Mở trang quản lý riêng' : 'Lưu vào trang riêng tư' }} &rarr;
+                            </a>
+                        </div>
+                        <p class="mayhen_love_copy_feedback" id="mayhenLoveCopyFeedback" role="status" aria-live="polite"></p>
                     </div>
                 </div>
             </div>
         </div>
     </section>
 
-    {{-- ====================================================================
-         3. XEM TRƯỚC 4 TRẢI NGHIỆM TRÊN TRANG QUẢN LÝ ĐẾM NGÀY YÊU
-    ==================================================================== --}}
-    <section class="mayhen_love_section mayhen_love_section--tinted" aria-labelledby="mlShowcaseHeading">
-        <div class="mayhen_love_container">
-            <div class="mayhen_love_section_head">
-                <span class="mayhen_love_eyebrow">KHÁM PHÁ TRANG QUẢN LÝ YÊU THƯƠNG</span>
-                <h2 id="mlShowcaseHeading">Mọi kỷ niệm của hai người trong một góc riêng tinh tế</h2>
-                <p>Trang quản lý riêng tư được thiết kế tối giản, dịu mắt theo tông kem ấm và đỏ đất — đồng bộ mượt mà trên cả điện thoại và máy tính.</p>
+    <div class="mayhen_love_container">
+        {{-- ====================================================================
+             SECTION 04: CÔNG THỨC TÍNH NGÀY YÊU (DIRECT ANSWER + VÍ DỤ KIỂM CHỨNG)
+        ==================================================================== --}}
+        <section class="mayhen_love_section" aria-labelledby="mlFormulaHeading">
+            <div class="mayhen_love_sec_head">
+                <div>
+                    <span class="mayhen_love_eyebrow">01 · THUẬT TOÁN LỊCH GREGORIAN</span>
+                    <h2 id="mlFormulaHeading">Cách tính số ngày yêu nhau chính xác</h2>
+                </div>
+                <p class="mayhen_love_sec_lead">
+                    <strong>Số ngày yêu = Ngày hiện tại &minus; Ngày bắt đầu yêu</strong> (theo ngày lịch thực tế tại múi giờ Việt Nam <code>Asia/Ho_Chi_Minh</code>, không ước lượng 1 tháng = 30 ngày hay 1 năm = 365 ngày).
+                </p>
             </div>
 
-            <div class="mayhen_love_showcase_grid">
-                <article class="mayhen_love_showcase_item">
-                    <div class="mayhen_love_showcase_media">
-                        <img src="{{ asset('assets/client/images/love-counter/couple-hero.webp') }}" width="420" height="280" loading="lazy" alt="Màn hình đếm ngày yêu và khung ảnh kỷ niệm">
-                    </div>
-                    <h3>Đếm ngày yêu &amp; Khoảnh khắc hôm nay</h3>
-                    <p>Hiển thị số ngày yêu nổi bật, chuyển mượt sang đồng hồ đếm từng giây kèm khung ảnh kỷ niệm và hộp lời nhắn ấm áp cho nửa kia.</p>
+            <div class="mayhen_love_formula_grid">
+                <article class="mayhen_love_formula_col">
+                    <h3>Phân biệt quy ước Ngày 0 và Ngày 1</h3>
+                    <ul class="mayhen_love_clean_list">
+                        <li><strong>Quy ước Ngày 0 (Số ngày đã trôi qua):</strong> Ngày bắt đầu yêu được tính là <code>0</code>. Sau trọn 24 giờ sang ngày kế tiếp là <code>1 ngày</code>. Phù hợp với phép trừ lịch tiêu chuẩn.</li>
+                        <li><strong>Quy ước Ngày 1 (Ngày thứ bao nhiêu):</strong> Ngày bắt đầu yêu được tính là <code>ngày thứ 1</code> (tức <code>Số ngày đã trôi qua + 1</code>). Phổ biến khi cặp đôi muốn biết hôm nay là ngày thứ mấy bên nhau.</li>
+                        <li><strong>Giờ, phút, giây khi chỉ nhập ngày:</strong> Vì bạn chỉ cung cấp ngày (không có giờ tỏ tình thực tế), đồng hồ quy ước mốc khởi đầu lúc <code>00:00:00</code> theo giờ Việt Nam để hiển thị thời gian trôi qua trong ngày hiện tại.</li>
+                    </ul>
                 </article>
 
-                <article class="mayhen_love_showcase_item">
-                    <div class="mayhen_love_showcase_media">
-                        <img src="{{ asset('assets/client/images/love-counter/memory-dalat.webp') }}" width="420" height="280" loading="lazy" alt="Nhật ký yêu thương lưu giữ chuyến đi và hẹn hò">
-                    </div>
-                    <h3>Nhật ký yêu thương theo từng chuyến đi</h3>
-                    <p>Lưu giữ ảnh chụp, dòng cảm xúc, lọc theo Chuyến đi, Hẹn hò, Cột mốc hoặc thẻ gợi nhớ — hai người có thể thả tim và bình luận ngay dưới mỗi kỷ niệm.</p>
-                </article>
-
-                <article class="mayhen_love_showcase_item">
-                    <div class="mayhen_love_showcase_media">
-                        <img src="{{ asset('assets/client/images/love-counter/memory-phuquoc.webp') }}" width="420" height="280" loading="lazy" alt="Sổ ước nguyện chung của cặp đôi">
-                    </div>
-                    <h3>Sổ ước nguyện chung của hai đứa</h3>
-                    <p>Lên danh sách những điều muốn làm cùng nhau, đánh dấu hoàn thành theo tiến độ phần trăm và đính kèm ảnh chụp làm kỷ niệm cho từng ước nguyện.</p>
-                </article>
-
-                <article class="mayhen_love_showcase_item">
-                    <div class="mayhen_love_showcase_media">
-                        <img src="{{ asset('assets/client/images/love-counter/memory-dinner.webp') }}" width="420" height="280" loading="lazy" alt="Cột mốc kỷ niệm, đếm ngược và biểu đồ tâm trạng">
-                    </div>
-                    <h3>Cột mốc, đếm ngược &amp; Biểu đồ tâm trạng</h3>
-                    <p>Tự động tính mọi dấu mốc tròn ngày, nhắc đếm ngược sinh nhật hay chuyến du lịch sắp tới và theo dõi nhịp cảm xúc chung của hai người trong 7 ngày.</p>
+                <article class="mayhen_love_formula_col">
+                    <h3>Năm nhuận, ngày 29/02 &amp; sự khác nhau giữa 365 ngày với 1 năm</h3>
+                    <ul class="mayhen_love_clean_list">
+                        <li><strong>365 ngày không luôn bằng 1 năm lịch:</strong> Nếu khoảng thời gian yêu đi qua ngày 29/02 của năm nhuận (như 2024 hoặc 2028), 1 năm lịch trọn vẹn có <strong>366 ngày</strong>.</li>
+                        <li><strong>Quy ước ngày 29/02:</strong> Khi ngày bắt đầu yêu là 29/02, cột mốc kỷ niệm theo năm lịch trong các năm không nhuận được tính nhất quán vào ngày <strong>28/02</strong>.</li>
+                        <li><strong>Ví dụ kiểm chứng cố định:</strong> Với ngày bắt đầu <strong>14/02/2024</strong> đến ngày <strong>14/02/2025</strong>, kết quả là đúng <strong>1 năm lịch</strong> nhưng tổng số ngày đã trôi qua là <strong>366 ngày</strong> (do tháng 2/2024 có 29 ngày). Mốc <strong>100 ngày</strong> từ 14/02/2024 rơi vào <strong>24/05/2024</strong> (Ngày 0) hoặc <strong>23/05/2024</strong> (Ngày 1).</li>
+                    </ul>
                 </article>
             </div>
-        </div>
-    </section>
+        </section>
 
-    {{-- ====================================================================
-         4. 6 ĐIỂM NỔI BẬT & 3 BƯỚC KẾT NỐI 2 EMAIL
-    ==================================================================== --}}
-    <section class="mayhen_love_section" aria-labelledby="mlFeaturesHeading">
-        <div class="mayhen_love_container">
-            <div class="mayhen_love_section_head">
-                <span class="mayhen_love_eyebrow">TÍNH NĂNG NỔI BẬT</span>
-                <h2 id="mlFeaturesHeading">Vì sao các cặp đôi chọn Đếm Ngày Yêu Online trên {{ $brandName }}?</h2>
+        {{-- ====================================================================
+             SECTION 05: BẢNG 16 CỘT MỐC KỶ NIỆM NGÀY YÊU (ĐỘNG THEO NGÀY NGƯỜI DÙNG CHỌN)
+        ==================================================================== --}}
+        <section class="mayhen_love_section mayhen_love_section--hairline" aria-labelledby="mlMilestonesHeading">
+            <div class="mayhen_love_sec_head mayhen_love_sec_head--row">
+                <div>
+                    <span class="mayhen_love_eyebrow">02 · TRA CỨU 16 CỘT MỐC TỰ ĐỘNG</span>
+                    <h2 id="mlMilestonesHeading">Các cột mốc kỷ niệm ngày yêu</h2>
+                    <p class="mayhen_love_sec_lead">
+                        Phân biệt rõ <strong>mốc theo số ngày cố định</strong> (30, 50, 100, ..., 2.000 ngày) và <strong>mốc theo năm lịch</strong> (1, 2, 3, 5, 10 năm). Chọn ngày ở công cụ phía trên để xem chính xác ngày đạt từng mốc và trạng thái hiện tại.
+                    </p>
+                </div>
+                <div class="mayhen_love_filter_tabs" role="group" aria-label="Lọc loại cột mốc kỷ niệm">
+                    <button type="button" class="mayhen_love_filter_btn is-active" data-milestone-filter="all" aria-pressed="true">Tất cả (16)</button>
+                    <button type="button" class="mayhen_love_filter_btn" data-milestone-filter="fixed_days" aria-pressed="false">Mốc số ngày (11)</button>
+                    <button type="button" class="mayhen_love_filter_btn" data-milestone-filter="calendar_years" aria-pressed="false">Mốc năm lịch (5)</button>
+                </div>
             </div>
 
-            <div class="mayhen_love_feature_grid">
-                <article class="mayhen_love_feature_item">
-                    <span class="mayhen_love_feature_num">01</span>
-                    <h3>Kết nối riêng tư duy nhất 2 email</h3>
-                    <p>Mỗi trang Đếm Ngày Yêu chỉ gắn kết đúng 2 địa chỉ email của hai bạn. Không ai thứ ba có thể truy cập và mọi bức ảnh cá nhân đều được bảo vệ kín đáo.</p>
-                </article>
-                <article class="mayhen_love_feature_item">
-                    <span class="mayhen_love_feature_num">02</span>
-                    <h3>Đếm ngày chính xác đến từng giây</h3>
-                    <p>Tự động quy đổi ngày yêu thành năm, tháng, ngày và cho phép bật chế độ đếm trực tiếp từng giờ, phút, giây đang trôi qua.</p>
-                </article>
-                <article class="mayhen_love_feature_item">
-                    <span class="mayhen_love_feature_num">03</span>
-                    <h3>Tự động tính toàn bộ cột mốc quan trọng</h3>
-                    <p>Không cần tự tính tay — danh sách mốc 100 ngày, 200 ngày, 1 năm, 500 ngày, 2 năm, 1.000 ngày luôn sẵn sàng và tự cập nhật mỗi khi bạn đổi ngày bắt đầu yêu.</p>
-                </article>
-                <article class="mayhen_love_feature_item">
-                    <span class="mayhen_love_feature_num">04</span>
-                    <h3>Nhật ký ảnh gọn đẹp, tìm lại trong tích tắc</h3>
-                    <p>Sắp xếp toàn bộ kỷ niệm theo ngày tháng, chủ đề và thẻ gợi nhớ để hai bạn dễ dàng ôn lại bất kỳ chuyến đi hay buổi hẹn hò nào.</p>
-                </article>
-                <article class="mayhen_love_feature_item">
-                    <span class="mayhen_love_feature_num">05</span>
-                    <h3>Gửi lời nhắn và theo dõi tâm trạng hằng ngày</h3>
-                    <p>Cập nhật dòng trạng thái cảm xúc ngắn, gửi lời nhắn nhắc nhau giữ ấm và ghi lại biểu đồ tâm trạng 2 người đầy dịu dàng.</p>
-                </article>
-                <article class="mayhen_love_feature_item">
-                    <span class="mayhen_love_feature_num">06</span>
-                    <h3>Tùy biến tông màu ấm áp, miễn phí trọn đời</h3>
-                    <p>Chọn giữa 3 tông màu nhẹ mắt (Đỏ đất ấm, Hồng đất khô, Xanh xô thơm), dùng mượt trên iPhone, Android và máy tính hoàn toàn miễn phí.</p>
-                </article>
+            <div class="mayhen_love_table_scroll">
+                <table class="mayhen_love_guide_table" id="mayhenLoveMilestonesTable">
+                    <thead>
+                        <tr>
+                            <th>Cột mốc</th>
+                            <th>Loại mốc</th>
+                            <th>Ý nghĩa</th>
+                            <th>Ngày đạt mốc</th>
+                            <th>Trạng thái</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($milestonesList as $m)
+                            <tr data-milestone-key="{{ $m['key'] }}" data-milestone-type="{{ $m['type'] }}" data-milestone-value="{{ $m['value'] }}">
+                                <td><strong>{{ $m['label'] }}</strong></td>
+                                <td>
+                                    <span class="mayhen_love_type_tag {{ $m['type'] === 'calendar_years' ? 'is-year' : '' }}">
+                                        {{ $m['type'] === 'calendar_years' ? 'Theo năm lịch' : 'Số ngày cố định' }}
+                                    </span>
+                                </td>
+                                <td>{{ $m['meaning'] }}</td>
+                                <td class="mayhen_love_col_date" data-milestone-date>Chọn ngày để xem</td>
+                                <td class="mayhen_love_col_status" data-milestone-status>
+                                    <span class="mayhen_love_status_pill is-idle">Chờ chọn ngày</span>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
             </div>
-        </div>
-    </section>
+        </section>
 
-    <section class="mayhen_love_section mayhen_love_section--tinted" aria-labelledby="mlStepsHeading">
-        <div class="mayhen_love_container">
-            <div class="mayhen_love_section_head">
-                <span class="mayhen_love_eyebrow">CÁCH BẮT ĐẦU TRONG 1 PHÚT</span>
-                <h2 id="mlStepsHeading">3 bước kết nối Đếm Ngày Yêu cùng người thương</h2>
+        {{-- ====================================================================
+             SECTION 06: HƯỚNG DẪN SỬ DỤNG 3 BƯỚC (TÁCH RÕ DÙNG NGAY VS ĐĂNG NHẬP)
+        ==================================================================== --}}
+        <section class="mayhen_love_section mayhen_love_section--hairline" aria-labelledby="mlStepsHeading">
+            <div class="mayhen_love_sec_head">
+                <div>
+                    <span class="mayhen_love_eyebrow">03 · HƯỚNG DẪN NHANH</span>
+                    <h2 id="mlStepsHeading">Cách sử dụng công cụ đếm ngày yêu {{ $brandName }}</h2>
+                </div>
+                <p class="mayhen_love_sec_lead">
+                    Mọi thao tác tính ngày yêu và tra cứu 16 cột mốc đều chạy miễn phí không cần tài khoản; chỉ cần đăng nhập khi bạn muốn lưu trữ lâu dài hoặc kết nối cùng người thương.
+                </p>
             </div>
 
-            <ol class="mayhen_love_steps_grid">
+            <ol class="mayhen_love_steps_strip">
                 <li>
-                    <span class="mayhen_love_step_badge">Bước 1</span>
-                    <h3>Đăng nhập tài khoản miễn phí</h3>
-                    <p>Bấm nút <strong>Bắt đầu Đếm Ngày Yêu</strong> và đăng nhập nhanh bằng email hoặc Google để mở trang quản lý riêng tư của hai bạn.</p>
+                    <span class="mayhen_love_step_num">01</span>
+                    <h3>Chọn ngày bắt đầu yêu</h3>
+                    <p>Chọn ngày hai bạn bắt đầu bên nhau trong ô lịch ở đầu trang và chọn quy ước <strong>Ngày 0</strong> hoặc <strong>Ngày 1</strong> theo thói quen của hai bạn.</p>
+                    <span class="mayhen_love_step_note">Không cần đăng nhập</span>
                 </li>
                 <li>
-                    <span class="mayhen_love_step_badge">Bước 2</span>
-                    <h3>Chọn ngày bắt đầu yêu &amp; mời người thương</h3>
-                    <p>Nhập ngày hai bạn chính thức bên nhau, tải ảnh đại diện rồi nhập email của người yêu để gửi lời mời hoặc sao chép đường link gửi qua Zalo.</p>
+                    <span class="mayhen_love_step_num">02</span>
+                    <h3>Xem số ngày &amp; bảng 16 cột mốc</h3>
+                    <p>Kết quả tổng số ngày, năm – tháng – ngày, số tuần và lịch 16 cột mốc kỷ niệm hiện ngay lập tức. Bạn có thể sao chép hoặc chia sẻ kết quả dạng văn bản.</p>
+                    <span class="mayhen_love_step_note">Miễn phí trên mọi thiết bị</span>
                 </li>
                 <li>
-                    <span class="mayhen_love_step_badge">Bước 3</span>
-                    <h3>Cùng nhau viết tiếp hành trình yêu thương</h3>
-                    <p>Ngay khi nửa kia đồng ý kết nối, cả hai cùng đăng ảnh kỷ niệm, tích hoàn thành sổ ước nguyện, ghi tâm trạng và đếm ngược những ngày đặc biệt.</p>
+                    <span class="mayhen_love_step_num">03</span>
+                    <h3>Lưu kết quả &amp; mở trang riêng tư (tùy chọn)</h3>
+                    <p>Nếu muốn lưu ảnh kỷ niệm, sổ ước nguyện, lời nhắn và dùng chung 2 email, đăng nhập tài khoản {{ $brandName }} để mở không gian quản lý riêng.</p>
+                    <span class="mayhen_love_step_note">Chỉ khi bạn muốn lưu trữ</span>
                 </li>
             </ol>
-        </div>
-    </section>
+        </section>
 
-    {{-- ====================================================================
-         5. CẨM NANG Ý NGHĨA CÁC CỘT MỐC YÊU NHAU (CHUẨN E-E-A-T TOP 1 GOOGLE)
-    ==================================================================== --}}
-    <section class="mayhen_love_section" aria-labelledby="mlMilestonesHeading">
-        <div class="mayhen_love_container">
-            <div class="mayhen_love_section_head">
-                <span class="mayhen_love_eyebrow">CẨM NANG CỘT MỐC TÌNH YÊU</span>
-                <h2 id="mlMilestonesHeading">Ý nghĩa các cột mốc đếm ngày yêu đáng nhớ</h2>
-                <p>Mỗi cột mốc ngày yêu đều ghi dấu một giai đoạn trưởng thành mới của tình cảm hai người. Bảng tra cứu dưới đây gợi ý ý nghĩa và cách kỷ niệm tinh tế cho từng dấu mốc.</p>
+        {{-- ====================================================================
+             SECTION 07: TÍNH NĂNG THỰC TẾ ĐÃ XÁC MINH TRONG SOURCE CODE
+        ==================================================================== --}}
+        <section class="mayhen_love_section mayhen_love_section--hairline" aria-labelledby="mlFeaturesHeading">
+            <div class="mayhen_love_sec_head">
+                <div>
+                    <span class="mayhen_love_eyebrow">04 · KHÔNG GIAN QUẢN LÝ RIÊNG TƯ</span>
+                    <h2 id="mlFeaturesHeading">Không chỉ là công cụ đếm ngày yêu</h2>
+                </div>
+                <p class="mayhen_love_sec_lead">
+                    Khi đăng nhập vào trang quản lý <code>/dem-ngay-yeu/nhat-ky</code>, hai bạn có thêm đầy đủ công cụ lưu giữ hành trình tình yêu trong cùng một tài khoản {{ $brandName }}.
+                </p>
+            </div>
+
+            <div class="mayhen_love_feature_index">
+                <article class="mayhen_love_feature_row">
+                    <span class="mayhen_love_feature_num">01</span>
+                    <div>
+                        <h3>Kết nối riêng tư tối đa 2 email</h3>
+                        <p>Gửi lời mời qua email hoặc sao chép liên kết Zalo cho nửa kia. Sau khi xác nhận, chỉ hai địa chỉ email đã kết nối mới truy cập được không gian chung.</p>
+                    </div>
+                </article>
+                <article class="mayhen_love_feature_row">
+                    <span class="mayhen_love_feature_num">02</span>
+                    <div>
+                        <h3>Nhật ký ảnh kỷ niệm &amp; Khoảnh khắc hôm nay</h3>
+                        <p>Tải ảnh chụp từ điện thoại vào khung Polaroid, phân loại theo Chuyến đi, Hẹn hò, Cột mốc kèm thẻ gợi nhớ, thả tim và bình luận riêng giữa hai người.</p>
+                    </div>
+                </article>
+                <article class="mayhen_love_feature_row">
+                    <span class="mayhen_love_feature_num">03</span>
+                    <div>
+                        <h3>Sổ ước nguyện chung (Bucket List)</h3>
+                        <p>Ghi lại các dự định muốn làm cùng nhau, đánh dấu hoàn thành theo thanh tiến độ phần trăm và đính kèm ảnh chứng nhận từng kỷ niệm.</p>
+                    </div>
+                </article>
+                <article class="mayhen_love_feature_row">
+                    <span class="mayhen_love_feature_num">04</span>
+                    <div>
+                        <h3>Lời nhắn, Biểu đồ tâm trạng &amp; Đếm ngược</h3>
+                        <p>Gửi lời nhắn ấm áp, ghi cảm xúc hằng ngày để vẽ biểu đồ gắn kết 7 ngày, tạo đếm ngược sinh nhật và chọn 1 trong 3 bảng màu dịu mắt.</p>
+                    </div>
+                </article>
+            </div>
+
+            <div class="mayhen_love_gallery_strip">
+                <figure class="mayhen_love_gallery_item">
+                    <img src="{{ asset('assets/client/images/love-counter/couple-hero.webp') }}" width="420" height="280" loading="lazy" decoding="async" alt="Minh họa khoảnh khắc cặp đôi trên nhật ký đếm ngày yêu">
+                    <figcaption>Khung đếm ngày &amp; ảnh kỷ niệm</figcaption>
+                </figure>
+                <figure class="mayhen_love_gallery_item">
+                    <img src="{{ asset('assets/client/images/love-counter/memory-dalat.webp') }}" width="420" height="280" loading="lazy" decoding="async" alt="Minh họa lưu giữ nhật ký chuyến đi du lịch của cặp đôi">
+                    <figcaption>Nhật ký theo từng chuyến đi</figcaption>
+                </figure>
+                <figure class="mayhen_love_gallery_item">
+                    <img src="{{ asset('assets/client/images/love-counter/memory-phuquoc.webp') }}" width="420" height="280" loading="lazy" decoding="async" alt="Minh họa ảnh kỷ niệm hoàn thành điều ước trong sổ ước nguyện">
+                    <figcaption>Ảnh chứng nhận sổ ước nguyện</figcaption>
+                </figure>
+                <figure class="mayhen_love_gallery_item">
+                    <img src="{{ asset('assets/client/images/love-counter/memory-dinner.webp') }}" width="420" height="280" loading="lazy" decoding="async" alt="Minh họa kỷ niệm cột mốc ngày yêu lãng mạn">
+                    <figcaption>Cột mốc &amp; đếm ngược đặc biệt</figcaption>
+                </figure>
+            </div>
+        </section>
+
+        {{-- ====================================================================
+             SECTION 08: BẢNG SO SÁNH KHÁCH QUAN WEB VS APP DI ĐỘNG
+        ==================================================================== --}}
+        <section class="mayhen_love_section mayhen_love_section--hairline" aria-labelledby="mlCompareHeading">
+            <div class="mayhen_love_sec_head">
+                <div>
+                    <span class="mayhen_love_eyebrow">05 · SO SÁNH KHÁCH QUAN</span>
+                    <h2 id="mlCompareHeading">Nên sử dụng web đếm ngày yêu hay ứng dụng di động?</h2>
+                </div>
+                <p class="mayhen_love_sec_lead">
+                    Mỗi hình thức có ưu điểm riêng tùy vào thói quen sử dụng của hai bạn. Bảng dưới đây tổng hợp các điểm khác biệt thực tế để bạn dễ lựa chọn.
+                </p>
             </div>
 
             <div class="mayhen_love_table_scroll">
                 <table class="mayhen_love_guide_table">
                     <thead>
                         <tr>
-                            <th>Cột mốc ngày yêu</th>
-                            <th>Ý nghĩa</th>
-                            <th>Gợi ý kỷ niệm tinh tế</th>
+                            <th>Tiêu chí</th>
+                            <th>Web đếm ngày yêu (như {{ $brandName }})</th>
+                            <th>Ứng dụng di động (như Been Love Memory, Inlove...)</th>
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach ($milestonesGuide as $row)
-                            <tr>
-                                <td><strong>{{ $row['days'] }}</strong></td>
-                                <td>{{ $row['meaning'] }}</td>
-                                <td>{{ $row['idea'] }}</td>
-                            </tr>
-                        @endforeach
+                        <tr>
+                            <td><strong>Cách sử dụng</strong></td>
+                            <td>Mở trực tiếp bằng trình duyệt web trên điện thoại hoặc máy tính.</td>
+                            <td>Tải và mở trực tiếp từ màn hình chính điện thoại iOS/Android.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Yêu cầu cài đặt</strong></td>
+                            <td>Không cần cài đặt, không chiếm dung lượng lưu trữ máy.</td>
+                            <td>Cần tải từ App Store hoặc Google Play và cập nhật định kỳ.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Truy cập nhiều thiết bị</strong></td>
+                            <td>Dễ mở trên cả điện thoại, máy tính bảng và laptop qua cùng một địa chỉ web.</td>
+                            <td>Thường tối ưu cho điện thoại; một số ứng dụng hỗ trợ đồng bộ tài khoản đám mây.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Chi phí</strong></td>
+                            <td>Miễn phí cho công cụ tính ngày và trang quản lý cơ bản của {{ $brandName }}.</td>
+                            <td>Đa phần miễn phí kèm quảng cáo hoặc gói trả phí mở rộng giao diện/sao lưu.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Khả năng lưu dữ liệu</strong></td>
+                            <td>Tính thử không lưu lên máy chủ; khi đăng nhập thì lưu đồng bộ theo tài khoản 2 email.</td>
+                            <td>Lưu cục bộ trên máy hoặc đồng bộ iCloud/Google Drive tùy ứng dụng.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Sử dụng ngoại tuyến</strong></td>
+                            <td>Cần kết nối mạng để tải trang; sau khi tải có thể tính ngày ngay trên trình duyệt.</td>
+                            <td>Hoạt động tốt ngay cả khi không có kết nối Internet.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Tính năng đi kèm</strong></td>
+                            <td>Bảng 16 cột mốc động, nhật ký ảnh, sổ ước nguyện, biểu đồ tâm trạng và liên kết tiện ích cưới hỏi.</td>
+                            <td>Thường mạnh về widget màn hình khóa/màn hình chính và thông báo đẩy hằng ngày.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Quyền riêng tư</strong></td>
+                            <td>Không yêu cầu quyền truy cập danh bạ hay vị trí; chỉ cần đăng nhập khi muốn lưu dữ liệu.</td>
+                            <td>Phụ thuộc chính sách quyền truy cập và quảng cáo của từng nhà phát hành ứng dụng.</td>
+                        </tr>
                     </tbody>
                 </table>
             </div>
-        </div>
-    </section>
+        </section>
 
-    {{-- ====================================================================
-         6. CÂU HỎI THƯỜNG GẶP (FAQ) & LIÊN KẾT NỘI BỘ + CTA CUỐI TRANG
-    ==================================================================== --}}
-    <section class="mayhen_love_section mayhen_love_section--tinted" aria-labelledby="mlFaqHeading">
-        <div class="mayhen_love_container">
-            <div class="mayhen_love_section_head">
-                <span class="mayhen_love_eyebrow">GIẢI ĐÁP THẮC MẮC</span>
-                <h2 id="mlFaqHeading">Câu hỏi thường gặp về Đếm Ngày Yêu Online</h2>
+        {{-- ====================================================================
+             SECTION 09: QUYỀN RIÊNG TƯ & BẢO MẬT TRUNG THỰC
+        ==================================================================== --}}
+        <section class="mayhen_love_section mayhen_love_section--hairline" aria-labelledby="mlPrivacyHeading">
+            <div class="mayhen_love_sec_head">
+                <div>
+                    <span class="mayhen_love_eyebrow">06 · MINH BẠCH DỮ LIỆU</span>
+                    <h2 id="mlPrivacyHeading">Quyền riêng tư khi sử dụng công cụ đếm ngày yêu</h2>
+                </div>
+                <p class="mayhen_love_sec_lead">
+                    {{ $brandName }} thiết kế tách biệt rõ giữa công cụ tính thử công khai và không gian nhật ký cá nhân để hạn chế tối đa việc thu thập dữ liệu không cần thiết.
+                </p>
             </div>
 
-            <div class="mayhen_love_faq_list">
-                @foreach ($faqItems as $idx => $faq)
-                    <details class="mayhen_love_faq_item" @if($idx === 0) open @endif>
-                        <summary>{{ $faq['q'] }}</summary>
-                        <p>{{ $faq['a'] }}</p>
-                    </details>
-                @endforeach
+            <div class="mayhen_love_privacy_grid">
+                <div class="mayhen_love_privacy_item">
+                    <h3>Khi tính thử trên trang này</h3>
+                    <p>Ngày bắt đầu yêu bạn chọn được tính toán trực tiếp trên trình duyệt, <strong>không gửi về máy chủ</strong> và <strong>không gắn vào đường dẫn URL chia sẻ</strong>. Khi bạn bấm Đặt lại hoặc đóng trang, thông tin không lưu lại trên máy chủ.</p>
+                </div>
+                <div class="mayhen_love_privacy_item">
+                    <h3>Khi đăng nhập trang quản lý riêng</h3>
+                    <p>Trang <code>/dem-ngay-yeu/nhat-ky</code> yêu cầu xác thực tài khoản và kiểm tra quyền sở hữu trên máy chủ. Mỗi cặp đôi chỉ kết nối tối đa 2 địa chỉ email; toàn bộ trang quản lý đều gắn thẻ <code>noindex, nofollow</code> và chặn trong <code>robots.txt</code>.</p>
+                </div>
+                <div class="mayhen_love_privacy_item">
+                    <h3>Quyền kiểm soát &amp; chính sách</h3>
+                    <p>Bạn có thể chỉnh sửa thông tin, tắt từng loại email nhắc nhở trong mục Cài đặt hoặc xóa kỷ niệm bất cứ lúc nào. Xem chi tiết tại <a href="{{ route('privacy') }}">Chính sách bảo mật</a> và <a href="{{ route('terms') }}">Điều khoản sử dụng</a>.</p>
+                </div>
+            </div>
+        </section>
+
+        {{-- ====================================================================
+             SECTION 10: 12 CÂU HỎI THƯỜNG GẶP (2 CỘT STICKY TẠP CHÍ — KHỚP 100% SCHEMA)
+        ==================================================================== --}}
+        <section class="mayhen_love_section mayhen_love_section--hairline" aria-labelledby="mlFaqHeading">
+            <div class="mayhen_love_faq_layout">
+                <div class="mayhen_love_faq_aside">
+                    <span class="mayhen_love_eyebrow">07 · GIẢI ĐÁP TRỰC TIẾP</span>
+                    <h2 id="mlFaqHeading">Câu hỏi thường gặp về đếm ngày yêu</h2>
+                    <p class="mayhen_love_sec_lead">
+                        Giải đáp ngắn gọn các thắc mắc phổ biến về công thức tính ngày, quy ước ngày 0/ngày 1, năm nhuận và cách lưu trữ dữ liệu cặp đôi.
+                    </p>
+                </div>
+
+                <div class="mayhen_love_faq_list" id="mayhenLoveFaqList">
+                    @foreach ($faqItems as $idx => $faq)
+                        <details class="mayhen_love_faq_item" data-faq-index="{{ $idx + 1 }}" @if ($idx === 0) open @endif>
+                            <summary class="mayhen_love_faq_q">
+                                <span class="mayhen_love_faq_num">{{ str_pad((string) ($idx + 1), 2, '0', STR_PAD_LEFT) }}</span>
+                                <span class="mayhen_love_faq_text">{{ $faq['q'] }}</span>
+                            </summary>
+                            <p class="mayhen_love_faq_a">{{ $faq['a'] }}</p>
+                        </details>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+
+        {{-- ====================================================================
+             SECTION 11 & 12: LIÊN KẾT NỘI BỘ XÁC MINH + FINAL CTA NHẸ NHÀNG
+        ==================================================================== --}}
+        <section class="mayhen_love_section mayhen_love_section--hairline" aria-labelledby="mlRelatedHeading">
+            <div class="mayhen_love_sec_head">
+                <div>
+                    <span class="mayhen_love_eyebrow">08 · HỆ SINH THÁI TIỆN ÍCH</span>
+                    <h2 id="mlRelatedHeading">Khám phá các công cụ hữu ích khác</h2>
+                </div>
+                <p class="mayhen_love_sec_lead">
+                    Các công cụ miễn phí khác trên {{ $brandName }} hỗ trợ tra cứu lịch âm dương, chuẩn bị ngày cưới và tạo thiệp online.
+                </p>
+            </div>
+
+            <div class="mayhen_love_related_directory">
+                <a href="{{ route('calendar.converter') }}" class="mayhen_love_dir_link">
+                    <span><strong>Đổi Ngày Âm Dương</strong><small>Quy đổi ngày kỷ niệm giữa Dương lịch và Âm lịch (1900–2100)</small></span>
+                    <span aria-hidden="true">&rarr;</span>
+                </a>
+                <a href="{{ route('calendar.index') }}" class="mayhen_love_dir_link">
+                    <span><strong>Lịch Âm &amp; Lịch Vạn Niên</strong><small>Xem ngày Hoàng Đạo, Giờ Hoàng Đạo và 24 Tiết Khí UTC+7</small></span>
+                    <span aria-hidden="true">&rarr;</span>
+                </a>
+                <a href="{{ route('wedding.dates.index') }}" class="mayhen_love_dir_link">
+                    <span><strong>Xem Ngày Cưới Đẹp</strong><small>So sánh 2–5 ngày lành và lập lịch cưới theo âm lịch</small></span>
+                    <span aria-hidden="true">&rarr;</span>
+                </a>
+                <a href="{{ route('marriage.compatibility.index') }}" class="mayhen_love_dir_link">
+                    <span><strong>Xem Tuổi Vợ Chồng</strong><small>Đối chiếu 6 lớp cổ học minh bạch cho các cặp đôi</small></span>
+                    <span aria-hidden="true">&rarr;</span>
+                </a>
+                <a href="{{ route('templates.index') }}" class="mayhen_love_dir_link">
+                    <span><strong>Thiệp Cưới Online</strong><small>Kho mẫu thiệp Quiet Luxury kèm bản đồ, RSVP và VietQR</small></span>
+                    <span aria-hidden="true">&rarr;</span>
+                </a>
+                <a href="{{ route('tools.hub') }}" class="mayhen_love_dir_link">
+                    <span><strong>Tất Cả 13+ Công Cụ Miễn Phí</strong><small>Khám phá trọn bộ tiện ích văn hóa và cưới hỏi trên {{ $brandName }}</small></span>
+                    <span aria-hidden="true">&rarr;</span>
+                </a>
             </div>
 
             <div class="mayhen_love_bottom_cta">
                 <div>
-                    <h3>Sẵn sàng lưu giữ từng ngày yêu thương cùng nửa kia?</h3>
-                    <p>Mở ngay trang Đếm Ngày Yêu riêng tư, kết nối duy nhất 2 email của hai bạn hoàn toàn miễn phí.</p>
+                    <span class="mayhen_love_eyebrow">SẴN SÀNG GHI DẤU KỶ NIỆM</span>
+                    <h3>Lưu giữ từng cột mốc yêu thương của riêng hai bạn</h3>
+                    <p>Tính thử ngay trên trang này hoặc mở trang quản lý riêng tư miễn phí để lưu ảnh kỷ niệm, sổ ước nguyện và kết nối 2 email.</p>
                 </div>
-                <a href="{{ $workspaceUrl }}" class="mayhen_love_cta mayhen_love_cta--primary">
-                    {{ $isAuthenticated ? 'Mở trang Đếm Ngày Yêu ngay' : 'Đăng nhập & bắt đầu miễn phí' }}
-                </a>
-            </div>
-
-            <div class="mayhen_love_related_bar">
-                <div class="mayhen_love_related_copy">
-                    <h3>Khám phá thêm tiện ích cho cặp đôi trên {{ $brandName }}</h3>
-                    <p>Đồng hành cùng hai bạn từ những ngày đầu hẹn hò đến ngày chung đôi hạnh phúc.</p>
-                </div>
-                <div class="mayhen_love_related_links">
-                    <a href="{{ route('marriage.compatibility.index') }}">Xem tuổi vợ chồng</a>
-                    <a href="{{ route('numerology.index') }}">Thần số học tình duyên</a>
-                    <a href="{{ route('tarot.index') }}">Xem Tarot tình yêu</a>
-                    <a href="{{ route('wedding.dates.index') }}">Xem ngày cưới đẹp</a>
-                    <a href="{{ route('templates.index') }}">Mẫu thiệp cưới online</a>
+                <div class="mayhen_love_bottom_actions">
+                    <a href="#mayhenLoveToolSection" class="mayhen_love_cta mayhen_love_cta--secondary">Tính ngày yêu ngay</a>
+                    <a href="{{ $workspaceUrl }}" class="mayhen_love_cta mayhen_love_cta--primary" data-love-signup-cta="final_cta">
+                        {{ $isAuthenticated ? 'Mở trang Đếm Ngày Yêu' : 'Lưu lại kỷ niệm miễn phí' }} &rarr;
+                    </a>
                 </div>
             </div>
-        </div>
-    </section>
+        </section>
+    </div>
 </div>
 @endsection
 
