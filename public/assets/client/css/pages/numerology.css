@@ -3983,3 +3983,373 @@ body.mayhen_numerology_chat_locked {
         animation: none !important;
     }
 }
+
+/* ==========================================================================
+   SEO / GEO / AEO KNOWLEDGE HUB — OPEN EDITORIAL + CLEAN BOXES & WCAG 2.2 AA
+   ========================================================================== */
+.mayhen_numerology_disclaimer_inline {
+    margin: 12px 0 0;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: #5C5248;
+    max-width: 580px;
+}
+
+.mayhen_numerology_hint_caption {
+    font-size: 12px;
+    color: #5C5248;
+}
+
+.mayhen_numerology_details_compact {
+    margin-top: 4px;
+}
+
+.mayhen_numerology_details_summary {
+    cursor: pointer;
+    font-weight: 700;
+}
+
+.mayhen_numerology_details_grid {
+    margin-top: 10px;
+}
+
+.mayhen_numerology_action_group {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.mayhen_numerology_instant_host {
+    display: none;
+    margin-top: 34px;
+}
+
+.mayhen_numerology_table_wrap {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    margin-bottom: 24px;
+    border-top: 1px solid #D9C9AE;
+    border-bottom: 1px solid #D9C9AE;
+}
+
+.mayhen_numerology_table--left th,
+.mayhen_numerology_table--left td {
+    text-align: left;
+    vertical-align: top;
+    line-height: 1.62;
+}
+
+.mayhen_numerology_td_num {
+    font-family: 'MayhenV3EditorialSerif', 'Times New Roman', serif;
+    font-size: 20px;
+    font-weight: 700;
+    color: #85182A;
+    white-space: nowrap;
+}
+
+.mayhen_numerology_editorial_boxes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    margin-bottom: 24px;
+}
+
+.mayhen_numerology_clean_box {
+    padding: 20px 22px;
+    background: #FCFBF9;
+    border-top: 2px solid #CFA860;
+    border-bottom: 1px solid #E3D6C0;
+}
+
+.mayhen_numerology_clean_box h3 {
+    font-family: 'MayhenV3EditorialSerif', 'Times New Roman', serif;
+    font-size: 20px;
+    line-height: 1.35;
+    color: #292524;
+    margin: 4px 0 12px;
+}
+
+.mayhen_numerology_clean_box p {
+    font-size: 14.5px;
+    line-height: 1.72;
+    color: #3D352E;
+    margin: 0 0 10px;
+}
+
+.mayhen_numerology_clean_box p:last-child {
+    margin-bottom: 0;
+}
+
+.mayhen_numerology_clean_box a {
+    color: #85182A;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.mayhen_numerology_box_kicker {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #1E4D3B;
+}
+
+.mayhen_numerology_step_list {
+    margin: 0 0 12px;
+    padding-left: 20px;
+    font-size: 14px;
+    line-height: 1.68;
+    color: #3D352E;
+}
+
+.mayhen_numerology_step_list li {
+    margin-bottom: 4px;
+}
+
+.mayhen_numerology_bullet_list {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #3D352E;
+}
+
+.mayhen_numerology_bullet_list li {
+    margin-bottom: 8px;
+}
+
+.mayhen_numerology_bullet_list li:last-child {
+    margin-bottom: 0;
+}
+
+.mayhen_numerology_box_meta {
+    padding-top: 10px;
+    border-top: 1px dashed #DDD0B9;
+    font-size: 13.5px;
+    color: #4E463F;
+}
+
+.mayhen_numerology_library_strip {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    padding-top: 8px;
+}
+
+.mayhen_numerology_strip_link {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 16px;
+    background: #FAF5EB;
+    border-left: 2px solid #85182A;
+    text-decoration: none;
+    color: #292524;
+    transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.mayhen_numerology_strip_link:hover {
+    background: #F4ECDD;
+    border-left-color: #1E4D3B;
+}
+
+.mayhen_numerology_strip_link strong {
+    font-size: 14.5px;
+    color: #85182A;
+}
+
+.mayhen_numerology_strip_link span {
+    font-size: 13px;
+    line-height: 1.5;
+    color: #4E463F;
+}
+
+.mayhen_numerology_love_title {
+    font-family: 'MayhenV3EditorialSerif', 'Times New Roman', serif;
+    font-size: clamp(24px, 3vw, 34px);
+    margin: 4px 0 10px;
+    color: #292524;
+}
+
+.mayhen_numerology_love_desc {
+    max-width: 680px;
+    margin: 0 auto 12px;
+    font-size: 15px;
+    line-height: 1.7;
+    color: #4E463F;
+}
+
+.mayhen_numerology_love_emblem_kicker {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    color: #1E4D3B;
+    font-weight: 700;
+}
+
+.mayhen_numerology_love_emblem_num {
+    font-family: 'MayhenV3EditorialSerif', 'Times New Roman', serif;
+    font-size: 46px;
+    line-height: 1.1;
+}
+
+.mayhen_numerology_love_emblem_num.is-crimson {
+    color: #85182A;
+}
+
+.mayhen_numerology_love_emblem_num.is-emerald {
+    color: #1E4D3B;
+}
+
+.mayhen_numerology_love_emblem_sub {
+    font-size: 12px;
+    color: #5C5248;
+}
+
+.mayhen_numerology_faq_list {
+    border-top: 1px solid #D9C9AE;
+}
+
+.mayhen_numerology_faq_item {
+    border-bottom: 1px solid #E3D6C0;
+}
+
+.mayhen_numerology_faq_q {
+    list-style: none;
+    cursor: pointer;
+    padding: 16px 32px 16px 0;
+    font-size: 15.5px;
+    font-weight: 700;
+    color: #292524;
+    position: relative;
+}
+
+.mayhen_numerology_faq_q::-webkit-details-marker {
+    display: none;
+}
+
+.mayhen_numerology_faq_q::after {
+    content: '+';
+    position: absolute;
+    right: 4px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 20px;
+    font-weight: 400;
+    color: #85182A;
+}
+
+.mayhen_numerology_faq_item[open] .mayhen_numerology_faq_q::after {
+    content: '−';
+}
+
+.mayhen_numerology_faq_a {
+    padding: 0 0 16px;
+}
+
+.mayhen_numerology_faq_a p {
+    margin: 0;
+    font-size: 14.5px;
+    line-height: 1.74;
+    color: #3D352E;
+}
+
+.mayhen_numerology_related_grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.mayhen_numerology_related_item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 16px;
+    background: #FCFBF9;
+    border-top: 1px solid #D9C9AE;
+    border-bottom: 1px solid #E8DEC9;
+    text-decoration: none;
+    color: #292524;
+    transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.mayhen_numerology_related_item:hover {
+    background: #FAF5EB;
+    border-top-color: #85182A;
+}
+
+.mayhen_numerology_related_item strong {
+    font-size: 14px;
+    color: #1E4D3B;
+}
+
+.mayhen_numerology_related_item span {
+    font-size: 12.5px;
+    line-height: 1.48;
+    color: #5C5248;
+}
+
+.mayhen_numerology_recent_row {
+    background: #FCFBF9;
+    border: 1px solid #E3D6C0;
+    border-radius: 8px;
+    padding: 14px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.mayhen_numerology_recent_meta {
+    font-size: 11px;
+    color: #1E4D3B;
+    font-weight: 700;
+}
+
+.mayhen_numerology_modal_title {
+    font-family: 'MayhenV3EditorialSerif', 'Times New Roman', serif;
+    font-size: 24px;
+    margin: 0 0 10px;
+    color: #85182A;
+}
+
+.mayhen_numerology_modal_desc {
+    font-size: 14px;
+    line-height: 1.65;
+    color: #4E463F;
+    margin: 0 0 18px;
+}
+
+/* WCAG 2.2 AA Focus Visibility */
+.mayhen_numerology_page a:focus-visible,
+.mayhen_numerology_page button:focus-visible,
+.mayhen_numerology_page input:focus-visible,
+.mayhen_numerology_page select:focus-visible,
+.mayhen_numerology_page textarea:focus-visible,
+.mayhen_numerology_page summary:focus-visible {
+    outline: 2px solid #85182A;
+    outline-offset: 2px;
+}
+
+@media (max-width: 920px) {
+    .mayhen_numerology_editorial_boxes,
+    .mayhen_numerology_library_strip {
+        grid-template-columns: 1fr;
+    }
+
+    .mayhen_numerology_related_grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .mayhen_numerology_clean_box {
+        padding: 16px 14px;
+    }
+
+    .mayhen_numerology_related_grid {
+        grid-template-columns: 1fr;
+    }
+}

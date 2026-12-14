@@ -9,6 +9,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+    function pushNumEvent(eventName, params = {}) {
+        if (typeof window === 'undefined') return;
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push(Object.assign({ event: eventName }, params));
+    }
+
     function escapeHtml(str) {
         return String(str ?? '')
             .replace(/&/g, '&amp;')
@@ -2214,6 +2220,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
             renderInstantResult(data);
+            pushNumEvent('numerology_preview_calculated', {
+                method_id: data?.calculation?.method_id || payload.method_id || 'pythagorean_decoz_v1',
+                has_full_name: Boolean(data?.calculation?.has_full_name),
+                life_path: String(data?.calculation?.core_numbers?.life_path?.display || ''),
+            });
         }
 
         const NUM_DRAFT_KEY = 'numerology_wizard';
@@ -2324,6 +2335,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     return;
                 }
                 clearToolDraft(NUM_DRAFT_KEY);
+                pushNumEvent('numerology_ai_saved', {
+                    method_id: payload.method_id || 'pythagorean_decoz_v1',
+                    has_full_name: Boolean(payload.full_birth_name),
+                    focus_topic: payload.focus_topic || 'toan_bo',
+                });
                 if (data.result_url) window.location.assign(data.result_url);
             } finally {
                 if (btn) { btn.disabled = false; btn.textContent = 'Lưu Hồ Sơ & Luận Giải AI 6 Tầng (0đ)'; }
@@ -2334,6 +2350,15 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('numSaveAiBtn')?.addEventListener('click', runSaveWithAi);
         document.getElementById('mayhenNumLoginClose')?.addEventListener('click', () => {
             document.getElementById('mayhenNumLoginModal')?.classList.remove('is-open');
+        });
+        landingApp.querySelectorAll('[data-num-faq-item]').forEach((det) => {
+            det.addEventListener('toggle', () => {
+                if (det.open) {
+                    pushNumEvent('numerology_faq_opened', {
+                        faq_index: Number(det.getAttribute('data-num-faq-item') || 0),
+                    });
+                }
+            });
         });
         const hasNumRestored = restoreNumDraft();
         renderTabs();

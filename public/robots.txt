@@ -20,6 +20,13 @@ Allow: /tu-vi/cach-cuc
 Allow: /tu-vi/12-con-giap
 Allow: /tu-vi/nam
 Allow: /tu-vi/nhan-duyen
+Allow: /than-so-hoc
+Allow: /than-so-hoc/so-chu-dao
+Allow: /than-so-hoc/chi-so
+Allow: /than-so-hoc/bieu-do-ngay-sinh
+Allow: /than-so-hoc/nam-ca-nhan
+Allow: /than-so-hoc/thu-vien
+Allow: /than-so-hoc/tinh-duyen
 Allow: /cam-nang-cuoi/
 Allow: /tin-tuc
 Allow: /bang-gia
@@ -64,6 +71,10 @@ Disallow: /dem-ngay-yeu/
 Disallow: /tu-vi/la-so/
 Disallow: /tu-vi/ho-so
 Disallow: /tu-vi/chia-se/
+Disallow: /than-so-hoc/ho-so
+Disallow: /than-so-hoc/ket-qua/
+Disallow: /than-so-hoc/chia-se/
+Disallow: /than-so-hoc/tinh-duyen/
 Disallow: /thiep/
 Disallow: /trinh-chieu/
 Disallow: /checkin/

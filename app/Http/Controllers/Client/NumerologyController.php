@@ -91,7 +91,7 @@ class NumerologyController extends Controller
         $focusTopics = self::FOCUS_TOPICS;
         $relationshipStages = self::RELATIONSHIP_STAGES;
 
-        // Hồ sơ mẫu minh họa chuẩn xác (không dùng PII thật)
+        // Hồ sơ mẫu minh họa chuẩn xác từ Engine (Single Source of Truth, không dùng PII thật)
         $sampleCalc = $this->engine->calculate([
             'display_name' => 'Hồ Sơ Mẫu — Minh An',
             'full_birth_name' => 'Đỗ Minh An',
@@ -102,6 +102,44 @@ class NumerologyController extends Controller
             'y_mode' => VietnameseNameNormalizer::Y_MODE_VN,
         ]);
         $sampleEnriched = $this->knowledge->enrichCalculation($sampleCalc);
+
+        $exampleCalc = $this->engine->calculate([
+            'display_name' => 'Ví dụ minh họa',
+            'full_birth_name' => 'Nguyễn Minh An',
+            'birth_day' => 15,
+            'birth_month' => 8,
+            'birth_year' => 1995,
+            'method_id' => NumerologyMethodRegistry::DEFAULT_METHOD,
+            'y_mode' => VietnameseNameNormalizer::Y_MODE_VN,
+        ]);
+
+        $masterCompareCalc = $this->engine->calculate([
+            'display_name' => 'Ví dụ đối chiếu Master',
+            'birth_day' => 11,
+            'birth_month' => 11,
+            'birth_year' => 2009,
+            'method_id' => NumerologyMethodRegistry::DEFAULT_METHOD,
+        ]);
+
+        // Bảng quy đổi 26 chữ cái Pythagorean từ Single Source of Truth (NumerologyMethodRegistry)
+        $pythagoreanGroups = array_fill(1, 9, []);
+        foreach (NumerologyMethodRegistry::PYTHAGOREAN_MAP as $letter => $digit) {
+            $pythagoreanGroups[$digit][] = $letter;
+        }
+
+        // FAQ chuẩn AEO (Single Source of Truth cho cả giao diện HTML và JSON-LD FAQPage)
+        $seoFaqs = $this->buildSeoFaqs();
+
+        // Hệ sinh thái công cụ liên quan đã xác minh route
+        $relatedTools = [
+            ['label' => 'Lập Lá Số Tử Vi', 'desc' => 'Thiên bàn 12 cung chuẩn Nam Phái', 'url' => route('tuvi.index')],
+            ['label' => 'Tra Cứu Bát Tự Tứ Trụ', 'desc' => 'Lập trụ theo tiết khí & Giờ Mặt Trời', 'url' => route('bazi.index')],
+            ['label' => 'Tra Cao Ly Đầu Hình', 'desc' => '120 tổ hợp Can Chi dân gian', 'url' => route('marriage.caoly.index')],
+            ['label' => 'Xem Tuổi Vợ Chồng', 'desc' => 'Đối chiếu 6 lớp văn hóa cổ truyền', 'url' => route('marriage.compatibility.index')],
+            ['label' => 'Xem Lịch Âm Hôm Nay', 'desc' => 'Đổi ngày Âm – Dương chuẩn UTC+7', 'url' => route('calendar.index')],
+            ['label' => 'Đếm Ngày Yêu Online', 'desc' => 'Theo dõi cột mốc & nhật ký cặp đôi', 'url' => route('love_counter.index')],
+            ['label' => 'Kho Mẫu Thiệp Cưới', 'desc' => 'Thiệp cưới online Quiet Luxury', 'url' => route('templates.index')],
+        ];
 
         $recentReadings = $canUseAi && $user
             ? NumerologyReading::with('profile')->where('user_id', $user->id)->latest()->limit(4)->get()
@@ -117,8 +155,64 @@ class NumerologyController extends Controller
             'relationshipStages',
             'sampleCalc',
             'sampleEnriched',
+            'exampleCalc',
+            'masterCompareCalc',
+            'pythagoreanGroups',
+            'seoFaqs',
+            'relatedTools',
             'recentReadings'
         ));
+    }
+
+    /**
+     * Danh sách 10 câu hỏi FAQ chuẩn AEO (dùng chung cho HTML hiển thị và JSON-LD FAQPage).
+     *
+     * @return list<array{question: string, answer: string}>
+     */
+    protected function buildSeoFaqs(): array
+    {
+        return [
+            [
+                'question' => 'Thần số học là gì?',
+                'answer' => 'Thần số học (Numerology) là hệ thống diễn giải ý nghĩa biểu tượng của các con số gắn với ngày sinh dương lịch và họ tên theo bảng chữ cái. Đây là một truyền thống văn hóa – chiêm nghiệm giúp gợi mở góc nhìn về bản thân, chưa phải phương pháp khoa học dự đoán tương lai hay định đoạt số phận.',
+            ],
+            [
+                'question' => 'Tra cứu thần số học online trên Mây Hẹn có miễn phí không?',
+                'answer' => 'Có. Ngay cả khách chưa đăng nhập vẫn tra cứu tức thời miễn phí toàn bộ chỉ số cốt lõi (Đường Đời, Ngày Sinh, Sứ Mệnh, Linh Hồn, Nhân Cách, Thái Độ, Năm Cá Nhân), bảng Cách tính của tôi từng ký tự, Biểu đồ ngày sinh 3×3 và 4 Đỉnh Cao. Khi đăng nhập tài khoản (gói Thành Viên Premium 0đ), bạn được lưu hồ sơ riêng tư, nhận luận giải AI 6 tầng theo hạn mức gói và xuất thẻ PNG.',
+            ],
+            [
+                'question' => 'Không nhập họ tên, chỉ nhập ngày sinh có tra cứu được không?',
+                'answer' => 'Được. Khi bạn chỉ nhập ngày tháng năm sinh dương lịch, hệ thống vẫn tính chính xác Chỉ Số Đường Đời, Ngày Sinh, Thái Độ, Năm/Tháng/Ngày Cá Nhân, 4 Đỉnh Cao, 4 Thử Thách và Biểu đồ ngày sinh 3×3. Các chỉ số phụ thuộc tên (Sứ Mệnh, Linh Hồn, Nhân Cách) sẽ được đánh dấu rõ là chưa có họ tên thay vì tự tạo số giả.',
+            ],
+            [
+                'question' => 'Vì sao con số chủ đạo ở Mây Hẹn có thể khác một số trang web khác?',
+                'answer' => 'Thần số học Pythagorean có hai cách rút gọn phổ biến: mặc định Mây Hẹn áp dụng Pythagorean hiện đại tham chiếu Hans Decoz (rút gọn riêng Ngày, Tháng, Năm và giữ Master Number 11/2, 22/4, 33/6) đồng thời cho phép chuyển sang cách tính David A. Phillips (cộng thẳng toàn bộ chữ số ngày sinh, giữ 10, 11, 22/4). Ví dụ ngày 11/11/2009 ra 33/6 theo Decoz và số nền 6 theo phép cộng thẳng — hệ thống luôn hiển thị đối chiếu cả hai.',
+            ],
+            [
+                'question' => 'Họ tên tiếng Việt có dấu, chữ Đ và chữ Y được quy đổi như thế nào?',
+                'answer' => 'Hệ thống chuẩn hóa Unicode NFC/NFD đồng nhất, bỏ dấu thanh và dấu mũ, ánh xạ Đ/đ thành D theo quy ước bản địa hóa minh bạch, và phân nhóm Họ – Tên đệm – Tên chính. Với chữ Y, chế độ mặc định tiếng Việt xếp Y là nguyên âm (Yến, Vy, Mỹ, Duy, Nguyễn, Quỳnh), còn chế độ quốc tế xếp Y đầu âm tiết trước nguyên âm là phụ âm; bạn cũng có thể tự bấm đảo vai trò từng chữ Y trong bảng Cách tính của tôi.',
+            ],
+            [
+                'question' => 'Master Number 11, 22, 33 là gì và có tốt hơn các số 1–9 không?',
+                'answer' => 'Trong trường phái Pythagorean, 11/2, 22/4 và 33/6 là các số lặp được giữ nguyên trước bước rút gọn cuối cùng, gọi là Master Number. Các con số này không mang giá trị cao hơn hay ưu việt hơn các số từ 1 đến 9; mỗi con số đều chỉ đại diện cho một nhóm chủ đề biểu tượng với cả điểm mạnh lẫn điều cần cân bằng.',
+            ],
+            [
+                'question' => 'Thần số học Pitago khác gì thần số học Chaldean?',
+                'answer' => 'Thần số học Pitago (Pythagorean) gán 26 chữ cái Latin theo vòng tuần hoàn 1–9 (A=1 đến I=9 rồi lặp lại) và phổ biến nhất hiện nay. Trong khi đó, trường phái Chaldean cổ đại gán chữ cái theo quy ước âm vị vào các số 1–8 (không gán chữ cái cho số 9) và chú trọng số kép hai chữ số.',
+            ],
+            [
+                'question' => 'Thần số học có chính xác và có cơ sở khoa học không?',
+                'answer' => 'Phép cộng rút gọn ngày sinh và bảng quy đổi chữ cái là toán học xác định nên luôn cho kết quả nhất quán khi dùng cùng một bộ quy tắc. Tuy nhiên, phần ý nghĩa tính cách hay định hướng từ các con số thuộc hệ thống niềm tin biểu tượng, chưa được khoa học thực nghiệm chứng minh. Bạn nên xem đây là tài liệu gợi mở suy ngẫm, không thay thế quyết định y tế, tài chính, nghề nghiệp hay hôn nhân.',
+            ],
+            [
+                'question' => 'Biểu đồ ngày sinh 3×3 và các mũi tên có ý nghĩa gì?',
+                'answer' => 'Biểu đồ ngày sinh 3×3 (tham chiếu Dr. David A. Phillips) điền các chữ số 1–9 có trong ngày sinh dương lịch vào lưới 3 trục Trí não (3–6–9), Tinh thần (2–5–8) và Thể chất (1–4–7), không điền số 0. Ba ô liên tiếp cùng có số hoặc cùng trống tạo thành các đường mũi tên biểu tượng để tham khảo thêm về xu hướng thói quen.',
+            ],
+            [
+                'question' => 'Thông tin họ tên và ngày sinh khi tra cứu tại Mây Hẹn có được bảo mật không?',
+                'answer' => 'Khi tra cứu nhanh không đăng nhập, dữ liệu chỉ được tính trực tiếp để trả kết quả và không lưu hồ sơ công khai. Khi bạn chủ động đăng nhập để lưu hồ sơ, trang kết quả luôn ở chế độ riêng tư (yêu cầu chính chủ, chặn lập chỉ mục noindex), và họ tên thật hay thông tin định danh cá nhân không được gửi sang mô hình AI.',
+            ],
+        ];
     }
 
     /**
