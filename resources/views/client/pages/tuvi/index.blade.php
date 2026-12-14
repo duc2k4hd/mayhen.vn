@@ -153,7 +153,7 @@
     ];
 @endphp
 
-@section('title', 'Xem Tử Vi Online – Lập Và Luận Giải Lá Số Tử Vi | ' . $brandName)
+@section('title', 'Xem Tử Vi Online, Lập Và Luận Lá Số Tử Vi Miễn Phí')
 @section('meta_description', 'Lập lá số Tử Vi Đẩu Số online theo ngày giờ sinh. Tra cứu 12 cung, 14 chính tinh, Tứ Hóa, Đại Hạn, 12 Thiên Mệnh Bài 3D và khám phá luận giải AI cùng ' . $brandName . '.')
 @section('canonical', $canonicalUrl)
 @section('og_type', 'website')

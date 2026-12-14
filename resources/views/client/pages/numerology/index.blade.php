@@ -90,7 +90,7 @@
     ];
 @endphp
 
-@section('title', 'Tra Cứu Thần Số Học Online Miễn Phí – Số Chủ Đạo & Biểu Đồ Ngày Sinh')
+@section('title', 'Tra Cứu Thần Số Học Online & Thần Số Học Tình Duyên Miễn Phí')
 @section('meta_description', 'Tra cứu thần số học Pitago online miễn phí tại Mây Hẹn. Tính Con Số Chủ Đạo, Biểu đồ ngày sinh 3×3, 4 Đỉnh Cao, Năm Cá Nhân và minh bạch từng bước quy đổi họ tên tiếng Việt.')
 @section('canonical', $canonicalUrl)
 @section('og_type', 'website')

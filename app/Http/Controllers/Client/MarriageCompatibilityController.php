@@ -75,7 +75,7 @@ class MarriageCompatibilityController extends Controller
                 'meta_description' => 'Giải mã 6 Lục Cảnh Cao Ly Đầu Hình: Nhất Phú Quý, Nhì Bần Tiện, Tam Vinh Hiển, Tứ Đạt Đạo, Ngũ Biệt Ly và Lục Tuyệt Mạng bằng góc nhìn văn hóa nhân văn.',
             ],
             default => [
-                'title' => 'Cao Ly Đầu Hình – Tra Cứu 120 Tổ Hợp Can Chi',
+                'title' => 'Xem Cao Ly Đầu Hình & Xem Tuổi Vợ Chồng Online Miễn Phí',
                 'h1' => 'Cao Ly Đầu Hình – Tra Cứu 120 Tổ Hợp Can Chi',
                 'canonical' => route('marriage.caoly.index'),
                 'meta_description' => 'Tra cứu Cao Ly Đầu Hình online theo Thiên Can chồng và Địa Chi vợ. Khám phá bảng 120 tổ hợp, cách tính, ý nghĩa Lục Cảnh và nguồn tham khảo dân gian.',

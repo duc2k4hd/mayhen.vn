@@ -172,7 +172,7 @@
     ];
 @endphp
 
-@section('title', $seoTitle)
+@section('title', 'Tạo Thiệp Cưới Bằng AI, Tạo Thiệp Mời Cưới Nhanh Miễn Phí')
 @section('meta_description', $seoDesc)
 @section('canonical', $curatedCanonicalUrl)
 

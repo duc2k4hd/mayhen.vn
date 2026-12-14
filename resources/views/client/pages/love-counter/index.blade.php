@@ -144,7 +144,7 @@
     ];
 @endphp
 
-@section('title', 'Đếm Ngày Yêu Online Miễn Phí - Tính Ngày Yêu')
+@section('title', 'Đếm Ngày Yêu Online, Kết Nối Yêu Thương Miễn Phí')
 @section('meta_description', 'Đếm ngày yêu online miễn phí cùng ' . $brandName . '. Tính số ngày bên nhau, theo dõi cột mốc 100 ngày, 1 năm, 1.000 ngày chuẩn năm nhuận. Không cần tải ứng dụng.')
 @section('canonical', $canonicalUrl)
 @section('og_title', 'Đếm Ngày Yêu Online Miễn Phí - Tính Ngày Yêu | ' . $brandName)

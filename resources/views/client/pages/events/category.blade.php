@@ -108,7 +108,7 @@
     ];
 @endphp
 
-@section('title', $seoTitle)
+@section('title', $category['seo_title'])
 @section('meta_description', $seoDesc)
 @section('canonical', $canonicalUrl)
 @if($hasActiveFilter)
