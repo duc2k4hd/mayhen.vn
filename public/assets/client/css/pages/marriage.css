@@ -584,6 +584,11 @@
     opacity: 0.88;
 }
 
+.mayhen_cao_ly_wheel_sector:focus-visible {
+    outline: 2px solid var(--mayhen-cao-ly-crimson);
+    outline-offset: 2px;
+}
+
 /* 2. Hai Vòng Kết Duyên */
 .mayhen_marriage_rings_wrap {
     display: flex;
@@ -639,43 +644,114 @@
 }
 
 /* 4. Ma Trận Bảng Tra 120 Tổ Hợp (10 × 12) */
+.mayhen_cao_ly_sr_caption {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.mayhen_cao_ly_lunar_warn {
+    margin: 10px 0 0;
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: rgba(207, 168, 96, 0.12);
+    border: 1px solid rgba(184, 155, 106, 0.34);
+    font-size: 12.2px;
+    line-height: 1.55;
+    color: var(--mayhen-cao-ly-brown);
+}
+
+.mayhen_cao_ly_lunar_warn a {
+    color: var(--mayhen-cao-ly-crimson);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
 .mayhen_cao_ly_matrix_wrap {
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
     padding-bottom: 6px;
 }
 
 .mayhen_cao_ly_matrix {
     width: 100%;
-    min-width: 680px;
+    min-width: 860px;
     border-collapse: separate;
-    border-spacing: 5px;
-    font-size: 12.5px;
+    border-spacing: 4px;
+    font-size: 12px;
 }
 
 .mayhen_cao_ly_matrix th {
-    font-weight: 600;
+    font-weight: 700;
     color: var(--mayhen-cao-ly-brown);
-    padding: 6px 4px;
+    padding: 7px 5px;
     text-align: center;
+    white-space: nowrap;
+    font-size: 12px;
+}
+
+.mayhen_cao_ly_matrix tbody th {
+    text-align: left;
+    padding-left: 8px;
+    color: var(--mayhen-cao-ly-ink);
 }
 
 .mayhen_cao_ly_matrix_cell {
     width: 100%;
-    height: 36px;
+    min-height: 36px;
+    padding: 5px 6px;
     border-radius: 8px;
-    border: 1px solid rgba(178, 146, 94, 0.24);
+    border: 1px solid rgba(178, 146, 94, 0.26);
     background: var(--mayhen-cao-ly-ivory);
-    color: var(--mayhen-cao-ly-muted);
+    color: var(--mayhen-cao-ly-ink);
     font-family: inherit;
-    font-size: 12px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.25;
+    white-space: nowrap;
     cursor: pointer;
-    transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+    transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+}
+
+.mayhen_cao_ly_matrix_cell[data-scene="nhat_phu_quy"],
+.mayhen_cao_ly_matrix_cell[data-scene="tam_vinh_hien"],
+.mayhen_cao_ly_matrix_cell[data-scene="tu_dat_dao"] {
+    background: rgba(30, 77, 59, 0.06);
+    border-color: rgba(30, 77, 59, 0.22);
+    color: #1E4D3B;
+}
+
+.mayhen_cao_ly_matrix_cell[data-scene="nhi_ban_tien"],
+.mayhen_cao_ly_matrix_cell[data-scene="ngu_biet_ly"] {
+    background: rgba(184, 142, 74, 0.08);
+    border-color: rgba(184, 142, 74, 0.28);
+    color: #6B4A1B;
+}
+
+.mayhen_cao_ly_matrix_cell[data-scene="luc_tuyet_mang"] {
+    background: rgba(133, 24, 42, 0.06);
+    border-color: rgba(133, 24, 42, 0.22);
+    color: #7A1829;
 }
 
 .mayhen_cao_ly_matrix_cell:hover {
     border-color: var(--mayhen-cao-ly-crimson);
-    background: rgba(133, 24, 42, 0.1);
+    background: rgba(133, 24, 42, 0.12);
     color: var(--mayhen-cao-ly-crimson);
+}
+
+.mayhen_cao_ly_matrix_cell:focus-visible,
+.mayhen_cao_ly_medal_card:focus-visible,
+.mayhen_cao_ly_preset_btn:focus-visible {
+    outline: 2px solid var(--mayhen-cao-ly-crimson);
+    outline-offset: 2px;
 }
 
 .mayhen_cao_ly_matrix_cell.is-selected {
@@ -683,6 +759,7 @@
     color: #FAF5EB;
     border-color: var(--mayhen-cao-ly-crimson);
     font-weight: 700;
+    box-shadow: 0 4px 12px rgba(133, 24, 42, 0.22);
 }
 
 /* Plan Bar & Loading Overlay */

@@ -1,11 +1,132 @@
 @extends('client.layouts.master')
 
+@php
+    $brandName = \App\Models\PlatformSetting::getBrandName();
+    $siteUrl = rtrim(route('home'), '/');
+    $canonicalUrl = $pageMeta['canonical'] ?? route('marriage.caoly.index');
+
+    $caoLyFaqs = [
+        [
+            'q' => 'Cao Ly Đầu Hình là gì?',
+            'a' => 'Cao Ly Đầu Hình là phương pháp xem tuổi vợ chồng theo quan niệm dân gian, kết hợp Thiên Can năm sinh của người chồng với Địa Chi năm sinh của người vợ (Nam dụng Can – Nữ dụng Chi) tạo thành 120 tổ hợp tra cứu tham khảo.',
+        ],
+        [
+            'q' => 'Cao Ly Đầu Hình có nguồn gốc từ đâu?',
+            'a' => 'Nguồn gốc lịch sử chính xác của Cao Ly Đầu Hình chưa được xác định rõ. Phương pháp này thường được biết đến tại Việt Nam qua các bản biên soạn và ấn bản dân gian về xem tuổi vợ chồng (như các bản gắn tên Viên Tài – Hà Tấn Phát hoặc Đoàn Văn Đẩu).',
+        ],
+        [
+            'q' => 'Nam dụng Can – Nữ dụng Chi nghĩa là gì?',
+            'a' => 'Nam dụng Can – Nữ dụng Chi là quy tắc lấy Thiên Can trong năm sinh Âm lịch của người chồng ghép với Địa Chi trong năm sinh Âm lịch của người vợ. Vì là phép tra có hướng, việc đảo vai trò chồng – vợ sẽ tạo ra một tổ hợp khác.',
+        ],
+        [
+            'q' => 'Vì sao có đúng 120 tổ hợp Cao Ly Đầu Hình?',
+            'a' => 'Hệ Can Chi gồm 10 Thiên Can (Giáp đến Quý) và 12 Địa Chi (Tý đến Hợi). Khi ghép 10 Thiên Can của nam với 12 Địa Chi của nữ, ta có đúng 10 × 12 = 120 tổ hợp tra cứu có hướng.',
+        ],
+        [
+            'q' => 'Cao Ly Đầu Hình tính theo năm âm hay năm dương? Sinh trước Tết tra năm nào?',
+            'a' => 'Cao Ly Đầu Hình tính theo năm Âm lịch. Người sinh vào tháng 1 hoặc đầu tháng 2 Dương lịch trước ngày Mùng 1 Tết Nguyên Đán vẫn thuộc Can Chi của năm Âm lịch trước đó; bạn có thể kiểm tra nhanh bằng công cụ Đổi Ngày Âm Dương trên Mây Hẹn.',
+        ],
+        [
+            'q' => 'Cao Ly Đầu Hình khác Cung Phi Bát Trạch như thế nào?',
+            'a' => 'Cao Ly Đầu Hình chỉ dùng Thiên Can chồng ghép với Địa Chi vợ (120 tổ hợp dân gian), trong khi Cung Phi Bát Trạch tính quẻ Cung Phi (Bát Quái) của cả hai người để đối chiếu 8 hướng Du Niên (Sinh Khí, Thiên Y, Diên Niên, Phục Vị...). Hai hệ thống hoàn toàn độc lập.',
+        ],
+        [
+            'q' => 'Vì sao kết quả Cao Ly Đầu Hình giữa các website khác nhau?',
+            'a' => 'Do Cao Ly Đầu Hình lưu truyền qua nhiều bản in, bản sao chép và cách biên soạn dân gian khác nhau nên tồn tại dị bản ở một số tổ hợp. Mây Hẹn công khai mã tổ hợp, phiên bản dữ liệu và ghi chú dị bản thay vì khẳng định một bản duy nhất.',
+        ],
+        [
+            'q' => 'Gặp Ngũ Biệt Ly hoặc Lục Tuyệt Mạng có phải chắc chắn chia tay hay xấu về tuổi thọ không?',
+            'a' => 'Không. Đây là tên gọi ước lệ trong tài liệu dân gian, hoàn toàn không phải chẩn đoán về tuổi thọ, bệnh tật hay kết cục ly hôn. Hôn nhân bền vững được quyết định bởi giao tiếp, sự tôn trọng và trách nhiệm thực tế của hai người.',
+        ],
+        [
+            'q' => 'Cao Ly Đầu Hình có dự đoán chính xác hôn nhân không?',
+            'a' => 'Không. Công cụ có thể đảm bảo tính đúng quy tắc chuyển đổi Can Chi và đối chiếu nhất quán 120 tổ hợp, nhưng Cao Ly Đầu Hình là quan niệm dân gian mang tính tham khảo văn hóa, không phải phương pháp khoa học dự đoán tương lai hôn nhân.',
+        ],
+        [
+            'q' => 'Tra cứu Cao Ly Đầu Hình trên Mây Hẹn có miễn phí và cần đăng nhập không?',
+            'a' => 'Hoàn toàn miễn phí và không cần đăng nhập. Bạn có thể nhập năm sinh Âm lịch, xoay Vòng Thiên Văn Đồng Ngọc và tra cứu toàn bộ bảng 120 tổ hợp ngay trên trình duyệt mà không gửi thông tin cá nhân lên máy chủ.',
+        ],
+    ];
+
+    $caoLySchema = [
+        '@context' => 'https://schema.org',
+        '@graph' => [
+            [
+                '@type' => 'Organization',
+                '@id' => $siteUrl . '/#organization',
+                'name' => 'Thiệp cưới ' . $brandName,
+                'alternateName' => $brandName,
+                'url' => $siteUrl,
+                'logo' => [
+                    '@type' => 'ImageObject',
+                    'url' => asset('assets/client/images/logo.webp'),
+                ],
+            ],
+            [
+                '@type' => 'WebSite',
+                '@id' => $siteUrl . '/#website',
+                'name' => $brandName,
+                'url' => $siteUrl,
+                'inLanguage' => 'vi-VN',
+                'publisher' => ['@id' => $siteUrl . '/#organization'],
+            ],
+            [
+                '@type' => 'WebPage',
+                '@id' => $canonicalUrl . '#webpage',
+                'url' => $canonicalUrl,
+                'name' => ($pageMeta['title'] ?? 'Cao Ly Đầu Hình – Tra Cứu 120 Tổ Hợp Can Chi') . ' | ' . $brandName,
+                'description' => $pageMeta['meta_description'],
+                'inLanguage' => 'vi-VN',
+                'isPartOf' => ['@id' => $siteUrl . '/#website'],
+                'publisher' => ['@id' => $siteUrl . '/#organization'],
+                'mainEntity' => ['@id' => $canonicalUrl . '#app'],
+            ],
+            [
+                '@type' => 'WebApplication',
+                '@id' => $canonicalUrl . '#app',
+                'name' => 'Công cụ tra cứu Cao Ly Đầu Hình 120 Tổ Hợp — ' . $brandName,
+                'description' => 'Công cụ tra cứu 120 tổ hợp Thiên Can – Địa Chi theo phương pháp Cao Ly Đầu Hình (Nam dụng Can – Nữ dụng Chi) trong văn hóa dân gian Việt Nam.',
+                'url' => $canonicalUrl,
+                'applicationCategory' => 'LifestyleApplication',
+                'operatingSystem' => 'All',
+                'inLanguage' => 'vi-VN',
+                'isAccessibleForFree' => true,
+                'publisher' => ['@id' => $siteUrl . '/#organization'],
+                'offers' => ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'VND'],
+            ],
+            [
+                '@type' => 'BreadcrumbList',
+                'itemListElement' => [
+                    ['@type' => 'ListItem', 'position' => 1, 'name' => 'Trang chủ', 'item' => route('home')],
+                    ['@type' => 'ListItem', 'position' => 2, 'name' => 'Công cụ miễn phí', 'item' => route('tools.hub')],
+                    ['@type' => 'ListItem', 'position' => 3, 'name' => 'Cao Ly Đầu Hình', 'item' => route('marriage.caoly.index')],
+                ],
+            ],
+            [
+                '@type' => 'FAQPage',
+                'mainEntity' => array_map(static fn (array $item): array => [
+                    '@type' => 'Question',
+                    'name' => $item['q'],
+                    'acceptedAnswer' => [
+                        '@type' => 'Answer',
+                        'text' => $item['a'],
+                    ],
+                ], $caoLyFaqs),
+            ],
+        ],
+    ];
+@endphp
+
 @section('title', $pageMeta['title'])
 @section('meta_description', $pageMeta['meta_description'])
-@section('canonical', $pageMeta['canonical'])
+@section('canonical', $canonicalUrl)
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('assets/client/css/pages/marriage.css') }}?v={{ filemtime(public_path('assets/client/css/pages/marriage.css')) }}">
+@endpush
+
+@push('schema')
+    <script type="application/ld+json">{!! json_encode($caoLySchema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
 @endpush
 
 @section('content')
@@ -25,14 +146,14 @@
 
                     @if ($subView === null)
                         <h1 class="mayhen_cao_ly_hero_h1">
-                            <span>Xem Cao Ly Đầu Hình</span> &amp;<br><span>Xem Tuổi Vợ Chồng</span> Online Miễn Phí
+                            <span>Cao Ly Đầu Hình</span> –<br><span>Tra Cứu 120 Tổ Hợp Can Chi</span>
                         </h1>
                     @else
                         <h1 class="mayhen_cao_ly_hero_h1">{{ $pageMeta['h1'] }}</h1>
                     @endif
 
                     <p class="mayhen_cao_ly_hero_lead">
-                        Thấu hiểu nhân duyên, cùng nhau vun đắp trăm năm. Tra cứu trọn bộ 120 tổ hợp Cao Ly Đầu Hình theo quy tắc cổ truyền <strong>Nam dụng Thiên Can – Nữ dụng Địa Chi</strong> với Vòng Thiên Văn Đồng Ngọc, 6 Huy Chương Lục Cảnh và Bảng Tra 120 quẻ tương tác miễn phí.
+                        <strong>Cao Ly Đầu Hình</strong> là phương pháp xem tuổi vợ chồng theo quan niệm dân gian, sử dụng nguyên tắc <strong>Nam dụng Can – Nữ dụng Chi</strong>: kết hợp 10 Thiên Can năm sinh của nam với 12 Địa Chi năm sinh của nữ tạo thành <strong>120 tổ hợp tra cứu có hướng</strong>. <em>Kết quả mang tính tham khảo văn hóa, không phải dự đoán khoa học về hôn nhân.</em>
                     </p>
 
                     <div class="mayhen_cao_ly_hero_actions">
@@ -87,22 +208,28 @@
                     <div class="mayhen_cao_ly_hero_canvas">
                         <div class="mayhen_cao_ly_quick_head">
                             <span class="mayhen_cao_ly_quick_title">Nhập năm sinh Âm lịch</span>
-                            <span id="mayhenCaoLyYearReadout" class="mayhen_cao_ly_year_readout">Giáp Thân &times; Nhâm Ngọ</span>
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <span id="mayhenCaoLyYearReadout" class="mayhen_cao_ly_year_readout">Giáp Thân &times; Nhâm Ngọ</span>
+                                <button type="button" id="mayhenCaoLyResetBtn" class="mayhen_cao_ly_preset_btn" title="Đặt lại về mặc định">Đặt lại</button>
+                            </div>
                         </div>
 
                         <div class="mayhen_cao_ly_year_grid">
                             <div class="mayhen_marriage_field">
-                                <label for="mayhenCaoLyHusbandYear" class="mayhen_cao_ly_label_jade">Năm sinh chồng</label>
+                                <label for="mayhenCaoLyHusbandYear" class="mayhen_cao_ly_label_jade">Năm sinh chồng (Âm lịch)</label>
                                 <input type="number" id="mayhenCaoLyHusbandYear" class="mayhen_marriage_input" value="2004" min="1920" max="2030" inputmode="numeric" placeholder="VD: 2004">
                             </div>
                             <button type="button" id="mayhenCaoLySwapBtn" class="mayhen_cao_ly_swap_btn" title="Đảo vai trò Chồng ↔ Vợ để xem phép tra có hướng" aria-label="Đảo năm sinh chồng và vợ">
                                 &#8644;
                             </button>
                             <div class="mayhen_marriage_field">
-                                <label for="mayhenCaoLyWifeYear" class="mayhen_cao_ly_label_crimson">Năm sinh vợ</label>
+                                <label for="mayhenCaoLyWifeYear" class="mayhen_cao_ly_label_crimson">Năm sinh vợ (Âm lịch)</label>
                                 <input type="number" id="mayhenCaoLyWifeYear" class="mayhen_marriage_input" value="2002" min="1920" max="2030" inputmode="numeric" placeholder="VD: 2002">
                             </div>
                         </div>
+                        <p class="mayhen_cao_ly_lunar_warn">
+                            Lưu ý lịch âm: Nếu sinh vào tháng 1 hoặc đầu tháng 2 Dương lịch trước Mùng 1 Tết Nguyên Đán, năm Âm lịch thuộc năm trước. <a href="{{ route('calendar.converter') }}" class="mayhen_cao_ly_inline_link">Kiểm tra năm Âm lịch &rarr;</a>
+                        </p>
 
                         {{-- Thẻ kết quả xem nhanh đồng bộ trực tiếp với Vòng Thiên Văn --}}
                         <div id="mayhenCaoLyHeroPreview" class="mayhen_cao_ly_hero_preview">
@@ -187,7 +314,36 @@
                 </div>
 
                 <div class="mayhen_cao_ly_stage_right">
-                    <div id="mayhenCaoLyResultBox" class="mayhen_cao_ly_result_body"></div>
+                    <div id="mayhenCaoLyResultBox" class="mayhen_cao_ly_result_body" aria-live="polite">
+                        <div class="mayhen_cao_ly_res_head">
+                            <div class="mayhen_cao_ly_res_head_main">
+                                <div class="mayhen_cao_ly_res_kicker">TỔ HỢP ĐANG TRA CỨU · {{ $defaultRecord['id'] }} · #{{ $defaultRecord['order'] }}/120</div>
+                                <div class="mayhen_cao_ly_res_title">{{ $defaultRecord['combination_name'] }}</div>
+                            </div>
+                            <div class="mayhen_cao_ly_res_seal" aria-hidden="true">{{ $defaultRecord['hanzi'] }}</div>
+                        </div>
+                        <div class="mayhen_cao_ly_res_badges">
+                            <span class="mayhen_marriage_badge">{{ $defaultRecord['scene']['name'] }} · {{ $defaultRecord['scene']['keyword'] }}</span>
+                            <span class="mayhen_marriage_badge mayhen_marriage_badge--crimson">{{ $defaultRecord['element_relation'] }}</span>
+                        </div>
+                        <div class="mayhen_cao_ly_res_panels">
+                            <div class="mayhen_cao_ly_res_panel">
+                                <div class="mayhen_cao_ly_res_panel_label">Ngữ cảnh dân gian tham khảo</div>
+                                <p>{{ $defaultRecord['tradition_summary'] }}</p>
+                            </div>
+                            <div class="mayhen_cao_ly_res_panel mayhen_cao_ly_res_panel--modern">
+                                <div class="mayhen_cao_ly_res_panel_label">Diễn giải hiện đại Mây Hẹn</div>
+                                <p>{{ $defaultRecord['modern_guidance'] }}</p>
+                            </div>
+                            <div class="mayhen_cao_ly_res_panel mayhen_cao_ly_res_panel--tip">
+                                <div class="mayhen_cao_ly_res_panel_label">Gợi ý suy ngẫm thực tế</div>
+                                <p>{{ $defaultRecord['couple_tip'] }}</p>
+                            </div>
+                        </div>
+                        <div class="mayhen_cao_ly_res_detail_wrap">
+                            <a href="{{ route('marriage.caoly.detail', ['slug' => $defaultRecord['slug']]) }}" class="mayhen_marriage_btn mayhen_marriage_btn--outline mayhen_marriage_btn--sm">Xem trang chi tiết tổ hợp {{ $defaultRecord['combination_name'] }} &rarr;</a>
+                        </div>
+                    </div>
 
                     <div class="mayhen_cao_ly_result_foot">
                         <div class="mayhen_cao_ly_source_note">
@@ -261,21 +417,32 @@
             <div class="mayhen_cao_ly_matrix_shell">
                 <div class="mayhen_cao_ly_matrix_wrap">
                     <table class="mayhen_cao_ly_matrix">
+                        <caption class="mayhen_cao_ly_sr_caption">Bảng tra 120 tổ hợp Cao Ly Đầu Hình (10 hàng Thiên Can chồng × 12 cột Địa Chi vợ)</caption>
                         <thead>
                             <tr>
-                                <th>Can / Chi</th>
+                                <th scope="col">Can / Chi</th>
                                 @foreach ($branches as $b)
-                                    <th>{{ $b['name'] }}</th>
+                                    <th scope="col">{{ $b['name'] }}</th>
                                 @endforeach
                             </tr>
                         </thead>
                         <tbody>
                             @foreach ($stems as $sIdx => $s)
                                 <tr>
-                                    <th>{{ $s['name'] }}</th>
+                                    <th scope="row">{{ $s['name'] }}</th>
                                     @foreach ($branches as $bIdx => $b)
+                                        @php $cellRec = $matrixGrid[$sIdx][$bIdx] ?? null; @endphp
                                         <td>
-                                            <button type="button" class="mayhen_cao_ly_matrix_cell" data-s="{{ $sIdx }}" data-b="{{ $bIdx }}" aria-label="{{ $s['name'] }} – {{ $b['name'] }}">·</button>
+                                            <button
+                                                type="button"
+                                                class="mayhen_cao_ly_matrix_cell {{ ($sIdx === 0 && $bIdx === 6) ? 'is-selected' : '' }}"
+                                                data-s="{{ $sIdx }}"
+                                                data-b="{{ $bIdx }}"
+                                                data-scene="{{ $cellRec['scene_key'] ?? '' }}"
+                                                title="{{ $cellRec ? ($cellRec['combination_name'] . ' (' . $cellRec['id'] . ') — ' . $cellRec['scene']['name']) : ($s['name'] . ' – ' . $b['name']) }}"
+                                                aria-label="{{ $cellRec ? ($cellRec['combination_name'] . ' (' . $cellRec['id'] . ') — ' . $cellRec['scene']['name']) : ($s['name'] . ' – ' . $b['name']) }}"
+                                                aria-pressed="{{ ($sIdx === 0 && $bIdx === 6) ? 'true' : 'false' }}"
+                                            >{{ $cellRec['scene']['short_label'] ?? '·' }}</button>
                                         </td>
                                     @endforeach
                                 </tr>
@@ -284,7 +451,9 @@
                     </table>
                 </div>
 
-                <div id="mayhenCaoLyMatrixDetail" class="mayhen_cao_ly_matrix_detail"></div>
+                <div id="mayhenCaoLyMatrixDetail" class="mayhen_cao_ly_matrix_detail">
+                    <strong>{{ $defaultRecord['combination_name'] }} ({{ $defaultRecord['id'] }}) — {{ $defaultRecord['scene']['name'] }}</strong>: {{ $defaultRecord['modern_guidance'] }}
+                </div>
             </div>
         </div>
     </section>
@@ -295,41 +464,67 @@
     <section class="mayhen_cao_ly_band mayhen_cao_ly_band--warm">
         <div class="mayhen_marriage_container mayhen_marriage_container--wide">
             <div class="mayhen_cao_ly_band_head mayhen_cao_ly_band_head--wide">
-                <span class="mayhen_cao_ly_band_kicker">04 &bull; Nguồn Gốc &amp; Quy Tắc Cổ Truyền</span>
-                <h2>Cao Ly Đầu Hình Là Gì? Nguồn Gốc &amp; Phân Biệt Với "Cao Linh Đầu Hình"</h2>
+                <span class="mayhen_cao_ly_band_kicker">04 &bull; Nguồn Gốc &amp; Quy Tắc Tra Cứu</span>
+                <h2>Cao Ly Đầu Hình Là Gì? Nguồn Gốc Và Ý Nghĩa</h2>
                 <p>
-                    <strong>Cao Ly Đầu Hình</strong> là một phương pháp xem tuổi vợ chồng cổ truyền quen thuộc trong văn hóa cưới hỏi Việt Nam, được phổ biến rộng rãi qua các bản biên soạn dân gian (tiêu biểu là bản của soạn giả <em>Đoàn Văn Đẩu</em>). Trong đời sống thường ngày, nhiều người tìm kiếm với tên gọi <strong>"Cao Linh Đầu Hình"</strong> hoặc <strong>"Cao Lý Đầu Hình"</strong> — đây thực chất là cách đọc chệch âm từ cùng một hệ thống tra cứu 120 tổ hợp <strong>Can chồng – Chi vợ</strong>.
+                    <strong>Cao Ly Đầu Hình</strong> là phương pháp xem tuổi vợ chồng theo quan niệm dân gian, thường sử dụng quy tắc <strong>Nam dụng Can – Nữ dụng Chi</strong>. Nguồn gốc lịch sử chính xác của Cao Ly Đầu Hình chưa được xác định rõ; tại Việt Nam, phương pháp này chủ yếu được biết đến qua các tài liệu và bản biên soạn dân gian (như các ấn bản gắn tên soạn giả <em>Viên Tài – Hà Tấn Phát</em> hoặc <em>Đoàn Văn Đẩu</em> lưu hành tại miền Nam trước năm 1975).
                 </p>
                 <p class="mayhen_cao_ly_band_p2">
-                    Điểm đặc trưng của Cao Ly Đầu Hình là phép tra <strong>không dựa vào 12 con giáp đơn lẻ</strong> mà kết hợp trực tiếp <strong>Thiên Can năm sinh của người chồng</strong> (10 Can) với <strong>Địa Chi năm sinh của người vợ</strong> (12 Chi), tạo nên ma trận đúng <strong>10 &times; 12 = 120 tổ hợp</strong> có mã khóa duy nhất.
+                    Trong tìm kiếm hằng ngày, người đọc thường gặp các biến thể như <em>Cao Ly Đồ Hình</em>, <em>Cao Ly Toán Số</em>, <em>Cao Linh Đầu Hình</em> hoặc <em>Cao Lý Đầu Hình</em>. Dù cùng được dùng khi tìm bảng tra <strong>10 Thiên Can chồng &times; 12 Địa Chi vợ = 120 tổ hợp</strong>, nội dung chi tiết giữa các bản in dân gian vẫn có dị bản nhất định.
                 </p>
             </div>
 
             <div class="mayhen_cao_ly_subhead">
-                <h2>Quy Tắc Tra Cứu Chuẩn: Nam Dụng Thiên Can – Nữ Dụng Địa Chi</h2>
-                <p>Để tra cứu Cao Ly Đầu Hình chính xác, cần thực hiện đúng 3 bước sau:</p>
+                <h2>Cách Xem Cao Ly Đầu Hình Theo Năm Sinh &amp; Bảng Xác Định Can Chi</h2>
+                <p>Để tra cứu đúng quy tắc <strong>Nam dụng Can – Nữ dụng Chi</strong>, cần xác định năm Âm lịch trước khi tách Thiên Can và Địa Chi:</p>
             </div>
 
             <div class="mayhen_cao_ly_steps_grid">
                 <article class="mayhen_cao_ly_step_item">
                     <span class="mayhen_cao_ly_step_num">01</span>
-                    <h3>Bước 1 — Xác định đúng năm Âm lịch của hai người</h3>
-                    <p>Người sinh vào tháng 1 hoặc đầu tháng 2 Dương lịch trước Mùng 1 Tết Nguyên Đán sẽ thuộc <em>Can Chi của năm Âm lịch trước đó</em>. Bạn có thể đối chiếu nhanh tại <a href="{{ route('calendar.index') }}" class="mayhen_cao_ly_inline_link">Lịch Âm &amp; Vạn Niên Lịch Mây Hẹn</a>.</p>
+                    <h3>Bước 1 — Xác định đúng năm Âm lịch</h3>
+                    <p>Người sinh vào tháng 1 hoặc đầu tháng 2 Dương lịch trước ngày Mùng 1 Tết Nguyên Đán thuộc <em>Can Chi của năm Âm lịch trước đó</em>. Đối chiếu nhanh tại <a href="{{ route('calendar.converter') }}" class="mayhen_cao_ly_inline_link">Đổi Ngày Âm Dương Mây Hẹn</a>.</p>
                 </article>
                 <article class="mayhen_cao_ly_step_item">
                     <span class="mayhen_cao_ly_step_num">02</span>
-                    <h3>Bước 2 — Tách Can chồng và Chi vợ</h3>
-                    <p>Ví dụ chồng sinh năm 1990 (<strong>Canh</strong> Ngọ), vợ sinh năm 1991 (Tân <strong>Mùi</strong>). Ta lấy Thiên Can <strong>Canh</strong> của chồng ghép với Địa Chi <strong>Mùi</strong> của vợ để tra đúng bản ghi <strong>Canh – Mùi (<code>CLDH-CANH-MUI</code>)</strong>.</p>
+                    <h3>Bước 2 — Tách Can chồng &amp; Chi vợ</h3>
+                    <p>Ví dụ: Nam sinh năm Âm lịch 1990 (<strong>Canh</strong> Ngọ), Nữ sinh năm Âm lịch 1991 (Tân <strong>Mùi</strong>) &rarr; tổ hợp cần tra là <strong>Canh – Mùi (<code>CLDH-CANH-MUI</code>)</strong>.</p>
                 </article>
                 <article class="mayhen_cao_ly_step_item">
                     <span class="mayhen_cao_ly_step_num">03</span>
-                    <h3>Bước 3 — Hiểu rõ tính có hướng</h3>
-                    <p>Cao Ly Đầu Hình là phép tra <em>có hướng</em> (Chồng 1990 &times; Vợ 1991 cho tổ hợp <strong>Canh – Mùi</strong>, còn nếu đảo vai trò Chồng 1991 &times; Vợ 1990 sẽ ra tổ hợp <strong>Tân – Ngọ</strong> hoàn toàn khác).</p>
+                    <h3>Bước 3 — Phân biệt tính có hướng</h3>
+                    <p>Nếu đảo vai trò: Nam sinh năm Âm lịch 1991 (<strong>Tân</strong> Mùi), Nữ sinh năm Âm lịch 1990 (Canh <strong>Ngọ</strong>) &rarr; tổ hợp trở thành <strong>Tân – Ngọ (<code>CLDH-TAN-NGO</code>)</strong> hoàn toàn khác.</p>
                 </article>
             </div>
 
+            {{-- Bảng xác định Thiên Can (chữ số cuối năm Âm lịch) & Địa Chi (phần dư chia 12) --}}
+            <div class="mayhen_marriage_seo_table_wrap mayhen_cao_ly_table_clean">
+                <table class="mayhen_marriage_seo_table">
+                    <caption>Bảng xác định nhanh Thiên Can (theo chữ số cuối năm Âm lịch) và Địa Chi (theo phần dư năm Âm lịch chia 12)</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Hệ thống</th>
+                            <th scope="col">Quy tắc tính từ năm Âm lịch</th>
+                            <th scope="col">Bảng tra tương ứng</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>10 Thiên Can</strong></td>
+                            <td>Lấy chữ số cuối của năm Âm lịch (0–9)</td>
+                            <td>0: <strong>Canh</strong> · 1: <strong>Tân</strong> · 2: <strong>Nhâm</strong> · 3: <strong>Quý</strong> · 4: <strong>Giáp</strong> · 5: <strong>Ất</strong> · 6: <strong>Bính</strong> · 7: <strong>Đinh</strong> · 8: <strong>Mậu</strong> · 9: <strong>Kỷ</strong></td>
+                        </tr>
+                        <tr>
+                            <td><strong>12 Địa Chi</strong></td>
+                            <td>Lấy phần dư của năm Âm lịch chia cho 12 (0–11)</td>
+                            <td>0: <strong>Thân</strong> · 1: <strong>Dậu</strong> · 2: <strong>Tuất</strong> · 3: <strong>Hợi</strong> · 4: <strong>Tý</strong> · 5: <strong>Sửu</strong> · 6: <strong>Dần</strong> · 7: <strong>Mão</strong> · 8: <strong>Thìn</strong> · 9: <strong>Tỵ</strong> · 10: <strong>Ngọ</strong> · 11: <strong>Mùi</strong></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
             <div class="mayhen_marriage_seo_callout mayhen_cao_ly_callout_wide">
-                <strong>Nguyên tắc minh bạch tại Mây Hẹn – Duyên Hợp:</strong> Nhiều bản in dân gian của Cao Ly Đầu Hình tồn tại dị bản về phân loại Cát – Bình – Hung. Mây Hẹn giữ trung thực thuật ngữ lịch sử để tham khảo văn hóa, đồng thời diễn giải bằng ngôn ngữ nhân văn hiện đại — tuyệt đối không chấm điểm <code>%</code> may rủi và không khuyên hủy hôn hay bán lễ giải hạn.
+                <strong>Lưu ý về quy ước chuyển năm:</strong> Bảng trên áp dụng sau khi đã xác định đúng năm Âm lịch theo Mùng 1 Tết Nguyên Đán (khác với quy ước đổi năm theo tiết Lập Xuân trong hệ thống Bát Tự Tứ Trụ).
             </div>
         </div>
     </section>
@@ -356,74 +551,103 @@
                         </tr>
                     </thead>
                     <tbody>
+                        @foreach ($lucCanh as $sc)
+                            <tr>
+                                <td>
+                                    <strong>{{ $sc['order'] }}. {{ $sc['name'] }}</strong>
+                                    @if ($sc['hanzi_is_modern_emblem'])
+                                        <div style="font-size: 11.5px; color: #6E6259;">Huy hiệu hiện đại Mây Hẹn: {{ $sc['keyword'] }}</div>
+                                    @endif
+                                </td>
+                                <td>{{ $sc['historical_note'] }}</td>
+                                <td>{{ $sc['modern_insight'] }}</td>
+                                <td>{{ $sc['couple_tip'] }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="mayhen_cao_ly_subhead">
+                <h2>Cao Ly Đầu Hình Khác Gì Với Các Phương Pháp Xem Tuổi Khác?</h2>
+                <p>Trong văn hóa Việt Nam có nhiều hệ thống xem tuổi độc lập. Không nên trộn lẫn kết quả hoặc cộng gộp thành một con số phần trăm hòa hợp chung:</p>
+            </div>
+
+            <div class="mayhen_marriage_seo_table_wrap mayhen_cao_ly_table_clean">
+                <table class="mayhen_marriage_seo_table">
+                    <thead>
                         <tr>
-                            <td><strong>1. Nhất Phú Quý (富貴)</strong></td>
-                            <td>Biểu trưng sự sung túc, gia đạo đủ đầy</td>
-                            <td>Gợi mở tinh thần hoạch định tài chính rõ ràng</td>
-                            <td>Thống nhất quỹ chung và mục tiêu 3–5 năm</td>
+                            <th scope="col">Phương pháp</th>
+                            <th scope="col">Dữ liệu đầu vào</th>
+                            <th scope="col">Nguyên tắc tra cứu</th>
+                            <th scope="col">Giới hạn cần biết</th>
+                            <th scope="col">Công cụ liên quan</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Cao Ly Đầu Hình</strong></td>
+                            <td>Thiên Can chồng &times; Địa Chi vợ</td>
+                            <td>Tra có hướng trong bảng 120 tổ hợp và quy chiếu Lục Cảnh</td>
+                            <td>Nhiều dị bản dân gian; không xét tháng/ngày/giờ sinh</td>
+                            <td>Đang xem</td>
                         </tr>
                         <tr>
-                            <td><strong>2. Nhì Bần Tiện (勤儉)</strong></td>
-                            <td>Nhắc giai đoạn đầu cần nhiều nỗ lực vật chất</td>
-                            <td>Đề cao tinh thần Cần Kiệm, sẻ chia đồng lòng</td>
-                            <td>Lập ngân sách cưới vừa sức, tránh áp lực nợ</td>
+                            <td><strong>Ngũ Hành Nạp Âm</strong></td>
+                            <td>Năm sinh Âm lịch của cả hai người</td>
+                            <td>So sánh tương sinh – tương khắc của 30 Nạp Âm (60 Hoa Giáp)</td>
+                            <td>Chỉ phản ánh cấp độ năm sinh, mang tính biểu tượng</td>
+                            <td><a href="{{ route('marriage.compatibility.index') }}" class="mayhen_cao_ly_inline_link">Xem Tuổi Vợ Chồng</a></td>
                         </tr>
                         <tr>
-                            <td><strong>3. Tam Vinh Hiển (榮顯)</strong></td>
-                            <td>Biểu trưng uy tín, thuận đường công danh</td>
-                            <td>Ủng hộ nhau phát triển sự nghiệp &amp; bản thân</td>
-                            <td>Cân bằng lịch công việc với thời gian cho tổ ấm</td>
+                            <td><strong>Cung Phi Bát Trạch (Du Niên)</strong></td>
+                            <td>Năm sinh Âm lịch &amp; giới tính hai người</td>
+                            <td>Tính 8 quẻ Cung Phi và đối chiếu bảng 8&times;8 Du Niên</td>
+                            <td>Hệ phong thủy trạch mệnh, độc lập với Cao Ly Đầu Hình</td>
+                            <td><a href="{{ route('marriage.compatibility.index') }}" class="mayhen_cao_ly_inline_link">Bát Trạch Du Niên</a></td>
                         </tr>
                         <tr>
-                            <td><strong>4. Tứ Đạt Đạo (達道)</strong></td>
-                            <td>Biểu trưng sự hanh thông, vợ chồng đồng tâm</td>
-                            <td>Phối hợp nhịp nhàng, tôn trọng thế mạnh nhau</td>
-                            <td>Giữ thói quen trò chuyện sâu mỗi cuối tuần</td>
-                        </tr>
-                        <tr>
-                            <td><strong>5. Ngũ Biệt Ly (相思)</strong></td>
-                            <td>Cảnh báo sự xa cách về không gian hoặc nhịp sống</td>
-                            <td>Không phải kết luận ly hôn — nhắc giữ kết nối</td>
-                            <td>Giải quyết bất đồng trong ngày, tránh im lặng</td>
-                        </tr>
-                        <tr>
-                            <td><strong>6. Lục Tuyệt Mạng (珍重)</strong></td>
-                            <td>Thuật ngữ cảnh báo mạnh trong văn bản xưa</td>
-                            <td><strong>Không liên quan tuổi thọ hay cái chết</strong> — nhắc trân trọng nhau</td>
-                            <td>Rèn giao tiếp mềm mỏng và tôn trọng ranh giới</td>
+                            <td><strong>Bát Tự Tứ Trụ</strong></td>
+                            <td>Năm, tháng, ngày, giờ sinh theo tiết Lập Xuân</td>
+                            <td>Phân tích 4 trụ Can Chi, Ngũ Hành &amp; Dụng Thần cá nhân</td>
+                            <td>Phức tạp, cần chính xác giờ sinh; vẫn là hệ tri thức cổ học</td>
+                            <td><a href="{{ route('bazi.index') }}" class="mayhen_cao_ly_inline_link">Tra Cứu Bát Tự</a></td>
                         </tr>
                     </tbody>
                 </table>
             </div>
 
             <div class="mayhen_cao_ly_subhead">
-                <h2>Vì Sao Nên Tra Cứu Cao Ly Đầu Hình Trên Mây Hẹn?</h2>
+                <h2>Cao Ly Đầu Hình Có Chính Xác Không? Minh Bạch Nguồn Dữ Liệu</h2>
+                <p>
+                    <strong>Cần phân biệt hai khía cạnh:</strong> về mặt kỹ thuật, công cụ đảm bảo chuyển đổi năm Âm lịch sang Thiên Can – Địa Chi chính xác và tra cứu nhất quán trọn bộ 120 khóa <code>CLDH-{CAN}-{CHI}</code>. Tuy nhiên, về mặt đời sống, Cao Ly Đầu Hình là <strong>quan niệm dân gian mang tính tham khảo văn hóa</strong>, không phải phương pháp khoa học dự đoán hạnh phúc hay kết cục hôn nhân. Những yếu tố thực tế như giao tiếp, tôn trọng, đồng thuận tài chính và cách giải quyết bất đồng mới là nền tảng quyết định.
+                </p>
             </div>
 
             <div class="mayhen_marriage_seo_table_wrap mayhen_cao_ly_table_clean mayhen_cao_ly_table_last">
                 <table class="mayhen_marriage_seo_table">
                     <thead>
                         <tr>
-                            <th>Tiêu chí</th>
-                            <th>Các trang bói toán phổ thông</th>
-                            <th>Mây Hẹn – Duyên Hợp</th>
+                            <th scope="col">Hạng mục minh bạch dữ liệu</th>
+                            <th scope="col">Thông tin công bố tại Mây Hẹn</th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr>
-                            <td><strong>Trải nghiệm tra cứu</strong></td>
-                            <td>Nhiều quảng cáo bật lên, bảng chữ dài khó đọc trên điện thoại</td>
-                            <td>0 quảng cáo rác, Vòng Thiên Văn Đồng Ngọc &amp; Ma trận 120 ô tương tác 60fps</td>
+                            <td><strong>Nguồn tham khảo chính</strong></td>
+                            <td>{{ $datasetSummary['source_label'] }}</td>
                         </tr>
                         <tr>
-                            <td><strong>Độ chuẩn lịch pháp</strong></td>
-                            <td>Thường chỉ lấy năm Dương lịch, sai Can Chi với người sinh trước Tết</td>
-                            <td>Tích hợp lõi <a href="{{ route('calendar.index') }}" class="mayhen_cao_ly_inline_link">Lịch Âm Việt Nam UTC+7</a> xử lý chuẩn trước/sau Tết</td>
+                            <td><strong>Phiên bản &amp; ngày rà soát</strong></td>
+                            <td><code>{{ $datasetSummary['version'] }}</code> · Rà soát gần nhất: {{ $datasetSummary['reviewed_at'] }}</td>
                         </tr>
                         <tr>
-                            <td><strong>Đa phương pháp</strong></td>
-                            <td>Phán xét một chiều hoặc cộng điểm <code>%</code> hợp nhau thiếu căn cứ</td>
-                            <td>Kết nối trực tiếp sang <a href="{{ route('marriage.compatibility.index') }}" class="mayhen_cao_ly_inline_link">Xem Tuổi Vợ Chồng</a>, <a href="{{ route('bazi.love') }}" class="mayhen_cao_ly_inline_link">Bát Tự Tình Duyên</a> &amp; <a href="{{ route('templates.index') }}" class="mayhen_cao_ly_inline_link">Thiệp Cưới Online</a></td>
+                            <td><strong>Độ phủ &amp; tính duy nhất</strong></td>
+                            <td>{{ $datasetSummary['total_combinations'] }}/120 tổ hợp ({{ $datasetSummary['unique_keys'] }} khóa mã duy nhất, 0 trùng lặp, 0 thiếu)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Trạng thái dị bản</strong></td>
+                            <td>{{ $datasetSummary['verification_note'] }}</td>
                         </tr>
                     </tbody>
                 </table>
@@ -443,74 +667,34 @@
                     <p>Những thắc mắc phổ biến nhất khi cặp đôi và gia đình hai bên tham khảo phép tra Cao Ly trước ngày cưới.</p>
                 </div>
 
-                <div class="mayhen_marriage_faq_list mayhen_cao_ly_faq_clean">
-                    <details class="mayhen_marriage_faq_item" open>
-                        <summary>Cao Ly Đầu Hình có phải là phép xem tuổi duy nhất khi kết hôn không?</summary>
-                        <p>Không. Cao Ly Đầu Hình chỉ là một lớp tham khảo dân gian dựa trên Can chồng và Chi vợ. Để có góc nhìn đầy đủ và khách quan hơn, bạn nên đối chiếu thêm Ngũ Hành Nạp Âm, Cung Phi Bát Trạch Du Niên tại công cụ <a href="{{ route('marriage.compatibility.index') }}" class="mayhen_cao_ly_inline_link">Xem Tuổi Vợ Chồng Tổng Hợp</a> và quan trọng nhất là sự thấu hiểu thực tế giữa hai người.</p>
-                    </details>
-                    <details class="mayhen_marriage_faq_item">
-                        <summary>Gặp cảnh Ngũ Biệt Ly hoặc Lục Tuyệt Mạng có phải không nên cưới nhau không?</summary>
-                        <p>Hoàn toàn không. Đây là thuật ngữ mang tính ước lệ của văn bản cổ học, không phải chẩn đoán về tuổi thọ, bệnh tật hay kết cục ly hôn. Hôn nhân bền vững được quyết định bởi cách hai người giao tiếp, tôn trọng, sẻ chia tài chính và đồng hành cùng nhau mỗi ngày.</p>
-                    </details>
-                    <details class="mayhen_marriage_faq_item">
-                        <summary>Sinh vào tháng 1 Dương lịch thì tra Cao Ly theo năm nào?</summary>
-                        <p>Nếu bạn sinh trước ngày Mùng 1 Tết Nguyên Đán của năm đó, Can Chi năm sinh theo lịch Việt Nam vẫn thuộc năm Âm lịch trước. Hãy nhập đủ ngày tháng năm sinh tại trang Xem Tuổi Vợ Chồng để hệ thống tự động quy đổi chuẩn UTC+7.</p>
-                    </details>
-                    <details class="mayhen_marriage_faq_item">
-                        <summary>Vì sao cùng một tổ hợp Can – Chi nhưng hai website lại ghi Cát/Hung khác nhau?</summary>
-                        <p>Do Cao Ly Đầu Hình lưu truyền qua nhiều bản in và bản sao chép dân gian khác nhau theo vùng miền. Vì vậy Mây Hẹn luôn hiển thị rõ mã tổ hợp, nguồn tham khảo và tập trung vào gợi ý ứng dụng thực tế thay vì phán xét cực đoan.</p>
-                    </details>
+                <div class="mayhen_marriage_faq_list mayhen_cao_ly_faq_clean" id="mayhenCaoLyFaqList">
+                    @foreach ($caoLyFaqs as $idx => $faq)
+                        <details class="mayhen_marriage_faq_item" data-caoly-faq="{{ $idx + 1 }}" @if ($idx === 0) open @endif>
+                            <summary>{{ $faq['q'] }}</summary>
+                            <p>{{ $faq['a'] }}</p>
+                        </details>
+                    @endforeach
                 </div>
             </div>
 
-            {{-- Closing Editorial CTA Banner --}}
+            {{-- Closing Editorial CTA & Related Tools --}}
             <div class="mayhen_cao_ly_closing_cta">
                 <div>
-                    <span class="mayhen_cao_ly_closing_kicker">Bước tiếp theo cho ngày chung đôi</span>
-                    <h3>Muốn xem trọn bộ Ngũ Hành, Cung Phi Bát Trạch &amp; Kim Lâu năm cưới?</h3>
-                    <p>Đối chiếu đa phương pháp hoàn toàn miễn phí và chuẩn bị bộ thiệp cưới online tinh tế cho ngày trọng đại.</p>
+                    <span class="mayhen_cao_ly_closing_kicker">Khám phá các công cụ văn hóa cưới hỏi khác</span>
+                    <h3>Muốn đối chiếu thêm Lịch Âm, Bát Tự, Xem Ngày Cưới &amp; Thiệp Cưới?</h3>
+                    <p>Mọi công cụ tra cứu văn hóa và chuẩn bị cưới hỏi trên {{ $brandName }} đều miễn phí sử dụng trực tiếp trên trình duyệt.</p>
                 </div>
                 <div class="mayhen_cao_ly_closing_actions">
-                    <a href="{{ route('marriage.compatibility.index') }}" class="mayhen_marriage_btn">Xem Tuổi Vợ Chồng Tổng Hợp &rarr;</a>
-                    <a href="{{ route('templates.index') }}" class="mayhen_marriage_btn mayhen_marriage_btn--outline">Xem Mẫu Thiệp Cưới</a>
+                    <a href="{{ route('marriage.compatibility.index') }}" class="mayhen_marriage_btn" data-caoly-related="compatibility">Xem Tuổi Vợ Chồng &rarr;</a>
+                    <a href="{{ route('calendar.index') }}" class="mayhen_marriage_btn mayhen_marriage_btn--outline" data-caoly-related="calendar">Lịch Âm UTC+7</a>
+                    <a href="{{ route('wedding.dates.index') }}" class="mayhen_marriage_btn mayhen_marriage_btn--outline" data-caoly-related="wedding_dates">Xem Ngày Cưới</a>
+                    <a href="{{ route('templates.index') }}" class="mayhen_marriage_btn mayhen_marriage_btn--outline" data-caoly-related="templates">Mẫu Thiệp Cưới</a>
                 </div>
             </div>
         </div>
     </section>
 </div>
 
-@php
-    $caoLySchema = [
-        '@context' => 'https://schema.org',
-        '@graph' => [
-            [
-                '@type' => 'WebApplication',
-                'name' => 'Xem Cao Ly Đầu Hình Online Miễn Phí — Mây Hẹn Duyên Hợp',
-                'url' => $pageMeta['canonical'],
-                'applicationCategory' => 'LifestyleApplication',
-                'operatingSystem' => 'All',
-                'offers' => ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'VND'],
-            ],
-            [
-                '@type' => 'BreadcrumbList',
-                'itemListElement' => [
-                    ['@type' => 'ListItem', 'position' => 1, 'name' => 'Trang Chủ', 'item' => route('home')],
-                    ['@type' => 'ListItem', 'position' => 2, 'name' => 'Xem Cao Ly Đầu Hình', 'item' => route('marriage.caoly.index')],
-                ],
-            ],
-            [
-                '@type' => 'FAQPage',
-                'mainEntity' => [
-                    ['@type' => 'Question', 'name' => 'Cao Ly Đầu Hình có phải là phép xem tuổi duy nhất khi kết hôn không?', 'acceptedAnswer' => ['@type' => 'Answer', 'text' => 'Không. Cao Ly Đầu Hình chỉ là một lớp tham khảo dựa trên Thiên Can chồng và Địa Chi vợ; nên kết hợp thêm Nạp Âm, Cung Phi Bát Trạch và sự thấu hiểu thực tế của cặp đôi.']],
-                    ['@type' => 'Question', 'name' => 'Gặp cảnh Ngũ Biệt Ly hoặc Lục Tuyệt Mạng có phải không nên cưới nhau không?', 'acceptedAnswer' => ['@type' => 'Answer', 'text' => 'Không. Đây là thuật ngữ ước lệ trong văn bản cổ học, hoàn toàn không phải kết luận về tuổi thọ hay ly hôn; hạnh phúc hôn nhân phụ thuộc vào sự giao tiếp, tôn trọng và đồng hành của hai vợ chồng.']],
-                    ['@type' => 'Question', 'name' => 'Sinh vào tháng 1 Dương lịch thì tra Cao Ly theo năm nào?', 'acceptedAnswer' => ['@type' => 'Answer', 'text' => 'Người sinh trước Mùng 1 Tết Nguyên Đán thuộc Can Chi của năm Âm lịch trước đó. Mây Hẹn hỗ trợ quy đổi tự động theo lịch Việt Nam UTC+7 khi bạn nhập đủ ngày tháng năm sinh.']],
-                    ['@type' => 'Question', 'name' => 'Vì sao cùng một tổ hợp Can – Chi nhưng hai website lại ghi Cát/Hung khác nhau?', 'acceptedAnswer' => ['@type' => 'Answer', 'text' => 'Do Cao Ly Đầu Hình lưu truyền qua nhiều dị bản in ấn dân gian khác nhau. Mây Hẹn công khai mã tổ hợp, nguồn tham chiếu và diễn giải theo hướng nhân văn, thực tế.']],
-                ],
-            ],
-        ],
-    ];
-@endphp
-<script type="application/ld+json">{!! json_encode($caoLySchema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
 <script id="mayhenCaoLyDataset" type="application/json">{!! json_encode(['stems' => array_values($stems), 'branches' => array_values($branches), 'records' => $all120], JSON_UNESCAPED_UNICODE) !!}</script>
 @endsection
 

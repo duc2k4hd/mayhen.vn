@@ -16,11 +16,13 @@ use App\Services\Bazi\BaziRegistry;
  */
 class CaoLyRegistry
 {
-    public const VERSION = 'caoly_mayhen_v1.0';
+    public const VERSION = 'caoly_mayhen_v1.1';
+
+    public const REVIEWED_AT = '2026-12-14';
 
     public const SOURCE_ID = 'src_caoly_doan_van_dau_ref';
 
-    public const SOURCE_LABEL = 'Cao Ly Đầu Hình (tham khảo hệ thống Đoàn Văn Đẩu & bản biên tập hiện đại Mây Hẹn)';
+    public const SOURCE_LABEL = 'Cao Ly Đầu Hình (đối chiếu nhóm ấn bản dân gian Viên Tài – Hà Tấn Phát / Đoàn Văn Đẩu & bản biên tập hiện đại Mây Hẹn)';
 
     /** @var array<int, string> */
     public const STEM_SLUGS = [
@@ -36,19 +38,22 @@ class CaoLyRegistry
 
     /**
      * 6 Huy Chương Lục Cảnh Cao Ly Đầu Hình — ngôn ngữ trung lập, nhân văn, không hình ảnh đáng sợ.
+     * Lưu ý: `hanzi` là ký tự biểu trưng hiện đại in trên huy chương Mây Hẹn (không mặc định là Hán tự nguyên gốc của thuật ngữ cổ).
      *
-     * @var array<string, array{id: string, order: int, name: string, hanzi: string, keyword: string, color: string, tradition_group: string, historical_note: string, modern_insight: string, couple_tip: string}>
+     * @var array<string, array{id: string, order: int, name: string, short_label: string, hanzi: string, hanzi_is_modern_emblem: bool, keyword: string, color: string, tradition_group: string, historical_note: string, modern_insight: string, couple_tip: string}>
      */
     public const LUC_CANH = [
         'nhat_phu_quy' => [
             'id' => 'nhat_phu_quy',
             'order' => 1,
             'name' => 'Nhất Phú Quý',
+            'short_label' => 'Phú Quý',
             'hanzi' => '富貴',
+            'hanzi_is_modern_emblem' => false,
             'keyword' => 'Sung túc',
             'color' => '#8C703B',
             'tradition_group' => 'Cát',
-            'historical_note' => 'Trong quan niệm cổ truyền, Nhất Phú Quý tượng trưng cho nền tảng kinh tế thuận lợi và gia đạo đủ đầy.',
+            'historical_note' => 'Trong quan niệm dân gian, Nhất Phú Quý tượng trưng cho nền tảng kinh tế thuận lợi và gia đạo đủ đầy.',
             'modern_insight' => 'Gợi mở tinh thần cùng nhau hoạch định tài chính minh bạch, tích lũy bền vững thay vì chủ quan.',
             'couple_tip' => 'Thống nhất quỹ chung – quỹ riêng và mục tiêu tài chính 3–5 năm đầu hôn nhân.',
         ],
@@ -56,23 +61,27 @@ class CaoLyRegistry
             'id' => 'nhi_ban_tien',
             'order' => 2,
             'name' => 'Nhì Bần Tiện',
+            'short_label' => 'Bần Tiện',
             'hanzi' => '勤儉',
+            'hanzi_is_modern_emblem' => true,
             'keyword' => 'Sẻ chia',
             'color' => '#5D7066',
             'tradition_group' => 'Cần lưu tâm',
-            'historical_note' => 'Thuật ngữ cổ nhắc về giai đoạn khởi đầu cần nhiều nỗ lực vật chất; không phải lời phán xét gia cảnh.',
-            'modern_insight' => 'Mây Hẹn diễn giải theo tinh thần Cần Kiệm (勤儉): đề cao sự sẻ chia, quản trị chi tiêu tỉnh táo và đồng lòng vượt thử thách.',
+            'historical_note' => 'Thuật ngữ dân gian nhắc về giai đoạn khởi đầu cần nhiều nỗ lực vật chất; không phải lời phán xét gia cảnh.',
+            'modern_insight' => 'Mây Hẹn chọn biểu trưng hiện đại "Cần Kiệm" để diễn giải: đề cao sự sẻ chia, quản trị chi tiêu tỉnh táo và đồng lòng vượt thử thách.',
             'couple_tip' => 'Lập ngân sách cưới vừa sức, tránh vay nợ lớn để khởi đầu cuộc sống chung nhẹ nhàng.',
         ],
         'tam_vinh_hien' => [
             'id' => 'tam_vinh_hien',
             'order' => 3,
             'name' => 'Tam Vinh Hiển',
+            'short_label' => 'Vinh Hiển',
             'hanzi' => '榮顯',
+            'hanzi_is_modern_emblem' => false,
             'keyword' => 'Phát triển',
             'color' => '#85182A',
             'tradition_group' => 'Cát',
-            'historical_note' => 'Trong sách cổ tượng trưng cho uy tín, sự nghiệp hanh thông và được người xung quanh quý trọng.',
+            'historical_note' => 'Trong tài liệu dân gian tượng trưng cho uy tín, sự nghiệp hanh thông và được người xung quanh quý trọng.',
             'modern_insight' => 'Gợi nhắc hai người cùng ủng hộ lộ trình phát triển sự nghiệp và giữ cân bằng giữa công việc với gia đình.',
             'couple_tip' => 'Chia sẻ rõ kỳ vọng về công việc, giờ giấc và trách nhiệm chăm lo tổ ấm.',
         ],
@@ -80,7 +89,9 @@ class CaoLyRegistry
             'id' => 'tu_dat_dao',
             'order' => 4,
             'name' => 'Tứ Đạt Đạo',
+            'short_label' => 'Đạt Đạo',
             'hanzi' => '達道',
+            'hanzi_is_modern_emblem' => false,
             'keyword' => 'Đồng hành',
             'color' => '#1E4D3B',
             'tradition_group' => 'Cát',
@@ -92,25 +103,29 @@ class CaoLyRegistry
             'id' => 'ngu_biet_ly',
             'order' => 5,
             'name' => 'Ngũ Biệt Ly',
+            'short_label' => 'Biệt Ly',
             'hanzi' => '相思',
+            'hanzi_is_modern_emblem' => true,
             'keyword' => 'Kết nối',
             'color' => '#5F7486',
             'tradition_group' => 'Cần lưu tâm',
-            'historical_note' => 'Tên gọi lịch sử nhắc về khả năng xa cách do công việc hoặc khác biệt nhịp sống; tuyệt đối không phải kết luận chia tay hay ly hôn.',
-            'modern_insight' => 'Mây Hẹn diễn giải theo tinh thần Tương Tư – Kết Nối (相思): nhắc hai người chủ động nuôi dưỡng gắn kết cảm xúc và không để sự im lặng kéo dài.',
+            'historical_note' => 'Tên gọi dân gian nhắc về khả năng xa cách do công việc hoặc khác biệt nhịp sống; không phải kết luận chia tay hay ly hôn.',
+            'modern_insight' => 'Mây Hẹn chọn biểu trưng hiện đại "Tương Tư – Kết Nối" để diễn giải: nhắc hai người chủ động nuôi dưỡng gắn kết cảm xúc và không để sự im lặng kéo dài.',
             'couple_tip' => 'Thống nhất nguyên tắc giải quyết bất đồng trong ngày, không để chiến tranh lạnh.',
         ],
         'luc_tuyet_mang' => [
             'id' => 'luc_tuyet_mang',
             'order' => 6,
             'name' => 'Lục Tuyệt Mạng',
+            'short_label' => 'Tuyệt Mạng',
             'hanzi' => '珍重',
+            'hanzi_is_modern_emblem' => true,
             'keyword' => 'Trân trọng',
             'color' => '#7C6E58',
             'tradition_group' => 'Cần lưu tâm',
-            'historical_note' => 'Thuật ngữ cổ học mang sắc thái cảnh báo mạnh trong sách xưa — hoàn toàn KHÔNG liên quan tới tuổi thọ, bệnh tật hay cái chết thực tế.',
-            'modern_insight' => 'Mây Hẹn diễn giải theo tinh thần Trân Trọng (珍重): nhắc cặp đôi đặc biệt đề cao sự kiên nhẫn, chăm sóc sức khỏe tinh thần và tôn trọng ranh giới của nhau.',
-            'couple_tip' => 'Cùng rèn luyện kỹ năng giao tiếp phi bạo lực và xây dựng điểm tựa gia đình hai bên vững vàng.',
+            'historical_note' => 'Thuật ngữ mang sắc thái cảnh báo mạnh trong bản biên soạn xưa — hoàn toàn không liên quan tới tuổi thọ, bệnh tật hay cái chết thực tế.',
+            'modern_insight' => 'Mây Hẹn chọn biểu trưng hiện đại "Trân Trọng" để diễn giải: nhắc cặp đôi đặc biệt đề cao sự kiên nhẫn, chăm sóc sức khỏe tinh thần và tôn trọng ranh giới của nhau.',
+            'couple_tip' => 'Cùng rèn luyện kỹ năng giao tiếp mềm mỏng và xây dựng điểm tựa gia đình hai bên vững vàng.',
         ],
     ];
 
@@ -210,9 +225,56 @@ class CaoLyRegistry
             'couple_tip' => $scene['couple_tip'],
             'source_id' => self::SOURCE_ID,
             'source_label' => self::SOURCE_LABEL,
-            'verification_status' => 'reference_mapped',
-            'variant_note' => 'Các bản in Cao Ly Đầu Hình dân gian có thể khác nhau ở một số phân loại chi tiết; Mây Hẹn trình bày bản biên tập tham khảo chuẩn hóa và không xem đây là kết luận định mệnh.',
+            'verification_status' => 'variant',
+            'verification_label' => 'Biên tập tham khảo (có dị bản giữa các bản in dân gian)',
+            'reviewed_at' => self::REVIEWED_AT,
+            'variant_note' => 'Các bản in Cao Ly Đầu Hình dân gian có thể khác nhau ở một số phân loại Lục Cảnh hoặc lời luận chi tiết; Mây Hẹn công bố bản biên tập tham khảo chuẩn hóa và không xem đây là kết luận định mệnh.',
             'version' => self::VERSION,
+        ];
+    }
+
+    /**
+     * Tính chỉ số Thiên Can (0=Giáp..9=Quý) từ năm Âm lịch.
+     */
+    public static function yearToStemIndex(int $lunarYear): int
+    {
+        return ((($lunarYear - 4) % 10) + 10) % 10;
+    }
+
+    /**
+     * Tính chỉ số Địa Chi (0=Tý..11=Hợi) từ năm Âm lịch.
+     */
+    public static function yearToBranchIndex(int $lunarYear): int
+    {
+        return ((($lunarYear - 4) % 12) + 12) % 12;
+    }
+
+    /**
+     * Trả về thống kê minh bạch của bộ dữ liệu 120 tổ hợp (Single Source of Truth).
+     *
+     * @return array<string, mixed>
+     */
+    public static function getDatasetSummary(): array
+    {
+        $all = self::getAll120();
+        $sceneCounts = [];
+        foreach (self::LUC_CANH as $key => $meta) {
+            $sceneCounts[$key] = 0;
+        }
+        foreach ($all as $rec) {
+            $sceneCounts[$rec['scene_key']] = ($sceneCounts[$rec['scene_key']] ?? 0) + 1;
+        }
+
+        return [
+            'version' => self::VERSION,
+            'reviewed_at' => self::REVIEWED_AT,
+            'source_id' => self::SOURCE_ID,
+            'source_label' => self::SOURCE_LABEL,
+            'total_combinations' => count($all),
+            'unique_keys' => count(array_unique(array_column($all, 'id'))),
+            'verification_mode' => 'variant',
+            'verification_note' => 'Toàn bộ 120 tổ hợp (10 Thiên Can × 12 Địa Chi) đầy đủ, duy nhất khóa mã và được biên tập tham khảo từ nhóm tài liệu dân gian lưu truyền; có ghi nhận dị bản giữa các bản in cũ nên không gắn nhãn "xác minh cổ thư nguyên bản".',
+            'scene_counts' => $sceneCounts,
         ];
     }
 

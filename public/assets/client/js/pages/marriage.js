@@ -85,7 +85,17 @@ import { bindFormDraft, showDraftRestoredBanner } from '../common/tool-draft.js'
         const husbandYearInput = document.getElementById('mayhenCaoLyHusbandYear');
         const wifeYearInput = document.getElementById('mayhenCaoLyWifeYear');
         const swapBtn = document.getElementById('mayhenCaoLySwapBtn');
+        const resetBtn = document.getElementById('mayhenCaoLyResetBtn');
         const yearReadout = document.getElementById('mayhenCaoLyYearReadout');
+
+        function trackCaoLyEvent(eventName, extra = {}) {
+            try {
+                window.dataLayer = window.dataLayer || [];
+                window.dataLayer.push({ event: eventName, tool_name: 'cao_ly_dau_hinh', ...extra });
+            } catch (_) {}
+        }
+
+        trackCaoLyEvent('caoly_page_view');
         const presetBtns = Array.from(document.querySelectorAll('[data-cl-pair]'));
         const heroPreview = document.getElementById('mayhenCaoLyHeroPreview');
         const goAiBtn = document.getElementById('mayhenCaoLyGoAiBtn');
@@ -162,7 +172,7 @@ import { bindFormDraft, showDraftRestoredBanner } from '../common/tool-draft.js'
                 const d = ringSectorPath(cx, cy, 134, 196, start, end);
                 const mid = polarToCartesian(cx, cy, 165, i * 30);
                 branchPaths += `
-                    <g class="mayhen_cao_ly_wheel_sector" data-branch="${i}">
+                    <g class="mayhen_cao_ly_wheel_sector" data-branch="${i}" role="button" tabindex="0" aria-label="Địa Chi vợ ${esc(b.name)} (${esc(b.zodiac)})" aria-pressed="${isSel ? 'true' : 'false'}">
                         <path d="${d}" fill="${isSel ? '#85182A' : '#FAF5EB'}" stroke="#C5A975" stroke-width="1.2" />
                         <text x="${mid.x}" y="${mid.y - 4}" text-anchor="middle" fill="${isSel ? '#FAF5EB' : '#85182A'}" font-size="20" font-weight="700" font-family="serif">${esc(b.hanzi)}</text>
                         <text x="${mid.x}" y="${mid.y + 14}" text-anchor="middle" fill="${isSel ? '#F4DCAA' : '#6E6259'}" font-size="11" font-weight="600">${esc(b.name)}</text>
@@ -179,7 +189,7 @@ import { bindFormDraft, showDraftRestoredBanner } from '../common/tool-draft.js'
                 const d = ringSectorPath(cx, cy, 70, 126, start, end);
                 const mid = polarToCartesian(cx, cy, 98, i * 36);
                 stemPaths += `
-                    <g class="mayhen_cao_ly_wheel_sector" data-stem="${i}">
+                    <g class="mayhen_cao_ly_wheel_sector" data-stem="${i}" role="button" tabindex="0" aria-label="Thiên Can chồng ${esc(s.name)}" aria-pressed="${isSel ? 'true' : 'false'}">
                         <path d="${d}" fill="${isSel ? '#1E4D3B' : '#FFFDF8'}" stroke="#C5A975" stroke-width="1.2" />
                         <text x="${mid.x}" y="${mid.y + 7}" text-anchor="middle" fill="${isSel ? '#FAF5EB' : '#1E4D3B'}" font-size="20" font-weight="700" font-family="serif">${esc(s.hanzi)}</text>
                     </g>
@@ -200,15 +210,25 @@ import { bindFormDraft, showDraftRestoredBanner } from '../common/tool-draft.js'
             `;
 
             svgWrap.querySelectorAll('[data-stem]').forEach((el) => {
-                el.addEventListener('click', () => {
+                const pickStem = () => {
                     activeStem = Number(el.getAttribute('data-stem'));
+                    trackCaoLyEvent('caoly_stem_selected');
                     paintAll();
+                };
+                el.addEventListener('click', pickStem);
+                el.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickStem(); }
                 });
             });
             svgWrap.querySelectorAll('[data-branch]').forEach((el) => {
-                el.addEventListener('click', () => {
+                const pickBranch = () => {
                     activeBranch = Number(el.getAttribute('data-branch'));
+                    trackCaoLyEvent('caoly_branch_selected');
                     paintAll();
+                };
+                el.addEventListener('click', pickBranch);
+                el.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickBranch(); }
                 });
             });
 
@@ -269,11 +289,11 @@ import { bindFormDraft, showDraftRestoredBanner } from '../common/tool-draft.js'
                 `;
             }
 
-            // Sync 120 Matrix active cell
+            // Sync 120 Matrix active cell (giữ nguyên nhãn Lục Cảnh SSR có nghĩa, không ghi đè thành dấu chấm)
             document.querySelectorAll('.mayhen_cao_ly_matrix_cell').forEach((btn) => {
                 const isCur = Number(btn.getAttribute('data-s')) === activeStem && Number(btn.getAttribute('data-b')) === activeBranch;
                 btn.classList.toggle('is-selected', isCur);
-                btn.textContent = isCur ? '✓' : '·';
+                btn.setAttribute('aria-pressed', String(isCur));
             });
 
             if (rec && matrixBox) {
@@ -322,7 +342,28 @@ import { bindFormDraft, showDraftRestoredBanner } from '../common/tool-draft.js'
             const prevH = husbandYearInput.value;
             husbandYearInput.value = wifeYearInput.value;
             wifeYearInput.value = prevH;
+            trackCaoLyEvent('caoly_year_input_used', { action: 'swap' });
             handleYearInput();
+        });
+
+        resetBtn?.addEventListener('click', () => {
+            if (husbandYearInput) husbandYearInput.value = '2004';
+            if (wifeYearInput) wifeYearInput.value = '2002';
+            applyBirthYears(2004, 2002);
+        });
+
+        document.querySelectorAll('#mayhenCaoLyFaqList details').forEach((item) => {
+            item.addEventListener('toggle', () => {
+                if (item.open) {
+                    trackCaoLyEvent('caoly_faq_opened', { faq_index: Number(item.getAttribute('data-caoly-faq') || 0) });
+                }
+            });
+        });
+
+        document.querySelectorAll('[data-caoly-related]').forEach((link) => {
+            link.addEventListener('click', () => {
+                trackCaoLyEvent('caoly_related_tool_clicked', { target: link.getAttribute('data-caoly-related') || '' });
+            });
         });
 
         presetBtns.forEach((btn) => {

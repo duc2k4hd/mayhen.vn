@@ -53,7 +53,13 @@ class MarriageCompatibilityController extends Controller
     public function caoLyIndex(Request $request, ?string $subView = null): View
     {
         $all120 = CaoLyRegistry::getAll120();
+        $matrixGrid = [];
+        foreach ($all120 as $rec) {
+            $matrixGrid[$rec['husband_stem_index']][$rec['wife_branch_index']] = $rec;
+        }
+
         $defaultRecord = CaoLyRegistry::lookup(0, 6); // Giáp - Ngọ (2004 - 2002 mặc định)
+        $datasetSummary = CaoLyRegistry::getDatasetSummary();
 
         $pageMeta = match ($subView) {
             'bang-tra' => [
@@ -69,10 +75,10 @@ class MarriageCompatibilityController extends Controller
                 'meta_description' => 'Giải mã 6 Lục Cảnh Cao Ly Đầu Hình: Nhất Phú Quý, Nhì Bần Tiện, Tam Vinh Hiển, Tứ Đạt Đạo, Ngũ Biệt Ly và Lục Tuyệt Mạng bằng góc nhìn văn hóa nhân văn.',
             ],
             default => [
-                'title' => 'Xem Cao Ly Đầu Hình & Xem Tuổi Vợ Chồng Online Miễn Phí',
-                'h1' => 'Xem Cao Ly Đầu Hình & Xem Tuổi Vợ Chồng Online Miễn Phí',
+                'title' => 'Cao Ly Đầu Hình – Tra Cứu 120 Tổ Hợp Can Chi',
+                'h1' => 'Cao Ly Đầu Hình – Tra Cứu 120 Tổ Hợp Can Chi',
                 'canonical' => route('marriage.caoly.index'),
-                'meta_description' => 'Tra cứu Cao Ly Đầu Hình chuẩn 120 tổ hợp (Can chồng – Chi vợ) với Vòng Thiên Văn Đồng Ngọc tương tác, 6 Huy Chương Lục Cảnh và Bảng Tra 120 quẻ miễn phí tại Mây Hẹn.',
+                'meta_description' => 'Tra cứu Cao Ly Đầu Hình online theo Thiên Can chồng và Địa Chi vợ. Khám phá bảng 120 tổ hợp, cách tính, ý nghĩa Lục Cảnh và nguồn tham khảo dân gian.',
             ],
         };
 
@@ -81,7 +87,9 @@ class MarriageCompatibilityController extends Controller
             'branches' => BaziRegistry::BRANCHES,
             'lucCanh' => CaoLyRegistry::LUC_CANH,
             'all120' => $all120,
+            'matrixGrid' => $matrixGrid,
             'defaultRecord' => $defaultRecord,
+            'datasetSummary' => $datasetSummary,
             'subView' => $subView,
             'pageMeta' => $pageMeta,
         ]);
