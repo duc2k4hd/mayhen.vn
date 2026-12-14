@@ -68,6 +68,7 @@ class CuratedInvitationController extends Controller
             'hasPlusAccess' => $hasPlusAccess,
             'currentPlanSlug' => $currentPlanSlug,
             'currentPlanLabel' => $this->planAccess->getTierLabel($currentPlanSlug),
+            'planRules' => PlanAccessService::PLAN_RULES,
         ]);
     }
 

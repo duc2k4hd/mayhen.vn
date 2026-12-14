@@ -2479,3 +2479,305 @@
         width: 100%;
     }
 }
+
+/* ==========================================================================
+   OPEN EDITORIAL + CLEAN BOXES (ÍT CARD, NHIỀU BOX ĐẸP DỄ SỬ DỤNG) & WCAG
+   ========================================================================== */
+.mayhen_curated_box {
+    background: #FFFFFF;
+    border: 1px solid #E8DEC9;
+    border-radius: 18px;
+    padding: 24px 26px;
+}
+
+.mayhen_curated_box--split {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px;
+}
+
+.mayhen_curated_box_col {
+    min-width: 0;
+}
+
+.mayhen_curated_box_col + .mayhen_curated_box_col {
+    border-left: 1px solid #EFE6D6;
+    padding-left: 28px;
+}
+
+.mayhen_curated_box_tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #85182A;
+    margin-bottom: 8px;
+}
+
+.mayhen_curated_clean_list {
+    margin: 10px 0 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    font-size: 14px;
+    line-height: 1.65;
+    color: #3A322C;
+}
+
+/* Open Editorial 2-Column Hairline Strip (Zero Boxed Cards) */
+.mayhen_curated_open_strip {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 36px;
+    border-top: 1px solid #E5DAC6;
+}
+
+.mayhen_curated_open_item {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 20px 0;
+    border-bottom: 1px solid #EDE4D4;
+}
+
+.mayhen_curated_open_num {
+    font-family: var(--mayhen-font-serif, 'MayhenV3EditorialSerif', serif);
+    font-size: 20px;
+    font-weight: 700;
+    color: #85182A;
+    line-height: 1.2;
+    min-width: 28px;
+}
+
+/* Clean 4 Steps Inside 1 Box */
+.mayhen_curated_steps_clean {
+    margin: 0;
+    padding-left: 20px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 28px;
+    font-size: 14px;
+    line-height: 1.65;
+    color: #342C26;
+}
+
+.mayhen_curated_box_note {
+    margin-top: 18px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: #FAF5EC;
+    border: 1px solid #E8DEC9;
+    border-left: 3px solid #85182A;
+    font-size: 13.5px;
+    line-height: 1.62;
+    color: #3A322C;
+}
+
+/* Wordings Box (4 Rows Separated by Hairlines) */
+.mayhen_curated_box--wordings {
+    padding: 8px 24px;
+}
+
+.mayhen_curated_wording_row {
+    display: grid;
+    grid-template-columns: 180px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 0;
+    border-bottom: 1px solid #EFE6D6;
+}
+
+.mayhen_curated_wording_row:last-child {
+    border-bottom: none;
+}
+
+.mayhen_curated_wording_meta strong {
+    display: block;
+    font-size: 14px;
+    color: #1F1B17;
+    margin-bottom: 2px;
+}
+
+.mayhen_curated_wording_meta span {
+    display: block;
+    font-size: 12px;
+    color: #74695D;
+}
+
+.mayhen_curated_wording_quote {
+    margin: 0;
+    font-size: 13.8px;
+    line-height: 1.62;
+    color: #2E2722;
+}
+
+.mayhen_curated_copy_btn {
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid #D8C7AD;
+    background: #FAF6EE;
+    color: #5C2C1D;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.mayhen_curated_copy_btn:hover,
+.mayhen_curated_copy_btn.is-copied {
+    background: #85182A;
+    border-color: #85182A;
+    color: #FFFDF9;
+}
+
+/* Tables Inside Boxes */
+.mayhen_curated_box--table {
+    padding: 0;
+    overflow: hidden;
+}
+
+.mayhen_curated_table_wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.mayhen_curated_table {
+    width: 100%;
+    min-width: 680px;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    line-height: 1.58;
+    color: #2B241E;
+}
+
+.mayhen_curated_table caption {
+    text-align: left;
+    padding: 12px 18px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #6B5F52;
+    background: #FAF5EC;
+    border-bottom: 1px solid #EAE0CE;
+}
+
+.mayhen_curated_table th,
+.mayhen_curated_table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid #F0E7D8;
+    text-align: left;
+    vertical-align: top;
+}
+
+.mayhen_curated_table thead th {
+    background: #FBF7F0;
+    color: #523A28;
+    font-weight: 700;
+    font-size: 12.5px;
+    white-space: nowrap;
+}
+
+.mayhen_curated_table tbody tr:last-child th,
+.mayhen_curated_table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.mayhen_curated_table tbody tr.is-highlight-row {
+    background: #FFFBF4;
+}
+
+.mayhen_curated_box_actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 14px 18px;
+    background: #FAF6EE;
+    border-top: 1px solid #EAE0CE;
+}
+
+.mayhen_curated_inline_link {
+    color: #85182A;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.mayhen_curated_eco_links_strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.mayhen_curated_eco_pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 9px 16px;
+    border-radius: 999px;
+    background: #FFFFFF;
+    border: 1px solid #E2D5BF;
+    color: #2E251F;
+    font-size: 13.5px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease;
+}
+
+.mayhen_curated_eco_pill:hover {
+    border-color: #85182A;
+    color: #85182A;
+    background: #FFFBF5;
+}
+
+/* WCAG 2.2 AA Focus Indicators */
+.mayhen_curated_wizard_page a:focus-visible,
+.mayhen_curated_wizard_page button:focus-visible,
+.mayhen_curated_wizard_page summary:focus-visible,
+.mayhen_curated_wizard_page input:focus-visible,
+.mayhen_curated_wizard_page select:focus-visible {
+    outline: 2px solid #85182A;
+    outline-offset: 2px;
+}
+
+@media (max-width: 860px) {
+    .mayhen_curated_box--split,
+    .mayhen_curated_open_strip,
+    .mayhen_curated_steps_clean {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .mayhen_curated_box_col + .mayhen_curated_box_col {
+        border-left: none;
+        padding-left: 0;
+        border-top: 1px solid #EFE6D6;
+        padding-top: 18px;
+    }
+
+    .mayhen_curated_wording_row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+    }
+
+    .mayhen_curated_copy_btn {
+        justify-self: start;
+    }
+}
+
+@media (max-width: 640px) {
+    .mayhen_curated_box {
+        padding: 16px 14px;
+        border-radius: 14px;
+    }
+
+    .mayhen_curated_box--wordings {
+        padding: 4px 14px;
+    }
+
+    .mayhen_curated_table {
+        font-size: 12.5px;
+        min-width: 560px;
+    }
+}

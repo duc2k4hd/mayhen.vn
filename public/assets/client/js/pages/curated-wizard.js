@@ -203,4 +203,65 @@ document.addEventListener('DOMContentLoaded', () => {
             HTMLFormElement.prototype.submit.call(form);
         }, 3150);
     });
+
+    // Sao chép ví dụ lời mời 1 chạm & GA4 dataLayer ẩn danh (không gửi tên/ngày cưới/địa chỉ)
+    const pushAiEvent = (eventName, params = {}) => {
+        try {
+            window.dataLayer = window.dataLayer || [];
+            window.dataLayer.push(Object.assign({ event: eventName }, params));
+        } catch (_e) {}
+    };
+
+    pushAiEvent('ai_invitation_page_view');
+
+    let formStarted = false;
+    form?.addEventListener('input', () => {
+        if (formStarted) return;
+        formStarted = true;
+        pushAiEvent('ai_invitation_form_started');
+    }, { once: true });
+
+    document.querySelectorAll('input[name="style"]').forEach((el) => {
+        el.addEventListener('change', () => {
+            if (el.checked) pushAiEvent('ai_invitation_style_selected', { style_id: el.value });
+        });
+    });
+
+    document.querySelectorAll('input[name="palette"]').forEach((el) => {
+        el.addEventListener('change', () => {
+            if (el.checked) pushAiEvent('ai_invitation_palette_selected', { palette_id: el.value });
+        });
+    });
+
+    document.querySelectorAll('[data-curated-copy-wording]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            const text = btn.getAttribute('data-curated-copy-wording') || '';
+            if (!text) return;
+            try {
+                await navigator.clipboard.writeText(text);
+                const oldLabel = btn.textContent;
+                btn.textContent = '✓ Đã sao chép';
+                btn.classList.add('is-copied');
+                pushAiEvent('ai_invitation_wording_copied', { tone: btn.getAttribute('data-wording-tone') || '' });
+                setTimeout(() => {
+                    btn.textContent = oldLabel;
+                    btn.classList.remove('is-copied');
+                }, 1800);
+            } catch (_e) {}
+        });
+    });
+
+    document.querySelectorAll('[data-curated-track-pricing]').forEach((link) => {
+        link.addEventListener('click', () => {
+            pushAiEvent('ai_invitation_pricing_viewed', { placement: link.getAttribute('data-curated-track-pricing') || '' });
+        });
+    });
+
+    document.querySelectorAll('[data-curated-faq]').forEach((faqEl) => {
+        faqEl.addEventListener('toggle', () => {
+            if (faqEl.open) {
+                pushAiEvent('ai_invitation_faq_opened', { faq_index: faqEl.getAttribute('data-curated-faq') || '' });
+            }
+        });
+    });
 });
