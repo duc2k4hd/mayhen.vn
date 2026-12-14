@@ -52,7 +52,8 @@ return [
     'tinopay' => [
         'webhook_secret' => env('TINOPAY_WEBHOOK_SECRET'),
         'api_token' => env('TINOPAY_API_TOKEN'),
-        'api_base_url' => rtrim((string) env('TINOPAY_API_BASE_URL', 'https://pay.tino.vn'), '/'),
+        'api_base_url' => rtrim((string) env('TINOPAY_API_BASE_URL', 'https://api.tino.vn'), '/'),
+        'service_id' => env('TINOPAY_SERVICE_ID'),
         'bank_code' => env('TINOPAY_BANK_CODE'),
         'bank_name' => env('TINOPAY_BANK_NAME'),
         'bank_account' => env('TINOPAY_BANK_ACCOUNT'),

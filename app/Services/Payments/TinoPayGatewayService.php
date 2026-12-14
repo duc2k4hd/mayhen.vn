@@ -50,7 +50,14 @@ class TinoPayGatewayService
 
     public const DEFAULT_SEPAY_API_BASE_URL = 'https://userapi.sepay.vn/v2';
 
-    public const DEFAULT_TINOPAY_API_BASE_URL = 'https://pay.tino.vn';
+    public const DEFAULT_TINOPAY_API_BASE_URL = 'https://api.tino.vn';
+
+    /** Host cũ không mở cổng HTTPS 443 (luôn timeout) — tự động quy đổi sang api.tino.vn. */
+    public const LEGACY_TINOPAY_HOSTS = ['pay.tino.vn'];
+
+    public const CACHE_KEY_QUERY_API_DOWN_PREFIX = 'mayhen_payment_query_api_down_';
+
+    private const QUERY_API_DOWN_TTL_SECONDS = 180;
 
     public const DEFAULT_TINOPAY_QR_IMAGE_URL = 'https://api.tino.vn/vietqr/img';
 
@@ -255,7 +262,7 @@ class TinoPayGatewayService
                     : ($env['qr_template'] ?: 'compact2'),
                 'webhook_secret' => $env['webhook_secret'],
                 'api_token' => $env['api_token'],
-                'api_base_url' => rtrim($env['api_base_url'] ?: $defaultBaseUrl, '/'),
+                'api_base_url' => $this->finalizeApiBaseUrl($resolvedGateway, rtrim($env['api_base_url'] ?: $defaultBaseUrl, '/')),
                 'monthly_quota' => $env['monthly_quota'],
                 'maintenance_mode' => $globalMaintenanceMode,
                 'maintenance_message' => $globalMaintenanceMessage !== '' ? $globalMaintenanceMessage : self::DEFAULT_MAINTENANCE_MESSAGE,
@@ -311,12 +318,56 @@ class TinoPayGatewayService
                 : $resolve('qr_template', 'compact2'),
             'webhook_secret' => $resolve('webhook_secret'),
             'api_token' => $resolve('api_token'),
-            'api_base_url' => rtrim($resolve('api_base_url', $defaultBaseUrl), '/'),
+            'api_base_url' => $this->finalizeApiBaseUrl($resolvedGateway, rtrim($resolve('api_base_url', $defaultBaseUrl), '/')),
             'monthly_quota' => $monthlyQuota,
             'maintenance_mode' => $maintenanceMode,
             'maintenance_message' => $maintenanceMessage !== '' ? $maintenanceMessage : self::DEFAULT_MAINTENANCE_MESSAGE,
             'preflight_check' => $this->isPreflightCheckEnabled(),
         ];
+    }
+
+    /**
+     * Chuẩn hóa API Base URL: tự quy đổi host TinoPay cũ (pay.tino.vn — luôn timeout) sang api.tino.vn
+     * và gắn tuyến dịch vụ `/service/{id}/tinopay` nếu có TINOPAY_SERVICE_ID.
+     */
+    protected function finalizeApiBaseUrl(string $gateway, string $url): string
+    {
+        if ($gateway !== self::GATEWAY_TINOPAY) {
+            return $url;
+        }
+
+        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+        if ($host === '' || in_array($host, self::LEGACY_TINOPAY_HOSTS, true)) {
+            $url = self::DEFAULT_TINOPAY_API_BASE_URL;
+            $host = 'api.tino.vn';
+        }
+
+        $serviceId = preg_replace('/[^A-Za-z0-9_\-]/', '', $this->normalizeString(config('services.tinopay.service_id')));
+        if ($host === 'api.tino.vn' && ! str_contains(strtolower($url), '/service/') && $serviceId !== '') {
+            return rtrim($url, '/').'/service/'.$serviceId.'/tinopay';
+        }
+
+        return $url;
+    }
+
+    /**
+     * TinoPay API tra cứu giao dịch chỉ dùng được khi có tuyến dịch vụ `/service/{id}/tinopay`.
+     * Thiếu tuyến này thì bỏ qua truy vấn chủ động (Webhook vẫn chốt đơn bình thường), tránh báo lỗi bảo trì oan.
+     *
+     * @param  array<string, mixed>  $cfg
+     */
+    protected function hasQueryRoute(array $cfg): bool
+    {
+        if ($this->normalizeGateway((string) ($cfg['gateway'] ?? '')) !== self::GATEWAY_TINOPAY) {
+            return true;
+        }
+
+        $base = strtolower((string) ($cfg['api_base_url'] ?? ''));
+        if (str_contains($base, 'api.tino.vn')) {
+            return str_contains($base, '/service/');
+        }
+
+        return true;
     }
 
     /**
@@ -424,7 +475,9 @@ class TinoPayGatewayService
     {
         $cfg = $config ?? $this->getConfig();
 
-        return $cfg['api_token'] !== '' && $this->resolveQrAccountNumber($cfg) !== '';
+        return $cfg['api_token'] !== ''
+            && $this->resolveQrAccountNumber($cfg) !== ''
+            && $this->hasQueryRoute($cfg);
     }
 
     /**
@@ -577,6 +630,12 @@ class TinoPayGatewayService
             return ['ok' => true, 'quota_exceeded' => false, 'error' => null];
         }
 
+        // API tra cứu đang không với tới được từ server (timeout/DNS): bỏ qua thăm dò để không chậm trang
+        // và không bật bảo trì oan — QR & Webhook không phụ thuộc kênh truy vấn này.
+        if (Cache::get(self::CACHE_KEY_QUERY_API_DOWN_PREFIX.$gw) === true) {
+            return ['ok' => true, 'quota_exceeded' => false, 'error' => null];
+        }
+
         $query = $this->buildHealthProbeQuery($cfg);
         $probe = $this->executeTransactionsRequest(
             $cfg,
@@ -588,6 +647,12 @@ class TinoPayGatewayService
 
         if ($probe['ok']) {
             Cache::put($okCacheKey, true, self::PREFLIGHT_OK_TTL_SECONDS);
+
+            return ['ok' => true, 'quota_exceeded' => false, 'error' => null];
+        }
+
+        if (! empty($probe['connection_error'])) {
+            Cache::put(self::CACHE_KEY_QUERY_API_DOWN_PREFIX.$gw, true, self::QUERY_API_DOWN_TTL_SECONDS);
 
             return ['ok' => true, 'quota_exceeded' => false, 'error' => null];
         }
@@ -2049,7 +2114,9 @@ class TinoPayGatewayService
         try {
             $client = Http::withToken((string) $cfg['api_token'])
                 ->acceptJson()
-                ->timeout($timeoutSeconds);
+                ->connectTimeout(min(4, $timeoutSeconds))
+                ->timeout($timeoutSeconds)
+                ->withOptions(['force_ip_resolve' => 'v4']);
 
             if ($allowRetry) {
                 $client = $client->retry(
@@ -2211,16 +2278,16 @@ class TinoPayGatewayService
                 'has_more' => $hasMore,
             ];
         } catch (\Throwable $e) {
+            // Lỗi mạng (timeout/DNS) giữa server và API tra cứu KHÔNG đồng nghĩa cổng ngừng nhận tiền:
+            // không bật mạch bảo trì, chỉ trả lỗi để hiển thị ở Admin.
             $msg = "Không thể kết nối {$gwLabel} API: ".$e->getMessage();
-            if ($tripOnAnyError) {
-                $this->tripGatewayCircuitBreaker($gw, $msg, 'connection', self::CIRCUIT_TRANSIENT_TTL_SECONDS);
-            }
 
             return [
                 'ok' => false,
                 'http_status' => 504,
                 'retry_after' => null,
                 'quota_exceeded' => false,
+                'connection_error' => true,
                 'error' => $msg,
                 'transactions' => [],
                 'has_more' => false,
