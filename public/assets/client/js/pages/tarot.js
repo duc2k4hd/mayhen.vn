@@ -14,6 +14,12 @@ import { saveToolDraft, loadToolDraft, clearToolDraft, showDraftRestoredBanner }
 
     const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
 
+    function pushTarotEvent(eventName, params = {}) {
+        if (typeof window === 'undefined') return;
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push(Object.assign({ event: eventName }, params));
+    }
+
     /* ----------------------------------------------------------------------
        0. Full-Screen Quiet Luxury Analysis Overlay (Khóa tương tác khi luận giải)
        ---------------------------------------------------------------------- */
@@ -624,6 +630,12 @@ import { saveToolDraft, loadToolDraft, clearToolDraft, showDraftRestoredBanner }
                 }
 
                 clearToolDraft(TAROT_DRAFT_KEY);
+                pushTarotEvent('tarot_reading_started', {
+                    spread_id: state.spreadId,
+                    card_count: Number(data.required_count || data.card_count || 3),
+                    selection_mode: selectionMode,
+                    orientation_mode: orientationMode,
+                });
                 state.sessionToken = data.session_token;
                 state.requiredCount = Number(data.required_count || data.card_count || 3);
                 state.positions = (data.spread && data.spread.positions) ? data.spread.positions : (data.positions || []);
@@ -1597,5 +1609,23 @@ import { saveToolDraft, loadToolDraft, clearToolDraft, showDraftRestoredBanner }
         initLandingReadingTable();
         initReadingResultPage();
         initLibraryPage();
+
+        document.querySelectorAll('[data-tarot-faq-item]').forEach((det) => {
+            det.addEventListener('toggle', () => {
+                if (det.open) {
+                    pushTarotEvent('tarot_faq_opened', {
+                        faq_index: Number(det.getAttribute('data-tarot-faq-item') || 0),
+                    });
+                }
+            });
+        });
+
+        document.querySelectorAll('[data-tarot-related-tool]').forEach((link) => {
+            link.addEventListener('click', () => {
+                pushTarotEvent('tarot_related_tool_clicked', {
+                    tool_label: link.getAttribute('data-tarot-related-tool') || '',
+                });
+            });
+        });
     });
 })();

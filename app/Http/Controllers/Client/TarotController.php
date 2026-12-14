@@ -184,6 +184,18 @@ class TarotController extends Controller
             ],
         };
 
+        $tierSummary = $this->buildTierEntitlementSummary();
+        $seoFaqs = $this->buildSeoFaqs($tierSummary);
+        $relatedTools = [
+            ['label' => 'Tra Cứu Thần Số Học', 'desc' => 'Đường Đời, Biểu đồ 3×3 & 4 Đỉnh Cao', 'url' => route('numerology.index')],
+            ['label' => 'Lập Lá Số Tử Vi', 'desc' => 'Thiên bàn 12 cung chuẩn Nam Phái', 'url' => route('tuvi.index')],
+            ['label' => 'Tra Cứu Bát Tự Tứ Trụ', 'desc' => 'Lập trụ theo tiết khí & Giờ Mặt Trời', 'url' => route('bazi.index')],
+            ['label' => 'Tra Cao Ly Đầu Hình', 'desc' => '120 tổ hợp Can Chi dân gian', 'url' => route('marriage.caoly.index')],
+            ['label' => 'Gieo Quẻ Kinh Dịch', 'desc' => '64 quẻ Chu Dịch & 3 đồng xu', 'url' => route('iching.index')],
+            ['label' => 'Xem Lịch Âm Hôm Nay', 'desc' => 'Đổi ngày Âm – Dương chuẩn UTC+7', 'url' => route('calendar.index')],
+            ['label' => 'Đếm Ngày Yêu Online', 'desc' => 'Lưu cột mốc & nhật ký cặp đôi', 'url' => route('love_counter.index')],
+        ];
+
         return view('client.pages.tarot.index', [
             'manifest' => $manifest,
             'spreads' => $spreads,
@@ -195,12 +207,97 @@ class TarotController extends Controller
             'currentPlanSlug' => $currentPlanSlug,
             'currentPlanLabel' => $currentPlanLabel,
             'tarotQuota' => $tarotQuota,
+            'tierSummary' => $tierSummary,
+            'seoFaqs' => $seoFaqs,
+            'relatedTools' => $relatedTools,
             'presetSpread' => $presetSpread ?: 'three_love',
             'presetCategory' => $presetCategory ?: 'love',
             'pageMeta' => $pageMeta,
             'recentReadings' => $recentReadings,
             'todayDaily' => $todayDaily,
         ]);
+    }
+
+    /**
+     * Bảng tổng hợp quyền lợi 4 gói từ Single Source of Truth (TIER_LIMITS + AiQuotaConfigService).
+     *
+     * @return array<string, array{slug: string, label: string, daily_limit: int, cooldown_label: string, max_card_count: int, allow_manual_physical: bool, max_followups: int, quota_text: string}>
+     */
+    protected function buildTierEntitlementSummary(): array
+    {
+        $quotaCfg = app(AiQuotaConfigService::class);
+        $summary = [];
+        foreach (self::TIER_LIMITS as $slug => $base) {
+            $merged = array_merge($base, $quotaCfg->getPolicy('tarot', $slug));
+            $summary[$slug] = [
+                'slug' => $slug,
+                'label' => (string) ($merged['label'] ?? $slug),
+                'daily_limit' => (int) ($merged['daily_limit'] ?? 0),
+                'cooldown_label' => (string) ($merged['cooldown_label'] ?? ''),
+                'max_card_count' => (int) ($merged['max_card_count'] ?? 3),
+                'allow_manual_physical' => (bool) ($merged['allow_manual_physical'] ?? false),
+                'max_followups' => (int) ($merged['max_followups'] ?? 0),
+                'quota_text' => $quotaCfg->formatTierSummary($slug, 'tarot'),
+            ];
+        }
+
+        return $summary;
+    }
+
+    /**
+     * 10 câu hỏi FAQ chuẩn AEO phản ánh trung thực cấu trúc dữ liệu, thuật toán và quyền lợi thực tế.
+     *
+     * @param  array<string, array<string, mixed>>  $tierSummary
+     * @return list<array{question: string, answer: string}>
+     */
+    protected function buildSeoFaqs(array $tierSummary): array
+    {
+        $premiumText = (string) ($tierSummary['premium']['quota_text'] ?? '1 lượt/ngày');
+        $plusText = (string) ($tierSummary['plus']['quota_text'] ?? '3 lượt/ngày');
+        $proText = (string) ($tierSummary['pro']['quota_text'] ?? '10 lượt/ngày');
+
+        return [
+            [
+                'question' => 'Tarot là gì và bộ bài Tarot có bao nhiêu lá?',
+                'answer' => 'Tarot là hệ thống gồm 78 lá bài biểu tượng xuất hiện tại châu Âu từ thế kỷ XV và chuẩn hóa hiện đại qua bộ Rider–Waite–Smith (1909). Bộ bài gồm 22 lá Ẩn Chính (Major Arcana, Strength ở vị trí VIII và Justice ở vị trí XI) và 56 lá Ẩn Phụ (Minor Arcana) chia đều thành 4 bộ Gậy (Wands), Cốc (Cups), Kiếm (Swords) và Tiền/Xu (Pentacles), mỗi bộ 14 lá.',
+            ],
+            [
+                'question' => 'Xem Tarot online tại Mây Hẹn có miễn phí và cần đăng nhập không?',
+                'answer' => "Bạn có thể tra cứu Bách Khoa 78 Lá Bài hoàn toàn miễn phí không cần đăng nhập. Để xáo bài, tự chọn lá trên bàn 3D và nhận luận giải 6 tầng: tài khoản đăng nhập miễn phí (gói Thành Viên Premium 0đ) được mở trải bài 1–3 lá ({$premiumText}); gói Plus mở thêm trải bài 5 lá & nhập bài vật lý ({$plusText}); gói Pro mở khóa Hành Trình Nhân Duyên 7 lá & Celtic Cross 10 lá ({$proText}).",
+            ],
+            [
+                'question' => 'AI có tự chọn lá bài hoặc thay đổi kết quả trải bài không?',
+                'answer' => 'Không. Bộ máy xáo bài (Fisher–Yates CSPRNG) và hệ thống luận giải AI tách biệt hoàn toàn. AI chỉ nhận danh sách các lá bạn đã rút cùng chiều Xuôi/Ngược và ý nghĩa chuẩn từ kho dữ liệu để tổng hợp giải thích, tuyệt đối không tự chọn, thêm hoặc đảo chiều lá bài.',
+            ],
+            [
+                'question' => 'Mây Hẹn xáo bài và dùng SHA-256 Commitment Hash như thế nào?',
+                'answer' => 'Khi tạo phiên trải bài, máy chủ xáo đủ 78 lá duy nhất bằng hàm CSPRNG random_int theo thuật toán Fisher–Yates, rút không hoàn lại 100%, tạo chuỗi nonce ngẫu nhiên và công bố mã băm SHA-256 trước khi bạn chọn vị trí. Mã cam kết này giúp xác minh bộ bài đã khóa không bị sửa đổi sau thời điểm công bố, tuy nhiên không phải bằng chứng tuyệt đối rằng máy chủ không thể tự chọn trước từ phía vận hành.',
+            ],
+            [
+                'question' => 'Lá bài Tarot Ngược (Reversed) có phải điềm xấu không?',
+                'answer' => 'Không. Trong diễn giải Rider–Waite–Smith hiện đại, lá ngược không mang nghĩa xui xẻo hay tai họa. Tùy vị trí và ngữ cảnh, lá ngược thường gợi ý năng lượng đang hướng vào bên trong, cần thêm thời gian, bị chững lại tạm thời hoặc cần điều chỉnh sự cân bằng.',
+            ],
+            [
+                'question' => 'Nên chọn trải bài 1 lá, 3 lá, 5 lá hay Celtic Cross 10 lá?',
+                'answer' => 'Trải bài 1 lá (Tarot Hôm Nay hoặc Lời Khuyên) phù hợp để lấy một điểm neo suy ngẫm nhanh; 3 lá phù hợp nhìn mạch Quá khứ – Hiện tại – Hướng phát triển hoặc 3 góc nhìn Tình yêu; 5 lá giúp soi thêm nguyên nhân ẩn và nguồn lực; còn Celtic Cross 10 lá phù hợp bối cảnh nhiều yếu tố tác động. Số lá nhiều hơn giúp mở rộng góc nhìn, không làm Tarot dự đoán chắc chắn hơn.',
+            ],
+            [
+                'question' => 'Tarot Hôm Nay có thay đổi khi tải lại trang không?',
+                'answer' => 'Không. Khi thành viên đã đăng nhập hoàn tất trải bài Tarot Hôm Nay, hệ thống gắn khóa ngày theo múi giờ Việt Nam (Asia/Ho_Chi_Minh) nên lá bài được giữ ổn định trong suốt ngày đó và không đổi khi bạn tải lại trang.',
+            ],
+            [
+                'question' => 'Có thể nhập lá bài từ bộ Tarot vật lý để tra cứu không?',
+                'answer' => 'Có. Chế độ Nhập Lá Từ Bộ Bài Vật Lý (dành cho thành viên từ gói Plus trở lên) cho phép bạn tự chọn kiểu trải bài, từng lá bài và chiều Xuôi/Ngược đã rút ngoài đời thật mà không gọi bộ máy xáo bài trực tuyến.',
+            ],
+            [
+                'question' => 'Xem Tarot online có chính xác và dự đoán được tương lai không?',
+                'answer' => 'Về mặt kỹ thuật, bạn có thể kiểm chứng tính ngẫu nhiên của thuật toán xáo bài và sự nhất quán của dữ liệu 78 lá. Tuy nhiên, Tarot là hệ thống biểu tượng chiêm nghiệm truyền thống, chưa có bằng chứng khoa học chứng minh khả năng tiên tri tương lai, đọc suy nghĩ người khác hay thay thế tư vấn y tế, pháp lý và tài chính.',
+            ],
+            [
+                'question' => 'Câu hỏi Tarot và Sổ Bài cá nhân có được bảo mật không?',
+                'answer' => 'Mọi phiên trải bài và Sổ Bài đều mặc định ở chế độ riêng tư (trả lỗi 403 với người lạ và gắn thẻ noindex chặn công cụ tìm kiếm). Bạn có thể chọn ẩn câu hỏi khi lưu hoặc chia sẻ, xóa vĩnh viễn bất kỳ lúc nào, và thông tin định danh như họ tên thật hay email không được gửi sang mô hình AI.',
+            ],
+        ];
     }
 
     /**
@@ -235,6 +332,18 @@ class TarotController extends Controller
             ], 401);
         }
 
+        $question = trim((string) ($validated['question'] ?? ''));
+        $contextNote = trim((string) ($validated['context_note'] ?? ''));
+        $safety = $this->safetyGuard->assessText($question.' '.$contextNote);
+        if (! $safety['allow']) {
+            return response()->json([
+                'success' => false,
+                'code' => 'SAFETY_CRISIS_BLOCK',
+                'safety' => $safety,
+                'message' => $safety['notice'],
+            ], 422);
+        }
+
         $quota = $this->getUserQuota($user);
         $cardCount = (int) ($spread['card_count'] ?? 1);
         if ($cardCount > $quota['max_card_count']) {
@@ -264,18 +373,6 @@ class TarotController extends Controller
                 'cooldown_seconds' => $quota['cooldown_seconds'],
                 'message' => "Vui lòng đợi thêm {$quota['cooldown_seconds']} giây trước lượt trải bài tiếp theo ({$quota['cooldown_label']}).",
             ], 429);
-        }
-
-        $question = trim((string) ($validated['question'] ?? ''));
-        $contextNote = trim((string) ($validated['context_note'] ?? ''));
-        $safety = $this->safetyGuard->assessText($question.' '.$contextNote);
-        if (! $safety['allow']) {
-            return response()->json([
-                'success' => false,
-                'code' => 'SAFETY_CRISIS_BLOCK',
-                'safety' => $safety,
-                'message' => $safety['notice'],
-            ], 422);
         }
 
         $orientationMode = (string) ($validated['orientation_mode'] ?? 'upright_reversed');

@@ -3302,3 +3302,120 @@
         animation: none !important;
     }
 }
+
+/* ==========================================================================
+   OPEN EDITORIAL BOXES, RELATED TOOLS & WCAG 2.2 AA FOCUS VISIBILITY
+   ========================================================================== */
+.mayhen_tarot_disclaimer_inline {
+    margin: 12px 0 0;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: rgba(250, 246, 238, 0.78);
+    max-width: 600px;
+}
+
+.mayhen_tarot_clean_box {
+    padding: 22px 24px;
+    background: #FCFBF9;
+    border-top: 2px solid #C8A055;
+    border-bottom: 1px solid #E3D6C0;
+}
+
+.mayhen_tarot_mt_lg {
+    margin-top: 24px;
+}
+
+.mayhen_tarot_h2--sm {
+    font-size: 24px;
+}
+
+.mayhen_tarot_h2--tight {
+    margin-bottom: 6px;
+}
+
+.mayhen_tarot_section_head--split {
+    max-width: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.mayhen_tarot_related_tools_grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 16px;
+}
+
+.mayhen_tarot_related_tool_link {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 16px;
+    background: #FAF5EB;
+    border-top: 1px solid #D9C9AE;
+    border-bottom: 1px solid #E8DEC9;
+    text-decoration: none;
+    color: #292524;
+    transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.mayhen_tarot_related_tool_link:hover {
+    background: #F4ECDD;
+    border-top-color: #85182A;
+}
+
+.mayhen_tarot_related_tool_link strong {
+    font-size: 14px;
+    color: #1E4D3B;
+}
+
+.mayhen_tarot_related_tool_link span {
+    font-size: 12.5px;
+    line-height: 1.48;
+    color: #5C5248;
+}
+
+.mayhen_tarot_cta_strip {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 18px;
+    background: #F3EBE0;
+    margin-top: 24px;
+}
+
+.mayhen_tarot_cta_actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.mayhen_tarot_page a:focus-visible,
+.mayhen_tarot_page button:focus-visible,
+.mayhen_tarot_page input:focus-visible,
+.mayhen_tarot_page select:focus-visible,
+.mayhen_tarot_page textarea:focus-visible,
+.mayhen_tarot_page summary:focus-visible {
+    outline: 2px solid #C8A055;
+    outline-offset: 2px;
+}
+
+@media (max-width: 920px) {
+    .mayhen_tarot_related_tools_grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .mayhen_tarot_clean_box {
+        padding: 16px 14px;
+    }
+
+    .mayhen_tarot_related_tools_grid {
+        grid-template-columns: 1fr;
+    }
+}

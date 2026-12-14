@@ -13,6 +13,12 @@ Allow: /quan-ly-khach-moi-rsvp
 Allow: /gieo-que/64-que
 Allow: /gieo-que/que/
 Allow: /xem-chi-tay
+Allow: /tarot
+Allow: /tarot/78-la-bai
+Allow: /tarot/la-bai/
+Allow: /tarot/tinh-yeu
+Allow: /tarot/celtic-cross
+Allow: /tarot/hom-nay
 Allow: /tu-vi
 Allow: /tu-vi/12-cung
 Allow: /tu-vi/tinh-dieu
@@ -75,6 +81,11 @@ Disallow: /than-so-hoc/ho-so
 Disallow: /than-so-hoc/ket-qua/
 Disallow: /than-so-hoc/chia-se/
 Disallow: /than-so-hoc/tinh-duyen/
+Disallow: /tarot/ket-qua/
+Disallow: /tarot/chia-se/
+Disallow: /tarot/nhat-ky
+Disallow: /tarot/phien/
+Disallow: /tarot/nhap-bai-vat-ly
 Disallow: /thiep/
 Disallow: /trinh-chieu/
 Disallow: /checkin/

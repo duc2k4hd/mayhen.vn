@@ -1,95 +1,93 @@
 @extends('client.layouts.master')
 
+@php
+    $brandName = \App\Models\PlatformSetting::getBrandName();
+    $homeUrl = route('home');
+    $canonicalUrl = $pageMeta['canonical'] ?? route('tarot.index');
+    $faqEntities = [];
+    foreach (($seoFaqs ?? []) as $faqItem) {
+        $faqEntities[] = [
+            '@type' => 'Question',
+            'name' => $faqItem['question'],
+            'acceptedAnswer' => [
+                '@type' => 'Answer',
+                'text' => $faqItem['answer'],
+            ],
+        ];
+    }
+
+    $tarotGraph = [
+        '@context' => 'https://schema.org',
+        '@graph' => [
+            [
+                '@type' => 'Organization',
+                '@id' => $homeUrl.'#organization',
+                'name' => $brandName,
+                'url' => $homeUrl,
+            ],
+            [
+                '@type' => 'WebSite',
+                '@id' => $homeUrl.'#website',
+                'url' => $homeUrl,
+                'name' => $brandName,
+                'inLanguage' => 'vi-VN',
+                'publisher' => ['@id' => $homeUrl.'#organization'],
+            ],
+            [
+                '@type' => 'WebPage',
+                '@id' => $canonicalUrl.'#webpage',
+                'url' => $canonicalUrl,
+                'name' => $pageMeta['title'] ?? 'Xem Tarot Online & Bói Bài Tarot Online Miễn Phí',
+                'description' => $pageMeta['meta_description'] ?? 'Xem Tarot Online chuẩn 78 lá Rider–Waite–Smith tại Mây Hẹn – The Art of Tarot.',
+                'inLanguage' => 'vi-VN',
+                'isPartOf' => ['@id' => $homeUrl.'#website'],
+                'about' => ['@id' => $canonicalUrl.'#app'],
+                'breadcrumb' => ['@id' => $canonicalUrl.'#breadcrumb'],
+            ],
+            [
+                '@type' => 'WebApplication',
+                '@id' => $canonicalUrl.'#app',
+                'name' => 'Mây Hẹn – The Art of Tarot',
+                'url' => $canonicalUrl,
+                'inLanguage' => 'vi-VN',
+                'applicationCategory' => 'LifestyleApplication',
+                'operatingSystem' => 'Web',
+                'publisher' => ['@id' => $homeUrl.'#organization'],
+                'description' => 'Công cụ trải và tra cứu ý nghĩa Tarot trực tuyến chuẩn 78 lá Rider–Waite–Smith (Strength VIII, Justice XI), xáo bài Fisher–Yates CSPRNG có SHA-256 Commitment Hash, hỗ trợ nhập bài vật lý và luận giải 6 tầng.',
+                'offers' => [
+                    '@type' => 'Offer',
+                    'price' => '0',
+                    'priceCurrency' => 'VND',
+                ],
+            ],
+            [
+                '@type' => 'BreadcrumbList',
+                '@id' => $canonicalUrl.'#breadcrumb',
+                'itemListElement' => [
+                    ['@type' => 'ListItem', 'position' => 1, 'name' => 'Trang chủ', 'item' => $homeUrl],
+                    ['@type' => 'ListItem', 'position' => 2, 'name' => 'Xem Tarot Online', 'item' => route('tarot.index')],
+                ],
+            ],
+            [
+                '@type' => 'FAQPage',
+                '@id' => $canonicalUrl.'#faq',
+                'mainEntity' => $faqEntities,
+            ],
+        ],
+    ];
+@endphp
+
 @section('title', $pageMeta['title'] ?? 'Xem Tarot Online & Bói Bài Tarot Online Miễn Phí')
 @section('meta_description', $pageMeta['meta_description'] ?? 'Xem Tarot Online & Bói Bài Tarot Online Miễn Phí theo chuẩn 78 lá Rider–Waite–Smith tại Mây Hẹn – The Art of Tarot.')
-@section('canonical', $pageMeta['canonical'] ?? route('tarot.index'))
+@section('canonical', $canonicalUrl)
+@section('og_type', 'website')
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('assets/client/css/pages/tarot.css') }}?v={{ filemtime(public_path('assets/client/css/pages/tarot.css')) }}">
 @endpush
 
 @push('structured_data')
-    @php
-        $tarotSchemas = [
-            [
-                '@context' => 'https://schema.org',
-                '@type' => 'WebApplication',
-                'name' => 'Xem Tarot Online & Bói Bài Tarot Online Miễn Phí — Mây Hẹn – The Art of Tarot',
-                'url' => route('tarot.index'),
-                'applicationCategory' => 'LifestyleApplication',
-                'operatingSystem' => 'All',
-                'offers' => [
-                    '@type' => 'Offer',
-                    'price' => '0',
-                    'priceCurrency' => 'VND',
-                ],
-                'description' => 'Trải nghiệm xem Tarot online chuẩn 78 lá Rider–Waite–Smith (Strength VIII, Justice XI), xáo bài CSPRNG Fisher–Yates có SHA-256 Commitment Hash, tương tác 3D và luận giải 6 tầng.',
-            ],
-            [
-                '@context' => 'https://schema.org',
-                '@type' => 'BreadcrumbList',
-                'itemListElement' => [
-                    ['@type' => 'ListItem', 'position' => 1, 'name' => 'Trang chủ', 'item' => route('home')],
-                    ['@type' => 'ListItem', 'position' => 2, 'name' => 'Xem Tarot Online', 'item' => route('tarot.index')],
-                ],
-            ],
-            [
-                '@context' => 'https://schema.org',
-                '@type' => 'FAQPage',
-                'mainEntity' => [
-                    [
-                        '@type' => 'Question',
-                        'name' => 'Xem Tarot Online tại Mây Hẹn dùng bộ bài nào và cơ chế rút bài có ngẫu nhiên thật không?',
-                        'acceptedAnswer' => [
-                            '@type' => 'Answer',
-                            'text' => 'Mây Hẹn sử dụng chuẩn 78 lá Rider–Waite–Smith gốc 1909 (Strength ở vị trí VIII, Justice ở vị trí XI). Mỗi phiên trải bài được xáo trên máy chủ bằng thuật toán Fisher–Yates CSPRNG (random_int), rút không hoàn lại và khóa thứ tự trước bằng mã băm SHA-256 Commitment Hash.',
-                        ],
-                    ],
-                    [
-                        '@type' => 'Question',
-                        'name' => 'Xem Tarot Online tại Mây Hẹn có miễn phí không?',
-                        'acceptedAnswer' => [
-                            '@type' => 'Answer',
-                            'text' => 'Hoàn toàn miễn phí cho cả 3 cấp độ Xem 1 Lá, Xem 3 Lá và Xem Chuyên Sâu 5 Lá. Đăng nhập tài khoản Mây Hẹn miễn phí giúp bạn mở khóa phân tích AI 6 tầng, hỏi sâu sau khi rút, trải bài Hành Trình Nhân Duyên 7 lá, Celtic Cross 10 lá và lưu Sổ Bài Tarot riêng tư.',
-                        ],
-                    ],
-                    [
-                        '@type' => 'Question',
-                        'name' => 'Nên chọn xem Tarot 1 lá, 3 lá hay chuyên sâu 5 lá?',
-                        'acceptedAnswer' => [
-                            '@type' => 'Answer',
-                            'text' => 'Xem 1 lá phù hợp rút thông điệp hôm nay hoặc lời khuyên nhanh; Xem 3 lá phù hợp nhìn mạch quá khứ – hiện tại – hướng tới hoặc tình yêu 3 góc nhìn; Xem Chuyên Sâu 5 lá phù hợp khi bạn cần phân tích đa chiều cả thực tại, nguyên nhân ẩn sâu, rào cản, nguồn lực và kết quả có điều kiện.',
-                        ],
-                    ],
-                    [
-                        '@type' => 'Question',
-                        'name' => 'Rút trúng lá bài Tarot Ngược (Reversed) có phải là điềm xấu không?',
-                        'acceptedAnswer' => [
-                            '@type' => 'Answer',
-                            'text' => 'Không. Trong trường phái Rider–Waite–Smith hiện đại, lá bài Ngược không mang nghĩa xui xẻo mà thể hiện năng lượng đang hướng vào bên trong, bị trì hoãn tạm thời, hoặc đang thừa/thiếu cân bằng để bạn chủ động điều chỉnh.',
-                        ],
-                    ],
-                    [
-                        '@type' => 'Question',
-                        'name' => 'Có nên rút lại nhiều lần cho cùng một câu hỏi Tarot không?',
-                        'acceptedAnswer' => [
-                            '@type' => 'Answer',
-                            'text' => 'Không nên. Rút lặp liên tục cho cùng một câu hỏi trong thời gian ngắn dễ gây nhiễu thông tin và lo âu. Thay vào đó, hãy dùng tính năng Hỏi Sâu trên chính trải bài vừa rút hoặc chờ hoàn cảnh thay đổi rồi mới trải bài mới.',
-                        ],
-                    ],
-                    [
-                        '@type' => 'Question',
-                        'name' => 'Tarot có dùng để dự đoán chắc chắn tương lai, chẩn đoán y khoa hay khẳng định ngoại tình không?',
-                        'acceptedAnswer' => [
-                            '@type' => 'Answer',
-                            'text' => 'Không. Tarot tại Mây Hẹn là công cụ soi chiếu tâm trí, gợi mở góc nhìn và định hướng hành động tích cực; tuyệt đối không thay thế bác sĩ, chuyên gia tâm lý, luật sư hay chuyên gia tài chính.',
-                        ],
-                    ],
-                ],
-            ],
-        ];
-    @endphp
-    <script type="application/ld+json">{!! json_encode($tarotSchemas, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
+    <script type="application/ld+json">{!! json_encode($tarotGraph, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
 @endpush
 
 @section('content')
@@ -108,6 +106,9 @@
                     <h1 class="mayhen_tarot_title">{{ $pageMeta['h1'] ?? 'Xem Tarot Online & Bói Bài Tarot Online Miễn Phí' }}</h1>
                     <p class="mayhen_tarot_subtitle">
                         {{ $pageMeta['subtitle'] ?? '' }}
+                    </p>
+                    <p class="mayhen_tarot_disclaimer_inline">
+                        * Lưu ý minh bạch: Tarot là hệ thống biểu tượng chiêm nghiệm truyền thống, chưa phải phương pháp khoa học dự đoán tương lai, đọc suy nghĩ người khác hay thay thế tư vấn y tế, pháp lý và tài chính.
                     </p>
 
                     <div class="mayhen_tarot_hero_metrics" aria-label="Điểm nổi bật Tarot Mây Hẹn">
@@ -737,33 +738,76 @@
             </div>
         </section>
 
-        <!-- SEO Pillar Section B: So sánh 3 cấp độ 1 lá - 3 lá - 5 lá & Cách đặt câu hỏi mở -->
+        <!-- SEO Pillar Section B: So sánh 1–10 lá, Quyền lợi thực tế & Minh bạch thuật toán -->
         <section class="mayhen_tarot_section">
             <div class="mayhen_tarot_container">
                 <div class="mayhen_tarot_seo_two_col">
-                    <article class="mayhen_tarot_seo_article_card">
+                    <article class="mayhen_tarot_clean_box">
                         <div class="mayhen_tarot_kicker">CHỌN ĐÚNG KIỂU TRẢI BÀI</div>
-                        <h2 class="mayhen_tarot_h2" style="font-size: 24px;">So sánh 3 cấp độ Xem Tarot: 1 Lá · 3 Lá · Chuyên Sâu 5 Lá</h2>
+                        <h2 class="mayhen_tarot_h2 mayhen_tarot_h2--sm">Nên chọn trải bài Tarot bao nhiêu lá?</h2>
                         <ul class="mayhen_tarot_seo_list">
-                            <li><strong>Xem 1 Lá (Tarot Hôm Nay / Lời Khuyên / Có–Không):</strong> Phù hợp khi bạn cần một điểm neo nhanh trong 60 giây, nắm từ khóa trọng tâm của ngày mới hoặc tham khảo xu hướng có điều kiện.</li>
-                            <li><strong>Xem 3 Lá (Tình Yêu / Dòng Thời Gian / Giải Quyết Vấn Đề):</strong> Cấp độ cân bằng nhất để thấy mạch liên kết giữa nguyên nhân – hiện tại – điều cần vun đắp.</li>
-                            <li><strong>Xem Chuyên Sâu 5 Lá (Toàn Cảnh &amp; Tình Yêu 5 Lá):</strong> Đào sâu 5 lớp dữ kiện (Thực tại, Nguyên nhân ẩn sâu, Rào cản, Nguồn lực và Hướng đi có điều kiện) cho các quyết định quan trọng về tình cảm, cưới hỏi hay sự nghiệp.</li>
-                            <li><strong>Mở rộng đặc biệt (7 – 10 Lá):</strong> Dành cho cặp đôi chuẩn bị kết hôn (<a href="{{ route('tarot.love') }}">Hành Trình Nhân Duyên 7 lá</a>) hoặc bối cảnh phức tạp cần sơ đồ <a href="{{ route('tarot.celtic') }}">Celtic Cross 10 lá</a>.</li>
+                            <li><strong>Xem 1 Lá (Tarot Hôm Nay / Lời Khuyên / Có–Không):</strong> Một điểm neo suy ngẫm nhanh trong 60 giây hoặc tham khảo xu hướng có điều kiện.</li>
+                            <li><strong>Xem 3 Lá (Tình Yêu / Dòng Thời Gian / Giải Quyết Vấn Đề):</strong> Nhìn mạch liên kết giữa bối cảnh – hiện tại – điều cần vun đắp (bao gồm gói Premium 0đ).</li>
+                            <li><strong>Xem Chuyên Sâu 5 Lá (Toàn Cảnh &amp; Tình Yêu 5 Lá):</strong> Đào sâu 5 tầng dữ kiện (Thực tại, Nguyên nhân ẩn, Rào cản, Nguồn lực, Hướng đi có điều kiện) từ gói <strong>Plus</strong> trở lên.</li>
+                            <li><strong>Mở rộng 7 – 10 Lá (gói Pro):</strong> Dành cho cặp đôi (<a href="{{ route('tarot.love') }}">Hành Trình Nhân Duyên 7 lá</a>) hoặc sơ đồ <a href="{{ route('tarot.celtic') }}">Celtic Cross 10 lá</a>. Số lá nhiều hơn giúp mở rộng góc nhìn, không làm tăng khả năng dự đoán chắc chắn.</li>
                         </ul>
                     </article>
 
-                    <article class="mayhen_tarot_seo_article_card">
-                        <div class="mayhen_tarot_kicker">BÍ QUYẾT RÚT BÀI CHÍNH XÁC</div>
-                        <h2 class="mayhen_tarot_h2" style="font-size: 24px;">Cách đặt câu hỏi mở &amp; hiểu đúng Lá Ngược (Reversed)</h2>
-                        <p class="mayhen_tarot_seo_p">
-                            Tarot phát huy chiều sâu tốt nhất khi câu hỏi tập trung vào <strong>vai trò chủ động của chính bạn</strong> thay vì cố đoán suy nghĩ của người khác:
-                        </p>
+                    <article class="mayhen_tarot_clean_box">
+                        <div class="mayhen_tarot_kicker">MINH BẠCH THUẬT TOÁN &amp; GIỚI HẠN SHA-256</div>
+                        <h2 class="mayhen_tarot_h2 mayhen_tarot_h2--sm">Mây Hẹn xáo bài &amp; luận giải AI như thế nào?</h2>
                         <ul class="mayhen_tarot_seo_list">
-                            <li><strong>Thay vì hỏi:</strong> <em>“Người ấy có yêu tôi thật lòng không?”</em> → <strong>Hãy hỏi:</strong> <em>“Tôi nên quan sát và trao đổi điều gì để hiểu rõ hơn sự đồng điệu trong mối quan hệ này?”</em></li>
-                            <li><strong>Thay vì hỏi:</strong> <em>“Tôi có giàu không?”</em> → <strong>Hãy hỏi:</strong> <em>“Điểm nghẽn nào trong cách quản lý công việc/tài chính tôi cần điều chỉnh trong 3 tháng tới?”</em></li>
-                            <li><strong>Hiểu đúng Lá Ngược:</strong> Lá Ngược <strong>không phải điềm xui</strong> — nó chỉ ra 1 trong 4 sắc thái: năng lượng đang hướng vào nội tâm, bị trì hoãn tạm thời, đang thừa/thiếu cân bằng hoặc đang trong quá trình chuyển hóa.</li>
+                            <li><strong>Xáo bài CSPRNG Fisher–Yates:</strong> Máy chủ xáo đủ 78 Card ID duy nhất bằng hàm <code>random_int()</code>, rút không hoàn lại 100%, chiều Xuôi/Ngược 50/50 độc lập theo quy tắc đã chọn.</li>
+                            <li><strong>Giới hạn SHA-256 Commitment Hash:</strong> Hệ thống tạo nonce ngẫu nhiên và công bố mã băm SHA-256 trước khi bạn chọn lá để xác minh bộ bài đã khóa không bị sửa đổi sau đó; cơ chế này <em>không tự chứng minh</em> phía vận hành không thể chọn trước.</li>
+                            <li><strong>AI Grounding 6 tầng:</strong> AI chỉ nhận đúng danh sách lá bạn đã rút + dữ liệu chuẩn Rider–Waite–Smith, tuyệt đối không tự chọn, thêm hoặc đảo chiều lá bài.</li>
+                            <li><strong>Hiểu đúng Lá Ngược:</strong> Lá Ngược <strong>không phải điềm xấu</strong> — chỉ ra sắc thái nội tâm, sự trì hoãn tạm thời hoặc điểm cần cân bằng lại.</li>
                         </ul>
                     </article>
+                </div>
+
+                <!-- Bảng Quyền Lợi Thực Tế (Single Source of Truth từ Controller) -->
+                <div class="mayhen_tarot_clean_box mayhen_tarot_mt_lg">
+                    <div class="mayhen_tarot_kicker">MINH BẠCH QUYỀN LỢI &amp; HẠN MỨC</div>
+                    <h2 class="mayhen_tarot_h2 mayhen_tarot_h2--sm">Bảng quyền lợi Xem Tarot Online theo từng gói dịch vụ</h2>
+                    <p class="mayhen_tarot_seo_p">
+                        Tra cứu <a href="{{ route('tarot.library') }}">Bách Khoa 78 Lá Bài</a> hoàn toàn miễn phí không cần đăng nhập. Khi trải bài trực tuyến và sử dụng luận giải AI 6 tầng, hệ thống áp dụng hạn mức rõ ràng theo tài khoản của bạn:
+                    </p>
+                    <div class="mayhen_tarot_table_wrap">
+                        <table class="mayhen_tarot_seo_table">
+                            <thead>
+                                <tr>
+                                    <th>Gói tài khoản</th>
+                                    <th>Số lá tối đa</th>
+                                    <th>Lượt luận AI &amp; giãn cách</th>
+                                    <th>Nhập bài vật lý</th>
+                                    <th>Hỏi sâu mỗi phiên</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (($tierSummary ?? []) as $tier)
+                                    <tr>
+                                        <td><strong>{{ $tier['label'] }}</strong></td>
+                                        <td>{{ $tier['slug'] === 'free' ? 'Xem bách khoa miễn phí' : 'Tối đa ' . $tier['max_card_count'] . ' lá' }}</td>
+                                        <td>{{ $tier['quota_text'] }}</td>
+                                        <td>{{ $tier['allow_manual_physical'] ? 'Có hỗ trợ' : 'Chưa hỗ trợ' }}</td>
+                                        <td>{{ $tier['max_followups'] > 0 ? $tier['max_followups'] . ' lượt' : 'Không' }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Direct Answer: Xem Tarot Online Có Chính Xác Không? -->
+                <div class="mayhen_tarot_clean_box mayhen_tarot_mt_lg">
+                    <div class="mayhen_tarot_kicker">GÓC NHÌN TRUNG THỰC · E-E-A-T</div>
+                    <h2 class="mayhen_tarot_h2 mayhen_tarot_h2--sm">Xem Tarot Online có chính xác không?</h2>
+                    <p class="mayhen_tarot_seo_p">
+                        Công cụ Tarot có thể được kiểm thử về tính ngẫu nhiên, tính toàn vẹn của bộ bài 78 lá và sự nhất quán của nội dung giải thích. Tuy nhiên, các đặc điểm kỹ thuật này <strong>không chứng minh Tarot có khả năng dự đoán tương lai hoặc đọc suy nghĩ của người khác</strong>.
+                    </p>
+                    <p class="mayhen_tarot_seo_p">
+                        Trong lịch sử văn hóa, bộ bài Tarot xuất hiện tại miền bắc nước Ý từ thế kỷ XV như một trò chơi bài giải trí (<em>tarocchi</em>) trước khi được diễn giải biểu tượng từ cuối thế kỷ XVIII — không có bằng chứng lịch sử về nguồn gốc Ai Cập cổ đại. Hãy dùng kết quả Tarot như những câu hỏi gợi mở suy ngẫm, không thay thế quyết định y tế, tài chính, pháp lý hay hôn nhân.
+                    </p>
                 </div>
             </div>
         </section>
@@ -771,10 +815,10 @@
         <!-- SEO Pillar Section C: Hub 8 Lá Bài RWS Tiêu Biểu (Internal Links tới 78 bài SEO) -->
         <section class="mayhen_tarot_section">
             <div class="mayhen_tarot_container">
-                <div class="mayhen_tarot_section_head" style="max-width: none; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px;">
+                <div class="mayhen_tarot_section_head mayhen_tarot_section_head--split">
                     <div>
                         <div class="mayhen_tarot_kicker">TRA CỨU Ý NGHĨA 78 LÁ BÀI TAROT</div>
-                        <h2 class="mayhen_tarot_h2" style="margin-bottom: 4px;">Các lá bài Rider–Waite–Smith được tìm hiểu nhiều nhất</h2>
+                        <h2 class="mayhen_tarot_h2 mayhen_tarot_h2--tight">Các lá bài Rider–Waite–Smith tiêu biểu</h2>
                     </div>
                     <a href="{{ route('tarot.library') }}" class="mayhen_tarot_btn_outline_dark">Xem toàn bộ 78 lá bài →</a>
                 </div>
@@ -800,53 +844,48 @@
             </div>
         </section>
 
-        <!-- SEO Pillar Section D: 6 Câu Hỏi Thường Gặp (Đồng bộ 100% Schema FAQPage) -->
+        <!-- SEO Pillar Section D: 10 Câu Hỏi Thường Gặp (Đồng bộ 100% Schema FAQPage) -->
         <section class="mayhen_tarot_section">
             <div class="mayhen_tarot_container">
-                <div class="mayhen_tarot_seo_article_card">
+                <div class="mayhen_tarot_clean_box">
                     <div class="mayhen_tarot_kicker">GIẢI ĐÁP THẮC MẮC (FAQ)</div>
                     <h2 class="mayhen_tarot_h2">Câu hỏi thường gặp khi Xem Tarot Online tại Mây Hẹn</h2>
                     <div class="mayhen_tarot_faq_accordion">
-                        <details class="mayhen_tarot_faq_details" open>
-                            <summary>Xem Tarot Online tại Mây Hẹn dùng bộ bài nào và có ngẫu nhiên thật không?</summary>
-                            <p>Mây Hẹn sử dụng chuẩn 78 lá <strong>Rider–Waite–Smith gốc 1909</strong> (Strength VIII, Justice XI). Mỗi phiên trải bài được xáo đủ 78 lá trên máy chủ bằng thuật toán <strong>Fisher–Yates CSPRNG (<code>random_int</code>)</strong>, rút không hoàn lại 100% và khóa trước bằng mã băm <strong>SHA-256 Commitment Hash</strong>. AI không bao giờ chọn hay thay đổi lá bài bạn đã rút.</p>
-                        </details>
-                        <details class="mayhen_tarot_faq_details">
-                            <summary>Xem Tarot Online tại Mây Hẹn có miễn phí không?</summary>
-                            <p>Hoàn toàn miễn phí cho cả 3 cấp độ <strong>Xem 1 Lá, Xem 3 Lá và Xem Chuyên Sâu 5 Lá</strong>. Khi đăng nhập tài khoản Mây Hẹn miễn phí, bạn được mở khóa thêm phân tích AI 6 tầng cá nhân hóa, Hỏi Sâu sau khi rút, trải bài 7 lá Hành Trình Nhân Duyên, Celtic Cross 10 lá và lưu Sổ Bài Tarot riêng tư.</p>
-                        </details>
-                        <details class="mayhen_tarot_faq_details">
-                            <summary>Nên chọn xem Tarot 1 lá, 3 lá hay chuyên sâu 5 lá?</summary>
-                            <p>Hãy chọn <strong>1 Lá</strong> khi cần thông điệp nhanh mỗi ngày hoặc lời khuyên ngắn gọn; chọn <strong>3 Lá</strong> để thấy mạch diễn tiến Quá khứ – Hiện tại – Hướng tới hoặc 3 góc nhìn Tình yêu; chọn <strong>Chuyên Sâu 5 Lá</strong> khi đứng trước lựa chọn lớn cần phân tích cả nguyên nhân ẩn sâu, rào cản và nguồn lực.</p>
-                        </details>
-                        <details class="mayhen_tarot_faq_details">
-                            <summary>Rút trúng lá bài Tarot Ngược (Reversed) có phải là điềm xấu không?</summary>
-                            <p>Không. Lá bài Ngược không mang nghĩa xui xẻo hay tai họa. Nó đơn giản nhắc rằng năng lượng của lá bài đang diễn ra âm thầm bên trong, bị chững lại tạm thời hoặc cần bạn điều chỉnh lại mức độ cân bằng.</p>
-                        </details>
-                        <details class="mayhen_tarot_faq_details">
-                            <summary>Có nên rút lại nhiều lần cho cùng một câu hỏi Tarot không?</summary>
-                            <p>Không nên. Rút lặp nhiều lần liên tiếp cho cùng một câu hỏi trong vài phút chỉ làm rối góc nhìn. Bạn nên sử dụng khung <strong>Hỏi Sâu</strong> ngay trên trải bài vừa mở để đào kỹ ý nghĩa từng lá, và đợi khi hoàn cảnh thực tế có chuyển biến mới hãy trải bài lại.</p>
-                        </details>
-                        <details class="mayhen_tarot_faq_details">
-                            <summary>Tarot có dùng để chẩn đoán bệnh, khẳng định ngoại tình hay dự đoán xổ số không?</summary>
-                            <p>Tuyệt đối không. Tarot tại Mây Hẹn là công cụ chiêm nghiệm tâm lý và định hướng hành động tích cực; không thay thế bác sĩ, chuyên gia tâm lý, luật sư hay chuyên gia tài chính.</p>
-                        </details>
+                        @foreach (($seoFaqs ?? []) as $idx => $faq)
+                            <details class="mayhen_tarot_faq_details" @if($idx === 0) open @endif data-tarot-faq-item="{{ $idx + 1 }}">
+                                <summary>{{ $faq['question'] }}</summary>
+                                <p>{{ $faq['answer'] }}</p>
+                            </details>
+                        @endforeach
                     </div>
                 </div>
             </div>
         </section>
     @endif
 
-    <!-- 4. Quick Links to Public Tarot Ecosystem -->
+    <!-- 4. Hệ Sinh Thái Công Cụ Liên Quan -->
     <section class="mayhen_tarot_section">
         <div class="mayhen_tarot_container">
-            <div class="mayhen_tarot_editorial_card" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 18px; background: #F3EBE0;">
+            <div class="mayhen_tarot_clean_box">
+                <div class="mayhen_tarot_kicker">HỆ SINH THÁI CÔNG CỤ VĂN HÓA &amp; CƯỚI HỎI MÂY HẸN</div>
+                <h2 class="mayhen_tarot_h2 mayhen_tarot_h2--sm">Khám phá thêm các công cụ độc lập khác</h2>
+                <div class="mayhen_tarot_related_tools_grid">
+                    @foreach (($relatedTools ?? []) as $tool)
+                        <a href="{{ $tool['url'] }}" class="mayhen_tarot_related_tool_link" data-tarot-related-tool="{{ $tool['label'] }}">
+                            <strong>{{ $tool['label'] }}</strong>
+                            <span>{{ $tool['desc'] }}</span>
+                        </a>
+                    @endforeach
+                </div>
+            </div>
+
+            <div class="mayhen_tarot_editorial_card mayhen_tarot_cta_strip">
                 <div>
                     <div class="mayhen_tarot_kicker">THƯ VIỆN KIẾN THỨC MỞ</div>
-                    <h2 class="mayhen_tarot_h2" style="margin-bottom: 6px;">Khám phá Bách Khoa 78 Lá Bài Rider–Waite–Smith</h2>
+                    <h2 class="mayhen_tarot_h2 mayhen_tarot_h2--tight">Khám phá Bách Khoa 78 Lá Bài Rider–Waite–Smith</h2>
                     <p class="mayhen_tarot_lead">Tra cứu ý nghĩa Xuôi &amp; Ngược, biểu tượng hình ảnh, 8 lĩnh vực đời sống và những hiểu lầm thường gặp của từng lá bài.</p>
                 </div>
-                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <div class="mayhen_tarot_cta_actions">
                     <a href="{{ route('tarot.library') }}" class="mayhen_tarot_btn_editorial">Mở Bách Khoa 78 Lá →</a>
                     <a href="{{ route('tarot.celtic') }}" class="mayhen_tarot_btn_outline_dark">Trải bài Celtic Cross 10 lá</a>
                 </div>
