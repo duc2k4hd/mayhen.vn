@@ -9,7 +9,6 @@ use App\Models\PlatformSetting;
 use App\Models\ShopCategory;
 use App\Models\ShopProduct;
 use App\Services\Iching\IchingHexagramEngine;
-use App\Services\Marriage\CaoLyRegistry;
 use App\Services\Tarot\TarotDeckRegistry;
 use Illuminate\Support\Facades\File;
 
@@ -333,8 +332,6 @@ class SitemapGeneratorService
             ['loc' => route('bazi.topic', ['topic' => 'dai-van']), 'priority' => '0.84', 'changefreq' => 'monthly', 'lastmod' => $now],
             ['loc' => route('bazi.topic', ['topic' => 'gio-mat-troi']), 'priority' => '0.84', 'changefreq' => 'monthly', 'lastmod' => $now],
             ['loc' => route('marriage.caoly.index'), 'priority' => '0.92', 'changefreq' => 'weekly', 'lastmod' => $now],
-            ['loc' => route('marriage.caoly.matrix'), 'priority' => '0.88', 'changefreq' => 'monthly', 'lastmod' => $now],
-            ['loc' => route('marriage.caoly.scenes'), 'priority' => '0.86', 'changefreq' => 'monthly', 'lastmod' => $now],
             ['loc' => route('marriage.compatibility.index'), 'priority' => '0.92', 'changefreq' => 'weekly', 'lastmod' => $now],
             ['loc' => route('wedding.dates.index'), 'priority' => '0.95', 'changefreq' => 'weekly', 'lastmod' => $now],
             ['loc' => route('wedding.dates.focus', ['focus' => 'ngay-an-hoi']), 'priority' => '0.88', 'changefreq' => 'monthly', 'lastmod' => $now],
@@ -612,18 +609,6 @@ class SitemapGeneratorService
             $pages[] = [
                 'loc' => route('iching.hexagram_detail', ['slug' => $slug]),
                 'priority' => '0.82',
-                'changefreq' => 'monthly',
-                'lastmod' => $cultureLastmod,
-            ];
-        }
-
-        foreach (CaoLyRegistry::getAll120() as $record) {
-            if (empty($record['slug'])) {
-                continue;
-            }
-            $pages[] = [
-                'loc' => route('marriage.caoly.detail', ['slug' => $record['slug']]),
-                'priority' => '0.78',
                 'changefreq' => 'monthly',
                 'lastmod' => $cultureLastmod,
             ];
