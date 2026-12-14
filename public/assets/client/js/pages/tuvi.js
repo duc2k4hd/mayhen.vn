@@ -2567,4 +2567,56 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
     }
+
+    // =========================================================================
+    // 10. ĐO LƯỜNG GA4 ẨN DANH (TUYỆT ĐỐI KHÔNG GỬI NGÀY GIỜ SINH / TÊN / EMAIL)
+    // =========================================================================
+    function trackTuViEvent(eventName, params = {}) {
+        try {
+            window.dataLayer = window.dataLayer || [];
+            window.dataLayer.push(Object.assign({ event: eventName }, params));
+        } catch {}
+    }
+
+    const tuviAppRoot = document.getElementById('mayhenTuViApp');
+    if (tuviAppRoot) {
+        trackTuViEvent('tuvi_page_view', { page_type: 'landing' });
+
+        let formStartedTracked = false;
+        const markFormStarted = () => {
+            if (formStartedTracked) return;
+            formStartedTracked = true;
+            trackTuViEvent('tuvi_form_started');
+        };
+        ['tuviBirthDay', 'tuviBirthMonth', 'tuviBirthYear', 'tuviCalendarType', 'tuviGender'].forEach((id) => {
+            document.getElementById(id)?.addEventListener('change', markFormStarted, { once: true });
+        });
+
+        tuviAppRoot.addEventListener('click', (e) => {
+            const nextBtn = e.target.closest?.('[data-tuvi-go-next]');
+            if (nextBtn) {
+                trackTuViEvent('tuvi_form_step_completed', { next_step: nextBtn.getAttribute('data-tuvi-go-next') });
+            }
+            const timeBtn = e.target.closest?.('[data-time-mode-btn]');
+            if (timeBtn && timeBtn.getAttribute('data-time-mode-btn') === 'unknown') {
+                trackTuViEvent('tuvi_unknown_birth_time_selected');
+            }
+            const signupLink = e.target.closest?.('[data-tuvi-track-signup]');
+            if (signupLink) {
+                trackTuViEvent('tuvi_signup_clicked', { location: signupLink.getAttribute('data-tuvi-track-signup') });
+            }
+            const relatedLink = e.target.closest?.('[data-tuvi-related-tool]');
+            if (relatedLink) {
+                trackTuViEvent('tuvi_related_tool_clicked', { tool_name: relatedLink.getAttribute('data-tuvi-related-tool') });
+            }
+        });
+
+        document.querySelectorAll('[data-tuvi-faq]').forEach((faqEl) => {
+            faqEl.addEventListener('toggle', () => {
+                if (faqEl.open) {
+                    trackTuViEvent('tuvi_faq_opened', { faq_index: faqEl.getAttribute('data-tuvi-faq') });
+                }
+            });
+        });
+    }
 });

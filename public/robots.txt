@@ -13,6 +13,13 @@ Allow: /quan-ly-khach-moi-rsvp
 Allow: /gieo-que/64-que
 Allow: /gieo-que/que/
 Allow: /xem-chi-tay
+Allow: /tu-vi
+Allow: /tu-vi/12-cung
+Allow: /tu-vi/tinh-dieu
+Allow: /tu-vi/cach-cuc
+Allow: /tu-vi/12-con-giap
+Allow: /tu-vi/nam
+Allow: /tu-vi/nhan-duyen
 Allow: /cam-nang-cuoi/
 Allow: /tin-tuc
 Allow: /bang-gia
@@ -51,6 +58,9 @@ Disallow: /xem-thu-tinh-nang/
 Disallow: /tao-thiep
 Disallow: /tao-thiep-tu-dong/
 Disallow: /dem-ngay-yeu/
+Disallow: /tu-vi/la-so/
+Disallow: /tu-vi/ho-so
+Disallow: /tu-vi/chia-se/
 Disallow: /thiep/
 Disallow: /trinh-chieu/
 Disallow: /checkin/

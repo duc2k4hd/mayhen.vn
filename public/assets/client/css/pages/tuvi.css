@@ -4003,3 +4003,306 @@ body.mayhen_tuvi_chat_locked {
         padding: 7px 6px 0;
     }
 }
+
+/* ==========================================================================
+   SEO / GEO / AEO PILLAR HUB, ZERO-INLINE-STYLE HELPERS & WCAG 2.2 AA FOCUS
+   ========================================================================== */
+.mayhen_tuvi_tagline {
+    margin: 6px 0 10px;
+    font-family: var(--mayhen-tuvi-serif, 'MayhenV3EditorialSerif', serif);
+    font-size: clamp(16px, 1.5vw, 19px);
+    font-style: italic;
+    color: #85182A;
+    line-height: 1.4;
+}
+
+.mayhen_tuvi_disclaimer {
+    margin: 8px 0 0;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: #6B5F52;
+}
+
+.mayhen_tuvi_inline_check {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+}
+
+.mayhen_tuvi_privacy_hint {
+    font-size: 12.5px;
+    color: #6B5F52;
+}
+
+.mayhen_tuvi_pill_group--spaced {
+    margin-bottom: 14px;
+}
+
+.mayhen_tuvi_card_excerpt {
+    margin-bottom: 12px;
+}
+
+.mayhen_tuvi_card_link {
+    text-decoration: none;
+    display: block;
+}
+
+.mayhen_tuvi_synastry_h2 {
+    font-family: var(--mayhen-tuvi-serif, 'MayhenV3EditorialSerif', serif);
+    font-size: clamp(24px, 3.2vw, 34px);
+    margin: 4px 0 8px;
+    color: #FFF8EC;
+}
+
+.mayhen_tuvi_synastry_p {
+    max-width: 680px;
+    margin: 0 auto 18px;
+    font-size: 14.5px;
+    color: rgba(250, 245, 235, 0.85);
+    line-height: 1.65;
+}
+
+.mayhen_tuvi_duet_label {
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    color: #EBC984;
+}
+
+.mayhen_tuvi_duet_hanzi {
+    font-family: var(--mayhen-tuvi-serif, 'MayhenV3EditorialSerif', serif);
+    font-size: 54px;
+    color: #F4DEAE;
+    line-height: 1;
+}
+
+.mayhen_tuvi_duet_sub {
+    font-size: 13px;
+    color: #EADBC0;
+}
+
+.mayhen_tuvi_ritual_h2 {
+    font-family: var(--mayhen-tuvi-serif, 'MayhenV3EditorialSerif', serif);
+    font-size: clamp(22px, 3vw, 30px);
+    margin: 4px 0 8px;
+    color: #FFF8EC;
+}
+
+.mayhen_tuvi_modal_h3 {
+    font-family: var(--mayhen-tuvi-serif, 'MayhenV3EditorialSerif', serif);
+    font-size: 24px;
+    margin: 0 0 10px;
+    color: #85182A;
+}
+
+.mayhen_tuvi_modal_p {
+    font-size: 14px;
+    line-height: 1.65;
+    color: #4A4038;
+    margin: 0 0 18px;
+}
+
+.mayhen_tuvi_ritual_mini_card--0 { --i: 0; }
+.mayhen_tuvi_ritual_mini_card--1 { --i: 1; }
+.mayhen_tuvi_ritual_mini_card--2 { --i: 2; }
+.mayhen_tuvi_ritual_mini_card--3 { --i: 3; }
+.mayhen_tuvi_ritual_mini_card--4 { --i: 4; }
+.mayhen_tuvi_ritual_mini_card--5 { --i: 5; }
+.mayhen_tuvi_ritual_mini_card--6 { --i: 6; }
+.mayhen_tuvi_ritual_mini_card--7 { --i: 7; }
+.mayhen_tuvi_ritual_mini_card--8 { --i: 8; }
+.mayhen_tuvi_ritual_mini_card--9 { --i: 9; }
+.mayhen_tuvi_ritual_mini_card--10 { --i: 10; }
+.mayhen_tuvi_ritual_mini_card--11 { --i: 11; }
+
+.mayhen_tuvi_faq_container {
+    max-width: 880px;
+}
+
+/* Pillar Knowledge Hub Editorial Blocks */
+.mayhen_tuvi_edu_block {
+    padding: 36px 0;
+    border-bottom: 1px solid #E8DEC9;
+}
+
+.mayhen_tuvi_edu_block:first-child {
+    padding-top: 8px;
+}
+
+.mayhen_tuvi_edu_block:last-child {
+    border-bottom: none;
+    padding-bottom: 8px;
+}
+
+.mayhen_tuvi_table_wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    margin-top: 16px;
+    border: 1px solid #E5D9C3;
+    border-radius: 14px;
+    background: #FFFFFF;
+}
+
+.mayhen_tuvi_edu_table {
+    width: 100%;
+    min-width: 680px;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: #2A231D;
+}
+
+.mayhen_tuvi_edu_table caption {
+    text-align: left;
+    padding: 12px 16px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #6B5F52;
+    background: #FAF5EC;
+    border-bottom: 1px solid #EAE0CE;
+}
+
+.mayhen_tuvi_edu_table th,
+.mayhen_tuvi_edu_table td {
+    padding: 11px 14px;
+    border-bottom: 1px solid #F0E7D8;
+    text-align: left;
+    vertical-align: top;
+}
+
+.mayhen_tuvi_edu_table thead th {
+    background: #FBF7F0;
+    color: #523A28;
+    font-weight: 700;
+    font-size: 12.5px;
+    white-space: nowrap;
+}
+
+.mayhen_tuvi_edu_table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.mayhen_tuvi_hanzi_muted {
+    color: #7A6E62;
+    font-weight: 500;
+    font-size: 12.5px;
+}
+
+.mayhen_tuvi_steps_list {
+    margin: 18px 0 0;
+    padding-left: 20px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 28px;
+    font-size: 14px;
+    line-height: 1.65;
+    color: #2E2620;
+}
+
+.mayhen_tuvi_example_box {
+    margin-top: 20px;
+    padding: 16px 20px;
+    border-radius: 14px;
+    background: #FFFFFF;
+    border: 1px solid #E5D9C3;
+    border-left: 4px solid #85182A;
+}
+
+.mayhen_tuvi_example_box h3 {
+    margin: 0 0 6px;
+    font-family: var(--mayhen-tuvi-serif, 'MayhenV3EditorialSerif', serif);
+    font-size: 18px;
+    color: #85182A;
+}
+
+.mayhen_tuvi_example_box p {
+    margin: 0;
+    font-size: 13.8px;
+    line-height: 1.65;
+    color: #342B24;
+}
+
+.mayhen_tuvi_edu_split {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px;
+}
+
+.mayhen_tuvi_edu_split--spaced {
+    margin-top: 28px;
+}
+
+.mayhen_tuvi_edu_col {
+    padding-top: 6px;
+}
+
+.mayhen_tuvi_edu_col h2 {
+    font-family: var(--mayhen-tuvi-serif, 'MayhenV3EditorialSerif', serif);
+    font-size: clamp(21px, 2.2vw, 27px);
+    color: #1F1915;
+    margin: 8px 0 12px;
+    line-height: 1.25;
+}
+
+.mayhen_tuvi_bullet_list {
+    margin: 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    font-size: 13.8px;
+    line-height: 1.65;
+    color: #342B24;
+}
+
+.mayhen_tuvi_inline_link {
+    color: #85182A;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.mayhen_tuvi_related_grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+}
+
+/* WCAG 2.2 AA Focus Indicators */
+.mayhen_tuvi_page a:focus-visible,
+.mayhen_tuvi_page button:focus-visible,
+.mayhen_tuvi_page summary:focus-visible,
+.mayhen_tuvi_page input:focus-visible,
+.mayhen_tuvi_page select:focus-visible {
+    outline: 2px solid #85182A;
+    outline-offset: 2px;
+}
+
+@media (max-width: 960px) {
+    .mayhen_tuvi_steps_list,
+    .mayhen_tuvi_edu_split {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+    }
+
+    .mayhen_tuvi_related_grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+}
+
+@media (max-width: 640px) {
+    .mayhen_tuvi_edu_block {
+        padding: 24px 0;
+    }
+
+    .mayhen_tuvi_edu_table {
+        font-size: 12.5px;
+        min-width: 580px;
+    }
+
+    .mayhen_tuvi_edu_table th,
+    .mayhen_tuvi_edu_table td {
+        padding: 9px 10px;
+    }
+}

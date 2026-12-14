@@ -104,6 +104,65 @@ class TuViController extends Controller
             ? TuViChart::with('profile')->where('user_id', $user->id)->latest()->limit(5)->get()
             : collect();
 
+        $quotaConfig = app(AiQuotaConfigService::class);
+        $tierSummaries = [
+            'free' => $quotaConfig->formatTierSummary('free', 'tuvi'),
+            'premium' => $quotaConfig->formatTierSummary('premium', 'tuvi'),
+            'plus' => $quotaConfig->formatTierSummary('plus', 'tuvi'),
+            'pro' => $quotaConfig->formatTierSummary('pro', 'tuvi'),
+        ];
+
+        $relatedTools = [
+            [
+                'title' => 'Tra Cứu Bát Tự (Tứ Trụ)',
+                'badge' => 'Đông Phương',
+                'desc' => 'Lập lá số Tứ Trụ Năm – Tháng – Ngày – Giờ theo Tiết Khí và Giờ Mặt Trời Thực.',
+                'url' => route('bazi.index'),
+            ],
+            [
+                'title' => 'Cao Ly Đầu Hình',
+                'badge' => '120 Tổ Hợp',
+                'desc' => 'Tra cứu bảng 10 Thiên Can chồng × 12 Địa Chi vợ và 6 Lục Cảnh dân gian.',
+                'url' => route('marriage.caoly.index'),
+            ],
+            [
+                'title' => 'Xem Lịch Âm & Đổi Ngày',
+                'badge' => 'Lịch Pháp UTC+7',
+                'desc' => 'Đổi ngày Dương sang Âm lịch Việt Nam, tra 24 Tiết Khí và Giờ Hoàng Đạo.',
+                'url' => route('calendar.index'),
+            ],
+            [
+                'title' => 'Tra Cứu Thần Số Học',
+                'badge' => 'Pythagoras',
+                'desc' => 'Tính Con Số Chủ Đạo, Biểu Đồ Ngày Sinh và chu kỳ năm cá nhân.',
+                'url' => route('numerology.index'),
+            ],
+            [
+                'title' => 'Xem Tuổi Vợ Chồng',
+                'badge' => '6 Lớp Cổ Học',
+                'desc' => 'Đối chiếu Can Chi, Ngũ Hành Nạp Âm, Cung Phi Bát Trạch và Kim Lâu năm cưới.',
+                'url' => route('marriage.compatibility.index'),
+            ],
+            [
+                'title' => 'Đếm Ngày Yêu Online',
+                'badge' => 'Kỷ Niệm Cặp Đôi',
+                'desc' => 'Tính số ngày bên nhau, các cột mốc 100 – 1.000 ngày và nhật ký riêng tư 2 người.',
+                'url' => route('love_counter.index'),
+            ],
+            [
+                'title' => 'Tổ Chức Đám Cưới 3D',
+                'badge' => 'Kế Hoạch Cưới',
+                'desc' => 'Checklist 35+ việc 3 miền, ngân sách cưới và sơ đồ sảnh tiệc 3D trực tuyến.',
+                'url' => route('wedding.planner.index'),
+            ],
+            [
+                'title' => 'Thiệp Cưới Online Mây Hẹn',
+                'badge' => 'Kho 31 Mẫu',
+                'desc' => 'Tự thiết kế thiệp cưới điện tử hiện đại, quản lý RSVP và lời chúc trực tuyến.',
+                'url' => route('templates.index'),
+            ],
+        ];
+
         return view('client.pages.tuvi.index', compact(
             'canUseFree',
             'currentPlanLabel',
@@ -118,7 +177,9 @@ class TuViController extends Controller
             'demoChart',
             'demoRuleAnalysis',
             'demoInterpretation',
-            'recentCharts'
+            'recentCharts',
+            'tierSummaries',
+            'relatedTools'
         ));
     }
 
