@@ -20,7 +20,10 @@ class Order extends Model
         'user_id',
         'plan_id',
         'invitation_id',
+        'coupon_id',
+        'coupon_code',
         'amount',
+        'discount_amount',
         'status',
         'reconciliation_status',
         'payment_method',
@@ -40,6 +43,7 @@ class Order extends Model
     {
         return [
             'amount' => 'integer',
+            'discount_amount' => 'integer',
             'refund_amount' => 'integer',
             'period_months' => 'integer',
             'is_renewal' => 'boolean',
@@ -77,6 +81,26 @@ class Order extends Model
     public function invitation(): BelongsTo
     {
         return $this->belongsTo(Invitation::class);
+    }
+
+    public function coupon(): BelongsTo
+    {
+        return $this->belongsTo(Coupon::class);
+    }
+
+    /**
+     * Trả lại 1 lượt sử dụng mã giảm giá khi đơn pending bị hủy hoặc quá hạn chưa thanh toán.
+     */
+    public function releaseCouponUsageIfNeeded(): void
+    {
+        if (! $this->coupon_id) {
+            return;
+        }
+
+        $coupon = Coupon::whereKey($this->coupon_id)->lockForUpdate()->first();
+        if ($coupon && $coupon->used_count > 0) {
+            $coupon->decrement('used_count');
+        }
     }
 
     public function reconciliations(): HasMany

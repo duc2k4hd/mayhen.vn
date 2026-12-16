@@ -29,6 +29,15 @@ class OrderSettlementService
     }
 
     /**
+     * Public entry point for reconciliation approval to activate plan & invitation entitlements
+     * through the exact same single source of truth as webhooks and manual approval.
+     */
+    public function activateEntitlementForApprovedOrder(Order $order): void
+    {
+        $this->activateOrderEntitlement($order);
+    }
+
+    /**
      * Single entitlement activation path shared by webhook, manual approval, and dual approval.
      */
     protected function activateOrderEntitlement(Order $order): void

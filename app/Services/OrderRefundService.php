@@ -408,6 +408,18 @@ class OrderRefundService
     }
 
     /**
+     * Public entry point for reconciliation refund confirmation to revoke plan/invitation
+     * entitlements and partner commissions through the exact same single source of truth.
+     */
+    public function revokeEntitlementsForRefundedOrder(Order $order, ?User $actor = null): void
+    {
+        $this->downgradeOrderServices($order);
+        if ($actor !== null) {
+            $this->revertPartnerCommission($order, $actor);
+        }
+    }
+
+    /**
      * Đường thu hồi thống nhất: đồng thời thu hồi quyền thiệp (EntitlementStateMachine + gỡ xuất bản)
      * và thu hồi hoa hồng/số dư ví đối tác (PartnerCommission).
      */

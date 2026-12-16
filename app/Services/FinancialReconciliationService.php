@@ -49,7 +49,7 @@ class FinancialReconciliationService
         $order = Order::findOrFail($data['order_id']);
 
         $actionType = $data['action_type'] ?? 'manual_approval';
-        $amount = (int) ($data['amount'] ?? $order->total_amount);
+        $amount = (int) ($data['amount'] ?? $order->amount);
 
         $reconciliation = OrderReconciliation::create([
             'order_id' => $order->id,
@@ -107,19 +107,27 @@ class FinancialReconciliationService
             $order = $reconciliation->order;
 
             if ($order && in_array($reconciliation->action_type, ['manual_approval', 'amount_mismatch_resolution'], true)) {
-                $order->update([
-                    'status' => 'paid',
-                    'paid_at' => Carbon::now(),
-                    'reconciliation_status' => 'approved',
-                ]);
+                $lockedOrder = Order::with(['invitation', 'plan', 'user'])->lockForUpdate()->find($order->id);
+                if ($lockedOrder) {
+                    $wasAlreadyPaid = $lockedOrder->status === 'paid';
+                    $lockedOrder->update([
+                        'status' => 'paid',
+                        'paid_at' => $lockedOrder->paid_at ?? Carbon::now(),
+                        'reconciliation_status' => 'approved',
+                    ]);
 
-                AuditLogger::log(
-                    'ORDER_MANUALLY_PAID_VIA_RECONCILIATION',
-                    'order',
-                    $order->id,
-                    "Đơn hàng #{$order->order_code} được phê duyệt khớp lệnh đối soát thành công bởi {$admin?->name}.",
-                    ['reconciliation_id' => $reconciliation->id, 'amount' => $reconciliation->amount]
-                );
+                    if (! $wasAlreadyPaid) {
+                        app(OrderSettlementService::class)->activateEntitlementForApprovedOrder($lockedOrder->fresh(['invitation', 'plan', 'user']));
+                    }
+
+                    AuditLogger::log(
+                        'ORDER_MANUALLY_PAID_VIA_RECONCILIATION',
+                        'order',
+                        $lockedOrder->id,
+                        "Đơn hàng #{$lockedOrder->order_code} được phê duyệt khớp lệnh đối soát thành công bởi {$admin?->name}.",
+                        ['reconciliation_id' => $reconciliation->id, 'amount' => $reconciliation->amount]
+                    );
+                }
             }
 
             AuditLogger::log(
@@ -180,12 +188,17 @@ class FinancialReconciliationService
 
             $order = $reconciliation->order;
             if ($order) {
-                $order->update([
-                    'status' => 'refunded',
-                    'refunded_at' => Carbon::now(),
-                    'refund_amount' => $reconciliation->amount,
-                    'reconciliation_status' => 'refunded',
-                ]);
+                $lockedOrder = Order::with(['invitation', 'plan', 'user'])->lockForUpdate()->find($order->id);
+                if ($lockedOrder) {
+                    $lockedOrder->update([
+                        'status' => 'refunded',
+                        'refunded_at' => $lockedOrder->refunded_at ?? Carbon::now(),
+                        'refund_amount' => $reconciliation->amount,
+                        'reconciliation_status' => 'refunded',
+                    ]);
+
+                    app(OrderRefundService::class)->revokeEntitlementsForRefundedOrder($lockedOrder->fresh(['invitation', 'plan', 'user']), $admin);
+                }
             }
 
             AuditLogger::log(

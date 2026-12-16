@@ -101,6 +101,8 @@
         'checkin*',
         'diem-danh*',
         'dieu-phoi-ban-tiec*',
+        'khach-moi*',
+        'cong-gia-dinh*',
         'thanh-toan*',
         'tai-khoan*',
         'community/cua-toi*',

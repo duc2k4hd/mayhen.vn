@@ -57,6 +57,7 @@ Allow: /sitemap-shop.xml
 
 # Chống lập chỉ mục các trang quản trị, riêng tư, thanh toán, xác thực & thiệp cá nhân
 Disallow: /admin/
+Disallow: /staff/
 Disallow: /api/
 Disallow: /shop/di/
 Disallow: /tai-khoan/
@@ -87,8 +88,23 @@ Disallow: /tarot/nhat-ky
 Disallow: /tarot/phien/
 Disallow: /tarot/nhap-bai-vat-ly
 Disallow: /thiep/
+Disallow: /loi-moi/
+Disallow: /khach-moi/
+Disallow: /cong-gia-dinh/
 Disallow: /trinh-chieu/
 Disallow: /checkin/
+Disallow: /diem-danh/
+Disallow: /diem-danh-tiec/
+Disallow: /dieu-phoi-ban-tiec/
+Disallow: /gia-pha/
+Disallow: /gieo-que/ket-qua/
+Disallow: /gieo-que/so-que
+Disallow: /gieo-que/chia-se/
+Disallow: /xem-chi-tay/ket-qua/
+Disallow: /to-chuc-dam-cuoi/du-an/
+Disallow: /to-chuc-dam-cuoi/ho-so
+Disallow: /to-chuc-dam-cuoi/ket-noi/
+Disallow: /to-chuc-dam-cuoi/chia-se/
 Disallow: /community/cua-toi
 Disallow: /community/da-luu
 Disallow: /community/cai-dat

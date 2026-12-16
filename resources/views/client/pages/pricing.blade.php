@@ -6,7 +6,7 @@
 @endphp
 
 @section('title', 'Bảng Giá Thiệp Cưới Online, Xem Bảng Giá Chi Tiết ' . date('Y'))
-@section('meta_description', 'Xem bảng giá thiệp cưới online mới nhất '. date('Y').' tại ' . $pricingBrandName . '. 4 gói linh hoạt: Free 0đ (không cần đăng nhập), Premium 0đ (thành viên), Plus 99.000đ, Pro 199.000đ dùng trọn đời. Không chi phí ẩn.')
+@section('meta_description', 'Xem bảng giá thiệp cưới online mới nhất '. date('Y').' tại ' . $pricingBrandName . '. 4 gói minh bạch: Free 0đ (3 tháng), Premium 0đ (3 tháng), Plus 99.000đ (6 tháng), Pro 199.000đ (1 năm). Thanh toán 1 lần, không phí ẩn.')
 @section('meta_keywords', 'bảng giá thiệp cưới, giá thiệp cưới, giá thiệp cưới online, chi phí làm thiệp cưới, giá in thiệp cưới, thiệp cưới online giá rẻ, thiệp cưới online miễn phí, ' . mb_strtolower($pricingBrandName, 'UTF-8'))
 
 @push('schema')
@@ -42,7 +42,7 @@
             '@type' => 'Product',
             '@id' => url('/bang-gia') . '/#product',
             'name' => 'Thiệp Cưới Online ' . $pricingBrandName,
-            'description' => 'Nền tảng tạo thiệp cưới online, thiệp cưới điện tử cao cấp. Bảng giá thiệp cưới trọn gói dùng trọn đời không phát sinh phí ẩn.',
+            'description' => 'Nền tảng tạo thiệp cưới online, thiệp cưới điện tử cao cấp. Bảng giá minh bạch theo chu kỳ 3 tháng, 6 tháng và 1 năm, thanh toán 1 lần không phát sinh phí ẩn.',
             'brand' => [
                 '@type' => 'Brand',
                 'name' => $pricingBrandName,
@@ -147,7 +147,7 @@
             </span>
             <h1 class="mayhen_pricing_title">
                 Bảng Giá Thiệp Cưới Online <br>
-                <span class="mayhen_pricing_title_accent">Thanh Toán 1 Lần, Dùng Trọn Đời</span>
+                <span class="mayhen_pricing_title_accent">Minh Bạch 1 Lần, Không Phí Ẩn</span>
             </h1>
             <p class="mayhen_pricing_desc">
                 So với giá in thiệp cưới giấy truyền thống từ 3 - 6 triệu đồng, thiệp cưới online {{ $pricingBrandName }} giúp bạn tiết kiệm đến 90% chi phí. Dùng thử miễn phí, chỉ trả tiền khi bạn hoàn toàn hài lòng với thiệp mời của mình.
@@ -482,7 +482,7 @@
                     'docs_url' => route('docs.show', ['category' => '11-services-and-ai', 'slug' => 'CLI-SVC-001']),
                     'docs_label' => 'Hướng dẫn Hệ sinh thái',
                     'rows' => [
-                        ['name' => 'Hệ sinh thái Thiệp Sự Kiện (Sinh nhật, Tân gia, Thôi nôi, Khai trương, Mừng thọ)', 'url' => route('event_invitations.index'), 'free' => 'Dùng thử', 'premium' => 'Dùng thử', 'plus' => 'Dùng thử', 'pro' => 'Xuất bản link thật'],
+                        ['name' => 'Hệ sinh thái Thiệp Sự Kiện (Sinh nhật, Tân gia, Thôi nôi, Khai trương, Mừng thọ)', 'url' => route('event_invitations.index'), 'free' => 'Dùng thử', 'premium' => '1 thiệp xuất bản', 'plus' => '10 thiệp xuất bản', 'pro' => 'Không giới hạn (5/ngày)'],
                         ['name' => 'Gia Phả Online 2D/3D (kéo thả, 4 mẫu di sản, khóa mật khẩu)', 'url' => route('family_tree.index'), 'free' => 'Tạo thử', 'premium' => 'Tối đa 3 cây', 'plus' => 'Tối đa 10 cây', 'pro' => 'Tối đa 30 cây'],
                         ['name' => 'Vạn Niên Lịch & Lịch Gia Đình Âm Lịch (đổi ngày, 24 tiết khí, ngày giỗ, xuất .ics)', 'url' => route('calendar.index'), 'free' => 'Tra cứu', 'premium' => 'Lưu & Xuất .ics', 'plus' => true, 'pro' => true],
                         ['name' => 'Tử Vi Đẩu Số, Bát Tự (Tứ Trụ), Thần Số Học, Tarot, Kinh Dịch, Xem Tuổi Vợ Chồng, Xem Chỉ Tay, MBTI & Big Five', 'url' => route('tuvi.index'), 'free' => app(\App\Services\AiQuotaConfigService::class)->formatTierSummary('free'), 'premium' => app(\App\Services\AiQuotaConfigService::class)->formatTierSummary('premium'), 'plus' => app(\App\Services\AiQuotaConfigService::class)->formatTierSummary('plus'), 'pro' => app(\App\Services\AiQuotaConfigService::class)->formatTierSummary('pro')],
@@ -884,9 +884,9 @@
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
                     </div>
                     <div>
-                        <h3 class="mayhen_pricing_diff_title">2. Thanh Toán 1 Lần — Dùng Trọn Đời</h3>
+                        <h3 class="mayhen_pricing_diff_title">2. Thanh Toán 1 Lần — Minh Bạch Chu Kỳ</h3>
                         <p class="mayhen_pricing_diff_text">
-                            Không có chuyện sau ngày cưới link thiệp bị khóa hoặc yêu cầu trả thêm tiền duy trì máy chủ hàng tháng. Mẫu thiệp của bạn vẫn tồn tại như một kỷ niệm đẹp để bạn bè mở xem lại sau 1 năm hay 5 năm.
+                            Không tự động trừ tiền định kỳ, không phí duy trì ẩn. Mỗi gói ghi rõ thời hạn sử dụng trực tuyến (Plus 6 tháng, Pro 1 năm) kèm tùy chọn tải gói lưu trữ ngoại tuyến (.ZIP) hoặc gia hạn linh hoạt khi cần.
                         </p>
                     </div>
                 </div>

@@ -462,6 +462,8 @@ class PlanAccessService
                     'last_sepay_check_message' => $order->last_sepay_check_message ?: 'Phiên thanh toán đã tự động hết hạn sau 30 phút chưa nhận được chuyển khoản.',
                 ])->save();
 
+                $order->releaseCouponUsageIfNeeded();
+
                 return true;
             });
 

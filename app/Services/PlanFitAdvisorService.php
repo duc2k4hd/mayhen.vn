@@ -24,7 +24,7 @@ class PlanFitAdvisorService
         $guestScale = $answers['guest_scale'] ?? 'medium'; // small (<100), medium (100-300), large (>300)
         $eventsCount = $answers['events_count'] ?? 'single'; // single (1), dual (2: Nhà Trai & Gái), multi (3+)
         $operationsNeed = $answers['operations_need'] ?? 'basic'; // basic (chỉ gửi thiệp), advanced (check-in, phân bàn, bãi xe)
-        $memoryRetention = $answers['memory_retention'] ?? 'short'; // short (6 tháng), long (2 năm, xuất ZIP ngoại tuyến)
+        $memoryRetention = $answers['memory_retention'] ?? 'short'; // short (6 tháng), long (1 năm, xuất ZIP ngoại tuyến)
 
         $plans = Plan::where('is_active', true)->get()->keyBy('slug');
         $proPlan = $plans->get('pro') ?? $plans->first();
@@ -56,8 +56,8 @@ class PlanFitAdvisorService
         }
 
         if ($memoryRetention === 'long') {
-            $fitReasons[] = 'Muốn lưu giữ kỷ niệm bền vững 2 năm kèm gói xuất ngoại tuyến Portable Wedding Archive độc lập.';
-            $matchedFeatures[] = 'Két Lưu Trữ Kỷ Niệm 2 Năm & Gói Ngoại Tuyến Checksum Manifest';
+            $fitReasons[] = 'Muốn lưu giữ kỷ niệm trọn vẹn 1 năm kèm gói xuất ngoại tuyến Portable Wedding Archive độc lập.';
+            $matchedFeatures[] = 'Két Lưu Trữ Kỷ Niệm 1 Năm & Gói Ngoại Tuyến Checksum Manifest';
         }
 
         if (empty($fitReasons)) {

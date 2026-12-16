@@ -95,26 +95,39 @@ class AnalyticsReportService
      */
     public function getRevenueReport(Carbon $start, Carbon $end, Carbon $prevStart, Carbon $prevEnd): array
     {
-        // 1. Kỳ hiện tại
-        $currentOrders = Order::where('status', 'paid')
+        // 1. Kỳ hiện tại (bao gồm cả đơn paid và đơn đã hoàn refunded có paid_at trong kỳ để tính đúng gross/refund/net)
+        $currentOrders = Order::whereIn('status', ['paid', 'refunded'])
             ->whereBetween('paid_at', [$start, $end])
             ->get();
 
         $grossRevenue = (float) $currentOrders->sum('amount');
-        $refundAmount = (float) $currentOrders->sum('refund_amount');
+        $discountAmount = (float) $currentOrders->sum('discount_amount');
+        $refundAmount = (float) $currentOrders->sum(function (Order $order): float {
+            if ($order->status === 'refunded' && (int) $order->refund_amount <= 0) {
+                return (float) $order->amount;
+            }
+
+            return (float) $order->refund_amount;
+        });
         $netRevenue = max(0, $grossRevenue - $refundAmount);
-        $ordersCount = $currentOrders->count();
+        $ordersCount = $currentOrders->where('status', 'paid')->count();
         $aov = $ordersCount > 0 ? round($netRevenue / $ordersCount) : 0;
 
         // 2. Kỳ trước (đối soát tăng trưởng)
-        $prevOrders = Order::where('status', 'paid')
+        $prevOrders = Order::whereIn('status', ['paid', 'refunded'])
             ->whereBetween('paid_at', [$prevStart, $prevEnd])
             ->get();
 
         $prevGross = (float) $prevOrders->sum('amount');
-        $prevRefund = (float) $prevOrders->sum('refund_amount');
+        $prevRefund = (float) $prevOrders->sum(function (Order $order): float {
+            if ($order->status === 'refunded' && (int) $order->refund_amount <= 0) {
+                return (float) $order->amount;
+            }
+
+            return (float) $order->refund_amount;
+        });
         $prevNetRevenue = max(0, $prevGross - $prevRefund);
-        $prevOrdersCount = $prevOrders->count();
+        $prevOrdersCount = $prevOrders->where('status', 'paid')->count();
 
         $revenueGrowthPct = $prevNetRevenue > 0
             ? round((($netRevenue - $prevNetRevenue) / $prevNetRevenue) * 100, 1)
@@ -124,7 +137,7 @@ class AnalyticsReportService
             ? round((($ordersCount - $prevOrdersCount) / $prevOrdersCount) * 100, 1)
             : ($ordersCount > 0 ? 100 : 0);
 
-        // 3. Xu hướng theo ngày (Daily trend)
+        // 3. Xu hướng theo ngày (Daily trend — doanh thu thuần sau hoàn tiền)
         $dailyTrend = [];
         $cursor = $start->copy();
         while ($cursor <= $end) {
@@ -133,12 +146,20 @@ class AnalyticsReportService
             $dayOrders = $currentOrders->filter(function ($order) use ($cursor) {
                 return Carbon::parse($order->paid_at)->isSameDay($cursor);
             });
+            $dayGross = (float) $dayOrders->sum('amount');
+            $dayRefund = (float) $dayOrders->sum(function (Order $order): float {
+                if ($order->status === 'refunded' && (int) $order->refund_amount <= 0) {
+                    return (float) $order->amount;
+                }
+
+                return (float) $order->refund_amount;
+            });
 
             $dailyTrend[] = [
                 'date' => $dayKey,
                 'label' => $dayLabel,
-                'revenue' => (float) $dayOrders->sum('amount'),
-                'orders_count' => $dayOrders->count(),
+                'revenue' => max(0, $dayGross - $dayRefund),
+                'orders_count' => $dayOrders->where('status', 'paid')->count(),
             ];
 
             $cursor->addDay();
@@ -146,7 +167,7 @@ class AnalyticsReportService
 
         return [
             'gross_revenue' => $grossRevenue,
-            'discount_amount' => 0,
+            'discount_amount' => $discountAmount,
             'refund_amount' => $refundAmount,
             'net_revenue' => $netRevenue,
             'orders_count' => $ordersCount,

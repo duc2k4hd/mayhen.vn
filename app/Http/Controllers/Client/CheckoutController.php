@@ -321,16 +321,20 @@ class CheckoutController extends Controller
             }
 
             $orderAmount = (int) $plan->price;
+            $appliedCouponId = null;
 
             if ($couponCode !== '') {
                 $coupon = Coupon::where('code', $couponCode)->lockForUpdate()->first();
                 if ($coupon && $coupon->isValid($plan->price)) {
                     $discountAmount = (int) $coupon->calculateDiscount($plan->price);
                     $orderAmount = max(0, (int) $plan->price - $discountAmount);
+                    $appliedCouponId = $coupon->id;
                     $appliedCouponCode = $coupon->code;
                     $coupon->incrementUsage();
                 }
             }
+
+            $isZeroAmountPaid = $orderAmount === 0 && $appliedCouponId !== null;
 
             $createdOrder = Order::create([
                 'order_code' => $orderCode,
@@ -338,12 +342,20 @@ class CheckoutController extends Controller
                 'user_id' => $lockedUser->id,
                 'plan_id' => $plan->id,
                 'invitation_id' => $invitationId,
+                'coupon_id' => $appliedCouponId,
+                'coupon_code' => $appliedCouponCode,
                 'amount' => $orderAmount,
-                'status' => 'pending',
+                'discount_amount' => $discountAmount,
+                'status' => $isZeroAmountPaid ? 'paid' : 'pending',
+                'paid_at' => $isZeroAmountPaid ? now() : null,
                 'payment_method' => $request->validated('payment_method'),
                 'period_months' => $periodMonths,
-                'checkout_expires_at' => now()->addMinutes(self::CHECKOUT_SESSION_MINUTES),
+                'checkout_expires_at' => $isZeroAmountPaid ? null : now()->addMinutes(self::CHECKOUT_SESSION_MINUTES),
             ]);
+
+            if ($isZeroAmountPaid) {
+                app(OrderSettlementService::class)->activateEntitlementForApprovedOrder($createdOrder->fresh(['invitation', 'plan', 'user']));
+            }
 
             return [
                 'blocked' => false,
@@ -409,6 +421,8 @@ class CheckoutController extends Controller
                 'checkout_expires_at' => now(),
                 'last_sepay_check_message' => 'Khách hàng tự hủy phiên chờ thanh toán để chọn gói khác.',
             ])->save();
+
+            $order->releaseCouponUsageIfNeeded();
 
             return [
                 'ok' => true,

@@ -881,8 +881,6 @@ Route::prefix('tai-khoan')->middleware('auth')->name('account.')->group(function
     Route::post('/thiep/{id}/nhan-ban', [AccountController::class, 'duplicate'])->name('invitations.duplicate');
     Route::get('/thiep/{id}/nhan-ban-le-tiec/options', [CeremonyForkController::class, 'options'])->name('ceremony.fork_options');
     Route::post('/thiep/{id}/nhan-ban-le-tiec', [CeremonyForkController::class, 'fork'])->name('ceremony.fork');
-    Route::get('/thiep/{id}/da-ngon-ngu', [MultilingualInvitationController::class, 'index'])->name('multilingual.index');
-    Route::post('/thiep/{id}/da-ngon-ngu', [MultilingualInvitationController::class, 'update'])->name('multilingual.update');
     Route::get('/thiep/{id}/ho-gia-dinh-bep-tiec', [HouseholdRsvpController::class, 'index'])->name('household.index');
     Route::get('/thiep/{id}/ho-gia-dinh-bep-tiec/in', [HouseholdRsvpController::class, 'printKitchenBrief'])->name('household.print');
     Route::get('/thiep/{id}/ho-gia-dinh-bep-tiec/xuat-csv', [HouseholdRsvpController::class, 'exportKitchenCsv'])->name('household.export');
