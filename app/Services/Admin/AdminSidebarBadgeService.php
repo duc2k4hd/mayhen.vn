@@ -182,7 +182,7 @@ class AdminSidebarBadgeService
             'announcements' => $this->countTable('site_announcements'),
             'email_templates' => $this->countTable('email_templates'),
             'automation_rules' => $this->countTable('lifecycle_automation_rules'),
-            'privacy' => $this->countTable('privacy_erasure_requests') + $this->countTable('user_cookie_consents'),
+            'privacy' => $this->countTable('privacy_erasure_requests'),
 
             // Hệ thống & Cài đặt
             'platform_settings' => $this->countTable('platform_settings'),
