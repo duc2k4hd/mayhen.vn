@@ -162,9 +162,7 @@ class DetectCustomDomain
 
         // 6. Chặn hoàn toàn mọi đường dẫn khác của website chính (ví dụ: /tu-vi, /tarot, /bang-gia, /dang-nhap, /admin, /mau-thiep...)
         return $this->applyNoIndexHeaders(
-            response()->view('client.pages.domain-pending', [
-                'host' => $host,
-            ], 404)
+            response()->view('errors.404', [], 404)
         );
     }
 
