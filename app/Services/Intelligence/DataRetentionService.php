@@ -83,12 +83,17 @@ class DataRetentionService
                 ->delete();
         }
 
+        $activityLogsDeleted = $this->pruneUserActivityLogs(days: 14, maxRows: 10000);
+        $auditFileTrimmed = AuditLogger::pruneFile(maxLines: 2000);
+
         $result = [
             'memories_deleted' => (int) $base['memories_deleted'],
             'logs_deleted' => (int) $base['logs_deleted'],
             'expired_candidates_deleted' => (int) $expiredCandidatesDeleted,
             'duplicate_candidates_deleted' => (int) $duplicateCandidatesDeleted,
             'old_tasks_deleted' => (int) $oldTasksDeleted,
+            'activity_logs_deleted' => (int) $activityLogsDeleted,
+            'audit_file_trimmed' => (int) $auditFileTrimmed,
         ];
 
         AuditLogger::log(
@@ -100,5 +105,63 @@ class DataRetentionService
         );
 
         return $result;
+    }
+
+    /**
+     * Dọn dẹp bảng user_activity_logs theo batch 2.000 dòng (không khóa bảng MySQL):
+     * xóa bản ghi quá $days ngày và giữ trần tối đa $maxRows bản ghi gần nhất.
+     */
+    public function pruneUserActivityLogs(int $days = 14, int $maxRows = 10000): int
+    {
+        if (! Schema::hasTable('user_activity_logs')) {
+            return 0;
+        }
+
+        $deleted = 0;
+        $cutoff = now()->subDays(max(1, $days));
+
+        // 1. Xóa theo batch các bản ghi quá hạn ngày lưu trữ
+        do {
+            $ids = DB::table('user_activity_logs')
+                ->where('created_at', '<', $cutoff)
+                ->orderBy('id')
+                ->limit(2000)
+                ->pluck('id')
+                ->all();
+
+            if ($ids === []) {
+                break;
+            }
+
+            $deleted += DB::table('user_activity_logs')->whereIn('id', $ids)->delete();
+        } while (count($ids) === 2000);
+
+        // 2. Giữ trần tối đa $maxRows bản ghi gần nhất để DB không bao giờ phình to
+        if ($maxRows > 0) {
+            $cutoffId = DB::table('user_activity_logs')
+                ->orderByDesc('id')
+                ->offset($maxRows)
+                ->limit(1)
+                ->value('id');
+
+            if ($cutoffId !== null) {
+                do {
+                    $ids = DB::table('user_activity_logs')
+                        ->where('id', '<=', (int) $cutoffId)
+                        ->orderBy('id')
+                        ->limit(2000)
+                        ->pluck('id')
+                        ->all();
+
+                    if ($ids === []) {
+                        break;
+                    }
+
+                    $deleted += DB::table('user_activity_logs')->whereIn('id', $ids)->delete();
+                } while (count($ids) === 2000);
+            }
+        }
+
+        return $deleted;
     }
 }

@@ -121,4 +121,53 @@ class AuditLogger
             }
         );
     }
+
+    /**
+     * Đếm nhanh số sự kiện hiện có trong tệp nhật ký quản trị (O(n) nhẹ, không chạm DB).
+     */
+    public static function countEntries(): int
+    {
+        $path = storage_path(self::$logPath);
+        if (! is_file($path)) {
+            return 0;
+        }
+
+        $count = 0;
+        $fh = @fopen($path, 'rb');
+        if ($fh === false) {
+            return 0;
+        }
+
+        while (! feof($fh)) {
+            $line = fgets($fh);
+            if ($line !== false && trim($line) !== '') {
+                $count++;
+            }
+        }
+        fclose($fh);
+
+        return $count;
+    }
+
+    /**
+     * Xoay vòng và cắt gọn tệp admin_audit.jsonl, chỉ giữ lại $maxLines sự kiện gần nhất để không phình ổ đĩa.
+     */
+    public static function pruneFile(int $maxLines = 2000): int
+    {
+        $path = storage_path(self::$logPath);
+        if (! is_file($path)) {
+            return 0;
+        }
+
+        $lines = @file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        if (! is_array($lines) || count($lines) <= $maxLines) {
+            return 0;
+        }
+
+        $removed = count($lines) - $maxLines;
+        $kept = array_slice($lines, -$maxLines);
+        File::put($path, implode("\n", $kept)."\n");
+
+        return $removed;
+    }
 }

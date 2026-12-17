@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Admin;
 
+use App\Services\AuditLogger;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -192,7 +193,7 @@ class AdminSidebarBadgeService
             'notification_logs' => $this->countTable('notification_gateway_test_logs'),
             'domains' => $this->countTable('wedding_domains'),
             'seo_redirects' => $this->countTable('seo_redirects'),
-            'audit_logs' => $this->countTable('user_activity_logs'),
+            'audit_logs' => AuditLogger::countEntries(),
             'failed_jobs' => $failedJobs,
             'queued_jobs' => $queuedJobs,
             'acceptance_runs' => $this->countTable('ai_benchmark_runs'),
