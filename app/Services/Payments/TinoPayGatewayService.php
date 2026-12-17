@@ -1441,8 +1441,21 @@ class TinoPayGatewayService
             ];
         }
 
+        if (! $this->hasQueryRoute($cfg)) {
+            $this->clearQuotaCircuitBreaker(gateway: $gw);
+
+            return [
+                'ok' => true,
+                'gateway' => $gw,
+                'latency_ms' => 0.0,
+                'transaction_count' => 0,
+                'api_version' => 'TinoPay Webhook',
+                'message' => 'TinoPay đang chạy theo chế độ Webhook (ALLPAY-TOKEN / Authorization: Apikey) & VietQR — sẵn sàng nhận thanh toán. Nếu muốn bật thêm API đối soát chủ động, vui lòng điền URL đầy đủ dạng https://api.tino.vn/service/{ID_DICH_VU}/tinopay/transactions hoặc biến TINOPAY_SERVICE_ID trong .env.',
+            ];
+        }
+
         $query = $this->buildHealthProbeQuery($cfg);
-        $result = $this->executeTransactionsRequest($cfg, $query, timeoutSeconds: 10, allowRetry: false, tripOnAnyError: true);
+        $result = $this->executeTransactionsRequest($cfg, $query, timeoutSeconds: 10, allowRetry: false, tripOnAnyError: false);
         $latency = round((microtime(true) - $start) * 1000, 2);
 
         if (! $result['ok']) {
