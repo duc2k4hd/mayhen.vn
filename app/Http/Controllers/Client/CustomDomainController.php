@@ -33,8 +33,9 @@ class CustomDomainController extends Controller
             'invitation_id' => $invitation->id,
         ]);
 
-        $cnameTarget = $domain->cname_target ?: PlatformSetting::getValue('routing', 'cname_target', 'cname.mayhen.vn');
-        $serverIp = app(DomainDnsService::class)->resolvePrimaryServerIp($cnameTarget);
+        $dnsService = app(DomainDnsService::class);
+        $cnameTarget = $dnsService->resolveDefaultCnameTarget();
+        $serverIp = $dnsService->resolvePrimaryServerIp($cnameTarget);
 
         return view('client.pages.account.custom-domain', [
             'invitation' => $invitation,
@@ -220,7 +221,7 @@ class CustomDomainController extends Controller
             ], 404);
         }
 
-        $target = $domain->cname_target ?: PlatformSetting::getValue('routing', 'cname_target', 'cname.mayhen.vn');
+        $target = $dnsService->resolveDefaultCnameTarget();
         $result = $dnsService->verifyCname($domain->custom_domain, $target);
 
         if ($result['verified']) {
@@ -264,7 +265,7 @@ class CustomDomainController extends Controller
                 ->with('error', 'Chưa có tên miền riêng nào được cấu hình để kiểm tra.');
         }
 
-        $result = $dnsService->verifyCname($domain->custom_domain, $domain->cname_target ?: 'cname.mayhen.vn');
+        $result = $dnsService->verifyCname($domain->custom_domain, $dnsService->resolveDefaultCnameTarget());
 
         if ($result['verified']) {
             $domain->status = 'active';

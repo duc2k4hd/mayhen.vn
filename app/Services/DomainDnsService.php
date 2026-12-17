@@ -258,10 +258,26 @@ class DomainDnsService
     }
 
     /**
-     * Lấy IPv4 ưu tiên hiển thị hướng dẫn trỏ bản ghi A cho tên miền gốc.
+     * Lấy mục tiêu CNAME chuẩn từ cấu hình Admin (/admin/settings/domains?tab=settings).
+     */
+    public function resolveDefaultCnameTarget(): string
+    {
+        $configured = trim((string) PlatformSetting::getValue('routing', 'cname_target', ''));
+
+        return $configured !== '' ? $configured : 'cname.mayhen.vn';
+    }
+
+    /**
+     * Lấy IPv4 ưu tiên hiển thị hướng dẫn trỏ bản ghi A cho tên miền gốc:
+     * Ưu tiên tuyệt đối giá trị Admin đã cấu hình tại /admin/settings/domains?tab=settings.
      */
     public function resolvePrimaryServerIp(string $expectedTarget = 'cname.mayhen.vn'): string
     {
+        $configuredIp = trim((string) PlatformSetting::getValue('routing', 'server_ip', ''));
+        if ($configuredIp !== '' && filter_var($configuredIp, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+            return $configuredIp;
+        }
+
         if (! app()->environment('testing')) {
             $cnameA = @dns_get_record($expectedTarget, DNS_A) ?: [];
             foreach ($cnameA as $rec) {
@@ -272,11 +288,6 @@ class DomainDnsService
             }
         }
 
-        $configuredIp = trim((string) PlatformSetting::getValue('routing', 'server_ip', ''));
-        if ($configuredIp !== '' && filter_var($configuredIp, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
-            return $configuredIp;
-        }
-
-        return '112.213.89.150';
+        return '';
     }
 }

@@ -344,17 +344,19 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <tr style="border-bottom: 1px solid #EFE8DD;">
-                            <td style="padding: 10px 12px; font-family: monospace; font-weight: 600; color: #1F1D1A;">A</td>
-                            <td style="padding: 10px 12px; font-family: monospace; color: #5A534B;">@</td>
-                            <td style="padding: 10px 12px; font-family: monospace; font-weight: 600; color: #9C7A4A;">
-                                {{ $serverIp ?? '112.213.89.150' }}
-                                <button type="button" style="background: none; border: none; cursor: pointer; color: #9C7A4A; padding: 0 4px; font-size: 12px; text-decoration: underline;" onclick="navigator.clipboard.writeText('{{ $serverIp ?? '112.213.89.150' }}'); this.innerText='Đã chép'; setTimeout(() => this.innerText='Chép', 2000);">
-                                    Chép
-                                </button>
-                            </td>
-                            <td style="padding: 10px 12px; color: #7A726A;">Tên miền gốc (VD: damcuoitanhuyen.vn)</td>
-                        </tr>
+                        @if(! empty($serverIp))
+                            <tr style="border-bottom: 1px solid #EFE8DD;">
+                                <td style="padding: 10px 12px; font-family: monospace; font-weight: 600; color: #1F1D1A;">A</td>
+                                <td style="padding: 10px 12px; font-family: monospace; color: #5A534B;">@</td>
+                                <td style="padding: 10px 12px; font-family: monospace; font-weight: 600; color: #9C7A4A;">
+                                    {{ $serverIp }}
+                                    <button type="button" style="background: none; border: none; cursor: pointer; color: #9C7A4A; padding: 0 4px; font-size: 12px; text-decoration: underline;" onclick="navigator.clipboard.writeText('{{ $serverIp }}'); this.innerText='Đã chép'; setTimeout(() => this.innerText='Chép', 2000);">
+                                        Chép
+                                    </button>
+                                </td>
+                                <td style="padding: 10px 12px; color: #7A726A;">Tên miền gốc (VD: {{ $domain->custom_domain ?: 'tenmiencuaban.vn' }})</td>
+                            </tr>
+                        @endif
                         <tr style="border-bottom: 1px solid #EFE8DD;">
                             <td style="padding: 10px 12px; font-family: monospace; font-weight: 600; color: #1F1D1A;">CNAME</td>
                             <td style="padding: 10px 12px; font-family: monospace; color: #5A534B;">www (hoặc @ trên Cloudflare)</td>

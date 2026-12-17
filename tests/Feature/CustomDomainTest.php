@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Invitation;
 use App\Models\InvitationTemplate;
 use App\Models\Partner;
+use App\Models\PlatformSetting;
 use App\Models\User;
 use App\Models\Wedding;
 use App\Models\WeddingDomain;
@@ -506,5 +507,17 @@ class CustomDomainTest extends TestCase
         // Lần quét 2 liên tiếp: brokenActive bị hạ về failed để cảnh báo mất DNS
         $this->artisan('mayhen:verify-custom-domains')->assertExitCode(0);
         $this->assertSame('failed', $brokenActive->fresh()->status);
+    }
+
+    public function test_custom_domain_guide_reflects_admin_routing_settings_immediately(): void
+    {
+        PlatformSetting::setValue('routing', 'server_ip', '203.113.150.88');
+        PlatformSetting::setValue('routing', 'cname_target', 'custom-cname.mayhen.vn');
+
+        $this->actingAs($this->user)
+            ->get(route('account.invitations.domain', $this->invitation->id))
+            ->assertOk()
+            ->assertSee('203.113.150.88')
+            ->assertSee('custom-cname.mayhen.vn');
     }
 }

@@ -323,7 +323,13 @@ class AdminDomainManagerService
     public function updatePlatformRoutingConfig(array $data, User $admin): void
     {
         if (isset($data['cname_target'])) {
-            PlatformSetting::setValue('routing', 'cname_target', trim((string) $data['cname_target']));
+            $newTarget = trim((string) $data['cname_target']);
+            PlatformSetting::setValue('routing', 'cname_target', $newTarget);
+            if ($newTarget !== '') {
+                WeddingDomain::whereIn('status', ['pending', 'failed'])
+                    ->whereNotNull('custom_domain')
+                    ->update(['cname_target' => $newTarget]);
+            }
         }
         if (isset($data['server_ip'])) {
             PlatformSetting::setValue('routing', 'server_ip', trim((string) $data['server_ip']));
