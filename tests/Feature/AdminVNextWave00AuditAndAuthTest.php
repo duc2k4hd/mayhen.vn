@@ -9,6 +9,9 @@ use App\Models\Wedding;
 use App\Models\WeddingWish;
 use App\Services\AuditLogger;
 use Database\Seeders\InvitationTemplateSeeder;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 
 beforeEach(function () {
     $this->seed(InvitationTemplateSeeder::class);
@@ -263,4 +266,74 @@ test('Wave 02: Admin master layout renders command palette and real-time operati
     // Verify operational notification badges render real counts
     $response->assertSee('title="2 đơn hàng chờ đối soát"', false);
     $response->assertSee('title="3 lời chúc chờ duyệt"', false);
+});
+
+test('monthly log prune cron keeps strictly 100 newest rows in user_activity_logs and admin_audit.jsonl', function () {
+    $now = now();
+    $rows = [];
+    for ($i = 1; $i <= 125; $i++) {
+        $rows[] = [
+            'session_id' => 'sess_'.$i,
+            'tool_key' => 'tarot',
+            'action' => 'page_view',
+            'route_name' => 'client.tarot',
+            'method' => 'GET',
+            'url' => 'https://mayhen.vn/tarot',
+            'summary' => 'Truy cập trang · tarot #'.$i,
+            'ip_address' => '127.0.0.1',
+            'user_agent' => 'Mozilla/5.0 Test',
+            'created_at' => $now->copy()->subDays(40)->addMinutes($i),
+        ];
+    }
+    DB::table('user_activity_logs')->insert($rows);
+
+    $auditPath = storage_path('logs/admin_audit.jsonl');
+    $backupAudit = is_file($auditPath) ? file_get_contents($auditPath) : null;
+
+    try {
+        $lines = [];
+        for ($i = 1; $i <= 125; $i++) {
+            $lines[] = json_encode([
+                'timestamp' => $now->copy()->subDays(40)->addMinutes($i)->toIso8601String(),
+                'action' => 'TEST_EVENT_'.$i,
+                'target_type' => 'Test',
+                'target_id' => (string) $i,
+                'description' => 'Sự kiện thử nghiệm #'.$i,
+            ], JSON_UNESCAPED_UNICODE);
+        }
+        File::put($auditPath, implode("\n", $lines)."\n");
+
+        $this->artisan('mayhen:prune-activity-logs --days=0 --max-rows=100 --audit-rows=100')
+            ->assertSuccessful();
+
+        $remainingDb = DB::table('user_activity_logs')
+            ->orderBy('id')
+            ->pluck('session_id')
+            ->all();
+
+        expect($remainingDb)->toHaveCount(100)
+            ->and($remainingDb[0])->toBe('sess_26')
+            ->and($remainingDb[99])->toBe('sess_125');
+
+        expect(AuditLogger::countEntries())->toBe(100);
+        $latestAudit = AuditLogger::getRecentLogs(100);
+        expect($latestAudit)->toHaveCount(100)
+            ->and($latestAudit[0]['action'])->toBe('TEST_EVENT_125')
+            ->and($latestAudit[99]['action'])->toBe('TEST_EVENT_26');
+    } finally {
+        if ($backupAudit !== null) {
+            File::put($auditPath, $backupAudit);
+        } else {
+            @unlink($auditPath);
+        }
+    }
+
+    $schedule = app(Schedule::class);
+    $matched = collect($schedule->events())->first(function ($event): bool {
+        return str_contains((string) $event->command, 'mayhen:prune-activity-logs --days=0 --max-rows=100 --audit-rows=100');
+    });
+
+    expect($matched)->not->toBeNull()
+        ->and($matched->expression)->toBe('0 0 1 * *')
+        ->and($matched->timezone)->toBe('Asia/Ho_Chi_Minh');
 });

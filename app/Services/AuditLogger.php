@@ -154,6 +154,7 @@ class AuditLogger
      */
     public static function pruneFile(int $maxLines = 2000): int
     {
+        $maxLines = max(1, $maxLines);
         $path = storage_path(self::$logPath);
         if (! is_file($path)) {
             return 0;

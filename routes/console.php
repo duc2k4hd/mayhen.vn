@@ -29,29 +29,19 @@ Schedule::command('mayhen:send-love-counter-emails --slot=checkin')
 Schedule::command('mayhen:ai-retention-purge')->dailyAt('03:30');
 
 // Dọn gọn bảng user_activity_logs & cắt gọn tệp admin_audit.jsonl (chống phình DB/ổ đĩa)
-Artisan::command('mayhen:prune-activity-logs {--days=14 : Số ngày giữ lại nhật ký hành vi} {--max-rows=10000 : Trần số dòng tối đa giữ lại}', function () {
-    $days = max(1, (int) $this->option('days'));
-    $maxRows = max(100, (int) $this->option('max-rows'));
+Artisan::command('mayhen:prune-activity-logs {--days=0 : Số ngày giữ lại nhật ký hành vi (0 = chỉ giữ theo trần số bản mới nhất)} {--max-rows=100 : Số bản mới nhất giữ lại trong user_activity_logs} {--audit-rows=100 : Số bản mới nhất giữ lại trong admin_audit.jsonl}', function () {
+    $days = max(0, (int) $this->option('days'));
+    $maxRows = max(1, (int) $this->option('max-rows'));
+    $auditRows = max(1, (int) $this->option('audit-rows'));
     $deleted = app(DataRetentionService::class)->pruneUserActivityLogs($days, $maxRows);
-    $trimmed = AuditLogger::pruneFile(2000);
-    $this->info("Đã dọn {$deleted} dòng cũ trong user_activity_logs và cắt gọn {$trimmed} dòng cũ trong admin_audit.jsonl.");
+    $trimmed = AuditLogger::pruneFile($auditRows);
+    $this->info("Đã dọn {$deleted} dòng cũ trong user_activity_logs (giữ {$maxRows} bản mới nhất) và cắt gọn {$trimmed} dòng cũ trong admin_audit.jsonl (giữ {$auditRows} bản mới nhất).");
 })->purpose('Dọn gọn bảng user_activity_logs và xoay vòng tệp admin_audit.jsonl chống phình server');
 
-Schedule::command('mayhen:prune-activity-logs --days=14 --max-rows=10000')
-    ->dailyAt('03:15')
-    ->withoutOverlapping();
-
-// Dọn gọn bảng user_activity_logs & cắt gọn tệp admin_audit.jsonl (chống phình DB/ổ đĩa)
-Artisan::command('mayhen:prune-activity-logs {--days=14 : Số ngày giữ lại nhật ký hành vi} {--max-rows=10000 : Trần số dòng tối đa giữ lại}', function () {
-    $days = max(1, (int) $this->option('days'));
-    $maxRows = max(100, (int) $this->option('max-rows'));
-    $deleted = app(\App\Services\Intelligence\DataRetentionService::class)->pruneUserActivityLogs($days, $maxRows);
-    $trimmed = \App\Services\AuditLogger::pruneFile(2000);
-    $this->info("Đã dọn {$deleted} dòng cũ trong user_activity_logs và cắt gọn {$trimmed} dòng cũ trong admin_audit.jsonl.");
-})->purpose('Dọn gọn bảng user_activity_logs và xoay vòng tệp admin_audit.jsonl chống phình server');
-
-Schedule::command('mayhen:prune-activity-logs --days=14 --max-rows=10000')
-    ->dailyAt('03:15')
+// Cron xóa nhật ký định kỳ đúng 00:00 ngày mùng 1 đầu tháng (giờ Việt Nam), giữ lại đúng 100 bản mới nhất
+Schedule::command('mayhen:prune-activity-logs --days=0 --max-rows=100 --audit-rows=100')
+    ->monthlyOn(1, '00:00')
+    ->timezone('Asia/Ho_Chi_Minh')
     ->withoutOverlapping();
 
 // Tự động lưu bản tóm tắt phân tích & dọn sạch dữ liệu/link của 9 công cụ quá hạn 6 tháng lúc 03:45 sáng

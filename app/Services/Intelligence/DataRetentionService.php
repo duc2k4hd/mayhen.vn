@@ -109,7 +109,8 @@ class DataRetentionService
 
     /**
      * Dọn dẹp bảng user_activity_logs theo batch 2.000 dòng (không khóa bảng MySQL):
-     * xóa bản ghi quá $days ngày và giữ trần tối đa $maxRows bản ghi gần nhất.
+     * - Khi $days > 0: xóa bản ghi quá $days ngày.
+     * - Khi $maxRows > 0: chỉ giữ lại tối đa $maxRows bản ghi mới nhất (theo id giảm dần).
      */
     public function pruneUserActivityLogs(int $days = 14, int $maxRows = 10000): int
     {
@@ -118,23 +119,26 @@ class DataRetentionService
         }
 
         $deleted = 0;
-        $cutoff = now()->subDays(max(1, $days));
 
-        // 1. Xóa theo batch các bản ghi quá hạn ngày lưu trữ
-        do {
-            $ids = DB::table('user_activity_logs')
-                ->where('created_at', '<', $cutoff)
-                ->orderBy('id')
-                ->limit(2000)
-                ->pluck('id')
-                ->all();
+        // 1. Xóa theo batch các bản ghi quá hạn ngày lưu trữ (chỉ áp dụng khi $days > 0)
+        if ($days > 0) {
+            $cutoff = now()->subDays($days);
 
-            if ($ids === []) {
-                break;
-            }
+            do {
+                $ids = DB::table('user_activity_logs')
+                    ->where('created_at', '<', $cutoff)
+                    ->orderBy('id')
+                    ->limit(2000)
+                    ->pluck('id')
+                    ->all();
 
-            $deleted += DB::table('user_activity_logs')->whereIn('id', $ids)->delete();
-        } while (count($ids) === 2000);
+                if ($ids === []) {
+                    break;
+                }
+
+                $deleted += DB::table('user_activity_logs')->whereIn('id', $ids)->delete();
+            } while (count($ids) === 2000);
+        }
 
         // 2. Giữ trần tối đa $maxRows bản ghi gần nhất để DB không bao giờ phình to
         if ($maxRows > 0) {
