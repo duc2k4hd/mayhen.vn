@@ -97,16 +97,18 @@ class CustomDomainController extends Controller
             'subdomain' => [
                 'required',
                 'string',
-                'min:3',
-                'max:63',
-                'regex:/^[a-z0-9]([a-z0-9\-]{1,61}[a-z0-9])?$/',
+                'min:'.WeddingDomain::SUBDOMAIN_MIN_LENGTH,
+                'max:'.WeddingDomain::SUBDOMAIN_MAX_LENGTH,
+                'regex:/^[a-z0-9][a-z0-9\-]{6,61}[a-z0-9]$/',
+                'not_regex:/--/',
                 Rule::unique('wedding_domains', 'subdomain')->ignore($domain->id),
             ],
         ], [
             'subdomain.required' => 'Vui lòng nhập tên miền phụ mong muốn.',
-            'subdomain.min' => 'Tên miền phụ tối thiểu 3 ký tự.',
-            'subdomain.max' => 'Tên miền phụ tối đa 63 ký tự.',
-            'subdomain.regex' => 'Tên miền phụ chỉ gồm chữ thường, chữ số và dấu gạch ngang (không bắt đầu hoặc kết thúc bằng dấu gạch ngang).',
+            'subdomain.min' => 'Tên miền phụ phải từ '.WeddingDomain::SUBDOMAIN_MIN_LENGTH.' ký tự trở lên.',
+            'subdomain.max' => 'Tên miền phụ tối đa '.WeddingDomain::SUBDOMAIN_MAX_LENGTH.' ký tự.',
+            'subdomain.regex' => 'Tên miền phụ phải theo chuẩn tên miền: chỉ gồm chữ thường không dấu (a-z), số (0-9) và dấu gạch ngang (-), bắt đầu và kết thúc bằng chữ hoặc số.',
+            'subdomain.not_regex' => 'Tên miền phụ không được chứa 2 dấu gạch ngang liên tiếp (--).',
             'subdomain.unique' => 'Tên miền phụ này đã có cặp đôi khác đăng ký. Hãy chọn tên khác.',
         ]);
 

@@ -138,10 +138,10 @@
                         id="subdomain-input" 
                         value="{{ old('subdomain', $domain->subdomain) }}" 
                         required 
-                        minlength="3" 
-                        maxlength="63"
-                        pattern="^[a-z0-9]([a-z0-9\-]{1,61}[a-z0-9])?$"
-                        placeholder="vd: tuan-lan hoặc tuanlan2026"
+                        minlength="{{ \App\Models\WeddingDomain::SUBDOMAIN_MIN_LENGTH }}" 
+                        maxlength="{{ \App\Models\WeddingDomain::SUBDOMAIN_MAX_LENGTH }}"
+                        pattern="^(?!.*--)[a-z0-9][a-z0-9\-]{6,61}[a-z0-9]$"
+                        placeholder="vd: tanhuyen2026 hoặc tan-huyen-2026"
                         style="flex: 1; border: none; padding: 10px 14px; font-family: monospace; font-size: 14px; font-weight: 600; color: #9C7A4A; background: transparent; outline: none;">
                     <span style="padding: 10px 14px; background: #EFE8DD; color: #5A534B; font-size: 13px; font-family: monospace; border-left: 1px solid #D8CEBD; white-space: nowrap;">
                         .{{ parse_url(config('app.url'), PHP_URL_HOST) ?: 'mayhen.vn' }}
@@ -151,7 +151,7 @@
                     <span style="display: block; color: #9E2A2B; font-size: 12px; margin-top: 6px;">{{ $message }}</span>
                 @enderror
                 <span style="display: block; font-size: 12px; color: #8C827A; margin-top: 6px;">
-                    Chỉ dùng chữ cái thường không dấu (a-z), chữ số (0-9) và dấu gạch ngang (-). Tối thiểu 3 ký tự.
+                    Từ {{ \App\Models\WeddingDomain::SUBDOMAIN_MIN_LENGTH }} đến {{ \App\Models\WeddingDomain::SUBDOMAIN_MAX_LENGTH }} ký tự chuẩn tên miền: chữ thường không dấu (a-z), chữ số (0-9), được phép dùng dấu gạch ngang (-) nhưng không dùng 2 dấu liên tiếp (--).
                 </span>
             </div>
 

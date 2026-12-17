@@ -126,15 +126,17 @@ class CustomDomainTest extends TestCase
 
     public function test_subdomain_must_not_be_blacklisted(): void
     {
-        $response = $this->actingAs($this->user)
-            ->post(route('account.invitations.domain.subdomain', $this->invitation->id), [
-                'subdomain' => 'admin',
-            ]);
+        foreach (['admin', 'thiepcuoi', 'demngayyeu', 'mayhenvn', 'thiep-cuoi', 'community'] as $reserved) {
+            $response = $this->actingAs($this->user)
+                ->post(route('account.invitations.domain.subdomain', $this->invitation->id), [
+                    'subdomain' => $reserved,
+                ]);
 
-        $response->assertSessionHasErrors('subdomain');
-        $this->assertDatabaseMissing('wedding_domains', [
-            'subdomain' => 'admin',
-        ]);
+            $response->assertSessionHasErrors('subdomain');
+            $this->assertDatabaseMissing('wedding_domains', [
+                'subdomain' => $reserved,
+            ]);
+        }
     }
 
     public function test_subdomain_must_be_unique(): void
@@ -168,19 +170,33 @@ class CustomDomainTest extends TestCase
 
     public function test_subdomain_format_validation(): void
     {
-        // Quá ngắn
+        // Quá ngắn (dưới 8 ký tự)
         $response = $this->actingAs($this->user)
             ->post(route('account.invitations.domain.subdomain', $this->invitation->id), [
-                'subdomain' => 'tl',
+                'subdomain' => 'tuanlan',
             ]);
         $response->assertSessionHasErrors('subdomain');
 
         // Bắt đầu bằng dấu gạch ngang
         $response2 = $this->actingAs($this->user)
             ->post(route('account.invitations.domain.subdomain', $this->invitation->id), [
-                'subdomain' => '-tuanlan',
+                'subdomain' => '-tuanlan2026',
             ]);
         $response2->assertSessionHasErrors('subdomain');
+
+        // Chứa 2 dấu gạch ngang liên tiếp (--)
+        $response3 = $this->actingAs($this->user)
+            ->post(route('account.invitations.domain.subdomain', $this->invitation->id), [
+                'subdomain' => 'tuan--lan2026',
+            ]);
+        $response3->assertSessionHasErrors('subdomain');
+
+        // Kết thúc bằng dấu gạch ngang
+        $response4 = $this->actingAs($this->user)
+            ->post(route('account.invitations.domain.subdomain', $this->invitation->id), [
+                'subdomain' => 'tuanlan2026-',
+            ]);
+        $response4->assertSessionHasErrors('subdomain');
     }
 
     public function test_owner_can_register_custom_domain(): void
