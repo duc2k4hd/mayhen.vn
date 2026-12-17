@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
 use App\Models\Invitation;
+use App\Models\PlatformSetting;
 use App\Models\Wedding;
 use App\Models\WeddingDomain;
 use App\Services\DomainDnsService;
@@ -31,11 +32,15 @@ class CustomDomainController extends Controller
             'invitation_id' => $invitation->id,
         ]);
 
+        $cnameTarget = $domain->cname_target ?: PlatformSetting::getValue('routing', 'cname_target', 'cname.mayhen.vn');
+        $serverIp = app(DomainDnsService::class)->resolvePrimaryServerIp($cnameTarget);
+
         return view('client.pages.account.custom-domain', [
             'invitation' => $invitation,
             'wedding' => $wedding,
             'domain' => $domain,
-            'cnameTarget' => $domain->cname_target ?: 'cname.mayhen.vn',
+            'cnameTarget' => $cnameTarget,
+            'serverIp' => $serverIp,
         ]);
     }
 
@@ -241,7 +246,8 @@ class CustomDomainController extends Controller
                 $msg = 'Đã gỡ bỏ tên miền phụ thành công.';
             } elseif ($type === 'custom_domain') {
                 $domain->custom_domain = null;
-                $domain->status = 'pending';
+                $domain->status = $domain->subdomain ? 'active' : 'pending';
+                $domain->ssl_status = $domain->subdomain ? 'active' : 'pending';
                 $domain->save();
                 $msg = 'Đã gỡ bỏ tên miền riêng thành công.';
             } else {

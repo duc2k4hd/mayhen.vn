@@ -2,20 +2,24 @@
 
 namespace App\Services;
 
+use App\Models\PlatformSetting;
+
 class DomainDnsService
 {
     /**
-     * Xác minh cấu hình DNS CNAME của tên miền riêng.
+     * Xác minh cấu hình DNS của tên miền riêng (hỗ trợ cả CNAME, bản ghi A cho root/apex domain và Cloudflare CNAME Flattening).
      *
-     * @return array{verified: bool, records: array, message: string}
+     * @return array{verified: bool, records: array<int, array<string, mixed>>, message: string}
      */
     public function verifyCname(string $customDomain, string $expectedTarget = 'cname.mayhen.vn'): array
     {
         $domain = strtolower(trim($customDomain));
-        $target = strtolower(trim($expectedTarget));
+        $domain = (string) preg_replace('#^https?://#', '', $domain);
+        $domain = rtrim(explode('/', $domain)[0], '.');
+        $target = rtrim(strtolower(trim($expectedTarget)), '.');
 
         // 1. Kiểm tra định dạng tên miền
-        if (! filter_var($domain, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME)) {
+        if ($domain === '' || ! filter_var($domain, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME)) {
             return [
                 'verified' => false,
                 'records' => [],
@@ -25,12 +29,11 @@ class DomainDnsService
 
         // 2. Chế độ kiểm thử (Testing / Mock)
         if (app()->environment('testing')) {
-            // Trong môi trường test, nếu domain chứa 'invalid' hoặc 'fail' thì trả về thất bại
             if (str_contains($domain, 'invalid') || str_contains($domain, 'fail')) {
                 return [
                     'verified' => false,
                     'records' => [],
-                    'message' => 'Không tìm thấy bản ghi CNAME trỏ về '.$target,
+                    'message' => 'Không tìm thấy bản ghi CNAME hoặc bản ghi A trỏ về '.$target,
                 ];
             }
 
@@ -43,39 +46,134 @@ class DomainDnsService
             ];
         }
 
-        // 3. Truy vấn DNS thực tế trên production
-        $records = @dns_get_record($domain, DNS_CNAME);
-        if ($records === false || empty($records)) {
-            return [
-                'verified' => false,
-                'records' => [],
-                'message' => 'Chưa tìm thấy bản ghi CNAME nào cho tên miền này. Hãy kiểm tra lại sau 5-15 phút.',
-            ];
+        $rootDomain = rtrim(strtolower(trim((string) PlatformSetting::getValue('routing', 'root_domain', 'mayhen.vn'))), '.');
+        if ($rootDomain === '') {
+            $rootDomain = 'mayhen.vn';
         }
 
-        $matched = false;
-        $normalizedTarget = rtrim($target, '.');
-
-        foreach ($records as $record) {
-            $recordTarget = rtrim(strtolower($record['target'] ?? ''), '.');
-            if ($recordTarget === $normalizedTarget || str_ends_with($recordTarget, 'mayhen.vn')) {
-                $matched = true;
-                break;
+        // 3. Truy vấn CNAME trực tiếp trên tên miền
+        $cnameRecords = @dns_get_record($domain, DNS_CNAME) ?: [];
+        foreach ($cnameRecords as $record) {
+            $recordTarget = rtrim(strtolower((string) ($record['target'] ?? '')), '.');
+            if ($recordTarget !== '' && ($recordTarget === $target || $recordTarget === $rootDomain || str_ends_with($recordTarget, '.'.$rootDomain))) {
+                return [
+                    'verified' => true,
+                    'records' => $cnameRecords,
+                    'message' => 'Bản ghi CNAME đã trỏ chính xác về '.$target,
+                ];
             }
         }
 
-        if ($matched) {
+        // 4. Truy vấn bản ghi A (hỗ trợ tên miền gốc / Apex domain & Cloudflare CNAME Flattening)
+        $aRecords = @dns_get_record($domain, DNS_A) ?: [];
+        $allowedIps = $this->resolveAllowedServerIps($target, $rootDomain);
+        $matchedIps = [];
+
+        foreach ($aRecords as $record) {
+            $ip = trim((string) ($record['ip'] ?? ''));
+            if ($ip !== '' && in_array($ip, $allowedIps, true)) {
+                $matchedIps[] = $ip;
+            }
+        }
+
+        if ($matchedIps !== []) {
+            $allRecords = array_values(array_merge($cnameRecords, $aRecords));
+
             return [
                 'verified' => true,
-                'records' => $records,
-                'message' => 'Bản ghi CNAME đã trỏ chính xác về '.$target,
+                'records' => $allRecords,
+                'message' => 'Xác minh DNS thành công qua bản ghi A / CNAME Flattening (IP: '.implode(', ', array_unique($matchedIps)).').',
             ];
         }
 
+        // 5. Fallback: kiểm tra CNAME trên www.{domain} nếu người dùng chỉ trỏ www
+        if (! str_starts_with($domain, 'www.')) {
+            $wwwCname = @dns_get_record('www.'.$domain, DNS_CNAME) ?: [];
+            foreach ($wwwCname as $record) {
+                $recordTarget = rtrim(strtolower((string) ($record['target'] ?? '')), '.');
+                if ($recordTarget !== '' && ($recordTarget === $target || $recordTarget === $rootDomain || str_ends_with($recordTarget, '.'.$rootDomain))) {
+                    return [
+                        'verified' => true,
+                        'records' => array_values(array_merge($cnameRecords, $aRecords, $wwwCname)),
+                        'message' => 'Bản ghi CNAME trên www.'.$domain.' đã trỏ chính xác về '.$target,
+                    ];
+                }
+            }
+        }
+
+        $foundRecords = array_values(array_merge($cnameRecords, $aRecords));
+        if ($foundRecords === []) {
+            $primaryIp = $allowedIps[0] ?? '';
+            $hint = $primaryIp !== ''
+                ? " Với tên miền gốc (như {$domain}), hãy tạo bản ghi A (@) trỏ về IP {$primaryIp} hoặc CNAME trỏ về {$target}."
+                : " Hãy tạo bản ghi CNAME trỏ về {$target}.";
+
+            return [
+                'verified' => false,
+                'records' => [],
+                'message' => 'Chưa tìm thấy bản ghi DNS (CNAME hoặc A) nào cho tên miền này.'.$hint,
+            ];
+        }
+
+        $primaryIp = $allowedIps[0] ?? '';
+        $ipHint = $primaryIp !== '' ? " hoặc bản ghi A về IP {$primaryIp}" : '';
+
         return [
             'verified' => false,
-            'records' => $records,
-            'message' => 'Tên miền đã có bản ghi CNAME nhưng chưa trỏ về '.$target,
+            'records' => $foundRecords,
+            'message' => "Tên miền đã có bản ghi DNS nhưng chưa trỏ về {$target}{$ipHint}.",
         ];
+    }
+
+    /**
+     * Phân giải danh sách IPv4 hợp lệ của máy chủ đích (từ mục tiêu CNAME, cấu hình Admin và tên miền gốc).
+     *
+     * @return list<string>
+     */
+    public function resolveAllowedServerIps(string $expectedTarget = 'cname.mayhen.vn', string $rootDomain = 'mayhen.vn'): array
+    {
+        $ips = [];
+
+        $configuredIp = trim((string) PlatformSetting::getValue('routing', 'server_ip', ''));
+        if ($configuredIp !== '' && filter_var($configuredIp, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+            $ips[] = $configuredIp;
+        }
+
+        if (! app()->environment('testing')) {
+            foreach (array_unique(array_filter([$expectedTarget, $rootDomain])) as $host) {
+                $records = @dns_get_record($host, DNS_A) ?: [];
+                foreach ($records as $rec) {
+                    $ip = trim((string) ($rec['ip'] ?? ''));
+                    if ($ip !== '' && filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+                        $ips[] = $ip;
+                    }
+                }
+            }
+        }
+
+        return array_values(array_unique($ips));
+    }
+
+    /**
+     * Lấy IPv4 ưu tiên hiển thị hướng dẫn trỏ bản ghi A cho tên miền gốc.
+     */
+    public function resolvePrimaryServerIp(string $expectedTarget = 'cname.mayhen.vn'): string
+    {
+        if (! app()->environment('testing')) {
+            $cnameA = @dns_get_record($expectedTarget, DNS_A) ?: [];
+            foreach ($cnameA as $rec) {
+                $ip = trim((string) ($rec['ip'] ?? ''));
+                if ($ip !== '' && filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+                    return $ip;
+                }
+            }
+        }
+
+        $configuredIp = trim((string) PlatformSetting::getValue('routing', 'server_ip', ''));
+        if ($configuredIp !== '' && filter_var($configuredIp, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+            return $configuredIp;
+        }
+
+        return '112.213.89.150';
     }
 }

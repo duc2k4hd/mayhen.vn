@@ -60,14 +60,28 @@ class DetectCustomDomain
                 return $next($request);
             }
 
+            // Subdomain thuộc hạ tầng nội bộ Mây Hẹn luôn hoạt động kể cả khi custom_domain đi kèm đang chờ xác minh DNS
             $matchedDomain = WeddingDomain::with(['invitation', 'wedding'])
                 ->where('subdomain', $subdomain)
-                ->where('status', 'active')
+                ->where(function ($query) {
+                    $query->where('status', 'active')
+                        ->orWhere(function ($sub) {
+                            $sub->whereNotNull('custom_domain')
+                                ->where('custom_domain', '!=', '');
+                        });
+                })
                 ->first();
         } else {
-            // 3. Tra cứu theo Tên Miền Riêng (ví dụ: tuanlan.wedding)
+            // 3. Tra cứu theo Tên Miền Riêng (hỗ trợ cả apex domain lẫn tiền tố www.)
+            $candidateHosts = [$host];
+            if (str_starts_with($host, 'www.')) {
+                $candidateHosts[] = substr($host, 4);
+            } else {
+                $candidateHosts[] = 'www.'.$host;
+            }
+
             $matchedDomain = WeddingDomain::with(['invitation', 'wedding'])
-                ->where('custom_domain', $host)
+                ->whereIn('custom_domain', array_unique($candidateHosts))
                 ->where('status', 'active')
                 ->first();
         }
@@ -91,7 +105,9 @@ class DetectCustomDomain
 
         // Trang chủ '/' -> Phục vụ thiệp cưới công khai
         if ($path === '' || $path === '/') {
-            return response(app(InvitationEditorController::class)->show($matchedDomain->invitation->slug));
+            $result = app(InvitationEditorController::class)->show($matchedDomain->invitation->slug);
+
+            return $result instanceof Response ? $result : response($result);
         }
 
         // '/ky-niem' -> Két lưu trữ kỷ niệm số

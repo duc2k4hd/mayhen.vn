@@ -122,7 +122,7 @@ class AdminDomainManagerService
 
             return [
                 'success' => true,
-                'message' => "Bản ghi CNAME của {$targetDomain} đã trỏ chính xác về {$expectedTarget}. Trạng thái kích hoạt: ACTIVE.",
+                'message' => "{$res['message']} Trạng thái kích hoạt: ACTIVE.",
                 'records' => $res['records'],
             ];
         }
@@ -273,24 +273,17 @@ class AdminDomainManagerService
         $cnameRecords = @dns_get_record($cleanHost, DNS_CNAME) ?: [];
         $aRecords = @dns_get_record($cleanHost, DNS_A) ?: [];
         $nsRecords = @dns_get_record($cleanHost, DNS_NS) ?: [];
+        $verifyRes = $this->dnsService->verifyCname($cleanHost, $expectedTarget);
 
         $latency = (int) round((microtime(true) - $startTime) * 1000);
 
-        $matched = false;
-        foreach ($cnameRecords as $rec) {
-            $recTarget = rtrim(strtolower($rec['target'] ?? ''), '.');
-            if ($recTarget === rtrim(strtolower($expectedTarget), '.') || str_ends_with($recTarget, 'mayhen.vn')) {
-                $matched = true;
-                break;
-            }
-        }
-
+        $matched = (bool) $verifyRes['verified'];
         $status = $matched ? 'matched' : (empty($cnameRecords) && empty($aRecords) ? 'unresolvable' : 'mismatch');
 
         $recommendation = match ($status) {
-            'matched' => "Cấu hình hoàn hảo! Tên miền {$cleanHost} đã trỏ chính xác về CNAME {$expectedTarget}.",
-            'mismatch' => "Tên miền đã có bản ghi nhưng chưa trỏ về {$expectedTarget}. Vui lòng kiểm tra lại cấu hình DNS Host.",
-            'unresolvable' => "Không tìm thấy bản ghi DNS nào cho {$cleanHost}. Vui lòng chờ DNS lan truyền hoặc cấu hình lại tại nhà đăng ký.",
+            'matched' => "Cấu hình hoàn hảo! {$verifyRes['message']}",
+            'mismatch' => $verifyRes['message'],
+            'unresolvable' => "Không tìm thấy bản ghi DNS nào cho {$cleanHost}. {$verifyRes['message']}",
         };
 
         return [
@@ -311,9 +304,11 @@ class AdminDomainManagerService
      */
     public function getPlatformRoutingConfig(): array
     {
+        $cnameTarget = $this->getExpectedCnameTarget();
+
         return [
-            'cname_target' => $this->getExpectedCnameTarget(),
-            'server_ip' => PlatformSetting::getValue('routing', 'server_ip', '103.179.189.27'),
+            'cname_target' => $cnameTarget,
+            'server_ip' => PlatformSetting::getValue('routing', 'server_ip', '') ?: $this->dnsService->resolvePrimaryServerIp($cnameTarget),
             'root_domain' => PlatformSetting::getValue('routing', 'root_domain', 'mayhen.vn'),
             'cloudflare_enabled' => PlatformSetting::getValue('routing', 'cloudflare_enabled', '1') === '1',
             'blacklisted_subdomains' => WeddingDomain::BLACKLISTED_SUBDOMAINS,

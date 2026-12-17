@@ -285,7 +285,7 @@
             </div>
 
             <p style="font-size: 13px; color: #6E665E; line-height: 1.5; margin-bottom: 14px;">
-                Đăng nhập vào trang quản trị tên miền của bạn (nơi bạn mua tên miền) và thêm bản ghi CNAME như bảng dưới đây:
+                Đăng nhập vào trang quản trị tên miền của bạn (Cloudflare, Mắt Bão, PA Việt Nam, Tenten, Nhân Hòa...) và thêm bản ghi theo đúng loại tên miền:
             </p>
 
             <div style="overflow-x: auto;">
@@ -295,20 +295,31 @@
                             <th style="padding: 8px 12px;">Loại (Type)</th>
                             <th style="padding: 8px 12px;">Tên (Host / Name)</th>
                             <th style="padding: 8px 12px;">Giá Trị Đích (Value / Target)</th>
-                            <th style="padding: 8px 12px;">TTL</th>
+                            <th style="padding: 8px 12px;">Áp dụng cho</th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr style="border-bottom: 1px solid #EFE8DD;">
+                            <td style="padding: 10px 12px; font-family: monospace; font-weight: 600; color: #1F1D1A;">A</td>
+                            <td style="padding: 10px 12px; font-family: monospace; color: #5A534B;">@</td>
+                            <td style="padding: 10px 12px; font-family: monospace; font-weight: 600; color: #9C7A4A;">
+                                {{ $serverIp ?? '112.213.89.150' }}
+                                <button type="button" style="background: none; border: none; cursor: pointer; color: #9C7A4A; padding: 0 4px; font-size: 12px; text-decoration: underline;" onclick="navigator.clipboard.writeText('{{ $serverIp ?? '112.213.89.150' }}'); this.innerText='Đã chép'; setTimeout(() => this.innerText='Chép', 2000);">
+                                    Chép
+                                </button>
+                            </td>
+                            <td style="padding: 10px 12px; color: #7A726A;">Tên miền gốc (VD: damcuoitanhuyen.vn)</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid #EFE8DD;">
                             <td style="padding: 10px 12px; font-family: monospace; font-weight: 600; color: #1F1D1A;">CNAME</td>
-                            <td style="padding: 10px 12px; font-family: monospace; color: #5A534B;">@ hoặc www</td>
+                            <td style="padding: 10px 12px; font-family: monospace; color: #5A534B;">www (hoặc @ trên Cloudflare)</td>
                             <td style="padding: 10px 12px; font-family: monospace; font-weight: 600; color: #9C7A4A;">
                                 {{ $cnameTarget }}
                                 <button type="button" style="background: none; border: none; cursor: pointer; color: #9C7A4A; padding: 0 4px; font-size: 12px; text-decoration: underline;" onclick="navigator.clipboard.writeText('{{ $cnameTarget }}'); this.innerText='Đã chép'; setTimeout(() => this.innerText='Chép', 2000);">
                                     Chép
                                 </button>
                             </td>
-                            <td style="padding: 10px 12px; color: #7A726A;">Tự động / 3600</td>
+                            <td style="padding: 10px 12px; color: #7A726A;">Tên miền có www / Cloudflare CNAME Flattening</td>
                         </tr>
                     </tbody>
                 </table>
