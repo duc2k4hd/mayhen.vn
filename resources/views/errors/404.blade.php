@@ -2,6 +2,12 @@
   $errorBrandName = \App\Models\PlatformSetting::getBrandName();
   $errorBrandNameUpper = \App\Models\PlatformSetting::getBrandNameUpper();
   $errorBrandMonogram = mb_strtoupper(mb_substr(trim($errorBrandName), 0, 1, 'UTF-8'), 'UTF-8') ?: 'M';
+  $mainBaseUrl = rtrim((string) config('app.url', 'https://mayhen.vn'), '/');
+  $mainHomeUrl = $mainBaseUrl.'/';
+  $mainTemplatesUrl = $mainBaseUrl.route('templates.index', [], false);
+  $mainCreateUrl = $mainBaseUrl.route('invitation.create', [], false);
+  $mainDocsUrl = $mainBaseUrl.route('docs.index', [], false);
+  $mainContactUrl = $mainBaseUrl.route('contact', [], false);
 @endphp
 <!DOCTYPE html>
 <html lang="vi">
@@ -345,16 +351,16 @@
   <span class="mayhen_error_404_orbit mayhen_error_404_orbit_bottom" aria-hidden="true"></span>
   <div class="mayhen_error_404_shell">
     <header class="mayhen_error_404_header">
-      <a class="mayhen_error_404_brand" href="{{ route('home') }}" data-mayhen-route="home" aria-label="{{ $errorBrandName }} – về trang chủ">
+      <a class="mayhen_error_404_brand" href="{{ $mainHomeUrl }}" data-mayhen-route="home" aria-label="{{ $errorBrandName }} – về trang chủ">
         <span class="mayhen_error_404_brand_mark" aria-hidden="true">
           <svg viewBox="0 0 48 48" fill="none"><path d="M24 41C18 34 6 28 6 18c0-6 4-10 10-10 4 0 7 2 8 6 2-4 5-6 9-6 6 0 10 4 10 10 0 10-12 16-19 23Z" stroke="currentColor" stroke-width="1.5"/><path d="M24 37C19 31 11 26 11 19" stroke="currentColor" opacity=".5"/><path d="M16 13c2 0 4 1 5 3M32 13c-2 0-4 1-5 3" stroke="currentColor" stroke-linecap="round"/><path d="M24 5v5M8 6l3 3M40 6l-3 3" stroke="#b58e6f" stroke-linecap="round"/></svg>
         </span>
         <span><span class="mayhen_error_404_brand_name">{{ $errorBrandNameUpper }}</span><span class="mayhen_error_404_brand_tag">WHERE LOVE BEGINS</span></span>
       </a>
       <nav class="mayhen_error_404_nav" aria-label="Điều hướng chính">
-        <a class="mayhen_error_404_nav_link" href="{{ route('home') }}" data-mayhen-route="home">Trang chủ</a>
-        <a class="mayhen_error_404_nav_link" href="{{ route('templates.index') }}" data-mayhen-route="templates">Mẫu thiệp</a>
-        <a class="mayhen_error_404_nav_link mayhen_error_404_nav_cta" href="{{ route('invitation.create') }}" data-mayhen-route="create">
+        <a class="mayhen_error_404_nav_link" href="{{ $mainHomeUrl }}" data-mayhen-route="home">Trang chủ</a>
+        <a class="mayhen_error_404_nav_link" href="{{ $mainTemplatesUrl }}" data-mayhen-route="templates">Mẫu thiệp</a>
+        <a class="mayhen_error_404_nav_link mayhen_error_404_nav_cta" href="{{ $mainCreateUrl }}" data-mayhen-route="create">
           Tạo thiệp của bạn <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         </a>
       </nav>
@@ -368,10 +374,10 @@
           <p class="mayhen_error_404_description">Có lẽ con đường bạn vừa ghé đã đổi tên, hoặc tấm thiệp nhỏ chưa kịp đến nơi. Lạc bước giữa những lời hẹn — <strong>đừng lo nhé,</strong> những câu chuyện đẹp vẫn đang chờ bạn ở {{ $errorBrandName }}.</p>
           <div class="mayhen_error_404_hero_divider" aria-hidden="true"><svg viewBox="0 0 36 18" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M18 15C12 8 7 2 3 5c-4 4 6 12 15 10Zm0 0C24 8 29 2 33 5c4 4-6 12-15 10Z"/><path d="M18 15V3"/></svg></div>
           <div class="mayhen_error_404_actions">
-            <a class="mayhen_error_404_button mayhen_error_404_button_primary" href="{{ route('home') }}" data-mayhen-route="home">
+            <a class="mayhen_error_404_button mayhen_error_404_button_primary" href="{{ $mainHomeUrl }}" data-mayhen-route="home">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 9-8 9 8M5 10v11h14V10M9 21v-7h6v7"/></svg> Về Trang Chủ
             </a>
-            <a class="mayhen_error_404_button mayhen_error_404_button_secondary" href="{{ route('templates.index') }}" data-mayhen-route="templates">
+            <a class="mayhen_error_404_button mayhen_error_404_button_secondary" href="{{ $mainTemplatesUrl }}" data-mayhen-route="templates">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="2"/><path d="m3 8 9 7 9-7M7 3h10"/></svg> Khám Phá Mẫu Thiệp
             </a>
           </div>
@@ -415,21 +421,21 @@
       <section class="mayhen_error_404_assistance" aria-labelledby="mayhen_error_404_assistance_title">
         <div class="mayhen_error_404_assistance_top"><div><div class="mayhen_error_404_assistance_kicker">THAY VÌ DỪNG LẠI</div><h2 class="mayhen_error_404_assistance_title" id="mayhen_error_404_assistance_title">Một điểm đến đẹp khác dành cho bạn</h2></div><span class="mayhen_error_404_assistance_note">Choose where your story continues.</span></div>
         <div class="mayhen_error_404_tiles">
-          <a class="mayhen_error_404_tile" href="{{ route('templates.index') }}" data-mayhen-route="templates"><span class="mayhen_error_404_tile_icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m4 8 8 7 8-7M8 2h8"/></svg></span><span class="mayhen_error_404_tile_text"><span class="mayhen_error_404_tile_title">Kho mẫu thiệp</span><span class="mayhen_error_404_tile_subtitle">Chọn phong cách của riêng bạn</span></span><svg class="mayhen_error_404_tile_arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
-          <a class="mayhen_error_404_tile" href="{{ route('invitation.create') }}" data-mayhen-route="create"><span class="mayhen_error_404_tile_icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-8-4.8-8-10.2a4.8 4.8 0 0 1 8-3.5 4.8 4.8 0 0 1 8 3.5C20 15.2 12 20 12 20Z"/><path d="m9 12 2 2 4-4"/></svg></span><span class="mayhen_error_404_tile_text"><span class="mayhen_error_404_tile_title">Tạo thiệp mới</span><span class="mayhen_error_404_tile_subtitle">Bắt đầu câu chuyện tình yêu</span></span><svg class="mayhen_error_404_tile_arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
-          <a class="mayhen_error_404_tile" href="{{ route('docs.index') }}" data-mayhen-route="help"><span class="mayhen_error_404_tile_icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.6 2.6 0 0 1 5 1c0 2-2.5 2.3-2.5 4M12 17h.01"/></svg></span><span class="mayhen_error_404_tile_text"><span class="mayhen_error_404_tile_title">Cần trợ giúp?</span><span class="mayhen_error_404_tile_subtitle">{{ $errorBrandName }} luôn sẵn lòng hỗ trợ</span></span><svg class="mayhen_error_404_tile_arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+          <a class="mayhen_error_404_tile" href="{{ $mainTemplatesUrl }}" data-mayhen-route="templates"><span class="mayhen_error_404_tile_icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m4 8 8 7 8-7M8 2h8"/></svg></span><span class="mayhen_error_404_tile_text"><span class="mayhen_error_404_tile_title">Kho mẫu thiệp</span><span class="mayhen_error_404_tile_subtitle">Chọn phong cách của riêng bạn</span></span><svg class="mayhen_error_404_tile_arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+          <a class="mayhen_error_404_tile" href="{{ $mainCreateUrl }}" data-mayhen-route="create"><span class="mayhen_error_404_tile_icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-8-4.8-8-10.2a4.8 4.8 0 0 1 8-3.5 4.8 4.8 0 0 1 8 3.5C20 15.2 12 20 12 20Z"/><path d="m9 12 2 2 4-4"/></svg></span><span class="mayhen_error_404_tile_text"><span class="mayhen_error_404_tile_title">Tạo thiệp mới</span><span class="mayhen_error_404_tile_subtitle">Bắt đầu câu chuyện tình yêu</span></span><svg class="mayhen_error_404_tile_arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+          <a class="mayhen_error_404_tile" href="{{ $mainDocsUrl }}" data-mayhen-route="help"><span class="mayhen_error_404_tile_icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.6 2.6 0 0 1 5 1c0 2-2.5 2.3-2.5 4M12 17h.01"/></svg></span><span class="mayhen_error_404_tile_text"><span class="mayhen_error_404_tile_title">Cần trợ giúp?</span><span class="mayhen_error_404_tile_subtitle">{{ $errorBrandName }} luôn sẵn lòng hỗ trợ</span></span><svg class="mayhen_error_404_tile_arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
         </div>
       </section>
 
       <section class="mayhen_error_404_search_section" aria-labelledby="mayhen_error_404_search_title">
         <div class="mayhen_error_404_search_intro"><svg class="mayhen_error_404_search_icon" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="16" r="9"/><path d="m22.5 22.5 8 8M13 16h6M16 13v6"/><path d="M26 4v5M23.5 6.5h5"/></svg><div><h2 class="mayhen_error_404_search_title" id="mayhen_error_404_search_title">Tìm lại điều bạn đang kiếm</h2><p class="mayhen_error_404_search_description">Thử tìm theo tên mẫu thiệp, chủ đề hoặc từ khóa bạn nhớ.</p></div></div>
-        <form class="mayhen_error_404_search_form" id="mayhen_error_404_search_form" action="{{ route('templates.index') }}" method="GET" role="search" novalidate>
+        <form class="mayhen_error_404_search_form" id="mayhen_error_404_search_form" action="{{ $mainTemplatesUrl }}" method="GET" role="search" novalidate>
           <div class="mayhen_error_404_search_box"><input class="mayhen_error_404_search_input" id="mayhen_error_404_search_input" type="search" name="q" placeholder="Ví dụ: thiệp cưới tối giản..." aria-label="Từ khóa tìm kiếm" aria-describedby="mayhen_error_404_search_error" maxlength="120"><button type="submit" class="mayhen_error_404_search_button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg> Tìm kiếm</button></div>
           <p class="mayhen_error_404_search_error" id="mayhen_error_404_search_error" role="status"></p>
         </form>
       </section>
     </main>
-    <footer class="mayhen_error_404_footer"><span class="mayhen_error_404_footer_note">{{ $errorBrandName }} — dù đi lạc, tình yêu vẫn tìm thấy đường về.</span><div class="mayhen_error_404_footer_nav"><a class="mayhen_error_404_footer_link" href="{{ route('contact') }}" data-mayhen-route="contact">Liên hệ</a><span class="mayhen_error_404_footer_dot">✧</span><button class="mayhen_error_404_footer_link" type="button" id="mayhen_error_404_report_open">Báo liên kết bị lỗi</button><span class="mayhen_error_404_footer_dot">✧</span><a class="mayhen_error_404_footer_link" href="{{ route('docs.index') }}" data-mayhen-route="help">Trung tâm hỗ trợ</a></div></footer>
+    <footer class="mayhen_error_404_footer"><span class="mayhen_error_404_footer_note">{{ $errorBrandName }} — dù đi lạc, tình yêu vẫn tìm thấy đường về.</span><div class="mayhen_error_404_footer_nav"><a class="mayhen_error_404_footer_link" href="{{ $mainContactUrl }}" data-mayhen-route="contact">Liên hệ</a><span class="mayhen_error_404_footer_dot">✧</span><button class="mayhen_error_404_footer_link" type="button" id="mayhen_error_404_report_open">Báo liên kết bị lỗi</button><span class="mayhen_error_404_footer_dot">✧</span><a class="mayhen_error_404_footer_link" href="{{ $mainDocsUrl }}" data-mayhen-route="help">Trung tâm hỗ trợ</a></div></footer>
   </div>
 </div>
 
@@ -453,12 +459,12 @@
     'use strict';
     /** CẤU HÌNH: đồng bộ đường dẫn route chuẩn Laravel */
     const MAYHEN_ERROR_404_CONFIG = {
-      home: '{{ route('home') }}',
-      templates: '{{ route('templates.index') }}',
-      create: '{{ route('invitation.create') }}',
-      help: '{{ route('docs.index') }}',
-      contact: '{{ route('contact') }}',
-      search: '{{ route('templates.index') }}',
+      home: @json($mainHomeUrl),
+      templates: @json($mainTemplatesUrl),
+      create: @json($mainCreateUrl),
+      help: @json($mainDocsUrl),
+      contact: @json($mainContactUrl),
+      search: @json($mainTemplatesUrl),
       searchParam: 'q',
       supportEmail: 'hotro@mayhen.vn',
       brandName: @json($errorBrandName),

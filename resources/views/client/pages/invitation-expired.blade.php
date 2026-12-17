@@ -101,20 +101,23 @@
             Thời hạn hiển thị của thiệp cưới này đã kết thúc. Nếu bạn là chủ nhân của thiệp cưới, bạn có thể gia hạn lưu trữ để tiếp tục lưu giữ kỷ niệm đẹp cho ngày chung đôi.
         </p>
         
+        @php
+            $mainBaseUrl = rtrim((string) config('app.url', 'https://mayhen.vn'), '/');
+        @endphp
         <div style="display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px;">
             @if(auth()->check() && isset($invitation) && $invitation->wedding && auth()->id() === $invitation->wedding->user_id)
-                <a href="{{ route('account.invitations') }}" class="mayhen_status_btn" style="background: linear-gradient(135deg, #C5A880 0%, #9C7A4A 100%);">
+                <a href="{{ $mainBaseUrl.route('account.invitations', [], false) }}" class="mayhen_status_btn" style="background: linear-gradient(135deg, #C5A880 0%, #9C7A4A 100%);">
                     ⚡ Gia Hạn Thiệp Ngay
                 </a>
-                <a href="{{ route('invitation.download_archive', $invitation->slug) }}" class="mayhen_status_btn" style="background: #F4EFEB; color: #5C554D; border: 1px solid #D8CEBD;">
+                <a href="{{ $mainBaseUrl.route('invitation.download_archive', $invitation->slug, false) }}" class="mayhen_status_btn" style="background: #F4EFEB; color: #5C554D; border: 1px solid #D8CEBD;">
                     📦 Tải Dữ Liệu (.ZIP)
                 </a>
             @else
-                <a href="{{ route('login', ['redirect' => request()->fullUrl()]) }}" class="mayhen_status_btn" style="background: #1F1D1A;">
+                <a href="{{ $mainBaseUrl.route('login', ['redirect' => $mainBaseUrl.route('account.invitations', [], false)], false) }}" class="mayhen_status_btn" style="background: #1F1D1A;">
                     Đăng Nhập Gia Hạn
                 </a>
             @endif
-            <a href="{{ route('home') }}" class="mayhen_status_btn" style="background: #FAF8F5; color: #1F1D1A; border: 1px solid #D8CEBD;">
+            <a href="{{ $mainBaseUrl.'/' }}" class="mayhen_status_btn" style="background: #FAF8F5; color: #1F1D1A; border: 1px solid #D8CEBD;">
                 Về Trang Chủ {{ $statusBrandName }}
             </a>
         </div>

@@ -663,7 +663,13 @@
         window.__MAYHEN_IS_STUDIO_EDITOR = {{ $isStudioEditorMode ? 'true' : 'false' }};
         window.__MAYHEN_IS_PREVIEW = {{ $isPreviewPage ? 'true' : 'false' }};
         window.__MAYHEN_IS_OWNER = {{ !empty($isOwner) ? 'true' : 'false' }};
-        window.__MAYHEN_CREATE_URL = @json(isset($template) && !empty($template->slug) ? route('invitation.create', ['template' => $template->slug]) : route('invitation.create'));
+        @php
+            $mainAppUrl = rtrim((string) config('app.url', 'https://mayhen.vn'), '/');
+            $createPath = isset($template) && !empty($template->slug)
+                ? route('invitation.create', ['template' => $template->slug], false)
+                : route('invitation.create', [], false);
+        @endphp
+        window.__MAYHEN_CREATE_URL = @json($mainAppUrl.$createPath);
         window.__MAYHEN_CSRF_TOKEN = "{{ csrf_token() }}";
         @if($isStudioEditorMode || $hasV3Overlays || !empty($invConfig['visual_editor']['instance_styles']))
         window.__MAYHEN_V3_CATALOG = {!! json_encode(\App\Services\StudioDecorationLibraryService::frontendCatalog(), JSON_UNESCAPED_UNICODE) !!};

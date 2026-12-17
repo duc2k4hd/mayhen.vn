@@ -100,7 +100,7 @@
         <p class="mayhen_status_desc">
             Thiệp cưới này hiện đang trong quá trình chuẩn bị hoặc ở chế độ riêng tư của cặp đôi và chưa được phát hành công khai.
         </p>
-        <a href="{{ route('home') }}" class="mayhen_status_btn">Về Trang Chủ {{ $statusBrandName }}</a>
+        <a href="{{ rtrim((string) config('app.url', 'https://mayhen.vn'), '/').'/' }}" class="mayhen_status_btn">Về Trang Chủ {{ $statusBrandName }}</a>
     </div>
 </body>
 </html>

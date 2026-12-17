@@ -554,11 +554,14 @@ class CustomDomainTest extends TestCase
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive')
             ->assertSee("User-agent: *\nDisallow: /", false);
 
-        // 2. Các trang của domain chính bị chặn hoàn toàn (404 + noindex) trên subdomain thiệp
+        // 2. Các trang của domain chính bị chặn hoàn toàn (404 + noindex) trên subdomain thiệp và link điều hướng trỏ về domain chính
+        $mainBaseUrl = rtrim((string) config('app.url', 'https://mayhen.vn'), '/');
         foreach (['/tu-vi', '/bang-gia', '/dang-nhap', '/admin', '/mau-thiep', '/thiep/thiep-cua-nguoi-khac'] as $blockedPath) {
             $this->get('http://tanhuyen2026.mayhen.vn'.$blockedPath)
                 ->assertStatus(404)
-                ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+                ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive')
+                ->assertSee($mainBaseUrl.'/tao-thiep', false)
+                ->assertDontSee('tanhuyen2026.mayhen.vn/tao-thiep', false);
         }
 
         // 3. API tương tác thuộc CHÍNH thiệp này vẫn hoạt động bình thường kèm X-Robots-Tag
