@@ -648,7 +648,7 @@
                     <ul class="mayhen_numerology_bullet_list">
                         <li><strong>Tài liệu tham chiếu:</strong> Hans Decoz (<em>Numerology: Key to Your Inner Self</em>) cho hệ chỉ số cốt lõi &amp; Dr. David A. Phillips (<em>The Complete Book of Numerology</em>) cho Biểu đồ ngày sinh 3&times;3 và phương pháp cộng thẳng.</li>
                         <li><strong>Quy ước tiếng Việt:</strong> chuẩn hóa Unicode NFC/NFD đồng nhất, ánh xạ <code>Đ/đ &rarr; D</code>, chặn ký tự ngoài hệ Latin và cho phép đảo vai trò từng chữ <code>Y</code>.</li>
-                        <li><strong>Bảo mật &amp; AI:</strong> tra cứu nhanh không lưu hồ sơ công khai; hồ sơ đã lưu luôn ở chế độ riêng tư (<code>403</code> cho người lạ, gắn thẻ <code>noindex</code>) và họ tên thật không được gửi sang mô hình AI. Xem thêm <a href="{{ route('page.show', 'chinh-sach-bao-mat') }}">Chính sách bảo mật</a>.</li>
+                        <li><strong>Bảo mật &amp; AI:</strong> tra cứu nhanh không lưu hồ sơ công khai; hồ sơ đã lưu luôn ở chế độ riêng tư (<code>403</code> cho người lạ, gắn thẻ <code>noindex</code>) và họ tên thật không được gửi sang mô hình AI. Xem thêm <a href="{{ route('privacy') }}">Chính sách bảo mật</a>.</li>
                     </ul>
                 </article>
             </div>

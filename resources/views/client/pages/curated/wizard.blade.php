@@ -983,7 +983,7 @@
                         <span class="mayhen_curated_box_tag">Kiểm soát bản nháp &amp; xuất bản</span>
                         <ul class="mayhen_curated_clean_list">
                             <li>Bản nháp tạo từ AI thuộc quyền quản lý riêng của tài khoản bạn, không tự động công khai hay gắn vào danh mục tìm kiếm khi bạn chưa xác nhận xuất bản.</li>
-                            <li>Bạn có thể chỉnh sửa toàn bộ nội dung hoặc xóa thiệp bất cứ lúc nào. Chi tiết tại <a href="{{ route('page.show', 'chinh-sach-bao-mat') }}" class="mayhen_curated_inline_link">Chính sách bảo mật</a>.</li>
+                            <li>Bạn có thể chỉnh sửa toàn bộ nội dung hoặc xóa thiệp bất cứ lúc nào. Chi tiết tại <a href="{{ route('privacy') }}" class="mayhen_curated_inline_link">Chính sách bảo mật</a>.</li>
                         </ul>
                     </div>
                 </div>

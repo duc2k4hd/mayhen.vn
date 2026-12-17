@@ -1329,6 +1329,7 @@ Route::get('/chinh-sach-thanh-toan', [PageController::class, 'policyPayment'])->
 Route::get('/dieu-kien-cung-cap-dich-vu', [PageController::class, 'policyServiceConditions'])->name('policy.service_conditions');
 Route::get('/chinh-sach-giao-hang-va-hoan-tien', [PageController::class, 'policyDeliveryRefund'])->name('policy.delivery_refund');
 Route::get('/hinh-thuc-ho-tro-truc-tuyen', [PageController::class, 'policySupport'])->name('policy.support');
+Route::permanentRedirect('/trang/chinh-sach-bao-mat', '/chinh-sach-bao-mat');
 Route::get('/trang/{slug}', [PageController::class, 'showPage'])->name('page.show');
 
 // Studio Co-branded Showcase & Public Portfolio (Đề Án 85 — Mục 8.3 DOCX & Section 38 PRD V3)

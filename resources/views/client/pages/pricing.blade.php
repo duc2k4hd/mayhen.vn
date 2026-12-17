@@ -53,6 +53,13 @@
                 'lowPrice' => '0',
                 'highPrice' => '199000',
                 'offerCount' => '4',
+                'availability' => 'https://schema.org/InStock',
+                'offers' => [
+                    ['@type' => 'Offer', 'name' => 'Gói Trải Nghiệm (Free)', 'price' => '0', 'priceCurrency' => 'VND', 'availability' => 'https://schema.org/InStock'],
+                    ['@type' => 'Offer', 'name' => 'Gói Thành Viên (Premium)', 'price' => '0', 'priceCurrency' => 'VND', 'availability' => 'https://schema.org/InStock'],
+                    ['@type' => 'Offer', 'name' => 'Gói Hạnh Phúc (Plus)', 'price' => '99000', 'priceCurrency' => 'VND', 'availability' => 'https://schema.org/InStock'],
+                    ['@type' => 'Offer', 'name' => 'Gói Trọn Vẹn (Pro)', 'price' => '199000', 'priceCurrency' => 'VND', 'availability' => 'https://schema.org/InStock'],
+                ],
             ],
         ],
         [

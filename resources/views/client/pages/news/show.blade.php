@@ -2,7 +2,7 @@
 
 @php
     $newsBrandName = \App\Models\PlatformSetting::getBrandName();
-    $seoTitle = ($post->meta_title ?: $post->title) . ' | Tin Tức';
+    $seoTitle = trim((string) ($post->meta_title ?: $post->title));
     $rawDescription = $post->meta_description ?: ($post->summary ?: Str::limit(strip_tags($post->content), 160));
     $seoDescription = trim(preg_replace('/\s+/', ' ', $rawDescription));
 
@@ -234,7 +234,7 @@
         {{-- Ảnh bìa --}}
         @if($post->cover_image_url)
             <div class="mayhen_blog_cover_wrapper">
-                <img src="{{ $seoCoverImage }}" alt="{{ $post->title }}" class="mayhen_blog_cover_img" loading="eager" fetchpriority="high">
+                <img src="{{ $seoCoverImage }}" alt="{{ $post->title }}" class="mayhen_blog_cover_img" width="1200" height="630" loading="eager" fetchpriority="high" decoding="async">
                 <figcaption class="mayhen_blog_cover_caption">Bản tin chính thức &bull; {{ $newsBrandName }}</figcaption>
             </div>
         @endif
@@ -374,7 +374,7 @@
                             @foreach($relatedPosts as $related)
                                 <article class="mayhen_blog_related_card">
                                     <a href="{{ route('news.show', $related->slug) }}" class="mayhen_blog_related_thumb_link">
-                                        <img src="{{ $related->cover_image_url ?? asset('assets/client/images/home/hero-wedding-card.webp') }}" alt="{{ $related->title }}" class="mayhen_blog_related_thumb" loading="lazy">
+                                        <img src="{{ $related->cover_image_url ?? asset('assets/client/images/home/hero-wedding-card.webp') }}" alt="{{ $related->title }}" class="mayhen_blog_related_thumb" width="360" height="216" loading="lazy" decoding="async">
                                     </a>
                                     <div class="mayhen_blog_related_body">
                                         <h4 class="mayhen_blog_related_card_title">

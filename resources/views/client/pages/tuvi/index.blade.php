@@ -1096,7 +1096,7 @@
                             <li><strong>Tối thiểu hóa dữ liệu:</strong> Biệt danh là tùy chọn; không yêu cầu họ tên đầy đủ hay số điện thoại khi lập lá số và không gắn ngày giờ sinh vào URL trang.</li>
                             <li><strong>Quyền truy cập riêng tư mặc định:</strong> Mỗi lá số cá nhân gắn với tài khoản sở hữu (trả lỗi 403 với tài khoản khác), gắn thẻ <code>noindex, nofollow</code> và chặn lập chỉ mục trong <code>robots.txt</code>.</li>
                             <li><strong>Ẩn danh khi gọi AI &amp; Analytics:</strong> Payload gửi sang AI provider chỉ gồm dữ kiện lá số ẩn danh (không chứa họ tên, email, SĐT hay user ID); các sự kiện đo lường hoàn toàn không gửi ngày giờ sinh.</li>
-                            <li><strong>Xuất ảnh PNG &amp; thu hồi:</strong> Hỗ trợ bật chế độ <em>Ẩn thông tin cá nhân</em> khi xuất ảnh PNG; người dùng có thể tắt liên kết chia sẻ hoặc xóa lá số bất cứ lúc nào. Chi tiết tại <a href="{{ route('page.show', 'chinh-sach-bao-mat') }}" class="mayhen_tuvi_inline_link">Chính sách bảo mật Mây Hẹn</a>.</li>
+                            <li><strong>Xuất ảnh PNG &amp; thu hồi:</strong> Hỗ trợ bật chế độ <em>Ẩn thông tin cá nhân</em> khi xuất ảnh PNG; người dùng có thể tắt liên kết chia sẻ hoặc xóa lá số bất cứ lúc nào. Chi tiết tại <a href="{{ route('privacy') }}" class="mayhen_tuvi_inline_link">Chính sách bảo mật Mây Hẹn</a>.</li>
                         </ul>
                     </div>
                 </div>

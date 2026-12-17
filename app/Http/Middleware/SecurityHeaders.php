@@ -15,6 +15,12 @@ class SecurityHeaders
     {
         $response = $next($request);
 
+        // 0. Ẩn phiên bản PHP để tăng bảo mật máy chủ
+        if (function_exists('header_remove')) {
+            @header_remove('X-Powered-By');
+        }
+        $response->headers->remove('X-Powered-By');
+
         // 1. Chống MIME-Type Sniffing
         $response->headers->set('X-Content-Type-Options', 'nosniff');
 

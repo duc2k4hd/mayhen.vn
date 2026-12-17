@@ -382,7 +382,7 @@
                                 {{-- Phong bì 3D mở nắp nghiêng phía sau (Ưu tiên ảnh phong bì thực tế từ Paperless Post nếu có) --}}
                                 <div class="mayhen_event_pp_env_back {{ !empty($tpl['envelope_back_img']) ? 'has-real-envelope-img' : '' }}" aria-hidden="true">
                                     @if(!empty($tpl['envelope_back_img']))
-                                        <img src="{{ asset($tpl['envelope_back_img']) }}" alt="" class="mayhen_event_pp_real_env_thumb" loading="lazy">
+                                        <img src="{{ asset($tpl['envelope_back_img']) }}" alt="" class="mayhen_event_pp_real_env_thumb" width="140" height="196" loading="lazy" decoding="async">
                                     @else
                                         <div class="mayhen_event_pp_env_flap"></div>
                                         <div class="mayhen_event_pp_env_liner mayhen_event_liner_{{ $tpl['envelope_liner'] }}"></div>

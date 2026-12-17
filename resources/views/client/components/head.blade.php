@@ -6,12 +6,22 @@
         ?: $__env->yieldContent('account_title'))
     ));
     $decodedRawTitle = html_entity_decode($rawPageTitle, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $shortBrandName = 'Mây Hẹn';
     if ($decodedRawTitle === '') {
-        $resolvedSeoTitle = 'Thiệp Cưới Online | ' . $brandName;
-    } elseif ($brandName !== '' && mb_stripos($decodedRawTitle, $brandName, 0, 'UTF-8') !== false) {
-        $resolvedSeoTitle = $decodedRawTitle;
+        $resolvedSeoTitle = 'Thiệp Cưới Online | ' . ($brandName ?: $shortBrandName);
     } else {
-        $resolvedSeoTitle = $decodedRawTitle . ' | ' . $brandName;
+        $hasBrandMention = ($brandName !== '' && mb_stripos($decodedRawTitle, $brandName, 0, 'UTF-8') !== false)
+            || mb_stripos($decodedRawTitle, $shortBrandName, 0, 'UTF-8') !== false;
+
+        if ($hasBrandMention) {
+            $resolvedSeoTitle = $decodedRawTitle;
+        } elseif (mb_strlen($decodedRawTitle, 'UTF-8') >= 56) {
+            $resolvedSeoTitle = $decodedRawTitle;
+        } elseif (mb_strlen($decodedRawTitle . ' | ' . $brandName, 'UTF-8') <= 65) {
+            $resolvedSeoTitle = $decodedRawTitle . ' | ' . $brandName;
+        } else {
+            $resolvedSeoTitle = $decodedRawTitle . ' | ' . $shortBrandName;
+        }
     }
 @endphp
 <meta charset="UTF-8">
@@ -90,6 +100,7 @@
         'tarot/ket-qua*',
         'tarot/chia-se*',
         'tarot/nhat-ky*',
+        'mbti/bat-dau*',
         'thiep-su-kien/xem-thu*',
         'thiep-su-kien/tao-thu*',
         'dang-nhap*',
@@ -124,9 +135,22 @@
         'api*'
     );
 
-    // Nhóm 2 (noindex, follow): Trang con ngày/năm lịch âm, trang con /cao-ly-dau-hinh/*, /community/*, /reels/* & trang có tham số lọc nội bộ (cho bot đi qua link nhưng dồn SEO về trang chính)
+    // Nhóm 2 (noindex, follow): Trang con ngày/năm lịch âm, trang con /cao-ly-dau-hinh/*, sub-tab trùng khung /bat-tu/* & /xem-ngay-cuoi/*, /community/*, /reels/*
     $isNoIndexFollowRoute = (request()->is('lich-am/*') && ! request()->is('lich-am/lich-cua-toi*'))
         || request()->is('cao-ly-dau-hinh/*')
+        || request()->is(
+            'bat-tu/dung-than',
+            'bat-tu/nhat-chu',
+            'bat-tu/thap-than',
+            'bat-tu/ngu-hanh',
+            'bat-tu/dai-van',
+            'bat-tu/gio-mat-troi',
+            'xem-ngay-cuoi/ngay-an-hoi',
+            'xem-ngay-cuoi/ngay-dam-ngo',
+            'xem-ngay-cuoi/gio-don-dau',
+            'xem-ngay-cuoi/thang-dai-loi',
+            'xem-ngay-cuoi/kim-lau'
+        )
         || request()->is('community/*')
         || request()->is('reels/*');
 @endphp

@@ -262,8 +262,9 @@ class SitemapGeneratorService
         $xmlOutput .= '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n";
 
         foreach ($sitemaps as $sitemap) {
+            $loc = $this->normalizeSitemapUrl((string) $sitemap['loc']);
             $xmlOutput .= "  <sitemap>\n";
-            $xmlOutput .= '    <loc>'.htmlspecialchars($sitemap['loc'], ENT_XML1, 'UTF-8')."</loc>\n";
+            $xmlOutput .= '    <loc>'.htmlspecialchars($loc, ENT_XML1, 'UTF-8')."</loc>\n";
             $xmlOutput .= "    <lastmod>{$sitemap['lastmod']}</lastmod>\n";
             $xmlOutput .= "  </sitemap>\n";
         }
@@ -325,20 +326,9 @@ class SitemapGeneratorService
             ['loc' => route('bazi.love'), 'priority' => '0.88', 'changefreq' => 'weekly', 'lastmod' => $now],
             ['loc' => route('bazi.library'), 'priority' => '0.86', 'changefreq' => 'monthly', 'lastmod' => $now],
             ['loc' => route('bazi.reverse'), 'priority' => '0.82', 'changefreq' => 'monthly', 'lastmod' => $now],
-            ['loc' => route('bazi.topic', ['topic' => 'dung-than']), 'priority' => '0.86', 'changefreq' => 'monthly', 'lastmod' => $now],
-            ['loc' => route('bazi.topic', ['topic' => 'nhat-chu']), 'priority' => '0.85', 'changefreq' => 'monthly', 'lastmod' => $now],
-            ['loc' => route('bazi.topic', ['topic' => 'thap-than']), 'priority' => '0.85', 'changefreq' => 'monthly', 'lastmod' => $now],
-            ['loc' => route('bazi.topic', ['topic' => 'ngu-hanh']), 'priority' => '0.84', 'changefreq' => 'monthly', 'lastmod' => $now],
-            ['loc' => route('bazi.topic', ['topic' => 'dai-van']), 'priority' => '0.84', 'changefreq' => 'monthly', 'lastmod' => $now],
-            ['loc' => route('bazi.topic', ['topic' => 'gio-mat-troi']), 'priority' => '0.84', 'changefreq' => 'monthly', 'lastmod' => $now],
             ['loc' => route('marriage.caoly.index'), 'priority' => '0.92', 'changefreq' => 'weekly', 'lastmod' => $now],
             ['loc' => route('marriage.compatibility.index'), 'priority' => '0.92', 'changefreq' => 'weekly', 'lastmod' => $now],
             ['loc' => route('wedding.dates.index'), 'priority' => '0.95', 'changefreq' => 'weekly', 'lastmod' => $now],
-            ['loc' => route('wedding.dates.focus', ['focus' => 'ngay-an-hoi']), 'priority' => '0.88', 'changefreq' => 'monthly', 'lastmod' => $now],
-            ['loc' => route('wedding.dates.focus', ['focus' => 'ngay-dam-ngo']), 'priority' => '0.86', 'changefreq' => 'monthly', 'lastmod' => $now],
-            ['loc' => route('wedding.dates.focus', ['focus' => 'gio-don-dau']), 'priority' => '0.88', 'changefreq' => 'monthly', 'lastmod' => $now],
-            ['loc' => route('wedding.dates.focus', ['focus' => 'thang-dai-loi']), 'priority' => '0.86', 'changefreq' => 'monthly', 'lastmod' => $now],
-            ['loc' => route('wedding.dates.focus', ['focus' => 'kim-lau']), 'priority' => '0.86', 'changefreq' => 'monthly', 'lastmod' => $now],
             ['loc' => route('wedding.planner.index'), 'priority' => '0.95', 'changefreq' => 'weekly', 'lastmod' => $now],
             ['loc' => route('wedding.tutorial'), 'priority' => '0.90', 'changefreq' => 'weekly', 'lastmod' => $now],
             ['loc' => route('wedding.ceremonies'), 'priority' => '0.88', 'changefreq' => 'monthly', 'lastmod' => $now],
@@ -748,7 +738,7 @@ class SitemapGeneratorService
 
         $seen = [];
         foreach ($pages as $page) {
-            $loc = (string) ($page['loc'] ?? '');
+            $loc = $this->normalizeSitemapUrl((string) ($page['loc'] ?? ''));
             if ($loc === '' || isset($seen[$loc])) {
                 continue;
             }
@@ -765,6 +755,23 @@ class SitemapGeneratorService
         $xmlOutput .= '</urlset>';
 
         return $xmlOutput;
+    }
+
+    /**
+     * Chuẩn hóa URL trong XML Sitemap: ép https:// trên domain production để tránh sinh 301 http -> https.
+     */
+    protected function normalizeSitemapUrl(string $url): string
+    {
+        $trimmed = trim($url);
+        if ($trimmed === '') {
+            return '';
+        }
+
+        if (str_starts_with($trimmed, 'http://') && (app()->isProduction() || str_contains($trimmed, '://mayhen.vn'))) {
+            $trimmed = 'https://'.substr($trimmed, 7);
+        }
+
+        return $trimmed;
     }
 
     protected function atomicWrite(string $absPath, string $content): void

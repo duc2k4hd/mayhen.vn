@@ -236,6 +236,8 @@
                                 <img src="{{ $heroArtThumb }}" 
                                      alt="Mẫu thiệp cưới đẹp {{ $templatesBrandName }}" 
                                      class="mayhen_templates_art_photo" 
+                                     width="400"
+                                     height="560"
                                      loading="eager"
                                      fetchpriority="high"
                                      decoding="async">
@@ -406,6 +408,8 @@
                             <img src="{{ $fullPageImg }}"
                                  alt="Mẫu thiệp cưới đẹp {{ $tpl->name }}"
                                  class="mayhen_home_showcase_pan_img"
+                                 width="420"
+                                 height="630"
                                  loading="lazy"
                                  decoding="async">
                         </div>

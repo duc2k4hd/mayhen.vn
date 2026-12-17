@@ -18,6 +18,51 @@
 @section('canonical', url('/'))
 @section('robots', 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1')
 
+@php
+    $homeContactProfile = \App\Models\PlatformSetting::getPublicContactProfile();
+    $homeOrgSameAs = array_values(array_unique(array_filter(array_map(
+        fn (array $item): string => trim((string) ($item['url'] ?? '')),
+        $homeContactProfile['social_links'] ?? []
+    ))));
+    if (! empty($homeContactProfile['zalo_url']) && str_starts_with((string) $homeContactProfile['zalo_url'], 'http')) {
+        $homeOrgSameAs[] = (string) $homeContactProfile['zalo_url'];
+    }
+    $homeOrgSameAs = array_values(array_unique($homeOrgSameAs));
+
+    $homeOrgSchema = [
+        '@type' => 'Organization',
+        '@id' => url('/') . '/#organization',
+        'name' => $homeBrandName,
+        'alternateName' => 'MayHen.vn',
+        'url' => url('/'),
+        'logo' => [
+            '@type' => 'ImageObject',
+            'url' => asset('storage/images/client/business/mayhen-favicon.png'),
+            'caption' => $homeBrandName . ' — Thiệp Cưới Online Cao Cấp',
+        ],
+        'description' => 'Thương hiệu thiệp cưới online và thiệp cưới điện tử cao cấp dẫn đầu xu hướng thẩm mỹ tinh tế tại Việt Nam.',
+        'address' => [
+            '@type' => 'PostalAddress',
+            'streetAddress' => $homeContactProfile['business_address'] ?: 'Hà Nội, Việt Nam',
+            'addressLocality' => 'Hà Nội',
+            'addressCountry' => 'VN',
+        ],
+    ];
+    if (! empty($homeContactProfile['telephone_e164'])) {
+        $homeOrgSchema['telephone'] = $homeContactProfile['telephone_e164'];
+        $homeOrgSchema['contactPoint'] = [
+            '@type' => 'ContactPoint',
+            'telephone' => $homeContactProfile['telephone_e164'],
+            'email' => $homeContactProfile['support_email'] ?: null,
+            'contactType' => 'customer service',
+            'availableLanguage' => ['vi', 'en'],
+        ];
+    }
+    if ($homeOrgSameAs !== []) {
+        $homeOrgSchema['sameAs'] = $homeOrgSameAs;
+    }
+@endphp
+
 @push('schema')
 <script type="application/ld+json">
 {!! json_encode([
@@ -40,30 +85,7 @@
                 'query-input' => 'required name=search_term_string',
             ],
         ],
-        [
-            '@type' => 'Organization',
-            '@id' => url('/') . '/#organization',
-            'name' => $homeBrandName,
-            'alternateName' => 'MayHen.vn',
-            'url' => url('/'),
-            'logo' => [
-                '@type' => 'ImageObject',
-                'url' => asset('storage/images/client/business/mayhen-favicon.png'),
-                'caption' => $homeBrandName . ' — Thiệp Cưới Online Cao Cấp',
-            ],
-            'description' => 'Thương hiệu thiệp cưới online và thiệp cưới điện tử cao cấp dẫn đầu xu hướng thẩm mỹ tinh tế tại Việt Nam.',
-            'address' => [
-                '@type' => 'PostalAddress',
-                'addressLocality' => 'Hà Nội',
-                'addressCountry' => 'VN',
-            ],
-            'contactPoint' => [
-                '@type' => 'ContactPoint',
-                'telephone' => '+84-969-888-999',
-                'contactType' => 'customer service',
-                'availableLanguage' => ['vi', 'en'],
-            ],
-        ],
+        $homeOrgSchema,
         [
             '@type' => 'WebApplication',
             '@id' => url('/') . '/#application',
