@@ -1496,6 +1496,14 @@ Route::prefix('dem-ngay-yeu')->name('love_counter.')->group(function () {
     });
 });
 
+// Robots.txt (domain chính phục vụ public/robots.txt; subdomain/custom domain bị DetectCustomDomain chặn Disallow: /)
+Route::get('/robots.txt', function () {
+    $path = public_path('robots.txt');
+    $content = is_file($path) ? (string) file_get_contents($path) : "User-agent: *\nDisallow:\n";
+
+    return response($content, 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
+})->name('robots.txt');
+
 // Admin Management Panel
 Route::prefix('admin')->name('admin.')->group(base_path('routes/admin.php'));
 Route::prefix('staff')->name('staff.')->group(base_path('routes/staff.php'));

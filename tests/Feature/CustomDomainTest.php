@@ -520,4 +520,39 @@ class CustomDomainTest extends TestCase
             ->assertSee('203.113.150.88')
             ->assertSee('custom-cname.mayhen.vn');
     }
+
+    public function test_subdomain_blocks_main_site_routes_and_enforces_noindex_and_robots_disallow(): void
+    {
+        $this->invitation->update(['is_published' => true]);
+
+        WeddingDomain::create([
+            'wedding_id' => $this->wedding->id,
+            'invitation_id' => $this->invitation->id,
+            'subdomain' => 'tanhuyen2026',
+            'status' => 'active',
+        ]);
+
+        // 1. /robots.txt trên subdomain chặn 100% bot crawl + có X-Robots-Tag
+        $this->get('http://tanhuyen2026.mayhen.vn/robots.txt')
+            ->assertOk()
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive')
+            ->assertSee("User-agent: *\nDisallow: /", false);
+
+        // 2. Các trang của domain chính bị chặn hoàn toàn (404 + noindex) trên subdomain thiệp
+        foreach (['/tu-vi', '/bang-gia', '/dang-nhap', '/admin', '/mau-thiep', '/thiep/thiep-cua-nguoi-khac'] as $blockedPath) {
+            $this->get('http://tanhuyen2026.mayhen.vn'.$blockedPath)
+                ->assertStatus(404)
+                ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+        }
+
+        // 3. API tương tác thuộc CHÍNH thiệp này vẫn hoạt động bình thường kèm X-Robots-Tag
+        $this->get('http://tanhuyen2026.mayhen.vn/thiep/'.$this->invitation->slug.'/wishes')
+            ->assertOk()
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+
+        // 4. Subdomain không tồn tại trả 404 + noindex (không fallback về trang chủ mayhen.vn)
+        $this->get('http://khong-ton-tai-999.mayhen.vn/')
+            ->assertStatus(404)
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    }
 }

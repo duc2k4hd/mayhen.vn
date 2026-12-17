@@ -86,55 +86,141 @@ class DetectCustomDomain
                 ->first();
         }
 
-        // Nếu là tên miền ngoài không thuộc hệ thống nhưng chưa kích hoạt hoặc không tồn tại
+        // Nếu là subdomain hoặc tên miền riêng không khớp thiệp nào -> trả 404 (tuyệt đối không fallback về trang chủ mayhen.vn)
         if (! $matchedDomain || ! $matchedDomain->invitation) {
-            if ($subdomain === null) {
-                return response()->view('client.pages.domain-pending', [
+            return $this->applyNoIndexHeaders(
+                response()->view('client.pages.domain-pending', [
                     'host' => $host,
-                ], 404);
-            }
-
-            return $next($request);
+                ], 404)
+            );
         }
 
         // Gắn thông tin tên miền đã xác thực vào request
         $request->attributes->set('custom_wedding_domain', $matchedDomain);
 
-        // 4. Phục vụ trực tiếp các trang chức năng trên Tên Miền Riêng
+        // 4. Phục vụ trực tiếp các trang chức năng trên Subdomain / Tên Miền Riêng
         $path = trim($request->path(), '/');
+
+        // Chặn tuyệt đối công cụ tìm kiếm thu thập dữ liệu trên subdomain / tên miền riêng thiệp cưới
+        if ($path === 'robots.txt') {
+            return $this->applyNoIndexHeaders(
+                response("User-agent: *\nDisallow: /\n", 200, [
+                    'Content-Type' => 'text/plain; charset=UTF-8',
+                ])
+            );
+        }
+
+        $slug = (string) $matchedDomain->invitation->slug;
+        $invitationId = (int) $matchedDomain->invitation->id;
 
         // Trang chủ '/' -> Phục vụ thiệp cưới công khai
         if ($path === '' || $path === '/') {
-            $result = app(InvitationEditorController::class)->show($matchedDomain->invitation->slug);
+            $result = app(InvitationEditorController::class)->show($slug);
 
-            return $result instanceof Response ? $result : response($result);
+            return $this->applyNoIndexHeaders($result instanceof Response ? $result : response($result));
         }
 
         // '/ky-niem' -> Két lưu trữ kỷ niệm số
         if ($path === 'ky-niem') {
-            return response(app(MemoryVaultController::class)->show($request, $matchedDomain->invitation->slug));
+            $result = app(MemoryVaultController::class)->show($request, $slug);
+
+            return $this->applyNoIndexHeaders($result instanceof Response ? $result : response($result));
         }
 
         // '/photo-drop' -> Thu thập ảnh khách chụp
         if ($path === 'photo-drop') {
-            return response(app(PhotoDropController::class)->show($request, $matchedDomain->invitation->slug));
+            $result = app(PhotoDropController::class)->show($request, $slug);
+
+            return $this->applyNoIndexHeaders($result instanceof Response ? $result : response($result));
         }
 
         // '/diem-danh-tiec' -> Cổng tiếp tân quét mã
         if ($path === 'diem-danh-tiec') {
-            return response(app(CheckInController::class)->showPortal($request, $matchedDomain->invitation->slug));
+            $result = app(CheckInController::class)->showPortal($request, $slug);
+
+            return $this->applyNoIndexHeaders($result instanceof Response ? $result : response($result));
         }
 
         // '/trinh-chieu' -> Bức Tường Trình Chiếu Lễ Cưới Trực Tiếp
         if ($path === 'trinh-chieu') {
-            return response(app(LiveWallController::class)->show($request, $matchedDomain->invitation->slug));
+            $result = app(LiveWallController::class)->show($request, $slug);
+
+            return $this->applyNoIndexHeaders($result instanceof Response ? $result : response($result));
         }
 
         // '/hop-thoi-gian' -> Hộp Thời Gian Kỷ Niệm Tương Lai (Wedding Time Capsule)
         if ($path === 'hop-thoi-gian') {
-            return response(app(TimeCapsuleController::class)->showPublic($request, $matchedDomain->invitation->slug));
+            $result = app(TimeCapsuleController::class)->showPublic($request, $slug);
+
+            return $this->applyNoIndexHeaders($result instanceof Response ? $result : response($result));
         }
 
-        return $next($request);
+        // 5. Chỉ cho phép các đường dẫn/API tương tác & tài nguyên tĩnh thuộc CHÍNH thiệp cưới này
+        if ($this->isAllowedInvitationPath($path, $slug, $invitationId)) {
+            return $this->applyNoIndexHeaders($next($request));
+        }
+
+        // 6. Chặn hoàn toàn mọi đường dẫn khác của website chính (ví dụ: /tu-vi, /tarot, /bang-gia, /dang-nhap, /admin, /mau-thiep...)
+        return $this->applyNoIndexHeaders(
+            response()->view('client.pages.domain-pending', [
+                'host' => $host,
+            ], 404)
+        );
+    }
+
+    /**
+     * Chỉ cho phép các tuyến đường API / tương tác / tài nguyên gắn trực tiếp với thiệp cưới của subdomain này.
+     */
+    protected function isAllowedInvitationPath(string $path, string $slug, int $invitationId): bool
+    {
+        $exactOrPrefixAllowed = [
+            "thiep/{$slug}",
+            "api/thiep/{$slug}",
+            "api/thiep/{$invitationId}",
+            "thiep/{$invitationId}/tranh-ky-ten",
+            "ky-niem/{$slug}",
+            "photo-drop/{$slug}",
+            "diem-danh-tiec/{$slug}",
+            "trinh-chieu/{$slug}",
+            "hop-thoi-gian/{$slug}",
+            "api/diem-danh-tiec/{$slug}",
+            "api/dieu-phoi-ban-tiec/{$slug}",
+            "api/man-hinh-sanh-cuoi/{$slug}",
+            "api/live-wall/{$slug}",
+            "api/photo-drop/{$slug}",
+            'api/cookie-consent',
+        ];
+
+        foreach ($exactOrPrefixAllowed as $prefix) {
+            if ($path === $prefix || str_starts_with($path, $prefix.'/')) {
+                return true;
+            }
+        }
+
+        // Báo cáo nội dung vi phạm ngay trên thiệp (lời chúc / ảnh khách mời)
+        if (preg_match('#^api/thiep/(wishes|photos)/\d+/report$#', $path) === 1) {
+            return true;
+        }
+
+        // Tài nguyên tĩnh của mẫu thiệp (CSS/JS/ảnh/font/nhạc) — không cho phép mở trang HTML /mau-thiep hoặc /mau-thiep/{slug}
+        if (preg_match('#^mau-thiep/[^/]+/assets/.+$#', $path) === 1) {
+            return true;
+        }
+
+        if (preg_match('#^mau-thiep/[^/]+/.+\.(css|js|mjs|png|jpe?g|webp|gif|svg|ico|woff2?|ttf|otf|mp3|ogg|wav|mp4|webm|json)$#i', $path) === 1) {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Gắn header X-Robots-Tag để chặn 100% bộ máy tìm kiếm index subdomain / tên miền riêng thiệp cưới.
+     */
+    protected function applyNoIndexHeaders(Response $response): Response
+    {
+        $response->headers->set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+
+        return $response;
     }
 }
