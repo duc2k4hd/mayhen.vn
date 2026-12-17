@@ -151,11 +151,11 @@
                             @endif
 
                             @if($item->subdomain)
-                            <div style="font-size: 0.8rem; color: var(--admin-text-muted); margin-top: 2px;">
-                                <a href="{{ $item->subdomainUrl() }}" target="_blank" style="color: var(--admin-text-muted); text-decoration: none;">
+                            <div style="font-size: 0.8rem; color: var(--admin-text-muted); margin-top: 3px; display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;">
+                                <a href="{{ $item->subdomainUrl() }}" target="_blank" style="color: #0F766E; font-weight: 600; text-decoration: none;">
                                     {{ $item->subdomain }}.mayhen.vn ↗
                                 </a>
-                                <span class="mayhen_admin_badge mayhen_admin_badge--neutral" style="font-size: 0.65rem;">SUBDOMAIN</span>
+                                <span class="mayhen_admin_badge mayhen_admin_badge--success" style="font-size: 0.65rem;">SUBDOMAIN · Đang chạy</span>
                             </div>
                             @endif
                         </td>
@@ -175,21 +175,35 @@
                             {{ $item->cname_target ?: $routingConfig['cname_target'] }}
                         </td>
                         <td style="padding: 0.85rem 1rem; text-align: center;">
-                            @if($item->status === 'active')
-                                <span class="mayhen_admin_badge mayhen_admin_badge--success" style="font-size: 0.75rem;">● Active</span>
-                            @elseif($item->status === 'pending')
-                                <span class="mayhen_admin_badge mayhen_admin_badge--warning" style="font-size: 0.75rem;">⏳ Pending</span>
+                            @if($item->custom_domain)
+                                @if($item->status === 'active')
+                                    <span class="mayhen_admin_badge mayhen_admin_badge--success" style="font-size: 0.75rem;">● Active</span>
+                                @elseif($item->status === 'pending')
+                                    <span class="mayhen_admin_badge mayhen_admin_badge--warning" style="font-size: 0.75rem;">⏳ Pending</span>
+                                @else
+                                    <span class="mayhen_admin_badge mayhen_admin_badge--danger" style="font-size: 0.75rem;">✕ Failed</span>
+                                @endif
+                                @if($item->subdomain && $item->status !== 'active')
+                                    <div style="font-size: 0.7rem; color: #15803D; margin-top: 4px; font-weight: 500;">Subdomain: ● Đang chạy</div>
+                                @endif
                             @else
-                                <span class="mayhen_admin_badge mayhen_admin_badge--danger" style="font-size: 0.75rem;">✕ Failed</span>
+                                <span class="mayhen_admin_badge mayhen_admin_badge--success" style="font-size: 0.75rem;">● Active</span>
                             @endif
                         </td>
                         <td style="padding: 0.85rem 1rem; text-align: center;">
-                            @if($item->ssl_status === 'active')
-                                <span class="mayhen_admin_badge mayhen_admin_badge--success" style="font-size: 0.75rem;">🔒 HTTPS</span>
-                            @elseif($item->ssl_status === 'pending')
-                                <span class="mayhen_admin_badge mayhen_admin_badge--warning" style="font-size: 0.75rem;">⏳ Đang Cấp</span>
+                            @if($item->custom_domain)
+                                @if($item->ssl_status === 'active')
+                                    <span class="mayhen_admin_badge mayhen_admin_badge--success" style="font-size: 0.75rem;">🔒 HTTPS</span>
+                                @elseif($item->ssl_status === 'pending')
+                                    <span class="mayhen_admin_badge mayhen_admin_badge--warning" style="font-size: 0.75rem;">⏳ Đang Cấp</span>
+                                @else
+                                    <span class="mayhen_admin_badge mayhen_admin_badge--neutral" style="font-size: 0.75rem;">Chưa có</span>
+                                @endif
+                                @if($item->subdomain && $item->ssl_status !== 'active')
+                                    <div style="font-size: 0.7rem; color: #15803D; margin-top: 4px; font-weight: 500;">Subdomain: 🔒 Wildcard</div>
+                                @endif
                             @else
-                                <span class="mayhen_admin_badge mayhen_admin_badge--neutral" style="font-size: 0.75rem;">Chưa có</span>
+                                <span class="mayhen_admin_badge mayhen_admin_badge--success" style="font-size: 0.75rem;">🔒 Wildcard</span>
                             @endif
                         </td>
                         <td style="padding: 0.85rem 1rem; white-space: nowrap; color: var(--admin-text-muted); font-size: 0.8rem;">
