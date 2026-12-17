@@ -263,7 +263,7 @@ class InvitationRenewalService
         $brideName = $invitation->wedding->bride_name ?? 'Cô Dâu';
         $expiresStr = $invitation->expires_at ? Carbon::parse($invitation->expires_at)->format('d/m/Y') : 'Sắp tới';
 
-        $renewalUrl = url("/studio/{$invitation->id}/nang-cap");
+        $renewalUrl = route('account.invitations.lifecycle', ['id' => $invitation->id]);
 
         // Sử dụng EmailTemplateService để dispatch test email an toàn
         $template = $this->emailTemplateService->getTemplateByCode('renewal_reminder');

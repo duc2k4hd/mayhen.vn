@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
     <title>Bản In Sổ Khách Mời — {{ $sideConfig['manager_name'] }}</title>
     @include('client.components.favicon')
     <style>
