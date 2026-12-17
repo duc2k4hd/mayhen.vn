@@ -700,12 +700,21 @@ export function initStudioV3Controller({
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'mayhen_editor_v3_font_item' + (selectedFontId === f.id ? ' is-selected' : '');
+            const fontStack = FONT_STACKS[f.id] || f.stack;
             const metaDiv = document.createElement('div');
             metaDiv.className = 'mayhen_editor_v3_font_meta';
-            metaDiv.innerHTML = `<span>${f.label}</span><span>Tiếng Việt ✓</span>`;
+            const nameSpan = document.createElement('span');
+            nameSpan.textContent = f.label;
+            nameSpan.style.fontFamily = fontStack;
+            nameSpan.style.fontSize = '0.88rem';
+            nameSpan.style.color = '#1F1D1A';
+            const badgeSpan = document.createElement('span');
+            badgeSpan.textContent = 'Tiếng Việt ✓';
+            metaDiv.appendChild(nameSpan);
+            metaDiv.appendChild(badgeSpan);
             const sampleDiv = document.createElement('div');
             sampleDiv.className = 'mayhen_editor_v3_font_sample';
-            sampleDiv.style.fontFamily = FONT_STACKS[f.id] || f.stack;
+            sampleDiv.style.fontFamily = fontStack;
             sampleDiv.textContent = f.sample || 'Trăm năm hạnh phúc — Huyền Trang & Thành Đạt';
             btn.appendChild(metaDiv);
             btn.appendChild(sampleDiv);
@@ -714,6 +723,176 @@ export function initStudioV3Controller({
         });
 
         return list;
+    }
+
+    const FONT_CATEGORY_LABELS = {
+        serif: 'Có chân',
+        sans: 'Hiện đại',
+        script: 'Thư pháp',
+        display: 'Nghệ thuật',
+    };
+
+    function previewGlobalFontTemporarily(roleKey, fontId) {
+        const previewVe = cloneJson(getVisualEditorState(), {});
+        previewVe.global_style = { ...(previewVe.global_style || {}) };
+        if (!fontId) {
+            delete previewVe.global_style[roleKey];
+        } else {
+            previewVe.global_style[roleKey] = fontId;
+        }
+        postToAllIframes({
+            type: 'MAYHEN_V3_SYNC_VISUAL',
+            visual_editor: previewVe,
+        });
+    }
+
+    function buildGlobalFontDropdown(roleKey, selectedFontId, onCommitFont) {
+        const fonts = catalog.fonts || [];
+        const wrap = document.createElement('div');
+        wrap.className = 'mayhen_editor_v3_font_dropdown';
+
+        let committedFontId = selectedFontId || '';
+
+        const trigger = document.createElement('button');
+        trigger.type = 'button';
+        trigger.className = 'mayhen_editor_v3_font_dropdown_trigger';
+        trigger.setAttribute('aria-haspopup', 'listbox');
+        trigger.setAttribute('aria-expanded', 'false');
+
+        const valueEl = document.createElement('span');
+        valueEl.className = 'mayhen_editor_v3_font_dropdown_value';
+
+        const caretEl = document.createElement('span');
+        caretEl.className = 'mayhen_editor_v3_font_dropdown_caret';
+        caretEl.innerHTML = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="15" height="15"><path d="M5.5 7.5L10 12l4.5-4.5"/></svg>';
+
+        trigger.appendChild(valueEl);
+        trigger.appendChild(caretEl);
+
+        const menu = document.createElement('div');
+        menu.className = 'mayhen_editor_v3_font_dropdown_menu';
+        menu.setAttribute('role', 'listbox');
+
+        const updateTriggerDisplay = (fontId) => {
+            const matched = fonts.find((item) => item.id === fontId);
+            if (matched) {
+                valueEl.textContent = matched.label;
+                valueEl.style.fontFamily = FONT_STACKS[matched.id] || matched.stack;
+                valueEl.classList.remove('is-placeholder');
+            } else {
+                valueEl.textContent = '— Mặc định của mẫu thiệp —';
+                valueEl.style.fontFamily = '';
+                valueEl.classList.add('is-placeholder');
+            }
+            menu.querySelectorAll('.mayhen_editor_v3_font_dropdown_opt').forEach((optBtn) => {
+                const isSel = (optBtn.dataset.fontId || '') === (fontId || '');
+                optBtn.classList.toggle('is-selected', isSel);
+                optBtn.setAttribute('aria-selected', isSel ? 'true' : 'false');
+            });
+        };
+
+        const closeDropdown = (restoreIfUncommitted = true) => {
+            if (!wrap.classList.contains('is-open')) return;
+            wrap.classList.remove('is-open');
+            trigger.setAttribute('aria-expanded', 'false');
+            if (restoreIfUncommitted) {
+                previewGlobalFontTemporarily(roleKey, committedFontId);
+            }
+        };
+
+        const appendOption = (fontItem) => {
+            const optBtn = document.createElement('button');
+            optBtn.type = 'button';
+            optBtn.className = 'mayhen_editor_v3_font_dropdown_opt' + (!fontItem ? ' is-default' : '');
+            optBtn.setAttribute('role', 'option');
+            optBtn.dataset.fontId = fontItem ? fontItem.id : '';
+
+            const nameEl = document.createElement('span');
+            nameEl.className = 'mayhen_editor_v3_font_dropdown_name';
+            if (fontItem) {
+                nameEl.textContent = fontItem.label;
+                nameEl.style.fontFamily = FONT_STACKS[fontItem.id] || fontItem.stack;
+            } else {
+                nameEl.textContent = '— Mặc định của mẫu thiệp —';
+            }
+
+            const tagEl = document.createElement('span');
+            tagEl.className = 'mayhen_editor_v3_font_dropdown_tag';
+            tagEl.textContent = fontItem ? (FONT_CATEGORY_LABELS[fontItem.category] || 'Việt hóa') : 'Gốc';
+
+            optBtn.appendChild(nameEl);
+            optBtn.appendChild(tagEl);
+
+            optBtn.addEventListener('mouseenter', () => {
+                previewGlobalFontTemporarily(roleKey, fontItem ? fontItem.id : '');
+            });
+
+            optBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                committedFontId = fontItem ? fontItem.id : '';
+                updateTriggerDisplay(committedFontId);
+                onCommitFont(committedFontId);
+                closeDropdown(false);
+            });
+
+            menu.appendChild(optBtn);
+        };
+
+        appendOption(null);
+        fonts.forEach((f) => appendOption(f));
+
+        menu.addEventListener('mouseleave', () => {
+            if (wrap.classList.contains('is-open')) {
+                previewGlobalFontTemporarily(roleKey, committedFontId);
+            }
+        });
+
+        trigger.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const willOpen = !wrap.classList.contains('is-open');
+            document.querySelectorAll('.mayhen_editor_v3_font_dropdown.is-open').forEach((other) => {
+                if (other !== wrap) {
+                    other.classList.remove('is-open');
+                    other.querySelector('.mayhen_editor_v3_font_dropdown_trigger')?.setAttribute('aria-expanded', 'false');
+                }
+            });
+            if (willOpen) {
+                wrap.classList.add('is-open');
+                trigger.setAttribute('aria-expanded', 'true');
+                const selectedOpt = menu.querySelector('.mayhen_editor_v3_font_dropdown_opt.is-selected');
+                selectedOpt?.scrollIntoView({ block: 'nearest' });
+            } else {
+                closeDropdown(true);
+            }
+        });
+
+        const handleOutsideClick = (e) => {
+            if (!wrap.isConnected) {
+                document.removeEventListener('click', handleOutsideClick);
+                return;
+            }
+            if (!wrap.contains(e.target)) {
+                closeDropdown(true);
+            }
+        };
+        const handleKeydown = (e) => {
+            if (!wrap.isConnected) {
+                document.removeEventListener('keydown', handleKeydown);
+                return;
+            }
+            if (e.key === 'Escape' && wrap.classList.contains('is-open')) {
+                closeDropdown(true);
+                trigger.focus();
+            }
+        };
+        document.addEventListener('click', handleOutsideClick);
+        document.addEventListener('keydown', handleKeydown);
+
+        updateTriggerDisplay(committedFontId);
+        wrap.appendChild(trigger);
+        wrap.appendChild(menu);
+
+        return wrap;
     }
 
     function renderGlobalDefaultInspector() {
@@ -757,34 +936,19 @@ export function initStudioV3Controller({
             const lbl = document.createElement('label');
             lbl.className = 'mayhen_editor_v3_label';
             lbl.textContent = r.label;
-            const sel = document.createElement('select');
-            sel.className = 'mayhen_editor_v3_select';
 
-            const defOpt = document.createElement('option');
-            defOpt.value = '';
-            defOpt.textContent = '— Mặc định của mẫu thiệp —';
-            sel.appendChild(defOpt);
-
-            (catalog.fonts || []).forEach((f) => {
-                const opt = document.createElement('option');
-                opt.value = f.id;
-                opt.textContent = `${f.label}`;
-                if (gs[r.key] === f.id) opt.selected = true;
-                sel.appendChild(opt);
-            });
-
-            sel.addEventListener('change', () => {
+            const dropdown = buildGlobalFontDropdown(r.key, gs[r.key] || '', (nextFontId) => {
                 const nextVe = getVisualEditorState();
-                if (!sel.value) {
+                if (!nextFontId) {
                     delete nextVe.global_style[r.key];
                 } else {
-                    nextVe.global_style[r.key] = sel.value;
+                    nextVe.global_style[r.key] = nextFontId;
                 }
                 commitVisualEditor(nextVe);
             });
 
             field.appendChild(lbl);
-            field.appendChild(sel);
+            field.appendChild(dropdown);
             globalFontCard.appendChild(field);
         });
 

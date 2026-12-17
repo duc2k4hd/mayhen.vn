@@ -301,6 +301,144 @@
     text-overflow: ellipsis;
 }
 
+.mayhen_editor_v3_font_dropdown {
+    position: relative;
+    width: 100%;
+}
+
+.mayhen_editor_v3_font_dropdown_trigger {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 11px;
+    border: 1px solid #DFD6C7;
+    border-radius: 9px;
+    background: #FFFFFF;
+    color: #1F1D1A;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+.mayhen_editor_v3_font_dropdown_trigger:hover {
+    border-color: #C5A059;
+    background: #FFFDF9;
+}
+
+.mayhen_editor_v3_font_dropdown.is-open .mayhen_editor_v3_font_dropdown_trigger {
+    border-color: #9E7738;
+    box-shadow: 0 0 0 2px rgba(158, 119, 56, 0.16);
+}
+
+.mayhen_editor_v3_font_dropdown_value {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.95rem;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mayhen_editor_v3_font_dropdown_value.is-placeholder {
+    font-size: 0.8125rem;
+    color: #57534E;
+}
+
+.mayhen_editor_v3_font_dropdown_caret {
+    flex-shrink: 0;
+    width: 15px;
+    height: 15px;
+    color: #78716C;
+    transition: transform 0.18s ease;
+}
+
+.mayhen_editor_v3_font_dropdown.is-open .mayhen_editor_v3_font_dropdown_caret {
+    transform: rotate(180deg);
+    color: #9E7738;
+}
+
+.mayhen_editor_v3_font_dropdown_menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 5px);
+    left: 0;
+    right: 0;
+    z-index: 60;
+    background: #FFFFFF;
+    border: 1px solid #DFD6C7;
+    border-radius: 10px;
+    box-shadow: 0 12px 28px rgba(31, 29, 26, 0.14);
+    max-height: 270px;
+    overflow-y: auto;
+    padding: 5px;
+}
+
+.mayhen_editor_v3_font_dropdown.is-open .mayhen_editor_v3_font_dropdown_menu {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.mayhen_editor_v3_font_dropdown_opt {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: #1F1D1A;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.12s ease, color 0.12s ease;
+}
+
+.mayhen_editor_v3_font_dropdown_opt:hover {
+    background: #FBF5EA;
+}
+
+.mayhen_editor_v3_font_dropdown_opt.is-selected {
+    background: #F5EBD8;
+    color: #7B5A23;
+}
+
+.mayhen_editor_v3_font_dropdown_name {
+    flex: 1;
+    min-width: 0;
+    font-size: 1rem;
+    line-height: 1.32;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mayhen_editor_v3_font_dropdown_opt.is-default .mayhen_editor_v3_font_dropdown_name {
+    font-size: 0.8125rem;
+    color: #57534E;
+}
+
+.mayhen_editor_v3_font_dropdown_tag {
+    flex-shrink: 0;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: #8C7B6B;
+    background: #F5F1EB;
+    padding: 2px 6px;
+    border-radius: 999px;
+}
+
+.mayhen_editor_v3_font_dropdown_opt.is-selected .mayhen_editor_v3_font_dropdown_tag {
+    background: #9E7738;
+    color: #FFFFFF;
+}
+
 .mayhen_editor_v3_swatches {
     display: flex;
     flex-wrap: wrap;

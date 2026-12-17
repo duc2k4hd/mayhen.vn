@@ -313,7 +313,25 @@ class InvitationFontRegistryService
         }
 
         $joined = implode(' ', $declarations);
+        $blocks = [
+            ":root, html body, .mayhen_invitation_root, .mayhen_invitation_app, .mayhen_invitation_ladi_wraper { {$joined} }",
+        ];
 
-        return ":root, html body, .mayhen_invitation_root, .mayhen_invitation_app, .mayhen_invitation_ladi_wraper { {$joined} }";
+        if ($bodyId !== null) {
+            $bodyStack = self::FONTS[$bodyId]['stack'];
+            $blocks[] = "html body, .mayhen_invitation_root, .mayhen_invitation_app, .mayhen_invitation_ladi_wraper, html body :is(p, span, div, li, a, button, input, textarea, select, label, td, th, small, strong, em, [data-sync-target]):not([data-v3-custom-font=\"1\"]):not(.fa):not(.fas):not(.far):not(.fab):not([class*=\"material-\"]):not([class*=\"icon\"]) { font-family: {$bodyStack} !important; }";
+        }
+
+        if ($headingId !== null) {
+            $headingStack = self::FONTS[$headingId]['stack'];
+            $blocks[] = "html body :is(h1, h2, h3, h4, [class*=\"title\"]:not([class*=\"subtitle\"]):not([class*=\"sub_title\"]), [class*=\"heading\"], [class*=\"hero_name\"], [class*=\"couple_name\"], [class*=\"groom_name\"], [class*=\"bride_name\"], [class*=\"section_name\"], [data-sync-target=\"groom_name\"], [data-sync-target=\"bride_name\"], [data-sync-target=\"couple_names\"], [data-sync-target=\"ceremony_title\"], [data-sync-target=\"event_title\"], [data-sync-target=\"story_title\"], [data-sync-target=\"album_title\"], [data-sync-target=\"gift_title\"], [data-sync-target=\"rsvp_title\"]):not([data-v3-custom-font=\"1\"]) { font-family: {$headingStack} !important; }";
+        }
+
+        if ($accentId !== null) {
+            $accentStack = self::FONTS[$accentId]['stack'];
+            $blocks[] = "html body :is(blockquote, [class*=\"script\"], [class*=\"signature\"], [class*=\"calligraphy\"], [class*=\"handwriting\"], [class*=\"monogram\"], [class*=\"ampersand\"], [class*=\"quote\"], [data-sync-target=\"quote_text\"], [data-sync-target=\"love_quote\"], [data-sync-target=\"opening_quote\"], [data-sync-target=\"ending_message\"], [data-sync-target=\"ending_thank_you\"]):not([data-v3-custom-font=\"1\"]) { font-family: {$accentStack} !important; }";
+        }
+
+        return implode("\n", $blocks);
     }
 }

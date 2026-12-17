@@ -246,9 +246,11 @@ export function createVisualEditorRenderer(doc = document) {
         }
         if (!styleEl) return;
 
-        const rules = [];
+        const varRules = [];
+        const cssBlocks = [];
+
         if (headingStack) {
-            rules.push(
+            varRules.push(
                 `--font-heading: ${headingStack} !important;`,
                 `--font-serif: ${headingStack} !important;`,
                 `--f-than: ${headingStack} !important;`,
@@ -261,7 +263,7 @@ export function createVisualEditorRenderer(doc = document) {
             );
         }
         if (bodyStack) {
-            rules.push(
+            varRules.push(
                 `--font-body: ${bodyStack} !important;`,
                 `--font-sans: ${bodyStack} !important;`,
                 `--mayhen-font-sans: ${bodyStack} !important;`,
@@ -270,7 +272,7 @@ export function createVisualEditorRenderer(doc = document) {
             );
         }
         if (accentStack) {
-            rules.push(
+            varRules.push(
                 `--font-script: ${accentStack} !important;`,
                 `--f-script: ${accentStack} !important;`,
                 `--mayhen-font-script: ${accentStack} !important;`,
@@ -280,16 +282,87 @@ export function createVisualEditorRenderer(doc = document) {
             );
         }
 
-        styleEl.textContent = `:root, html body, .mayhen_invitation_root, .mayhen_invitation_app, .mayhen_invitation_ladi_wraper { ${rules.join(' ')} }`;
+        cssBlocks.push(`:root, html body, .mayhen_invitation_root, .mayhen_invitation_app, .mayhen_invitation_ladi_wraper { ${varRules.join(' ')} }`);
+
+        // 1. Font Nội Dung Đọc — áp dụng toàn bộ nền chữ trên thiệp (trừ icon & phần tử đã chỉnh font riêng)
+        if (bodyStack) {
+            cssBlocks.push(`
+                html body,
+                .mayhen_invitation_root,
+                .mayhen_invitation_app,
+                .mayhen_invitation_ladi_wraper,
+                html body :is(p, span, div, li, a, button, input, textarea, select, label, td, th, small, strong, em, [data-sync-target]):not([data-v3-custom-font="1"]):not(.fa):not(.fas):not(.far):not(.fab):not([class*="material-"]):not([class*="icon"]) {
+                    font-family: ${bodyStack} !important;
+                }
+            `);
+        }
+
+        // 2. Font Tiêu Đề Chính — áp dụng cho toàn bộ tiêu đề & tên cô dâu chú rể trên mọi mẫu thiệp
+        if (headingStack) {
+            cssBlocks.push(`
+                html body :is(
+                    h1, h2, h3, h4,
+                    [class*="title"]:not([class*="subtitle"]):not([class*="sub_title"]),
+                    [class*="heading"],
+                    [class*="hero_name"],
+                    [class*="couple_name"],
+                    [class*="groom_name"],
+                    [class*="bride_name"],
+                    [class*="section_name"],
+                    [data-sync-target="groom_name"],
+                    [data-sync-target="bride_name"],
+                    [data-sync-target="couple_names"],
+                    [data-sync-target="ceremony_title"],
+                    [data-sync-target="event_title"],
+                    [data-sync-target="story_title"],
+                    [data-sync-target="album_title"],
+                    [data-sync-target="gift_title"],
+                    [data-sync-target="rsvp_title"]
+                ):not([data-v3-custom-font="1"]) {
+                    font-family: ${headingStack} !important;
+                }
+            `);
+        }
+
+        // 3. Font Chữ Ký Nghệ Thuật — áp dụng cho chữ ký, thư pháp, lời trích dẫn & dấu nối nghệ thuật
+        if (accentStack) {
+            cssBlocks.push(`
+                html body :is(
+                    blockquote,
+                    [class*="script"],
+                    [class*="signature"],
+                    [class*="calligraphy"],
+                    [class*="handwriting"],
+                    [class*="monogram"],
+                    [class*="ampersand"],
+                    [class*="quote"],
+                    [data-sync-target="quote_text"],
+                    [data-sync-target="love_quote"],
+                    [data-sync-target="opening_quote"],
+                    [data-sync-target="ending_message"],
+                    [data-sync-target="ending_thank_you"]
+                ):not([data-v3-custom-font="1"]) {
+                    font-family: ${accentStack} !important;
+                }
+            `);
+        }
+
+        styleEl.textContent = cssBlocks.join('\n');
     }
 
     function applyStyleRuleToElement(el, rule) {
         rememberOriginal(el);
         restoreOriginal(el);
-        if (!rule || typeof rule !== 'object') return;
+        if (!rule || typeof rule !== 'object') {
+            el.removeAttribute('data-v3-custom-font');
+            return;
+        }
 
         if (rule.font_id && FONT_STACKS[rule.font_id]) {
             el.style.setProperty('font-family', FONT_STACKS[rule.font_id], 'important');
+            el.setAttribute('data-v3-custom-font', '1');
+        } else {
+            el.removeAttribute('data-v3-custom-font');
         }
         if (Number.isFinite(Number(rule.font_size_px))) {
             el.style.setProperty('font-size', `${Math.max(10, Math.min(96, Number(rule.font_size_px)))}px`, 'important');
