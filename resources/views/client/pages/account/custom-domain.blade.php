@@ -266,6 +266,51 @@
         @endif
 
         <!-- Hướng dẫn Cấu Hình DNS CNAME -->
+        @if($domain->custom_domain)
+            <div id="mayhenDomainAutoCheck"
+                 data-status-url="{{ route('account.invitations.domain.status', $invitation->id) }}"
+                 data-status="{{ $domain->status }}"
+                 style="margin-bottom: 18px; padding: 16px 18px; border-radius: 12px; border: 1px solid {{ $domain->isActive() ? '#B7DFC9' : '#EED3A7' }}; background: {{ $domain->isActive() ? '#F2F8F5' : '#FFFBF2' }};">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px;">
+                    <span data-domain-live-badge style="font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 20px; background: {{ $domain->isActive() ? '#E8F5E9' : '#FEF3C7' }}; color: {{ $domain->isActive() ? '#1B5E3C' : '#92400E' }};">
+                        @if($domain->isActive())
+                            ✓ Đã kết nối DNS &amp; Đang hoạt động
+                        @elseif($domain->status === 'failed')
+                            ! Chưa trỏ đúng DNS về Mây Hẹn (Tên miền chưa hoạt động)
+                        @else
+                            ● Đang chờ trỏ DNS về Mây Hẹn (Tên miền chưa hoạt động)
+                        @endif
+                    </span>
+                    @if(! $domain->isActive())
+                        <button type="button" data-domain-check-now class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm">
+                            Kiểm Tra Ngay
+                        </button>
+                    @endif
+                </div>
+                <p data-domain-live-msg style="font-size: 13px; color: #3F3A34; margin: 0 0 6px 0; line-height: 1.55;">
+                    @if($domain->isActive())
+                        Tên miền <strong>{{ $domain->custom_domain }}</strong> đang trỏ đúng về Mây Hẹn. Máy chủ tiếp tục giám sát DNS tự động mỗi 5 phút để đảm bảo kết nối luôn ổn định.
+                    @else
+                        Tên miền <strong>{{ $domain->custom_domain }}</strong> đã được xác nhận tồn tại nhưng <strong>chưa hoạt động</strong> vì chưa nhận diện được bản ghi DNS trỏ về Mây Hẹn. Vui lòng thêm bản ghi theo bảng dưới đây.
+                    @endif
+                </p>
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 12px; color: #7A726A;">
+                    <span data-domain-countdown>
+                        @if(! $domain->isActive())
+                            Tự động kiểm tra lại sau 20 giây (hệ thống nền vẫn tự quét mỗi 5 phút kể cả khi bạn đóng trang).
+                        @else
+                            Giám sát DNS liên tục: đang bật (5 phút/lần).
+                        @endif
+                    </span>
+                    <span data-domain-live-meta>
+                        @if($domain->dns_verified_at)
+                            Xác minh gần nhất: {{ $domain->dns_verified_at->timezone('Asia/Ho_Chi_Minh')->format('H:i d/m/Y') }}
+                        @endif
+                    </span>
+                </div>
+            </div>
+        @endif
+
         <div style="background: #FAF8F5; border: 1px dashed #D8CEBD; border-radius: 12px; padding: 20px;">
             <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap;">
                 <h4 style="font-size: 14px; font-weight: 600; color: #1F1D1A; margin: 0;">
@@ -326,10 +371,12 @@
             </div>
 
             <p style="font-size: 12px; color: #8C827A; margin-top: 12px; line-height: 1.5;">
-                <em>Lưu ý:</em> Sau khi trỏ DNS, bản ghi có thể mất từ 5 phút đến 24 giờ để cập nhật trên toàn bộ mạng Internet quốc tế. Chứng chỉ bảo mật HTTPS / SSL sẽ được hệ thống {{ \App\Models\PlatformSetting::getBrandName() }} tự động kích hoạt miễn phí.
+                <em>Lưu ý quan trọng:</em> Mây Hẹn <strong>không bán tên miền riêng</strong> — bạn cần tự mua tên miền trước tại nhà cung cấp (Mắt Bão, PA Việt Nam, Tenten, Cloudflare...). Tên miền riêng <strong>chỉ hoạt động sau khi bạn trỏ đúng bản ghi DNS ở trên và hệ thống xác minh thành công</strong> (tự động kiểm tra liên tục mỗi 5 phút giống Cloudflare).
             </p>
         </div>
     </div>
+
+    <script type="module" src="{{ asset_v('assets/client/js/pages/custom-domain.js') }}"></script>
 
     <!-- KHỐI 3: HỆ SINH THÁI TÊN MIỀN ĐA TRANG -->
     <div style="background: #FFFFFF; border: 1px solid #EFE8DD; border-radius: 16px; padding: 26px;">

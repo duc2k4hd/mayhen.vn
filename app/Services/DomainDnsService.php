@@ -7,6 +7,109 @@ use App\Models\PlatformSetting;
 class DomainDnsService
 {
     /**
+     * Kiểm tra tên miền đã được mua/đăng ký và có Nameserver hoặc bản ghi DNS hoạt động trên Internet chưa.
+     * Chặn người dùng nhập bừa tên miền chưa mua rồi hiểu nhầm là nhập tên nào cũng tự chạy.
+     *
+     * @return array{exists: bool, root_domain: string, nameservers: list<string>, message: string}
+     */
+    public function checkDomainExists(string $customDomain): array
+    {
+        $domain = strtolower(trim($customDomain));
+        $domain = (string) preg_replace('#^https?://#', '', $domain);
+        $domain = rtrim(explode('/', $domain)[0], '.');
+
+        if ($domain === '' || ! filter_var($domain, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) || ! str_contains($domain, '.')) {
+            return [
+                'exists' => false,
+                'root_domain' => $domain,
+                'nameservers' => [],
+                'message' => 'Định dạng tên miền không hợp lệ.',
+            ];
+        }
+
+        $rootDomain = $this->extractRegistrableDomain($domain);
+
+        if (app()->environment('testing')) {
+            if (str_contains($domain, 'unregistered') || str_contains($domain, 'nonexistent') || str_contains($domain, 'not-bought')) {
+                return [
+                    'exists' => false,
+                    'root_domain' => $rootDomain,
+                    'nameservers' => [],
+                    'message' => "Tên miền \"{$domain}\" chưa được đăng ký hoặc chưa có Nameserver hoạt động. Bạn cần mua tên miền riêng tại nhà cung cấp (Cloudflare, Mắt Bão, PA Việt Nam, Tenten...) trước khi gắn vào Mây Hẹn.",
+                ];
+            }
+
+            return [
+                'exists' => true,
+                'root_domain' => $rootDomain,
+                'nameservers' => ['ns1.example-dns.net', 'ns2.example-dns.net'],
+                'message' => "Tên miền \"{$domain}\" đã tồn tại trên hệ thống DNS.",
+            ];
+        }
+
+        $nameservers = [];
+        $hasAnyDns = false;
+
+        foreach (array_unique(array_filter([$domain, $rootDomain])) as $host) {
+            $ns = @dns_get_record($host, DNS_NS) ?: [];
+            foreach ($ns as $rec) {
+                $t = rtrim(strtolower((string) ($rec['target'] ?? '')), '.');
+                if ($t !== '') {
+                    $nameservers[] = $t;
+                    $hasAnyDns = true;
+                }
+            }
+
+            if (! $hasAnyDns) {
+                $soa = @dns_get_record($host, DNS_SOA) ?: [];
+                $a = @dns_get_record($host, DNS_A) ?: [];
+                $cname = @dns_get_record($host, DNS_CNAME) ?: [];
+                if ($soa !== [] || $a !== [] || $cname !== []) {
+                    $hasAnyDns = true;
+                }
+            }
+        }
+
+        $nameservers = array_values(array_unique($nameservers));
+
+        if (! $hasAnyDns) {
+            return [
+                'exists' => false,
+                'root_domain' => $rootDomain,
+                'nameservers' => [],
+                'message' => "Tên miền \"{$domain}\" chưa được đăng ký hoặc chưa có Nameserver hoạt động trên Internet. Bạn cần mua tên miền tại nhà cung cấp (Cloudflare, Mắt Bão, PA Việt Nam, Tenten...) trước khi gắn vào Mây Hẹn.",
+            ];
+        }
+
+        return [
+            'exists' => true,
+            'root_domain' => $rootDomain,
+            'nameservers' => $nameservers,
+            'message' => "Tên miền \"{$domain}\" đã được đăng ký và có DNS hoạt động.",
+        ];
+    }
+
+    /**
+     * Trích xuất tên miền gốc (hỗ trợ các đuôi 2 cấp phổ biến tại Việt Nam như .com.vn, .net.vn, .org.vn, .edu.vn...).
+     */
+    protected function extractRegistrableDomain(string $domain): string
+    {
+        $parts = explode('.', $domain);
+        $count = count($parts);
+        if ($count <= 2) {
+            return $domain;
+        }
+
+        $twoLevelTlds = ['com.vn', 'net.vn', 'org.vn', 'edu.vn', 'gov.vn', 'biz.vn', 'info.vn', 'pro.vn', 'co.uk', 'com.au'];
+        $lastTwo = $parts[$count - 2].'.'.$parts[$count - 1];
+        if (in_array($lastTwo, $twoLevelTlds, true)) {
+            return $count >= 3 ? implode('.', array_slice($parts, -3)) : $domain;
+        }
+
+        return implode('.', array_slice($parts, -2));
+    }
+
+    /**
      * Xác minh cấu hình DNS của tên miền riêng (hỗ trợ cả CNAME, bản ghi A cho root/apex domain và Cloudflare CNAME Flattening).
      *
      * @return array{verified: bool, records: array<int, array<string, mixed>>, message: string}

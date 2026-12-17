@@ -36,6 +36,11 @@ Schedule::command('mayhen:sync-plan-expirations')
     ->everyFiveMinutes()
     ->withoutOverlapping();
 
+// Liên tục kiểm tra DNS tên miền riêng giống Cloudflare: tự động kích hoạt khi trỏ đúng & cảnh báo nếu mất trỏ DNS
+Schedule::command('mayhen:verify-custom-domains --limit=50')
+    ->everyFiveMinutes()
+    ->withoutOverlapping();
+
 // Tự động quét và đưa các thiệp hết hạn (3 tháng / 6 tháng / 1 năm) hoặc khách đã xóa vào hàng đợi xóa media vĩnh viễn & lưu hồ sơ trọn đời cho Admin
 Schedule::command('mayhen:purge-expired-invitations --limit=100')
     ->hourly()

@@ -413,4 +413,98 @@ class CustomDomainTest extends TestCase
         $resCapsule->assertOk()
             ->assertViewIs('client.pages.invitation-locked');
     }
+
+    public function test_subdomain_keeps_working_when_custom_domain_is_pending_or_failed(): void
+    {
+        WeddingDomain::create([
+            'wedding_id' => $this->wedding->id,
+            'invitation_id' => $this->invitation->id,
+            'subdomain' => 'tanhuyen2026',
+            'custom_domain' => 'damcuoitanhuyen.vn',
+            'status' => 'failed',
+            'ssl_status' => 'failed',
+        ]);
+
+        // Subdomain nội bộ vẫn mở được thiệp ngay cả khi custom_domain đang failed/pending
+        $this->get('http://tanhuyen2026.mayhen.vn/')->assertOk();
+
+        // Tên miền riêng chưa active vẫn trả về trang chờ 404
+        $this->get('http://damcuoitanhuyen.vn/')->assertStatus(404);
+    }
+
+    public function test_custom_domain_resolves_both_apex_and_www_host(): void
+    {
+        WeddingDomain::create([
+            'wedding_id' => $this->wedding->id,
+            'invitation_id' => $this->invitation->id,
+            'custom_domain' => 'damcuoitanhuyen.vn',
+            'status' => 'active',
+            'ssl_status' => 'active',
+        ]);
+
+        $this->get('http://damcuoitanhuyen.vn/')->assertOk();
+        $this->get('http://www.damcuoitanhuyen.vn/')->assertOk();
+    }
+
+    public function test_unregistered_custom_domain_is_rejected_before_saving(): void
+    {
+        $response = $this->actingAs($this->user)
+            ->post(route('account.invitations.domain.custom', $this->invitation->id), [
+                'custom_domain' => 'unregistered-fake-wedding.vn',
+            ]);
+
+        $response->assertSessionHasErrors('custom_domain');
+        $this->assertDatabaseMissing('wedding_domains', [
+            'custom_domain' => 'unregistered-fake-wedding.vn',
+        ]);
+    }
+
+    public function test_live_dns_status_endpoint_verifies_and_activates_domain(): void
+    {
+        $domain = WeddingDomain::create([
+            'wedding_id' => $this->wedding->id,
+            'invitation_id' => $this->invitation->id,
+            'custom_domain' => 'damcuoithanhcong.vn',
+            'status' => 'pending',
+            'cname_target' => 'cname.mayhen.vn',
+        ]);
+
+        $res = $this->actingAs($this->user)
+            ->getJson(route('account.invitations.domain.status', $this->invitation->id));
+
+        $res->assertOk()
+            ->assertJsonPath('verified', true)
+            ->assertJsonPath('status', 'active');
+
+        $this->assertSame('active', $domain->fresh()->status);
+    }
+
+    public function test_cron_verify_custom_domains_activates_pending_and_degrades_broken_active_after_two_failures(): void
+    {
+        $pendingGood = WeddingDomain::create([
+            'wedding_id' => $this->wedding->id,
+            'invitation_id' => $this->invitation->id,
+            'custom_domain' => 'damcuoicronok.vn',
+            'status' => 'pending',
+            'cname_target' => 'cname.mayhen.vn',
+        ]);
+
+        $brokenActive = WeddingDomain::create([
+            'wedding_id' => $this->wedding->id,
+            'invitation_id' => $this->invitation->id,
+            'custom_domain' => 'fail-broken-dns.vn',
+            'status' => 'active',
+            'ssl_status' => 'active',
+            'cname_target' => 'cname.mayhen.vn',
+        ]);
+
+        // Lần quét 1: kích hoạt pendingGood; brokenActive mới lỗi lần 1 nên chưa vội hạ
+        $this->artisan('mayhen:verify-custom-domains')->assertExitCode(0);
+        $this->assertSame('active', $pendingGood->fresh()->status);
+        $this->assertSame('active', $brokenActive->fresh()->status);
+
+        // Lần quét 2 liên tiếp: brokenActive bị hạ về failed để cảnh báo mất DNS
+        $this->artisan('mayhen:verify-custom-domains')->assertExitCode(0);
+        $this->assertSame('failed', $brokenActive->fresh()->status);
+    }
 }

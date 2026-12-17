@@ -8,6 +8,7 @@ use App\Models\PlatformSetting;
 use App\Models\Wedding;
 use App\Models\WeddingDomain;
 use App\Services\DomainDnsService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -178,13 +179,72 @@ class CustomDomainController extends Controller
             'custom_domain.unique' => 'Tên miền riêng này đã được gắn cho một thiệp cưới khác.',
         ]);
 
+        // Bắt buộc tên miền phải đã được mua/đăng ký và có Nameserver/DNS hoạt động trên Internet
+        $dnsService = app(DomainDnsService::class);
+        $existence = $dnsService->checkDomainExists($customDomainInput);
+        if (! $existence['exists']) {
+            throw ValidationException::withMessages([
+                'custom_domain' => $existence['message'],
+            ]);
+        }
+
         $domain->custom_domain = $customDomainInput;
+        $domain->cname_target = $domain->cname_target ?: PlatformSetting::getValue('routing', 'cname_target', 'cname.mayhen.vn');
         $domain->status = 'pending';
         $domain->ssl_status = 'pending';
+        $domain->dns_verified_at = null;
         $domain->save();
 
         return redirect()->route('account.invitations.domain', $invitation->id)
-            ->with('status', "Đã lưu tên miền riêng '{$domain->custom_domain}'. Hãy trỏ bản ghi CNAME theo hướng dẫn bên dưới rồi bấm Kiểm Tra Kết Nối.");
+            ->with('status', "Đã xác nhận tên miền '{$domain->custom_domain}' đang tồn tại và lưu ở trạng thái CHỜ TRỎ DNS (chưa hoạt động). Hãy thêm bản ghi DNS bên dưới — hệ thống sẽ tự động kiểm tra liên tục cho đến khi kết nối thành công.");
+    }
+
+    /**
+     * API JSON kiểm tra liên tục trạng thái DNS kiểu Cloudflare cho giao diện quản lý tên miền.
+     */
+    public function checkDnsStatus(Request $request, int $id, DomainDnsService $dnsService): JsonResponse
+    {
+        $invitation = Invitation::with('wedding')->findOrFail($id);
+        $wedding = $invitation->wedding;
+        abort_unless($wedding, 404);
+
+        $this->authorizeOwner($wedding);
+
+        $domain = WeddingDomain::where('invitation_id', $invitation->id)->first();
+        if (! $domain || ! $domain->custom_domain) {
+            return response()->json([
+                'verified' => false,
+                'status' => 'none',
+                'message' => 'Chưa cấu hình tên miền riêng.',
+                'checked_at' => now('Asia/Ho_Chi_Minh')->format('H:i:s d/m/Y'),
+            ], 404);
+        }
+
+        $target = $domain->cname_target ?: PlatformSetting::getValue('routing', 'cname_target', 'cname.mayhen.vn');
+        $result = $dnsService->verifyCname($domain->custom_domain, $target);
+
+        if ($result['verified']) {
+            $domain->status = 'active';
+            $domain->ssl_status = 'active';
+            $domain->dns_verified_at = now();
+            $domain->dns_records = $result['records'];
+            $domain->save();
+        } else {
+            $domain->status = $domain->status === 'active' ? 'failed' : 'pending';
+            $domain->ssl_status = $domain->status === 'failed' ? 'failed' : 'pending';
+            $domain->dns_records = $result['records'];
+            $domain->save();
+        }
+
+        return response()->json([
+            'verified' => (bool) $result['verified'],
+            'status' => $domain->status,
+            'ssl_status' => $domain->ssl_status,
+            'message' => $result['message'],
+            'custom_domain' => $domain->custom_domain,
+            'active_url' => $domain->customDomainUrl(),
+            'checked_at' => now('Asia/Ho_Chi_Minh')->format('H:i:s d/m/Y'),
+        ]);
     }
 
     /**
