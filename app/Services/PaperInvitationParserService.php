@@ -189,7 +189,7 @@ class PaperInvitationParserService
             model: null,
             temperature: 0.1,
             maxTokens: 1200,
-            timeoutSeconds: 300
+            timeoutSeconds: null
         );
 
         $emptyResult['model'] = (string) ($response['model'] ?? '');

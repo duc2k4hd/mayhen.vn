@@ -317,7 +317,8 @@ class PalmistryAiGatewayService
         }
 
         $connectTimeout = max(5, min(30, (int) ($cfg['connect_timeout'] ?? 15)));
-        $timeout = max(15, min(500, (int) ($cfg['timeout'] ?? 300)));
+        $globalAiTimeout = app(AiGovernanceService::class)->getToolRequestTimeout();
+        $timeout = max(30, min(600, (int) ($cfg['timeout'] ?? $globalAiTimeout)));
         if (function_exists('set_time_limit')) {
             @set_time_limit(max(330, $timeout + 30));
         }

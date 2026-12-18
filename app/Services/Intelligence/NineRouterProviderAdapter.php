@@ -77,7 +77,8 @@ class NineRouterProviderAdapter implements LlmProviderInterface
         $baseUrl = $this->resolveBaseUrl();
         $resolvedModel = trim((string) ($model ?: $policy['draft_model'] ?: config('services.ninerouter.model', '')));
         $apiKey = $this->resolveApiKey();
-        $timeout = max(5, min(600, (int) ($timeoutSeconds ?? config('services.ninerouter.timeout', 300))));
+        $defaultToolTimeout = $this->governance->getToolRequestTimeout();
+        $timeout = max(5, min(600, (int) ($timeoutSeconds ?? $defaultToolTimeout)));
         if (function_exists('set_time_limit')) {
             @set_time_limit(max(330, $timeout + 30));
         }
@@ -289,10 +290,10 @@ class NineRouterProviderAdapter implements LlmProviderInterface
         int $maxTokens = 1600,
         ?int $timeoutSeconds = null
     ): array {
-        $policyTimeout = (int) ($this->governance->getPolicy()['learning_request_timeout'] ?? config('ai_brain.request_timeout_seconds', 150));
+        $policyTimeout = $this->governance->getToolRequestTimeout();
         $timeout = $timeoutSeconds !== null
             ? max(15, min(600, $timeoutSeconds))
-            : max(60, min(600, $policyTimeout));
+            : max(30, min(600, $policyTimeout));
         $result = $this->completeChat(
             messages: [
                 ['role' => 'system', 'content' => $systemPrompt],

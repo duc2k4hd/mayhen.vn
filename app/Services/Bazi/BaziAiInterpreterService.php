@@ -61,7 +61,7 @@ class BaziAiInterpreterService
                     model: $model,
                     temperature: 0.3,
                     maxTokens: 2800,
-                    timeoutSeconds: 300
+                    timeoutSeconds: null
                 );
 
                 if (! empty($res['ok']) && is_array($res['data']) && ! empty($res['data']['executive_summary'])) {
@@ -153,7 +153,7 @@ class BaziAiInterpreterService
                     model: $model,
                     temperature: 0.25,
                     maxTokens: 700,
-                    timeoutSeconds: 300
+                    timeoutSeconds: null
                 );
 
                 if (! empty($res['ok']) && is_array($res['data']) && ! empty($res['data']['answer'])) {

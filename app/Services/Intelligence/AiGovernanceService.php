@@ -42,6 +42,7 @@ class AiGovernanceService
      *     learning_daily_cost_budget: int,
      *     learning_max_memory_mb: int,
      *     learning_request_timeout: int,
+     *     tool_request_timeout: int,
      *     learning_auto_pause: bool,
      *     admin_approval_required: bool,
      *     external_research_enabled: bool,
@@ -123,6 +124,7 @@ class AiGovernanceService
                 'learning_daily_cost_budget' => max(0, (int) $this->readSetting('learning_daily_cost_budget', (string) config('ai_brain.daily_cost_budget', 0))),
                 'learning_max_memory_mb' => max(64, min(1024, (int) $this->readSetting('learning_max_memory_mb', (string) config('ai_brain.max_memory_mb', 128)))),
                 'learning_request_timeout' => max(60, min(600, (int) $this->readSetting('learning_request_timeout', (string) config('ai_brain.request_timeout_seconds', 150)))),
+                'tool_request_timeout' => max(30, min(600, (int) $this->readSetting('tool_request_timeout', (string) config('services.ninerouter.timeout', 300)))),
                 'learning_auto_pause' => filter_var(
                     $this->readSetting('learning_auto_pause', config('ai_brain.auto_pause', true) ? '1' : '0'),
                     FILTER_VALIDATE_BOOL
@@ -213,6 +215,7 @@ class AiGovernanceService
             'learning_daily_cost_budget' => (string) max(0, (int) ($input['learning_daily_cost_budget'] ?? $current['learning_daily_cost_budget'])),
             'learning_max_memory_mb' => (string) max(64, min(1024, (int) ($input['learning_max_memory_mb'] ?? $current['learning_max_memory_mb']))),
             'learning_request_timeout' => (string) max(60, min(600, (int) ($input['learning_request_timeout'] ?? $current['learning_request_timeout']))),
+            'tool_request_timeout' => (string) max(30, min(600, (int) ($input['tool_request_timeout'] ?? $current['tool_request_timeout']))),
             'learning_auto_pause' => array_key_exists('learning_auto_pause', $input)
                 ? (! empty($input['learning_auto_pause']) ? '1' : '0')
                 : ($current['learning_auto_pause'] ? '1' : '0'),
@@ -251,6 +254,14 @@ class AiGovernanceService
             'Cập nhật chính sách quản trị Mây Hẹn Intelligence Engine V2',
             $auditPairs
         );
+    }
+
+    /**
+     * Lấy thời gian chờ luận AI tối đa toàn hệ thống (giây) từ 1 cài đặt duy nhất trong Admin.
+     */
+    public function getToolRequestTimeout(): int
+    {
+        return max(30, min(600, (int) ($this->getPolicy()['tool_request_timeout'] ?? config('services.ninerouter.timeout', 300))));
     }
 
     /**

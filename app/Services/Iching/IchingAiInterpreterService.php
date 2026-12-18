@@ -140,7 +140,7 @@ class IchingAiInterpreterService
                 model: $model,
                 temperature: 0.32,
                 maxTokens: 1650,
-                timeoutSeconds: 300
+                timeoutSeconds: null
             );
 
             if (! empty($result['ok']) && is_array($result['data'])) {
@@ -295,7 +295,7 @@ class IchingAiInterpreterService
                     model: $model,
                     temperature: 0.3,
                     maxTokens: 650,
-                    timeoutSeconds: 300
+                    timeoutSeconds: null
                 );
 
                 if (! empty($result['ok']) && is_array($result['data'])) {

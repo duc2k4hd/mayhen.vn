@@ -1574,6 +1574,14 @@
                                 placeholder="Ví dụ: google-6-astra hoặc cx/gpt-6-astra">
                         </label>
 
+                        <label class="mayhen_admin_ai_field mayhen_admin_ai_field_full">
+                            <span>Thời gian chờ luận AI tối đa toàn hệ thống (30 – 600 giây, mặc định 300s = 5 phút)</span>
+                            <input type="number" id="mayhenAiInputToolTimeout" name="tool_request_timeout"
+                                min="30" max="600"
+                                value="{{ (int) ($policy['tool_request_timeout'] ?? 300) }}" required>
+                            <small class="mayhen_admin_ai_meta">Áp dụng đồng bộ 1 chỗ cho toàn bộ công cụ luận AI (Tử Vi, Thần Số Học, Bát Tự, Tarot, Kinh Dịch, Xem Tuổi, MBTI, Vạn Niên Lịch, Xem Chỉ Tay &amp; Quét Thiệp Giấy).</small>
+                        </label>
+
                         <div class="mayhen_admin_ai_field mayhen_admin_ai_field_full">
                             <div class="mayhen_admin_ai_test_toolbar">
                                 <button type="button" class="mayhen_admin_ai_btn" id="mayhenTestAiConnBtn"

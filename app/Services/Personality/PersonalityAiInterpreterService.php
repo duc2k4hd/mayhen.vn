@@ -82,7 +82,7 @@ class PersonalityAiInterpreterService
                 model: $policy['draft_model'] ?: $policy['reviewer_model'],
                 temperature: 0.25,
                 maxTokens: 1600,
-                timeoutSeconds: 300
+                timeoutSeconds: null
             );
 
             $tokens = (int) ($res['prompt_tokens'] ?? 0) + (int) ($res['completion_tokens'] ?? 0);
@@ -172,7 +172,7 @@ class PersonalityAiInterpreterService
                 model: $policy['draft_model'] ?: $policy['reviewer_model'],
                 temperature: 0.3,
                 maxTokens: 650,
-                timeoutSeconds: 300
+                timeoutSeconds: null
             );
             if (! empty($res['ok']) && is_string($res['data']['answer'] ?? null)) {
                 $rawAns = trim((string) $res['data']['answer']);
