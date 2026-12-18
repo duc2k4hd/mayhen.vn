@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
+use App\Models\PartnerShop;
 use App\Models\PartnerShopOrder;
 use App\Services\PartnerShop\PartnerShopCartOrderService;
+use App\Services\PartnerShop\PartnerShopEntitlementService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -14,17 +16,53 @@ use Illuminate\View\View;
 class PartnerShopCartController extends Controller
 {
     public function __construct(
-        protected PartnerShopCartOrderService $cartService
+        protected PartnerShopCartOrderService $cartService,
+        protected PartnerShopEntitlementService $entitlement
     ) {}
 
     /**
-     * GET /shops-cart — Giỏ hàng chia nhóm theo từng gian hàng đối tác.
+     * GET /shops/{shopSlug}/cart — Giỏ hàng riêng đồng bộ 100% giao diện & mẫu của gian hàng.
+     */
+    public function shopCart(string $shopSlug): View
+    {
+        $shop = $this->resolvePublicShopOrAbort($shopSlug);
+        $inspection = $this->cartService->inspectCart();
+        $shopGroups = array_values(array_filter(
+            $inspection['groups'],
+            static fn (array $g): bool => (int) ($g['shop_id'] ?? 0) === (int) $shop->id
+        ));
+
+        $shopTotal = 0;
+        $shopItemCount = 0;
+        $hasUnavailable = false;
+        foreach ($shopGroups as $g) {
+            $shopTotal += (int) ($g['available_subtotal_vnd'] ?? 0);
+            foreach ($g['lines'] ?? [] as $line) {
+                $shopItemCount += (int) ($line['quantity'] ?? 0);
+                if (! empty($line['unavailable'])) {
+                    $hasUnavailable = true;
+                }
+            }
+        }
+
+        return view('client.pages.partner-shop.cart', [
+            'shop' => $shop,
+            'groups' => $shopGroups,
+            'totalAvailableVnd' => $shopTotal,
+            'hasAnyUnavailable' => $hasUnavailable,
+            'cartCount' => $shopItemCount,
+        ]);
+    }
+
+    /**
+     * GET /shops-cart — Giỏ hàng tổng hợp (giữ tương thích ngược cho nhiều gian hàng).
      */
     public function index(): View
     {
         $inspection = $this->cartService->inspectCart();
 
         return view('client.pages.partner-shop.cart', [
+            'shop' => null,
             'groups' => $inspection['groups'],
             'totalAvailableVnd' => $inspection['total_available_vnd'],
             'hasAnyUnavailable' => $inspection['has_any_unavailable'],
@@ -33,9 +71,9 @@ class PartnerShopCartController extends Controller
     }
 
     /**
-     * POST /shops-cart/add — Thêm sản phẩm vào giỏ hàng (hoặc Mua ngay).
+     * POST /shops/{shopSlug}/cart/add hoặc /shops-cart/add
      */
-    public function add(Request $request): RedirectResponse
+    public function add(Request $request, ?string $shopSlug = null): RedirectResponse
     {
         $validated = $request->validate([
             'product_id' => ['required', 'integer', 'min:1'],
@@ -51,7 +89,11 @@ class PartnerShopCartController extends Controller
         );
 
         if ($request->boolean('buy_now')) {
-            return redirect()->route('partner_shops.cart.index')
+            $redirect = $shopSlug
+                ? route('partner_shops.shop_cart', $shopSlug)
+                : route('partner_shops.cart.index');
+
+            return redirect($redirect)
                 ->with('success', 'Đã thêm sản phẩm vào giỏ hàng. Vui lòng điền thông tin giao hàng để gửi đơn.');
         }
 
@@ -59,9 +101,9 @@ class PartnerShopCartController extends Controller
     }
 
     /**
-     * POST /shops-cart/update — Cập nhật số lượng dòng hàng.
+     * POST /shops/{shopSlug}/cart/update hoặc /shops-cart/update
      */
-    public function update(Request $request): RedirectResponse
+    public function update(Request $request, ?string $shopSlug = null): RedirectResponse
     {
         $validated = $request->validate([
             'line_key' => ['required', 'string', 'max:160'],
@@ -70,13 +112,17 @@ class PartnerShopCartController extends Controller
 
         $this->cartService->updateQuantity($validated['line_key'], (int) $validated['quantity']);
 
-        return redirect()->route('partner_shops.cart.index')->with('success', 'Đã cập nhật giỏ hàng.');
+        $redirect = $shopSlug
+            ? route('partner_shops.shop_cart', $shopSlug)
+            : route('partner_shops.cart.index');
+
+        return redirect($redirect)->with('success', 'Đã cập nhật giỏ hàng.');
     }
 
     /**
-     * POST /shops-cart/remove — Xóa một dòng khỏi giỏ (kể cả dòng "Hiện không thể đặt mua").
+     * POST /shops/{shopSlug}/cart/remove hoặc /shops-cart/remove
      */
-    public function remove(Request $request): RedirectResponse
+    public function remove(Request $request, ?string $shopSlug = null): RedirectResponse
     {
         $validated = $request->validate([
             'line_key' => ['required', 'string', 'max:160'],
@@ -84,13 +130,17 @@ class PartnerShopCartController extends Controller
 
         $this->cartService->removeLine($validated['line_key']);
 
-        return redirect()->route('partner_shops.cart.index')->with('success', 'Đã xóa sản phẩm khỏi giỏ hàng.');
+        $redirect = $shopSlug
+            ? route('partner_shops.shop_cart', $shopSlug)
+            : route('partner_shops.cart.index');
+
+        return redirect($redirect)->with('success', 'Đã xóa sản phẩm khỏi giỏ hàng.');
     }
 
     /**
-     * POST /shops-cart/checkout — Đặt hàng riêng theo từng gian hàng (shop_id).
+     * POST /shops/{shopSlug}/cart/checkout hoặc /shops-cart/checkout
      */
-    public function checkout(Request $request): RedirectResponse
+    public function checkout(Request $request, ?string $shopSlug = null): RedirectResponse
     {
         $validated = $request->validate([
             'shop_id' => ['required', 'integer', 'min:1'],
@@ -106,24 +156,38 @@ class PartnerShopCartController extends Controller
             'shipping_address.required' => 'Vui lòng nhập địa chỉ giao hàng.',
         ]);
 
+        $shopId = (int) $validated['shop_id'];
+        if ($shopSlug !== null) {
+            $shop = $this->resolvePublicShopOrAbort($shopSlug);
+            $shopId = (int) $shop->id;
+        }
+
         $order = $this->cartService->placeOrderForShop(
-            shopId: (int) $validated['shop_id'],
+            shopId: $shopId,
             buyerData: $validated,
             buyer: $request->user()
         );
+
+        if ($shopSlug !== null) {
+            return redirect()->route('partner_shops.shop_order_confirmation', [$shopSlug, $order->order_code])
+                ->with('success', "Đã gửi đơn hàng #{$order->order_code} thành công tới gian hàng {$order->shop_name_snapshot}.");
+        }
 
         return redirect()->route('partner_shops.cart.order_confirmation', $order->order_code)
             ->with('success', "Đã gửi đơn hàng #{$order->order_code} thành công tới gian hàng {$order->shop_name_snapshot}.");
     }
 
     /**
-     * GET /shops-cart/don-hang/{orderCode} — Trang xác nhận sau khi đặt hàng.
+     * GET /shops/{shopSlug}/orders/{orderCode} — Trang xác nhận đơn đồng bộ giao diện gian hàng.
      */
-    public function orderConfirmation(Request $request, string $orderCode): View
+    public function shopOrderConfirmation(Request $request, string $shopSlug, string $orderCode): View
     {
-        $order = PartnerShopOrder::with('items')->where('order_code', $orderCode)->firstOrFail();
+        $shop = $this->resolvePublicShopOrAbort($shopSlug);
+        $order = PartnerShopOrder::with('items')
+            ->where('partner_shop_id', $shop->id)
+            ->where('order_code', $orderCode)
+            ->firstOrFail();
 
-        // Nếu đơn gắn với tài khoản người mua, chỉ chính người mua (hoặc admin) mới được xem
         if ($order->buyer_user_id !== null) {
             $user = $request->user();
             if (! $user || ((int) $user->id !== (int) $order->buyer_user_id && ! $user->isAdmin())) {
@@ -132,13 +196,35 @@ class PartnerShopCartController extends Controller
         }
 
         return view('client.pages.partner-shop.order-confirmation', [
+            'shop' => $shop,
+            'order' => $order,
+            'cartCount' => 0,
+        ]);
+    }
+
+    /**
+     * GET /shops-cart/don-hang/{orderCode} — Giữ tương thích ngược.
+     */
+    public function orderConfirmation(Request $request, string $orderCode): View
+    {
+        $order = PartnerShopOrder::with(['items', 'shop'])->where('order_code', $orderCode)->firstOrFail();
+
+        if ($order->buyer_user_id !== null) {
+            $user = $request->user();
+            if (! $user || ((int) $user->id !== (int) $order->buyer_user_id && ! $user->isAdmin())) {
+                abort(403);
+            }
+        }
+
+        return view('client.pages.partner-shop.order-confirmation', [
+            'shop' => $order->shop,
             'order' => $order,
             'cartCount' => $this->cartService->cartItemCount(),
         ]);
     }
 
     /**
-     * GET /tai-khoan/don-hang-gian-hang — Lịch sử đơn mua của khách hàng (chỉ xem đơn của chính mình).
+     * GET /tai-khoan/don-hang-gian-hang
      */
     public function buyerOrders(Request $request): View
     {
@@ -150,5 +236,15 @@ class PartnerShopCartController extends Controller
         return view('client.pages.partner-shop.buyer-orders', [
             'orders' => $orders,
         ]);
+    }
+
+    protected function resolvePublicShopOrAbort(string $shopSlug): PartnerShop
+    {
+        $shop = PartnerShop::query()->where('slug', $shopSlug)->first();
+        if (! $shop || ! $this->entitlement->isShopPublic($shop)) {
+            abort(404);
+        }
+
+        return $shop;
     }
 }

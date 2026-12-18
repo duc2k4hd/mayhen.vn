@@ -10,6 +10,10 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class PartnerShopPayment extends Model
 {
+    public const TYPE_SUBSCRIPTION = 'subscription';
+
+    public const TYPE_THEME_SWITCH = 'theme_switch';
+
     public const STATUS_PENDING = 'pending';
 
     public const STATUS_PAID = 'paid';
@@ -26,6 +30,8 @@ class PartnerShopPayment extends Model
         'request_code',
         'partner_shop_id',
         'user_id',
+        'payment_type',
+        'target_theme_key',
         'amount_vnd',
         'received_amount_vnd',
         'currency',

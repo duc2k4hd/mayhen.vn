@@ -17,6 +17,10 @@ class PartnerShop extends Model
 
     public const MONTHLY_FEE_VND = 299000;
 
+    public const THEME_SWITCH_FEE_VND = 50000;
+
+    public const FREE_THEME_SWITCHES = 1;
+
     public const TRIAL_HOURS = 168;
 
     public const TIMEZONE = 'Asia/Ho_Chi_Minh';
@@ -46,6 +50,7 @@ class PartnerShop extends Model
         'logo_url',
         'cover_url',
         'theme_key',
+        'theme_switch_count',
         'public_phone',
         'public_email',
         'public_address',
@@ -80,6 +85,7 @@ class PartnerShop extends Model
             'is_locked' => 'boolean',
             'social_links_json' => 'array',
             'view_count' => 'integer',
+            'theme_switch_count' => 'integer',
             'locked_at' => 'datetime',
             'first_registered_at' => 'datetime',
             'trial_granted_at' => 'datetime',

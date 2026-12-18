@@ -10,9 +10,41 @@
 <div class="mayhen_pc_head">
     <div>
         <h1 class="mayhen_pc_title">Chọn Mẫu Giao Diện & Cài Đặt Gian Hàng</h1>
-        <p class="mayhen_pc_sub">Chọn 1 trong 12 mẫu website bán hàng chuyên nghiệp — bấm "Xem thử" để xem trực tiếp gian hàng của bạn trên từng mẫu.</p>
+        <p class="mayhen_pc_sub">
+            @if(($freeThemeSwitchLeft ?? 0) > 0)
+                Bạn còn <strong>{{ $freeThemeSwitchLeft }} lượt chuyển mẫu miễn phí</strong>. Từ lần chuyển thứ 2 trở đi, phí chuyển mẫu là <strong>50.000đ/lần</strong> (tự động chuyển ngay khi thanh toán thành công).
+            @else
+                Bạn đã dùng hết 1 lượt đổi mẫu miễn phí. Chuyển sang mẫu khác có phí <strong>50.000đ/lần</strong> — hệ thống tự động đổi giao diện ngay sau khi thanh toán thành công.
+            @endif
+        </p>
     </div>
 </div>
+
+@if(!empty($pendingThemePayment))
+    @php $targetThemeInfo = \App\Services\PartnerShop\PartnerShopThemeRegistry::get($pendingThemePayment->target_theme_key); @endphp
+    <section class="mayhen_pc_section" style="padding-top:0;margin-bottom:16px;">
+        <div class="mayhen_pc_alert is-warn" style="margin-bottom:12px;">
+            <span><strong>Đang chờ thanh toán 50.000đ để chuyển sang {{ $targetThemeInfo['name'] }}</strong> (Mã: <code>{{ $pendingThemePayment->request_code }}</code>)</span>
+        </div>
+        <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start;">
+            @if(!empty($pendingThemeQrUrl))
+                <img src="{{ $pendingThemeQrUrl }}" alt="QR 50.000đ {{ $pendingThemePayment->request_code }}" style="width:180px;height:180px;border:1px solid var(--pc-line);border-radius:6px;">
+            @endif
+            <div style="flex:1;min-width:220px;font-size:13.5px;display:grid;gap:4px;">
+                <div><strong>Số tiền chính xác:</strong> 50.000 VNĐ</div>
+                <div><strong>Nội dung chuyển khoản:</strong> <code>{{ $pendingThemePayment->request_code }}</code></div>
+                @if(!empty($bankConfig['configured']))
+                    <div><strong>Ngân hàng:</strong> {{ $bankConfig['bank_name'] }} · STK: <strong>{{ $bankConfig['account_number'] }}</strong> ({{ $bankConfig['account_name'] }})</div>
+                @endif
+                <div style="color:var(--pc-muted);font-size:12.5px;">Ngay khi ngân hàng báo nhận đủ 50.000đ, giao diện gian hàng sẽ tự động chuyển sang <strong>{{ $targetThemeInfo['name'] }}</strong>.</div>
+                <div class="mayhen_pc_actions" style="margin-top:8px;">
+                    <button type="button" class="mayhen_pc_btn mayhen_pc_btn_sm" data-pc-copy="{{ $pendingThemePayment->request_code }}">Sao chép mã</button>
+                    <form action="{{ route('partner_center.billing.cancel', $pendingThemePayment->id) }}" method="POST">@csrf<button type="submit" class="mayhen_pc_btn mayhen_pc_btn_sm mayhen_pc_btn_danger">Hủy yêu cầu chuyển mẫu</button></form>
+                </div>
+            </div>
+        </div>
+    </section>
+@endif
 
 <form action="{{ route('partner_center.shop.settings.update') }}" method="POST" class="mayhen_pc_form_grid" data-pc-single-submit>
     @csrf

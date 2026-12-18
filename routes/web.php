@@ -1514,6 +1514,14 @@ Route::prefix('shops')->name('partner_shops.')->group(function () {
     Route::get('/{shopSlug}/products', [PartnerShopPublicController::class, 'products'])->name('products');
     Route::get('/{shopSlug}/products/{productSlug}', [PartnerShopPublicController::class, 'product'])->name('product');
     Route::get('/{shopSlug}/search', [PartnerShopPublicController::class, 'search'])->name('search');
+
+    // Giỏ hàng & Đặt đơn đồng nhất theo từng gian hàng (/shops/{shopSlug}/cart)
+    Route::get('/{shopSlug}/cart', [PartnerShopCartController::class, 'shopCart'])->name('shop_cart');
+    Route::post('/{shopSlug}/cart/add', [PartnerShopCartController::class, 'add'])->name('shop_cart.add');
+    Route::post('/{shopSlug}/cart/update', [PartnerShopCartController::class, 'update'])->name('shop_cart.update');
+    Route::post('/{shopSlug}/cart/remove', [PartnerShopCartController::class, 'remove'])->name('shop_cart.remove');
+    Route::post('/{shopSlug}/cart/checkout', [PartnerShopCartController::class, 'checkout'])->name('shop_cart.checkout');
+    Route::get('/{shopSlug}/orders/{orderCode}', [PartnerShopCartController::class, 'shopOrderConfirmation'])->name('shop_order_confirmation');
 });
 
 Route::prefix('api/shops')->name('partner_shops.api.')->group(function () {

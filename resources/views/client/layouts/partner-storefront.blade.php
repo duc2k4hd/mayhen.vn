@@ -70,7 +70,7 @@
                     <span class="mayhen_sf_btn_label">Hotline</span>
                 </a>
             @endif
-            <a href="{{ route('partner_shops.cart.index') }}" class="mayhen_tm_action_btn">
+            <a href="{{ $sfShop ? route('partner_shops.shop_cart', $sfShop->slug) : route('partner_shops.cart.index') }}" class="mayhen_tm_action_btn">
                 <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="1.8" fill="none"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
                 <span class="mayhen_sf_btn_label">Giỏ hàng</span>
                 @if($sfCartCount > 0)<span class="mayhen_tm_cart_pill">{{ $sfCartCount }}</span>@endif

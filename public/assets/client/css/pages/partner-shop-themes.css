@@ -736,3 +736,317 @@ body.mayhen_sf_body {
     border-color: var(--tm-primary);
     color: var(--tm-header-text);
 }
+
+/* =========================================================================
+ * CÁC KHỐI ĐẶC TRƯNG RIÊNG SÁT 12 ẢNH MẪU
+ * ========================================================================= */
+/* 2 banner phụ dưới banner chính (Mẫu 01 Shopee) */
+.mayhen_tm_subbanners_2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.mayhen_tm_subbanner_tile {
+    border-radius: 6px;
+    padding: 14px 16px;
+    color: #FFFFFF;
+    text-decoration: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 82px;
+    background: linear-gradient(120deg, var(--tm-primary), var(--tm-secondary));
+}
+
+.mayhen_tm_subbanner_tile.is-alt {
+    background: linear-gradient(120deg, #1F2937, var(--tm-primary));
+}
+
+/* 3 banner ưu đãi ngang (Mẫu 12 Mỹ phẩm Hồng & Mẫu 08 B2B) */
+.mayhen_tm_subbanners_3 {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+@media (min-width: 768px) {
+    .mayhen_tm_subbanners_3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+.mayhen_tm_promo_banner {
+    border-radius: 8px;
+    padding: 16px 18px;
+    background: #FFFFFF;
+    border: 1px solid var(--tm-line);
+    border-left: 4px solid var(--tm-primary);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+/* Lưới 3 cột sản phẩm nằm ngang (Mẫu 01 Shopee & Mẫu 07 Cây Xanh) */
+.mayhen_tm_horiz_grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+}
+
+@media (min-width: 768px) {
+    .mayhen_tm_horiz_grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+.mayhen_tm_horiz_card {
+    display: flex;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid var(--tm-line);
+    border-radius: 8px;
+    background: #FFFFFF;
+    align-items: center;
+}
+
+.mayhen_tm_horiz_card:hover {
+    border-color: var(--tm-primary);
+}
+
+.mayhen_tm_horiz_media {
+    position: relative;
+    width: 96px;
+    height: 96px;
+    flex-shrink: 0;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #F9FAFB;
+}
+
+.mayhen_tm_horiz_media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+/* Dải danh mục tròn nổi bật (Mẫu 03 Health Blue & Mẫu 11 Chợ Tốt) */
+.mayhen_tm_cat_circles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    background: #FFFFFF;
+    border: 1px solid var(--tm-line);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 18px;
+}
+
+@media (min-width: 768px) {
+    .mayhen_tm_cat_circles {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+}
+
+.mayhen_tm_cat_circle_item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 6px;
+    text-decoration: none;
+    color: var(--tm-ink);
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.mayhen_tm_cat_circle_thumb {
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 2px solid var(--tm-primary);
+    background: var(--tm-surface);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--tm-primary);
+    font-weight: 800;
+    font-size: 18px;
+}
+
+.mayhen_tm_cat_circle_thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Khối Flash Sale nền đậm có đếm ngược (Mẫu 03 Health Blue & Mẫu 09 Lazada) */
+.mayhen_tm_flash_banner {
+    background: var(--tm-primary);
+    color: var(--tm-header-text);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 18px;
+}
+
+.mayhen_tm_countdown {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.mayhen_tm_cd_box {
+    background: #18181B;
+    color: #FFFFFF;
+    font-weight: 800;
+    font-size: 12.5px;
+    padding: 3px 7px;
+    border-radius: 4px;
+    min-width: 28px;
+    text-align: center;
+}
+
+[data-theme="health-blue"] .mayhen_tm_cd_box {
+    background: #A3E635;
+    color: #0F172A;
+}
+
+[data-theme="lazada-vibrant"] .mayhen_tm_cd_box {
+    background: #D3232A;
+    color: #FFFFFF;
+}
+
+/* Thanh tiêu đề vát chéo đỏ (Mẫu 04 Tech Red NShop) */
+[data-theme="tech-red-sidebar"] .mayhen_tm_block_head {
+    padding-bottom: 0;
+    border-bottom: 2px solid var(--tm-primary);
+}
+
+[data-theme="tech-red-sidebar"] .mayhen_tm_block_title {
+    background: var(--tm-primary);
+    color: #FFFFFF;
+    padding: 7px 22px 7px 14px;
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 100%, 0 100%);
+    font-size: 14px;
+}
+
+/* Hộp tìm kiếm xanh đậm (Mẫu 02 Chợ Sim) */
+.mayhen_tm_dir_search {
+    background: #065F2D;
+    color: #FFFFFF;
+    border-radius: 8px;
+    padding: 18px;
+    margin-bottom: 14px;
+}
+
+/* Khối ngành hàng chia 2 cột (Mẫu 12 Mỹ phẩm Hồng) */
+.mayhen_tm_beauty_split {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+}
+
+@media (min-width: 900px) {
+    .mayhen_tm_beauty_split {
+        grid-template-columns: 200px minmax(0, 1fr);
+    }
+}
+
+.mayhen_tm_beauty_side {
+    background: #FFFFFF;
+    border: 1px solid var(--tm-line);
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+/* =========================================================================
+ * TRANG CHI TIẾT SẢN PHẨM ĐỒNG BỘ 100% PHONG CÁCH TỪNG MẪU
+ * ========================================================================= */
+.mayhen_tm_pd_card {
+    background: #FFFFFF;
+    border: 1px solid var(--tm-line);
+    border-radius: 8px;
+    padding: 18px;
+    margin: 14px 0 20px;
+}
+
+@media (min-width: 768px) {
+    .mayhen_tm_pd_card {
+        padding: 26px;
+    }
+}
+
+.mayhen_tm_pd_price_box {
+    background: var(--tm-surface);
+    border-left: 4px solid var(--tm-primary);
+    border-radius: 6px;
+    padding: 14px 16px;
+    margin: 14px 0;
+}
+
+.mayhen_tm_pd_price {
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--tm-primary);
+    line-height: 1.2;
+}
+
+.mayhen_tm_pd_save {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: var(--tm-badge-bg);
+    color: var(--tm-badge-text);
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.mayhen_tm_pd_chip {
+    min-height: 38px;
+    padding: 0 14px;
+    border: 1px solid var(--tm-line);
+    border-radius: 6px;
+    background: #FFFFFF;
+    color: var(--tm-ink);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.mayhen_tm_pd_chip.is-selected {
+    border-color: var(--tm-primary);
+    background: var(--tm-primary);
+    color: var(--tm-header-text);
+    font-weight: 700;
+}
+
+.mayhen_tm_pd_btn_outline {
+    border: 1.5px solid var(--tm-primary);
+    background: #FFFFFF;
+    color: var(--tm-primary);
+}
+
+.mayhen_tm_pd_btn_solid {
+    border: 1.5px solid var(--tm-primary);
+    background: var(--tm-primary);
+    color: var(--tm-header-text);
+}
+
+.mayhen_tm_pd_two_col {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 18px;
+    margin-bottom: 20px;
+}
+
+@media (min-width: 900px) {
+    .mayhen_tm_pd_two_col {
+        grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.9fr);
+        align-items: start;
+    }
+}
+

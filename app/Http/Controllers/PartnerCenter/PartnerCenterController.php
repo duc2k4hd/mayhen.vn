@@ -206,11 +206,22 @@ class PartnerCenterController extends Controller
         $ctx = $this->ctx($request);
         $shop = $ctx['shop'];
 
+        $pendingThemePayment = PartnerShopPayment::query()
+            ->where('partner_shop_id', $shop->id)
+            ->where('payment_type', PartnerShopPayment::TYPE_THEME_SWITCH)
+            ->where('status', PartnerShopPayment::STATUS_PENDING)
+            ->latest('id')
+            ->first();
+
         return view('client.pages.partner-center.shop-settings', [
             'ctx' => $ctx,
             'shop' => $shop,
             'status' => $this->entitlement->resolveStatus($shop),
             'themes' => PartnerShopThemeRegistry::all(),
+            'freeThemeSwitchLeft' => max(0, PartnerShop::FREE_THEME_SWITCHES - (int) $shop->theme_switch_count),
+            'pendingThemePayment' => $pendingThemePayment,
+            'pendingThemeQrUrl' => $pendingThemePayment ? $this->billing->buildQrUrl($pendingThemePayment) : null,
+            'bankConfig' => $this->billing->getBankTransferConfig(),
         ]);
     }
 
@@ -232,9 +243,11 @@ class PartnerCenterController extends Controller
             'is_visible' => ['nullable', 'boolean'],
         ]);
 
-        $before = ['is_visible' => (bool) $shop->is_visible, 'theme_key' => $shop->theme_key];
-        $shop->update([
-            'theme_key' => $validated['theme_key'],
+        $currentTheme = $shop->theme_key ?: PartnerShopThemeRegistry::DEFAULT_THEME;
+        $requestedTheme = $validated['theme_key'];
+        $before = ['is_visible' => (bool) $shop->is_visible, 'theme_key' => $currentTheme];
+
+        $updatePayload = [
             'sales_policy' => $validated['sales_policy'] ?? null,
             'warranty_policy' => $validated['warranty_policy'] ?? null,
             'return_policy' => $validated['return_policy'] ?? null,
@@ -246,7 +259,26 @@ class PartnerCenterController extends Controller
                 'website' => $validated['website'] ?? null,
             ]),
             'is_visible' => $request->boolean('is_visible'),
-        ]);
+        ];
+
+        $flashMessage = 'Đã lưu cài đặt gian hàng.';
+
+        if ($requestedTheme !== $currentTheme) {
+            if ((int) $shop->theme_switch_count < PartnerShop::FREE_THEME_SWITCHES) {
+                // Lần chuyển mẫu đầu tiên: MIỄN PHÍ 100%
+                $updatePayload['theme_key'] = $requestedTheme;
+                $updatePayload['theme_switch_count'] = (int) $shop->theme_switch_count + 1;
+                $themeName = PartnerShopThemeRegistry::get($requestedTheme)['name'];
+                $flashMessage = "Đã áp dụng {$themeName} (đã dùng 1/1 lượt chuyển mẫu miễn phí). Các lần đổi mẫu tiếp theo phí là 50.000đ/lần.";
+            } else {
+                // Đã dùng hết 1 lần miễn phí -> tạo yêu cầu thanh toán 50.000đ (tự động chuyển mẫu khi nhận tiền)
+                $themePayment = $this->billing->createThemeSwitchPayment($shop, $request->user(), $requestedTheme);
+                $themeName = PartnerShopThemeRegistry::get($requestedTheme)['name'];
+                $flashMessage = "Bạn đã sử dụng hết 1 lượt đổi mẫu miễn phí. Vui lòng chuyển khoản 50.000đ với mã {$themePayment->request_code} bên dưới — hệ thống sẽ tự động chuyển sang {$themeName} ngay khi nhận tiền.";
+            }
+        }
+
+        $shop->update($updatePayload);
 
         $this->entitlement->clearShopCache($shop);
         $this->access->recordAudit(
@@ -258,12 +290,12 @@ class PartnerCenterController extends Controller
             $shop->id,
             'Cập nhật mẫu giao diện, chính sách & trạng thái hiển thị gian hàng',
             $before,
-            ['is_visible' => (bool) $shop->is_visible, 'theme_key' => $shop->theme_key],
+            ['is_visible' => (bool) $shop->is_visible, 'theme_key' => $shop->theme_key, 'requested_theme' => $requestedTheme],
             'success',
             $request
         );
 
-        return redirect()->route('partner_center.shop.settings')->with('success', 'Đã lưu mẫu giao diện và cài đặt gian hàng.');
+        return redirect()->route('partner_center.shop.settings')->with('success', $flashMessage);
     }
 
     public function previewShop(Request $request): View

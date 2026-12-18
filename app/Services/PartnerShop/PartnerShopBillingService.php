@@ -154,6 +154,7 @@ class PartnerShopBillingService
             'request_code' => $this->generateUniqueRequestCode($at),
             'partner_shop_id' => $shop->id,
             'user_id' => $user->id,
+            'payment_type' => PartnerShopPayment::TYPE_SUBSCRIPTION,
             'amount_vnd' => PartnerShop::MONTHLY_FEE_VND,
             'currency' => 'VND',
             'payment_method' => 'bank_transfer',
@@ -163,6 +164,58 @@ class PartnerShopBillingService
             'previous_ends_at' => $previousEndsAt,
             'expected_starts_at' => $at,
             'expected_ends_at' => $expectedEndsAt,
+        ]);
+    }
+
+    /**
+     * Khởi tạo yêu cầu thanh toán phí chuyển mẫu giao diện (50.000 VNĐ) sau khi đã dùng hết 1 lần miễn phí.
+     * Khi thanh toán thành công (webhook hoặc admin đối soát), hệ thống tự động chuyển theme_key sang targetThemeKey.
+     */
+    public function createThemeSwitchPayment(
+        PartnerShop $shop,
+        User $user,
+        string $targetThemeKey,
+        ?Carbon $now = null
+    ): PartnerShopPayment {
+        $at = $this->entitlement->nowUtc($now);
+        if (! in_array($targetThemeKey, PartnerShopThemeRegistry::keys(), true)) {
+            throw ValidationException::withMessages(['theme_key' => 'Mẫu giao diện không hợp lệ.']);
+        }
+
+        // Hủy yêu cầu chuyển mẫu cũ đang chờ nếu đối tác chọn mẫu khác
+        PartnerShopPayment::query()
+            ->where('partner_shop_id', $shop->id)
+            ->where('payment_type', PartnerShopPayment::TYPE_THEME_SWITCH)
+            ->where('status', PartnerShopPayment::STATUS_PENDING)
+            ->where('target_theme_key', '!=', $targetThemeKey)
+            ->update(['status' => PartnerShopPayment::STATUS_CANCELLED, 'admin_note' => 'Tự động hủy do đổi sang yêu cầu mẫu khác']);
+
+        $existingPending = PartnerShopPayment::query()
+            ->where('partner_shop_id', $shop->id)
+            ->where('payment_type', PartnerShopPayment::TYPE_THEME_SWITCH)
+            ->where('target_theme_key', $targetThemeKey)
+            ->where('status', PartnerShopPayment::STATUS_PENDING)
+            ->latest('id')
+            ->first();
+
+        if ($existingPending) {
+            return $existingPending;
+        }
+
+        $cfg = $this->getBankTransferConfig();
+
+        return PartnerShopPayment::create([
+            'request_code' => $this->generateUniqueRequestCode($at),
+            'partner_shop_id' => $shop->id,
+            'user_id' => $user->id,
+            'payment_type' => PartnerShopPayment::TYPE_THEME_SWITCH,
+            'target_theme_key' => $targetThemeKey,
+            'amount_vnd' => PartnerShop::THEME_SWITCH_FEE_VND,
+            'currency' => 'VND',
+            'payment_method' => 'bank_transfer',
+            'gateway_name' => $cfg['configured'] ? $cfg['gateway'] : 'manual_transfer',
+            'status' => PartnerShopPayment::STATUS_PENDING,
+            'early_renewal_confirmed' => false,
         ]);
     }
 
@@ -302,6 +355,65 @@ class PartnerShopBillingService
                 ];
             }
 
+            // Nhánh 1: Thanh toán chuyển mẫu giao diện (50.000 VNĐ) — tự động chuyển mẫu, KHÔNG đụng hạn gian hàng
+            if ($payment->payment_type === PartnerShopPayment::TYPE_THEME_SWITCH && ! empty($payment->target_theme_key)) {
+                $oldTheme = $shop->theme_key;
+                $newTheme = (string) $payment->target_theme_key;
+
+                $payment->update([
+                    'status' => PartnerShopPayment::STATUS_PAID,
+                    'received_amount_vnd' => $receivedAmountVnd,
+                    'provider_transaction_id' => $txId ?? $payment->provider_transaction_id,
+                    'paid_at' => $effectivePaidAt,
+                    'confirmed_at' => $nowUtc,
+                    'confirmed_by' => $confirmedByAdmin?->id,
+                    'admin_note' => $adminNote ?: $payment->admin_note,
+                    'raw_payload' => $rawPayload !== [] ? $rawPayload : $payment->raw_payload,
+                ]);
+
+                $shop->update([
+                    'theme_key' => $newTheme,
+                    'theme_switch_count' => (int) $shop->theme_switch_count + 1,
+                ]);
+
+                PartnerShopAuditLog::create([
+                    'partner_shop_id' => $shop->id,
+                    'actor_user_id' => $confirmedByAdmin?->id ?? $payment->user_id,
+                    'actor_role' => $confirmedByAdmin ? 'admin:'.$confirmedByAdmin->role : 'system:webhook',
+                    'action' => 'theme_switched_paid',
+                    'resource_type' => 'partner_shop',
+                    'resource_id' => $shop->id,
+                    'reason' => $adminNote ?: "Tự động chuyển mẫu giao diện sang {$newTheme} sau khi nhận {$receivedAmountVnd} VND ({$code})",
+                    'before_json' => ['theme_key' => $oldTheme],
+                    'after_json' => ['theme_key' => $newTheme, 'request_code' => $code],
+                    'result' => 'success',
+                    'created_at' => $nowUtc,
+                ]);
+
+                DB::afterCommit(function () use ($shop, $newTheme, $code): void {
+                    $this->entitlement->clearShopCache($shop);
+                    $themeInfo = PartnerShopThemeRegistry::get($newTheme);
+                    app(PartnerShopNotificationService::class)->pushInAppNotification(
+                        $shop->id,
+                        'billing',
+                        'Đã tự động chuyển mẫu giao diện gian hàng',
+                        "Thanh toán 50.000đ ({$code}) thành công. Gian hàng của bạn đã được chuyển sang {$themeInfo['name']}.",
+                        route('partner_shops.show', $shop->slug),
+                        "theme_switch_{$code}"
+                    );
+                });
+
+                return [
+                    'ok' => true,
+                    'http_status' => 200,
+                    'log_level' => 'success',
+                    'message' => "Đã nhận 50.000đ ({$code}) và tự động chuyển gian hàng {$shop->name} sang mẫu {$newTheme}.",
+                    'payment' => $payment->fresh(),
+                    'period' => null,
+                ];
+            }
+
+            // Nhánh 2: Thanh toán gia hạn gian hàng 299.000 VNĐ/tháng dương lịch
             $periodStartsAt = $effectivePaidAt->copy()->setTimezone((string) config('app.timezone', PartnerShop::TIMEZONE));
             $periodEndsAt = $this->entitlement->calculatePaidPeriodEndsAt($periodStartsAt);
 
