@@ -473,6 +473,7 @@ Route::middleware('admin.auth')->group(function () {
         Route::prefix('developer-integrations')->name('developer.')->group(function () {
             Route::get('/', [AdminDeveloperIntegrationController::class, 'index'])->name('index');
             Route::post('/api-keys', [AdminDeveloperIntegrationController::class, 'storeApiKey'])->name('api_keys.store');
+            Route::post('/api-keys/{id}/rotate', [AdminDeveloperIntegrationController::class, 'rotateApiKey'])->name('api_keys.rotate');
             Route::post('/api-keys/{id}/revoke', [AdminDeveloperIntegrationController::class, 'revokeApiKey'])->name('api_keys.revoke');
             Route::delete('/api-keys/{id}', [AdminDeveloperIntegrationController::class, 'destroyApiKey'])->name('api_keys.destroy');
             Route::post('/webhooks', [AdminDeveloperIntegrationController::class, 'storeWebhook'])->name('webhooks.store');

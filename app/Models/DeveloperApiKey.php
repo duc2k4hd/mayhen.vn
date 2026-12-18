@@ -123,6 +123,6 @@ class DeveloperApiKey extends Model
 
     public function getMaskedKeyAttribute(): string
     {
-        return $this->key_prefix.'••••••••••••••••••••••••••••••••';
+        return $this->key_prefix.'••••••';
     }
 }

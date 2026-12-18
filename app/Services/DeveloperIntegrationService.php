@@ -135,6 +135,38 @@ class DeveloperIntegrationService
     }
 
     /**
+     * Cấp lại (Xoay) Khóa API: sinh chuỗi bí mật mới, vô hiệu hóa chuỗi cũ ngay lập tức
+     * và trả về plainKey mới chỉ hiển thị DUY NHẤT 1 LẦN để quản trị viên sao chép.
+     *
+     * @return array{apiKey: DeveloperApiKey, plainKey: string}
+     */
+    public function rotateApiKey(int $id, ?User $admin = null): array
+    {
+        $apiKey = DeveloperApiKey::findOrFail($id);
+        $prefix = $apiKey->environment === 'live' ? 'mh_live_' : 'mh_test_';
+        $plainKey = $prefix.Str::random(32);
+
+        $apiKey->update([
+            'key_prefix' => substr($plainKey, 0, 16),
+            'key_hash' => hash('sha256', $plainKey),
+            'status' => 'active',
+        ]);
+
+        AuditLogger::log(
+            'DEVELOPER_API_KEY_ROTATED',
+            'developer_api_key',
+            $apiKey->id,
+            "Quản trị viên đã cấp lại Khóa API mới cho '{$apiKey->name}' (Tiền tố mới: {$apiKey->key_prefix}).",
+            ['api_key_id' => $apiKey->id, 'name' => $apiKey->name]
+        );
+
+        return [
+            'apiKey' => $apiKey->fresh(),
+            'plainKey' => $plainKey,
+        ];
+    }
+
+    /**
      * Thu hồi (Revoke) khóa API.
      */
     public function revokeApiKey(int $id, ?User $admin = null): bool

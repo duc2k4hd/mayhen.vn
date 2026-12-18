@@ -10,8 +10,13 @@
             Cổng quản trị tích hợp mở dành cho đối tác Studio, nhà phát triển và hệ sinh thái kết nối ngoại vi theo chuẩn Mục 179 PRD V3.
         </p>
     </div>
-    <div class="mayhen_admin_page_header_actions">
-        @if($currentTab === 'api-keys')
+    <div class="mayhen_admin_page_header_actions" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+        @if($currentTab !== 'docs')
+            <a href="{{ route('admin.settings.developer.index', ['tab' => 'docs']) }}" class="mayhen_admin_btn mayhen_admin_btn_outline">
+                📘 Tài Liệu API
+            </a>
+        @endif
+        @if($currentTab === 'api-keys' || $currentTab === 'docs')
             <button type="button" class="mayhen_admin_btn mayhen_admin_btn_primary" onclick="openModal('createApiKeyModal')">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <line x1="12" y1="5" x2="12" y2="19"></line>
@@ -122,8 +127,8 @@
     </div>
 </div>
 
-{{-- Navigation Tabs --}}
-<div class="mayhen_admin_tabs">
+{{-- Navigation Tabs (bỏ thanh scroll thừa) --}}
+<div class="mayhen_admin_tabs" style="overflow: visible; flex-wrap: wrap; row-gap: 4px;">
     <a href="{{ route('admin.settings.developer.index', ['tab' => 'api-keys']) }}" 
        class="mayhen_admin_tab {{ $currentTab === 'api-keys' ? 'active' : '' }}">
         🔑 Khóa API Nhà Phát Triển ({{ number_format($kpis['total_api_keys']) }})
@@ -135,6 +140,10 @@
     <a href="{{ route('admin.settings.developer.index', ['tab' => 'deliveries']) }}" 
        class="mayhen_admin_tab {{ $currentTab === 'deliveries' ? 'active' : '' }}">
         📜 Nhật Ký Giao Vận (Deliveries Log)
+    </a>
+    <a href="{{ route('admin.settings.developer.index', ['tab' => 'docs']) }}" 
+       class="mayhen_admin_tab {{ $currentTab === 'docs' ? 'active' : '' }}">
+        📘 Tài Liệu API (Docs & Ví Dụ)
     </a>
 </div>
 
@@ -180,76 +189,93 @@
             </form>
         </div>
 
-        {{-- Bảng danh sách API Keys --}}
-        <div class="mayhen_admin_table_responsive">
-            <table class="mayhen_admin_table">
+        {{-- Bảng danh sách API Keys (gọn 6 cột vừa khít 1 trang, không thanh scroll ngang) --}}
+        <div style="width: 100%; overflow-x: hidden;">
+            <table class="mayhen_admin_table" style="width: 100%; table-layout: fixed;">
                 <thead>
                     <tr>
-                        <th style="width: 220px;">Tên Ứng Dụng / Đối Tác</th>
-                        <th style="width: 110px;">Môi Trường</th>
-                        <th style="width: 250px;">Khóa Bí Mật (Masked)</th>
-                        <th>Phạm Vi Quyền (Scopes)</th>
-                        <th style="width: 110px;">Giới Hạn</th>
-                        <th style="width: 150px;">Lần Dùng Cuối</th>
-                        <th style="width: 130px;">Trạng Thái</th>
-                        <th style="width: 120px; text-align: right;">Hành Động</th>
+                        <th style="width: 21%;">Ứng Dụng / Đối Tác</th>
+                        <th style="width: 24%;">Khóa Bí Mật</th>
+                        <th style="width: 16%;">Phạm Vi Quyền</th>
+                        <th style="width: 13%;">Giới Hạn / Dùng Cuối</th>
+                        <th style="width: 10%;">Trạng Thái</th>
+                        <th style="width: 16%; text-align: right;">Hành Động</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse($apiKeys as $key)
                         <tr>
-                            <td>
-                                <div style="font-weight: 600; color: #1F1D1A; font-size: 14px;">{{ $key->name }}</div>
-                                <div style="font-size: 12px; color: #8A8175;">Tạo bởi: {{ $key->creator?->name ?? 'Hệ thống' }}</div>
+                            <td style="word-break: break-word;">
+                                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                                    <span style="font-weight: 600; color: #1F1D1A; font-size: 13.5px;">{{ $key->name }}</span>
+                                    @if($key->environment === 'live')
+                                        <span class="mayhen_admin_badge mayhen_admin_badge_success" style="font-size: 10px; padding: 2px 6px; text-transform: uppercase;">Live</span>
+                                    @else
+                                        <span class="mayhen_admin_badge mayhen_admin_badge_warning" style="font-size: 10px; padding: 2px 6px; text-transform: uppercase;">Test</span>
+                                    @endif
+                                </div>
+                                <div style="font-size: 11.5px; color: #8A8175; margin-top: 2px;">Tạo bởi: {{ $key->creator?->name ?? 'Hệ thống' }}</div>
                             </td>
                             <td>
-                                @if($key->environment === 'live')
-                                    <span class="mayhen_admin_badge mayhen_admin_badge_success" style="font-size: 11px; text-transform: uppercase;">Live</span>
-                                @else
-                                    <span class="mayhen_admin_badge mayhen_admin_badge_warning" style="font-size: 11px; text-transform: uppercase;">Test</span>
-                                @endif
-                            </td>
-                            <td>
-                                <div style="font-family: monospace; font-size: 13px; color: #4A453E; background: #FAF8F5; padding: 4px 8px; border-radius: 4px; display: inline-block;">
-                                    {{ $key->masked_key }}
+                                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: nowrap;">
+                                    <code style="font-family: monospace; font-size: 12px; color: #334155; background: #F8FAFC; border: 1px solid #E2E8F0; padding: 4px 8px; border-radius: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px;" title="Tiền tố nhận diện: {{ $key->key_prefix }}">
+                                        {{ $key->masked_key }}
+                                    </code>
+                                    <button type="button"
+                                            class="mayhen_admin_btn mayhen_admin_btn_outline"
+                                            style="padding: 3px 7px; font-size: 11px; white-space: nowrap; flex-shrink: 0;"
+                                            onclick="copyTextWithFeedback('{{ $key->key_prefix }}', this)"
+                                            title="Sao chép tiền tố nhận diện khóa">
+                                        Chép ID
+                                    </button>
+                                </div>
+                                <div style="font-size: 11px; color: #8A8175; margin-top: 4px;">
+                                    Băm SHA-256 · Quên khóa? Bấm <strong>Cấp lại</strong>
                                 </div>
                             </td>
                             <td>
                                 <div style="display: flex; gap: 4px; flex-wrap: wrap;">
                                     @foreach($key->scopes as $scope)
-                                        <span class="mayhen_admin_badge mayhen_admin_badge_info" style="font-size: 11px; background: #f0f4f8; color: #2c5282;">
+                                        <span class="mayhen_admin_badge mayhen_admin_badge_info" style="font-size: 11px; background: #f0f4f8; color: #2c5282; padding: 2px 7px;">
                                             {{ $scope }}
                                         </span>
                                     @endforeach
                                 </div>
                             </td>
                             <td>
-                                <span style="font-size: 13px; font-weight: 500;">{{ $key->rate_limit_per_minute }}</span>
-                                <span style="font-size: 11px; color: #8A8175;">req/m</span>
-                            </td>
-                            <td>
+                                <div style="font-size: 12.5px; font-weight: 600; color: #1F1D1A;">
+                                    {{ $key->rate_limit_per_minute }} <span style="font-size: 11px; font-weight: 400; color: #8A8175;">req/m</span>
+                                </div>
                                 @if($key->last_used_at)
-                                    <div style="font-size: 13px; color: #1F1D1A;">{{ $key->last_used_at->format('d/m/Y H:i') }}</div>
-                                    <div style="font-size: 11px; color: #8A8175;">IP: {{ $key->last_used_ip ?? 'N/A' }}</div>
+                                    <div style="font-size: 11px; color: #64748B; margin-top: 2px;" title="IP: {{ $key->last_used_ip ?? 'N/A' }}">
+                                        {{ $key->last_used_at->format('d/m H:i') }}
+                                    </div>
                                 @else
-                                    <span style="font-size: 12px; color: #a0aec0; font-style: italic;">Chưa dùng</span>
+                                    <div style="font-size: 11px; color: #94A3B8; font-style: italic; margin-top: 2px;">Chưa dùng</div>
                                 @endif
                             </td>
                             <td>
                                 @if($key->status === 'revoked')
-                                    <span class="mayhen_admin_badge mayhen_admin_badge_danger">Đã thu hồi</span>
+                                    <span class="mayhen_admin_badge mayhen_admin_badge_danger" style="font-size: 11px;">Đã thu hồi</span>
                                 @elseif($key->isExpired())
-                                    <span class="mayhen_admin_badge mayhen_admin_badge_warning">Hết hạn</span>
+                                    <span class="mayhen_admin_badge mayhen_admin_badge_warning" style="font-size: 11px;">Hết hạn</span>
                                 @else
-                                    <span class="mayhen_admin_badge mayhen_admin_badge_success">Hoạt động</span>
+                                    <span class="mayhen_admin_badge mayhen_admin_badge_success" style="font-size: 11px;">Hoạt động</span>
                                 @endif
                             </td>
-                            <td style="text-align: right;">
-                                <div style="display: flex; gap: 6px; justify-content: flex-end;">
+                            <td style="text-align: right; white-space: nowrap;">
+                                <div style="display: inline-flex; gap: 5px; justify-content: flex-end; align-items: center;">
+                                    <form action="{{ route('admin.settings.developer.api_keys.rotate', $key->id) }}" method="POST" onsubmit="return confirm('Cấp lại khóa bí mật mới cho ứng dụng này? Khóa cũ sẽ ngừng hoạt động ngay và bạn sẽ nhận chuỗi khóa mới để sao chép.');">
+                                        @csrf
+                                        <button type="submit" class="mayhen_admin_btn mayhen_admin_btn_outline" style="padding: 4px 8px; font-size: 11.5px; color: #2563EB; border-color: #BFDBFE; white-space: nowrap;" title="Tạo chuỗi khóa mới để sao chép">
+                                            Cấp lại
+                                        </button>
+                                    </form>
+
                                     @if($key->status === 'active' && ! $key->isExpired())
                                         <form action="{{ route('admin.settings.developer.api_keys.revoke', $key->id) }}" method="POST" onsubmit="return confirm('Bạn có chắc chắn muốn thu hồi Khóa API này? Ứng dụng tích hợp sẽ lập tức mất quyền truy cập.');">
                                             @csrf
-                                            <button type="submit" class="mayhen_admin_btn mayhen_admin_btn_outline" style="padding: 4px 8px; font-size: 12px; color: #e53e3e;" title="Thu hồi khóa">
+                                            <button type="submit" class="mayhen_admin_btn mayhen_admin_btn_outline" style="padding: 4px 8px; font-size: 11.5px; color: #DC2626; border-color: #FECACA; white-space: nowrap;" title="Thu hồi khóa">
                                                 Thu hồi
                                             </button>
                                         </form>
@@ -258,7 +284,7 @@
                                     <form action="{{ route('admin.settings.developer.api_keys.destroy', $key->id) }}" method="POST" onsubmit="return confirm('Bạn có chắc chắn muốn xóa vĩnh viễn khóa này khỏi cơ sở dữ liệu?');">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="mayhen_admin_btn mayhen_admin_btn_outline" style="padding: 4px 8px; font-size: 12px; color: #718096;" title="Xóa khóa">
+                                        <button type="submit" class="mayhen_admin_btn mayhen_admin_btn_outline" style="padding: 4px 7px; font-size: 11.5px; color: #64748B;" title="Xóa khóa">
                                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                                 <polyline points="3 6 5 6 21 6"></polyline>
                                                 <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
@@ -270,13 +296,20 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" style="text-align: center; padding: 48px; color: #8A8175;">
+                            <td colspan="6" style="text-align: center; padding: 48px; color: #8A8175;">
                                 <p style="margin: 0; font-size: 14px;">Chưa có Khóa API nào được phát hành theo bộ lọc hiện tại.</p>
                             </td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
+        </div>
+
+        <div style="padding: 12px 20px; border-top: 1px solid #EFE8DD; background: #FAF8F5; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 12.5px; color: #57534E;">
+            <span>💡 <strong>Mẹo:</strong> Vì lý do bảo mật (chuẩn Stripe/GitHub), chuỗi khóa đầy đủ chỉ hiện 1 lần lúc <strong>Tạo mới</strong> hoặc bấm <strong>Cấp lại</strong>.</span>
+            <a href="{{ route('admin.settings.developer.index', ['tab' => 'docs']) }}" style="color: #2563EB; font-weight: 600; text-decoration: none;">
+                📘 Xem hướng dẫn gọi API & ví dụ code →
+            </a>
         </div>
 
         @if($apiKeys->hasPages())
@@ -547,6 +580,139 @@
     </div>
 @endif
 
+{{-- TAB 4: TÀI LIỆU HƯỚNG DẪN GỌI API & XÁC THỰC WEBHOOK --}}
+@if($currentTab === 'docs')
+    @php
+        $apiBaseUrl = rtrim((string) config('app.url', 'https://mayhen.vn'), '/');
+        $curlExample = "curl -X GET \"{$apiBaseUrl}/api/v1/templates?per_page=10\" \\\n  -H \"Authorization: Bearer mh_live_YOUR_API_KEY\" \\\n  -H \"Accept: application/json\"";
+        $jsExample = "const res = await fetch('{$apiBaseUrl}/api/v1/templates?per_page=10', {\n  headers: {\n    'Authorization': 'Bearer mh_live_YOUR_API_KEY',\n    'Accept': 'application/json',\n  },\n});\nconst data = await res.json();\nconsole.log(data);";
+        $phpExample = "use Illuminate\\Support\\Facades\\Http;\n\n\$response = Http::withToken('mh_live_YOUR_API_KEY')\n    ->acceptJson()\n    ->get('{$apiBaseUrl}/api/v1/templates', ['per_page' => 10]);\n\n\$templates = \$response->json('data');";
+        $webhookVerifyPhp = "\$rawBody = file_get_contents('php://input');\n\$receivedSig = \$_SERVER['HTTP_X_MAYHEN_SIGNATURE'] ?? '';\n\$expectedSig = 'sha256=' . hash_hmac('sha256', \$rawBody, \$webhookSecret);\n\nif (! hash_equals(\$expectedSig, \$receivedSig)) {\n    http_response_code(401);\n    exit('Invalid signature');\n}";
+    @endphp
+    <div style="display: flex; flex-direction: column; gap: 20px;">
+        {{-- 1. Quy trình & Xác thực --}}
+        <div class="mayhen_admin_card" style="padding: 22px 24px;">
+            <h2 style="margin: 0 0 8px 0; font-size: 16px; color: #1F1D1A;">1. Cách Lấy Khóa & Xác Thực (Authentication)</h2>
+            <p style="margin: 0 0 14px 0; font-size: 13.5px; color: #57534E; line-height: 1.6;">
+                Mọi yêu cầu tới Partner API đều gọi về <strong>Base URL</strong> <code>{{ $apiBaseUrl }}</code> và truyền khóa bí mật qua 1 trong 2 HTTP Header dưới đây:
+            </p>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 14px;">
+                <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 12px 14px;">
+                    <div style="font-size: 11px; font-weight: 700; color: #2563EB; text-transform: uppercase; margin-bottom: 4px;">Cách 1 — Khuyên dùng (Bearer Token)</div>
+                    <code style="font-size: 12.5px; color: #0F172A;">Authorization: Bearer mh_live_xxxx...</code>
+                </div>
+                <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 12px 14px;">
+                    <div style="font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase; margin-bottom: 4px;">Cách 2 — Header tùy biến</div>
+                    <code style="font-size: 12.5px; color: #0F172A;">X-API-Key: mh_live_xxxx...</code>
+                </div>
+            </div>
+            <div style="background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 8px; padding: 10px 14px; font-size: 12.5px; color: #92400E;">
+                <strong>Lưu ý khi sao chép khóa:</strong> Hệ thống chỉ lưu mã băm <code>SHA-256</code> nên chuỗi khóa đầy đủ chỉ hiện 1 lần ngay sau khi bấm <strong>Tạo Khóa API Mới</strong>. Nếu quên sao chép, chỉ cần bấm nút <strong>Cấp lại</strong> ở dòng khóa đó để nhận ngay chuỗi khóa mới.
+            </div>
+        </div>
+
+        {{-- 2. Danh sách Endpoint API v1 --}}
+        <div class="mayhen_admin_card" style="overflow: hidden;">
+            <div style="padding: 18px 24px; border-bottom: 1px solid #EFE8DD;">
+                <h2 style="margin: 0; font-size: 16px; color: #1F1D1A;">2. Danh Sách Endpoint Partner API v1</h2>
+            </div>
+            <table class="mayhen_admin_table" style="width: 100%; table-layout: fixed;">
+                <thead>
+                    <tr>
+                        <th style="width: 9%;">Method</th>
+                        <th style="width: 28%;">Endpoint</th>
+                        <th style="width: 18%;">Scope Bắt Buộc</th>
+                        <th style="width: 45%;">Mô Tả & Tham Số Query</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><span class="mayhen_admin_badge mayhen_admin_badge_success" style="font-size: 11px;">GET</span></td>
+                        <td><code style="font-size: 12.5px;">/api/v1/ping</code></td>
+                        <td><span style="font-size: 12px; color: #64748B;">Bất kỳ khóa hợp lệ</span></td>
+                        <td style="font-size: 12.5px; color: #475569;">Kiểm tra kết nối, xem thông tin khóa, danh sách scope & hạn mức.</td>
+                    </tr>
+                    <tr>
+                        <td><span class="mayhen_admin_badge mayhen_admin_badge_success" style="font-size: 11px;">GET</span></td>
+                        <td><code style="font-size: 12.5px;">/api/v1/templates</code></td>
+                        <td><code style="font-size: 11.5px; background: #f0f4f8; padding: 2px 6px; border-radius: 4px; color: #2c5282;">templates:read</code></td>
+                        <td style="font-size: 12.5px; color: #475569;">Lấy danh sách mẫu thiệp đang hoạt động. Tham số: <code>page</code>, <code>per_page</code> (tối đa 50).</td>
+                    </tr>
+                    <tr>
+                        <td><span class="mayhen_admin_badge mayhen_admin_badge_success" style="font-size: 11px;">GET</span></td>
+                        <td><code style="font-size: 12.5px;">/api/v1/invitations</code></td>
+                        <td><code style="font-size: 11.5px; background: #f0f4f8; padding: 2px 6px; border-radius: 4px; color: #2c5282;">invitations:read</code></td>
+                        <td style="font-size: 12.5px; color: #475569;">Lấy danh sách thiệp cưới đã xuất bản kèm đường dẫn công khai. Tham số: <code>page</code>, <code>per_page</code>.</td>
+                    </tr>
+                    <tr>
+                        <td><span class="mayhen_admin_badge mayhen_admin_badge_success" style="font-size: 11px;">GET</span></td>
+                        <td><code style="font-size: 12.5px;">/api/v1/orders</code></td>
+                        <td><code style="font-size: 11.5px; background: #f0f4f8; padding: 2px 6px; border-radius: 4px; color: #2c5282;">orders:read</code></td>
+                        <td style="font-size: 12.5px; color: #475569;">Tra cứu đơn hàng gần nhất. Tham số: <code>status</code> (<code>paid</code>, <code>pending</code>), <code>page</code>, <code>per_page</code>.</td>
+                    </tr>
+                    <tr>
+                        <td><span class="mayhen_admin_badge mayhen_admin_badge_success" style="font-size: 11px;">GET</span></td>
+                        <td><code style="font-size: 12.5px;">/api/v1/guests</code></td>
+                        <td><code style="font-size: 11.5px; background: #f0f4f8; padding: 2px 6px; border-radius: 4px; color: #2c5282;">guests:read</code></td>
+                        <td style="font-size: 12.5px; color: #475569;">Lấy danh bạ khách mời của một tiệc cưới. Bắt buộc: <code>wedding_id</code>.</td>
+                    </tr>
+                    <tr>
+                        <td><span class="mayhen_admin_badge mayhen_admin_badge_success" style="font-size: 11px;">GET</span></td>
+                        <td><code style="font-size: 12.5px;">/api/v1/rsvps</code></td>
+                        <td><code style="font-size: 11.5px; background: #f0f4f8; padding: 2px 6px; border-radius: 4px; color: #2c5282;">rsvps:read</code></td>
+                        <td style="font-size: 12.5px; color: #475569;">Đọc phản hồi xác nhận tham dự (RSVP) của khách. Bắt buộc: <code>wedding_id</code>.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        {{-- 3. Ví dụ Code gọi API --}}
+        <div class="mayhen_admin_card" style="padding: 22px 24px;">
+            <h2 style="margin: 0 0 14px 0; font-size: 16px; color: #1F1D1A;">3. Ví Dụ Gọi API Thực Tế</h2>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px;">
+                <div style="border: 1px solid #E2E8F0; border-radius: 10px; overflow: hidden;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: #F1F5F9; border-bottom: 1px solid #E2E8F0;">
+                        <strong style="font-size: 12px; color: #0F172A;">cURL (Terminal)</strong>
+                        <button type="button" class="mayhen_admin_btn mayhen_admin_btn_outline" style="padding: 2px 8px; font-size: 11px;" onclick="copyCodeBlock('docCodeCurl', this)">Sao chép</button>
+                    </div>
+                    <pre id="docCodeCurl" style="margin: 0; padding: 12px; background: #0F172A; color: #E2E8F0; font-size: 12px; line-height: 1.55; white-space: pre-wrap; word-break: break-all;">{{ $curlExample }}</pre>
+                </div>
+
+                <div style="border: 1px solid #E2E8F0; border-radius: 10px; overflow: hidden;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: #F1F5F9; border-bottom: 1px solid #E2E8F0;">
+                        <strong style="font-size: 12px; color: #0F172A;">JavaScript (Fetch)</strong>
+                        <button type="button" class="mayhen_admin_btn mayhen_admin_btn_outline" style="padding: 2px 8px; font-size: 11px;" onclick="copyCodeBlock('docCodeJs', this)">Sao chép</button>
+                    </div>
+                    <pre id="docCodeJs" style="margin: 0; padding: 12px; background: #0F172A; color: #E2E8F0; font-size: 12px; line-height: 1.55; white-space: pre-wrap; word-break: break-all;">{{ $jsExample }}</pre>
+                </div>
+
+                <div style="border: 1px solid #E2E8F0; border-radius: 10px; overflow: hidden;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: #F1F5F9; border-bottom: 1px solid #E2E8F0;">
+                        <strong style="font-size: 12px; color: #0F172A;">PHP / Laravel Http</strong>
+                        <button type="button" class="mayhen_admin_btn mayhen_admin_btn_outline" style="padding: 2px 8px; font-size: 11px;" onclick="copyCodeBlock('docCodePhp', this)">Sao chép</button>
+                    </div>
+                    <pre id="docCodePhp" style="margin: 0; padding: 12px; background: #0F172A; color: #E2E8F0; font-size: 12px; line-height: 1.55; white-space: pre-wrap; word-break: break-all;">{{ $phpExample }}</pre>
+                </div>
+            </div>
+        </div>
+
+        {{-- 4. Xác thực chữ ký Webhook --}}
+        <div class="mayhen_admin_card" style="padding: 22px 24px;">
+            <h2 style="margin: 0 0 8px 0; font-size: 16px; color: #1F1D1A;">4. Xác Thực Chữ Ký Webhook (HMAC-SHA256)</h2>
+            <p style="margin: 0 0 12px 0; font-size: 13px; color: #57534E; line-height: 1.6;">
+                Mỗi gói tin Webhook gửi đi đều có 3 header: <code>X-MayHen-Event</code>, <code>X-MayHen-Delivery</code> và <code>X-MayHen-Signature</code> (định dạng <code>sha256=&lt;hmac&gt;</code>). Máy chủ nhận nên kiểm tra chữ ký trước khi xử lý:
+            </p>
+            <div style="border: 1px solid #E2E8F0; border-radius: 10px; overflow: hidden;">
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: #F1F5F9; border-bottom: 1px solid #E2E8F0;">
+                    <strong style="font-size: 12px; color: #0F172A;">PHP — Kiểm tra chữ ký X-MayHen-Signature</strong>
+                    <button type="button" class="mayhen_admin_btn mayhen_admin_btn_outline" style="padding: 2px 8px; font-size: 11px;" onclick="copyCodeBlock('docCodeWebhook', this)">Sao chép</button>
+                </div>
+                <pre id="docCodeWebhook" style="margin: 0; padding: 12px; background: #0F172A; color: #E2E8F0; font-size: 12px; line-height: 1.55; white-space: pre-wrap; word-break: break-all;">{{ $webhookVerifyPhp }}</pre>
+            </div>
+        </div>
+    </div>
+@endif
+
 {{-- MODAL 1: TẠO KHÓA API MỚI --}}
 <div id="createApiKeyModal" class="mayhen_admin_modal" style="display: none; position: fixed; inset: 0; background: rgba(31, 29, 26, 0.45); z-index: 9999; align-items: center; justify-content: center; backdrop-filter: blur(2px);">
     <div class="mayhen_admin_modal_dialog" style="background: #ffffff; border-radius: 12px; max-width: 580px; width: 90%; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 40px rgba(0,0,0,0.15);">
@@ -704,6 +870,30 @@ function copyPlainKey() {
                 }, 2500);
             }
         });
+    }
+}
+
+function copyTextWithFeedback(text, btn) {
+    if (!text) return;
+    navigator.clipboard.writeText(text).then(() => {
+        if (btn) {
+            const originalText = btn.textContent;
+            btn.textContent = '✓ Đã chép';
+            btn.style.color = '#15803D';
+            btn.style.borderColor = '#86EFAC';
+            setTimeout(() => {
+                btn.textContent = originalText;
+                btn.style.color = '';
+                btn.style.borderColor = '';
+            }, 1800);
+        }
+    });
+}
+
+function copyCodeBlock(elementId, btn) {
+    const el = document.getElementById(elementId);
+    if (el) {
+        copyTextWithFeedback(el.textContent.trim(), btn);
     }
 }
 

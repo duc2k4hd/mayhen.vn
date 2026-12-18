@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\SupportImpersonationController;
+use App\Http\Controllers\Api\V1\DeveloperApiController;
 use App\Http\Controllers\Client\AccountController;
 use App\Http\Controllers\Client\AiChatbotController;
 use App\Http\Controllers\Client\AiCopywriterController;
@@ -1495,6 +1496,26 @@ Route::prefix('dem-ngay-yeu')->name('love_counter.')->group(function () {
         Route::post('/tai-anh', [LoveCounterController::class, 'uploadPhoto'])->middleware('throttle:upload_actions')->name('api.upload');
         Route::post('/khoi-phuc-mau', [LoveCounterController::class, 'resetDemo'])->middleware('throttle:10,1')->name('api.reset');
     });
+});
+
+// Public Partner API v1 (xác thực qua DeveloperApiKey: Authorization Bearer hoặc X-API-Key)
+Route::prefix('api/v1')->name('api.v1.')->group(function () {
+    Route::get('/ping', [DeveloperApiController::class, 'ping'])->middleware('dev.api')->name('ping');
+    Route::get('/templates', [DeveloperApiController::class, 'templates'])->middleware('dev.api:templates:read')->name('templates');
+    Route::get('/invitations', [DeveloperApiController::class, 'invitations'])->middleware('dev.api:invitations:read')->name('invitations');
+    Route::get('/orders', [DeveloperApiController::class, 'orders'])->middleware('dev.api:orders:read')->name('orders');
+    Route::get('/guests', [DeveloperApiController::class, 'guests'])->middleware('dev.api:guests:read')->name('guests');
+    Route::get('/rsvps', [DeveloperApiController::class, 'rsvps'])->middleware('dev.api:rsvps:read')->name('rsvps');
+});
+
+// Public Partner API v1 (xác thực qua DeveloperApiKey: Authorization Bearer hoặc X-API-Key)
+Route::prefix('api/v1')->name('api.v1.')->group(function () {
+    Route::get('/ping', [\App\Http\Controllers\Api\V1\DeveloperApiController::class, 'ping'])->middleware('dev.api')->name('ping');
+    Route::get('/templates', [\App\Http\Controllers\Api\V1\DeveloperApiController::class, 'templates'])->middleware('dev.api:templates:read')->name('templates');
+    Route::get('/invitations', [\App\Http\Controllers\Api\V1\DeveloperApiController::class, 'invitations'])->middleware('dev.api:invitations:read')->name('invitations');
+    Route::get('/orders', [\App\Http\Controllers\Api\V1\DeveloperApiController::class, 'orders'])->middleware('dev.api:orders:read')->name('orders');
+    Route::get('/guests', [\App\Http\Controllers\Api\V1\DeveloperApiController::class, 'guests'])->middleware('dev.api:guests:read')->name('guests');
+    Route::get('/rsvps', [\App\Http\Controllers\Api\V1\DeveloperApiController::class, 'rsvps'])->middleware('dev.api:rsvps:read')->name('rsvps');
 });
 
 // Robots.txt (domain chính phục vụ public/robots.txt; subdomain/custom domain bị DetectCustomDomain chặn Disallow: /)

@@ -21,7 +21,7 @@ class AdminDeveloperIntegrationController extends Controller
     public function index(Request $request): View
     {
         $currentTab = $request->query('tab', 'api-keys');
-        if (! in_array($currentTab, ['api-keys', 'webhooks', 'deliveries'], true)) {
+        if (! in_array($currentTab, ['api-keys', 'webhooks', 'deliveries', 'docs'], true)) {
             $currentTab = 'api-keys';
         }
 
@@ -84,6 +84,19 @@ class AdminDeveloperIntegrationController extends Controller
 
         return redirect()->route('admin.settings.developer.index', ['tab' => 'api-keys'])
             ->with('success', "Khóa API '{$result['apiKey']->name}' đã được khởi tạo thành công.")
+            ->with('new_plain_key', $result['plainKey'])
+            ->with('new_key_name', $result['apiKey']->name);
+    }
+
+    /**
+     * Cấp lại (Xoay) Khóa API mới để sao chép khi quên khóa cũ.
+     */
+    public function rotateApiKey(int $id, Request $request): RedirectResponse
+    {
+        $result = $this->integrationService->rotateApiKey($id, $request->user());
+
+        return redirect()->route('admin.settings.developer.index', ['tab' => 'api-keys'])
+            ->with('success', "Đã cấp lại Khóa API mới cho '{$result['apiKey']->name}'. Khóa cũ đã tự động vô hiệu hóa.")
             ->with('new_plain_key', $result['plainKey'])
             ->with('new_key_name', $result['apiKey']->name);
     }

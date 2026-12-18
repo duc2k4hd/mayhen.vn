@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\AdminAuthenticate;
+use App\Http\Middleware\AuthenticateDeveloperApiKey;
 use App\Http\Middleware\DetectCustomDomain;
 use App\Http\Middleware\EnsureAdminOrManager;
 use App\Http\Middleware\EnsureAiChatbotNotBanned;
@@ -47,6 +48,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'partner' => EnsureUserIsPartner::class,
             'ai_chat.not_banned' => EnsureAiChatbotNotBanned::class,
             'turnstile' => VerifyTurnstile::class,
+            'dev.api' => AuthenticateDeveloperApiKey::class,
         ]);
 
         $middleware->preventRequestForgery(except: [
