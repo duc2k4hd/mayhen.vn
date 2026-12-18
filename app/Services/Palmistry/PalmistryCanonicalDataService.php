@@ -148,7 +148,7 @@ class PalmistryCanonicalDataService
             }
 
             if ($verificationStatus === 'ACCEPTED' && count($points) >= 2) {
-                $points = $this->qualityService->snapPolylineToCrease($image, $points);
+                $points = $this->qualityService->snapPolylineToCrease($image, $points, $palmBbox);
             }
 
             $attributes = [

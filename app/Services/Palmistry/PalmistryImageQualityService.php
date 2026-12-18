@@ -277,7 +277,15 @@ class PalmistryImageQualityService
      * @param  array<int, array{x: float, y: float}>  $points
      * @return array<int, array{x: float, y: float}>
      */
-    public function snapPolylineToCrease(PalmistryImage $image, array $points): array
+    /**
+     * Snap polyline strictly inside the palm skin interior (trimming off-hand drift & refusing to snap onto
+     * hand silhouette edges or dark background shadows), then align onto real skin crease valleys.
+     *
+     * @param  array<int, array{x: float, y: float}>  $points
+     * @param  array<int, float>|null  $palmBbox  [x, y, w, h] normalized 0..1
+     * @return array<int, array{x: float, y: float}>
+     */
+    public function snapPolylineToCrease(PalmistryImage $image, array $points, ?array $palmBbox = null): array
     {
         if (count($points) < 2) {
             return $points;
@@ -295,7 +303,7 @@ class PalmistryImageQualityService
             return $points;
         }
 
-        // Work on a 420px-wide luminance buffer for fast, clean valley snapping
+        // Work on a 420px-wide buffer for fast, clean skin-masked valley snapping
         $origW = imagesx($rawGd);
         $origH = imagesy($rawGd);
         $workW = min(420, max(160, $origW));
@@ -305,10 +313,60 @@ class PalmistryImageQualityService
         imagecopyresampled($gd, $rawGd, 0, 0, 0, 0, $workW, $workH, $origW, $origH);
         imagedestroy($rawGd);
 
-        // Resample polyline uniformly to 14 points so curved palm creases hug the furrow smoothly
-        $resampled = $this->resamplePolyline($points, 14);
+        // 1. Sample adaptive palm skin reference color around the center of palm_bbox
+        $bbox = (is_array($palmBbox) && count($palmBbox) === 4) ? $palmBbox : [0.22, 0.28, 0.56, 0.56];
+        $palmCenterX = max(0.15, min(0.85, (float) $bbox[0] + ((float) $bbox[2] * 0.5)));
+        $palmCenterY = max(0.20, min(0.85, (float) $bbox[1] + ((float) $bbox[3] * 0.55)));
+        $skinRef = $this->samplePalmSkinReference($gd, $workW, $workH, $palmCenterX, $palmCenterY);
+
+        // 2. Resample uniformly and trim/pull any off-hand points strictly inside palm skin interior
+        $dense = $this->resamplePolyline($points, 18);
+        $skinChecked = [];
+        $edgeMarginPx = max(6, (int) round($workW * 0.018));
+
+        foreach ($dense as $pt) {
+            $px = (int) round($pt['x'] * ($workW - 1));
+            $py = (int) round($pt['y'] * ($workH - 1));
+            $inside = $this->isInteriorPalmSkin($gd, $px, $py, $workW, $workH, $skinRef, $edgeMarginPx);
+            $skinChecked[] = ['pt' => $pt, 'inside' => $inside];
+        }
+
+        // Keep longest contiguous run of interior-skin points (trims endpoints that shot into background/chair/floor)
+        $bestStart = -1;
+        $bestLen = 0;
+        $curStart = -1;
+        $curLen = 0;
+        foreach ($skinChecked as $idx => $entry) {
+            if ($entry['inside']) {
+                if ($curStart === -1) {
+                    $curStart = $idx;
+                }
+                $curLen++;
+                if ($curLen > $bestLen) {
+                    $bestLen = $curLen;
+                    $bestStart = $curStart;
+                }
+            } else {
+                $curStart = -1;
+                $curLen = 0;
+            }
+        }
+
+        $trimmed = [];
+        if ($bestLen >= 3 && $bestStart >= 0) {
+            for ($i = $bestStart; $i < $bestStart + $bestLen; $i++) {
+                $trimmed[] = $skinChecked[$i]['pt'];
+            }
+        } else {
+            // Pull off-skin points gently inward toward palm center so lines never float in background
+            foreach ($dense as $pt) {
+                $trimmed[] = $this->pullPointIntoPalmSkin($gd, $pt, $palmCenterX, $palmCenterY, $workW, $workH, $skinRef, $edgeMarginPx);
+            }
+        }
+
+        $resampled = $this->resamplePolyline($trimmed, 14);
         $n = count($resampled);
-        $searchRadiusPx = max(5, (int) round($workW * 0.024));
+        $searchRadiusPx = max(5, (int) round($workW * 0.022));
         $snapped = [];
 
         for ($i = 0; $i < $n; $i++) {
@@ -335,26 +393,38 @@ class PalmistryImageQualityService
             $bestScore = -1e9;
 
             // Endpoints get tighter search radius so line length stays faithful
-            $maxR = ($i === 0 || $i === $n - 1) ? max(3, (int) round($searchRadiusPx * 0.55)) : $searchRadiusPx;
+            $maxR = ($i === 0 || $i === $n - 1) ? max(3, (int) round($searchRadiusPx * 0.5)) : $searchRadiusPx;
 
             for ($d = -$maxR; $d <= $maxR; $d++) {
                 $sx = (int) round($cx + ($nx * $d));
                 $sy = (int) round($cy + ($ny * $d));
-                if ($sx < 4 || $sx >= $workW - 4 || $sy < 4 || $sy >= $workH - 4) {
+                if ($sx < 6 || $sx >= $workW - 6 || $sy < 6 || $sy >= $workH - 6) {
                     continue;
                 }
 
-                $luma = $this->lumaAt($gd, $sx, $sy);
-                // Local surround luminance 4px out along normal on both sides -> positive value means dark valley crease!
+                // Strictly refuse to snap onto background or hand-outline silhouette edges!
+                if (! $this->isInteriorPalmSkin($gd, $sx, $sy, $workW, $workH, $skinRef, $edgeMarginPx)) {
+                    continue;
+                }
+
                 $side1x = max(0, min($workW - 1, (int) round($sx + ($nx * 4))));
                 $side1y = max(0, min($workH - 1, (int) round($sy + ($ny * 4))));
                 $side2x = max(0, min($workW - 1, (int) round($sx - ($nx * 4))));
                 $side2y = max(0, min($workH - 1, (int) round($sy - ($ny * 4))));
+
+                if (
+                    ! $this->isPalmSkinPixel($gd, $side1x, $side1y, $skinRef)
+                    || ! $this->isPalmSkinPixel($gd, $side2x, $side2y, $skinRef)
+                ) {
+                    continue;
+                }
+
+                $luma = $this->lumaAt($gd, $sx, $sy);
                 $surround = 0.5 * ($this->lumaAt($gd, $side1x, $side1y) + $this->lumaAt($gd, $side2x, $side2y));
 
                 $valleyDepth = $surround - $luma;
-                $proxWeight = exp(-($d * $d) / max(1.0, 2.0 * ($maxR * 0.52) * ($maxR * 0.52)));
-                $score = ($valleyDepth * $proxWeight) - (abs($d) * 0.18);
+                $proxWeight = exp(-($d * $d) / max(1.0, 2.0 * ($maxR * 0.5) * ($maxR * 0.5)));
+                $score = ($valleyDepth * $proxWeight) - (abs($d) * 0.22);
 
                 if ($score > $bestScore) {
                     $bestScore = $score;
@@ -362,8 +432,8 @@ class PalmistryImageQualityService
                 }
             }
 
-            // Only snap when a genuine crease valley exists (valleyDepth > 2.2)
-            $appliedOffset = $bestScore > 2.2 ? $bestOffset : 0.0;
+            // Only snap when a genuine skin-crease valley exists (valleyDepth > 2.4)
+            $appliedOffset = $bestScore > 2.4 ? $bestOffset : 0.0;
             $fx = ($cx + ($nx * $appliedOffset)) / max(1, $workW - 1);
             $fy = ($cy + ($ny * $appliedOffset)) / max(1, $workH - 1);
 
@@ -389,6 +459,122 @@ class PalmistryImageQualityService
         }
 
         return $snapped;
+    }
+
+    /**
+     * Sample average YCbCr skin reference at the center of palm_bbox.
+     *
+     * @return array{y: float, cb: float, cr: float}
+     */
+    protected function samplePalmSkinReference(\GdImage $gd, int $w, int $h, float $cxNorm, float $cyNorm): array
+    {
+        $cx = (int) round($cxNorm * ($w - 1));
+        $cy = (int) round($cyNorm * ($h - 1));
+        $sumY = 0.0;
+        $sumCb = 0.0;
+        $sumCr = 0.0;
+        $cnt = 0;
+
+        for ($dy = -16; $dy <= 16; $dy += 4) {
+            for ($dx = -16; $dx <= 16; $dx += 4) {
+                $x = max(0, min($w - 1, $cx + $dx));
+                $y = max(0, min($h - 1, $cy + $dy));
+                [$ly, $cb, $cr] = $this->ycbcrAt($gd, $x, $y);
+                $sumY += $ly;
+                $sumCb += $cb;
+                $sumCr += $cr;
+                $cnt++;
+            }
+        }
+
+        if ($cnt === 0) {
+            return ['y' => 150.0, 'cb' => 112.0, 'cr' => 148.0];
+        }
+
+        return [
+            'y' => $sumY / $cnt,
+            'cb' => $sumCb / $cnt,
+            'cr' => $sumCr / $cnt,
+        ];
+    }
+
+    /**
+     * @return array{0: float, 1: float, 2: float}
+     */
+    protected function ycbcrAt(\GdImage $gd, int $x, int $y): array
+    {
+        $rgb = imagecolorat($gd, $x, $y);
+        $r = ($rgb >> 16) & 0xFF;
+        $g = ($rgb >> 8) & 0xFF;
+        $b = $rgb & 0xFF;
+
+        $ly = (0.299 * $r) + (0.587 * $g) + (0.114 * $b);
+        $cb = 128.0 - (0.168736 * $r) - (0.331264 * $g) + (0.5 * $b);
+        $cr = 128.0 + (0.5 * $r) - (0.418688 * $g) - (0.081312 * $b);
+
+        return [$ly, $cb, $cr];
+    }
+
+    /**
+     * @param  array{y: float, cb: float, cr: float}  $ref
+     */
+    protected function isPalmSkinPixel(\GdImage $gd, int $x, int $y, array $ref): bool
+    {
+        [$ly, $cb, $cr] = $this->ycbcrAt($gd, $x, $y);
+
+        // Must have reasonable brightness (excludes dark shadows / black chairs / dark hair)
+        if ($ly < 52.0 || abs($ly - $ref['y']) > 72.0) {
+            return false;
+        }
+
+        // Adaptive match to sampled palm center chroma (handles any warm/cool lighting accurately)
+        $chromaDist = sqrt((($cb - $ref['cb']) ** 2) + (($cr - $ref['cr']) ** 2));
+
+        return $chromaDist <= 18.5;
+    }
+
+    /**
+     * Checks that pixel AND its surrounding margin ring are palm skin (strictly inside hand silhouette).
+     *
+     * @param  array{y: float, cb: float, cr: float}  $ref
+     */
+    protected function isInteriorPalmSkin(\GdImage $gd, int $x, int $y, int $w, int $h, array $ref, int $marginPx): bool
+    {
+        if ($x < $marginPx || $x >= $w - $marginPx || $y < $marginPx || $y >= $h - $marginPx) {
+            return false;
+        }
+
+        if (! $this->isPalmSkinPixel($gd, $x, $y, $ref)) {
+            return false;
+        }
+
+        return $this->isPalmSkinPixel($gd, $x - $marginPx, $y, $ref)
+            && $this->isPalmSkinPixel($gd, $x + $marginPx, $y, $ref)
+            && $this->isPalmSkinPixel($gd, $x, $y - $marginPx, $ref)
+            && $this->isPalmSkinPixel($gd, $x, $y + $marginPx, $ref);
+    }
+
+    /**
+     * Pulls an off-skin point inward along the ray toward the palm center until it enters palm skin interior.
+     *
+     * @param  array{x: float, y: float}  $pt
+     * @param  array{y: float, cb: float, cr: float}  $ref
+     * @return array{x: float, y: float}
+     */
+    protected function pullPointIntoPalmSkin(\GdImage $gd, array $pt, float $cxNorm, float $cyNorm, int $w, int $h, array $ref, int $marginPx): array
+    {
+        for ($step = 0; $step <= 10; $step++) {
+            $t = $step * 0.08;
+            $nx = $pt['x'] + (($cxNorm - $pt['x']) * $t);
+            $ny = $pt['y'] + (($cyNorm - $pt['y']) * $t);
+            $px = (int) round($nx * ($w - 1));
+            $py = (int) round($ny * ($h - 1));
+            if ($this->isInteriorPalmSkin($gd, $px, $py, $w, $h, $ref, $marginPx)) {
+                return ['x' => round($nx, 4), 'y' => round($ny, 4)];
+            }
+        }
+
+        return $pt;
     }
 
     /**
