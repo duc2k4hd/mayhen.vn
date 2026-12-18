@@ -158,6 +158,16 @@ class PartnerShopEntitlementService
     }
 
     /**
+     * Kiểm tra tài khoản đã từng được cấp quyền 7 ngày đầu tiên chưa (bền vững kể cả khi xóa gian hàng).
+     */
+    public function hasEverUsedTrial(User $user): bool
+    {
+        return PartnerShopEntitlementMarker::query()
+            ->where('user_id', $user->id)
+            ->exists();
+    }
+
+    /**
      * Alias chuẩn hóa có thêm `remaining_seconds` và `remaining_human` dùng cho Partner Center & Admin Governance.
      *
      * @return array{code: string, label: string, is_public: bool, has_entitlement: bool, expires_at: ?Carbon, expires_at_vn: string, reason: ?string, remaining_seconds: int, remaining_human: string}
