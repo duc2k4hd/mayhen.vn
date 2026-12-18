@@ -2385,6 +2385,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             const bannerHost = landingApp.querySelector('.mayhen_tuvi_wizard_card') || landingApp.firstElementChild;
             showDraftRestoredBanner(bannerHost, {
+                placement: 'prepend',
                 message: '✦ Đã tự động khôi phục toàn bộ thông tin ngày giờ sinh và chủ đề bạn đã chọn trước đó.',
                 onReset: () => {
                     clearToolDraft(TUVI_DRAFT_KEY);

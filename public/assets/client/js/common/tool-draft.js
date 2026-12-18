@@ -180,7 +180,22 @@ export function bindFormDraft(formEl, toolKey, options = {}) {
  */
 export function showDraftRestoredBanner(anchorEl, options = {}) {
     if (!anchorEl || !anchorEl.parentNode) return null;
-    const existing = anchorEl.parentNode.querySelector('[data-mayhen-draft-notice]');
+
+    // Nếu parent của anchorEl là CSS Grid hoặc Flex ngang, chèn vào bên trong đầu anchorEl
+    // để tuyệt đối không chiếm mất 1 cột grid và làm vỡ bố cục Hero (Tử Vi, Thần Số Học, Bát Tự...)
+    let insertInside = options.placement === 'prepend';
+    if (!insertInside && anchorEl.parentNode instanceof HTMLElement && typeof window !== 'undefined' && window.getComputedStyle) {
+        const parentStyle = window.getComputedStyle(anchorEl.parentNode);
+        const isGrid = parentStyle.display === 'grid' || parentStyle.display === 'inline-grid';
+        const isRowFlex = (parentStyle.display === 'flex' || parentStyle.display === 'inline-flex')
+            && !parentStyle.flexDirection.startsWith('column');
+        if (isGrid || isRowFlex) {
+            insertInside = true;
+        }
+    }
+
+    const hostContainer = insertInside ? anchorEl : anchorEl.parentNode;
+    const existing = hostContainer.querySelector('[data-mayhen-draft-notice]');
     if (existing) existing.remove();
 
     const box = document.createElement('div');
@@ -217,6 +232,10 @@ export function showDraftRestoredBanner(anchorEl, options = {}) {
     actions.appendChild(closeBtn);
 
     box.appendChild(actions);
-    anchorEl.parentNode.insertBefore(box, anchorEl);
+    if (insertInside) {
+        anchorEl.insertBefore(box, anchorEl.firstChild);
+    } else {
+        anchorEl.parentNode.insertBefore(box, anchorEl);
+    }
     return box;
 }
