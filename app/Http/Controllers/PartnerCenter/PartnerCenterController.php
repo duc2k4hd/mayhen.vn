@@ -15,6 +15,7 @@ use App\Services\PartnerShop\PartnerShopAnalyticsService;
 use App\Services\PartnerShop\PartnerShopBillingService;
 use App\Services\PartnerShop\PartnerShopEntitlementService;
 use App\Services\PartnerShop\PartnerShopMediaService;
+use App\Services\PartnerShop\PartnerShopThemeRegistry;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -209,6 +210,7 @@ class PartnerCenterController extends Controller
             'ctx' => $ctx,
             'shop' => $shop,
             'status' => $this->entitlement->resolveStatus($shop),
+            'themes' => PartnerShopThemeRegistry::all(),
         ]);
     }
 
@@ -218,6 +220,7 @@ class PartnerCenterController extends Controller
         $shop = $ctx['shop'];
 
         $validated = $request->validate([
+            'theme_key' => ['required', 'in:'.implode(',', PartnerShopThemeRegistry::keys())],
             'sales_policy' => ['nullable', 'string', 'max:4000'],
             'warranty_policy' => ['nullable', 'string', 'max:4000'],
             'return_policy' => ['nullable', 'string', 'max:4000'],
@@ -229,8 +232,9 @@ class PartnerCenterController extends Controller
             'is_visible' => ['nullable', 'boolean'],
         ]);
 
-        $before = ['is_visible' => (bool) $shop->is_visible];
+        $before = ['is_visible' => (bool) $shop->is_visible, 'theme_key' => $shop->theme_key];
         $shop->update([
+            'theme_key' => $validated['theme_key'],
             'sales_policy' => $validated['sales_policy'] ?? null,
             'warranty_policy' => $validated['warranty_policy'] ?? null,
             'return_policy' => $validated['return_policy'] ?? null,
@@ -252,14 +256,14 @@ class PartnerCenterController extends Controller
             'shop_settings_updated',
             'partner_shop',
             $shop->id,
-            'Cập nhật chính sách & trạng thái hiển thị gian hàng',
+            'Cập nhật mẫu giao diện, chính sách & trạng thái hiển thị gian hàng',
             $before,
-            ['is_visible' => (bool) $shop->is_visible],
+            ['is_visible' => (bool) $shop->is_visible, 'theme_key' => $shop->theme_key],
             'success',
             $request
         );
 
-        return redirect()->route('partner_center.shop.settings')->with('success', 'Đã lưu cài đặt gian hàng.');
+        return redirect()->route('partner_center.shop.settings')->with('success', 'Đã lưu mẫu giao diện và cài đặt gian hàng.');
     }
 
     public function previewShop(Request $request): View

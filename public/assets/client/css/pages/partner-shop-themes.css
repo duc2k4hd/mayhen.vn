@@ -1,0 +1,738 @@
+/* =========================================================================
+ * 12 MẪU GIAO DIỆN GIAN HÀNG ĐỐI TÁC (Pure Vanilla CSS, Mobile-First)
+ * Mỗi mẫu có bảng màu, header, thanh điều hướng, hero và kiểu thẻ sản phẩm riêng
+ * ========================================================================= */
+:root {
+    --tm-primary: #EE4D2D;
+    --tm-secondary: #C92C11;
+    --tm-header-text: #FFFFFF;
+    --tm-badge-bg: #FFD424;
+    --tm-badge-text: #B71C1C;
+    --tm-surface: #F5F5F5;
+    --tm-ink: #1F2329;
+    --tm-muted: #667085;
+    --tm-line: #E5E7EB;
+    --tm-white: #FFFFFF;
+    --tm-cols: 4;
+}
+
+body.mayhen_sf_body {
+    background: var(--tm-surface);
+    color: var(--tm-ink);
+}
+
+/* Override bảng màu chính xác cho từng mẫu trong 12 mẫu */
+[data-theme="shopee-orange"] { --tm-primary:#EE4D2D; --tm-secondary:#C92C11; --tm-header-text:#FFFFFF; --tm-badge-bg:#FFD424; --tm-badge-text:#B71C1C; --tm-surface:#F5F5F5; --tm-cols:4; }
+[data-theme="chosim-green"] { --tm-primary:#0B7A3B; --tm-secondary:#F59E0B; --tm-header-text:#FFFFFF; --tm-badge-bg:#F59E0B; --tm-badge-text:#FFFFFF; --tm-surface:#F4F7F5; --tm-cols:4; }
+[data-theme="health-blue"] { --tm-primary:#0066CC; --tm-secondary:#004B99; --tm-header-text:#FFFFFF; --tm-badge-bg:#E53935; --tm-badge-text:#FFFFFF; --tm-surface:#F3F7FC; --tm-cols:5; }
+[data-theme="tech-red-sidebar"] { --tm-primary:#CC0000; --tm-secondary:#990000; --tm-header-text:#FFFFFF; --tm-badge-bg:#CC0000; --tm-badge-text:#FFFFFF; --tm-surface:#F5F5F5; --tm-cols:4; }
+[data-theme="laptop-crimson"] { --tm-primary:#D70018; --tm-secondary:#1A1A1A; --tm-header-text:#FFFFFF; --tm-badge-bg:#D70018; --tm-badge-text:#FFFFFF; --tm-surface:#F4F4F4; --tm-cols:5; }
+[data-theme="tea-nature"] { --tm-primary:#1B6B2E; --tm-secondary:#5CA927; --tm-header-text:#FFFFFF; --tm-badge-bg:#F59E0B; --tm-badge-text:#FFFFFF; --tm-surface:#F6F9F6; --tm-cols:5; }
+[data-theme="plant-fresh"] { --tm-primary:#2E9E2E; --tm-secondary:#227C22; --tm-header-text:#FFFFFF; --tm-badge-bg:#2E9E2E; --tm-badge-text:#FFFFFF; --tm-surface:#F4F8F4; --tm-cols:4; }
+[data-theme="b2b-amber"] { --tm-primary:#FF6A00; --tm-secondary:#1F2329; --tm-header-text:#FFFFFF; --tm-badge-bg:#FF6A00; --tm-badge-text:#FFFFFF; --tm-surface:#F4F5F7; --tm-cols:4; }
+[data-theme="lazada-vibrant"] { --tm-primary:#F57224; --tm-secondary:#0F156D; --tm-header-text:#FFFFFF; --tm-badge-bg:#F57224; --tm-badge-text:#FFFFFF; --tm-surface:#F5F5F5; --tm-cols:5; }
+[data-theme="cellphones-red"] { --tm-primary:#D70018; --tm-secondary:#B80014; --tm-header-text:#FFFFFF; --tm-badge-bg:#D70018; --tm-badge-text:#FFFFFF; --tm-surface:#F4F6F8; --tm-cols:5; }
+[data-theme="chotot-gold"] { --tm-primary:#FFBA00; --tm-secondary:#F97316; --tm-header-text:#18181B; --tm-badge-bg:#F97316; --tm-badge-text:#FFFFFF; --tm-surface:#F4F4F4; --tm-cols:5; }
+[data-theme="beauty-pink"] { --tm-primary:#E84C88; --tm-secondary:#C9356E; --tm-header-text:#FFFFFF; --tm-badge-bg:#E84C88; --tm-badge-text:#FFFFFF; --tm-surface:#FDF7F9; --tm-cols:5; }
+
+/* Topbar thông tin phụ */
+.mayhen_tm_topbar {
+    background: var(--tm-secondary);
+    color: #FFFFFF;
+    font-size: 12px;
+    padding: 6px 0;
+}
+
+[data-theme="chosim-green"] .mayhen_tm_topbar,
+[data-theme="tea-nature"] .mayhen_tm_topbar,
+[data-theme="lazada-vibrant"] .mayhen_tm_topbar,
+[data-theme="beauty-pink"] .mayhen_tm_topbar {
+    background: #FFFFFF;
+    color: var(--tm-muted);
+    border-bottom: 1px solid var(--tm-line);
+}
+
+.mayhen_tm_topbar_inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+/* Header chính theo màu thương hiệu từng mẫu */
+.mayhen_tm_header {
+    background: var(--tm-primary);
+    color: var(--tm-header-text);
+    position: sticky;
+    top: 0;
+    z-index: 90;
+}
+
+[data-theme="tea-nature"] .mayhen_tm_header,
+[data-theme="plant-fresh"] .mayhen_tm_header,
+[data-theme="lazada-vibrant"] .mayhen_tm_header,
+[data-theme="beauty-pink"] .mayhen_tm_header,
+[data-theme="chosim-green"] .mayhen_tm_header,
+[data-theme="laptop-crimson"] .mayhen_tm_header {
+    background: #FFFFFF;
+    color: var(--tm-ink);
+    border-bottom: 1px solid var(--tm-line);
+}
+
+[data-theme="b2b-amber"] .mayhen_tm_header {
+    background: #1F2329;
+    color: #FFFFFF;
+}
+
+.mayhen_tm_header_inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 12px 0;
+    flex-wrap: wrap;
+}
+
+.mayhen_tm_logo_wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: inherit;
+    min-width: 0;
+}
+
+.mayhen_tm_logo_img {
+    width: 42px;
+    height: 42px;
+    border-radius: 8px;
+    object-fit: cover;
+    background: #FFFFFF;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    flex-shrink: 0;
+}
+
+.mayhen_tm_logo_monogram {
+    width: 42px;
+    height: 42px;
+    border-radius: 8px;
+    background: #FFFFFF;
+    color: var(--tm-primary);
+    font-weight: 800;
+    font-size: 19px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.mayhen_tm_brand_name {
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+}
+
+.mayhen_tm_brand_sub {
+    font-size: 11.5px;
+    opacity: 0.85;
+}
+
+/* Search bar thương mại điện tử */
+.mayhen_tm_search {
+    order: 3;
+    width: 100%;
+    display: flex;
+    align-items: stretch;
+    background: #FFFFFF;
+    border: 2px solid var(--tm-primary);
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+@media (min-width: 768px) {
+    .mayhen_tm_search {
+        order: 2;
+        flex: 1;
+        max-width: 520px;
+        width: auto;
+    }
+}
+
+.mayhen_tm_search input {
+    flex: 1;
+    border: 0;
+    outline: none;
+    padding: 0 12px;
+    height: 38px;
+    font-size: 13.5px;
+    color: var(--tm-ink);
+    min-width: 0;
+}
+
+.mayhen_tm_search button {
+    border: 0;
+    background: var(--tm-primary);
+    color: var(--tm-header-text);
+    padding: 0 16px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+}
+
+.mayhen_tm_header_actions {
+    order: 2;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+@media (min-width: 768px) {
+    .mayhen_tm_header_actions {
+        order: 3;
+    }
+}
+
+.mayhen_tm_action_btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 38px;
+    padding: 0 12px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: inherit;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.12);
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+[data-theme="tea-nature"] .mayhen_tm_action_btn,
+[data-theme="plant-fresh"] .mayhen_tm_action_btn,
+[data-theme="lazada-vibrant"] .mayhen_tm_action_btn,
+[data-theme="beauty-pink"] .mayhen_tm_action_btn,
+[data-theme="chosim-green"] .mayhen_tm_action_btn,
+[data-theme="laptop-crimson"] .mayhen_tm_action_btn {
+    border-color: var(--tm-line);
+    background: #FFFFFF;
+    color: var(--tm-ink);
+}
+
+.mayhen_tm_cart_pill {
+    background: var(--tm-badge-bg);
+    color: var(--tm-badge-text);
+    font-size: 11px;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 999px;
+}
+
+/* Thanh Navigation màu chủ đạo (Menu danh mục + các liên kết chính) */
+.mayhen_tm_navbar {
+    background: var(--tm-secondary);
+    color: #FFFFFF;
+}
+
+[data-theme="chosim-green"] .mayhen_tm_navbar,
+[data-theme="tea-nature"] .mayhen_tm_navbar,
+[data-theme="plant-fresh"] .mayhen_tm_navbar,
+[data-theme="laptop-crimson"] .mayhen_tm_navbar,
+[data-theme="beauty-pink"] .mayhen_tm_navbar {
+    background: var(--tm-primary);
+    color: #FFFFFF;
+}
+
+.mayhen_tm_navbar_inner {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    min-height: 42px;
+}
+
+.mayhen_tm_navbar_inner::-webkit-scrollbar {
+    display: none;
+}
+
+.mayhen_tm_cat_trigger {
+    background: rgba(0, 0, 0, 0.18);
+    padding: 10px 14px;
+    font-weight: 700;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.mayhen_tm_nav_link {
+    color: inherit;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    opacity: 0.92;
+}
+
+.mayhen_tm_nav_link:hover,
+.mayhen_tm_nav_link.is-active {
+    opacity: 1;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+/* Hero Layouts (3-col, 2-col, full-banner, left-sidebar, directory-2col) */
+.mayhen_tm_hero {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin: 14px 0 18px;
+}
+
+@media (min-width: 960px) {
+    .mayhen_tm_hero.is-hero_3col {
+        grid-template-columns: 220px minmax(0, 1fr) 250px;
+    }
+    .mayhen_tm_hero.is-hero_2col {
+        grid-template-columns: 230px minmax(0, 1fr);
+    }
+    .mayhen_tm_hero.is-directory_2col {
+        grid-template-columns: minmax(0, 1fr) 280px;
+    }
+}
+
+.mayhen_tm_cat_sidebar {
+    background: #FFFFFF;
+    border: 1px solid var(--tm-line);
+    border-radius: 6px;
+    overflow: hidden;
+    display: none;
+}
+
+@media (min-width: 960px) {
+    .mayhen_tm_cat_sidebar {
+        display: block;
+    }
+}
+
+.mayhen_tm_cat_sidebar_title {
+    background: var(--tm-primary);
+    color: var(--tm-header-text);
+    padding: 10px 12px;
+    font-size: 12.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.mayhen_tm_cat_sidebar a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 12px;
+    color: var(--tm-ink);
+    text-decoration: none;
+    font-size: 13px;
+    border-bottom: 1px solid #F3F4F6;
+}
+
+.mayhen_tm_cat_sidebar a:hover,
+.mayhen_tm_cat_sidebar a.is-active {
+    background: var(--tm-surface);
+    color: var(--tm-primary);
+    font-weight: 600;
+}
+
+.mayhen_tm_banner_main {
+    position: relative;
+    border-radius: 8px;
+    overflow: hidden;
+    min-height: 210px;
+    background: linear-gradient(125deg, var(--tm-primary) 0%, var(--tm-secondary) 100%);
+    color: #FFFFFF;
+    display: flex;
+    align-items: flex-end;
+}
+
+@media (min-width: 768px) {
+    .mayhen_tm_banner_main {
+        min-height: 290px;
+    }
+}
+
+.mayhen_tm_banner_main img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.35;
+}
+
+.mayhen_tm_banner_content {
+    position: relative;
+    z-index: 2;
+    padding: 22px 24px;
+    max-width: 580px;
+}
+
+.mayhen_tm_banner_title {
+    margin: 0 0 6px;
+    font-size: clamp(20px, 2.8vw, 30px);
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+.mayhen_tm_banner_desc {
+    margin: 0 0 14px;
+    font-size: 13.5px;
+    opacity: 0.95;
+}
+
+.mayhen_tm_banner_cta {
+    display: inline-flex;
+    align-items: center;
+    padding: 9px 18px;
+    border-radius: 6px;
+    background: #FFFFFF;
+    color: var(--tm-primary);
+    font-weight: 700;
+    font-size: 13px;
+    text-decoration: none;
+}
+
+.mayhen_tm_hero_side {
+    display: grid;
+    gap: 10px;
+}
+
+.mayhen_tm_side_box {
+    background: #FFFFFF;
+    border: 1px solid var(--tm-line);
+    border-radius: 8px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+}
+
+.mayhen_tm_side_box.is-accent {
+    background: var(--tm-primary);
+    color: var(--tm-header-text);
+    border-color: var(--tm-primary);
+}
+
+/* Dải 5 Cam kết dịch vụ */
+.mayhen_tm_trust_bar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    background: #FFFFFF;
+    border: 1px solid var(--tm-line);
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 16px;
+}
+
+@media (min-width: 768px) {
+    .mayhen_tm_trust_bar {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+.mayhen_tm_trust_item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+}
+
+.mayhen_tm_trust_dot {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--tm-primary);
+    color: var(--tm-header-text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 13px;
+    flex-shrink: 0;
+}
+
+/* Dải Mã giảm giá / Voucher thật của Shop */
+.mayhen_tm_vouchers {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+.mayhen_tm_voucher {
+    background: #FFFFFF;
+    border: 1px dashed var(--tm-primary);
+    border-radius: 6px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.mayhen_tm_voucher_btn {
+    border: 0;
+    background: var(--tm-primary);
+    color: var(--tm-header-text);
+    border-radius: 4px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+/* Khối tiêu đề chuyên mục chuẩn sàn TMĐT */
+.mayhen_tm_block {
+    background: #FFFFFF;
+    border: 1px solid var(--tm-line);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 18px;
+}
+
+.mayhen_tm_block_head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+    border-bottom: 2px solid var(--tm-primary);
+    flex-wrap: wrap;
+}
+
+.mayhen_tm_block_title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    color: var(--tm-primary);
+}
+
+/* Lưới sản phẩm chuẩn từng mẫu (2 cột mobile, 4-5 cột desktop) */
+.mayhen_tm_grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+@media (min-width: 768px) {
+    .mayhen_tm_grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+    }
+}
+
+@media (min-width: 1024px) {
+    .mayhen_tm_grid {
+        grid-template-columns: repeat(var(--tm-cols), minmax(0, 1fr));
+        gap: 14px;
+    }
+}
+
+.mayhen_tm_grid.is-list {
+    grid-template-columns: 1fr;
+}
+
+.mayhen_tm_card {
+    background: #FFFFFF;
+    border: 1px solid var(--tm-line);
+    border-radius: 6px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: border-color 0.16s ease, transform 0.16s ease;
+}
+
+.mayhen_tm_card:hover {
+    border-color: var(--tm-primary);
+    transform: translateY(-2px);
+}
+
+.mayhen_tm_grid.is-list .mayhen_tm_card {
+    flex-direction: row;
+    align-items: center;
+    padding: 10px;
+    gap: 14px;
+}
+
+.mayhen_tm_card_media {
+    position: relative;
+    display: block;
+    aspect-ratio: 1 / 1;
+    background: #F9FAFB;
+    overflow: hidden;
+}
+
+.mayhen_tm_grid.is-list .mayhen_tm_card_media {
+    width: 96px;
+    flex-shrink: 0;
+    border-radius: 6px;
+}
+
+.mayhen_tm_card_media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.mayhen_tm_discount {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    background: var(--tm-badge-bg);
+    color: var(--tm-badge-text);
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 4px;
+}
+
+[data-theme="laptop-crimson"] .mayhen_tm_discount,
+[data-theme="plant-fresh"] .mayhen_tm_discount {
+    border-radius: 999px;
+    padding: 4px 6px;
+}
+
+.mayhen_tm_card_body {
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: 6px;
+}
+
+.mayhen_tm_card_title {
+    color: var(--tm-ink);
+    text-decoration: none;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.mayhen_tm_card_title:hover {
+    color: var(--tm-primary);
+}
+
+.mayhen_tm_price_row {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.mayhen_tm_price {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--tm-primary);
+}
+
+[data-theme="chotot-gold"] .mayhen_tm_price {
+    color: #D0021B;
+}
+
+.mayhen_tm_price_old {
+    font-size: 12px;
+    color: var(--tm-muted);
+    text-decoration: line-through;
+}
+
+.mayhen_tm_buy_btn {
+    margin-top: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 34px;
+    border-radius: 5px;
+    border: 1px solid var(--tm-primary);
+    background: var(--tm-primary);
+    color: var(--tm-header-text);
+    font-size: 12.5px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.mayhen_tm_buy_btn:hover {
+    opacity: 0.92;
+}
+
+/* Layout cột trái cố định cho Mẫu 04 (tech-red-sidebar) */
+.mayhen_tm_left_layout {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+    margin-top: 14px;
+}
+
+@media (min-width: 960px) {
+    .mayhen_tm_left_layout {
+        grid-template-columns: 240px minmax(0, 1fr);
+        align-items: start;
+    }
+}
+
+/* Mobile danh mục ngang */
+.mayhen_tm_mobile_cats {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 8px 0;
+}
+
+.mayhen_tm_mobile_cats::-webkit-scrollbar {
+    display: none;
+}
+
+@media (min-width: 960px) {
+    .mayhen_tm_mobile_cats {
+        display: none;
+    }
+}
+
+.mayhen_tm_mobile_cat_chip {
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: #FFFFFF;
+    border: 1px solid var(--tm-line);
+    color: var(--tm-ink);
+    font-size: 12.5px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.mayhen_tm_mobile_cat_chip.is-active {
+    background: var(--tm-primary);
+    border-color: var(--tm-primary);
+    color: var(--tm-header-text);
+}

@@ -45,6 +45,7 @@ class PartnerShop extends Model
         'description',
         'logo_url',
         'cover_url',
+        'theme_key',
         'public_phone',
         'public_email',
         'public_address',
