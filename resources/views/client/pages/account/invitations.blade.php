@@ -248,532 +248,323 @@
                             </a>
                         </div>
 
-                        <!-- 3. Ngăn công cụ mở rộng, xuất bản, gia hạn & tải kỷ niệm (gọn sạch) -->
-                        <details class="mayhen_account_more_tools">
-                            <summary class="mayhen_account_more_tools_summary">
-                                <span>Thêm công cụ &amp; Quản lý thiệp</span>
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                    <polyline points="6 9 12 15 18 9"></polyline>
+                        <!-- 3. Nút mở Popup Công cụ & Quản lý thiệp (thay thế dropdown xổ xuống) -->
+                        <button type="button"
+                            class="mayhen_account_more_tools_trigger"
+                            data-open-inv-tools="{{ $inv->id }}"
+                            data-couple-name="{{ $groomName }} &amp; {{ $brideName }}"
+                            data-template-name="{{ $templateName }}"
+                            data-status-label="{{ $isLocked ? 'Tạm khóa' : ($inv->is_published ? 'Đang xuất bản' : 'Bản nháp') }}">
+                            <span class="mayhen_account_more_tools_trigger_label">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+                                    <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+                                    <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+                                    <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
                                 </svg>
-                            </summary>
-                            <div class="mayhen_inv_more_manage_bar">
+                                <span>Công cụ &amp; Quản lý thiệp</span>
+                            </span>
+                            <svg class="mayhen_account_more_tools_trigger_arrow" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polyline points="9 18 15 12 9 6"></polyline>
+                            </svg>
+                        </button>
+
+                        <template id="mayhen_inv_tools_tpl_{{ $inv->id }}">
+                            {{-- Hàng thao tác nhanh đầu popup --}}
+                            <div class="mayhen_account_tools_quickbar" data-tools-quickbar>
                                 @if(!$isLocked)
-                                    <form action="{{ route('account.invitations.toggle_publish', $inv->id) }}" method="POST" style="margin: 0; grid-column: 1 / -1;" @if($inv->is_published) onsubmit="return confirm('Bạn có chắc muốn tạm dừng xuất bản thiệp cưới này về bản nháp? Khách truy cập đường link công khai sẽ tạm thời không xem được thiệp.');" @endif>
+                                    <form action="{{ route('account.invitations.toggle_publish', $inv->id) }}" method="POST" class="mayhen_account_tools_quickbar_form" @if($inv->is_published) onsubmit="return confirm('Bạn có chắc muốn tạm dừng xuất bản thiệp cưới này về bản nháp? Khách truy cập đường link công khai sẽ tạm thời không xem được thiệp.');" @endif>
                                         @csrf
-                                        <button type="submit" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" style="width: 100%;">
-                                            {{ $inv->is_published ? 'Tạm Dừng Xuất Bản' : 'Xuất Bản Trực Tuyến' }}
+                                        <button type="submit" class="mayhen_account_tools_pill">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <circle cx="12" cy="12" r="10"></circle>
+                                                @if($inv->is_published)
+                                                    <line x1="10" y1="15" x2="10" y2="9"></line>
+                                                    <line x1="14" y1="15" x2="14" y2="9"></line>
+                                                @else
+                                                    <polygon points="10 8 16 12 10 16 10 8"></polygon>
+                                                @endif
+                                            </svg>
+                                            <span>{{ $inv->is_published ? 'Tạm Dừng Xuất Bản' : 'Xuất Bản Trực Tuyến' }}</span>
                                         </button>
                                     </form>
                                 @else
-                                    <button type="button" disabled class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" style="grid-column: 1 / -1; width: 100%; opacity: 0.6; cursor: not-allowed;">
-                                        Tạm Khóa Bởi Quản Trị
+                                    <button type="button" disabled class="mayhen_account_tools_pill">
+                                        <span>Tạm Khóa Bởi Quản Trị</span>
                                     </button>
                                 @endif
 
-                                <button type="button" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm btn-open-renewal-modal" data-invitation-id="{{ $inv->id }}" style="border-color: #C5A880; color: #9C7A4A; font-weight: 600;">
+                                <button type="button" class="mayhen_account_tools_pill mayhen_account_tools_pill--accent btn-open-renewal-modal" data-invitation-id="{{ $inv->id }}">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                                    </svg>
                                     <span>Gia Hạn</span>
                                 </button>
 
-                                <a href="{{ route('account.invitations.download_archive', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Tải toàn bộ dữ liệu kỷ niệm .ZIP">
+                                <button type="button"
+                                    class="mayhen_account_tools_pill mayhen_account_qr_trigger"
+                                    data-invitation-url="{{ url('/thiep/' . $inv->slug) }}"
+                                    data-couple-name="{{ $groomName }} &amp; {{ $brideName }}"
+                                    data-wedding-date="{{ $wedding && $wedding->wedding_date ? \Carbon\Carbon::parse($wedding->wedding_date)->format('d/m/Y') : '' }}"
+                                    data-template-name="{{ $templateName }}"
+                                    data-invitation-slug="{{ $inv->slug }}"
+                                    title="Tạo mã QR &amp; thẻ in thiệp cưới">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <rect x="3" y="3" width="7" height="7"></rect>
+                                        <rect x="14" y="3" width="7" height="7"></rect>
+                                        <rect x="14" y="14" width="7" height="7"></rect>
+                                        <rect x="3" y="14" width="7" height="7"></rect>
+                                    </svg>
+                                    <span>Mã QR</span>
+                                </button>
+
+                                <button type="button"
+                                    class="mayhen_account_tools_pill btn-open-ceremony-fork-modal"
+                                    data-invitation-id="{{ $inv->id }}"
+                                    data-title="{{ $inv->title ?? 'Thiệp Cưới' }}"
+                                    data-groom="{{ $groomName }}"
+                                    data-bride="{{ $brideName }}"
+                                    data-options-url="{{ route('account.ceremony.fork_options', $inv->id) }}"
+                                    data-fork-url="{{ route('account.ceremony.fork', $inv->id) }}"
+                                    title="Nhân bản thiệp cưới riêng cho Nhà Trai (Lễ Thành Hôn) hoặc Nhà Gái (Lễ Vu Quy)">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                                    </svg>
+                                    <span>Nhân Bản Vu Quy / Tân Hôn</span>
+                                </button>
+
+                                <a href="{{ route('account.invitations.download_archive', $inv->id) }}" class="mayhen_account_tools_pill" title="Tải toàn bộ dữ liệu kỷ niệm .ZIP">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                        <polyline points="7 10 12 15 17 10"></polyline>
+                                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                                    </svg>
                                     <span>Tải .ZIP</span>
                                 </a>
                             </div>
-                            <div class="mayhen_account_card_actions mayhen_account_more_tools_grid">
-                            <a href="{{ route('coordination.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Bảng điều khiển & điều phối ngày cưới realtime">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-                                </svg>
-                                <span>Điều Phối</span>
-                            </a>
-                            <a href="{{ route('account.planner.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Kế hoạch việc cần làm & dự toán chi phí">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M9 11l3 3L22 4"></path>
-                                    <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
-                                </svg>
-                                <span>Kế Hoạch & Chi Phí</span>
-                            </a>
 
-                            <a href="{{ route('account.events.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Quản lý đa sự kiện: Lễ Vu Quy, Thành Hôn, Tiệc Cưới">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <circle cx="12" cy="12" r="10"></circle>
-                                    <polyline points="12 6 12 12 16 14"></polyline>
-                                </svg>
-                                <span>Sự Kiện & Lễ</span>
-                            </a>
-
-                            <a href="{{ route('account.invitations.analytics', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Báo cáo phân tích tương tác, lượt xem & phễu chuyển đổi">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <line x1="18" y1="20" x2="18" y2="10"></line>
-                                    <line x1="12" y1="20" x2="12" y2="4"></line>
-                                    <line x1="6" y1="20" x2="6" y2="14"></line>
-                                </svg>
-                                <span>Thống Kê</span>
-                            </a>
-
-                            <a href="{{ route('account.table_capacity.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Báo cáo sĩ số bàn tiệc & sóng lấp đầy thời gian thực (IDEA-C09)">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-                                    <line x1="3" y1="9" x2="21" y2="9"></line>
-                                    <line x1="9" y1="21" x2="9" y2="9"></line>
-                                </svg>
-                                <span>Sĩ Số Bàn</span>
-                            </a>
-
-                            <a href="{{ route('account.last_minute_logs.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Nhật ký thay đổi giờ chót & xử lý phát sinh cấp bách ngày cưới (IDEA-C10)">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M12 8v4l3 3"></path>
-                                    <circle cx="12" cy="12" r="9"></circle>
-                                </svg>
-                                <span>Phát Sinh Giờ Chót</span>
-                            </a>
-
-                            <a href="{{ route('live_wall.settings', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Màn chiếu LED sân khấu thời gian thực">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
-                                    <line x1="8" y1="21" x2="16" y2="21"></line>
-                                    <line x1="12" y1="17" x2="12" y2="21"></line>
-                                </svg>
-                                <span>Màn Chiếu</span>
-                            </a>
-
-                            <a href="{{ route('account.webhooks.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Tự động hóa & Webhook (Telegram, Google Sheets, Zapier)">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
-                                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
-                                </svg>
-                                <span>Webhook</span>
-                            </a>
-
-                            <a href="{{ route('photo_drop.manage', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Quản lý ảnh do khách mời chụp tại bàn tiệc">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-                                    <circle cx="12" cy="13" r="4"></circle>
-                                </svg>
-                                <span>Ảnh Khách</span>
-                            </a>
-
-                            <a href="{{ route('memory.settings', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Két lưu trữ kỷ niệm số & sách kỷ yếu lưu bút">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path>
-                                </svg>
-                                <span>Két Kỷ Niệm</span>
-                            </a>
-
-                            <a href="{{ route('account.keepsake.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Lưu giữ kỷ niệm hậu sự kiện, tâm thư cảm ơn & chế độ kỷ niệm">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
-                                </svg>
-                                <span>Lưu Giữ Kỷ Niệm</span>
-                            </a>
-
-                            <a href="{{ route('account.paper_scan.create', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Quét ảnh thiệp cưới giấy & tự động trích xuất thông tin bằng AI">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-                                    <circle cx="12" cy="13" r="4"></circle>
-                                </svg>
-                                <span>Quét Thiệp Giấy AI</span>
-                            </a>
-
-                            <a href="{{ route('account.stationery.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Bộ ấn phẩm & thiệp đồng bộ đa định dạng (Story 9:16, Standee bàn tiệc, Save the Date)">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-                                    <circle cx="8.5" cy="8.5" r="1.5"></circle>
-                                    <polyline points="21 15 16 10 5 21"></polyline>
-                                </svg>
-                                <span>Bộ Thiệp Đồng Bộ</span>
-                            </a>
-
-                            <a href="{{ route('account.companion_card.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Thẻ kẹp kèm thiệp giấy & QR để bàn (IDEA-A06)">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <rect x="2" y="5" width="20" height="14" rx="2"></rect>
-                                    <line x1="2" y1="10" x2="22" y2="10"></line>
-                                </svg>
-                                <span>Thẻ Kẹp Thiệp Giấy</span>
-                            </a>
-
-                            <a href="{{ route('account.offline_pack.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Gói cứu cánh ngoại tuyến khi sảnh cưới mất sóng 4G/WiFi (IDEA-C07)">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M12 2v20"></path>
-                                    <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
-                                </svg>
-                                <span>Gói Mất Mạng</span>
-                            </a>
-
-                            <a href="{{ route('account.rsvp_history.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Sổ kiểm toán & lịch sử biến động xác nhận tham dự RSVP (IDEA-B05)">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                                    <polyline points="14 2 14 8 20 8"></polyline>
-                                    <line x1="16" y1="13" x2="8" y2="13"></line>
-                                    <line x1="16" y1="17" x2="8" y2="17"></line>
-                                    <polyline points="10 9 9 9 8 9"></polyline>
-                                </svg>
-                                <span>Biến Động RSVP</span>
-                            </a>
-
-                            <a href="{{ route('account.family_portal.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Cổng phụ huynh & phân quyền gia đình hai bên quản lý khách mời (IDEA-B06)">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                                    <circle cx="9" cy="7" r="4"></circle>
-                                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-                                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-                                </svg>
-                                <span>Cổng Gia Đình</span>
-                            </a>
-
-                            <a href="{{ route('account.welcome_kiosk.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Màn hình chào mừng lễ tân & Kiosk đón tiếp sảnh cưới (IDEA-C08)">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
-                                    <line x1="8" y1="21" x2="16" y2="21"></line>
-                                    <line x1="12" y1="17" x2="12" y2="21"></line>
-                                    <circle cx="12" cy="10" r="3"></circle>
-                                </svg>
-                                <span>Kiosk Sảnh Cưới</span>
-                            </a>
-
-                            <a href="{{ route('account.publish_diff.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Thanh tra & so sánh bản nháp vs bản xuất bản (IDEA-E05)">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                                    <polyline points="14 2 14 8 20 8"></polyline>
-                                    <line x1="9" y1="15" x2="15" y2="15"></line>
-                                </svg>
-                                <span>So Sánh Nháp</span>
-                            </a>
-
-                            <a href="{{ route('account.anniversary.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Nhắc hẹn kỷ niệm ngày cưới 1 năm & hàng năm (IDEA-D07)">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path>
-                                </svg>
-                                <span>Kỷ Niệm Ngày Cưới</span>
-                            </a>
-
-                            <a href="{{ route('account.share.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Bộ công cụ chia sẻ Zalo & thẻ xem trước OpenGraph">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <circle cx="18" cy="5" r="3"></circle>
-                                    <circle cx="6" cy="12" r="3"></circle>
-                                    <circle cx="18" cy="19" r="3"></circle>
-                                    <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
-                                    <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
-                                </svg>
-                                <span>Chia Sẻ Zalo</span>
-                            </a>
-
-                            <a href="{{ route('account.time_capsule.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Hộp thời gian kỷ niệm tương lai (niêm phong sáp)">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
-                                    <polyline points="22,6 12,13 2,6"></polyline>
-                                </svg>
-                                <span>Hộp Thời Gian</span>
-                            </a>
-
-                            <a href="{{ route('account.reschedule.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Thông báo dời ngày cưới & yêu cầu quan khách xác nhận lại RSVP">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                                    <line x1="16" y1="2" x2="16" y2="6"></line>
-                                    <line x1="8" y1="2" x2="8" y2="6"></line>
-                                    <line x1="3" y1="10" x2="21" y2="10"></line>
-                                </svg>
-                                <span>Dời Lịch Cưới</span>
-                            </a>
-
-                            <a href="{{ route('account.wedding_media.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Quản lý kho tệp hình ảnh & hạn mức dung lượng lưu trữ">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-                                    <circle cx="8.5" cy="8.5" r="1.5"></circle>
-                                    <polyline points="21 15 16 10 5 21"></polyline>
-                                </svg>
-                                <span>Kho Tệp & Dung Lượng</span>
-                            </a>
-
-                            <button type="button" 
-                                class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm mayhen_account_qr_trigger"
-                                data-invitation-url="{{ url('/thiep/' . $inv->slug) }}"
-                                data-couple-name="{{ $groomName }} & {{ $brideName }}"
-                                data-wedding-date="{{ $wedding && $wedding->wedding_date ? \Carbon\Carbon::parse($wedding->wedding_date)->format('d/m/Y') : '' }}"
-                                data-template-name="{{ $templateName }}"
-                                data-invitation-slug="{{ $inv->slug }}"
-                                title="Tạo mã QR & thẻ in thiệp cưới">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <rect x="3" y="3" width="7" height="7"></rect>
-                                    <rect x="14" y="3" width="7" height="7"></rect>
-                                    <rect x="14" y="14" width="7" height="7"></rect>
-                                    <rect x="3" y="14" width="7" height="7"></rect>
-                                </svg>
-                                <span>Mã QR</span>
-                            </button>
-
-                            <a href="{{ route('account.invitations.domain', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Cấu hình tên miền riêng & subdomain">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <circle cx="12" cy="12" r="10"></circle>
-                                    <line x1="2" y1="12" x2="22" y2="12"></line>
-                                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
-                                </svg>
-                                <span>Tên Miền</span>
-                            </a>
-
-                            <a href="{{ route('account.invitations.resilience_kit', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Bộ tài liệu in ấn dự phòng sự cố ngày cưới A4/A3">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <polyline points="6 9 6 2 18 2 18 9"></polyline>
-                                    <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
-                                    <rect x="6" y="14" width="12" height="8"></rect>
-                                </svg>
-                                <span>Bộ Dự Phòng</span>
-                            </a>
-
-                            <a href="{{ route('account.invitations.vendor_brief', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Tài liệu tác nghiệp tối giản cho MC, Nhà hàng & Ekip ảnh">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                                    <polyline points="14 2 14 8 20 8"></polyline>
-                                    <line x1="16" y1="13" x2="8" y2="13"></line>
-                                    <line x1="16" y1="17" x2="8" y2="17"></line>
-                                </svg>
-                                <span>Bản Đối Tác</span>
-                            </a>
-
-                            <a href="{{ route('memory.offline_archive', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Xuất toàn bộ kỷ niệm hôn lễ thành gói ZIP ngoại tuyến độc lập kèm mã SHA-256">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                                    <polyline points="7 10 12 15 17 10"></polyline>
-                                    <line x1="12" y1="15" x2="12" y2="3"></line>
-                                </svg>
-                                <span>Gói Ngoại Tuyến</span>
-                            </a>
-
-                            {{-- Nút Nhân Bản Nhà Trai / Nhà Gái & Phân Tách Lễ Vu Quy - Tân Hôn (Mục 2.2 DOCX & Đề Án 125) --}}
-                            <button type="button" 
-                                class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm btn-open-ceremony-fork-modal"
-                                data-invitation-id="{{ $inv->id }}"
-                                data-title="{{ $inv->title ?? 'Thiệp Cưới' }}"
-                                data-groom="{{ $groomName }}"
-                                data-bride="{{ $brideName }}"
-                                data-options-url="{{ route('account.ceremony.fork_options', $inv->id) }}"
-                                data-fork-url="{{ route('account.ceremony.fork', $inv->id) }}"
-                                title="Nhân bản thiệp cưới riêng cho Nhà Trai (Lễ Thành Hôn) hoặc Nhà Gái (Lễ Vu Quy)">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                                </svg>
-                                <span>Nhân Bản Vu Quy / Tân Hôn</span>
-                            </button>
-
-                            {{-- Nút Báo Cáo Hộ Gia Đình & Bếp Tiệc (Mục 2.4 DOCX & Đề Án 127) --}}
-                            <a href="{{ route('account.household.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Báo cáo khách mời hộ gia đình, suất ăn người lớn/trẻ em & bảng kê Bếp trưởng">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                                    <circle cx="9" cy="7" r="4"></circle>
-                                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-                                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-                                </svg>
-                                <span>Bếp Tiệc &amp; Hộ Gia Đình</span>
-                            </a>
-
-                            {{-- Nút Thiệp Theo Nhóm Khách (Mục 2.3 DOCX & Đề Án 128) --}}
-                            <a href="{{ route('account.smart_groups.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Phân tuyến sự kiện, lịch trình & lời mời riêng cho từng nhóm khách">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
-                                    <polyline points="2 17 12 22 22 17"></polyline>
-                                    <polyline points="2 12 12 17 22 12"></polyline>
-                                </svg>
-                                <span>Thiệp Theo Nhóm</span>
-                            </a>
-
-                            {{-- Nút Âm Nhạc Hôn Lễ (Mục 4.4 DOCX & Đề Án 129) --}}
-                            <a href="{{ route('account.music.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Thư viện nhạc Quiet Luxury, tải nhạc riêng & nút đĩa than nổi">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <circle cx="12" cy="12" r="10"></circle>
-                                    <circle cx="12" cy="12" r="3"></circle>
-                                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10"></path>
-                                    <path d="M12 2a15.3 15.3 0 0 0-4 10 15.3 15.3 0 0 0 4 10"></path>
-                                </svg>
-                                <span>Âm Nhạc Hôn Lễ</span>
-                            </a>
-
-                            {{-- Nút Thông Báo Khẩn Cấp (Mục 4.3 DOCX & Đề Án 130) --}}
-                            <a href="{{ route('account.broadcast.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Ghim thông báo khẩn cấp đổi sảnh, lùi giờ đón khách hoặc hướng dẫn bãi xe lên thiệp">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
-                                    <line x1="12" y1="9" x2="12" y2="13"></line>
-                                    <line x1="12" y1="17" x2="12.01" y2="17"></line>
-                                </svg>
-                                <span>Băng Tin Khẩn Cấp</span>
-                            </a>
-
-                            {{-- Nút Con Dấu Sáp Hoàng Gia (Mục 4.1 DOCX & Đề Án 131) --}}
-                            <a href="{{ route('account.wax_seal.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Tùy biến con dấu sáp 3D, khắc monogram 2 chữ cái đầu và hiệu ứng mở phong bì hoàng gia">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <circle cx="12" cy="12" r="9"></circle>
-                                    <circle cx="12" cy="12" r="5"></circle>
-                                    <path d="M12 2v2"></path>
-                                    <path d="M12 20v2"></path>
-                                </svg>
-                                <span>Dấu Sáp Hoàng Gia</span>
-                            </a>
-
-                            {{-- Nút Hành Trình Yêu (Mục 6.5 DOCX & Đề Án 132) --}}
-                            <a href="{{ route('account.love_story.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Quản lý các cột mốc tình yêu, ảnh kỷ niệm và dòng thời gian lãng mạn">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
-                                </svg>
-                                <span>Hành Trình Yêu</span>
-                            </a>
-
-                            {{-- Nút Hạn Chót RSVP & Xe Đưa Đón (Mục 6.7 DOCX & Đề Án 133) --}}
-                            <a href="{{ route('account.rsvp_enforcement.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Quản lý hạn chót xác nhận tham dự, điều phối xe buýt đưa đón và khảo sát thực đơn tiệc cưới">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <circle cx="12" cy="12" r="10"></circle>
-                                    <polyline points="12 6 12 12 16 14"></polyline>
-                                </svg>
-                                <span>Hạn Chót &amp; Đưa Đón</span>
-                            </a>
-
-                            {{-- Nút Bảng Màu Dresscode (Section 26 PRD V3 & Đề Án 134) --}}
-                            <a href="{{ route('account.dresscode.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Quản lý quy chuẩn trang phục, bảng màu swatches gợi ý và hướng dẫn phối đồ cho khách">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M20.38 3.46L16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"></path>
-                                </svg>
-                                <span>Bảng Màu Dresscode</span>
-                            </a>
-
-                            {{-- Nút Lịch Trình Hôn Lễ (Section 25 PRD V3 & Đề Án 135) --}}
-                            <a href="{{ route('account.timeline.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Quản lý lịch trình nghi thức hôn lễ chi tiết và xuất lịch một chạm">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <circle cx="12" cy="12" r="10"></circle>
-                                    <polyline points="12 6 12 12 14 14"></polyline>
-                                </svg>
-                                <span>Lịch Trình Hôn Lễ</span>
-                            </a>
-
-                            {{-- Nút Bản Đồ & Thời Tiết (Section 30 PRD V3 & Đề Án 136) --}}
-                            <a href="{{ route('account.location_advisory.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Quản lý định vị GPS, hướng dẫn bãi đỗ xe và dự báo thời tiết ngày cưới">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
-                                    <circle cx="12" cy="10" r="3"></circle>
-                                </svg>
-                                <span>Bản Đồ &amp; Thời Tiết</span>
-                            </a>
-
-                            {{-- Nút Album 10 Ảnh Cưới (Section 27 PRD V3 & Đề Án 137) --}}
-                            <a href="{{ route('account.gallery.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Quản lý Album 10 ảnh cưới nghệ thuật, bố cục tạp chí và chế độ Lightbox phóng to">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-                                    <circle cx="8.5" cy="8.5" r="1.5"></circle>
-                                    <polyline points="21 15 16 10 5 21"></polyline>
-                                </svg>
-                                <span>Album 10 Ảnh Cưới</span>
-                            </a>
-
-                            {{-- Nút Hộp Mừng Cưới & VietQR (Section 9 Standards, IDEA-F07 & Đề Án 138) --}}
-                            <a href="{{ route('account.gift_registry.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Cấu hình Hộp Mừng Cưới 3D, sinh VietQR chuẩn NAPAS và Quà tân hôn">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <polyline points="20 12 20 22 4 22 4 12"></polyline>
-                                    <rect x="2" y="7" width="20" height="5"></rect>
-                                    <line x1="12" y1="22" x2="12" y2="7"></line>
-                                    <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path>
-                                    <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path>
-                                </svg>
-                                <span>Hộp Mừng Cưới &amp; VietQR</span>
-                            </a>
-
-                            {{-- Nút Sổ Ký Tên, Lưu Bút & Lời Cảm Ơn (Section 10 Standards, IDEA-F08 & Đề Án 139) --}}
-                            <a href="{{ route('account.interactive_ending.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Quản lý Sổ Ký Tên cảm ứng, kiểm duyệt Lưu Bút và Lời Cảm Ơn khép lại thiệp">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M12 20h9"></path>
-                                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
-                                </svg>
-                                <span>Sổ Ký Tên &amp; Lời Cảm Ơn</span>
-                            </a>
-
-                            {{-- Nút Trợ Lý Nhắc Hẹn RSVP (IDEA-B08, Section 30/31 PRD V3 & Đề Án 140) --}}
-                            <a href="{{ route('account.reminder.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Rà soát khách chưa phản hồi và gửi tin nhắn nhắc hẹn RSVP tế nhị 1-chạm">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <circle cx="12" cy="12" r="10"></circle>
-                                    <polyline points="12 6 12 12 16 14"></polyline>
-                                </svg>
-                                <span>Trợ Lý Nhắc Hẹn RSVP</span>
-                            </a>
-
-                            {{-- Nút Bác Sĩ Chất Lượng & Diễn Tập (IDEA-E01, TASK-VAL-08/10, Section 23/24 PRD V3 & Đề Án 141) --}}
-                            <a href="{{ route('account.quality_doctor.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Rà soát sức khỏe 10 Section tiêu chuẩn và giả lập diễn tập mở thiệp trước khi phát hành">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
-                                </svg>
-                                <span>Bác Sĩ Chất Lượng Thiệp</span>
-                            </a>
-
-                            {{-- Nút Tra Cứu Bàn Tiệc & Chỗ Ngồi (IDEA-C04 & Đề Án 142) --}}
-                            <a href="{{ route('account.table_finder.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Cấu hình thẻ vị trí bàn tiệc cá nhân hóa và thanh tra cứu số bàn cho khách">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <circle cx="12" cy="12" r="10"></circle>
-                                    <polygon points="12 8 8 12 12 16 16 12 12 8"></polygon>
-                                </svg>
-                                <span>Tra Cứu Bàn Tiệc</span>
-                            </a>
-
-                            {{-- Nút Lọc Trùng Khách Mời & Gộp Bản Ghi (IDEA-B09 & Đề Án 143) --}}
-                            <a href="{{ route('account.duplicate_guests.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Rà soát khách mời trùng lặp số điện thoại hoặc họ tên và gộp 1-chạm">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                                    <circle cx="9" cy="7" r="4"></circle>
-                                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-                                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-                                </svg>
-                                <span>Lọc Trùng Khách</span>
-                            </a>
-
-                            {{-- Nút Lưu Giữ Bút Tích Chữ Ký Tay Quan Khách (IDEA-D09 & Đề Án 154) --}}
-                            <a href="{{ route('account.signature_archive.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Kho lưu trữ nét ký tay độc bản của quan khách và tranh chữ ký hoàng kim">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M12 19l7-7 3 3-7 7-3-3z"></path>
-                                    <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path>
-                                    <path d="M2 2l7.586 7.586"></path>
-                                    <circle cx="11" cy="11" r="2"></circle>
-                                </svg>
-                                <span>Bút Tích Ký Tên</span>
-                            </a>
-
-                            {{-- Nút Căn Chỉnh Tiêu Cự & Bố Cục Ảnh Cưới (IDEA-F06 & Đề Án 155) --}}
-                            <a href="{{ route('account.focal_point.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Căn chỉnh điểm lấy nét và bố cục ảnh cưới đa tỷ lệ màn hình (9:16, 1:1, 4:3, 16:9)">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <circle cx="12" cy="12" r="10"></circle>
-                                    <circle cx="12" cy="12" r="3"></circle>
-                                    <line x1="12" y1="2" x2="12" y2="6"></line>
-                                    <line x1="12" y1="18" x2="12" y2="22"></line>
-                                    <line x1="2" y1="12" x2="6" y2="12"></line>
-                                    <line x1="18" y1="12" x2="22" y2="12"></line>
-                                </svg>
-                                <span>Tiêu Cự Ảnh</span>
-                            </a>
-
-                            {{-- Nút Quản Trị Đa Ngôn Ngữ & Bản Dịch Quốc Tế (IDEA-A04 & Đề Án 156) --}}
-                            <a href="{{ route('account.multilingual.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Cấu hình đa ngôn ngữ (Anh, Hàn, Trung) và tùy biến câu từ bản dịch quốc tế">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <circle cx="12" cy="12" r="10"></circle>
-                                    <line x1="2" y1="12" x2="22" y2="12"></line>
-                                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
-                                </svg>
-                                <span>Đa Ngôn Ngữ</span>
-                            </a>
-
-                            {{-- Nút Cá Nhân Hóa Lời Ngỏ Theo Nhóm Khách (IDEA-A01 & Đề Án 158) --}}
-                            <a href="{{ route('account.persona.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Soạn lời ngỏ và tâm sự riêng biệt cho từng nhóm khách (Bạn thân, Đồng nghiệp, Họ hàng...)">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                                    <circle cx="9" cy="7" r="4"></circle>
-                                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-                                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-                                </svg>
-                                <span>Lời Ngỏ Nhóm</span>
-                            </a>
-
-                            {{-- Nút Soi Đa Thiết Bị (IDEA-E10 & Đề Án 162) --}}
-                            <a href="{{ route('account.device_simulator.index', $inv->id) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm" title="Soi trực quan thiệp cưới trên iPhone 16 Pro, Galaxy S24, iPad và máy tính">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
-                                    <line x1="12" y1="18" x2="12.01" y2="18"></line>
-                                </svg>
-                                <span>Soi Đa Thiết Bị</span>
-                            </a>
+                            {{-- Nhóm 1: Nội dung & Trải nghiệm thiệp --}}
+                            <div class="mayhen_account_tools_group" data-tools-group>
+                                <h4 class="mayhen_account_tools_group_title">Nội dung &amp; Trải nghiệm thiệp</h4>
+                                <div class="mayhen_account_tools_list">
+                                    <a href="{{ route('account.love_story.index', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Quản lý các cột mốc tình yêu, ảnh kỷ niệm và dòng thời gian lãng mạn">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Hành Trình Yêu</span>
+                                    </a>
+                                    <a href="{{ route('account.gallery.index', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Quản lý Album 10 ảnh cưới nghệ thuật, bố cục tạp chí và chế độ Lightbox phóng to">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Album 10 Ảnh Cưới</span>
+                                    </a>
+                                    <a href="{{ route('account.focal_point.index', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Căn chỉnh điểm lấy nét và bố cục ảnh cưới đa tỷ lệ màn hình">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="3"></circle><line x1="12" y1="2" x2="12" y2="6"></line><line x1="12" y1="18" x2="12" y2="22"></line><line x1="2" y1="12" x2="6" y2="12"></line><line x1="18" y1="12" x2="22" y2="12"></line></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Tiêu Cự Ảnh</span>
+                                    </a>
+                                    <a href="{{ route('account.music.index', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Thư viện nhạc Quiet Luxury, tải nhạc riêng &amp; nút đĩa than nổi">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="3"></circle></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Âm Nhạc Hôn Lễ</span>
+                                    </a>
+                                    <a href="{{ route('account.wax_seal.index', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Tùy biến con dấu sáp 3D, khắc monogram và hiệu ứng mở phong bì">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="4.5"></circle></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Dấu Sáp Hoàng Gia</span>
+                                    </a>
+                                    <a href="{{ route('account.dresscode.index', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Quản lý quy chuẩn trang phục và bảng màu gợi ý cho khách">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.38 3.46L16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"></path></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Bảng Màu Dresscode</span>
+                                    </a>
+                                    <a href="{{ route('account.timeline.index', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Quản lý lịch trình nghi thức hôn lễ chi tiết">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 15 14"></polyline></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Lịch Trình Hôn Lễ</span>
+                                    </a>
+                                    <a href="{{ route('account.location_advisory.index', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Quản lý định vị GPS, bãi đỗ xe và dự báo thời tiết ngày cưới">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Bản Đồ &amp; Thời Tiết</span>
+                                    </a>
+                                    <a href="{{ route('account.gift_registry.index', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Cấu hình Hộp Mừng Cưới 3D, VietQR NAPAS và Quà tân hôn">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"></polyline><rect x="2" y="7" width="20" height="5"></rect><line x1="12" y1="22" x2="12" y2="7"></line><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Hộp Mừng &amp; VietQR</span>
+                                    </a>
+                                    <a href="{{ route('account.interactive_ending.index', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Quản lý Sổ Ký Tên cảm ứng, Lưu Bút và Lời Cảm Ơn">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Sổ Ký Tên &amp; Cảm Ơn</span>
+                                    </a>
+                                    <a href="{{ route('account.multilingual.index', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Cấu hình đa ngôn ngữ (Anh, Hàn, Trung) và bản dịch quốc tế">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Đa Ngôn Ngữ</span>
+                                    </a>
+                                    <a href="{{ route('account.persona.index', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Soạn lời ngỏ riêng biệt cho từng nhóm khách">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Lời Ngỏ Nhóm</span>
+                                    </a>
+                                    <a href="{{ route('account.smart_groups.index', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Phân tuyến sự kiện &amp; lịch trình riêng cho từng nhóm khách">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Thiệp Theo Nhóm</span>
+                                    </a>
+                                    <a href="{{ route('account.paper_scan.create', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Quét ảnh thiệp cưới giấy &amp; tự động trích xuất thông tin bằng AI">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Quét Thiệp Giấy AI</span>
+                                    </a>
+                                    <a href="{{ route('account.stationery.index', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Bộ ấn phẩm &amp; thiệp đồng bộ đa định dạng">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Bộ Thiệp Đồng Bộ</span>
+                                    </a>
+                                    <a href="{{ route('account.companion_card.index', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Thẻ kẹp kèm thiệp giấy &amp; QR để bàn">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Thẻ Kẹp Thiệp Giấy</span>
+                                    </a>
+                                </div>
                             </div>
-                        </details>
+
+                            {{-- Nhóm 2: Vận hành & Ngày cưới --}}
+                            <div class="mayhen_account_tools_group" data-tools-group>
+                                <h4 class="mayhen_account_tools_group_title">Vận hành &amp; Ngày cưới</h4>
+                                <div class="mayhen_account_tools_list">
+                                    <a href="{{ route('coordination.index', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Bảng điều khiển &amp; điều phối ngày cưới realtime">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Điều Phối</span>
+                                    </a>
+                                    <a href="{{ route('account.planner.index', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Kế hoạch việc cần làm &amp; dự toán chi phí">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Kế Hoạch &amp; Chi Phí</span>
+                                    </a>
+                                    <a href="{{ route('account.events.index', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Quản lý đa sự kiện: Lễ Vu Quy, Thành Hôn, Tiệc Cưới">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Sự Kiện &amp; Lễ</span>
+                                    </a>
+                                    <a href="{{ route('account.table_capacity.index', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Báo cáo sĩ số bàn tiệc &amp; sóng lấp đầy thời gian thực">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Sĩ Số Bàn</span>
+                                    </a>
+                                    <a href="{{ route('account.table_finder.index', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Cấu hình thẻ vị trí bàn tiệc và thanh tra cứu số bàn">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polygon points="12 8 8 12 12 16 16 12 12 8"></polygon></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Tra Cứu Bàn Tiệc</span>
+                                    </a>
+                                    <a href="{{ route('account.household.index', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Báo cáo khách mời hộ gia đình &amp; bảng kê Bếp trưởng">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Bếp Tiệc &amp; Hộ Gia Đình</span>
+                                    </a>
+                                    <a href="{{ route('account.family_portal.index', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Cổng phụ huynh &amp; phân quyền gia đình hai bên">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Cổng Gia Đình</span>
+                                    </a>
+                                    <a href="{{ route('account.reminder.index', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Rà soát khách chưa phản hồi và nhắc hẹn RSVP 1-chạm">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Nhắc Hẹn RSVP</span>
+                                    </a>
+                                    <a href="{{ route('account.rsvp_history.index', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Sổ kiểm toán &amp; lịch sử biến động xác nhận tham dự">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Biến Động RSVP</span>
+                                    </a>
+                                    <a href="{{ route('account.rsvp_enforcement.index', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Hạn chót xác nhận tham dự, xe đưa đón &amp; khảo sát thực đơn">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Hạn Chót &amp; Đưa Đón</span>
+                                    </a>
+                                    <a href="{{ route('account.duplicate_guests.index', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Rà soát khách mời trùng lặp và gộp 1-chạm">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><polyline points="17 11 19 13 23 9"></polyline></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Lọc Trùng Khách</span>
+                                    </a>
+                                    <a href="{{ route('account.last_minute_logs.index', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Nhật ký thay đổi giờ chót &amp; xử lý phát sinh ngày cưới">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4l3 3"></path><circle cx="12" cy="12" r="9"></circle></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Phát Sinh Giờ Chót</span>
+                                    </a>
+                                    <a href="{{ route('account.broadcast.index', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Ghim thông báo khẩn cấp đổi sảnh, lùi giờ hoặc bãi xe lên thiệp">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Băng Tin Khẩn Cấp</span>
+                                    </a>
+                                    <a href="{{ route('live_wall.settings', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Màn chiếu LED sân khấu thời gian thực">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Màn Chiếu LED</span>
+                                    </a>
+                                    <a href="{{ route('account.welcome_kiosk.index', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Màn hình chào mừng lễ tân &amp; Kiosk đón tiếp sảnh cưới">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"></rect><circle cx="12" cy="10" r="3"></circle><line x1="8" y1="21" x2="16" y2="21"></line></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Kiosk Sảnh Cưới</span>
+                                    </a>
+                                    <a href="{{ route('account.reschedule.index', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Thông báo dời ngày cưới &amp; yêu cầu xác nhận lại RSVP">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><path d="M8 14h8"></path></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Dời Lịch Cưới</span>
+                                    </a>
+                                </div>
+                            </div>
+
+                            {{-- Nhóm 3: Chia sẻ, Kỹ thuật & Lưu giữ kỷ niệm --}}
+                            <div class="mayhen_account_tools_group" data-tools-group>
+                                <h4 class="mayhen_account_tools_group_title">Chia sẻ, Kỹ thuật &amp; Lưu giữ kỷ niệm</h4>
+                                <div class="mayhen_account_tools_list">
+                                    <a href="{{ route('account.share.index', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Bộ công cụ chia sẻ Zalo &amp; thẻ xem trước OpenGraph">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Chia Sẻ Zalo</span>
+                                    </a>
+                                    <a href="{{ route('account.invitations.domain', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Cấu hình tên miền riêng &amp; subdomain">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Tên Miền</span>
+                                    </a>
+                                    <a href="{{ route('account.invitations.analytics', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Báo cáo phân tích tương tác, lượt xem &amp; phễu chuyển đổi">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Thống Kê</span>
+                                    </a>
+                                    <a href="{{ route('account.quality_doctor.index', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Rà soát sức khỏe 10 Section và diễn tập mở thiệp">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Bác Sĩ Chất Lượng</span>
+                                    </a>
+                                    <a href="{{ route('account.device_simulator.index', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Soi trực quan thiệp cưới trên iPhone, Android, iPad và Desktop">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Soi Đa Thiết Bị</span>
+                                    </a>
+                                    <a href="{{ route('account.publish_diff.index', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Thanh tra &amp; so sánh bản nháp vs bản xuất bản">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="9" y1="15" x2="15" y2="15"></line></svg></span>
+                                        <span class="mayhen_account_tools_item_text">So Sánh Nháp</span>
+                                    </a>
+                                    <a href="{{ route('photo_drop.manage', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Quản lý ảnh do khách mời chụp tại bàn tiệc">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Ảnh Khách</span>
+                                    </a>
+                                    <a href="{{ route('account.signature_archive.index', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Kho lưu trữ nét ký tay độc bản của quan khách">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"></path><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Bút Tích Ký Tên</span>
+                                    </a>
+                                    <a href="{{ route('memory.settings', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Két lưu trữ kỷ niệm số &amp; sách kỷ yếu lưu bút">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Két Kỷ Niệm</span>
+                                    </a>
+                                    <a href="{{ route('account.keepsake.index', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Lưu giữ kỷ niệm hậu sự kiện &amp; tâm thư cảm ơn">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Lưu Giữ Kỷ Niệm</span>
+                                    </a>
+                                    <a href="{{ route('account.time_capsule.index', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Hộp thời gian kỷ niệm tương lai">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Hộp Thời Gian</span>
+                                    </a>
+                                    <a href="{{ route('account.anniversary.index', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Nhắc hẹn kỷ niệm ngày cưới hàng năm">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 15"></polyline></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Kỷ Niệm Ngày Cưới</span>
+                                    </a>
+                                    <a href="{{ route('account.wedding_media.index', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Quản lý kho tệp hình ảnh &amp; dung lượng lưu trữ">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Kho Tệp &amp; Dung Lượng</span>
+                                    </a>
+                                    <a href="{{ route('account.offline_pack.index', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Gói cứu cánh ngoại tuyến khi sảnh cưới mất sóng">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Gói Mất Mạng</span>
+                                    </a>
+                                    <a href="{{ route('account.invitations.resilience_kit', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Bộ tài liệu in ấn dự phòng sự cố ngày cưới A4/A3">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Bộ Dự Phòng</span>
+                                    </a>
+                                    <a href="{{ route('account.invitations.vendor_brief', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Tài liệu tác nghiệp tối giản cho MC, Nhà hàng &amp; Ekip ảnh">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Bản Đối Tác</span>
+                                    </a>
+                                    <a href="{{ route('memory.offline_archive', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Xuất toàn bộ kỷ niệm thành gói ZIP ngoại tuyến độc lập">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Gói Ngoại Tuyến</span>
+                                    </a>
+                                    <a href="{{ route('account.webhooks.index', $inv->id) }}" class="mayhen_account_tools_item" data-tool-item title="Tự động hóa &amp; Webhook (Telegram, Google Sheets, Zapier)">
+                                        <span class="mayhen_account_tools_item_icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span>
+                                        <span class="mayhen_account_tools_item_text">Webhook</span>
+                                    </a>
+                                </div>
+                            </div>
+                        </template>
                     </div>
                 </div>
             @endforeach
@@ -799,6 +590,39 @@
             </a>
         </div>
     @endif
+
+    {{-- Popup Công cụ & Quản lý thiệp (bo tròn mềm mại, không màu mè, không lạm dụng card) --}}
+    <div id="mayhen_inv_tools_modal" class="mayhen_account_tools_modal" role="dialog" aria-modal="true" aria-labelledby="mayhen_inv_tools_modal_title" aria-hidden="true">
+        <div class="mayhen_account_tools_modal_dialog">
+            <div class="mayhen_account_tools_modal_handle" aria-hidden="true"></div>
+            <div class="mayhen_account_tools_modal_header">
+                <div class="mayhen_account_tools_modal_heading">
+                    <h3 id="mayhen_inv_tools_modal_title" class="mayhen_account_tools_modal_title">Công cụ &amp; Quản lý thiệp</h3>
+                    <div class="mayhen_account_tools_modal_meta">
+                        <span id="mayhen_inv_tools_modal_template"></span>
+                        <span id="mayhen_inv_tools_modal_status" class="mayhen_account_tools_modal_status"></span>
+                    </div>
+                </div>
+                <button type="button" id="mayhen_inv_tools_modal_close" class="mayhen_account_tools_modal_close" aria-label="Đóng hộp thoại">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <div class="mayhen_account_tools_modal_search_wrap">
+                <div class="mayhen_account_tools_modal_search_box">
+                    <svg class="mayhen_account_tools_modal_search_icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input type="search" id="mayhen_inv_tools_modal_search" class="mayhen_account_tools_modal_search" placeholder="Tìm nhanh công cụ (VD: nhạc, dấu sáp, tên miền, RSVP...)" autocomplete="off">
+                </div>
+            </div>
+            <div id="mayhen_inv_tools_modal_body" class="mayhen_account_tools_modal_body"></div>
+            <div id="mayhen_inv_tools_modal_empty" class="mayhen_account_tools_empty">Không tìm thấy công cụ phù hợp với từ khóa của bạn.</div>
+        </div>
+    </div>
 
     {{-- Modal Tự Phục Vụ Gia Hạn & Nâng Cấp Hạn Dùng Thiệp Cưới (Mục 13.4 DOCX) --}}
     <div id="mayhen_renewal_modal" style="display: none; position: fixed; inset: 0; background: rgba(31, 29, 26, 0.7); backdrop-filter: blur(6px); z-index: 99999; align-items: center; justify-content: center; padding: 16px;">
@@ -980,12 +804,114 @@
                     });
                 }
 
-                document.querySelectorAll('.btn-open-renewal-modal').forEach(btn => {
-                    btn.addEventListener('click', async () => {
-                        currentInvitationId = btn.getAttribute('data-invitation-id');
-                        if (!currentInvitationId || !modal) return;
+                // Popup Công cụ & Quản lý thiệp (thay thế dropdown xổ xuống)
+                const toolsModal = document.getElementById('mayhen_inv_tools_modal');
+                const toolsModalTitle = document.getElementById('mayhen_inv_tools_modal_title');
+                const toolsModalTemplate = document.getElementById('mayhen_inv_tools_modal_template');
+                const toolsModalStatus = document.getElementById('mayhen_inv_tools_modal_status');
+                const toolsModalBody = document.getElementById('mayhen_inv_tools_modal_body');
+                const toolsModalSearch = document.getElementById('mayhen_inv_tools_modal_search');
+                const toolsModalEmpty = document.getElementById('mayhen_inv_tools_modal_empty');
+                const toolsModalClose = document.getElementById('mayhen_inv_tools_modal_close');
 
-                        modal.style.display = 'flex';
+                const normalizeSearchText = (str) => (str || '')
+                    .toLowerCase()
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .replace(/đ/g, 'd')
+                    .trim();
+
+                const closeToolsModal = () => {
+                    if (!toolsModal) return;
+                    toolsModal.classList.remove('is-open');
+                    toolsModal.setAttribute('aria-hidden', 'true');
+                    document.body.style.overflow = '';
+                };
+
+                const openToolsModal = (triggerBtn) => {
+                    const invId = triggerBtn.getAttribute('data-open-inv-tools');
+                    const tpl = invId ? document.getElementById(`mayhen_inv_tools_tpl_${invId}`) : null;
+                    if (!toolsModal || !toolsModalBody || !tpl) return;
+
+                    if (toolsModalTitle) toolsModalTitle.textContent = triggerBtn.getAttribute('data-couple-name') || 'Công cụ & Quản lý thiệp';
+                    if (toolsModalTemplate) toolsModalTemplate.textContent = triggerBtn.getAttribute('data-template-name') || '';
+                    if (toolsModalStatus) toolsModalStatus.textContent = triggerBtn.getAttribute('data-status-label') || '';
+
+                    toolsModalBody.innerHTML = '';
+                    toolsModalBody.appendChild(tpl.content.cloneNode(true));
+                    if (toolsModalSearch) toolsModalSearch.value = '';
+                    if (toolsModalEmpty) toolsModalEmpty.style.display = 'none';
+
+                    toolsModal.classList.add('is-open');
+                    toolsModal.setAttribute('aria-hidden', 'false');
+                    document.body.style.overflow = 'hidden';
+                    toolsModalBody.scrollTop = 0;
+                };
+
+                document.addEventListener('click', (e) => {
+                    const openBtn = e.target.closest('[data-open-inv-tools]');
+                    if (openBtn) {
+                        e.preventDefault();
+                        openToolsModal(openBtn);
+                        return;
+                    }
+
+                    // Nếu bấm mở Modal con (QR / Gia hạn / Nhân bản) từ bên trong popup thì đóng popup công cụ trước
+                    if (toolsModal && toolsModal.contains(e.target) && e.target.closest('.mayhen_account_qr_trigger, .btn-open-renewal-modal, .btn-open-ceremony-fork-modal')) {
+                        closeToolsModal();
+                    }
+                });
+
+                if (toolsModalClose) toolsModalClose.addEventListener('click', closeToolsModal);
+                if (toolsModal) {
+                    toolsModal.addEventListener('click', (e) => {
+                        if (e.target === toolsModal) closeToolsModal();
+                    });
+                }
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape' && toolsModal && toolsModal.classList.contains('is-open')) {
+                        closeToolsModal();
+                    }
+                });
+
+                if (toolsModalSearch && toolsModalBody) {
+                    toolsModalSearch.addEventListener('input', () => {
+                        const q = normalizeSearchText(toolsModalSearch.value);
+                        const quickbar = toolsModalBody.querySelector('[data-tools-quickbar]');
+                        const groups = toolsModalBody.querySelectorAll('[data-tools-group]');
+                        let visibleTotal = 0;
+
+                        if (quickbar) {
+                            quickbar.style.display = q ? 'none' : '';
+                        }
+
+                        groups.forEach((group) => {
+                            let groupVisible = 0;
+                            group.querySelectorAll('[data-tool-item]').forEach((item) => {
+                                const hay = normalizeSearchText(`${item.textContent} ${item.getAttribute('title') || ''}`);
+                                const matched = !q || hay.includes(q);
+                                item.style.display = matched ? '' : 'none';
+                                if (matched) {
+                                    groupVisible++;
+                                    visibleTotal++;
+                                }
+                            });
+                            group.style.display = groupVisible > 0 ? '' : 'none';
+                        });
+
+                        if (toolsModalEmpty) {
+                            toolsModalEmpty.style.display = (q && visibleTotal === 0) ? 'block' : 'none';
+                        }
+                    });
+                }
+
+                document.addEventListener('click', async (e) => {
+                    const btn = e.target.closest('.btn-open-renewal-modal');
+                    if (!btn) return;
+                    currentInvitationId = btn.getAttribute('data-invitation-id');
+                    if (!currentInvitationId || !modal) return;
+
+                    modal.style.display = 'flex';
                         plansList.innerHTML = '<div style="text-align: center; padding: 20px; color: #7A726A; font-style: italic;">Đang tải thông tin...</div>';
 
                         try {
@@ -1040,7 +966,6 @@
                         } catch (err) {
                             plansList.innerHTML = '<div style="color: #C62828; padding: 12px; text-align: center;">Không thể nạp thông tin. Vui lòng thử lại.</div>';
                         }
-                    });
                 });
 
                 if (btnProceed) {
@@ -1106,53 +1031,53 @@
                     });
                 }
 
-                document.querySelectorAll('.btn-open-ceremony-fork-modal').forEach(btn => {
-                    btn.addEventListener('click', async () => {
-                        const invId = btn.getAttribute('data-invitation-id');
-                        const title = btn.getAttribute('data-title');
-                        const groom = btn.getAttribute('data-groom');
-                        const bride = btn.getAttribute('data-bride');
-                        const optionsUrl = btn.getAttribute('data-options-url');
-                        currentForkUrl = btn.getAttribute('data-fork-url');
+                document.addEventListener('click', async (e) => {
+                    const btn = e.target.closest('.btn-open-ceremony-fork-modal');
+                    if (!btn) return;
+                    const invId = btn.getAttribute('data-invitation-id');
+                    const title = btn.getAttribute('data-title');
+                    const groom = btn.getAttribute('data-groom');
+                    const bride = btn.getAttribute('data-bride');
+                    const optionsUrl = btn.getAttribute('data-options-url');
+                    currentForkUrl = btn.getAttribute('data-fork-url');
 
-                        if (!invId || !forkModal) return;
+                    if (!invId || !forkModal) return;
 
-                        if (forkSourceTitle) forkSourceTitle.innerText = title;
-                        if (forkSourceMeta) forkSourceMeta.innerText = `Cặp đôi: ${groom} & ${bride}`;
+                    if (forkSourceTitle) forkSourceTitle.innerText = title;
+                    if (forkSourceMeta) forkSourceMeta.innerText = `Cặp đôi: ${groom} & ${bride}`;
 
-                        forkModal.style.display = 'flex';
+                    forkModal.style.display = 'flex';
 
-                        // Highlight radio cards khi click
-                        const modeCards = forkModal.querySelectorAll('.mayhen_fork_mode_card');
-                        modeCards.forEach(card => {
-                            card.addEventListener('click', () => {
-                                modeCards.forEach(c => {
-                                    c.style.borderColor = '#EAE3D9';
-                                    c.style.background = '#FFF';
-                                });
-                                card.style.borderColor = '#C5A880';
-                                card.style.background = '#FAF7F2';
+                    // Highlight radio cards khi click
+                    const modeCards = forkModal.querySelectorAll('.mayhen_fork_mode_card');
+                    modeCards.forEach(card => {
+                        card.onclick = () => {
+                            modeCards.forEach(c => {
+                                c.style.borderColor = '#EAE3D9';
+                                c.style.background = '#FFF';
                             });
-                        });
-
-                        // Nạp options từ backend nếu cần
-                        try {
-                            const res = await fetch(optionsUrl, {
-                                headers: { 'Accept': 'application/json' }
-                            });
-                            const data = await res.json();
-                            if (data && data.success && data.wedding) {
-                                if (forkWeddingDate && data.wedding.wedding_date) {
-                                    forkWeddingDate.value = data.wedding.wedding_date;
-                                }
-                                if (forkVenueName && data.wedding.venue_name) {
-                                    forkVenueName.placeholder = `Gốc: ${data.wedding.venue_name}`;
-                                }
-                            }
-                        } catch (e) {
-                            // Im lặng dùng fallback
-                        }
+                            card.style.borderColor = '#C5A880';
+                            card.style.background = '#FAF7F2';
+                        };
                     });
+
+                    // Nạp options từ backend nếu cần
+                    try {
+                        const res = await fetch(optionsUrl, {
+                            headers: { 'Accept': 'application/json' }
+                        });
+                        const data = await res.json();
+                        if (data && data.success && data.wedding) {
+                            if (forkWeddingDate && data.wedding.wedding_date) {
+                                forkWeddingDate.value = data.wedding.wedding_date;
+                            }
+                            if (forkVenueName && data.wedding.venue_name) {
+                                forkVenueName.placeholder = `Gốc: ${data.wedding.venue_name}`;
+                            }
+                        }
+                    } catch (err) {
+                        // Im lặng dùng fallback
+                    }
                 });
 
                 if (forkForm) {
