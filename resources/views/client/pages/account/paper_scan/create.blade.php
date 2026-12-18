@@ -13,8 +13,7 @@
 @section('account_content')
     <div class="mayhen_paperscan_header">
         <div class="mayhen_paperscan_eyebrow">
-            <span>✦</span>
-            <span>Đề Án 77 • AI Đọc Thiệp Giấy (Mục 2.9 DOCX)</span>
+            <span>Trợ Lý Số Hóa Thiệp Giấy</span>
         </div>
         <h2 class="mayhen_paperscan_title">
             Trích Xuất Thông Tin Từ Ảnh Thiệp Cưới Giấy
@@ -25,15 +24,15 @@
     </div>
 
     @if(session('success'))
-        <div style="background: #E8F5E9; border-left: 4px solid #2E7D32; color: #1B5E20; padding: 12px 18px; border-radius: 6px; margin-bottom: 20px; font-size: 0.88rem;">
+        <div class="mayhen_paperscan_alert mayhen_paperscan_alert--success">
             {{ session('success') }}
         </div>
     @endif
 
     @if($errors->any())
-        <div style="background: #FDEDEC; border-left: 4px solid #E74C3C; color: #922B21; padding: 12px 18px; border-radius: 6px; margin-bottom: 20px; font-size: 0.88rem;">
+        <div class="mayhen_paperscan_alert mayhen_paperscan_alert--error">
             <strong>Không thể xử lý ảnh:</strong>
-            <ul style="margin: 6px 0 0 18px; padding: 0;">
+            <ul>
                 @foreach($errors->all() as $error)
                     <li>{{ $error }}</li>
                 @endforeach
@@ -41,25 +40,30 @@
         </div>
     @endif
 
-    <div style="max-width: 720px; margin: 0 auto;">
+    <div class="mayhen_paperscan_body">
         <form action="{{ route('account.paper_scan.store', $invitation->id) }}" method="POST" enctype="multipart/form-data">
             @csrf
 
             <label for="mayhen_scan_file_input" id="mayhen_scan_dropzone" class="mayhen_paperscan_dropzone">
-                <input 
-                    type="file" 
-                    id="mayhen_scan_file_input" 
-                    name="image" 
-                    accept="image/jpeg,image/png,image/webp,image/jpg" 
-                    style="display: none;" 
+                <input
+                    type="file"
+                    id="mayhen_scan_file_input"
+                    name="image"
+                    accept="image/jpeg,image/png,image/webp,image/jpg"
+                    hidden
                     required
                 >
-                <div class="mayhen_paperscan_icon">📷</div>
+                <div class="mayhen_paperscan_icon" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                        <circle cx="12" cy="13" r="4"></circle>
+                    </svg>
+                </div>
                 <h3 class="mayhen_paperscan_drop_title">Chụp Hoặc Chọn Tệp Ảnh Thiệp Cưới Của Bạn</h3>
                 <p class="mayhen_paperscan_drop_hint">
                     Hỗ trợ định dạng JPG, PNG, WebP (Tối đa 10MB). Hãy chụp rõ nét chữ để AI nhận diện chuẩn xác nhất.
                 </p>
-                <span class="mayhen_account_btn mayhen_account_btn_gold" style="pointer-events: none;">
+                <span class="mayhen_account_btn mayhen_account_btn_gold mayhen_paperscan_pick_btn">
                     Chọn Ảnh Từ Thiết Bị
                 </span>
 
@@ -68,43 +72,42 @@
                 </div>
             </label>
 
-            <div style="text-align: center; margin-bottom: 36px;">
-                <button 
-                    type="submit" 
-                    id="mayhen_scan_submit_btn" 
-                    class="mayhen_account_btn mayhen_account_btn_primary"
-                    style="padding: 12px 32px; font-size: 0.95rem; opacity: 0.5;"
+            <div class="mayhen_paperscan_actions">
+                <button
+                    type="submit"
+                    id="mayhen_scan_submit_btn"
+                    class="mayhen_account_btn mayhen_account_btn_primary mayhen_paperscan_submit_btn"
                     disabled
                 >
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
                     </svg>
-                    <span>Bắt Đầu Quét & Bóc Tách Dữ Liệu AI</span>
+                    <span>Bắt Đầu Quét &amp; Bóc Tách Dữ Liệu AI</span>
                 </button>
             </div>
         </form>
 
         @if($recentScans->isNotEmpty())
-            <div style="background: #FFFFFF; border: 1px solid #EFE8DD; border-radius: 12px; padding: 20px;">
-                <h4 style="font-family: 'Cormorant Garamond', serif; font-size: 1.25rem; margin: 0 0 14px; color: #1F1D1A;">
+            <div class="mayhen_paperscan_history">
+                <h4 class="mayhen_paperscan_history_title">
                     Lịch Sử Quét Thiệp Gần Đây
                 </h4>
-                <div style="display: flex; flex-direction: column; gap: 10px;">
+                <div class="mayhen_paperscan_history_list">
                     @foreach($recentScans as $recent)
-                        <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: #FAF8F5; border-radius: 8px; border: 1px solid #EAE3D9; gap: 12px;">
-                            <div style="display: flex; align-items: center; gap: 12px;">
-                                <img src="{{ $recent->image_url }}" alt="Scan thumbnail" style="width: 48px; height: 48px; object-fit: cover; border-radius: 6px;">
+                        <div class="mayhen_paperscan_history_item">
+                            <div class="mayhen_paperscan_history_meta">
+                                <img src="{{ $recent->image_url }}" alt="Ảnh thiệp đã quét" class="mayhen_paperscan_history_thumb">
                                 <div>
-                                    <div style="font-size: 0.85rem; font-weight: 600; color: #1F1D1A;">
-                                        Độ tin cậy: <span style="color: #9C7A4A;">{{ $recent->confidence_score }}%</span>
+                                    <div class="mayhen_paperscan_history_score">
+                                        Độ tin cậy: <span>{{ $recent->confidence_score }}%</span>
                                     </div>
-                                    <div style="font-size: 0.75rem; color: #7A726A;">
+                                    <div class="mayhen_paperscan_history_date">
                                         {{ $recent->created_at->format('d/m/Y H:i') }} • Trạng thái: <strong>{{ $recent->status_label }}</strong>
                                     </div>
                                 </div>
                             </div>
                             <a href="{{ route('account.paper_scan.review', [$invitation->id, $recent->id]) }}" class="mayhen_account_btn mayhen_account_btn_outline mayhen_account_btn_sm">
-                                Xem & Rà Soát
+                                Xem &amp; Rà Soát
                             </a>
                         </div>
                     @endforeach

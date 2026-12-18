@@ -1,7 +1,7 @@
 @extends('client.pages.account.layout')
 
 @php
-    $pageTitle = 'Rà Soát Dữ Liệu Thiệp Giấy (Human-in-the-Loop)';
+    $pageTitle = 'Rà Soát Dữ Liệu Thiệp Giấy';
 @endphp
 
 @push('styles')
@@ -17,8 +17,7 @@
 @section('account_content')
     <div class="mayhen_paperscan_header">
         <div class="mayhen_paperscan_eyebrow">
-            <span>✦</span>
-            <span>Human-in-the-Loop Review • Bước Rà Soát Bắt Buộc</span>
+            <span>Bước Rà Soát Thông Tin</span>
         </div>
         <h2 class="mayhen_paperscan_title">
             Đối Chiếu & Xác Nhận Dữ Liệu Bóc Tách

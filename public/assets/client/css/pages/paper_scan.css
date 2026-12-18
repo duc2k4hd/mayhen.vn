@@ -56,15 +56,26 @@
 }
 
 /* Upload Dropzone Box */
+.mayhen_paperscan_body {
+    max-width: 720px;
+    margin: 0 auto;
+}
+
 .mayhen_paperscan_dropzone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    box-sizing: border-box;
     background: var(--mh-ps-white);
-    border: 2px dashed #D6D0C7;
-    border-radius: 16px;
-    padding: 48px 24px;
+    border: 1.5px dashed #D6CFC4;
+    border-radius: 20px;
+    padding: 44px 28px;
     text-align: center;
     cursor: pointer;
-    transition: all 0.25s ease;
-    margin-bottom: 24px;
+    transition: border-color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease;
+    margin-bottom: 22px;
     position: relative;
 }
 
@@ -72,38 +83,189 @@
 .mayhen_paperscan_dropzone.is-dragover {
     border-color: var(--mh-ps-gold);
     background: #FFFDF9;
+    box-shadow: 0 10px 30px rgba(156, 122, 74, 0.08);
 }
 
 .mayhen_paperscan_icon {
-    font-size: 3rem;
-    color: var(--mh-ps-gold);
-    margin-bottom: 12px;
+    width: 58px;
+    height: 58px;
+    border-radius: 999px;
+    background: #FAF5EC;
+    border: 1px solid #EFE4D2;
+    color: var(--mh-ps-gold-deep);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 16px;
 }
 
 .mayhen_paperscan_drop_title {
-    font-family: 'Cormorant Garamond', serif;
-    font-size: 1.4rem;
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 1.45rem;
     font-weight: 600;
     color: var(--mh-ps-charcoal);
-    margin: 0 0 6px;
+    margin: 0 0 8px;
+    line-height: 1.3;
 }
 
 .mayhen_paperscan_drop_hint {
-    font-size: 0.85rem;
+    font-size: 0.875rem;
     color: var(--mh-ps-muted);
-    margin: 0 0 16px;
+    margin: 0 0 20px;
+    max-width: 460px;
+    line-height: 1.55;
+}
+
+.mayhen_paperscan_pick_btn {
+    pointer-events: none;
+    border-radius: 999px;
+    padding: 10px 22px;
 }
 
 .mayhen_paperscan_preview_box {
-    margin-top: 16px;
+    margin-top: 20px;
     display: none;
+    width: 100%;
+    text-align: center;
 }
 
 .mayhen_paperscan_preview_img {
-    max-height: 240px;
-    border-radius: 10px;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
+    max-width: 100%;
+    max-height: 260px;
+    border-radius: 12px;
+    box-shadow: 0 6px 20px rgba(31, 29, 26, 0.1);
     border: 1px solid var(--mh-ps-sand);
+    object-fit: contain;
+}
+
+.mayhen_paperscan_actions {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 32px;
+}
+
+.mayhen_paperscan_submit_btn {
+    border-radius: 999px;
+    padding: 12px 28px;
+    font-size: 0.92rem;
+    gap: 8px;
+}
+
+.mayhen_paperscan_submit_btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.mayhen_paperscan_alert {
+    padding: 12px 18px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    font-size: 0.88rem;
+}
+
+.mayhen_paperscan_alert--success {
+    background: #E8F5E9;
+    border-left: 4px solid #2E7D32;
+    color: #1B5E20;
+}
+
+.mayhen_paperscan_alert--error {
+    background: #FDEDEC;
+    border-left: 4px solid #E74C3C;
+    color: #922B21;
+}
+
+.mayhen_paperscan_alert ul {
+    margin: 6px 0 0 18px;
+    padding: 0;
+}
+
+.mayhen_paperscan_history {
+    background: var(--mh-ps-white);
+    border: 1px solid var(--mh-ps-border);
+    border-radius: 18px;
+    padding: 20px;
+}
+
+.mayhen_paperscan_history_title {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 1.25rem;
+    margin: 0 0 14px;
+    color: var(--mh-ps-charcoal);
+}
+
+.mayhen_paperscan_history_list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.mayhen_paperscan_history_item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: var(--mh-ps-cream);
+    border-radius: 12px;
+    border: 1px solid var(--mh-ps-sand);
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.mayhen_paperscan_history_meta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.mayhen_paperscan_history_thumb {
+    width: 48px;
+    height: 48px;
+    object-fit: cover;
+    border-radius: 10px;
+    flex-shrink: 0;
+}
+
+.mayhen_paperscan_history_score {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--mh-ps-charcoal);
+}
+
+.mayhen_paperscan_history_score span {
+    color: var(--mh-ps-gold-deep);
+}
+
+.mayhen_paperscan_history_date {
+    font-size: 0.76rem;
+    color: var(--mh-ps-muted);
+    margin-top: 2px;
+}
+
+@media (max-width: 640px) {
+    .mayhen_paperscan_header {
+        padding: 18px;
+        border-radius: 16px;
+    }
+
+    .mayhen_paperscan_title {
+        font-size: 1.45rem;
+    }
+
+    .mayhen_paperscan_dropzone {
+        padding: 32px 18px;
+        border-radius: 18px;
+    }
+
+    .mayhen_paperscan_drop_title {
+        font-size: 1.25rem;
+    }
+
+    .mayhen_paperscan_submit_btn {
+        width: 100%;
+        justify-content: center;
+    }
 }
 
 /* Human-in-the-Loop Review Layout (2 Cột) */
