@@ -3311,16 +3311,16 @@
 .mayhen_event_cat_page {
     --mh-cat-accent: #85182A;
     --mh-cat-accent-hover: #6B1120;
-    --mh-cat-accent-soft: #F7EFE5;
+    --mh-cat-accent-soft: #F7F7F7;
     --mh-cat-gold: #B88B42;
-    --mh-cat-hairline: #E6D9C4;
-    --mh-cat-canvas: #FAF6EE;
-    --mh-cat-paper: #FDFBF7;
-    --mh-cat-stage: #F3ECE0;
+    --mh-cat-hairline: #ECEAE6;
+    --mh-cat-canvas: #FFFFFF;
+    --mh-cat-paper: #FFFFFF;
+    --mh-cat-stage: #F9F9F8;
     --mh-cat-ink: #1F1915;
-    --mh-cat-muted: #5C5249;
+    --mh-cat-muted: #55504B;
     --mh-cat-serif: var(--mayhen-font-serif, 'Playfair Display', 'Times New Roman', serif);
-    background: linear-gradient(180deg, var(--mh-cat-canvas) 0%, var(--mh-cat-paper) 340px, #FCF9F3 100%);
+    background: #FFFFFF;
     padding: 0 0 96px;
     color: var(--mh-cat-ink);
 }
@@ -3342,9 +3342,7 @@
     position: relative;
     padding: 22px 0 36px;
     border-bottom: 1px solid var(--mh-cat-hairline);
-    background:
-        radial-gradient(circle at 82% 28%, rgba(184, 139, 66, 0.08) 0%, transparent 48%),
-        linear-gradient(180deg, #FAF6EE 0%, #FDFBF7 100%);
+    background: #FFFFFF;
     overflow: hidden;
 }
 
@@ -3602,10 +3600,7 @@
     position: absolute;
     inset: 20px 12px 34px;
     border-radius: 20px;
-    background:
-        radial-gradient(rgba(184, 139, 66, 0.18) 1px, transparent 1px),
-        linear-gradient(180deg, rgba(243, 236, 224, 0.72) 0%, rgba(250, 246, 238, 0.25) 100%);
-    background-size: 20px 20px, 100% 100%;
+    background: transparent;
     z-index: 0;
     pointer-events: none;
 }
@@ -3689,7 +3684,7 @@
     position: sticky;
     top: 0;
     z-index: 20;
-    background: rgba(253, 251, 247, 0.94);
+    background: rgba(255, 255, 255, 0.96);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
     border-bottom: 1px solid var(--mh-cat-hairline);
@@ -3927,18 +3922,20 @@
 .mayhen_event_cat_page .mayhen_event_lookbook_stage {
     position: relative;
     height: 344px;
-    border-radius: 14px;
-    background: var(--mh-cat-stage);
+    border-radius: 12px;
+    background: #FAFAFA;
+    border: 1px solid #F0EFEC;
     padding: 26px 20px 20px;
     display: flex;
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    transition: background-color 0.28s ease;
+    transition: background-color 0.24s ease, border-color 0.24s ease;
 }
 
 .mayhen_event_cat_page .mayhen_event_lookbook_item:hover .mayhen_event_lookbook_stage {
-    background: #EFE6D8;
+    background: #F5F4F2;
+    border-color: #E5E2DC;
 }
 
 .mayhen_event_lookbook_mode_label {
@@ -4743,7 +4740,7 @@
     gap: 14px;
     padding: 13px 18px;
     border-bottom: 1px solid var(--mh-cat-hairline);
-    background: #FAF6EE;
+    background: #FFFFFF;
     flex-shrink: 0;
 }
 
@@ -4824,7 +4821,7 @@
 
 .mayhen_event_cat_qp_stage {
     flex: 1;
-    background: #F4EDE2;
+    background: #FFFFFF;
     position: relative;
 }
 
@@ -4899,7 +4896,7 @@
 @media (max-width: 768px) {
     .mayhen_event_hub_wrapper.mayhen_event_cat_page {
         padding: 0 0 calc(96px + env(safe-area-inset-bottom, 0px));
-        background: linear-gradient(180deg, var(--mh-cat-canvas) 0%, var(--mh-cat-paper) 260px, #FCF9F3 100%);
+        background: #FFFFFF;
     }
     .mayhen_event_cat_hero_band {
         padding: 14px 0 22px;
