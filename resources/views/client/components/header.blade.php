@@ -302,7 +302,7 @@
                                         ? app(\App\Services\PartnerShop\PartnerShopEntitlementService::class)->describeStatus($userPartnerShop)
                                         : null;
                                 @endphp
-                                <a href="{{ $userPartnerShop ? route('seller.dashboard') : route('seller.register') }}" class="mayhen_client_header_user_tile" role="menuitem" style="grid-column: 1 / -1;">
+                                <a href="{{ $userPartnerShop ? route('partner_center.dashboard') : route('partner_center.register') }}" class="mayhen_client_header_user_tile" role="menuitem" style="grid-column: 1 / -1;">
                                     <svg class="mayhen_client_header_user_item_icon" viewBox="0 0 16 16" fill="none"><path d="M2.5 6.5L3.5 3h9l1 3.5M3 6.5V13h10V6.5M6 13V9.5h4V13" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg>
                                     <span>
                                         @if($userPartnerShop)

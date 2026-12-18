@@ -16,8 +16,11 @@ class PartnerShopCategory extends Model
 
     protected $fillable = [
         'partner_shop_id',
+        'parent_id',
         'name',
         'slug',
+        'description',
+        'image_url',
         'sort_order',
         'is_active',
     ];
@@ -33,6 +36,16 @@ class PartnerShopCategory extends Model
     public function shop(): BelongsTo
     {
         return $this->belongsTo(PartnerShop::class, 'partner_shop_id');
+    }
+
+    public function parent(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'parent_id');
+    }
+
+    public function children(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_id')->orderBy('sort_order')->orderBy('id');
     }
 
     public function products(): HasMany

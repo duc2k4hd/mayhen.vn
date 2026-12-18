@@ -31,6 +31,7 @@ use App\Http\Controllers\Admin\AdminNotificationGatewayController;
 use App\Http\Controllers\Admin\AdminOrderRefundController;
 use App\Http\Controllers\Admin\AdminPalmistryController;
 use App\Http\Controllers\Admin\AdminPaperScanController;
+use App\Http\Controllers\Admin\AdminPartnerGovernanceController;
 use App\Http\Controllers\Admin\AdminPartnerShopController;
 use App\Http\Controllers\Admin\AdminPlatformSettingController;
 use App\Http\Controllers\Admin\AdminRbacController;
@@ -470,15 +471,6 @@ Route::middleware('admin.auth')->group(function () {
             Route::post('/clean-old', [AdminBackupController::class, 'cleanOld'])->name('clean_old');
         });
 
-        // Phân Hệ Quản Trị Gian Hàng Đối Tác (299.000đ/tháng)
-        Route::prefix('partner-shops')->name('partner_shops.')->group(function () {
-            Route::get('/', [AdminPartnerShopController::class, 'index'])->name('index');
-            Route::get('/{id}', [AdminPartnerShopController::class, 'show'])->whereNumber('id')->name('show');
-            Route::post('/{id}/lock', [AdminPartnerShopController::class, 'lock'])->whereNumber('id')->name('lock');
-            Route::post('/{id}/unlock', [AdminPartnerShopController::class, 'unlock'])->whereNumber('id')->name('unlock');
-            Route::post('/payments/{paymentId}/confirm', [AdminPartnerShopController::class, 'confirmPayment'])->whereNumber('paymentId')->name('payments.confirm');
-        });
-
         // Phân Hệ Quản Trị Khóa API & Webhooks Ngoại Vi (Mục 179 PRD V3)
         Route::prefix('developer-integrations')->name('developer.')->group(function () {
             Route::get('/', [AdminDeveloperIntegrationController::class, 'index'])->name('index');
@@ -764,12 +756,45 @@ Route::middleware('admin.auth')->group(function () {
         Route::post('/payments/{paymentId}/confirm', [AdminPartnerShopController::class, 'confirmPayment'])->whereNumber('paymentId')->name('payments.confirm');
     });
 
+    // Quản Trị Đối Tác Toàn Diện (/admin/partners/* — Mục 13 & 14) + Bảo toàn hoa hồng Studio
     Route::prefix('partners')->name('partners.')->group(function () {
-        Route::get('/', [AdminPartnerController::class, 'index'])->name('index');
+        // Hoa hồng Studio (tương thích ngược)
         Route::get('/commissions', [AdminPartnerController::class, 'commissions'])->name('commissions');
         Route::get('/commissions/export', [AdminPartnerController::class, 'exportCommissions'])->name('commissions.export');
         Route::post('/commissions/{id}/settle', [AdminPartnerController::class, 'settle'])->middleware('admin.manager')->name('commissions.settle');
-        Route::get('/{id}', [AdminPartnerController::class, 'show'])->name('show');
+
+        // Quản trị Đối tác bán hàng toàn diện (RBAC partners.*)
+        Route::get('/', [AdminPartnerGovernanceController::class, 'index'])->middleware('staff.permission:partners.view')->name('index');
+        Route::get('/export', [AdminPartnerGovernanceController::class, 'export'])->middleware('staff.permission:partners.view')->name('export');
+        Route::get('/create', [AdminPartnerGovernanceController::class, 'create'])->middleware('staff.permission:partners.create')->name('create');
+        Route::post('/', [AdminPartnerGovernanceController::class, 'store'])->middleware('staff.permission:partners.create')->name('store');
+        Route::get('/subscriptions', [AdminPartnerGovernanceController::class, 'subscriptions'])->middleware('staff.permission:partners.view')->name('subscriptions');
+        Route::get('/payments', [AdminPartnerGovernanceController::class, 'payments'])->middleware('staff.permission:partners.view')->name('payments');
+        Route::post('/payments/{paymentId}/confirm', [AdminPartnerGovernanceController::class, 'confirmPayment'])->whereNumber('paymentId')->middleware('staff.permission:partners.billing')->name('payments.confirm');
+        Route::get('/reports', [AdminPartnerGovernanceController::class, 'reports'])->middleware('staff.permission:partners.view')->name('reports');
+        Route::post('/reports/{ticketId}/resolve', [AdminPartnerGovernanceController::class, 'resolveReport'])->whereNumber('ticketId')->middleware('staff.permission:partners.moderate')->name('reports.resolve');
+        Route::get('/analytics', [AdminPartnerGovernanceController::class, 'analytics'])->middleware('staff.permission:partners.view')->name('analytics');
+        Route::get('/settings', [AdminPartnerGovernanceController::class, 'settings'])->middleware('staff.permission:partners.settings')->name('settings');
+        Route::post('/settings', [AdminPartnerGovernanceController::class, 'updateSettings'])->middleware('staff.permission:partners.settings')->name('settings.update');
+
+        Route::get('/{id}', [AdminPartnerGovernanceController::class, 'show'])->whereNumber('id')->middleware('staff.permission:partners.view')->name('show');
+        Route::get('/{id}/products', [AdminPartnerGovernanceController::class, 'products'])->whereNumber('id')->middleware('staff.permission:partners.view')->name('products');
+        Route::get('/{id}/categories', [AdminPartnerGovernanceController::class, 'categories'])->whereNumber('id')->middleware('staff.permission:partners.view')->name('categories');
+        Route::get('/{id}/orders', [AdminPartnerGovernanceController::class, 'orders'])->whereNumber('id')->middleware('staff.permission:partners.view')->name('orders');
+        Route::get('/{id}/staff', [AdminPartnerGovernanceController::class, 'staff'])->whereNumber('id')->middleware('staff.permission:partners.view')->name('staff');
+        Route::get('/{id}/billing', [AdminPartnerGovernanceController::class, 'billing'])->whereNumber('id')->middleware('staff.permission:partners.view')->name('billing');
+        Route::get('/{id}/activity', [AdminPartnerGovernanceController::class, 'activity'])->whereNumber('id')->middleware('staff.permission:partners.view')->name('activity');
+
+        Route::post('/{id}/lock', [AdminPartnerGovernanceController::class, 'lock'])->whereNumber('id')->middleware('staff.permission:partners.lock')->name('lock');
+        Route::post('/{id}/unlock', [AdminPartnerGovernanceController::class, 'unlock'])->whereNumber('id')->middleware('staff.permission:partners.lock')->name('unlock');
+        Route::post('/{id}/moderate', [AdminPartnerGovernanceController::class, 'moderate'])->whereNumber('id')->middleware('staff.permission:partners.moderate')->name('moderate');
+        Route::post('/{id}/adjust-period', [AdminPartnerGovernanceController::class, 'adjustPeriod'])->whereNumber('id')->middleware('staff.permission:partners.billing')->name('adjust_period');
+    });
+
+    // Đối tác Studio B2B (giữ nguyên chức năng cũ không mất dữ liệu)
+    Route::prefix('studio-partners')->name('studio_partners.')->group(function () {
+        Route::get('/', [AdminPartnerController::class, 'index'])->name('index');
+        Route::get('/{id}', [AdminPartnerController::class, 'show'])->whereNumber('id')->name('show');
         Route::post('/{id}/approve', [AdminPartnerController::class, 'approve'])->middleware('admin.manager')->name('approve');
         Route::post('/{id}/suspend', [AdminPartnerController::class, 'suspend'])->middleware('admin.manager')->name('suspend');
         Route::put('/{id}/commission-rate', [AdminPartnerController::class, 'updateRate'])->middleware('admin.manager')->name('update_rate');

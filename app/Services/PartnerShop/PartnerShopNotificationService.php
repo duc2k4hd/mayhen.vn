@@ -6,6 +6,7 @@ namespace App\Services\PartnerShop;
 
 use App\Mail\PartnerShopLifecycleMail;
 use App\Models\PartnerShop;
+use App\Models\PartnerShopNotification;
 use App\Models\PartnerShopPayment;
 use App\Models\PartnerShopPeriod;
 use Illuminate\Support\Carbon;
@@ -20,6 +21,12 @@ use Illuminate\Support\Facades\Mail;
 class PartnerShopNotificationService
 {
     public const EVENT_PAYMENT_SUCCESS = 'payment_success';
+
+    public const EVENT_EXPIRING_7D = 'expiring_7d';
+
+    public const EVENT_EXPIRING_3D = 'expiring_3d';
+
+    public const EVENT_EXPIRING_1D = 'expiring_1d';
 
     public const EVENT_EXPIRING_SOON = 'expiring_soon';
 
@@ -57,7 +64,7 @@ class PartnerShopNotificationService
                 : 'Gian hàng của bạn đang hoạt động công khai và có thể tiếp nhận đơn hàng ngay bây giờ.',
         ];
 
-        return $this->sendSafely($recipient, new PartnerShopLifecycleMail([
+        $sent = $this->sendSafely($recipient, new PartnerShopLifecycleMail([
             'event' => self::EVENT_PAYMENT_SUCCESS,
             'subject' => "Thanh toán thành công gian hàng {$shop->name} ({$payment->request_code})",
             'headline' => 'Gia hạn gian hàng thành công',
@@ -73,8 +80,19 @@ class PartnerShopNotificationService
             'cta_label' => 'Xem gian hàng công khai',
             'cta_url' => route('partner_shops.show', ['shopSlug' => $shop->slug]),
             'secondary_cta_label' => 'Lịch sử thanh toán',
-            'secondary_cta_url' => route('seller.billing'),
+            'secondary_cta_url' => route('partner_center.billing'),
         ]), $period->id, self::EVENT_PAYMENT_SUCCESS);
+
+        $this->pushInAppNotification(
+            $shop->id,
+            'billing',
+            'Gia hạn gian hàng thành công',
+            "Đã xác nhận thanh toán {$amountFormatted} ({$payment->request_code}). Kỳ hiệu lực đến {$endsVn}.",
+            route('partner_center.billing'),
+            "period_{$period->id}_payment_success"
+        );
+
+        return $sent;
     }
 
     /**
@@ -121,9 +139,22 @@ class PartnerShopNotificationService
 
             $endsAt = $latestPeriod->ends_at->copy()->setTimezone((string) config('app.timezone', PartnerShop::TIMEZONE));
 
-            // 1. Nhắc trước khi hết hạn (còn từ > 0 đến <= 48 giờ)
-            if ($endsAt->greaterThan($at) && $endsAt->lessThanOrEqualTo($soonThreshold)) {
-                if ($this->claimPeriodEventOnce($latestPeriod->id, self::EVENT_EXPIRING_SOON)) {
+            // 1. Nhắc trước khi hết hạn theo các mốc 7 ngày, 3 ngày, 1 ngày (Mục 10)
+            $hoursLeft = $at->diffInHours($endsAt, false);
+            if ($hoursLeft > 0 && $hoursLeft <= 168) {
+                $milestoneKey = match (true) {
+                    $hoursLeft <= 24 => self::EVENT_EXPIRING_1D,
+                    $hoursLeft <= 72 => self::EVENT_EXPIRING_3D,
+                    default => self::EVENT_EXPIRING_7D,
+                };
+                $milestoneLabel = match ($milestoneKey) {
+                    self::EVENT_EXPIRING_1D => 'còn dưới 1 ngày',
+                    self::EVENT_EXPIRING_3D => 'còn dưới 3 ngày',
+                    default => 'còn dưới 7 ngày',
+                };
+
+                // Giữ tương thích ngược mốc expiring_soon (<= 48h)
+                if ($hoursLeft <= 48 && $this->claimPeriodEventOnce($latestPeriod->id, self::EVENT_EXPIRING_SOON)) {
                     $endsVn = $this->entitlement->formatVnDateTime($endsAt);
                     $periodLabel = $latestPeriod->source === PartnerShopPeriod::SOURCE_TRIAL
                         ? '7 ngày dùng thử đầu tiên'
@@ -131,12 +162,12 @@ class PartnerShopNotificationService
 
                     $sent = $this->sendSafely($recipient, new PartnerShopLifecycleMail([
                         'event' => self::EVENT_EXPIRING_SOON,
-                        'subject' => "Gian hàng {$shop->name} sắp hết hạn vào {$endsVn}",
+                        'subject' => "Gian hàng {$shop->name} sắp hết hạn ({$milestoneLabel}) vào {$endsVn}",
                         'headline' => 'Nhắc gia hạn gian hàng trước khi hết hạn',
                         'shop_name' => $shop->name,
                         'greeting' => 'Xin chào '.($shop->owner?->name ?: 'đối tác').',',
                         'body_lines' => [
-                            "Thời hạn {$periodLabel} của gian hàng \"{$shop->name}\" sẽ kết thúc vào lúc {$endsVn} (giờ Việt Nam).",
+                            "Thời hạn {$periodLabel} của gian hàng \"{$shop->name}\" ({$milestoneLabel}) sẽ kết thúc vào lúc {$endsVn} (giờ Việt Nam).",
                             'Sau thời điểm này, gian hàng sẽ tạm ngừng hiển thị công khai (HTTP 404). Dữ liệu sản phẩm và đơn hàng vẫn được giữ nguyên để bạn mở lại bất cứ lúc nào.',
                             'Phí duy trì mỗi tháng dương lịch là 299.000đ. Lưu ý: nếu gia hạn trước khi hết hạn, kỳ mới sẽ tính từ thời điểm thanh toán thành công và không cộng dồn thời gian cũ.',
                         ],
@@ -146,13 +177,23 @@ class PartnerShopNotificationService
                             ['label' => 'Phí gia hạn 1 tháng', 'value' => '299.000đ'],
                         ],
                         'cta_label' => 'Gia hạn gian hàng ngay',
-                        'cta_url' => route('seller.billing'),
+                        'cta_url' => route('partner_center.billing'),
                     ]), $latestPeriod->id, self::EVENT_EXPIRING_SOON);
 
                     if ($sent) {
                         $stats['expiring_soon_sent']++;
                     }
                 }
+
+                // Tạo thông báo trong ứng dụng cho đủ mốc 7 ngày / 3 ngày / 1 ngày (chống trùng bằng dedupe_key)
+                $this->pushInAppNotification(
+                    $shop->id,
+                    'billing',
+                    "Gian hàng sắp hết hạn ({$milestoneLabel})",
+                    "Kỳ hiện tại sẽ kết thúc vào {$this->entitlement->formatVnDateTime($endsAt)}. Gia hạn 299.000đ/tháng để tránh gián đoạn hiển thị.",
+                    route('partner_center.billing'),
+                    "period_{$latestPeriod->id}_{$milestoneKey}"
+                );
 
                 continue;
             }
@@ -183,10 +224,19 @@ class PartnerShopNotificationService
                             ['label' => 'Phí mở lại 1 tháng', 'value' => '299.000đ'],
                         ],
                         'cta_label' => 'Mở lại gian hàng (299.000đ)',
-                        'cta_url' => route('seller.billing'),
+                        'cta_url' => route('partner_center.billing'),
                         'secondary_cta_label' => 'Xem trước gian hàng',
-                        'secondary_cta_url' => route('seller.preview'),
+                        'secondary_cta_url' => route('partner_center.shop.preview'),
                     ]), $latestPeriod->id, self::EVENT_EXPIRED);
+
+                    $this->pushInAppNotification(
+                        $shop->id,
+                        'billing',
+                        'Gian hàng đã hết hạn hiển thị công khai',
+                        "Gian hàng đã hết hạn lúc {$endsVn} và tạm trả HTTP 404. Dữ liệu vẫn giữ nguyên, bạn có thể gia hạn 299.000đ để mở bán lại.",
+                        route('partner_center.billing'),
+                        "period_{$latestPeriod->id}_expired"
+                    );
 
                     if ($sent) {
                         $stats['expired_sent']++;
@@ -229,6 +279,29 @@ class PartnerShopNotificationService
 
             return true;
         });
+    }
+
+    public function pushInAppNotification(
+        int $shopId,
+        string $type,
+        string $title,
+        string $body,
+        ?string $actionUrl = null,
+        ?string $dedupeKey = null
+    ): void {
+        if ($dedupeKey !== null && PartnerShopNotification::query()->where('dedupe_key', $dedupeKey)->exists()) {
+            return;
+        }
+
+        PartnerShopNotification::create([
+            'partner_shop_id' => $shopId,
+            'type' => $type,
+            'title' => mb_substr($title, 0, 200),
+            'body' => $body,
+            'action_url' => $actionUrl,
+            'dedupe_key' => $dedupeKey,
+            'created_at' => now(),
+        ]);
     }
 
     protected function resolveRecipientEmail(PartnerShop $shop): ?string

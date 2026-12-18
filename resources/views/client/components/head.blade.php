@@ -133,6 +133,7 @@
         'reels/items*',
         'reels/comments*',
         'seller*',
+        'partner*',
         'shops-cart*',
         'api*'
     );

@@ -5,6 +5,7 @@ use App\Http\Middleware\AuthenticateDeveloperApiKey;
 use App\Http\Middleware\DetectCustomDomain;
 use App\Http\Middleware\EnsureAdminOrManager;
 use App\Http\Middleware\EnsureAiChatbotNotBanned;
+use App\Http\Middleware\EnsurePartnerCenterAccess;
 use App\Http\Middleware\EnsureStaffPermission;
 use App\Http\Middleware\EnsureSuperAdmin;
 use App\Http\Middleware\EnsureUserIsPartner;
@@ -46,6 +47,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'staff.auth' => StaffAuthenticate::class,
             'staff.permission' => EnsureStaffPermission::class,
             'partner' => EnsureUserIsPartner::class,
+            'partner.center' => EnsurePartnerCenterAccess::class,
             'ai_chat.not_banned' => EnsureAiChatbotNotBanned::class,
             'turnstile' => VerifyTurnstile::class,
             'dev.api' => AuthenticateDeveloperApiKey::class,

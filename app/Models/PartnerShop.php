@@ -44,14 +44,23 @@ class PartnerShop extends Model
         'slug',
         'description',
         'logo_url',
+        'cover_url',
         'public_phone',
         'public_email',
         'public_address',
         'shipping_contact_name',
         'shipping_phone',
         'shipping_address',
+        'working_hours',
+        'sales_policy',
+        'warranty_policy',
+        'return_policy',
+        'social_links_json',
         'is_visible',
         'is_locked',
+        'moderation_status',
+        'moderation_note',
+        'view_count',
         'locked_reason',
         'locked_at',
         'locked_by',
@@ -68,6 +77,8 @@ class PartnerShop extends Model
         return [
             'is_visible' => 'boolean',
             'is_locked' => 'boolean',
+            'social_links_json' => 'array',
+            'view_count' => 'integer',
             'locked_at' => 'datetime',
             'first_registered_at' => 'datetime',
             'trial_granted_at' => 'datetime',
@@ -115,6 +126,36 @@ class PartnerShop extends Model
     public function auditLogs(): HasMany
     {
         return $this->hasMany(PartnerShopAuditLog::class, 'partner_shop_id')->latest('id');
+    }
+
+    public function staffMembers(): HasMany
+    {
+        return $this->hasMany(PartnerShopStaff::class, 'partner_shop_id')->latest('id');
+    }
+
+    public function promotions(): HasMany
+    {
+        return $this->hasMany(PartnerShopPromotion::class, 'partner_shop_id')->latest('id');
+    }
+
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(PartnerShopReview::class, 'partner_shop_id')->latest('id');
+    }
+
+    public function notifications(): HasMany
+    {
+        return $this->hasMany(PartnerShopNotification::class, 'partner_shop_id')->latest('id');
+    }
+
+    public function supportTickets(): HasMany
+    {
+        return $this->hasMany(PartnerShopSupportTicket::class, 'partner_shop_id')->latest('id');
+    }
+
+    public function inventoryLogs(): HasMany
+    {
+        return $this->hasMany(PartnerShopInventoryLog::class, 'partner_shop_id')->latest('id');
     }
 
     /**

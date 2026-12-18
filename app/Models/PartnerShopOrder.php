@@ -35,20 +35,31 @@ class PartnerShopOrder extends Model
         'shipping_address',
         'buyer_note',
         'subtotal_vnd',
+        'discount_vnd',
+        'coupon_code',
         'shipping_fee_vnd',
         'total_vnd',
         'status',
         'payment_method',
         'payment_status',
         'seller_note',
+        'shipping_carrier',
+        'tracking_code',
+        'internal_note',
+        'status_history_json',
+        'cancel_reason',
+        'return_status',
+        'return_reason',
     ];
 
     protected function casts(): array
     {
         return [
             'subtotal_vnd' => 'integer',
+            'discount_vnd' => 'integer',
             'shipping_fee_vnd' => 'integer',
             'total_vnd' => 'integer',
+            'status_history_json' => 'array',
         ];
     }
 

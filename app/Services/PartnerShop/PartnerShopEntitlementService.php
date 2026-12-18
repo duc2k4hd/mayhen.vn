@@ -158,6 +158,36 @@ class PartnerShopEntitlementService
     }
 
     /**
+     * Alias chuẩn hóa có thêm `remaining_seconds` và `remaining_human` dùng cho Partner Center & Admin Governance.
+     *
+     * @return array{code: string, label: string, is_public: bool, has_entitlement: bool, expires_at: ?Carbon, expires_at_vn: string, reason: ?string, remaining_seconds: int, remaining_human: string}
+     */
+    public function resolveStatus(PartnerShop $shop, ?Carbon $now = null): array
+    {
+        $at = $this->nowUtc($now);
+        $base = $this->describeStatus($shop, $at);
+        $expiresAt = $base['expires_at'];
+        $remainingSeconds = $expiresAt ? max(0, (int) $at->diffInSeconds($expiresAt, false)) : 0;
+
+        if ($remainingSeconds <= 0) {
+            $remainingHuman = 'Đã hết hạn';
+        } elseif ($remainingSeconds >= 86400) {
+            $days = (int) floor($remainingSeconds / 86400);
+            $hours = (int) floor(($remainingSeconds % 86400) / 3600);
+            $remainingHuman = "Còn {$days} ngày {$hours} giờ";
+        } else {
+            $hours = (int) floor($remainingSeconds / 3600);
+            $mins = (int) floor(($remainingSeconds % 3600) / 60);
+            $remainingHuman = "Còn {$hours} giờ {$mins} phút";
+        }
+
+        return array_merge($base, [
+            'remaining_seconds' => $remainingSeconds,
+            'remaining_human' => $remainingHuman,
+        ]);
+    }
+
+    /**
      * Trả về trạng thái tổng hợp hiển thị cho chủ shop & quản trị viên.
      *
      * @return array{code: string, label: string, is_public: bool, has_entitlement: bool, expires_at: ?Carbon, expires_at_vn: string, reason: ?string}

@@ -119,6 +119,9 @@ use App\Http\Controllers\Partner\PartnerDashboardController;
 use App\Http\Controllers\Partner\PartnerProfileController;
 use App\Http\Controllers\Partner\PartnerRegistrationController;
 use App\Http\Controllers\Partner\PartnerWeddingController;
+use App\Http\Controllers\PartnerCenter\PartnerCatalogController;
+use App\Http\Controllers\PartnerCenter\PartnerCenterController;
+use App\Http\Controllers\PartnerCenter\PartnerOperationsController;
 use App\Http\Controllers\Seller\SellerShopController;
 use App\Http\Middleware\DetectCustomDomain;
 use App\Http\Middleware\SupportImpersonationMiddleware;
@@ -1559,6 +1562,90 @@ Route::middleware('auth')->prefix('seller')->name('seller.')->group(function () 
     Route::get('/billing', [SellerShopController::class, 'billing'])->name('billing');
     Route::post('/billing/checkout', [SellerShopController::class, 'createBillingPayment'])->name('billing.checkout');
     Route::post('/billing/{id}/cancel', [SellerShopController::class, 'cancelBillingPayment'])->whereNumber('id')->name('billing.cancel');
+});
+
+// =========================================================================
+// PARTNER CENTER TOÀN DIỆN (/partner/*) — Cô lập quyền theo gian hàng & nhân viên
+// =========================================================================
+Route::middleware('auth')->prefix('partner')->name('partner_center.')->group(function () {
+    Route::get('/register', [PartnerCenterController::class, 'showRegister'])->name('register');
+    Route::post('/register', [PartnerCenterController::class, 'storeRegister'])->middleware('throttle:10,1')->name('register.store');
+
+    Route::get('/', [PartnerCenterController::class, 'dashboard'])->middleware('partner.center:dashboard.view')->name('dashboard');
+
+    Route::get('/shop', [PartnerCenterController::class, 'shopProfile'])->middleware('partner.center:shop.manage')->name('shop');
+    Route::post('/shop', [PartnerCenterController::class, 'updateShopProfile'])->middleware('partner.center:shop.manage')->name('shop.update');
+    Route::get('/shop/settings', [PartnerCenterController::class, 'shopSettings'])->middleware('partner.center:shop.manage')->name('shop.settings');
+    Route::post('/shop/settings', [PartnerCenterController::class, 'updateShopSettings'])->middleware('partner.center:shop.manage')->name('shop.settings.update');
+    Route::get('/shop/preview', [PartnerCenterController::class, 'previewShop'])->middleware('partner.center:dashboard.view')->name('shop.preview');
+
+    Route::get('/products', [PartnerCatalogController::class, 'products'])->middleware('partner.center:products.view')->name('products');
+    Route::get('/products/create', [PartnerCatalogController::class, 'createProduct'])->middleware('partner.center:products.manage')->name('products.create');
+    Route::post('/products', [PartnerCatalogController::class, 'storeProduct'])->middleware('partner.center:products.manage')->name('products.store');
+    Route::get('/products/{id}/edit', [PartnerCatalogController::class, 'editProduct'])->whereNumber('id')->middleware('partner.center:products.manage')->name('products.edit');
+    Route::put('/products/{id}', [PartnerCatalogController::class, 'updateProduct'])->whereNumber('id')->middleware('partner.center:products.manage')->name('products.update');
+    Route::post('/products/{id}/quick-update', [PartnerCatalogController::class, 'quickUpdateProduct'])->whereNumber('id')->middleware('partner.center:products.manage')->name('products.quick_update');
+    Route::post('/products/{id}/duplicate', [PartnerCatalogController::class, 'duplicateProduct'])->whereNumber('id')->middleware('partner.center:products.manage')->name('products.duplicate');
+    Route::delete('/products/{id}', [PartnerCatalogController::class, 'destroyProduct'])->whereNumber('id')->middleware('partner.center:products.manage')->name('products.destroy');
+    Route::post('/products/bulk', [PartnerCatalogController::class, 'bulkProductAction'])->middleware('partner.center:products.manage')->name('products.bulk');
+    Route::get('/products/export', [PartnerCatalogController::class, 'exportProducts'])->middleware('partner.center:products.manage')->name('products.export');
+    Route::post('/products/import', [PartnerCatalogController::class, 'importProducts'])->middleware(['partner.center:products.manage', 'throttle:10,1'])->name('products.import');
+
+    Route::get('/categories', [PartnerCatalogController::class, 'categories'])->middleware('partner.center:categories.manage')->name('categories');
+    Route::post('/categories', [PartnerCatalogController::class, 'storeCategory'])->middleware('partner.center:categories.manage')->name('categories.store');
+    Route::put('/categories/{id}', [PartnerCatalogController::class, 'updateCategory'])->whereNumber('id')->middleware('partner.center:categories.manage')->name('categories.update');
+    Route::delete('/categories/{id}', [PartnerCatalogController::class, 'destroyCategory'])->whereNumber('id')->middleware('partner.center:categories.manage')->name('categories.destroy');
+
+    Route::get('/inventory', [PartnerCatalogController::class, 'inventory'])->middleware('partner.center:inventory.manage')->name('inventory');
+    Route::post('/inventory/adjust', [PartnerCatalogController::class, 'adjustInventory'])->middleware('partner.center:inventory.manage')->name('inventory.adjust');
+
+    Route::get('/orders', [PartnerOperationsController::class, 'orders'])->middleware('partner.center:orders.view')->name('orders');
+    Route::get('/orders/export', [PartnerOperationsController::class, 'exportOrders'])->middleware('partner.center:orders.manage')->name('orders.export');
+    Route::get('/orders/{id}', [PartnerOperationsController::class, 'showOrder'])->whereNumber('id')->middleware('partner.center:orders.view')->name('orders.show');
+    Route::get('/orders/{id}/print', [PartnerOperationsController::class, 'printOrder'])->whereNumber('id')->middleware('partner.center:orders.view')->name('orders.print');
+    Route::post('/orders/{id}', [PartnerOperationsController::class, 'updateOrder'])->whereNumber('id')->middleware('partner.center:orders.manage')->name('orders.update');
+
+    Route::get('/customers', [PartnerOperationsController::class, 'customers'])->middleware('partner.center:customers.manage')->name('customers');
+    Route::post('/customers/note', [PartnerOperationsController::class, 'saveCustomerNote'])->middleware('partner.center:customers.manage')->name('customers.note');
+
+    Route::get('/reviews', [PartnerOperationsController::class, 'reviews'])->middleware('partner.center:reviews.manage')->name('reviews');
+    Route::post('/reviews/{id}/reply', [PartnerOperationsController::class, 'replyReview'])->whereNumber('id')->middleware('partner.center:reviews.manage')->name('reviews.reply');
+    Route::post('/reviews/{id}/report', [PartnerOperationsController::class, 'reportReview'])->whereNumber('id')->middleware('partner.center:reviews.manage')->name('reviews.report');
+
+    Route::get('/promotions', [PartnerOperationsController::class, 'promotions'])->middleware('partner.center:promotions.manage')->name('promotions');
+    Route::post('/promotions', [PartnerOperationsController::class, 'storePromotion'])->middleware('partner.center:promotions.manage')->name('promotions.store');
+    Route::post('/promotions/{id}/toggle', [PartnerOperationsController::class, 'togglePromotion'])->whereNumber('id')->middleware('partner.center:promotions.manage')->name('promotions.toggle');
+    Route::delete('/promotions/{id}', [PartnerOperationsController::class, 'destroyPromotion'])->whereNumber('id')->middleware('partner.center:promotions.manage')->name('promotions.destroy');
+
+    Route::get('/media', [PartnerCatalogController::class, 'media'])->middleware('partner.center:media.manage')->name('media');
+    Route::post('/media/upload', [PartnerCatalogController::class, 'uploadMedia'])->middleware(['partner.center:media.manage', 'throttle:20,1'])->name('media.upload');
+    Route::delete('/media', [PartnerCatalogController::class, 'deleteMedia'])->middleware('partner.center:media.manage')->name('media.delete');
+
+    Route::get('/analytics', [PartnerCenterController::class, 'analytics'])->middleware('partner.center:analytics.view')->name('analytics');
+
+    Route::get('/billing', [PartnerCenterController::class, 'billing'])->middleware('partner.center:billing.view')->name('billing');
+    Route::post('/billing/checkout', [PartnerCenterController::class, 'createBillingPayment'])->middleware(['partner.center:billing.manage', 'throttle:10,1'])->name('billing.checkout');
+    Route::post('/billing/{id}/cancel', [PartnerCenterController::class, 'cancelBillingPayment'])->whereNumber('id')->middleware('partner.center:billing.manage')->name('billing.cancel');
+    Route::get('/billing/history', [PartnerCenterController::class, 'billingHistory'])->middleware('partner.center:billing.view')->name('billing.history');
+
+    Route::get('/notifications', [PartnerCenterController::class, 'notifications'])->middleware('partner.center:notifications.view')->name('notifications');
+    Route::post('/notifications/read-all', [PartnerCenterController::class, 'markNotificationsRead'])->middleware('partner.center:notifications.view')->name('notifications.read_all');
+
+    Route::get('/staff', [PartnerOperationsController::class, 'staff'])->middleware('partner.center:owner_only')->name('staff');
+    Route::post('/staff', [PartnerOperationsController::class, 'inviteStaff'])->middleware('partner.center:owner_only')->name('staff.invite');
+    Route::put('/staff/{id}', [PartnerOperationsController::class, 'updateStaff'])->whereNumber('id')->middleware('partner.center:owner_only')->name('staff.update');
+    Route::post('/staff/{id}/revoke', [PartnerOperationsController::class, 'revokeStaff'])->whereNumber('id')->middleware('partner.center:owner_only')->name('staff.revoke');
+
+    Route::get('/settings', [PartnerCenterController::class, 'accountSettings'])->middleware('partner.center:dashboard.view')->name('settings');
+    Route::post('/settings', [PartnerCenterController::class, 'updateAccountSettings'])->middleware('partner.center:dashboard.view')->name('settings.update');
+
+    Route::get('/security', [PartnerCenterController::class, 'security'])->middleware('partner.center:dashboard.view')->name('security');
+    Route::post('/security/password', [PartnerCenterController::class, 'updatePassword'])->middleware(['partner.center:dashboard.view', 'throttle:6,1'])->name('security.password');
+
+    Route::get('/activity', [PartnerCenterController::class, 'activity'])->middleware('partner.center:activity.view')->name('activity');
+
+    Route::get('/support', [PartnerCenterController::class, 'support'])->middleware('partner.center:support.manage')->name('support');
+    Route::post('/support', [PartnerCenterController::class, 'storeSupportTicket'])->middleware('partner.center:support.manage')->name('support.store');
 });
 
 // Public Partner API v1 (xác thực qua DeveloperApiKey: Authorization Bearer hoặc X-API-Key)

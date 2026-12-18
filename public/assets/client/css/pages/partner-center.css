@@ -1,0 +1,593 @@
+/* Partner Center — Nền trắng tuyệt đối, không Card UI, không gradient/box-shadow, Mobile-First */
+:root {
+    --pc-bg: #FFFFFF;
+    --pc-ink: #1C1917;
+    --pc-muted: #6B6560;
+    --pc-line: #E7E3DE;
+    --pc-line-strong: #CFC9C2;
+    --pc-accent: #9E7257;
+    --pc-accent-hover: #835C44;
+    --pc-danger: #B42318;
+    --pc-success: #067647;
+    --pc-warn: #B54708;
+    --pc-sidebar-w: 236px;
+    --pc-sidebar-mini: 64px;
+    --pc-radius: 6px;
+}
+
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+html, body.mayhen_pc_body {
+    margin: 0;
+    padding: 0;
+    background: var(--pc-bg);
+    color: var(--pc-ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+}
+
+.mayhen_pc_shell {
+    display: flex;
+    min-height: 100vh;
+    background: var(--pc-bg);
+}
+
+/* Sidebar Desktop (có thể thu gọn) */
+.mayhen_pc_sidebar {
+    display: none;
+    flex-direction: column;
+    width: var(--pc-sidebar-w);
+    flex-shrink: 0;
+    background: var(--pc-bg);
+    border-right: 1px solid var(--pc-line);
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    transition: width 0.18s ease;
+}
+
+.mayhen_pc_shell.is-collapsed .mayhen_pc_sidebar {
+    width: var(--pc-sidebar-mini);
+}
+
+@media (min-width: 960px) {
+    .mayhen_pc_sidebar {
+        display: flex;
+    }
+}
+
+.mayhen_pc_brand {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--pc-line);
+    min-height: 56px;
+}
+
+.mayhen_pc_brand_link {
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--pc-ink);
+    text-decoration: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mayhen_pc_shell.is-collapsed .mayhen_pc_brand_text,
+.mayhen_pc_shell.is-collapsed .mayhen_pc_nav_label,
+.mayhen_pc_shell.is-collapsed .mayhen_pc_nav_group {
+    display: none;
+}
+
+.mayhen_pc_nav {
+    padding: 10px 8px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.mayhen_pc_nav_group {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--pc-muted);
+    padding: 12px 10px 4px;
+}
+
+.mayhen_pc_nav_item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    border-radius: var(--pc-radius);
+    color: var(--pc-ink);
+    text-decoration: none;
+    font-size: 13.5px;
+    font-weight: 500;
+    border: 1px solid transparent;
+}
+
+.mayhen_pc_nav_item:hover {
+    border-color: var(--pc-line);
+    color: var(--pc-accent);
+}
+
+.mayhen_pc_nav_item.is-active {
+    color: var(--pc-accent);
+    font-weight: 700;
+    border-left: 3px solid var(--pc-accent);
+    border-radius: 0 var(--pc-radius) var(--pc-radius) 0;
+}
+
+.mayhen_pc_nav_icon {
+    width: 18px;
+    text-align: center;
+    flex-shrink: 0;
+    font-style: normal;
+}
+
+/* Main Workspace */
+.mayhen_pc_main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 72px;
+}
+
+@media (min-width: 960px) {
+    .mayhen_pc_main {
+        padding-bottom: 24px;
+    }
+}
+
+.mayhen_pc_topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--pc-line);
+    background: var(--pc-bg);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    min-height: 56px;
+}
+
+@media (min-width: 960px) {
+    .mayhen_pc_topbar {
+        padding: 10px 24px;
+    }
+}
+
+.mayhen_pc_topbar_left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.mayhen_pc_breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--pc-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mayhen_pc_breadcrumb strong {
+    color: var(--pc-ink);
+    font-weight: 700;
+}
+
+.mayhen_pc_topbar_actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.mayhen_pc_content {
+    width: 100%;
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 14px 12px 24px;
+}
+
+@media (min-width: 768px) {
+    .mayhen_pc_content {
+        padding: 20px 24px 32px;
+    }
+}
+
+/* Status banner phẳng không card */
+.mayhen_pc_alert {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--pc-line);
+    border-left: 3px solid var(--pc-accent);
+    background: var(--pc-bg);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 13px;
+}
+
+.mayhen_pc_alert.is-warn { border-left-color: var(--pc-warn); color: var(--pc-warn); }
+.mayhen_pc_alert.is-err { border-left-color: var(--pc-danger); color: var(--pc-danger); }
+.mayhen_pc_alert.is-ok { border-left-color: var(--pc-success); color: var(--pc-success); }
+
+/* Headings & Sections phẳng */
+.mayhen_pc_head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--pc-line);
+    margin-bottom: 16px;
+}
+
+.mayhen_pc_title {
+    margin: 0;
+    font-size: 20px;
+    line-height: 1.3;
+    font-weight: 700;
+    color: var(--pc-ink);
+}
+
+.mayhen_pc_sub {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--pc-muted);
+}
+
+.mayhen_pc_section {
+    padding: 16px 0;
+    border-bottom: 1px solid var(--pc-line);
+}
+
+.mayhen_pc_section_title {
+    margin: 0 0 12px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--pc-ink);
+}
+
+/* Metrics strip phẳng (kẻ đường mảnh, không card) */
+.mayhen_pc_metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-top: 1px solid var(--pc-line);
+    border-bottom: 1px solid var(--pc-line);
+    margin-bottom: 16px;
+}
+
+@media (min-width: 768px) {
+    .mayhen_pc_metrics {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+.mayhen_pc_metric {
+    padding: 12px 10px;
+    border-bottom: 1px solid var(--pc-line);
+    border-right: 1px solid var(--pc-line);
+    min-width: 0;
+}
+
+.mayhen_pc_metric_label {
+    font-size: 12px;
+    color: var(--pc-muted);
+    margin-bottom: 4px;
+}
+
+.mayhen_pc_metric_val {
+    font-size: 19px;
+    font-weight: 700;
+    color: var(--pc-ink);
+    word-break: break-word;
+}
+
+/* Nút & Form chuẩn chạm mobile */
+.mayhen_pc_btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 38px;
+    padding: 0 12px;
+    border-radius: var(--pc-radius);
+    border: 1px solid var(--pc-line-strong);
+    background: var(--pc-bg);
+    color: var(--pc-ink);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.mayhen_pc_btn:hover {
+    border-color: var(--pc-accent);
+    color: var(--pc-accent);
+}
+
+.mayhen_pc_btn_primary {
+    background: var(--pc-accent);
+    border-color: var(--pc-accent);
+    color: #FFFFFF;
+}
+
+.mayhen_pc_btn_primary:hover {
+    background: var(--pc-accent-hover);
+    border-color: var(--pc-accent-hover);
+    color: #FFFFFF;
+}
+
+.mayhen_pc_btn_danger {
+    border-color: #F3C4BF;
+    color: var(--pc-danger);
+}
+
+.mayhen_pc_btn_sm {
+    min-height: 32px;
+    padding: 0 9px;
+    font-size: 12px;
+}
+
+.mayhen_pc_actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.mayhen_pc_form_grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+}
+
+@media (min-width: 768px) {
+    .mayhen_pc_form_grid_2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.mayhen_pc_field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.mayhen_pc_label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--pc-ink);
+}
+
+.mayhen_pc_input,
+.mayhen_pc_select,
+.mayhen_pc_textarea {
+    width: 100%;
+    max-width: 100%;
+    min-height: 40px;
+    padding: 8px 10px;
+    border: 1px solid var(--pc-line-strong);
+    border-radius: var(--pc-radius);
+    background: var(--pc-bg);
+    color: var(--pc-ink);
+    font-size: 14px;
+    font-family: inherit;
+}
+
+.mayhen_pc_textarea {
+    min-height: 88px;
+    resize: vertical;
+}
+
+/* Bảng phẳng & danh sách hàng responsive */
+.mayhen_pc_table_wrap {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.mayhen_pc_table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+}
+
+.mayhen_pc_table th,
+.mayhen_pc_table td {
+    text-align: left;
+    padding: 10px 8px;
+    border-bottom: 1px solid var(--pc-line);
+    vertical-align: top;
+}
+
+.mayhen_pc_table th {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--pc-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+}
+
+.mayhen_pc_row_list {
+    display: flex;
+    flex-direction: column;
+}
+
+.mayhen_pc_row_item {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--pc-line);
+    flex-wrap: wrap;
+}
+
+.mayhen_pc_badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 4px;
+    border: 1px solid var(--pc-line-strong);
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--pc-ink);
+    white-space: nowrap;
+}
+
+.mayhen_pc_badge.is-ok { border-color: #ABEFC6; color: var(--pc-success); }
+.mayhen_pc_badge.is-warn { border-color: #FEC84B; color: var(--pc-warn); }
+.mayhen_pc_badge.is-err { border-color: #FECDCA; color: var(--pc-danger); }
+
+/* Biểu đồ cột phẳng thuần CSS */
+.mayhen_pc_chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    height: 150px;
+    padding: 12px 0 4px;
+    border-bottom: 1px solid var(--pc-line);
+    overflow-x: auto;
+}
+
+.mayhen_pc_chart_col {
+    flex: 1;
+    min-width: 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    height: 100%;
+    gap: 4px;
+}
+
+.mayhen_pc_chart_bar {
+    width: 100%;
+    max-width: 24px;
+    background: var(--pc-accent);
+    border-radius: 3px 3px 0 0;
+    min-height: 2px;
+}
+
+.mayhen_pc_chart_lbl {
+    font-size: 10px;
+    color: var(--pc-muted);
+    white-space: nowrap;
+}
+
+/* Mobile Bottom Navigation (5 mục chuẩn Mục 16) */
+.mayhen_pc_bottom_nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 900;
+    background: var(--pc-bg);
+    border-top: 1px solid var(--pc-line);
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    padding: 4px 0 calc(4px + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 960px) {
+    .mayhen_pc_bottom_nav {
+        display: none;
+    }
+}
+
+.mayhen_pc_bottom_link {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 46px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--pc-muted);
+    text-decoration: none;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    padding: 2px;
+}
+
+.mayhen_pc_bottom_link.is-active {
+    color: var(--pc-accent);
+}
+
+/* Mobile Drawer "Thêm" */
+.mayhen_pc_drawer_backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1100;
+    background: rgba(28, 25, 23, 0.45);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+}
+
+.mayhen_pc_drawer_backdrop.is-open {
+    display: flex;
+}
+
+.mayhen_pc_drawer {
+    width: 100%;
+    max-width: 560px;
+    max-height: 82vh;
+    overflow-y: auto;
+    background: var(--pc-bg);
+    border-top: 1px solid var(--pc-line);
+    border-radius: 12px 12px 0 0;
+    padding: 14px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+}
+
+.mayhen_pc_drawer_grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.mayhen_pc_drawer_link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px;
+    border: 1px solid var(--pc-line);
+    border-radius: var(--pc-radius);
+    color: var(--pc-ink);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.mayhen_pc_drawer_link:hover {
+    border-color: var(--pc-accent);
+    color: var(--pc-accent);
+}

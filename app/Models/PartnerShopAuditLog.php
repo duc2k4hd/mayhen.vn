@@ -16,10 +16,17 @@ class PartnerShopAuditLog extends Model
     protected $fillable = [
         'partner_shop_id',
         'actor_user_id',
+        'actor_role',
         'action',
+        'resource_type',
+        'resource_id',
         'reason',
         'before_json',
         'after_json',
+        'result',
+        'ip_address',
+        'user_agent',
+        'request_id',
         'created_at',
     ];
 

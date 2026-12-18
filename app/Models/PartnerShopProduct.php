@@ -31,12 +31,16 @@ class PartnerShopProduct extends Model
         'price_vnd',
         'original_price_vnd',
         'stock_quantity',
+        'low_stock_threshold',
         'thumbnail_url',
         'gallery_json',
         'short_description',
         'description',
         'variants_json',
+        'attributes_json',
         'status',
+        'is_draft',
+        'view_count',
         'sort_order',
     ];
 
@@ -46,8 +50,12 @@ class PartnerShopProduct extends Model
             'price_vnd' => 'integer',
             'original_price_vnd' => 'integer',
             'stock_quantity' => 'integer',
+            'low_stock_threshold' => 'integer',
             'gallery_json' => 'array',
             'variants_json' => 'array',
+            'attributes_json' => 'array',
+            'is_draft' => 'boolean',
+            'view_count' => 'integer',
             'sort_order' => 'integer',
         ];
     }

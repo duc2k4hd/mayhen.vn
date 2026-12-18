@@ -160,6 +160,17 @@ class AdminRbacService
                 'security.backup' => 'Tạo & Phục hồi sao lưu cơ sở dữ liệu',
             ],
         ],
+        'partners' => [
+            'label' => 'Quản Trị Đối Tác & Gian Hàng',
+            'permissions' => [
+                'partners.view' => 'Xem danh sách, hồ sơ, sản phẩm và đơn hàng đối tác',
+                'partners.create' => 'Tạo và chỉnh sửa thông tin đối tác',
+                'partners.moderate' => 'Kiểm duyệt gian hàng, sản phẩm và báo cáo vi phạm',
+                'partners.lock' => 'Khóa hoặc mở khóa gian hàng đối tác',
+                'partners.billing' => 'Xác nhận thanh toán thủ công và điều chỉnh kỳ dịch vụ',
+                'partners.settings' => 'Cấu hình dịch vụ và mức phí gian hàng đối tác',
+            ],
+        ],
     ];
 
     /**
@@ -178,6 +189,7 @@ class AdminRbacService
             'content.view', 'content.edit', 'content.publish',
             'shop.view', 'shop.edit', 'shop.publish',
             'security.view', 'security.manage_ip', 'security.backup',
+            'partners.view', 'partners.create', 'partners.moderate', 'partners.lock', 'partners.billing', 'partners.settings',
         ],
         'manager' => [
             'templates.view', 'templates.create', 'templates.edit', 'templates.publish',
@@ -191,6 +203,7 @@ class AdminRbacService
             'content.view', 'content.edit', 'content.publish',
             'shop.view', 'shop.edit', 'shop.publish',
             'security.view',
+            'partners.view', 'partners.create', 'partners.moderate', 'partners.lock',
         ],
         'designer' => [
             'templates.view', 'templates.create', 'templates.edit', 'templates.publish',
@@ -206,6 +219,7 @@ class AdminRbacService
             'finance.view', 'finance.refund', 'finance.reconcile',
             'settings.view', 'settings.billing',
             'audit.view', 'audit.export',
+            'partners.view', 'partners.billing',
         ],
         'support' => [
             'weddings.view',
