@@ -592,7 +592,17 @@
     <div style="display: flex; flex-direction: column; gap: 20px;">
         {{-- 1. Quy trình & Xác thực --}}
         <div class="mayhen_admin_card" style="padding: 22px 24px;">
-            <h2 style="margin: 0 0 8px 0; font-size: 16px; color: #1F1D1A;">1. Cách Lấy Khóa & Xác Thực (Authentication)</h2>
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px;">
+                <h2 style="margin: 0; font-size: 16px; color: #1F1D1A;">1. Cách Lấy Khóa & Xác Thực (Authentication)</h2>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <a href="{{ route('docs.show', ['category' => 'partner-privacy', 'slug' => 'CLI-PART-007']) }}" target="_blank" class="mayhen_admin_btn mayhen_admin_btn_outline" style="padding: 4px 10px; font-size: 12px;">
+                        🌐 Mở Docs Public (Gửi Đối Tác) ↗
+                    </a>
+                    <a href="{{ route('admin.docs.show', ['category' => 'system-health', 'slug' => 'ADM-SYS-007']) }}" target="_blank" class="mayhen_admin_btn mayhen_admin_btn_outline" style="padding: 4px 10px; font-size: 12px;">
+                        🛡️ Mở SOP Quản Trị (Admin Docs) ↗
+                    </a>
+                </div>
+            </div>
             <p style="margin: 0 0 14px 0; font-size: 13.5px; color: #57534E; line-height: 1.6;">
                 Mọi yêu cầu tới Partner API đều gọi về <strong>Base URL</strong> <code>{{ $apiBaseUrl }}</code> và truyền khóa bí mật qua 1 trong 2 HTTP Header dưới đây:
             </p>
@@ -636,31 +646,43 @@
                         <td><span class="mayhen_admin_badge mayhen_admin_badge_success" style="font-size: 11px;">GET</span></td>
                         <td><code style="font-size: 12.5px;">/api/v1/templates</code></td>
                         <td><code style="font-size: 11.5px; background: #f0f4f8; padding: 2px 6px; border-radius: 4px; color: #2c5282;">templates:read</code></td>
-                        <td style="font-size: 12.5px; color: #475569;">Lấy danh sách mẫu thiệp đang hoạt động. Tham số: <code>page</code>, <code>per_page</code> (tối đa 50).</td>
+                        <td style="font-size: 12.5px; color: #475569;">Danh sách mẫu thiệp đang hoạt động. Tham số: <code>category</code>, <code>featured=1</code>, <code>q</code>, <code>page</code> (≤100), <code>per_page</code> (≤50).</td>
+                    </tr>
+                    <tr>
+                        <td><span class="mayhen_admin_badge mayhen_admin_badge_success" style="font-size: 11px;">GET</span></td>
+                        <td><code style="font-size: 12.5px;">/api/v1/templates/{slug}</code></td>
+                        <td><code style="font-size: 11.5px; background: #f0f4f8; padding: 2px 6px; border-radius: 4px; color: #2c5282;">templates:read</code></td>
+                        <td style="font-size: 12.5px; color: #475569;">Chi tiết một mẫu thiệp (ảnh đại diện, link demo, phiên bản).</td>
                     </tr>
                     <tr>
                         <td><span class="mayhen_admin_badge mayhen_admin_badge_success" style="font-size: 11px;">GET</span></td>
                         <td><code style="font-size: 12.5px;">/api/v1/invitations</code></td>
                         <td><code style="font-size: 11.5px; background: #f0f4f8; padding: 2px 6px; border-radius: 4px; color: #2c5282;">invitations:read</code></td>
-                        <td style="font-size: 12.5px; color: #475569;">Lấy danh sách thiệp cưới đã xuất bản kèm đường dẫn công khai. Tham số: <code>page</code>, <code>per_page</code>.</td>
+                        <td style="font-size: 12.5px; color: #475569;">Danh sách thiệp đã xuất bản kèm đường dẫn công khai. Tham số: <code>q</code>, <code>page</code>, <code>per_page</code>.</td>
+                    </tr>
+                    <tr>
+                        <td><span class="mayhen_admin_badge mayhen_admin_badge_success" style="font-size: 11px;">GET</span></td>
+                        <td><code style="font-size: 12.5px;">/api/v1/invitations/{slug}</code></td>
+                        <td><code style="font-size: 11.5px; background: #f0f4f8; padding: 2px 6px; border-radius: 4px; color: #2c5282;">invitations:read</code></td>
+                        <td style="font-size: 12.5px; color: #475569;">Chi tiết 1 thiệp công khai kèm thống kê tổng quan <code>stats</code> (khách mời, check-in, RSVP).</td>
                     </tr>
                     <tr>
                         <td><span class="mayhen_admin_badge mayhen_admin_badge_success" style="font-size: 11px;">GET</span></td>
                         <td><code style="font-size: 12.5px;">/api/v1/orders</code></td>
                         <td><code style="font-size: 11.5px; background: #f0f4f8; padding: 2px 6px; border-radius: 4px; color: #2c5282;">orders:read</code></td>
-                        <td style="font-size: 12.5px; color: #475569;">Tra cứu đơn hàng gần nhất. Tham số: <code>status</code> (<code>paid</code>, <code>pending</code>), <code>page</code>, <code>per_page</code>.</td>
+                        <td style="font-size: 12.5px; color: #475569;">Tra cứu đơn hàng gần nhất (ẩn PII người mua). Tham số: <code>status</code>, <code>from</code>, <code>to</code>, <code>page</code>, <code>per_page</code>.</td>
                     </tr>
                     <tr>
                         <td><span class="mayhen_admin_badge mayhen_admin_badge_success" style="font-size: 11px;">GET</span></td>
                         <td><code style="font-size: 12.5px;">/api/v1/guests</code></td>
                         <td><code style="font-size: 11.5px; background: #f0f4f8; padding: 2px 6px; border-radius: 4px; color: #2c5282;">guests:read</code></td>
-                        <td style="font-size: 12.5px; color: #475569;">Lấy danh bạ khách mời của một tiệc cưới. Bắt buộc: <code>wedding_id</code>.</td>
+                        <td style="font-size: 12.5px; color: #475569;">Danh bạ khách mời (ẩn SĐT & token). Bắt buộc: <code>wedding_id</code>. Tùy chọn: <code>group</code>, <code>checked_in=0|1</code>.</td>
                     </tr>
                     <tr>
                         <td><span class="mayhen_admin_badge mayhen_admin_badge_success" style="font-size: 11px;">GET</span></td>
                         <td><code style="font-size: 12.5px;">/api/v1/rsvps</code></td>
                         <td><code style="font-size: 11.5px; background: #f0f4f8; padding: 2px 6px; border-radius: 4px; color: #2c5282;">rsvps:read</code></td>
-                        <td style="font-size: 12.5px; color: #475569;">Đọc phản hồi xác nhận tham dự (RSVP) của khách. Bắt buộc: <code>wedding_id</code>.</td>
+                        <td style="font-size: 12.5px; color: #475569;">Phản hồi RSVP (ẩn SĐT & IP; chỉ trả lời chúc công khai). Bắt buộc: <code>wedding_id</code>. Tùy chọn: <code>attending_status</code>.</td>
                     </tr>
                 </tbody>
             </table>
