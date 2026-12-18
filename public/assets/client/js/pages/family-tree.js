@@ -8,7 +8,7 @@
  * - tool-draft.js: Thông báo khôi phục bản nháp tự động sau khi đăng nhập.
  */
 
-import { showDraftRestoredBanner } from '../common/tool-draft.js';
+import { showDraftRestoredBanner } from '../common/tool-draft.js?v=20261218';
 import {
     TITLE_ROLE_LABELS,
     LINEAGE_TYPE_LABELS,
@@ -38,7 +38,7 @@ import {
     checkAncestralTabooName,
     buildFamilyTimeline,
     collectBranchMemberIds,
-} from './family-tree/genealogy-core.js';
+} from './family-tree/genealogy-core.js?v=20261218';
 import {
     HERITAGE_ASSET_URLS,
     preloadHeritageAssets,
@@ -51,7 +51,7 @@ import {
     exportSvgToPng,
     openPrintPosterWindow,
     openPrintBookWindow,
-} from './family-tree/genealogy-export.js';
+} from './family-tree/genealogy-export.js?v=20261218';
 
 const DRAFT_STORAGE_KEY = 'mayhen_family_tree_draft_v2';
 const LEGACY_DRAFT_KEY = 'mayhen_family_tree_draft_v1';

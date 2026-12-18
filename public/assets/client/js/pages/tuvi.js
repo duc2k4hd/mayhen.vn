@@ -3,7 +3,7 @@
  * 100% Pure Vanilla JS ES Module • Zero External Libraries
  */
 import { formatSafeAiMarkdown } from '../common/markdown-safe.js';
-import { saveToolDraft, loadToolDraft, clearToolDraft, bindFormDraft, showDraftRestoredBanner } from '../common/tool-draft.js';
+import { saveToolDraft, loadToolDraft, clearToolDraft, bindFormDraft, showDraftRestoredBanner } from '../common/tool-draft.js?v=20261218';
 
 document.addEventListener('DOMContentLoaded', () => {
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
