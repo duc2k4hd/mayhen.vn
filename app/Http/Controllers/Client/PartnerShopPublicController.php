@@ -223,17 +223,24 @@ class PartnerShopPublicController extends Controller
     protected function resolvePublicShopOrAbort(string $shopSlug): PartnerShop
     {
         $cacheKey = "partner_shop_public_{$shopSlug}";
-        /** @var PartnerShop|null $shop */
-        $shop = Cache::get($cacheKey);
+        $cached = Cache::get($cacheKey);
+        $shop = null;
 
-        if (! $shop) {
+        if (is_array($cached) && ! empty($cached['id'])) {
+            $shop = (new PartnerShop)->newFromBuilder($cached);
+        } elseif ($cached !== null) {
+            // Dọn bản cache cũ dạng object nếu có (tương thích Laravel 13 serializable_classes=false)
+            Cache::forget($cacheKey);
+        }
+
+        if (! $shop instanceof PartnerShop) {
             $shop = PartnerShop::query()->where('slug', $shopSlug)->first();
             if ($shop && $this->entitlement->isShopPublic($shop)) {
                 $expiresAt = $this->entitlement->currentExpiresAt($shop);
                 $remainingSeconds = $expiresAt ? max(0, (int) now()->utc()->diffInSeconds($expiresAt, false)) : 0;
                 $ttl = min(300, $remainingSeconds);
                 if ($ttl > 0) {
-                    Cache::put($cacheKey, $shop, $ttl);
+                    Cache::put($cacheKey, $shop->getAttributes(), $ttl);
                 }
             }
         }

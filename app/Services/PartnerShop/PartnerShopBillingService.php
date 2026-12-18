@@ -378,7 +378,14 @@ class PartnerShopBillingService
                 );
             }
 
-            DB::afterCommit(fn () => $this->entitlement->clearShopCache($shop));
+            DB::afterCommit(function () use ($shop, $payment, $period): void {
+                $this->entitlement->clearShopCache($shop);
+                app(PartnerShopNotificationService::class)->notifyPaymentSuccess(
+                    $shop->fresh(['owner']) ?? $shop,
+                    $payment->fresh() ?? $payment,
+                    $period
+                );
+            });
 
             return [
                 'ok' => true,

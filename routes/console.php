@@ -4,6 +4,7 @@ use App\Services\AuditLogger;
 use App\Services\Community\AutoPublish\CommunityAutoPublishService;
 use App\Services\Community\CommunityStoryService;
 use App\Services\Intelligence\DataRetentionService;
+use App\Services\PartnerShop\PartnerShopNotificationService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -130,3 +131,18 @@ Artisan::command('mayhen:community-auto-publish {--plan-only : Chỉ tạo lịc
 Schedule::command('mayhen:community-auto-publish')
     ->everyFiveMinutes()
     ->withoutOverlapping(15);
+
+// Gian hàng đối tác: Gửi email nhắc trước khi hết hạn (<= 48h) và khi vừa hết hạn (mỗi sự kiện đúng 1 lần/kỳ)
+Artisan::command('mayhen:partner-shop-lifecycle-emails', function () {
+    $stats = app(PartnerShopNotificationService::class)->dispatchLifecycleReminders();
+    $this->info(sprintf(
+        'Đã quét %d gian hàng đối tác — Sắp hết hạn: %d email, Đã hết hạn: %d email.',
+        $stats['scanned'],
+        $stats['expiring_soon_sent'],
+        $stats['expired_sent']
+    ));
+})->purpose('Gửi email nhắc hết hạn và thông báo hết hạn cho chủ gian hàng đối tác (mỗi sự kiện đúng 1 lần/kỳ)');
+
+Schedule::command('mayhen:partner-shop-lifecycle-emails')
+    ->hourly()
+    ->withoutOverlapping();

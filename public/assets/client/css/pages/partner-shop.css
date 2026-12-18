@@ -467,13 +467,22 @@
     left: 0;
     right: 0;
     bottom: 0;
-    z-index: 60;
+    z-index: 1200;
     background: var(--pshop-bg);
     border-top: 1px solid var(--pshop-line);
     padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
     display: flex;
     align-items: center;
     gap: 8px;
+}
+
+@media (max-width: 767px) {
+    body:has(.mayhen_pshop_sticky_bar) .mayhen_client_bottom_nav_wrapper {
+        display: none !important;
+    }
+    body:has(.mayhen_pshop_sticky_bar) .mayhen_pshop_page {
+        padding-bottom: 84px;
+    }
 }
 
 @media (min-width: 768px) {
@@ -489,7 +498,7 @@
 .mayhen_pshop_sheet_backdrop {
     position: fixed;
     inset: 0;
-    z-index: 90;
+    z-index: 10050;
     background: rgba(31, 29, 26, 0.45);
     display: none;
     align-items: flex-end;
@@ -637,5 +646,22 @@
     }
     .mayhen_pshop_price {
         font-size: 14px;
+    }
+}
+
+@media (max-width: 360px) {
+    .mayhen_client_header_inner {
+        padding-left: 10px;
+        padding-right: 10px;
+        gap: 6px;
+    }
+    .mayhen_client_header_actions {
+        gap: 4px;
+        min-width: 0;
+    }
+    .mayhen_client_header_toggle {
+        width: 38px;
+        height: 38px;
+        flex-shrink: 0;
     }
 }
