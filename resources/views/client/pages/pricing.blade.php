@@ -3,10 +3,42 @@
 @php
     $pricingBrandName = \App\Models\PlatformSetting::getBrandName();
     $pricingBrandNameUpper = \App\Models\PlatformSetting::getBrandNameUpper();
+
+    // Nguồn giá duy nhất từ Admin (bảng plans) — mọi khối trên trang /bang-gia đọc đồng bộ từ đây
+    $plansBySlug = $plans->keyBy('slug');
+    $freePlan = $plansBySlug->get('free');
+    $premiumPlan = $plansBySlug->get('premium');
+    $plusPlan = $plansBySlug->get('plus');
+    $proPlan = $plansBySlug->get('pro');
+
+    $freePrice = (int) ($freePlan?->price ?? 0);
+    $premiumPrice = (int) ($premiumPlan?->price ?? 0);
+    $plusPrice = (int) ($plusPlan?->price ?? 0);
+    $proPrice = (int) ($proPlan?->price ?? 0);
+
+    $freePriceFormatted = $freePlan?->formatted_price ?? '0đ';
+    $premiumPriceFormatted = $premiumPlan?->formatted_price ?? '0đ';
+    $plusPriceFormatted = $plusPlan?->formatted_price ?? (number_format($plusPrice, 0, ',', '.') . 'đ');
+    $proPriceFormatted = $proPlan?->formatted_price ?? (number_format($proPrice, 0, ',', '.') . 'đ');
+
+    $pricingLowPrice = (string) ((int) ($plans->min('price') ?? 0));
+    $pricingHighPrice = (string) ((int) ($plans->max('price') ?? $proPrice));
+    $pricingOfferList = $plans->map(fn ($p) => [
+        '@type' => 'Offer',
+        'name' => $p->name,
+        'price' => (string) ((int) $p->price),
+        'priceCurrency' => 'VND',
+        'availability' => 'https://schema.org/InStock',
+    ])->values()->all();
+
+    $saveScale1 = number_format(max(0, 1200000 - $plusPrice), 0, ',', '.') . 'đ';
+    $saveScale2 = number_format(max(0, 2800000 - $plusPrice), 0, ',', '.') . 'đ';
+    $saveScale3 = number_format(max(0, 5200000 - $proPrice), 0, ',', '.') . 'đ';
+    $saveScale4 = number_format(max(0, 8500000 - $proPrice), 0, ',', '.') . 'đ';
 @endphp
 
 @section('title', 'Bảng Giá Thiệp Cưới Online, Xem Bảng Giá Chi Tiết ' . date('Y'))
-@section('meta_description', 'Xem bảng giá thiệp cưới online mới nhất '. date('Y').' tại ' . $pricingBrandName . '. 4 gói minh bạch: Free 0đ (3 tháng), Premium 0đ (3 tháng), Plus 99.000đ (6 tháng), Pro 199.000đ (1 năm). Thanh toán 1 lần, không phí ẩn.')
+@section('meta_description', 'Xem bảng giá thiệp cưới online mới nhất '. date('Y').' tại ' . $pricingBrandName . '. 4 gói minh bạch: Free ' . $freePriceFormatted . ' (3 tháng), Premium ' . $premiumPriceFormatted . ' (3 tháng), Plus ' . $plusPriceFormatted . ' (6 tháng), Pro ' . $proPriceFormatted . ' (1 năm). Thanh toán 1 lần, không phí ẩn.')
 @section('meta_keywords', 'bảng giá thiệp cưới, giá thiệp cưới, giá thiệp cưới online, chi phí làm thiệp cưới, giá in thiệp cưới, thiệp cưới online giá rẻ, thiệp cưới online miễn phí, ' . mb_strtolower($pricingBrandName, 'UTF-8'))
 
 @push('schema')
@@ -50,16 +82,11 @@
             'offers' => [
                 '@type' => 'AggregateOffer',
                 'priceCurrency' => 'VND',
-                'lowPrice' => '0',
-                'highPrice' => '199000',
-                'offerCount' => '4',
+                'lowPrice' => $pricingLowPrice,
+                'highPrice' => $pricingHighPrice,
+                'offerCount' => (string) count($pricingOfferList),
                 'availability' => 'https://schema.org/InStock',
-                'offers' => [
-                    ['@type' => 'Offer', 'name' => 'Gói Trải Nghiệm (Free)', 'price' => '0', 'priceCurrency' => 'VND', 'availability' => 'https://schema.org/InStock'],
-                    ['@type' => 'Offer', 'name' => 'Gói Thành Viên (Premium)', 'price' => '0', 'priceCurrency' => 'VND', 'availability' => 'https://schema.org/InStock'],
-                    ['@type' => 'Offer', 'name' => 'Gói Hạnh Phúc (Plus)', 'price' => '99000', 'priceCurrency' => 'VND', 'availability' => 'https://schema.org/InStock'],
-                    ['@type' => 'Offer', 'name' => 'Gói Trọn Vẹn (Pro)', 'price' => '199000', 'priceCurrency' => 'VND', 'availability' => 'https://schema.org/InStock'],
-                ],
+                'offers' => $pricingOfferList,
             ],
         ],
         [
@@ -71,7 +98,7 @@
                     'name' => 'Giá thiệp cưới online tại ' . $pricingBrandName . ' là bao nhiêu?',
                     'acceptedAnswer' => [
                         '@type' => 'Answer',
-                        'text' => 'Bảng giá thiệp cưới online tại ' . $pricingBrandName . ' gồm 4 gói: Gói Trải Nghiệm (Free) giá 0đ không cần đăng nhập, Gói Thành Viên (Premium) giá 0đ yêu cầu đăng nhập, Gói Hạnh Phúc (Plus) giá 99.000đ và Gói Trọn Vẹn (Pro VIP) giá 199.000đ. Thanh toán 1 lần duy nhất cho toàn bộ đám cưới, không thu phí duy trì hàng tháng.',
+                        'text' => 'Bảng giá thiệp cưới online tại ' . $pricingBrandName . ' gồm 4 gói: Gói Trải Nghiệm (Free) giá ' . $freePriceFormatted . ' không cần đăng nhập, Gói Thành Viên (Premium) giá ' . $premiumPriceFormatted . ' yêu cầu đăng nhập, Gói Hạnh Phúc (Plus) giá ' . $plusPriceFormatted . ' và Gói Trọn Vẹn (Pro VIP) giá ' . $proPriceFormatted . '. Thanh toán 1 lần duy nhất cho toàn bộ đám cưới, không thu phí duy trì hàng tháng.',
                     ],
                 ],
                 [
@@ -79,7 +106,7 @@
                     'name' => 'Chi phí làm thiệp cưới online so với giá in thiệp cưới giấy chênh lệch thế nào?',
                     'acceptedAnswer' => [
                         '@type' => 'Answer',
-                        'text' => 'Một đám cưới trung bình từ 300 - 500 khách in thiệp giấy thường tốn từ 3.000.000đ đến 6.000.000đ, chưa kể thời gian đi phát tận tay. Với giá thiệp cưới online chỉ từ 0đ đến 99.000đ - 199.000đ, bạn có thể gửi link cho hàng ngàn khách mời qua Zalo và mạng xã hội, tiết kiệm tới 90% chi phí.',
+                        'text' => 'Một đám cưới trung bình từ 300 - 500 khách in thiệp giấy thường tốn từ 3.000.000đ đến 6.000.000đ, chưa kể thời gian đi phát tận tay. Với giá thiệp cưới online chỉ từ ' . $freePriceFormatted . ' đến ' . $plusPriceFormatted . ' - ' . $proPriceFormatted . ', bạn có thể gửi link cho hàng ngàn khách mời qua Zalo và mạng xã hội, tiết kiệm tới 90% chi phí.',
                     ],
                 ],
                 [
@@ -531,10 +558,10 @@
                                 <thead>
                                     <tr>
                                         <th class="mayhen_pricing_matrix_col_feat">Tính Năng</th>
-                                        <th>Free<small>0đ</small></th>
-                                        <th>Premium<small>0đ</small></th>
-                                        <th class="is-highlight">Plus<small>99.000đ</small></th>
-                                        <th class="is-pro">Pro VIP<small>199.000đ</small></th>
+                                        <th>Free<small>{{ $freePriceFormatted }}</small></th>
+                                        <th>Premium<small>{{ $premiumPriceFormatted }}</small></th>
+                                        <th class="is-highlight">Plus<small>{{ $plusPriceFormatted }}</small></th>
+                                        <th class="is-pro">Pro VIP<small>{{ $proPriceFormatted }}</small></th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -710,7 +737,7 @@
                                 <div>Từ 6.000đ – 15.000đ/thiệp. Nếu in thêm số lượng ít sẽ bị đội giá rất cao.</div>
                             </td>
                             <td>
-                                <span class="mayhen_pricing_badge_good">0đ – 99.000đ – 199.000đ</span>
+                                <span class="mayhen_pricing_badge_good">{{ $freePriceFormatted }} – {{ $plusPriceFormatted }} – {{ $proPriceFormatted }}</span>
                                 <div>Thanh toán 1 lần duy nhất, gửi cho 50 hay 1.000 khách giá vẫn giữ nguyên.</div>
                             </td>
                         </tr>
@@ -798,11 +825,11 @@
                     </div>
                     <div class="mayhen_pricing_calc_row">
                         <span>Giá thiệp online:</span>
-                        <strong>99.000đ</strong>
+                        <strong>{{ $plusPriceFormatted }}</strong>
                     </div>
                     <div class="mayhen_pricing_calc_saved_wrap">
                         <div class="mayhen_pricing_calc_saved_label">Tiết kiệm dự kiến</div>
-                        <div class="mayhen_pricing_calc_saved_amount">~1.100.000đ</div>
+                        <div class="mayhen_pricing_calc_saved_amount">~{{ $saveScale1 }}</div>
                     </div>
                 </div>
 
@@ -815,11 +842,11 @@
                     </div>
                     <div class="mayhen_pricing_calc_row">
                         <span>Giá thiệp online:</span>
-                        <strong>99.000đ</strong>
+                        <strong>{{ $plusPriceFormatted }}</strong>
                     </div>
                     <div class="mayhen_pricing_calc_saved_wrap">
                         <div class="mayhen_pricing_calc_saved_label">Tiết kiệm dự kiến</div>
-                        <div class="mayhen_pricing_calc_saved_amount">~2.700.000đ</div>
+                        <div class="mayhen_pricing_calc_saved_amount">~{{ $saveScale2 }}</div>
                     </div>
                 </div>
 
@@ -832,11 +859,11 @@
                     </div>
                     <div class="mayhen_pricing_calc_row">
                         <span>Giá thiệp online:</span>
-                        <strong>199.000đ</strong>
+                        <strong>{{ $proPriceFormatted }}</strong>
                     </div>
                     <div class="mayhen_pricing_calc_saved_wrap">
                         <div class="mayhen_pricing_calc_saved_label">Tiết kiệm dự kiến</div>
-                        <div class="mayhen_pricing_calc_saved_amount">~5.000.000đ</div>
+                        <div class="mayhen_pricing_calc_saved_amount">~{{ $saveScale3 }}</div>
                     </div>
                 </div>
 
@@ -849,11 +876,11 @@
                     </div>
                     <div class="mayhen_pricing_calc_row">
                         <span>Giá thiệp online:</span>
-                        <strong>199.000đ</strong>
+                        <strong>{{ $proPriceFormatted }}</strong>
                     </div>
                     <div class="mayhen_pricing_calc_saved_wrap">
                         <div class="mayhen_pricing_calc_saved_label">Tiết kiệm dự kiến</div>
-                        <div class="mayhen_pricing_calc_saved_amount">> 8.300.000đ</div>
+                        <div class="mayhen_pricing_calc_saved_amount">> {{ $saveScale4 }}</div>
                     </div>
                 </div>
             </div>
@@ -986,7 +1013,7 @@
                         Giá thiệp cưới online tại {{ $pricingBrandName }} là bao nhiêu? Có phát sinh thêm tiền không?
                     </h3>
                     <p class="mayhen_pricing_faq_a">
-                        {{ $pricingBrandName }} có 4 gói niêm yết rõ ràng: <strong>Gói Trải Nghiệm (Free) giá 0đ</strong> (tạo ngay không cần đăng nhập), <strong>Gói Thành Viên (Premium) giá 0đ</strong> (yêu cầu đăng nhập tài khoản), <strong>Gói Hạnh Phúc (Plus) giá 99.000đ</strong> và <strong>Gói Trọn Vẹn (Pro) giá 199.000đ</strong>. Đây là mức giá trọn gói thanh toán đúng 1 lần cho cả đám cưới, tuyệt đối không có phụ phí hay phát sinh bất kỳ khoản nào khác.
+                        {{ $pricingBrandName }} có 4 gói niêm yết rõ ràng: <strong>Gói Trải Nghiệm (Free) giá {{ $freePriceFormatted }}</strong> (tạo ngay không cần đăng nhập), <strong>Gói Thành Viên (Premium) giá {{ $premiumPriceFormatted }}</strong> (yêu cầu đăng nhập tài khoản), <strong>Gói Hạnh Phúc (Plus) giá {{ $plusPriceFormatted }}</strong> và <strong>Gói Trọn Vẹn (Pro) giá {{ $proPriceFormatted }}</strong>. Đây là mức giá trọn gói thanh toán đúng 1 lần cho cả đám cưới, tuyệt đối không có phụ phí hay phát sinh bất kỳ khoản nào khác.
                     </p>
                 </article>
 
@@ -1006,7 +1033,7 @@
                         Đám cưới có 2 lễ (Nhà Trai và Nhà Gái ở 2 quê) thì nên chọn gói nào?
                     </h3>
                     <p class="mayhen_pricing_faq_a">
-                        Bạn nên chọn <strong>Gói Trọn Vẹn (Pro 199.000đ)</strong>. Gói này hỗ trợ tạo 1 lần nhưng sinh ra 2 link riêng biệt: 1 link Lễ Thành Hôn cho Nhà Trai và 1 link Lễ Vu Quy cho Nhà Gái với thời gian, sơ đồ bàn tiệc và số tài khoản nhận mừng cưới tách riêng, giúp khách hai bên không bị nhầm lẫn.
+                        Bạn nên chọn <strong>Gói Trọn Vẹn (Pro {{ $proPriceFormatted }})</strong>. Gói này hỗ trợ tạo 1 lần nhưng sinh ra 2 link riêng biệt: 1 link Lễ Thành Hôn cho Nhà Trai và 1 link Lễ Vu Quy cho Nhà Gái với thời gian, sơ đồ bàn tiệc và số tài khoản nhận mừng cưới tách riêng, giúp khách hai bên không bị nhầm lẫn.
                     </p>
                 </article>
 

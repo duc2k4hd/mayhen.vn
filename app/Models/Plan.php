@@ -93,11 +93,17 @@ class Plan extends Model
     protected function cta(): Attribute
     {
         return Attribute::make(
-            get: fn () => match ($this->slug) {
-                'free' => 'Tạo Thiệp Ngay (0đ)',
-                'premium' => 'Đăng Nhập & Tạo Thiệp',
-                'plus' => 'Chọn Gói Plus (99k)',
-                default => 'Chọn Gói Pro (199k)',
+            get: function (): string {
+                $shortPrice = $this->price > 0 && $this->price % 1000 === 0
+                    ? ((int) ($this->price / 1000)).'k'
+                    : $this->formatted_price;
+
+                return match ($this->slug) {
+                    'free' => "Tạo Thiệp Ngay ({$shortPrice})",
+                    'premium' => 'Đăng Nhập & Tạo Thiệp',
+                    'plus' => "Chọn Gói Plus ({$shortPrice})",
+                    default => "Chọn Gói Pro ({$shortPrice})",
+                };
             },
         );
     }

@@ -88,7 +88,7 @@ class PageController extends Controller
      *
      * @return Collection<int, Plan>
      */
-    protected static function getCachedPlans(): Collection
+    public static function getCachedPlans(): Collection
     {
         if (self::$memoizedPlans !== null) {
             return self::$memoizedPlans;

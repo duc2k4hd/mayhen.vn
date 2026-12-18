@@ -3,10 +3,15 @@
 @php
     $brandName = \App\Models\PlatformSetting::getBrandName();
     $canonicalUrl = route('policy.pricing');
+    $policyPlans = \App\Http\Controllers\Client\PageController::getCachedPlans()->keyBy('slug');
+    $policyFreePrice = $policyPlans->get('free')?->formatted_price ?? '0đ';
+    $policyPlusPriceNum = number_format((int) ($policyPlans->get('plus')?->price ?? 99000), 0, ',', '.');
+    $policyProPriceNum = number_format((int) ($policyPlans->get('pro')?->price ?? 199000), 0, ',', '.');
+    $policyProPrice = $policyPlans->get('pro')?->formatted_price ?? ($policyProPriceNum . 'đ');
 @endphp
 
 @section('title', 'Chính Sách Giá Dịch Vụ Thiệp Online & In Thiệp Giấy')
-@section('meta_description', 'Chính sách niêm yết giá minh bạch tại ' . $brandName . ' (mayhen.vn): đồng tiền VND, chi tiết 4 gói Thiệp Online (0đ - 199.000đ), báo giá In Thiệp Cưới Giấy, thuế, hóa đơn và cam kết không phí ẩn.')
+@section('meta_description', 'Chính sách niêm yết giá minh bạch tại ' . $brandName . ' (mayhen.vn): đồng tiền VND, chi tiết 4 gói Thiệp Online (' . $policyFreePrice . ' - ' . $policyProPrice . '), báo giá In Thiệp Cưới Giấy, thuế, hóa đơn và cam kết không phí ẩn.')
 @section('canonical', $canonicalUrl)
 @section('robots', 'index, follow, max-image-preview:large, max-snippet:-1')
 
@@ -103,8 +108,8 @@
                     <ul>
                         <li><strong>Gói Trải Nghiệm (Free): 0 VNĐ</strong> — Cho phép tạo tối đa 01 thiệp cơ bản không cần đăng nhập; đường link thiệp tồn tại 03 tháng (90 ngày) và tự động dọn dẹp khi hết hạn.</li>
                         <li><strong>Gói Thành Viên (Premium): 0 VNĐ</strong> — Tự động kích hoạt mặc định cho mọi tài khoản đăng ký/đăng nhập, tạo tối đa 03 thiệp (tính cả thiệp đã xóa), mỗi link thiệp tồn tại 03 tháng (90 ngày).</li>
-                        <li><strong>Gói Hạnh Phúc (Plus): 99.000 VNĐ / 06 tháng</strong> — Đăng ký và gia hạn theo chu kỳ 06 tháng (180 ngày), tạo tối đa 10 thiệp (tính cả thiệp đã xóa); mỗi thiệp tạo trong gói luôn tồn tại trọn vẹn đủ 06 tháng kể từ ngày tạo, mở khóa kho mẫu Plus, Tạo Thiệp Tự Động AI, nhạc nền cưới và quản lý RSVP.</li>
-                        <li><strong>Gói Trọn Vẹn (Wedding Pro VIP): 199.000 VNĐ / 01 năm</strong> — Đăng ký và gia hạn theo chu kỳ 01 năm (365 ngày), tạo tối đa 30 thiệp (tính cả thiệp đã xóa); mỗi thiệp tạo trong gói luôn tồn tại trọn vẹn đủ 01 năm kể từ ngày tạo, mở khóa toàn bộ mẫu Hoàng Gia Pro, tách link Nhà Trai &amp; Nhà Gái và xuất bản trọn bộ 138 mẫu Thiệp Sự Kiện &amp; Mùa Lễ Hội.</li>
+                        <li><strong>Gói Hạnh Phúc (Plus): {{ $policyPlusPriceNum }} VNĐ / 06 tháng</strong> — Đăng ký và gia hạn theo chu kỳ 06 tháng (180 ngày), tạo tối đa 10 thiệp (tính cả thiệp đã xóa); mỗi thiệp tạo trong gói luôn tồn tại trọn vẹn đủ 06 tháng kể từ ngày tạo, mở khóa kho mẫu Plus, Tạo Thiệp Tự Động AI, nhạc nền cưới và quản lý RSVP.</li>
+                        <li><strong>Gói Trọn Vẹn (Wedding Pro VIP): {{ $policyProPriceNum }} VNĐ / 01 năm</strong> — Đăng ký và gia hạn theo chu kỳ 01 năm (365 ngày), tạo tối đa 30 thiệp (tính cả thiệp đã xóa); mỗi thiệp tạo trong gói luôn tồn tại trọn vẹn đủ 01 năm kể từ ngày tạo, mở khóa toàn bộ mẫu Hoàng Gia Pro, tách link Nhà Trai &amp; Nhà Gái và xuất bản trọn bộ 138 mẫu Thiệp Sự Kiện &amp; Mùa Lễ Hội.</li>
                     </ul>
                     <div class="mayhen_legal_callout">
                         <div class="mayhen_legal_callout_title">Cam kết 0% phí tiền mừng cưới VietQR:</div>

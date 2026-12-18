@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Client\PageController;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Plan;
@@ -30,30 +31,33 @@ class PlanController extends Controller
         ];
 
         // Promise-to-Proof Monitor (Innovation #6)
-        // Đối chiếu tự động giữa cam kết trên Landing Page (/bang-gia) và dữ liệu thực tế trong CSDL
-        $marketingTiers = [
-            'free' => ['name' => 'Trải Nghiệm (Free)', 'price' => 0, 'slug' => 'free'],
-            'premium' => ['name' => 'Thành Viên (Premium)', 'price' => 0, 'slug' => 'premium'],
-            'plus' => ['name' => 'Hạnh Phúc (Plus)', 'price' => 99000, 'slug' => 'plus'],
-            'pro' => ['name' => 'Trọn Vẹn (Wedding Pro)', 'price' => 199000, 'slug' => 'pro'],
+        // Đối chiếu tự động giữa dữ liệu gói đang hiển thị trên /bang-gia (cache/live) và CSDL
+        $requiredSlugs = [
+            'free' => 'Trải Nghiệm (Free)',
+            'premium' => 'Thành Viên (Premium)',
+            'plus' => 'Hạnh Phúc (Plus)',
+            'pro' => 'Trọn Vẹn (Wedding Pro)',
         ];
+        $cachedPublicPlans = PageController::getCachedPlans()->keyBy('slug');
 
         $isAligned = true;
         $discrepancies = [];
 
-        foreach ($marketingTiers as $slug => $tier) {
+        foreach ($requiredSlugs as $slug => $fallbackLabel) {
             $dbPlan = $plans->firstWhere('slug', $slug);
+            $publicPlan = $cachedPublicPlans->get($slug);
+
             if (! $dbPlan) {
                 $isAligned = false;
-                $discrepancies[] = "Gói quảng cáo \"{$tier['name']}\" (slug: {$slug}) chưa có trong CSDL.";
-            } elseif ($dbPlan->price != $tier['price']) {
-                $isAligned = false;
-                $formattedDb = number_format($dbPlan->price, 0, ',', '.');
-                $formattedMkt = number_format($tier['price'], 0, ',', '.');
-                $discrepancies[] = "Giá bán gói \"{$dbPlan->name}\" trong CSDL ({$formattedDb}đ) lệch so với giá công bố Landing Page ({$formattedMkt}đ).";
+                $discrepancies[] = "Gói công khai \"{$fallbackLabel}\" (slug: {$slug}) chưa có trong CSDL.";
             } elseif (! $dbPlan->is_active) {
                 $isAligned = false;
-                $discrepancies[] = "Gói \"{$dbPlan->name}\" đang bị tạm tắt (inactive) trong khi vẫn đang mở quảng cáo trên Landing Page.";
+                $discrepancies[] = "Gói \"{$dbPlan->name}\" đang bị tạm tắt (inactive) nên sẽ ẩn khỏi trang /bang-gia.";
+            } elseif (! $publicPlan || (int) $publicPlan->price !== (int) $dbPlan->price) {
+                $isAligned = false;
+                $formattedDb = number_format($dbPlan->price, 0, ',', '.');
+                $formattedPublic = $publicPlan ? number_format((int) $publicPlan->price, 0, ',', '.').'đ' : 'chưa có cache';
+                $discrepancies[] = "Giá gói \"{$dbPlan->name}\" trong CSDL ({$formattedDb}đ) chưa khớp với cache trang /bang-gia ({$formattedPublic}).";
             }
         }
 
@@ -61,7 +65,7 @@ class PlanController extends Controller
             'is_aligned' => $isAligned,
             'discrepancies' => $discrepancies,
             'checked_at' => now()->format('d/m/Y H:i'),
-            'advertised_count' => count($marketingTiers),
+            'advertised_count' => count($requiredSlugs),
         ];
 
         return view('admin.pages.plans.index', compact('plans', 'stats', 'promiseAudit'));

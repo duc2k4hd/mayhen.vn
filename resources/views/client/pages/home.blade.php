@@ -1652,7 +1652,7 @@
                                 <div class="mayhen_home_steps_visual_qr_scan_line"></div>
                             </div>
                             <div class="mayhen_home_steps_visual_qr_footer">
-                                <span class="mayhen_home_steps_visual_qr_price">99.000đ</span>
+                                <span class="mayhen_home_steps_visual_qr_price">{{ \App\Http\Controllers\Client\PageController::getCachedPlans()->keyBy('slug')->get('plus')?->formatted_price ?? '99.000đ' }}</span>
                                 <span class="mayhen_home_steps_visual_qr_status">✓ Tự động kích hoạt</span>
                             </div>
                         </div>

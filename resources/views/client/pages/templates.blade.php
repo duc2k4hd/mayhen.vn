@@ -356,11 +356,16 @@
             <a href="{{ route('templates.index', array_filter(['category' => $currentCategory, 'tier' => 'pro', 'sort' => $currentSort])) }}#mayhen_templates_tier_bar" class="mayhen_templates_tier_pill {{ $currentTier === 'pro' ? 'mayhen_templates_tier_pill_active' : '' }}">
                 Gói Pro VIP (Tem sáp & Tạp chí)
             </a>
+            @php
+                $tplPlans = \App\Http\Controllers\Client\PageController::getCachedPlans()->keyBy('slug');
+                $tplPlusPrice = $tplPlans->get('plus')?->formatted_price ?? '99.000đ';
+                $tplPremiumPrice = $tplPlans->get('premium')?->formatted_price ?? '0đ';
+            @endphp
             <a href="{{ route('templates.index', array_filter(['category' => $currentCategory, 'tier' => 'plus', 'sort' => $currentSort])) }}#mayhen_templates_tier_bar" class="mayhen_templates_tier_pill {{ $currentTier === 'plus' ? 'mayhen_templates_tier_pill_active' : '' }}">
-                Gói Plus (99.000đ)
+                Gói Plus ({{ $tplPlusPrice }})
             </a>
             <a href="{{ route('templates.index', array_filter(['category' => $currentCategory, 'tier' => 'premium', 'sort' => $currentSort])) }}#mayhen_templates_tier_bar" class="mayhen_templates_tier_pill {{ $currentTier === 'premium' ? 'mayhen_templates_tier_pill_active' : '' }}">
-                Gói Premium (0đ · Đăng nhập)
+                Gói Premium ({{ $tplPremiumPrice }} · Đăng nhập)
             </a>
             <a href="{{ route('templates.index', array_filter(['category' => $currentCategory, 'tier' => 'free', 'sort' => $currentSort])) }}#mayhen_templates_tier_bar" class="mayhen_templates_tier_pill {{ $currentTier === 'free' ? 'mayhen_templates_tier_pill_active' : '' }}">
                 Gói Miễn Phí (Không cần đăng nhập)
