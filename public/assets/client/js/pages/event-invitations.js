@@ -1133,4 +1133,93 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     });
+
+    // Quick Preview Modal (Xem nhanh mẫu thiệp không rời trang — hoạt động mượt cả desktop & cảm ứng)
+    const qpModal = document.getElementById('mayhenEventQuickPreviewModal');
+    const qpTitle = document.getElementById('mayhenEventQpTitle');
+    const qpFrame = document.getElementById('mayhenEventQpFrame');
+    const qpFullLink = document.getElementById('mayhenEventQpFullLink');
+    const qpStudioLink = document.getElementById('mayhenEventQpStudioLink');
+    let lastFocusedTrigger = null;
+
+    const closeQuickPreview = () => {
+        if (!qpModal || qpModal.hidden) return;
+        qpModal.classList.remove('is-open');
+        qpModal.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+        window.setTimeout(() => {
+            if (!qpModal.classList.contains('is-open')) {
+                qpModal.hidden = true;
+                if (qpFrame) qpFrame.src = 'about:blank';
+            }
+        }, 220);
+        if (lastFocusedTrigger && typeof lastFocusedTrigger.focus === 'function') {
+            lastFocusedTrigger.focus();
+            lastFocusedTrigger = null;
+        }
+    };
+
+    const openQuickPreview = (triggerBtn) => {
+        if (!qpModal || !qpFrame) return;
+        const previewUrl = triggerBtn.getAttribute('data-preview-url') || '';
+        const studioUrl = triggerBtn.getAttribute('data-studio-url') || '';
+        const tplName = triggerBtn.getAttribute('data-template-name') || 'Xem nhanh mẫu thiệp';
+        const tplSlug = triggerBtn.getAttribute('data-template-slug') || '';
+        if (!previewUrl) return;
+
+        lastFocusedTrigger = triggerBtn;
+        if (qpTitle) qpTitle.textContent = tplName;
+        if (qpFullLink) qpFullLink.href = previewUrl;
+        if (qpStudioLink) {
+            qpStudioLink.href = studioUrl || previewUrl;
+            qpStudioLink.setAttribute('data-event-track-studio', tplSlug);
+        }
+        qpFrame.src = previewUrl;
+        qpModal.hidden = false;
+        qpModal.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+        window.requestAnimationFrame(() => {
+            qpModal.classList.add('is-open');
+        });
+        pushEvent(`${prefix}_template_quick_previewed`, { template_id: tplSlug });
+    };
+
+    catPage.addEventListener('click', (e) => {
+        const qpTrigger = e.target.closest?.('[data-event-quick-preview]');
+        if (qpTrigger) {
+            e.preventDefault();
+            openQuickPreview(qpTrigger);
+            return;
+        }
+        if (e.target.closest?.('[data-close-quick-preview]')) {
+            closeQuickPreview();
+        }
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && qpModal && !qpModal.hidden) {
+            closeQuickPreview();
+        }
+    });
+
+    // Subtle Scroll Reveal (IntersectionObserver + fallback an toàn cho prefers-reduced-motion)
+    const revealEls = Array.from(catPage.querySelectorAll('[data-reveal]'));
+    const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (revealEls.length > 0 && !prefersReduced && typeof IntersectionObserver !== 'undefined') {
+        catPage.classList.add('is-reveal-ready');
+        const revealObserver = new IntersectionObserver(
+            (entries, obs) => {
+                entries.forEach((entry) => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('is-revealed');
+                        obs.unobserve(entry.target);
+                    }
+                });
+            },
+            { rootMargin: '0px 0px -40px 0px', threshold: 0.06 }
+        );
+        revealEls.forEach((el) => revealObserver.observe(el));
+    } else {
+        revealEls.forEach((el) => el.classList.add('is-revealed'));
+    }
 });

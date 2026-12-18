@@ -128,86 +128,164 @@
 @endpush
 
 @section('content')
+@php
+    $heroShowcaseTemplates = array_slice($templates, 0, 3);
+@endphp
 <div class="mayhen_event_hub_wrapper mayhen_event_cat_page mayhen_event_cat_layout--{{ $layoutVariant }}"
      data-event-category-slug="{{ $category['slug'] }}">
+
+    {{-- 1. VÙNG MỞ ĐẦU EDITORIAL BẤT ĐỐI XỨNG (OPEN CANVAS — KHÔNG ĐÓNG CARD) --}}
+    <div class="mayhen_event_cat_hero_band">
+        <div class="mayhen_client_layout_container">
+            {{-- Breadcrumb mảnh chuẩn SEO trùng khớp BreadcrumbList JSON-LD --}}
+            <nav class="mayhen_event_cat_breadcrumb" aria-label="Đường dẫn trang">
+                <ol class="mayhen_event_cat_breadcrumb_list">
+                    <li><a href="{{ route('home') }}">Trang chủ</a></li>
+                    <li aria-hidden="true" class="mayhen_event_cat_breadcrumb_sep">/</li>
+                    <li><a href="{{ route('event_invitations.index') }}">Thiệp Sự Kiện &amp; Lễ Hội</a></li>
+                    <li aria-hidden="true" class="mayhen_event_cat_breadcrumb_sep">/</li>
+                    <li aria-current="page">{{ $category['short_name'] }}</li>
+                </ol>
+            </nav>
+
+            <header class="mayhen_event_cat_hero mayhen_event_cat_hero--{{ $layoutVariant }}">
+                <div class="mayhen_event_cat_hero_grid">
+                    {{-- Cột trái: Phân cấp thông tin biên tập & CTA rõ ràng --}}
+                    <div class="mayhen_event_cat_hero_copy">
+                        <div class="mayhen_event_cat_hero_eyebrow">
+                            <span class="mayhen_event_cat_eyebrow_dot" aria-hidden="true"></span>
+                            <span class="mayhen_event_cat_eyebrow_text">{{ $seoProfile['hero_kicker'] ?? $category['season_badge'] }}</span>
+                            <span class="mayhen_event_cat_eyebrow_sep" aria-hidden="true">&middot;</span>
+                            <span class="mayhen_event_cat_eyebrow_count">{{ $totalCategoryTemplatesCount }} mẫu thuần Việt</span>
+                        </div>
+
+                        <h1 class="mayhen_event_cat_hero_title">{{ $h1Title }}</h1>
+
+                        @if(!empty($seoProfile['tagline']))
+                            <p class="mayhen_event_cat_hero_tagline">{{ $seoProfile['tagline'] }}</p>
+                        @endif
+
+                        <p class="mayhen_event_cat_hero_desc">{{ $seoProfile['direct_answer'] ?? $category['hero_subtitle'] }}</p>
+
+                        <div class="mayhen_event_cat_hero_actions">
+                            <a href="#kho-mau" class="mayhen_event_cat_cta_primary">
+                                <span>Xem {{ $totalCategoryTemplatesCount }} mẫu thiệp</span>
+                                <span aria-hidden="true">&darr;</span>
+                            </a>
+                            @if($firstTemplateSlug)
+                                <a href="{{ route('event_invitations.studio', $firstTemplateSlug) }}"
+                                   class="mayhen_event_cat_cta_secondary"
+                                   data-event-track-studio="{{ $firstTemplateSlug }}">
+                                    Tự tạo thiệp ngay &rarr;
+                                </a>
+                            @endif
+                        </div>
+
+                        @if(!empty($seoProfile['quick_highlights']))
+                            <ul class="mayhen_event_cat_highlights">
+                                @foreach($seoProfile['quick_highlights'] as $highlight)
+                                    <li class="mayhen_event_cat_highlight_item">
+                                        <span class="mayhen_event_cat_highlight_dot" aria-hidden="true">&#10022;</span>
+                                        <span>{{ $highlight }}</span>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        @endif
+
+                        <nav class="mayhen_event_cat_jump_nav" aria-label="Mục lục nhanh trang danh mục">
+                            <a href="#loi-van-mau" class="mayhen_event_cat_jump_link">Mẫu lời mời hay</a>
+                            <span class="mayhen_event_cat_jump_sep" aria-hidden="true">/</span>
+                            <a href="#chi-phi-quyen-loi" class="mayhen_event_cat_jump_link">Chi phí &amp; Quyền lợi</a>
+                            <span class="mayhen_event_cat_jump_sep" aria-hidden="true">/</span>
+                            <a href="#cau-hoi-thuong-gap" class="mayhen_event_cat_jump_link">Câu hỏi thường gặp</a>
+                        </nav>
+                    </div>
+
+                    {{-- Cột phải: Nghệ thuật xếp lớp 3 mẫu thiệp thật của chính danh mục --}}
+                    @if(!empty($heroShowcaseTemplates))
+                        <div class="mayhen_event_cat_hero_stage" aria-label="Xem trước mẫu thiệp tiêu biểu {{ $category['short_name'] }}">
+                            <div class="mayhen_event_cat_stage_backdrop" aria-hidden="true"></div>
+                            <div class="mayhen_event_cat_stage_deck">
+                                @foreach($heroShowcaseTemplates as $hIdx => $hTpl)
+                                    @php
+                                        $hDefaults = $hTpl['defaults'];
+                                        $slotClass = $hIdx === 0 ? 'is-center' : ($hIdx === 1 ? 'is-left' : 'is-right');
+                                    @endphp
+                                    <button
+                                        type="button"
+                                        class="mayhen_event_cat_deck_item {{ $slotClass }} mayhen_event_palette_{{ $hTpl['default_palette'] }} mayhen_event_env_{{ $hTpl['envelope_color'] }}"
+                                        data-event-quick-preview
+                                        data-preview-url="{{ route('event_invitations.preview', $hTpl['slug']) }}"
+                                        data-studio-url="{{ route('event_invitations.studio', $hTpl['slug']) }}"
+                                        data-template-name="{{ $hTpl['name'] }}"
+                                        data-template-slug="{{ $hTpl['slug'] }}"
+                                        aria-label="Xem nhanh {{ $hTpl['name'] }}"
+                                    >
+                                        <span class="mayhen_event_cat_deck_card mayhen_event_border_{{ $hTpl['card_border'] }}">
+                                            <span class="mayhen_event_card_scene_layer" aria-hidden="true">
+                                                {!! \App\Services\EventInvitationService::renderCardSceneSvg($hTpl['artwork_motif']) !!}
+                                            </span>
+                                            <span class="mayhen_event_cat_card_inner">
+                                                <span class="mayhen_event_cat_card_badge">{{ \Illuminate\Support\Str::limit($hDefaults['event_badge'], 28) }}</span>
+                                                <span class="mayhen_event_cat_card_host">{{ \Illuminate\Support\Str::limit($hDefaults['host_name'], 24) }}</span>
+                                                <span class="mayhen_event_cat_card_sub">{{ \Illuminate\Support\Str::limit($hDefaults['sub_host_name'], 34) }}</span>
+                                            </span>
+                                        </span>
+                                    </button>
+                                @endforeach
+                            </div>
+                            <div class="mayhen_event_cat_stage_caption">
+                                <span>Chạm vào mẫu thiệp để xem trước phong bì mở nắp 3D</span>
+                            </div>
+                        </div>
+                    @endif
+                </div>
+            </header>
+        </div>
+    </div>
+
+    {{-- 2. THANH CHUYỂN NHANH 10 DANH MỤC (EDITORIAL UNDERLINE TABS — ẨN SCROLLBAR) --}}
+    <div class="mayhen_event_cat_switcher_band">
+        <div class="mayhen_client_layout_container">
+            <nav class="mayhen_event_cat_switcher" aria-label="Chuyển nhanh danh mục thiệp sự kiện">
+                @foreach($categories as $cat)
+                    <a href="{{ route('event_invitations.category', $cat['slug']) }}"
+                       class="mayhen_event_cat_switch_chip {{ $category['slug'] === $cat['slug'] ? 'is-active' : '' }}">
+                        <span class="mayhen_event_cat_switch_icon" aria-hidden="true">{{ $cat['icon_symbol'] }}</span>
+                        <span class="mayhen_event_cat_switch_label">{{ $cat['short_name'] }}</span>
+                    </a>
+                @endforeach
+            </nav>
+        </div>
+    </div>
+
     <div class="mayhen_client_layout_container">
 
-        {{-- 1. Breadcrumb chuẩn SEO trùng khớp BreadcrumbList JSON-LD --}}
-        <nav class="mayhen_event_cat_breadcrumb" aria-label="Đường dẫn trang">
-            <ol class="mayhen_event_cat_breadcrumb_list">
-                <li><a href="{{ route('home') }}">Trang chủ</a></li>
-                <li aria-hidden="true" class="mayhen_event_cat_breadcrumb_sep">/</li>
-                <li><a href="{{ route('event_invitations.index') }}">Thiệp Sự Kiện &amp; Lễ Hội</a></li>
-                <li aria-hidden="true" class="mayhen_event_cat_breadcrumb_sep">/</li>
-                <li aria-current="page">{{ $category['short_name'] }}</li>
-            </ol>
-        </nav>
-
-        {{-- 2. Hero riêng biệt theo từng danh mục --}}
-        <header class="mayhen_event_cat_hero mayhen_event_cat_hero--{{ $layoutVariant }}">
-            <div class="mayhen_event_cat_hero_top">
-                <span class="mayhen_event_cat_hero_badge">
-                    <span aria-hidden="true">{{ $category['icon_symbol'] }}</span>
-                    {{ $seoProfile['hero_kicker'] ?? $category['season_badge'] }}
-                </span>
-                <span class="mayhen_event_cat_hero_count">
-                    {{ $totalCategoryTemplatesCount }} mẫu thuần Việt
-                </span>
-            </div>
-
-            <h1 class="mayhen_event_cat_hero_title">{{ $h1Title }}</h1>
-            @if(!empty($seoProfile['tagline']))
-                <p class="mayhen_event_cat_hero_tagline">{{ $seoProfile['tagline'] }}</p>
-            @endif
-            <p class="mayhen_event_cat_hero_desc">{{ $seoProfile['direct_answer'] ?? $category['hero_subtitle'] }}</p>
-
-            @if(!empty($seoProfile['quick_highlights']))
-                <ul class="mayhen_event_cat_highlights">
-                    @foreach($seoProfile['quick_highlights'] as $highlight)
-                        <li class="mayhen_event_cat_highlight_item">
-                            <span class="mayhen_event_cat_highlight_dot" aria-hidden="true">✦</span>
-                            <span>{{ $highlight }}</span>
-                        </li>
-                    @endforeach
-                </ul>
-            @endif
-
-            <nav class="mayhen_event_cat_jump_nav" aria-label="Mục lục nhanh trang danh mục">
-                <a href="#kho-mau" class="mayhen_event_cat_jump_pill is-primary">Xem {{ $totalCategoryTemplatesCount }} mẫu thiệp</a>
-                @if($firstTemplateSlug)
-                    <a href="{{ route('event_invitations.studio', $firstTemplateSlug) }}" class="mayhen_event_cat_jump_pill" data-event-track-studio="{{ $firstTemplateSlug }}">Tự tạo thiệp ngay</a>
-                @endif
-                <a href="#loi-van-mau" class="mayhen_event_cat_jump_pill">Mẫu lời mời hay</a>
-                <a href="#chi-phi-quyen-loi" class="mayhen_event_cat_jump_pill">Chi phí &amp; Quyền lợi</a>
-                <a href="#cau-hoi-thuong-gap" class="mayhen_event_cat_jump_pill">Câu hỏi thường gặp</a>
-            </nav>
-        </header>
-
-        {{-- 3. Thanh chuyển nhanh 10 danh mục (Internal Linking mạnh mẽ) --}}
-        <nav class="mayhen_event_cat_switcher" aria-label="Chuyển nhanh danh mục thiệp sự kiện">
-            @foreach($categories as $cat)
-                <a href="{{ route('event_invitations.category', $cat['slug']) }}"
-                   class="mayhen_event_cat_switch_chip {{ $category['slug'] === $cat['slug'] ? 'is-active' : '' }}">
-                    <span class="mayhen_event_cat_switch_icon" aria-hidden="true">{{ $cat['icon_symbol'] }}</span>
-                    <span class="mayhen_event_cat_switch_label">{{ $cat['short_name'] }}</span>
-                </a>
-            @endforeach
-        </nav>
-
-        {{-- 4. Bộ lọc nhanh dễ sử dụng ngay trong danh mục --}}
+        {{-- 3. THƯ VIỆN MẪU THIỆP PHONG CÁCH LOOKBOOK GALLERY (KHÔNG ĐÓNG CARD HỘP) --}}
         <section id="kho-mau" class="mayhen_event_cat_catalog_section" aria-labelledby="mayhenCatCatalogHeading">
             <div class="mayhen_event_cat_catalog_head">
-                <div>
-                    <h2 id="mayhenCatCatalogHeading" class="mayhen_event_cat_section_title">
-                        Bộ sưu tập {{ $category['short_name'] }} mới nhất
-                    </h2>
+                <div class="mayhen_event_cat_catalog_title_row">
+                    <div>
+                        <span class="mayhen_event_cat_kicker">Lookbook Thiết Kế Độc Quyền</span>
+                        <h2 id="mayhenCatCatalogHeading" class="mayhen_event_cat_section_title">
+                            Bộ sưu tập {{ $category['short_name'] }} mới nhất
+                        </h2>
+                    </div>
                     <p class="mayhen_event_cat_section_sub">
-                        Hiển thị {{ count($templates) }}/{{ $totalCategoryTemplatesCount }} mẫu thiết kế một trang kèm phong bì mở nắp 3D &mdash; xem mẫu, đổi màu và tạo bản nháp miễn phí trong Studio.
+                        Hiển thị <strong>{{ count($templates) }}/{{ $totalCategoryTemplatesCount }}</strong> mẫu thiết kế một trang kèm phong bì mở nắp 3D &mdash; xem mẫu, đổi màu và tạo bản nháp miễn phí trong Studio.
                     </p>
                 </div>
 
-                <form method="GET" action="{{ route('event_invitations.category', $category['slug']) }}" class="mayhen_event_cat_filter_bar" role="search" data-event-filter-form>
+                <form method="GET"
+                      action="{{ route('event_invitations.category', $category['slug']) }}"
+                      class="mayhen_event_cat_filter_bar"
+                      role="search"
+                      data-event-filter-form>
                     <div class="mayhen_event_cat_filter_search">
+                        <svg class="mayhen_event_cat_filter_icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="11" cy="11" r="7"></circle>
+                            <path d="m20 20-3.5-3.5"></path>
+                        </svg>
                         <input
                             type="search"
                             name="q"
@@ -218,44 +296,64 @@
                         >
                     </div>
 
-                    <select name="mode" class="mayhen_event_cat_filter_select" aria-label="Lọc theo chế độ thiệp" data-auto-submit-filter>
-                        <option value="">Tất cả kiểu thiệp</option>
-                        <option value="invitation" {{ ($filters['mode'] ?? '') === 'invitation' ? 'selected' : '' }}>Thiệp Mời &amp; RSVP</option>
-                        <option value="greeting" {{ ($filters['mode'] ?? '') === 'greeting' ? 'selected' : '' }}>Thiệp Chúc &amp; Lì Xì</option>
-                    </select>
+                    <div class="mayhen_event_cat_filter_controls">
+                        <select name="mode" class="mayhen_event_cat_filter_select" aria-label="Lọc theo chế độ thiệp" data-auto-submit-filter>
+                            <option value="">Tất cả kiểu thiệp</option>
+                            <option value="invitation" {{ ($filters['mode'] ?? '') === 'invitation' ? 'selected' : '' }}>Thiệp Mời &amp; RSVP</option>
+                            <option value="greeting" {{ ($filters['mode'] ?? '') === 'greeting' ? 'selected' : '' }}>Thiệp Chúc &amp; Lì Xì</option>
+                        </select>
 
-                    <select name="envelope_color" class="mayhen_event_cat_filter_select" aria-label="Lọc theo màu phong bì" data-auto-submit-filter>
-                        <option value="">Tất cả màu phong bì</option>
-                        @foreach($envelopeColors as $envColor)
-                            <option value="{{ $envColor['id'] }}" {{ ($filters['envelope_color'] ?? '') === $envColor['id'] ? 'selected' : '' }}>
-                                {{ $envColor['name'] }}
-                            </option>
-                        @endforeach
-                    </select>
+                        <select name="envelope_color" class="mayhen_event_cat_filter_select" aria-label="Lọc theo màu phong bì" data-auto-submit-filter>
+                            <option value="">Tất cả màu phong bì</option>
+                            @foreach($envelopeColors as $envColor)
+                                <option value="{{ $envColor['id'] }}" {{ ($filters['envelope_color'] ?? '') === $envColor['id'] ? 'selected' : '' }}>
+                                    {{ $envColor['name'] }}
+                                </option>
+                            @endforeach
+                        </select>
 
-                    <button type="submit" class="mayhen_event_cat_filter_btn">Lọc mẫu</button>
+                        <button type="submit" class="mayhen_event_cat_filter_btn">Lọc mẫu</button>
 
-                    @if($hasActiveFilter)
-                        <a href="{{ route('event_invitations.category', $category['slug']) }}" class="mayhen_event_cat_filter_reset">Xóa lọc</a>
-                    @endif
+                        @if($hasActiveFilter)
+                            <a href="{{ route('event_invitations.category', $category['slug']) }}" class="mayhen_event_cat_filter_reset">Xóa lọc</a>
+                        @endif
+                    </div>
                 </form>
             </div>
 
             @if(empty($templates))
                 <div class="mayhen_event_cat_empty_state">
                     <p>Chưa tìm thấy mẫu thiệp nào khớp với bộ lọc hiện tại trong danh mục <strong>{{ $category['short_name'] }}</strong>.</p>
-                    <a href="{{ route('event_invitations.category', $category['slug']) }}" class="mayhen_event_btn_primary">Xem lại toàn bộ {{ $totalCategoryTemplatesCount }} mẫu</a>
+                    <a href="{{ route('event_invitations.category', $category['slug']) }}" class="mayhen_event_cat_cta_primary">Xem lại toàn bộ {{ $totalCategoryTemplatesCount }} mẫu</a>
                 </div>
             @else
-                <div class="mayhen_event_tpl_grid">
+                <div class="mayhen_event_tpl_grid mayhen_event_lookbook_grid">
                     @foreach($templates as $tpl)
                         @php $defaults = $tpl['defaults']; @endphp
-                        <article class="mayhen_event_tpl_card mayhen_event_palette_{{ $tpl['default_palette'] }} mayhen_event_env_{{ $tpl['envelope_color'] }}">
-                            <div class="mayhen_event_pp_showcase">
-                                <span class="mayhen_event_tpl_pro_tag">{{ $tpl['tier_badge'] ?? 'Dùng thử miễn phí' }}</span>
-                                <span class="mayhen_event_tpl_mode_tag">
+                        <article class="mayhen_event_tpl_card mayhen_event_lookbook_item mayhen_event_palette_{{ $tpl['default_palette'] }} mayhen_event_env_{{ $tpl['envelope_color'] }}"
+                                 data-reveal
+                                 style="--mh-reveal-delay: {{ ($loop->index % 3) * 60 }}ms">
+                            <div class="mayhen_event_pp_showcase mayhen_event_lookbook_stage">
+                                <span class="mayhen_event_lookbook_mode_label">
                                     {{ $tpl['card_mode'] === 'greeting' ? 'Thiệp Chúc & Lì Xì' : 'Thiệp Mời & RSVP' }}
                                 </span>
+
+                                <button
+                                    type="button"
+                                    class="mayhen_event_lookbook_quick_btn"
+                                    data-event-quick-preview
+                                    data-preview-url="{{ route('event_invitations.preview', $tpl['slug']) }}"
+                                    data-studio-url="{{ route('event_invitations.studio', $tpl['slug']) }}"
+                                    data-template-name="{{ $tpl['name'] }}"
+                                    data-template-slug="{{ $tpl['slug'] }}"
+                                    aria-label="Xem nhanh mẫu {{ $tpl['name'] }}"
+                                >
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"></path>
+                                        <circle cx="12" cy="12" r="3"></circle>
+                                    </svg>
+                                    <span>Xem nhanh</span>
+                                </button>
 
                                 <div class="mayhen_event_pp_env_back {{ !empty($tpl['envelope_back_img']) ? 'has-real-envelope-img' : '' }}">
                                     @if(!empty($tpl['envelope_back_img']))
@@ -303,18 +401,25 @@
                                 </div>
                             </div>
 
-                            <div class="mayhen_event_tpl_body">
-                                <div>
-                                    <h3 class="mayhen_event_tpl_name">{{ $tpl['name'] }}</h3>
+                            <div class="mayhen_event_tpl_body mayhen_event_lookbook_meta">
+                                <div class="mayhen_event_lookbook_text">
+                                    <div class="mayhen_event_lookbook_top_meta">
+                                        <h3 class="mayhen_event_tpl_name">{{ $tpl['name'] }}</h3>
+                                        <span class="mayhen_event_lookbook_tier">{{ $tpl['tier_badge'] ?? 'Dùng thử miễn phí' }}</span>
+                                    </div>
                                     <p class="mayhen_event_tpl_tagline">{{ $tpl['tagline'] }}</p>
                                 </div>
 
-                                <div class="mayhen_event_tpl_actions">
-                                    <a href="{{ route('event_invitations.preview', $tpl['slug']) }}" class="mayhen_event_btn_outline" data-event-track-preview="{{ $tpl['slug'] }}">
-                                        Xem Thử Mẫu
+                                <div class="mayhen_event_tpl_actions mayhen_event_lookbook_actions">
+                                    <a href="{{ route('event_invitations.preview', $tpl['slug']) }}"
+                                       class="mayhen_event_lookbook_link_preview"
+                                       data-event-track-preview="{{ $tpl['slug'] }}">
+                                        Xem thử mẫu
                                     </a>
-                                    <a href="{{ route('event_invitations.studio', $tpl['slug']) }}" class="mayhen_event_btn_primary" data-event-track-studio="{{ $tpl['slug'] }}">
-                                        ✦ Dùng Mẫu Này
+                                    <a href="{{ route('event_invitations.studio', $tpl['slug']) }}"
+                                       class="mayhen_event_lookbook_btn_use"
+                                       data-event-track-studio="{{ $tpl['slug'] }}">
+                                        Dùng mẫu này &rarr;
                                     </a>
                                 </div>
                             </div>
@@ -324,17 +429,22 @@
             @endif
         </section>
 
-        {{-- 5. Các khối nội dung & bố cục SEO riêng biệt theo thứ tự tối ưu của từng danh mục --}}
+        {{-- 4. CÁC KHỐI NỘI DUNG EDITORIAL PHÂN TẦNG THEO NHỊP ĐIỆU TẠP CHÍ (ZERO REPETITIVE CARDS) --}}
         <div id="cam-nang-seo" class="mayhen_event_cat_seo_stack">
             @foreach($sectionOrder as $sectionKey)
                 @if($sectionKey === 'pillars' && !empty($seoProfile['pillars']))
-                    <section class="mayhen_event_cat_block mayhen_event_cat_pillars_block">
-                        <span class="mayhen_event_cat_kicker">Điểm Nổi Bật Riêng Của {{ $category['short_name'] }}</span>
-                        <h2 class="mayhen_event_cat_block_title">{{ $seoProfile['pillars_title'] }}</h2>
+                    <section class="mayhen_event_cat_section mayhen_event_cat_pillars_block" data-reveal>
+                        <div class="mayhen_event_cat_section_lead">
+                            <span class="mayhen_event_cat_kicker">Điểm Nổi Bật Riêng Của {{ $category['short_name'] }}</span>
+                            <h2 class="mayhen_event_cat_block_title">{{ $seoProfile['pillars_title'] }}</h2>
+                        </div>
                         <div class="mayhen_event_cat_pillars_grid">
-                            @foreach($seoProfile['pillars'] as $pillar)
-                                <article class="mayhen_event_cat_pillar_card">
-                                    <span class="mayhen_event_cat_pillar_icon" aria-hidden="true">{{ $pillar['icon'] }}</span>
+                            @foreach($seoProfile['pillars'] as $pIdx => $pillar)
+                                <article class="mayhen_event_cat_pillar_item">
+                                    <div class="mayhen_event_cat_pillar_top">
+                                        <span class="mayhen_event_cat_pillar_num">0{{ $pIdx + 1 }}</span>
+                                        <span class="mayhen_event_cat_pillar_icon" aria-hidden="true">{{ $pillar['icon'] }}</span>
+                                    </div>
                                     <h3 class="mayhen_event_cat_pillar_title">{{ $pillar['title'] }}</h3>
                                     <p class="mayhen_event_cat_pillar_desc">{{ $pillar['desc'] }}</p>
                                 </article>
@@ -345,66 +455,72 @@
 
                 @if($sectionKey === 'special' && !empty($seoProfile['special_block']))
                     @php $special = $seoProfile['special_block']; @endphp
-                    <section class="mayhen_event_cat_block mayhen_event_cat_special_block mayhen_event_cat_special--{{ $special['type'] }}">
-                        <span class="mayhen_event_cat_kicker">{{ $special['kicker'] }}</span>
-                        <h2 class="mayhen_event_cat_block_title">{{ $special['title'] }}</h2>
+                    <section class="mayhen_event_cat_section mayhen_event_cat_split_section mayhen_event_cat_special--{{ $special['type'] }}" data-reveal>
+                        <div class="mayhen_event_cat_split_head">
+                            <span class="mayhen_event_cat_kicker">{{ $special['kicker'] }}</span>
+                            <h2 class="mayhen_event_cat_block_title">{{ $special['title'] }}</h2>
+                        </div>
 
-                        @if($special['type'] === 'comparison')
-                            <div class="mayhen_event_cat_table_wrap">
-                                <table class="mayhen_event_cat_compare_table">
-                                    <thead>
-                                        <tr>
-                                            @foreach($special['columns'] as $col)
-                                                <th scope="col">{{ $col }}</th>
-                                            @endforeach
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @foreach($special['rows'] as $row)
+                        <div class="mayhen_event_cat_split_body">
+                            @if($special['type'] === 'comparison')
+                                <div class="mayhen_event_cat_table_wrap">
+                                    <table class="mayhen_event_cat_compare_table">
+                                        <thead>
                                             <tr>
-                                                <th scope="row">{{ $row[0] }}</th>
-                                                <td>{{ $row[1] }}</td>
-                                                <td>{{ $row[2] }}</td>
+                                                @foreach($special['columns'] as $col)
+                                                    <th scope="col">{{ $col }}</th>
+                                                @endforeach
                                             </tr>
-                                        @endforeach
-                                    </tbody>
-                                </table>
-                            </div>
-                        @elseif($special['type'] === 'checklist')
-                            <div class="mayhen_event_cat_checklist_grid">
-                                @foreach($special['items'] as $idx => $item)
-                                    <div class="mayhen_event_cat_checklist_card">
-                                        <span class="mayhen_event_cat_checklist_num">0{{ $idx + 1 }}</span>
-                                        <div>
-                                            <h3 class="mayhen_event_cat_checklist_title">{{ $item['title'] }}</h3>
-                                            <p class="mayhen_event_cat_checklist_desc">{{ $item['desc'] }}</p>
+                                        </thead>
+                                        <tbody>
+                                            @foreach($special['rows'] as $row)
+                                                <tr>
+                                                    <th scope="row">{{ $row[0] }}</th>
+                                                    <td>{{ $row[1] }}</td>
+                                                    <td>{{ $row[2] }}</td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                            @elseif($special['type'] === 'checklist')
+                                <div class="mayhen_event_cat_checklist_grid">
+                                    @foreach($special['items'] as $idx => $item)
+                                        <div class="mayhen_event_cat_checklist_item">
+                                            <span class="mayhen_event_cat_checklist_num">0{{ $idx + 1 }}</span>
+                                            <div>
+                                                <h3 class="mayhen_event_cat_checklist_title">{{ $item['title'] }}</h3>
+                                                <p class="mayhen_event_cat_checklist_desc">{{ $item['desc'] }}</p>
+                                            </div>
                                         </div>
-                                    </div>
-                                @endforeach
-                            </div>
-                        @elseif($special['type'] === 'timeline')
-                            <ol class="mayhen_event_cat_timeline_list">
-                                @foreach($special['items'] as $item)
-                                    <li class="mayhen_event_cat_timeline_item">
-                                        <span class="mayhen_event_cat_timeline_time">{{ $item['time'] }}</span>
-                                        <div class="mayhen_event_cat_timeline_content">
-                                            <h3 class="mayhen_event_cat_timeline_title">{{ $item['title'] }}</h3>
-                                            <p class="mayhen_event_cat_timeline_desc">{{ $item['desc'] }}</p>
-                                        </div>
-                                    </li>
-                                @endforeach
-                            </ol>
-                        @endif
+                                    @endforeach
+                                </div>
+                            @elseif($special['type'] === 'timeline')
+                                <ol class="mayhen_event_cat_timeline_list">
+                                    @foreach($special['items'] as $item)
+                                        <li class="mayhen_event_cat_timeline_item">
+                                            <span class="mayhen_event_cat_timeline_time">{{ $item['time'] }}</span>
+                                            <div class="mayhen_event_cat_timeline_content">
+                                                <h3 class="mayhen_event_cat_timeline_title">{{ $item['title'] }}</h3>
+                                                <p class="mayhen_event_cat_timeline_desc">{{ $item['desc'] }}</p>
+                                            </div>
+                                        </li>
+                                    @endforeach
+                                </ol>
+                            @endif
+                        </div>
                     </section>
                 @endif
 
                 @if($sectionKey === 'wording' && !empty($wordingList))
-                    <section id="loi-van-mau" class="mayhen_event_cat_block mayhen_event_cat_wording_block">
-                        <span class="mayhen_event_cat_kicker">Kho Lời Văn Chuẩn Mực • Sao Chép 1 Chạm</span>
-                        <h2 class="mayhen_event_cat_block_title">Mẫu lời mời &amp; lời chúc {{ $category['short_name'] }} hay, lịch sự</h2>
+                    <section id="loi-van-mau" class="mayhen_event_cat_section mayhen_event_cat_wording_block" data-reveal>
+                        <div class="mayhen_event_cat_section_lead">
+                            <span class="mayhen_event_cat_kicker">Kho Lời Văn Chuẩn Mực &middot; Sao Chép 1 Chạm</span>
+                            <h2 class="mayhen_event_cat_block_title">Mẫu lời mời &amp; lời chúc {{ $category['short_name'] }} hay, lịch sự</h2>
+                        </div>
                         <div class="mayhen_event_cat_wording_grid">
                             @foreach($wordingList as $preset)
-                                <article class="mayhen_event_cat_wording_card">
+                                <article class="mayhen_event_cat_wording_item">
                                     <div class="mayhen_event_cat_wording_head">
                                         <h3 class="mayhen_event_cat_wording_label">{{ $preset['label'] }}</h3>
                                         <button
@@ -418,7 +534,7 @@
                                     @if(!empty($preset['sub']))
                                         <p class="mayhen_event_cat_wording_sub">{{ $preset['sub'] }}</p>
                                     @endif
-                                    <blockquote class="mayhen_event_cat_wording_quote">“{{ $preset['msg'] }}”</blockquote>
+                                    <blockquote class="mayhen_event_cat_wording_quote">&ldquo;{{ $preset['msg'] }}&rdquo;</blockquote>
                                 </article>
                             @endforeach
                         </div>
@@ -426,14 +542,16 @@
                 @endif
 
                 @if($sectionKey === 'editorial' && !empty($seoProfile['editorial_sections']))
-                    <section class="mayhen_event_cat_block mayhen_event_cat_editorial_block">
-                        <span class="mayhen_event_cat_kicker">Cẩm Nang Văn Hóa &amp; Thiết Kế {{ $brandName }}</span>
-                        <h2 class="mayhen_event_cat_block_title">Thiết kế {{ $category['name'] }} chuẩn đẹp trên {{ $brandName }}</h2>
-                        <p class="mayhen_event_cat_editorial_intro">{{ $category['cultural_intro'] }}</p>
+                    <section class="mayhen_event_cat_section mayhen_event_cat_split_section mayhen_event_cat_editorial_block" data-reveal>
+                        <div class="mayhen_event_cat_split_head">
+                            <span class="mayhen_event_cat_kicker">Cẩm Nang Văn Hóa &amp; Thiết Kế {{ $brandName }}</span>
+                            <h2 class="mayhen_event_cat_block_title">Thiết kế {{ $category['name'] }} chuẩn đẹp trên {{ $brandName }}</h2>
+                            <p class="mayhen_event_cat_editorial_intro">{{ $category['cultural_intro'] }}</p>
+                        </div>
 
-                        <div class="mayhen_event_cat_editorial_cols">
+                        <div class="mayhen_event_cat_split_body mayhen_event_cat_editorial_list">
                             @foreach($seoProfile['editorial_sections'] as $article)
-                                <article class="mayhen_event_cat_editorial_card">
+                                <article class="mayhen_event_cat_editorial_entry">
                                     <h3 class="mayhen_event_cat_editorial_h3">{{ $article['heading'] }}</h3>
                                     <p class="mayhen_event_cat_editorial_p">{{ $article['body'] }}</p>
                                 </article>
@@ -443,13 +561,15 @@
                 @endif
 
                 @if($sectionKey === 'steps' && !empty($seoProfile['steps']))
-                    <section class="mayhen_event_cat_block mayhen_event_cat_steps_block">
-                        <span class="mayhen_event_cat_kicker">Dễ Sử Dụng Trên Cả Điện Thoại &amp; Máy Tính</span>
-                        <h2 class="mayhen_event_cat_block_title">{{ $seoProfile['steps_title'] }}</h2>
+                    <section class="mayhen_event_cat_section mayhen_event_cat_steps_block" data-reveal>
+                        <div class="mayhen_event_cat_section_lead">
+                            <span class="mayhen_event_cat_kicker">Dễ Sử Dụng Trên Cả Điện Thoại &amp; Máy Tính</span>
+                            <h2 class="mayhen_event_cat_block_title">{{ $seoProfile['steps_title'] }}</h2>
+                        </div>
                         <ol class="mayhen_event_cat_steps_grid">
                             @foreach($seoProfile['steps'] as $stepIndex => $step)
-                                <li class="mayhen_event_cat_step_card">
-                                    <span class="mayhen_event_cat_step_num">Bước {{ $stepIndex + 1 }}</span>
+                                <li class="mayhen_event_cat_step_item">
+                                    <span class="mayhen_event_cat_step_num">0{{ $stepIndex + 1 }}</span>
                                     <h3 class="mayhen_event_cat_step_title">{{ $step['title'] }}</h3>
                                     <p class="mayhen_event_cat_step_desc">{{ $step['desc'] }}</p>
                                 </li>
@@ -459,12 +579,13 @@
                 @endif
 
                 @if($sectionKey === 'faq' && !empty($faqs))
-                    {{-- Bảng thông tin cần ghi + So sánh Online vs Giấy + Chi phí & Quyền lợi thực tế + Thời điểm gửi thiệp --}}
                     @if(!empty($seoProfile['essential_info_rows']))
-                        <section class="mayhen_event_cat_block mayhen_event_cat_info_block">
-                            <span class="mayhen_event_cat_kicker">Checklist Nội Dung Chuẩn</span>
-                            <h2 class="mayhen_event_cat_block_title">{{ $seoProfile['essential_info_heading'] }}</h2>
-                            <p class="mayhen_event_cat_direct_p">{{ $seoProfile['essential_info_direct'] }}</p>
+                        <section class="mayhen_event_cat_section mayhen_event_cat_info_block" data-reveal>
+                            <div class="mayhen_event_cat_section_lead">
+                                <span class="mayhen_event_cat_kicker">Checklist Nội Dung Chuẩn</span>
+                                <h2 class="mayhen_event_cat_block_title">{{ $seoProfile['essential_info_heading'] }}</h2>
+                                <p class="mayhen_event_cat_direct_p">{{ $seoProfile['essential_info_direct'] }}</p>
+                            </div>
                             <div class="mayhen_event_cat_table_wrap">
                                 <table class="mayhen_event_cat_compare_table">
                                     <thead>
@@ -488,10 +609,12 @@
                         </section>
                     @endif
 
-                    <section class="mayhen_event_cat_block mayhen_event_cat_vs_block">
-                        <span class="mayhen_event_cat_kicker">So Sánh Khách Quan</span>
-                        <h2 class="mayhen_event_cat_block_title">Nên Dùng Thiệp {{ $category['short_name'] }} Online Hay Thiệp Giấy?</h2>
-                        <p class="mayhen_event_cat_direct_p">Thiệp online phù hợp khi cần gửi nhanh qua Zalo, tích hợp bản đồ chỉ đường và cập nhật linh hoạt; thiệp giấy phù hợp khi muốn trao tận tay hoặc lưu giữ vật phẩm kỷ niệm. Gia chủ hoàn toàn có thể kết hợp cả hai hình thức tùy nhóm khách mời.</p>
+                    <section class="mayhen_event_cat_section mayhen_event_cat_vs_block" data-reveal>
+                        <div class="mayhen_event_cat_section_lead">
+                            <span class="mayhen_event_cat_kicker">So Sánh Khách Quan</span>
+                            <h2 class="mayhen_event_cat_block_title">Nên Dùng Thiệp {{ $category['short_name'] }} Online Hay Thiệp Giấy?</h2>
+                            <p class="mayhen_event_cat_direct_p">Thiệp online phù hợp khi cần gửi nhanh qua Zalo, tích hợp bản đồ chỉ đường và cập nhật linh hoạt; thiệp giấy phù hợp khi muốn trao tận tay hoặc lưu giữ vật phẩm kỷ niệm. Gia chủ hoàn toàn có thể kết hợp cả hai hình thức tùy nhóm khách mời.</p>
+                        </div>
                         <div class="mayhen_event_cat_table_wrap">
                             <table class="mayhen_event_cat_compare_table">
                                 <thead>
@@ -527,10 +650,12 @@
                         </div>
                     </section>
 
-                    <section id="chi-phi-quyen-loi" class="mayhen_event_cat_block mayhen_event_cat_pricing_block">
-                        <span class="mayhen_event_cat_kicker">Minh Bạch Chi Phí &amp; Hạn Mức</span>
-                        <h2 class="mayhen_event_cat_block_title">Tạo Thiệp {{ $category['short_name'] }} Online Giá Bao Nhiêu?</h2>
-                        <p class="mayhen_event_cat_direct_p">Mọi người dùng đều được xem mẫu, đổi màu phong bì và tạo bản nháp miễn phí trong Studio. Quyền xuất bản đường dẫn công khai gửi Zalo được đồng bộ trực tiếp theo 4 hạng tài khoản của Mây Hẹn:</p>
+                    <section id="chi-phi-quyen-loi" class="mayhen_event_cat_section mayhen_event_cat_pricing_block" data-reveal>
+                        <div class="mayhen_event_cat_section_lead">
+                            <span class="mayhen_event_cat_kicker">Minh Bạch Chi Phí &amp; Hạn Mức</span>
+                            <h2 class="mayhen_event_cat_block_title">Tạo Thiệp {{ $category['short_name'] }} Online Giá Bao Nhiêu?</h2>
+                            <p class="mayhen_event_cat_direct_p">Mọi người dùng đều được xem mẫu, đổi màu phong bì và tạo bản nháp miễn phí trong Studio. Quyền xuất bản đường dẫn công khai gửi Zalo được đồng bộ trực tiếp theo 4 hạng tài khoản của Mây Hẹn:</p>
+                        </div>
                         <div class="mayhen_event_cat_table_wrap">
                             <table class="mayhen_event_cat_compare_table">
                                 <thead>
@@ -572,10 +697,13 @@
                         @endif
                     </section>
 
-                    <section id="cau-hoi-thuong-gap" class="mayhen_event_cat_block mayhen_event_cat_faq_block">
-                        <span class="mayhen_event_cat_kicker">Giải Đáp Chi Tiết</span>
-                        <h2 class="mayhen_event_cat_block_title">Câu hỏi thường gặp về {{ $category['short_name'] }}</h2>
-                        <div class="mayhen_event_cat_faq_list">
+                    <section id="cau-hoi-thuong-gap" class="mayhen_event_cat_section mayhen_event_cat_split_section mayhen_event_cat_faq_block" data-reveal>
+                        <div class="mayhen_event_cat_split_head">
+                            <span class="mayhen_event_cat_kicker">Giải Đáp Chi Tiết</span>
+                            <h2 class="mayhen_event_cat_block_title">Câu hỏi thường gặp về {{ $category['short_name'] }}</h2>
+                            <p class="mayhen_event_cat_direct_p">Tổng hợp những câu hỏi thực tế nhất khi chọn mẫu, chỉnh sửa nội dung và gửi thiệp qua Zalo.</p>
+                        </div>
+                        <div class="mayhen_event_cat_split_body mayhen_event_cat_faq_list">
                             @foreach($faqs as $faq)
                                 <details class="mayhen_event_cat_faq_item" data-event-faq="{{ $loop->iteration }}" {{ $loop->first ? 'open' : '' }}>
                                     <summary class="mayhen_event_cat_faq_q">{{ $faq['q'] }}</summary>
@@ -588,30 +716,35 @@
             @endforeach
         </div>
 
-        {{-- 6. Liên kết nội bộ theo chủ đề liên quan (Topical Authority & Crawl Depth <= 2) --}}
+        {{-- 5. LIÊN KẾT NỘI BỘ THEO CHỦ ĐỀ LIÊN QUAN (EDITORIAL LINKS — KHÔNG ĐÓNG CARD) --}}
         @if(!empty($relatedCategories))
-            <section class="mayhen_event_cat_related_section" aria-labelledby="mayhenRelatedCatHeading">
+            <section class="mayhen_event_cat_related_section" aria-labelledby="mayhenRelatedCatHeading" data-reveal>
                 <div class="mayhen_event_cat_related_head">
-                    <h2 id="mayhenRelatedCatHeading" class="mayhen_event_cat_section_title">Khám phá thêm dịp lễ &amp; sự kiện liên quan</h2>
+                    <div>
+                        <span class="mayhen_event_cat_kicker">Hệ Sinh Thái Thiệp Sự Kiện</span>
+                        <h2 id="mayhenRelatedCatHeading" class="mayhen_event_cat_section_title">Khám phá thêm dịp lễ &amp; sự kiện liên quan</h2>
+                    </div>
                     <a href="{{ route('event_invitations.index') }}" class="mayhen_event_cat_related_all">Xem tất cả 10 danh mục &rarr;</a>
                 </div>
                 <div class="mayhen_event_cat_related_grid">
                     @foreach($relatedCategories as $rel)
-                        <a href="{{ route('event_invitations.category', $rel['slug']) }}" class="mayhen_event_cat_related_card">
-                            <span class="mayhen_event_cat_related_icon" aria-hidden="true">{{ $rel['icon_symbol'] }}</span>
-                            <div>
-                                <strong class="mayhen_event_cat_related_name">{{ $rel['name'] }}</strong>
-                                <p class="mayhen_event_cat_related_desc">{{ \Illuminate\Support\Str::limit($rel['hero_subtitle'], 92) }}</p>
+                        <a href="{{ route('event_invitations.category', $rel['slug']) }}" class="mayhen_event_cat_related_item">
+                            <div class="mayhen_event_cat_related_top">
+                                <span class="mayhen_event_cat_related_icon" aria-hidden="true">{{ $rel['icon_symbol'] }}</span>
+                                <span class="mayhen_event_cat_related_arrow" aria-hidden="true">&rarr;</span>
                             </div>
+                            <strong class="mayhen_event_cat_related_name">{{ $rel['name'] }}</strong>
+                            <p class="mayhen_event_cat_related_desc">{{ \Illuminate\Support\Str::limit($rel['hero_subtitle'], 92) }}</p>
                         </a>
                     @endforeach
                 </div>
             </section>
         @endif
 
-        {{-- 7. CTA cuối trang chuyên biệt cho chính danh mục hiện tại --}}
-        <aside class="mayhen_event_pro_banner">
+        {{-- 6. CTA CUỐI TRANG CHUYÊN BIỆT CHO CHÍNH DANH MỤC HIỆN TẠI --}}
+        <aside class="mayhen_event_pro_banner mayhen_event_cat_closing_cta" data-reveal>
             <div class="mayhen_event_pro_banner_copy">
+                <span class="mayhen_event_cat_closing_kicker">Bắt Đầu Miễn Phí Trong Studio</span>
                 <h2 class="mayhen_event_pro_banner_title">{{ $seoProfile['cta_heading'] ?? ('Tạo ' . $category['short_name'] . ' Online Trên ' . $brandName) }}</h2>
                 <p class="mayhen_event_pro_banner_desc">
                     {{ $seoProfile['cta_desc'] ?? ('Chọn mẫu ' . mb_strtolower($category['short_name']) . ' phù hợp, tự chỉnh sửa nội dung và xuất bản đường dẫn gửi qua Zalo theo đúng quyền lợi gói tài khoản.') }}
@@ -623,6 +756,33 @@
             </div>
         </aside>
 
+    </div>
+
+    {{-- 7. MODAL XEM NHANH MẪU THIỆP (QUICK PREVIEW — HOẠT ĐỘNG MƯỢT TRÊN CẢ DESKTOP & MOBILE) --}}
+    <div id="mayhenEventQuickPreviewModal"
+         class="mayhen_event_cat_qp_modal"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="mayhenEventQpTitle"
+         aria-hidden="true"
+         hidden>
+        <div class="mayhen_event_cat_qp_backdrop" data-close-quick-preview></div>
+        <div class="mayhen_event_cat_qp_panel">
+            <div class="mayhen_event_cat_qp_bar">
+                <div class="mayhen_event_cat_qp_info">
+                    <span class="mayhen_event_cat_qp_kicker">Xem nhanh thiết kế</span>
+                    <strong id="mayhenEventQpTitle" class="mayhen_event_cat_qp_title">Mẫu thiệp sự kiện</strong>
+                </div>
+                <div class="mayhen_event_cat_qp_actions">
+                    <a id="mayhenEventQpFullLink" href="#" class="mayhen_event_cat_qp_link" target="_blank" rel="noopener">Mở trang riêng</a>
+                    <a id="mayhenEventQpStudioLink" href="#" class="mayhen_event_cat_qp_cta">Dùng mẫu này &rarr;</a>
+                    <button type="button" class="mayhen_event_cat_qp_close" data-close-quick-preview aria-label="Đóng cửa sổ xem nhanh">&times;</button>
+                </div>
+            </div>
+            <div class="mayhen_event_cat_qp_stage">
+                <iframe id="mayhenEventQpFrame" class="mayhen_event_cat_qp_iframe" title="Xem nhanh mẫu thiệp" loading="lazy"></iframe>
+            </div>
+        </div>
     </div>
 </div>
 @endsection
