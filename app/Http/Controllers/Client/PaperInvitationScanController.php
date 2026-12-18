@@ -10,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
+use RuntimeException;
 
 class PaperInvitationScanController extends Controller
 {
@@ -52,12 +53,18 @@ class PaperInvitationScanController extends Controller
             'image.max' => 'Dung lượng ảnh tối đa cho phép là 10MB.',
         ]);
 
-        $scan = PaperInvitationParserService::parseImage(
-            $request->file('image'),
-            Auth::user(),
-            $invitation->wedding,
-            $invitation
-        );
+        try {
+            $scan = PaperInvitationParserService::parseImage(
+                $request->file('image'),
+                Auth::user(),
+                $invitation->wedding,
+                $invitation
+            );
+        } catch (RuntimeException $e) {
+            return back()
+                ->withErrors(['image' => $e->getMessage()])
+                ->withInput();
+        }
 
         return redirect()->route('account.paper_scan.review', [$invitation->id, $scan->id])
             ->with('success', "AI đã bóc tách thông tin thiệp thành công với độ tin cậy {$scan->confidence_score}%. Vui lòng rà soát và xác nhận dữ liệu trước khi áp dụng.");
