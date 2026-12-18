@@ -37,7 +37,7 @@ html, body.mayhen_pc_body {
     background: var(--pc-bg);
 }
 
-/* Sidebar Desktop (có thể thu gọn) */
+/* Sidebar Desktop (có thể thu gọn, ẩn thanh cuộn xấu, không bao giờ tràn ngang) */
 .mayhen_pc_sidebar {
     display: none;
     flex-direction: column;
@@ -49,7 +49,14 @@ html, body.mayhen_pc_body {
     top: 0;
     height: 100vh;
     overflow-y: auto;
-    transition: width 0.18s ease;
+    overflow-x: hidden;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    transition: width 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mayhen_pc_sidebar::-webkit-scrollbar {
+    display: none;
 }
 
 .mayhen_pc_shell.is-collapsed .mayhen_pc_sidebar {
@@ -67,14 +74,20 @@ html, body.mayhen_pc_body {
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 14px 16px;
+    padding: 12px 14px;
     border-bottom: 1px solid var(--pc-line);
     min-height: 56px;
 }
 
+.mayhen_pc_shell.is-collapsed .mayhen_pc_brand {
+    justify-content: center;
+    padding: 12px 8px;
+}
+
 .mayhen_pc_brand_link {
     font-weight: 700;
-    font-size: 15px;
+    font-size: 14.5px;
+    letter-spacing: -0.01em;
     color: var(--pc-ink);
     text-decoration: none;
     white-space: nowrap;
@@ -82,24 +95,24 @@ html, body.mayhen_pc_body {
     text-overflow: ellipsis;
 }
 
-.mayhen_pc_shell.is-collapsed .mayhen_pc_brand_text,
+.mayhen_pc_shell.is-collapsed .mayhen_pc_brand_link,
 .mayhen_pc_shell.is-collapsed .mayhen_pc_nav_label,
 .mayhen_pc_shell.is-collapsed .mayhen_pc_nav_group {
     display: none;
 }
 
 .mayhen_pc_nav {
-    padding: 10px 8px 24px;
+    padding: 8px 8px 20px;
     display: flex;
     flex-direction: column;
     gap: 2px;
 }
 
 .mayhen_pc_nav_group {
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.08em;
     color: var(--pc-muted);
     padding: 12px 10px 4px;
 }
@@ -108,32 +121,61 @@ html, body.mayhen_pc_body {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 9px 10px;
+    padding: 8px 10px;
     border-radius: var(--pc-radius);
-    color: var(--pc-ink);
+    color: #3F3A36;
     text-decoration: none;
-    font-size: 13.5px;
+    font-size: 13px;
     font-weight: 500;
     border: 1px solid transparent;
+    transition: background-color 0.14s ease, color 0.14s ease;
+    position: relative;
+}
+
+.mayhen_pc_shell.is-collapsed .mayhen_pc_nav_item {
+    justify-content: center;
+    padding: 9px 0;
 }
 
 .mayhen_pc_nav_item:hover {
-    border-color: var(--pc-line);
-    color: var(--pc-accent);
+    background: #F8F5F2;
+    color: var(--pc-ink);
 }
 
 .mayhen_pc_nav_item.is-active {
+    background: #F6EFEA;
     color: var(--pc-accent);
-    font-weight: 700;
-    border-left: 3px solid var(--pc-accent);
-    border-radius: 0 var(--pc-radius) var(--pc-radius) 0;
+    font-weight: 600;
+}
+
+.mayhen_pc_nav_item.is-active::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 6px;
+    bottom: 6px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--pc-accent);
 }
 
 .mayhen_pc_nav_icon {
     width: 18px;
-    text-align: center;
+    height: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     flex-shrink: 0;
-    font-style: normal;
+}
+
+.mayhen_pc_nav_icon svg {
+    width: 17px;
+    height: 17px;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
 /* Main Workspace */

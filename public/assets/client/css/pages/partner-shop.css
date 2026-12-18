@@ -1,135 +1,250 @@
-/* ==========================================================================
-   MÂY HẸN — GIAN HÀNG ĐỐI TÁC (299.000đ/tháng)
-   Phong cách bắt buộc: Nền trắng (#FFFFFF), KHÔNG dùng card, KHÔNG bóng đổ hộp nổi,
-   tổ chức bằng đường kẻ mảnh, phân cấp chữ và khoảng cách ưu tiên điện thoại (320px–1440px).
-   Prefix bắt buộc: mayhen_pshop_*
-   ========================================================================== */
-
+/* Standalone Partner Storefront — Nền trắng tinh khiết, không Card UI, E-commerce Editorial cao cấp */
 :root {
     --pshop-bg: #FFFFFF;
-    --pshop-ink: #1F1D1A;
-    --pshop-muted: #665F57;
-    --pshop-line: #EAE5DD;
-    --pshop-line-strong: #D6CEC2;
-    --pshop-accent: #8B5A2B;
-    --pshop-accent-hover: #6E451E;
+    --pshop-soft: #F9F7F5;
+    --pshop-ink: #181615;
+    --pshop-muted: #6C6661;
+    --pshop-line: #ECE7E2;
+    --pshop-line-strong: #D5CEC7;
+    --pshop-accent: #9E7257;
+    --pshop-accent-hover: #815942;
     --pshop-danger: #B42318;
-    --pshop-success: #1F6E43;
-    --pshop-warn: #9A5B13;
+    --pshop-success: #067647;
+    --pshop-warn: #B54708;
     --pshop-radius: 6px;
 }
 
-.mayhen_pshop_page {
-    background: var(--pshop-bg);
-    color: var(--pshop-ink);
-    min-height: 70vh;
-    padding-bottom: 84px;
-}
-
-.mayhen_pshop_wrap {
-    width: 100%;
-    max-width: 1180px;
-    margin: 0 auto;
-    padding: 0 12px;
+*, *::before, *::after {
     box-sizing: border-box;
 }
 
+html, body.mayhen_sf_body {
+    margin: 0;
+    padding: 0;
+    background: var(--pshop-bg);
+    color: var(--pshop-ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+}
+
+.mayhen_sf_wrap,
+.mayhen_pshop_wrap {
+    width: 100%;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 0 14px;
+}
+
 @media (min-width: 768px) {
+    .mayhen_sf_wrap,
     .mayhen_pshop_wrap {
         padding: 0 24px;
     }
 }
 
-/* Hàng đầu gian hàng (Mobile-first, nền trắng, đường kẻ mảnh) */
-.mayhen_pshop_topbar {
+/* Header riêng độc lập của Shop */
+.mayhen_sf_header {
+    position: sticky;
+    top: 0;
+    z-index: 80;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--pshop-line);
+}
+
+.mayhen_sf_header_inner {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    padding: 10px 0;
-    border-bottom: 1px solid var(--pshop-line);
-    background: var(--pshop-bg);
+    gap: 12px;
+    min-height: 62px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    flex-wrap: wrap;
 }
 
-.mayhen_pshop_brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
+.mayhen_sf_brand {
     min-width: 0;
     flex: 1;
 }
 
-.mayhen_pshop_icon_btn {
+@media (min-width: 768px) {
+    .mayhen_sf_brand {
+        flex: 0 1 auto;
+    }
+}
+
+.mayhen_sf_brand_link {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0 10px;
-    border: 1px solid var(--pshop-line);
-    border-radius: var(--pshop-radius);
-    background: var(--pshop-bg);
-    color: var(--pshop-ink);
+    gap: 10px;
     text-decoration: none;
-    cursor: pointer;
-    font-size: 13px;
-    font-weight: 500;
-    gap: 6px;
-    box-sizing: border-box;
-    flex-shrink: 0;
+    color: var(--pshop-ink);
+    min-width: 0;
+    max-width: 100%;
 }
 
-.mayhen_pshop_icon_btn:hover {
-    border-color: var(--pshop-accent);
-    color: var(--pshop-accent);
-}
-
-.mayhen_pshop_logo {
-    width: 36px;
-    height: 36px;
-    border-radius: var(--pshop-radius);
+.mayhen_sf_logo {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
     object-fit: cover;
     border: 1px solid var(--pshop-line);
     flex-shrink: 0;
 }
 
-.mayhen_pshop_shop_meta {
+.mayhen_sf_logo_fallback {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1px solid var(--pshop-line-strong);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 16px;
+    color: var(--pshop-accent);
+    background: var(--pshop-soft);
+    flex-shrink: 0;
+}
+
+.mayhen_sf_brand_text {
+    display: flex;
+    flex-direction: column;
     min-width: 0;
 }
 
-.mayhen_pshop_shop_name {
-    margin: 0;
-    font-size: 16px;
-    line-height: 1.25;
+.mayhen_sf_brand_name {
+    font-size: 15.5px;
     font-weight: 700;
-    color: var(--pshop-ink);
+    letter-spacing: -0.01em;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
-.mayhen_pshop_shop_sub {
-    margin: 2px 0 0;
-    font-size: 12px;
+.mayhen_sf_brand_sub {
+    font-size: 11.5px;
     color: var(--pshop-muted);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
-.mayhen_pshop_topbar_actions {
+/* Search bar tích hợp trên Header */
+.mayhen_sf_search {
+    order: 3;
+    width: 100%;
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+@media (min-width: 768px) {
+    .mayhen_sf_search {
+        order: 2;
+        flex: 1;
+        max-width: 440px;
+        width: auto;
+    }
+}
+
+.mayhen_sf_search_icon {
+    position: absolute;
+    left: 11px;
+    width: 16px;
+    height: 16px;
+    stroke: var(--pshop-muted);
+    stroke-width: 1.8;
+    fill: none;
+    pointer-events: none;
+}
+
+.mayhen_sf_search_input {
+    width: 100%;
+    height: 38px;
+    padding: 0 12px 0 34px;
+    border: 1px solid var(--pshop-line-strong);
+    border-radius: 999px;
+    background: var(--pshop-soft);
+    color: var(--pshop-ink);
+    font-size: 13.5px;
+    outline: none;
+}
+
+.mayhen_sf_search_input:focus {
+    background: var(--pshop-bg);
+    border-color: var(--pshop-accent);
+}
+
+.mayhen_sf_header_actions {
+    order: 2;
     display: flex;
     align-items: center;
     gap: 6px;
     flex-shrink: 0;
 }
 
-.mayhen_pshop_cart_badge {
+@media (min-width: 768px) {
+    .mayhen_sf_header_actions {
+        order: 3;
+        gap: 8px;
+    }
+}
+
+.mayhen_sf_icon_btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 20px;
-    height: 20px;
+    gap: 6px;
+    min-width: 38px;
+    height: 38px;
+    padding: 0 10px;
+    border: 1px solid var(--pshop-line-strong);
+    border-radius: 999px;
+    background: var(--pshop-bg);
+    color: var(--pshop-ink);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    position: relative;
+}
+
+.mayhen_sf_icon_btn:hover {
+    border-color: var(--pshop-accent);
+    color: var(--pshop-accent);
+}
+
+.mayhen_sf_icon_btn svg {
+    width: 17px;
+    height: 17px;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.mayhen_sf_btn_label {
+    display: none;
+}
+
+@media (min-width: 640px) {
+    .mayhen_sf_btn_label {
+        display: inline;
+    }
+}
+
+.mayhen_sf_cart_count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 19px;
+    height: 19px;
     padding: 0 5px;
     border-radius: 999px;
     background: var(--pshop-accent);
@@ -138,47 +253,73 @@
     font-weight: 700;
 }
 
-/* Tìm kiếm & thanh danh mục cuộn ngang */
-.mayhen_pshop_search_bar {
-    display: flex;
-    gap: 8px;
-    padding: 10px 0;
-}
-
-.mayhen_pshop_input,
-.mayhen_pshop_select,
-.mayhen_pshop_textarea {
+/* Store Hero Editorial (nền trắng phẳng, ảnh bìa sang trọng nếu có) */
+.mayhen_sf_hero_cover {
     width: 100%;
-    min-height: 44px;
-    padding: 9px 12px;
-    border: 1px solid var(--pshop-line-strong);
-    border-radius: var(--pshop-radius);
-    background: var(--pshop-bg);
-    color: var(--pshop-ink);
+    height: 170px;
+    overflow: hidden;
+    background: var(--pshop-soft);
+    border-bottom: 1px solid var(--pshop-line);
+}
+
+@media (min-width: 768px) {
+    .mayhen_sf_hero_cover {
+        height: 240px;
+    }
+}
+
+.mayhen_sf_hero_cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.mayhen_sf_store_intro {
+    padding: 20px 0 18px;
+    border-bottom: 1px solid var(--pshop-line);
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.mayhen_sf_store_title {
+    margin: 0;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(22px, 3.2vw, 32px);
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1.2;
+}
+
+.mayhen_sf_store_desc {
+    margin: 6px 0 0;
+    max-width: 680px;
     font-size: 14px;
-    font-family: inherit;
-    box-sizing: border-box;
+    color: var(--pshop-muted);
 }
 
-.mayhen_pshop_textarea {
-    min-height: 92px;
-    resize: vertical;
+.mayhen_sf_store_meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    margin-top: 10px;
+    font-size: 12.5px;
+    color: var(--pshop-muted);
 }
 
-.mayhen_pshop_input:focus,
-.mayhen_pshop_select:focus,
-.mayhen_pshop_textarea:focus {
-    outline: 2px solid rgba(139, 90, 43, 0.22);
-    border-color: var(--pshop-accent);
-}
-
+/* Thanh danh mục dạng Tab gạch chân (ẩn thanh cuộn xấu) */
 .mayhen_pshop_cat_strip {
     display: flex;
-    gap: 8px;
+    align-items: center;
+    gap: 20px;
     overflow-x: auto;
-    padding: 4px 0 10px;
-    border-bottom: 1px solid var(--pshop-line);
     scrollbar-width: none;
+    -ms-overflow-style: none;
+    border-bottom: 1px solid var(--pshop-line);
+    padding: 0;
 }
 
 .mayhen_pshop_cat_strip::-webkit-scrollbar {
@@ -186,60 +327,105 @@
 }
 
 .mayhen_pshop_cat_link {
-    display: inline-flex;
-    align-items: center;
-    min-height: 36px;
-    padding: 0 12px;
-    border: 1px solid var(--pshop-line);
-    border-radius: var(--pshop-radius);
-    color: var(--pshop-ink);
+    display: inline-block;
+    padding: 13px 2px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--pshop-muted);
     text-decoration: none;
-    font-size: 13px;
     white-space: nowrap;
-    flex-shrink: 0;
+    border-bottom: 2px solid transparent;
+    transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.mayhen_pshop_cat_link:hover {
+    color: var(--pshop-ink);
 }
 
 .mayhen_pshop_cat_link.is-active {
-    border-color: var(--pshop-accent);
-    color: var(--pshop-accent);
-    font-weight: 600;
+    color: var(--pshop-ink);
+    font-weight: 700;
+    border-bottom-color: var(--pshop-accent);
 }
 
-/* Hàng lọc & sắp xếp + chuyển chế độ lưới/danh sách */
-.mayhen_pshop_filter_row {
+/* Thanh công cụ sắp xếp & chế độ xem */
+.mayhen_pshop_toolbar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    padding: 10px 0;
-    border-bottom: 1px solid var(--pshop-line);
+    gap: 10px;
+    padding: 14px 0;
     flex-wrap: wrap;
 }
 
-.mayhen_pshop_filter_group {
+.mayhen_pshop_count {
+    font-size: 13px;
+    color: var(--pshop-muted);
+}
+
+.mayhen_pshop_toolbar_right {
     display: flex;
     align-items: center;
     gap: 8px;
-    flex-wrap: wrap;
+}
+
+.mayhen_pshop_select,
+.mayhen_pshop_input,
+.mayhen_pshop_textarea {
+    min-height: 38px;
+    padding: 7px 10px;
+    border: 1px solid var(--pshop-line-strong);
+    border-radius: var(--pshop-radius);
+    background: var(--pshop-bg);
+    color: var(--pshop-ink);
+    font-size: 13.5px;
+    font-family: inherit;
+    max-width: 100%;
 }
 
 .mayhen_pshop_view_toggle {
     display: inline-flex;
-    gap: 4px;
+    border: 1px solid var(--pshop-line-strong);
+    border-radius: var(--pshop-radius);
+    overflow: hidden;
 }
 
-/* Lưới sản phẩm liền nền trắng KHÔNG KHUNG BAO, 2 cột trên mobile */
+.mayhen_pshop_view_btn {
+    width: 36px;
+    height: 36px;
+    border: 0;
+    background: var(--pshop-bg);
+    color: var(--pshop-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.mayhen_pshop_view_btn.is-active {
+    background: var(--pshop-ink);
+    color: #FFFFFF;
+}
+
+/* Lưới sản phẩm chuẩn E-commerce Editorial (2 cột mobile, 4 cột desktop, KHÔNG Card) */
 .mayhen_pshop_grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px 10px;
-    padding: 14px 0;
+    gap: 20px 12px;
+    padding-bottom: 32px;
 }
 
 @media (min-width: 768px) {
     .mayhen_pshop_grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 28px 20px;
+    }
+}
+
+@media (min-width: 1024px) {
+    .mayhen_pshop_grid {
         grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 20px 18px;
+        gap: 32px 22px;
     }
 }
 
@@ -251,32 +437,32 @@
 .mayhen_pshop_item {
     display: flex;
     flex-direction: column;
-    gap: 6px;
     min-width: 0;
-    background: transparent;
 }
 
 .mayhen_pshop_grid.is-list .mayhen_pshop_item {
     flex-direction: row;
-    align-items: flex-start;
-    gap: 12px;
-    padding: 12px 0;
+    gap: 14px;
+    padding: 14px 0;
     border-bottom: 1px solid var(--pshop-line);
+    align-items: flex-start;
 }
 
 .mayhen_pshop_item_media {
     display: block;
+    position: relative;
+    aspect-ratio: 4 / 5;
     width: 100%;
-    aspect-ratio: 1 / 1;
-    border-radius: var(--pshop-radius);
     overflow: hidden;
-    background: #F7F5F2;
-    flex-shrink: 0;
+    border-radius: var(--pshop-radius);
+    background: var(--pshop-soft);
+    margin-bottom: 10px;
 }
 
 .mayhen_pshop_grid.is-list .mayhen_pshop_item_media {
-    width: 92px;
-    height: 92px;
+    width: 104px;
+    flex-shrink: 0;
+    margin-bottom: 0;
 }
 
 .mayhen_pshop_item_media img {
@@ -284,62 +470,78 @@
     height: 100%;
     object-fit: cover;
     display: block;
+    transition: transform 0.35s ease;
 }
 
-.mayhen_pshop_item_body {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    min-width: 0;
-    flex: 1;
+.mayhen_pshop_item:hover .mayhen_pshop_item_media img {
+    transform: scale(1.04);
+}
+
+.mayhen_sf_discount_tag {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    padding: 2px 7px;
+    border-radius: 3px;
+    background: var(--pshop-ink);
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+.mayhen_sf_oos_tag {
+    position: absolute;
+    bottom: 8px;
+    left: 8px;
+    padding: 2px 7px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.92);
+    color: var(--pshop-danger);
+    font-size: 11px;
+    font-weight: 700;
 }
 
 .mayhen_pshop_item_name {
-    margin: 0;
-    font-size: 13.5px;
-    line-height: 1.35;
-    font-weight: 500;
     color: var(--pshop-ink);
     text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.4;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
-    word-break: break-word;
+    margin-bottom: 5px;
 }
 
 .mayhen_pshop_item_name:hover {
     color: var(--pshop-accent);
 }
 
-.mayhen_pshop_item_sku {
-    font-size: 11px;
-    color: var(--pshop-muted);
-}
-
 .mayhen_pshop_item_price_row {
     display: flex;
     align-items: baseline;
-    gap: 6px;
+    gap: 8px;
     flex-wrap: wrap;
 }
 
 .mayhen_pshop_price {
     font-size: 15px;
     font-weight: 700;
-    color: var(--pshop-accent);
-    word-break: break-word;
+    color: var(--pshop-ink);
 }
 
 .mayhen_pshop_price_old {
-    font-size: 12px;
+    font-size: 12.5px;
     color: var(--pshop-muted);
     text-decoration: line-through;
 }
 
 .mayhen_pshop_stock_note {
-    font-size: 11.5px;
+    font-size: 12px;
     color: var(--pshop-muted);
+    margin-top: 3px;
 }
 
 .mayhen_pshop_stock_note.is-out {
@@ -347,14 +549,14 @@
     font-weight: 600;
 }
 
-/* Nút chuẩn (tối thiểu 44px chạm trên mobile) */
+/* Nút chuẩn */
 .mayhen_pshop_btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 6px;
     min-height: 44px;
-    padding: 0 14px;
+    padding: 0 16px;
     border-radius: var(--pshop-radius);
     border: 1px solid var(--pshop-line-strong);
     background: var(--pshop-bg);
@@ -363,25 +565,29 @@
     font-weight: 600;
     text-decoration: none;
     cursor: pointer;
-    box-sizing: border-box;
     white-space: nowrap;
 }
 
 .mayhen_pshop_btn:hover {
-    border-color: var(--pshop-accent);
-    color: var(--pshop-accent);
+    border-color: var(--pshop-ink);
 }
 
 .mayhen_pshop_btn_primary {
+    background: var(--pshop-ink);
+    border-color: var(--pshop-ink);
+    color: #FFFFFF;
+}
+
+.mayhen_pshop_btn_primary:hover {
     background: var(--pshop-accent);
     border-color: var(--pshop-accent);
     color: #FFFFFF;
 }
 
-.mayhen_pshop_btn_primary:hover {
-    background: var(--pshop-accent-hover);
-    border-color: var(--pshop-accent-hover);
-    color: #FFFFFF;
+.mayhen_pshop_btn_sm {
+    min-height: 36px;
+    padding: 0 12px;
+    font-size: 12.5px;
 }
 
 .mayhen_pshop_btn_danger {
@@ -389,39 +595,52 @@
     color: var(--pshop-danger);
 }
 
-.mayhen_pshop_btn_sm {
-    min-height: 36px;
-    padding: 0 10px;
-    font-size: 12.5px;
-}
-
 .mayhen_pshop_btn[disabled] {
-    opacity: 0.5;
+    opacity: 0.45;
     cursor: not-allowed;
 }
 
-/* Chi tiết sản phẩm (nền trắng, không card, thanh cố định đáy trên mobile) */
+/* Chi tiết sản phẩm cao cấp */
+.mayhen_sf_breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 14px 0 4px;
+    font-size: 12.5px;
+    color: var(--pshop-muted);
+    flex-wrap: wrap;
+}
+
+.mayhen_sf_breadcrumb a {
+    color: var(--pshop-muted);
+    text-decoration: none;
+}
+
+.mayhen_sf_breadcrumb a:hover {
+    color: var(--pshop-ink);
+}
+
 .mayhen_pshop_product_layout {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 20px;
-    padding: 16px 0 28px;
+    gap: 24px;
+    padding: 16px 0 32px;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 840px) {
     .mayhen_pshop_product_layout {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-        gap: 36px;
-        padding: 24px 0 36px;
+        grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+        gap: 44px;
+        padding: 20px 0 44px;
     }
 }
 
 .mayhen_pshop_product_hero_img {
     width: 100%;
-    aspect-ratio: 1 / 1;
+    aspect-ratio: 4 / 5;
     border-radius: var(--pshop-radius);
     overflow: hidden;
-    background: #F7F5F2;
+    background: var(--pshop-soft);
 }
 
 .mayhen_pshop_product_hero_img img {
@@ -433,21 +652,22 @@
 
 .mayhen_pshop_product_title {
     margin: 0 0 8px;
-    font-size: clamp(20px, 3vw, 26px);
-    line-height: 1.3;
-    font-weight: 700;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(21px, 2.6vw, 28px);
+    line-height: 1.28;
+    font-weight: 600;
 }
 
 .mayhen_pshop_variant_chips {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    margin: 8px 0 14px;
+    margin-top: 8px;
 }
 
 .mayhen_pshop_variant_chip {
-    min-height: 40px;
-    padding: 6px 12px;
+    min-height: 38px;
+    padding: 0 12px;
     border: 1px solid var(--pshop-line-strong);
     border-radius: var(--pshop-radius);
     background: var(--pshop-bg);
@@ -457,8 +677,9 @@
 }
 
 .mayhen_pshop_variant_chip.is-selected {
-    border-color: var(--pshop-accent);
-    color: var(--pshop-accent);
+    border-color: var(--pshop-ink);
+    background: var(--pshop-ink);
+    color: #FFFFFF;
     font-weight: 600;
 }
 
@@ -467,7 +688,7 @@
     left: 0;
     right: 0;
     bottom: 0;
-    z-index: 1200;
+    z-index: 1000;
     background: var(--pshop-bg);
     border-top: 1px solid var(--pshop-line);
     padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
@@ -476,30 +697,26 @@
     gap: 8px;
 }
 
-@media (max-width: 767px) {
-    body:has(.mayhen_pshop_sticky_bar) .mayhen_client_bottom_nav_wrapper {
-        display: none !important;
-    }
-    body:has(.mayhen_pshop_sticky_bar) .mayhen_pshop_page {
-        padding-bottom: 84px;
+@media (max-width: 839px) {
+    .mayhen_sf_main {
+        padding-bottom: 72px;
     }
 }
 
-@media (min-width: 768px) {
+@media (min-width: 840px) {
     .mayhen_pshop_sticky_bar {
         position: static;
-        padding: 14px 0 0;
+        padding: 18px 0 0;
         border-top: 1px solid var(--pshop-line);
-        margin-top: 16px;
+        margin-top: 18px;
     }
 }
 
-/* Bottom Sheet chọn biến thể trên mobile */
 .mayhen_pshop_sheet_backdrop {
     position: fixed;
     inset: 0;
-    z-index: 10050;
-    background: rgba(31, 29, 26, 0.45);
+    z-index: 1200;
+    background: rgba(24, 22, 21, 0.48);
     display: none;
     align-items: flex-end;
     justify-content: center;
@@ -513,81 +730,21 @@
     width: 100%;
     max-width: 520px;
     background: var(--pshop-bg);
-    border-top: 1px solid var(--pshop-line);
     border-radius: 12px 12px 0 0;
-    padding: 16px 14px calc(18px + env(safe-area-inset-bottom, 0px));
+    padding: 16px 14px calc(20px + env(safe-area-inset-bottom, 0px));
     max-height: 85vh;
     overflow-y: auto;
 }
 
-/* Kênh người bán & biểu mẫu nền trắng không card */
 .mayhen_pshop_section {
-    padding: 16px 0;
-    border-bottom: 1px solid var(--pshop-line);
+    padding: 20px 0;
+    border-top: 1px solid var(--pshop-line);
 }
 
 .mayhen_pshop_section_title {
-    margin: 0 0 10px;
+    margin: 0 0 12px;
     font-size: 16px;
     font-weight: 700;
-    color: var(--pshop-ink);
-}
-
-.mayhen_pshop_status_strip {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    flex-wrap: wrap;
-    padding: 12px 0;
-    border-bottom: 1px solid var(--pshop-line);
-}
-
-.mayhen_pshop_status_tag {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 13px;
-    font-weight: 700;
-}
-
-.mayhen_pshop_status_tag.is-ok { color: var(--pshop-success); }
-.mayhen_pshop_status_tag.is-warn { color: var(--pshop-warn); }
-.mayhen_pshop_status_tag.is-err { color: var(--pshop-danger); }
-
-.mayhen_pshop_action_bar {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    padding: 12px 0;
-    border-bottom: 1px solid var(--pshop-line);
-}
-
-.mayhen_pshop_row_list {
-    display: flex;
-    flex-direction: column;
-}
-
-.mayhen_pshop_row {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 12px 0;
-    border-bottom: 1px solid var(--pshop-line);
-    flex-wrap: wrap;
-}
-
-.mayhen_pshop_form_grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 12px;
-}
-
-@media (min-width: 768px) {
-    .mayhen_pshop_form_grid_2 {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
 }
 
 .mayhen_pshop_label {
@@ -595,73 +752,138 @@
     font-size: 13px;
     font-weight: 600;
     margin-bottom: 5px;
-    color: var(--pshop-ink);
-}
-
-.mayhen_pshop_help {
-    display: block;
-    font-size: 12px;
-    color: var(--pshop-muted);
-    margin-top: 4px;
-    line-height: 1.45;
-}
-
-.mayhen_pshop_error {
-    display: block;
-    font-size: 12px;
-    color: var(--pshop-danger);
-    margin-top: 4px;
-    font-weight: 500;
 }
 
 .mayhen_pshop_notice {
-    padding: 10px 12px;
+    padding: 10px 14px;
     border-left: 3px solid var(--pshop-accent);
     border-top: 1px solid var(--pshop-line);
     border-right: 1px solid var(--pshop-line);
     border-bottom: 1px solid var(--pshop-line);
-    background: var(--pshop-bg);
-    font-size: 13px;
-    line-height: 1.5;
-    margin: 12px 0;
+    font-size: 13.5px;
+    margin: 14px 0;
 }
 
-.mayhen_pshop_notice.is-error {
-    border-left-color: var(--pshop-danger);
+.mayhen_pshop_notice.is-error { border-left-color: var(--pshop-danger); color: var(--pshop-danger); }
+.mayhen_pshop_notice.is-success { border-left-color: var(--pshop-success); color: var(--pshop-success); }
+
+.mayhen_pshop_error {
+    display: block;
+    font-size: 12.5px;
     color: var(--pshop-danger);
+    margin-top: 4px;
 }
 
-.mayhen_pshop_notice.is-success {
-    border-left-color: var(--pshop-success);
-    color: var(--pshop-success);
+.mayhen_pshop_cart_row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--pshop-line);
+    flex-wrap: wrap;
 }
 
-/* Chống cuộn ngang tuyệt đối trên 320px */
-@media (max-width: 430px) {
-    .mayhen_pshop_page {
-        overflow-x: clip;
-    }
-    .mayhen_pshop_grid {
-        gap: 10px 8px;
-    }
-    .mayhen_pshop_price {
-        font-size: 14px;
+.mayhen_pshop_cart_group {
+    padding: 18px 0;
+    border-bottom: 2px solid var(--pshop-line);
+}
+
+/* Accordion chính sách của shop */
+.mayhen_sf_policy_item {
+    border-top: 1px solid var(--pshop-line);
+    padding: 12px 0;
+}
+
+.mayhen_sf_policy_item summary {
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.mayhen_sf_policy_item summary::after {
+    content: "+";
+    font-size: 16px;
+    color: var(--pshop-muted);
+}
+
+.mayhen_sf_policy_item[open] summary::after {
+    content: "−";
+}
+
+/* Footer độc lập của Shop */
+.mayhen_sf_footer {
+    border-top: 1px solid var(--pshop-line);
+    background: var(--pshop-bg);
+    padding: 32px 0 24px;
+    margin-top: 32px;
+}
+
+.mayhen_sf_footer_grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 24px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--pshop-line);
+}
+
+@media (min-width: 768px) {
+    .mayhen_sf_footer_grid {
+        grid-template-columns: 1.4fr 1fr 1fr;
     }
 }
 
-@media (max-width: 360px) {
-    .mayhen_client_header_inner {
-        padding-left: 10px;
-        padding-right: 10px;
-        gap: 6px;
-    }
-    .mayhen_client_header_actions {
-        gap: 4px;
-        min-width: 0;
-    }
-    .mayhen_client_header_toggle {
-        width: 38px;
-        height: 38px;
-        flex-shrink: 0;
-    }
+.mayhen_sf_footer_brand {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 6px;
+}
+
+.mayhen_sf_footer_desc {
+    margin: 0;
+    font-size: 13px;
+    color: var(--pshop-muted);
+    line-height: 1.6;
+}
+
+.mayhen_sf_footer_heading {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--pshop-muted);
+    margin-bottom: 8px;
+}
+
+.mayhen_sf_footer_list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 5px;
+    font-size: 13px;
+}
+
+.mayhen_sf_footer_list a {
+    color: var(--pshop-ink);
+    text-decoration: none;
+}
+
+.mayhen_sf_footer_list a:hover {
+    color: var(--pshop-accent);
+}
+
+.mayhen_sf_footer_bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-top: 16px;
+    font-size: 12px;
+    color: var(--pshop-muted);
 }

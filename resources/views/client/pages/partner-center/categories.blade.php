@@ -12,7 +12,7 @@
 
 <section class="mayhen_pc_section" style="padding-top:0;">
     <h2 class="mayhen_pc_section_title">Thêm danh mục mới</h2>
-    <form action="{{ route('partner_center.categories.store') }}" method="POST" class="mayhen_pc_form_grid mayhen_pc_form_grid_2" data-pc-single-submit>
+    <form action="{{ route('partner_center.categories.store') }}" method="POST" enctype="multipart/form-data" class="mayhen_pc_form_grid mayhen_pc_form_grid_2" data-pc-single-submit>
         @csrf
         <div class="mayhen_pc_field"><label class="mayhen_pc_label">Tên danh mục *</label><input type="text" name="name" required class="mayhen_pc_input"></div>
         <div class="mayhen_pc_field">
@@ -23,7 +23,7 @@
             </select>
         </div>
         <div class="mayhen_pc_field"><label class="mayhen_pc_label">Thứ tự hiển thị</label><input type="number" name="sort_order" value="0" min="0" class="mayhen_pc_input"></div>
-        <div class="mayhen_pc_field"><label class="mayhen_pc_label">Ảnh danh mục (URL)</label><input type="text" name="image_url" class="mayhen_pc_input"></div>
+        <div class="mayhen_pc_field"><label class="mayhen_pc_label">Ảnh danh mục (JPG, PNG, WebP)</label><input type="file" name="image_file" accept="image/jpeg,image/png,image/webp" class="mayhen_pc_input"></div>
         <div class="mayhen_pc_field"><label class="mayhen_pc_label">Mô tả</label><input type="text" name="description" class="mayhen_pc_input"></div>
         <div class="mayhen_pc_actions" style="align-items:flex-end;">
             <button type="submit" class="mayhen_pc_btn mayhen_pc_btn_primary">+ Tạo danh mục</button>

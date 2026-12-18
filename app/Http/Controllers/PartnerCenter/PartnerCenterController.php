@@ -14,10 +14,10 @@ use App\Services\PartnerShop\PartnerCenterAccessService;
 use App\Services\PartnerShop\PartnerShopAnalyticsService;
 use App\Services\PartnerShop\PartnerShopBillingService;
 use App\Services\PartnerShop\PartnerShopEntitlementService;
+use App\Services\PartnerShop\PartnerShopMediaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
@@ -31,7 +31,8 @@ class PartnerCenterController extends Controller
         protected PartnerShopEntitlementService $entitlement,
         protected PartnerShopBillingService $billing,
         protected PartnerShopAnalyticsService $analytics,
-        protected PartnerCenterAccessService $access
+        protected PartnerCenterAccessService $access,
+        protected PartnerShopMediaService $media
     ) {}
 
     /**
@@ -139,12 +140,12 @@ class PartnerCenterController extends Controller
         $ctx = $this->ctx($request);
         $shop = $ctx['shop'];
 
+        // Đường dẫn (slug) chỉ được nhập 1 lần lúc đăng ký, TUYỆT ĐỐI KHÔNG cho thay đổi sau khi tạo
         $validated = $request->validate([
             'name' => ['required', 'string', 'min:2', 'max:160'],
-            'slug' => ['required', 'string', 'min:3', 'max:120'],
             'description' => ['nullable', 'string', 'max:3000'],
-            'logo_url' => ['nullable', 'string', 'max:500'],
-            'cover_url' => ['nullable', 'string', 'max:500'],
+            'logo_file' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
+            'cover_file' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'public_phone' => ['nullable', 'string', 'max:30'],
             'public_email' => ['nullable', 'email', 'max:160'],
             'public_address' => ['nullable', 'string', 'max:300'],
@@ -154,28 +155,23 @@ class PartnerCenterController extends Controller
             'working_hours' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $newSlug = Str::slug($validated['slug']);
-        if ($newSlug === '' || in_array($newSlug, PartnerShop::RESERVED_SLUGS, true)) {
-            return back()->withInput()->withErrors(['slug' => 'Đường dẫn này thuộc danh sách dành riêng của hệ thống.']);
+        $before = ['name' => $shop->name, 'slug' => $shop->slug];
+        $logoUrl = $shop->logo_url;
+        $coverUrl = $shop->cover_url;
+
+        if ($request->hasFile('logo_file')) {
+            $logoUrl = $this->media->storeImage($shop, $request->file('logo_file'), 'logo', 'logo_file');
         }
-        $slugTaken = PartnerShop::withTrashed()
-            ->where('slug', $newSlug)
-            ->where('id', '!=', $shop->id)
-            ->exists();
-        if ($slugTaken) {
-            return back()->withInput()->withErrors(['slug' => 'Đường dẫn gian hàng này đã được sử dụng.']);
+        if ($request->hasFile('cover_file')) {
+            $coverUrl = $this->media->storeImage($shop, $request->file('cover_file'), 'cover', 'cover_file');
         }
 
-        $oldSlug = $shop->slug;
-        $before = ['name' => $shop->name, 'slug' => $oldSlug];
-
-        // Chỉ cập nhật whitelist trường cho phép — tuyệt đối không đụng expires_at, is_locked, user_id, moderation_status
+        // Chỉ cập nhật whitelist trường cho phép — cố định slug, tuyệt đối không đụng expires_at, is_locked, user_id
         $shop->update([
             'name' => trim($validated['name']),
-            'slug' => $newSlug,
             'description' => $validated['description'] ?? null,
-            'logo_url' => $validated['logo_url'] ?? null,
-            'cover_url' => $validated['cover_url'] ?? null,
+            'logo_url' => $logoUrl,
+            'cover_url' => $coverUrl,
             'public_phone' => $validated['public_phone'] ?? null,
             'public_email' => $validated['public_email'] ?? null,
             'public_address' => $validated['public_address'] ?? null,
@@ -186,9 +182,6 @@ class PartnerCenterController extends Controller
         ]);
 
         $this->entitlement->clearShopCache($shop);
-        if ($oldSlug !== $newSlug) {
-            cache()->forget("partner_shop_public_{$oldSlug}");
-        }
 
         $this->access->recordAudit(
             $shop,

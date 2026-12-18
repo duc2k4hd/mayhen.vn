@@ -1,4 +1,4 @@
-@extends('client.layouts.master')
+@extends('client.layouts.partner-storefront')
 
 @section('title', 'Danh mục — '.$shop->name)
 @section('robots', 'noindex, follow')

@@ -34,7 +34,7 @@
     <a href="{{ route('partner_center.products') }}" class="mayhen_pc_btn">← Danh sách sản phẩm</a>
 </div>
 
-<form action="{{ $product->exists ? route('partner_center.products.update', $product->id) : route('partner_center.products.store') }}" method="POST" class="mayhen_pc_form_grid" data-pc-single-submit>
+<form action="{{ $product->exists ? route('partner_center.products.update', $product->id) : route('partner_center.products.store') }}" method="POST" enctype="multipart/form-data" class="mayhen_pc_form_grid" data-pc-single-submit>
     @csrf
     @if($product->exists) @method('PUT') @endif
 
@@ -82,8 +82,15 @@
             <input type="number" name="low_stock_threshold" value="{{ old('low_stock_threshold', $product->low_stock_threshold ?? 5) }}" min="0" class="mayhen_pc_input">
         </div>
         <div class="mayhen_pc_field">
-            <label class="mayhen_pc_label">Đường dẫn ảnh đại diện</label>
-            <input type="text" name="thumbnail_url" value="{{ old('thumbnail_url', $product->thumbnail_url) }}" class="mayhen_pc_input" placeholder="/uploads/partner-shops/...">
+            <label class="mayhen_pc_label">Ảnh đại diện sản phẩm (JPG, PNG, WebP · tối đa 3MB)</label>
+            @if($product->thumbnail_url)
+                <div style="margin-bottom:6px;"><img src="{{ $product->thumbnail_url }}" alt="{{ $product->name }}" style="width:64px;height:64px;object-fit:cover;border-radius:6px;border:1px solid var(--pc-line);"></div>
+            @endif
+            <input type="file" name="thumbnail_file" accept="image/jpeg,image/png,image/webp" class="mayhen_pc_input">
+        </div>
+        <div class="mayhen_pc_field">
+            <label class="mayhen_pc_label">Ảnh chi tiết sản phẩm (chọn nhiều ảnh)</label>
+            <input type="file" name="gallery_files[]" multiple accept="image/jpeg,image/png,image/webp" class="mayhen_pc_input">
         </div>
         <div class="mayhen_pc_field">
             <label class="mayhen_pc_label">Trạng thái *</label>

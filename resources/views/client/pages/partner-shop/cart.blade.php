@@ -1,4 +1,4 @@
-@extends('client.layouts.master')
+@extends('client.layouts.partner-storefront')
 
 @section('title', 'Giỏ hàng gian hàng đối tác')
 @section('robots', 'noindex, nofollow')

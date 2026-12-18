@@ -1,4 +1,4 @@
-@extends('client.layouts.master')
+@extends('client.layouts.partner-storefront')
 
 @section('title', 'Xác nhận đơn hàng #'.$order->order_code)
 @section('robots', 'noindex, nofollow')

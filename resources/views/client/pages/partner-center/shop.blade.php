@@ -14,7 +14,7 @@
     </div>
 </div>
 
-<form action="{{ route('partner_center.shop.update') }}" method="POST" class="mayhen_pc_form_grid" data-pc-single-submit>
+<form action="{{ route('partner_center.shop.update') }}" method="POST" enctype="multipart/form-data" class="mayhen_pc_form_grid" data-pc-single-submit>
     @csrf
     <div class="mayhen_pc_form_grid mayhen_pc_form_grid_2">
         <div class="mayhen_pc_field">
@@ -22,16 +22,25 @@
             <input type="text" name="name" value="{{ old('name', $shop->name) }}" required maxlength="160" class="mayhen_pc_input">
         </div>
         <div class="mayhen_pc_field">
-            <label class="mayhen_pc_label">Đường dẫn (slug) *</label>
-            <input type="text" name="slug" value="{{ old('slug', $shop->slug) }}" required maxlength="120" class="mayhen_pc_input">
+            <label class="mayhen_pc_label">Đường dẫn gian hàng (cố định — không thể thay đổi)</label>
+            <div style="display:flex;gap:6px;">
+                <input type="text" value="{{ route('partner_shops.show', $shop->slug) }}" readonly disabled class="mayhen_pc_input" style="background:#F7F5F2;color:var(--pc-muted);">
+                <button type="button" class="mayhen_pc_btn" data-pc-copy="{{ route('partner_shops.show', $shop->slug) }}">Sao chép</button>
+            </div>
         </div>
         <div class="mayhen_pc_field">
-            <label class="mayhen_pc_label">Đường dẫn Logo</label>
-            <input type="text" name="logo_url" value="{{ old('logo_url', $shop->logo_url) }}" class="mayhen_pc_input" placeholder="/uploads/partner-shops/...">
+            <label class="mayhen_pc_label">Logo gian hàng (JPG, PNG, WebP · tối đa 3MB)</label>
+            @if($shop->logo_url)
+                <div style="margin-bottom:6px;"><img src="{{ $shop->logo_url }}" alt="Logo hiện tại" style="width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--pc-line);"></div>
+            @endif
+            <input type="file" name="logo_file" accept="image/jpeg,image/png,image/webp" class="mayhen_pc_input">
         </div>
         <div class="mayhen_pc_field">
-            <label class="mayhen_pc_label">Đường dẫn Ảnh bìa (tùy chọn)</label>
-            <input type="text" name="cover_url" value="{{ old('cover_url', $shop->cover_url) }}" class="mayhen_pc_input">
+            <label class="mayhen_pc_label">Ảnh bìa gian hàng (JPG, PNG, WebP · tối đa 4MB)</label>
+            @if($shop->cover_url)
+                <div style="margin-bottom:6px;"><img src="{{ $shop->cover_url }}" alt="Ảnh bìa hiện tại" style="width:160px;height:64px;object-fit:cover;border-radius:6px;border:1px solid var(--pc-line);"></div>
+            @endif
+            <input type="file" name="cover_file" accept="image/jpeg,image/png,image/webp" class="mayhen_pc_input">
         </div>
         <div class="mayhen_pc_field">
             <label class="mayhen_pc_label">Số điện thoại công khai</label>

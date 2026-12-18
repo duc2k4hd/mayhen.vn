@@ -13,6 +13,7 @@ use App\Models\ShopProduct;
 use App\Services\PartnerShop\PartnerCenterAccessService;
 use App\Services\PartnerShop\PartnerShopCsvService;
 use App\Services\PartnerShop\PartnerShopEntitlementService;
+use App\Services\PartnerShop\PartnerShopMediaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -30,7 +31,8 @@ class PartnerCatalogController extends Controller
     public function __construct(
         protected PartnerShopEntitlementService $entitlement,
         protected PartnerCenterAccessService $access,
-        protected PartnerShopCsvService $csv
+        protected PartnerShopCsvService $csv,
+        protected PartnerShopMediaService $media
     ) {}
 
     /**
@@ -407,7 +409,7 @@ class PartnerCatalogController extends Controller
             'name' => ['required', 'string', 'min:2', 'max:120'],
             'parent_id' => ['nullable', 'integer'],
             'description' => ['nullable', 'string', 'max:1000'],
-            'image_url' => ['nullable', 'string', 'max:500'],
+            'image_file' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
             'is_active' => ['nullable', 'boolean'],
         ]);
@@ -431,13 +433,17 @@ class PartnerCatalogController extends Controller
             $slug = $baseSlug.'-'.$i++;
         }
 
+        $imageUrl = $request->hasFile('image_file')
+            ? $this->media->storeImage($shop, $request->file('image_file'), 'cat', 'image_file')
+            : null;
+
         PartnerShopCategory::create([
             'partner_shop_id' => $shop->id,
             'parent_id' => $parentId,
             'name' => trim($validated['name']),
             'slug' => $slug,
             'description' => $validated['description'] ?? null,
-            'image_url' => $validated['image_url'] ?? null,
+            'image_url' => $imageUrl,
             'sort_order' => (int) ($validated['sort_order'] ?? 0),
             'is_active' => $request->has('is_active') ? $request->boolean('is_active') : true,
         ]);
@@ -459,7 +465,7 @@ class PartnerCatalogController extends Controller
             'name' => ['required', 'string', 'min:2', 'max:120'],
             'parent_id' => ['nullable', 'integer'],
             'description' => ['nullable', 'string', 'max:1000'],
-            'image_url' => ['nullable', 'string', 'max:500'],
+            'image_file' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
             'is_active' => ['nullable', 'boolean'],
         ]);
@@ -705,7 +711,9 @@ class PartnerCatalogController extends Controller
             'original_price_vnd' => ['nullable', 'integer', 'min:0', 'max:999999999'],
             'stock_quantity' => ['required', 'integer', 'min:0', 'max:1000000'],
             'low_stock_threshold' => ['nullable', 'integer', 'min:0', 'max:10000'],
-            'thumbnail_url' => ['nullable', 'string', 'max:500'],
+            'thumbnail_file' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
+            'gallery_files' => ['nullable', 'array', 'max:6'],
+            'gallery_files.*' => ['file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
             'short_description' => ['nullable', 'string', 'max:500'],
             'description' => ['nullable', 'string', 'max:10000'],
             'status' => ['required', 'in:active,draft,hidden'],
@@ -757,6 +765,19 @@ class PartnerCatalogController extends Controller
             ? (int) $validated['original_price_vnd']
             : null;
 
+        $thumbnailUrl = $editing?->thumbnail_url;
+        if ($request->hasFile('thumbnail_file')) {
+            $thumbnailUrl = $this->media->storeImage($shop, $request->file('thumbnail_file'), 'prod', 'thumbnail_file');
+        }
+
+        $gallery = is_array($editing?->gallery_json) ? $editing->gallery_json : [];
+        if ($request->hasFile('gallery_files')) {
+            foreach ($request->file('gallery_files') as $gFile) {
+                $gallery[] = $this->media->storeImage($shop, $gFile, 'gallery', 'gallery_files');
+            }
+            $gallery = array_slice($gallery, -8);
+        }
+
         return [
             'category_id' => $categoryId,
             'shared_product_id' => $validated['shared_product_id'] ?? null,
@@ -767,7 +788,8 @@ class PartnerCatalogController extends Controller
             'original_price_vnd' => $origPrice,
             'stock_quantity' => (int) $validated['stock_quantity'],
             'low_stock_threshold' => (int) ($validated['low_stock_threshold'] ?? 5),
-            'thumbnail_url' => ! empty($validated['thumbnail_url']) ? trim($validated['thumbnail_url']) : null,
+            'thumbnail_url' => $thumbnailUrl,
+            'gallery_json' => $gallery,
             'short_description' => $validated['short_description'] ?? null,
             'description' => $validated['description'] ?? null,
             'variants_json' => $variants,
