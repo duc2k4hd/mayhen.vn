@@ -83,7 +83,7 @@ class CalendarAiInterpreterService
                     model: $model,
                     temperature: 0.25,
                     maxTokens: 900,
-                    timeoutSeconds: 60
+                    timeoutSeconds: 300
                 );
 
                 if (! empty($res['ok']) && is_array($res['data']) && ! empty($res['data']['summary'])) {
@@ -170,7 +170,7 @@ class CalendarAiInterpreterService
                     model: $model,
                     temperature: 0.25,
                     maxTokens: 600,
-                    timeoutSeconds: 60
+                    timeoutSeconds: 300
                 );
 
                 if (! empty($res['ok']) && is_array($res['data']) && ! empty($res['data']['answer'])) {

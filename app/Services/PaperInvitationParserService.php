@@ -26,7 +26,7 @@ class PaperInvitationParserService
         ?Invitation $invitation = null
     ): PaperInvitationScan {
         if (function_exists('set_time_limit')) {
-            @set_time_limit(120);
+            @set_time_limit(330);
         }
 
         $startTime = microtime(true);
@@ -189,7 +189,7 @@ class PaperInvitationParserService
             model: null,
             temperature: 0.1,
             maxTokens: 1200,
-            timeoutSeconds: 60
+            timeoutSeconds: 300
         );
 
         $emptyResult['model'] = (string) ($response['model'] ?? '');

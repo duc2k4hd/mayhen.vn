@@ -79,7 +79,7 @@ class TarotAiInterpreterService
                 model: $model,
                 temperature: 0.32,
                 maxTokens: 3200,
-                timeoutSeconds: 110
+                timeoutSeconds: 300
             );
 
             if (! empty($res['ok']) && is_array($res['data'])) {
@@ -197,7 +197,7 @@ class TarotAiInterpreterService
                     model: $model,
                     temperature: 0.28,
                     maxTokens: 650,
-                    timeoutSeconds: 100
+                    timeoutSeconds: 300
                 );
 
                 if (! empty($res['ok']) && is_array($res['data'])) {

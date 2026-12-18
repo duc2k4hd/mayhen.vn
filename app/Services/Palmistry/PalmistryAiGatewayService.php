@@ -317,7 +317,10 @@ class PalmistryAiGatewayService
         }
 
         $connectTimeout = max(5, min(30, (int) ($cfg['connect_timeout'] ?? 15)));
-        $timeout = max(15, min(500, (int) ($cfg['timeout'] ?? 60)));
+        $timeout = max(15, min(500, (int) ($cfg['timeout'] ?? 300)));
+        if (function_exists('set_time_limit')) {
+            @set_time_limit(max(330, $timeout + 30));
+        }
         $maxTokens = max(400, min(20000, (int) ($cfg['max_tokens'] ?? 2000)));
         $temperature = max(0.0, min(1.0, (float) ($cfg['temperature'] ?? 0.15)));
         $retryMax = max(0, min(1, (int) ($cfg['retry_count'] ?? 1)));

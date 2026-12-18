@@ -101,7 +101,7 @@ class MarriageAiInterpreterService
                     model: $model,
                     temperature: 0.25,
                     maxTokens: 1400,
-                    timeoutSeconds: 75
+                    timeoutSeconds: 300
                 );
 
                 if (! empty($res['ok']) && is_array($res['data']) && ! empty($res['data']['summary'])) {
@@ -199,7 +199,7 @@ class MarriageAiInterpreterService
                     model: $model,
                     temperature: 0.25,
                     maxTokens: 650,
-                    timeoutSeconds: 60
+                    timeoutSeconds: 300
                 );
                 if (! empty($res['ok']) && is_array($res['data']) && ! empty($res['data']['answer'])) {
                     $verify = $this->scopedGuard->verifyScopedOutput(

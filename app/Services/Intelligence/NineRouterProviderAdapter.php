@@ -77,7 +77,10 @@ class NineRouterProviderAdapter implements LlmProviderInterface
         $baseUrl = $this->resolveBaseUrl();
         $resolvedModel = trim((string) ($model ?: $policy['draft_model'] ?: config('services.ninerouter.model', '')));
         $apiKey = $this->resolveApiKey();
-        $timeout = max(5, min(600, (int) ($timeoutSeconds ?? config('services.ninerouter.timeout', 45))));
+        $timeout = max(5, min(600, (int) ($timeoutSeconds ?? config('services.ninerouter.timeout', 300))));
+        if (function_exists('set_time_limit')) {
+            @set_time_limit(max(330, $timeout + 30));
+        }
         $startedAt = microtime(true);
 
         if (! (bool) config('services.ninerouter.enabled', false) || $baseUrl === '' || $resolvedModel === '') {

@@ -172,8 +172,12 @@ class NumerologyAiInterpreterService
             return $fallback;
         }
 
+        if (function_exists('set_time_limit')) {
+            @set_time_limit(330);
+        }
+
         $startedAt = microtime(true);
-        $totalBudgetSeconds = 275;
+        $totalBudgetSeconds = 300;
 
         try {
             $policy = $this->governance->getPolicy();
@@ -200,7 +204,7 @@ class NumerologyAiInterpreterService
                 model: $model,
                 temperature: 0.32,
                 maxTokens: 4600,
-                timeoutSeconds: 140
+                timeoutSeconds: 200
             );
 
             if (! empty($res['ok']) && is_array($res['data'])) {
@@ -217,7 +221,7 @@ class NumerologyAiInterpreterService
                             $brief,
                             $calc,
                             $model,
-                            min(120, $remainingBudget)
+                            min(180, $remainingBudget)
                         );
                         foreach ($aiDeepIndicators as $code => $prose) {
                             $deepIndicators[$code] = $prose;
@@ -531,7 +535,7 @@ class NumerologyAiInterpreterService
                     model: $model,
                     temperature: 0.28,
                     maxTokens: 1200,
-                    timeoutSeconds: 100
+                    timeoutSeconds: 300
                 );
 
                 if (! empty($res['ok']) && is_array($res['data'])) {
@@ -656,7 +660,7 @@ class NumerologyAiInterpreterService
                     model: $model,
                     temperature: 0.32,
                     maxTokens: 1200,
-                    timeoutSeconds: 105
+                    timeoutSeconds: 300
                 );
 
                 if (! empty($res['ok']) && is_array($res['data'])) {

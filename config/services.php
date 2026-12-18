@@ -84,7 +84,7 @@ return [
     'curated_ai' => [
         'api_key' => env('CURATED_AI_KEY', env('GEMINI_API_KEY', env('OPENAI_API_KEY'))),
         'provider' => env('CURATED_AI_PROVIDER', 'gemini'),
-        'timeout' => 5,
+        'timeout' => 300,
     ],
 
     'ninerouter' => [
@@ -93,7 +93,7 @@ return [
         'api_key' => (string) env('NINEROUTER_API_KEY', ''),
         'model' => (string) env('NINEROUTER_MODEL', ''),
         'reviewer_model' => (string) env('NINEROUTER_REVIEWER_MODEL', env('NINEROUTER_MODEL', '')),
-        'timeout' => (int) env('NINEROUTER_TIMEOUT', 20),
+        'timeout' => (int) env('NINEROUTER_TIMEOUT', 300),
     ],
 
     'google' => [

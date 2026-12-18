@@ -159,11 +159,11 @@ class TuViAiInterpreterService
         $isPartialNoHour = ($chart['status'] ?? '') === 'partial_no_birth_hour';
 
         try {
-            if (function_exists('set_time_limit') && (int) ini_get('max_execution_time') > 0 && (int) ini_get('max_execution_time') < 300) {
-                @set_time_limit(300);
+            if (function_exists('set_time_limit')) {
+                @set_time_limit(330);
             }
             $startedAt = microtime(true);
-            $totalBudgetSeconds = 275; // Giữ đệm an toàn dưới ngưỡng 300s (5 phút) của PHP
+            $totalBudgetSeconds = 300; // Cho phép luận giải AI tối đa 5 phút (300s)
 
             $policy = $this->governance->getPolicy();
             if (! empty($policy['kill_switch']) || ! $this->provider->isAvailable()) {
@@ -203,7 +203,7 @@ class TuViAiInterpreterService
                 model: $model,
                 temperature: 0.34,
                 maxTokens: 4600,
-                timeoutSeconds: 140
+                timeoutSeconds: 200
             );
 
             if (! empty($result['ok']) && is_array($result['data'])) {
@@ -218,7 +218,7 @@ class TuViAiInterpreterService
                     // Pha 2: Luận chuyên sâu ĐỦ 12 CUNG riêng biệt trong phạm vi ngân sách thời gian còn lại
                     $remainingBudget = (int) floor($totalBudgetSeconds - (microtime(true) - $startedAt));
                     if (! $isPartialNoHour && $remainingBudget >= 25) {
-                        $aiPalaces = $this->interpretAllTwelvePalacesWithAi($promptContext, $model, min(145, $remainingBudget));
+                        $aiPalaces = $this->interpretAllTwelvePalacesWithAi($promptContext, $model, min(180, $remainingBudget));
                         foreach ($aiPalaces as $pCode => $pText) {
                             $palaceHighlights[$pCode] = $pText;
                         }
@@ -531,7 +531,7 @@ class TuViAiInterpreterService
                     model: $model,
                     temperature: 0.26,
                     maxTokens: 1100,
-                    timeoutSeconds: 100
+                    timeoutSeconds: 300
                 );
 
                 if (! empty($res['ok']) && is_array($res['data'])) {
@@ -661,7 +661,7 @@ class TuViAiInterpreterService
                     model: $model,
                     temperature: 0.35,
                     maxTokens: 1200,
-                    timeoutSeconds: 105
+                    timeoutSeconds: 300
                 );
 
                 if (! empty($res['ok']) && is_array($res['data'])) {
