@@ -184,7 +184,10 @@
                     <div id="mayhenFtSearchResults" class="mayhen_family_tree_search_results"></div>
                 </div>
                 <button type="button" class="mayhen_family_tree_pill_btn" id="mayhenFtBtnAnniversary">🕯️ Lịch Giỗ</button>
-                <button type="button" class="mayhen_family_tree_pill_btn" id="mayhenFtBtnKinship">🧭 Xưng Hô</button>
+                <button type="button" class="mayhen_family_tree_pill_btn" id="mayhenFtBtnKinship">🧭 Xưng Hô 3 Miền</button>
+                <button type="button" class="mayhen_family_tree_pill_btn" id="mayhenFtBtnTaboo">📜 Phạm Húy</button>
+                <button type="button" class="mayhen_family_tree_pill_btn" id="mayhenFtBtnTimeline">⏳ Lịch Sử</button>
+                <button type="button" class="mayhen_family_tree_pill_btn" id="mayhenFtBtnBranch">🌿 Nhánh</button>
                 <button type="button" class="mayhen_family_tree_pill_btn" id="mayhenFtBtnDirectory">📋 Danh Bạ</button>
                 <button type="button" class="mayhen_family_tree_pill_btn" id="mayhenFtBtnAnalytics">📊 Thống Kê</button>
             </div>
@@ -200,7 +203,10 @@
                 <button type="button" class="mayhen_family_tree_mchip" data-mobile-tool="collaborators">👥 Phân Quyền</button>
             @endif
             <button type="button" class="mayhen_family_tree_mchip" data-mobile-tool="anniversary">🕯️ Giỗ</button>
-            <button type="button" class="mayhen_family_tree_mchip" data-mobile-tool="kinship">🧭 Xưng Hô</button>
+            <button type="button" class="mayhen_family_tree_mchip" data-mobile-tool="kinship">🧭 3 Miền</button>
+            <button type="button" class="mayhen_family_tree_mchip" data-mobile-tool="taboo">📜 Phạm Húy</button>
+            <button type="button" class="mayhen_family_tree_mchip" data-mobile-tool="timeline">⏳ Lịch Sử</button>
+            <button type="button" class="mayhen_family_tree_mchip" data-mobile-tool="branch">🌿 Nhánh</button>
             <button type="button" class="mayhen_family_tree_mchip" data-mobile-tool="directory">📋 Danh Bạ</button>
             <button type="button" class="mayhen_family_tree_mchip is-accent" data-mobile-tool="export">📦 Xuất / In</button>
         </div>

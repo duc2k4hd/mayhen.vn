@@ -4979,3 +4979,356 @@
         grid-template-columns: 1fr;
     }
 }
+
+/* ==========================================================================
+   TRA XƯNG HÔ 3 MIỀN • KIỂM TRA PHẠM HÚY • DÒNG THỜI GIAN • TẬP TRUNG NHÁNH
+   ========================================================================== */
+.mayhen_ft_reg3_tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #EFEAE1;
+}
+
+.mayhen_ft_reg3_tab {
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid #E5DDD0;
+    background: #FAF8F5;
+    color: #5C5349;
+    font-size: 12.5px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.mayhen_ft_reg3_tab:hover {
+    background: #F2ECE2;
+    color: #1F1D1A;
+}
+
+.mayhen_ft_reg3_tab.is-active {
+    background: #1F1D1A;
+    border-color: #1F1D1A;
+    color: #FFFFFF;
+}
+
+.mayhen_ft_reg3_lead {
+    font-size: 13px;
+    color: #5C5349;
+    line-height: 1.55;
+    margin: 0 0 12px;
+}
+
+.mayhen_ft_reg3_picker {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 8px;
+    align-items: end;
+    margin-bottom: 14px;
+}
+
+.mayhen_ft_reg3_summary_box {
+    padding: 16px;
+    border-radius: 18px;
+    background: #FAF8F4;
+    border: 1px solid #EAE2D5;
+}
+
+.mayhen_ft_reg3_summary_text {
+    font-size: 14px;
+    line-height: 1.6;
+    margin: 0 0 14px;
+    color: #1F1D1A;
+}
+
+.mayhen_ft_reg3_grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.mayhen_ft_reg3_col {
+    padding: 12px;
+    border-radius: 14px;
+    background: #FFFFFF;
+    border: 1px solid #EAE2D5;
+}
+
+.mayhen_ft_reg3_col_head {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #8F6F40;
+    margin-bottom: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #F2ECE2;
+}
+
+.mayhen_ft_reg3_pair {
+    margin-bottom: 8px;
+}
+
+.mayhen_ft_reg3_pair:last-child {
+    margin-bottom: 0;
+}
+
+.mayhen_ft_reg3_pair small {
+    display: block;
+    font-size: 11px;
+    color: #776E64;
+    margin-bottom: 2px;
+}
+
+.mayhen_ft_reg3_pair strong {
+    font-size: 14.5px;
+    color: #1F1D1A;
+}
+
+.mayhen_ft_reg3_note {
+    font-size: 12px;
+    color: #6E655B;
+    margin: 0 0 12px;
+    line-height: 1.5;
+}
+
+.mayhen_ft_reg3_search_wrap {
+    margin-bottom: 12px;
+}
+
+.mayhen_ft_reg3_glossary_list {
+    display: flex;
+    flex-direction: column;
+    max-height: 52vh;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.mayhen_ft_reg3_gloss_row {
+    padding: 12px 4px;
+    border-bottom: 1px solid #F0EAE0;
+}
+
+.mayhen_ft_reg3_gloss_row:last-child {
+    border-bottom: none;
+}
+
+.mayhen_ft_reg3_gloss_rel {
+    font-size: 13px;
+    font-weight: 700;
+    color: #1F1D1A;
+    margin-bottom: 8px;
+}
+
+.mayhen_ft_reg3_gloss_cols {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.mayhen_ft_reg3_gloss_cols span {
+    display: block;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #8F6F40;
+    margin-bottom: 2px;
+}
+
+.mayhen_ft_reg3_gloss_cols strong {
+    font-size: 13px;
+    color: #26231F;
+}
+
+.mayhen_ft_reg3_gloss_note {
+    margin: 6px 0 0;
+    font-size: 12px;
+    color: #746B60;
+    line-height: 1.45;
+}
+
+/* Phạm húy & Đặt tên */
+.mayhen_ft_taboo_status {
+    padding: 14px 16px;
+    border-radius: 16px;
+    border: 1px solid #EAE2D5;
+    background: #FAF8F5;
+    margin-bottom: 12px;
+}
+
+.mayhen_ft_taboo_status strong {
+    display: block;
+    font-size: 14px;
+    margin-bottom: 4px;
+}
+
+.mayhen_ft_taboo_status p {
+    margin: 0;
+    font-size: 12.5px;
+    color: #5C5349;
+    line-height: 1.5;
+}
+
+.mayhen_ft_taboo_status.is-safe {
+    background: #F4F9F5;
+    border-color: #CDE2D2;
+    color: #1F5B33;
+}
+
+.mayhen_ft_taboo_status.is-warn {
+    background: #FDF8EF;
+    border-color: #E7D2AE;
+    color: #7C5519;
+}
+
+.mayhen_ft_taboo_status.is-danger {
+    background: #FDF3F3;
+    border-color: #EBC9CC;
+    color: #85182A;
+}
+
+.mayhen_ft_taboo_group {
+    margin-top: 12px;
+}
+
+.mayhen_ft_taboo_group h5 {
+    margin: 0 0 8px;
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #7A7167;
+}
+
+.mayhen_ft_taboo_row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 4px;
+    border-bottom: 1px solid #F0EAE0;
+}
+
+.mayhen_ft_taboo_row strong {
+    display: block;
+    font-size: 13.5px;
+    color: #1F1D1A;
+}
+
+.mayhen_ft_taboo_row small {
+    font-size: 12px;
+    color: #776E64;
+}
+
+.mayhen_ft_taboo_middles {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid #EFEAE1;
+    font-size: 12.5px;
+    color: #5C5349;
+}
+
+.mayhen_ft_taboo_chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.mayhen_ft_taboo_chip {
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid #E2D7C5;
+    background: #FAF7F1;
+    color: #3E362C;
+    font-size: 12px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.mayhen_ft_taboo_chip:hover {
+    background: #F1E8D8;
+}
+
+/* Dòng thời gian lịch sử dòng họ */
+.mayhen_ft_timeline_list {
+    display: flex;
+    flex-direction: column;
+    max-height: 52vh;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.mayhen_ft_timeline_item {
+    display: grid;
+    grid-template-columns: 64px 1fr auto;
+    gap: 12px;
+    align-items: center;
+    padding: 11px 4px;
+    border-bottom: 1px solid #F0EAE0;
+}
+
+.mayhen_ft_timeline_item:last-child {
+    border-bottom: none;
+}
+
+.mayhen_ft_timeline_year {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: #8F6F40;
+}
+
+.mayhen_ft_timeline_tag {
+    display: inline-block;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #F4EFE6;
+    color: #6B5E4E;
+    margin-bottom: 3px;
+}
+
+.mayhen_ft_timeline_body strong {
+    display: block;
+    font-size: 13.5px;
+    color: #1F1D1A;
+}
+
+.mayhen_ft_timeline_body p {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: #776E64;
+}
+
+.mayhen_ft_branch_actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.mayhen_ft_empty_note {
+    text-align: center;
+    padding: 24px 12px;
+    font-size: 13px;
+    color: #7A7167;
+}
+
+@media (max-width: 640px) {
+    .mayhen_ft_reg3_picker,
+    .mayhen_ft_reg3_grid,
+    .mayhen_ft_reg3_gloss_cols {
+        grid-template-columns: 1fr;
+    }
+
+    .mayhen_ft_timeline_item {
+        grid-template-columns: 54px 1fr;
+    }
+}

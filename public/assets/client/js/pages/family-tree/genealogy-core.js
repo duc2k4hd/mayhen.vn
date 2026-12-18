@@ -1500,3 +1500,310 @@ export function createQuickPresetMembers(presetKey, surname = 'Nguyễn') {
     }
     return null;
 }
+
+/**
+ * TỪ ĐIỂN XƯNG HÔ HỌ HÀNG 3 MIỀN VIỆT NAM (BẮC — TRUNG — NAM)
+ * Dùng cho cả tính năng Tra Tên 3 Miền trực tiếp và đối chiếu kết quả Cửu Tộc.
+ */
+export const VIETNAMESE_KINSHIP_3_REGIONS_GLOSSARY = [
+    { relation: 'Người sinh ra mình (Nam)', bac: 'Bố / Thầy / Cha', trung: 'Ba / Cha / Tía / Bọ', nam: 'Ba / Tía', note: 'Miền Trung (Huế/Quảng Bình/Nghệ An) thường gọi Cha, Ba hoặc Bọ; miền Nam phổ biến Ba hoặc Tía.' },
+    { relation: 'Người sinh ra mình (Nữ)', bac: 'Mẹ / U / Bu', trung: 'Mạ / Mệ / Mẹ / O', nam: 'Má / Mẹ', note: 'Người Huế gọi là Mạ; miền Nam phổ biến Má.' },
+    { relation: 'Ông / Bà (Bậc trên 2 đời)', bac: 'Ông Nội / Bà Nội • Ông Ngoại / Bà Ngoại', trung: 'Ông Nội / Mệ Nội (Bà Nội) • Ông Ngoại / Mệ Ngoại', nam: 'Ông Nội / Bà Nội • Ông Ngoại / Bà Ngoại', note: 'Ở Huế hay gọi thân mật là Ôn / Mệ.' },
+    { relation: 'Bậc trên 3 đời (Cha/Mẹ của Ông Bà)', bac: 'Cụ Ông / Cụ Bà', trung: 'Ông Cố / Bà Cố', nam: 'Ông Cố / Bà Cố', note: 'Miền Bắc gọi Cụ, miền Trung và miền Nam gọi Ông Cố / Bà Cố.' },
+    { relation: 'Bậc trên 4 đời (Cha/Mẹ của Cụ/Cố)', bac: 'Kỵ Ông / Kỵ Bà', trung: 'Ông Sơ / Bà Sơ', nam: 'Ông Sơ / Bà Sơ', note: 'Miền Bắc gọi Kỵ; miền Trung và miền Nam gọi Ông Sơ / Bà Sơ.' },
+    { relation: 'Anh ruột lớn nhất trong nhà', bac: 'Anh Cả', trung: 'Anh Cả / Anh Hai', nam: 'Anh Hai', note: 'Miền Nam không gọi "Anh Cả/Chị Cả" mà đếm thứ bậc bắt đầu từ Hai (Anh Hai, Chị Hai, Ba, Tư...).' },
+    { relation: 'Chị ruột lớn nhất trong nhà', bac: 'Chị Cả', trung: 'Chị Cả / Chị Hai', nam: 'Chị Hai', note: 'Miền Nam bắt đầu từ Chị Hai; miền Bắc gọi Chị Cả.' },
+    { relation: 'Anh trai của Bố (Bên Nội)', bac: 'Bác trai', trung: 'Bác trai', nam: 'Bác trai', note: 'Cả 3 miền đều gọi là Bác.' },
+    { relation: 'Vợ của anh trai Bố', bac: 'Bác gái', trung: 'Bác gái', nam: 'Bác gái', note: 'Đồng nhất cả 3 miền.' },
+    { relation: 'Em trai của Bố (Bên Nội)', bac: 'Chú', trung: 'Chú', nam: 'Chú', note: 'Đồng nhất cả 3 miền.' },
+    { relation: 'Vợ của em trai Bố', bac: 'Thím', trung: 'Thím', nam: 'Thím', note: 'Đồng nhất cả 3 miền.' },
+    { relation: 'Chị gái của Bố (Bên Nội)', bac: 'Bác gái', trung: 'O / Cô', nam: 'Cô (Cô Hai/Ba...)', note: 'Miền Bắc gọi chị của bố là Bác gái; miền Trung gọi O; miền Nam gọi Cô (không phân biệt chị hay em của ba).' },
+    { relation: 'Em gái của Bố (Bên Nội)', bac: 'Cô', trung: 'O / Cô', nam: 'Cô', note: 'Miền Trung (Huế, Nghệ Tĩnh, Quảng Trị...) đặc trưng gọi là O.' },
+    { relation: 'Chồng của chị/em gái Bố', bac: 'Bác trai (chồng chị) / Chú (chồng em)', trung: 'Dượng', nam: 'Dượng', note: 'Miền Bắc gọi Bác/Chú; miền Trung & miền Nam đều gọi là Dượng.' },
+    { relation: 'Anh trai của Mẹ (Bên Ngoại)', bac: 'Bác trai', trung: 'Cậu', nam: 'Cậu', note: 'Miền Bắc gọi anh của mẹ là Bác; miền Trung & miền Nam đều gọi Cậu.' },
+    { relation: 'Em trai của Mẹ (Bên Ngoại)', bac: 'Cậu', trung: 'Cậu', nam: 'Cậu', note: 'Đồng nhất cả 3 miền.' },
+    { relation: 'Vợ của anh/em trai Mẹ', bac: 'Bác gái (vợ anh) / Mợ (vợ em)', trung: 'Mợ', nam: 'Mợ', note: 'Miền Trung & miền Nam đều gọi vợ của Cậu là Mợ.' },
+    { relation: 'Chị gái của Mẹ (Bên Ngoại)', bac: 'Bác gái', trung: 'Dì', nam: 'Dì', note: 'Miền Bắc gọi chị của mẹ là Bác gái; miền Trung & miền Nam gọi Dì.' },
+    { relation: 'Em gái của Mẹ (Bên Ngoại)', bac: 'Dì', trung: 'Dì', nam: 'Dì', note: 'Đồng nhất cả 3 miền.' },
+    { relation: 'Chồng của chị/em gái Mẹ', bac: 'Bác trai (chồng chị) / Chú (chồng em)', trung: 'Dượng', nam: 'Dượng', note: 'Miền Trung & miền Nam đều gọi là Dượng.' },
+    { relation: 'Con của Cháu (Bậc dưới 3 đời)', bac: 'Chắt', trung: 'Chắt', nam: 'Cháu cố', note: 'Miền Nam gọi Cháu cố (tương ứng Ông/Bà Cố).' },
+    { relation: 'Con của Chắt (Bậc dưới 4 đời)', bac: 'Chút / Chít', trung: 'Chít', nam: 'Cháu sơ', note: 'Miền Nam gọi Cháu sơ (tương ứng Ông/Bà Sơ).' },
+    { relation: 'Cách tự xưng với Cô/Chú/Bác/Cậu/Dì', bac: 'Cháu', trung: 'Con / Cháu', nam: 'Con', note: 'Người miền Nam & nhiều vùng miền Trung xưng "Con" với Cô, Chú, Bác, Cậu, Dì để thể hiện sự gần gũi.' },
+];
+
+/**
+ * Quy đổi 1 danh xưng đơn từ kết quả Cửu Tộc sang sắc thái 3 miền (Bắc / Trung / Nam).
+ */
+function adaptSingleTermByRegion(term, region) {
+    const t = String(term || '—').trim();
+    if (!t || t === '—' || t === 'Bản thân') return t;
+
+    const rules = {
+        trung: [
+            [/^Cha$/i, 'Ba / Cha'],
+            [/^Mẹ$/i, 'Mạ / Mẹ'],
+            [/^Cụ Ông(.*)$/i, 'Ông Cố$1'],
+            [/^Cụ Bà(.*)$/i, 'Bà Cố$1'],
+            [/\(Cố\)/gi, ''],
+            [/^Kỵ Ông(.*)$/i, 'Ông Sơ$1'],
+            [/^Kỵ Bà(.*)$/i, 'Bà Sơ$1'],
+            [/\(Sơ\)/gi, ''],
+            [/^Chút \(Chít\)$/i, 'Chít'],
+            [/^Cô$/i, 'O / Cô'],
+            [/^Bác gái \(Cô cả\)$/i, 'O / Bác gái'],
+            [/^Bác \(Cậu cả\)$/i, 'Cậu'],
+            [/^Bác gái \(Dì cả\)$/i, 'Dì'],
+            [/^Dượng \(Chú rể\)$/i, 'Dượng'],
+            [/^Cháu$/i, 'Con / Cháu'],
+            [/^Cháu (nội|ngoại)$/i, 'Cháu $1'],
+            [/^Anh \(Cả\)$/i, 'Anh Cả / Anh Hai'],
+            [/^Chị \(Cả\)$/i, 'Chị Cả / Chị Hai'],
+        ],
+        nam: [
+            [/^Cha$/i, 'Ba / Tía'],
+            [/^Mẹ$/i, 'Má / Mẹ'],
+            [/^Cụ Ông(.*)$/i, 'Ông Cố$1'],
+            [/^Cụ Bà(.*)$/i, 'Bà Cố$1'],
+            [/\(Cố\)/gi, ''],
+            [/^Kỵ Ông(.*)$/i, 'Ông Sơ$1'],
+            [/^Kỵ Bà(.*)$/i, 'Bà Sơ$1'],
+            [/\(Sơ\)/gi, ''],
+            [/^Chắt$/i, 'Cháu cố'],
+            [/^Chút \(Chít\)$/i, 'Cháu sơ'],
+            [/^Bác gái \(Cô cả\)$/i, 'Cô'],
+            [/^Bác \(Cậu cả\)$/i, 'Cậu'],
+            [/^Bác gái \(Dì cả\)$/i, 'Dì'],
+            [/^Dượng \(Chú rể\)$/i, 'Dượng'],
+            [/^Cháu$/i, 'Con (Cháu)'],
+            [/^Anh \(Cả\)$/i, 'Anh Hai'],
+            [/^Chị \(Cả\)$/i, 'Chị Hai'],
+        ],
+        bac: [
+            [/^Cha$/i, 'Bố / Cha'],
+            [/\(Cố\)/gi, ''],
+            [/\(Sơ\)/gi, ''],
+            [/^Dượng \(Chú rể\)$/i, 'Chú (Dượng)'],
+        ],
+    };
+
+    let out = t;
+    (rules[region] || []).forEach(([regex, repl]) => {
+        out = out.replace(regex, repl);
+    });
+    return out.replace(/\s{2,}/g, ' ').trim();
+}
+
+/**
+ * Chuyển đổi kết quả calculateVietnameseKinship sang đầy đủ 3 miền Bắc – Trung – Nam.
+ */
+export function mapKinshipToThreeRegions(baseResult) {
+    const aCallsB = baseResult?.aCallsB || '—';
+    const bCallsA = baseResult?.bCallsA || '—';
+
+    const bac = {
+        aCallsB: adaptSingleTermByRegion(aCallsB, 'bac'),
+        bCallsA: adaptSingleTermByRegion(bCallsA, 'bac'),
+    };
+    const trung = {
+        aCallsB: adaptSingleTermByRegion(aCallsB, 'trung'),
+        bCallsA: adaptSingleTermByRegion(bCallsA, 'trung'),
+    };
+    const nam = {
+        aCallsB: adaptSingleTermByRegion(aCallsB, 'nam'),
+        bCallsA: adaptSingleTermByRegion(bCallsA, 'nam'),
+    };
+
+    const hasRegionalDiff = bac.aCallsB !== trung.aCallsB
+        || bac.aCallsB !== nam.aCallsB
+        || bac.bCallsA !== trung.bCallsA
+        || bac.bCallsA !== nam.bCallsA;
+
+    const note = hasRegionalDiff
+        ? 'Cách gọi có sự khác biệt thú vị theo phong tục 3 miền Bắc – Trung – Nam. Khi giao tiếp thực tế, nên ưu tiên cách xưng hô theo quê gốc của gia đình.'
+        : 'Danh xưng này được sử dụng thống nhất trên cả 3 miền Bắc – Trung – Nam.';
+
+    return { bac, trung, nam, hasRegionalDiff, note };
+}
+
+/**
+ * KIỂM TRA PHẠM HÚY & GỢI Ý CHỮ LÓT DÒNG HỌ
+ * So khớp tên dự kiến đặt cho con cháu với toàn bộ tổ tiên & thành viên trong cây gia phả.
+ */
+export function checkAncestralTabooName(members, candidateName) {
+    const raw = String(candidateName || '').trim();
+    const normFull = normalizeViSearch(raw);
+    const tokens = normFull ? normFull.split(/\s+/).filter(Boolean) : [];
+    const candidateGiven = tokens.length > 0 ? tokens[tokens.length - 1] : '';
+
+    const exactMatches = [];
+    const givenMatches = [];
+    const courtesyMatches = [];
+    const middleCounts = new Map();
+
+    (members || []).forEach((m) => {
+        const mNorm = normalizeViSearch(m.name || '');
+        const mTokens = mNorm ? mNorm.split(/\s+/).filter(Boolean) : [];
+        const mGiven = mTokens.length > 0 ? mTokens[mTokens.length - 1] : '';
+
+        // Thu thập chữ lót (tên đệm) phổ biến của dòng họ
+        if (mTokens.length >= 3) {
+            const rawWords = String(m.name || '').trim().split(/\s+/);
+            const mid = rawWords.slice(1, -1).join(' ');
+            if (mid) {
+                middleCounts.set(mid, (middleCounts.get(mid) || 0) + 1);
+            }
+        }
+
+        if (!normFull) return;
+
+        if (mNorm && mNorm === normFull) {
+            exactMatches.push(m);
+        } else if (candidateGiven && mGiven && mGiven === candidateGiven) {
+            givenMatches.push(m);
+        }
+
+        const cNorm = normalizeViSearch(m.courtesy_name || '');
+        if (cNorm && candidateGiven) {
+            const cTokens = cNorm.split(/[\s,;/•-]+/).filter(Boolean);
+            if (cNorm === normFull || cTokens.includes(candidateGiven)) {
+                courtesyMatches.push(m);
+            }
+        }
+    });
+
+    const popularMiddleNames = Array.from(middleCounts.entries())
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 6)
+        .map(([middle, count]) => ({ middle, count }));
+
+    let severity = 'safe';
+    if (exactMatches.length > 0 || courtesyMatches.length > 0) {
+        severity = 'high';
+    } else if (givenMatches.some((m) => !m.is_alive || Number(m.generation || 1) <= 3)) {
+        severity = 'medium';
+    } else if (givenMatches.length > 0) {
+        severity = 'low';
+    }
+
+    return {
+        candidateName: raw,
+        candidateGiven,
+        severity,
+        exactMatches,
+        givenMatches,
+        courtesyMatches,
+        popularMiddleNames,
+    };
+}
+
+/**
+ * DÒNG THỜI GIAN LỊCH SỬ DÒNG HỌ (FAMILY TIMELINE)
+ * Tổng hợp tự động các mốc Sinh, Mất và Sự kiện Phả Ký theo trình tự thời gian.
+ */
+export function buildFamilyTimeline(members, chronicleEvents = []) {
+    const items = [];
+
+    (members || []).forEach((m) => {
+        const by = extractYear(m.birth_solar);
+        if (by) {
+            items.push({
+                year: by,
+                type: 'birth',
+                typeLabel: 'Ngày sinh',
+                title: `${m.name} chào đời`,
+                subtitle: `Đời ${m.generation || 1}${m.clan_branch ? ` • ${m.clan_branch}` : ''}${m.birth_solar ? ` • ${m.birth_solar}` : ''}`,
+                memberId: m.id,
+                generation: Number(m.generation || 1),
+            });
+        }
+        const dy = extractYear(m.death_solar);
+        if (dy || !m.is_alive) {
+            if (dy) {
+                items.push({
+                    year: dy,
+                    type: 'death',
+                    typeLabel: 'Ngày mất / Giỗ',
+                    title: `${m.name} từ trần`,
+                    subtitle: `Đời ${m.generation || 1}${m.death_lunar ? ` • Giỗ Âm: ${m.death_lunar}` : ''}${m.burial_place ? ` • An táng: ${m.burial_place}` : ''}`,
+                    memberId: m.id,
+                    generation: Number(m.generation || 1),
+                });
+            }
+        }
+    });
+
+    (chronicleEvents || []).forEach((ev, idx) => {
+        const y = extractYear(ev?.year || ev?.date || ev?.title);
+        if (y || ev?.title) {
+            items.push({
+                year: y || 0,
+                type: 'chronicle',
+                typeLabel: 'Sự kiện dòng họ',
+                title: String(ev.title || ev.heading || `Sự kiện #${idx + 1}`),
+                subtitle: String(ev.description || ev.content || '').slice(0, 140),
+                memberId: null,
+                generation: null,
+            });
+        }
+    });
+
+    return items.sort((a, b) => (a.year || 9999) - (b.year || 9999));
+}
+
+/**
+ * TẬP TRUNG CHI / NHÁNH (FOCUS SUBTREE)
+ * Thu thập tập ID hậu duệ (kèm vợ/chồng) hoặc tổ tiên trực hệ của 1 thành viên để chiếu sáng/lọc trên phả đồ.
+ */
+export function collectBranchMemberIds(members, rootId, mode = 'descendants') {
+    const list = members || [];
+    const map = new Map(list.map((m) => [m.id, m]));
+    if (!map.has(rootId)) return [];
+
+    const visited = new Set([rootId]);
+    const queue = [rootId];
+
+    if (mode === 'ancestors') {
+        while (queue.length > 0) {
+            const currId = queue.shift();
+            const curr = map.get(currId);
+            if (!curr) continue;
+            (curr.parent_ids || []).forEach((pid) => {
+                if (map.has(pid) && !visited.has(pid)) {
+                    visited.add(pid);
+                    queue.push(pid);
+                }
+            });
+        }
+        return Array.from(visited);
+    }
+
+    // Descendants + spouses
+    const childrenByParent = new Map();
+    list.forEach((m) => {
+        (m.parent_ids || []).forEach((pid) => {
+            if (!childrenByParent.has(pid)) childrenByParent.set(pid, []);
+            childrenByParent.get(pid).push(m.id);
+        });
+    });
+
+    while (queue.length > 0) {
+        const currId = queue.shift();
+        const curr = map.get(currId);
+        if (!curr) continue;
+
+        (curr.spouse_ids || []).forEach((sid) => {
+            if (map.has(sid) && !visited.has(sid)) {
+                visited.add(sid);
+            }
+        });
+
+        (childrenByParent.get(currId) || []).forEach((cid) => {
+            if (map.has(cid) && !visited.has(cid)) {
+                visited.add(cid);
+                queue.push(cid);
+            }
+        });
+    }
+
+    return Array.from(visited);
+}

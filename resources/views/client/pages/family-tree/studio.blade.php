@@ -103,7 +103,10 @@
         <button type="button" class="mayhen_family_tree_mchip" data-layout-btn="chronicle">📖 Phả Ký</button>
         <button type="button" class="mayhen_family_tree_mchip is-gold" data-mobile-tool="preview">👁 Xem Trước</button>
         <button type="button" class="mayhen_family_tree_mchip" data-mobile-tool="anniversary">🕯️ Giỗ</button>
-        <button type="button" class="mayhen_family_tree_mchip" data-mobile-tool="kinship">🧭 Xưng Hô</button>
+        <button type="button" class="mayhen_family_tree_mchip" data-mobile-tool="kinship">🧭 3 Miền</button>
+        <button type="button" class="mayhen_family_tree_mchip" data-mobile-tool="taboo">📜 Phạm Húy</button>
+        <button type="button" class="mayhen_family_tree_mchip" data-mobile-tool="timeline">⏳ Lịch Sử</button>
+        <button type="button" class="mayhen_family_tree_mchip" data-mobile-tool="branch">🌿 Lọc Nhánh</button>
         <button type="button" class="mayhen_family_tree_mchip" data-mobile-tool="analytics">📊 Kiểm Lỗi</button>
         <button type="button" class="mayhen_family_tree_mchip" data-mobile-tool="directory">📋 Danh Bạ</button>
         <button type="button" class="mayhen_family_tree_mchip" data-mobile-tool="import">📥 Nhập</button>
@@ -438,7 +441,10 @@
                         <div id="mayhenFtSearchResults" class="mayhen_family_tree_search_results"></div>
                     </div>
                     <button type="button" class="mayhen_family_tree_pill_btn" id="mayhenFtBtnAnniversary" title="Lịch Giỗ 12 tháng Âm lịch & tải lịch .ics">🕯️ Lịch Giỗ</button>
-                    <button type="button" class="mayhen_family_tree_pill_btn" id="mayhenFtBtnKinship" title="Tra cứu xưng hô 9 đời (Cửu Tộc) & chiếu sáng cây">🧭 Xưng Hô</button>
+                    <button type="button" class="mayhen_family_tree_pill_btn" id="mayhenFtBtnKinship" title="Tra cứu xưng hô 9 đời & đối chiếu 3 miền Bắc – Trung – Nam">🧭 Xưng Hô 3 Miền</button>
+                    <button type="button" class="mayhen_family_tree_pill_btn" id="mayhenFtBtnTaboo" title="Kiểm tra phạm húy & gợi ý chữ lót đặt tên con cháu">📜 Phạm Húy</button>
+                    <button type="button" class="mayhen_family_tree_pill_btn" id="mayhenFtBtnTimeline" title="Dòng thời gian lịch sử dòng họ">⏳ Lịch Sử</button>
+                    <button type="button" class="mayhen_family_tree_pill_btn" id="mayhenFtBtnBranch" title="Tập trung chiếu sáng chi / nhánh trên phả đồ">🌿 Nhánh</button>
                     <button type="button" class="mayhen_family_tree_pill_btn" id="mayhenFtBtnDirectory" title="Xem bảng danh bạ toàn dòng họ">📋 Danh Bạ</button>
                     <button type="button" class="mayhen_family_tree_pill_btn is-heritage-preview" id="mayhenFtStagePreviewBtn" title="Xem trước bản Phả Đồ Hoàng Gia (In & Link chia sẻ)">👁 Xem Trước</button>
                     <button type="button" class="mayhen_family_tree_pill_btn is-accent" id="mayhenFtExportPng" title="Xuất PNG 4K, Vector SVG, In A0–A4, Sách A4">⬇ Xuất / In</button>

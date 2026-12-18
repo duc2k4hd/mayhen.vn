@@ -33,6 +33,11 @@ import {
     parseCsvToMembers,
     exportMemorialsToIcs,
     createQuickPresetMembers,
+    VIETNAMESE_KINSHIP_3_REGIONS_GLOSSARY,
+    mapKinshipToThreeRegions,
+    checkAncestralTabooName,
+    buildFamilyTimeline,
+    collectBranchMemberIds,
 } from './family-tree/genealogy-core.js';
 import {
     HERITAGE_ASSET_URLS,
@@ -3746,8 +3751,8 @@ function initFamilyTreeApp() {
         });
     }
 
-    /** 6. TRA CỨU XƯNG HÔ 9 ĐỜI (CỬU TỘC — NỘI/NGOẠI — DÂU/RỂ) + CHIẾU SÁNG TRÊN CÂY */
-    function openKinshipModal(defaultAId = null) {
+    /** 6. TRA CỨU XƯNG HÔ 9 ĐỜI & ĐỐI CHIẾU 3 MIỀN (BẮC – TRUNG – NAM) + TỪ ĐIỂN TRA TÊN 3 MIỀN */
+    function openKinshipModal(defaultAId = null, initialTab = 'tree') {
         const sorted = state.members.slice().sort((a, b) => Number(a.generation || 1) - Number(b.generation || 1));
         const initA = defaultAId || state.selectedId || sorted[0]?.id || '';
         const initB = (sorted.find((x) => x.id !== initA) || sorted[0])?.id || '';
@@ -3756,48 +3761,140 @@ function initFamilyTreeApp() {
             .map((m) => `<option value="${escapeHtml(m.id)}" ${m.id === selId ? 'selected' : ''}>Đời ${m.generation || 1} — ${escapeHtml(m.name)}</option>`)
             .join('');
 
-        openToolModal('🧭 Tra Cứu Xưng Hô 9 Đời (Cửu Tộc Việt Nam)', `
-            <p style="font-size:12.5px; color:#5C5349; margin:0 0 12px;">
-                Phân biệt chuẩn xác bên Nội / bên Ngoại, Bác trai – Chú – Cô – Cậu – Dì, Anh/Chị/Em theo thứ tự sinh, Cụ – Kỵ – Chắt – Chút và quan hệ Dâu / Rể.
-            </p>
-            <div style="display:grid; grid-template-columns:1fr auto 1fr; gap:8px; align-items:end; margin-bottom:12px;">
-                <div class="mayhen_family_tree_field" style="margin:0;">
-                    <label>Người thứ nhất (A)</label>
-                    <select id="kinSelA" class="mayhen_family_tree_select">${makeOptions(initA)}</select>
-                </div>
-                <button type="button" class="mayhen_family_tree_pill_btn" id="kinSwapBtn" title="Đảo chiều A ↔ B" style="margin-bottom:2px;">⇄</button>
-                <div class="mayhen_family_tree_field" style="margin:0;">
-                    <label>Người thứ hai (B)</label>
-                    <select id="kinSelB" class="mayhen_family_tree_select">${makeOptions(initB)}</select>
-                </div>
+        openToolModal('🧭 Tra Xưng Hô 3 Miền (Bắc – Trung – Nam)', `
+            <div class="mayhen_ft_reg3_tabs" role="tablist">
+                <button type="button" class="mayhen_ft_reg3_tab ${initialTab === 'tree' ? 'is-active' : ''}" data-kin-tab="tree">
+                    Tra trên cây gia phả
+                </button>
+                <button type="button" class="mayhen_ft_reg3_tab ${initialTab === 'glossary' ? 'is-active' : ''}" data-kin-tab="glossary">
+                    Từ điển tra tên 3 miền (${VIETNAMESE_KINSHIP_3_REGIONS_GLOSSARY.length})
+                </button>
             </div>
-            <div id="kinResultBox"></div>
+
+            <div id="kinPanelTree" ${initialTab === 'tree' ? '' : 'hidden'}>
+                <p class="mayhen_ft_reg3_lead">
+                    Tự động tính quan hệ Cửu Tộc (Nội/Ngoại, Dâu/Rể, thứ bậc sinh) và đối chiếu cách gọi chuẩn cả 3 miền <strong>Bắc – Trung – Nam</strong>.
+                </p>
+                <div class="mayhen_ft_reg3_picker">
+                    <div class="mayhen_family_tree_field" style="margin:0;">
+                        <label>Người thứ nhất (A)</label>
+                        <select id="kinSelA" class="mayhen_family_tree_select">${makeOptions(initA)}</select>
+                    </div>
+                    <button type="button" class="mayhen_family_tree_pill_btn" id="kinSwapBtn" title="Đảo chiều A ↔ B" style="margin-bottom:2px;">⇄</button>
+                    <div class="mayhen_family_tree_field" style="margin:0;">
+                        <label>Người thứ hai (B)</label>
+                        <select id="kinSelB" class="mayhen_family_tree_select">${makeOptions(initB)}</select>
+                    </div>
+                </div>
+                <div id="kinResultBox"></div>
+            </div>
+
+            <div id="kinPanelGlossary" ${initialTab === 'glossary' ? '' : 'hidden'}>
+                <div class="mayhen_ft_reg3_search_wrap">
+                    <input type="search" id="kinGlossarySearch" class="mayhen_family_tree_input" placeholder="Tìm nhanh danh xưng 3 miền (VD: O, Mạ, Tía, Anh Hai, Thím, Mợ, Dượng, Cố, Sơ...)" autocomplete="off">
+                </div>
+                <div id="kinGlossaryList" class="mayhen_ft_reg3_glossary_list"></div>
+            </div>
         `);
 
         const selA = toolModalBodyEl.querySelector('#kinSelA');
         const selB = toolModalBodyEl.querySelector('#kinSelB');
         const resBox = toolModalBodyEl.querySelector('#kinResultBox');
+        const panelTree = toolModalBodyEl.querySelector('#kinPanelTree');
+        const panelGlossary = toolModalBodyEl.querySelector('#kinPanelGlossary');
+        const glossarySearch = toolModalBodyEl.querySelector('#kinGlossarySearch');
+        const glossaryList = toolModalBodyEl.querySelector('#kinGlossaryList');
+
+        toolModalBodyEl.querySelectorAll('[data-kin-tab]').forEach((tabBtn) => {
+            tabBtn.addEventListener('click', () => {
+                const target = tabBtn.getAttribute('data-kin-tab');
+                toolModalBodyEl.querySelectorAll('[data-kin-tab]').forEach((b) => b.classList.toggle('is-active', b === tabBtn));
+                if (panelTree) panelTree.hidden = target !== 'tree';
+                if (panelGlossary) panelGlossary.hidden = target !== 'glossary';
+            });
+        });
+
+        const renderGlossary = (keyword = '') => {
+            if (!glossaryList) return;
+            const q = normalizeViSearch(keyword);
+            const filtered = VIETNAMESE_KINSHIP_3_REGIONS_GLOSSARY.filter((row) => {
+                if (!q) return true;
+                return normalizeViSearch(`${row.relation} ${row.bac} ${row.trung} ${row.nam} ${row.note}`).includes(q);
+            });
+
+            if (filtered.length === 0) {
+                glossaryList.innerHTML = '<div class="mayhen_ft_empty_note">Không tìm thấy danh xưng phù hợp với từ khóa vừa nhập.</div>';
+                return;
+            }
+
+            glossaryList.innerHTML = filtered.map((row) => `
+                <div class="mayhen_ft_reg3_gloss_row">
+                    <div class="mayhen_ft_reg3_gloss_rel">${escapeHtml(row.relation)}</div>
+                    <div class="mayhen_ft_reg3_gloss_cols">
+                        <div><span>Miền Bắc</span><strong>${escapeHtml(row.bac)}</strong></div>
+                        <div><span>Miền Trung</span><strong>${escapeHtml(row.trung)}</strong></div>
+                        <div><span>Miền Nam</span><strong>${escapeHtml(row.nam)}</strong></div>
+                    </div>
+                    ${row.note ? `<p class="mayhen_ft_reg3_gloss_note">${escapeHtml(row.note)}</p>` : ''}
+                </div>
+            `).join('');
+        };
+
+        glossarySearch?.addEventListener('input', () => renderGlossary(glossarySearch.value));
+        renderGlossary('');
 
         const updateKinshipResult = () => {
             const res = calculateVietnameseKinship(state.members, selA.value, selB.value);
+            const reg = mapKinshipToThreeRegions(res);
             const mA = getMember(selA.value);
             const mB = getMember(selB.value);
+            const nameA = escapeHtml(mA?.name || 'A');
+            const nameB = escapeHtml(mB?.name || 'B');
             const summaryHtml = escapeHtml(res.summary).replace(/\*\*(.+?)\*\*/g, '<strong style="color:#85182A;">$1</strong>');
 
             resBox.innerHTML = `
-                <div style="padding:14px; border-radius:12px; background:#FAF5EB; border:1.5px solid #CFA860;">
+                <div class="mayhen_ft_reg3_summary_box">
                     <span class="mayhen_family_tree_gen_pill" style="margin-bottom:8px; display:inline-block;">${escapeHtml(res.category)}</span>
-                    <p style="font-size:14px; line-height:1.6; margin:0 0 12px; color:#1F1D1A;">${summaryHtml}</p>
-                    <div class="mayhen_family_tree_grid_2" style="margin-bottom:12px;">
-                        <div style="padding:10px; background:#FFFFFF; border:1px solid #E5DAC9; border-radius:10px;">
-                            <small style="display:block; color:#6A635B; font-size:11px;">${escapeHtml(mA?.name || 'A')} gọi ${escapeHtml(mB?.name || 'B')} là:</small>
-                            <strong style="font-size:16px; color:var(--mh-ft-primary);">${escapeHtml(res.aCallsB)}</strong>
+                    <p class="mayhen_ft_reg3_summary_text">${summaryHtml}</p>
+
+                    <div class="mayhen_ft_reg3_grid">
+                        <div class="mayhen_ft_reg3_col">
+                            <div class="mayhen_ft_reg3_col_head">Miền Bắc</div>
+                            <div class="mayhen_ft_reg3_pair">
+                                <small>${nameA} gọi ${nameB}:</small>
+                                <strong>${escapeHtml(reg.bac.aCallsB)}</strong>
+                            </div>
+                            <div class="mayhen_ft_reg3_pair">
+                                <small>${nameB} gọi ${nameA}:</small>
+                                <strong>${escapeHtml(reg.bac.bCallsA)}</strong>
+                            </div>
                         </div>
-                        <div style="padding:10px; background:#FFFFFF; border:1px solid #E5DAC9; border-radius:10px;">
-                            <small style="display:block; color:#6A635B; font-size:11px;">${escapeHtml(mB?.name || 'B')} gọi ${escapeHtml(mA?.name || 'A')} là:</small>
-                            <strong style="font-size:16px; color:var(--mh-ft-primary);">${escapeHtml(res.bCallsA)}</strong>
+                        <div class="mayhen_ft_reg3_col">
+                            <div class="mayhen_ft_reg3_col_head">Miền Trung</div>
+                            <div class="mayhen_ft_reg3_pair">
+                                <small>${nameA} gọi ${nameB}:</small>
+                                <strong>${escapeHtml(reg.trung.aCallsB)}</strong>
+                            </div>
+                            <div class="mayhen_ft_reg3_pair">
+                                <small>${nameB} gọi ${nameA}:</small>
+                                <strong>${escapeHtml(reg.trung.bCallsA)}</strong>
+                            </div>
+                        </div>
+                        <div class="mayhen_ft_reg3_col">
+                            <div class="mayhen_ft_reg3_col_head">Miền Nam</div>
+                            <div class="mayhen_ft_reg3_pair">
+                                <small>${nameA} gọi ${nameB}:</small>
+                                <strong>${escapeHtml(reg.nam.aCallsB)}</strong>
+                            </div>
+                            <div class="mayhen_ft_reg3_pair">
+                                <small>${nameB} gọi ${nameA}:</small>
+                                <strong>${escapeHtml(reg.nam.bCallsA)}</strong>
+                            </div>
                         </div>
                     </div>
+
+                    <p class="mayhen_ft_reg3_note">${escapeHtml(reg.note)}</p>
+
                     ${res.pathIds.length > 0 ? `
                         <button type="button" class="mayhen_family_tree_btn_primary mayhen_family_tree_full_btn" id="kinHighlightOnTreeBtn">
                             ✨ Chiếu Sáng Đường Quan Hệ Trên Cây (${res.pathIds.length} người)
@@ -3827,6 +3924,202 @@ function initFamilyTreeApp() {
             updateKinshipResult();
         });
         updateKinshipResult();
+    }
+
+    /** 6B. KIỂM TRA PHẠM HÚY & GỢI Ý ĐẶT TÊN CON CHÁU THEO CHỮ LÓT DÒNG HỌ */
+    function openTabooNamingModal() {
+        const defaultSurname = (state.family_surname || '').trim() || 'Nguyễn';
+        openToolModal('📜 Kiểm Tra Phạm Húy & Đặt Tên Con Cháu', `
+            <p class="mayhen_ft_reg3_lead">
+                Nhập tên dự kiến đặt cho con cháu để đối chiếu tự động với tên thật, tên húy / tên tự của toàn bộ tổ tiên trong gia phả (tránh phạm húy theo phong tục Việt Nam).
+            </p>
+            <div class="mayhen_ft_reg3_search_wrap">
+                <input type="text" id="tabooNameInput" class="mayhen_family_tree_input" placeholder="Nhập họ tên dự kiến (VD: ${escapeHtml(defaultSurname)} Minh Khang)..." autocomplete="off">
+            </div>
+            <div id="tabooResultBox"></div>
+        `);
+
+        const inputEl = toolModalBodyEl.querySelector('#tabooNameInput');
+        const outEl = toolModalBodyEl.querySelector('#tabooResultBox');
+
+        const renderTaboo = () => {
+            const r = checkAncestralTabooName(state.members, inputEl?.value || '');
+            const middleHtml = r.popularMiddleNames.length > 0
+                ? `<div class="mayhen_ft_taboo_middles">
+                        <span>Chữ lót (tên đệm) phổ biến trong dòng họ:</span>
+                        <div class="mayhen_ft_taboo_chips">
+                            ${r.popularMiddleNames.map((item) => `<button type="button" class="mayhen_ft_taboo_chip" data-mid="${escapeHtml(item.middle)}">${escapeHtml(item.middle)} (${item.count})</button>`).join('')}
+                        </div>
+                   </div>`
+                : '';
+
+            if (!r.candidateName) {
+                outEl.innerHTML = `
+                    <div class="mayhen_ft_taboo_status is-neutral">
+                        <strong>Sẵn sàng tra cứu trên ${state.members.length} thành viên</strong>
+                        <p>Gõ họ tên hoặc tên gọi dự kiến để kiểm tra ngay có trùng tên các cụ đời trên hay không.</p>
+                    </div>
+                    ${middleHtml}
+                `;
+            } else {
+                const statusMap = {
+                    safe: { cls: 'is-safe', title: '✓ An toàn — Không phạm húy tổ tiên', desc: `Tên "${r.candidateName}" không trùng tên thật hay tên tự/húy của bất kỳ thành viên nào trong gia phả.` },
+                    low: { cls: 'is-warn', title: 'Lưu ý nhẹ — Trùng tên gọi với người cùng/dưới đời', desc: `Tên "${r.candidateGiven}" trùng tên gọi với thành viên đang còn sống trong cây.` },
+                    medium: { cls: 'is-warn', title: 'Cần cân nhắc — Trùng tên gọi bậc tiền bối', desc: `Tên gọi "${r.candidateGiven}" trùng với bậc tiền bối / người đã khuất trong gia phả.` },
+                    high: { cls: 'is-danger', title: 'Cảnh báo phạm húy — Trùng họ tên hoặc tên tự/húy', desc: `Phát hiện trùng khớp trực tiếp với tên thật hoặc tên húy/tự trong gia phả.` },
+                };
+                const st = statusMap[r.severity] || statusMap.safe;
+                const renderList = (title, arr) => arr.length === 0 ? '' : `
+                    <div class="mayhen_ft_taboo_group">
+                        <h5>${title} (${arr.length})</h5>
+                        ${arr.map((m) => `
+                            <div class="mayhen_ft_taboo_row">
+                                <div>
+                                    <strong>${escapeHtml(m.name)}</strong>
+                                    <small>Đời ${m.generation || 1}${m.courtesy_name ? ` • Tên tự/húy: ${escapeHtml(m.courtesy_name)}` : ''} • ${m.is_alive ? 'Còn sống' : 'Đã mất'}</small>
+                                </div>
+                                <button type="button" class="mayhen_family_tree_pill_btn" data-jump-member="${escapeHtml(m.id)}">Xem</button>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+
+                outEl.innerHTML = `
+                    <div class="mayhen_ft_taboo_status ${st.cls}">
+                        <strong>${st.title}</strong>
+                        <p>${escapeHtml(st.desc)}</p>
+                    </div>
+                    ${renderList('Trùng khớp toàn bộ họ tên', r.exactMatches)}
+                    ${renderList('Trùng tên húy / tên tự / pháp danh', r.courtesyMatches)}
+                    ${renderList('Trùng tên gọi chính', r.givenMatches)}
+                    ${middleHtml}
+                `;
+            }
+
+            outEl.querySelectorAll('[data-mid]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    if (!inputEl) return;
+                    const mid = btn.getAttribute('data-mid') || '';
+                    inputEl.value = `${defaultSurname} ${mid} `;
+                    inputEl.focus();
+                    renderTaboo();
+                });
+            });
+            outEl.querySelectorAll('[data-jump-member]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const mid = btn.getAttribute('data-jump-member');
+                    closeToolModal();
+                    if (mid) openMemberDrawer(mid);
+                });
+            });
+        };
+
+        inputEl?.addEventListener('input', renderTaboo);
+        renderTaboo();
+    }
+
+    /** 6C. DÒNG THỜI GIAN LỊCH SỬ DÒNG HỌ (FAMILY TIMELINE) */
+    function openTimelineModal() {
+        const allItems = buildFamilyTimeline(state.members, state.chronicle?.events || []);
+        openToolModal('⏳ Dòng Thời Gian Lịch Sử Dòng Họ', `
+            <p class="mayhen_ft_reg3_lead">
+                Tự động xâu chuỗi toàn bộ mốc sinh, mốc giỗ và sự kiện phả ký của dòng họ theo dòng chảy thời gian (${allItems.length} sự kiện).
+            </p>
+            <div class="mayhen_ft_reg3_tabs" id="timelineFilterTabs">
+                <button type="button" class="mayhen_ft_reg3_tab is-active" data-tl-filter="all">Tất cả (${allItems.length})</button>
+                <button type="button" class="mayhen_ft_reg3_tab" data-tl-filter="birth">Ngày sinh</button>
+                <button type="button" class="mayhen_ft_reg3_tab" data-tl-filter="death">Ngày mất / Giỗ</button>
+                <button type="button" class="mayhen_ft_reg3_tab" data-tl-filter="chronicle">Sự kiện phả ký</button>
+            </div>
+            <div id="timelineListBox" class="mayhen_ft_timeline_list"></div>
+        `);
+
+        const listBox = toolModalBodyEl.querySelector('#timelineListBox');
+        const renderTl = (filterType = 'all') => {
+            const rows = filterType === 'all' ? allItems : allItems.filter((it) => it.type === filterType);
+            if (rows.length === 0) {
+                listBox.innerHTML = '<div class="mayhen_ft_empty_note">Chưa có mốc năm dương lịch nào cho nhóm này. Hãy bổ sung năm sinh/năm mất cho thành viên.</div>';
+                return;
+            }
+            listBox.innerHTML = rows.map((it) => `
+                <div class="mayhen_ft_timeline_item">
+                    <div class="mayhen_ft_timeline_year">${it.year ? escapeHtml(String(it.year)) : '—'}</div>
+                    <div class="mayhen_ft_timeline_body">
+                        <span class="mayhen_ft_timeline_tag">${escapeHtml(it.typeLabel)}</span>
+                        <strong>${escapeHtml(it.title)}</strong>
+                        ${it.subtitle ? `<p>${escapeHtml(it.subtitle)}</p>` : ''}
+                    </div>
+                    ${it.memberId ? `<button type="button" class="mayhen_family_tree_pill_btn" data-tl-member="${escapeHtml(it.memberId)}">Hồ sơ</button>` : ''}
+                </div>
+            `).join('');
+
+            listBox.querySelectorAll('[data-tl-member]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const id = btn.getAttribute('data-tl-member');
+                    closeToolModal();
+                    if (id) openMemberDrawer(id);
+                });
+            });
+        };
+
+        toolModalBodyEl.querySelectorAll('[data-tl-filter]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                toolModalBodyEl.querySelectorAll('[data-tl-filter]').forEach((b) => b.classList.toggle('is-active', b === btn));
+                renderTl(btn.getAttribute('data-tl-filter') || 'all');
+            });
+        });
+        renderTl('all');
+    }
+
+    /** 6D. TẬP TRUNG CHI / NHÁNH (FOCUS SUBTREE) */
+    function openBranchFocusModal() {
+        const sorted = state.members.slice().sort((a, b) => Number(a.generation || 1) - Number(b.generation || 1));
+        const initId = state.selectedId || sorted[0]?.id || '';
+        const options = sorted
+            .map((m) => `<option value="${escapeHtml(m.id)}" ${m.id === initId ? 'selected' : ''}>Đời ${m.generation || 1} — ${escapeHtml(m.name)}${m.clan_branch ? ` (${escapeHtml(m.clan_branch)})` : ''}</option>`)
+            .join('');
+
+        openToolModal('🌿 Tập Trung Chi / Nhánh Trên Phả Đồ', `
+            <p class="mayhen_ft_reg3_lead">
+                Chọn 1 thành viên làm gốc để chiếu sáng toàn bộ <strong>hậu duệ nhánh này</strong> hoặc <strong>tổ tiên trực hệ</strong> (rất hữu ích khi dòng họ có đông người).
+            </p>
+            <div class="mayhen_family_tree_field">
+                <label>Chọn thành viên làm gốc</label>
+                <select id="branchFocusSelect" class="mayhen_family_tree_select">${options}</select>
+            </div>
+            <div class="mayhen_ft_branch_actions">
+                <button type="button" class="mayhen_family_tree_btn_primary" id="branchFocusDescBtn">🌿 Chiếu Sáng Toàn Bộ Hậu Duệ Nhánh</button>
+                <button type="button" class="mayhen_family_tree_btn_gold" id="branchFocusAncBtn">🏛️ Chiếu Sáng Tổ Tiên Trực Hệ</button>
+                <button type="button" class="mayhen_family_tree_btn_outline" id="branchFocusClearBtn">↺ Bỏ Chiếu Sáng (Xem Toàn Cây)</button>
+            </div>
+        `);
+
+        const sel = toolModalBodyEl.querySelector('#branchFocusSelect');
+        const applyFocus = (mode) => {
+            const rootId = sel?.value;
+            const ids = collectBranchMemberIds(state.members, rootId, mode);
+            const rootMember = getMember(rootId);
+            state.kinshipHighlightIds = new Set(ids);
+            closeToolModal();
+            if (state.layout_mode !== 'vertical' && state.layout_mode !== 'horizontal') {
+                setLayoutMode('vertical');
+            } else {
+                renderAll();
+            }
+            fitTreeToViewport();
+            showToast(mode === 'ancestors'
+                ? `Đang chiếu sáng ${ids.length} bậc tổ tiên trực hệ của ${rootMember?.name || ''}.`
+                : `Đang chiếu sáng nhánh ${rootMember?.name || ''} (${ids.length} thành viên).`);
+        };
+
+        toolModalBodyEl.querySelector('#branchFocusDescBtn')?.addEventListener('click', () => applyFocus('descendants'));
+        toolModalBodyEl.querySelector('#branchFocusAncBtn')?.addEventListener('click', () => applyFocus('ancestors'));
+        toolModalBodyEl.querySelector('#branchFocusClearBtn')?.addEventListener('click', () => {
+            state.kinshipHighlightIds = new Set();
+            closeToolModal();
+            renderAll();
+            showToast('Đã hiển thị lại toàn bộ phả đồ.');
+        });
     }
 
     // =========================================================================
@@ -4343,6 +4636,9 @@ function initFamilyTreeApp() {
         // Nút công cụ (Desktop + Mobile Chip Strip)
         document.getElementById('mayhenFtBtnAnniversary')?.addEventListener('click', openAnniversaryModal);
         document.getElementById('mayhenFtBtnKinship')?.addEventListener('click', () => openKinshipModal());
+        document.getElementById('mayhenFtBtnTaboo')?.addEventListener('click', openTabooNamingModal);
+        document.getElementById('mayhenFtBtnTimeline')?.addEventListener('click', openTimelineModal);
+        document.getElementById('mayhenFtBtnBranch')?.addEventListener('click', openBranchFocusModal);
         document.getElementById('mayhenFtBtnDirectory')?.addEventListener('click', openDirectoryModal);
         document.getElementById('mayhenFtBtnAnalytics')?.addEventListener('click', openAnalyticsModal);
         document.getElementById('mayhenFtBtnImport')?.addEventListener('click', openImportModal);
@@ -4516,6 +4812,9 @@ function initFamilyTreeApp() {
                 else if (t === 'toggle-heritage') toggleViewerHeritageMode();
                 else if (t === 'anniversary') openAnniversaryModal();
                 else if (t === 'kinship') openKinshipModal();
+                else if (t === 'taboo') openTabooNamingModal();
+                else if (t === 'timeline') openTimelineModal();
+                else if (t === 'branch') openBranchFocusModal();
                 else if (t === 'analytics') openAnalyticsModal();
                 else if (t === 'directory') openDirectoryModal();
                 else if (t === 'import') openImportModal();
