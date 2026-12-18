@@ -603,6 +603,16 @@
                     <span>Quyết Toán Hoa Hồng</span>
                     {!! $renderMenuBadge('partner_commissions') !!}
                 </a>
+                <a href="{{ route('admin.partner_shops.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.partner_shops*') ? 'mayhen_admin_nav_link_active' : '' }}">
+                    <span class="mayhen_admin_nav_icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 9l2-5h14l2 5"></path>
+                            <path d="M4 9v11h16V9"></path>
+                            <path d="M9 20v-6h6v6"></path>
+                        </svg>
+                    </span>
+                    <span>Gian Hàng Đối Tác</span>
+                </a>
                 <a href="{{ route('admin.community.index') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.community.*') && ! request()->routeIs('admin.community.auto_publish.*') ? 'mayhen_admin_nav_link_active' : '' }}">
                     <span class="mayhen_admin_nav_icon">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

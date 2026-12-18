@@ -363,6 +363,35 @@
             </section>
         @endif
 
+        {{-- Chào bán trực tiếp từ các Gian Hàng Đối Tác đang còn hiệu lực (tự loại khi gian hàng hết hạn) --}}
+        @if (isset($partnerOffers) && $partnerOffers->isNotEmpty())
+            <section class="mayhen_shop_detail_section" aria-label="Gian hàng đối tác đang bán sản phẩm này">
+                <div class="mayhen_shop_section_bar">
+                    <h2 class="mayhen_shop_section_h2">Gian Hàng Đối Tác Đang Bán Sản Phẩm Này ({{ $partnerOffers->count() }})</h2>
+                </div>
+                <div style="background: #FFFFFF; border-top: 1px solid #EAE5DD;">
+                    @foreach ($partnerOffers as $offer)
+                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid #EAE5DD; flex-wrap: wrap;">
+                            <div>
+                                <a href="{{ route('partner_shops.show', $offer->shop->slug) }}" style="font-weight: 700; color: #1F1D1A; text-decoration: none;">
+                                    {{ $offer->shop->name }}
+                                </a>
+                                <div style="font-size: 12.5px; color: #665F57;">
+                                    {{ $offer->name }} · {{ $offer->effectiveStock() > 0 ? 'Còn '.$offer->effectiveStock() : 'Tạm hết hàng' }}
+                                </div>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <strong style="color: #8B5A2B; font-size: 15px;">{{ number_format($offer->price_vnd, 0, ',', '.') }} đ</strong>
+                                <a href="{{ route('partner_shops.product', [$offer->shop->slug, $offer->slug]) }}" style="display: inline-flex; align-items: center; padding: 6px 12px; border: 1px solid #8B5A2B; border-radius: 6px; color: #8B5A2B; text-decoration: none; font-size: 12.5px; font-weight: 600;">
+                                    Xem tại shop →
+                                </a>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </section>
+        @endif
+
         {{-- Lưới 10 Sản Phẩm Cùng Dịp Cưới --}}
         @if ($similarProducts->isNotEmpty())
             <section class="mayhen_shop_detail_section" aria-label="Phụ kiện cưới gợi ý tương tự">

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
+use App\Models\PartnerShopProduct;
 use App\Models\ShopCategory;
 use App\Models\ShopOutboundClick;
 use App\Models\ShopProduct;
@@ -228,12 +229,21 @@ class ShopController extends Controller
             $this->schemaService->buildProductGraph($product, $canonicalUrl)
         );
 
+        $partnerOffers = PartnerShopProduct::query()
+            ->publiclyVisible()
+            ->with('shop:id,name,slug,public_address')
+            ->where('shared_product_id', $product->id)
+            ->orderBy('price_vnd')
+            ->limit(12)
+            ->get();
+
         return view('client.pages.shop.show', [
             'product' => $product,
             'galleryItems' => $product->resolvedGalleryItems(),
             'categories' => $categories,
             'bundleProducts' => $bundleProducts,
             'similarProducts' => $similarProducts,
+            'partnerOffers' => $partnerOffers,
             'canonicalUrl' => $canonicalUrl,
             'jsonLd' => $jsonLd,
         ]);

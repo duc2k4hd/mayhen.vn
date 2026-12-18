@@ -7,12 +7,14 @@ use App\Http\Requests\CreateOrderRequest;
 use App\Models\Coupon;
 use App\Models\Invitation;
 use App\Models\Order;
+use App\Models\PartnerShop;
 use App\Models\Plan;
 use App\Models\PlatformSetting;
 use App\Models\User;
 use App\Services\Community\CommunityPaymentService;
 use App\Services\Metaverse\MetaverseCommerceService;
 use App\Services\OrderSettlementService;
+use App\Services\PartnerShop\PartnerShopBillingService;
 use App\Services\Payments\TinoPayGatewayService;
 use App\Services\PlanAccessService;
 use App\Services\PostPaymentOnboardingService;
@@ -20,6 +22,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class CheckoutController extends Controller
@@ -811,6 +814,61 @@ class CheckoutController extends Controller
                     'message' => $cmRes['message'],
                     'order_code' => $cmOrderCode,
                 ], $cmRes['http_status']);
+            }
+
+            // Nhánh thanh toán phí Gian Hàng Đối Tác (mã PS...)
+            $psBilling = app(PartnerShopBillingService::class);
+            $psCode = $psBilling->extractPartnerShopCode(is_string($paymentCode) ? $paymentCode : null, $content);
+            if ($psCode) {
+                $txDateRaw = $request->input('transactionDate') ?: $request->input('transaction_date');
+                $verifiedPaidAt = null;
+                if (is_string($txDateRaw) && trim($txDateRaw) !== '') {
+                    try {
+                        $verifiedPaidAt = Carbon::parse(trim($txDateRaw), PartnerShop::TIMEZONE)->utc();
+                    } catch (\Throwable) {
+                        $verifiedPaidAt = null;
+                    }
+                }
+
+                $psRes = $psBilling->settlePayment(
+                    requestCode: $psCode,
+                    receivedAmountVnd: $amount,
+                    providerTransactionId: $providerTransId,
+                    verifiedPaidAtUtc: $verifiedPaidAt,
+                    source: "{$gwLabel}-Webhook",
+                    rawPayload: $request->all()
+                );
+
+                if ($psRes['ok']) {
+                    $this->tinoPayGateway->invalidateMonthlyUsageCache();
+                }
+
+                $psDbStatus = match (true) {
+                    $psRes['log_level'] === 'success' => 'success',
+                    $psRes['log_level'] === 'info' => 'duplicate',
+                    $psRes['http_status'] === 400 => 'mismatch',
+                    $psRes['http_status'] === 409 => 'duplicate',
+                    default => 'pending_review',
+                };
+
+                $this->tinoPayGateway->recordAuditLog(
+                    status: $psRes['log_level'],
+                    dbStatus: $psDbStatus,
+                    message: $psRes['message'],
+                    orderCode: $psCode,
+                    amount: $amount,
+                    transactionId: $providerTransId,
+                    ip: $request->ip(),
+                    content: $content,
+                    rawPayload: $request->all(),
+                    gateway: $gwLabel
+                );
+
+                return response()->json([
+                    'success' => $psRes['ok'],
+                    'message' => $psRes['message'],
+                    'order_code' => $psCode,
+                ], $psRes['http_status']);
             }
 
             $this->tinoPayGateway->recordAuditLog(

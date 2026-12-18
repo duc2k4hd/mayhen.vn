@@ -132,6 +132,8 @@
         'reels/feed*',
         'reels/items*',
         'reels/comments*',
+        'seller*',
+        'shops-cart*',
         'api*'
     );
 
@@ -152,7 +154,8 @@
             'xem-ngay-cuoi/kim-lau'
         )
         || request()->is('community/*')
-        || request()->is('reels/*');
+        || request()->is('reels/*')
+        || request()->is('shops/*');
 @endphp
 @if ($explicitRobots !== '')
     <meta name="robots" content="{{ $explicitRobots }}">

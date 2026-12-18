@@ -63,6 +63,8 @@ use App\Http\Controllers\Client\OnboardingController;
 use App\Http\Controllers\Client\PageController;
 use App\Http\Controllers\Client\PalmistryController;
 use App\Http\Controllers\Client\PaperInvitationScanController;
+use App\Http\Controllers\Client\PartnerShopCartController;
+use App\Http\Controllers\Client\PartnerShopPublicController;
 use App\Http\Controllers\Client\PersonalityController;
 use App\Http\Controllers\Client\PhotoDropController;
 use App\Http\Controllers\Client\PlanAdvisorController;
@@ -117,6 +119,7 @@ use App\Http\Controllers\Partner\PartnerDashboardController;
 use App\Http\Controllers\Partner\PartnerProfileController;
 use App\Http\Controllers\Partner\PartnerRegistrationController;
 use App\Http\Controllers\Partner\PartnerWeddingController;
+use App\Http\Controllers\Seller\SellerShopController;
 use App\Http\Middleware\DetectCustomDomain;
 use App\Http\Middleware\SupportImpersonationMiddleware;
 use App\Models\PlatformSetting;
@@ -1498,6 +1501,126 @@ Route::prefix('dem-ngay-yeu')->name('love_counter.')->group(function () {
     });
 });
 
+// =========================================================================
+// GIAN HÀNG ĐỐI TÁC (299.000đ/tháng) — Public Storefront, Giỏ hàng & Kênh Người Bán
+// =========================================================================
+Route::prefix('shops')->name('partner_shops.')->group(function () {
+    Route::get('/{shopSlug}', [PartnerShopPublicController::class, 'show'])->name('show');
+    Route::get('/{shopSlug}/categories', [PartnerShopPublicController::class, 'categories'])->name('categories');
+    Route::get('/{shopSlug}/categories/{categorySlug}', [PartnerShopPublicController::class, 'category'])->name('category');
+    Route::get('/{shopSlug}/products', [PartnerShopPublicController::class, 'products'])->name('products');
+    Route::get('/{shopSlug}/products/{productSlug}', [PartnerShopPublicController::class, 'product'])->name('product');
+    Route::get('/{shopSlug}/search', [PartnerShopPublicController::class, 'search'])->name('search');
+});
+
+Route::prefix('api/shops')->name('partner_shops.api.')->group(function () {
+    Route::get('/{shopSlug}/products', [PartnerShopPublicController::class, 'apiShopProducts'])->name('products');
+    Route::get('/products/{id}', [PartnerShopPublicController::class, 'apiProductById'])->whereNumber('id')->name('product_by_id');
+});
+
+Route::prefix('shops-cart')->name('partner_shops.cart.')->group(function () {
+    Route::get('/', [PartnerShopCartController::class, 'index'])->name('index');
+    Route::post('/add', [PartnerShopCartController::class, 'add'])->name('add');
+    Route::post('/update', [PartnerShopCartController::class, 'update'])->name('update');
+    Route::post('/remove', [PartnerShopCartController::class, 'remove'])->name('remove');
+    Route::post('/checkout', [PartnerShopCartController::class, 'checkout'])->name('checkout');
+    Route::get('/don-hang/{orderCode}', [PartnerShopCartController::class, 'orderConfirmation'])->name('order_confirmation');
+});
+
+Route::middleware('auth')->get('/tai-khoan/don-hang-gian-hang', [PartnerShopCartController::class, 'buyerOrders'])
+    ->name('account.partner_shop_orders');
+
+Route::middleware('auth')->prefix('seller')->name('seller.')->group(function () {
+    Route::get('/register', [SellerShopController::class, 'showRegister'])->name('register');
+    Route::post('/register', [SellerShopController::class, 'storeRegister'])->name('register.store');
+    Route::get('/', [SellerShopController::class, 'dashboard'])->name('dashboard');
+    Route::get('/preview', [SellerShopController::class, 'preview'])->name('preview');
+    Route::get('/profile', [SellerShopController::class, 'editProfile'])->name('profile');
+    Route::post('/profile', [SellerShopController::class, 'updateProfile'])->name('profile.update');
+
+    Route::get('/categories', [SellerShopController::class, 'categories'])->name('categories');
+    Route::post('/categories', [SellerShopController::class, 'storeCategory'])->name('categories.store');
+    Route::put('/categories/{id}', [SellerShopController::class, 'updateCategory'])->whereNumber('id')->name('categories.update');
+    Route::delete('/categories/{id}', [SellerShopController::class, 'destroyCategory'])->whereNumber('id')->name('categories.destroy');
+
+    Route::get('/products', [SellerShopController::class, 'products'])->name('products');
+    Route::get('/products/create', [SellerShopController::class, 'createProduct'])->name('products.create');
+    Route::post('/products', [SellerShopController::class, 'storeProduct'])->name('products.store');
+    Route::get('/products/{id}/edit', [SellerShopController::class, 'editProduct'])->whereNumber('id')->name('products.edit');
+    Route::put('/products/{id}', [SellerShopController::class, 'updateProduct'])->whereNumber('id')->name('products.update');
+    Route::post('/products/{id}/quick-update', [SellerShopController::class, 'quickUpdateProduct'])->whereNumber('id')->name('products.quick_update');
+    Route::post('/products/{id}/duplicate', [SellerShopController::class, 'duplicateProduct'])->whereNumber('id')->name('products.duplicate');
+    Route::delete('/products/{id}', [SellerShopController::class, 'destroyProduct'])->whereNumber('id')->name('products.destroy');
+    Route::post('/products/bulk-action', [SellerShopController::class, 'bulkProductAction'])->name('products.bulk');
+
+    Route::get('/orders', [SellerShopController::class, 'orders'])->name('orders');
+    Route::post('/orders/{id}/status', [SellerShopController::class, 'updateOrderStatus'])->whereNumber('id')->name('orders.status');
+
+    Route::get('/billing', [SellerShopController::class, 'billing'])->name('billing');
+    Route::post('/billing/checkout', [SellerShopController::class, 'createBillingPayment'])->name('billing.checkout');
+    Route::post('/billing/{id}/cancel', [SellerShopController::class, 'cancelBillingPayment'])->whereNumber('id')->name('billing.cancel');
+});
+
+// =========================================================================
+// GIAN HÀNG ĐỐI TÁC (299.000đ/tháng) — Public Storefront, Giỏ hàng & Kênh Người Bán
+// =========================================================================
+Route::prefix('shops')->name('partner_shops.')->group(function () {
+    Route::get('/{shopSlug}', [PartnerShopPublicController::class, 'show'])->name('show');
+    Route::get('/{shopSlug}/categories', [PartnerShopPublicController::class, 'categories'])->name('categories');
+    Route::get('/{shopSlug}/categories/{categorySlug}', [PartnerShopPublicController::class, 'category'])->name('category');
+    Route::get('/{shopSlug}/products', [PartnerShopPublicController::class, 'products'])->name('products');
+    Route::get('/{shopSlug}/products/{productSlug}', [PartnerShopPublicController::class, 'product'])->name('product');
+    Route::get('/{shopSlug}/search', [PartnerShopPublicController::class, 'search'])->name('search');
+});
+
+Route::prefix('api/shops')->name('partner_shops.api.')->group(function () {
+    Route::get('/{shopSlug}/products', [PartnerShopPublicController::class, 'apiShopProducts'])->name('products');
+    Route::get('/products/{id}', [PartnerShopPublicController::class, 'apiProductById'])->whereNumber('id')->name('product_by_id');
+});
+
+Route::prefix('shops-cart')->name('partner_shops.cart.')->group(function () {
+    Route::get('/', [PartnerShopCartController::class, 'index'])->name('index');
+    Route::post('/add', [PartnerShopCartController::class, 'add'])->name('add');
+    Route::post('/update', [PartnerShopCartController::class, 'update'])->name('update');
+    Route::post('/remove', [PartnerShopCartController::class, 'remove'])->name('remove');
+    Route::post('/checkout', [PartnerShopCartController::class, 'checkout'])->name('checkout');
+    Route::get('/don-hang/{orderCode}', [PartnerShopCartController::class, 'orderConfirmation'])->name('order_confirmation');
+});
+
+Route::middleware('auth')->get('/tai-khoan/don-hang-gian-hang', [PartnerShopCartController::class, 'buyerOrders'])
+    ->name('account.partner_shop_orders');
+
+Route::middleware('auth')->prefix('seller')->name('seller.')->group(function () {
+    Route::get('/register', [SellerShopController::class, 'showRegister'])->name('register');
+    Route::post('/register', [SellerShopController::class, 'storeRegister'])->name('register.store');
+    Route::get('/', [SellerShopController::class, 'dashboard'])->name('dashboard');
+    Route::get('/preview', [SellerShopController::class, 'preview'])->name('preview');
+    Route::get('/profile', [SellerShopController::class, 'editProfile'])->name('profile');
+    Route::post('/profile', [SellerShopController::class, 'updateProfile'])->name('profile.update');
+
+    Route::get('/categories', [SellerShopController::class, 'categories'])->name('categories');
+    Route::post('/categories', [SellerShopController::class, 'storeCategory'])->name('categories.store');
+    Route::put('/categories/{id}', [SellerShopController::class, 'updateCategory'])->whereNumber('id')->name('categories.update');
+    Route::delete('/categories/{id}', [SellerShopController::class, 'destroyCategory'])->whereNumber('id')->name('categories.destroy');
+
+    Route::get('/products', [SellerShopController::class, 'products'])->name('products');
+    Route::get('/products/create', [SellerShopController::class, 'createProduct'])->name('products.create');
+    Route::post('/products', [SellerShopController::class, 'storeProduct'])->name('products.store');
+    Route::get('/products/{id}/edit', [SellerShopController::class, 'editProduct'])->whereNumber('id')->name('products.edit');
+    Route::put('/products/{id}', [SellerShopController::class, 'updateProduct'])->whereNumber('id')->name('products.update');
+    Route::post('/products/{id}/quick-update', [SellerShopController::class, 'quickUpdateProduct'])->whereNumber('id')->name('products.quick_update');
+    Route::post('/products/{id}/duplicate', [SellerShopController::class, 'duplicateProduct'])->whereNumber('id')->name('products.duplicate');
+    Route::delete('/products/{id}', [SellerShopController::class, 'destroyProduct'])->whereNumber('id')->name('products.destroy');
+    Route::post('/products/bulk-action', [SellerShopController::class, 'bulkProductAction'])->name('products.bulk');
+
+    Route::get('/orders', [SellerShopController::class, 'orders'])->name('orders');
+    Route::post('/orders/{id}/status', [SellerShopController::class, 'updateOrderStatus'])->whereNumber('id')->name('orders.status');
+
+    Route::get('/billing', [SellerShopController::class, 'billing'])->name('billing');
+    Route::post('/billing/checkout', [SellerShopController::class, 'createBillingPayment'])->name('billing.checkout');
+    Route::post('/billing/{id}/cancel', [SellerShopController::class, 'cancelBillingPayment'])->whereNumber('id')->name('billing.cancel');
+});
+
 // Public Partner API v1 (xác thực qua DeveloperApiKey: Authorization Bearer hoặc X-API-Key)
 Route::prefix('api/v1')->name('api.v1.')->group(function () {
     Route::get('/ping', [DeveloperApiController::class, 'ping'])->middleware('dev.api')->name('ping');
@@ -1505,16 +1628,6 @@ Route::prefix('api/v1')->name('api.v1.')->group(function () {
     Route::get('/templates/{slug}', [DeveloperApiController::class, 'showTemplate'])->middleware('dev.api:templates:read')->name('templates.show');
     Route::get('/invitations', [DeveloperApiController::class, 'invitations'])->middleware('dev.api:invitations:read')->name('invitations');
     Route::get('/invitations/{slug}', [DeveloperApiController::class, 'showInvitation'])->middleware('dev.api:invitations:read')->name('invitations.show');
-    Route::get('/orders', [DeveloperApiController::class, 'orders'])->middleware('dev.api:orders:read')->name('orders');
-    Route::get('/guests', [DeveloperApiController::class, 'guests'])->middleware('dev.api:guests:read')->name('guests');
-    Route::get('/rsvps', [DeveloperApiController::class, 'rsvps'])->middleware('dev.api:rsvps:read')->name('rsvps');
-});
-
-// Public Partner API v1 (xác thực qua DeveloperApiKey: Authorization Bearer hoặc X-API-Key)
-Route::prefix('api/v1')->name('api.v1.')->group(function () {
-    Route::get('/ping', [DeveloperApiController::class, 'ping'])->middleware('dev.api')->name('ping');
-    Route::get('/templates', [DeveloperApiController::class, 'templates'])->middleware('dev.api:templates:read')->name('templates');
-    Route::get('/invitations', [DeveloperApiController::class, 'invitations'])->middleware('dev.api:invitations:read')->name('invitations');
     Route::get('/orders', [DeveloperApiController::class, 'orders'])->middleware('dev.api:orders:read')->name('orders');
     Route::get('/guests', [DeveloperApiController::class, 'guests'])->middleware('dev.api:guests:read')->name('guests');
     Route::get('/rsvps', [DeveloperApiController::class, 'rsvps'])->middleware('dev.api:rsvps:read')->name('rsvps');

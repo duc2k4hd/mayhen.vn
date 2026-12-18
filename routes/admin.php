@@ -31,6 +31,7 @@ use App\Http\Controllers\Admin\AdminNotificationGatewayController;
 use App\Http\Controllers\Admin\AdminOrderRefundController;
 use App\Http\Controllers\Admin\AdminPalmistryController;
 use App\Http\Controllers\Admin\AdminPaperScanController;
+use App\Http\Controllers\Admin\AdminPartnerShopController;
 use App\Http\Controllers\Admin\AdminPlatformSettingController;
 use App\Http\Controllers\Admin\AdminRbacController;
 use App\Http\Controllers\Admin\AdminRescheduleController;
@@ -469,6 +470,15 @@ Route::middleware('admin.auth')->group(function () {
             Route::post('/clean-old', [AdminBackupController::class, 'cleanOld'])->name('clean_old');
         });
 
+        // Phân Hệ Quản Trị Gian Hàng Đối Tác (299.000đ/tháng)
+        Route::prefix('partner-shops')->name('partner_shops.')->group(function () {
+            Route::get('/', [AdminPartnerShopController::class, 'index'])->name('index');
+            Route::get('/{id}', [AdminPartnerShopController::class, 'show'])->whereNumber('id')->name('show');
+            Route::post('/{id}/lock', [AdminPartnerShopController::class, 'lock'])->whereNumber('id')->name('lock');
+            Route::post('/{id}/unlock', [AdminPartnerShopController::class, 'unlock'])->whereNumber('id')->name('unlock');
+            Route::post('/payments/{paymentId}/confirm', [AdminPartnerShopController::class, 'confirmPayment'])->whereNumber('paymentId')->name('payments.confirm');
+        });
+
         // Phân Hệ Quản Trị Khóa API & Webhooks Ngoại Vi (Mục 179 PRD V3)
         Route::prefix('developer-integrations')->name('developer.')->group(function () {
             Route::get('/', [AdminDeveloperIntegrationController::class, 'index'])->name('index');
@@ -745,6 +755,15 @@ Route::middleware('admin.auth')->group(function () {
     });
 
     // Quản Trị Mạng Lưới Đối Tác & Quyết Toán Hoa Hồng Studio (Partner & Agency Governance)
+    // Phân Hệ Quản Trị Gian Hàng Đối Tác (299.000đ/tháng)
+    Route::prefix('partner-shops')->name('partner_shops.')->group(function () {
+        Route::get('/', [AdminPartnerShopController::class, 'index'])->name('index');
+        Route::get('/{id}', [AdminPartnerShopController::class, 'show'])->whereNumber('id')->name('show');
+        Route::post('/{id}/lock', [AdminPartnerShopController::class, 'lock'])->whereNumber('id')->name('lock');
+        Route::post('/{id}/unlock', [AdminPartnerShopController::class, 'unlock'])->whereNumber('id')->name('unlock');
+        Route::post('/payments/{paymentId}/confirm', [AdminPartnerShopController::class, 'confirmPayment'])->whereNumber('paymentId')->name('payments.confirm');
+    });
+
     Route::prefix('partners')->name('partners.')->group(function () {
         Route::get('/', [AdminPartnerController::class, 'index'])->name('index');
         Route::get('/commissions', [AdminPartnerController::class, 'commissions'])->name('commissions');
