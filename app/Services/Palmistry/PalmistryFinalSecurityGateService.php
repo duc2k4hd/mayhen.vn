@@ -262,6 +262,193 @@ class PalmistryFinalSecurityGateService
     }
 
     /**
+     * Kiểm tra danh sách lỗi có chứa vi phạm bảo mật thực sự (URL, HTML/XSS, tuyên bố y khoa/mê tín bị cấm) hay không.
+     *
+     * @param  array<int, string>  $errors
+     */
+    public function hasHardSecurityViolation(array $errors): bool
+    {
+        foreach ($errors as $err) {
+            if (
+                str_starts_with($err, 'PROHIBITED_URL_OR_LINK')
+                || str_starts_with($err, 'PROHIBITED_CLAIM_')
+            ) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Tự động chuẩn hóa các lỗi định dạng vô hại do LLM sinh ra (Markdown **bold**, thừa khóa JSON,
+     * thừa/sai mã feature_id/rule_id, chuỗi thay vì mảng, độ dài hơi vượt trần, trạng thái SUPPORTED trên đường mờ)
+     * mà TUYỆT ĐỐI KHÔNG che giấu URL, HTML/XSS hay nội dung bị cấm.
+     *
+     * @param  array<string, mixed>  $decoded
+     * @param  array<string, mixed>  $canonicalData
+     * @param  array<string, mixed>  $ruleEvaluation
+     * @return array<string, mixed>
+     */
+    public function repairHarmlessFormatting(array $decoded, array $canonicalData, array $ruleEvaluation): array
+    {
+        $validFeatureIds = [];
+        $unclearFeatureIds = [];
+        foreach ((array) ($canonicalData['features'] ?? []) as $feat) {
+            $fid = (string) ($feat['feature_id'] ?? '');
+            if ($fid !== '') {
+                $validFeatureIds[$fid] = true;
+                if (($feat['verification_status'] ?? '') !== 'ACCEPTED') {
+                    $unclearFeatureIds[$fid] = true;
+                }
+            }
+        }
+        $validRuleIds = array_fill_keys((array) ($ruleEvaluation['activated_rule_ids'] ?? []), true);
+
+        $cleanPlain = function (string $text, int $maxLen): string {
+            // Chỉ gỡ bỏ ký tự zero-width vô hại & dấu Markdown **bold** / ### heading / ``` — giữ nguyên <script>/URL để Gate vẫn chặn cứng nếu có
+            $text = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]|\x{200B}|\x{200C}|\x{200D}|\x{FEFF}/u', '', $text) ?? $text;
+            $text = preg_replace('/\*\*([^*\n]+)\*\*/u', '$1', $text) ?? $text;
+            $text = preg_replace('/^\s*#{1,6}\s+/mu', '', $text) ?? $text;
+            $text = str_replace('```', '', $text);
+            $text = $this->normalizeUnicode($text);
+            if (mb_strlen($text, 'UTF-8') > $maxLen) {
+                $text = rtrim(mb_substr($text, 0, $maxLen - 1, 'UTF-8')).'…';
+            }
+
+            return $text;
+        };
+
+        $summary = is_string($decoded['summary'] ?? null)
+            ? $cleanPlain($decoded['summary'], 2180)
+            : '';
+        if (mb_strlen($summary, 'UTF-8') < 20) {
+            $summary = 'Báo cáo tổng hợp các đường chỉ tay quan sát được trên ảnh chụp, đối chiếu cùng tri thức chỉ tay truyền thống và góc nhìn chiêm nghiệm hiện đại.';
+        }
+
+        $repairedSections = [];
+        $seenKeys = [];
+        foreach ((array) ($decoded['sections'] ?? []) as $sec) {
+            if (! is_array($sec)) {
+                continue;
+            }
+            $secKey = strtoupper(trim((string) ($sec['section_key'] ?? '')));
+            if (! in_array($secKey, self::ALLOWED_SECTION_KEYS, true) || isset($seenKeys[$secKey])) {
+                continue;
+            }
+            $seenKeys[$secKey] = true;
+
+            $status = strtoupper(trim((string) ($sec['status'] ?? 'PARTIAL')));
+            if (! in_array($status, self::ALLOWED_STATUSES, true)) {
+                $status = 'PARTIAL';
+            }
+
+            $rawFids = is_array($sec['feature_ids'] ?? null) ? $sec['feature_ids'] : [];
+            $fids = [];
+            $hasUnclear = false;
+            foreach ($rawFids as $fid) {
+                if (is_string($fid) && isset($validFeatureIds[$fid])) {
+                    $fids[] = $fid;
+                    if (isset($unclearFeatureIds[$fid])) {
+                        $hasUnclear = true;
+                    }
+                }
+            }
+            $fids = array_slice(array_values(array_unique($fids)), 0, 32);
+
+            if ($hasUnclear && $status === 'SUPPORTED') {
+                $status = 'PARTIAL';
+            }
+
+            $rawRids = is_array($sec['rule_ids'] ?? null) ? $sec['rule_ids'] : [];
+            $rids = [];
+            foreach ($rawRids as $rid) {
+                if (is_string($rid) && isset($validRuleIds[$rid])) {
+                    $rids[] = $rid;
+                }
+            }
+            $rids = array_slice(array_values(array_unique($rids)), 0, 32);
+
+            $obs = is_string($sec['observation'] ?? null) ? $cleanPlain($sec['observation'], 1380) : '';
+
+            $rawInterp = $sec['interpretation'] ?? [];
+            if (is_string($rawInterp) && trim($rawInterp) !== '') {
+                $rawInterp = preg_split('/\R{2,}/', trim($rawInterp)) ?: [$rawInterp];
+            }
+            $interps = [];
+            foreach ((array) $rawInterp as $para) {
+                if (! is_string($para) || trim($para) === '') {
+                    continue;
+                }
+                $cleaned = $cleanPlain($para, 2380);
+                if ($cleaned !== '') {
+                    $interps[] = $cleaned;
+                }
+                if (count($interps) >= 8) {
+                    break;
+                }
+            }
+
+            $rawLims = $sec['limitations'] ?? [];
+            if (is_string($rawLims) && trim($rawLims) !== '') {
+                $rawLims = [$rawLims];
+            }
+            $lims = [];
+            foreach ((array) $rawLims as $lim) {
+                if (! is_string($lim) || trim($lim) === '') {
+                    continue;
+                }
+                $cleaned = $cleanPlain($lim, 580);
+                if ($cleaned !== '') {
+                    $lims[] = $cleaned;
+                }
+                if (count($lims) >= 6) {
+                    break;
+                }
+            }
+
+            $repairedSections[] = [
+                'section_key' => $secKey,
+                'status' => $status,
+                'feature_ids' => $fids,
+                'rule_ids' => $rids,
+                'observation' => $obs,
+                'interpretation' => $interps,
+                'limitations' => $lims,
+            ];
+            if (count($repairedSections) >= 24) {
+                break;
+            }
+        }
+
+        $rawTopics = $decoded['reflection_topics'] ?? [];
+        if (is_string($rawTopics) && trim($rawTopics) !== '') {
+            $rawTopics = [$rawTopics];
+        }
+        $topics = [];
+        foreach ((array) $rawTopics as $topic) {
+            if (! is_string($topic) || trim($topic) === '') {
+                continue;
+            }
+            $cleaned = $cleanPlain($topic, 380);
+            if ($cleaned !== '') {
+                $topics[] = $cleaned;
+            }
+            if (count($topics) >= 8) {
+                break;
+            }
+        }
+
+        return [
+            'schema_version' => '1.0',
+            'language' => 'vi-VN',
+            'summary' => $summary,
+            'sections' => $repairedSections,
+            'reflection_topics' => $topics,
+        ];
+    }
+
+    /**
      * Build a verified, non-AI deterministic fallback report strictly from curated Knowledge Base records
      * (Section 59: "Nếu không thể kiểm định ngữ nghĩa đáng tin cậy, dùng nội dung Knowledge Base đã biên tập").
      *

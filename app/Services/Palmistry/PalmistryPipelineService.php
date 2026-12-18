@@ -289,6 +289,10 @@ class PalmistryPipelineService
             $this->transition($request, PalmistryRequestStatus::FinalValidation, 'FINAL_GATE', 'PALMISTRY_CHECKING_QUALITY');
 
             $gateResult = $this->securityGate->validate($interpCall['decoded'], $canonicalDataArr, $ruleEval);
+            if ((! $gateResult['ok'] || ! is_array($gateResult['sanitized_report'])) && ! $this->securityGate->hasHardSecurityViolation($gateResult['errors'])) {
+                $repairedPayload = $this->securityGate->repairHarmlessFormatting($interpCall['decoded'], $canonicalDataArr, $ruleEval);
+                $gateResult = $this->securityGate->validate($repairedPayload, $canonicalDataArr, $ruleEval);
+            }
             if (! $gateResult['ok'] || ! is_array($gateResult['sanitized_report'])) {
                 $this->quota->logAttempt($request->user_id, $request->id, 'INTERPRETATION', 'REJECT', 'FINAL_GATE_FAILED', $request->ip_hash);
                 PalmistryAbuseFlag::query()->create([
