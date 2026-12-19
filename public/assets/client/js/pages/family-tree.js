@@ -2316,6 +2316,7 @@ function initFamilyTreeApp() {
         function computeCanvasDropIntent(clientX, clientY, draggedId, shiftKey) {
             const nodeEls = Array.from(nodesEl.querySelectorAll('.mayhen_family_tree_node'));
             const isHorizontal = state.layout_mode === 'horizontal';
+            const draggedM = getMember(draggedId);
 
             for (const el of nodeEls) {
                 const tid = el.dataset.memberId;
@@ -2328,6 +2329,14 @@ function initFamilyTreeApp() {
 
                     // Góc trên-phải hoặc giữ Shift -> Gán Hôn Phối
                     if (shiftKey || (relX > 0.68 && relY < 0.42)) {
+                        const alreadySpouse = (draggedM?.spouse_ids || []).includes(tid);
+                        const isDirectBlood = (draggedM?.parent_ids || []).includes(tid) || (targetM?.parent_ids || []).includes(draggedId);
+                        if (alreadySpouse) {
+                            return { kind: 'invalid', targetEl: el, label: `↩ Đã là hôn phối với ${targetM?.name || ''} — thả để về chỗ cũ` };
+                        }
+                        if (isDirectBlood) {
+                            return { kind: 'invalid', targetEl: el, label: '⛔ Không thể nối hôn phối cha/mẹ – con ruột' };
+                        }
                         return { kind: 'spouse', targetId: tid, targetEl: el, label: `⚭ Nối hôn phối với ${targetM?.name || ''}` };
                     }
                     // Mép trái/phải (đứng) hoặc mép trên/dưới (ngang) -> Đổi thứ tự anh/chị/em
@@ -2339,11 +2348,14 @@ function initFamilyTreeApp() {
                         return { kind: 'after', targetId: tid, targetEl: el, label: `▶ Xếp sau ${targetM?.name || ''}` };
                     }
                     // Vùng trung tâm -> Gán làm Con
+                    if (isDescendant(draggedId, tid)) {
+                        return { kind: 'invalid', targetEl: el, label: '⛔ Không thể gán làm con của chính hậu duệ' };
+                    }
                     return { kind: 'child', targetId: tid, targetEl: el, label: `↳ Gán làm Con của ${targetM?.name || ''}` };
                 }
             }
 
-            // Vùng trống -> Chuyển Đời tương ứng theo trục thước đo Đời
+            // Vùng trống -> Chỉ cho chuyển Đời nếu khác Đời hiện tại và hợp lệ với đời Cha/Mẹ
             const vpRect = viewportEl.getBoundingClientRect();
             const worldCoord = isHorizontal
                 ? (clientX - vpRect.left - state.panX) / state.zoom
@@ -2351,6 +2363,20 @@ function initFamilyTreeApp() {
             const gap = state.layoutData?.levelGap || 170;
             const minG = state.layoutData?.minGen || 1;
             const estGen = Math.max(1, Math.min(30, minG + Math.round(worldCoord / gap)));
+            const currentGen = Number(draggedM?.generation || 1);
+
+            if (estGen === currentGen) {
+                return { kind: 'invalid', label: '↩ Vị trí hiện tại — thả để quay về chỗ cũ' };
+            }
+
+            const parentMaxGen = (draggedM?.parent_ids || []).reduce((maxG, pid) => {
+                const p = getMember(pid);
+                return p ? Math.max(maxG, Number(p.generation || 1)) : maxG;
+            }, 0);
+            if (parentMaxGen > 0 && estGen <= parentMaxGen) {
+                return { kind: 'invalid', label: `⛔ Không thể chuyển lên ngang/trên đời thân sinh (Đời ${parentMaxGen})` };
+            }
+
             return { kind: 'gen', targetGen: estGen, label: `↕ Chuyển sang Đời ${estGen}` };
         }
 
@@ -2509,7 +2535,8 @@ function initFamilyTreeApp() {
                     badge.className = 'mayhen_family_tree_canvas_drag_badge'
                         + (intent.kind === 'spouse' ? ' is-spouse' : '')
                         + (intent.kind === 'before' || intent.kind === 'after' ? ' is-reorder' : '')
-                        + (intent.kind === 'gen' ? ' is-gen' : '');
+                        + (intent.kind === 'gen' ? ' is-gen' : '')
+                        + (intent.kind === 'invalid' ? ' is-invalid' : '');
                     badge.style.left = `${e.clientX}px`;
                     badge.style.top = `${e.clientY}px`;
 
@@ -2542,11 +2569,19 @@ function initFamilyTreeApp() {
                 if (finished.active) {
                     clearDragVisuals();
                     const intent = finished.intent;
-                    if (intent?.kind === 'child') assignMemberAsChildOf(finished.memberId, intent.targetId);
-                    else if (intent?.kind === 'spouse') linkMembersAsSpouses(finished.memberId, intent.targetId);
-                    else if (intent?.kind === 'before' || intent?.kind === 'after') reorderMemberRelativeTo(finished.memberId, intent.targetId, intent.kind);
-                    else if (intent?.kind === 'gen') moveMemberToGeneration(finished.memberId, intent.targetGen);
-                    else renderTreeCanvas();
+                    let applied = false;
+                    if (intent?.kind === 'child') applied = Boolean(assignMemberAsChildOf(finished.memberId, intent.targetId));
+                    else if (intent?.kind === 'spouse') applied = Boolean(linkMembersAsSpouses(finished.memberId, intent.targetId));
+                    else if (intent?.kind === 'before' || intent?.kind === 'after') applied = Boolean(reorderMemberRelativeTo(finished.memberId, intent.targetId, intent.kind));
+                    else if (intent?.kind === 'gen') applied = Boolean(moveMemberToGeneration(finished.memberId, intent.targetGen));
+
+                    if (!applied) {
+                        if (finished.nodeEl) {
+                            finished.nodeEl.style.left = `${finished.origLeft}px`;
+                            finished.nodeEl.style.top = `${finished.origTop}px`;
+                        }
+                        renderTreeCanvas();
+                    }
                 } else {
                     // Click chọn thành viên (Desktop: chọn + hiện Quick Bar, double-click hoặc click lại khi đã chọn -> mở Drawer)
                     const wasSelected = state.selectedId === finished.memberId;
@@ -2563,6 +2598,24 @@ function initFamilyTreeApp() {
 
         viewportEl.addEventListener('pointerup', finishPointer);
         viewportEl.addEventListener('pointercancel', finishPointer);
+        window.addEventListener('pointerup', finishPointer);
+        window.addEventListener('blur', () => {
+            if (dragState) {
+                clearTimeout(dragState.longPressTimer);
+                const cancelled = dragState;
+                dragState = null;
+                clearDragVisuals();
+                if (cancelled.active) {
+                    if (cancelled.nodeEl) {
+                        cancelled.nodeEl.style.left = `${cancelled.origLeft}px`;
+                        cancelled.nodeEl.style.top = `${cancelled.origTop}px`;
+                    }
+                    renderTreeCanvas();
+                }
+            }
+            isPanning = false;
+            activePointers.clear();
+        });
 
         // Zoom quanh vị trí con trỏ chuột
         viewportEl.addEventListener('wheel', (e) => {

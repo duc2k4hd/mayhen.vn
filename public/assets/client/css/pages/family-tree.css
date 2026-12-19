@@ -6005,3 +6005,9 @@
         grid-template-columns: 1fr;
     }
 }
+
+.mayhen_family_tree_canvas_drag_badge.is-invalid {
+    background: #57534E;
+    border-color: #D6D3CD;
+    color: #FFFFFF;
+}
