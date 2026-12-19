@@ -877,12 +877,8 @@ class LoveCounterService
                 ]);
             }
 
-            // Nếu người nhận trước đó có tự mở không gian solo hoặc pending khác của riêng họ, dọn sạch để chỉ còn đúng 1 cặp đôi duy nhất
-            LoveCouple::query()
-                ->where('id', '!=', $targetCouple->id)
-                ->where('partner_one_user_id', $user->id)
-                ->whereIn('invite_status', [LoveCouple::STATUS_SOLO, LoveCouple::STATUS_PENDING])
-                ->delete();
+            // Bảo toàn 100% dữ liệu cũ nếu người nhận đang có không gian solo/pending (tránh mất kỷ niệm khi 2 người giận nhau hủy rồi kết nối lại từ chiều ngược lại)
+            $this->preserveAndMergeSoloCouplesInto($user, $targetCouple);
 
             $targetCouple->partner_two_user_id = $user->id;
             $targetCouple->partner_two_email = $userEmail;
@@ -973,22 +969,141 @@ class LoveCounterService
                 ? $locked->partner_two_name
                 : $locked->partner_one_name;
 
+            $settings = is_array($locked->settings_json) ? $locked->settings_json : [];
+            $settings['last_unpaired_partner'] = [
+                'user_id' => $locked->partner_two_user_id,
+                'email' => $locked->partner_two_email,
+                'name' => $locked->partner_two_name,
+                'unpaired_at' => now()->toIso8601String(),
+            ];
+
             $locked->partner_two_user_id = null;
             $locked->partner_two_email = null;
             $locked->invite_token = null;
             $locked->invite_status = LoveCouple::STATUS_SOLO;
             $locked->invited_at = null;
             $locked->paired_at = null;
+            $locked->settings_json = $settings;
             $locked->save();
 
             $locked->notes()->create([
                 'sender_user_id' => $actor->id,
                 'sender_name' => $actorName,
                 'type' => LoveNote::TYPE_SYSTEM,
-                'message' => "{$actorName} đã hủy liên kết ghép đôi. Cả hai email hiện đã được giải phóng.",
+                'message' => "{$actorName} đã tạm ngắt kết nối hai tài khoản. Toàn bộ kỷ niệm, ảnh và sổ ước nguyện vẫn được lưu giữ nguyên vẹn để sau này kết nối lại.",
                 'is_read' => false,
             ]);
         });
+    }
+
+    /**
+     * Bảo toàn và gộp toàn bộ kỷ niệm, sự kiện, điều ước, tâm trạng & ảnh từ không gian solo/pending cũ của người nhận
+     * vào không gian mới trước khi dọn vỏ rỗng — đảm bảo 2 người hủy kết nối rồi mời lại từ bất kỳ chiều nào cũng không mất dữ liệu.
+     */
+    protected function preserveAndMergeSoloCouplesInto(User $joiningUser, LoveCouple $targetCouple): void
+    {
+        $oldCouples = LoveCouple::query()
+            ->where('id', '!=', $targetCouple->id)
+            ->where('partner_one_user_id', $joiningUser->id)
+            ->whereIn('invite_status', [LoveCouple::STATUS_SOLO, LoveCouple::STATUS_PENDING])
+            ->lockForUpdate()
+            ->get();
+
+        if ($oldCouples->isEmpty()) {
+            return;
+        }
+
+        $targetHasOwnContent = $targetCouple->memories()->exists()
+            || $targetCouple->events()->exists()
+            || $targetCouple->wishes()->exists();
+
+        foreach ($oldCouples as $source) {
+            $sourceSettings = is_array($source->settings_json) ? $source->settings_json : [];
+            $lastUnpaired = is_array($sourceSettings['last_unpaired_partner'] ?? null)
+                ? $sourceSettings['last_unpaired_partner']
+                : [];
+            $wasPreviouslyPairedTogether = (int) ($lastUnpaired['user_id'] ?? 0) === (int) $targetCouple->partner_one_user_id;
+
+            // Khôi phục thông tin trang trí, ngày bắt đầu yêu & ảnh nếu không gian mới chưa có dữ liệu hoặc là tái hợp cùng cặp cũ
+            if (! $targetHasOwnContent || $wasPreviouslyPairedTogether) {
+                if ($wasPreviouslyPairedTogether && $source->start_date !== null) {
+                    $targetCouple->start_date = $source->start_date;
+                }
+                if (empty($targetCouple->cover_photo_url) && ! empty($source->cover_photo_url)) {
+                    $targetCouple->cover_photo_url = $source->cover_photo_url;
+                }
+                if (empty($targetCouple->polaroid_one_url) && ! empty($source->polaroid_one_url)) {
+                    $targetCouple->polaroid_one_url = $source->polaroid_one_url;
+                }
+                if (empty($targetCouple->polaroid_two_url) && ! empty($source->polaroid_two_url)) {
+                    $targetCouple->polaroid_two_url = $source->polaroid_two_url;
+                }
+                if (empty($targetCouple->today_moment_photo_url) && ! empty($source->today_moment_photo_url)) {
+                    $targetCouple->today_moment_photo_url = $source->today_moment_photo_url;
+                }
+                if (empty($targetCouple->today_moment_caption) && ! empty($source->today_moment_caption)) {
+                    $targetCouple->today_moment_caption = $source->today_moment_caption;
+                }
+                if (empty($targetCouple->love_note_content) && ! empty($source->love_note_content)) {
+                    $targetCouple->love_note_content = $source->love_note_content;
+                    $targetCouple->love_note_author = $source->love_note_author;
+                }
+                if (empty($targetCouple->milestone_photos_json) && ! empty($source->milestone_photos_json)) {
+                    $targetCouple->milestone_photos_json = $source->milestone_photos_json;
+                } elseif (is_array($source->milestone_photos_json) && is_array($targetCouple->milestone_photos_json)) {
+                    $targetCouple->milestone_photos_json = array_merge($source->milestone_photos_json, $targetCouple->milestone_photos_json);
+                }
+                if ((int) $targetCouple->base_trips_count === 0 && (int) $source->base_trips_count > 0) {
+                    $targetCouple->base_trips_count = $source->base_trips_count;
+                }
+                if ((int) $targetCouple->base_photos_count === 0 && (int) $source->base_photos_count > 0) {
+                    $targetCouple->base_photos_count = $source->base_photos_count;
+                }
+                if ((int) $targetCouple->base_dates_count === 0 && (int) $source->base_dates_count > 0) {
+                    $targetCouple->base_dates_count = $source->base_dates_count;
+                }
+                if ($wasPreviouslyPairedTogether && ! empty($source->accent_theme)) {
+                    $targetCouple->accent_theme = $source->accent_theme;
+                }
+                if (empty($targetCouple->partner_two_birthday) && ! empty($source->partner_one_birthday)) {
+                    $targetCouple->partner_two_birthday = $source->partner_one_birthday;
+                }
+                if (empty($targetCouple->partner_two_avatar) && ! empty($source->partner_one_avatar)) {
+                    $targetCouple->partner_two_avatar = $source->partner_one_avatar;
+                }
+            }
+
+            // Chuyển toàn bộ bản ghi kỷ niệm, sự kiện, điều ước, thông báo sang cặp đôi đích
+            LoveMemory::query()->where('love_couple_id', $source->id)->update(['love_couple_id' => $targetCouple->id]);
+            LoveEvent::query()->where('love_couple_id', $source->id)->update(['love_couple_id' => $targetCouple->id]);
+            LoveWish::query()->where('love_couple_id', $source->id)->update(['love_couple_id' => $targetCouple->id]);
+            LoveNote::query()->where('love_couple_id', $source->id)->update(['love_couple_id' => $targetCouple->id]);
+
+            // Chuyển tâm trạng an toàn theo khóa duy nhất (love_couple_id, user_slot, mood_date)
+            $sourceMoods = LoveMood::query()->where('love_couple_id', $source->id)->get();
+            foreach ($sourceMoods as $mood) {
+                // Nếu là cặp đôi tái hợp đảo vai (A từng là slot 1, nay là slot 2), đảo lại slot cho khớp người
+                $mappedSlot = $wasPreviouslyPairedTogether
+                    ? ((int) $mood->user_slot === 1 ? 2 : 1)
+                    : (int) $mood->user_slot;
+
+                $exists = LoveMood::query()
+                    ->where('love_couple_id', $targetCouple->id)
+                    ->where('user_slot', $mappedSlot)
+                    ->whereDate('mood_date', $mood->mood_date)
+                    ->exists();
+
+                if (! $exists) {
+                    $mood->love_couple_id = $targetCouple->id;
+                    $mood->user_slot = $mappedSlot;
+                    $mood->save();
+                } else {
+                    $mood->delete();
+                }
+            }
+
+            $source->delete();
+        }
     }
 
     /**

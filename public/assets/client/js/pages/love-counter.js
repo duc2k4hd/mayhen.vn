@@ -2246,11 +2246,11 @@ class LoveCounterApp {
     }
 
     async handleUnpair() {
-        if (!window.confirm('Bạn có chắc muốn hủy liên kết ghép đôi không? Sau khi hủy, cả hai email sẽ được giải phóng và không còn đồng bộ chung.')) return;
+        if (!window.confirm('Bạn có chắc muốn tạm ngắt kết nối hai tài khoản không? Toàn bộ kỷ niệm, ảnh, sự kiện và sổ ước nguyện vẫn được giữ nguyên an toàn — sau này hai bạn kết nối lại vẫn còn đầy đủ.')) return;
         try {
             const data = await this.apiRequest(this.endpoints.unpair, 'POST', {});
             this.renderAll();
-            this.toast(data.message || 'Đã hủy ghép đôi.');
+            this.toast(data.message || 'Đã tạm ngắt kết nối. Toàn bộ kỷ niệm vẫn được giữ nguyên an toàn.');
         } catch (err) {
             this.toast(err.message, true);
         }

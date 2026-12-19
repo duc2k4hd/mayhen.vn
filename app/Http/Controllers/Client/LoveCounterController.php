@@ -411,7 +411,7 @@ JS;
 
         return response()->json([
             'success' => true,
-            'message' => 'Đã hủy liên kết ghép đôi. Cả hai địa chỉ email hiện đã được giải phóng.',
+            'message' => 'Đã tạm ngắt kết nối hai tài khoản. Toàn bộ kỷ niệm, ảnh và sổ ước nguyện vẫn được lưu giữ nguyên vẹn để sau này kết nối lại.',
             'state' => $this->loveCounterService->buildPageState($user),
         ]);
     }
