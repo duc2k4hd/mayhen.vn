@@ -6011,3 +6011,414 @@
     border-color: #D6D3CD;
     color: #FFFFFF;
 }
+
+/* ==========================================================================
+   SEO LANDING PAGE (/gia-pha) — LARGE SHOWCASE GALLERIES & BOOK PDF SPREAD
+   (100% Responsive Desktop / Tablet / Mobile — Zero Horizontal Overflow)
+   ========================================================================== */
+.mayhen_ft_showcase_band {
+    background: #FFFFFF;
+    border-top: 1px solid #ECEAE5;
+    border-bottom: 1px solid #ECEAE5;
+}
+
+.mayhen_ft_showcase_head {
+    max-width: 780px;
+    margin: 0 auto 34px;
+    text-align: center;
+}
+
+.mayhen_ft_showcase_kicker {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #85182A;
+    margin-bottom: 8px;
+}
+
+.mayhen_ft_showcase_head h2,
+.mayhen_ft_showcase_split_copy h2 {
+    font-family: var(--mayhen-font-serif, 'Playfair Display', 'Times New Roman', serif);
+    font-size: clamp(24px, 2.8vw, 34px);
+    font-weight: 700;
+    line-height: 1.24;
+    color: #1F1915;
+    margin: 0 0 12px;
+}
+
+.mayhen_ft_showcase_head p,
+.mayhen_ft_showcase_split_copy p {
+    font-size: 15px;
+    line-height: 1.72;
+    color: #544D46;
+    margin: 0;
+}
+
+.mayhen_ft_showcase_frame {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.mayhen_ft_showcase_frame--wide {
+    max-width: 1180px;
+    margin: 0 auto 34px;
+}
+
+.mayhen_ft_showcase_zoom_btn {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 1px solid #E5DFD5;
+    border-radius: 14px;
+    background: #FFFFFF;
+    overflow: hidden;
+    cursor: zoom-in;
+    box-shadow: 0 18px 46px rgba(28, 25, 23, 0.08);
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.2s ease;
+}
+
+.mayhen_ft_showcase_zoom_btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 24px 54px rgba(28, 25, 23, 0.13);
+    border-color: #C8B9A0;
+}
+
+.mayhen_ft_showcase_zoom_btn img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.mayhen_ft_showcase_zoom_pill {
+    position: absolute;
+    right: 14px;
+    bottom: 14px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(28, 25, 23, 0.82);
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 600;
+    backdrop-filter: blur(4px);
+    transition: background-color 0.18s ease;
+}
+
+.mayhen_ft_showcase_zoom_btn:hover .mayhen_ft_showcase_zoom_pill {
+    background: #85182A;
+}
+
+.mayhen_ft_showcase_caption {
+    text-align: center;
+    font-size: 13px;
+    color: #6B645C;
+    line-height: 1.55;
+}
+
+/* 3 điểm nổi bật dưới ảnh Studio V1 (không card hộp) */
+.mayhen_ft_showcase_points {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding-top: 26px;
+    border-top: 1px solid #ECEAE5;
+}
+
+.mayhen_ft_showcase_point {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.mayhen_ft_showcase_num {
+    font-family: var(--mayhen-font-serif, 'Playfair Display', 'Times New Roman', serif);
+    font-size: 26px;
+    font-weight: 600;
+    color: #B88B42;
+    line-height: 1;
+}
+
+.mayhen_ft_showcase_point h3 {
+    font-size: 16px;
+    font-weight: 700;
+    color: #1F1915;
+    margin: 4px 0 2px;
+    line-height: 1.35;
+}
+
+.mayhen_ft_showcase_point p {
+    font-size: 13.8px;
+    line-height: 1.65;
+    color: #5C544C;
+    margin: 0;
+}
+
+/* Bố cục 2 cột bất đối xứng cho Phả Đồ Thật & Quạt Tròn 180 */
+.mayhen_ft_showcase_split_section {
+    background: #FFFFFF;
+    border-top: 1px solid #ECEAE5;
+}
+
+.mayhen_ft_showcase_split {
+    display: grid;
+    grid-template-columns: minmax(0, 0.42fr) minmax(0, 0.58fr);
+    gap: 44px;
+    align-items: center;
+}
+
+.mayhen_ft_showcase_split--reverse {
+    grid-template-columns: minmax(0, 0.58fr) minmax(0, 0.42fr);
+}
+
+.mayhen_ft_showcase_split_copy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+}
+
+.mayhen_ft_showcase_checklist {
+    list-style: none;
+    margin: 18px 0 24px;
+    padding: 16px 0;
+    border-top: 1px solid #ECEAE5;
+    border-bottom: 1px solid #ECEAE5;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    width: 100%;
+}
+
+.mayhen_ft_showcase_checklist li {
+    position: relative;
+    padding-left: 18px;
+    font-size: 14px;
+    line-height: 1.62;
+    color: #3D362F;
+}
+
+.mayhen_ft_showcase_checklist li::before {
+    content: "✦";
+    position: absolute;
+    left: 0;
+    top: 0;
+    color: #B88B42;
+    font-size: 11px;
+}
+
+.mayhen_ft_showcase_actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Cuốn Phả Ký A4 (3 trang sách thực tế + CTA xem/tải PDF) */
+.mayhen_ft_book_section {
+    background: #FAF8F4;
+    border-top: 1px solid #ECEAE5;
+    border-bottom: 1px solid #ECEAE5;
+}
+
+.mayhen_ft_book_spread {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px;
+    align-items: start;
+    max-width: 1140px;
+    margin: 0 auto 32px;
+}
+
+.mayhen_ft_book_page_item {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.mayhen_ft_book_page_item .mayhen_ft_showcase_zoom_btn {
+    border-radius: 10px;
+    box-shadow: 0 16px 38px rgba(28, 25, 23, 0.12);
+}
+
+.mayhen_ft_book_page_item figcaption {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.mayhen_ft_book_page_item figcaption strong {
+    font-size: 15px;
+    color: #1F1915;
+}
+
+.mayhen_ft_book_page_item figcaption span {
+    font-size: 12.8px;
+    color: #6B645C;
+    line-height: 1.45;
+}
+
+.mayhen_ft_book_cta_bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+}
+
+/* Lightbox phóng to ảnh 1 chạm */
+.mayhen_ft_seo_lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 1300;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.mayhen_ft_seo_lightbox[hidden] {
+    display: none;
+}
+
+.mayhen_ft_seo_lightbox_backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(18, 15, 13, 0.84);
+    backdrop-filter: blur(5px);
+}
+
+.mayhen_ft_seo_lightbox_panel {
+    position: relative;
+    z-index: 2;
+    max-width: min(1240px, 96vw);
+    max-height: 92vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.mayhen_ft_seo_lightbox_panel img {
+    display: block;
+    max-width: 100%;
+    max-height: calc(92vh - 54px);
+    width: auto;
+    height: auto;
+    border-radius: 10px;
+    background: #FFFFFF;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+}
+
+.mayhen_ft_seo_lightbox_caption {
+    margin: 0;
+    color: #F5EFE6;
+    font-size: 13.5px;
+    text-align: center;
+    max-width: 780px;
+    line-height: 1.5;
+}
+
+.mayhen_ft_seo_lightbox_close {
+    position: absolute;
+    top: -12px;
+    right: -12px;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    background: #1C1917;
+    color: #FFFFFF;
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+@media (max-width: 980px) {
+    .mayhen_ft_showcase_split,
+    .mayhen_ft_showcase_split--reverse {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 24px;
+    }
+    .mayhen_ft_showcase_split--reverse .mayhen_ft_showcase_split_copy {
+        order: -1;
+    }
+    .mayhen_ft_showcase_points {
+        grid-template-columns: 1fr;
+        gap: 18px;
+    }
+    .mayhen_ft_book_spread {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+    }
+}
+
+@media (max-width: 768px) {
+    .mayhen_ft_showcase_head {
+        text-align: left;
+        margin-bottom: 20px;
+    }
+    .mayhen_ft_showcase_head h2,
+    .mayhen_ft_showcase_split_copy h2 {
+        font-size: 22px;
+    }
+    .mayhen_ft_showcase_head p,
+    .mayhen_ft_showcase_split_copy p {
+        font-size: 13.8px;
+    }
+    .mayhen_ft_showcase_zoom_btn {
+        border-radius: 10px;
+    }
+    .mayhen_ft_showcase_zoom_pill {
+        right: 10px;
+        bottom: 10px;
+        padding: 4px 10px;
+        font-size: 11px;
+    }
+    .mayhen_ft_book_spread {
+        display: flex;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        gap: 14px;
+        padding-bottom: 4px;
+        margin-bottom: 22px;
+    }
+    .mayhen_ft_book_spread::-webkit-scrollbar {
+        display: none;
+    }
+    .mayhen_ft_book_page_item {
+        flex: 0 0 74%;
+        scroll-snap-align: start;
+    }
+    .mayhen_ft_showcase_actions,
+    .mayhen_ft_book_cta_bar {
+        width: 100%;
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .mayhen_ft_showcase_actions > *,
+    .mayhen_ft_book_cta_bar > * {
+        justify-content: center;
+        text-align: center;
+    }
+    .mayhen_ft_seo_lightbox {
+        padding: 12px;
+    }
+    .mayhen_ft_seo_lightbox_close {
+        top: 6px;
+        right: 6px;
+    }
+}

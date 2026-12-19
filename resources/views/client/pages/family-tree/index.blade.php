@@ -310,7 +310,55 @@
         </div>
     </section>
 
-    {{-- 2. KHO 4 MẪU GIA PHẢ ĐẸP TƯƠNG TÁC --}}
+    {{-- 1B. SHOWCASE TOÀN TRANG: STUDIO TẠO GIA PHẢ V1 --}}
+    <section class="mayhen_family_tree_section mayhen_ft_showcase_band" id="studio-gia-pha-v1" aria-labelledby="mayhenFtStudioV1Heading">
+        <div class="mayhen_family_tree_container">
+            <div class="mayhen_ft_showcase_head">
+                <span class="mayhen_ft_showcase_kicker">Giao Diện Trực Quan &bull; Bản Chuẩn 2026</span>
+                <h2 id="mayhenFtStudioV1Heading">Studio Tạo Gia Phả V1 — Vẽ Cây Đa Thế Hệ Dễ Như Ghi Chép</h2>
+                <p>Không cần cài phần mềm phức tạp. Toàn bộ bảng thông tin dòng họ, cây phả hệ tương tác và hồ sơ từng thành viên nằm gọn trên một màn hình thống nhất, tự động căn chỉnh bố cục khi bạn thêm hàng trăm thành viên.</p>
+            </div>
+
+            <figure class="mayhen_ft_showcase_frame mayhen_ft_showcase_frame--wide">
+                <button type="button"
+                        class="mayhen_ft_showcase_zoom_btn"
+                        data-ft-lightbox-src="{{ asset_v('assets/client/images/family-tree/showcase/studio-gia-pha-v1.webp') }}"
+                        data-ft-lightbox-caption="Studio Tạo Gia Phả V1 — Giao diện vẽ cây trực quan, đường huyết thống tự động chạy từ Thủy Tổ về thành viên đang chọn"
+                        aria-label="Phóng to ảnh Studio Tạo Gia Phả V1">
+                    <img src="{{ asset_v('assets/client/images/family-tree/showcase/studio-gia-pha-v1.webp') }}"
+                         alt="Giao diện Studio Tạo Gia Phả V1 trực tuyến trên Mây Hẹn hỗ trợ vẽ cây nhiều đời, đa thê, con nuôi và đường huyết thống từ Thủy Tổ"
+                         width="1480"
+                         height="798"
+                         loading="lazy"
+                         decoding="async">
+                    <span class="mayhen_ft_showcase_zoom_pill">Phóng to ảnh</span>
+                </button>
+                <figcaption class="mayhen_ft_showcase_caption">
+                    Giao diện thực tế Studio Tạo Gia Phả V1: bấm vào thành viên bất kỳ để tự động chiếu sáng đường huyết thống từ Thủy Tổ và mở hồ sơ chỉnh sửa tức thì.
+                </figcaption>
+            </figure>
+
+            <div class="mayhen_ft_showcase_points">
+                <div class="mayhen_ft_showcase_point">
+                    <span class="mayhen_ft_showcase_num">01</span>
+                    <h3>Tự động chiếu sáng đường huyết thống</h3>
+                    <p>Bấm vào bất kỳ con cháu đời thứ 4, 5 hay 6, đường nối tự động chạy mượt từ bậc Thủy Tổ về đúng người đang chọn để đối chiếu vai vế nhanh chóng.</p>
+                </div>
+                <div class="mayhen_ft_showcase_point">
+                    <span class="mayhen_ft_showcase_num">02</span>
+                    <h3>Chuẩn đa thê, đa phu, con nuôi &amp; cảnh báo lỗi</h3>
+                    <p>Phân biệt rõ Chính thất, Kế thất, Thứ thất, Con nuôi và tự động cảnh báo ngay khi nhập trùng thành viên hoặc dữ liệu năm sinh/mất vô lý.</p>
+                </div>
+                <div class="mayhen_ft_showcase_point">
+                    <span class="mayhen_ft_showcase_num">03</span>
+                    <h3>Tự lưu nháp 5 giây &amp; phân quyền dòng họ</h3>
+                    <p>Mọi chỉnh sửa đều được tự lưu an toàn. Chủ gia phả có thể cấp quyền Chỉ Xem hoặc Xem &amp; Sửa cho từng tài khoản con cháu cùng cập nhật.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {{-- 2. KHO 6 MẪU GIA PHẢ ĐẸP TƯƠNG TÁC --}}
     <section class="mayhen_family_tree_section" id="mau-gia-pha">
         <div class="mayhen_family_tree_container">
             <div class="mayhen_family_tree_section_head">
@@ -441,6 +489,51 @@
         </div>
     </section>
 
+    {{-- 2B. SHOWCASE PHẢ ĐỒ THẬT IN KHỔ LỚN A0–A4 --}}
+    <section class="mayhen_family_tree_section mayhen_ft_showcase_split_section" id="pha-do-hoang-gia" aria-labelledby="mayhenFtPosterHeading">
+        <div class="mayhen_family_tree_container">
+            <div class="mayhen_ft_showcase_split">
+                <div class="mayhen_ft_showcase_split_copy">
+                    <span class="mayhen_ft_showcase_kicker">Bản Xuất Thực Tế Từ Studio</span>
+                    <h2 id="mayhenFtPosterHeading">Ảnh Phả Đồ Hoàng Gia Sắc Nét — Sẵn Sàng In Khổ Lớn Treo Từ Đường</h2>
+                    <p>Khác với các công cụ vẽ sơ đồ đơn điệu, phả đồ xuất từ {{ $brandName }} tái hiện trọn vẹn mỹ thuật gia phả Việt Nam với cuốn thư song long chầu nguyệt, họa tiết trống đồng ẩn nền, hoa sen bốn góc và thước đo từng đời rõ ràng.</p>
+                    <ul class="mayhen_ft_showcase_checklist">
+                        <li>Phân màu dịu mắt theo từng đời (Nhất Thế đến Lục Thế và sâu hơn) giúp người lớn tuổi nhìn rõ ngay từ xa.</li>
+                        <li>Thể hiện đầy đủ tên húy, danh xưng truyền thống (Thủy Tổ, Chính Thất, Kế Thất, Trưởng Nam, Đích Tôn, Dưỡng Tử) và ngày giỗ Âm lịch.</li>
+                        <li>Xuất trực tiếp file Vector SVG &amp; PNG 4K (2x/3x HiDPI) không vỡ nét khi in bạt, in lụa hoặc đóng khung kính khổ A0, A1, A2.</li>
+                    </ul>
+                    <div class="mayhen_ft_showcase_actions">
+                        <a href="{{ route('family_tree.studio', ['mau' => 'sac-phong-hoang-trieu']) }}" class="mayhen_family_tree_btn_primary">
+                            Tạo Bản Phả Đồ Này &rarr;
+                        </a>
+                        <button type="button"
+                                class="mayhen_family_tree_btn_outline"
+                                data-ft-lightbox-src="{{ asset_v('assets/client/images/family-tree/showcase/pha-do-hoang-gia-that.webp') }}"
+                                data-ft-lightbox-caption="Ảnh Phả Đồ Hoàng Gia xuất trực tiếp từ Mây Hẹn — sắc nét chuẩn in khổ lớn A0–A4">
+                            Xem ảnh lớn đầy đủ
+                        </button>
+                    </div>
+                </div>
+
+                <figure class="mayhen_ft_showcase_frame mayhen_ft_showcase_frame--poster">
+                    <button type="button"
+                            class="mayhen_ft_showcase_zoom_btn"
+                            data-ft-lightbox-src="{{ asset_v('assets/client/images/family-tree/showcase/pha-do-hoang-gia-that.webp') }}"
+                            data-ft-lightbox-caption="Ảnh Phả Đồ Hoàng Gia xuất trực tiếp từ Mây Hẹn — sắc nét chuẩn in khổ lớn A0–A4"
+                            aria-label="Phóng to ảnh Phả Đồ Hoàng Gia thật">
+                        <img src="{{ asset_v('assets/client/images/family-tree/showcase/pha-do-hoang-gia-that.webp') }}"
+                             alt="Mẫu ảnh phả đồ thật của gia phả dòng họ 6 thế hệ với cuốn thư song long, nền trống đồng và phân màu từng đời trên Mây Hẹn"
+                             width="1480"
+                             height="1542"
+                             loading="lazy"
+                             decoding="async">
+                        <span class="mayhen_ft_showcase_zoom_pill">Chạm phóng to</span>
+                    </button>
+                </figure>
+            </div>
+        </div>
+    </section>
+
     {{-- 3. TÍNH NĂNG VƯỢT TRỘI --}}
     <section class="mayhen_family_tree_section mayhen_family_tree_section_soft">
         <div class="mayhen_family_tree_container">
@@ -484,6 +577,51 @@
         </div>
     </section>
 
+    {{-- 3B. SHOWCASE PHẢ ĐỒ QUẠT TRÒN 180 ĐỘ --}}
+    <section class="mayhen_family_tree_section mayhen_ft_showcase_split_section" id="pha-do-quat-tron" aria-labelledby="mayhenFtFanHeading">
+        <div class="mayhen_family_tree_container">
+            <div class="mayhen_ft_showcase_split mayhen_ft_showcase_split--reverse">
+                <figure class="mayhen_ft_showcase_frame mayhen_ft_showcase_frame--fan">
+                    <button type="button"
+                            class="mayhen_ft_showcase_zoom_btn"
+                            data-ft-lightbox-src="{{ asset_v('assets/client/images/family-tree/showcase/pha-do-quat-tron-180.webp') }}"
+                            data-ft-lightbox-caption="Phả Đồ Dạng Quạt Tròn 180° — thu gọn nhiều thế hệ tỏa tròn quanh bậc Thủy Tổ"
+                            aria-label="Phóng to ảnh Phả Đồ Quạt Tròn 180 độ">
+                        <img src="{{ asset_v('assets/client/images/family-tree/showcase/pha-do-quat-tron-180.webp') }}"
+                             alt="Mẫu gia phả dạng quạt tròn 180 độ cổ điển tỏa nhánh 5 thế hệ quanh Thủy Tổ trên Mây Hẹn"
+                             width="1480"
+                             height="983"
+                             loading="lazy"
+                             decoding="async">
+                        <span class="mayhen_ft_showcase_zoom_pill">Chạm phóng to</span>
+                    </button>
+                </figure>
+
+                <div class="mayhen_ft_showcase_split_copy">
+                    <span class="mayhen_ft_showcase_kicker">Bố Cục Cổ Điển Độc Bản</span>
+                    <h2 id="mayhenFtFanHeading">Gia Phả Dạng Quạt Tròn 180° — Nhìn Trọn Cội Nguồn Trong Một Khung Hình</h2>
+                    <p>Chế độ <strong>Phả Đồ Quạt Tròn (Fan Chart)</strong> đặt bậc Thủy Tổ ở tâm quạt và tỏa đều các thế hệ con cháu theo từng vòng cung đồng tâm, cực kỳ cân đối khi trình bày các dòng họ có nhánh phát triển rộng.</p>
+                    <ul class="mayhen_ft_showcase_checklist">
+                        <li>Chuyển đổi 1 chạm giữa Phả đồ đứng, Phả đồ ngang và Phả đồ quạt tròn từ cùng một dữ liệu duy nhất.</li>
+                        <li>Bấm trực tiếp vào từng nan quạt để xem hoặc cập nhật ngay hồ sơ thành viên mà không cần tìm kiếm lại.</li>
+                        <li>Tối ưu tỷ lệ ngang 3:2 sang trọng, phù hợp đóng khung tranh ngang trưng bày tại phòng khách gia đình hoặc nhà thờ chi.</li>
+                    </ul>
+                    <div class="mayhen_ft_showcase_actions">
+                        <a href="{{ route('family_tree.studio') }}" class="mayhen_family_tree_btn_primary">
+                            Thử Chế Độ Quạt Tròn &rarr;
+                        </a>
+                        <button type="button"
+                                class="mayhen_family_tree_btn_outline"
+                                data-ft-lightbox-src="{{ asset_v('assets/client/images/family-tree/showcase/pha-do-quat-tron-180.webp') }}"
+                                data-ft-lightbox-caption="Phả Đồ Dạng Quạt Tròn 180° — thu gọn nhiều thế hệ tỏa tròn quanh bậc Thủy Tổ">
+                            Xem ảnh lớn
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
     {{-- 4. QUY TRÌNH 4 BƯỚC --}}
     <section class="mayhen_family_tree_section">
         <div class="mayhen_family_tree_container">
@@ -516,6 +654,93 @@
         </div>
     </section>
 
+    {{-- 4B. SHOWCASE CUỐN PHẢ KÝ & SÁCH GIA PHẢ A4 (PDF THỰC TẾ) --}}
+    <section class="mayhen_family_tree_section mayhen_ft_book_section" id="cuon-pha-ky-a4" aria-labelledby="mayhenFtBookHeading">
+        <div class="mayhen_family_tree_container">
+            <div class="mayhen_ft_showcase_head">
+                <span class="mayhen_ft_showcase_kicker">Xuất Sách Gia Phả A4 &bull; Lưu PDF Thực Tế</span>
+                <h2 id="mayhenFtBookHeading">In Cuốn Phả Ký &amp; Gia Phả Thành Sách A4 Theo Từng Đời</h2>
+                <p>Chỉ với 1 nút bấm trong Studio, toàn bộ dữ liệu cây gia phả tự động biên tập thành cuốn sách A4 hoàn chỉnh gồm trang bìa sơn son thếp vàng, Phả Ký – Tộc Ước, Mục lục từng đời, hồ sơ chi tiết từng thành viên và Bảng Lịch Giỗ 12 tháng Âm lịch.</p>
+            </div>
+
+            <div class="mayhen_ft_book_spread" aria-label="Xem trước 3 trang thực tế của Cuốn Gia Phả A4">
+                <figure class="mayhen_ft_book_page_item is-cover">
+                    <button type="button"
+                            class="mayhen_ft_showcase_zoom_btn"
+                            data-ft-lightbox-src="{{ asset_v('assets/client/images/family-tree/showcase/pha-ky-a4-bia.webp') }}"
+                            data-ft-lightbox-caption="Trang 1 — Bìa Cuốn Gia Phả A4 Sơn Son Thếp Vàng (Hoành phi, câu đối, ấn triện & thống kê dòng họ)"
+                            aria-label="Phóng to trang bìa Cuốn Gia Phả A4">
+                        <img src="{{ asset_v('assets/client/images/family-tree/showcase/pha-ky-a4-bia.webp') }}"
+                             alt="Trang bìa Cuốn Gia Phả A4 Phả Ký Dòng Họ sơn son thếp vàng xuất PDF từ Mây Hẹn"
+                             width="920"
+                             height="1302"
+                             loading="lazy"
+                             decoding="async">
+                    </button>
+                    <figcaption>
+                        <strong>Trang Bìa Phả Ký</strong>
+                        <span>Hoành phi, câu đối, ấn triện &amp; tổng kết thế hệ</span>
+                    </figcaption>
+                </figure>
+
+                <figure class="mayhen_ft_book_page_item">
+                    <button type="button"
+                            class="mayhen_ft_showcase_zoom_btn"
+                            data-ft-lightbox-src="{{ asset_v('assets/client/images/family-tree/showcase/pha-ky-a4-muc-luc.webp') }}"
+                            data-ft-lightbox-caption="Trang 2 — Phả Ký, Lời Nói Đầu, Tộc Ước Gia Huấn & Mục Lục Phả Hệ Theo Từng Đời"
+                            aria-label="Phóng to trang Phả Ký và Tộc Ước A4">
+                        <img src="{{ asset_v('assets/client/images/family-tree/showcase/pha-ky-a4-muc-luc.webp') }}"
+                             alt="Trang Phả Ký, Tộc Ước và Mục Lục Phả Hệ Theo Từng Đời trong Cuốn Gia Phả A4 Mây Hẹn"
+                             width="920"
+                             height="1302"
+                             loading="lazy"
+                             decoding="async">
+                    </button>
+                    <figcaption>
+                        <strong>Phả Ký &amp; Tộc Ước</strong>
+                        <span>Lời nói đầu, gia huấn &amp; mục lục tra cứu theo đời</span>
+                    </figcaption>
+                </figure>
+
+                <figure class="mayhen_ft_book_page_item">
+                    <button type="button"
+                            class="mayhen_ft_showcase_zoom_btn"
+                            data-ft-lightbox-src="{{ asset_v('assets/client/images/family-tree/showcase/pha-ky-a4-tung-doi.webp') }}"
+                            data-ft-lightbox-caption="Trang 3 — Phả Hệ Chi Tiết Theo Từng Đời (Thân phụ/mẫu, hôn phối đa thê, hậu duệ, mộ phần & công đức)"
+                            aria-label="Phóng to trang Phả Hệ Chi Tiết Theo Từng Đời A4">
+                        <img src="{{ asset_v('assets/client/images/family-tree/showcase/pha-ky-a4-tung-doi.webp') }}"
+                             alt="Trang Phả Hệ Chi Tiết Theo Từng Đời với đầy đủ thông tin sinh mất, hôn phối và hậu duệ trên cuốn Gia Phả A4"
+                             width="920"
+                             height="1302"
+                             loading="lazy"
+                             decoding="async">
+                    </button>
+                    <figcaption>
+                        <strong>Phả Hệ Theo Từng Đời</strong>
+                        <span>Tự động ngắt trang từng đời &amp; Bảng Lịch Giỗ cuối sách</span>
+                    </figcaption>
+                </figure>
+            </div>
+
+            <div class="mayhen_ft_book_cta_bar">
+                <a href="{{ asset('assets/client/docs/cuon-gia-pha-a4-mau.pdf') }}"
+                   target="_blank"
+                   rel="noopener"
+                   class="mayhen_family_tree_btn_primary">
+                    Xem Cuốn Phả Ký PDF Mẫu (10 trang A4) &rarr;
+                </a>
+                <a href="{{ asset('assets/client/docs/cuon-gia-pha-a4-mau.pdf') }}"
+                   download="Cuon-Gia-Pha-A4-Mau-MayHen.pdf"
+                   class="mayhen_family_tree_btn_outline">
+                    Tải File PDF Mẫu
+                </a>
+                <a href="{{ route('family_tree.studio') }}" class="mayhen_family_tree_btn_gold">
+                    Tự Tạo &amp; In Sách Của Dòng Họ
+                </a>
+            </div>
+        </div>
+    </section>
+
     {{-- 5. CÂU HỎI THƯỜNG GẶP (FAQ) --}}
     <section class="mayhen_family_tree_section mayhen_family_tree_section_soft">
         <div class="mayhen_family_tree_container">
@@ -538,6 +763,21 @@
             </div>
         </div>
     </section>
+
+    {{-- LIGHTBOX PHÓNG TO ẢNH MẪU GIA PHẢ --}}
+    <div id="mayhenFtSeoLightbox"
+         class="mayhen_ft_seo_lightbox"
+         role="dialog"
+         aria-modal="true"
+         aria-label="Xem ảnh phóng to"
+         hidden>
+        <div class="mayhen_ft_seo_lightbox_backdrop" data-ft-lightbox-close></div>
+        <div class="mayhen_ft_seo_lightbox_panel">
+            <button type="button" class="mayhen_ft_seo_lightbox_close" data-ft-lightbox-close aria-label="Đóng ảnh phóng to">&times;</button>
+            <img id="mayhenFtSeoLightboxImg" src="" alt="">
+            <p id="mayhenFtSeoLightboxCaption" class="mayhen_ft_seo_lightbox_caption"></p>
+        </div>
+    </div>
 </div>
 @endsection
 

@@ -51,4 +51,40 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     });
+
+    // Lightbox phóng to ảnh thực tế trên trang SEO /gia-pha
+    const lightbox = document.getElementById('mayhenFtSeoLightbox');
+    const lightboxImg = document.getElementById('mayhenFtSeoLightboxImg');
+    const lightboxCaption = document.getElementById('mayhenFtSeoLightboxCaption');
+    if (lightbox && lightboxImg) {
+        const closeLightbox = () => {
+            lightbox.hidden = true;
+            lightboxImg.src = '';
+            document.body.style.overflow = '';
+        };
+
+        document.addEventListener('click', (e) => {
+            const trigger = e.target.closest?.('[data-ft-lightbox-src]');
+            if (trigger) {
+                const src = trigger.getAttribute('data-ft-lightbox-src') || '';
+                const cap = trigger.getAttribute('data-ft-lightbox-caption') || '';
+                if (!src) return;
+                lightboxImg.src = src;
+                lightboxImg.alt = cap || 'Ảnh mẫu gia phả Mây Hẹn';
+                if (lightboxCaption) lightboxCaption.textContent = cap;
+                lightbox.hidden = false;
+                document.body.style.overflow = 'hidden';
+                return;
+            }
+            if (e.target.closest?.('[data-ft-lightbox-close]')) {
+                closeLightbox();
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !lightbox.hidden) {
+                closeLightbox();
+            }
+        });
+    }
 });
