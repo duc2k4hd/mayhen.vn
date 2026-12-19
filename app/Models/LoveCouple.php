@@ -22,6 +22,33 @@ class LoveCouple extends Model
 
     public const THEME_SAGE = 'sage';
 
+    public const THEME_BURGUNDY = 'burgundy';
+
+    public const THEME_LAVENDER = 'lavender';
+
+    public const THEME_OCEAN_MIST = 'ocean_mist';
+
+    public const THEME_CHAMPAGNE_GOLD = 'champagne_gold';
+
+    public const THEME_PEONY_BLUSH = 'peony_blush';
+
+    public const THEME_ESPRESSO = 'espresso';
+
+    /**
+     * @var list<string>
+     */
+    public const ALLOWED_THEMES = [
+        self::THEME_TERRACOTTA,
+        self::THEME_DUSTY_ROSE,
+        self::THEME_SAGE,
+        self::THEME_BURGUNDY,
+        self::THEME_LAVENDER,
+        self::THEME_OCEAN_MIST,
+        self::THEME_CHAMPAGNE_GOLD,
+        self::THEME_PEONY_BLUSH,
+        self::THEME_ESPRESSO,
+    ];
+
     /**
      * @var list<string>
      */

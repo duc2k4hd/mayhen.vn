@@ -80,6 +80,84 @@
     --ml-blush-soft: #F3F7F4;
 }
 
+.mayhen_love_app[data-theme="burgundy"] {
+    --ml-bg: #FBF7F8;
+    --ml-bg-deep: #F5ECEF;
+    --ml-border: #ECE0E4;
+    --ml-track: #EFE4E7;
+    --ml-accent: #8A2846;
+    --ml-accent-hover: #731F39;
+    --ml-accent-active: #5E172D;
+    --ml-accent-rgb: 138, 40, 70;
+    --ml-blush: #F6E9EE;
+    --ml-blush-soft: #FAF1F4;
+}
+
+.mayhen_love_app[data-theme="lavender"] {
+    --ml-bg: #FAF8FC;
+    --ml-bg-deep: #F2EEF7;
+    --ml-border: #E8E1F0;
+    --ml-track: #ECE6F3;
+    --ml-accent: #8671A3;
+    --ml-accent-hover: #725D8F;
+    --ml-accent-active: #604C7C;
+    --ml-accent-rgb: 134, 113, 163;
+    --ml-blush: #F1ECF7;
+    --ml-blush-soft: #F6F3FA;
+}
+
+.mayhen_love_app[data-theme="ocean_mist"] {
+    --ml-bg: #F7FAFC;
+    --ml-bg-deep: #EDF3F7;
+    --ml-border: #DEE8EF;
+    --ml-track: #E5EEF4;
+    --ml-accent: #558199;
+    --ml-accent-hover: #446E85;
+    --ml-accent-active: #365B70;
+    --ml-accent-rgb: 85, 129, 153;
+    --ml-blush: #EBF3F7;
+    --ml-blush-soft: #F2F7FA;
+}
+
+.mayhen_love_app[data-theme="champagne_gold"] {
+    --ml-bg: #FCF9F4;
+    --ml-bg-deep: #F6EFE3;
+    --ml-border: #EDE3D3;
+    --ml-track: #F1E8DA;
+    --ml-accent: #B38A4C;
+    --ml-accent-hover: #9C753B;
+    --ml-accent-active: #87632E;
+    --ml-accent-rgb: 179, 138, 76;
+    --ml-blush: #F7EFE2;
+    --ml-blush-soft: #FBF5EC;
+}
+
+.mayhen_love_app[data-theme="peony_blush"] {
+    --ml-bg: #FDF8FA;
+    --ml-bg-deep: #F9EEF2;
+    --ml-border: #F0DFE5;
+    --ml-track: #F4E6EB;
+    --ml-accent: #D16682;
+    --ml-accent-hover: #BC526E;
+    --ml-accent-active: #A6425C;
+    --ml-accent-rgb: 209, 102, 130;
+    --ml-blush: #FBECEF;
+    --ml-blush-soft: #FDF3F5;
+}
+
+.mayhen_love_app[data-theme="espresso"] {
+    --ml-bg: #FAF7F4;
+    --ml-bg-deep: #F1EAE4;
+    --ml-border: #E5DCD4;
+    --ml-track: #EBE2DA;
+    --ml-accent: #7A5C4D;
+    --ml-accent-hover: #654A3D;
+    --ml-accent-active: #533B30;
+    --ml-accent-rgb: 122, 92, 77;
+    --ml-blush: #F1E9E4;
+    --ml-blush-soft: #F7F2EE;
+}
+
 .mayhen_love_app *,
 .mayhen_love_app *::before,
 .mayhen_love_app *::after {
@@ -620,13 +698,20 @@
 .mayhen_love_switch_slider::before { content: ''; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #FFFFFF; transition: transform 0.25s ease; }
 .mayhen_love_switch input:checked + .mayhen_love_switch_slider { background: var(--ml-accent); }
 .mayhen_love_switch input:checked + .mayhen_love_switch_slider::before { transform: translateX(20px); }
-.mayhen_love_theme_options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
-.mayhen_love_theme_opt { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--ml-border); background: var(--ml-surface-warm); display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 500; }
-.mayhen_love_theme_opt.is-active { border-color: var(--ml-accent); background: var(--ml-blush-soft); color: var(--ml-accent); }
-.mayhen_love_swatch { width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; }
-.mayhen_love_swatch[data-swatch="terracotta"] { background: #C87A6D; }
-.mayhen_love_swatch[data-swatch="dusty_rose"] { background: #C48B8B; }
-.mayhen_love_swatch[data-swatch="sage"] { background: #7E9A84; }
+.mayhen_love_theme_options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.mayhen_love_theme_opt { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--ml-border); background: var(--ml-surface-warm); display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 500; text-align: left; cursor: pointer; transition: border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease, transform 0.18s ease; }
+.mayhen_love_theme_opt:hover { border-color: rgba(var(--ml-accent-rgb), 0.45); transform: translateY(-1px); }
+.mayhen_love_theme_opt.is-active { border-color: var(--ml-accent); background: var(--ml-blush-soft); color: var(--ml-accent); font-weight: 600; box-shadow: 0 0 0 1px rgba(var(--ml-accent-rgb), 0.18); }
+.mayhen_love_swatch { width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35), 0 1px 3px rgba(46, 37, 34, 0.14); }
+.mayhen_love_swatch[data-swatch="terracotta"] { background: linear-gradient(135deg, #D58B7D 0%, #B36659 100%); }
+.mayhen_love_swatch[data-swatch="dusty_rose"] { background: linear-gradient(135deg, #D49C9C 0%, #AF7676 100%); }
+.mayhen_love_swatch[data-swatch="sage"] { background: linear-gradient(135deg, #91AE97 0%, #6B8771 100%); }
+.mayhen_love_swatch[data-swatch="burgundy"] { background: linear-gradient(135deg, #A33A5A 0%, #731F39 100%); }
+.mayhen_love_swatch[data-swatch="lavender"] { background: linear-gradient(135deg, #9C87BA 0%, #725D8F 100%); }
+.mayhen_love_swatch[data-swatch="ocean_mist"] { background: linear-gradient(135deg, #6E9BB3 0%, #446E85 100%); }
+.mayhen_love_swatch[data-swatch="champagne_gold"] { background: linear-gradient(135deg, #C8A163 0%, #9C753B 100%); }
+.mayhen_love_swatch[data-swatch="peony_blush"] { background: linear-gradient(135deg, #E27D98 0%, #BC526E 100%); }
+.mayhen_love_swatch[data-swatch="espresso"] { background: linear-gradient(135deg, #917161 0%, #654A3D 100%); }
 .mayhen_love_data_actions { margin-top: 16px; }
 
 /* 6. MODALS, SHEETS, LIGHTBOX & TOASTS */
@@ -814,7 +899,8 @@
     .mayhen_love_kpi_grid--standalone { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .mayhen_love_kpi_box { padding: 14px; }
     .mayhen_love_kpi_num { font-size: 23px; }
-    .mayhen_love_form_row2, .mayhen_love_form_row3, .mayhen_love_pair_emails, .mayhen_love_invite_form_row, .mayhen_love_theme_options { grid-template-columns: 1fr; }
+    .mayhen_love_form_row2, .mayhen_love_form_row3, .mayhen_love_pair_emails, .mayhen_love_invite_form_row { grid-template-columns: 1fr; }
+    .mayhen_love_theme_options { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     .mayhen_love_photo_slot_grid, .mayhen_love_mood_picker { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
     .mayhen_love_bottom_nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); position: fixed; left: 0; right: 0; bottom: 0; z-index: 65; background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(16px); border-top: 1px solid var(--ml-border); padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); }

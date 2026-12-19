@@ -440,7 +440,7 @@ JS;
             'today_moment_caption' => ['nullable', 'string', 'max:255'],
             'love_note_content' => ['nullable', 'string', 'max:500'],
             'love_note_author' => ['nullable', 'string', 'max:80'],
-            'accent_theme' => ['nullable', Rule::in([LoveCouple::THEME_TERRACOTTA, LoveCouple::THEME_DUSTY_ROSE, LoveCouple::THEME_SAGE])],
+            'accent_theme' => ['nullable', Rule::in(LoveCouple::ALLOWED_THEMES)],
             'floating_hearts_enabled' => ['nullable', 'boolean'],
             'base_trips_count' => ['nullable', 'integer', 'min:0', 'max:9999'],
             'base_photos_count' => ['nullable', 'integer', 'min:0', 'max:999999'],

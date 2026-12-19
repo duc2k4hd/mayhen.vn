@@ -26,11 +26,7 @@ class LoveCounterService
 {
     private const ASSET_BASE = '/assets/client/images/love-counter/';
 
-    private const ALLOWED_THEMES = [
-        LoveCouple::THEME_TERRACOTTA,
-        LoveCouple::THEME_DUSTY_ROSE,
-        LoveCouple::THEME_SAGE,
-    ];
+    private const ALLOWED_THEMES = LoveCouple::ALLOWED_THEMES;
 
     public function __construct(
         protected CloudflareR2StorageService $r2Storage,

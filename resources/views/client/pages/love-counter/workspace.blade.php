@@ -917,7 +917,7 @@
                             </div>
 
                             <div class="mayhen_love_theme_picker">
-                                <p class="mayhen_love_field_label">Chọn tông màu nhấn dịu mắt</p>
+                                <p class="mayhen_love_field_label">Chọn bộ màu yêu thích (9 bảng màu dịu mắt)</p>
                                 <div class="mayhen_love_theme_options">
                                     <button type="button" class="mayhen_love_theme_opt is-active" data-select-theme="terracotta">
                                         <span class="mayhen_love_swatch" data-swatch="terracotta"></span>
@@ -930,6 +930,30 @@
                                     <button type="button" class="mayhen_love_theme_opt" data-select-theme="sage">
                                         <span class="mayhen_love_swatch" data-swatch="sage"></span>
                                         <span>Xanh xô thơm</span>
+                                    </button>
+                                    <button type="button" class="mayhen_love_theme_opt" data-select-theme="burgundy">
+                                        <span class="mayhen_love_swatch" data-swatch="burgundy"></span>
+                                        <span>Rượu vang mận</span>
+                                    </button>
+                                    <button type="button" class="mayhen_love_theme_opt" data-select-theme="lavender">
+                                        <span class="mayhen_love_swatch" data-swatch="lavender"></span>
+                                        <span>Tím oải hương</span>
+                                    </button>
+                                    <button type="button" class="mayhen_love_theme_opt" data-select-theme="ocean_mist">
+                                        <span class="mayhen_love_swatch" data-swatch="ocean_mist"></span>
+                                        <span>Xanh biển sương</span>
+                                    </button>
+                                    <button type="button" class="mayhen_love_theme_opt" data-select-theme="champagne_gold">
+                                        <span class="mayhen_love_swatch" data-swatch="champagne_gold"></span>
+                                        <span>Vàng sâm panh</span>
+                                    </button>
+                                    <button type="button" class="mayhen_love_theme_opt" data-select-theme="peony_blush">
+                                        <span class="mayhen_love_swatch" data-swatch="peony_blush"></span>
+                                        <span>Hồng mẫu đơn</span>
+                                    </button>
+                                    <button type="button" class="mayhen_love_theme_opt" data-select-theme="espresso">
+                                        <span class="mayhen_love_swatch" data-swatch="espresso"></span>
+                                        <span>Nâu cà phê ấm</span>
                                     </button>
                                 </div>
                             </div>
