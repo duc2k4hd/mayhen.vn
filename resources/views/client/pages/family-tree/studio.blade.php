@@ -413,14 +413,14 @@
 
         {{-- SÂN KHẤU PHẢ ĐỒ TƯƠNG TÁC --}}
         <section class="mayhen_family_tree_stage_wrap" aria-label="Sân khấu cây gia phả">
-            {{-- RIBBON CÔNG CỤ GỌN 1 HÀNG (DESKTOP) --}}
+            {{-- RIBBON CÔNG CỤ GỌN 1 HÀNG — CHÍNH HIỆN NGOÀI, PHỤ GOM VÀO NÚT NHANH TIỆN ÍCH --}}
             <div class="mayhen_family_tree_toolbar">
-                <div class="mayhen_family_tree_toolbar_group">
+                <div class="mayhen_family_tree_toolbar_group mayhen_family_tree_toolbar_primary">
                     <div class="mayhen_family_tree_segmented" role="group" aria-label="Chế độ xem phả đồ">
-                        <button type="button" class="mayhen_family_tree_seg_btn is-active" data-layout-btn="vertical" title="Phả đồ đứng truyền thống">🌳 Đứng</button>
-                        <button type="button" class="mayhen_family_tree_seg_btn" data-layout-btn="horizontal" title="Phả đồ ngang trái sang phải">↔ Ngang</button>
-                        <button type="button" class="mayhen_family_tree_seg_btn" data-layout-btn="fan" title="Phả đồ hình quạt tròn cổ điển">🌀 Quạt</button>
-                        <button type="button" class="mayhen_family_tree_seg_btn" data-layout-btn="chronicle" title="Đọc dạng sách Cuốn Phả Ký">📖 Phả Ký</button>
+                        <button type="button" class="mayhen_family_tree_seg_btn is-active" data-layout-btn="vertical" title="Phả đồ đứng truyền thống">Đứng</button>
+                        <button type="button" class="mayhen_family_tree_seg_btn" data-layout-btn="horizontal" title="Phả đồ ngang trái sang phải">Ngang</button>
+                        <button type="button" class="mayhen_family_tree_seg_btn" data-layout-btn="fan" title="Phả đồ hình quạt tròn cổ điển">Quạt</button>
+                        <button type="button" class="mayhen_family_tree_seg_btn" data-layout-btn="chronicle" title="Đọc dạng sách Cuốn Phả Ký">Phả Ký</button>
                     </div>
 
                     <select id="mayhenFtStageBranchFilter" class="mayhen_family_tree_mini_select" aria-label="Lọc theo Chi hoặc Phái">
@@ -431,23 +431,73 @@
                         ✕ Thoát lọc nhánh
                     </button>
                     <button type="button" class="mayhen_family_tree_pill_btn is-warn" id="mayhenFtClearKinshipHighlightBtn" hidden>
-                        ✕ Tắt chiếu sáng xưng hô
+                        ✕ Tắt xưng hô
                     </button>
                 </div>
 
-                <div class="mayhen_family_tree_toolbar_group">
+                <div class="mayhen_family_tree_toolbar_group mayhen_family_tree_toolbar_secondary">
                     <div class="mayhen_family_tree_search_box">
+                        <svg class="mayhen_family_tree_search_ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="11" cy="11" r="7"></circle>
+                            <path d="m20 20-3.5-3.5"></path>
+                        </svg>
                         <input type="search" id="mayhenFtSearchInput" class="mayhen_family_tree_search_input" placeholder="Tìm tên, tự, chi... (/)">
                         <div id="mayhenFtSearchResults" class="mayhen_family_tree_search_results"></div>
                     </div>
-                    <button type="button" class="mayhen_family_tree_pill_btn" id="mayhenFtBtnAnniversary" title="Lịch Giỗ 12 tháng Âm lịch & tải lịch .ics">🕯️ Lịch Giỗ</button>
-                    <button type="button" class="mayhen_family_tree_pill_btn" id="mayhenFtBtnKinship" title="Tra cứu xưng hô 9 đời & đối chiếu 3 miền Bắc – Trung – Nam">🧭 Xưng Hô 3 Miền</button>
-                    <button type="button" class="mayhen_family_tree_pill_btn" id="mayhenFtBtnTaboo" title="Kiểm tra phạm húy & gợi ý chữ lót đặt tên con cháu">📜 Phạm Húy</button>
-                    <button type="button" class="mayhen_family_tree_pill_btn" id="mayhenFtBtnTimeline" title="Dòng thời gian lịch sử dòng họ">⏳ Lịch Sử</button>
-                    <button type="button" class="mayhen_family_tree_pill_btn" id="mayhenFtBtnBranch" title="Tập trung chiếu sáng chi / nhánh trên phả đồ">🌿 Nhánh</button>
-                    <button type="button" class="mayhen_family_tree_pill_btn" id="mayhenFtBtnDirectory" title="Xem bảng danh bạ toàn dòng họ">📋 Danh Bạ</button>
-                    <button type="button" class="mayhen_family_tree_pill_btn is-heritage-preview" id="mayhenFtStagePreviewBtn" title="Xem trước bản Phả Đồ Hoàng Gia (In & Link chia sẻ)">👁 Xem Trước</button>
-                    <button type="button" class="mayhen_family_tree_pill_btn is-accent" id="mayhenFtExportPng" title="Xuất PNG 4K, Vector SVG, In A0–A4, Sách A4">⬇ Xuất / In</button>
+
+                    <div class="mayhen_family_tree_tools_dropdown" id="mayhenFtToolsDropdown">
+                        <button type="button"
+                                class="mayhen_family_tree_pill_btn mayhen_family_tree_tools_trigger"
+                                id="mayhenFtToolsMenuBtn"
+                                aria-haspopup="true"
+                                aria-expanded="false"
+                                aria-controls="mayhenFtToolsPopover">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+                                <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+                                <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+                                <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+                            </svg>
+                            <span>Tiện ích</span>
+                            <svg class="mayhen_family_tree_tools_caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="m6 9 6 6 6-6"></path>
+                            </svg>
+                        </button>
+
+                        <div class="mayhen_family_tree_tools_popover" id="mayhenFtToolsPopover" role="menu" hidden>
+                            <div class="mayhen_family_tree_tools_section_label">Công cụ phả học</div>
+                            <div class="mayhen_family_tree_tools_grid">
+                                <button type="button" class="mayhen_family_tree_tools_item" id="mayhenFtBtnAnniversary" role="menuitem">
+                                    <strong>Lịch Giỗ Âm Lịch</strong>
+                                    <span>12 tháng &amp; xuất .ics</span>
+                                </button>
+                                <button type="button" class="mayhen_family_tree_tools_item" id="mayhenFtBtnKinship" role="menuitem">
+                                    <strong>Xưng Hô 3 Miền</strong>
+                                    <span>Tra cứu 9 đời Bắc–Trung–Nam</span>
+                                </button>
+                                <button type="button" class="mayhen_family_tree_tools_item" id="mayhenFtBtnTaboo" role="menuitem">
+                                    <strong>Kiểm Tra Phạm Húy</strong>
+                                    <span>Gợi ý đặt tên con cháu</span>
+                                </button>
+                                <button type="button" class="mayhen_family_tree_tools_item" id="mayhenFtBtnTimeline" role="menuitem">
+                                    <strong>Dòng Lịch Sử</strong>
+                                    <span>Biên niên sử dòng họ</span>
+                                </button>
+                                <button type="button" class="mayhen_family_tree_tools_item" id="mayhenFtBtnBranch" role="menuitem">
+                                    <strong>Tập Trung Nhánh</strong>
+                                    <span>Lọc riêng tổ tiên / hậu duệ</span>
+                                </button>
+                                <button type="button" class="mayhen_family_tree_tools_item" id="mayhenFtBtnDirectory" role="menuitem">
+                                    <strong>Danh Bạ Dòng Họ</strong>
+                                    <span>Bảng tra cứu toàn bộ</span>
+                                </button>
+                            </div>
+                            <div class="mayhen_family_tree_tools_footer">
+                                <button type="button" class="mayhen_family_tree_tools_action" id="mayhenFtStagePreviewBtn" role="menuitem">Xem Trước Phả Đồ</button>
+                                <button type="button" class="mayhen_family_tree_tools_action is-primary" id="mayhenFtExportPng" role="menuitem">Xuất Ảnh / In Sách A4</button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
 

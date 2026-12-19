@@ -4520,6 +4520,37 @@ function initFamilyTreeApp() {
             btn.addEventListener('click', () => setLayoutMode(btn.dataset.layoutBtn));
         });
 
+        // Menu nhanh Tiện ích trên Toolbar (1 hàng gọn sạch)
+        const toolsMenuBtn = document.getElementById('mayhenFtToolsMenuBtn');
+        const toolsPopover = document.getElementById('mayhenFtToolsPopover');
+        const toolsDropdown = document.getElementById('mayhenFtToolsDropdown');
+        if (toolsMenuBtn && toolsPopover) {
+            const setToolsMenuOpen = (open) => {
+                toolsPopover.hidden = !open;
+                toolsMenuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            };
+            toolsMenuBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                setToolsMenuOpen(toolsPopover.hidden);
+            });
+            toolsPopover.addEventListener('click', (e) => {
+                if (e.target.closest('button')) {
+                    setToolsMenuOpen(false);
+                }
+            });
+            document.addEventListener('click', (e) => {
+                if (!toolsPopover.hidden && toolsDropdown && !toolsDropdown.contains(e.target)) {
+                    setToolsMenuOpen(false);
+                }
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && !toolsPopover.hidden) {
+                    setToolsMenuOpen(false);
+                    toolsMenuBtn.focus();
+                }
+            });
+        }
+
         // 6 Theme Phả Đồ
         document.querySelectorAll('[data-theme-slug]').forEach((btn) => {
             btn.addEventListener('click', () => {
