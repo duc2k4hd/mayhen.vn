@@ -286,36 +286,40 @@
     <div class="mayhen_love_shell" id="mayhenLoveMainShell" @if($needsSetup) hidden @endif>
         <aside class="mayhen_love_sidebar" id="mayhenLoveSidebar" aria-label="Điều hướng chính">
             <nav class="mayhen_love_nav">
-                <button type="button" class="mayhen_love_nav_item is-active" data-nav-view="home">
+                <button type="button" class="mayhen_love_nav_item is-active" data-nav-view="home" data-tooltip="Trang chủ" aria-label="Trang chủ">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9.5 21v-6a2.5 2.5 0 0 1 5 0v6"/></svg>
                     <span>Trang chủ</span>
                 </button>
-                <button type="button" class="mayhen_love_nav_item" data-nav-view="memories">
+                <button type="button" class="mayhen_love_nav_item" data-nav-view="memories" data-tooltip="Kỷ niệm" aria-label="Kỷ niệm">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z"/></svg>
                     <span>Kỷ niệm</span>
                 </button>
-                <button type="button" class="mayhen_love_nav_item" data-nav-view="milestones">
+                <button type="button" class="mayhen_love_nav_item" data-nav-view="milestones" data-tooltip="Sự kiện & Cột mốc" aria-label="Sự kiện & Cột mốc">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
                     <span>Sự kiện &amp; Cột mốc</span>
                 </button>
-                <button type="button" class="mayhen_love_nav_item" data-nav-view="wishes">
+                <button type="button" class="mayhen_love_nav_item" data-nav-view="wishes" data-tooltip="Sổ ước nguyện" aria-label="Sổ ước nguyện">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H12v17H4.5A2.5 2.5 0 0 0 2 22.5V5.5Z"/><path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H12v17h7.5a2.5 2.5 0 0 1 2.5 2.5V5.5Z"/></svg>
                     <span>Sổ ước nguyện</span>
                 </button>
-                <button type="button" class="mayhen_love_nav_item" data-nav-view="stats">
+                <button type="button" class="mayhen_love_nav_item" data-nav-view="stats" data-tooltip="Thống kê" aria-label="Thống kê">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="20" x2="6" y2="14"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="18" y1="20" x2="18" y2="10"/></svg>
                     <span>Thống kê</span>
                 </button>
-                <button type="button" class="mayhen_love_nav_item" data-nav-view="settings">
+                <button type="button" class="mayhen_love_nav_item" data-nav-view="settings" data-tooltip="Cài đặt" aria-label="Cài đặt">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08A1.65 1.65 0 0 0 10 3.09V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
                     <span>Cài đặt</span>
                 </button>
             </nav>
 
             <div class="mayhen_love_sidebar_footer">
-                <button type="button" class="mayhen_love_pair_pill" id="mayhenLoveSidebarPairPill" data-open-pairing="true">
+                <button type="button" class="mayhen_love_pair_pill" id="mayhenLoveSidebarPairPill" data-open-pairing="true" data-tooltip="Kết nối hai người" aria-label="Trạng thái kết nối hai người">
                     <span class="mayhen_love_pair_dot" id="mayhenLoveSidebarPairDot"></span>
                     <span class="mayhen_love_pair_pill_text" id="mayhenLoveSidebarPairText">Kết nối hai người</span>
+                </button>
+                <button type="button" class="mayhen_love_collapse_btn" id="mayhenLoveSidebarCollapseBtn" data-tooltip="Mở rộng menu" aria-expanded="true" aria-label="Thu gọn hoặc mở rộng thanh danh mục">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                    <span class="mayhen_love_collapse_label">Thu gọn menu</span>
                 </button>
             </div>
         </aside>

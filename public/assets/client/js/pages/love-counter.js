@@ -530,6 +530,28 @@ class LoveCounterApp {
             if (!ev.matches) closeTabletDrawer();
         });
 
+        // Desktop sidebar collapse (thu gọn giữ icon + tooltip tức thì khi hover)
+        const collapseBtn = document.getElementById('mayhenLoveSidebarCollapseBtn');
+        const applySidebarCollapsed = (collapsed) => {
+            this.root.classList.toggle('is-sidebar-collapsed', collapsed);
+            if (collapseBtn) {
+                collapseBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+                collapseBtn.setAttribute('data-tooltip', collapsed ? 'Mở rộng menu' : 'Thu gọn menu');
+            }
+        };
+        try {
+            if (window.localStorage.getItem('mayhen_love_sidebar_collapsed') === '1') {
+                applySidebarCollapsed(true);
+            }
+        } catch {}
+        collapseBtn?.addEventListener('click', () => {
+            const next = !this.root.classList.contains('is-sidebar-collapsed');
+            applySidebarCollapsed(next);
+            try {
+                window.localStorage.setItem('mayhen_love_sidebar_collapsed', next ? '1' : '0');
+            } catch {}
+        });
+
         // Bell dropdown
         document.getElementById('mayhenLoveBellBtn')?.addEventListener('click', (ev) => {
             ev.stopPropagation();
@@ -993,19 +1015,24 @@ class LoveCounterApp {
         }
 
         // Sidebar pairing pill & Mobile sync badge
+        const pairPill = document.getElementById('mayhenLoveSidebarPairPill');
         const pairDot = document.getElementById('mayhenLoveSidebarPairDot');
         const pairText = document.getElementById('mayhenLoveSidebarPairText');
         const mobileSync = document.getElementById('mayhenLoveMobileSyncBadge');
         if (c.invite_status === 'paired') {
             pairDot?.classList.add('is-paired');
             if (pairText) pairText.textContent = 'Đã kết nối hai người';
+            pairPill?.setAttribute('data-tooltip', 'Đã kết nối hai người');
             if (mobileSync) mobileSync.textContent = '✓ Đã kết nối hai người';
         } else if (c.invite_status === 'pending') {
             pairDot?.classList.remove('is-paired');
             if (pairText) pairText.textContent = 'Đang chờ người yêu đồng ý';
+            pairPill?.setAttribute('data-tooltip', 'Đang chờ người yêu đồng ý');
             if (mobileSync) mobileSync.textContent = '⏳ Chờ người thương đồng ý';
         } else {
             pairDot?.classList.remove('is-paired');
+            if (pairText) pairText.textContent = 'Kết nối hai người';
+            pairPill?.setAttribute('data-tooltip', 'Kết nối hai người');
             if (pairText) pairText.textContent = 'Mời người yêu qua Email';
             if (mobileSync) mobileSync.textContent = '○ Chưa kết nối người thương';
         }
