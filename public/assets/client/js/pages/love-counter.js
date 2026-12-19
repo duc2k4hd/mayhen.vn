@@ -844,7 +844,6 @@ class LoveCounterApp {
         document.querySelectorAll('[data-email-pref]').forEach((input) => {
             input.addEventListener('change', () => this.handleSaveEmailPrefs());
         });
-        document.getElementById('mayhenLoveResetSampleBtn')?.addEventListener('click', () => this.handleResetSample());
     }
 
     /* ----------------------------------------------------------------------
@@ -2715,22 +2714,6 @@ class LoveCounterApp {
             }
             this.renderSettingsForms();
             this.toast('Đã lưu tùy chọn thông báo qua Email.');
-        } catch (err) {
-            this.toast(err.message, true);
-        }
-    }
-
-    async handleResetSample() {
-        if (!window.confirm('Xóa toàn bộ kỷ niệm, sự kiện, điều ước, tâm trạng và ảnh đã tải để bắt đầu lại từ trang trắng? (Tên hai bạn, ngày yêu và kết nối 2 email vẫn được giữ nguyên)')) return;
-        try {
-            if (this.state.is_authenticated) {
-                await this.apiRequest(this.endpoints.reset, 'POST', {});
-            } else {
-                window.localStorage.removeItem(DEMO_STORAGE_KEY);
-                this.state = structuredClone(this.defaultDemoSnapshot);
-            }
-            this.renderAll();
-            this.toast('Đã xóa dữ liệu cũ và làm mới trang Đếm Ngày Yêu sạch sẽ!');
         } catch (err) {
             this.toast(err.message, true);
         }

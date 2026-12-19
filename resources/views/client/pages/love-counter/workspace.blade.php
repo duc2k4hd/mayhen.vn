@@ -26,7 +26,6 @@
         'wishes_base' => url('/dem-ngay-yeu/api/uoc-nguyen'),
         'moods_store' => route('love_counter.api.moods.store'),
         'upload' => route('love_counter.api.upload'),
-        'reset' => route('love_counter.api.reset'),
         'login' => route('login', ['redirect' => route('love_counter.workspace', [], false)]),
     ];
 
@@ -1008,14 +1007,6 @@
                                     <span class="mayhen_love_switch_slider"></span>
                                 </label>
                             </div>
-                        </div>
-                    </article>
-
-                    <article class="mayhen_love_card mayhen_love_settings_card">
-                        <h3 class="mayhen_love_card_title">Làm mới dữ liệu</h3>
-                        <p class="mayhen_love_muted_note">Mọi kỷ niệm và ảnh của hai bạn đều được lưu riêng trên tài khoản. Nếu muốn bắt đầu lại từ trang trắng, bạn có thể xóa toàn bộ kỷ niệm, sự kiện, điều ước và ảnh đã tải (vẫn giữ tên, ngày yêu và kết nối 2 email).</p>
-                        <div class="mayhen_love_data_actions">
-                            <button type="button" class="mayhen_love_btn mayhen_love_btn--ghost" id="mayhenLoveResetSampleBtn">Xóa dữ liệu &amp; làm mới từ đầu</button>
                         </div>
                     </article>
                 </div>

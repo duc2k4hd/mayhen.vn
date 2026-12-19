@@ -768,17 +768,4 @@ JS;
             'message' => 'Tải ảnh lên thành công!',
         ]);
     }
-
-    public function resetDemo(Request $request): JsonResponse
-    {
-        $user = $request->user();
-        $couple = $this->loveCounterService->resolveOrCreateCoupleForUser($user);
-        $this->loveCounterService->resetSampleData($couple, $user);
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Đã làm mới sạch toàn bộ dữ liệu cá nhân về trạng thái ban đầu.',
-            'state' => $this->loveCounterService->buildPageState($user),
-        ]);
-    }
 }

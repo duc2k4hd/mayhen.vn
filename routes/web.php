@@ -1502,7 +1502,6 @@ Route::prefix('dem-ngay-yeu')->name('love_counter.')->group(function () {
 
         Route::post('/tam-trang', [LoveCounterController::class, 'storeMood'])->middleware('throttle:editor_actions')->name('api.moods.store');
         Route::post('/tai-anh', [LoveCounterController::class, 'uploadPhoto'])->middleware('throttle:upload_actions')->name('api.upload');
-        Route::post('/khoi-phuc-mau', [LoveCounterController::class, 'resetDemo'])->middleware('throttle:10,1')->name('api.reset');
     });
 });
 
