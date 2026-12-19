@@ -360,6 +360,56 @@
     </section>
 
     {{-- =====================================================================
+         BAND 2B: SHOWCASE ĐANG LUẬN GIẢI NHÂN DUYÊN 6 BƯỚC (ẢNH DEMO THỰC TẾ)
+         ===================================================================== --}}
+    <section class="mayhen_cao_ly_band mayhen_cao_ly_demo_band" id="demo-luan-giai-6-buoc" aria-labelledby="mayhenCaoLyDemo6StepsHeading">
+        <div class="mayhen_marriage_container mayhen_marriage_container--wide">
+            <div class="mayhen_cao_ly_band_head">
+                <span class="mayhen_cao_ly_band_kicker">Trải Nghiệm Thực Tế &bull; Luận Giải Nhân Duyên 6 Tầng</span>
+                <h2 id="mayhenCaoLyDemo6StepsHeading">Quy Trình Luận Giải Cao Ly Đầu Hình &amp; Xem Tuổi Vợ Chồng Trực Quan</h2>
+                <p>Khi cặp đôi nhập đầy đủ họ tên và ngày tháng năm sinh để đối chiếu sâu, hệ thống tự động chạy lần lượt 6 bước kiểm chứng minh bạch — từ chuẩn hóa lịch Âm đến đối chiếu 120 tổ hợp Cao Ly, Nạp Âm, Bát Trạch và lưu vào Sổ Nhân Duyên.</p>
+            </div>
+
+            <figure class="mayhen_cao_ly_demo_hero_frame">
+                <button type="button"
+                        class="mayhen_cao_ly_demo_zoom_btn"
+                        data-cl-lightbox-src="{{ asset_v('assets/client/images/marriage/cao-ly-demo/luan-giai-nhan-duyen-6-buoc.webp') }}"
+                        data-cl-lightbox-caption="Giao diện thực tế màn hình Đang Luận Giải Nhân Duyên 6 bước trên Mây Hẹn (xác định Can Chi, 120 tổ hợp Cao Ly Đầu Hình, Ngũ Hành Nạp Âm, Cung Phi Bát Trạch, Kim Lâu & AI diễn giải)"
+                        aria-label="Phóng to ảnh màn hình Đang Luận Giải Nhân Duyên 6 bước">
+                    <img src="{{ asset_v('assets/client/images/marriage/cao-ly-demo/luan-giai-nhan-duyen-6-buoc.webp') }}"
+                         alt="Màn hình thực tế Đang Luận Giải Nhân Duyên 6 bước tích hợp tra cứu 120 tổ hợp Cao Ly Đầu Hình, Ngũ Hành Nạp Âm và Cung Phi Bát Trạch trên Mây Hẹn"
+                         width="1480"
+                         height="798"
+                         loading="lazy"
+                         decoding="async">
+                    <span class="mayhen_cao_ly_demo_zoom_pill">Phóng to ảnh</span>
+                </button>
+                <figcaption class="mayhen_cao_ly_demo_caption">
+                    Ảnh thực tế tiến trình luận giải 6 bước: minh bạch từng tầng tra cứu dân gian và hỗ trợ hủy/chỉnh sửa bất cứ lúc nào.
+                </figcaption>
+            </figure>
+
+            <div class="mayhen_cao_ly_demo_pillars">
+                <div class="mayhen_cao_ly_demo_pillar">
+                    <span class="mayhen_cao_ly_demo_num">01</span>
+                    <h3>Chuẩn hóa Can Chi theo Mùng 1 Tết</h3>
+                    <p>Tự động kiểm tra mốc Tết Nguyên Đán Âm lịch, tránh nhầm Can Chi với người sinh tháng 1 hoặc đầu tháng 2 Dương lịch.</p>
+                </div>
+                <div class="mayhen_cao_ly_demo_pillar">
+                    <span class="mayhen_cao_ly_demo_num">02</span>
+                    <h3>Đối chiếu độc lập 4 hệ tham khảo</h3>
+                    <p>Tách bạch rõ ràng Cao Ly Đầu Hình (120 tổ hợp), Ngũ Hành Nạp Âm, Cung Phi Bát Trạch 8&times;8 và năm cưới Kim Lâu.</p>
+                </div>
+                <div class="mayhen_cao_ly_demo_pillar">
+                    <span class="mayhen_cao_ly_demo_num">03</span>
+                    <h3>Diễn giải nhân văn &amp; lưu Sổ Nhân Duyên</h3>
+                    <p>Gợi ý định hướng giao tiếp, vun đắp hôn nhân thực tế thay vì phán đoán cực đoan; dễ dàng lưu lại để cả hai cùng xem.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {{-- =====================================================================
          BAND 3: SÁU HUY CHƯƠNG LỤC CẢNH (NỀN KEM ẤM TOÀN CHIỀU NGANG)
          ===================================================================== --}}
     <section class="mayhen_cao_ly_band mayhen_cao_ly_band--warm" id="luc-canh">
@@ -526,6 +576,49 @@
             <div class="mayhen_marriage_seo_callout mayhen_cao_ly_callout_wide">
                 <strong>Lưu ý về quy ước chuyển năm:</strong> Bảng trên áp dụng sau khi đã xác định đúng năm Âm lịch theo Mùng 1 Tết Nguyên Đán (khác với quy ước đổi năm theo tiết Lập Xuân trong hệ thống Bát Tự Tứ Trụ).
             </div>
+
+            {{-- 2 Ảnh Demo Minh Họa Trực Quan Vòng Thiên Văn & Ma Trận 120 Tổ Hợp --}}
+            <div class="mayhen_cao_ly_demo_pair" aria-label="Ảnh minh họa thực tế Vòng Thiên Văn và Bảng Ma Trận 120 tổ hợp">
+                <figure class="mayhen_cao_ly_demo_card_fig">
+                    <button type="button"
+                            class="mayhen_cao_ly_demo_zoom_btn"
+                            data-cl-lightbox-src="{{ asset_v('assets/client/images/marriage/cao-ly-demo/vong-thien-van-dong-ngoc.webp') }}"
+                            data-cl-lightbox-caption="Demo Vòng Thiên Văn Đồng Ngọc — chạm chọn Thiên Can chồng (vòng trong) và Địa Chi vợ (vòng ngoài) để xem ngay diễn giải"
+                            aria-label="Phóng to ảnh demo Vòng Thiên Văn Đồng Ngọc">
+                        <img src="{{ asset_v('assets/client/images/marriage/cao-ly-demo/vong-thien-van-dong-ngoc.webp') }}"
+                             alt="Ảnh demo giao diện Vòng Thiên Văn Đồng Ngọc tra cứu Cao Ly Đầu Hình Nam dụng Can Nữ dụng Chi trên Mây Hẹn"
+                             width="1200"
+                             height="673"
+                             loading="lazy"
+                             decoding="async">
+                        <span class="mayhen_cao_ly_demo_zoom_pill">Phóng to</span>
+                    </button>
+                    <figcaption>
+                        <strong>Demo Vòng Thiên Văn 10&times;12</strong>
+                        <span>Chạm xoay trực quan giữa Thiên Can chồng và Địa Chi vợ, đồng bộ tức thì với phần diễn giải bên phải.</span>
+                    </figcaption>
+                </figure>
+
+                <figure class="mayhen_cao_ly_demo_card_fig">
+                    <button type="button"
+                            class="mayhen_cao_ly_demo_zoom_btn"
+                            data-cl-lightbox-src="{{ asset_v('assets/client/images/marriage/cao-ly-demo/ma-tran-120-to-hop.webp') }}"
+                            data-cl-lightbox-caption="Demo Bảng Ma Trận 120 tổ hợp Cao Ly Đầu Hình (10 hàng Thiên Can × 12 cột Địa Chi)"
+                            aria-label="Phóng to ảnh demo Ma Trận 120 tổ hợp">
+                        <img src="{{ asset_v('assets/client/images/marriage/cao-ly-demo/ma-tran-120-to-hop.webp') }}"
+                             alt="Ảnh demo Ma Trận 120 tổ hợp Cao Ly Đầu Hình phân màu theo 6 Lục Cảnh trên Mây Hẹn"
+                             width="1200"
+                             height="717"
+                             loading="lazy"
+                             decoding="async">
+                        <span class="mayhen_cao_ly_demo_zoom_pill">Phóng to</span>
+                    </button>
+                    <figcaption>
+                        <strong>Demo Ma Trận 120 Tổ Hợp</strong>
+                        <span>Toàn bộ 120 khóa mã <code>CLDH-{CAN}-{CHI}</code> phân màu rõ ràng, đối chiếu nhanh mọi cặp tuổi trong 1 màn hình.</span>
+                    </figcaption>
+                </figure>
+            </div>
         </div>
     </section>
 
@@ -567,6 +660,26 @@
                     </tbody>
                 </table>
             </div>
+
+            {{-- Demo Ảnh Sáu Huy Chương Lục Cảnh --}}
+            <figure class="mayhen_cao_ly_demo_inline_fig">
+                <button type="button"
+                        class="mayhen_cao_ly_demo_zoom_btn"
+                        data-cl-lightbox-src="{{ asset_v('assets/client/images/marriage/cao-ly-demo/luc-canh-huy-chuong.webp') }}"
+                        data-cl-lightbox-caption="Demo Hệ thống 6 Huy Chương Lục Cảnh Cao Ly Đầu Hình (Nhất Phú Quý đến Lục Tuyệt Mạng) bằng hình tượng trung lập, nhân văn"
+                        aria-label="Phóng to ảnh demo 6 Huy Chương Lục Cảnh">
+                    <img src="{{ asset_v('assets/client/images/marriage/cao-ly-demo/luc-canh-huy-chuong.webp') }}"
+                         alt="Ảnh demo 6 Huy Chương Lục Cảnh Cao Ly Đầu Hình kèm diễn giải hiện đại nhân văn trên Mây Hẹn"
+                         width="1240"
+                         height="525"
+                         loading="lazy"
+                         decoding="async">
+                    <span class="mayhen_cao_ly_demo_zoom_pill">Phóng to ảnh</span>
+                </button>
+                <figcaption class="mayhen_cao_ly_demo_caption">
+                    Minh họa trực quan 6 Huy Chương Lục Cảnh trên Mây Hẹn: sử dụng biểu tượng Hán tự trang nhã, hoàn toàn không dùng hình ảnh gây hoang mang.
+                </figcaption>
+            </figure>
 
             <div class="mayhen_cao_ly_subhead">
                 <h2>Cao Ly Đầu Hình Khác Gì Với Các Phương Pháp Xem Tuổi Khác?</h2>
@@ -615,6 +728,38 @@
                         </tr>
                     </tbody>
                 </table>
+            </div>
+
+            <div class="mayhen_cao_ly_demo_split">
+                <div class="mayhen_cao_ly_demo_split_copy">
+                    <span class="mayhen_cao_ly_band_kicker">Mở Rộng Đối Chiếu Đa Hệ</span>
+                    <h3>Kết Hợp Cao Ly Đầu Hình Cùng Xem Tuổi Vợ Chồng Đa Phương Pháp</h3>
+                    <p>Sau khi tra nhanh tổ hợp Can Chồng &times; Chi Vợ tại đây, bạn có thể chuyển thẳng sang trang <strong>Xem Tuổi Vợ Chồng</strong> để đối chiếu đồng thời 4 hệ tham khảo độc lập (Cao Ly Đầu Hình, Ngũ Hành Nạp Âm, Cung Phi Bát Trạch và Kim Lâu năm cưới) trên cùng một báo cáo trực quan.</p>
+                    <div class="mayhen_cao_ly_demo_split_actions">
+                        <a href="{{ route('marriage.compatibility.index') }}" class="mayhen_marriage_btn">Mở Xem Tuổi Vợ Chồng &rarr;</a>
+                        <button type="button"
+                                class="mayhen_marriage_btn mayhen_marriage_btn--outline"
+                                data-cl-lightbox-src="{{ asset_v('assets/client/images/marriage/cao-ly-demo/xem-tuoi-vo-chong-da-phuong-phap.webp') }}"
+                                data-cl-lightbox-caption="Demo giao diện Xem Tuổi Vợ Chồng đa phương pháp kết hợp Cao Ly Đầu Hình trên Mây Hẹn">
+                            Xem ảnh demo lớn
+                        </button>
+                    </div>
+                </div>
+                <figure class="mayhen_cao_ly_demo_card_fig">
+                    <button type="button"
+                            class="mayhen_cao_ly_demo_zoom_btn"
+                            data-cl-lightbox-src="{{ asset_v('assets/client/images/marriage/cao-ly-demo/xem-tuoi-vo-chong-da-phuong-phap.webp') }}"
+                            data-cl-lightbox-caption="Demo giao diện Xem Tuổi Vợ Chồng đa phương pháp kết hợp Cao Ly Đầu Hình trên Mây Hẹn"
+                            aria-label="Phóng to ảnh demo Xem Tuổi Vợ Chồng đa phương pháp">
+                        <img src="{{ asset_v('assets/client/images/marriage/cao-ly-demo/xem-tuoi-vo-chong-da-phuong-phap.webp') }}"
+                             alt="Ảnh demo giao diện Xem Tuổi Vợ Chồng đa phương pháp đối chiếu Cao Ly Đầu Hình, Nạp Âm và Bát Trạch trên Mây Hẹn"
+                             width="1400"
+                             height="875"
+                             loading="lazy"
+                             decoding="async">
+                        <span class="mayhen_cao_ly_demo_zoom_pill">Phóng to</span>
+                    </button>
+                </figure>
             </div>
 
             <div class="mayhen_cao_ly_subhead">
@@ -693,6 +838,20 @@
             </div>
         </div>
     </section>
+    {{-- LIGHTBOX PHÓNG TO ẢNH DEMO CAO LY ĐẦU HÌNH --}}
+    <div id="mayhenCaoLyLightbox"
+         class="mayhen_cao_ly_lightbox"
+         role="dialog"
+         aria-modal="true"
+         aria-label="Xem ảnh demo phóng to"
+         hidden>
+        <div class="mayhen_cao_ly_lightbox_backdrop" data-cl-lightbox-close></div>
+        <div class="mayhen_cao_ly_lightbox_panel">
+            <button type="button" class="mayhen_cao_ly_lightbox_close" data-cl-lightbox-close aria-label="Đóng ảnh phóng to">&times;</button>
+            <img id="mayhenCaoLyLightboxImg" src="" alt="">
+            <p id="mayhenCaoLyLightboxCaption" class="mayhen_cao_ly_lightbox_caption"></p>
+        </div>
+    </div>
 </div>
 
 <script id="mayhenCaoLyDataset" type="application/json">{!! json_encode(['stems' => array_values($stems), 'branches' => array_values($branches), 'records' => $all120], JSON_UNESCAPED_UNICODE) !!}</script>

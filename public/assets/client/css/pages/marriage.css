@@ -2814,3 +2814,288 @@
         padding: 10px 12px;
     }
 }
+
+/* ==========================================================================
+   CAO LY ĐẦU HÌNH (/cao-ly-dau-hinh) — SHOWCASE 5 ẢNH DEMO THỰC TẾ & LIGHTBOX
+   ========================================================================== */
+.mayhen_cao_ly_demo_band {
+    background: #FFFFFF;
+    border-top: 1px solid #ECEAE5;
+    border-bottom: 1px solid #ECEAE5;
+}
+
+.mayhen_cao_ly_demo_hero_frame {
+    margin: 0 auto 30px;
+    max-width: 1120px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.mayhen_cao_ly_demo_zoom_btn {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 1px solid #E5DFD5;
+    border-radius: 14px;
+    background: #FFFFFF;
+    overflow: hidden;
+    cursor: zoom-in;
+    box-shadow: 0 16px 42px rgba(28, 25, 23, 0.08);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.2s ease;
+}
+
+.mayhen_cao_ly_demo_zoom_btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 22px 52px rgba(28, 25, 23, 0.13);
+    border-color: #C9B89C;
+}
+
+.mayhen_cao_ly_demo_zoom_btn img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.mayhen_cao_ly_demo_zoom_pill {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(28, 25, 23, 0.82);
+    color: #FFFFFF;
+    font-size: 11.5px;
+    font-weight: 600;
+    backdrop-filter: blur(4px);
+    transition: background-color 0.18s ease;
+}
+
+.mayhen_cao_ly_demo_zoom_btn:hover .mayhen_cao_ly_demo_zoom_pill {
+    background: #85182A;
+}
+
+.mayhen_cao_ly_demo_caption {
+    text-align: center;
+    font-size: 13px;
+    color: #6B645C;
+    line-height: 1.55;
+}
+
+.mayhen_cao_ly_demo_pillars {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 26px;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding-top: 24px;
+    border-top: 1px solid #ECEAE5;
+}
+
+.mayhen_cao_ly_demo_pillar {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.mayhen_cao_ly_demo_num {
+    font-family: var(--mayhen-font-serif, 'Playfair Display', 'Times New Roman', serif);
+    font-size: 25px;
+    font-weight: 600;
+    color: #B88B42;
+    line-height: 1;
+}
+
+.mayhen_cao_ly_demo_pillar h3 {
+    font-size: 15.8px;
+    font-weight: 700;
+    color: #1F1915;
+    margin: 4px 0 2px;
+    line-height: 1.35;
+}
+
+.mayhen_cao_ly_demo_pillar p {
+    font-size: 13.6px;
+    line-height: 1.65;
+    color: #5C544C;
+    margin: 0;
+}
+
+.mayhen_cao_ly_demo_pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px;
+    margin-top: 32px;
+}
+
+.mayhen_cao_ly_demo_card_fig {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.mayhen_cao_ly_demo_card_fig figcaption {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.mayhen_cao_ly_demo_card_fig figcaption strong {
+    font-size: 15px;
+    color: #1F1915;
+}
+
+.mayhen_cao_ly_demo_card_fig figcaption span {
+    font-size: 13px;
+    line-height: 1.55;
+    color: #635B53;
+}
+
+.mayhen_cao_ly_demo_inline_fig {
+    margin: 28px 0 36px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.mayhen_cao_ly_demo_split {
+    display: grid;
+    grid-template-columns: minmax(0, 0.44fr) minmax(0, 0.56fr);
+    gap: 36px;
+    align-items: center;
+    margin: 34px 0 38px;
+    padding: 28px 0;
+    border-top: 1px solid #ECEAE5;
+    border-bottom: 1px solid #ECEAE5;
+}
+
+.mayhen_cao_ly_demo_split_copy h3 {
+    font-family: var(--mayhen-font-serif, 'Playfair Display', 'Times New Roman', serif);
+    font-size: clamp(21px, 2.3vw, 27px);
+    font-weight: 700;
+    color: #1F1915;
+    margin: 0 0 10px;
+    line-height: 1.28;
+}
+
+.mayhen_cao_ly_demo_split_copy p {
+    font-size: 14.5px;
+    line-height: 1.7;
+    color: #544D46;
+    margin: 0 0 18px;
+}
+
+.mayhen_cao_ly_demo_split_actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+/* Lightbox phóng to ảnh demo Cao Ly */
+.mayhen_cao_ly_lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 1300;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.mayhen_cao_ly_lightbox[hidden] {
+    display: none;
+}
+
+.mayhen_cao_ly_lightbox_backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(18, 15, 13, 0.85);
+    backdrop-filter: blur(5px);
+}
+
+.mayhen_cao_ly_lightbox_panel {
+    position: relative;
+    z-index: 2;
+    max-width: min(1240px, 96vw);
+    max-height: 92vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.mayhen_cao_ly_lightbox_panel img {
+    display: block;
+    max-width: 100%;
+    max-height: calc(92vh - 54px);
+    width: auto;
+    height: auto;
+    border-radius: 10px;
+    background: #FFFFFF;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+}
+
+.mayhen_cao_ly_lightbox_caption {
+    margin: 0;
+    color: #F5EFE6;
+    font-size: 13.5px;
+    text-align: center;
+    max-width: 780px;
+    line-height: 1.5;
+}
+
+.mayhen_cao_ly_lightbox_close {
+    position: absolute;
+    top: -12px;
+    right: -12px;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    background: #1C1917;
+    color: #FFFFFF;
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+@media (max-width: 960px) {
+    .mayhen_cao_ly_demo_pillars,
+    .mayhen_cao_ly_demo_pair,
+    .mayhen_cao_ly_demo_split {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+}
+
+@media (max-width: 640px) {
+    .mayhen_cao_ly_demo_zoom_btn {
+        border-radius: 10px;
+    }
+    .mayhen_cao_ly_demo_zoom_pill {
+        right: 8px;
+        bottom: 8px;
+        padding: 4px 9px;
+        font-size: 10.5px;
+    }
+    .mayhen_cao_ly_demo_split_actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .mayhen_cao_ly_demo_split_actions > * {
+        justify-content: center;
+        text-align: center;
+    }
+    .mayhen_cao_ly_lightbox {
+        padding: 12px;
+    }
+    .mayhen_cao_ly_lightbox_close {
+        top: 6px;
+        right: 6px;
+    }
+}

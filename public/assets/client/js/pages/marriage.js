@@ -1087,5 +1087,41 @@ import { bindFormDraft, showDraftRestoredBanner } from '../common/tool-draft.js'
                 }
             });
         }
+
+        // Lightbox phóng to 5 ảnh demo trên trang /cao-ly-dau-hinh
+        const clLightbox = document.getElementById('mayhenCaoLyLightbox');
+        const clLightboxImg = document.getElementById('mayhenCaoLyLightboxImg');
+        const clLightboxCap = document.getElementById('mayhenCaoLyLightboxCaption');
+        if (clLightbox && clLightboxImg) {
+            const closeClLightbox = () => {
+                clLightbox.hidden = true;
+                clLightboxImg.src = '';
+                document.body.style.overflow = '';
+            };
+
+            document.addEventListener('click', (e) => {
+                const trigger = e.target.closest?.('[data-cl-lightbox-src]');
+                if (trigger) {
+                    const src = trigger.getAttribute('data-cl-lightbox-src') || '';
+                    const cap = trigger.getAttribute('data-cl-lightbox-caption') || '';
+                    if (!src) return;
+                    clLightboxImg.src = src;
+                    clLightboxImg.alt = cap || 'Ảnh demo Cao Ly Đầu Hình';
+                    if (clLightboxCap) clLightboxCap.textContent = cap;
+                    clLightbox.hidden = false;
+                    document.body.style.overflow = 'hidden';
+                    return;
+                }
+                if (e.target.closest?.('[data-cl-lightbox-close]')) {
+                    closeClLightbox();
+                }
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && !clLightbox.hidden) {
+                    closeClLightbox();
+                }
+            });
+        }
     });
 })();
