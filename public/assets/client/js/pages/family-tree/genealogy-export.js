@@ -543,22 +543,23 @@ export function buildPosterSvg(state, layoutData, exportOpts = {}) {
     const connGroup = [];
     (layoutData.connectors || []).forEach((c) => {
         const d = buildConnectorPathD(c, lineStyle, isHorizontal, ox, oy);
+        const connAttrs = `data-conn-from="${svgEsc(c.fromId || '')}" data-conn-to="${svgEsc(c.toId || '')}"`;
         if (c.type === 'spouse') {
             const isDivorced = c.spouseType === 'ly_hon';
             const isSecondary = c.spouseType === 'ke_that' || c.spouseType === 'thu_that';
             const stroke = isDivorced ? '#B91C1C' : (isSecondary ? '#C28A2B' : '#9B1623');
             const dash = isDivorced ? '4 4' : (isSecondary ? '6 3' : '');
-            connGroup.push(`<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${isDivorced ? 2 : 2.8}" ${dash ? `stroke-dasharray="${dash}"` : ''} stroke-linecap="round"/>`);
+            connGroup.push(`<path ${connAttrs} d="${d}" fill="none" stroke="${stroke}" stroke-width="${isDivorced ? 2 : 2.8}" ${dash ? `stroke-dasharray="${dash}"` : ''} stroke-linecap="round"/>`);
             const mx = (c.x1 + c.x2) / 2 + ox;
             const my = (c.y1 + c.y2) / 2 + oy;
             if (isDivorced) {
-                connGroup.push(`<line x1="${mx - 5}" y1="${my - 6}" x2="${mx + 5}" y2="${my + 6}" stroke="#B91C1C" stroke-width="2"/>`);
+                connGroup.push(`<line ${connAttrs} x1="${mx - 5}" y1="${my - 6}" x2="${mx + 5}" y2="${my + 6}" stroke="#B91C1C" stroke-width="2"/>`);
             } else {
-                connGroup.push(`<circle cx="${mx}" cy="${my}" r="3.6" fill="${stroke}" stroke="#FFE89C" stroke-width="1"/>`);
+                connGroup.push(`<circle ${connAttrs} cx="${mx}" cy="${my}" r="3.6" fill="${stroke}" stroke="#FFE89C" stroke-width="1"/>`);
             }
         } else {
             const isAdopted = c.childRelation === 'nuoi';
-            connGroup.push(`<path d="${d}" fill="none" stroke="${isAdopted ? '#7C5A2B' : palette.line}" stroke-width="2.1" ${isAdopted ? 'stroke-dasharray="6 4"' : ''} stroke-linecap="round" stroke-linejoin="round"/>`);
+            connGroup.push(`<path ${connAttrs} d="${d}" fill="none" stroke="${isAdopted ? '#7C5A2B' : palette.line}" stroke-width="2.1" ${isAdopted ? 'stroke-dasharray="6 4"' : ''} stroke-linecap="round" stroke-linejoin="round"/>`);
         }
     });
     layers.push(`<g>${connGroup.join('')}</g>`);
@@ -1369,14 +1370,20 @@ export function openPrintBookWindow(state) {
                 m.posthumous_name ? `Thụy: ${m.posthumous_name}` : '',
             ].filter(Boolean).join(' • ');
 
+            const avatarHtml = m.avatar_url
+                ? `<img class="book_member_avatar" src="${escapeHtml(m.avatar_url)}" alt="${escapeHtml(m.name)}">`
+                : '';
+
             return `
             <div class="book_member_card">
                 <div class="book_member_top">
                     <div class="book_member_title">
+                        ${avatarHtml}
                         <strong>${escapeHtml(m.name)}</strong>
                         ${m.title_role && TITLE_ROLE_LABELS[m.title_role] ? `<span class="badge">${escapeHtml(TITLE_ROLE_LABELS[m.title_role])}</span>` : ''}
                         ${m.clan_branch ? `<span class="badge_branch">${escapeHtml(m.clan_branch)}</span>` : ''}
                         ${m.child_relation === 'nuoi' ? `<span class="badge_soft">Con nuôi</span>` : ''}
+                        ${m.child_relation === 'rieng' ? `<span class="badge_soft">Con riêng</span>` : ''}
                     </div>
                     <div class="book_member_life">
                         ${m.is_alive === false ? '✝ Đã khuất' : '● Hiện còn sống'}
@@ -1401,7 +1408,7 @@ export function openPrintBookWindow(state) {
         }).join('');
 
         return `
-        <section class="book_gen_block">
+        <section id="book-gen-${g}" class="book_gen_block">
             <h3>${escapeHtml(getClassicalGenLabel(g))} <span>(${list.length} thành viên)</span></h3>
             ${cards}
         </section>`;
@@ -1417,6 +1424,13 @@ export function openPrintBookWindow(state) {
                 <td>${escapeHtml(m.burial_place || '—')}</td>
             </tr>`).join('')
         : '<tr><td colspan="5" style="text-align:center;">Chưa có thành viên nào được ghi ngày giỗ Âm lịch.</td></tr>';
+
+    const tocRowsHtml = sortedGens.map((g) => `
+        <li>
+            <a href="#book-gen-${g}">${escapeHtml(getClassicalGenLabel(g))}</a>
+            <span>${byGen.get(g).length} thành viên</span>
+        </li>
+    `).join('');
 
     const origin = window.location.origin || '';
     const dragonBgFull = `${origin}${IMPERIAL_DRAGON_BG_URL}`;
@@ -1473,7 +1487,15 @@ export function openPrintBookWindow(state) {
     .book_gen_block h3 span { font-size: 12.5px; color: #EBD29D; font-weight: 400; }
     .book_member_card { border: 1px solid #DFCCA8; border-radius: 8px; background: #FFFDF8; padding: 11px 14px; margin-bottom: 9px; page-break-inside: avoid; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 12.5px; }
     .book_member_top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; border-bottom: 1px dashed #E5D4B3; padding-bottom: 5px; margin-bottom: 6px; }
+    .book_member_title { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+    .book_member_avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 1.5px solid #CFA860; margin-right: 4px; flex-shrink: 0; }
     .book_member_title strong { font-size: 14.5px; color: #1F1D1A; }
+    .book_toc_list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 24px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 13px; }
+    .book_toc_list li { display: flex; justify-content: space-between; border-bottom: 1px dotted #D5C19B; padding: 5px 0; }
+    .book_toc_list a { color: #5A0D12; font-weight: 700; text-decoration: none; }
+    .print_controls { display: flex; align-items: center; gap: 14px; }
+    .print_toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: #F5E6C8; cursor: pointer; }
+    body.is-break-per-gen .book_gen_block:not(:first-of-type) { page-break-before: always; break-before: page; }
     .badge, .badge_branch, .badge_soft { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 700; margin-left: 5px; }
     .badge { background: #7A1420; color: #FCEBC3; }
     .badge_branch { background: #FAF1DF; color: #6E4E1B; border: 1px solid #DECBA9; }
@@ -1497,8 +1519,15 @@ export function openPrintBookWindow(state) {
 <body>
     <div class="print_bar">
         <strong>Cuốn Gia Phả A4 Cổ Điển (Sơn Son Thếp Vàng) — ${escapeHtml(state.title || '')} (${members.length} thành viên)</strong>
-        <button type="button" class="print_btn" onclick="window.print()">🖨 In Sách / Lưu PDF A4</button>
+        <div class="print_controls">
+            <label class="print_toggle">
+                <input type="checkbox" id="bookBreakPerGenToggle" checked onchange="document.body.classList.toggle('is-break-per-gen', this.checked)">
+                Ngắt trang riêng cho từng đời
+            </label>
+            <button type="button" class="print_btn" onclick="window.print()">🖨 In Sách / Lưu PDF A4</button>
+        </div>
     </div>
+    <script>document.body.classList.add('is-break-per-gen');</script>
     <div class="book_wrap">
         <div class="cover_page">
             <div class="cover_frame"></div>
@@ -1534,6 +1563,8 @@ export function openPrintBookWindow(state) {
             <p style="white-space:pre-line;">${escapeHtml(state.intro_chronicle || 'Chưa cập nhật phả ký dòng họ.')}</p>
             <h2 class="book_h2" style="margin-top:26px;">II. Tộc Ước &amp; Gia Huấn</h2>
             <p style="white-space:pre-line;">${escapeHtml(state.clan_rules || 'Chưa cập nhật tộc ước.')}</p>
+            <h2 class="book_h2" style="margin-top:26px;">Mục Lục Phả Hệ Theo Từng Đời</h2>
+            <ul class="book_toc_list">${tocRowsHtml}</ul>
         </div>
 
         <div class="book_page">

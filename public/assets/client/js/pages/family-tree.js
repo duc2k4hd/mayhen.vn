@@ -26,7 +26,9 @@ import {
     parseLunarDayMonth,
     computeFamilyLayout,
     calculateVietnameseKinship,
+    computeLineagePathFromRoots,
     auditFamilyTree,
+    auditSingleMember,
     exportToGedcom,
     parseGedcomToMembers,
     exportToCsv,
@@ -38,7 +40,7 @@ import {
     checkAncestralTabooName,
     buildFamilyTimeline,
     collectBranchMemberIds,
-} from './family-tree/genealogy-core.js?v=20261218';
+} from './family-tree/genealogy-core.js?v=20261219';
 import {
     HERITAGE_ASSET_URLS,
     preloadHeritageAssets,
@@ -51,7 +53,7 @@ import {
     exportSvgToPng,
     openPrintPosterWindow,
     openPrintBookWindow,
-} from './family-tree/genealogy-export.js?v=20261218';
+} from './family-tree/genealogy-export.js?v=20261219';
 
 const DRAFT_STORAGE_KEY = 'mayhen_family_tree_draft_v2';
 const LEGACY_DRAFT_KEY = 'mayhen_family_tree_draft_v1';
@@ -1370,11 +1372,37 @@ function initFamilyTreeApp() {
     function applyViewerPosterHighlights() {
         if (!viewerPosterStageEl) return;
         const hasKinship = state.kinshipHighlightIds.size > 0;
+        const selectedLineage = (!hasKinship && state.selectedId)
+            ? computeLineagePathFromRoots(state.members, state.selectedId)
+            : { nodeIds: new Set(), edgeKeys: new Set() };
+        const hasAutoLineage = !hasKinship && selectedLineage.edgeKeys.size > 0;
+
         viewerPosterStageEl.querySelectorAll('[data-preview-member-id]').forEach((g) => {
             const mid = g.getAttribute('data-preview-member-id');
             g.classList.toggle('is-viewer-selected', Boolean(mid && mid === state.selectedId));
             g.classList.toggle('is-viewer-highlight', Boolean(hasKinship && mid && state.kinshipHighlightIds.has(mid)));
-            g.classList.toggle('is-viewer-dim', Boolean(hasKinship && mid && !state.kinshipHighlightIds.has(mid)));
+            g.classList.toggle('is-viewer-ancestor', Boolean(hasAutoLineage && mid && mid !== state.selectedId && selectedLineage.nodeIds.has(mid)));
+            g.classList.toggle(
+                'is-viewer-dim',
+                Boolean(
+                    (hasKinship && mid && !state.kinshipHighlightIds.has(mid))
+                    || (hasAutoLineage && mid && !selectedLineage.nodeIds.has(mid))
+                )
+            );
+        });
+
+        viewerPosterStageEl.querySelectorAll('[data-conn-from][data-conn-to]').forEach((el) => {
+            const fromId = el.getAttribute('data-conn-from') || '';
+            const toId = el.getAttribute('data-conn-to') || '';
+            const onKinship = hasKinship && state.kinshipHighlightIds.has(fromId) && state.kinshipHighlightIds.has(toId);
+            const onAuto = hasAutoLineage && selectedLineage.edgeKeys.has(`${fromId}->${toId}`);
+            const isActiveEdge = onKinship || onAuto;
+            const isDimEdge = (hasKinship || hasAutoLineage) && !isActiveEdge;
+            el.classList.toggle('is-viewer-conn-active', isActiveEdge);
+            el.classList.toggle('is-viewer-conn-dim', isDimEdge);
+            if (isActiveEdge && el.parentNode) {
+                el.parentNode.appendChild(el);
+            }
         });
     }
 
@@ -1438,6 +1466,10 @@ function initFamilyTreeApp() {
         const palette = getThemePalette(state.template_style);
         const lineStyle = state.settings.line_style === 'curved' ? 'curved' : 'orthogonal';
         const hasKinship = state.kinshipHighlightIds.size > 0;
+        const selectedLineage = (!hasKinship && state.selectedId)
+            ? computeLineagePathFromRoots(state.members, state.selectedId)
+            : { nodeIds: new Set(), edgeKeys: new Set() };
+        const hasAutoLineage = !hasKinship && selectedLineage.edgeKeys.size > 0;
 
         let minX = Infinity;
         let minY = Infinity;
@@ -1522,7 +1554,8 @@ function initFamilyTreeApp() {
         svgEl.setAttribute('width', String(Math.max(2400, Math.ceil(maxX + 400))));
         svgEl.setAttribute('height', String(Math.max(1600, Math.ceil(maxY + 400))));
 
-        const svgParts = [];
+        const svgBaseParts = [];
+        const svgActiveParts = [];
         connectors.forEach((c) => {
             let d = '';
             if (c.type === 'spouse') {
@@ -1546,29 +1579,41 @@ function initFamilyTreeApp() {
             const onKinshipEdge = hasKinship
                 && state.kinshipHighlightIds.has(c.fromId)
                 && state.kinshipHighlightIds.has(c.toId);
+            const onSelectedLineageEdge = hasAutoLineage
+                && selectedLineage.edgeKeys.has(`${c.fromId}->${c.toId}`);
+            const isHighlightedEdge = onKinshipEdge || onSelectedLineageEdge;
+            const isDimmedEdge = (hasKinship || hasAutoLineage) && !isHighlightedEdge;
+            const targetBucket = isHighlightedEdge ? svgActiveParts : svgBaseParts;
 
             if (c.type === 'spouse') {
                 const isDivorced = c.spouseType === 'ly_hon';
                 const isSecondary = c.spouseType === 'ke_that' || c.spouseType === 'thu_that';
-                const stroke = onKinshipEdge ? '#D97706' : (isDivorced ? '#B91C1C' : (isSecondary ? '#C28A2B' : palette.primary));
+                const stroke = onKinshipEdge
+                    ? '#D97706'
+                    : (onSelectedLineageEdge ? '#85182A' : (isDivorced ? '#B91C1C' : (isSecondary ? '#C28A2B' : palette.primary)));
                 const dash = isDivorced ? '4 4' : (isSecondary ? '6 3' : '');
-                const opacity = hasKinship && !onKinshipEdge ? '0.28' : '1';
-                svgParts.push(`<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${onKinshipEdge ? 4 : 2.6}" ${dash ? `stroke-dasharray="${dash}"` : ''} stroke-opacity="${opacity}" stroke-linecap="round"/>`);
+                const opacity = isDimmedEdge ? '0.26' : '1';
+                targetBucket.push(`<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${isHighlightedEdge ? 3.8 : 2.6}" ${dash ? `stroke-dasharray="${dash}"` : ''} stroke-opacity="${opacity}" stroke-linecap="round"/>`);
                 const mx = (c.x1 + c.x2) / 2;
                 const my = (c.y1 + c.y2) / 2;
                 if (isDivorced) {
-                    svgParts.push(`<line x1="${mx - 5}" y1="${my - 6}" x2="${mx + 5}" y2="${my + 6}" stroke="#B91C1C" stroke-width="2" stroke-opacity="${opacity}"/>`);
+                    targetBucket.push(`<line x1="${mx - 5}" y1="${my - 6}" x2="${mx + 5}" y2="${my + 6}" stroke="#B91C1C" stroke-width="2" stroke-opacity="${opacity}"/>`);
                 } else {
-                    svgParts.push(`<circle cx="${mx}" cy="${my}" r="3.2" fill="${stroke}" fill-opacity="${opacity}"/>`);
+                    targetBucket.push(`<circle cx="${mx}" cy="${my}" r="${isHighlightedEdge ? 4.2 : 3.2}" fill="${stroke}" fill-opacity="${opacity}"/>`);
                 }
             } else {
                 const isAdopted = c.childRelation === 'nuoi';
-                const stroke = onKinshipEdge ? '#D97706' : (isAdopted ? '#7C5A2B' : palette.line);
-                const opacity = hasKinship && !onKinshipEdge ? '0.25' : '1';
-                svgParts.push(`<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${onKinshipEdge ? 3.8 : 2}" ${isAdopted ? 'stroke-dasharray="6 4"' : ''} stroke-opacity="${opacity}" stroke-linecap="round" stroke-linejoin="round"/>`);
+                const stroke = onKinshipEdge
+                    ? '#D97706'
+                    : (onSelectedLineageEdge ? '#85182A' : (isAdopted ? '#7C5A2B' : palette.line));
+                const opacity = isDimmedEdge ? '0.24' : '1';
+                targetBucket.push(`<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${isHighlightedEdge ? 3.6 : 2}" ${isAdopted ? 'stroke-dasharray="6 4"' : ''} stroke-opacity="${opacity}" stroke-linecap="round" stroke-linejoin="round"/>`);
+                if (onSelectedLineageEdge) {
+                    targetBucket.push(`<path class="mayhen_ft_lineage_flow" d="${d}" fill="none" stroke="#F4D078" stroke-width="1.8" stroke-dasharray="6 10" stroke-linecap="round" stroke-linejoin="round"/>`);
+                }
             }
         });
-        svgEl.innerHTML = svgParts.join('');
+        svgEl.innerHTML = svgBaseParts.concat(svgActiveParts).join('');
 
         // 3. Vẽ thẻ Thành viên
         const frag = document.createDocumentFragment();
@@ -1588,6 +1633,12 @@ function initFamilyTreeApp() {
             if (m.child_relation === 'nuoi' || m.lineage_type === 'con_nuoi') classes.push('is-adopted');
             if (hasKinship) {
                 classes.push(state.kinshipHighlightIds.has(m.id) ? 'is-kinship-highlight' : 'is-kinship-dim');
+            } else if (hasAutoLineage) {
+                if (selectedLineage.nodeIds.has(m.id)) {
+                    if (m.id !== state.selectedId) classes.push('is-lineage-ancestor');
+                } else {
+                    classes.push('is-lineage-dim');
+                }
             }
             card.className = classes.join(' ');
             card.dataset.memberId = m.id;
@@ -2628,6 +2679,8 @@ function initFamilyTreeApp() {
                 </div>
             </div>
 
+            <div id="mayhenFtDrawerAuditAlerts" class="mayhen_family_tree_drawer_alerts" hidden></div>
+
             <form id="mayhenFtEditForm">
                 <details class="mayhen_family_tree_accordion" open>
                     <summary>👤 Thông Tin Chính &amp; Vai Vế</summary>
@@ -2895,10 +2948,59 @@ function initFamilyTreeApp() {
         });
 
         const editFormEl = drawerBodyEl.querySelector('#mayhenFtEditForm');
+        const drawerAlertsEl = drawerBodyEl.querySelector('#mayhenFtDrawerAuditAlerts');
+
+        const renderLiveDrawerAudit = () => {
+            if (!drawerAlertsEl || !editFormEl) return;
+            const fd = new FormData(editFormEl);
+            const fatherVal = String(fd.get('father_id') || '');
+            const motherVal = String(fd.get('mother_id') || '');
+            const candidateParents = [];
+            if (fatherVal) candidateParents.push(fatherVal);
+            if (motherVal && !candidateParents.includes(motherVal)) candidateParents.push(motherVal);
+
+            const candidate = {
+                ...m,
+                name: String(fd.get('name') || '').trim() || m.name,
+                gender: fd.get('gender') === 'F' ? 'F' : 'M',
+                generation: Math.max(1, Math.min(30, Number(fd.get('generation') || 1))),
+                lineage_type: String(fd.get('lineage_type') || 'noi_toc'),
+                child_relation: String(fd.get('child_relation') || 'ruot'),
+                is_alive: fd.get('is_alive') === '1',
+                birth_solar: String(fd.get('birth_solar') || '').trim(),
+                death_solar: String(fd.get('death_solar') || '').trim(),
+                death_anniversary: String(fd.get('death_anniversary') || '').trim(),
+                parent_ids: candidateParents,
+            };
+
+            const memberIssues = auditSingleMember(candidate, state.members);
+            if (memberIssues.length === 0) {
+                drawerAlertsEl.hidden = true;
+                drawerAlertsEl.innerHTML = '';
+                return;
+            }
+
+            drawerAlertsEl.hidden = false;
+            drawerAlertsEl.innerHTML = `
+                <div class="mayhen_family_tree_drawer_alerts_head">⚠ Phát hiện ${memberIssues.length} cảnh báo dữ liệu cần kiểm tra:</div>
+                <ul class="mayhen_family_tree_drawer_alerts_list">
+                    ${memberIssues.map((iss) => `
+                        <li class="is-${iss.severity === 'error' ? 'error' : 'warning'}">
+                            <span>${iss.severity === 'error' ? '⛔' : '⚠'}</span>
+                            <span>${escapeHtml(iss.message)}</span>
+                        </li>
+                    `).join('')}
+                </ul>
+            `;
+        };
+
+        renderLiveDrawerAudit();
+
         const markDrawerFormDirty = () => {
             hasOpenDrawerUnsavedEdits = true;
             hasPendingAutosave = true;
             updateAutosaveBadge('dirty', 'Đang sửa hồ sơ...');
+            renderLiveDrawerAudit();
         };
         editFormEl?.addEventListener('input', markDrawerFormDirty);
         editFormEl?.addEventListener('change', markDrawerFormDirty);

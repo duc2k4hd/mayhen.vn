@@ -947,27 +947,208 @@ export function calculateVietnameseKinship(members, idA, idB) {
 /**
  * Kiểm toán logic gia phả & thống kê nhân khẩu chi tiết.
  */
+/**
+ * Truy ngược toàn bộ đường huyết thống từ Thủy tổ / người lớn nhất về đúng thành viên được chọn.
+ * Nếu thành viên là dâu/rể chưa có cha mẹ trên cây, tự nối qua hôn phối để đường line đi liền mạch từ gốc.
+ */
+export function computeLineagePathFromRoots(members, targetId) {
+    const nodeIds = new Set();
+    const edgeKeys = new Set();
+    const rootIds = [];
+    if (!targetId || !Array.isArray(members) || members.length === 0) {
+        return { nodeIds, edgeKeys, rootIds };
+    }
+
+    const map = new Map(members.map((m) => [m.id, m]));
+    const target = map.get(targetId);
+    if (!target) {
+        return { nodeIds, edgeKeys, rootIds };
+    }
+
+    const visited = new Set([target.id]);
+    nodeIds.add(target.id);
+    const queue = [target.id];
+
+    // Nếu người được chọn là dâu/rể (không có cha mẹ trên cây nhưng có vợ/chồng thuộc dòng họ)
+    const targetParents = (target.parent_ids || []).filter((pid) => map.has(pid));
+    if (targetParents.length === 0) {
+        const linkedSpouse = (target.spouse_ids || [])
+            .map((sid) => map.get(sid))
+            .find((sp) => sp && ((sp.parent_ids || []).some((pid) => map.has(pid)) || sp.lineage_type === 'noi_toc'));
+        if (linkedSpouse && !visited.has(linkedSpouse.id)) {
+            visited.add(linkedSpouse.id);
+            nodeIds.add(linkedSpouse.id);
+            edgeKeys.add(`${linkedSpouse.id}->${target.id}`);
+            edgeKeys.add(`${target.id}->${linkedSpouse.id}`);
+            queue.push(linkedSpouse.id);
+        }
+    }
+
+    while (queue.length > 0) {
+        const currId = queue.shift();
+        const curr = map.get(currId);
+        if (!curr) continue;
+
+        const validParents = (curr.parent_ids || []).filter((pid) => map.has(pid));
+        if (validParents.length === 0) {
+            if (!rootIds.includes(currId)) rootIds.push(currId);
+            continue;
+        }
+
+        // Nếu cha mẹ là 1 cặp hôn phối, đánh dấu cả cạnh nối giữa 2 cha mẹ để đường phả hệ liền mạch
+        if (validParents.length === 2) {
+            edgeKeys.add(`${validParents[0]}->${validParents[1]}`);
+            edgeKeys.add(`${validParents[1]}->${validParents[0]}`);
+        }
+
+        validParents.forEach((pid) => {
+            edgeKeys.add(`${pid}->${currId}`);
+            edgeKeys.add(`${currId}->${pid}`);
+            nodeIds.add(pid);
+            if (!visited.has(pid)) {
+                visited.add(pid);
+                queue.push(pid);
+            }
+        });
+    }
+
+    return { nodeIds, edgeKeys, rootIds };
+}
+
+function normalizeNameKey(rawName) {
+    return String(rawName || '')
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, ' ');
+}
+
 export function auditFamilyTree(members) {
     const list = members || [];
     const map = new Map(list.map((m) => [m.id, m]));
     const issues = [];
+    const currentYear = new Date().getFullYear();
+
+    // 1. Phát hiện trùng lặp thành viên (cùng họ tên + năm sinh, hoặc cùng họ tên + cùng đời / cha mẹ)
+    const nameGroups = new Map();
+    list.forEach((m) => {
+        const key = normalizeNameKey(m.name);
+        if (!key) return;
+        if (!nameGroups.has(key)) nameGroups.set(key, []);
+        nameGroups.get(key).push(m);
+    });
+
+    nameGroups.forEach((group) => {
+        if (group.length < 2) return;
+        for (let i = 0; i < group.length; i += 1) {
+            for (let j = i + 1; j < group.length; j += 1) {
+                const a = group[i];
+                const b = group[j];
+                const bYa = extractYear(a.birth_solar);
+                const bYb = extractYear(b.birth_solar);
+                const sameBirthYear = Boolean(bYa && bYb && bYa === bYb);
+                const sameGen = Number(a.generation || 1) === Number(b.generation || 1);
+                const parentsA = a.parent_ids || [];
+                const parentsB = b.parent_ids || [];
+                const shareParent = parentsA.length > 0 && parentsA.some((pid) => parentsB.includes(pid));
+
+                if (sameBirthYear || shareParent) {
+                    const reason = sameBirthYear
+                        ? `trùng Họ tên và Năm sinh (${bYa})`
+                        : 'trùng Họ tên và có chung Cha/Mẹ';
+                    issues.push({
+                        severity: 'error',
+                        category: 'duplicate',
+                        memberId: b.id,
+                        memberName: b.name,
+                        relatedMemberId: a.id,
+                        message: `Nghi ngờ nhập trùng với "${a.name}" (Đời ${a.generation || 1}) — ${reason}.`,
+                    });
+                } else if (sameGen) {
+                    issues.push({
+                        severity: 'warning',
+                        category: 'duplicate',
+                        memberId: b.id,
+                        memberName: b.name,
+                        relatedMemberId: a.id,
+                        message: `Trùng Họ tên "${a.name}" trong cùng Đời ${b.generation || 1} — hãy kiểm tra xem có bị nhập lặp hay không.`,
+                    });
+                }
+            }
+        }
+    });
+
+    // 2. Kiểm tra dữ liệu vô lý về năm sinh/mất, tuổi thọ, quan hệ cha-con & hôn phối
+    const seenSpousePairs = new Set();
 
     list.forEach((m) => {
         const bY = extractYear(m.birth_solar);
         const dY = extractYear(m.death_solar);
+        const isAdopted = m.child_relation === 'nuoi' || m.lineage_type === 'con_nuoi';
+
+        if (bY && bY > currentYear) {
+            issues.push({
+                severity: 'error',
+                category: 'logic',
+                memberId: m.id,
+                memberName: m.name,
+                message: `Năm sinh (${bY}) đang lớn hơn năm hiện tại (${currentYear}).`,
+            });
+        }
+
+        if (dY && dY > currentYear) {
+            issues.push({
+                severity: 'error',
+                category: 'logic',
+                memberId: m.id,
+                memberName: m.name,
+                message: `Năm mất (${dY}) đang lớn hơn năm hiện tại (${currentYear}).`,
+            });
+        }
 
         if (bY && dY && dY < bY) {
             issues.push({
                 severity: 'error',
+                category: 'logic',
                 memberId: m.id,
                 memberName: m.name,
                 message: `Năm mất (${dY}) nhỏ hơn năm sinh (${bY}).`,
             });
         }
 
+        if (m.is_alive !== false && dY) {
+            issues.push({
+                severity: 'warning',
+                category: 'logic',
+                memberId: m.id,
+                memberName: m.name,
+                message: `Đang chọn "Hiện còn sống" nhưng lại có Năm mất (${dY}).`,
+            });
+        }
+
+        if (m.is_alive !== false && bY && (currentYear - bY) > 120) {
+            issues.push({
+                severity: 'warning',
+                category: 'logic',
+                memberId: m.id,
+                memberName: m.name,
+                message: `Năm sinh (${bY}) tính đến nay đã ${currentYear - bY} tuổi nhưng vẫn để trạng thái "Hiện còn sống".`,
+            });
+        }
+
+        if (bY && dY && (dY - bY) > 125) {
+            issues.push({
+                severity: 'warning',
+                category: 'logic',
+                memberId: m.id,
+                memberName: m.name,
+                message: `Khoảng cách Năm sinh (${bY}) – Năm mất (${dY}) là ${dY - bY} năm, cần kiểm tra lại.`,
+            });
+        }
+
         if (!m.is_alive && !m.death_anniversary && !m.death_lunar) {
             issues.push({
                 severity: 'warning',
+                category: 'memorial',
                 memberId: m.id,
                 memberName: m.name,
                 message: 'Đã khuất nhưng chưa ghi Ngày giỗ Âm lịch (để hiển thị trên Lịch Giỗ).',
@@ -980,18 +1161,77 @@ export function auditFamilyTree(members) {
             if (Number(m.generation || 1) <= Number(p.generation || 1)) {
                 issues.push({
                     severity: 'error',
+                    category: 'logic',
                     memberId: m.id,
                     memberName: m.name,
                     message: `Đời (${m.generation}) phải lớn hơn đời của ${p.name} (Đời ${p.generation}).`,
                 });
             }
             const pbY = extractYear(p.birth_solar);
-            if (bY && pbY && (bY - pbY) < 13) {
+            const pdY = extractYear(p.death_solar);
+            if (bY && pbY && !isAdopted) {
+                const diff = bY - pbY;
+                if (diff < 13) {
+                    issues.push({
+                        severity: diff <= 0 ? 'error' : 'warning',
+                        category: 'logic',
+                        memberId: m.id,
+                        memberName: m.name,
+                        message: diff <= 0
+                            ? `Năm sinh (${bY}) bằng hoặc sớm hơn thân sinh ${p.name} (${pbY}).`
+                            : `Năm sinh (${bY}) cách thân sinh ${p.name} (${pbY}) dưới 13 năm.`,
+                    });
+                } else if (diff > 75) {
+                    issues.push({
+                        severity: 'warning',
+                        category: 'logic',
+                        memberId: m.id,
+                        memberName: m.name,
+                        message: `Năm sinh (${bY}) cách thân sinh ${p.name} (${pbY}) tới ${diff} năm, cần kiểm tra lại.`,
+                    });
+                }
+            }
+            if (bY && pdY && !isAdopted) {
+                const maxAllowedYear = p.gender === 'F' ? pdY : pdY + 1;
+                if (bY > maxAllowedYear) {
+                    issues.push({
+                        severity: 'error',
+                        category: 'logic',
+                        memberId: m.id,
+                        memberName: m.name,
+                        message: `Năm sinh (${bY}) diễn ra sau khi ${p.gender === 'F' ? 'thân mẫu' : 'thân phụ'} ${p.name} đã mất (${pdY}).`,
+                    });
+                }
+            }
+        });
+
+        // Kiểm tra hôn phối bất thường (cận huyết trực hệ / lệch đời quá lớn)
+        (m.spouse_ids || []).forEach((sid) => {
+            const sp = map.get(sid);
+            if (!sp) return;
+            const pairKey = [m.id, sp.id].sort().join('|');
+            if (seenSpousePairs.has(pairKey)) return;
+            seenSpousePairs.add(pairKey);
+
+            const isDirectParentChild = (m.parent_ids || []).includes(sp.id) || (sp.parent_ids || []).includes(m.id);
+            const shareBothParents = (m.parent_ids || []).length > 0
+                && (m.parent_ids || []).some((pid) => (sp.parent_ids || []).includes(pid));
+
+            if (isDirectParentChild || shareBothParents) {
                 issues.push({
-                    severity: 'warning',
+                    severity: 'error',
+                    category: 'logic',
                     memberId: m.id,
                     memberName: m.name,
-                    message: `Năm sinh (${bY}) cách thân sinh ${p.name} (${pbY}) dưới 13 năm.`,
+                    message: `Quan hệ hôn phối bất hợp lý giữa "${m.name}" và "${sp.name}" (đang cùng huyết thống trực hệ / cùng cha mẹ).`,
+                });
+            } else if (Math.abs(Number(m.generation || 1) - Number(sp.generation || 1)) >= 2) {
+                issues.push({
+                    severity: 'warning',
+                    category: 'logic',
+                    memberId: m.id,
+                    memberName: m.name,
+                    message: `Hôn phối giữa "${m.name}" (Đời ${m.generation || 1}) và "${sp.name}" (Đời ${sp.generation || 1}) lệch từ 2 đời trở lên.`,
                 });
             }
         });
@@ -1002,6 +1242,7 @@ export function auditFamilyTree(members) {
         if (list.length > 1 && !hasAnyLink) {
             issues.push({
                 severity: 'warning',
+                category: 'orphan',
                 memberId: m.id,
                 memberName: m.name,
                 message: 'Thành viên đang rời rạc, chưa nối vào cha/mẹ, vợ/chồng hoặc con nào.',
@@ -1068,6 +1309,21 @@ export function auditFamilyTree(members) {
             byBranch: Array.from(byBranch.entries()).sort((a, b) => b[1] - a[1]),
         },
     };
+}
+
+/**
+ * Kiểm tra trực tiếp dữ liệu trùng / vô lý cho 1 thành viên đang sửa trong Drawer theo thời gian thực.
+ */
+export function auditSingleMember(candidateMember, allMembers) {
+    if (!candidateMember || !candidateMember.id) return [];
+    const merged = (allMembers || []).map((item) => (item.id === candidateMember.id ? candidateMember : item));
+    if (!merged.some((item) => item.id === candidateMember.id)) {
+        merged.push(candidateMember);
+    }
+    const { issues } = auditFamilyTree(merged);
+    return issues.filter(
+        (iss) => iss.memberId === candidateMember.id || iss.relatedMemberId === candidateMember.id
+    );
 }
 
 /**

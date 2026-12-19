@@ -5332,3 +5332,97 @@
         grid-template-columns: 54px 1fr;
     }
 }
+
+/* ==========================================================================
+   AUTO LINEAGE PATH FROM ROOT TO SELECTED MEMBER & LIVE DRAWER AUDIT ALERTS
+   ========================================================================== */
+@keyframes mayhenFtLineageFlow {
+    from {
+        stroke-dashoffset: 32;
+    }
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+
+.mayhen_ft_lineage_flow {
+    animation: mayhenFtLineageFlow 1.4s linear infinite;
+    pointer-events: none;
+}
+
+.mayhen_family_tree_node.is-lineage-ancestor {
+    border-color: #85182A;
+    box-shadow: 0 0 0 2px rgba(133, 24, 42, 0.22), 0 8px 20px rgba(31, 25, 21, 0.1);
+}
+
+.mayhen_family_tree_node.is-lineage-dim {
+    opacity: 0.45;
+    transition: opacity 0.2s ease;
+}
+
+.mayhen_family_tree_node.is-lineage-dim:hover {
+    opacity: 0.92;
+}
+
+/* Poster SVG Viewer (/gia-pha/{slug}) — Tô nổi đường huyết thống từ Thủy tổ về người đang bấm */
+.mayhen_ft_poster_node.is-viewer-ancestor {
+    filter: drop-shadow(0 0 6px rgba(133, 24, 42, 0.35));
+}
+
+[data-conn-from].is-viewer-conn-active {
+    stroke: #85182A !important;
+    stroke-width: 3.8px !important;
+    stroke-opacity: 1 !important;
+}
+
+[data-conn-from].is-viewer-conn-dim {
+    stroke-opacity: 0.22 !important;
+}
+
+/* Hộp cảnh báo dữ liệu trùng / vô lý hiển thị trực tiếp trong Drawer */
+.mayhen_family_tree_drawer_alerts {
+    margin-bottom: 11px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid #EBC4BF;
+    background: #FFF7F5;
+    color: #5C1A1B;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.mayhen_family_tree_drawer_alerts_head {
+    font-weight: 700;
+    color: #85182A;
+    margin-bottom: 6px;
+}
+
+.mayhen_family_tree_drawer_alerts_list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.mayhen_family_tree_drawer_alerts_list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+}
+
+.mayhen_family_tree_drawer_alerts_list li.is-error {
+    color: #991B1B;
+    font-weight: 600;
+}
+
+.mayhen_family_tree_drawer_alerts_list li.is-warning {
+    color: #7C4A12;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mayhen_ft_lineage_flow {
+        animation: none !important;
+    }
+}
