@@ -1382,13 +1382,7 @@ function initFamilyTreeApp() {
             g.classList.toggle('is-viewer-selected', Boolean(mid && mid === state.selectedId));
             g.classList.toggle('is-viewer-highlight', Boolean(hasKinship && mid && state.kinshipHighlightIds.has(mid)));
             g.classList.toggle('is-viewer-ancestor', Boolean(hasAutoLineage && mid && mid !== state.selectedId && selectedLineage.nodeIds.has(mid)));
-            g.classList.toggle(
-                'is-viewer-dim',
-                Boolean(
-                    (hasKinship && mid && !state.kinshipHighlightIds.has(mid))
-                    || (hasAutoLineage && mid && !selectedLineage.nodeIds.has(mid))
-                )
-            );
+            g.classList.toggle('is-viewer-dim', Boolean(hasKinship && mid && !state.kinshipHighlightIds.has(mid)));
         });
 
         viewerPosterStageEl.querySelectorAll('[data-conn-from][data-conn-to]').forEach((el) => {
@@ -1589,28 +1583,25 @@ function initFamilyTreeApp() {
                 const isDivorced = c.spouseType === 'ly_hon';
                 const isSecondary = c.spouseType === 'ke_that' || c.spouseType === 'thu_that';
                 const stroke = onKinshipEdge
-                    ? '#D97706'
-                    : (onSelectedLineageEdge ? '#85182A' : (isDivorced ? '#B91C1C' : (isSecondary ? '#C28A2B' : palette.primary)));
-                const dash = isDivorced ? '4 4' : (isSecondary ? '6 3' : '');
-                const opacity = isDimmedEdge ? '0.26' : '1';
-                targetBucket.push(`<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${isHighlightedEdge ? 3.8 : 2.6}" ${dash ? `stroke-dasharray="${dash}"` : ''} stroke-opacity="${opacity}" stroke-linecap="round"/>`);
+                    ? palette.accent
+                    : (onSelectedLineageEdge ? palette.primary : (isDivorced ? '#B91C1C' : (isSecondary ? palette.accent : palette.line)));
+                const dash = isDivorced ? '4 4' : (isSecondary ? '5 3' : '');
+                const opacity = isDimmedEdge ? '0.35' : '1';
+                targetBucket.push(`<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${isHighlightedEdge ? 3.2 : 2}" ${dash ? `stroke-dasharray="${dash}"` : ''} stroke-opacity="${opacity}" stroke-linecap="round"/>`);
                 const mx = (c.x1 + c.x2) / 2;
                 const my = (c.y1 + c.y2) / 2;
                 if (isDivorced) {
                     targetBucket.push(`<line x1="${mx - 5}" y1="${my - 6}" x2="${mx + 5}" y2="${my + 6}" stroke="#B91C1C" stroke-width="2" stroke-opacity="${opacity}"/>`);
                 } else {
-                    targetBucket.push(`<circle cx="${mx}" cy="${my}" r="${isHighlightedEdge ? 4.2 : 3.2}" fill="${stroke}" fill-opacity="${opacity}"/>`);
+                    targetBucket.push(`<circle cx="${mx}" cy="${my}" r="${isHighlightedEdge ? 3.5 : 2.8}" fill="${stroke}" fill-opacity="${opacity}"/>`);
                 }
             } else {
                 const isAdopted = c.childRelation === 'nuoi';
                 const stroke = onKinshipEdge
-                    ? '#D97706'
-                    : (onSelectedLineageEdge ? '#85182A' : (isAdopted ? '#7C5A2B' : palette.line));
-                const opacity = isDimmedEdge ? '0.24' : '1';
-                targetBucket.push(`<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${isHighlightedEdge ? 3.6 : 2}" ${isAdopted ? 'stroke-dasharray="6 4"' : ''} stroke-opacity="${opacity}" stroke-linecap="round" stroke-linejoin="round"/>`);
-                if (onSelectedLineageEdge) {
-                    targetBucket.push(`<path class="mayhen_ft_lineage_flow" d="${d}" fill="none" stroke="#F4D078" stroke-width="1.8" stroke-dasharray="6 10" stroke-linecap="round" stroke-linejoin="round"/>`);
-                }
+                    ? palette.accent
+                    : (onSelectedLineageEdge ? palette.primary : (isAdopted ? palette.accent : palette.line));
+                const opacity = isDimmedEdge ? '0.32' : '1';
+                targetBucket.push(`<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${isHighlightedEdge ? 3.2 : 1.8}" ${isAdopted ? 'stroke-dasharray="6 4"' : ''} stroke-opacity="${opacity}" stroke-linecap="round" stroke-linejoin="round"/>`);
             }
         });
         svgEl.innerHTML = svgBaseParts.concat(svgActiveParts).join('');
@@ -1633,12 +1624,8 @@ function initFamilyTreeApp() {
             if (m.child_relation === 'nuoi' || m.lineage_type === 'con_nuoi') classes.push('is-adopted');
             if (hasKinship) {
                 classes.push(state.kinshipHighlightIds.has(m.id) ? 'is-kinship-highlight' : 'is-kinship-dim');
-            } else if (hasAutoLineage) {
-                if (selectedLineage.nodeIds.has(m.id)) {
-                    if (m.id !== state.selectedId) classes.push('is-lineage-ancestor');
-                } else {
-                    classes.push('is-lineage-dim');
-                }
+            } else if (hasAutoLineage && selectedLineage.nodeIds.has(m.id) && m.id !== state.selectedId) {
+                classes.push('is-lineage-ancestor');
             }
             card.className = classes.join(' ');
             card.dataset.memberId = m.id;
