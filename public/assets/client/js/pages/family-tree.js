@@ -1587,13 +1587,18 @@ function initFamilyTreeApp() {
                     : (onSelectedLineageEdge ? palette.primary : (isDivorced ? '#B91C1C' : (isSecondary ? palette.accent : palette.line)));
                 const dash = isDivorced ? '4 4' : (isSecondary ? '5 3' : '');
                 const opacity = isDimmedEdge ? '0.35' : '1';
-                targetBucket.push(`<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${isHighlightedEdge ? 3.2 : 2}" ${dash ? `stroke-dasharray="${dash}"` : ''} stroke-opacity="${opacity}" stroke-linecap="round"/>`);
+                if (onSelectedLineageEdge && !isDivorced) {
+                    targetBucket.push(`<path d="${d}" fill="none" stroke="${stroke}" stroke-width="2.6" stroke-opacity="0.28" stroke-linecap="round"/>`);
+                    targetBucket.push(`<path class="mayhen_ft_lineage_flow" d="${d}" fill="none" stroke="${stroke}" stroke-width="2.8" stroke-dasharray="8 8" stroke-linecap="round"/>`);
+                } else {
+                    targetBucket.push(`<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${isHighlightedEdge ? 3.2 : 2}" ${dash ? `stroke-dasharray="${dash}"` : ''} stroke-opacity="${opacity}" stroke-linecap="round"/>`);
+                }
                 const mx = (c.x1 + c.x2) / 2;
                 const my = (c.y1 + c.y2) / 2;
                 if (isDivorced) {
                     targetBucket.push(`<line x1="${mx - 5}" y1="${my - 6}" x2="${mx + 5}" y2="${my + 6}" stroke="#B91C1C" stroke-width="2" stroke-opacity="${opacity}"/>`);
                 } else {
-                    targetBucket.push(`<circle cx="${mx}" cy="${my}" r="${isHighlightedEdge ? 3.5 : 2.8}" fill="${stroke}" fill-opacity="${opacity}"/>`);
+                    targetBucket.push(`<circle cx="${mx}" cy="${my}" r="${isHighlightedEdge ? 3.6 : 2.8}" fill="${stroke}" fill-opacity="${opacity}"/>`);
                 }
             } else {
                 const isAdopted = c.childRelation === 'nuoi';
@@ -1601,7 +1606,13 @@ function initFamilyTreeApp() {
                     ? palette.accent
                     : (onSelectedLineageEdge ? palette.primary : (isAdopted ? palette.accent : palette.line));
                 const opacity = isDimmedEdge ? '0.32' : '1';
-                targetBucket.push(`<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${isHighlightedEdge ? 3.2 : 1.8}" ${isAdopted ? 'stroke-dasharray="6 4"' : ''} stroke-opacity="${opacity}" stroke-linecap="round" stroke-linejoin="round"/>`);
+                if (onSelectedLineageEdge) {
+                    targetBucket.push(`<path d="${d}" fill="none" stroke="${stroke}" stroke-width="2.6" stroke-opacity="0.24" stroke-linecap="round" stroke-linejoin="round"/>`);
+                    targetBucket.push(`<path class="mayhen_ft_lineage_flow" d="${d}" fill="none" stroke="${stroke}" stroke-width="2.8" stroke-dasharray="9 9" stroke-linecap="round" stroke-linejoin="round"/>`);
+                    targetBucket.push(`<circle class="mayhen_ft_lineage_pulse" r="3.4" fill="${stroke}"><animateMotion dur="1.7s" repeatCount="indefinite" path="${d}"/></circle>`);
+                } else {
+                    targetBucket.push(`<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${isHighlightedEdge ? 3.2 : 1.8}" ${isAdopted ? 'stroke-dasharray="6 4"' : ''} stroke-opacity="${opacity}" stroke-linecap="round" stroke-linejoin="round"/>`);
+                }
             }
         });
         svgEl.innerHTML = svgBaseParts.concat(svgActiveParts).join('');
