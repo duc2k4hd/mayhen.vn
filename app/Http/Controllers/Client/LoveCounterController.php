@@ -13,6 +13,7 @@ use App\Services\LoveCounterService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -26,11 +27,217 @@ class LoveCounterController extends Controller
 
     /**
      * Trang SEO công khai Đếm Ngày Yêu Online (/dem-ngay-yeu).
+     * Nếu tài khoản đang đăng nhập đã thiết lập cặp đôi, hiển thị góc kỷ niệm riêng đẹp nhất của hai người thay vì ô nhập mới.
      */
     public function index(): View
     {
+        $user = Auth::user();
+        $coupleState = null;
+
+        if ($user !== null) {
+            $state = $this->loveCounterService->buildPageState($user);
+            if (! ($state['needs_setup'] ?? true) && ! empty($state['couple']['id'])) {
+                $coupleState = $state;
+            }
+        }
+
         return view('client.pages.love-counter.index', [
-            'isAuthenticated' => Auth::check(),
+            'isAuthenticated' => $user !== null,
+            'coupleState' => $coupleState,
+        ]);
+    }
+
+    /**
+     * Web App Manifest riêng cho ứng dụng Đếm Ngày Yêu (PWA cài trên Desktop & Mobile).
+     */
+    public function manifest(): Response
+    {
+        $payload = [
+            'id' => '/dem-ngay-yeu/nhat-ky',
+            'name' => 'Đếm Ngày Yêu — Mây Hẹn',
+            'short_name' => 'Đếm Ngày Yêu',
+            'description' => 'Ứng dụng đếm ngày yêu, lưu giữ nhật ký ảnh kỷ niệm, đếm ngược ngày đặc biệt và sổ ước nguyện riêng tư dành cho hai người.',
+            'start_url' => '/dem-ngay-yeu/nhat-ky?source=pwa',
+            'scope' => '/dem-ngay-yeu',
+            'display' => 'standalone',
+            'display_override' => ['window-controls-overlay', 'standalone', 'minimal-ui'],
+            'orientation' => 'portrait-primary',
+            'background_color' => '#FAF6F1',
+            'theme_color' => '#5A0239',
+            'lang' => 'vi',
+            'dir' => 'ltr',
+            'categories' => ['lifestyle', 'social'],
+            'icons' => [
+                [
+                    'src' => asset('assets/client/images/love-counter/pwa/icon-192x192.png'),
+                    'sizes' => '192x192',
+                    'type' => 'image/png',
+                    'purpose' => 'any',
+                ],
+                [
+                    'src' => asset('assets/client/images/love-counter/pwa/icon-512x512.png'),
+                    'sizes' => '512x512',
+                    'type' => 'image/png',
+                    'purpose' => 'any',
+                ],
+                [
+                    'src' => asset('assets/client/images/love-counter/pwa/icon-maskable-512x512.png'),
+                    'sizes' => '512x512',
+                    'type' => 'image/png',
+                    'purpose' => 'maskable',
+                ],
+            ],
+            'shortcuts' => [
+                [
+                    'name' => 'Nhật ký kỷ niệm',
+                    'short_name' => 'Kỷ niệm',
+                    'url' => '/dem-ngay-yeu/nhat-ky#memories',
+                    'icons' => [['src' => asset('assets/client/images/love-counter/pwa/icon-192x192.png'), 'sizes' => '192x192']],
+                ],
+                [
+                    'name' => 'Sự kiện & Cột mốc',
+                    'short_name' => 'Sự kiện',
+                    'url' => '/dem-ngay-yeu/nhat-ky#milestones',
+                    'icons' => [['src' => asset('assets/client/images/love-counter/pwa/icon-192x192.png'), 'sizes' => '192x192']],
+                ],
+                [
+                    'name' => 'Sổ ước nguyện',
+                    'short_name' => 'Ước nguyện',
+                    'url' => '/dem-ngay-yeu/nhat-ky#wishes',
+                    'icons' => [['src' => asset('assets/client/images/love-counter/pwa/icon-192x192.png'), 'sizes' => '192x192']],
+                ],
+                [
+                    'name' => 'Thống kê tình yêu',
+                    'short_name' => 'Thống kê',
+                    'url' => '/dem-ngay-yeu/nhat-ky#stats',
+                    'icons' => [['src' => asset('assets/client/images/love-counter/pwa/icon-192x192.png'), 'sizes' => '192x192']],
+                ],
+            ],
+            'screenshots' => [
+                [
+                    'src' => asset('assets/client/images/love-counter/showcase/desktop-01-tong-quan.webp'),
+                    'sizes' => '1440x776',
+                    'type' => 'image/webp',
+                    'form_factor' => 'wide',
+                    'label' => 'Không gian Đếm Ngày Yêu trên máy tính',
+                ],
+                [
+                    'src' => asset('assets/client/images/love-counter/showcase/desktop-02-ky-niem.webp'),
+                    'sizes' => '1440x821',
+                    'type' => 'image/webp',
+                    'form_factor' => 'wide',
+                    'label' => 'Nhật ký ảnh kỷ niệm của hai người',
+                ],
+                [
+                    'src' => asset('assets/client/images/love-counter/showcase/mobile-01-tong-quan.webp'),
+                    'sizes' => '600x1298',
+                    'type' => 'image/webp',
+                    'form_factor' => 'narrow',
+                    'label' => 'Giao diện Đếm Ngày Yêu trên điện thoại',
+                ],
+                [
+                    'src' => asset('assets/client/images/love-counter/showcase/mobile-02-ky-niem.webp'),
+                    'sizes' => '600x1298',
+                    'type' => 'image/webp',
+                    'form_factor' => 'narrow',
+                    'label' => 'Lưu giữ kỷ niệm mượt mà trên di động',
+                ],
+            ],
+        ];
+
+        return response(
+            json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) ?: '{}',
+            200,
+            [
+                'Content-Type' => 'application/manifest+json; charset=UTF-8',
+                'Cache-Control' => 'public, max-age=3600',
+            ]
+        );
+    }
+
+    /**
+     * Service Worker cô lập hoàn toàn trong phạm vi /dem-ngay-yeu (không ảnh hưởng các trang khác của Mây Hẹn).
+     */
+    public function serviceWorker(): Response
+    {
+        $iconUrl = asset('assets/client/images/love-counter/pwa/icon-192x192.png');
+
+        $script = <<<JS
+const CACHE_NAME = 'mayhen-love-pwa-v1';
+const STATIC_PRECACHE = [
+    '{$iconUrl}',
+];
+
+self.addEventListener('install', (event) => {
+    event.waitUntil(
+        caches.open(CACHE_NAME)
+            .then((cache) => cache.addAll(STATIC_PRECACHE))
+            .catch(() => {})
+            .then(() => self.skipWaiting())
+    );
+});
+
+self.addEventListener('activate', (event) => {
+    event.waitUntil(
+        caches.keys()
+            .then((keys) => Promise.all(
+                keys.filter((k) => k.startsWith('mayhen-love-pwa-') && k !== CACHE_NAME)
+                    .map((k) => caches.delete(k))
+            ))
+            .then(() => self.clients.claim())
+    );
+});
+
+self.addEventListener('fetch', (event) => {
+    const req = event.request;
+    if (req.method !== 'GET') {
+        return;
+    }
+
+    const url = new URL(req.url);
+    if (url.origin !== self.location.origin) {
+        return;
+    }
+
+    // Tuyệt đối không cache API, đăng nhập hay dữ liệu riêng tư
+    if (url.pathname.includes('/api/') || url.pathname.startsWith('/dang-nhap')) {
+        return;
+    }
+
+    // Chỉ cache tài nguyên tĩnh CSS/JS/ảnh của ứng dụng
+    if (url.pathname.startsWith('/assets/client/')) {
+        event.respondWith(
+            caches.open(CACHE_NAME).then((cache) =>
+                cache.match(req).then((cached) => {
+                    const networkFetch = fetch(req).then((res) => {
+                        if (res && res.ok) {
+                            cache.put(req, res.clone()).catch(() => {});
+                        }
+                        return res;
+                    }).catch(() => cached);
+                    return cached || networkFetch;
+                })
+            )
+        );
+        return;
+    }
+
+    // Trang HTML: luôn ưu tiên mạng, chỉ hiển thị màn hình ngoại tuyến thân thiện khi mất mạng
+    if (req.mode === 'navigate') {
+        event.respondWith(
+            fetch(req).catch(() => new Response(
+                '<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Đếm Ngày Yêu — Ngoại tuyến</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#FAF6F1;color:#2E2520;font-family:system-ui,-apple-system,sans-serif;padding:24px;text-align:center}.box{max-width:360px}h1{font-size:22px;margin:0 0 10px;color:#5A0239}p{font-size:15px;line-height:1.6;color:#6E5F56;margin:0 0 20px}button{background:#5A0239;color:#fff;border:0;border-radius:999px;padding:12px 24px;font-size:15px;font-weight:600;cursor:pointer}</style></head><body><div class="box"><h1>Đang mất kết nối mạng</h1><p>Hãy kiểm tra Wi-Fi hoặc 4G rồi thử tải lại để mở không gian Đếm Ngày Yêu của hai bạn.</p><button onclick="location.reload()">Thử kết nối lại</button></div></body></html>',
+                { status: 503, headers: { 'Content-Type': 'text/html; charset=UTF-8' } }
+            ))
+        );
+    }
+});
+JS;
+
+        return response($script, 200, [
+            'Content-Type' => 'application/javascript; charset=UTF-8',
+            'Cache-Control' => 'no-cache, no-store, must-revalidate',
+            'Service-Worker-Allowed' => '/dem-ngay-yeu',
         ]);
     }
 

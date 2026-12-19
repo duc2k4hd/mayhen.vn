@@ -148,10 +148,122 @@ async function copyTextSafely(text) {
 
 document.addEventListener('DOMContentLoaded', () => {
     const root = document.getElementById('mayhenLoveLandingRoot');
-    const dateInput = document.getElementById('mayhenLoveCalcDate');
-    if (!root || !dateInput) return;
+    if (!root) return;
 
     const fallbackTodayIso = root.getAttribute('data-today-vn') || '';
+    const coupleStartDateIso = root.getAttribute('data-couple-start-date') || '';
+    const filterBtns = document.querySelectorAll('[data-milestone-filter]');
+    const milestoneRows = Array.from(document.querySelectorAll('#mayhenLoveMilestonesTable tbody tr'));
+    let milestoneTracked = false;
+
+    // 1. Lightbox phóng to 10 ảnh giao diện Máy tính & Điện thoại
+    const lightbox = document.getElementById('mayhenLoveSeoLightbox');
+    const lightboxImg = document.getElementById('mayhenLoveSeoLightboxImg');
+    const lightboxCaption = document.getElementById('mayhenLoveSeoLightboxCaption');
+
+    function closeSeoLightbox() {
+        if (!lightbox || lightbox.hidden) return;
+        lightbox.hidden = true;
+        document.body.classList.remove('mayhen_love_modal_open');
+    }
+
+    document.addEventListener('click', (event) => {
+        const trigger = event.target.closest('[data-love-lightbox-src]');
+        if (trigger && lightbox && lightboxImg) {
+            event.preventDefault();
+            lightboxImg.src = trigger.getAttribute('data-love-lightbox-src') || '';
+            lightboxImg.alt = trigger.getAttribute('data-love-lightbox-caption') || 'Ảnh giao diện Đếm Ngày Yêu';
+            if (lightboxCaption) {
+                lightboxCaption.textContent = trigger.getAttribute('data-love-lightbox-caption') || '';
+            }
+            lightbox.hidden = false;
+            document.body.classList.add('mayhen_love_modal_open');
+            return;
+        }
+        if (event.target.closest('[data-love-lightbox-close]') || event.target === lightbox) {
+            event.preventDefault();
+            closeSeoLightbox();
+        }
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            closeSeoLightbox();
+        }
+    });
+
+    // 2. Lọc bảng 16 cột mốc (hoạt động cho cả khách lẫn cặp đôi đã ghép nối)
+    filterBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const filter = btn.getAttribute('data-milestone-filter') || 'all';
+            filterBtns.forEach((b) => {
+                const active = b === btn;
+                b.classList.toggle('is-active', active);
+                b.setAttribute('aria-pressed', String(active));
+            });
+            milestoneRows.forEach((row) => {
+                const type = row.getAttribute('data-milestone-type');
+                row.hidden = filter !== 'all' && type !== filter;
+            });
+            if (!milestoneTracked) {
+                milestoneTracked = true;
+                trackLoveEvent('love_milestone_viewed', { filter });
+            }
+        });
+    });
+
+    // Theo dõi mở FAQ & nhấn CTA (ẩn danh)
+    document.querySelectorAll('#mayhenLoveFaqList details').forEach((item) => {
+        item.addEventListener('toggle', () => {
+            if (item.open) {
+                trackLoveEvent('love_counter_faq_opened', {
+                    faq_index: Number(item.getAttribute('data-faq-index') || 0),
+                });
+            }
+        });
+    });
+
+    document.querySelectorAll('[data-love-signup-cta]').forEach((link) => {
+        link.addEventListener('click', () => {
+            trackLoveEvent('love_counter_signup_clicked', {
+                placement: link.getAttribute('data-love-signup-cta') || 'unknown',
+            });
+        });
+    });
+
+    // 3. Nếu tài khoản đã có cặp đôi (không hiển thị form nhập ngày), tự điền sẵn 16 cột mốc thật của hai bạn
+    const dateInput = document.getElementById('mayhenLoveCalcDate');
+    if (!dateInput) {
+        if (coupleStartDateIso) {
+            const startParts = parseStrictIsoDate(coupleStartDateIso);
+            const todayParts = getTodayVnParts(fallbackTodayIso);
+            if (startParts && todayParts && startParts.utcMs <= todayParts.utcMs) {
+                milestoneRows.forEach((row) => {
+                    const type = row.getAttribute('data-milestone-type');
+                    const value = Number(row.getAttribute('data-milestone-value') || 0);
+                    const targetUtc = type === 'calendar_years'
+                        ? addCalendarYearsUtc(startParts, value)
+                        : addDaysUtc(startParts.utcMs, value);
+                    const diffDays = Math.round((targetUtc - todayParts.utcMs) / MS_PER_UTC_DAY);
+                    const dateCell = row.querySelector('[data-milestone-date]');
+                    const statusCell = row.querySelector('[data-milestone-status]');
+                    if (dateCell) dateCell.textContent = formatUtcDateVn(targetUtc);
+                    if (statusCell) {
+                        if (diffDays < 0) {
+                            statusCell.innerHTML = '<span class="mayhen_love_status_pill is-reached">Đã đạt</span>';
+                        } else if (diffDays === 0) {
+                            statusCell.innerHTML = '<span class="mayhen_love_status_pill is-today">Hôm nay</span>';
+                        } else {
+                            statusCell.innerHTML = `<span class="mayhen_love_status_pill is-upcoming">Sắp tới · còn ${formatVi(diffDays)} ngày</span>`;
+                        }
+                    }
+                });
+            }
+        }
+        trackLoveEvent('love_counter_view');
+        return;
+    }
+
     const sampleBtn = document.getElementById('mayhenLoveSampleBtn');
     const resetBtn = document.getElementById('mayhenLoveResetBtn');
     const customInput = document.getElementById('mayhenLoveCustomMilestone');
@@ -170,14 +282,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const shareBtn = document.getElementById('mayhenLoveShareBtn');
     const copyFeedbackEl = document.getElementById('mayhenLoveCopyFeedback');
     const modeBtns = document.querySelectorAll('[data-count-mode]');
-    const filterBtns = document.querySelectorAll('[data-milestone-filter]');
-    const milestoneRows = Array.from(document.querySelectorAll('#mayhenLoveMilestonesTable tbody tr'));
 
     let inclusiveDayOne = false;
     let lastSummary = null;
     let clockTimerId = null;
     let feedbackTimerId = null;
-    let milestoneTracked = false;
 
     trackLoveEvent('love_counter_view');
 
@@ -468,45 +577,6 @@ document.addEventListener('DOMContentLoaded', () => {
             if (ok) trackLoveEvent('love_counter_shared', { share_method: 'clipboard_fallback' });
         });
     }
-
-    // Lọc bảng 16 cột mốc (Tất cả / Mốc ngày / Mốc năm)
-    filterBtns.forEach((btn) => {
-        btn.addEventListener('click', () => {
-            const filter = btn.getAttribute('data-milestone-filter') || 'all';
-            filterBtns.forEach((b) => {
-                const active = b === btn;
-                b.classList.toggle('is-active', active);
-                b.setAttribute('aria-pressed', String(active));
-            });
-            milestoneRows.forEach((row) => {
-                const type = row.getAttribute('data-milestone-type');
-                row.hidden = filter !== 'all' && type !== filter;
-            });
-            if (!milestoneTracked) {
-                milestoneTracked = true;
-                trackLoveEvent('love_milestone_viewed', { filter });
-            }
-        });
-    });
-
-    // Theo dõi mở FAQ & nhấn CTA lưu trữ (ẩn danh)
-    document.querySelectorAll('#mayhenLoveFaqList details').forEach((item) => {
-        item.addEventListener('toggle', () => {
-            if (item.open) {
-                trackLoveEvent('love_counter_faq_opened', {
-                    faq_index: Number(item.getAttribute('data-faq-index') || 0),
-                });
-            }
-        });
-    });
-
-    document.querySelectorAll('[data-love-signup-cta]').forEach((link) => {
-        link.addEventListener('click', () => {
-            trackLoveEvent('love_counter_signup_clicked', {
-                placement: link.getAttribute('data-love-signup-cta') || 'unknown',
-            });
-        });
-    });
 
     // Dọn dẹp interval tránh rò rỉ bộ nhớ
     window.addEventListener('pagehide', stopClock);

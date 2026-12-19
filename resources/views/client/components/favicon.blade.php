@@ -1,4 +1,7 @@
-{{-- Favicon chuẩn Mây Hẹn (Đồng bộ cấu hình Admin) --}}
+{{-- Favicon chuẩn Mây Hẹn (Đồng bộ cấu hình Admin; cho phép từng ứng dụng PWA ghi đè qua @section('custom_favicon')) --}}
+@hasSection('custom_favicon')
+    @yield('custom_favicon')
+@else
 @php
     $appFaviconUrl = \App\Models\PlatformSetting::getValue(\App\Models\PlatformSetting::GROUP_BRAND_SEO, 'brand_favicon', '/storage/images/client/business/mayhen-favicon.png');
 @endphp
@@ -15,3 +18,4 @@
     href="{{ asset($appFaviconUrl) }}"
     type="image/x-icon">
 <meta name="theme-color" content="#C5A880">
+@endif

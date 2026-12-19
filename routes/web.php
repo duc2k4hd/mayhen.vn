@@ -1468,6 +1468,8 @@ Route::prefix('api/ai-chatbot')->name('client.ai_chatbot.')->middleware('ai_chat
 // Đếm Ngày Yêu Online: /dem-ngay-yeu (Trang SEO công khai) & /dem-ngay-yeu/nhat-ky (Trang quản lý yêu riêng tư 2 email)
 Route::prefix('dem-ngay-yeu')->name('love_counter.')->group(function () {
     Route::get('/', [LoveCounterController::class, 'index'])->middleware('throttle:public_browse')->name('index');
+    Route::get('/manifest.webmanifest', [LoveCounterController::class, 'manifest'])->name('manifest');
+    Route::get('/sw.js', [LoveCounterController::class, 'serviceWorker'])->name('sw');
     Route::get('/nhat-ky', [LoveCounterController::class, 'workspace'])->middleware('auth')->name('workspace');
     Route::get('/chap-nhan/{token}', [LoveCounterController::class, 'acceptInviteLink'])->middleware('throttle:20,1')->name('accept');
 

@@ -44,6 +44,21 @@
 @section('body_class', 'mayhen_love_body')
 @section('main_class', 'mayhen_love_main_host')
 
+@section('custom_favicon')
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('assets/client/images/love-counter/pwa/apple-touch-icon-180x180.png') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('assets/client/images/love-counter/pwa/favicon-32x32.png') }}">
+    <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('assets/client/images/love-counter/pwa/icon-192x192.png') }}">
+    <meta name="theme-color" content="#5A0239">
+@endsection
+
+@push('meta')
+    <link rel="manifest" href="{{ route('love_counter.manifest') }}">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Đếm Ngày Yêu">
+@endpush
+
 @push('styles')
     <link rel="stylesheet" href="{{ asset_v('assets/client/css/pages/love-counter.css') }}">
 @endpush
@@ -59,11 +74,8 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
             </button>
             <button type="button" class="mayhen_love_brand" data-nav-view="home" aria-label="Về Trang chủ Đếm Ngày Yêu">
-                <span class="mayhen_love_brand_mark" aria-hidden="true">
-                    <svg viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M11.2 19.6S3.5 14.5 3.5 8.8a4.3 4.3 0 0 1 7.7-2.6 4.3 4.3 0 0 1 7.7 2.6c0 1.4-.4 2.7-1.1 3.9"/>
-                        <path d="M17.4 20.8s6.6-4.3 6.6-9.1a3.7 3.7 0 0 0-6.6-2.2 3.7 3.7 0 0 0-6.6 2.2c0 4.8 6.6 9.1 6.6 9.1Z"/>
-                    </svg>
+                <span class="mayhen_love_brand_mark mayhen_love_brand_mark--logo" aria-hidden="true">
+                    <img src="{{ asset('assets/client/images/love-counter/pwa/logo-app.webp') }}" alt="" width="30" height="30" decoding="async">
                 </span>
                 <span class="mayhen_love_brand_name">Đếm Ngày Yêu</span>
             </button>
@@ -74,6 +86,11 @@
         </div>
 
         <div class="mayhen_love_topbar_right">
+            <button type="button" class="mayhen_love_guide_pill mayhen_love_pwa_pill" data-love-pwa-install aria-label="Cài ứng dụng Đếm Ngày Yêu lên máy">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>Cài ứng dụng</span>
+            </button>
+
             <button type="button" class="mayhen_love_guide_pill" id="mayhenLoveGuideBtn" data-open-modal="guide" aria-label="Xem hướng dẫn sử dụng">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
                 <span>Hướng dẫn</span>
@@ -1304,9 +1321,12 @@
     <input type="file" id="mayhenLoveHiddenFileInput" accept="image/jpeg,image/png,image/webp" hidden>
     <div class="mayhen_love_toast_host" id="mayhenLoveToastHost" aria-live="polite"></div>
     <div class="mayhen_love_burst_host" id="mayhenLoveBurstHost" aria-hidden="true"></div>
+
+    @include('client.pages.love-counter.partials.pwa-install-modal')
 </div>
 @endsection
 
 @push('scripts')
     <script type="module" src="{{ asset_v('assets/client/js/pages/love-counter.js') }}"></script>
+    <script type="module" src="{{ asset_v('assets/client/js/pages/love-counter-pwa.js') }}"></script>
 @endpush

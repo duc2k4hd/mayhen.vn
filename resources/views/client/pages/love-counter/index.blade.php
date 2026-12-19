@@ -10,6 +10,75 @@
     $ogImage = asset('assets/client/images/love-counter/couple-hero.webp');
     $todayVn = \Carbon\CarbonImmutable::now(\App\Services\LoveDateCalculatorService::DEFAULT_TIMEZONE)->format('Y-m-d');
     $milestonesList = \App\Services\LoveDateCalculatorService::MILESTONES;
+    $hasCouple = is_array($coupleState ?? null) && ! empty($coupleState['couple']['id']);
+    $couple = $hasCouple ? $coupleState['couple'] : null;
+    $coupleStats = $hasCouple ? ($coupleState['stats'] ?? []) : [];
+    $coupleEvents = $hasCouple ? ($coupleState['events'] ?? []) : [];
+    $coupleWishes = $hasCouple ? ($coupleState['wishes'] ?? []) : [];
+    $nextCoupleEvent = $coupleEvents[0] ?? null;
+    $completedWishesCount = collect($coupleWishes)->where('is_completed', true)->count();
+    $totalWishesCount = count($coupleWishes);
+    $coupleHighlightPhoto = $hasCouple
+        ? ($couple['today_moment_photo_url'] ?: ($couple['cover_photo_url'] ?: ($couple['polaroid_one_url'] ?: asset('assets/client/images/love-counter/couple-hero.webp'))))
+        : null;
+
+    $showcaseScreens = [
+        [
+            'num' => '01',
+            'badge' => 'Màn hình chính',
+            'title' => 'Góc nhỏ đếm từng ngày hai đứa bên nhau',
+            'desc' => 'Ngay khi mở ra, tổng số ngày yêu cùng năm – tháng – ngày hiển thị rõ ràng bên cạnh hai bức ảnh Polaroid nhỏ xinh, lời nhắn mới nhất từ người ấy và cột mốc sắp chạm tới — gọn gàng, ấm áp và không có quảng cáo làm phiền.',
+            'desktop_img' => asset('assets/client/images/love-counter/showcase/desktop-01-tong-quan.webp'),
+            'desktop_alt' => 'Màn hình chính đếm ngày yêu hiển thị số ngày bên nhau, ảnh đôi và lời nhắn yêu thương trên máy tính',
+            'mobile_img' => asset('assets/client/images/love-counter/showcase/mobile-01-tong-quan.webp'),
+            'mobile_alt' => 'Giao diện đếm ngày yêu với ảnh cặp đôi và tiện ích nhanh trên điện thoại',
+            'mobile_label' => 'Đếm ngày & Lời nhắn',
+        ],
+        [
+            'num' => '02',
+            'badge' => 'Nhật ký yêu thương',
+            'title' => 'Cuốn nhật ký lưu giữ từng khoảnh khắc đáng nhớ',
+            'desc' => 'Mỗi chuyến đi xa, buổi hẹn hò cuối tuần hay một chiều ăn kem bình dị đều được xếp gọn theo dòng thời gian. Hai bạn có thể tải ảnh thật, phân loại theo Chuyến đi, Hẹn hò, Cột mốc, gắn thẻ gợi nhớ và thả tim trò chuyện ngay dưới từng bức ảnh.',
+            'desktop_img' => asset('assets/client/images/love-counter/showcase/desktop-02-ky-niem.webp'),
+            'desktop_alt' => 'Nhật ký yêu thương lưu giữ ảnh chuyến đi, buổi hẹn hò và thẻ kỷ niệm của cặp đôi trên máy tính',
+            'mobile_img' => asset('assets/client/images/love-counter/showcase/mobile-02-ky-niem.webp'),
+            'mobile_alt' => 'Nhật ký lưu ảnh kỷ niệm có bộ lọc chuyến đi, hẹn hò và cột mốc trên điện thoại',
+            'mobile_label' => 'Nhật ký kỷ niệm',
+        ],
+        [
+            'num' => '03',
+            'badge' => 'Sự kiện & Cột mốc',
+            'title' => 'Đếm ngược ngày đặc biệt và không bao giờ quên kỷ niệm',
+            'desc' => 'Sinh nhật của nhau, kỷ niệm 1 năm, 4 năm hay chuyến du lịch sắp tới đều tự động đếm ngược kèm thanh tiến độ dịu mắt. Những cột mốc lớn đã đi qua như 100 ngày, 500 ngày hay 1.000 ngày luôn có sẵn khung để hai bạn gắn thêm ảnh kỷ niệm riêng.',
+            'desktop_img' => asset('assets/client/images/love-counter/showcase/desktop-03-su-kien.webp'),
+            'desktop_alt' => 'Danh sách sự kiện đếm ngược sinh nhật, kỷ niệm ngày yêu và dòng thời gian cột mốc trên máy tính',
+            'mobile_img' => asset('assets/client/images/love-counter/showcase/mobile-03-su-kien.webp'),
+            'mobile_alt' => 'Màn hình đếm ngược sự kiện sắp tới và cột mốc tình yêu trên điện thoại',
+            'mobile_label' => 'Sự kiện & Cột mốc',
+        ],
+        [
+            'num' => '04',
+            'badge' => 'Sổ ước nguyện chung',
+            'title' => 'Cùng nhau viết xuống những điều muốn làm trong đời',
+            'desc' => 'Từ một chiều đón hoàng hôn trên biển, tự tay nấu bữa tối dưới ánh nến cho đến buổi học làm gốm cuối tuần — hai người cùng ghi lại những dự định chung, đánh dấu mỗi khi hoàn thành và lưu lại bức ảnh chứng nhận của cả hai.',
+            'desktop_img' => asset('assets/client/images/love-counter/showcase/desktop-04-uoc-nguyen.webp'),
+            'desktop_alt' => 'Sổ ước nguyện cặp đôi ghi lại danh sách điều muốn làm cùng nhau và ảnh đã hoàn thành trên máy tính',
+            'mobile_img' => asset('assets/client/images/love-counter/showcase/mobile-04-uoc-nguyen.webp'),
+            'mobile_alt' => 'Sổ ước nguyện chung đánh dấu tiến độ và ảnh kỷ niệm trên điện thoại',
+            'mobile_label' => 'Sổ ước nguyện',
+        ],
+        [
+            'num' => '05',
+            'badge' => 'Thống kê & Gắn kết',
+            'title' => 'Nhìn lại hành trình yêu và nhịp cảm xúc mỗi ngày',
+            'desc' => 'Những con số biết nói của hai bạn — số ngày đồng hành, số chuyến đi, bức ảnh đã lưu và buổi hẹn hò — được tổng hợp nhẹ nhàng cùng biểu đồ cảm xúc 7 ngày gần nhất để hai người luôn thấu hiểu và quan tâm nhau đúng lúc.',
+            'desktop_img' => asset('assets/client/images/love-counter/showcase/desktop-05-thong-ke.webp'),
+            'desktop_alt' => 'Thống kê hành trình tình yêu và biểu đồ gắn kết cảm xúc 7 ngày của hai người trên máy tính',
+            'mobile_img' => asset('assets/client/images/love-counter/showcase/mobile-05-thong-ke.webp'),
+            'mobile_alt' => 'Thống kê số ngày yêu, chuyến đi và biểu đồ tâm trạng của cặp đôi trên điện thoại',
+            'mobile_label' => 'Thống kê & Cảm xúc',
+        ],
+    ];
 
     $faqItems = [
         [
@@ -152,6 +221,21 @@
 @section('og_image', $ogImage)
 @section('og_image_alt', 'Công cụ Đếm Ngày Yêu Online miễn phí trên ' . $brandName)
 
+@section('custom_favicon')
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('assets/client/images/love-counter/pwa/apple-touch-icon-180x180.png') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('assets/client/images/love-counter/pwa/favicon-32x32.png') }}">
+    <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('assets/client/images/love-counter/pwa/icon-192x192.png') }}">
+    <meta name="theme-color" content="#5A0239">
+@endsection
+
+@push('meta')
+    <link rel="manifest" href="{{ route('love_counter.manifest') }}">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Đếm Ngày Yêu">
+@endpush
+
 @push('styles')
     <link rel="stylesheet" href="{{ asset_v('assets/client/css/pages/love-counter-landing.css') }}">
 @endpush
@@ -161,55 +245,179 @@
 @endpush
 
 @section('content')
-<div class="mayhen_love_seo_page" id="mayhenLoveLandingRoot" data-today-vn="{{ $todayVn }}">
+<div class="mayhen_love_seo_page" id="mayhenLoveLandingRoot" data-today-vn="{{ $todayVn }}" @if ($hasCouple && ! empty($couple['start_date'])) data-couple-start-date="{{ $couple['start_date'] }}" @endif>
 
     {{-- ====================================================================
-         SECTION 02 & 03: TOOL-FIRST HERO + CÔNG CỤ ĐẾM NGÀY YÊU NGAY MÀN HÌNH ĐẦU
+         SECTION 02 & 03: HERO — GÓC KỶ NIỆM RIÊNG NẾU ĐÃ CÓ CẶP ĐÔI / CÔNG CỤ TÍNH NGAY NẾU CHƯA
     ==================================================================== --}}
-    <section class="mayhen_love_hero" id="mayhenLoveToolSection" aria-labelledby="mlHeroH1">
+    <section class="mayhen_love_hero {{ $hasCouple ? 'mayhen_love_hero--paired' : '' }}" id="mayhenLoveToolSection" aria-labelledby="mlHeroH1">
         <div class="mayhen_love_hero_container">
-            <div class="mayhen_love_hero_grid">
-                {{-- Cột Trái: H1 + Direct Answer (GEO/AEO) + Tín hiệu tin cậy --}}
-                <div class="mayhen_love_hero_copy">
-                    <span class="mayhen_love_kicker">
-                        <span class="mayhen_love_kicker_dot" aria-hidden="true"></span>
-                        {{ mb_strtoupper($brandName, 'UTF-8') }} &bull; CÔNG CỤ TÍNH NGÀY YÊU CHUẨN VIỆT NAM
-                    </span>
+            @if ($hasCouple)
+                {{-- Giao diện cá nhân hóa cực đẹp & ý nghĩa dành riêng cho tài khoản đã có người yêu --}}
+                <div class="mayhen_love_hero_grid mayhen_love_hero_grid--paired">
+                    <div class="mayhen_love_hero_copy">
+                        <span class="mayhen_love_kicker">
+                            <span class="mayhen_love_kicker_dot" aria-hidden="true"></span>
+                            KHÔNG GIAN YÊU THƯƠNG CỦA {{ mb_strtoupper($couple['partner_one']['name'] . ' & ' . $couple['partner_two']['name'], 'UTF-8') }}
+                        </span>
 
-                    <h1 class="mayhen_love_hero_h1" id="mlHeroH1">
-                        Đếm Ngày Yêu Online <em>Miễn Phí</em>
-                    </h1>
+                        <h1 class="mayhen_love_hero_h1" id="mlHeroH1">
+                            {{ number_format((int) ($couple['days_together'] ?? 0), 0, ',', '.') }} ngày <em>bên nhau</em>
+                        </h1>
 
-                    <p class="mayhen_love_hero_lead">
-                        Đếm ngày yêu là cách tính khoảng thời gian từ ngày bắt đầu yêu nhau đến thời điểm hiện tại. Công cụ đếm ngày yêu online miễn phí của {{ $brandName }} giúp bạn tính số ngày bên nhau, xem chi tiết năm – tháng – ngày và xác định chính xác 16 cột mốc kỷ niệm ngay trên trình duyệt mà không cần tải ứng dụng.
-                    </p>
+                        <p class="mayhen_love_hero_lead">
+                            Kể từ <strong>{{ $couple['start_date_display'] ?? '' }}</strong> — hai bạn đã cùng đi qua
+                            <strong>{{ (int) ($couple['breakdown']['years'] ?? 0) }} năm, {{ (int) ($couple['breakdown']['months'] ?? 0) }} tháng, {{ (int) ($couple['breakdown']['days'] ?? 0) }} ngày</strong>.
+                            @if (! empty($couple['love_note_content']))
+                                “{{ $couple['love_note_content'] }}”
+                            @else
+                                Mọi bức ảnh kỷ niệm, sự kiện đếm ngược và sổ ước nguyện của hai bạn luôn sẵn sàng trong không gian riêng tư.
+                            @endif
+                        </p>
 
-                    <div class="mayhen_love_hero_metrics">
-                        <div class="mayhen_love_hero_metric">
-                            <strong>Không cần đăng nhập</strong>
-                            <span>Tính thử trực tiếp trên trình duyệt, không gửi ngày lên máy chủ</span>
+                        <div class="mayhen_love_paired_actions">
+                            <a href="{{ route('love_counter.workspace') }}" class="mayhen_love_cta mayhen_love_cta--primary">
+                                Mở không gian của hai đứa &rarr;
+                            </a>
+                            <button type="button" class="mayhen_love_cta mayhen_love_cta--pwa" data-love-pwa-install>
+                                <img src="{{ asset('assets/client/images/love-counter/pwa/logo-app.webp') }}" alt="" width="20" height="20" aria-hidden="true">
+                                <span>Cài ứng dụng về máy</span>
+                            </button>
+                            <span class="mayhen_love_pwa_installed_chip" data-love-pwa-installed-badge hidden>
+                                Đã cài trên thiết bị này
+                            </span>
                         </div>
-                        <div class="mayhen_love_hero_metric">
-                            <strong>Chuẩn năm nhuận</strong>
-                            <span>Tách bạch mốc số ngày cố định và mốc năm lịch (UTC+7)</span>
+
+                        <div class="mayhen_love_hero_metrics">
+                            <div class="mayhen_love_hero_metric">
+                                <strong>{{ number_format((int) ($coupleStats['trips_count'] ?? 0), 0, ',', '.') }} chuyến đi</strong>
+                                <span>{{ number_format((int) ($coupleStats['dates_count'] ?? 0), 0, ',', '.') }} buổi hẹn hò đáng nhớ</span>
+                            </div>
+                            <div class="mayhen_love_hero_metric">
+                                <strong>{{ number_format((int) ($coupleStats['photos_count'] ?? 0), 0, ',', '.') }} bức ảnh</strong>
+                                <span>Lưu giữ trọn vẹn khoảnh khắc của hai bạn</span>
+                            </div>
+                            <div class="mayhen_love_hero_metric">
+                                <strong>{{ $completedWishesCount }}/{{ $totalWishesCount }} ước nguyện</strong>
+                                <span>{{ $nextCoupleEvent ? ('Sắp tới: ' . $nextCoupleEvent['title'] . ' (còn ' . $nextCoupleEvent['days_left'] . ' ngày)') : 'Đang cùng nhau viết tiếp hành trình' }}</span>
+                            </div>
                         </div>
-                        <div class="mayhen_love_hero_metric">
-                            <strong>Lưu riêng 2 email</strong>
-                            <span>Tùy chọn mở nhật ký ảnh &amp; sổ ước nguyện khi có nhu cầu</span>
-                        </div>
+
+                        <nav class="mayhen_love_quick_nav" aria-label="Điều hướng nhanh trên trang">
+                            <a href="#mlShowcaseHeading">Trải nghiệm máy tính &amp; điện thoại</a>
+                            <a href="#mlMilestonesHeading">16 cột mốc của hai bạn</a>
+                            <a href="#mlPwaHeading">Cài ứng dụng</a>
+                            <a href="#mlFaqHeading">Hỏi đáp (12)</a>
+                        </nav>
                     </div>
 
-                    <nav class="mayhen_love_quick_nav" aria-label="Điều hướng nhanh trên trang">
-                        <a href="#mlFormulaHeading">Công thức tính</a>
-                        <a href="#mlMilestonesHeading">Bảng 16 cột mốc</a>
-                        <a href="#mlFeaturesHeading">Tính năng quản lý</a>
-                        <a href="#mlCompareHeading">Web vs App</a>
-                        <a href="#mlFaqHeading">Hỏi đáp (12)</a>
-                    </nav>
-                </div>
+                    {{-- Cột Phải: Khung Kỷ Niệm Đẹp Nhất Của Hai Người (Không còn form nhập/tạo mới) --}}
+                    <div class="mayhen_love_couple_showcase" aria-label="Khoảnh khắc đẹp nhất của hai bạn">
+                        <div class="mayhen_love_couple_banner">
+                            <div class="mayhen_love_couple_avatars">
+                                <span class="mayhen_love_couple_avatar">
+                                    @if (! empty($couple['partner_one']['avatar']))
+                                        <img src="{{ $couple['partner_one']['avatar'] }}" alt="{{ $couple['partner_one']['name'] }}" width="56" height="56">
+                                    @else
+                                        <span>{{ mb_substr((string) ($couple['partner_one']['name'] ?? 'A'), 0, 1, 'UTF-8') }}</span>
+                                    @endif
+                                </span>
+                                <span class="mayhen_love_couple_heart" aria-hidden="true">&hearts;</span>
+                                <span class="mayhen_love_couple_avatar">
+                                    @if (! empty($couple['partner_two']['avatar']))
+                                        <img src="{{ $couple['partner_two']['avatar'] }}" alt="{{ $couple['partner_two']['name'] }}" width="56" height="56">
+                                    @else
+                                        <span>{{ mb_substr((string) ($couple['partner_two']['name'] ?? 'E'), 0, 1, 'UTF-8') }}</span>
+                                    @endif
+                                </span>
+                            </div>
+                            <div class="mayhen_love_couple_names_wrap">
+                                <strong>{{ $couple['partner_one']['name'] }} &amp; {{ $couple['partner_two']['name'] }}</strong>
+                                <span>
+                                    {{ ($couple['invite_status'] ?? '') === 'paired' ? 'Đã kết nối hai tài khoản' : 'Không gian riêng tư của bạn' }}
+                                    &bull; Từ {{ $couple['start_date_display'] ?? '' }}
+                                </span>
+                            </div>
+                        </div>
 
-                {{-- Cột Phải: Công cụ Đếm Ngày Yêu Tương Tác Đầy Đủ (Nằm ngay Above-the-Fold) --}}
-                <div class="mayhen_love_tool_panel" aria-label="Công cụ tính số ngày yêu nhau">
+                        <figure class="mayhen_love_couple_photo_frame">
+                            <img
+                                src="{{ $coupleHighlightPhoto }}"
+                                alt="Khoảnh khắc kỷ niệm của {{ $couple['partner_one']['name'] }} và {{ $couple['partner_two']['name'] }}"
+                                width="560"
+                                height="360"
+                                decoding="async"
+                            >
+                            @if (! empty($couple['today_moment_caption']))
+                                <figcaption>{{ $couple['today_moment_caption'] }}</figcaption>
+                            @endif
+                        </figure>
+
+                        <div class="mayhen_love_couple_footer_bar">
+                            @if ($nextCoupleEvent)
+                                <div class="mayhen_love_couple_next_event">
+                                    <span class="mayhen_love_couple_next_label">Đếm ngược gần nhất</span>
+                                    <strong>{{ $nextCoupleEvent['title'] ?? '' }}</strong>
+                                    <small>{{ $nextCoupleEvent['days_left_label'] ?? ('Còn ' . ($nextCoupleEvent['days_left'] ?? 0) . ' ngày') }}@if (! empty($nextCoupleEvent['event_date_display'])) &bull; {{ $nextCoupleEvent['event_date_display'] }}@endif</small>
+                                </div>
+                            @elseif (! empty($couple['love_note_author']))
+                                <div class="mayhen_love_couple_next_event">
+                                    <span class="mayhen_love_couple_next_label">Lời nhắn yêu thương</span>
+                                    <strong>{{ $couple['love_note_author'] }}</strong>
+                                </div>
+                            @endif
+
+                            <div class="mayhen_love_couple_quick_links">
+                                <a href="{{ route('love_counter.workspace') }}#memories">Nhật ký</a>
+                                <a href="{{ route('love_counter.workspace') }}#milestones">Sự kiện</a>
+                                <a href="{{ route('love_counter.workspace') }}#wishes">Ước nguyện</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            @else
+                <div class="mayhen_love_hero_grid">
+                    {{-- Cột Trái: H1 + Direct Answer (GEO/AEO) + Tín hiệu tin cậy --}}
+                    <div class="mayhen_love_hero_copy">
+                        <span class="mayhen_love_kicker">
+                            <span class="mayhen_love_kicker_dot" aria-hidden="true"></span>
+                            {{ mb_strtoupper($brandName, 'UTF-8') }} &bull; CÔNG CỤ TÍNH NGÀY YÊU CHUẨN VIỆT NAM
+                        </span>
+
+                        <h1 class="mayhen_love_hero_h1" id="mlHeroH1">
+                            Đếm Ngày Yêu Online <em>Miễn Phí</em>
+                        </h1>
+
+                        <p class="mayhen_love_hero_lead">
+                            Đếm ngày yêu là cách tính khoảng thời gian từ ngày bắt đầu yêu nhau đến thời điểm hiện tại. Công cụ đếm ngày yêu online miễn phí của {{ $brandName }} giúp bạn tính số ngày bên nhau, xem chi tiết năm – tháng – ngày và xác định chính xác 16 cột mốc kỷ niệm ngay trên trình duyệt — hoặc cài thành ứng dụng nhỏ gọn lên điện thoại và máy tính.
+                        </p>
+
+                        <div class="mayhen_love_hero_metrics">
+                            <div class="mayhen_love_hero_metric">
+                                <strong>Không cần đăng nhập</strong>
+                                <span>Tính thử trực tiếp trên trình duyệt, không gửi ngày lên máy chủ</span>
+                            </div>
+                            <div class="mayhen_love_hero_metric">
+                                <strong>Chuẩn năm nhuận</strong>
+                                <span>Tách bạch mốc số ngày cố định và mốc năm lịch (UTC+7)</span>
+                            </div>
+                            <div class="mayhen_love_hero_metric">
+                                <strong>Cài app gọn nhẹ</strong>
+                                <span>Mở toàn màn hình trên iPhone, Android và máy tính không quảng cáo</span>
+                            </div>
+                        </div>
+
+                        <nav class="mayhen_love_quick_nav" aria-label="Điều hướng nhanh trên trang">
+                            <a href="#mlShowcaseHeading">Xem giao diện thực tế</a>
+                            <a href="#mlFormulaHeading">Công thức tính</a>
+                            <a href="#mlMilestonesHeading">Bảng 16 cột mốc</a>
+                            <a href="#mlPwaHeading">Cài ứng dụng</a>
+                            <a href="#mlFaqHeading">Hỏi đáp (12)</a>
+                        </nav>
+                    </div>
+
+                    {{-- Cột Phải: Công cụ Đếm Ngày Yêu Tương Tác Đầy Đủ (Nằm ngay Above-the-Fold) --}}
+                    <div class="mayhen_love_tool_panel" aria-label="Công cụ tính số ngày yêu nhau">
                     <div class="mayhen_love_tool_head">
                         <div>
                             <span class="mayhen_love_tool_kicker">CÔNG CỤ TÍNH NHANH · MÚI GIỜ VIỆT NAM (UTC+7)</span>
@@ -317,14 +525,131 @@
                     </div>
                 </div>
             </div>
+            @endif
         </div>
     </section>
 
     <div class="mayhen_love_container">
         {{-- ====================================================================
+             SECTION MỚI: TRẢI NGHIỆM THỰC TẾ 10 MÀN HÌNH (5 MÁY TÍNH + 5 ĐIỆN THOẠI)
+        ==================================================================== --}}
+        <section class="mayhen_love_section mayhen_love_showcase_section" aria-labelledby="mlShowcaseHeading">
+            <div class="mayhen_love_sec_head">
+                <div>
+                    <span class="mayhen_love_eyebrow">TRẢI NGHIỆM THỰC TẾ TRÊN MỌI THIẾT BỊ</span>
+                    <h2 id="mlShowcaseHeading">Bên trong không gian Đếm Ngày Yêu dành riêng cho hai người</h2>
+                </div>
+                <p class="mayhen_love_sec_lead">
+                    Mọi khoảnh khắc của hai bạn đều đồng bộ mượt mà giữa máy tính và điện thoại. Chạm vào bất kỳ hình ảnh nào bên dưới để xem phóng to rõ nét từng chi tiết.
+                </p>
+            </div>
+
+            {{-- 5 màn hình Máy tính bố cục tạp chí xen kẽ trái/phải --}}
+            <div class="mayhen_love_desktop_story">
+                @foreach ($showcaseScreens as $idx => $screen)
+                    <article class="mayhen_love_story_row {{ $idx % 2 === 1 ? 'is-reversed' : '' }}">
+                        <figure class="mayhen_love_story_media">
+                            <button
+                                type="button"
+                                class="mayhen_love_zoom_trigger"
+                                data-love-lightbox-src="{{ $screen['desktop_img'] }}"
+                                data-love-lightbox-caption="{{ $screen['title'] }} (Giao diện máy tính)"
+                                aria-label="Phóng to ảnh: {{ $screen['title'] }}"
+                            >
+                                <img
+                                    src="{{ $screen['desktop_img'] }}"
+                                    alt="{{ $screen['desktop_alt'] }}"
+                                    width="1440"
+                                    height="780"
+                                    loading="lazy"
+                                    decoding="async"
+                                >
+                                <span class="mayhen_love_zoom_hint" aria-hidden="true">Xem ảnh lớn</span>
+                            </button>
+                        </figure>
+
+                        <div class="mayhen_love_story_copy">
+                            <span class="mayhen_love_story_num">{{ $screen['num'] }} &middot; {{ $screen['badge'] }}</span>
+                            <h3>{{ $screen['title'] }}</h3>
+                            <p>{{ $screen['desc'] }}</p>
+                        </div>
+                    </article>
+                @endforeach
+            </div>
+
+            {{-- 5 màn hình Điện thoại theo đúng cùng thứ tự 1 → 5 --}}
+            <div class="mayhen_love_mobile_showcase">
+                <div class="mayhen_love_mobile_showcase_head">
+                    <div>
+                        <span class="mayhen_love_eyebrow">PHIÊN BẢN ĐIỆN THOẠI</span>
+                        <h3>Gọn nhẹ trong lòng bàn tay, mở mượt như ứng dụng riêng</h3>
+                    </div>
+                    <p>Cả 5 không gian — từ màn hình đếm ngày, nhật ký kỷ niệm, lịch đếm ngược, sổ ước nguyện đến biểu đồ cảm xúc — đều được thiết kế riêng cho thao tác một tay trên iPhone và Android.</p>
+                </div>
+
+                <div class="mayhen_love_phone_strip">
+                    @foreach ($showcaseScreens as $screen)
+                        <figure class="mayhen_love_phone_item">
+                            <button
+                                type="button"
+                                class="mayhen_love_phone_frame"
+                                data-love-lightbox-src="{{ $screen['mobile_img'] }}"
+                                data-love-lightbox-caption="{{ $screen['title'] }} (Giao diện điện thoại)"
+                                aria-label="Phóng to giao diện điện thoại: {{ $screen['mobile_label'] }}"
+                            >
+                                <img
+                                    src="{{ $screen['mobile_img'] }}"
+                                    alt="{{ $screen['mobile_alt'] }}"
+                                    width="300"
+                                    height="649"
+                                    decoding="async"
+                                >
+                            </button>
+                            <figcaption>
+                                <span class="mayhen_love_phone_num">{{ $screen['num'] }}</span>
+                                <strong>{{ $screen['mobile_label'] }}</strong>
+                            </figcaption>
+                        </figure>
+                    @endforeach
+                </div>
+            </div>
+
+            {{-- Khối Cài Ứng Dụng Native (PWA) với Logo mayhen-love --}}
+            <div class="mayhen_love_pwa_banner" id="mlPwaHeading">
+                <div class="mayhen_love_pwa_banner_brand">
+                    <img
+                        src="{{ asset('assets/client/images/love-counter/pwa/logo-app.webp') }}"
+                        alt="Logo ứng dụng Đếm Ngày Yêu Mây Hẹn"
+                        width="76"
+                        height="76"
+                        class="mayhen_love_pwa_banner_logo"
+                        loading="lazy"
+                        decoding="async"
+                    >
+                    <div>
+                        <span class="mayhen_love_eyebrow">ỨNG DỤNG CÀI TRỰC TIẾP LÊN MÁY</span>
+                        <h3>Cài Đếm Ngày Yêu lên điện thoại và máy tính</h3>
+                        <p>Chạm một lần từ màn hình chính để mở toàn màn hình, giữ biểu tượng riêng của Mây Hẹn, không chiếm bộ nhớ và không chứa quảng cáo.</p>
+                    </div>
+                </div>
+                <div class="mayhen_love_pwa_banner_actions">
+                    <button type="button" class="mayhen_love_cta mayhen_love_cta--pwa-solid" data-love-pwa-install>
+                        Cài ứng dụng miễn phí
+                    </button>
+                    <span class="mayhen_love_pwa_installed_chip" data-love-pwa-installed-badge hidden>
+                        Đã cài trên thiết bị này
+                    </span>
+                    <a href="{{ $workspaceUrl }}" class="mayhen_love_cta mayhen_love_cta--secondary" data-love-signup-cta="pwa_banner">
+                        {{ $hasCouple ? 'Mở không gian của hai đứa' : ($isAuthenticated ? 'Mở trang Đếm Ngày Yêu' : 'Bắt đầu miễn phí') }} &rarr;
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        {{-- ====================================================================
              SECTION 04: CÔNG THỨC TÍNH NGÀY YÊU (DIRECT ANSWER + VÍ DỤ KIỂM CHỨNG)
         ==================================================================== --}}
-        <section class="mayhen_love_section" aria-labelledby="mlFormulaHeading">
+        <section class="mayhen_love_section mayhen_love_section--hairline" aria-labelledby="mlFormulaHeading">
             <div class="mayhen_love_sec_head">
                 <div>
                     <span class="mayhen_love_eyebrow">01 · THUẬT TOÁN LỊCH GREGORIAN</span>
@@ -486,25 +811,6 @@
                         <p>Gửi lời nhắn ấm áp, ghi cảm xúc hằng ngày để vẽ biểu đồ gắn kết 7 ngày, tạo đếm ngược sinh nhật và chọn 1 trong 3 bảng màu dịu mắt.</p>
                     </div>
                 </article>
-            </div>
-
-            <div class="mayhen_love_gallery_strip">
-                <figure class="mayhen_love_gallery_item">
-                    <img src="{{ asset('assets/client/images/love-counter/couple-hero.webp') }}" width="420" height="280" loading="lazy" decoding="async" alt="Minh họa khoảnh khắc cặp đôi trên nhật ký đếm ngày yêu">
-                    <figcaption>Khung đếm ngày &amp; ảnh kỷ niệm</figcaption>
-                </figure>
-                <figure class="mayhen_love_gallery_item">
-                    <img src="{{ asset('assets/client/images/love-counter/memory-dalat.webp') }}" width="420" height="280" loading="lazy" decoding="async" alt="Minh họa lưu giữ nhật ký chuyến đi du lịch của cặp đôi">
-                    <figcaption>Nhật ký theo từng chuyến đi</figcaption>
-                </figure>
-                <figure class="mayhen_love_gallery_item">
-                    <img src="{{ asset('assets/client/images/love-counter/memory-phuquoc.webp') }}" width="420" height="280" loading="lazy" decoding="async" alt="Minh họa ảnh kỷ niệm hoàn thành điều ước trong sổ ước nguyện">
-                    <figcaption>Ảnh chứng nhận sổ ước nguyện</figcaption>
-                </figure>
-                <figure class="mayhen_love_gallery_item">
-                    <img src="{{ asset('assets/client/images/love-counter/memory-dinner.webp') }}" width="420" height="280" loading="lazy" decoding="async" alt="Minh họa kỷ niệm cột mốc ngày yêu lãng mạn">
-                    <figcaption>Cột mốc &amp; đếm ngược đặc biệt</figcaption>
-                </figure>
             </div>
         </section>
 
@@ -679,20 +985,44 @@
                 <div>
                     <span class="mayhen_love_eyebrow">SẴN SÀNG GHI DẤU KỶ NIỆM</span>
                     <h3>Lưu giữ từng cột mốc yêu thương của riêng hai bạn</h3>
-                    <p>Tính thử ngay trên trang này hoặc mở trang quản lý riêng tư miễn phí để lưu ảnh kỷ niệm, sổ ước nguyện và kết nối 2 email.</p>
+                    <p>
+                        @if ($hasCouple)
+                            Mở ngay không gian riêng của {{ $couple['partner_one']['name'] }} &amp; {{ $couple['partner_two']['name'] }} hoặc cài biểu tượng Đếm Ngày Yêu lên màn hình chính để xem mỗi ngày.
+                        @else
+                            Tính thử ngay trên trang này, cài ứng dụng lên màn hình chính hoặc mở không gian riêng tư miễn phí để lưu ảnh kỷ niệm và kết nối 2 email.
+                        @endif
+                    </p>
                 </div>
                 <div class="mayhen_love_bottom_actions">
-                    <a href="#mayhenLoveToolSection" class="mayhen_love_cta mayhen_love_cta--secondary">Tính ngày yêu ngay</a>
+                    @if ($hasCouple)
+                        <button type="button" class="mayhen_love_cta mayhen_love_cta--pwa-solid" data-love-pwa-install>
+                            Cài ứng dụng về máy
+                        </button>
+                    @else
+                        <a href="#mayhenLoveToolSection" class="mayhen_love_cta mayhen_love_cta--secondary">Tính ngày yêu ngay</a>
+                    @endif
                     <a href="{{ $workspaceUrl }}" class="mayhen_love_cta mayhen_love_cta--primary" data-love-signup-cta="final_cta">
-                        {{ $isAuthenticated ? 'Mở trang Đếm Ngày Yêu' : 'Lưu lại kỷ niệm miễn phí' }} &rarr;
+                        {{ $hasCouple ? 'Mở không gian của hai đứa' : ($isAuthenticated ? 'Mở trang Đếm Ngày Yêu' : 'Lưu lại kỷ niệm miễn phí') }} &rarr;
                     </a>
                 </div>
             </div>
         </section>
     </div>
+
+    {{-- Hộp thoại phóng to ảnh thực tế (Lightbox) --}}
+    <div class="mayhen_love_seo_lightbox" id="mayhenLoveSeoLightbox" role="dialog" aria-modal="true" aria-label="Xem ảnh lớn" hidden>
+        <button type="button" class="mayhen_love_seo_lightbox_close" data-love-lightbox-close aria-label="Đóng ảnh phóng to">&times;</button>
+        <figure class="mayhen_love_seo_lightbox_figure">
+            <img id="mayhenLoveSeoLightboxImg" alt="Ảnh phóng to giao diện Đếm Ngày Yêu">
+            <figcaption id="mayhenLoveSeoLightboxCaption"></figcaption>
+        </figure>
+    </div>
+
+    @include('client.pages.love-counter.partials.pwa-install-modal')
 </div>
 @endsection
 
 @push('scripts')
     <script type="module" src="{{ asset_v('assets/client/js/pages/love-counter-landing.js') }}"></script>
+    <script type="module" src="{{ asset_v('assets/client/js/pages/love-counter-pwa.js') }}"></script>
 @endpush

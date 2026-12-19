@@ -1211,3 +1211,765 @@
         animation: none !important;
     }
 }
+
+/* ==========================================================================
+   4. GÓC KỶ NIỆM CÁ NHÂN HÓA (KHI TÀI KHOẢN ĐÃ CÓ NGƯỜI YÊU)
+   ========================================================================== */
+.mayhen_love_paired_actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin: 22px 0 24px;
+}
+
+.mayhen_love_cta--pwa {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid rgba(90, 2, 57, 0.24);
+    background: #FFFFFF;
+    color: #5A0239;
+}
+
+.mayhen_love_cta--pwa img {
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+    display: block;
+}
+
+.mayhen_love_cta--pwa:hover {
+    background: #5A0239;
+    border-color: #5A0239;
+    color: #FFFFFF;
+}
+
+.mayhen_love_cta--pwa-solid {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: #5A0239;
+    border: 1px solid #5A0239;
+    color: #FFFFFF;
+    cursor: pointer;
+}
+
+.mayhen_love_cta--pwa-solid:hover {
+    background: #43012B;
+    border-color: #43012B;
+    color: #FFFFFF;
+}
+
+.mayhen_love_pwa_installed_chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: rgba(61, 107, 79, 0.1);
+    color: #2E5B40;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.mayhen_love_couple_showcase {
+    background: #FFFDFB;
+    border: 1px solid #EAE0D6;
+    border-radius: 22px;
+    padding: 20px;
+    box-shadow: 0 20px 50px rgba(46, 33, 25, 0.08);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.mayhen_love_couple_banner {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.mayhen_love_couple_avatars {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.mayhen_love_couple_avatar {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 2px solid #FFFDFB;
+    box-shadow: 0 4px 12px rgba(46, 33, 25, 0.12);
+    background: #F4E9DF;
+    color: #5A0239;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--ml-serif);
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.mayhen_love_couple_avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.mayhen_love_couple_heart {
+    width: 24px;
+    height: 24px;
+    margin: 0 -6px;
+    z-index: 2;
+    border-radius: 50%;
+    background: #5A0239;
+    color: #FFFFFF;
+    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 8px rgba(90, 2, 57, 0.28);
+}
+
+.mayhen_love_couple_names_wrap {
+    min-width: 0;
+}
+
+.mayhen_love_couple_names_wrap strong {
+    display: block;
+    font-family: var(--ml-serif);
+    font-size: 19px;
+    font-weight: 600;
+    color: var(--ml-ink);
+    line-height: 1.25;
+}
+
+.mayhen_love_couple_names_wrap span {
+    display: block;
+    font-size: 12.5px;
+    color: var(--ml-muted);
+    margin-top: 2px;
+}
+
+.mayhen_love_couple_photo_frame {
+    margin: 0;
+    border-radius: 16px;
+    overflow: hidden;
+    background: #F6EFE7;
+    border: 1px solid #EFE5D8;
+}
+
+.mayhen_love_couple_photo_frame img {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    display: block;
+}
+
+.mayhen_love_couple_photo_frame figcaption {
+    padding: 12px 14px;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: #4D3F37;
+    background: #FFFDFB;
+}
+
+.mayhen_love_couple_footer_bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #EFE5D8;
+}
+
+.mayhen_love_couple_next_event {
+    min-width: 0;
+}
+
+.mayhen_love_couple_next_label {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--ml-crimson);
+}
+
+.mayhen_love_couple_next_event strong {
+    display: block;
+    font-size: 14px;
+    color: var(--ml-ink);
+    margin-top: 2px;
+}
+
+.mayhen_love_couple_next_event small {
+    display: block;
+    font-size: 12px;
+    color: var(--ml-muted);
+}
+
+.mayhen_love_couple_quick_links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.mayhen_love_couple_quick_links a {
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid #E4D7C5;
+    background: #FAF6F1;
+    color: var(--ml-ink);
+    font-size: 12.5px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease;
+}
+
+.mayhen_love_couple_quick_links a:hover {
+    border-color: var(--ml-crimson);
+    color: var(--ml-crimson);
+    background: #FFFFFF;
+}
+
+/* ==========================================================================
+   5. TRẢI NGHIỆM THỰC TẾ 10 MÀN HÌNH (5 MÁY TÍNH + 5 ĐIỆN THOẠI)
+   ========================================================================== */
+.mayhen_love_desktop_story {
+    display: flex;
+    flex-direction: column;
+    gap: 44px;
+    margin-top: 28px;
+}
+
+.mayhen_love_story_row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.38fr) minmax(0, 0.88fr);
+    gap: 36px;
+    align-items: center;
+}
+
+.mayhen_love_story_row.is-reversed {
+    grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.38fr);
+}
+
+.mayhen_love_story_row.is-reversed .mayhen_love_story_media {
+    order: 2;
+}
+
+.mayhen_love_story_row.is-reversed .mayhen_love_story_copy {
+    order: 1;
+}
+
+.mayhen_love_story_media {
+    margin: 0;
+}
+
+.mayhen_love_zoom_trigger {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 1px solid #E8DDD0;
+    border-radius: 16px;
+    overflow: hidden;
+    background: #FFFDFB;
+    box-shadow: 0 18px 42px rgba(46, 33, 25, 0.08);
+    cursor: zoom-in;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.mayhen_love_zoom_trigger:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 24px 52px rgba(46, 33, 25, 0.13);
+}
+
+.mayhen_love_zoom_trigger img {
+    width: 100%;
+    height: auto;
+    display: block;
+}
+
+.mayhen_love_zoom_hint {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(34, 24, 21, 0.72);
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 500;
+    backdrop-filter: blur(4px);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.mayhen_love_zoom_trigger:hover .mayhen_love_zoom_hint,
+.mayhen_love_zoom_trigger:focus-visible .mayhen_love_zoom_hint {
+    opacity: 1;
+}
+
+.mayhen_love_story_num {
+    display: inline-block;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ml-crimson);
+    margin-bottom: 10px;
+}
+
+.mayhen_love_story_copy h3 {
+    font-family: var(--ml-serif);
+    font-size: clamp(1.32rem, 1.9vw, 1.68rem);
+    font-weight: 500;
+    line-height: 1.28;
+    color: var(--ml-ink);
+    margin: 0 0 12px;
+}
+
+.mayhen_love_story_copy p {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.75;
+    color: var(--ml-muted);
+}
+
+/* 5 màn hình Điện thoại */
+.mayhen_love_mobile_showcase {
+    margin-top: 56px;
+    padding-top: 40px;
+    border-top: 1px solid var(--ml-hairline);
+}
+
+.mayhen_love_mobile_showcase_head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px 40px;
+    align-items: end;
+    margin-bottom: 28px;
+}
+
+.mayhen_love_mobile_showcase_head h3 {
+    font-family: var(--ml-serif);
+    font-size: clamp(1.38rem, 2vw, 1.8rem);
+    font-weight: 500;
+    line-height: 1.25;
+    color: var(--ml-ink);
+    margin: 0;
+}
+
+.mayhen_love_mobile_showcase_head p {
+    margin: 0;
+    font-size: 14.5px;
+    line-height: 1.7;
+    color: var(--ml-muted);
+}
+
+.mayhen_love_phone_strip {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 18px;
+    align-items: start;
+}
+
+.mayhen_love_phone_item {
+    margin: 0;
+    text-align: center;
+}
+
+.mayhen_love_phone_frame {
+    display: block;
+    width: 100%;
+    padding: 7px;
+    border: 1px solid #DFD2C2;
+    border-radius: 26px;
+    background: #231C19;
+    box-shadow: 0 16px 36px rgba(46, 33, 25, 0.14);
+    cursor: zoom-in;
+    transition: transform 0.24s ease, box-shadow 0.24s ease;
+}
+
+.mayhen_love_phone_frame:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 22px 44px rgba(46, 33, 25, 0.2);
+}
+
+.mayhen_love_phone_frame img {
+    width: 100%;
+    height: auto;
+    border-radius: 20px;
+    display: block;
+}
+
+.mayhen_love_phone_item figcaption {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 12px;
+    font-size: 13px;
+    color: var(--ml-ink);
+}
+
+.mayhen_love_phone_num {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ml-crimson);
+    letter-spacing: 0.06em;
+}
+
+/* Khối Cài Ứng Dụng Native (PWA) */
+.mayhen_love_pwa_banner {
+    margin-top: 48px;
+    padding: 28px 32px;
+    border-radius: 20px;
+    border: 1px solid #E7D9C9;
+    background: linear-gradient(135deg, #FFFDFB 0%, #FAF2EB 100%);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+}
+
+.mayhen_love_pwa_banner_brand {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    max-width: 660px;
+}
+
+.mayhen_love_pwa_banner_logo {
+    width: 74px;
+    height: 74px;
+    border-radius: 18px;
+    object-fit: cover;
+    flex-shrink: 0;
+    box-shadow: 0 10px 26px rgba(90, 2, 57, 0.24);
+}
+
+.mayhen_love_pwa_banner_brand h3 {
+    font-family: var(--ml-serif);
+    font-size: clamp(1.25rem, 1.8vw, 1.55rem);
+    font-weight: 500;
+    color: var(--ml-ink);
+    margin: 0 0 6px;
+}
+
+.mayhen_love_pwa_banner_brand p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--ml-muted);
+}
+
+.mayhen_love_pwa_banner_actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+/* Lightbox phóng to ảnh SEO */
+.mayhen_love_modal_open {
+    overflow: hidden;
+}
+
+.mayhen_love_seo_lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 2500;
+    background: rgba(24, 17, 15, 0.86);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+}
+
+.mayhen_love_seo_lightbox[hidden] {
+    display: none !important;
+}
+
+.mayhen_love_seo_lightbox_close {
+    position: fixed;
+    top: 18px;
+    right: 20px;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    background: rgba(24, 17, 15, 0.65);
+    color: #FFFFFF;
+    font-size: 26px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.mayhen_love_seo_lightbox_figure {
+    margin: 0;
+    max-width: min(1180px, 94vw);
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+}
+
+.mayhen_love_seo_lightbox_figure img {
+    max-width: 100%;
+    max-height: 82vh;
+    width: auto;
+    height: auto;
+    border-radius: 14px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+}
+
+.mayhen_love_seo_lightbox_figure figcaption {
+    color: #F6EFE7;
+    font-size: 14px;
+    text-align: center;
+}
+
+/* Modal hướng dẫn cài PWA trên trang SEO */
+.mayhen_love_pwa_modal {
+    position: fixed;
+    inset: 0;
+    z-index: 2600;
+    background: rgba(34, 24, 21, 0.56);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.mayhen_love_pwa_modal[hidden] {
+    display: none !important;
+}
+
+.mayhen_love_pwa_dialog {
+    position: relative;
+    width: 100%;
+    max-width: 460px;
+    background: #FFFDFB;
+    border: 1px solid #EAE0D6;
+    border-radius: 22px;
+    padding: 26px 24px 22px;
+    box-shadow: 0 24px 64px rgba(38, 22, 18, 0.24);
+    color: #2E2520;
+}
+
+.mayhen_love_pwa_close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid #EAE0D6;
+    background: #FAF6F1;
+    color: #5E5048;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.mayhen_love_pwa_close svg {
+    width: 16px;
+    height: 16px;
+}
+
+.mayhen_love_pwa_head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-right: 28px;
+    margin-bottom: 18px;
+}
+
+.mayhen_love_pwa_icon {
+    width: 58px;
+    height: 58px;
+    border-radius: 14px;
+    object-fit: cover;
+    flex-shrink: 0;
+    box-shadow: 0 6px 18px rgba(90, 2, 57, 0.22);
+}
+
+.mayhen_love_pwa_head h3 {
+    margin: 0 0 4px;
+    font-family: var(--ml-serif);
+    font-size: 20px;
+    line-height: 1.25;
+    color: #2E2520;
+}
+
+.mayhen_love_pwa_head p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #6E5F56;
+}
+
+.mayhen_love_pwa_tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    padding: 4px;
+    background: #F5EFE8;
+    border-radius: 12px;
+    margin-bottom: 16px;
+}
+
+.mayhen_love_pwa_tab {
+    border: 0;
+    background: transparent;
+    padding: 8px 10px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #6E5F56;
+    cursor: pointer;
+}
+
+.mayhen_love_pwa_tab.is-active {
+    background: #FFFFFF;
+    color: #5A0239;
+    box-shadow: 0 2px 6px rgba(46, 37, 32, 0.08);
+}
+
+.mayhen_love_pwa_steps {
+    margin: 0;
+    padding: 0 0 0 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #3D322C;
+}
+
+.mayhen_love_pwa_steps[hidden] {
+    display: none !important;
+}
+
+.mayhen_love_pwa_foot {
+    margin-top: 20px;
+    display: flex;
+    justify-content: flex-end;
+}
+
+.mayhen_love_pwa_done_btn {
+    border: 0;
+    border-radius: 999px;
+    background: #5A0239;
+    color: #FFFFFF;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 10px 22px;
+    cursor: pointer;
+}
+
+@media (max-width: 1024px) {
+    .mayhen_love_story_row,
+    .mayhen_love_story_row.is-reversed {
+        grid-template-columns: 1fr;
+        gap: 18px;
+    }
+
+    .mayhen_love_story_row.is-reversed .mayhen_love_story_media,
+    .mayhen_love_story_row.is-reversed .mayhen_love_story_copy {
+        order: unset;
+    }
+
+    .mayhen_love_mobile_showcase_head {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .mayhen_love_phone_strip {
+        grid-template-columns: repeat(5, 220px);
+        overflow-x: auto;
+        padding-bottom: 10px;
+        scroll-snap-type: x proximity;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .mayhen_love_phone_item {
+        scroll-snap-align: start;
+    }
+
+    .mayhen_love_pwa_banner {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 24px 20px;
+    }
+}
+
+@media (max-width: 640px) {
+    .mayhen_love_paired_actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .mayhen_love_paired_actions .mayhen_love_cta {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .mayhen_love_couple_showcase {
+        padding: 16px;
+    }
+
+    .mayhen_love_couple_footer_bar {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .mayhen_love_desktop_story {
+        gap: 30px;
+    }
+
+    .mayhen_love_phone_strip {
+        grid-template-columns: repeat(5, 196px);
+        gap: 14px;
+    }
+
+    .mayhen_love_pwa_banner_brand {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 14px;
+    }
+
+    .mayhen_love_pwa_banner_actions {
+        width: 100%;
+    }
+
+    .mayhen_love_pwa_banner_actions .mayhen_love_cta {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .mayhen_love_pwa_modal {
+        align-items: flex-end;
+        padding: 0;
+    }
+
+    .mayhen_love_pwa_dialog {
+        border-radius: 22px 22px 0 0;
+        padding: 24px 20px calc(22px + env(safe-area-inset-bottom));
+    }
+}
