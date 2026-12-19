@@ -549,16 +549,22 @@ function initFamilyTreeApp() {
     const serverBaselineFingerprint = computeStateFingerprint();
     let restoredFromLocalDraft = false;
     const urlParams = new URLSearchParams(window.location.search);
-    const hasExplicitTemplateParam = urlParams.has('mau');
+    const requestedMauParam = (urlParams.get('mau') || '').trim();
+    const hasExplicitTemplateParam = requestedMauParam !== '';
 
-    if (isStudio && (!hasExplicitTemplateParam || state.id)) {
+    if (isStudio) {
         try {
             const storageKey = getDraftStorageKey();
             const rawDraft = localStorage.getItem(storageKey)
                 || (!state.id ? localStorage.getItem(LEGACY_DRAFT_KEY) : null);
             if (rawDraft) {
                 const parsed = JSON.parse(rawDraft);
-                if (parsed && Array.isArray(parsed.members) && parsed.members.length > 0) {
+                const matchesCurrentEntry = !hasExplicitTemplateParam
+                    || Boolean(state.id)
+                    || parsed?.template_style === requestedMauParam
+                    || parsed?.source_mau === requestedMauParam;
+
+                if (parsed && matchesCurrentEntry && Array.isArray(parsed.members) && parsed.members.length > 0) {
                     const candidateTitle = parsed.title || state.title;
                     const candidateSurname = parsed.family_surname || state.family_surname;
                     const candidateHall = parsed.ancestral_hall ?? state.ancestral_hall;
@@ -833,6 +839,7 @@ function initFamilyTreeApp() {
             localStorage.setItem(getDraftStorageKey(), JSON.stringify({
                 tree_id: state.id || null,
                 slug: state.slug || null,
+                source_mau: requestedMauParam || state.template_style,
                 saved_at: Date.now(),
                 title: state.title,
                 family_surname: state.family_surname,
@@ -4519,7 +4526,18 @@ function initFamilyTreeApp() {
                 pushHistory();
                 state.template_style = btn.dataset.themeSlug;
                 applyThemeClass();
-                saveDraft();
+                if (!state.id && window.history?.replaceState) {
+                    try {
+                        const nextUrl = new URL(window.location.href);
+                        if (nextUrl.searchParams.has('mau')) {
+                            nextUrl.searchParams.set('mau', state.template_style);
+                            window.history.replaceState({}, '', nextUrl.toString());
+                        }
+                    } catch {
+                        // Bỏ qua nếu trình duyệt hạn chế history API
+                    }
+                }
+                saveDraft(true);
                 renderAll();
                 showToast(`Đã đổi phong cách: ${btn.querySelector('strong')?.textContent || ''}`);
             });

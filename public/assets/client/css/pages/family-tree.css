@@ -5462,19 +5462,19 @@
 .mayhen_family_tree_workspace[data-mode="studio"] .mayhen_family_tree_top_link,
 .mayhen_family_tree_workspace[data-mode="studio"] .mayhen_family_tree_top_preview_btn,
 .mayhen_family_tree_workspace[data-mode="studio"] .mayhen_family_tree_history_btn {
-    background: var(--mh-st-subtle);
-    border: 1px solid var(--mh-st-border);
-    color: #3F3B36;
-    box-shadow: none;
+    background: var(--mh-st-subtle) !important;
+    border: 1px solid var(--mh-st-border) !important;
+    color: #3F3B36 !important;
+    box-shadow: none !important;
 }
 
 .mayhen_family_tree_workspace[data-mode="studio"] .mayhen_family_tree_icon_top_btn:hover,
 .mayhen_family_tree_workspace[data-mode="studio"] .mayhen_family_tree_top_link:hover,
 .mayhen_family_tree_workspace[data-mode="studio"] .mayhen_family_tree_top_preview_btn:hover,
 .mayhen_family_tree_workspace[data-mode="studio"] .mayhen_family_tree_history_btn:hover:not(:disabled) {
-    background: #ECEAE5;
-    border-color: var(--mh-st-border-strong);
-    color: var(--mh-st-ink);
+    background: #ECEAE5 !important;
+    border-color: var(--mh-st-border-strong) !important;
+    color: var(--mh-st-ink) !important;
 }
 
 .mayhen_family_tree_workspace[data-mode="studio"] .mayhen_family_tree_history_btn:disabled {
