@@ -504,18 +504,30 @@ class LoveCounterApp {
             }
         });
 
-        // Tablet sidebar drawer
+        // Tablet sidebar drawer (chỉ kích hoạt ở <= 1080px khi sidebar chuyển sang dạng ngăn kéo)
+        const closeTabletDrawer = () => {
+            document.getElementById('mayhenLoveSidebar')?.classList.remove('is-open');
+            const bd = document.getElementById('mayhenLoveDrawerBackdrop');
+            if (bd) bd.hidden = true;
+        };
+
         document.getElementById('mayhenLoveSidebarToggle')?.addEventListener('click', () => {
+            if (!window.matchMedia('(max-width: 1080px)').matches) {
+                closeTabletDrawer();
+                return;
+            }
             const sb = document.getElementById('mayhenLoveSidebar');
             const bd = document.getElementById('mayhenLoveDrawerBackdrop');
+            if (!sb || !bd) return;
             const open = !sb.classList.contains('is-open');
             sb.classList.toggle('is-open', open);
             bd.hidden = !open;
         });
 
-        document.getElementById('mayhenLoveDrawerBackdrop')?.addEventListener('click', () => {
-            document.getElementById('mayhenLoveSidebar')?.classList.remove('is-open');
-            document.getElementById('mayhenLoveDrawerBackdrop').hidden = true;
+        document.getElementById('mayhenLoveDrawerBackdrop')?.addEventListener('click', closeTabletDrawer);
+
+        window.matchMedia('(max-width: 1080px)').addEventListener('change', (ev) => {
+            if (!ev.matches) closeTabletDrawer();
         });
 
         // Bell dropdown
