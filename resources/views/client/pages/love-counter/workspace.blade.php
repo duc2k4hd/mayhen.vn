@@ -1350,6 +1350,20 @@
     <div class="mayhen_love_toast_host" id="mayhenLoveToastHost" aria-live="polite"></div>
     <div class="mayhen_love_burst_host" id="mayhenLoveBurstHost" aria-hidden="true"></div>
 
+    {{-- Lớp phủ tải đồng bộ theo bộ màu đang chọn (ngăn bấm trùng nhiều lần khi lưu / tải ảnh) --}}
+    <div class="mayhen_love_busy_overlay" id="mayhenLoveBusyOverlay" role="status" aria-live="polite" aria-busy="true" hidden>
+        <div class="mayhen_love_busy_card">
+            <div class="mayhen_love_busy_spinner" aria-hidden="true">
+                <span class="mayhen_love_busy_ring"></span>
+                <svg class="mayhen_love_busy_heart" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                </svg>
+            </div>
+            <p class="mayhen_love_busy_title" id="mayhenLoveBusyTitle">Đang lưu thay đổi...</p>
+            <span class="mayhen_love_busy_sub">Vui lòng đợi trong giây lát</span>
+        </div>
+    </div>
+
     @include('client.pages.love-counter.partials.pwa-install-modal')
 </div>
 @endsection

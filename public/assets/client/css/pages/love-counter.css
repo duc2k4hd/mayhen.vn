@@ -1177,3 +1177,102 @@
     .mayhen_love_pwa_modal { align-items: flex-end; padding: 0; }
     .mayhen_love_pwa_dialog { border-radius: 22px 22px 0 0; padding: 24px 20px calc(22px + env(safe-area-inset-bottom)); }
 }
+
+/* ==========================================================================
+   BUSY LOADING OVERLAY (Đồng bộ 100% theo bộ màu đang chọn, chống bấm lặp)
+   ========================================================================== */
+.mayhen_love_busy_overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(var(--ml-accent-rgb), 0.14);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    animation: mayhenLoveBusyFade 0.16s ease both;
+}
+
+.mayhen_love_busy_overlay[hidden] { display: none !important; }
+
+.mayhen_love_busy_card {
+    min-width: 240px;
+    max-width: min(340px, calc(100vw - 36px));
+    padding: 24px 28px;
+    border-radius: 22px;
+    background: var(--ml-surface);
+    border: 1px solid rgba(var(--ml-accent-rgb), 0.24);
+    box-shadow: 0 22px 54px rgba(var(--ml-accent-rgb), 0.2), 0 4px 14px rgba(46, 37, 34, 0.08);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 10px;
+}
+
+.mayhen_love_busy_spinner {
+    position: relative;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: var(--ml-blush-soft);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 2px;
+}
+
+.mayhen_love_busy_ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 2.5px solid rgba(var(--ml-accent-rgb), 0.2);
+    border-top-color: var(--ml-accent);
+    border-right-color: var(--ml-accent);
+    animation: mayhenLoveBusySpin 0.85s linear infinite;
+}
+
+.mayhen_love_busy_heart {
+    width: 20px;
+    height: 20px;
+    color: var(--ml-accent);
+    animation: mayhenLoveBusyPulse 1.15s ease-in-out infinite;
+}
+
+.mayhen_love_busy_title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ml-ink);
+    line-height: 1.35;
+}
+
+.mayhen_love_busy_sub {
+    font-size: 12.5px;
+    color: var(--ml-ink-muted);
+    line-height: 1.4;
+}
+
+@keyframes mayhenLoveBusyFade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes mayhenLoveBusySpin {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes mayhenLoveBusyPulse {
+    0%, 100% { transform: scale(0.92); opacity: 0.85; }
+    50% { transform: scale(1.1); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mayhen_love_busy_overlay,
+    .mayhen_love_busy_ring,
+    .mayhen_love_busy_heart {
+        animation: none !important;
+    }
+}

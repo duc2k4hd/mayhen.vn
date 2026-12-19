@@ -316,34 +316,107 @@ class LoveCounterApp {
         }
     }
 
-    async apiRequest(url, method = 'POST', payload = null) {
-        const headers = {
-            Accept: 'application/json',
-            'X-CSRF-TOKEN': this.csrfToken,
-        };
-        const options = { method, headers, credentials: 'same-origin' };
+    resolveBusyMessage(url, method, payload) {
+        const cleanUrl = String(url || '');
+        const upper = String(method || 'POST').toUpperCase();
 
-        if (payload instanceof FormData) {
-            options.body = payload;
-        } else if (payload !== null && method !== 'GET') {
-            headers['Content-Type'] = 'application/json';
-            options.body = JSON.stringify(payload);
+        if (cleanUrl.includes('/tai-anh')) return 'Đang tải ảnh lên...';
+        if (cleanUrl.includes('/khoi-tao')) return 'Đang khởi tạo không gian của hai bạn...';
+        if (cleanUrl.includes('/ky-niem')) {
+            if (upper === 'DELETE') return 'Đang xóa kỷ niệm...';
+            if (cleanUrl.includes('/binh-luan')) return 'Đang gửi bình luận...';
+            return 'Đang lưu kỷ niệm...';
+        }
+        if (cleanUrl.includes('/su-kien')) {
+            return upper === 'DELETE' ? 'Đang xóa sự kiện...' : 'Đang lưu sự kiện...';
+        }
+        if (cleanUrl.includes('/uoc-nguyen')) {
+            return upper === 'DELETE' ? 'Đang xóa ước nguyện...' : 'Đang cập nhật sổ ước nguyện...';
+        }
+        if (cleanUrl.includes('/tam-trang')) return 'Đang lưu cảm xúc hôm nay...';
+        if (cleanUrl.includes('/loi-nhan')) return 'Đang gửi lời yêu thương...';
+        if (cleanUrl.includes('/trang-thai')) return 'Đang cập nhật trạng thái...';
+        if (cleanUrl.includes('/moi-nguoi-yeu')) return 'Đang gửi lời mời kết nối...';
+        if (cleanUrl.includes('/chap-nhan-loi-moi')) return 'Đang kết nối hai tài khoản...';
+        if (cleanUrl.includes('/huy-loi-moi') || cleanUrl.includes('/huy-ghep-doi')) return 'Đang xử lý yêu cầu...';
+        if (cleanUrl.includes('/cai-dat')) {
+            if (payload && typeof payload === 'object' && !(payload instanceof FormData)) {
+                if ('accent_theme' in payload) return 'Đang đổi bộ màu giao diện...';
+                if ('milestone_photo_url' in payload) return 'Đang lưu ảnh cột mốc...';
+            }
+            return 'Đang lưu thông tin của hai bạn...';
+        }
+        return 'Đang lưu thay đổi...';
+    }
+
+    isSilentRequest(url, method, payload) {
+        const cleanUrl = String(url || '');
+        if (String(method || 'POST').toUpperCase() === 'GET') return true;
+        if (cleanUrl.includes('/thong-bao/da-doc')) return true;
+        if (cleanUrl.includes('/thich')) return true;
+        if (cleanUrl.includes('/cai-dat') && payload && typeof payload === 'object' && !(payload instanceof FormData)) {
+            if (Object.keys(payload).length === 1 && 'onboarding_dismissed' in payload) return true;
+        }
+        return false;
+    }
+
+    beginBusy(message) {
+        this._busyCount = (this._busyCount || 0) + 1;
+        const overlay = document.getElementById('mayhenLoveBusyOverlay');
+        const titleEl = document.getElementById('mayhenLoveBusyTitle');
+        if (titleEl && message) titleEl.textContent = message;
+        if (overlay) overlay.hidden = false;
+    }
+
+    endBusy() {
+        this._busyCount = Math.max(0, (this._busyCount || 0) - 1);
+        if (this._busyCount === 0) {
+            const overlay = document.getElementById('mayhenLoveBusyOverlay');
+            if (overlay) overlay.hidden = true;
+        }
+    }
+
+    async apiRequest(url, method = 'POST', payload = null, config = {}) {
+        const silent = config.silent === true || this.isSilentRequest(url, method, payload);
+        const busyMessage = config.busyMessage || this.resolveBusyMessage(url, method, payload);
+
+        if (!silent) {
+            this.beginBusy(busyMessage);
         }
 
-        const res = await fetch(url, options);
-        const json = await res.json().catch(() => ({}));
+        try {
+            const headers = {
+                Accept: 'application/json',
+                'X-CSRF-TOKEN': this.csrfToken,
+            };
+            const options = { method, headers, credentials: 'same-origin' };
 
-        if (!res.ok) {
-            const errMsg = json.message
-                || (json.errors ? Object.values(json.errors).flat()[0] : null)
-                || 'Đã có lỗi xảy ra. Vui lòng thử lại.';
-            throw new Error(errMsg);
-        }
+            if (payload instanceof FormData) {
+                options.body = payload;
+            } else if (payload !== null && method !== 'GET') {
+                headers['Content-Type'] = 'application/json';
+                options.body = JSON.stringify(payload);
+            }
 
-        if (json.state) {
-            this.state = json.state;
+            const res = await fetch(url, options);
+            const json = await res.json().catch(() => ({}));
+
+            if (!res.ok) {
+                const errMsg = json.message
+                    || (json.errors ? Object.values(json.errors).flat()[0] : null)
+                    || 'Đã có lỗi xảy ra. Vui lòng thử lại.';
+                throw new Error(errMsg);
+            }
+
+            if (json.state) {
+                this.state = json.state;
+            }
+            return json;
+        } finally {
+            if (!silent) {
+                this.endBusy();
+            }
         }
-        return json;
     }
 
     async uploadImageFile(file) {
