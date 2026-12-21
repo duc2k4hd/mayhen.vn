@@ -578,6 +578,108 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // Video Demo Showcase 1080p 60fps: tự phát khi cuộn vào khung hình (tắt tiếng), hỗ trợ bật tiếng & toàn màn hình
+    const demoVideo = document.getElementById('mayhenLoveDemoVideo');
+    const videoFrame = demoVideo?.closest('.mayhen_love_video_frame');
+    const centerPlayBtn = document.getElementById('mayhenLoveVideoCenterBtn');
+    const playBtn = document.getElementById('mayhenLoveVideoPlayBtn');
+    const playLabel = document.getElementById('mayhenLoveVideoPlayLabel');
+    const muteBtn = document.getElementById('mayhenLoveVideoMuteBtn');
+    const muteLabel = document.getElementById('mayhenLoveVideoMuteLabel');
+    const fsBtn = document.getElementById('mayhenLoveVideoFsBtn');
+    const timeEl = document.getElementById('mayhenLoveVideoTime');
+    const progressEl = document.getElementById('mayhenLoveVideoProgress');
+
+    if (demoVideo && videoFrame) {
+        let userPaused = false;
+        const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        const fmtTime = (sec) => {
+            const s = Math.max(0, Math.floor(Number(sec) || 0));
+            const m = Math.floor(s / 60);
+            const r = s % 60;
+            return `${m}:${r < 10 ? '0' : ''}${r}`;
+        };
+
+        const syncVideoUi = () => {
+            const playing = !demoVideo.paused && !demoVideo.ended;
+            videoFrame.classList.toggle('is-playing', playing);
+            videoFrame.classList.toggle('is-unmuted', !demoVideo.muted);
+            if (playLabel) playLabel.textContent = playing ? 'Tạm dừng' : 'Phát';
+            if (muteLabel) muteLabel.textContent = demoVideo.muted ? 'Bật tiếng' : 'Tắt tiếng';
+        };
+
+        const togglePlay = () => {
+            if (demoVideo.paused || demoVideo.ended) {
+                userPaused = false;
+                demoVideo.play().catch(() => {});
+            } else {
+                userPaused = true;
+                demoVideo.pause();
+            }
+        };
+
+        videoFrame.addEventListener('click', (ev) => {
+            if (ev.target.closest('.mayhen_love_video_controls')) return;
+            togglePlay();
+        });
+        centerPlayBtn?.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            togglePlay();
+        });
+        playBtn?.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            togglePlay();
+        });
+        muteBtn?.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            demoVideo.muted = !demoVideo.muted;
+            if (!demoVideo.muted && demoVideo.paused) {
+                userPaused = false;
+                demoVideo.play().catch(() => {});
+            }
+            syncVideoUi();
+        });
+        fsBtn?.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            if (document.fullscreenElement) {
+                document.exitFullscreen?.().catch(() => {});
+            } else if (videoFrame.requestFullscreen) {
+                videoFrame.requestFullscreen().catch(() => {});
+            } else if (demoVideo.webkitEnterFullscreen) {
+                demoVideo.webkitEnterFullscreen();
+            }
+        });
+
+        demoVideo.addEventListener('play', syncVideoUi);
+        demoVideo.addEventListener('pause', syncVideoUi);
+        demoVideo.addEventListener('volumechange', syncVideoUi);
+        demoVideo.addEventListener('timeupdate', () => {
+            const dur = demoVideo.duration || 27;
+            if (progressEl) {
+                progressEl.style.width = `${Math.min(100, (demoVideo.currentTime / dur) * 100).toFixed(2)}%`;
+            }
+            if (timeEl) {
+                timeEl.textContent = `${fmtTime(demoVideo.currentTime)} / ${fmtTime(dur)}`;
+            }
+        });
+
+        if (!prefersReduced && 'IntersectionObserver' in window) {
+            const io = new IntersectionObserver((entries) => {
+                entries.forEach((entry) => {
+                    if (entry.isIntersecting && !userPaused) {
+                        demoVideo.play().catch(() => {});
+                    } else if (!entry.isIntersecting && !demoVideo.paused) {
+                        demoVideo.pause();
+                    }
+                });
+            }, { threshold: 0.45 });
+            io.observe(videoFrame);
+        }
+
+        syncVideoUi();
+    }
+
     // Dọn dẹp interval tránh rò rỉ bộ nhớ
     window.addEventListener('pagehide', stopClock);
 });

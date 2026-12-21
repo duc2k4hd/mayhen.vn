@@ -8,6 +8,8 @@
         ? route('love_counter.workspace')
         : route('login', ['redirect' => route('love_counter.workspace', [], false)]);
     $ogImage = asset('assets/client/images/love-counter/couple-hero.webp');
+    $demoVideoUrl = asset_v('assets/client/videos/love-counter-demo.mp4');
+    $demoVideoPosterUrl = asset_v('assets/client/images/love-counter/demo-video-poster.webp');
     $todayVn = \Carbon\CarbonImmutable::now(\App\Services\LoveDateCalculatorService::DEFAULT_TIMEZONE)->format('Y-m-d');
     $milestonesList = \App\Services\LoveDateCalculatorService::MILESTONES;
     $hasCouple = is_array($coupleState ?? null) && ! empty($coupleState['couple']['id']);
@@ -191,6 +193,19 @@
                 ],
             ],
             [
+                '@type' => 'VideoObject',
+                '@id' => $canonicalUrl . '#demo-video',
+                'name' => 'Video Demo Công Cụ Đếm Ngày Yêu Online — ' . $brandName,
+                'description' => 'Trải nghiệm trực quan 27 giây không gian Đếm Ngày Yêu Online miễn phí trên ' . $brandName . ': đếm số ngày bên nhau, nhật ký ảnh kỷ niệm, 16 cột mốc đếm ngược, sổ ước nguyện chung và cài ứng dụng gọn nhẹ trên điện thoại.',
+                'thumbnailUrl' => [asset('assets/client/images/love-counter/demo-video-poster.webp')],
+                'uploadDate' => '2026-12-21T00:00:00+07:00',
+                'duration' => 'PT27S',
+                'contentUrl' => asset('assets/client/videos/love-counter-demo.mp4'),
+                'embedUrl' => $canonicalUrl . '#mlVideoDemoHeading',
+                'inLanguage' => 'vi-VN',
+                'publisher' => ['@id' => $siteUrl . '/#organization'],
+            ],
+            [
                 '@type' => 'BreadcrumbList',
                 'itemListElement' => [
                     ['@type' => 'ListItem', 'position' => 1, 'name' => 'Trang chủ', 'item' => route('home')],
@@ -304,6 +319,7 @@
                         </div>
 
                         <nav class="mayhen_love_quick_nav" aria-label="Điều hướng nhanh trên trang">
+                            <a href="#mlVideoDemoHeading">Video demo (27s)</a>
                             <a href="#mlShowcaseHeading">Trải nghiệm máy tính &amp; điện thoại</a>
                             <a href="#mlMilestonesHeading">16 cột mốc của hai bạn</a>
                             <a href="#mlPwaHeading">Cài ứng dụng</a>
@@ -408,6 +424,7 @@
                         </div>
 
                         <nav class="mayhen_love_quick_nav" aria-label="Điều hướng nhanh trên trang">
+                            <a href="#mlVideoDemoHeading">Video demo (27s)</a>
                             <a href="#mlShowcaseHeading">Xem giao diện thực tế</a>
                             <a href="#mlFormulaHeading">Công thức tính</a>
                             <a href="#mlMilestonesHeading">Bảng 16 cột mốc</a>
@@ -530,6 +547,99 @@
     </section>
 
     <div class="mayhen_love_container">
+        {{-- ====================================================================
+             SECTION VIDEO DEMO FULL-HD 60FPS — ĐIỂM NHẤN TRUNG TÂM TRƯỚC SHOWCASE
+        ==================================================================== --}}
+        <section class="mayhen_love_section mayhen_love_video_section" aria-labelledby="mlVideoDemoHeading">
+            <div class="mayhen_love_sec_head">
+                <div>
+                    <span class="mayhen_love_eyebrow">VIDEO DEMO TRỰC QUAN &bull; FULL HD 60FPS</span>
+                    <h2 id="mlVideoDemoHeading">27 giây khám phá trọn vẹn không gian Đếm Ngày Yêu</h2>
+                </div>
+                <p class="mayhen_love_sec_lead">
+                    Xem nhanh cách hai bạn đếm từng ngày bên nhau, lưu nhật ký ảnh kỷ niệm, đếm ngược sự kiện đặc biệt và viết sổ ước nguyện chung mượt mà trên cả máy tính lẫn điện thoại.
+                </p>
+            </div>
+
+            <div class="mayhen_love_video_stage" id="mayhenLoveVideoStage">
+                <div class="mayhen_love_video_frame">
+                    <video
+                        id="mayhenLoveDemoVideo"
+                        class="mayhen_love_video_el"
+                        poster="{{ $demoVideoPosterUrl }}"
+                        preload="metadata"
+                        playsinline
+                        muted
+                        loop
+                        width="1920"
+                        height="1080"
+                        aria-label="Video demo công cụ Đếm Ngày Yêu Online trên {{ $brandName }}"
+                    >
+                        <source src="{{ $demoVideoUrl }}" type="video/mp4">
+                    </video>
+
+                    <button
+                        type="button"
+                        class="mayhen_love_video_center_play"
+                        id="mayhenLoveVideoCenterBtn"
+                        aria-label="Phát hoặc tạm dừng video demo"
+                    >
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <polygon points="6 4 20 12 6 20 6 4"></polygon>
+                        </svg>
+                    </button>
+
+                    <div class="mayhen_love_video_controls" role="group" aria-label="Điều khiển video demo">
+                        <button type="button" class="mayhen_love_video_ctrl_btn" id="mayhenLoveVideoPlayBtn" aria-label="Tạm dừng hoặc phát video">
+                            <svg class="is-ico-play" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+                            <svg class="is-ico-pause" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
+                            <span id="mayhenLoveVideoPlayLabel">Phát</span>
+                        </button>
+
+                        <button type="button" class="mayhen_love_video_ctrl_btn" id="mayhenLoveVideoMuteBtn" aria-label="Bật hoặc tắt âm thanh">
+                            <svg class="is-ico-muted" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>
+                            <svg class="is-ico-sound" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
+                            <span id="mayhenLoveVideoMuteLabel">Bật tiếng</span>
+                        </button>
+
+                        <span class="mayhen_love_video_time" id="mayhenLoveVideoTime" aria-live="off">0:00 / 0:27</span>
+
+                        <button type="button" class="mayhen_love_video_ctrl_btn mayhen_love_video_ctrl_btn--icon" id="mayhenLoveVideoFsBtn" aria-label="Xem toàn màn hình" title="Xem toàn màn hình">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polyline points="15 3 21 3 21 9"></polyline>
+                                <polyline points="9 21 3 21 3 15"></polyline>
+                                <line x1="21" y1="3" x2="14" y2="10"></line>
+                                <line x1="3" y1="21" x2="10" y2="14"></line>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <div class="mayhen_love_video_progress_track" aria-hidden="true">
+                        <div class="mayhen_love_video_progress_fill" id="mayhenLoveVideoProgress"></div>
+                    </div>
+                </div>
+
+                <div class="mayhen_love_video_highlights">
+                    <div class="mayhen_love_video_hl_item">
+                        <strong>01 &middot; Đếm ngày &amp; Ảnh Polaroid</strong>
+                        <span>Hiển thị ngày bên nhau, lời nhắn mới và đồng hồ thời gian thực.</span>
+                    </div>
+                    <div class="mayhen_love_video_hl_item">
+                        <strong>02 &middot; Nhật ký &amp; Thả tim</strong>
+                        <span>Lưu giữ chuyến đi, buổi hẹn hò và trò chuyện riêng tư dưới từng ảnh.</span>
+                    </div>
+                    <div class="mayhen_love_video_hl_item">
+                        <strong>03 &middot; 16 Cột mốc &amp; Đếm ngược</strong>
+                        <span>Nhắc trọn vẹn 100 ngày, 1 năm, sinh nhật và ngày kỷ niệm sắp tới.</span>
+                    </div>
+                    <div class="mayhen_love_video_hl_item">
+                        <strong>04 &middot; Sổ ước nguyện &amp; Cài App</strong>
+                        <span>Đồng bộ 2 tài khoản, mở toàn màn hình trên iPhone và Android.</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         {{-- ====================================================================
              SECTION MỚI: TRẢI NGHIỆM THỰC TẾ 10 MÀN HÌNH (5 MÁY TÍNH + 5 ĐIỆN THOẠI)
         ==================================================================== --}}
