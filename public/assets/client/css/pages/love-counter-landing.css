@@ -1993,9 +1993,9 @@
     aspect-ratio: 16 / 9;
     border-radius: 26px;
     overflow: hidden;
-    background: #1A1412;
-    border: 1px solid rgba(184, 139, 66, 0.28);
-    box-shadow: 0 24px 60px rgba(31, 25, 21, 0.14);
+    background: transparent;
+    border: none;
+    box-shadow: none;
     cursor: pointer;
 }
 
@@ -2004,7 +2004,20 @@
     height: 100%;
     display: block;
     object-fit: cover;
-    background: #1A1412;
+    background: transparent;
+    mix-blend-mode: multiply;
+}
+
+.mayhen_love_video_frame:fullscreen,
+.mayhen_love_video_frame:-webkit-full-screen {
+    background: #FFFFFF;
+    border-radius: 0;
+}
+
+.mayhen_love_video_frame:fullscreen .mayhen_love_video_el,
+.mayhen_love_video_frame:-webkit-full-screen .mayhen_love_video_el {
+    mix-blend-mode: normal;
+    object-fit: contain;
 }
 
 .mayhen_love_video_center_play {
@@ -2154,7 +2167,6 @@
 @media (max-width: 640px) {
     .mayhen_love_video_frame {
         border-radius: 18px;
-        box-shadow: 0 16px 38px rgba(31, 25, 21, 0.12);
     }
 
     .mayhen_love_video_center_play {
