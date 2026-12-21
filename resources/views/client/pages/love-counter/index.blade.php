@@ -29,7 +29,7 @@
             'num' => '01',
             'badge' => 'Màn hình chính',
             'title' => 'Góc nhỏ đếm từng ngày hai đứa bên nhau',
-            'desc' => 'Ngay khi mở ra, tổng số ngày yêu cùng năm – tháng – ngày hiển thị rõ ràng bên cạnh hai bức ảnh Polaroid nhỏ xinh, lời nhắn mới nhất từ người ấy và cột mốc sắp chạm tới — gọn gàng, ấm áp và không có quảng cáo làm phiền.',
+            'desc' => 'Xem số ngày bên nhau, ảnh, lời nhắn và cột mốc sắp tới ở cùng một nơi.',
             'desktop_img' => asset('assets/client/images/love-counter/showcase/desktop-01-tong-quan.webp'),
             'desktop_alt' => 'Màn hình chính đếm ngày yêu hiển thị số ngày bên nhau, ảnh đôi và lời nhắn yêu thương trên máy tính',
             'mobile_img' => asset('assets/client/images/love-counter/showcase/mobile-01-tong-quan.webp'),
@@ -40,7 +40,7 @@
             'num' => '02',
             'badge' => 'Nhật ký yêu thương',
             'title' => 'Cuốn nhật ký lưu giữ từng khoảnh khắc đáng nhớ',
-            'desc' => 'Mỗi chuyến đi xa, buổi hẹn hò cuối tuần hay một chiều ăn kem bình dị đều được xếp gọn theo dòng thời gian. Hai bạn có thể tải ảnh thật, phân loại theo Chuyến đi, Hẹn hò, Cột mốc, gắn thẻ gợi nhớ và thả tim trò chuyện ngay dưới từng bức ảnh.',
+            'desc' => 'Lưu ảnh những chuyến đi, buổi hẹn hò và cùng trò chuyện dưới từng kỷ niệm.',
             'desktop_img' => asset('assets/client/images/love-counter/showcase/desktop-02-ky-niem.webp'),
             'desktop_alt' => 'Nhật ký yêu thương lưu giữ ảnh chuyến đi, buổi hẹn hò và thẻ kỷ niệm của cặp đôi trên máy tính',
             'mobile_img' => asset('assets/client/images/love-counter/showcase/mobile-02-ky-niem.webp'),
@@ -51,7 +51,7 @@
             'num' => '03',
             'badge' => 'Sự kiện & Cột mốc',
             'title' => 'Đếm ngược ngày đặc biệt và không bao giờ quên kỷ niệm',
-            'desc' => 'Sinh nhật của nhau, kỷ niệm 1 năm, 4 năm hay chuyến du lịch sắp tới đều tự động đếm ngược kèm thanh tiến độ dịu mắt. Những cột mốc lớn đã đi qua như 100 ngày, 500 ngày hay 1.000 ngày luôn có sẵn khung để hai bạn gắn thêm ảnh kỷ niệm riêng.',
+            'desc' => 'Theo dõi sinh nhật, ngày kỷ niệm và những cột mốc của hai bạn.',
             'desktop_img' => asset('assets/client/images/love-counter/showcase/desktop-03-su-kien.webp'),
             'desktop_alt' => 'Danh sách sự kiện đếm ngược sinh nhật, kỷ niệm ngày yêu và dòng thời gian cột mốc trên máy tính',
             'mobile_img' => asset('assets/client/images/love-counter/showcase/mobile-03-su-kien.webp'),
@@ -62,7 +62,7 @@
             'num' => '04',
             'badge' => 'Sổ ước nguyện chung',
             'title' => 'Cùng nhau viết xuống những điều muốn làm trong đời',
-            'desc' => 'Từ một chiều đón hoàng hôn trên biển, tự tay nấu bữa tối dưới ánh nến cho đến buổi học làm gốm cuối tuần — hai người cùng ghi lại những dự định chung, đánh dấu mỗi khi hoàn thành và lưu lại bức ảnh chứng nhận của cả hai.',
+            'desc' => 'Ghi lại những dự định chung và đánh dấu khi hai bạn hoàn thành.',
             'desktop_img' => asset('assets/client/images/love-counter/showcase/desktop-04-uoc-nguyen.webp'),
             'desktop_alt' => 'Sổ ước nguyện cặp đôi ghi lại danh sách điều muốn làm cùng nhau và ảnh đã hoàn thành trên máy tính',
             'mobile_img' => asset('assets/client/images/love-counter/showcase/mobile-04-uoc-nguyen.webp'),
@@ -73,7 +73,7 @@
             'num' => '05',
             'badge' => 'Thống kê & Gắn kết',
             'title' => 'Nhìn lại hành trình yêu và nhịp cảm xúc mỗi ngày',
-            'desc' => 'Những con số biết nói của hai bạn — số ngày đồng hành, số chuyến đi, bức ảnh đã lưu và buổi hẹn hò — được tổng hợp nhẹ nhàng cùng biểu đồ cảm xúc 7 ngày gần nhất để hai người luôn thấu hiểu và quan tâm nhau đúng lúc.',
+            'desc' => 'Nhìn lại những chuyến đi, buổi hẹn và cảm xúc của hai bạn.',
             'desktop_img' => asset('assets/client/images/love-counter/showcase/desktop-05-thong-ke.webp'),
             'desktop_alt' => 'Thống kê hành trình tình yêu và biểu đồ gắn kết cảm xúc 7 ngày của hai người trên máy tính',
             'mobile_img' => asset('assets/client/images/love-counter/showcase/mobile-05-thong-ke.webp'),
@@ -397,7 +397,7 @@
                     <div class="mayhen_love_hero_copy">
                         <span class="mayhen_love_kicker">
                             <span class="mayhen_love_kicker_dot" aria-hidden="true"></span>
-                            {{ mb_strtoupper($brandName, 'UTF-8') }} &bull; CÔNG CỤ TÍNH NGÀY YÊU CHUẨN VIỆT NAM
+                            {{ mb_strtoupper($brandName, 'UTF-8') }} &bull; GÓC NHỎ CỦA HAI BẠN
                         </span>
 
                         <h1 class="mayhen_love_hero_h1" id="mlHeroH1">
@@ -405,21 +405,21 @@
                         </h1>
 
                         <p class="mayhen_love_hero_lead">
-                            Đếm ngày yêu là cách tính khoảng thời gian từ ngày bắt đầu yêu nhau đến thời điểm hiện tại. Công cụ đếm ngày yêu online miễn phí của {{ $brandName }} giúp bạn tính số ngày bên nhau, xem chi tiết năm – tháng – ngày và xác định chính xác 16 cột mốc kỷ niệm ngay trên trình duyệt — hoặc cài thành ứng dụng nhỏ gọn lên điện thoại và máy tính.
+                            Chọn ngày bắt đầu để xem hai bạn đã bên nhau bao lâu và khám phá những cột mốc đáng nhớ.
                         </p>
 
                         <div class="mayhen_love_hero_metrics">
                             <div class="mayhen_love_hero_metric">
                                 <strong>Không cần đăng nhập</strong>
-                                <span>Tính thử trực tiếp trên trình duyệt, không gửi ngày lên máy chủ</span>
+                                <span>Tính nhanh ngay trên trình duyệt</span>
                             </div>
                             <div class="mayhen_love_hero_metric">
                                 <strong>Chuẩn năm nhuận</strong>
-                                <span>Tách bạch mốc số ngày cố định và mốc năm lịch (UTC+7)</span>
+                                <span>Theo lịch Việt Nam (UTC+7)</span>
                             </div>
                             <div class="mayhen_love_hero_metric">
                                 <strong>Cài app gọn nhẹ</strong>
-                                <span>Mở toàn màn hình trên iPhone, Android và máy tính không quảng cáo</span>
+                                <span>Dùng trên điện thoại và máy tính</span>
                             </div>
                         </div>
 
@@ -494,7 +494,7 @@
 
                     {{-- Trạng thái trống ban đầu (KHÔNG hiển thị số demo gây hiểu nhầm) --}}
                     <div class="mayhen_love_empty_state" id="mayhenLoveEmptyState">
-                        <p><strong>Chưa chọn ngày bắt đầu yêu.</strong> Chọn ngày ở ô phía trên để xem tổng số ngày, năm – tháng – ngày, số tuần và lịch 16 cột mốc kỷ niệm ngay lập tức.</p>
+                        <p>Chọn ngày bắt đầu để xem hành trình của hai bạn.</p>
                     </div>
 
                     {{-- Kết quả tính toán thực tế (hiện ngay khi người dùng chọn ngày) --}}
@@ -650,7 +650,7 @@
                     <h2 id="mlShowcaseHeading">Bên trong không gian Đếm Ngày Yêu dành riêng cho hai người</h2>
                 </div>
                 <p class="mayhen_love_sec_lead">
-                    Mọi khoảnh khắc của hai bạn đều đồng bộ mượt mà giữa máy tính và điện thoại. Chạm vào bất kỳ hình ảnh nào bên dưới để xem phóng to rõ nét từng chi tiết.
+                    Lưu giữ những điều nhỏ bé, trên cả điện thoại và máy tính. Chạm vào ảnh để xem rõ hơn.
                 </p>
             </div>
 
@@ -694,7 +694,7 @@
                         <span class="mayhen_love_eyebrow">PHIÊN BẢN ĐIỆN THOẠI</span>
                         <h3>Gọn nhẹ trong lòng bàn tay, mở mượt như ứng dụng riêng</h3>
                     </div>
-                    <p>Cả 5 không gian — từ màn hình đếm ngày, nhật ký kỷ niệm, lịch đếm ngược, sổ ước nguyện đến biểu đồ cảm xúc — đều được thiết kế riêng cho thao tác một tay trên iPhone và Android.</p>
+                    Những khoảnh khắc của hai bạn luôn trong tầm tay.</p>
                 </div>
 
                 <div class="mayhen_love_phone_strip">
@@ -810,8 +810,8 @@
                 </div>
             </div>
 
-            <div class="mayhen_love_table_scroll">
-                <table class="mayhen_love_guide_table" id="mayhenLoveMilestonesTable">
+            <div class="mayhen_love_table_scroll mayhen_love_table_scroll--milestones">
+                <table class="mayhen_love_guide_table mayhen_love_guide_table--milestones" id="mayhenLoveMilestonesTable">
                     <thead>
                         <tr>
                             <th>Cột mốc</th>
@@ -824,15 +824,15 @@
                     <tbody>
                         @foreach ($milestonesList as $m)
                             <tr data-milestone-key="{{ $m['key'] }}" data-milestone-type="{{ $m['type'] }}" data-milestone-value="{{ $m['value'] }}">
-                                <td><strong>{{ $m['label'] }}</strong></td>
-                                <td>
+                                <td data-label="Cột mốc"><strong>{{ $m['label'] }}</strong></td>
+                                <td data-label="Loại mốc">
                                     <span class="mayhen_love_type_tag {{ $m['type'] === 'calendar_years' ? 'is-year' : '' }}">
                                         {{ $m['type'] === 'calendar_years' ? 'Theo năm lịch' : 'Số ngày cố định' }}
                                     </span>
                                 </td>
-                                <td>{{ $m['meaning'] }}</td>
-                                <td class="mayhen_love_col_date" data-milestone-date>Chọn ngày để xem</td>
-                                <td class="mayhen_love_col_status" data-milestone-status>
+                                <td data-label="Ý nghĩa">{{ $m['meaning'] }}</td>
+                                <td class="mayhen_love_col_date" data-label="Ngày đạt mốc" data-milestone-date>Chọn ngày để xem</td>
+                                <td class="mayhen_love_col_status" data-label="Trạng thái" data-milestone-status>
                                     <span class="mayhen_love_status_pill is-idle">Chờ chọn ngày</span>
                                 </td>
                             </tr>
@@ -938,7 +938,8 @@
                 </p>
             </div>
 
-            <div class="mayhen_love_table_scroll">
+            <p class="mayhen_love_table_hint">Vuốt ngang để xem toàn bộ bảng so sánh.</p>
+            <div class="mayhen_love_table_scroll" tabindex="0" role="region" aria-label="Bảng so sánh web và ứng dụng, có thể cuộn ngang">
                 <table class="mayhen_love_guide_table">
                     <thead>
                         <tr>
