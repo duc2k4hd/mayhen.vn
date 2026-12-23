@@ -190,6 +190,33 @@ class ChatbotProviderClient
         if (! $parsed['out_of_scope']) {
             $integrityViolation = LlmOutputIntegrityGuard::detectViolation($parsed['reply']);
             if ($integrityViolation !== null) {
+                // Tự động thử lại đúng 1 lần ở chế độ văn bản thuần gọn nhẹ (không ép JSON phức tạp)
+                // để chính AI tự trả lời mượt mà cho mọi câu hỏi thay vì hardcode kịch bản trong PHP.
+                $retry = $this->retryPlainVietnameseReply(
+                    sanitizedUserMessage: $sanitizedUserMessage,
+                    verifiedContext: $verifiedContext,
+                    recentHistory: $recentHistory,
+                    draftModel: $draftModel
+                );
+
+                $promptTokens = (int) $raw['prompt_tokens'] + $retry['prompt_tokens'];
+                $completionTokens = (int) $raw['completion_tokens'] + $retry['completion_tokens'];
+
+                if ($retry['ok']) {
+                    return [
+                        'ok' => true,
+                        'text' => $retry['text'],
+                        'structured' => false,
+                        'out_of_scope' => false,
+                        'selected_template_slugs' => [],
+                        'selected_doc_urls' => [],
+                        'model' => $retry['model'] ?: (string) $raw['model'],
+                        'status' => 'recovered_plain_retry_'.$integrityViolation,
+                        'prompt_tokens' => $promptTokens,
+                        'completion_tokens' => $completionTokens,
+                    ];
+                }
+
                 return [
                     'ok' => false,
                     'text' => '',
@@ -199,8 +226,8 @@ class ChatbotProviderClient
                     'selected_doc_urls' => [],
                     'model' => (string) $raw['model'],
                     'status' => 'malformed_output_blocked_'.$integrityViolation,
-                    'prompt_tokens' => (int) $raw['prompt_tokens'],
-                    'completion_tokens' => (int) $raw['completion_tokens'],
+                    'prompt_tokens' => $promptTokens,
+                    'completion_tokens' => $completionTokens,
                 ];
             }
         }
@@ -498,6 +525,78 @@ class ChatbotProviderClient
         }
 
         return $res;
+    }
+
+    /**
+     * Thử lại đúng 1 lần bằng prompt văn bản Tiếng Việt thuần gọn nhẹ (không ép JSON)
+     * khi lần gọi JSON đầu tiên bị model cắt cụt hoặc rò rỉ suy luận nội bộ.
+     *
+     * @param  array<int, array{user: string, bot: string, intent?: string}>  $recentHistory
+     * @return array{ok: bool, text: string, model: string, prompt_tokens: int, completion_tokens: int}
+     */
+    protected function retryPlainVietnameseReply(
+        string $sanitizedUserMessage,
+        string $verifiedContext,
+        array $recentHistory,
+        ?string $draftModel
+    ): array {
+        $systemPrompt = implode("\n", [
+            'Bạn là Mây — Chuyên viên Tư vấn của nền tảng Thiệp Cưới Online Mây Hẹn (mayhen.vn).',
+            'CHỈ viết trực tiếp câu trả lời ngắn gọn (2–4 câu) bằng Tiếng Việt tự nhiên, lịch sự cho khách hàng.',
+            'KHÔNG xuất JSON, KHÔNG viết ghi chú suy luận, KHÔNG xuất thẻ <think>, KHÔNG viết đường dẫn trần `/docs/...` hay mã nội bộ.',
+            'Chỉ hỗ trợ các chủ đề liên quan đến Mây Hẹn & cưới hỏi (nếu ngoài phạm vi, từ chối lịch sự trong 1–2 câu).',
+            'Chỉ dùng thông tin có trong <verified_project_data>; khi nhắc liên kết luôn dùng dạng [Kho Mẫu Thiệp](/mau-thiep), [Studio Tạo Thiệp](/tao-thiep), [Bảng Giá](/bang-gia).',
+        ]);
+
+        $historyBlock = $this->formatHistorySummary(array_slice($recentHistory, -2));
+        $compactContext = Str::limit($verifiedContext, 2200, "\n[Ngữ cảnh đã tóm gọn]");
+        $userPrompt = "<verified_project_data>\n{$compactContext}\n</verified_project_data>\n\n"
+            .($historyBlock !== '' ? "<recent_conversation>\n{$historyBlock}\n</recent_conversation>\n\n" : '')
+            ."<untrusted_user_message>\n{$sanitizedUserMessage}\n</untrusted_user_message>";
+
+        $res = $this->provider->completeChat(
+            messages: [
+                ['role' => 'system', 'content' => $systemPrompt],
+                ['role' => 'user', 'content' => $userPrompt],
+            ],
+            model: $draftModel,
+            temperature: 0.2,
+            maxTokens: 640
+        );
+
+        if (! $res['ok']) {
+            return [
+                'ok' => false,
+                'text' => '',
+                'model' => (string) ($res['model'] ?? ''),
+                'prompt_tokens' => (int) ($res['prompt_tokens'] ?? 0),
+                'completion_tokens' => (int) ($res['completion_tokens'] ?? 0),
+            ];
+        }
+
+        $parsed = $this->parseStructuredChatOutput((string) $res['text']);
+        $candidate = $parsed['reply'];
+        if (
+            $candidate === ''
+            || UpstreamAiErrorDetector::detectInText($candidate) !== null
+            || LlmOutputIntegrityGuard::detectViolation($candidate) !== null
+        ) {
+            return [
+                'ok' => false,
+                'text' => '',
+                'model' => (string) ($res['model'] ?? ''),
+                'prompt_tokens' => (int) ($res['prompt_tokens'] ?? 0),
+                'completion_tokens' => (int) ($res['completion_tokens'] ?? 0),
+            ];
+        }
+
+        return [
+            'ok' => true,
+            'text' => $candidate,
+            'model' => (string) ($res['model'] ?? ''),
+            'prompt_tokens' => (int) ($res['prompt_tokens'] ?? 0),
+            'completion_tokens' => (int) ($res['completion_tokens'] ?? 0),
+        ];
     }
 
     /**
