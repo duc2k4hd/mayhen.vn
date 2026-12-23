@@ -328,7 +328,15 @@ const initMayhenChatbot = () => {
         scrollBottomBtn.classList.remove('mayhen_client_chatbot_scroll_btn--has-new');
     });
 
-    const appendInlineFormattedNodes = (parentEl, text) => {
+    const appendInlineFormattedNodes = (parentEl, text, depth = 0, insideLink = false) => {
+        if (!text) {
+            return;
+        }
+        if (depth > 3) {
+            parentEl.appendChild(document.createTextNode(text));
+            return;
+        }
+
         const tokenRegex = /\[([^\]]+)\]\(([^)\s]+)\)|\*\*([^*]+)\*\*|__([^_]+)__|`([^`]+)`|(?<!\*)\*([^*\n]+)\*(?!\*)|(?<=^|[\s(])(\/(?:docs|mau-thiep|xem-thu|tao-thiep|bang-gia|lien-he|dich-vu|cau-hoi-thuong-gap)(?:\/[a-zA-Z0-9\-_/?=&%#]+)?)/g;
         let lastIndex = 0;
         let match;
@@ -341,20 +349,21 @@ const initMayhenChatbot = () => {
             if (match[1] !== undefined && match[2] !== undefined) {
                 const label = match[1].trim();
                 const href = match[2].trim();
-                if (isSafeRelativeOrSameOriginUrl(href)) {
+                if (!insideLink && isSafeRelativeOrSameOriginUrl(href)) {
                     const a = document.createElement('a');
                     a.className = 'mayhen_client_chatbot_inline_link';
                     a.href = href;
                     a.target = '_blank';
                     a.rel = 'noopener noreferrer';
-                    a.textContent = label || href;
+                    appendInlineFormattedNodes(a, label || href, depth + 1, true);
                     parentEl.appendChild(a);
                 } else {
-                    parentEl.appendChild(document.createTextNode(label));
+                    appendInlineFormattedNodes(parentEl, label, depth + 1, insideLink);
                 }
             } else if (match[3] !== undefined || match[4] !== undefined) {
                 const strong = document.createElement('strong');
-                strong.textContent = match[3] !== undefined ? match[3] : match[4];
+                const innerBold = match[3] !== undefined ? match[3] : match[4];
+                appendInlineFormattedNodes(strong, innerBold, depth + 1, insideLink);
                 parentEl.appendChild(strong);
             } else if (match[5] !== undefined) {
                 const code = document.createElement('code');
@@ -363,12 +372,12 @@ const initMayhenChatbot = () => {
                 parentEl.appendChild(code);
             } else if (match[6] !== undefined) {
                 const em = document.createElement('em');
-                em.textContent = match[6];
+                appendInlineFormattedNodes(em, match[6], depth + 1, insideLink);
                 parentEl.appendChild(em);
             } else if (match[7] !== undefined) {
                 const rawPath = match[7].replace(/[.,;:!?)]+$/, '');
                 const trailingPunct = match[7].slice(rawPath.length);
-                if (isSafeRelativeOrSameOriginUrl(rawPath)) {
+                if (!insideLink && isSafeRelativeOrSameOriginUrl(rawPath)) {
                     const a = document.createElement('a');
                     a.className = 'mayhen_client_chatbot_inline_link';
                     a.href = rawPath;
