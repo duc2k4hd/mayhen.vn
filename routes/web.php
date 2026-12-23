@@ -631,6 +631,7 @@ Route::post('/dat-lai-mat-khau', [ResetPasswordController::class, 'reset'])->mid
 // Checkout & VietQR / SePay Payment
 // - Khởi tạo đơn hàng & áp mã ưu đãi: Bắt buộc đăng nhập chính chủ
 // - Link phiên thanh toán (/thanh-toan/phien/{orderCode}/{token}) & API status/verify: Bảo vệ bằng checkout_token 256-bit riêng (hỗ trợ F5 giữ nguyên phiên & gửi người khác thanh toán hộ)
+Route::get('/thanh-toan/qr-tinopay', [CheckoutController::class, 'tinopayQrImage'])->middleware('throttle:60,1')->name('checkout.tinopay_qr');
 Route::get('/thanh-toan/phien/{orderCode}/{token}', [CheckoutController::class, 'showSession'])->name('checkout.session');
 Route::get('/thanh-toan/{planSlug}', [CheckoutController::class, 'show'])->name('checkout.show');
 Route::middleware('auth')->group(function () {

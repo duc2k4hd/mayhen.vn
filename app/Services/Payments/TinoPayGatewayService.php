@@ -1057,7 +1057,8 @@ class TinoPayGatewayService
                 $tinoParams['shop'] = $shopName;
             }
 
-            $primaryQrUrl = self::DEFAULT_TINOPAY_QR_IMAGE_URL.'?'.http_build_query($tinoParams, '', '&', PHP_QUERY_RFC3986);
+            $tinopayUpstreamQrUrl = self::DEFAULT_TINOPAY_QR_IMAGE_URL.'?'.http_build_query($tinoParams, '', '&', PHP_QUERY_RFC3986);
+            $primaryQrUrl = route('checkout.tinopay_qr', $tinoParams);
 
             $vietQrFallbackTpl = match ($tinoTemplate) {
                 'standee' => 'print',
@@ -1086,6 +1087,7 @@ class TinoPayGatewayService
                     'addInfo' => $cleanCode,
                     'accountName' => $cfg['bank_account_name'],
                 ]);
+            $tinopayUpstreamQrUrl = $primaryQrUrl;
             $fallbackQrUrl = 'https://qr.sepay.vn/img?'.http_build_query([
                 'acc' => $qrAccount,
                 'bank' => $cfg['bank_code'],
@@ -1099,7 +1101,7 @@ class TinoPayGatewayService
             'gateway' => $gw,
             'gateway_label' => $this->getGatewayLabel($gw),
             'vietqr_url' => $primaryQrUrl,
-            'tinopay_qr_url' => $primaryQrUrl,
+            'tinopay_qr_url' => $tinopayUpstreamQrUrl,
             'qr_fallback_url' => $fallbackQrUrl,
             'sepay_qr_url' => $fallbackQrUrl,
             'bank_info' => [

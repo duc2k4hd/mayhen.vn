@@ -22,8 +22,11 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 
 class CheckoutController extends Controller
 {
@@ -1126,5 +1129,119 @@ class CheckoutController extends Controller
             'success_url' => $includeOwnerSuccessUrl ? route('checkout.first_success', $order->order_code) : null,
             'can_manual_verify' => $this->tinoPayGateway->canQueryApi($cfg),
         ];
+    }
+
+    /**
+     * Proxy SVG VietQR của TinoPay và nhúng trực tiếp các logo (VietQR, Napas 247, Ngân hàng) dạng base64 data URI.
+     * Khắc phục triệt để lỗi trình duyệt chặn tài nguyên ảnh ngoài (<image href="https://tino.vn/assets/...">)
+     * bên trong thẻ <img src="...svg">.
+     */
+    public function tinopayQrImage(Request $request): Response|RedirectResponse
+    {
+        $bank = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) $request->query('bank', 'BIDV')) ?? 'BIDV');
+        $acc = preg_replace('/[^A-Za-z0-9]/', '', (string) $request->query('acc', '')) ?? '';
+        $template = $this->tinoPayGateway->normalizeTinoPayQrTemplate((string) $request->query('template', 'compact'));
+        $amount = max(0, (int) $request->query('amount', 0));
+        $des = mb_substr(trim((string) $request->query('des', '')), 0, 50);
+        $holder = mb_substr(trim((string) $request->query('holder', '')), 0, 120);
+        $shop = mb_substr(trim((string) $request->query('shop', '')), 0, 120);
+
+        if ($bank === '' || $acc === '') {
+            abort(404);
+        }
+
+        $params = [
+            'bank' => $bank,
+            'acc' => $acc,
+            'template' => $template,
+        ];
+        if ($amount > 0) {
+            $params['amount'] = $amount;
+        }
+        if ($des !== '') {
+            $params['des'] = $des;
+        }
+        if ($holder !== '') {
+            $params['holder'] = $holder;
+        }
+        if ($shop !== '') {
+            $params['shop'] = $shop;
+        }
+
+        $upstreamUrl = TinoPayGatewayService::DEFAULT_TINOPAY_QR_IMAGE_URL.'?'.http_build_query($params, '', '&', PHP_QUERY_RFC3986);
+
+        $fallbackTpl = match ($template) {
+            'standee' => 'print',
+            'qronly' => 'qr_only',
+            default => 'compact2',
+        };
+        $fallbackUrl = 'https://img.vietqr.io/image/'
+            .rawurlencode($bank).'-'
+            .rawurlencode($acc).'-'
+            .rawurlencode($fallbackTpl).'.png?'
+            .http_build_query([
+                'amount' => $amount,
+                'addInfo' => $des,
+                'accountName' => $holder,
+            ]);
+
+        try {
+            $resp = Http::timeout(6)
+                ->connectTimeout(3)
+                ->withHeaders(['Accept' => 'image/svg+xml,image/*'])
+                ->get($upstreamUrl);
+
+            $svg = (string) $resp->body();
+            if (! $resp->successful() || ! str_contains($svg, '<svg')) {
+                return redirect()->away($fallbackUrl);
+            }
+
+            // Nhúng toàn bộ ảnh logo thuộc domain chính thức https://tino.vn/assets/ thành data URI (cache 7 ngày)
+            $inlinedSvg = (string) preg_replace_callback(
+                '/\b(href|xlink:href)=["\'](https:\/\/tino\.vn\/assets\/[A-Za-z0-9._\-\/]+)["\']/i',
+                static function (array $matches): string {
+                    $attr = $matches[1];
+                    $assetUrl = $matches[2];
+                    $cacheKey = 'mayhen_tinopay_qr_logo_'.sha1($assetUrl);
+
+                    $dataUri = Cache::remember($cacheKey, now()->addDays(7), static function () use ($assetUrl): ?string {
+                        try {
+                            $imgResp = Http::timeout(5)->connectTimeout(3)->get($assetUrl);
+                            if (! $imgResp->successful()) {
+                                return null;
+                            }
+                            $bytes = $imgResp->body();
+                            if ($bytes === '' || strlen($bytes) > 512 * 1024) {
+                                return null;
+                            }
+                            $mime = strtolower(trim(explode(';', (string) $imgResp->header('Content-Type', 'image/png'))[0]));
+                            if (! in_array($mime, ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/svg+xml'], true)) {
+                                return null;
+                            }
+                            if ($mime === 'image/jpg') {
+                                $mime = 'image/jpeg';
+                            }
+
+                            return 'data:'.$mime.';base64,'.base64_encode($bytes);
+                        } catch (\Throwable) {
+                            return null;
+                        }
+                    });
+
+                    return is_string($dataUri) && $dataUri !== ''
+                        ? $attr.'="'.$dataUri.'"'
+                        : $matches[0];
+                },
+                $svg
+            );
+
+            return response($inlinedSvg, 200, [
+                'Content-Type' => 'image/svg+xml; charset=UTF-8',
+                'Cache-Control' => 'public, max-age=1800',
+                'X-Content-Type-Options' => 'nosniff',
+            ]);
+        } catch (\Throwable) {
+            return redirect()->away($fallbackUrl);
+        }
     }
 }

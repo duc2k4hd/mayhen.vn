@@ -48,7 +48,7 @@
             if ($demoShop !== '') {
                 $tinoPreviewParams['shop'] = $demoShop;
             }
-            $qrUrl = \App\Services\Payments\TinoPayGatewayService::DEFAULT_TINOPAY_QR_IMAGE_URL.'?'.http_build_query($tinoPreviewParams, '', '&', PHP_QUERY_RFC3986);
+            $qrUrl = route('checkout.tinopay_qr', $tinoPreviewParams);
         } else {
             $demoName = urlencode($demoHolder);
             $qrUrl = "https://img.vietqr.io/image/{$demoBank}-{$demoAcc}-{$demoTpl}.png?accountName={$demoName}&amount=99000&addInfo=MHDEMO12345";

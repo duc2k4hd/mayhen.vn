@@ -82,7 +82,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (shopName !== '') {
                 params.set('shop', shopName);
             }
-            qrUrl = `https://api.tino.vn/vietqr/img?${params.toString().replace(/\+/g, '%20')}`;
+            qrUrl = `/thanh-toan/qr-tinopay?${params.toString().replace(/\+/g, '%20')}`;
         } else {
             qrUrl = `https://img.vietqr.io/image/${encodeURIComponent(bankCode)}-${encodeURIComponent(targetAcc)}-${encodeURIComponent(qrTemplate)}.png?accountName=${encodeURIComponent(accountName)}&amount=99000&addInfo=MHDEMO12345`;
         }
