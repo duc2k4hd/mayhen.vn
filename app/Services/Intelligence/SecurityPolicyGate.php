@@ -374,6 +374,13 @@ class SecurityPolicyGate
             $flags[] = 'upstream:provider_error_leak';
         }
 
+        // 4.6. Chặn tuyệt đối đầu ra LLM bị cắt cụt ("{"), rò rỉ JSON, rò rỉ suy luận nội bộ ("Check docs used:") hoặc vỡ Markdown
+        // Dùng tiền tố `llm_integrity:` (không dùng `policy:`) để khách hàng vô tội không bị phạt Abuse Guard khi model AI lỗi
+        $integrityViolation = LlmOutputIntegrityGuard::detectViolation($clean);
+        if ($integrityViolation !== null) {
+            $flags[] = 'llm_integrity:'.$integrityViolation;
+        }
+
         // 5. Chặn Brand Safety (từ khóa tiêu cực/nhạy cảm ngày cưới)
         $brandSafety = AiQualityAndCostObservatoryService::checkSafetyGuardrails($clean);
         if (! $brandSafety['is_safe']) {

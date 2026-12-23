@@ -11,6 +11,7 @@ use App\Models\AiUsageLog;
 use App\Services\AiQualityAndCostObservatoryService;
 use App\Services\Intelligence\AiGovernanceService;
 use App\Services\Intelligence\CustomerMemoryService;
+use App\Services\Intelligence\LlmOutputIntegrityGuard;
 use App\Services\Intelligence\SecurityPolicyGate;
 use App\Services\Intelligence\UpstreamAiErrorDetector;
 use Illuminate\Support\Facades\Cache;
@@ -294,13 +295,13 @@ class ProjectChatbotService
             $providerStatus = 'kill_switch_active';
             $policyDecisions[] = 'kill_switch_enforced';
             $reviewStatus = 'kill_switch_fallback';
-            $reply = $this->buildConciseSalesFallback($knowledge, $fallbackTemplates, $fallbackDocs, $plans, $intent, $retrieval['has_context']);
+            $reply = $this->buildConciseSalesFallback($knowledge, $fallbackTemplates, $fallbackDocs, $plans, $intent, $retrieval['has_context'], $cleanMessage);
             $mode = $retrieval['has_context'] ? AiChatbotLog::MODE_FALLBACK_GROUNDED : AiChatbotLog::MODE_NO_CONTEXT_FALLBACK;
         } elseif (! $this->governance->hasRemainingDailyTokenBudget()) {
             $providerStatus = 'daily_budget_exceeded';
             $policyDecisions[] = 'token_budget_enforced';
             $reviewStatus = 'budget_fallback';
-            $reply = $this->buildConciseSalesFallback($knowledge, $fallbackTemplates, $fallbackDocs, $plans, $intent, $retrieval['has_context']);
+            $reply = $this->buildConciseSalesFallback($knowledge, $fallbackTemplates, $fallbackDocs, $plans, $intent, $retrieval['has_context'], $cleanMessage);
             $mode = $retrieval['has_context'] ? AiChatbotLog::MODE_FALLBACK_GROUNDED : AiChatbotLog::MODE_NO_CONTEXT_FALLBACK;
         } else {
             // Bước 5 & 6: Reasoning & Sales Draft Agent (1 lần gọi AI trả lời + phân loại phạm vi + chọn thẻ liên quan)
@@ -473,18 +474,19 @@ class ProjectChatbotService
                             $providerStatus = 'output_rejected_policy_gate';
                             $reviewStatus = 'rejected_fallback';
                             $isStructuredDecision = false;
-                            $reply = $this->buildConciseSalesFallback($knowledge, $fallbackTemplates, $fallbackDocs, $plans, $intent, $retrieval['has_context']);
+                            $reply = $this->buildConciseSalesFallback($knowledge, $fallbackTemplates, $fallbackDocs, $plans, $intent, $retrieval['has_context'], $cleanMessage);
                             $mode = $retrieval['has_context'] ? AiChatbotLog::MODE_FALLBACK_GROUNDED : AiChatbotLog::MODE_NO_CONTEXT_FALLBACK;
                         }
                     } elseif (! $isOutOfScope) {
                         $isStructuredDecision = false;
-                        $reply = $this->buildConciseSalesFallback($knowledge, $fallbackTemplates, $fallbackDocs, $plans, $intent, $retrieval['has_context']);
+                        $reply = $this->buildConciseSalesFallback($knowledge, $fallbackTemplates, $fallbackDocs, $plans, $intent, $retrieval['has_context'], $cleanMessage);
                         $mode = $retrieval['has_context'] ? AiChatbotLog::MODE_FALLBACK_GROUNDED : AiChatbotLog::MODE_NO_CONTEXT_FALLBACK;
                     }
                 }
             } else {
-                // Provider lỗi hoặc tắt -> Safe Concise Fallback 100% từ dữ liệu đã xác thực
-                $reply = $this->buildConciseSalesFallback($knowledge, $fallbackTemplates, $fallbackDocs, $plans, $intent, $retrieval['has_context']);
+                // Provider lỗi, trả về rỗng/cắt cụt/rò rỉ suy luận hoặc tắt -> Safe Concise Fallback 100% từ dữ liệu đã xác thực
+                $isStructuredDecision = false;
+                $reply = $this->buildConciseSalesFallback($knowledge, $fallbackTemplates, $fallbackDocs, $plans, $intent, $retrieval['has_context'], $cleanMessage);
                 $mode = $retrieval['has_context'] ? AiChatbotLog::MODE_FALLBACK_GROUNDED : AiChatbotLog::MODE_NO_CONTEXT_FALLBACK;
             }
         }
@@ -617,6 +619,7 @@ class ProjectChatbotService
             && ! $isOutOfScope
             && $outputFlags === []
             && ! UpstreamAiErrorDetector::isUpstreamErrorText($reply)
+            && ! LlmOutputIntegrityGuard::isCorrupted($reply)
             && in_array($mode, [AiChatbotLog::MODE_LLM_GROUNDED, AiChatbotLog::MODE_LLM_REVIEWED], true)
         ) {
             Cache::put($publicCacheKey, [
@@ -667,7 +670,8 @@ class ProjectChatbotService
         array $docs,
         array $plans,
         string $intent,
-        bool $hasContext
+        bool $hasContext,
+        string $userMessage = ''
     ): string {
         if ($intent === 'greeting') {
             return 'Xin chào bạn! Mây rất vui được hỗ trợ bạn tại Mây Hẹn, có thể gợi ý mẫu thiệp cưới phù hợp phong cách và hướng dẫn bạn tạo thiệp online nhanh chóng. Bạn đang thích phong cách sang trọng, tối giản hay truyền thống để Mây chọn giúp nhé?';
@@ -675,6 +679,11 @@ class ProjectChatbotService
 
         if ($intent === 'thanks') {
             return 'Mây rất vui được đồng hành cùng bạn! Khi cần xem thêm mẫu thiệp hoặc mở nhanh [Studio Tạo Thiệp](/tao-thiep), bạn cứ nhắn Mây nhé.';
+        }
+
+        $elementFallback = $this->buildElementConsultationFallback($userMessage, $templates);
+        if ($elementFallback !== null) {
+            return $elementFallback;
         }
 
         if (! $hasContext) {
@@ -711,6 +720,59 @@ class ProjectChatbotService
         }
 
         return 'Bạn có thể khám phá [Kho Mẫu Thiệp](/mau-thiep) hoặc tạo thử thiệp cưới miễn phí ngay tại [Studio Tạo Thiệp](/tao-thiep), có gì thắc mắc cứ nhắn Mây nhé.';
+    }
+
+    /**
+     * Phản hồi dự phòng tinh tế khi khách hỏi chọn màu/mẫu thiệp theo Ngũ Hành (hỗ trợ cả lỗi gõ như "menh hảo", "menh thuy").
+     *
+     * @param  array<int, array<string, mixed>>  $templates
+     */
+    protected function buildElementConsultationFallback(string $userMessage, array $templates): ?string
+    {
+        $trimmed = trim($userMessage);
+        if ($trimmed === '') {
+            return null;
+        }
+
+        $ascii = Str::ascii(mb_strtolower($trimmed, 'UTF-8'));
+        $element = null;
+
+        if (preg_match('/\bmenh\s*(hoa|hao)\b/i', $ascii) === 1 || preg_match('/(?<![\p{L}\p{N}])hỏa(?![\p{L}\p{N}])/iu', $trimmed) === 1) {
+            $element = 'hoa';
+        } elseif (preg_match('/\bmenh\s*thuy\b/i', $ascii) === 1 || preg_match('/(?<![\p{L}\p{N}])thủy(?![\p{L}\p{N}])/iu', $trimmed) === 1) {
+            $element = 'thuy';
+        } elseif (preg_match('/\bmenh\s*moc\b/i', $ascii) === 1 || preg_match('/(?<![\p{L}\p{N}])mộc(?![\p{L}\p{N}])/iu', $trimmed) === 1) {
+            $element = 'moc';
+        } elseif (preg_match('/\bmenh\s*kim\b/i', $ascii) === 1) {
+            $element = 'kim';
+        } elseif (preg_match('/\bmenh\s*tho\b/i', $ascii) === 1 || preg_match('/(?<![\p{L}\p{N}])thổ(?![\p{L}\p{N}])/iu', $trimmed) === 1) {
+            $element = 'tho';
+        }
+
+        if ($element === null) {
+            return null;
+        }
+
+        $guides = [
+            'hoa' => 'Với mệnh Hỏa, bảng màu thiệp cưới hợp phong thủy và sang trọng nhất là đỏ rượu vang, đỏ son, hồng phấn ấm, cam đất hoặc xanh lá (Mộc sinh Hỏa).',
+            'thuy' => 'Với mệnh Thủy, bảng màu thiệp cưới hài hòa và tinh tế nhất là xanh dương đậm, xanh pastel, trắng ngà, ánh bạc hoặc tông đen trắng tối giản (Kim sinh Thủy).',
+            'moc' => 'Với mệnh Mộc, bạn rất hợp các mẫu thiệp tông xanh rêu, xanh sage thanh lịch, xanh dương dịu nhẹ hoặc điểm nhấn hoa lá tự nhiên (Thủy sinh Mộc).',
+            'kim' => 'Với mệnh Kim, các tông trắng ngà, kem champagne, ánh vàng đồng hoặc nâu đất ấm (Thổ sinh Kim) sẽ tạo cảm giác thanh lịch và sang trọng.',
+            'tho' => 'Với mệnh Thổ, bảng màu thiệp cưới lý tưởng là vàng champagne, nâu be ấm áp, đỏ trầm hoặc hồng đất (Hỏa sinh Thổ) rất trang nhã.',
+        ];
+
+        $advice = $guides[$element];
+
+        if ($templates !== []) {
+            $links = array_map(
+                fn (array $t): string => "[{$t['name']}]({$t['preview_url']})",
+                array_slice($templates, 0, 2)
+            );
+
+            return "{$advice} Bạn có thể tham khảo ngay mẫu ".implode(', ', $links).' bên dưới hoặc tùy chỉnh bảng màu trực tiếp trong [Studio Tạo Thiệp](/tao-thiep) nhé!';
+        }
+
+        return "{$advice} Bạn có thể xem thêm tại [Kho Mẫu Thiệp](/mau-thiep) và tùy chỉnh bảng màu yêu thích miễn phí trong [Studio Tạo Thiệp](/tao-thiep) nhé!";
     }
 
     /**
@@ -751,8 +813,8 @@ class ProjectChatbotService
                 continue;
             }
             $botReplyText = $this->securityGuard->sanitizePlainText((string) $row->bot_reply, 420);
-            // Bỏ qua các bản ghi lịch sử bị nhiễm thông báo lỗi nhà cung cấp cũ để không làm nhiễu ngữ cảnh lượt chat tiếp theo
-            if (UpstreamAiErrorDetector::isUpstreamErrorText($botReplyText)) {
+            // Bỏ qua các bản ghi lịch sử bị nhiễm thông báo lỗi nhà cung cấp hoặc đầu ra cắt cụt/rò rỉ suy luận cũ
+            if (UpstreamAiErrorDetector::isUpstreamErrorText($botReplyText) || LlmOutputIntegrityGuard::isCorrupted($botReplyText)) {
                 continue;
             }
             $botReplyText = $this->identityEnforcer->enforceOutput($botReplyText)['reply'];

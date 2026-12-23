@@ -6,6 +6,7 @@ namespace App\Services\Chatbot;
 
 use App\Services\Intelligence\AiGovernanceService;
 use App\Services\Intelligence\Contracts\LlmProviderInterface;
+use App\Services\Intelligence\LlmOutputIntegrityGuard;
 use App\Services\Intelligence\UpstreamAiErrorDetector;
 use Illuminate\Support\Str;
 
@@ -140,7 +141,7 @@ class ChatbotProviderClient
             messages: $messages,
             model: $draftModel,
             temperature: 0.25,
-            maxTokens: 640
+            maxTokens: 1200
         );
 
         if (! $raw['ok']) {
@@ -186,6 +187,24 @@ class ChatbotProviderClient
             ];
         }
 
+        if (! $parsed['out_of_scope']) {
+            $integrityViolation = LlmOutputIntegrityGuard::detectViolation($parsed['reply']);
+            if ($integrityViolation !== null) {
+                return [
+                    'ok' => false,
+                    'text' => '',
+                    'structured' => false,
+                    'out_of_scope' => false,
+                    'selected_template_slugs' => [],
+                    'selected_doc_urls' => [],
+                    'model' => (string) $raw['model'],
+                    'status' => 'malformed_output_blocked_'.$integrityViolation,
+                    'prompt_tokens' => (int) $raw['prompt_tokens'],
+                    'completion_tokens' => (int) $raw['completion_tokens'],
+                ];
+            }
+        }
+
         return [
             'ok' => $parsed['reply'] !== '' || $parsed['out_of_scope'],
             'text' => $parsed['reply'],
@@ -211,8 +230,12 @@ class ChatbotProviderClient
      */
     protected function parseStructuredChatOutput(string $rawText): array
     {
-        $trimmed = trim($rawText);
-        if ($trimmed === '') {
+        // Gỡ bỏ khối suy luận hoàn chỉnh <think>...</think> (nếu reasoning model xuất ra trước JSON)
+        $strippedThink = preg_replace('/<\s*(?:think|thinking|reasoning)\b[^>]*>.*?<\s*\/\s*(?:think|thinking|reasoning)\s*>/isu', '', $rawText) ?? $rawText;
+        $trimmed = trim($strippedThink);
+
+        // Nếu vẫn còn thẻ <think chưa đóng do bị cắt cụt token -> từ chối ngay để chuyển sang fallback sạch
+        if ($trimmed === '' || preg_match('/<\s*\/?\s*(?:think|thinking|reasoning)\b/iu', $trimmed) === 1) {
             return [
                 'reply' => '',
                 'structured' => false,
@@ -451,16 +474,24 @@ class ChatbotProviderClient
             ],
             model: $draftModel,
             temperature: 0.15,
-            maxTokens: 360
+            maxTokens: 640
         );
 
         if ($res['ok']) {
             $cleanedRevised = $this->stripLeakedJsonArtifacts((string) $res['text']);
             $revisedErrorCode = UpstreamAiErrorDetector::detectInText($cleanedRevised);
+            $revisedIntegrityViolation = $revisedErrorCode === null
+                ? LlmOutputIntegrityGuard::detectViolation($cleanedRevised)
+                : null;
+
             if ($revisedErrorCode !== null) {
                 $res['ok'] = false;
                 $res['text'] = '';
                 $res['status'] = 'upstream_error_blocked_'.$revisedErrorCode;
+            } elseif ($revisedIntegrityViolation !== null) {
+                $res['ok'] = false;
+                $res['text'] = '';
+                $res['status'] = 'malformed_output_blocked_'.$revisedIntegrityViolation;
             } else {
                 $res['text'] = $cleanedRevised;
             }
