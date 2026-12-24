@@ -2966,7 +2966,7 @@ if (root && bootstrapEl) {
         liveAudioState.fetchingChunk = true;
         try {
             const url = `${config.endpoints.livestream_audio}?seq=${encodeURIComponent(seq)}&t=${Date.now()}`;
-            const res = await fetch(url, { cache: 'no-store' });
+            const res = await fetch(url, { cache: 'no-store', headers: authHeaders() });
             if (res.status === 200) {
                 const blob = await res.blob();
                 if (blob && blob.size >= 64) {
@@ -3138,17 +3138,28 @@ if (root && bootstrapEl) {
             if (Number(live.frame_seq || 0) > lastLiveFrameSeq && config.endpoints?.livestream_frame) {
                 lastLiveFrameSeq = Number(live.frame_seq);
                 const frameUrl = `${config.endpoints.livestream_frame}?seq=${lastLiveFrameSeq}&t=${Date.now()}`;
-                const img = new Image();
-                img.crossOrigin = 'anonymous';
-                img.onload = () => {
-                    viewer?.setLiveCameraFrameSource(img, liveAudioState.title);
-                    if (livePipImgEl) {
-                        livePipImgEl.src = frameUrl;
-                        livePipImgEl.hidden = false;
-                    }
-                    if (livePipVideoEl) livePipVideoEl.hidden = true;
-                };
-                img.src = frameUrl;
+                // Tải bằng fetch để gửi được mã phiên: sự kiện riêng tư chặn yêu cầu không có mã.
+                fetch(frameUrl, { cache: 'no-store', headers: authHeaders() })
+                    .then((res) => (res.status === 200 ? res.blob() : null))
+                    .then((blob) => {
+                        if (!blob) return;
+                        const img = new Image();
+                        const objectUrl = URL.createObjectURL(blob);
+                        img.onload = () => {
+                            viewer?.setLiveCameraFrameSource(img, liveAudioState.title);
+                            if (livePipImgEl) {
+                                if (livePipImgEl.src.startsWith('blob:')) URL.revokeObjectURL(livePipImgEl.src);
+                                livePipImgEl.src = objectUrl;
+                                livePipImgEl.hidden = false;
+                            } else {
+                                URL.revokeObjectURL(objectUrl);
+                            }
+                            if (livePipVideoEl) livePipVideoEl.hidden = true;
+                        };
+                        img.onerror = () => URL.revokeObjectURL(objectUrl);
+                        img.src = objectUrl;
+                    })
+                    .catch(() => {});
             }
             const nextAudioSeq = Number(live.audio_seq || 0);
             if (nextAudioSeq > liveAudioState.lastAudioSeq) {

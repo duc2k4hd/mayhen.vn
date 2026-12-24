@@ -587,3 +587,7 @@ php artisan optimize
 - **2026-12-24 — Nhân vật đám cưới 3D biết há miệng khi nói**:
   - Morph `mouthOpen` được ghép vào đầu + răng của GLB nhân vật bằng `node Blender/scripts/add_mouth_morph.cjs` (chép từ `Blender/characters/rpm`), sau đó nén lại bằng `compress_venue_glb.py`. Dựng lại nhân vật bằng Blender thì PHẢI chạy lại hai bước này.
   - Trình xem: thuộc tính 5 `a_mouthOpen` + `u_mouth` (`_parseAvatarGlb`, `_drawSkinnedHumanAvatar`), chỉ cử động khi clip `talk`/`mc_host`.
+- **2026-12-24 — Sửa livestream camera của Đám Cưới 3D**:
+  - `MetaverseEvent` không có cột `allow_public_access` nên trước đây mọi khách bị 401 khi tải khung hình/âm thanh. Đã thêm accessor đọc từ `settings_json`.
+  - `metaverse-world.js` tải khung hình và âm thanh bằng `fetch` kèm mã phiên (sự kiện riêng tư). Test mã quà đổi sang tiền tố `MHGF`.
+  - Thứ tự tải đã đúng: sảnh trước (`core_v2.glb.gz` 6,5 MB), nhân vật và hoạt ảnh tải ngầm sau.

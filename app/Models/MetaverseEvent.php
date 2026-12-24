@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Services\Metaverse\MetaverseCacheResolver;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -75,6 +76,14 @@ class MetaverseEvent extends Model
         'settings_json' => 'array',
         'last_synced_from_invitation_at' => 'datetime',
     ];
+
+    /**
+     * Cài đặt nằm trong settings_json, không phải cột riêng; thiếu thì coi là sự kiện riêng tư.
+     */
+    protected function allowPublicAccess(): Attribute
+    {
+        return Attribute::get(fn (): bool => (bool) ($this->settings_json['allow_public_access'] ?? false));
+    }
 
     protected static function booted(): void
     {
