@@ -112,6 +112,14 @@ beforeEach(function () {
     ]);
 });
 
+// Chạy chung cả bộ thì tiến trình test dùng nhiều RAM, bộ điều tiết sẽ tự dừng; nới trần cho test.
+beforeEach(function (): void {
+    config(['ai_brain.max_memory_mb' => 1024]);
+    foreach (array_keys((array) config('ai_brain.modes')) as $mode) {
+        config(["ai_brain.modes.{$mode}.max_memory_mb" => 1024]);
+    }
+});
+
 it('enforces safe-by-default disabled learning and zero budget blocking until Admin configures positive limits', function () {
     // Độc lập với .env cục bộ của lập trình viên: kiểm chứng cấu hình mặc định an toàn
     config([

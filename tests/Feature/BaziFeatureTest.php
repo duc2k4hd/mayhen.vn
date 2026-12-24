@@ -9,7 +9,7 @@ test('renders public BaZi SEO pages with official H1 and clean status codes', fu
     $this->get('/bat-tu')
         ->assertOk()
         ->assertSee('Tra Cứu Bát Tự &amp; Lập Lá Số Tứ Trụ Online Miễn Phí', false)
-        ->assertSee('MÂY HẸN – TỨ TRỤ NHÂN SINH');
+        ->assertSee('Mây Hẹn – Tứ Trụ Nhân Sinh');
 
     $this->get('/bat-tu/tinh-duyen')->assertOk()->assertSee('Tứ Trụ Kết Duyên');
     $this->get('/bat-tu/tra-cuu-nguoc')->assertOk()->assertSee('Tra Cứu Ngược Bát Tự');

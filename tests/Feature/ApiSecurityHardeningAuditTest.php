@@ -62,6 +62,7 @@ test('P0-4: NineRouterProviderAdapter khóa cứng khi cạn ngân sách token n
     ]);
 
     $governance = Mockery::mock(AiGovernanceService::class);
+    $governance->shouldReceive('getToolRequestTimeout')->andReturn(60);
     $governance->shouldReceive('getPolicy')->andReturn([
         'ninerouter_base_url' => 'https://ninerouter.test/v1',
         'ninerouter_api_key' => 'test-key',

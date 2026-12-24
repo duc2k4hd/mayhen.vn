@@ -95,7 +95,7 @@ test('it creates valid zip archive with all expected files and utf8 bom csv', fu
 
     // Kiểm tra danh sách file trong ZIP
     $readme = $zip->getFromName('README.txt');
-    expect($readme)->toContain('MÂY HẸN ATELIER');
+    expect($readme)->toContain('MÂY HẸN');
     expect($readme)->toContain('Quốc Huy & Thảo My');
 
     $wishesCsv = $zip->getFromName('so-luu-but-loi-chuc.csv');

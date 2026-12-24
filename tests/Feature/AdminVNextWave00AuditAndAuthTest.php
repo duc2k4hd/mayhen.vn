@@ -287,7 +287,7 @@ test('monthly log prune cron keeps strictly 100 newest rows in user_activity_log
     }
     DB::table('user_activity_logs')->insert($rows);
 
-    $auditPath = storage_path('logs/admin_audit.jsonl');
+    $auditPath = AuditLogger::path();
     $backupAudit = is_file($auditPath) ? file_get_contents($auditPath) : null;
 
     try {

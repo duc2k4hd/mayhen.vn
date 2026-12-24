@@ -112,6 +112,10 @@
             </div>
 
             {{-- Form Cập Nhật Chiết Khấu --}}
+            <p style="margin: 0 0 12px; font-size: 0.85rem; color: var(--mh-admin-muted);">
+                Doanh số giới thiệu {{ $tierSuggestion['days'] }} ngày qua: <strong>{{ number_format($tierSuggestion['revenue'], 0, ',', '.') }}đ</strong>.
+                Gợi ý hạng: <strong>{{ ucfirst($tierSuggestion['tier']) }}</strong>{{ $tierSuggestion['tier'] === $partner->tier ? ' (đang đúng hạng)' : '' }}.
+            </p>
             <form method="POST" action="{{ route('admin.studio_partners.update_rate', $partner->id) }}" style="margin-bottom: 20px;">
                 @csrf
                 @method('PUT')

@@ -104,12 +104,12 @@ test('khach hang truy cap trang dieu khoan va chinh sach thay noi dung cap nhat'
     $termsResponse = $this->get(route('terms'));
     $termsResponse->assertStatus(200);
     $termsResponse->assertSee('Điều Khoản Dịch Vụ');
-    $termsResponse->assertSee('1. Điều khoản chung');
+    $termsResponse->assertSee('Chấp Thuận Các Điều Khoản & Phạm Vi Áp Dụng');
 
     $privacyResponse = $this->get(route('privacy'));
     $privacyResponse->assertStatus(200);
     $privacyResponse->assertSee('Chính Sách Bảo Mật');
-    $privacyResponse->assertSee('1. Thu thập dữ liệu');
+    $privacyResponse->assertSee('Cơ Sở Pháp Lý & Tôn Chỉ Bảo Vệ Dữ Liệu');
 });
 
 test('khach hang co the xem trang tuy chinh moi tao qua duong dan trang slug', function () {

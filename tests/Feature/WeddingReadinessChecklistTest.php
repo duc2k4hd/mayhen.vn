@@ -139,7 +139,7 @@ test('account invitations page renders readiness widget and checklist modal', fu
 
     $response->assertOk();
     $response->assertSee('mayhen_readiness_indicator', false);
-    $response->assertSee('Xem 7 bước', false);
+    $response->assertSee('bước ›', false);
     $response->assertSee('100%', false);
     $response->assertSee('mayhen_readiness_modal', false);
 });

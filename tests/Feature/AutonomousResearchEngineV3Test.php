@@ -368,15 +368,19 @@ it('lets Admin add any new learning goal without code changes, expands curriculu
     $expanded = app(CurriculumEngineService::class)->expandTopic($firstTopic);
     expect($expanded['created'])->toBeGreaterThanOrEqual(1);
 
-    // Khi tất cả chủ đề đã lên lịch tương lai -> worker báo idle_until_next_research (không tiêu tốn token)
+    // Lần gọi đầu tự bổ sung các mục tiêu trụ cột còn thiếu; phải để nó chạy trước khi lên lịch mọi chủ đề.
+    app(CurriculumEngineService::class)->pickNextResearchAction();
+
+    // Khi tất cả chủ đề đã lên lịch tương lai
     AiResearchTopic::query()->update([
         'status' => AiResearchTopic::STATUS_SCHEDULED,
         'unknown_concepts' => [],
         'next_research_at' => now()->addDays(5),
     ]);
     $nextPlan = app(CurriculumEngineService::class)->pickNextResearchAction();
-    expect($nextPlan['action'])->toBe('idle_until_next_research');
-    expect($nextPlan['next_scheduled_at'])->not->toBeNull();
+    // Còn ngân sách trong ngày thì hệ thống cố ý học tiếp theo vòng xoay lộ trình, không nằm chờ.
+    expect($nextPlan['action'])->toBe('research_discover')
+        ->and($nextPlan['reason'])->toContain('còn ngân sách');
 
     // Kiểm thử đầy đủ các lệnh Artisan CLI V3 & trang Admin Tab 2 / Tab 4
     $this->artisan('ai:brain:curriculum', ['--seed' => true])->assertSuccessful();

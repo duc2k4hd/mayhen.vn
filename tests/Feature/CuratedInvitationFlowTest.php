@@ -69,7 +69,7 @@ class CuratedInvitationFlowTest extends TestCase
         $response = $this->actingAs($user)->get(route('curated.create'));
 
         $response->assertStatus(200);
-        $response->assertSee('Tạo Thiệp Cưới Độc Bản Dành Riêng Cho Bạn');
+        $response->assertSee('Tạo Thiệp Cưới Bằng AI &ndash; Thiết Kế Thiệp Online Cá Nhân Hóa', false);
         $response->assertSee('TẠO THIỆP CƯỚI BẰNG AI');
 
         // Kiểm tra các phong cách chuẩn
@@ -507,11 +507,14 @@ class CuratedInvitationFlowTest extends TestCase
             'pt' => $token,
         ]));
         $response1->assertStatus(200);
-        $response1->assertSee('?crafting=1');
+        $response1->assertSee('crafting=1&amp;embed=1', false);
 
         $invitation->refresh();
         $this->assertNotNull($invitation->custom_config['first_presented_at']);
         $this->assertNull($invitation->custom_config['presentation_token']);
+
+        // Trong lúc còn khóa dựng thì reload vẫn tiếp tục dựng (chống lách); chờ qua khóa rồi mới kiểm.
+        $this->travel(5)->minutes();
 
         // Lần thứ hai mở lại (Reload F5 / mở lại link cũ còn param pt): KHÔNG CÒN crafting=1
         $response2 = $this->actingAs($user)->get(route('curated.preview', [
@@ -519,7 +522,7 @@ class CuratedInvitationFlowTest extends TestCase
             'pt' => $token,
         ]));
         $response2->assertStatus(200);
-        $response2->assertDontSee('?crafting=1');
+        $response2->assertDontSee('crafting=1&amp;embed=1', false);
     }
 
     /**
@@ -623,7 +626,7 @@ class CuratedInvitationFlowTest extends TestCase
         $user = $this->createPlusUser();
         $response = $this->actingAs($user)->get('/tao-thiep-tu-dong/khoi-tao');
         $response->assertStatus(200);
-        $response->assertSee('Tạo Thiệp Cưới Độc Bản Dành Riêng Cho Bạn');
+        $response->assertSee('Tạo Thiệp Cưới Bằng AI &ndash; Thiết Kế Thiệp Online Cá Nhân Hóa', false);
     }
 
     /**

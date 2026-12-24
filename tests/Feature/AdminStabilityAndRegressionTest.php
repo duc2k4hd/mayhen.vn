@@ -277,11 +277,14 @@ test('admin family-tree and tool modules use real title/share columns, low query
         ->assertSee('Gia Phả Họ Trần Test')
         ->assertSee('Đang mở');
 
-    $familyTreeQueryCount = count(DB::getQueryLog());
+    $queries = collect(DB::getQueryLog())->pluck('query');
     DB::disableQueryLog();
 
-    // Không quét cả 9 bảng công cụ khi vào riêng /admin/family-tree
-    expect($familyTreeQueryCount)->toBeLessThan(25);
+    // Không quét các bảng công cụ khác khi vào riêng /admin/family-tree.
+    // (Huy hiệu thanh bên đếm mỗi bảng một lần; bản thật có cache, khi test thì không.)
+    foreach (['iching_readings', 'tuvi_charts', 'numerology_readings', 'tarot_readings', 'bazi_charts'] as $table) {
+        expect($queries->filter(fn (string $sql) => str_contains($sql, 'from "'.$table.'"'))->count())->toBeLessThanOrEqual(1);
+    }
 
     $this->actingAs($admin)
         ->get('/admin/family-tree?q=Ho Trần')

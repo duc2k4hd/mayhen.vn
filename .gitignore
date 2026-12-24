@@ -48,3 +48,8 @@ credentials.json
 *.p12
 *.pfx
 
+
+# File sinh ra bằng công cụ và mã nguồn 3D: giữ trên máy, không đưa vào git.
+/graphify-out/
+/Blender/**/*.blend
+/Blender/**/*.blend[0-9]

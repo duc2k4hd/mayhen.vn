@@ -275,7 +275,7 @@ test('pricing page displays accurate dynamic buttons for logged-in Pro, Plus, an
         ->get(route('pricing'))
         ->assertOk()
         ->assertSee('Tài khoản của bạn đang ở Gói Pro VIP')
-        ->assertSee('Tài Khoản Đang Ở Gói Pro');
+        ->assertSee('Đang Ở Gói Pro VIP');
 
     $this->actingAs($plusUser)
         ->get(route('pricing'))
@@ -285,7 +285,7 @@ test('pricing page displays accurate dynamic buttons for logged-in Pro, Plus, an
     $this->actingAs($admin)
         ->get(route('pricing'))
         ->assertOk()
-        ->assertSee('Đặc Quyền Admin (Pro Vĩnh Viễn)');
+        ->assertSee('Đặc Quyền Admin · Pro');
 });
 
 test('cancelling a pending session immediately invalidates the shared payer link and realtime polling status', function () {

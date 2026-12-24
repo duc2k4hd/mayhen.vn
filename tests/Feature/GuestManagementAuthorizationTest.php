@@ -327,7 +327,7 @@ test('manual save publishes autosaved settings and discards the superseded confi
         'invitation' => ['custom_config' => ['palette' => 'sage']],
     ])->assertOk();
 
-    $freshConfig = Arr::except($invitation->fresh()->custom_config, ['_previous_published_snapshot']);
+    $freshConfig = Arr::except($invitation->fresh()->custom_config, ['_previous_published_snapshot', 'created_mail_sent_at']);
 
     expect($freshConfig)->toBe([
         'palette' => 'sage', 'layout' => 'original', 'sections_hidden' => ['dresscode'],

@@ -61,7 +61,7 @@ test('checkout page displays invitation target when invitation_id query is passe
     $response->assertOk();
     $response->assertSee('Thành Đạt');
     $response->assertSee('Bích Ngọc');
-    $response->assertSee('Áp Dụng Kích Hoạt Cho Thiệp Cưới:');
+    $response->assertSee('Áp Dụng Kích Hoạt Cho Thiệp Cưới');
     $response->assertSee('value="'.$this->invitation->id.'"', false);
 });
 

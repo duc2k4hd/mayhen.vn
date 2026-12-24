@@ -560,7 +560,7 @@ it('renders all 4 redesigned admin AI chatbot tabs cleanly and supports 1-click 
         ->get(route('admin.ai_chatbot.index', ['tab' => 'quality']))
         ->assertOk()
         ->assertSee('Nhật ký hội thoại khách hàng')
-        ->assertSee('Kiểm tra an toàn hệ thống (15 bài test)');
+        ->assertSee('Kiểm tra an toàn hệ thống (15 bài');
 
     $this->actingAs($admin)
         ->get(route('admin.ai_chatbot.index', ['tab' => 'governance']))

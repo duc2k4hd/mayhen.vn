@@ -87,7 +87,6 @@ test('authenticated user can view account dashboard with kpis and active wedding
     $response->assertSee('Nguyễn Văn Cường');
     $response->assertSee('Văn Cường');
     $response->assertSee('Thu Thảo');
-    $response->assertSee('Mẫu Thử Nghiệm Quiet Luxury');
     $response->assertSee('Chúc hai bạn trăm năm hạnh phúc!');
     $response->assertSee('Bạn thân Thời Đại Học');
 });

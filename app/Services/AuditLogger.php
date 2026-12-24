@@ -12,6 +12,14 @@ class AuditLogger
      */
     protected static string $logPath = 'logs/admin_audit.jsonl';
 
+    /** Đường dẫn tệp nhật ký. Test ghi vào tệp riêng để không cắt ngắn nhật ký thật. */
+    public static function path(): string
+    {
+        $path = storage_path(self::$logPath);
+
+        return app()->runningUnitTests() ? str_replace('.jsonl', '_testing'.getenv('TEST_TOKEN').'.jsonl', $path) : $path;
+    }
+
     /**
      * Keys that must always be masked in audit logs.
      */
@@ -67,7 +75,7 @@ class AuditLogger
     {
         try {
             $user = Auth::user();
-            $path = storage_path(self::$logPath);
+            $path = self::path();
             $dir = dirname($path);
 
             if (! File::exists($dir)) {
@@ -100,7 +108,7 @@ class AuditLogger
      */
     public static function getRecentLogs(int $limit = 100, ?string $filterAction = null, ?string $search = null): array
     {
-        $path = storage_path(self::$logPath);
+        $path = self::path();
         $searchLower = $search ? mb_strtolower($search, 'UTF-8') : null;
 
         return LogTailReader::readJsonLines(
@@ -127,7 +135,7 @@ class AuditLogger
      */
     public static function countEntries(): int
     {
-        $path = storage_path(self::$logPath);
+        $path = self::path();
         if (! is_file($path)) {
             return 0;
         }
@@ -155,7 +163,7 @@ class AuditLogger
     public static function pruneFile(int $maxLines = 2000): int
     {
         $maxLines = max(1, $maxLines);
-        $path = storage_path(self::$logPath);
+        $path = self::path();
         if (! is_file($path)) {
             return 0;
         }

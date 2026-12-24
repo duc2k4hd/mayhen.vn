@@ -255,7 +255,7 @@ class AdminInvoiceManagementTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('HÓA ĐƠN ĐIỆN TỬ');
-        $response->assertSee('MÂY HẸN ATELIER');
+        $response->assertSee('MÂY HẸN');
         $response->assertSee('MH-2026-00055');
         $response->assertSee('Ngô Bảo Châu');
     }

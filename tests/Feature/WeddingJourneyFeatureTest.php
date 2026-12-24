@@ -18,7 +18,7 @@ test('public wedding date and planner SEO pages render cleanly with expected H1s
     $this->get('/to-chuc-dam-cuoi')
         ->assertOk()
         ->assertSee('Tổ Chức Đám Cưới & Lập Kế Hoạch Hôn Lễ Online Miễn Phí')
-        ->assertSee('publicHall3DFloor', false)
+        ->assertSee('STUDIO KẾ HOẠCH CƯỚI 3D')
         ->assertSee('application/ld+json', false);
 
     $this->get('/to-chuc-dam-cuoi/nghi-le')

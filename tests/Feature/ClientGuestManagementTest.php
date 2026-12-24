@@ -54,7 +54,7 @@ test('owner can view guest management page with stats and guest list', function 
     $response->assertSee('Phương Thảo');
     $response->assertSee('Nguyễn Văn Minh');
     $response->assertSee('Bạn Cấp 3');
-    $response->assertSee('Xuất CSV (Excel)');
+    $response->assertSee('Xuất Excel (CSV)');
 });
 
 test('visitor cannot view guest management page without ownership', function () {

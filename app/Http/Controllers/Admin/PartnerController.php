@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Partner;
 use App\Models\PartnerCommission;
 use App\Services\PartnerManagementService;
+use App\Services\PartnerReferralService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -50,6 +51,7 @@ class PartnerController extends Controller
 
         return view('admin.pages.partners.show', [
             'partner' => $partner,
+            'tierSuggestion' => app(PartnerReferralService::class)->suggestTier($partner),
             'weddings' => $weddings,
             'commissions' => $commissions,
         ]);

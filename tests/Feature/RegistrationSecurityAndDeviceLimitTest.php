@@ -23,7 +23,7 @@ test('email đã tồn tại trên hệ thống thì thông báo lỗi trực ti
     ]);
 
     $response->assertRedirect(route('register'));
-    $response->assertSessionHasErrors(['email' => 'Địa chỉ email này đã tồn tại trên hệ thống, vui lòng chọn mail khác hoặc chuyển sang đăng nhập!']);
+    $response->assertSessionHasErrors(['email' => 'Email này đã được đăng ký tài khoản rồi. Bạn có thể chuyển sang đăng nhập ngay hoặc chọn «Quên mật khẩu?» nếu cần lấy lại mật khẩu.']);
     $response->assertSessionMissing('registration_link_sent');
 
     Mail::assertNothingQueued();
@@ -52,7 +52,7 @@ test('mỗi session chỉ được gửi mail xác thực 1 phút một lần', 
     $res2->assertSessionHasErrors('email');
 
     $errors = session('errors')->get('email');
-    expect($errors[0])->toContain('Mỗi phiên chỉ được gửi yêu cầu xác thực 1 phút một lần');
+    expect($errors[0])->toContain('Bạn vừa gửi yêu cầu xác thực trước đó. Vui lòng chờ thêm');
 
     // Số mail được queue vẫn chỉ là 1
     Mail::assertQueued(EmailRegistrationVerificationMail::class, 1);
@@ -176,7 +176,7 @@ test('đăng ký trên 5 tài khoản trên 1 thiết bị máy thì bị cấm 
     $attemptRes->assertRedirect(route('register'));
     $attemptRes->assertSessionHasErrors('email');
     $errors = session('errors')->get('email');
-    expect($errors[0])->toContain('Thiết bị này đã vượt quá giới hạn đăng ký (tối đa 5 tài khoản). Tạm thời không thể đăng ký mới');
+    expect($errors[0])->toContain('Thiết bị của bạn tạm thời đã đạt giới hạn tạo tài khoản mới để đảm bảo an toàn');
 
     // Mở trang đăng ký trên Máy A: Hiển thị giao diện cảnh báo thiết bị đã bị khóa 7 ngày
     $getRegisterA = $this->withServerVariables(['REMOTE_ADDR' => $sharedNetworkIp])
@@ -184,7 +184,7 @@ test('đăng ký trên 5 tài khoản trên 1 thiết bị máy thì bị cấm 
         ->get(route('register'));
     $getRegisterA->assertOk();
     $getRegisterA->assertSee('Giới hạn đăng ký trên thiết bị');
-    $getRegisterA->assertSee('Thiết bị này đã vượt quá số lượng tài khoản cho phép (tối đa 5 tài khoản)');
+    $getRegisterA->assertSee('Thiết bị của bạn tạm thời đã đạt giới hạn tạo tài khoản mới');
 
     // Trong khi đó, Máy B (khách hàng khác dùng CHUNG địa chỉ IP mạng Wifi 113.161.88.99):
     // Hoàn toàn KHÔNG bị cấm, vẫn có thể đăng ký tài khoản bình thường

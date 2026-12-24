@@ -36,10 +36,10 @@ beforeEach(function () {
 });
 
 test('account dashboard renders qr code button and modal with couple data attributes', function () {
-    $response = $this->actingAs($this->user)->get(route('account.dashboard'));
+    $response = $this->actingAs($this->user)->get(route('account.invitations'));
 
     $response->assertOk();
-    $response->assertSee('Mã QR & Thẻ In', false);
+    $response->assertSee('Tạo mã QR &amp; thẻ in thiệp cưới', false);
     $response->assertSee('data-invitation-url="'.url('/thiep/'.$this->invitation->slug).'"', false);
     $response->assertSee('Quang Khải');
     $response->assertSee('Minh Thư');
@@ -66,7 +66,7 @@ test('account invitations list renders qr code trigger button for each invitatio
 });
 
 test('qr javascript modules exist and are loaded properly in the account layout', function () {
-    $response = $this->actingAs($this->user)->get(route('account.dashboard'));
+    $response = $this->actingAs($this->user)->get(route('account.invitations'));
 
     $response->assertOk();
     $response->assertSee('assets/client/js/pages/account-qr.js');

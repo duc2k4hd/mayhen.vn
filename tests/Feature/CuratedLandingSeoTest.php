@@ -18,7 +18,7 @@ test('trang /tao-thiep-tu-dong đạt chuẩn SEO on-page, technical SEO và JSO
 
     // 1. Tiêu đề chuẩn minh bạch, meta description, canonical, không còn meta keywords và cho phép lập chỉ mục
     expect($html)
-        ->toContain('<title>Tạo Thiệp Cưới Bằng AI, Tạo Thiệp Mời Cưới Nhanh Miễn Phí | ')
+        ->toContain('<title>Tạo Thiệp Cưới Bằng AI, Tạo Thiệp Mời Cưới Nhanh Miễn Phí')
         ->toContain('<link rel="canonical" href="'.$canonicalUrl.'">')
         ->toContain('<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">')
         ->not->toContain('<meta name="keywords"')

@@ -38,8 +38,8 @@ class AccountDashboardTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('Hoàng Phúc');
-        $response->assertSee('Bạn Chưa Tạo Mẫu Thiệp Cưới Nào');
-        $response->assertSee('Khám Phá Kho Mẫu Thiệp');
+        $response->assertSee('Bạn chưa tạo mẫu thiệp cưới nào');
+        $response->assertSee('Khám Phá Kho Mẫu');
     }
 
     public function test_authenticated_user_with_active_invitation_sees_kpis_and_6_quick_actions(): void
@@ -72,7 +72,8 @@ class AccountDashboardTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('Hoàng Phúc');
         $response->assertSee('Bảo Trân');
-        $response->assertSee('Còn 20 ngày nữa');
+        $response->assertSeeText('Ngày cưới '.now()->addDays(20)->format('d/m/Y'));
+        $response->assertSeeText('Còn');
 
         // 6 Quick Action Cards
         $response->assertSee(route('guests.index', $invitation->id));

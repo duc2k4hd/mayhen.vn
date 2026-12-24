@@ -184,5 +184,6 @@ test('owner can delete an invitation', function () {
     $response->assertRedirect(route('account.invitations'));
     $response->assertSessionHas('success');
 
-    $this->assertDatabaseMissing('invitations', ['id' => $invitationToDelete->id]);
+    // Xóa mềm: khách không còn thấy, admin vẫn giữ hồ sơ.
+    $this->assertSoftDeleted('invitations', ['id' => $invitationToDelete->id]);
 });

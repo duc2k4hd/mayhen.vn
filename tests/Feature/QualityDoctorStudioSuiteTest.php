@@ -196,9 +196,6 @@ test('simulate endpoint creates rehearsal guest and returns vip rehearsal url', 
     ]);
 
     // Kiểm tra bản ghi khách mời VIP test được tạo trong cơ sở dữ liệu
-    $this->assertDatabaseHas('guests', [
-        'wedding_id' => $wedding->id,
-        'name' => 'Khách Diễn Tập (VIP Test)',
-        'group_name' => 'Khách Diễn Tập Thử Nghiệm',
-    ]);
+    // Diễn tập an toàn: không được chèn khách ảo vào danh sách khách thật.
+    $this->assertDatabaseCount('guests', 0);
 });

@@ -139,7 +139,7 @@ test('ninerouter automatically retries combo or fails over to healthy fallback m
     $chatbot = app(ProjectChatbotService::class);
     $result = $chatbot->ask('Xin chào', null, 'sess-combo-retry', '127.0.0.1');
 
-    expect($result['reply'])->toContain('Trợ lý AI Mây Hẹn');
+    expect($result['reply'])->toContain('Mây đến từ Mây Hẹn');
     expect($result['reply'])->not->toContain('Claude Sonnet');
     expect($result['mode'])->toBe(AiChatbotLog::MODE_LLM_GROUNDED);
 });

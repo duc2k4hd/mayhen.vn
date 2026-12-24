@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Wedding;
 use App\Services\InvitationTemplateService;
 use Database\Seeders\InvitationTemplateSeeder;
+use Illuminate\Support\Arr;
 
 beforeEach(function () {
     $this->seed(InvitationTemplateSeeder::class);
@@ -123,6 +124,9 @@ it('allows Plus user to use Curated AI but blocks selecting Pro templates via cu
 
     $invitation = Invitation::where('slug', $res->json('slug'))->with('template')->firstOrFail();
     expect($invitation->template->tier)->not->toBe('pro');
+
+    // Chờ qua khóa dựng thiệp (423) để kiểm đúng lớp chặn theo gói.
+    $invitation->update(['custom_config' => Arr::except($invitation->custom_config, ['crafting_lock_until'])]);
 
     // Plus user cố tình gửi slug mẫu Pro qua API customize -> bị chặn 403
     $this->actingAs($plusUser)

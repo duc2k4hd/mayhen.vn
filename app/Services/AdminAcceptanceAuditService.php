@@ -48,7 +48,7 @@ class AdminAcceptanceAuditService
         ];
 
         // SEC-01: Che giấu thông tin nhạy cảm trong Audit Logs (Sensitive Key Masking)
-        $auditLogPath = storage_path('logs/admin_audit.jsonl');
+        $auditLogPath = AuditLogger::path();
         $auditLogExists = File::exists($auditLogPath);
         $checks[] = [
             'id' => 'SEC-01',

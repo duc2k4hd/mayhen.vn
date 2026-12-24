@@ -124,7 +124,7 @@ class AdminBackupManagementTest extends TestCase
         $this->assertTrue($backup->isVerified());
         $this->assertNotNull($backup->verified_at);
         $this->assertStringContainsString('OPS-01 Verification', $backup->verification_log);
-        $this->assertStringContainsString('KIỂM THỬ KHÔI PHỤC THÀNH CÔNG 100%', $backup->verification_log);
+        $this->assertStringContainsString('KẾT QUẢ: ĐẠT', $backup->verification_log);
     }
 
     public function test_restore_verification_fails_if_checksum_mismatched(): void

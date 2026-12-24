@@ -105,6 +105,7 @@ it('runs 2-phase deep AI numerology interpretation and safely falls back when AI
     $lpDisplay = $calc['core_numbers']['life_path']['display'];
 
     $mockGov = Mockery::mock(AiGovernanceService::class);
+    $mockGov->shouldReceive('getToolRequestTimeout')->andReturn(60);
     $mockGov->shouldReceive('getPolicy')->andReturn([
         'kill_switch' => false,
         'draft_model' => 'gpt-test-num',

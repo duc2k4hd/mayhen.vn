@@ -57,6 +57,28 @@ class PartnerReferralService
         ]);
     }
 
+    /**
+     * Gợi ý hạng theo doanh số giới thiệu gần đây. Không tự đổi hạng hay tỷ lệ hoa hồng.
+     *
+     * @return array{tier: string, revenue: int, days: int}
+     */
+    public function suggestTier(Partner $partner): array
+    {
+        $rules = config('partner.tier_suggestion');
+        $revenue = (int) Order::where('referral_partner_id', $partner->id)
+            ->where('status', 'paid')
+            ->where('paid_at', '>=', now()->subDays($rules['window_days']))
+            ->sum('amount');
+
+        $tier = match (true) {
+            $revenue >= $rules['platinum'] => 'platinum',
+            $revenue >= $rules['gold'] => 'gold',
+            default => 'silver',
+        };
+
+        return ['tier' => $tier, 'revenue' => $revenue, 'days' => $rules['window_days']];
+    }
+
     private function eligible(Partner $partner, User $buyer): bool
     {
         $sameEmail = $partner->email !== '' && strcasecmp((string) $partner->email, (string) $buyer->email) === 0;

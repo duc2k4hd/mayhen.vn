@@ -41,6 +41,7 @@ beforeEach(function () {
         'template_id' => $this->template->id,
         'slug' => 'thiep-g2-'.uniqid(),
         'custom_config' => ['is_locked' => false],
+        'is_published' => true,
     ]);
 });
 

@@ -261,7 +261,7 @@ class AuthLifecycleAndAccountDashboardDeepTest extends TestCase
         $response->assertSee('Bảo Long');
         $response->assertSee('Phương Thảo');
         // Thống kê tổng số thiệp, khách dự kiến, khách tham dự và lời chúc
-        $response->assertSee('bao-long-phuong-thao-wedding');
+        $response->assertSee(route('account.invitations'));
     }
 
     /**
@@ -310,6 +310,6 @@ class AuthLifecycleAndAccountDashboardDeepTest extends TestCase
         // 4. Chủ thiệp xóa bản sao -> Thành công
         $ownerDelete = $this->actingAs($owner)->delete('/tai-khoan/thiep/'.$copyInvitation->id);
         $ownerDelete->assertRedirect(route('account.invitations'));
-        $this->assertDatabaseMissing('invitations', ['id' => $copyInvitation->id]);
+        $this->assertSoftDeleted('invitations', ['id' => $copyInvitation->id]);
     }
 }

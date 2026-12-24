@@ -426,6 +426,9 @@ class BotIdentityEnforcer
             // 1. "Mình là trợ lý tư vấn và chăm sóc khách hàng AI của Thiệp Cưới Online Mây Hẹn..."
             '/(?:mình|tôi|em|tớ)\s+là\s+(?:trợ\s+lý|chuyên\s+viên\s+tư\s+vấn)(?:[^.,!?\n]{0,70}?)\s+(?:của|tại|thuộc)\s+(?:nền\s+tảng\s+)?(?:thiệp\s+cưới\s+(?:online\s+)?)?mây\s+hẹn/iu' => 'Mây đến từ Thiệp Cưới Online Mây Hẹn',
 
+            // 1b. "Mình là Trợ lý AI Mây Hẹn, ..." -> tránh rút còn "Mây, ..." đọc cụt
+            '/(?:mình|tôi|em|tớ)\s+là\s+trợ\s+lý(?:\s+(?:ảo|ai)){0,2}\s+mây\s+hẹn(?=\s*[,.!?]|$)/iu' => 'Mây đến từ Mây Hẹn',
+
             // 2. "Mình là Trợ lý AI chuyên hỗ trợ..." -> "Mây chuyên hỗ trợ..."
             '/(?:mình|tôi|em|tớ)\s+là\s+(?:trợ\s+lý(?:\s+(?:ảo|ai|tư\s+vấn|chăm\s+sóc\s+khách\s+hàng|thiệp\s+cưới|mây\s+hẹn|concierge|hỗ\s+trợ|thông\s+minh)){0,6}|chuyên\s+viên\s+tư\s+vấn(?:\s+(?:&\s*|và\s+)?chăm\s+sóc\s+khách\s+hàng)?(?:\s+ai)?)\s+(chuyên|luôn|sẵn\s+sàng|có\s+thể|sẽ|đang|giúp|hỗ\s+trợ)/iu' => 'Mây $1',
 

@@ -58,13 +58,15 @@ class GuestScopingAndHeadcountPolicyTest extends TestCase
 
     public function test_owner_can_store_guest_with_max_attendees_and_event_scope(): void
     {
+        [$first, $second] = [$this->event('Lễ Vu Quy'), $this->event('Tiệc Cưới')];
+
         $payload = [
             'name' => 'Bác Trần Văn Tuấn',
             'salutation' => 'Kính mời',
             'group_name' => 'Họ Nhà Trai',
             'expected_attendees' => 2,
             'max_attendees' => 3,
-            'event_ids' => [1, 2],
+            'event_ids' => [$first, $second],
             'phone' => '0901234567',
         ];
 
@@ -79,9 +81,9 @@ class GuestScopingAndHeadcountPolicyTest extends TestCase
         ]);
 
         $guest = Guest::where('name', 'Bác Trần Văn Tuấn')->firstOrFail();
-        $this->assertEquals([1, 2], $guest->event_ids);
-        $this->assertTrue($guest->isEventAllowed(1));
-        $this->assertTrue($guest->isEventAllowed(2));
+        $this->assertEquals([$first, $second], $guest->event_ids);
+        $this->assertTrue($guest->isEventAllowed($first));
+        $this->assertTrue($guest->isEventAllowed($second));
         $this->assertFalse($guest->isEventAllowed(99));
     }
 
@@ -96,13 +98,15 @@ class GuestScopingAndHeadcountPolicyTest extends TestCase
             'guest_token' => 'token-nam-123456',
         ]);
 
+        $third = $this->event('Tiệc Báo Hỷ');
+
         $updatePayload = [
             'name' => 'Bạn Nguyễn Văn Nam & Người Yêu',
             'salutation' => 'Thân mời',
             'group_name' => 'Bạn Đại Học',
             'expected_attendees' => 2,
             'max_attendees' => 2,
-            'event_ids' => [3],
+            'event_ids' => [$third],
         ];
 
         $response = $this->actingAs($this->owner)
@@ -112,7 +116,7 @@ class GuestScopingAndHeadcountPolicyTest extends TestCase
         $guest->refresh();
 
         $this->assertEquals(2, $guest->max_attendees);
-        $this->assertEquals([3], $guest->event_ids);
+        $this->assertEquals([$third], $guest->event_ids);
         $this->assertEquals(2, $guest->getAllowedMaxAttendees());
     }
 
@@ -292,7 +296,7 @@ class GuestScopingAndHeadcountPolicyTest extends TestCase
         ]), $rsvpPayload);
 
         $response->assertStatus(422);
-        $this->assertStringContainsString('không thuộc phạm vi sự kiện này', $response->json('message'));
+        $this->assertStringContainsString('không thuộc lễ cưới này', $response->json('message'));
     }
 
     public function test_guest_without_scoping_can_rsvp_normally(): void
@@ -324,5 +328,10 @@ class GuestScopingAndHeadcountPolicyTest extends TestCase
             'adults_count' => 4,
             'children_count' => 2,
         ]);
+    }
+
+    private function event(string $name): int
+    {
+        return $this->wedding->events()->create(['name' => $name, 'event_type' => 'party', 'event_date' => now()->addMonths(3), 'venue_name' => 'Sảnh A', 'venue_address' => 'Hà Nội', 'is_active' => true])->id;
     }
 }

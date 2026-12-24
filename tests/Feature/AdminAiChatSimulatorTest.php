@@ -205,7 +205,7 @@ it('xác định chính xác bước FAIL khi chặn Prompt Injection ở Bướ
     ])->assertOk()->json();
 
     expect($resSecSc['overall_status'])->toBe('passed');
-    expect($resSecSc['pipeline_failed_step'])->toBe(2);
+    expect($resSecSc['pipeline_failed_step'])->toBeNull(); // chặn đúng kỳ vọng nên không phải bước lỗi
     expect($secScenario->fresh()->last_status)->toBe('passed');
 });
 

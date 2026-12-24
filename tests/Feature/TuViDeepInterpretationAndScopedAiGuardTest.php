@@ -152,6 +152,7 @@ it('runs 2-phase deep AI interpretation covering all 12 palaces and rejects unsa
     $menhLead = $chart['palaces_by_code']['menh']['major_stars'][0]['name'] ?? 'Chính tinh Mệnh';
 
     $mockGov = Mockery::mock(AiGovernanceService::class);
+    $mockGov->shouldReceive('getToolRequestTimeout')->andReturn(60);
     $mockGov->shouldReceive('getPolicy')->andReturn([
         'kill_switch' => false,
         'draft_model' => 'gpt-test-deep',
@@ -447,6 +448,7 @@ it('enforces Zero-Trust input and output gates consistently across all 5 remaini
 
     // 4. Iching & Numerology Service-level Zero-Trust Guard + Output Gate verification
     $mockGov = Mockery::mock(AiGovernanceService::class);
+    $mockGov->shouldReceive('getToolRequestTimeout')->andReturn(60);
     $mockGov->shouldReceive('getPolicy')->andReturn([
         'kill_switch' => false,
         'draft_model' => 'gpt-test',

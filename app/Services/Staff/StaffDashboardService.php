@@ -19,6 +19,7 @@ use App\Models\User;
 use App\Models\Wedding;
 use App\Models\WeddingWish;
 use App\Services\AdminRbacService;
+use App\Services\AuditLogger;
 use Illuminate\Support\Facades\File;
 
 class StaffDashboardService
@@ -257,7 +258,7 @@ class StaffDashboardService
      */
     public function getPersonalRecentLogs(User $user, int $limit = 20): array
     {
-        $path = storage_path('logs/admin_audit.jsonl');
+        $path = AuditLogger::path();
         if (! File::exists($path)) {
             return [];
         }
