@@ -390,14 +390,18 @@
         @elseif(!($hasPlusAccess ?? true))
             <div class="mayhen_curated_upgrade_gate" role="region" aria-label="Yêu cầu nâng cấp Gói Plus">
                 <div class="mayhen_curated_upgrade_gate_copy">
-                    <span class="mayhen_curated_upgrade_gate_badge">✦ Quyền Lợi Gói Plus &amp; Pro</span>
-                    <h2 class="mayhen_curated_upgrade_gate_title">Nâng cấp Gói Plus để mở khóa Tạo Thiệp Tự Động AI</h2>
+                    @php
+                        $aiPlanName = app(\App\Services\FeatureAccess::class)->planName('ai_studio');
+                        $aiCheckout = app(\App\Services\FeatureAccess::class)->checkoutSlug('ai_studio');
+                    @endphp
+                    <span class="mayhen_curated_upgrade_gate_badge">✦ Quyền Lợi Từ Gói {{ $aiPlanName }}</span>
+                    <h2 class="mayhen_curated_upgrade_gate_title">Nâng cấp Gói {{ $aiPlanName }} để mở khóa Tạo Thiệp Tự Động AI</h2>
                     <p class="mayhen_curated_upgrade_gate_desc">
-                        Tài khoản hiện tại của bạn đang ở hạng <strong>{{ $currentPlanLabel ?? 'Thành viên' }}</strong>. Bạn có thể <a href="{{ route('templates.index') }}" class="mayhen_curated_inline_link">tạo thiệp cưới miễn phí từ kho mẫu có sẵn</a>, hoặc mở khóa công cụ làm thiệp bằng AI tự phối bố cục và viết lời ngỏ thông minh với <strong>Gói Plus (99.000đ)</strong> và <strong>Gói Pro (199.000đ)</strong> — chỉ thanh toán 1 lần duy nhất.
+                        Tài khoản hiện tại của bạn đang ở hạng <strong>{{ $currentPlanLabel ?? 'Thành viên' }}</strong>. Bạn có thể <a href="{{ route('templates.index') }}" class="mayhen_curated_inline_link">tạo thiệp cưới miễn phí từ kho mẫu có sẵn</a>, hoặc mở khóa công cụ làm thiệp bằng AI tự phối bố cục và viết lời ngỏ thông minh từ <strong>Gói {{ $aiPlanName }}</strong> — chỉ thanh toán 1 lần duy nhất.
                     </p>
                 </div>
                 <div class="mayhen_curated_upgrade_gate_actions">
-                    <a href="{{ route('checkout.show', 'plus') }}" class="mayhen_curated_upgrade_btn_primary">Nâng Cấp Gói Plus (99k) →</a>
+                    <a href="{{ route('checkout.show', $aiCheckout) }}" class="mayhen_curated_upgrade_btn_primary">Nâng Cấp Gói {{ $aiPlanName }} →</a>
                     <a href="{{ route('templates.index') }}" class="mayhen_curated_upgrade_btn_secondary">Xem Mẫu Miễn Phí</a>
                 </div>
             </div>

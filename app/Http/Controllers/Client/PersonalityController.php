@@ -10,6 +10,7 @@ use App\Models\PersonalityFollowup;
 use App\Models\PersonalitySession;
 use App\Models\User;
 use App\Services\AiQuotaConfigService;
+use App\Services\AiUsageLedger;
 use App\Services\Personality\PersonalityAiInterpreterService;
 use App\Services\Personality\PersonalityArtworkService;
 use App\Services\Personality\PersonalityCoupleEngine;
@@ -579,7 +580,8 @@ class PersonalityController extends Controller
         $session = PersonalitySession::query()->where('slug', $slug)->firstOrFail();
         $this->authorizeSessionAccess($request, $session);
 
-        PersonalityFollowup::query()->where('session_id', $session->id)->delete();
+        // Xóa từng dòng để sổ lượt AI ghi nhận được (xóa hàng loạt không phát sự kiện).
+        PersonalityFollowup::query()->where('session_id', $session->id)->get()->each->delete();
         $session->delete();
 
         return redirect()->route('personality.index')->with('success', 'Đã xóa hồ sơ trắc nghiệm tính cách khỏi hệ thống.');
@@ -845,7 +847,7 @@ class PersonalityController extends Controller
             ->where('created_at', '>', $effectiveSince)
             ->count();
 
-        $usedToday = $aiReportsToday + $followupsToday;
+        $usedToday = $aiReportsToday + $followupsToday + AiUsageLedger::countSince($user->id, 'personality', $effectiveSince);
         $remaining = max(0, $dailyLimit - $usedToday);
 
         if ($usedToday >= $dailyLimit) {

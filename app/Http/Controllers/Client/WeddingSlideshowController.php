@@ -81,8 +81,8 @@ class WeddingSlideshowController extends Controller
         if (! $this->hasPlusAccess($request->user(), $invitation)) {
             return response()->json([
                 'success' => false,
-                'message' => 'Tính năng Slide Trình Chiếu 16:9 chỉ dành cho tài khoản gói Plus trở lên.',
-                'upgrade_url' => route('checkout.show', 'plus'),
+                'message' => 'Tính năng Slide Trình Chiếu 16:9 chỉ dành cho tài khoản gói '.app(FeatureAccess::class)->planName('slideshow').' trở lên.',
+                'upgrade_url' => route('checkout.show', app(FeatureAccess::class)->checkoutSlug('slideshow')),
             ], 403);
         }
 
@@ -167,7 +167,7 @@ class WeddingSlideshowController extends Controller
         if (! $this->hasPlusAccess($request->user(), $invitation)) {
             return response()->json([
                 'success' => false,
-                'message' => 'Tính năng Slide Trình Chiếu 16:9 chỉ dành cho tài khoản gói Plus trở lên.',
+                'message' => 'Tính năng Slide Trình Chiếu 16:9 chỉ dành cho tài khoản gói '.app(FeatureAccess::class)->planName('slideshow').' trở lên.',
             ], 403);
         }
 

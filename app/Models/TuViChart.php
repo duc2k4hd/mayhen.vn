@@ -4,12 +4,20 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\ChargesQuotaAfterDelete;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class TuViChart extends Model
 {
+    use ChargesQuotaAfterDelete;
+
+    public function quotaUsage(): ?array
+    {
+        return $this->created_at ? ['tuvi', $this->created_at] : null;
+    }
+
     protected $table = 'tuvi_charts';
 
     protected $fillable = [

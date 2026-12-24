@@ -10,6 +10,7 @@ use App\Models\TarotReadingFollowup;
 use App\Models\TarotReadingJournal;
 use App\Models\User;
 use App\Services\AiQuotaConfigService;
+use App\Services\AiUsageLedger;
 use App\Services\FeatureAccess;
 use App\Services\PlanAccessService;
 use App\Services\Tarot\TarotAiInterpreterService;
@@ -288,7 +289,7 @@ class TarotController extends Controller
             ],
             [
                 'question' => 'Có thể nhập lá bài từ bộ Tarot vật lý để tra cứu không?',
-                'answer' => 'Có. Chế độ Nhập Lá Từ Bộ Bài Vật Lý (dành cho thành viên từ gói Plus trở lên) cho phép bạn tự chọn kiểu trải bài, từng lá bài và chiều Xuôi/Ngược đã rút ngoài đời thật mà không gọi bộ máy xáo bài trực tuyến.',
+                'answer' => 'Có. Chế độ Nhập Lá Từ Bộ Bài Vật Lý (dành cho thành viên từ gói '.app(FeatureAccess::class)->planName('tarot_manual').' trở lên) cho phép bạn tự chọn kiểu trải bài, từng lá bài và chiều Xuôi/Ngược đã rút ngoài đời thật mà không gọi bộ máy xáo bài trực tuyến.',
             ],
             [
                 'question' => 'Xem Tarot online có chính xác và dự đoán được tương lai không?',
@@ -613,6 +614,17 @@ class TarotController extends Controller
             return response()->json(['success' => false, 'message' => 'Bạn chưa chọn đủ số lá bài của trải bài này.'], 422);
         }
 
+        // Kiểm tra lại lúc hoàn tất: tạo sẵn nhiều phiên rồi lần lượt hoàn tất không được vượt hạn mức.
+        if ($request->user() !== null) {
+            $quota = $this->getUserQuota($request->user());
+            if ((int) $spread['card_count'] > $quota['max_card_count']) {
+                return response()->json(['success' => false, 'code' => 'PLAN_UPGRADE_REQUIRED', 'upgrade_url' => route('pricing'), 'message' => "Gói hiện tại của bạn hỗ trợ tối đa {$quota['max_card_count']} lá."], 403);
+            }
+            if ($quota['daily_remaining'] <= 0 || $quota['cooldown_seconds'] > 0) {
+                return response()->json(['success' => false, 'code' => 'DAILY_LIMIT_REACHED', 'upgrade_url' => route('pricing'), 'message' => 'Bạn đã dùng hết lượt Tarot của gói hiện tại. Vui lòng thử lại sau.'], 429);
+            }
+        }
+
         $analysis = $this->ruleEngine->analyzeReading($selected, $spread, (string) $reading->category);
         $allowAi = $request->user() !== null;
         $interpretation = $this->interpreter->interpretReading($spread, $analysis, [
@@ -677,7 +689,7 @@ class TarotController extends Controller
                 'success' => false,
                 'code' => 'PLAN_UPGRADE_REQUIRED',
                 'upgrade_url' => route('pricing'),
-                'message' => 'Tính năng Nhập Lá Từ Bộ Bài Vật Lý dành cho thành viên gói Plus trở lên.',
+                'message' => 'Tính năng Nhập Lá Từ Bộ Bài Vật Lý dành cho thành viên gói '.app(FeatureAccess::class)->planName('tarot_manual').' trở lên.',
             ], 403);
         }
 
@@ -1153,17 +1165,19 @@ class TarotController extends Controller
 
         $dailyUsed = TarotReading::where('user_id', $user->id)
             ->where('status', 'COMPLETED')
-            ->where('created_at', '>', $effectiveSince)
-            ->count();
+            // Tính theo lúc HOÀN TẤT: phiên tạo sẵn từ trước không được miễn lượt.
+            ->where('completed_at', '>', $effectiveSince)
+            ->count() + AiUsageLedger::countSince($user->id, 'tarot', $effectiveSince);
 
         $latest = TarotReading::where('user_id', $user->id)
             ->where('status', 'COMPLETED')
             ->latest('completed_at')
             ->first();
+        $latestAt = AiUsageLedger::latest($user->id, 'tarot', $latest?->completed_at);
 
         $cooldownSeconds = 0;
-        if ($policy['cooldown_seconds'] > 0 && $latest && $latest->completed_at && ($resetCutoff === null || $latest->completed_at->greaterThan($resetCutoff))) {
-            $nextTime = $latest->completed_at->copy()->addSeconds($policy['cooldown_seconds']);
+        if ($policy['cooldown_seconds'] > 0 && $latestAt && ($resetCutoff === null || $latestAt->greaterThan($resetCutoff))) {
+            $nextTime = $latestAt->copy()->addSeconds($policy['cooldown_seconds']);
             if ($nextTime->isFuture()) {
                 $cooldownSeconds = max(1, (int) ceil(now()->diffInSeconds($nextTime)));
             }

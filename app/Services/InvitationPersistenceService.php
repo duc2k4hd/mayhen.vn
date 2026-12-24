@@ -383,7 +383,8 @@ class InvitationPersistenceService
                 ];
             }
 
-            $cleanDraft = $this->sanitizePendingAssets($draftConfig);
+            // Bản nháp cũng không được mang khóa quản trị / dữ liệu tính năng trả phí.
+            $cleanDraft = $this->planAccess->sanitizeClientCustomConfig($this->sanitizePendingAssets($draftConfig));
             $cleanWeddingDelta = $this->sanitizePendingAssets($weddingDelta);
 
             if ($wedding && ! empty($cleanWeddingDelta)) {
@@ -501,6 +502,8 @@ class InvitationPersistenceService
             }
 
             $restoredConfig = is_array($snapshot['custom_config'] ?? null) ? $snapshot['custom_config'] : [];
+            // Khôi phục chỉ đổi nội dung: khóa quản trị, quyền lợi và dữ liệu tính năng giữ theo hiện tại.
+            $restoredConfig = $this->planAccess->sanitizeClientCustomConfig($restoredConfig, is_array($config) ? $config : []);
             if ($currentSnapshot !== null) {
                 $restoredConfig['_previous_published_snapshot'] = $currentSnapshot;
             } else {

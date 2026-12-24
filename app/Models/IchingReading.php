@@ -4,12 +4,20 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\ChargesQuotaAfterDelete;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class IchingReading extends Model
 {
+    use ChargesQuotaAfterDelete;
+
+    public function quotaUsage(): ?array
+    {
+        return $this->created_at ? ['iching', $this->created_at] : null;
+    }
+
     protected $fillable = [
         'user_id',
         'slug',

@@ -4,12 +4,20 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\ChargesQuotaAfterDelete;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class PersonalitySession extends Model
 {
+    use ChargesQuotaAfterDelete;
+
+    public function quotaUsage(): ?array
+    {
+        return in_array($this->ai_status, ['ready', 'fallback'], true) && $this->updated_at ? ['personality', $this->updated_at] : null;
+    }
+
     public const MODEL_SIXTEEN_TYPES = 'sixteen_types';
 
     public const MODEL_BIG_FIVE = 'big_five';

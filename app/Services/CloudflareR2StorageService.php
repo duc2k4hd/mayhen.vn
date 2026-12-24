@@ -177,6 +177,7 @@ class CloudflareR2StorageService
                 $uploaded = $this->putObject($storagePath, $content, $mimeType);
                 if ($uploaded) {
                     $fileUrl = $this->url($storagePath);
+                    $this->recordUpload($storagePath, $fileUrl, strlen($content));
 
                     return [
                         'success' => true,
@@ -198,6 +199,7 @@ class CloudflareR2StorageService
         Storage::disk('public')->put($storagePath, $content);
         $localUrl = Storage::disk('public')->url($storagePath);
         $relativeUrl = '/storage/'.$storagePath;
+        $this->recordUpload($storagePath, $localUrl, strlen($content));
 
         return [
             'success' => true,
@@ -207,6 +209,15 @@ class CloudflareR2StorageService
             'file_name' => $filename,
             'disk' => 'public',
         ];
+    }
+
+    /** Ghi sổ dung lượng khi middleware đã xác định tệp này thuộc thiệp nào. */
+    private function recordUpload(string $path, string $url, int $bytes): void
+    {
+        $invitationId = app()->bound('request') ? request()->attributes->get(UploadLedger::REQUEST_ATTRIBUTE) : null;
+        if ($invitationId) {
+            UploadLedger::record((int) $invitationId, $path, $url, $bytes);
+        }
     }
 
     /**
@@ -231,6 +242,8 @@ class CloudflareR2StorageService
         if (Storage::disk('public')->exists($path)) {
             Storage::disk('public')->delete($path);
         }
+
+        UploadLedger::forget($path);
 
         return true;
     }

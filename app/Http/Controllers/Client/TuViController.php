@@ -13,6 +13,7 @@ use App\Models\TuViSynastryReport;
 use App\Models\User;
 use App\Rules\NoProfanity;
 use App\Services\AiQuotaConfigService;
+use App\Services\AiUsageLedger;
 use App\Services\PlanAccessService;
 use App\Services\TuVi\TuViAiInterpreterService;
 use App\Services\TuVi\TuViCalculationEngine;
@@ -931,12 +932,13 @@ class TuViController extends Controller
 
         $dailyUsed = TuViChart::where('user_id', $user->id)
             ->where('created_at', '>', $effectiveSince)
-            ->count();
+            ->count() + AiUsageLedger::countSince($user->id, 'tuvi', $effectiveSince);
 
         $latest = TuViChart::where('user_id', $user->id)->latest('created_at')->first();
+        $latestAt = AiUsageLedger::latest($user->id, 'tuvi', $latest?->created_at);
         $cooldownSeconds = 0;
-        if ($policy['cooldown_seconds'] > 0 && $latest && $latest->created_at && ($resetCutoff === null || $latest->created_at->greaterThan($resetCutoff))) {
-            $nextTime = $latest->created_at->copy()->addSeconds($policy['cooldown_seconds']);
+        if ($policy['cooldown_seconds'] > 0 && $latestAt && ($resetCutoff === null || $latestAt->greaterThan($resetCutoff))) {
+            $nextTime = $latestAt->copy()->addSeconds($policy['cooldown_seconds']);
             if ($nextTime->isFuture()) {
                 $cooldownSeconds = max(1, (int) ceil(now()->diffInSeconds($nextTime)));
             }

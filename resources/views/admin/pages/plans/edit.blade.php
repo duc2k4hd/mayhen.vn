@@ -96,7 +96,7 @@
                     </label>
                     <p style="margin: 0 0 10px; font-size: 0.8125rem; color: var(--mh-admin-muted);">
                         Đây là nội dung khách thấy trên trang Bảng Giá. Các chỗ trong ngoặc nhọn tự điền theo cấu hình gói:
-                        <code>{so_thiep}</code> số thiệp tối đa, <code>{thoi_han}</code> thời hạn, <code>{luot_ai}</code> hạn mức AI.
+                        <code>{so_thiep}</code> số thiệp tối đa, <code>{thoi_han}</code> thời hạn, <code>{luot_ai}</code> hạn mức AI. Đừng ghi tính năng đã có trong bảng tích ở trang danh sách gói: thẻ giá tự thêm các dòng đó.
                     </p>
                     <div id="mayhen_features_container" style="display: flex; flex-direction: column; gap: 8px;">
                         @php

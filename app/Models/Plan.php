@@ -52,6 +52,7 @@ class Plan extends Model
     /**
      * Quyền lợi gốc của 4 gói (đúng nội dung đang công bố trên /bang-gia). Sau khi vào database, Admin sửa tự do.
      * Chỗ trống tự điền theo cấu hình: {so_thiep}, {thoi_han}, {luot_ai}.
+     * KHÔNG viết ở đây tính năng có trong config/plan_features.php: thẻ giá tự thêm theo bảng tích.
      *
      * @var array<string, list<string>>
      */
@@ -77,30 +78,16 @@ class Plan extends Model
         ],
         'plus' => [
             'Toàn bộ gói Premium + tạo tối đa {so_thiep} thiệp, mỗi thiệp lưu {thoi_han}',
-            'Tạo Thiệp Tự Động bằng AI & quét thiệp giấy sang thiệp online',
-            'Slide Trình Chiếu 16:9 cho màn LED & xuất video Full HD 1080p',
-            'Sơ đồ bàn tiệc 2D, khách tự tra cứu bàn & Cổng Gia Đình hai bên',
-            'Tách thiệp Nhà Trai/Nhà Gái, đa sự kiện & lời mời theo nhóm khách',
-            'Nhắc hẹn RSVP, khảo sát suất ăn/xe đưa đón, lọc trùng khách, thông báo khẩn & dời lịch cưới',
-            'Tem sáp hoàng gia, tải MP3 riêng, bộ ấn phẩm QR, Két kỷ niệm & sách kỷ yếu',
-            'Thống kê lượt xem, so sánh & khôi phục phiên bản thiệp',
             'Xuất bản tới 10 Thiệp Sự Kiện',
             '{luot_ai} cho mỗi công cụ Tử Vi, Bát Tự, Tarot, Kinh Dịch...',
-            'Tarot tới 5 lá & tự nhập bài; Bát Tự giờ mặt trời, so sánh phương pháp, tra ngược',
-            'Xuất kết quả Xem Chỉ Tay',
+            'Tarot trải tới 5 lá',
             '5 hồ sơ kế hoạch cưới, 15 lượt AI/ngày',
             '10 cây gia phả online',
             'Đăng 10 video Reels & 5 bài cộng đồng kèm liên kết mỗi tháng',
         ],
         'pro' => [
             'Toàn bộ gói Plus + tạo tối đa {so_thiep} thiệp, mỗi thiệp lưu {thoi_han}',
-            'Đám Cưới Online 3D: khách ở xa vào dự tiệc trực tuyến',
             'Mở khóa toàn bộ mẫu thiệp Hoàng Gia Pro',
-            'Tên miền riêng & thiệp đa ngôn ngữ (Việt, Anh, Nhật, Hàn...)',
-            'QR check-in lễ tân, điều phối trực tiếp ngày cưới, tablet xếp chỗ & Kiosk sảnh cưới',
-            'Live Wall, Photo Drop QR & Tranh Ký Tên Vàng trình chiếu tại tiệc',
-            'Hộp Thời Gian, nhắc hẹn kỷ niệm & gói dự phòng mất mạng ngày cưới',
-            'Xuất video trình chiếu sắc nét 4K',
             'Thiệp Sự Kiện không giới hạn tổng số (tối đa 5 thiệp mới/ngày)',
             '{luot_ai} cho mỗi công cụ Tử Vi, Bát Tự, Tarot, Kinh Dịch...',
             'Tarot trải tới 10 lá, hỏi tiếp nhiều hơn',
@@ -163,13 +150,8 @@ class Plan extends Model
 
                 $lines = array_values(array_map(fn ($line) => strtr((string) $line, $tokens), $features));
 
-                // Tính năng admin tích mở thêm cho gói này (so với mặc định) tự hiện trên thẻ giá.
-                $extra = app(FeatureAccess::class)->extraLabelsFor((string) $this->slug);
-                if ($extra !== []) {
-                    $lines[] = 'Mở thêm: '.implode(', ', $extra);
-                }
-
-                return $lines;
+                // Tính năng bật/tắt không viết tay trong `features`: sinh theo bảng tích để không bao giờ lệch.
+                return [...$lines, ...app(FeatureAccess::class)->cardLinesFor((string) $this->slug)];
             },
         );
     }

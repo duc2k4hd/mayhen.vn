@@ -49,7 +49,7 @@ class MetaverseHydrationService
         }
 
         if (! app(FeatureAccess::class)->allows($user, 'metaverse', $invitation)) {
-            abort(403, 'Chỉ tài khoản sở hữu gói PRO hợp lệ mới được phép tạo Đám cưới 3D Online.');
+            abort(403, 'Chỉ tài khoản sở hữu gói '.app(FeatureAccess::class)->planName('metaverse').' hợp lệ mới được phép tạo Đám cưới 3D Online.');
         }
 
         if ($invitation->isExpired() || $invitation->isPurged()) {

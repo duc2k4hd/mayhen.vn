@@ -4,6 +4,7 @@ use App\Http\Middleware\AdminAuthenticate;
 use App\Http\Middleware\AuthenticateDeveloperApiKey;
 use App\Http\Middleware\DetectCustomDomain;
 use App\Http\Middleware\EnforcePlanFeature;
+use App\Http\Middleware\EnforceStorageQuota;
 use App\Http\Middleware\EnsureAdminOrManager;
 use App\Http\Middleware\EnsureAiChatbotNotBanned;
 use App\Http\Middleware\EnsurePartnerCenterAccess;
@@ -12,6 +13,7 @@ use App\Http\Middleware\EnsureSuperAdmin;
 use App\Http\Middleware\EnsureUserIsPartner;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SeoRedirectMiddleware;
+use App\Http\Middleware\SerializeQuotaRequests;
 use App\Http\Middleware\StaffAuthenticate;
 use App\Http\Middleware\SupportImpersonationMiddleware;
 use App\Http\Middleware\TrackToolUserActivity;
@@ -40,6 +42,8 @@ return Application::configure(basePath: dirname(__DIR__))
             SupportImpersonationMiddleware::class,
             TrackToolUserActivity::class,
             EnforcePlanFeature::class,
+            SerializeQuotaRequests::class,
+            EnforceStorageQuota::class,
         ]);
 
         $middleware->alias([

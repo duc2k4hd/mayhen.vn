@@ -4,12 +4,20 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\ChargesQuotaAfterDelete;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class NumerologyReading extends Model
 {
+    use ChargesQuotaAfterDelete;
+
+    public function quotaUsage(): ?array
+    {
+        return $this->ai_powered && $this->created_at ? ['numerology', $this->created_at] : null;
+    }
+
     protected $fillable = [
         'profile_id',
         'user_id',

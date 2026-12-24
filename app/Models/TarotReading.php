@@ -4,12 +4,22 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\ChargesQuotaAfterDelete;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class TarotReading extends Model
 {
+    use ChargesQuotaAfterDelete;
+
+    public function quotaUsage(): ?array
+    {
+        $usedAt = $this->completed_at ?? $this->created_at;
+
+        return $this->status === 'COMPLETED' && $usedAt ? ['tarot', $usedAt] : null;
+    }
+
     protected $table = 'tarot_readings';
 
     protected $fillable = [

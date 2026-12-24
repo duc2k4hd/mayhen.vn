@@ -75,7 +75,8 @@ test('quota api returns real-time storage metrics', function () {
         ->assertJson([
             'success' => true,
             'data' => [
-                'limit_mb' => 50,
+                // Tài khoản đăng nhập = gói Thành Viên (250 MB); 50 MB chỉ dành cho khách vãng lai.
+                'limit_mb' => 250,
                 'is_exceeded' => false,
             ],
         ]);

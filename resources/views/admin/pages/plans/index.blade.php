@@ -165,25 +165,15 @@
         $tierColumns = ['free' => 'Free', 'premium' => 'Premium', 'plus' => 'Plus', 'pro' => 'Pro'];
         $tierRank = \App\Services\PlanAccessService::TIER_RANK;
         $canEditFeatures = auth()->user()?->isSuperAdmin();
-        $raisedLabels = collect($featureTiers)
-            ->filter(fn ($tier, $key) => $tierRank[$tier] > $tierRank[config("plan_features.features.{$key}.tier")])
-            ->keys()
-            ->map(fn ($key) => config("plan_features.features.{$key}.label"));
     @endphp
     <div class="mayhen_admin_card" id="tinh-nang-theo-goi" style="margin-top: 28px; padding: 22px 24px; border-radius: 14px; background: #fff; border: 1px solid var(--mh-admin-border-subtle);">
         <h3 style="margin: 0 0 6px; font-size: 1.15rem; color: var(--mh-admin-charcoal);">Tính năng mở cho từng gói</h3>
         <p style="margin: 0 0 16px; font-size: 0.8125rem; color: var(--mh-admin-muted);">
             Tích ô ở gói nào thì gói đó <strong>và mọi gói cao hơn</strong> dùng được. Cột Pro luôn được tích.
             Free là khách chưa đăng nhập; các trang quản lý trong tài khoản vẫn yêu cầu đăng nhập.
+            Thẻ giá và bảng so sánh ở /bang-gia tự cập nhật theo bảng này.
             Lượt AI, số thiệp, dung lượng không nằm trong bảng này.
         </p>
-
-        @if ($raisedLabels->isNotEmpty())
-            <div role="alert" style="margin-bottom: 14px; padding: 10px 14px; border-radius: 8px; background: #FFF7E6; border: 1px solid #C5A880; font-size: 0.8125rem;">
-                Đang đòi gói cao hơn mặc định: <strong>{{ $raisedLabels->implode(', ') }}</strong>.
-                Hãy bấm "Chỉnh Sửa" ở gói tương ứng để xóa dòng quyền lợi đó khỏi thẻ giá.
-            </div>
-        @endif
 
         <form action="{{ route('admin.plans.features') }}" method="POST" id="planFeatureForm">
             @csrf
@@ -205,8 +195,11 @@
                             </tr>
                             @foreach (config('plan_features.features') as $key => $feature)
                                 @continue($feature['group'] !== $groupKey)
-                                <tr data-feature-row style="border-bottom: 1px solid var(--mh-admin-border-subtle);">
-                                    <td style="padding: 7px 6px;">{{ $feature['label'] }}</td>
+                                <tr data-feature-row="{{ $key }}" data-requires="{{ $feature['requires'] ?? '' }}" style="border-bottom: 1px solid var(--mh-admin-border-subtle);">
+                                    <td style="padding: 7px 6px;">{{ $feature['label'] }}@isset($feature['requires'])
+                                            <small style="color: var(--mh-admin-muted);">(cần {{ config("plan_features.features.{$feature['requires']}.label") }})</small>
+                                        @endisset
+                                    </td>
                                     @foreach ($tierColumns as $tier => $label)
                                         <td style="text-align: center; padding: 7px 6px;">
                                             <input type="checkbox" name="grants[{{ $key }}][]" value="{{ $tier }}"
@@ -240,17 +233,36 @@
 @push('scripts')
     <script>
         // Tích gói thấp thì gói cao tự tích; bỏ gói cao thì gói thấp hơn cũng bỏ.
-        document.getElementById('planFeatureForm')?.addEventListener('change', function (event) {
-            const row = event.target.closest('[data-feature-row]');
-            if (!row) return;
-            const boxes = Array.from(row.querySelectorAll('input[type="checkbox"]'));
-            const index = boxes.indexOf(event.target);
-            boxes.forEach(function (box, i) {
-                if (box.disabled) return;
-                if (event.target.checked && i > index) box.checked = true;
-                if (!event.target.checked && i < index) box.checked = false;
+        (function () {
+            const form = document.getElementById('planFeatureForm');
+            if (!form) return;
+            const boxesOf = (row) => Array.from(row.querySelectorAll('input[type="checkbox"]'));
+            const setCell = function (row, index, checked) {
+                boxesOf(row).forEach(function (box, i) {
+                    if (box.disabled) return;
+                    if (checked && i >= index) box.checked = true;
+                    if (!checked && i <= index) box.checked = false;
+                });
+            };
+
+            form.addEventListener('change', function (event) {
+                const row = event.target.closest('[data-feature-row]');
+                if (!row) return;
+                const index = boxesOf(row).indexOf(event.target);
+                const checked = event.target.checked;
+                setCell(row, index, checked);
+
+                // Mở tính năng phụ thuộc thì mở luôn tính năng gốc; đóng gốc thì đóng luôn phần phụ thuộc.
+                if (checked && row.dataset.requires) {
+                    setCell(form.querySelector('[data-feature-row="' + row.dataset.requires + '"]'), index, true);
+                }
+                if (!checked) {
+                    form.querySelectorAll('[data-requires="' + row.dataset.featureRow + '"]').forEach(function (dependent) {
+                        setCell(dependent, index, false);
+                    });
+                }
             });
-        });
+        })();
     </script>
 @endpush
 

@@ -145,14 +145,14 @@ class MetaverseStudioController extends Controller
                 return response()->json([
                     'success' => false,
                     'code' => 'PRO_REQUIRED',
-                    'message' => 'Chỉ tài khoản sở hữu gói PRO hợp lệ mới được tạo Đám cưới 3D Online.',
-                    'upgrade_url' => route('checkout.show', 'pro'),
+                    'message' => 'Chỉ tài khoản sở hữu gói '.app(FeatureAccess::class)->planName('metaverse').' hợp lệ mới được tạo Đám cưới 3D Online.',
+                    'upgrade_url' => route('checkout.show', app(FeatureAccess::class)->checkoutSlug('metaverse')),
                 ], 403);
             }
 
             return redirect()
                 ->route('account.metaverse.studio', $invitation->id)
-                ->with('error', 'Chỉ tài khoản gói PRO mới được phép tạo Đám cưới 3D Online.');
+                ->with('error', 'Chỉ tài khoản gói '.app(FeatureAccess::class)->planName('metaverse').' mới được phép tạo Đám cưới 3D Online.');
         }
 
         $validated = $request->validate([

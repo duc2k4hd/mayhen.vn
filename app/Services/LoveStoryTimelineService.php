@@ -213,8 +213,11 @@ class LoveStoryTimelineService
             File::makeDirectory($targetDir, 0755, true);
         }
 
+        $bytes = (int) $file->getSize();
         $file->move($targetDir, $filename);
+        $url = asset("storage/{$relativeDir}/{$filename}");
+        UploadLedger::record($invitation->id, "{$relativeDir}/{$filename}", $url, $bytes);
 
-        return asset("storage/{$relativeDir}/{$filename}");
+        return $url;
     }
 }

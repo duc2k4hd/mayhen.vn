@@ -31,6 +31,14 @@ class FeatureAccess
             $tiers[$key] = is_string($tier) && isset(PlanAccessService::TIER_RANK[$tier]) ? $tier : $feature['tier'];
         }
 
+        // Tính năng phụ thuộc (xuất video cần Slide) không thể mở sớm hơn tính năng gốc.
+        foreach (config('plan_features.features') as $key => $feature) {
+            $base = $feature['requires'] ?? null;
+            if ($base && PlanAccessService::TIER_RANK[$tiers[$key]] < PlanAccessService::TIER_RANK[$tiers[$base]]) {
+                $tiers[$key] = $tiers[$base];
+            }
+        }
+
         return $tiers;
     }
 
@@ -38,6 +46,18 @@ class FeatureAccess
     {
         // Khóa lạ coi như cao nhất để không vô tình mở miễn phí.
         return $this->tiers()[$key] ?? 'pro';
+    }
+
+    /** Tên gói tối thiểu để ghi vào thông báo cho khách. */
+    public function planName(string $key): string
+    {
+        return ucfirst($this->minTier($key));
+    }
+
+    /** Gói trả phí cần mua để mở tính năng (dùng cho link thanh toán). */
+    public function checkoutSlug(string $key): string
+    {
+        return $this->minTier($key) === 'pro' ? 'pro' : 'plus';
     }
 
     public function tierAllows(string $key, string $tier): bool
@@ -100,20 +120,27 @@ class FeatureAccess
     }
 
     /**
-     * Tính năng admin đã hạ xuống đúng gói này so với mặc định (để ghi thêm vào thẻ giá).
+     * Các dòng quyền lợi trên thẻ giá, sinh thẳng từ bảng tích: gói nào mở mới tính năng gì
+     * (gói cao hơn đã có sẵn qua dòng "Toàn bộ gói ..."). Admin đổi bảng là thẻ đổi theo.
      *
      * @return list<string>
      */
-    public function extraLabelsFor(string $planSlug): array
+    public function cardLinesFor(string $planSlug): array
     {
-        $labels = [];
+        $byGroup = [];
         foreach ($this->tiers() as $key => $tier) {
-            $default = config("plan_features.features.{$key}.tier");
-            if ($tier === $planSlug && PlanAccessService::TIER_RANK[$tier] < PlanAccessService::TIER_RANK[$default]) {
-                $labels[] = config("plan_features.features.{$key}.label");
+            if ($tier === $planSlug) {
+                $byGroup[config("plan_features.features.{$key}.group")][] = config("plan_features.features.{$key}.label");
             }
         }
 
-        return $labels;
+        $lines = [];
+        foreach (config('plan_features.groups') as $group => $label) {
+            if (isset($byGroup[$group])) {
+                $lines[] = $label.': '.implode(', ', $byGroup[$group]);
+            }
+        }
+
+        return $lines;
     }
 }

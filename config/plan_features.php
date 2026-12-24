@@ -44,8 +44,8 @@ return [
 
         // ── Vận hành ngày cưới ──
         'slideshow' => ['group' => 'event', 'tier' => 'plus', 'label' => 'Slide trình chiếu 16:9', 'controllers' => []],
-        'video_1080p' => ['group' => 'event', 'tier' => 'plus', 'label' => 'Xuất video Full HD 1080p', 'controllers' => []],
-        'video_4k' => ['group' => 'event', 'tier' => 'pro', 'label' => 'Xuất video 4K', 'controllers' => []],
+        'video_1080p' => ['group' => 'event', 'tier' => 'plus', 'label' => 'Xuất video Full HD 1080p', 'requires' => 'slideshow', 'controllers' => []],
+        'video_4k' => ['group' => 'event', 'tier' => 'pro', 'label' => 'Xuất video 4K', 'requires' => 'slideshow', 'controllers' => []],
         'seating' => ['group' => 'event', 'tier' => 'plus', 'label' => 'Sơ đồ bàn tiệc', 'controllers' => ['SeatingPlanner' => []]],
         'table_finder' => ['group' => 'event', 'tier' => 'plus', 'label' => 'Khách tự tra cứu bàn tiệc', 'controllers' => ['GuestTableFinder' => []]],
         'metaverse' => ['group' => 'event', 'tier' => 'pro', 'label' => 'Đám Cưới Online 3D', 'controllers' => []],

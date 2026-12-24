@@ -113,6 +113,29 @@ class PlanAccessService
         '_archived_for_admin',
         'archive_reason',
         'purged_at',
+        // Ảnh chụp/khôi phục do server tạo: client chèn vào là chiếm được quyền lợi qua nút khôi phục.
+        '_previous_published_snapshot',
+        '_published_snapshot',
+        'publish_history',
+        'tier',
+        // Dữ liệu của tính năng theo gói: chỉ trang riêng của tính năng (đã khóa theo gói) được ghi.
+        'anniversary',
+        'broadcast',
+        'companion_card',
+        'family_portal',
+        'i18n',
+        'memory_vault',
+        'persona_messages',
+        'projection_wall',
+        'rsvp_closed_notice',
+        'rsvp_deadline',
+        'rsvp_enforcement',
+        'rsvp_lock_after_deadline',
+        'signature_archive',
+        'smart_groups',
+        'table_finder',
+        'wax_seal',
+        'welcome_kiosk',
     ];
 
     /**
@@ -1003,6 +1026,37 @@ class PlanAccessService
             'is_unlimited' => false,
             'blocked_message' => $canCreate ? null : "Bạn đã sử dụng hết {$used}/{$limit} lượt tạo thiệp của {$this->getTierLabel($accountPlan)} (tính cả các thiệp đã xóa). {$upgradeHint}",
         ];
+    }
+
+    /**
+     * Chuyển thiệp tạo lúc chưa đăng nhập vào tài khoản, chỉ trong số lượt còn lại của gói
+     * (tránh lặp "đăng xuất → tạo thiệp khách → đăng nhập" để gom quá hạn mức).
+     *
+     * @param  array<int, string>  $slugs
+     */
+    public function adoptGuestInvitations(User $user, array $slugs): void
+    {
+        if ($slugs === []) {
+            return;
+        }
+
+        $guestUserId = (int) (User::where('email', 'guest@mayhen.vn')->value('id') ?? 0);
+        $remaining = $this->getCreationQuotaSummary($user)['remaining'];
+
+        foreach (Invitation::withTrashed()->with('wedding')->whereIn('slug', $slugs)->orderBy('id')->get() as $invitation) {
+            // Chỉ nhận thiệp chưa có chủ; tuyệt đối không chiếm thiệp của tài khoản khác.
+            $ownerId = (int) ($invitation->wedding?->user_id ?? -1);
+            if ($ownerId !== 0 && ($guestUserId === 0 || $ownerId !== $guestUserId)) {
+                continue;
+            }
+            if ($remaining <= 0) {
+                break;
+            }
+
+            $invitation->wedding->update(['user_id' => $user->id]);
+            $invitation->forceFill(['owner_user_id' => $user->id])->saveQuietly();
+            $remaining--;
+        }
     }
 
     /**

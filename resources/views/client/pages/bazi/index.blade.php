@@ -274,7 +274,7 @@
                                         @php
                                             $isPlusMethod = in_array($mid, ['tu_binh_true_solar_v1', 'tu_binh_lmst_v1'], true);
                                         @endphp
-                                        <option value="{{ $mid }}">{{ $m['name'] }}@if ($isPlusMethod && ! $baziQuota['allow_solar_time']) [Gói Plus+]@endif</option>
+                                        <option value="{{ $mid }}">{{ $m['name'] }}@if ($isPlusMethod && ! $baziQuota['allow_solar_time']) [Gói {{ app(\App\Services\FeatureAccess::class)->planName('bazi_advanced') }}+]@endif</option>
                                     @endforeach
                                 </select>
                             </div>
@@ -300,7 +300,7 @@
                         <div style="display:flex;flex-wrap:wrap;gap:10px;">
                             <button type="submit" class="mayhen_bazi_btn" style="flex:1;">Lập Lá Số Tứ Trụ Ngay</button>
                             <button type="button" id="mayhenBaziCompareBtn" data-endpoint="{{ route('bazi.compare') }}" class="mayhen_bazi_btn mayhen_bazi_btn--outline">
-                                So Sánh Trường Phái @if (! $baziQuota['allow_compare_methods']) <span style="font-size:11px;color:#85182A;">(Plus+)</span> @endif
+                                So Sánh Trường Phái @if (! $baziQuota['allow_compare_methods']) <span style="font-size:11px;color:#85182A;">({{ app(\App\Services\FeatureAccess::class)->planName('bazi_advanced') }}+)</span> @endif
                             </button>
                         </div>
                     </form>

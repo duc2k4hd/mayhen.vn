@@ -25,33 +25,8 @@ class WeddingStorageService
      */
     public function getQuotaLimitBytes(Invitation $invitation): int
     {
-        $config = is_array($invitation->custom_config)
-            ? $invitation->custom_config
-            : (json_decode((string) $invitation->custom_config, true) ?? []);
-
-        // Xác định phân tầng gói cước
-        $tier = strtolower((string) ($config['tier'] ?? ($invitation->template?->default_config['tier'] ?? 'free')));
-
-        // Kiểm tra đơn hàng active gần nhất của user nếu có
-        $user = $invitation->wedding?->user;
-        if ($user) {
-            $latestOrder = $user->orders()
-                ->where('status', 'paid')
-                ->where(function ($q) {
-                    $q->whereNull('expires_at')->orWhere('expires_at', '>', now());
-                })
-                ->with('plan')
-                ->latest()
-                ->first();
-
-            if ($latestOrder && $latestOrder->plan) {
-                $planSlug = strtolower((string) $latestOrder->plan->slug);
-                if (isset(self::QUOTA_LIMITS_MB[$planSlug])) {
-                    $tier = $planSlug;
-                }
-            }
-        }
-
+        // Dung lượng theo đúng gói đang hiệu lực của chủ thiệp; không đọc từ custom_config hay mẫu thiệp.
+        $tier = app(PlanAccessService::class)->getEffectivePlanSlug($invitation->wedding?->user, $invitation);
         $limitMb = self::QUOTA_LIMITS_MB[$tier] ?? self::QUOTA_LIMITS_MB['free'];
 
         return $limitMb * 1024 * 1024;
@@ -229,6 +204,27 @@ class WeddingStorageService
             }
         }
 
+        // 3. Tệp đã ghi sổ mà hai lượt quét trên không thấy (R2, thư mục riêng, tệp chưa dùng)
+        $listed = array_flip(array_column($files, 'storage_path'));
+        foreach (UploadLedger::forInvitation($invitation->id) as $upload) {
+            if (isset($listed[$upload->path])) {
+                continue;
+            }
+
+            $files[] = [
+                'storage_path' => $upload->path,
+                'file_name' => basename($upload->path),
+                'url' => $upload->url,
+                'size_bytes' => (int) $upload->bytes,
+                'size_formatted' => $this->formatBytes((int) $upload->bytes),
+                'mime' => str_ends_with($upload->path, '.mp3') ? 'audio/mpeg' : 'image/jpeg',
+                'type' => 'upload',
+                'type_label' => 'Tệp Đã Tải Lên',
+                'is_in_use' => isset($activeStoragePaths[$upload->path]),
+                'created_at' => $upload->created_at,
+            ];
+        }
+
         // Sắp xếp theo ngày tạo mới nhất
         usort($files, function ($a, $b) {
             return strcmp((string) ($b['created_at'] ?? ''), (string) ($a['created_at'] ?? ''));
@@ -259,6 +255,11 @@ class WeddingStorageService
                 $isAllowed = true;
                 break;
             }
+        }
+
+        // Tệp có trong sổ dung lượng của CHÍNH thiệp này cũng được xóa (kể cả trên R2).
+        if (UploadLedger::forInvitation($invitation->id)->contains('path', $storagePath)) {
+            return app(CloudflareR2StorageService::class)->delete($storagePath);
         }
 
         if (! $isAllowed) {

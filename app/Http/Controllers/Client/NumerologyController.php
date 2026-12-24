@@ -13,6 +13,7 @@ use App\Models\NumerologyRelationshipReport;
 use App\Models\User;
 use App\Rules\NoProfanity;
 use App\Services\AiQuotaConfigService;
+use App\Services\AiUsageLedger;
 use App\Services\Numerology\NumerologyAiInterpreterService;
 use App\Services\Numerology\NumerologyCalculationEngine;
 use App\Services\Numerology\NumerologyKnowledgeService;
@@ -1033,7 +1034,7 @@ class NumerologyController extends Controller
         $dailyUsed = NumerologyReading::where('user_id', $user->id)
             ->where('ai_powered', true)
             ->where('created_at', '>', $effectiveSince)
-            ->count();
+            ->count() + AiUsageLedger::countSince($user->id, 'numerology', $effectiveSince);
 
         $cooldownSeconds = 0;
         if ($tier['cooldown_seconds'] > 0) {
@@ -1041,8 +1042,9 @@ class NumerologyController extends Controller
                 ->where('ai_powered', true)
                 ->latest('created_at')
                 ->first();
-            if ($latest && $latest->created_at && ($resetCutoff === null || $latest->created_at->greaterThan($resetCutoff))) {
-                $elapsed = (int) $latest->created_at->diffInSeconds(now(), false);
+            $latestAt = AiUsageLedger::latest($user->id, 'numerology', $latest?->created_at);
+            if ($latestAt && ($resetCutoff === null || $latestAt->greaterThan($resetCutoff))) {
+                $elapsed = (int) $latestAt->diffInSeconds(now(), false);
                 if ($elapsed >= 0 && $elapsed < $tier['cooldown_seconds']) {
                     $cooldownSeconds = $tier['cooldown_seconds'] - $elapsed;
                 }

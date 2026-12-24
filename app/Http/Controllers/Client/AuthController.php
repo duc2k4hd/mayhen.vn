@@ -8,11 +8,11 @@ use App\Mail\CustomerWelcomeMail;
 use App\Mail\EmailRegistrationVerificationMail;
 use App\Models\EmailRegistrationToken;
 use App\Models\EventInvitation;
-use App\Models\Invitation;
 use App\Models\PlatformSetting;
 use App\Models\User;
 use App\Services\ClientDeviceProtectionService;
 use App\Services\GoogleOAuthService;
+use App\Services\PlanAccessService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -581,28 +581,8 @@ class AuthController extends Controller
      */
     protected function syncOwnedInvitations(Request $request, User $user): void
     {
-        $ownedSlugs = (array) $request->session()->get('owned_invitation_slugs', []);
-        if (! empty($ownedSlugs)) {
-            $invitations = Invitation::withTrashed()
-                ->with('wedding')
-                ->whereIn('slug', $ownedSlugs)
-                ->get();
-
-            $guestUser = User::where('email', 'guest@mayhen.vn')->first();
-            $guestUserId = $guestUser ? (int) $guestUser->id : null;
-
-            foreach ($invitations as $invitation) {
-                // AUTH-013 & AUTH-014: Chỉ chuyển quyền sở hữu nếu thiệp chưa có chủ (user_id null hoặc thuộc về tài khoản tạm guest@mayhen.vn)
-                // Tuyệt đối không chiếm đoạt thiệp đã thuộc về tài khoản cá nhân khác
-                if ($invitation->wedding) {
-                    $currentOwnerId = (int) $invitation->wedding->user_id;
-                    if ($currentOwnerId === 0 || ($guestUserId !== null && $currentOwnerId === $guestUserId)) {
-                        $invitation->wedding->update(['user_id' => $user->id]);
-                        $invitation->forceFill(['owner_user_id' => $user->id])->saveQuietly();
-                    }
-                }
-            }
-        }
+        // AUTH-013 & AUTH-014: chỉ nhận thiệp chưa có chủ, và không quá hạn mức còn lại của gói.
+        app(PlanAccessService::class)->adoptGuestInvitations($user, (array) $request->session()->get('owned_invitation_slugs', []));
 
         // Đồng bộ các bản nháp Thiệp Sự Kiện được khách tạo trước khi đăng nhập (chỉ nhận bản chưa có chủ)
         $ownedEventIds = array_values(array_filter(array_map('intval', (array) $request->session()->get('owned_event_invitation_ids', []))));

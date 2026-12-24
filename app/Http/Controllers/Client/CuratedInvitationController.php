@@ -8,6 +8,7 @@ use App\Models\InvitationTemplate;
 use App\Models\PlatformSetting;
 use App\Rules\NoProfanity;
 use App\Services\CuratedInvitationService;
+use App\Services\FeatureAccess;
 use App\Services\InvitationTemplateService;
 use App\Services\PlanAccessService;
 use Illuminate\Contracts\View\View;
@@ -43,8 +44,8 @@ class CuratedInvitationController extends Controller
             return response()->json([
                 'success' => false,
                 'code' => 'PLUS_PLAN_REQUIRED',
-                'message' => 'Tính năng Tạo Thiệp Tự Động AI Curated dành riêng cho thành viên Gói Plus (99.000đ) trở lên. Vui lòng nâng cấp để mở khóa.',
-                'upgrade_url' => route('checkout.show', 'plus'),
+                'message' => 'Tính năng Tạo Thiệp Tự Động AI Curated dành riêng cho thành viên Gói '.app(FeatureAccess::class)->planName('ai_studio').' trở lên. Vui lòng nâng cấp để mở khóa.',
+                'upgrade_url' => route('checkout.show', app(FeatureAccess::class)->checkoutSlug('ai_studio')),
             ], 403);
         }
 
@@ -84,8 +85,8 @@ class CuratedInvitationController extends Controller
             }
 
             return redirect()
-                ->route('checkout.show', 'plus')
-                ->with('warning', 'Tính năng Tạo Thiệp Tự Động AI Curated dành riêng cho Gói Plus (99.000đ) trở lên. Vui lòng nâng cấp để bắt đầu.');
+                ->route('checkout.show', app(FeatureAccess::class)->checkoutSlug('ai_studio'))
+                ->with('warning', 'Tính năng Tạo Thiệp Tự Động AI Curated dành riêng cho Gói '.app(FeatureAccess::class)->planName('ai_studio').' trở lên. Vui lòng nâng cấp để bắt đầu.');
         }
 
         $request->validate([
@@ -144,8 +145,8 @@ class CuratedInvitationController extends Controller
         $user = $request->user();
         if (! $user || ! $this->planAccess->canAccessCuratedStudio($user)) {
             return redirect()
-                ->route('checkout.show', 'plus')
-                ->with('warning', 'Tính năng Tạo Thiệp Tự Động AI Curated yêu cầu Gói Plus (99.000đ) trở lên.');
+                ->route('checkout.show', app(FeatureAccess::class)->checkoutSlug('ai_studio'))
+                ->with('warning', 'Tính năng Tạo Thiệp Tự Động AI Curated yêu cầu Gói '.app(FeatureAccess::class)->planName('ai_studio').' trở lên.');
         }
 
         $invitation = Invitation::with(['wedding', 'template'])->where('slug', $slug)->firstOrFail();

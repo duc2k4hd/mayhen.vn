@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Invitation;
 use App\Models\Order;
 use App\Models\OrderReconciliation;
 use App\Models\PartnerCommission;
@@ -444,6 +445,17 @@ class OrderRefundService
                 ]);
             }
         }
+
+        // Thiệp tạo nhờ gói vừa hoàn tiền phải trở về quyền và thời hạn của gói Thành Viên.
+        $premiumMonths = PlanAccessService::PLAN_RULES['premium']['duration_months'];
+        Invitation::where('plan_cycle_order_id', $order->id)->get()->each(function (Invitation $created) use ($premiumMonths): void {
+            $cap = $created->created_at->copy()->addMonths($premiumMonths);
+            $created->forceFill([
+                'plan_slug' => 'premium',
+                'plan_cycle_order_id' => null,
+                'expires_at' => $created->expires_at && $created->expires_at->lessThan($cap) ? $created->expires_at : $cap,
+            ])->save();
+        });
 
         $user = $order->user;
         if ($user && ! $user->isAdmin()) {

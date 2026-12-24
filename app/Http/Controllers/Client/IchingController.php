@@ -11,6 +11,7 @@ use App\Models\IchingReadingJournal;
 use App\Models\User;
 use App\Rules\NoProfanity;
 use App\Services\AiQuotaConfigService;
+use App\Services\AiUsageLedger;
 use App\Services\Iching\IchingAiInterpreterService;
 use App\Services\Iching\IchingHexagramEngine;
 use App\Services\Iching\IchingSafetyGuardService;
@@ -862,16 +863,17 @@ class IchingController extends Controller
 
         $dailyUsed = IchingReading::where('user_id', $user->id)
             ->where('created_at', '>', $effectiveSince)
-            ->count();
+            ->count() + AiUsageLedger::countSince($user->id, 'iching', $effectiveSince);
 
         $latest = IchingReading::where('user_id', $user->id)
             ->latest('created_at')
             ->first();
+        $latestAt = AiUsageLedger::latest($user->id, 'iching', $latest?->created_at);
 
         $cooldownSeconds = 0;
         $nextAvailableAt = null;
-        if ($policy['cooldown_seconds'] > 0 && $latest && $latest->created_at && ($resetCutoff === null || $latest->created_at->greaterThan($resetCutoff))) {
-            $nextTime = $latest->created_at->copy()->addSeconds($policy['cooldown_seconds']);
+        if ($policy['cooldown_seconds'] > 0 && $latestAt && ($resetCutoff === null || $latestAt->greaterThan($resetCutoff))) {
+            $nextTime = $latestAt->copy()->addSeconds($policy['cooldown_seconds']);
             if ($nextTime->isFuture()) {
                 $cooldownSeconds = max(1, (int) ceil(now()->diffInSeconds($nextTime)));
                 $nextAvailableAt = $nextTime->toIso8601String();

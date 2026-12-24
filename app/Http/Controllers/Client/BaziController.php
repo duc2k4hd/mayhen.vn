@@ -258,7 +258,7 @@ class BaziController extends Controller
                 'success' => false,
                 'upgrade_required' => true,
                 'pricing_url' => route('pricing'),
-                'message' => 'Hiệu chỉnh Giờ Mặt Trời Thực (True Solar Time / LMST) áp dụng từ gói Plus trở lên. Bạn có thể chọn Tử Bình Chuẩn (miễn phí) hoặc nâng cấp gói.',
+                'message' => 'Hiệu chỉnh Giờ Mặt Trời Thực (True Solar Time / LMST) áp dụng từ gói '.app(FeatureAccess::class)->planName('bazi_advanced').' trở lên. Bạn có thể chọn Tử Bình Chuẩn (miễn phí) hoặc nâng cấp gói.',
             ], 403);
         }
 
@@ -358,7 +358,7 @@ class BaziController extends Controller
                 'success' => false,
                 'upgrade_required' => true,
                 'pricing_url' => route('pricing'),
-                'message' => 'Tính năng So Sánh 3 Trường Phái (Dân dụng · 00:00 · Giờ Mặt Trời Thực) áp dụng từ gói Plus trở lên.',
+                'message' => 'Tính năng So Sánh 3 Trường Phái (Dân dụng · 00:00 · Giờ Mặt Trời Thực) áp dụng từ gói '.app(FeatureAccess::class)->planName('bazi_advanced').' trở lên.',
             ], 403);
         }
 
@@ -466,7 +466,7 @@ class BaziController extends Controller
                 'success' => false,
                 'upgrade_required' => true,
                 'pricing_url' => route('pricing'),
-                'message' => 'Công cụ Tra Cứu Ngược Bát Tự dành cho người nghiên cứu áp dụng từ gói Plus trở lên.',
+                'message' => 'Công cụ Tra Cứu Ngược Bát Tự dành cho người nghiên cứu áp dụng từ gói '.app(FeatureAccess::class)->planName('bazi_advanced').' trở lên.',
             ], 403);
         }
 

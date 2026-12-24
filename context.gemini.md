@@ -566,6 +566,9 @@ php artisan optimize
   - Còn mở: nhiều tính năng cao cấp chưa khóa theo gói (tên miền riêng, check-in, Live Wall...) — nếu muốn thu phí phải thêm khóa trong code rồi sửa lại bảng giá.
 - **2026-12-24 — Khóa tính năng Plus/Pro**:
   - Danh mục tính năng ở `config/plan_features.php`; quyền quyết định DUY NHẤT bởi `App\Services\FeatureAccess` (gói tối thiểu admin tích ở `/admin/plans`, lưu `platform_settings` features/plan_feature_tiers). Không viết `hasPlanAtLeast(...,'pro')` mới cho tính năng bật/tắt.
+  - Thẻ giá tự sinh dòng tính năng từ bảng tích (`FeatureAccess::cardLinesFor`); `Plan.features` chỉ chứa quyền lợi số lượng/không bật tắt. Video cần Slide (`requires`).
+  - Vá lỗ hạn mức: `SerializeQuotaRequests` (một yêu cầu tốn lượt/người/công cụ), `AiUsageLedger` (xóa kết quả không hoàn lượt), `EnforceStorageQuota` + `UploadLedger` (mọi cửa upload), khóa dữ liệu tính năng trong `PROTECTED_CUSTOM_CONFIG_KEYS`. Thêm upload/action AI mới phải khai vào ACTIONS tương ứng.
+  - MySQL cục bộ là MyISAM: không đánh chỉ mục cột chuỗi dài, không dựa vào FK cascade.
   - Controller được khóa bởi middleware `EnforcePlanFeature`; khóa trong service thì gọi `FeatureAccess::allows`. Thêm tính năng mới: khai báo config, thêm dòng `'feature' => ...` trong bảng so sánh ở pricing (có test bắt buộc), sửa `Plan::DEFAULT_FEATURES`.
   - Không khóa: tải dữ liệu .ZIP, duyệt thiệp hai nhà, link check-in của khách, lưu chữ ký. Tắt khóa: `PLAN_LOCK=false` (phpunit đang tắt, `PlanFeatureLockTest` tự bật).
   - Deploy: `php artisan migrate --force` (migration `2026_12_24_000005` ghi đè `features`) và `php artisan config:clear`.

@@ -73,15 +73,15 @@
     @if(!$hasProAccess)
         {{-- PRO Gate UI --}}
         <section class="mayhen_metaverse_gate_card">
-            <span class="mayhen_metaverse_pill mayhen_metaverse_pill--pro">CHỈ DÀNH CHO GÓI PRO</span>
+            <span class="mayhen_metaverse_pill mayhen_metaverse_pill--pro">CHỈ DÀNH CHO GÓI {{ mb_strtoupper(app(\App\Services\FeatureAccess::class)->planName('metaverse')) }}</span>
             <h2 class="mayhen_metaverse_gate_title">Khởi tạo Đám Cưới Online 3D — Mayhen Wedding Metaverse</h2>
             <p class="mayhen_metaverse_gate_desc">
                 Biến thiệp cưới của bạn thành Cung Điện Tiệc Cưới 3D thời gian thực hoạt động trọn vẹn 72 giờ:
                 tự động kế thừa toàn bộ ảnh cưới, bàn tiệc, khách mời VIP, lịch trình tự động, mã tham gia bảo mật và điều phối trực tiếp trên trình duyệt không cần cài app.
             </p>
             <div class="mayhen_metaverse_gate_actions">
-                <a href="{{ route('checkout.show', 'pro') }}" class="mayhen_metaverse_btn mayhen_metaverse_btn--primary">
-                    Nâng Cấp Gói PRO Ngay
+                <a href="{{ route('checkout.show', app(\App\Services\FeatureAccess::class)->checkoutSlug('metaverse')) }}" class="mayhen_metaverse_btn mayhen_metaverse_btn--primary">
+                    Nâng Cấp Gói {{ mb_strtoupper(app(\App\Services\FeatureAccess::class)->planName('metaverse')) }} Ngay
                 </a>
                 <a href="{{ route('account.invitations') }}" class="mayhen_metaverse_btn mayhen_metaverse_btn--ghost">
                     Quay Lại Quản Lý Thiệp
@@ -91,7 +91,7 @@
     @elseif(!$event)
         {{-- One-click Auto-Hydrated Creation Panel --}}
         <section class="mayhen_metaverse_create_card">
-            <span class="mayhen_metaverse_pill mayhen_metaverse_pill--active">ĐỦ ĐIỀU KIỆN GÓI PRO</span>
+            <span class="mayhen_metaverse_pill mayhen_metaverse_pill--active">ĐỦ ĐIỀU KIỆN TẠO ĐÁM CƯỚI 3D</span>
             <h2 class="mayhen_metaverse_gate_title">Tạo Đám Cưới Online 3D Từ Thiệp Của Bạn</h2>
             <p class="mayhen_metaverse_gate_desc">
                 Hệ thống sẽ tự động lấy toàn bộ thông tin đã có trên thiệp (<strong>{{ $groomName }} &amp; {{ $brideName }}</strong>,

@@ -91,13 +91,13 @@
     @if(!$hasPlusAccess)
         <div class="mayhen_slideshow_upgrade_shell">
             <section class="mayhen_slideshow_upgrade_card">
-                <span class="mayhen_slideshow_upgrade_badge">Đặc Quyền Gói Plus &amp; Pro VIP</span>
+                <span class="mayhen_slideshow_upgrade_badge">Đặc Quyền Từ Gói {{ app(\App\Services\FeatureAccess::class)->planName('slideshow') }}</span>
                 <h2 class="mayhen_slideshow_upgrade_title">Phim Ảnh Cưới Trình Chiếu 16:9</h2>
                 <p class="mayhen_slideshow_upgrade_desc">
                     Biến thiệp cưới <strong>{{ $groomName }} &amp; {{ $brideName }}</strong> thành phim trình chiếu 16:9 chuẩn màn hình LED sảnh tiệc với 2 mẫu điện ảnh (<strong>Định Mệnh Có Em</strong> — 15 phân cảnh &amp; <strong>Đến Khi Bạc Đầu</strong> — 24 phân cảnh), tự động phát lặp mượt 60fps.
                 </p>
                 <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
-                    <a href="{{ route('checkout.show', 'plus') }}" class="mayhen_slideshow_studio_btn mayhen_slideshow_studio_btn--gold">Nâng Cấp Gói Plus</a>
+                    <a href="{{ route('checkout.show', app(\App\Services\FeatureAccess::class)->checkoutSlug('slideshow')) }}" class="mayhen_slideshow_studio_btn mayhen_slideshow_studio_btn--gold">Nâng Cấp Gói {{ app(\App\Services\FeatureAccess::class)->planName('slideshow') }}</a>
                     <a href="{{ route('pricing') }}" class="mayhen_slideshow_studio_btn">So Sánh Gói</a>
                 </div>
             </section>
