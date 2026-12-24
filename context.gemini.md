@@ -546,3 +546,7 @@ php artisan optimize
 - **2026-12-24 — Tăng tốc trang chủ: ảnh xem trước dạng "poster"**:
   - `mayhen:optimize-assets` sinh thêm `*-poster.webp` (cắt phần đầu) cạnh ảnh xem trước toàn trang; helper `preview_poster_url()` dùng poster nếu có, chưa có thì giữ ảnh gốc.
   - Trang chủ hiển thị poster trước, `home.js` mới tải ảnh đầy đủ khi khung mẫu vào màn hình / rê chuột / chạm. Deploy xong phải chạy `php artisan mayhen:optimize-assets`.
+- **2026-12-24 — Admin Chatbot AI: Nhập / Xuất Excel kho kiến thức đang chạy**:
+  - [`xlsx-lite.js`](public/assets/admin/js/lib/xlsx-lite.js) đọc/ghi `.xlsx` theo luồng ngay trên trình duyệt (không thư viện); [`ai-knowledge-excel.js`](public/assets/admin/js/pages/ai-knowledge-excel.js) chỉ gửi dòng mới và ô đã đổi.
+  - Cột khai báo ở [`KnowledgeExcelService`](app/Services/Chatbot/KnowledgeExcelService.php) (xuất/mẫu/nhập dùng chung); có ID thì cập nhật (lưu version), trống ID thì thêm mới.
+  - Chỉ mục BM25 của chatbot đang nạp toàn bộ kiến thức vào RAM: cần giới hạn trước khi nhập số lượng rất lớn.

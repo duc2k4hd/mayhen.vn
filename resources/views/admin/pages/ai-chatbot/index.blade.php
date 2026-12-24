@@ -73,6 +73,10 @@
                     </a>
                 @endif
 
+                @if ($tab === 'approved')
+                    <button type="button" class="mayhen_admin_ai_btn" id="mayhenKnowledgeExcelBtn">Nhập / Xuất Excel</button>
+                @endif
+
                 @if ($tab !== 'learning')
                     <a href="{{ route('admin.ai_chatbot.index', ['tab' => 'learning']) }}"
                         class="mayhen_admin_ai_btn mayhen_admin_ai_btn_accent">
@@ -2082,12 +2086,18 @@
             </div>
         </div>
     </div>
+    @if ($tab === 'approved')
+        @include('admin.pages.ai-chatbot.partials.knowledge-excel')
+    @endif
 @endsection
 
 @push('scripts')
     <script type="module"
         src="{{ asset('assets/admin/js/pages/ai-chatbot.js') }}?v={{ file_exists(public_path('assets/admin/js/pages/ai-chatbot.js')) ? filemtime(public_path('assets/admin/js/pages/ai-chatbot.js')) : time() }}">
     </script>
+    @if ($tab === 'approved')
+        <script type="module" src="{{ asset('assets/admin/js/pages/ai-knowledge-excel.js') }}?v={{ filemtime(public_path('assets/admin/js/pages/ai-knowledge-excel.js')) }}"></script>
+    @endif
     @if ($tab === 'simulator')
         <script type="module"
             src="{{ asset('assets/admin/js/pages/ai-chatbot-simulator.js') }}?v={{ file_exists(public_path('assets/admin/js/pages/ai-chatbot-simulator.js')) ? filemtime(public_path('assets/admin/js/pages/ai-chatbot-simulator.js')) : time() }}">

@@ -45,6 +45,7 @@ use App\Http\Controllers\Admin\AdminToolModuleController;
 use App\Http\Controllers\Admin\AdminToolsHubController;
 use App\Http\Controllers\Admin\AdminWebmailController;
 use App\Http\Controllers\Admin\AiChatbotAdminController;
+use App\Http\Controllers\Admin\AiKnowledgeExcelController;
 use App\Http\Controllers\Admin\AiObservatoryController as AdminAiObservatoryController;
 use App\Http\Controllers\Admin\AuthController as AdminAuthController;
 use App\Http\Controllers\Admin\BlogController as AdminBlogController;
@@ -694,6 +695,9 @@ Route::middleware('admin.auth')->group(function () {
     // Mây Hẹn Intelligence Engine — Knowledge, Learning Center, Quality Center & AI Governance
     Route::prefix('ai-chatbot')->name('ai_chatbot.')->group(function () {
         Route::get('/', [AiChatbotAdminController::class, 'index'])->name('index');
+        Route::get('/excel/rows', [AiKnowledgeExcelController::class, 'rows'])->middleware('admin.manager')->name('excel.rows');
+        Route::post('/excel/lookup', [AiKnowledgeExcelController::class, 'lookup'])->middleware('admin.manager')->name('excel.lookup');
+        Route::post('/excel/import', [AiKnowledgeExcelController::class, 'import'])->middleware('admin.manager')->name('excel.import');
         Route::post('/entries', [AiChatbotAdminController::class, 'store'])->middleware('admin.manager')->name('entries.store');
         Route::post('/entries/approve-all', [AiChatbotAdminController::class, 'approveAllPending'])->middleware('admin.manager')->name('entries.approve_all');
         Route::put('/entries/{entry}', [AiChatbotAdminController::class, 'update'])->middleware('admin.manager')->name('entries.update');

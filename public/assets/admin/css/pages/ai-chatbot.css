@@ -1374,3 +1374,125 @@
     border-color: #E7E5E4 !important;
     cursor: not-allowed !important;
 }
+
+/* Nhập / Xuất Excel kho kiến thức */
+.mayhen_admin_ai_excel {
+    width: min(760px, calc(100vw - 24px));
+    max-height: calc(100vh - 32px);
+    margin: auto;
+    padding: 20px;
+    border: 1px solid #e3dad0;
+    border-radius: 16px;
+    background: #fffdfa;
+    color: #1f1b18;
+    box-shadow: 0 24px 60px rgba(31, 27, 24, 0.22);
+    overflow-y: auto;
+}
+
+.mayhen_admin_ai_excel::backdrop {
+    background: rgba(31, 27, 24, 0.45);
+}
+
+.mayhen_admin_ai_excel_head,
+.mayhen_admin_ai_excel_actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.mayhen_admin_ai_excel_actions {
+    justify-content: flex-start;
+}
+
+.mayhen_admin_ai_excel_section {
+    display: grid;
+    gap: 12px;
+    margin-top: 16px;
+    padding: 16px;
+    border: 1px solid #e3dad0;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.mayhen_admin_ai_excel_section h3,
+.mayhen_admin_ai_excel_section p {
+    margin: 0;
+}
+
+.mayhen_admin_ai_excel_section p {
+    font-size: 0.875rem;
+    color: #6f655e;
+}
+
+.mayhen_admin_ai_excel_columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 8px;
+}
+
+.mayhen_admin_ai_excel_columns:empty {
+    display: none;
+}
+
+.mayhen_admin_ai_excel_columns label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border: 1px solid #ece5dc;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    cursor: pointer;
+}
+
+.mayhen_admin_ai_excel_columns input {
+    accent-color: #663b41;
+}
+
+.mayhen_admin_ai_excel progress {
+    width: 100%;
+    margin-top: 16px;
+    accent-color: #663b41;
+}
+
+.mayhen_admin_ai_excel_status {
+    margin: 12px 0 0;
+    font-weight: 600;
+}
+
+.mayhen_admin_ai_excel_status:empty {
+    display: none;
+}
+
+.mayhen_admin_ai_excel_status[data-tone="ok"] {
+    color: #1f6b4a;
+}
+
+.mayhen_admin_ai_excel_status[data-tone="warn"] {
+    color: #8a5a00;
+}
+
+.mayhen_admin_ai_excel_status[data-tone="error"] {
+    color: #a12622;
+}
+
+.mayhen_admin_ai_excel_errors {
+    max-height: 180px;
+    margin-top: 8px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: #fdf3f2;
+    font-size: 0.85rem;
+    overflow-y: auto;
+}
+
+.mayhen_admin_ai_excel_errors ul {
+    margin: 0;
+    padding-left: 18px;
+}
+
+.mayhen_admin_ai_excel [hidden] {
+    display: none !important;
+}
