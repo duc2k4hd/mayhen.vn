@@ -560,3 +560,7 @@ php artisan optimize
 - **2026-12-24 — Gói cước: một nguồn dữ liệu cho admin và /bang-gia**:
   - Quyền lợi, số thiệp, thời hạn trên /bang-gia lấy từ `plans` (`Plan::display_features`, chỗ trống `{so_thiep}`/`{thoi_han}`/`{luot_ai}`); bản gốc ở `Plan::DEFAULT_FEATURES`.
   - Gỡ trang trùng `/admin/settings/plans` (chuyển hướng về `/admin/plans`, thêm cột doanh thu). Deploy cần `php artisan migrate --force` (ghi đè `features` của 4 gói, bản cũ ghi vào log).
+- **2026-12-24 — Bảng giá theo đúng quyền hệ thống**:
+  - `Plan::DEFAULT_FEATURES` + bảng so sánh chỉ ghi "riêng Plus/Pro" cho tính năng code thật sự khóa; tính năng account không khóa gói ghi từ Premium. Đám Cưới Online 3D (Pro), xuất video, Reels, bài cộng đồng được bổ sung.
+  - Số thiệp/thời hạn 4 gói chuẩn lấy từ `PlanAccessService::PLAN_RULES` (ô nhập admin chỉ đọc). Migration `2026_12_24_000004`.
+  - Còn mở: nhiều tính năng cao cấp chưa khóa theo gói (tên miền riêng, check-in, Live Wall...) — nếu muốn thu phí phải thêm khóa trong code rồi sửa lại bảng giá.

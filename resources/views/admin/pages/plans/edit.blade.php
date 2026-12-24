@@ -73,7 +73,7 @@
                         <label class="mayhen_admin_label" style="display: block; font-size: 0.8125rem; font-weight: 600; color: var(--mh-admin-charcoal); margin-bottom: 6px;">
                             Thời Hạn (Ngày) <span style="color: #C62828;">*</span>
                         </label>
-                        <input type="number" name="duration_days" class="mayhen_admin_input" value="{{ old('duration_days', $plan->duration_days) }}" min="0" required style="width: 100%; padding: 10px 12px; border: 1px solid var(--mh-admin-border); border-radius: 8px;">
+                        <input type="number" name="duration_days" class="mayhen_admin_input" value="{{ old('duration_days', $plan->enforced_duration_days) }}" min="0" required @readonly(isset(\App\Services\PlanAccessService::PLAN_RULES[$plan->slug])) style="width: 100%; padding: 10px 12px; border: 1px solid var(--mh-admin-border); border-radius: 8px;">
                         <small style="font-size: 0.75rem; color: var(--mh-admin-muted);">365 = 1 năm, 3650 = 10 năm.</small>
                     </div>
 
@@ -82,7 +82,10 @@
                         <label class="mayhen_admin_label" style="display: block; font-size: 0.8125rem; font-weight: 600; color: var(--mh-admin-charcoal); margin-bottom: 6px;">
                             Số Thiệp Tối Đa <span style="color: #C62828;">*</span>
                         </label>
-                        <input type="number" name="max_invitations" class="mayhen_admin_input" value="{{ old('max_invitations', $plan->max_invitations) }}" min="1" required style="width: 100%; padding: 10px 12px; border: 1px solid var(--mh-admin-border); border-radius: 8px;">
+                        <input type="number" name="max_invitations" class="mayhen_admin_input" value="{{ old('max_invitations', $plan->enforced_max_invitations) }}" min="1" required @readonly(isset(\App\Services\PlanAccessService::PLAN_RULES[$plan->slug])) style="width: 100%; padding: 10px 12px; border: 1px solid var(--mh-admin-border); border-radius: 8px;">
+                        @if (isset(\App\Services\PlanAccessService::PLAN_RULES[$plan->slug]))
+                            <small style="font-size: 0.75rem; color: var(--mh-admin-muted);">Thời hạn và số thiệp của 4 gói chuẩn do hệ thống áp dụng cố định, cần sửa thì sửa trong code.</small>
+                        @endif
                     </div>
                 </div>
 

@@ -49,7 +49,7 @@ class PricingPageTest extends TestCase
         $response = $this->get(route('pricing'));
 
         $response->assertOk()
-            ->assertSee('Xem Thử Các Tính Năng Cao Cấp Trong Gói Pro')
+            ->assertSee('Xem Thử Các Tính Năng Vận Hành Sảnh Tiệc')
             ->assertSee(route('premium.preview', 'seating'))
             ->assertSee(route('premium.preview', 'checkin'))
             ->assertSee(route('premium.preview', 'live-wall'))

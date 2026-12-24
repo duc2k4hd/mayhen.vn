@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Http\Controllers\Client\PageController;
 use App\Services\AiQuotaConfigService;
+use App\Services\PlanAccessService;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -55,49 +56,82 @@ class Plan extends Model
      */
     public const DEFAULT_FEATURES = [
         'free' => [
-            'Tạo tối đa {so_thiep} thiệp cưới, link tồn tại {thoi_han}',
-            'Đủ 10 Section chuẩn: Bìa, Đếm ngược, Bản đồ, Album, VietQR, Ký tên, RSVP',
-            'Studio Tạo Thiệp V2 kéo sửa realtime, xem trước không giới hạn',
-            'Mở kho mẫu thiệp Free & kho nhạc nền cưới có sẵn',
-            'Dùng thử Thiệp Sự Kiện & tạo thử Gia Phả Online',
-            'Tra cứu Vạn Niên Lịch, Xem Ngày Cưới Đẹp & Nghi Lễ 3 Miền',
-            'Trải nghiệm cơ bản Tử Vi, Bát Tự, Thần Số Học, Tarot, Kinh Dịch, MBTI',
+            'Tạo {so_thiep} thiệp cưới không cần đăng nhập, link tồn tại {thoi_han}',
+            'Thiệp đủ 10 phần: Bìa, Đếm ngược, Bản đồ, Album, VietQR, Ký tên, RSVP',
+            'Studio kéo sửa trực tiếp, xem trước không giới hạn',
+            'Quản lý danh sách khách mời & nhận xác nhận tham dự RSVP',
+            'Kho mẫu thiệp Free & kho nhạc nền cưới có sẵn',
+            'Tra cứu Vạn Niên Lịch, ngày cưới đẹp & Nghi Lễ 3 Miền',
+            'Dùng thử Thiệp Sự Kiện & Gia Phả Online (chưa xuất bản)',
+            'Xem cơ bản Tử Vi, Bát Tự, Thần Số Học, Tarot, Kinh Dịch, MBTI',
         ],
         'premium' => [
-            'Bao gồm toàn bộ gói Free + tạo tối đa {so_thiep} thiệp, lưu {thoi_han}',
-            'Mở khóa kho mẫu Premium & Căn tiêu điểm ảnh thông minh',
-            'Quản lý Danh sách khách mời, RSVP, Sổ lưu bút & Sổ mừng cưới',
-            'Chia sẻ Zalo cá nhân hóa tên khách & Bác sĩ chất lượng thiệp',
-            'Bảo vệ mật khẩu thiệp, quản lý Album, Hành trình yêu & Dresscode',
-            'Xuất bản Gia Phả Online (tối đa 3 cây) & Lưu Lịch Gia Đình (.ics)',
-            '2 hồ sơ Kế hoạch cưới & {luot_ai} cho mỗi công cụ',
+            'Toàn bộ gói Free + tạo tối đa {so_thiep} thiệp, lưu {thoi_han}, miễn phí khi đăng nhập',
+            'Mở khóa kho mẫu thiệp Premium & căn tiêu điểm ảnh thông minh',
+            'Sổ khách mời, sổ lưu bút, sổ mừng cưới & chia sẻ Zalo theo tên khách',
+            'Sơ đồ bàn tiệc 2D, khách tra cứu bàn, QR check-in lễ tân & Kiosk sảnh cưới',
+            'Live Wall, Photo Drop QR & Tranh Ký Tên Vàng trình chiếu tại tiệc',
+            'Tách thiệp Nhà Trai/Nhà Gái, đa sự kiện & lời mời theo nhóm khách',
+            'Nhắc hẹn RSVP, khảo sát suất ăn/xe đưa đón, lọc trùng khách & Cổng Gia Đình 2 bên',
+            'Tên miền riêng & thiệp đa ngôn ngữ (Việt, Anh, Nhật, Hàn...)',
+            'Quét thiệp giấy sang thiệp online & trợ lý AI viết lời mời, cảm ơn',
+            'Tem sáp hoàng gia, tải MP3 riêng, đặt mật khẩu thiệp & bộ ấn phẩm QR',
+            'Két kỷ niệm, sách kỷ yếu, Hộp Thời Gian & tải gói lưu trữ ngoại tuyến .ZIP',
+            'Thống kê lượt xem, khôi phục phiên bản cũ & Bác sĩ chất lượng thiệp',
+            'Xuất bản 1 Thiệp Sự Kiện, 3 cây gia phả & 2 hồ sơ kế hoạch cưới (5 lượt AI/ngày)',
+            '{luot_ai} cho mỗi công cụ Tử Vi, Bát Tự, Tarot, Kinh Dịch...',
         ],
         'plus' => [
-            'Bao gồm toàn bộ gói Premium + tạo tối đa {so_thiep} thiệp, lưu {thoi_han}',
-            'Tạo Thiệp Tự Động bằng AI & Quét thiệp giấy sang thiệp online',
-            'Slide Trình Chiếu 16:9 (Màn LED) — 3 mẫu điện ảnh, chỉnh kiểu Canva',
-            'Sơ đồ xếp bàn tiệc 2D, Khách tra cứu bàn & Cổng Gia Đình 2 bên',
-            'Tách lễ tiệc Nhà Trai/Nhà Gái, Đa sự kiện & Lời ngỏ theo nhóm khách',
-            'Tem sáp hoàng gia, tải MP3 riêng, Nhắc hẹn RSVP & Khảo sát bếp/xe',
-            'Két Kỷ Niệm, Sách kỷ yếu, Bộ ấn phẩm QR & 10 gia phả · 10 AI/ngày',
+            'Toàn bộ gói Premium + tạo tối đa {so_thiep} thiệp, mỗi thiệp lưu {thoi_han}',
+            'Tạo Thiệp Tự Động bằng AI: tự viết lời ngỏ & phối bố cục',
+            'Slide Trình Chiếu 16:9 cho màn LED & xuất video Full HD 1080p',
+            'Xuất bản tới 10 Thiệp Sự Kiện',
+            '{luot_ai} cho mỗi công cụ Tử Vi, Bát Tự, Tarot, Kinh Dịch...',
+            'Tarot tới 5 lá & tự nhập bài; Bát Tự giờ mặt trời, so sánh phương pháp, tra ngược',
+            'Xuất kết quả Xem Chỉ Tay',
+            '5 hồ sơ kế hoạch cưới, 15 lượt AI/ngày',
+            '10 cây gia phả online',
+            'Đăng 10 video Reels & 5 bài cộng đồng kèm liên kết mỗi tháng',
         ],
         'pro' => [
-            'Bao gồm toàn bộ gói Plus + tạo tối đa {so_thiep} thiệp, lưu {thoi_han}',
-            'Mở khóa toàn bộ mẫu Hoàng Gia Pro & Tên miền riêng (Custom Domain)',
-            'Thiệp cưới Đa ngôn ngữ quốc tế (Việt – Anh – Nhật – Hàn...)',
-            'Cổng QR Check-in Lễ Tân, Điều phối trực tiếp, Usher Tablet & Kiosk Sảnh',
-            'Màn hình Live Wall, Photo Drop QR & Tranh Ký Tên Vàng toàn màn hình',
-            'Hộp Thời Gian (Time Capsule), Gói dự phòng mất mạng & Tải gói .ZIP lưu ngoại tuyến',
-            'Xuất bản link thật Thiệp Sự Kiện, 30 gia phả · {luot_ai}',
+            'Toàn bộ gói Plus + tạo tối đa {so_thiep} thiệp, mỗi thiệp lưu {thoi_han}',
+            'Đám Cưới Online 3D: khách ở xa vào dự tiệc trực tuyến',
+            'Mở khóa toàn bộ mẫu thiệp Hoàng Gia Pro',
+            'Xuất video trình chiếu sắc nét 4K',
+            'Thiệp Sự Kiện không giới hạn tổng số (tối đa 5 thiệp mới/ngày)',
+            '{luot_ai} cho mỗi công cụ Tử Vi, Bát Tự, Tarot, Kinh Dịch...',
+            'Tarot trải tới 10 lá, hỏi tiếp nhiều hơn',
+            '20 hồ sơ kế hoạch cưới, 50 lượt AI/ngày',
+            '30 cây gia phả online',
+            'Đăng 30 video Reels & 20 bài cộng đồng mỗi tháng',
+            'Dung lượng ảnh tới 1 GB mỗi thiệp',
         ],
     ];
+
+    /**
+     * Số thiệp và thời hạn hệ thống THỰC SỰ áp dụng. 4 gói chuẩn được thực thi theo PlanAccessService::PLAN_RULES,
+     * nên chữ quảng cáo phải lấy từ đó, không lấy số nhập tay có thể lệch.
+     */
+    protected function enforcedMaxInvitations(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): int => (int) (PlanAccessService::PLAN_RULES[$this->slug]['max_invitations'] ?? $this->max_invitations),
+        );
+    }
+
+    protected function enforcedDurationDays(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): int => (int) (PlanAccessService::PLAN_RULES[$this->slug]['duration_days'] ?? $this->duration_days),
+        );
+    }
 
     /** Thời hạn đọc được, ví dụ 90 ngày -> "3 tháng", 365 ngày -> "1 năm". */
     protected function durationLabel(): Attribute
     {
         return Attribute::make(
             get: function (): string {
-                $days = (int) $this->duration_days;
+                $days = $this->enforced_duration_days;
 
                 return match (true) {
                     $days > 0 && $days % 365 === 0 => ($days / 365).' năm',
@@ -117,7 +151,7 @@ class Plan extends Model
             get: function (): array {
                 $features = $this->features ?: (self::DEFAULT_FEATURES[$this->slug] ?? []);
                 $tokens = [
-                    '{so_thiep}' => (string) $this->max_invitations,
+                    '{so_thiep}' => (string) $this->enforced_max_invitations,
                     '{thoi_han}' => $this->duration_label,
                 ];
                 if (str_contains(implode('', $features), '{luot_ai}')) {

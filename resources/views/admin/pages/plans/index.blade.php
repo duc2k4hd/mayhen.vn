@@ -109,11 +109,11 @@
                     <div style="background: #FAF8F5; border-radius: 8px; padding: 12px 14px; margin-bottom: 18px; font-size: 0.8125rem;">
                         <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
                             <span style="color: var(--mh-admin-muted);">Thời hạn lưu trữ:</span>
-                            <strong style="color: var(--mh-admin-charcoal);">{{ $plan->duration_days }} ngày</strong>
+                            <strong style="color: var(--mh-admin-charcoal);">{{ $plan->enforced_duration_days }} ngày</strong>
                         </div>
                         <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
                             <span style="color: var(--mh-admin-muted);">Số thiệp tối đa:</span>
-                            <strong style="color: var(--mh-admin-charcoal);">{{ $plan->max_invitations }} thiệp</strong>
+                            <strong style="color: var(--mh-admin-charcoal);">{{ $plan->enforced_max_invitations }} thiệp</strong>
                         </div>
                         <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
                             <span style="color: var(--mh-admin-muted);">Doanh thu thu được:</span>
