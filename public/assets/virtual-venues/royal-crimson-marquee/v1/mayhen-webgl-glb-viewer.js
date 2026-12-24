@@ -1454,6 +1454,8 @@ export class MayHenVirtualVenueViewer {
         this.moveInput = { forward: 0, right: 0 };
         this.qualityTier = 'medium';
         this.dprCap = 1.15;
+        // Cạnh ô gộp lô tĩnh (mét). Nhỏ hơn thì bỏ qua được nhiều tam giác hơn nhưng thêm lệnh vẽ.
+        this.batchCell = 6;
         this.timePreset = 'NIGHT_20H';
         this.liveStreamActive = false;
         this.cinematicTourActive = false;
@@ -1697,6 +1699,33 @@ export class MayHenVirtualVenueViewer {
         const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
         this.shadowSupported = (status === gl.FRAMEBUFFER_COMPLETE);
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
+
+    /**
+     * Ảnh độ sâu riêng cho các lô tĩnh (sảnh, bàn ghế, hoa); mỗi lần cập nhật bóng chỉ chép lại.
+     * Gọi khi shadowProg và viewport bóng đã được đặt.
+     */
+    _ensureStaticShadow(key) {
+        if (this._staticShadowKey === key) return;
+        const gl = this.gl;
+        if (!this.staticShadowFbo) {
+            this.staticShadowFbo = gl.createFramebuffer();
+            this.staticShadowTex = gl.createRenderbuffer();
+        }
+        gl.bindRenderbuffer(gl.RENDERBUFFER, this.staticShadowTex);
+        gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, this.shadowSize, this.shadowSize);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, this.staticShadowFbo);
+        gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.staticShadowTex);
+        gl.clear(gl.DEPTH_BUFFER_BIT);
+        gl.uniform1i(this.shadowUniforms.u_isSkinned, 0);
+        gl.uniformMatrix4fv(this.shadowUniforms.u_model, false, this._identityMat4);
+        for (const it of this._shadowDrawItems) {
+            if (!it.node.isBatchIdentity) continue;
+            gl.bindVertexArray(it.prim.vao);
+            gl.drawElements(gl.TRIANGLES, it.prim.indexCount, it.prim.indexType, 0);
+        }
+        // Chưa có lô nào (cảnh đang nạp) thì chưa ghi nhớ, lần sau vẽ lại.
+        this._staticShadowKey = this._shadowDrawItems.length ? key : null;
     }
 
     _ensureShadowResolution(targetSize) {
@@ -4048,6 +4077,10 @@ export class MayHenVirtualVenueViewer {
                 else if (wz >= 20.5) spatialZone = 'plaza';
                 else if (wz >= 13.5) spatialZone = 'foyer';
                 else spatialZone = wx < 0 ? 'hall_l' : 'hall_r';
+                // Khu tiệc đông đồ: chia ô nhỏ để phần sau lưng và ngoài khung hình không bị vẽ.
+                if (!spatialZone.startsWith('city') && this.batchCell > 0) {
+                    spatialZone += `:${Math.floor(wx / this.batchCell)}:${Math.floor(wz / this.batchCell)}`;
+                }
             }
 
             const nodeBatchable = !node.hidden
@@ -8871,21 +8904,26 @@ export class MayHenVirtualVenueViewer {
                     mat4LookAt(lightViewMat, [sx, sy, 6.0 + sz], [0.0, 1.5, 6.0], [0, 1, 0]);
                     mat4Multiply(lightViewProjMat, lightProjMat, lightViewMat);
 
-                    gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadowFbo);
                     gl.viewport(0, 0, this.shadowSize, this.shadowSize);
                     gl.enable(gl.DEPTH_TEST);
                     gl.depthMask(true);
                     gl.disable(gl.BLEND);
-                    gl.clear(gl.DEPTH_BUFFER_BIT);
                     gl.useProgram(this.shadowProg);
                     gl.uniformMatrix4fv(this.shadowUniforms.u_lightViewProj, false, lightViewProjMat);
+
+                    // Bóng của phần đứng yên chỉ vẽ lại khi đổi hướng nắng hoặc độ phân giải.
+                    this._ensureStaticShadow(`${this.shadowSize}|${sx.toFixed(1)}|${sy.toFixed(1)}|${sz.toFixed(1)}`);
+                    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.staticShadowFbo);
+                    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.shadowFbo);
+                    gl.blitFramebuffer(0, 0, this.shadowSize, this.shadowSize, 0, 0, this.shadowSize, this.shadowSize, gl.DEPTH_BUFFER_BIT, gl.NEAREST);
+                    gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadowFbo);
 
                     let lastShadowSkinned = -1;
                     let lastShadowIdentity = false;
                     for (let i = 0; i < this._shadowDrawItems.length; i++) {
                         const it = this._shadowDrawItems[i];
                         const node = it.node;
-                        if (node.hidden || node.phaseHidden) continue;
+                        if (node.isBatchIdentity || node.hidden || node.phaseHidden) continue;
                         if (it.skin) {
                             if (lastShadowSkinned !== 1) { gl.uniform1i(this.shadowUniforms.u_isSkinned, 1); lastShadowSkinned = 1; }
                             gl.uniformMatrix4fv(this.shadowUniforms.u_jointMats, false, it.skin.jointMatrices);

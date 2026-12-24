@@ -591,3 +591,9 @@ php artisan optimize
   - `MetaverseEvent` không có cột `allow_public_access` nên trước đây mọi khách bị 401 khi tải khung hình/âm thanh. Đã thêm accessor đọc từ `settings_json`.
   - `metaverse-world.js` tải khung hình và âm thanh bằng `fetch` kèm mã phiên (sự kiện riêng tư). Test mã quà đổi sang tiền tố `MHGF`.
   - Thứ tự tải đã đúng: sảnh trước (`core_v2.glb.gz` 6,5 MB), nhân vật và hoạt ảnh tải ngầm sau.
+- **2026-12-24 — Đám Cưới 3D: lưu bóng phần đứng yên**:
+  - `_ensureStaticShadow`: bóng của lô tĩnh vẽ một lần rồi `blitFramebuffer`; đo giả lập điện thoại: lượt bóng 822k/216 lệnh → 153k/149 lệnh, hình không đổi. Chưa đo máy thật.
+  - Còn nặng: lượt chính 1,0–1,7 triệu tam giác (160 ghế Tiffany 435k, bàn 193k, hoa ~300k). Hướng tiếp: giảm lưới ghế/hoa.
+- **2026-12-24 — Đám Cưới 3D: chia ô khi gộp lô tĩnh (không giảm đồ họa)**:
+  - `batchCell = 6` m. Giả lập điện thoại trong sảnh: lượt chính 1,41–1,50 triệu → 0,99–1,07 triệu tam giác, lệnh vẽ 360–410 → 510–600; hình không đổi. Nhìn từ cổng không đổi (1,65 triệu). Chưa đo máy thật.
+  - Yêu cầu người dùng: KHÔNG giảm đồ họa; tối ưu bằng cách chỉ vẽ/tải thứ cần thấy.
