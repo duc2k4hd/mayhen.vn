@@ -152,6 +152,17 @@ export function isBlinking(seed, time) {
 }
 
 /**
+ * Độ há miệng khi nói: âm tiết khoảng 4 nhịp mỗi giây, thỉnh thoảng ngừng lấy hơi.
+ */
+export function mouthOpening(seed, time) {
+    const clock = time + seed * 0.73;
+    const syllable = Math.abs(Math.sin(clock * 12.6));
+    const stress = 0.6 + 0.4 * Math.sin(clock * 4.3 + seed);
+    const phrase = Math.min(1, Math.max(0, Math.sin(clock * 1.9 + seed * 2.1) * 2.5 + 1.4));
+    return 0.6 * syllable * stress * phrase;
+}
+
+/**
  * Ảnh "mắt nhắm" 64x64: màu da cạnh mắt của chính nhân vật và một đường mi cong.
  * Con ngươi nằm giữa ảnh mắt nên đường mi đặt ở giữa.
  */

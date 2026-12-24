@@ -583,3 +583,6 @@ php artisan optimize
   - Controller được khóa bởi middleware `EnforcePlanFeature`; khóa trong service thì gọi `FeatureAccess::allows`. Thêm tính năng mới: khai báo config, thêm dòng `'feature' => ...` trong bảng so sánh ở pricing (có test bắt buộc), sửa `Plan::DEFAULT_FEATURES`.
   - Không khóa: tải dữ liệu .ZIP, duyệt thiệp hai nhà, link check-in của khách, lưu chữ ký. Tắt khóa: `PLAN_LOCK=false` (phpunit đang tắt, `PlanFeatureLockTest` tự bật).
   - Deploy: `php artisan migrate --force` (migration `2026_12_24_000005` ghi đè `features`) và `php artisan config:clear`.
+- **2026-12-24 — Nhân vật đám cưới 3D biết há miệng khi nói**:
+  - Morph `mouthOpen` được ghép vào đầu + răng của GLB nhân vật bằng `node Blender/scripts/add_mouth_morph.cjs` (chép từ `Blender/characters/rpm`), sau đó nén lại bằng `compress_venue_glb.py`. Dựng lại nhân vật bằng Blender thì PHẢI chạy lại hai bước này.
+  - Trình xem: thuộc tính 5 `a_mouthOpen` + `u_mouth` (`_parseAvatarGlb`, `_drawSkinnedHumanAvatar`), chỉ cử động khi clip `talk`/`mc_host`.

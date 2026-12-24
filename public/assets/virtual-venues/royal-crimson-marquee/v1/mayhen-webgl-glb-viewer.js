@@ -13,7 +13,7 @@
  *   - Live Interactive Minimap Renderer with Player FOV Cone & Contextual Zone Detection
  */
 
-import { curlFingers, drawCeremonyProps, exchangeRings, holdBottle, holdHands, isBlinking, position, reachHands, closedEyeTexture } from './mayhen-wedding-actions.js?v=20261224c';
+import { curlFingers, drawCeremonyProps, exchangeRings, holdBottle, holdHands, isBlinking, mouthOpening, position, reachHands, closedEyeTexture } from './mayhen-wedding-actions.js?v=20261224d';
 import { activity, gaze, waiterRoutine } from './mayhen-npc-behaviour.js?v=20261224';
 
 // ==================== 1. PROCEDURAL 360° ATMOSPHERIC SKY DOME SHADER ====================
@@ -395,7 +395,9 @@ layout(location = 1) in vec3 a_normal;
 layout(location = 2) in vec2 a_uv;
 layout(location = 3) in vec4 a_joints;
 layout(location = 4) in vec4 a_weights;
+layout(location = 5) in vec3 a_mouthOpen; // bằng 0 với lưới không có morph
 
+uniform float u_mouth;
 uniform mat4 u_viewProj;
 uniform mat4 u_lightViewProj;
 uniform mat4 u_model;
@@ -410,16 +412,17 @@ out vec4 v_lightSpacePos;
 
 void main() {
     vec4 worldPos;
+    vec3 position = a_position + a_mouthOpen * u_mouth;
     if (u_isSkinned == 1) {
         mat4 skinMat =
             a_weights.x * u_jointMats[int(a_joints.x)] +
             a_weights.y * u_jointMats[int(a_joints.y)] +
             a_weights.z * u_jointMats[int(a_joints.z)] +
             a_weights.w * u_jointMats[int(a_joints.w)];
-        worldPos = skinMat * vec4(a_position, 1.0);
+        worldPos = skinMat * vec4(position, 1.0);
         v_normal = normalize(mat3(skinMat) * a_normal);
     } else {
-        worldPos = u_model * vec4(a_position, 1.0);
+        worldPos = u_model * vec4(position, 1.0);
         v_normal = normalize(u_normalMat * a_normal);
     }
     v_worldPos = worldPos.xyz;
@@ -1635,6 +1638,7 @@ export class MayHenVirtualVenueViewer {
             u_hasMrTex: u('u_hasMrTex'),
             u_hasShadowMap: u('u_hasShadowMap'),
             u_isMirrorFloor: u('u_isMirrorFloor'),
+            u_mouth: u('u_mouth'),
             u_hasReflTex: u('u_hasReflTex'),
             u_clipPlaneY: u('u_clipPlaneY'),
             u_reflViewProj: u('u_reflViewProj'),
@@ -4823,7 +4827,7 @@ export class MayHenVirtualVenueViewer {
 
         const entry = { status: 'loading', id };
         this.avatarAssetCache.set(id, entry);
-        this._fetchGlbBuffer(`${this.avatarBaseUrl}/${id}.glb?v=8`)
+        this._fetchGlbBuffer(`${this.avatarBaseUrl}/${id}.glb?v=9`)
             .then((buf) => this._parseAvatarGlb(buf))
             .then((asset) => {
                 this.avatarAssetCache.set(id, { status: 'ready', id, ...asset });
@@ -4996,6 +5000,16 @@ export class MayHenVirtualVenueViewer {
                     indexCount = idxAcc.count;
                     indexType = idxAcc.componentType;
                 }
+                // Há miệng: độ dời đỉnh của morph mouthOpen (chỉ đầu và răng nhân vật có).
+                const mouthIdx = meshDef.extras?.targetNames?.indexOf('mouthOpen') ?? -1;
+                if (mouthIdx >= 0) {
+                    const mouthAcc = this._getAccessorData(gltf, binBuffer, prim.targets[mouthIdx].POSITION);
+                    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+                    gl.bufferData(gl.ARRAY_BUFFER, mouthAcc.array, gl.STATIC_DRAW);
+                    gl.enableVertexAttribArray(5);
+                    gl.vertexAttribPointer(5, 3, gl.FLOAT, false, 0, 0);
+                }
+
                 gl.bindVertexArray(null);
                 return {
                     vao, indexCount, indexType,
@@ -7184,6 +7198,13 @@ export class MayHenVirtualVenueViewer {
         const blendPrims = [];
         const useNormalMap = this.qualityTier !== 'Lite' && this.qualityTier !== 'low';
         const blinking = isBlinking(animState._uid, performance.now() / 1000);
+        // Miệng chỉ cử động khi đang trò chuyện hoặc dẫn lễ, mạnh dần theo động tác.
+        const speaks = (clip) => clip === 'talk' || clip === 'mc_host';
+        const speech = Math.max(
+            speaks(animState.activeAction) ? animState.actionWeight : 0,
+            speaks(animState.upperBodyOverlay) ? animState.upperBodyWeight : 0,
+        );
+        gl.uniform1f(this.uniforms.u_mouth, speech * mouthOpening(animState._uid, performance.now() / 1000));
 
         const drawAvPrim =(node, skin, prim, mat) => {
             if (skin && prim.hasSkinAttrs) {
