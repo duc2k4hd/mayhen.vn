@@ -2020,7 +2020,8 @@
     z-index: 3;
     width: 100%;
     max-width: 1380px;
-    height: clamp(490px, 54vh, 560px);
+    /* Thẻ giữa phóng 1.18 lần cao ~504px: khung phải cao hơn để thẻ không đè lên hàng chấm. */
+    height: clamp(540px, 54vh, 580px);
     margin: 0 auto clamp(52px, 6vh, 68px) auto; /* tăng margin-bottom để pagination không bị clip */
     perspective: 1000px;
     perspective-origin: 50% 50%;
