@@ -58,7 +58,8 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'strict' => true,
-            'engine' => null,
+            // Đặt DB_ENGINE=InnoDB sau khi chạy mayhen:convert-innodb để bảng mới không rơi về MyISAM.
+            'engine' => env('DB_ENGINE'),
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],

@@ -743,6 +743,10 @@ class PlanAccessService
         }
 
         $bestSlug = $this->getAccountActivePlanSlug($user);
+        // Thiệp studio làm cho khách không ăn theo gói cá nhân của studio, chỉ tính gói gắn trên chính thiệp.
+        if (self::TIER_RANK[$bestSlug] > self::TIER_RANK['premium'] && $invitation?->wedding?->isUnclaimedStudioClient()) {
+            $bestSlug = 'premium';
+        }
         $bestRank = self::TIER_RANK[$bestSlug];
 
         // Kiểm tra quyền lợi gắn trực tiếp trên bản thân thiệp cưới (bảo toàn đủ 6 tháng / 1 năm của thiệp đã tạo)
@@ -980,15 +984,15 @@ class PlanAccessService
                 ->sortBy(fn (Carbon $c) => $c->getTimestamp())
                 ->first();
 
+            // Lượt gắn với đơn hàng thì tính dù thiệp đã bàn giao cho người khác,
+            // nếu không studio bàn giao xong lại có thêm lượt mới.
             $used = Invitation::withTrashed()
-                ->where(function ($q) use ($user) {
-                    $q->where('owner_user_id', $user->id)
-                        ->orWhereHas('wedding', fn ($wq) => $wq->where('user_id', $user->id));
-                })
-                ->where(function ($q) use ($activeOrderIds, $accountPlan, $earliestAnchor) {
+                ->where(function ($q) use ($user, $activeOrderIds, $accountPlan, $earliestAnchor) {
                     $q->whereIn('plan_cycle_order_id', $activeOrderIds)
-                        ->orWhere(function ($legacyQ) use ($accountPlan, $earliestAnchor) {
-                            $legacyQ->whereNull('plan_cycle_order_id')
+                        ->orWhere(function ($legacyQ) use ($user, $accountPlan, $earliestAnchor) {
+                            $legacyQ->where(fn ($own) => $own->where('owner_user_id', $user->id)
+                                ->orWhereHas('wedding', fn ($wq) => $wq->where('user_id', $user->id)))
+                                ->whereNull('plan_cycle_order_id')
                                 ->where('plan_slug', $accountPlan);
                             if ($earliestAnchor) {
                                 $legacyQ->where('created_at', '>=', $earliestAnchor);

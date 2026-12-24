@@ -46,6 +46,16 @@ class Wedding extends Model
     }
 
     /**
+     * Đám cưới của khách mà studio còn đứng tên (chưa bàn giao). Gói cá nhân của studio không tự phủ lên thiệp này;
+     * studio phải đưa từng thiệp vào gói (1 lượt/thiệp).
+     */
+    public function isUnclaimedStudioClient(): bool
+    {
+        return $this->partner_id !== null && $this->partner !== null
+            && (int) $this->partner->user_id === (int) $this->user_id;
+    }
+
+    /**
      * Studio được quản lý đám cưới này khi còn đứng tên; sau khi bàn giao chỉ khi cặp đôi bật cho phép.
      */
     public function allowsStudio(?User $user): bool

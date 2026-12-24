@@ -84,9 +84,10 @@ class PlanUpgradeService
 
         // Thiệp tạo nhờ Plus được lên Pro và chiếm chỗ trong 30 thiệp của Pro (kể cả thiệp đã xóa).
         Invitation::withTrashed()
-            ->where(fn ($q) => $q->where('owner_user_id', $user->id)->orWhereHas('wedding', fn ($w) => $w->where('user_id', $user->id)))
             ->where(fn ($q) => $q->whereIn('plan_cycle_order_id', $plusOrderIds)
-                ->orWhere(fn ($legacy) => $legacy->whereNull('plan_cycle_order_id')->where('plan_slug', 'plus')->where('created_at', '>=', $startsAt)))
+                ->orWhere(fn ($legacy) => $legacy
+                    ->where(fn ($own) => $own->where('owner_user_id', $user->id)->orWhereHas('wedding', fn ($w) => $w->where('user_id', $user->id)))
+                    ->whereNull('plan_cycle_order_id')->where('plan_slug', 'plus')->where('created_at', '>=', $startsAt)))
             ->get()
             ->each(function (Invitation $invitation) use ($order): void {
                 $invitation->forceFill([

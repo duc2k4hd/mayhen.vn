@@ -44,6 +44,13 @@ class EnforcePlanFeature
         $planName = ucfirst($this->features->minTier($key));
         $message = "{$label} thuộc gói {$planName}. Vui lòng nâng cấp để sử dụng.";
 
+        // Studio đã có đủ gói nhưng thiệp của khách chưa được đưa vào gói: chỉ đúng chỗ thay vì mời mua lại.
+        if ($isOwnerSide && ! $request->expectsJson() && ! $request->is('api/*', 'tai-khoan/api/*')
+            && $invitation->wedding?->isUnclaimedStudioClient() && $this->features->allows($owner, $key)) {
+            return redirect()->route('account.invitations')
+                ->with('error', "{$label} cần gói {$planName} trên thiệp của khách. Mở Công cụ → Gia hạn ở thiệp này để đưa vào gói bạn đang dùng (1 lượt).");
+        }
+
         if ($request->expectsJson() || $request->is('api/*', 'tai-khoan/api/*')) {
             return response()->json(['success' => false, 'message' => $message, 'upgrade_url' => route('pricing')], 403);
         }

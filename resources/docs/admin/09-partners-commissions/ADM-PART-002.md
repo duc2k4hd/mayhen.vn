@@ -2,7 +2,7 @@
 id: ADM-PART-002
 title: "Quản lý cấu hình mức chiết khấu hoa hồng theo từng cấp độ đối tác (Tier)"
 category: "Quản trị Đối tác Studio & Hoa hồng"
-summary: "Quy chuẩn phân hạng đối tác 3 cấp bậc (Silver, Gold, Platinum), chính sách tỷ lệ chiết khấu hoa hồng (15% - 30%) và quy trình nâng/hạ hạng đối tác định kỳ trên Mây Hẹn."
+summary: "Quy chuẩn phân hạng đối tác 3 cấp bậc (Silver, Gold, Platinum), chính sách tỷ lệ chiết khấu hoa hồng (20% - 30%) và quy trình nâng/hạ hạng đối tác định kỳ trên Mây Hẹn."
 reader: "PER-ADM-02 / PER-ADM-03 (Partnership Lead & Admin)"
 order: 2
 updated_at: "2026-11-15"
@@ -20,7 +20,7 @@ required_role: "manager"
 > **Route cập nhật chính sách:** `PUT /admin/studio-partners/{id}/rate` (`PartnerController@updateRate`).  
 > **Dịch vụ backend:** `App\Services\PartnerManagementService::updateCommissionRate`.  
 > **Thang bậc phân hạng chuẩn:** Gồm 3 hạng chính: **Bạc (`silver`)**, **Vàng (`gold`)**, và **Bạch Kim (`platinum`)**.  
-> **Giới hạn tỷ lệ hợp lệ:** Từ **0.0% đến 100.0%** (Tiêu chuẩn vận hành: 15% – 30%).
+> **Giới hạn tỷ lệ hợp lệ:** Từ **0.0% đến 100.0%** (Tiêu chuẩn vận hành: 20% – 30%).
 
 
 ![Giao diện quản lý Quản lý cấu hình mức chiết khấu hoa hồng theo từng cấp độ đối tác (Tier)](/assets/client/docs/images/admin/09-partners-commissions/adm-part-002-step-1.png)
@@ -40,9 +40,9 @@ Chính sách phân hạng đối tác (Partner Tiers) là công cụ quan trọn
 
 | Hạng đối tác (`tier`) | Nhãn hiển thị | Tỷ lệ hoa hồng chuẩn | Điều kiện xét duyệt duy trì | Đặc quyền hỗ trợ kèm theo |
 | :--- | :--- | :--- | :--- | :--- |
-| `silver` | **Bạc (Silver)** | **15.0%** | Hạng mặc định khi kích hoạt; tối thiểu 1 thiệp cưới/tháng. | Cấp quyền Partner Portal, quản lý không giới hạn thiệp cưới của khách hàng. |
-| `gold` | **Vàng (Gold)** | **20.0%** | Quản lý từ **10 đến 30 thiệp cưới/tháng**, hoặc doanh số tạo ra > 15.000.000đ/quý. | Huy hiệu Studio đối tác uy tín, hỗ trợ thiết kế logo watermark riêng, ưu tiên hỗ trợ 24/7. |
-| `platinum` | **Bạch Kim (Platinum)** | **25.0% – 30.0%** | Quản lý **trên 30 thiệp cưới/tháng**, hoặc ký hợp đồng hợp tác chiến lược độc quyền. | Kênh hỗ trợ riêng với Senior Designer, hỗ trợ tài trợ chi phí sự kiện cưới hoặc quà tặng cưới VIP. |
+| `silver` | **Bạc (Silver)** | **20.0%** | Hạng mặc định khi kích hoạt; tối thiểu 1 thiệp cưới/tháng. | Cấp quyền Partner Portal, quản lý không giới hạn thiệp cưới của khách hàng. |
+| `gold` | **Vàng (Gold)** | **25.0%** | Quản lý từ **10 đến 30 thiệp cưới/tháng**, hoặc doanh số tạo ra > 15.000.000đ/quý. | Huy hiệu Studio đối tác uy tín, hỗ trợ thiết kế logo watermark riêng, ưu tiên hỗ trợ 24/7. |
+| `platinum` | **Bạch Kim (Platinum)** | **30.0%** | Quản lý **trên 30 thiệp cưới/tháng**, hoặc ký hợp đồng hợp tác chiến lược độc quyền. | Kênh hỗ trợ riêng với Senior Designer, hỗ trợ tài trợ chi phí sự kiện cưới hoặc quà tặng cưới VIP. |
 
 ---
 
@@ -97,7 +97,7 @@ Vào cuối mỗi quý tài chính (ngày 31/03, 30/06, 30/09, 31/12):
 1. Bộ phận Quan hệ Đối tác (Partnership Team) rà soát lại toàn bộ mạng lưới đối tác hạng `gold` và `platinum`.
 2. Nếu đối tác không phát sinh bất kỳ đám cưới mới nào trong suốt 90 ngày:
    * Gửi email cảnh báo duy trì hạng đối tác trước 15 ngày.
-   * Nếu sau 15 ngày đối tác không có phản hồi: Thực hiện hạ hạng về cấp độ tương ứng với sản lượng thực tế (tối thiểu là `silver` 15%).
+   * Nếu sau 15 ngày đối tác không có phản hồi: Thực hiện hạ hạng về cấp độ tương ứng với sản lượng thực tế (tối thiểu là `silver` 20%).
 
 ---
 

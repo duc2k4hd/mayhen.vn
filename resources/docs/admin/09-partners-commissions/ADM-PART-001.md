@@ -20,7 +20,7 @@ required_role: "manager"
 > **Route màn hình đối tác:** `GET /admin/studio-partners` (`PartnerController@index`) & `GET /admin/studio-partners/{id}` (`@show`).  
 > **Endpoint phê duyệt:** `POST /admin/studio-partners/{id}/approve` (`@approve`).  
 > **Dịch vụ backend:** `App\Services\PartnerManagementService`.  
-> **Hạng đối tác mặc định khi kích hoạt:** `Silver` (Tỷ lệ hoa hồng khởi điểm: **15%**).
+> **Hạng đối tác mặc định khi kích hoạt:** `Silver` (Tỷ lệ hoa hồng khởi điểm: **20%**).
 
 
 ![Giao diện quản lý Xét duyệt hồ sơ đăng ký đối tác Studio cưới mới và kích hoạt tài khoản](/assets/client/docs/images/admin/09-partners-commissions/adm-part-001-step-1.png)
@@ -36,7 +36,7 @@ required_role: "manager"
 Mạng lưới Đối tác Mây Hẹn (May Hen Partner Network) quy tụ các **Studio ảnh cưới cao cấp, Wedding Planners, Trung tâm tiệc cưới và Freelancer nhiếp ảnh**. Khi trở thành đối tác chính thức, các đơn vị được cấp quyền:
 1. Tạo và quản lý hàng loạt thiệp cưới cho các cặp đôi khách hàng của Studio qua **Partner Portal** (`/doi-tac`).
 2. Gắn thương hiệu độc quyền của Studio (Co-branding Watermark) vào chân thiệp cưới.
-3. Hưởng chiết khấu hoa hồng định kỳ (15% – 30%) trên mọi giao dịch nâng cấp gói dịch vụ phát sinh từ khách hàng.
+3. Hưởng chiết khấu hoa hồng định kỳ (20% – 30%) trên mọi giao dịch nâng cấp gói dịch vụ phát sinh từ khách hàng.
 
 Để bảo đảm uy tín thương hiệu Mây Hẹn và chất lượng dịch vụ đồng đều, mọi hồ sơ đăng ký đối tác gửi về từ trang `/doi-tac/dang-ky` đều phải trải qua quy trình thẩm định trước khi được cấp mã định danh `partner_code`.
 
@@ -97,7 +97,7 @@ Nhân viên phụ trách đối tác (Partnership Specialist) cần đối chi�
 2. Hệ thống gọi `PartnerManagementService@approvePartner`:
    * Chuyển trạng thái `partner.status = 'active'`.
    * Tự động sinh mã định danh đối tác duy nhất theo cú pháp `MH-PART-{ID}` hoặc tiền tố thương hiệu (ví dụ: `PART-LUXURY-01`).
-   * Thiết lập hạng ban đầu: `tier = 'silver'`, tỷ lệ hoa hồng `commission_rate = 15.0%`.
+   * Thiết lập hạng ban đầu: `tier = 'silver'`, tỷ lệ hoa hồng `commission_rate = 20.0%`.
    * Gán quyền `partner` cho tài khoản người dùng (`User`).
    * Gửi email kích hoạt tự động chứa đường link đăng nhập Partner Portal và hướng dẫn sử dụng.
    * Ghi log kiểm toán `PARTNER_APPROVED` vào `audit_logs`.
@@ -116,7 +116,7 @@ Nếu hồ sơ thiếu thông tin xác minh hoặc phong cách dịch vụ khôn
 ## 6. Những điều Tuyệt đối Bị cấm trong Xét duyệt Đối tác
 
 1. **CẤM DUYỆT HỒ SƠ ẢO / CHƯA LIÊN LẠC THỰC TẾ:** Mọi đối tác được kích hoạt đều có quyền gắn thương hiệu và hưởng hoa hồng tài chính, bắt buộc phải có cuộc gọi xác minh thực tế.
-2. **CẤM TỰ Ý NÂNG TỶ LỆ HOA HỒNG VƯỢT QUY ĐỊNH KHI MỚI KÍCH HOẠT:** Mọi đối tác mới đều xuất phát từ hạng `Silver` (15%). Việc nâng lên `Gold` (20%) hoặc `Platinum` (25–30%) phải tuân theo quy chuẩn doanh số tại [ADM-PART-002](/admin/docs/partners-commissions/ADM-PART-002).
+2. **CẤM TỰ Ý NÂNG TỶ LỆ HOA HỒNG VƯỢT QUY ĐỊNH KHI MỚI KÍCH HOẠT:** Mọi đối tác mới đều xuất phát từ hạng `Silver` (20%). Việc nâng lên `Gold` (25%) hoặc `Platinum` (30%) phải tuân theo quy chuẩn doanh số tại [ADM-PART-002](/admin/docs/partners-commissions/ADM-PART-002).
 3. **CẤM TẠO TÀI KHOẢN ĐỐI TÁC TRÙNG LẶP CHO CÙNG MỘT PHÁP NHÂN:** Mỗi Studio chỉ được cấp 01 mã `partner_code` duy nhất để quản lý danh sách đám cưới tập trung.
 
 ---

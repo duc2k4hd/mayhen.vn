@@ -15,7 +15,7 @@
             Gia Nhập Cổng Đối Tác Studio &amp; Wedding Planner
         </h1>
         <p class="mayhen_partner_reg_desc">
-            Nâng tầm dịch vụ cưới, khởi tạo thiệp cưới không giới hạn số lượng cho khách hàng (mỗi thiệp lưu {{ \App\Models\Partner::CLIENT_INVITATION_MONTHS }} tháng, mở quyền sau khi hồ sơ được duyệt), gắn logo thương hiệu độc quyền và nhận chiết khấu hoa hồng hấp dẫn.
+            Nâng tầm dịch vụ cưới, khởi tạo thiệp cưới không giới hạn số lượng cho khách hàng (mỗi thiệp lưu {{ \App\Models\Partner::CLIENT_INVITATION_MONTHS }} tháng, mở quyền sau khi hồ sơ được duyệt; tính năng Plus/Pro áp dụng cho từng thiệp được đưa vào gói), gắn logo thương hiệu độc quyền và nhận chiết khấu hoa hồng hấp dẫn.
         </p>
     </div>
 
