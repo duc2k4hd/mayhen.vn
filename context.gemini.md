@@ -34,6 +34,7 @@
    - Sau khi sửa PHP, bắt buộc chạy `php vendor/bin/pint --dirty --format agent`.
    - File test đặt trong `tests/Feature/` hoặc `tests/Unit/`, chạy lọc hẹp nhất bằng `php artisan test --compact <file>`.
 5. **BẢO VỆ PHẦN CỨNG — TRẦN CPU `<= 25%` (`<= 30%`)**: Mọi lệnh nặng (Pest, Pint, Blender, Playwright, Node/Vite) chạy **tuần tự từng lệnh một** qua wrapper Windows `/belownormal /affinity` giới hạn `<= 25%` luồng CPU.
+   - **Blender tốn ít RAM nhất**: chỉ cần số liệu thì đọc GLB bằng `node`, không mở Blender. Cần nhìn hình thì `-b --factory-startup -t 2` + [`snapshot_glb.py`](Blender/scripts/snapshot_glb.py) (một file một lần, không giao diện, không Cycles/EEVEE; đỉnh ~400 MB). Nạp cả sảnh thì hỏi người dùng trước.
 6. **MIGRATION AN TOÀN CHO CPANEL MYSQL/MARIADB**: Mọi migration mới **bắt buộc dùng [`App\Support\SafeMigrationHelper`](app/Support/SafeMigrationHelper.php)** (`dropEmptyHalfCreatedTables`, `shouldCreateTable`, `useInnoDb`, `foreignColumn`, `addInlineForeignKeysForNonMySql`, `attachMySqlForeignKeys`) để tránh triệt để lỗi `errno: 150` trên hosting có bảng cũ `MyISAM`/khác kiểu khóa chính và tự dọn bảng rỗng tạo dở (không bao giờ xóa bảng đã có dữ liệu thật).
 
 ---
