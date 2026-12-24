@@ -807,16 +807,6 @@
                         {!! $renderMenuBadge('platform_settings') !!}
                     </a>
 
-                    <a href="{{ route('admin.settings.plans') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.settings.plans*') ? 'mayhen_admin_nav_link_active' : '' }}">
-                        <span class="mayhen_admin_nav_icon">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path>
-                            </svg>
-                        </span>
-                        <span>Gói Dịch Vụ & Bảng Giá</span>
-                        {!! $renderMenuBadge('plans') !!}
-                    </a>
-
                     <a href="{{ route('admin.settings.banking') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.settings.banking') ? 'mayhen_admin_nav_link_active' : '' }}">
                         <span class="mayhen_admin_nav_icon">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1352,10 +1342,6 @@
                     <a href="{{ route('admin.settings.platform') }}" class="mayhen_admin_cmd_item" data-search="thiết lập cấu hình nền tảng an toàn chẩn đoán kết nối safe platform settings mail storage payment security">
                         <span>⚙️ Thiết Lập Nền Tảng (Safe Config & Test)</span>
                         <span class="mayhen_admin_cmd_item_meta">/admin/settings/platform</span>
-                    </a>
-                    <a href="{{ route('admin.settings.plans') }}" class="mayhen_admin_cmd_item" data-search="gói cước dịch vụ bảng giá plans pricing">
-                        <span>⭐ Gói Dịch Vụ & Bảng Giá</span>
-                        <span class="mayhen_admin_cmd_item_meta">/admin/settings/plans</span>
                     </a>
                     <a href="{{ route('admin.settings.banking') }}" class="mayhen_admin_cmd_item" data-search="ngân hàng vietqr sepay tinopay tài khoản thụ hưởng banking va hạn mức bảo trì">
                         <span>🏦 Ngân Hàng, SePay &amp; TinoPay</span>

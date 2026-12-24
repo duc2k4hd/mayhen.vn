@@ -557,3 +557,6 @@ php artisan optimize
 - **2026-12-24 — Giao diện popup chatbot kiểu ứng dụng nhắn tin**:
   - Header sáng, avatar cạnh mỗi tin của Mây (`--mh-bot-avatar`), bong bóng khách màu vàng đồng `#8F6D3E`, giờ gửi + nhãn ngày, ô nhập và nút gửi bo tròn.
   - Sửa CSS/JS chatbot xong nhớ chạy `php artisan mayhen:optimize-assets` để cập nhật bản `.min`.
+- **2026-12-24 — Gói cước: một nguồn dữ liệu cho admin và /bang-gia**:
+  - Quyền lợi, số thiệp, thời hạn trên /bang-gia lấy từ `plans` (`Plan::display_features`, chỗ trống `{so_thiep}`/`{thoi_han}`/`{luot_ai}`); bản gốc ở `Plan::DEFAULT_FEATURES`.
+  - Gỡ trang trùng `/admin/settings/plans` (chuyển hướng về `/admin/plans`, thêm cột doanh thu). Deploy cần `php artisan migrate --force` (ghi đè `features` của 4 gói, bản cũ ghi vào log).

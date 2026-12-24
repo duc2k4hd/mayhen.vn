@@ -4,14 +4,12 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Client\SitemapController;
 use App\Http\Controllers\Controller;
-use App\Models\Plan;
 use App\Services\AuditLogger;
 use App\Services\CsvSanitizerService;
 use App\Services\MediaLibraryService;
 use App\Services\Payments\TinoPayGatewayService;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -29,109 +27,6 @@ class SettingController extends Controller
     public function __construct()
     {
         $this->bankingConfigPath = storage_path('app/settings/banking.json');
-    }
-
-    /**
-     * Display service plans management.
-     */
-    public function plans(): View
-    {
-        $plans = Plan::query()
-            ->withCount('orders')
-            ->withSum(['orders as paid_revenue' => function ($q) {
-                $q->where('status', 'paid');
-            }], 'amount')
-            ->orderBy('price')
-            ->get();
-
-        return view('admin.pages.settings.plans.index', [
-            'plans' => $plans,
-        ]);
-    }
-
-    /**
-     * Show the form for editing the specified plan.
-     */
-    public function editPlan(int $id): View
-    {
-        $plan = Plan::findOrFail($id);
-
-        $availableFeatures = [
-            'Nhạc nền đám cưới độc quyền',
-            'Sổ lưu bút & Lời chúc mừng',
-            'Xác nhận tham dự RSVP thời gian thực',
-            'Bản đồ chỉ đường Google Maps & Apple Maps',
-            'Album ảnh cưới chất lượng cao (10 ảnh)',
-            'Mã VietQR mừng cưới thông minh',
-            'Đếm ngược ngày cưới & Lịch sự kiện',
-            'Không giới hạn lượt truy cập thiệp',
-            'Tùy biến phong cách & Phông chữ tự do',
-        ];
-
-        return view('admin.pages.settings.plans.edit', [
-            'plan' => $plan,
-            'availableFeatures' => $availableFeatures,
-        ]);
-    }
-
-    /**
-     * Update the specified plan in storage.
-     */
-    public function updatePlan(Request $request, int $id): RedirectResponse
-    {
-        $plan = Plan::findOrFail($id);
-
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:100'],
-            'price' => ['required', 'integer', 'min:0'],
-            'duration_days' => ['required', 'integer', 'min:1'],
-            'max_invitations' => ['required', 'integer', 'min:1'],
-            'features' => ['nullable', 'array'],
-            'is_active' => ['nullable', 'boolean'],
-        ]);
-
-        $plan->update([
-            'name' => $validated['name'],
-            'price' => $validated['price'],
-            'duration_days' => $validated['duration_days'],
-            'max_invitations' => $validated['max_invitations'],
-            'features' => $validated['features'] ?? [],
-            'is_active' => $request->boolean('is_active'),
-        ]);
-
-        AuditLogger::log(
-            'update_plan',
-            'Plan',
-            $plan->id,
-            "Cập nhật thông tin gói cước \"{$plan->name}\" (Giá: ".number_format($plan->price, 0, ',', '.').'đ)',
-            ['plan_id' => $plan->id, 'price' => $plan->price, 'duration_days' => $plan->duration_days]
-        );
-
-        return redirect()->route('admin.settings.plans')
-            ->with('success', "Đã cập nhật thông tin gói dịch vụ \"{$plan->name}\" thành công.");
-    }
-
-    /**
-     * Toggle active status of a service plan.
-     */
-    public function togglePlanActive(Request $request, int $id): JsonResponse|RedirectResponse
-    {
-        $plan = Plan::findOrFail($id);
-        $plan->update(['is_active' => ! $plan->is_active]);
-
-        $message = $plan->is_active
-            ? "Gói dịch vụ \"{$plan->name}\" đã được kích hoạt mở bán."
-            : "Gói dịch vụ \"{$plan->name}\" đã được tạm dừng mở bán.";
-
-        if ($request->wantsJson()) {
-            return response()->json([
-                'success' => true,
-                'is_active' => $plan->is_active,
-                'message' => $message,
-            ]);
-        }
-
-        return back()->with('success', $message);
     }
 
     /**

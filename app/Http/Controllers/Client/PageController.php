@@ -130,7 +130,9 @@ class PageController extends Controller
             $pageMtime = file_exists($viewPath) ? (int) filemtime($viewPath) : 1731600000;
             $mtime = max($pageMtime, client_chrome_etag_salt());
             $plans = self::getCachedPlans();
-            $plansSignature = $plans->map(fn ($p) => $p->id.':'.$p->price.':'.$p->slug)->join('|');
+            // Đổi bất kỳ trường nào của gói (giá, quyền lợi, thời hạn...) cũng phải làm mới bản cache trên trình duyệt.
+            $plansSignature = md5((string) json_encode($plans->map->getAttributes()->all()));
+            $mtime = max($mtime, (int) $plans->max(fn ($p) => $p->updated_at?->getTimestamp() ?? 0));
 
             self::$pricingEtagBase = md5(config('app.version', '1.0.0').'_'.$mtime.'_'.$plansSignature.'_'.PlatformSetting::getBrandName());
             self::$pricingLastModified = $mtime;

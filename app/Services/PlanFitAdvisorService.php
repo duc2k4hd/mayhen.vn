@@ -90,7 +90,7 @@ class PlanFitAdvisorService
                 'price' => (int) ($chosenPlan->price ?? 199000),
                 'duration_days' => (int) ($chosenPlan->duration_days ?? 365),
                 'max_invitations' => (int) ($chosenPlan->max_invitations ?? 30),
-                'features' => (array) ($chosenPlan->features ?? []),
+                'features' => $chosenPlan?->display_features ?? [],
             ],
             'alternative_plan' => $alternativePlan ? [
                 'id' => $alternativePlan->id ?? 2,
@@ -99,7 +99,7 @@ class PlanFitAdvisorService
                 'price' => (int) ($alternativePlan->price ?? 99000),
                 'duration_days' => (int) ($alternativePlan->duration_days ?? 180),
                 'max_invitations' => (int) ($alternativePlan->max_invitations ?? 10),
-                'features' => (array) ($alternativePlan->features ?? []),
+                'features' => $alternativePlan?->display_features ?? [],
             ] : null,
             'fit_score' => $needsPro ? 96 : 92,
             'fit_reasons' => $fitReasons,

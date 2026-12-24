@@ -21,7 +21,10 @@ class PlanController extends Controller
         $plans = Plan::withCount([
             'orders as total_orders_count',
             'orders as paid_orders_count' => fn ($q) => $q->where('status', 'paid'),
-        ])->orderBy('price', 'asc')->get();
+        ])
+            ->withSum(['orders as paid_revenue' => fn ($q) => $q->where('status', 'paid')], 'amount')
+            ->orderBy('price', 'asc')
+            ->get();
 
         $stats = [
             'total_plans' => $plans->count(),

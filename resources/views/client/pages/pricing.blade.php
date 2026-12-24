@@ -268,56 +268,12 @@
                     $periodLabel = match ($plan->slug) {
                         'free' => 'Miễn phí · Không cần đăng nhập',
                         'premium' => 'Miễn phí · Khi đăng nhập tài khoản',
-                        'plus' => 'Thanh toán 1 lần · Lưu trữ 6 tháng',
-                        'pro' => 'Thanh toán 1 lần · Lưu trữ 1 năm',
+                        'plus', 'pro' => 'Thanh toán 1 lần · Lưu trữ ' . $plan->duration_label,
                         default => trim((string) ($plan->period ?? ''), '/ '),
                     };
-                    $quotaPill = match ($plan->slug) {
-                        'free' => '1 thiệp · Lưu 3 tháng',
-                        'premium' => '3 thiệp · Lưu 3 tháng',
-                        'plus' => '10 thiệp · Lưu 6 tháng',
-                        'pro' => '30 thiệp · Lưu 1 năm',
-                        default => '',
-                    };
-                    $canonicalCardFeatures = match ($plan->slug) {
-                        'free' => [
-                            'Tạo tối đa 1 thiệp cưới, link tồn tại 3 tháng',
-                            'Đủ 10 Section chuẩn: Bìa, Đếm ngược, Bản đồ, Album, VietQR, Ký tên, RSVP',
-                            'Studio Tạo Thiệp V2 kéo sửa realtime, xem trước không giới hạn',
-                            'Mở kho mẫu thiệp Free & kho nhạc nền cưới có sẵn',
-                            'Dùng thử Thiệp Sự Kiện & tạo thử Gia Phả Online',
-                            'Tra cứu Vạn Niên Lịch, Xem Ngày Cưới Đẹp & Nghi Lễ 3 Miền',
-                            'Trải nghiệm cơ bản Tử Vi, Bát Tự, Thần Số Học, Tarot, Kinh Dịch, MBTI',
-                        ],
-                        'premium' => [
-                            'Bao gồm toàn bộ gói Free + tạo tối đa 3 thiệp, lưu 3 tháng',
-                            'Mở khóa kho mẫu Premium & Căn tiêu điểm ảnh thông minh',
-                            'Quản lý Danh sách khách mời, RSVP, Sổ lưu bút & Sổ mừng cưới',
-                            'Chia sẻ Zalo cá nhân hóa tên khách & Bác sĩ chất lượng thiệp',
-                            'Bảo vệ mật khẩu thiệp, quản lý Album, Hành trình yêu & Dresscode',
-                            'Xuất bản Gia Phả Online (tối đa 3 cây) & Lưu Lịch Gia Đình (.ics)',
-                            '2 hồ sơ Kế hoạch cưới & ' . app(\App\Services\AiQuotaConfigService::class)->formatTierSummary('premium') . ' cho mỗi công cụ',
-                        ],
-                        'plus' => [
-                            'Bao gồm toàn bộ gói Premium + tạo tối đa 10 thiệp, lưu 6 tháng',
-                            'Tạo Thiệp Tự Động bằng AI & Quét thiệp giấy sang thiệp online',
-                            'Slide Trình Chiếu 16:9 (Màn LED) — 3 mẫu điện ảnh, chỉnh kiểu Canva',
-                            'Sơ đồ xếp bàn tiệc 2D, Khách tra cứu bàn & Cổng Gia Đình 2 bên',
-                            'Tách lễ tiệc Nhà Trai/Nhà Gái, Đa sự kiện & Lời ngỏ theo nhóm khách',
-                            'Tem sáp hoàng gia, tải MP3 riêng, Nhắc hẹn RSVP & Khảo sát bếp/xe',
-                            'Két Kỷ Niệm, Sách kỷ yếu, Bộ ấn phẩm QR & 10 gia phả · 10 AI/ngày',
-                        ],
-                        'pro' => [
-                            'Bao gồm toàn bộ gói Plus + tạo tối đa 30 thiệp, lưu 1 năm',
-                            'Mở khóa toàn bộ mẫu Hoàng Gia Pro & Tên miền riêng (Custom Domain)',
-                            'Thiệp cưới Đa ngôn ngữ quốc tế (Việt – Anh – Nhật – Hàn...)',
-                            'Cổng QR Check-in Lễ Tân, Điều phối trực tiếp, Usher Tablet & Kiosk Sảnh',
-                            'Màn hình Live Wall, Photo Drop QR & Tranh Ký Tên Vàng toàn màn hình',
-                            'Hộp Thời Gian (Time Capsule), Gói dự phòng mất mạng & Tải gói .ZIP lưu ngoại tuyến',
-                            'Xuất bản link thật Thiệp Sự Kiện, 30 gia phả · ' . app(\App\Services\AiQuotaConfigService::class)->formatTierSummary('pro'),
-                        ],
-                        default => ($plan->features ?? []),
-                    };
+                    // Số thiệp, thời hạn và quyền lợi đều lấy từ Admin → Gói Cước & Đăng Ký.
+                    $quotaPill = $plan->max_invitations . ' thiệp · Lưu ' . $plan->duration_label;
+                    $canonicalCardFeatures = $plan->display_features;
                     $cardModifiers = [];
                     if ($plan->is_featured) {
                         $cardModifiers[] = 'mayhen_pricing_card_featured';
@@ -417,7 +373,7 @@
                     'docs_url' => route('docs.show', ['category' => '02-studio-editor', 'slug' => 'CLI-EDIT-001']),
                     'docs_label' => 'Hướng dẫn Studio',
                     'rows' => [
-                        ['name' => 'Hạn mức số lượng thiệp & Thời hạn lưu trữ link', 'url' => route('invitation.create'), 'free' => '1 thiệp · 3 tháng', 'premium' => '3 thiệp · 3 tháng', 'plus' => '10 thiệp · 6 tháng', 'pro' => '30 thiệp · 1 năm'],
+                        ['name' => 'Hạn mức số lượng thiệp & Thời hạn lưu trữ link', 'url' => route('invitation.create'), ...array_merge(array_fill_keys(['free', 'premium', 'plus', 'pro'], '—'), $plans->mapWithKeys(fn ($p) => [$p->slug => $p->max_invitations . ' thiệp · ' . $p->duration_label])->all())],
                         ['name' => 'Kho mẫu thiệp cưới & Xem thử tương tác', 'url' => route('templates.index'), 'free' => 'Mẫu Free', 'premium' => 'Free + Premium', 'plus' => 'Đến hạng Plus', 'pro' => 'Toàn bộ mẫu VIP'],
                         ['name' => 'Studio tạo thiệp (chỉnh sửa trực tiếp, tải ảnh, tự động lưu)', 'url' => route('invitation.create'), 'free' => true, 'premium' => true, 'plus' => true, 'pro' => true],
                         ['name' => 'Căn tiêu điểm ảnh thông minh (Smart Focal Point) & Soi đa thiết bị', 'url' => $accountInvUrl, 'free' => false, 'premium' => true, 'plus' => true, 'pro' => true],

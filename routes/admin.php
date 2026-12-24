@@ -525,10 +525,8 @@ Route::middleware('admin.auth')->group(function () {
             Route::delete('/{key}', [AdminFeatureFlagController::class, 'destroy'])->name('destroy');
         });
 
-        Route::get('/plans', [AdminSettingController::class, 'plans'])->name('plans');
-        Route::get('/plans/{id}/edit', [AdminSettingController::class, 'editPlan'])->name('plans.edit');
-        Route::put('/plans/{id}', [AdminSettingController::class, 'updatePlan'])->name('plans.update');
-        Route::post('/plans/{id}/toggle-active', [AdminSettingController::class, 'togglePlanActive'])->name('plans.toggle_active');
+        // Trang gói cũ đã gộp vào "Gói Cước & Đăng Ký" (/admin/plans); giữ đường dẫn cũ cho bookmark.
+        Route::get('/plans', fn () => redirect()->route('admin.plans.index'))->name('plans');
         Route::get('/seo', [AdminSeoController::class, 'index'])->name('seo');
         Route::post('/seo/clear-sitemap', [AdminSeoController::class, 'clearSitemap'])->name('seo.clear_sitemap');
         Route::get('/banking', [AdminSettingController::class, 'banking'])->name('banking');

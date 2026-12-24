@@ -115,6 +115,10 @@
                             <span style="color: var(--mh-admin-muted);">Số thiệp tối đa:</span>
                             <strong style="color: var(--mh-admin-charcoal);">{{ $plan->max_invitations }} thiệp</strong>
                         </div>
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                            <span style="color: var(--mh-admin-muted);">Doanh thu thu được:</span>
+                            <strong style="color: #1B5E20;">{{ number_format((int) $plan->paid_revenue, 0, ',', '.') }}đ</strong>
+                        </div>
                         <div style="display: flex; justify-content: space-between;">
                             <span style="color: var(--mh-admin-muted);">Đơn hàng đã thanh toán:</span>
                             <strong style="color: #1B5E20;">{{ number_format($plan->paid_orders_count) }} đơn</strong>
@@ -124,24 +128,17 @@
                     <!-- Features checklist -->
                     <div style="margin-bottom: 20px;">
                         <div style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--mh-admin-muted); margin-bottom: 10px;">
-                            Quyền lợi cấu hình ({{ is_array($plan->features) ? count($plan->features) : 0 }} mục)
+                            Quyền lợi khách đang thấy ({{ count($plan->display_features) }} mục)
                         </div>
                         <ul style="list-style: none; padding: 0; margin: 0; font-size: 0.8125rem; color: #4A453E;">
-                            @if(is_array($plan->features))
-                                @foreach(array_slice($plan->features, 0, 5) as $feature)
-                                    <li style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
-                                        <span style="color: #2E7D32; font-weight: bold;">✓</span>
-                                        <span>{{ $feature }}</span>
-                                    </li>
-                                @endforeach
-                                @if(count($plan->features) > 5)
-                                    <li style="color: var(--mh-admin-muted); font-size: 0.75rem; font-style: italic; margin-top: 4px;">
-                                        + thêm {{ count($plan->features) - 5 }} đặc quyền khác...
-                                    </li>
-                                @endif
-                            @else
+                            @forelse($plan->display_features as $feature)
+                                <li style="display: flex; align-items: flex-start; gap: 8px; margin-bottom: 6px;">
+                                    <span style="color: #2E7D32; font-weight: bold;">✓</span>
+                                    <span>{{ $feature }}</span>
+                                </li>
+                            @empty
                                 <li style="color: var(--mh-admin-muted); font-style: italic;">Chưa cấu hình danh sách quyền lợi.</li>
-                            @endif
+                            @endforelse
                         </ul>
                     </div>
                 </div>

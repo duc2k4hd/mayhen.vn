@@ -319,7 +319,7 @@
                             Quyền Lợi Gói:
                         </div>
                         <ul style="padding-left: 20px; font-size: 0.8125rem; color: #4A453E; line-height: 1.6;">
-                            @foreach ($plan->features as $feat)
+                            @foreach ($plan->display_features as $feat)
                                 <li>{{ $feat }}</li>
                             @endforeach
                         </ul>

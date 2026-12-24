@@ -137,7 +137,7 @@ test('manager can perform operational actions but cannot change system settings 
 
     // 4. Manager CANNOT access settings (Requires admin.super)
     $this->actingAs($this->manager)
-        ->get(route('admin.settings.plans'))
+        ->get(route('admin.settings.platform'))
         ->assertRedirect(route('admin.dashboard'))
         ->assertSessionHas('error');
 });

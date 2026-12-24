@@ -91,6 +91,10 @@
                     <label class="mayhen_admin_label" style="display: block; font-size: 0.8125rem; font-weight: 600; color: var(--mh-admin-charcoal); margin-bottom: 8px;">
                         Danh Sách Đặc Quyền & Tính Năng Gói (Mỗi dòng 1 tính năng)
                     </label>
+                    <p style="margin: 0 0 10px; font-size: 0.8125rem; color: var(--mh-admin-muted);">
+                        Đây là nội dung khách thấy trên trang Bảng Giá. Các chỗ trong ngoặc nhọn tự điền theo cấu hình gói:
+                        <code>{so_thiep}</code> số thiệp tối đa, <code>{thoi_han}</code> thời hạn, <code>{luot_ai}</code> hạn mức AI.
+                    </p>
                     <div id="mayhen_features_container" style="display: flex; flex-direction: column; gap: 8px;">
                         @php
                             $features = old('features', $plan->features ?? []);
