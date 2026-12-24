@@ -25,7 +25,7 @@
             <div style="font-family: monospace; font-size: 0.95rem; color: #1F1D1A; word-break: break-all;">
                 {{ route('studio.showcase', $partner->slug) }}
             </div>
-            <span style="font-size: 0.8rem; color: #7A726A;">Gửi link này cho khách hàng chụp ảnh cưới để tự động kích hoạt mã hoa hồng của bạn.</span>
+            <span style="font-size: 0.8rem; color: #7A726A;">Gửi link này cho khách hàng chụp ảnh cưới để mã đối tác của bạn được điền sẵn khi họ thanh toán.</span>
         </div>
         <div style="display: flex; gap: 0.5rem;">
             <a href="{{ route('studio.showcase', $partner->slug) }}" target="_blank" class="mayhen_partner_btn" style="background: #FFF; border: 1px solid #D8CEBD; color: #1F1D1A; padding: 0.5rem 1rem; font-size: 0.82rem; text-decoration: none;">

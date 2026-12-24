@@ -31,7 +31,7 @@ class PartnerCommissionController extends Controller
         // Thống kê tài chính B2B
         $totalEarned = (float) $partner->commissions()->whereIn('status', ['approved', 'paid'])->sum('amount');
         $totalPending = (float) $partner->commissions()->where('status', 'pending')->sum('amount');
-        $totalPaidOut = (float) $partner->commissions()->where('type', 'payout')->sum('amount');
+        $totalPaidOut = (float) $partner->commissions()->where('status', 'paid')->sum('amount');
 
         return view('partner.commissions.index', [
             'partner' => $partner,

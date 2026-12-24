@@ -99,6 +99,10 @@ class CustomDomainTest extends TestCase
             'partner_id' => $partner->id,
         ]);
 
+        // Cặp đôi đang đứng tên: studio chỉ vào được khi họ cho phép.
+        $this->actingAs($partnerUser)->get(route('account.invitations.domain', $this->invitation->id))->assertNotFound();
+        $this->wedding->forceFill(['studio_access_granted' => true])->save();
+
         $response = $this->actingAs($partnerUser)
             ->get(route('account.invitations.domain', $this->invitation->id));
 

@@ -294,6 +294,15 @@
                                     </button>
                                 @endif
 
+                                @if($inv->wedding?->partner && (int) $inv->wedding->user_id === (int) auth()->id() && (int) $inv->wedding->partner->user_id !== (int) auth()->id())
+                                    <form action="{{ route('account.studio_access.toggle', $inv->id) }}" method="POST" class="mayhen_account_tools_quickbar_form">
+                                        @csrf
+                                        <button type="submit" class="mayhen_account_tools_pill" title="Studio xem và quản lý khách mời, sơ đồ bàn, sổ mừng cưới, check-in, tên miền của thiệp này">
+                                            <span>{{ $inv->wedding->studio_access_granted ? 'Tắt quyền studio' : 'Cho phép studio' }} {{ $inv->wedding->partner->business_name }}{{ $inv->wedding->studio_access_granted ? '' : ' hỗ trợ' }}</span>
+                                        </button>
+                                    </form>
+                                @endif
+
                                 <button type="button" class="mayhen_account_tools_pill mayhen_account_tools_pill--accent btn-open-renewal-modal" data-invitation-id="{{ $inv->id }}">
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                         <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>

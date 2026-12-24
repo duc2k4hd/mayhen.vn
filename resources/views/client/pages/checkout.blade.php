@@ -270,6 +270,13 @@
                                     <div id="checkout-coupon-feedback" class="mayhen_checkout_coupon_feedback" hidden></div>
                                 </div>
 
+                                <div class="mayhen_client_form_group">
+                                    <label class="mayhen_client_form_label" for="partner_code">Mã đối tác / studio giới thiệu (nếu có)</label>
+                                    <input type="text" id="partner_code" name="partner_code" class="mayhen_client_form_input" maxlength="50"
+                                        value="{{ $suggestedPartnerCode ?? '' }}" placeholder="VD: MH-PARTNER-ABC123" autocomplete="off">
+                                    <small style="color: #6E685F;">Không làm thay đổi số tiền bạn trả; giúp studio giới thiệu bạn được ghi nhận hoa hồng.</small>
+                                </div>
+
                                 <button type="submit" id="checkout-submit-btn"
                                     class="mayhen_client_button_base mayhen_client_button_primary mayhen_client_button_lg mayhen_checkout_submit_btn">
                                     Tạo Mã VietQR Thanh Toán

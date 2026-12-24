@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Services\Community\CommunityPaymentService;
 use App\Services\Metaverse\MetaverseCommerceService;
 use App\Services\OrderSettlementService;
+use App\Services\PartnerReferralService;
 use App\Services\PartnerShop\PartnerShopBillingService;
 use App\Services\Payments\TinoPayGatewayService;
 use App\Services\PlanAccessService;
@@ -128,6 +129,7 @@ class CheckoutController extends Controller
             'accountPlanLabel' => $this->planAccess->getTierLabel($accountPlanSlug),
             'accountPlanExpiry' => $accountPlanExpiry,
             'isUpgradeFromPlus' => $eligibility['is_upgrade'],
+            'suggestedPartnerCode' => app(PartnerReferralService::class)->suggestedCode($user, $invitation),
             'upgradeQuote' => $normalizedPlanSlug === 'pro' && $eligibility['allowed'] ? app(PlanUpgradeService::class)->quote($user) : null,
             'canManualVerify' => $this->tinoPayGateway->canQueryApi(),
             'activeGateway' => $activeGateway,
@@ -299,7 +301,18 @@ class CheckoutController extends Controller
             ], 422);
         }
 
+        $partnerCode = trim((string) $request->validated('partner_code'));
+        $referralPartner = $partnerCode !== '' ? app(PartnerReferralService::class)->resolve($partnerCode, $user->fresh()) : null;
+        if ($partnerCode !== '' && $referralPartner === null) {
+            return response()->json([
+                'success' => false,
+                'code' => 'INVALID_PARTNER_CODE',
+                'message' => 'Mã đối tác không đúng hoặc không áp dụng được cho tài khoản này. Vui lòng kiểm tra lại hoặc để trống ô mã đối tác.',
+            ], 422);
+        }
+
         $creationOutcome = DB::transaction(function () use (
+            $referralPartner,
             $isUpgrade,
             $user,
             $plan,
@@ -377,6 +390,7 @@ class CheckoutController extends Controller
                 'plan_id' => $plan->id,
                 'invitation_id' => $invitationId,
                 'upgrade_from_order_id' => $upgradeSourceId,
+                'referral_partner_id' => $referralPartner?->id,
                 'coupon_id' => $appliedCouponId,
                 'coupon_code' => $appliedCouponCode,
                 'amount' => $orderAmount,

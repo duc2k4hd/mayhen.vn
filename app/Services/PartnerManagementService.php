@@ -17,7 +17,9 @@ class PartnerManagementService
     {
         $totalPartners = Partner::count();
         $activePartners = Partner::where('status', 'active')->count();
-        $pendingPartners = Partner::where('status', 'pending')->count();
+        $pendingPartners = Partner::where('status', 'pending')
+            ->orWhere(fn ($q) => $q->where('status', 'active')->where('custom_config->studio_access', false))
+            ->count();
         $suspendedPartners = Partner::where('status', 'suspended')->count();
 
         $totalWeddings = DB::table('weddings')->whereNotNull('partner_id')->count();
@@ -80,6 +82,7 @@ class PartnerManagementService
         return DB::transaction(function () use ($partner, $adminId) {
             $partner->update([
                 'status' => 'active',
+                'custom_config' => ['studio_access' => true] + ($partner->custom_config ?? []),
             ]);
 
             if ($partner->user && $partner->user->role !== 'admin') {
@@ -193,8 +196,22 @@ class PartnerManagementService
             if ($lockedCommission->status === 'paid') {
                 throw new InvalidArgumentException('Giao dịch hoa hồng này đã được quyết toán và chi trả trước đó.');
             }
+            if ($lockedCommission->status === 'cancelled') {
+                throw new InvalidArgumentException('Khoản hoa hồng này đã bị hủy do hoàn tiền đơn hàng, không thể chi trả.');
+            }
+            $order = $lockedCommission->order;
+            if ($order && (! $order->isPaid() || $order->isRefundPending())) {
+                throw new InvalidArgumentException("Đơn #{$order->order_code} đang chờ hoặc đã hoàn tiền, chưa thể chi hoa hồng.");
+            }
 
             $lockedPartner = Partner::where('id', $lockedCommission->partner_id)->lockForUpdate()->firstOrFail();
+
+            // Ví âm = hoa hồng đã chi cho đơn sau đó bị hoàn tiền: cấn trừ vào khoản chi này.
+            $offset = $lockedCommission->netPayable($lockedPartner)['offset'];
+            if ($offset > 0) {
+                $lockedPartner->increment('wallet_balance', $offset);
+                $reconciliationNote .= ' | Đã cấn trừ '.number_format($offset, 0, ',', '.').'đ hoa hồng của đơn bị hoàn tiền.';
+            }
 
             // Nếu là yêu cầu chi trả (payout), khấu trừ ví an toàn
             if ($lockedCommission->type === 'payout' && $lockedCommission->status !== 'paid') {

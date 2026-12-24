@@ -49,7 +49,7 @@
                         @foreach ($commissions as $item)
                             <tr>
                                 <td>
-                                    <strong>{{ $item->partner?->company_name ?: ($item->partner?->user?->name ?? 'Đối tác #'.$item->partner_id) }}</strong>
+                                    <strong>{{ $item->partner?->business_name ?: ($item->partner?->user?->name ?? 'Đối tác #'.$item->partner_id) }}</strong>
                                     <div class="mayhen_staff_action_row_sub">{{ $item->created_at?->format('d/m/Y H:i') }}</div>
                                 </td>
                                 <td>

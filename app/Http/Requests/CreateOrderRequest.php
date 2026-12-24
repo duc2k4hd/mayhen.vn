@@ -28,6 +28,7 @@ class CreateOrderRequest extends FormRequest
             'payment_method' => ['required', 'in:vietqr,tinopay,sepay,bank_transfer'],
             'coupon_code' => ['nullable', 'string', 'max:50'],
             'purchase_type' => ['nullable', 'in:new,upgrade'],
+            'partner_code' => ['nullable', 'string', 'max:50'],
         ];
     }
 

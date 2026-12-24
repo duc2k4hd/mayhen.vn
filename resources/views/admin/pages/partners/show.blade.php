@@ -10,7 +10,7 @@
             <div class="mayhen_admin_breadcrumb">
                 <a href="{{ route('admin.dashboard') }}">Tổng quan</a>
                 <span>/</span>
-                <a href="{{ route('admin.partners.index') }}">Đối tác</a>
+                <a href="{{ route('admin.studio_partners.index') }}">Đối tác</a>
                 <span>/</span>
                 <span>{{ $partner->business_name }}</span>
             </div>
@@ -18,7 +18,7 @@
             <p class="mayhen_admin_page_subtitle">Mã đối tác: <strong style="font-family: monospace; color: #9C7A4A;">{{ $partner->partner_code }}</strong> • Tham gia từ: {{ $partner->created_at->format('d/m/Y') }}</p>
         </div>
         <div class="mayhen_admin_page_actions">
-            <a href="{{ route('admin.partners.index') }}" class="mayhen_admin_btn mayhen_admin_btn--outline">
+            <a href="{{ route('admin.studio_partners.index') }}" class="mayhen_admin_btn mayhen_admin_btn--outline">
                 &larr; Quay lại danh sách
             </a>
         </div>
@@ -112,7 +112,7 @@
             </div>
 
             {{-- Form Cập Nhật Chiết Khấu --}}
-            <form method="POST" action="{{ route('admin.partners.update_rate', $partner->id) }}" style="margin-bottom: 20px;">
+            <form method="POST" action="{{ route('admin.studio_partners.update_rate', $partner->id) }}" style="margin-bottom: 20px;">
                 @csrf
                 @method('PUT')
                 <div style="margin-bottom: 12px;">
@@ -136,8 +136,8 @@
 
             {{-- Hành Động Trạng Thái --}}
             <div style="border-top: 1px solid #EAE3D9; padding-top: 16px;">
-                @if($partner->status === 'pending')
-                    <form method="POST" action="{{ route('admin.partners.approve', $partner->id) }}" style="margin-bottom: 8px;">
+                @if($partner->needsStudioApproval())
+                    <form method="POST" action="{{ route('admin.studio_partners.approve', $partner->id) }}" style="margin-bottom: 8px;">
                         @csrf
                         <button type="submit" class="mayhen_admin_btn mayhen_admin_btn--success" style="width: 100%;" onclick="return confirm('Phê duyệt đối tác này?')">
                             Phê Duyệt Hồ Sơ
@@ -150,7 +150,7 @@
                         Đình Chỉ Hoạt Động
                     </button>
                 @elseif($partner->status === 'suspended')
-                    <form method="POST" action="{{ route('admin.partners.approve', $partner->id) }}">
+                    <form method="POST" action="{{ route('admin.studio_partners.approve', $partner->id) }}">
                         @csrf
                         <button type="submit" class="mayhen_admin_btn mayhen_admin_btn--success" style="width: 100%;" onclick="return confirm('Mở khóa lại cho đối tác này?')">
                             Kích Hoạt Lại Hoạt Động
@@ -278,6 +278,8 @@
                                     <span class="mayhen_admin_badge mayhen_admin_badge--success">Đã Chi Trả</span>
                                 @elseif($comm->status === 'approved')
                                     <span class="mayhen_admin_badge mayhen_admin_badge--info">Đã Duyệt</span>
+                                @elseif($comm->status === 'cancelled')
+                                    <span class="mayhen_admin_badge mayhen_admin_badge--danger">Đã Hủy (Hoàn Tiền)</span>
                                 @else
                                     <span class="mayhen_admin_badge mayhen_admin_badge--warning">Chờ Xử Lý</span>
                                 @endif
@@ -315,7 +317,7 @@
             Hành động này sẽ tạm dừng quyền quản lý đám cưới và không cho phép đối tác tạo dự án mới trên hệ thống.
         </p>
 
-        <form method="POST" action="{{ route('admin.partners.suspend', $partner->id) }}">
+        <form method="POST" action="{{ route('admin.studio_partners.suspend', $partner->id) }}">
             @csrf
             <div style="margin-bottom: 20px;">
                 <label class="mayhen_admin_label" style="font-size: 12px;">Lý do đình chỉ (Bắt buộc)</label>

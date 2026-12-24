@@ -578,12 +578,18 @@ class CommunityPaymentService
                 'commission_rate' => 20.00,
                 'wallet_balance' => 0.00,
                 'status' => 'active',
+                // Mua gói Cộng đồng chỉ mở huy hiệu; quyền tạo thiệp khách và hoa hồng vẫn cần admin duyệt.
+                'custom_config' => ['studio_access' => false],
             ]);
             if (! $user->isAdmin() && $user->role !== 'manager') {
                 $user->forceFill(['role' => 'partner'])->save();
             }
-        } elseif ($partner->status !== 'active') {
-            $partner->forceFill(['status' => 'active'])->save();
+        } elseif ($partner->isPending()) {
+            // Đối tác bị đình chỉ không được tự mở khóa bằng cách mua gói.
+            $partner->forceFill([
+                'status' => 'active',
+                'custom_config' => ['studio_access' => false] + ($partner->custom_config ?? []),
+            ])->save();
         }
 
         $sub->forceFill([

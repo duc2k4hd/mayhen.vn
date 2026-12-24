@@ -29,7 +29,7 @@ class EnforcePlanFeature
         $owner = $invitation->wedding?->user;
         $isOwnerSide = $user && ($user->isAdmin()
             || (int) $invitation->wedding?->user_id === (int) $user->id
-            || ($user->partner && (int) $invitation->wedding?->partner_id === (int) $user->partner->id));
+            || $invitation->wedding?->allowsStudio($user));
 
         // Trang tài khoản của người khác: controller trả 404 như trước, không lộ thiệp có tồn tại.
         if ($request->is('tai-khoan/*') && ! $isOwnerSide) {

@@ -759,6 +759,15 @@ Route::middleware('admin.auth')->group(function () {
         Route::post('/payments/{paymentId}/confirm', [AdminPartnerShopController::class, 'confirmPayment'])->whereNumber('paymentId')->name('payments.confirm');
     });
 
+    // Duyệt & quản lý Studio / Wedding Planner (tạo thiệp cho khách, hoa hồng) — khác với gian hàng ở /admin/partners
+    Route::prefix('studio-partners')->name('studio_partners.')->group(function () {
+        Route::get('/', [AdminPartnerController::class, 'index'])->name('index');
+        Route::get('/{id}', [AdminPartnerController::class, 'show'])->whereNumber('id')->name('show');
+        Route::post('/{id}/approve', [AdminPartnerController::class, 'approve'])->whereNumber('id')->middleware('admin.manager')->name('approve');
+        Route::post('/{id}/suspend', [AdminPartnerController::class, 'suspend'])->whereNumber('id')->middleware('admin.manager')->name('suspend');
+        Route::put('/{id}/rate', [AdminPartnerController::class, 'updateRate'])->whereNumber('id')->middleware('admin.manager')->name('update_rate');
+    });
+
     // Quản Trị Đối Tác Toàn Diện (/admin/partners/* — Mục 13 & 14) + Bảo toàn hoa hồng Studio
     Route::prefix('partners')->name('partners.')->group(function () {
         // Hoa hồng Studio (tương thích ngược)

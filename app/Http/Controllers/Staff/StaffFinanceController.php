@@ -308,7 +308,7 @@ class StaffFinanceController extends Controller
         $status = (string) $request->input('status', 'all');
 
         $query = PartnerCommission::with([
-            'partner:id,user_id,company_name',
+            'partner:id,user_id,business_name',
             'partner.user:id,name,email',
             'order:id,order_code,amount',
         ])->latest();

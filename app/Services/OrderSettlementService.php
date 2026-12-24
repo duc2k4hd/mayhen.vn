@@ -50,6 +50,8 @@ class OrderSettlementService
             return;
         }
 
+        app(PartnerReferralService::class)->recordForPaidOrder($order);
+
         if (! $order->invitation) {
             return;
         }

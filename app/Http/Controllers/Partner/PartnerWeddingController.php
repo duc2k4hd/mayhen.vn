@@ -56,9 +56,12 @@ class PartnerWeddingController extends Controller
     /**
      * Màn hình khởi tạo đám cưới mới cho khách hàng của Studio.
      */
-    public function create(): View
+    public function create(): View|RedirectResponse
     {
         $partner = $this->resolvePartner();
+        if (! $partner->hasStudioAccess()) {
+            return $this->awaitingApproval();
+        }
         $templates = InvitationTemplate::where('is_active', true)->orderBy('display_order')->get();
 
         return view('partner.weddings.create', [
@@ -73,6 +76,9 @@ class PartnerWeddingController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $partner = $this->resolvePartner();
+        if (! $partner->hasStudioAccess()) {
+            return $this->awaitingApproval();
+        }
 
         $validated = $request->validate([
             'template_id' => ['required', 'exists:invitation_templates,id'],
@@ -119,6 +125,7 @@ class PartnerWeddingController extends Controller
             'template_id' => $validated['template_id'],
             'slug' => $slug,
             'is_published' => false,
+            'expires_at' => now()->addMonths(Partner::CLIENT_INVITATION_MONTHS),
             'custom_config' => [
                 'partner_branding' => [
                     'partner_name' => $partner->business_name,
@@ -279,6 +286,9 @@ class PartnerWeddingController extends Controller
                 'handover_code' => null,
                 'extra_data' => $extra,
             ]);
+            // Sau bàn giao studio mất quyền quản lý cho tới khi cặp đôi tự bật lại.
+            $wedding->forceFill(['studio_access_granted' => false])->save();
+            $wedding->invitations()->update(['owner_user_id' => auth()->id()]);
 
             $status = 'success';
             $claimedWedding = $wedding;
@@ -311,7 +321,38 @@ class PartnerWeddingController extends Controller
         );
 
         return redirect()->route('account.invitations')
-            ->with('success', 'Chúc mừng! Bạn đã nhận thành công quyền quản trị thiệp cưới của '.$claimedWedding->groom_name.' & '.$claimedWedding->bride_name.' từ Studio đối tác!');
+            ->with('success', 'Chúc mừng! Bạn đã nhận thành công quyền quản trị thiệp cưới của '.$claimedWedding->groom_name.' & '.$claimedWedding->bride_name.' từ Studio đối tác! Studio không còn quyền quản lý thiệp này; bạn có thể bật lại trong menu công cụ của thiệp khi cần họ hỗ trợ.');
+    }
+
+    /**
+     * Cặp đôi bật/tắt quyền hỗ trợ quản lý của studio sau khi đã nhận bàn giao.
+     */
+    public function toggleStudioAccess(int $id): RedirectResponse
+    {
+        $wedding = Invitation::with('wedding.partner')->findOrFail($id)->wedding;
+        abort_unless($wedding && $wedding->partner && (int) $wedding->user_id === (int) auth()->id()
+            && (int) $wedding->partner->user_id !== (int) auth()->id(), 404);
+
+        $granted = ! $wedding->studio_access_granted;
+        $wedding->forceFill(['studio_access_granted' => $granted])->save();
+
+        AuditLogger::log(
+            action: $granted ? 'studio_access_granted' : 'studio_access_revoked',
+            targetType: 'Wedding',
+            targetId: $wedding->id,
+            description: 'Cặp đôi #'.auth()->id().($granted ? ' cho phép' : ' thu hồi quyền')." studio #{$wedding->partner_id} quản lý đám cưới #{$wedding->id}",
+            details: ['partner_id' => $wedding->partner_id]
+        );
+
+        return back()->with('success', $granted
+            ? "Đã cho phép {$wedding->partner->business_name} hỗ trợ quản lý thiệp này."
+            : "Đã tắt quyền quản lý của {$wedding->partner->business_name}.");
+    }
+
+    private function awaitingApproval(): RedirectResponse
+    {
+        return redirect()->route('partner.dashboard')
+            ->with('info', 'Hồ sơ đối tác đang chờ duyệt. Bạn sẽ tạo được thiệp cho khách ngay sau khi được duyệt.');
     }
 
     private function resolvePartner(): Partner

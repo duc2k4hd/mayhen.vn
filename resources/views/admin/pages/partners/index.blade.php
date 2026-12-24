@@ -66,7 +66,7 @@
 
     {{-- Filter Bar --}}
     <div class="mayhen_admin_card mayhen_admin_mb_4">
-        <form method="GET" action="{{ route('admin.partners.index') }}" class="mayhen_admin_filter_form" style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+        <form method="GET" action="{{ route('admin.studio_partners.index') }}" class="mayhen_admin_filter_form" style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
             <div style="flex: 1; min-width: 240px;">
                 <input type="text" name="search" value="{{ $filters['search'] }}" placeholder="Tìm theo tên studio, mã đối tác, email, SĐT..." class="mayhen_admin_input" style="width: 100%;">
             </div>
@@ -91,7 +91,7 @@
 
             <button type="submit" class="mayhen_admin_btn mayhen_admin_btn--primary">Lọc</button>
             @if(!empty($filters['search']) || $filters['status'] !== 'all' || $filters['tier'] !== 'all')
-                <a href="{{ route('admin.partners.index') }}" class="mayhen_admin_btn mayhen_admin_btn--ghost">Xóa lọc</a>
+                <a href="{{ route('admin.studio_partners.index') }}" class="mayhen_admin_btn mayhen_admin_btn--ghost">Xóa lọc</a>
             @endif
         </form>
     </div>
@@ -138,7 +138,9 @@
                                 <div style="font-size: 11px; color: #8C827A;">{{ $partner->commissions_count }} giao dịch</div>
                             </td>
                             <td>
-                                @if($partner->status === 'active')
+                                @if($partner->status === 'active' && $partner->needsStudioApproval())
+                                    <span class="mayhen_admin_badge mayhen_admin_badge--warning">Cộng đồng · chờ duyệt studio</span>
+                                @elseif($partner->status === 'active')
                                     <span class="mayhen_admin_badge mayhen_admin_badge--success">Hoạt động</span>
                                 @elseif($partner->status === 'pending')
                                     <span class="mayhen_admin_badge mayhen_admin_badge--warning">Chờ duyệt</span>
@@ -151,12 +153,12 @@
                             </td>
                             <td style="text-align: right;">
                                 <div style="display: inline-flex; gap: 6px;">
-                                    <a href="{{ route('admin.partners.show', $partner->id) }}" class="mayhen_admin_btn mayhen_admin_btn--sm mayhen_admin_btn--outline">
+                                    <a href="{{ route('admin.studio_partners.show', $partner->id) }}" class="mayhen_admin_btn mayhen_admin_btn--sm mayhen_admin_btn--outline">
                                         Chi tiết
                                     </a>
 
-                                    @if($partner->status === 'pending')
-                                        <form method="POST" action="{{ route('admin.partners.approve', $partner->id) }}" style="display: inline;">
+                                    @if($partner->needsStudioApproval())
+                                        <form method="POST" action="{{ route('admin.studio_partners.approve', $partner->id) }}" style="display: inline;">
                                             @csrf
                                             <button type="submit" class="mayhen_admin_btn mayhen_admin_btn--sm mayhen_admin_btn--success" onclick="return confirm('Xác nhận phê duyệt đối tác này?')">
                                                 Duyệt

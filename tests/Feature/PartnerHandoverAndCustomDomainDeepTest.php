@@ -29,7 +29,7 @@ test('partner registration creates partner profile and provides dashboard access
     expect($partner)->not->toBeNull()
         ->and($partner->business_name)->toBe('Miracle Wedding Studio')
         ->and($partner->tier)->toBe('silver')
-        ->and($partner->status)->toBe('active');
+        ->and($partner->status)->toBe('pending');
 
     $partnerUser = $partner->user;
     expect($partnerUser->role)->toBe('partner');

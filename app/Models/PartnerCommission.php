@@ -52,6 +52,20 @@ class PartnerCommission extends Model
         return $this->belongsTo(User::class, 'reconciled_by');
     }
 
+    /**
+     * Số tiền thực cần chuyển khi quyết toán, sau khi cấn trừ khoản ví đang âm.
+     *
+     * @return array{offset: float, payable: float}
+     */
+    public function netPayable(?Partner $partner = null): array
+    {
+        $partner ??= $this->partner;
+        $debt = $this->type === 'payout' ? 0.0 : max(0.0, -(float) $partner?->wallet_balance);
+        $offset = min($debt, (float) $this->amount);
+
+        return ['offset' => $offset, 'payable' => (float) $this->amount - $offset];
+    }
+
     public function getFormattedAmountAttribute(): string
     {
         $sign = $this->type === 'payout' ? '-' : '+';
@@ -64,6 +78,7 @@ class PartnerCommission extends Model
         return match ($this->status) {
             'approved' => 'Đã Duyệt',
             'paid' => 'Đã Chi Trả',
+            'cancelled' => 'Đã Hủy (Hoàn Tiền)',
             default => 'Chờ Xử Lý',
         };
     }

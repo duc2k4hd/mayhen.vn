@@ -15,7 +15,7 @@
             Gia Nhập Cổng Đối Tác Studio &amp; Wedding Planner
         </h1>
         <p class="mayhen_partner_reg_desc">
-            Nâng tầm dịch vụ cưới, khởi tạo thiệp cưới không giới hạn cho khách hàng, gắn logo thương hiệu độc quyền và nhận chiết khấu hoa hồng hấp dẫn.
+            Nâng tầm dịch vụ cưới, khởi tạo thiệp cưới không giới hạn số lượng cho khách hàng (mỗi thiệp lưu {{ \App\Models\Partner::CLIENT_INVITATION_MONTHS }} tháng, mở quyền sau khi hồ sơ được duyệt), gắn logo thương hiệu độc quyền và nhận chiết khấu hoa hồng hấp dẫn.
         </p>
     </div>
 
@@ -45,7 +45,7 @@
         <div class="mayhen_partner_reg_benefit_card">
             <div class="mayhen_partner_reg_benefit_icon">💰</div>
             <strong>Chiết Khấu 20% - 30%</strong>
-            <span>Hoa hồng tích lũy tự động theo từng đơn hàng</span>
+            <span>Hoa hồng theo từng đơn khách nhập mã của bạn, chi sau đối soát</span>
         </div>
         <div class="mayhen_partner_reg_benefit_card">
             <div class="mayhen_partner_reg_benefit_icon">🔑</div>

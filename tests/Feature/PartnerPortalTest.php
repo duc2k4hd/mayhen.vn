@@ -70,7 +70,7 @@ test('người dùng đăng ký thành công trở thành đối tác studio', f
         'business_name' => 'The Planners Vietnam',
         'email' => 'planner@theplanners.vn',
         'user_id' => $newUser->id,
-        'status' => 'active',
+        'status' => 'pending',
     ]);
 
     expect($newUser->fresh()->role)->toBe('partner');

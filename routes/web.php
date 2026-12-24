@@ -1205,6 +1205,7 @@ Route::prefix('tai-khoan')->group(function () {
 
     // Nhận Thiệp Cưới Từ Studio Bàn Giao
     Route::post('/nhan-thiep-doi-tac', [PartnerWeddingController::class, 'claim'])->middleware('throttle:15,1')->name('account.claim_partner_invitation');
+    Route::post('/thiep/{id}/quyen-studio', [PartnerWeddingController::class, 'toggleStudioAccess'])->middleware(['auth', 'throttle:30,1'])->name('account.studio_access.toggle');
 
     // Trung Tâm Minh Bạch Quyền Riêng Tư & Bảo Mật Dữ Liệu (Privacy & Consent Center - TASK-VAL-24)
     Route::get('/thiep/{id}/trung-tam-quyen-rieng-tu', [PrivacyConsentController::class, 'show'])->name('privacy.show');

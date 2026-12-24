@@ -167,7 +167,7 @@ class InvitationDeliveryController extends Controller
             if ((int) $wedding->user_id === (int) $user->id || $user->isAdmin()) {
                 return;
             }
-            if ($wedding->partner_id && $user->partner && (int) $wedding->partner_id === (int) $user->partner->id) {
+            if ($wedding->allowsStudio($user)) {
                 return;
             }
         }

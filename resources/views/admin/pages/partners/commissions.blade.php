@@ -10,7 +10,7 @@
             <div class="mayhen_admin_breadcrumb">
                 <a href="{{ route('admin.dashboard') }}">Tổng quan</a>
                 <span>/</span>
-                <a href="{{ route('admin.partners.index') }}">Đối tác</a>
+                <a href="{{ route('admin.studio_partners.index') }}">Đối tác</a>
                 <span>/</span>
                 <span>Quyết toán hoa hồng</span>
             </div>
@@ -22,7 +22,7 @@
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
                 Xuất Báo Cáo Đối Soát (CSV)
             </a>
-            <a href="{{ route('admin.partners.index') }}" class="mayhen_admin_btn mayhen_admin_btn--ghost">
+            <a href="{{ route('admin.studio_partners.index') }}" class="mayhen_admin_btn mayhen_admin_btn--ghost">
                 &larr; Danh sách đối tác
             </a>
         </div>
@@ -150,6 +150,8 @@
                                     <span class="mayhen_admin_badge mayhen_admin_badge--success">Đã Chi Trả</span>
                                 @elseif($comm->status === 'approved')
                                     <span class="mayhen_admin_badge mayhen_admin_badge--warning">Đã Duyệt (Chờ chi)</span>
+                                @elseif($comm->status === 'cancelled')
+                                    <span class="mayhen_admin_badge mayhen_admin_badge--danger">Đã Hủy (Hoàn Tiền)</span>
                                 @else
                                     <span class="mayhen_admin_badge mayhen_admin_badge--ghost">Chờ Xử Lý</span>
                                 @endif
@@ -158,8 +160,14 @@
                                 {{ $comm->created_at->format('d/m/Y H:i') }}
                             </td>
                             <td style="text-align: right;">
-                                @if($comm->status !== 'paid')
-                                    <button type="button" class="mayhen_admin_btn mayhen_admin_btn--sm mayhen_admin_btn--primary" onclick="openSettleModal({{ $comm->id }}, '{{ addslashes($comm->partner ? $comm->partner->business_name : 'Đối tác') }}', '{{ $comm->formatted_amount }}')">
+                                @php($net = $comm->netPayable())
+                                @if($comm->status === 'cancelled')
+                                    <span style="font-size: 12px; color: #8C827A;">Không chi trả</span>
+                                @elseif($comm->status !== 'paid')
+                                    @if($net['offset'] > 0)
+                                        <div style="font-size: 11px; color: #9B1C1C; margin-bottom: 4px;">Cấn trừ {{ number_format($net['offset'], 0, ',', '.') }}đ → chuyển {{ number_format($net['payable'], 0, ',', '.') }}đ</div>
+                                    @endif
+                                    <button type="button" class="mayhen_admin_btn mayhen_admin_btn--sm mayhen_admin_btn--primary" onclick="openSettleModal({{ $comm->id }}, '{{ addslashes($comm->partner ? $comm->partner->business_name : 'Đối tác') }}', '{{ number_format($net['payable'], 0, ',', '.') }} ₫')">
                                         Quyết Toán
                                     </button>
                                 @else

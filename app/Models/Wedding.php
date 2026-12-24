@@ -41,7 +41,21 @@ class Wedding extends Model
         return [
             'wedding_date' => 'date',
             'extra_data' => 'array',
+            'studio_access_granted' => 'boolean',
         ];
+    }
+
+    /**
+     * Studio được quản lý đám cưới này khi còn đứng tên; sau khi bàn giao chỉ khi cặp đôi bật cho phép.
+     */
+    public function allowsStudio(?User $user): bool
+    {
+        $partner = $user?->partner;
+
+        return $partner !== null
+            && $partner->isActive()
+            && (int) $this->partner_id === (int) $partner->id
+            && ((int) $this->user_id === (int) $partner->user_id || $this->studio_access_granted);
     }
 
     protected static function booted(): void

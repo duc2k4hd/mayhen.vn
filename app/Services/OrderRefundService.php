@@ -480,8 +480,8 @@ class OrderRefundService
         foreach ($commissions as $comm) {
             $partner = $comm->partner;
             $clawbackAmount = (float) ($comm->amount ?? 0);
-            if ($partner && in_array($comm->status, ['credited', 'approved'], true) && $clawbackAmount > 0) {
-                // Trừ lại số dư ví nếu hoa hồng đã được ghi có/duyệt vào ví đối tác
+            if ($partner && in_array($comm->status, ['credited', 'approved', 'paid'], true) && $clawbackAmount > 0) {
+                // Đã ghi có hoặc đã chuyển khoản: trừ ví (có thể âm), lần quyết toán sau sẽ cấn trừ
                 $partner->decrement('wallet_balance', $clawbackAmount);
             }
 

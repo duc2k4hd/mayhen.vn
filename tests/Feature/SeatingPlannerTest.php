@@ -91,6 +91,10 @@ test('đối tác studio sở hữu đám cưới có quyền truy cập seating
 
     $this->wedding->update(['partner_id' => $partner->id]);
 
+    // Cặp đôi đang đứng tên: studio chỉ vào được khi họ cho phép.
+    $this->actingAs($partnerUser)->get(route('seating.index', $this->invitation->id))->assertNotFound();
+    $this->wedding->forceFill(['studio_access_granted' => true])->save();
+
     $response = $this->actingAs($partnerUser)->get(route('seating.index', $this->invitation->id));
     $response->assertStatus(200);
     $response->assertSee('Sơ Đồ Xếp Chỗ');

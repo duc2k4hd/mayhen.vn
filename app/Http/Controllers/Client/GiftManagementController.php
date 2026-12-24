@@ -457,7 +457,7 @@ class GiftManagementController extends Controller
             return;
         }
 
-        if (auth()->check() && auth()->user()->partner && (int) $wedding->partner_id === (int) auth()->user()->partner->id) {
+        if ($wedding->allowsStudio(auth()->user())) {
             return;
         }
 

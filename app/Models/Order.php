@@ -41,6 +41,7 @@ class Order extends Model
         'refunded_at',
         'refund_amount',
         'upgrade_from_order_id',
+        'referral_partner_id',
     ];
 
     protected function casts(): array

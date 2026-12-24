@@ -99,7 +99,7 @@ class PartnerRegistrationController extends Controller
             'tier' => 'silver',
             'commission_rate' => 20.00,
             'wallet_balance' => 0.00,
-            'status' => 'active', // Kích hoạt ngay để đối tác bắt đầu trải nghiệm
+            'status' => 'pending', // Admin duyệt ở /admin/studio-partners rồi mới tạo thiệp cho khách và nhận hoa hồng được
             'custom_config' => [
                 'partner_type' => $validated['partner_type'] ?? 'wedding_studio',
                 'branding' => [
@@ -109,6 +109,6 @@ class PartnerRegistrationController extends Controller
             ],
         ]);
 
-        return redirect()->route('partner.dashboard')->with('success', 'Chào mừng '.$partner->business_name.' chính thức gia nhập Mạng Lưới Đối Tác Đẳng Cấp của '.PlatformSetting::getBrandName().'!');
+        return redirect()->route('partner.dashboard')->with('success', 'Đã nhận hồ sơ của '.$partner->business_name.'. '.PlatformSetting::getBrandName().' sẽ duyệt trước khi mở quyền tạo thiệp cho khách và nhận hoa hồng.');
     }
 }

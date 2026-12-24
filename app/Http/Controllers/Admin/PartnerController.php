@@ -166,12 +166,16 @@ class PartnerController extends Controller
         $commission = PartnerCommission::findOrFail($id);
         $adminId = (int) $request->user()->id;
 
-        $this->partnerService->settleCommission(
-            $commission,
-            $request->input('bank_reference_code'),
-            $request->input('reconciliation_note') ?? 'Quyết toán chuyển khoản ngân hàng',
-            $adminId
-        );
+        try {
+            $this->partnerService->settleCommission(
+                $commission,
+                $request->input('bank_reference_code'),
+                $request->input('reconciliation_note') ?? 'Quyết toán chuyển khoản ngân hàng',
+                $adminId
+            );
+        } catch (\InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
         return back()->with('success', "Đã quyết toán giao dịch hoa hồng #{$commission->id} thành công với mã chứng từ '{$request->input('bank_reference_code')}'.");
     }

@@ -13,6 +13,9 @@ class Partner extends Model
 {
     use HasFactory;
 
+    /** Thời hạn mỗi thiệp studio tạo cho khách (không giới hạn số lượng); giữ nguyên sau khi bàn giao. */
+    public const CLIENT_INVITATION_MONTHS = 6;
+
     protected $fillable = [
         'user_id',
         'business_name',
@@ -62,6 +65,20 @@ class Partner extends Model
     public function isActive(): bool
     {
         return $this->status === 'active';
+    }
+
+    /**
+     * Được admin duyệt để tạo thiệp cho khách và nhận hoa hồng.
+     * Hồ sơ sinh ra từ việc mua gói Cộng đồng là "active" (để có huy hiệu) nhưng studio_access = false cho tới khi được duyệt.
+     */
+    public function hasStudioAccess(): bool
+    {
+        return $this->isActive() && ($this->custom_config['studio_access'] ?? true) !== false;
+    }
+
+    public function needsStudioApproval(): bool
+    {
+        return $this->isPending() || ($this->isActive() && ! $this->hasStudioAccess());
     }
 
     public function isPending(): bool

@@ -15,6 +15,12 @@
         </div>
     @endif
 
+    @unless($partner->hasStudioAccess())
+        <div class="mayhen_partner_alert mayhen_partner_alert--info" role="status">
+            <strong>Hồ sơ đang chờ duyệt.</strong> Sau khi được duyệt, bạn tạo được thiệp cho khách và mã đối tác bắt đầu có hiệu lực.
+        </div>
+    @endunless
+
     {{-- Top Header Section --}}
     <header class="mayhen_partner_dash_head">
         <div class="dash_head_info">
@@ -69,7 +75,7 @@
                 <span class="stat_card_icon">💰</span>
             </div>
             <div class="stat_card_value" style="color: #A68A56;">{{ $partner->formatted_balance }}</div>
-            <span class="stat_card_hint"><a href="{{ route('partner.commissions.index') }}" style="color: #8C6D3F; text-decoration: none;">Xem chi tiết ↗</a></span>
+            <span class="stat_card_hint">Chờ duyệt: {{ number_format((float) $partner->commissions()->where('status', 'pending')->sum('amount'), 0, ',', '.') }} ₫ · <a href="{{ route('partner.commissions.index') }}" style="color: #8C6D3F; text-decoration: none;">Xem chi tiết ↗</a></span>
         </div>
     </section>
 
@@ -77,7 +83,7 @@
     <section class="mayhen_partner_code_banner">
         <div class="banner_code_info">
             <h3>Mã Đối Tác Độc Quyền & Co-Branding</h3>
-            <p>Khách hàng nhập mã này khi nâng cấp gói dịch vụ để Studio nhận ngay {{ $partner->commission_rate }}% hoa hồng tự động.</p>
+            <p>Khách hàng nhập mã này khi nâng cấp gói dịch vụ ở trang thanh toán để Studio được ghi nhận {{ $partner->commission_rate }}% hoa hồng trên số tiền khách thực trả. Hoa hồng được chi sau khi {{ \App\Models\PlatformSetting::getBrandName() }} đối soát, và bị thu hồi nếu đơn hoàn tiền.</p>
         </div>
         <div class="banner_code_box">
             <span class="code_pill" id="partner_code_val">{{ $partner->partner_code }}</span>

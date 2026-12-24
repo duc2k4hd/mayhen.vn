@@ -11,6 +11,7 @@ use App\Http\Middleware\EnsurePartnerCenterAccess;
 use App\Http\Middleware\EnsureStaffPermission;
 use App\Http\Middleware\EnsureSuperAdmin;
 use App\Http\Middleware\EnsureUserIsPartner;
+use App\Http\Middleware\ForgetHandedOverInvitations;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SeoRedirectMiddleware;
 use App\Http\Middleware\SerializeQuotaRequests;
@@ -41,6 +42,7 @@ return Application::configure(basePath: dirname(__DIR__))
             DetectCustomDomain::class,
             SupportImpersonationMiddleware::class,
             TrackToolUserActivity::class,
+            ForgetHandedOverInvitations::class,
             EnforcePlanFeature::class,
             SerializeQuotaRequests::class,
             EnforceStorageQuota::class,
