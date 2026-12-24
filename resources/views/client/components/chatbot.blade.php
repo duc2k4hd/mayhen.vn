@@ -39,7 +39,7 @@
                     <h2 class="mayhen_client_chatbot_title">Mây</h2>
                     <p class="mayhen_client_chatbot_subtitle">
                         <span class="mayhen_client_chatbot_status_dot" aria-hidden="true"></span>
-                        Tư vấn mẫu thiệp &amp; hỗ trợ trực tuyến
+                        Đang trực tuyến
                     </p>
                 </div>
             </div>
@@ -73,7 +73,8 @@
         </header>
 
         {{-- Khu vực tin nhắn --}}
-        <div class="mayhen_client_chatbot_messages" id="mayhenChatbotMessages" aria-live="polite">
+        <div class="mayhen_client_chatbot_messages" id="mayhenChatbotMessages" aria-live="polite"
+            @if ($chatbotAvatarUrl = \App\Models\PlatformSetting::getValidFaviconUrl()) style="--mh-bot-avatar: url('{{ $chatbotAvatarUrl }}')" @endif>
             <div class="mayhen_client_chatbot_msg mayhen_client_chatbot_msg_bot">
                 <div class="mayhen_client_chatbot_bubble">
                     <p class="mayhen_client_chatbot_text">Xin chào! Mây luôn sẵn sàng đồng hành cùng bạn tại {{ $chatbotBrandName }}. Mây có thể gợi ý mẫu thiệp đúng phong cách bạn thích, tư vấn gói dịch vụ phù hợp hoặc hướng dẫn bạn tạo thiệp cưới ngay hôm nay.</p>
@@ -112,7 +113,7 @@
                 id="mayhenChatbotInput"
                 name="message"
                 maxlength="600"
-                placeholder="Nhắn cho Mây về mẫu thiệp, bảng giá hoặc cách sử dụng..."
+                placeholder="Nhắn tin cho Mây..."
                 aria-label="Nhập câu hỏi cho Mây"
                 required
             >

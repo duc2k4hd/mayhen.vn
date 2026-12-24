@@ -554,3 +554,6 @@ php artisan optimize
   - Chào/cảm ơn (`chat_small_talk`) và câu mở đầu lạc đề trả lời 0 token; in nguyên câu trong kho (`chat_direct_answer`) mặc định tắt. Cache câu trả lời 24h theo hash ngữ cảnh.
   - AI diễn giải: kiến thức cưới trong kho chỉ để tham khảo, được dùng hiểu biết chung và sửa ghi chú sai (cả Critic); giá/tính năng/link chỉ lấy từ dữ liệu hệ thống.
   - Prompt, lịch sử (3 lượt), ngữ cảnh (≤2800 ký tự) và `maxTokens` 700 đã thu gọn. Excel: ô trống giữ nguyên, thêm mới chèn gộp, câu trả lời giữ xuống dòng.
+- **2026-12-24 — Giao diện popup chatbot kiểu ứng dụng nhắn tin**:
+  - Header sáng, avatar cạnh mỗi tin của Mây (`--mh-bot-avatar`), bong bóng khách màu vàng đồng `#8F6D3E`, giờ gửi + nhãn ngày, ô nhập và nút gửi bo tròn.
+  - Sửa CSS/JS chatbot xong nhớ chạy `php artisan mayhen:optimize-assets` để cập nhật bản `.min`.
