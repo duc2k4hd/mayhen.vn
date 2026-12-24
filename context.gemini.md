@@ -564,3 +564,7 @@ php artisan optimize
   - `Plan::DEFAULT_FEATURES` + bảng so sánh chỉ ghi "riêng Plus/Pro" cho tính năng code thật sự khóa; tính năng account không khóa gói ghi từ Premium. Đám Cưới Online 3D (Pro), xuất video, Reels, bài cộng đồng được bổ sung.
   - Số thiệp/thời hạn 4 gói chuẩn lấy từ `PlanAccessService::PLAN_RULES` (ô nhập admin chỉ đọc). Migration `2026_12_24_000004`.
   - Còn mở: nhiều tính năng cao cấp chưa khóa theo gói (tên miền riêng, check-in, Live Wall...) — nếu muốn thu phí phải thêm khóa trong code rồi sửa lại bảng giá.
+- **2026-12-24 — Khóa tính năng Plus/Pro**:
+  - Bản đồ khóa ở `config/plan_features.php` (theo tên controller), thực thi bởi middleware `EnforcePlanFeature` (nhóm web). Thêm tính năng trả phí mới thì khai báo ở đó và sửa `Plan::DEFAULT_FEATURES` + bảng so sánh.
+  - Không khóa: tải dữ liệu .ZIP, duyệt thiệp hai nhà, link check-in của khách, lưu chữ ký. Tắt khóa: `PLAN_LOCK=false` (phpunit đang tắt, `PlanFeatureLockTest` tự bật).
+  - Deploy: `php artisan migrate --force` (migration `2026_12_24_000005` ghi đè `features`) và `php artisan config:clear`.

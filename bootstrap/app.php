@@ -3,6 +3,7 @@
 use App\Http\Middleware\AdminAuthenticate;
 use App\Http\Middleware\AuthenticateDeveloperApiKey;
 use App\Http\Middleware\DetectCustomDomain;
+use App\Http\Middleware\EnforcePlanFeature;
 use App\Http\Middleware\EnsureAdminOrManager;
 use App\Http\Middleware\EnsureAiChatbotNotBanned;
 use App\Http\Middleware\EnsurePartnerCenterAccess;
@@ -38,6 +39,7 @@ return Application::configure(basePath: dirname(__DIR__))
             DetectCustomDomain::class,
             SupportImpersonationMiddleware::class,
             TrackToolUserActivity::class,
+            EnforcePlanFeature::class,
         ]);
 
         $middleware->alias([

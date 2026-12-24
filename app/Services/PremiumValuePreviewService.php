@@ -13,7 +13,7 @@ class PremiumValuePreviewService
         'seating' => [
             'title' => 'Sơ Đồ Xếp Bàn Tiệc Studio Trực Quan',
             'subtitle' => 'Kéo thả sắp xếp bàn tròn, bàn dài, quản lý sức chứa và phòng chống quá tải bàn tiệc.',
-            'plan_required' => 'Gói Trọn Vẹn (Wedding Pro)',
+            'plan_required' => 'Gói Plus',
         ],
         'checkin' => [
             'title' => 'Cổng Tiếp Tân Điểm Danh & Quét Mã QR',
@@ -28,7 +28,7 @@ class PremiumValuePreviewService
         'memory-vault' => [
             'title' => 'Két Kỷ Niệm Số & Xuất Gói Ngoại Tuyến ZIP',
             'subtitle' => 'Bảo quản toàn bộ ảnh cưới, chữ ký, lời chúc và xuất tệp ZIP ngoại tuyến mở xem trọn đời.',
-            'plan_required' => 'Gói Trọn Vẹn (Wedding Pro)',
+            'plan_required' => 'Gói Plus',
         ],
         'welcome-kiosk' => [
             'title' => 'Màn Hình Chào Mừng Sảnh Cưới & Kiosk Đón Tiếp (Venue Welcome Kiosk)',
@@ -104,7 +104,7 @@ class PremiumValuePreviewService
                     ['name' => 'loi_chuc_va_chu_ky.json', 'desc' => 'Dữ liệu nguyên bản lời chúc và hồi đáp cặp đôi', 'size' => '82 KB'],
                     ['name' => 'wedding_manifest.json', 'desc' => 'Mã băm SHA-256 bảo đảm tính toàn vẹn kỹ thuật số', 'size' => '8 KB'],
                 ],
-                'stats' => ['total_wishes' => 142, 'total_photos' => 38, 'retention' => '2 Năm (Gói Pro)'],
+                'stats' => ['total_wishes' => 142, 'total_photos' => 38, 'retention' => 'Theo thời hạn gói'],
             ],
             'welcome-kiosk' => [
                 'recent_welcomes' => [

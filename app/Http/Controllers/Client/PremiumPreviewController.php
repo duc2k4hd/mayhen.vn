@@ -19,13 +19,17 @@ class PremiumPreviewController extends Controller
 
         $meta = $service->getFeatureMeta($feature);
         $sandboxData = $service->getSandboxData($feature);
-        $proPlan = Plan::where('slug', 'pro')->where('is_active', true)->first();
+        // Gói tối thiểu khớp với khóa trong config/plan_features.php.
+        $tier = in_array($feature, ['seating', 'memory-vault'], true) ? 'plus' : 'pro';
+        $requiredPlan = Plan::where('slug', $tier)->where('is_active', true)->first();
 
         return view('client.pages.premium-preview', [
             'feature' => $feature,
             'meta' => $meta,
             'sandboxData' => $sandboxData,
-            'proPlan' => $proPlan,
+            'requiredTier' => $tier,
+            'requiredTierLabel' => $tier === 'plus' ? 'Plus' : 'Pro',
+            'requiredPlan' => $requiredPlan,
         ]);
     }
 }

@@ -1,6 +1,6 @@
 @extends('client.layouts.master')
 
-@section('title', 'Xem Thử Tính Năng Pro: ' . $meta['title'])
+@section('title', 'Xem Thử Tính Năng ' . $requiredTierLabel . ': ' . $meta['title'])
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset_v('assets/client/css/pages/premium-preview.css') }}">
@@ -20,14 +20,14 @@
                     </p>
                 </div>
             </div>
-            <a href="{{ route('checkout.show', $proPlan->slug ?? 'pro') }}" class="sandbox_upgrade_btn">
-                ✨ Nâng Cấp Gói Pro Ngay &rarr;
+            <a href="{{ route('checkout.show', $requiredTier) }}" class="sandbox_upgrade_btn">
+                ✨ Nâng Cấp Gói {{ $requiredTierLabel }} Ngay &rarr;
             </a>
         </div>
 
         {{-- Feature Header --}}
         <header class="sandbox_feature_header">
-            <span class="sandbox_feature_badge">PREMIUM PRO FEATURE</span>
+            <span class="sandbox_feature_badge">TÍNH NĂNG GÓI {{ mb_strtoupper($requiredTierLabel) }}</span>
             <h1 class="sandbox_feature_title">{{ $meta['title'] }}</h1>
             <p class="sandbox_feature_desc">{{ $meta['subtitle'] }}</p>
         </header>
@@ -177,17 +177,21 @@
         {{-- Bottom Plan Entitlement CTA --}}
         <div class="sandbox_plan_cta_card">
             <div>
-                <h3 class="plan_cta_title">Trải Nghiệm Đầy Đủ Với Gói Trọn Vẹn (Wedding Pro)</h3>
+                <h3 class="plan_cta_title">Trải Nghiệm Đầy Đủ Với Gói {{ $requiredPlan->name ?? $requiredTierLabel }}</h3>
                 <p class="plan_cta_desc">
-                    Mở khóa Sơ đồ xếp bàn tiệc, QR Check-in cổng đón tiếp, Két Kỷ Niệm và tên miền riêng.
+                    @if ($requiredTier === 'plus')
+                        Mở khóa Sơ đồ xếp bàn tiệc, Cổng Gia Đình hai bên, Két Kỷ Niệm và Slide trình chiếu.
+                    @else
+                        Mở khóa QR Check-in cổng đón tiếp, Live Wall, tên miền riêng cùng toàn bộ quyền lợi gói Plus.
+                    @endif
                 </p>
             </div>
             <div class="plan_cta_actions">
                 <a href="{{ route('pricing') }}" style="color: #6E685F; text-decoration: none; font-size: 0.9rem; font-weight: 600;">
                     Xem Bảng Giá
                 </a>
-                <a href="{{ route('checkout.show', $proPlan->slug ?? 'pro') }}" class="sandbox_upgrade_btn">
-                    Kích Hoạt Ngay {{ $proPlan->formatted_price ?? '199.000đ' }} &rarr;
+                <a href="{{ route('checkout.show', $requiredTier) }}" class="sandbox_upgrade_btn">
+                    Kích Hoạt Ngay {{ $requiredPlan?->formatted_price }} &rarr;
                 </a>
             </div>
         </div>
