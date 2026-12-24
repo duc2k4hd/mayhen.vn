@@ -457,7 +457,7 @@ class AccountController extends Controller
                 $copy->view_count = 0;
 
                 if (is_array($copy->custom_config)) {
-                    $copy->custom_config = VisualEditorSanitizerService::regenerateOverlayIdsInConfig($copy->custom_config);
+                    $copy->custom_config = VisualEditorSanitizerService::regenerateOverlayIdsInConfig(Invitation::configForCopy($copy->custom_config));
                 }
                 if (is_array($copy->draft_config)) {
                     $copy->draft_config = VisualEditorSanitizerService::regenerateOverlayIdsInConfig($copy->draft_config);

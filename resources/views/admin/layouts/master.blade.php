@@ -602,6 +602,7 @@
                         </svg>
                     </span>
                     <span>Duyệt Studio Đối Tác</span>
+                    {!! $renderMenuBadge('studio_partners_pending') !!}
                 </a>
                 <a href="{{ route('admin.partners.commissions') }}" class="mayhen_admin_nav_link {{ request()->routeIs('admin.partners.commissions*') ? 'mayhen_admin_nav_link_active' : '' }}">
                     <span class="mayhen_admin_nav_icon">

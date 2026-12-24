@@ -162,7 +162,9 @@ class AdminSidebarBadgeService
 
             // Đối tác & Studio B2B
             'partners' => $this->countTable('partners'),
-            'partner_commissions' => $this->countTable('partner_commissions'),
+            'studio_partners_pending' => $this->countTable('partners', static fn ($q) => $q->where('status', 'pending')
+                ->orWhere(static fn ($w) => $w->where('status', 'active')->where('custom_config->studio_access', false))),
+            'partner_commissions' => $this->countTable('partner_commissions', static fn ($q) => $q->where('status', 'pending')),
             'community_posts' => $this->countTable('community_posts'),
             'community_reports_pending' => $this->countTable('community_post_reports', static fn ($q) => $q->where('status', 'pending')),
 

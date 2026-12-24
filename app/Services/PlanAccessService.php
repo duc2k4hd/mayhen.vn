@@ -1035,6 +1035,53 @@ class PlanAccessService
     }
 
     /**
+     * Đưa một thiệp có sẵn (tạo lúc Free/Premium, nhận từ studio, hoặc của chu kỳ cũ) vào gói Plus/Pro đang dùng:
+     * tốn 1 lượt tạo thiệp, đổi lại được thời hạn trọn vẹn của gói — đúng bằng việc tạo thiệp mới, nhưng giữ link cũ.
+     *
+     * @return string|null null nếu thành công, ngược lại là lý do
+     */
+    public function attachInvitationToActivePlan(User $user, Invitation $invitation): ?string
+    {
+        return DB::transaction(function () use ($user, $invitation): ?string {
+            User::whereKey($user->id)->lockForUpdate()->first();
+            $plan = $this->getAccountActivePlanSlug($user);
+            $orderIds = $this->getActivePaidOrders($user, $plan)->pluck('id')->map(fn ($id) => (int) $id)->all();
+
+            if ($user->isAdmin() || ! in_array($plan, ['plus', 'pro'], true) || $orderIds === []) {
+                return 'Tài khoản chưa có gói Plus/Pro đã thanh toán còn hiệu lực. Vui lòng liên hệ hỗ trợ nếu gói của bạn được tặng.';
+            }
+            if ((int) $invitation->wedding?->user_id !== (int) $user->id || $invitation->purged_at !== null || $invitation->trashed()) {
+                return 'Không thể gia hạn thiệp này.';
+            }
+            if (in_array((int) $invitation->plan_cycle_order_id, $orderIds, true) || $invitation->expires_at === null) {
+                return 'Thiệp này đã được hưởng trọn thời hạn của gói đang dùng.';
+            }
+            if (! $invitation->isExpired() && self::TIER_RANK[$this->normalizeTier($invitation->plan_slug)] > self::TIER_RANK[$plan]) {
+                return 'Thiệp đang có quyền lợi cao hơn gói hiện tại nên chưa cần gia hạn.';
+            }
+
+            $quota = $this->getCreationQuotaSummary($user);
+            if (! $quota['can_create']) {
+                return $quota['blocked_message'];
+            }
+
+            $expiresAt = $this->calculateInvitationExpiresAt($plan);
+            $invitation->forceFill([
+                'plan_slug' => $plan,
+                'plan_cycle_order_id' => $quota['active_cycle_order_id'],
+                'expires_at' => $invitation->expires_at->greaterThan($expiresAt) ? $invitation->expires_at : $expiresAt,
+                'purge_queued_at' => null,
+            ])->save();
+
+            AuditLogger::log('INVITATION_ATTACHED_TO_PLAN', 'Invitation', $invitation->id,
+                "Đưa thiệp [{$invitation->slug}] vào gói {$plan} đang dùng (tốn 1 lượt), hạn mới {$invitation->expires_at->format('d/m/Y')}.",
+                ['user_id' => $user->id, 'order_id' => $quota['active_cycle_order_id']]);
+
+            return null;
+        });
+    }
+
+    /**
      * Chuyển thiệp tạo lúc chưa đăng nhập vào tài khoản, chỉ trong số lượt còn lại của gói
      * (tránh lặp "đăng xuất → tạo thiệp khách → đăng nhập" để gom quá hạn mức).
      *

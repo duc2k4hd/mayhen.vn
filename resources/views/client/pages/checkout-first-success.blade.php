@@ -11,7 +11,15 @@
     <div class="mayhen_success_container">
         {{-- Hero Status Card --}}
         <div class="mayhen_success_hero">
-            @if($guide['order']['is_paid'])
+            @if($order->isUpgradeHeld())
+                <div class="success_icon_ring success_icon_ring--pending">
+                    !
+                </div>
+                <h1 class="success_title">Đã Nhận Tiền — Chưa Thể Nâng Cấp</h1>
+                <p class="success_subtitle">
+                    Chúng tôi đã nhận {{ number_format($guide['order']['amount']) }}đ của đơn <strong>#{{ $order->order_code }}</strong>, nhưng gói Plus dùng để nâng cấp không còn hợp lệ hoặc tài khoản đã có gói Pro khác. Khoản này sẽ được hoàn lại; bạn không cần chuyển thêm tiền. Vui lòng <a href="{{ route('contact') }}">liên hệ hỗ trợ</a> kèm mã đơn để được xử lý nhanh.
+                </p>
+            @elseif($guide['order']['is_paid'])
                 <div class="success_icon_ring">
                     ✓
                 </div>
@@ -33,12 +41,18 @@
                 <span>Mã đơn: <strong>#{{ $order->order_code }}</strong></span>
                 <span>Gói dịch vụ: <strong>{{ $guide['plan']['name'] }}</strong></span>
                 <span>Số tiền: <strong style="color: #9C7A4A;">{{ number_format($guide['order']['amount']) }}đ</strong></span>
-                <span>Thời hạn: <strong>{{ $guide['plan']['duration_days'] }} ngày</strong></span>
+                @if($order->upgrade_from_order_id && $guide['order']['is_paid'])
+                    @unless($order->isUpgradeHeld())
+                        <span>Gói Pro dùng đến: <strong>{{ $order->expires_at?->format('d/m/Y') }}</strong></span>
+                    @endunless
+                @else
+                    <span>Thời hạn: <strong>{{ $guide['plan']['duration_days'] }} ngày</strong></span>
+                @endif
             </div>
         </div>
 
         {{-- 3-Step Onboarding Quickstart --}}
-        <div class="mayhen_success_onboarding_card">
+        <div class="mayhen_success_onboarding_card" @if($order->isUpgradeHeld()) hidden @endif>
             <div class="onboarding_head">
                 <h2 class="onboarding_title">3 Bước Khởi Đầu Hoàn Hảo Cho Ngày Trọng Đại</h2>
                 <p class="onboarding_desc">Các bước tối ưu để gửi thiệp cưới chỉn chu và chuẩn bị đón tiếp khách mời chu đáo</p>

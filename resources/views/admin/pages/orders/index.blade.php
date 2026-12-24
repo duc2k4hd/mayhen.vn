@@ -103,6 +103,7 @@
             <option value="">-- Tất cả trạng thái --</option>
             <option value="paid" {{ $currentStatus === 'paid' ? 'selected' : '' }}>Đã thanh toán (Paid)</option>
             <option value="pending" {{ $currentStatus === 'pending' ? 'selected' : '' }}>Chờ thanh toán (Pending)</option>
+            <option value="upgrade_held" {{ $currentStatus === 'upgrade_held' ? 'selected' : '' }}>Nâng cấp bị giữ — cần hoàn tiền ({{ \App\Models\Order::upgradeHeld()->count() }})</option>
             <option value="failed" {{ $currentStatus === 'failed' ? 'selected' : '' }}>Thanh toán lỗi (Failed)</option>
             <option value="refunded" {{ $currentStatus === 'refunded' ? 'selected' : '' }}>Đã hoàn tiền (Refunded)</option>
             <option value="cancelled" {{ $currentStatus === 'cancelled' ? 'selected' : '' }}>Đã hủy (Cancelled)</option>
@@ -255,7 +256,9 @@
 
                             <!-- Status -->
                             <td>
-                                @if ($order->isPaid())
+                                @if ($order->isUpgradeHeld())
+                                    <span class="mayhen_admin_badge mayhen_admin_badge_danger">Đã Nhận Tiền · Cần Hoàn</span>
+                                @elseif ($order->isPaid())
                                     <span class="mayhen_admin_badge mayhen_admin_badge_success">Đã Thanh Toán</span>
                                 @elseif ($order->status === 'refunded')
                                     <span class="mayhen_admin_badge mayhen_admin_badge_muted" style="background-color: #FEF3C7; color: #92400E; border: 1px solid #FCD34D;">Đã Hoàn Tiền</span>

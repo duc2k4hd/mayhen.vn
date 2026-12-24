@@ -1736,7 +1736,7 @@ class WeddingJourneyController extends Controller
                 $tier = 'pro';
             } else {
                 $this->planAccess->syncExpiredUserPlanIfNeeded($user);
-                $tier = $this->planAccess->normalizeTier($user->current_plan_slug ?? 'premium');
+                $tier = $this->planAccess->getAccountActivePlanSlug($user);
             }
         }
         $cfg = self::PLAN_QUOTAS[$tier] ?? self::PLAN_QUOTAS['free'];

@@ -33,7 +33,7 @@ class PostPaymentOnboardingService
             $steps[] = [
                 'step' => 1,
                 'title' => 'Xem & Chia Sẻ Link Thiệp Cưới Chính Thức',
-                'description' => "Đường dẫn thiệp cưới của hai bạn đã được kích hoạt chính thức. Thời hạn sử dụng đến {$order->paid_at?->addDays($plan->duration_days)->format('d/m/Y')}.",
+                'description' => 'Đường dẫn thiệp cưới của hai bạn đã được kích hoạt chính thức. Thời hạn thiệp: '.($invitation->expires_at?->format('d/m/Y') ?? 'không giới hạn').'.',
                 'action_text' => 'Xem Thiệp Trực Tiếp',
                 'action_url' => route('invitation.show', $invitation->slug),
                 'badge' => 'Sẵn sàng gửi',
@@ -42,7 +42,7 @@ class PostPaymentOnboardingService
             $steps[] = [
                 'step' => 1,
                 'title' => 'Bắt Đầu Tạo Mẫu Thiệp Mới',
-                'description' => "Gói {$plan->name} cho phép hai bạn tạo tối đa {$plan->max_invitations} mẫu thiệp (Nhà Trai, Nhà Gái hoặc Báo Hỷ).",
+                'description' => "Gói {$plan->name} cho phép hai bạn tạo tối đa {$plan->enforced_max_invitations} mẫu thiệp (Nhà Trai, Nhà Gái hoặc Báo Hỷ).",
                 'action_text' => 'Vào Studio Tạo Thiệp',
                 'action_url' => route('invitation.create'),
                 'badge' => 'Bắt đầu',

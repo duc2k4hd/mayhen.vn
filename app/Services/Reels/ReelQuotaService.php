@@ -48,8 +48,8 @@ class ReelQuotaService
         }
 
         $this->planAccess->syncExpiredUserPlanIfNeeded($user);
-        $slug = $this->planAccess->normalizeTier($user->current_plan_slug ?? 'premium');
-        if (in_array($slug, ['pro', 'plus'], true) && ($user->plan_expires_at === null || $user->plan_expires_at->isFuture())) {
+        $slug = $this->planAccess->getAccountActivePlanSlug($user);
+        if (in_array($slug, ['pro', 'plus'], true)) {
             return $slug;
         }
 

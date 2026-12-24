@@ -84,6 +84,19 @@ class Invitation extends Model
         });
     }
 
+    /**
+     * Cấu hình dùng cho bản sao: quyền lợi admin cấp riêng chỉ thuộc về thiệp gốc, không nhân theo.
+     *
+     * @param  array<string, mixed>  $config
+     * @return array<string, mixed>
+     */
+    public static function configForCopy(array $config): array
+    {
+        return array_diff_key($config, array_flip([
+            'entitlement_overrides', 'entitlement_override_meta', 'admin_notes', '_previous_published_snapshot',
+        ]));
+    }
+
     public function owner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'owner_user_id');

@@ -2,10 +2,13 @@
 
 namespace App\Services;
 
+use App\Mail\StudioPartnerApprovedMail;
 use App\Models\Partner;
 use App\Models\PartnerCommission;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use InvalidArgumentException;
 
 class PartnerManagementService
@@ -79,7 +82,9 @@ class PartnerManagementService
      */
     public function approvePartner(Partner $partner, int $adminId): Partner
     {
-        return DB::transaction(function () use ($partner, $adminId) {
+        $firstApproval = $partner->needsStudioApproval();
+
+        $approved = DB::transaction(function () use ($partner, $adminId) {
             $partner->update([
                 'status' => 'active',
                 'custom_config' => ['studio_access' => true] + ($partner->custom_config ?? []),
@@ -103,6 +108,16 @@ class PartnerManagementService
 
             return $partner->fresh();
         });
+
+        if ($firstApproval && $approved->email) {
+            try {
+                Mail::to($approved->email)->queue(new StudioPartnerApprovedMail($approved));
+            } catch (\Throwable $e) {
+                Log::warning('Không gửi được email duyệt đối tác: '.$e->getMessage(), ['partner_id' => $approved->id]);
+            }
+        }
+
+        return $approved;
     }
 
     /**

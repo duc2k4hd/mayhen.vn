@@ -84,6 +84,10 @@ Ngay bên dưới 4 thẻ gói trên `/bang-gia#chi-tiet-tinh-nang-theo-goi`, b�
 2. Nhập số điện thoại / Zalo liên hệ, áp dụng mã ưu đãi (nếu có) và bấm **[Tạo Mã VietQR Thanh Toán]**.
 3. Hệ thống tự động cấp một **đường dẫn phiên bảo mật có token riêng** dạng `/thanh-toan/phien/{MaDon}/{Token}` và cập nhật trực tiếp lên thanh địa chỉ trình duyệt. Nhờ đó, khi bạn tải lại trang (**F5**) hoặc chuyển qua app ngân hàng quay lại, **mã QR và đồng hồ 30 phút vẫn giữ nguyên**.
 
+> **Đang dùng Plus muốn lên Pro?** Trang thanh toán cho bạn chọn: **Nâng cấp bù chênh lệch** (đã trừ tiền Plus, Pro tính 1 năm từ ngày mua Plus, 30 thiệp gồm cả thiệp đã tạo) hoặc **Mua gói Pro mới** (giá đầy đủ, đủ 1 năm từ hôm nay).
+>
+> **Thiệp cũ sắp hết hạn khi bạn đang có gói?** Vào **Thiệp của tôi → Công cụ → Gia hạn**, chọn gói đang dùng: thiệp được gia hạn trọn thời hạn của gói và tính 1 lượt tạo thiệp, không phải trả thêm.
+
 ### Bước 2: Tự quét mã hoặc gửi link nhờ người thân thanh toán hộ
 - **Tự thanh toán**: Mở ứng dụng ngân hàng bất kỳ, quét mã VietQR trên màn hình và giữ nguyên **chính xác số tiền** cùng **nội dung chuyển khoản** (mã đơn `MH...`).
 - **Nhờ người thân / bạn đời thanh toán hộ**: Bấm **[Sao chép link thanh toán]** và gửi qua Zalo. Người nhận mở link **không cần đăng nhập tài khoản của bạn** vẫn quét mã VietQR được (email chủ tài khoản được che bảo mật dạng `ab***@domain`). Ngay khi tiền vào, gói vẫn được kích hoạt 100% cho tài khoản chính chủ của bạn.

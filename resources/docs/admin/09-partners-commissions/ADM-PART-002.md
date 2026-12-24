@@ -17,7 +17,7 @@ required_role: "manager"
 
 > [!IMPORTANT]
 > **Vai trò thực hiện:** `Partnership Manager`, `Operation Director`, hoặc `Super Admin`.  
-> **Route cập nhật chính sách:** `POST /admin/partners/{id}/rate` (`PartnerController@updateRate`).  
+> **Route cập nhật chính sách:** `PUT /admin/studio-partners/{id}/rate` (`PartnerController@updateRate`).  
 > **Dịch vụ backend:** `App\Services\PartnerManagementService::updateCommissionRate`.  
 > **Thang bậc phân hạng chuẩn:** Gồm 3 hạng chính: **Bạc (`silver`)**, **Vàng (`gold`)**, và **Bạch Kim (`platinum`)**.  
 > **Giới hạn tỷ lệ hợp lệ:** Từ **0.0% đến 100.0%** (Tiêu chuẩn vận hành: 15% – 30%).
@@ -63,9 +63,9 @@ Khi một cặp đôi tạo thiệp thông qua tài khoản đối tác Studio v
 
 ### Bước 1: Tra cứu hồ sơ đối tác
 1. Đăng nhập Admin Portal tại `/admin`.
-2. Vào **Mạng Lưới Đối Tác** (`/admin/partners`).
+2. Vào **Duyệt Studio Đối Tác** (`/admin/studio-partners`).
 3. Nhập tên Studio hoặc mã đối tác vào ô tìm kiếm.
-4. Nhấp vào hồ sơ đối tác để xem chi tiết (`/admin/partners/{id}`).
+4. Nhấp vào hồ sơ đối tác để xem chi tiết (`/admin/studio-partners/{id}`).
 
 ### Bước 2: Đánh giá hiệu suất kinh doanh của đối tác
 * Tại trang chi tiết, kiểm tra:

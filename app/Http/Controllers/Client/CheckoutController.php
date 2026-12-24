@@ -367,7 +367,6 @@ class CheckoutController extends Controller
                 }
                 $orderAmount = $quote['amount'];
                 $upgradeSourceId = $quote['source']->id;
-                $invitationId = null; // Nâng cấp tự chuyển mọi thiệp Plus lên Pro.
             }
 
             if ($couponCode !== '') {

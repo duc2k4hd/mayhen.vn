@@ -54,7 +54,7 @@ class OrderController extends Controller
 
         // 2. Status Filter
         if (! empty($status)) {
-            $query->where('status', $status);
+            $status === 'upgrade_held' ? $query->upgradeHeld() : $query->where('status', $status);
         }
 
         // 3. Plan Filter
@@ -134,7 +134,7 @@ class OrderController extends Controller
         }
 
         if (! empty($status)) {
-            $query->where('status', $status);
+            $status === 'upgrade_held' ? $query->upgradeHeld() : $query->where('status', $status);
         }
 
         if (! empty($planId)) {

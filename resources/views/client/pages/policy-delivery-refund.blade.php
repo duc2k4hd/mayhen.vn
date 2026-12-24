@@ -108,6 +108,7 @@
                         <li>Hệ thống xảy ra sự cố kỹ thuật nghiêm trọng kéo dài khiến khách hàng không thể xuất bản hoặc sử dụng thiệp cưới đúng ngày tổ chức mà {{ $brandName }} không thể khắc phục trong vòng 24 giờ.</li>
                         <li>Khách hàng yêu cầu hủy đơn trong vòng <strong>24 giờ</strong> kể từ lúc thanh toán và <strong>chưa xuất bản thiệp công khai</strong>, chưa sử dụng quyền lợi trả phí của gói.</li>
                     </ul>
+                    <p><strong>Đơn nâng cấp Plus lên Pro:</strong> khi được hoàn tiền phần nâng cấp, tài khoản trở về gói Plus với thời hạn ban đầu. Đơn Plus chỉ được xét hoàn sau khi đơn nâng cấp đã hoàn.</p>
                     <p><strong>Chấm dứt dịch vụ theo yêu cầu:</strong> Khách hàng có quyền tự ẩn/xóa thiệp hoặc yêu cầu chấm dứt tài khoản, xóa toàn bộ dữ liệu cá nhân bất kỳ lúc nào trong trang Cài đặt tài khoản theo Luật 91/2025/QH15. Đối với gói dịch vụ số đã được kích hoạt và xuất bản sử dụng thành công sau 24 giờ, {{ $brandName }} không áp dụng hoàn tiền trừ trường hợp lỗi kỹ thuật từ phía nền tảng.</p>
                 </section>
 

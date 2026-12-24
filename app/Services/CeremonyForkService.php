@@ -184,7 +184,8 @@ class CeremonyForkService
             // 4. Phân nhánh dự án (Full Fork Wedding hoặc Dùng chung Wedding)
             $targetWedding = $sourceWedding;
             if ($separateProject) {
-                $targetWedding = $sourceWedding->replicate();
+                // Mã bàn giao là duy nhất cho mỗi đám cưới, không sao chép.
+                $targetWedding = $sourceWedding->replicate(['handover_code']);
                 $targetWedding->groom_name = $targetGroomName;
                 $targetWedding->bride_name = $targetBrideName;
                 $targetWedding->venue_name = $targetVenueName;
@@ -225,6 +226,7 @@ class CeremonyForkService
                 ? $sourceInvitation->custom_config
                 : (json_decode($sourceInvitation->custom_config ?? '[]', true) ?: []);
 
+            $config = Invitation::configForCopy($config);
             $config['ceremony_fork'] = [
                 'forked_from_id' => $sourceInvitation->id,
                 'mode' => $mode,

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\Payments\TinoPayGatewayService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -135,11 +136,31 @@ class Order extends Model
         return $this->status === 'refunded';
     }
 
+    /**
+     * Đơn nâng cấp bị giữ có starts_at = expires_at. Dựa vào thời hạn chứ không dựa vào reconciliation_status,
+     * vì cột đó bị các bước đối soát khác ghi đè.
+     */
+    public function isUpgradeHeld(): bool
+    {
+        return $this->upgrade_from_order_id !== null && $this->isPaid()
+            && $this->starts_at !== null && $this->expires_at !== null && $this->expires_at->lessThanOrEqualTo($this->starts_at);
+    }
+
+    public function scopeUpgradeHeld(Builder $query): Builder
+    {
+        return $query->whereNotNull('upgrade_from_order_id')->where('status', 'paid')->whereColumn('expires_at', '<=', 'starts_at');
+    }
+
+    /** Đơn nâng cấp đã thực sự cấp quyền Pro. */
+    public function scopeGrantedUpgrade(Builder $query): Builder
+    {
+        return $query->whereNotNull('upgrade_from_order_id')->where('status', 'paid')->whereColumn('expires_at', '>', 'starts_at');
+    }
+
     public function assertNotBackingAnUpgrade(): void
     {
         $upgrade = static::where('upgrade_from_order_id', $this->id)
-            ->where('status', 'paid')
-            ->where('reconciliation_status', '!=', self::RECONCILIATION_UPGRADE_HOLD)
+            ->grantedUpgrade()
             ->value('order_code');
 
         if ($upgrade) {

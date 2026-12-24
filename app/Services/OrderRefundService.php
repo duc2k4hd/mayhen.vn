@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Invitation;
 use App\Models\Order;
 use App\Models\OrderReconciliation;
+use App\Models\Partner;
 use App\Models\PartnerCommission;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -451,9 +452,10 @@ class OrderRefundService
         app(PlanUpgradeService::class)->revert($order);
 
         // Thiệp tạo nhờ gói vừa hoàn tiền phải trở về quyền và thời hạn của gói Thành Viên.
-        $premiumMonths = PlanAccessService::PLAN_RULES['premium']['duration_months'];
-        Invitation::where('plan_cycle_order_id', $order->id)->get()->each(function (Invitation $created) use ($premiumMonths): void {
-            $cap = $created->created_at->copy()->addMonths($premiumMonths);
+        // Thiệp nhận từ studio trở về hạn 6 tháng ban đầu của nó.
+        Invitation::with('wedding')->where('plan_cycle_order_id', $order->id)->get()->each(function (Invitation $created): void {
+            $months = $created->wedding?->partner_id ? Partner::CLIENT_INVITATION_MONTHS : PlanAccessService::PLAN_RULES['premium']['duration_months'];
+            $cap = $created->created_at->copy()->addMonths($months);
             $created->forceFill([
                 'plan_slug' => 'premium',
                 'plan_cycle_order_id' => null,

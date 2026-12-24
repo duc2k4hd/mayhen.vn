@@ -161,8 +161,9 @@ class EntitlementStateMachineService
             }
         }
 
-        $activePlan = self::getActivePlan($invitation);
-        $planSlug = $activePlan->slug;
+        // Gói Plus/Pro mua ở cấp tài khoản hoặc nâng cấp cũng tính, không chỉ đơn gắn thẳng vào thiệp.
+        $effective = app(PlanAccessService::class)->getEffectivePlanSlug($invitation->wedding?->user, $invitation);
+        $planSlug = in_array($effective, ['plus', 'pro'], true) ? $effective : self::getActivePlan($invitation)->slug;
 
         // Chuẩn hóa alias gói plus/premium
         if ($planSlug === 'premium') {

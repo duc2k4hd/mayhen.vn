@@ -17,8 +17,8 @@ required_role: "manager"
 
 > [!IMPORTANT]
 > **Vai trò thực hiện:** `Partnership Manager`, `Operation Lead`, hoặc `Super Admin`.  
-> **Route màn hình đối tác:** `GET /admin/partners` (`PartnerController@index`) & `GET /admin/partners/{id}` (`@show`).  
-> **Endpoint phê duyệt:** `POST /admin/partners/{id}/approve` (`@approve`).  
+> **Route màn hình đối tác:** `GET /admin/studio-partners` (`PartnerController@index`) & `GET /admin/studio-partners/{id}` (`@show`).  
+> **Endpoint phê duyệt:** `POST /admin/studio-partners/{id}/approve` (`@approve`).  
 > **Dịch vụ backend:** `App\Services\PartnerManagementService`.  
 > **Hạng đối tác mặc định khi kích hoạt:** `Silver` (Tỷ lệ hoa hồng khởi điểm: **15%**).
 
@@ -27,7 +27,7 @@ required_role: "manager"
 *Bảng điều khiển quản trị: Trực quan hóa quy trình vận hành tiêu chuẩn và quản lý dữ liệu an toàn.*
 
 ![Danh sách Mạng Lưới Đối Tác và Studio trên Admin](/assets/client/docs/images/admin/09-partners-commissions/adm-part-001-step-2.png)
-*Màn hình Mạng Lưới Đối Tác (`/admin/partners`): Quản lý trạng thái duyệt, cấp độ Silver/Gold/Platinum và tổng hợp doanh số từng Studio.*
+*Màn hình Mạng Lưới Đối Tác (`/admin/studio-partners`): Quản lý trạng thái duyệt, cấp độ Silver/Gold/Platinum và tổng hợp doanh số từng Studio.*
 
 ---
 
@@ -79,12 +79,12 @@ Nhân viên phụ trách đối tác (Partnership Specialist) cần đối chi�
 
 ### Bước 1: Tiếp nhận danh sách đối tác chờ duyệt
 1. Đăng nhập Admin Portal tại `/admin`.
-2. Trên thanh menu, chọn **Mạng Lưới Đối Tác** (`/admin/partners`).
+2. Trên thanh menu, chọn **Duyệt Studio Đối Tác** (`/admin/studio-partners`).
 3. Tại bộ lọc Trạng thái (`status`), chọn **Chờ duyệt (`pending`)**.
 4. Màn hình hiển thị danh sách các hồ sơ mới kèm theo ngày đăng ký và số điện thoại liên hệ.
 
 ### Bước 2: Thẩm định chi tiết hồ sơ
-1. Nhấp vào tên đơn vị để mở trang **Hồ Sơ Đối Tác Chi Tiết** (`/admin/partners/{id}`).
+1. Nhấp vào tên đơn vị để mở trang **Hồ Sơ Đối Tác Chi Tiết** (`/admin/studio-partners/{id}`).
 2. Kiểm tra các trường thông tin:
    * **Tên thương hiệu (`business_name`)**: Đảm bảo không trùng lặp thương hiệu đã có.
    * **Người đại diện & Email đăng nhập (`user`)**: Tài khoản người dùng liên kết trên hệ thống.

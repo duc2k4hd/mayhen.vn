@@ -71,7 +71,10 @@ class PlanUpgradeService
         $expiresAt = $this->proExpiry($source);
         $plusOrderIds = $this->planAccess->getActivePaidOrders($user, 'plus')->pluck('id')->push($source->id)->unique()->all();
 
-        $order->forceFill(['period_months' => 12, 'starts_at' => $startsAt, 'expires_at' => $expiresAt, 'is_renewal' => false, 'invitation_id' => null])->save();
+        // Thiệp khách bấm "gia hạn" rồi chọn nâng cấp: đưa vào gói Pro sau khi nâng, không cộng hạn kiểu mua mới.
+        $renewing = $order->invitation;
+        $order->forceFill(['period_months' => 12, 'starts_at' => $startsAt, 'expires_at' => $expiresAt, 'is_renewal' => false, 'invitation_id' => null, 'reconciliation_status' => 'approved'])->save();
+        $order->unsetRelation('invitation');
         $user->forceFill([
             'current_plan_slug' => 'pro',
             'plan_started_at' => $startsAt,
@@ -86,13 +89,16 @@ class PlanUpgradeService
                 ->orWhere(fn ($legacy) => $legacy->whereNull('plan_cycle_order_id')->where('plan_slug', 'plus')->where('created_at', '>=', $startsAt)))
             ->get()
             ->each(function (Invitation $invitation) use ($order): void {
-                $oneYear = $invitation->created_at->copy()->addMonths(PlanAccessService::PLAN_RULES['pro']['duration_months']);
                 $invitation->forceFill([
                     'plan_slug' => 'pro',
                     'plan_cycle_order_id' => $order->id,
-                    'expires_at' => $invitation->expires_at && $invitation->expires_at->lessThan($oneYear) ? $oneYear : $invitation->expires_at,
+                    'expires_at' => $invitation->expires_at?->copy()->addMonths(self::extraMonths()),
                 ])->save();
             });
+
+        if ($renewing) {
+            $this->planAccess->attachInvitationToActivePlan($user, $renewing->fresh(['wedding']));
+        }
 
         return true;
     }
@@ -109,13 +115,18 @@ class PlanUpgradeService
             ->where('created_at', '<=', $order->paid_at ?? $order->created_at)
             ->get()
             ->each(function (Invitation $invitation) use ($order): void {
-                $cap = $invitation->created_at->copy()->addMonths(PlanAccessService::PLAN_RULES['plus']['duration_months']);
                 $invitation->forceFill([
                     'plan_slug' => 'plus',
                     'plan_cycle_order_id' => $order->upgrade_from_order_id,
-                    'expires_at' => $invitation->expires_at && $invitation->expires_at->lessThan($cap) ? $invitation->expires_at : $cap,
+                    'expires_at' => $invitation->expires_at?->copy()->subMonths(self::extraMonths()),
                 ])->save();
             });
+    }
+
+    /** Phần thời hạn Pro dài hơn Plus. Cộng khi nâng, trừ đúng bấy nhiêu khi hoàn để hai chiều luôn khớp. */
+    private static function extraMonths(): int
+    {
+        return PlanAccessService::PLAN_RULES['pro']['duration_months'] - PlanAccessService::PLAN_RULES['plus']['duration_months'];
     }
 
     private function proExpiry(Order $source): Carbon
@@ -127,8 +138,7 @@ class PlanUpgradeService
     private function alreadyCredited(Order $source, ?int $exceptOrderId = null): bool
     {
         return Order::where('upgrade_from_order_id', $source->id)
-            ->where('status', 'paid')
-            ->where('reconciliation_status', '!=', Order::RECONCILIATION_UPGRADE_HOLD)
+            ->grantedUpgrade()
             ->when($exceptOrderId, fn ($q) => $q->where('id', '!=', $exceptOrderId))
             ->exists();
     }

@@ -273,14 +273,8 @@ class CommunityPostingQuotaService
     {
         // Đồng bộ hết hạn trước khi kiểm tra để không cấp nhầm quota gói đã hết hạn
         $this->planAccess->syncExpiredUserPlanIfNeeded($user);
-        $slug = $this->planAccess->normalizeTier($user->current_plan_slug ?? 'premium');
+        $slug = $this->planAccess->getAccountActivePlanSlug($user);
 
-        if (in_array($slug, ['plus', 'pro'], true)) {
-            if ($user->plan_expires_at === null || $user->plan_expires_at->isFuture()) {
-                return $slug;
-            }
-        }
-
-        return 'free';
+        return in_array($slug, ['plus', 'pro'], true) ? $slug : 'free';
     }
 }

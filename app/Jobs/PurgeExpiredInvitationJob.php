@@ -3,8 +3,10 @@
 namespace App\Jobs;
 
 use App\Models\Invitation;
+use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\CloudflareR2StorageService;
+use App\Services\UploadLedger;
 use App\Services\VisualEditorSanitizerService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -176,8 +178,12 @@ class PurgeExpiredInvitationJob implements ShouldQueue
         // Xác định các đường dẫn còn đang được thiệp sống khác cùng wedding tham chiếu (VD: thiệp nhân bản Nhà Trai / Nhà Gái)
         $sharedPaths = [];
         if ($wedding) {
+            // Bản tách lễ (Nhà Trai/Nhà Gái) có đám cưới riêng nhưng dùng chung ảnh, nên xét mọi thiệp cùng chủ.
+            $ownerId = User::whereKey($wedding->user_id)->where('email', '!=', 'guest@mayhen.vn')->value('id');
             $activeSiblings = Invitation::query()
-                ->where('wedding_id', $wedding->id)
+                ->with('wedding')
+                ->where(fn ($q) => $q->where('wedding_id', $wedding->id)
+                    ->when($ownerId, fn ($o) => $o->orWhereHas('wedding', fn ($w) => $w->where('user_id', $ownerId))))
                 ->whereKeyNot($invitation->id)
                 ->whereNull('purged_at')
                 ->get();
@@ -225,11 +231,12 @@ class PurgeExpiredInvitationJob implements ShouldQueue
             if ($fileDeleted) {
                 $deletedCount++;
                 $deletedPaths[] = $relPath;
+                UploadLedger::forget($relPath);
             }
         }
 
         // Xóa thư mục guest_photos/{wedding_id} nếu không còn thiệp sống nào thuộc wedding này
-        if ($wedding && empty($sharedPaths)) {
+        if ($wedding) {
             $hasActiveSibling = Invitation::query()
                 ->where('wedding_id', $wedding->id)
                 ->whereKeyNot($invitation->id)
