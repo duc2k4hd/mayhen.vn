@@ -13,6 +13,8 @@
  *   - Live Interactive Minimap Renderer with Player FOV Cone & Contextual Zone Detection
  */
 
+import { drawCeremonyProps, exchangeRings, holdBottle, holdHands, position, reachHands } from './mayhen-wedding-actions.js?v=20261224';
+
 // ==================== 1. PROCEDURAL 360° ATMOSPHERIC SKY DOME SHADER ====================
 const SKY_VERT_SRC = `#version 300 es
 precision highp float;
@@ -4820,7 +4822,7 @@ export class MayHenVirtualVenueViewer {
 
         const entry = { status: 'loading', id };
         this.avatarAssetCache.set(id, entry);
-        this._fetchGlbBuffer(`${this.avatarBaseUrl}/${id}.glb?v=7`)
+        this._fetchGlbBuffer(`${this.avatarBaseUrl}/${id}.glb?v=8`)
             .then((buf) => this._parseAvatarGlb(buf))
             .then((asset) => {
                 this.avatarAssetCache.set(id, { status: 'ready', id, ...asset });
@@ -5453,7 +5455,8 @@ export class MayHenVirtualVenueViewer {
         if (v > 0.03) {
             if (v <= mWalk.speed) {
                 // Smooth Start / Stop blend: Idle <-> Walk (reaches 100% pure Walk cleanly at steady walk speed)
-                const wWalk = smoothstep01((v - 0.03) / Math.max(0.25, mWalk.speed - 0.03));
+                // Đạt trọn dáng đi từ 0,7 m/s: pha trộn nhiều với dáng đứng làm chân bước ngắn mà thân vẫn trôi (trượt chân).
+                const wWalk = smoothstep01((v - 0.03) / 0.67);
                 const walkHipsY = this._sampleSyncedLocoClip(gender, 'walk', st.stridePhase, poseB);
                 if (poseB.map.size > 0) {
                     this._blendPoseInto(poseA, poseB, wWalk, asset);
@@ -5590,6 +5593,14 @@ export class MayHenVirtualVenueViewer {
             for (const childIdx of node.children) visit(childIdx, node.worldMat);
         };
         for (const rIdx of asset.rootNodeIndices) visit(rIdx, rm);
+        if (st.reach) {
+            reachHands(asset, st.reach, (node, parentWorld) => visit(asset.nodes.indexOf(node), parentWorld));
+        }
+        const ring1 = asset.nodeByName.get('LeftHandRing1');
+        const ring2 = asset.nodeByName.get('LeftHandRing2');
+        const thumbTip = asset.nodeByName.get('RightHandThumb3');
+        st.ringFinger = ring1 && ring2 ? [position(ring1.worldMat), position(ring2.worldMat)] : null;
+        st.pinch = thumbTip ? position(thumbTip.worldMat) : null;
 
         // 8. Compute 67-bone skin joint matrices for GPU vertex shader & snapshot into per-actor cache
         const tmp = this._avatarTmpMat;
@@ -5915,6 +5926,11 @@ export class MayHenVirtualVenueViewer {
         groom.visible = coupleVisible;
         bride.holdingFlute = false;
         groom.holdingFlute = false;
+        for (const npc of [bride, groom]) {
+            npc.reach = null;
+            npc.animState.reach = null;
+        }
+        this.ceremonyProps = { rings: [], bottle: null };
 
         let activeAct = 'IDLE';
         let activePhase = 'idle';
@@ -5999,6 +6015,12 @@ export class MayHenVirtualVenueViewer {
                 groom.yaw = lerpAngle(gy0, gy1, su);
                 const dMove = Math.hypot(b1[0] - b0[0], b1[1] - b0[1]);
                 const moving = u > 0.04 && u < 0.96 && dMove > 0.14;
+                if (dMove > 0.6) {
+                    // Quãng đi dài thì quay mặt theo hướng đi (không lướt ngang), đầu và cuối xoay dần.
+                    const facing = smoothstep01(Math.min(u, 1 - u) / 0.18);
+                    bride.yaw = lerpAngle(bride.yaw, Math.atan2(-(b1[0] - b0[0]), -(b1[1] - b0[1])), facing);
+                    groom.yaw = lerpAngle(groom.yaw, Math.atan2(-(g1[0] - g0[0]), -(g1[1] - g0[1])), facing);
+                }
                 bCfg.speed = moving ? walkSpd * Math.sin(u * Math.PI) : 0;
                 gCfg.speed = bCfg.speed;
                 bCfg.strideMeters = dMove * su;
@@ -6167,10 +6189,11 @@ export class MayHenVirtualVenueViewer {
                 // Pedestals occupy X=[±2.86..±4.04], Z=[-9.725..-8.675] -> Stand cleanly at inner-front corner facing 3/4 toward cake/tower & guests!
                 const isCake = activeAct === 'CAKE_CUT';
                 const sgn = isCake ? -1 : 1;
-                const bPt = [sgn * 2.66, -8.86];
-                const gPt = [sgn * 2.22, -8.66];
-                const faceYaw = isCake ? (Math.PI + 0.85) : (Math.PI - 0.85);
-                const tWalk = 3.2, tPerf = 4.6;
+                // Đứng ngay sau bánh (X=-5.15) hoặc tháp ly (X=+5.15), quay mặt về phía khách.
+                const bPt = [sgn * 5.15 - 0.3, -10.12];
+                const gPt = [sgn * 5.15 + 0.3, -10.12];
+                const faceYaw = Math.PI;
+                const tWalk = 4.6, tPerf = 4.6;
                 announceOnce(isCake
                     ? `🎂 Nghi thức Cắt Bánh Cưới 5 Tầng — ${coupleNames} chung tay xây dựng tổ ấm!`
                     : `🍾 Nghi thức Rót Tháp Champagne & Nâng Ly Toàn Sảnh cùng Song Thân hai họ!`);
@@ -6182,13 +6205,14 @@ export class MayHenVirtualVenueViewer {
                     const pt = localT - tWalk;
                     bride.x = bPt[0]; bride.z = bPt[1]; bride.y = 0.65; bride.yaw = faceYaw;
                     groom.x = gPt[0]; groom.z = gPt[1]; groom.y = 0.65; groom.yaw = faceYaw;
-                    const clip = isCake ? 'cake_cut' : 'cheers';
-                    if (!isCake) { bride.holdingFlute = true; groom.holdingFlute = true; }
-                    bCfg.action = clip; bCfg.actionTime = pt; bCfg.actionDur = isCake ? 4.5 : 4.0;
-                    gCfg.action = clip; gCfg.actionTime = pt; gCfg.actionDur = isCake ? 4.5 : 4.0;
+                    // Rót champagne: tay cầm chai do holdBottle() điều khiển, không dùng động tác nâng ly.
+                    if (isCake) {
+                        bCfg.action = 'cake_cut'; bCfg.actionTime = pt; bCfg.actionDur = 4.5;
+                        gCfg.action = 'cake_cut'; gCfg.actionTime = pt; gCfg.actionDur = 4.5;
+                    }
                 } else {
                     activePhase = 'return';
-                    movePairLinear(bPt, gPt, [bHome[0], bHome[2]], [gHome[0], gHome[2]], faceYaw, faceYaw, bHomeYaw, gHomeYaw, Math.min(1, (localT - tWalk - tPerf) / 3.2), 1.0);
+                    movePairLinear(bPt, gPt, [bHome[0], bHome[2]], [gHome[0], gHome[2]], faceYaw, faceYaw, bHomeYaw, gHomeYaw, Math.min(1, (localT - tWalk - tPerf) / tWalk), 1.0);
                 }
             } else if (activeAct === 'BOUQUET_TOSS') {
                 activePhase = 'perform';
@@ -6250,6 +6274,17 @@ export class MayHenVirtualVenueViewer {
                 bCfg.action = pair[0]; bCfg.actionTime = localT % 4.6; bCfg.actionDur = 4.6;
                 gCfg.action = pair[1]; gCfg.actionTime = localT % 4.6; gCfg.actionDur = 4.6;
             }
+
+            // Tay và đạo cụ của nghi thức (tính sau khi đã chốt vị trí đứng).
+            if (activeAct === 'RING_EXCHANGE' && activePhase === 'perform') {
+                this.ceremonyProps.rings = exchangeRings(bride, groom, localT - 2.0);
+            } else if (activeAct === 'CHAMPAGNE_TOWER' && activePhase === 'perform') {
+                this.ceremonyProps.bottle = holdBottle(bride, groom, localT - 4.6);
+                if (!this.ceremonyProps.bottle.visible) this.ceremonyProps.bottle = null;
+            } else if (activeAct === 'AISLE_WALK' && activePhase !== 'greet_mid') {
+                holdHands(bride, groom);
+            }
+            for (const npc of [bride, groom]) npc.animState.reach = npc.reach;
 
             bride.activeEmote = bCfg.action;
             groom.activeEmote = gCfg.action;
@@ -7469,6 +7504,10 @@ export class MayHenVirtualVenueViewer {
                 );
                 if (npc.holdingFlute || npc.animState.activeAction === 'cheers') {
                     extraDraws += this._drawHeldChampagneFlute(npc.avatarId, npc.animState, npc.yaw);
+                }
+                // Vẽ sau người thứ hai để đã có vị trí ngón tay của cả hai.
+                if (npc === this.royalCoupleNpcs[1]) {
+                    extraDraws += drawCeremonyProps(this);
                 }
                 if (!isPhotoCapture) {
                     const dist = Math.hypot(this.camera.pos[0] - npc.x, this.camera.pos[2] - npc.z);

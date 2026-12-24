@@ -536,3 +536,7 @@ php artisan optimize
   - Bản `.glb.gz` cho sảnh, nhân vật, đạo cụ ([`compress_venue_glb.py`](Blender/scripts/compress_venue_glb.py)). **Thay `.glb` thì phải chạy lại script** (`MetaverseCompressedAssetsTest` kiểm tra). Trình xem tự quay về `.glb` nếu không dùng được bản nén.
   - Điện thoại: 30/60 khung/giây theo thao tác, texture tối đa 512px, tắt bloom, bắt buộc màn ngang.
   - Đo giả lập Chrome: tải 31,2 → 13,3 MB. Chưa đo trên máy thật (nhiệt, RAM). Realtime vẫn là polling qua PHP, chưa đáp ứng tải cực lớn.
+- **2026-12-24 — Đám Cưới Online 3D: Dáng Đi, Trao Nhẫn, Rót Champagne, Khuôn Mặt**:
+  - [`mayhen-wedding-actions.js`](public/assets/virtual-venues/royal-crimson-marquee/v1/mayhen-wedding-actions.js): IK bàn tay, nhẫn, chai và dòng rượu dựng bằng mã; cô dâu chú rể đứng đúng sau bánh/tháp ly, đi quay mặt theo hướng đi và dắt tay.
+  - [`fix_avatar_brows.cjs`](Blender/scripts/fix_avatar_brows.cjs) sửa hai lớp lông mày ở cả 25 nhân vật (sửa GLB xong phải chạy lại `compress_venue_glb.py`).
+  - Kiểm tra bằng ảnh chụp Chrome giả lập qua `triggerCoupleAct`; chưa thử máy thật. Chưa có chớp mắt/khẩu hình (GLB không có morph target), chưa có dao cắt bánh.
