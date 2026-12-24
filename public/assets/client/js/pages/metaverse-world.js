@@ -1,4 +1,4 @@
-import { MayHenVirtualVenueViewer } from '/assets/virtual-venues/royal-crimson-marquee/v1/mayhen-webgl-glb-viewer.js?v=20261206-mp17';
+import { MayHenVirtualVenueViewer } from '/assets/virtual-venues/royal-crimson-marquee/v1/mayhen-webgl-glb-viewer.js?v=20261224-mobile1';
 import { MayhenSpatialVoiceEngine } from '/assets/client/js/pages/metaverse-spatial-audio.js';
 
 const root = document.querySelector('[data-mv-world]');
@@ -3567,6 +3567,16 @@ if (root && bootstrapEl) {
         } else {
             await init3DViewer(val);
             showWorldToast(`Đã đổi chất lượng đồ họa sang ${val.toUpperCase()} không cần tải lại trang.`);
+        }
+    });
+
+    // Android cho phép khóa hướng ngang khi đang toàn màn hình; iOS không hỗ trợ nên khách tự xoay máy.
+    root.querySelector('[data-mv-force-landscape]')?.addEventListener('click', async () => {
+        try {
+            await document.documentElement.requestFullscreen();
+            await window.screen.orientation.lock('landscape');
+        } catch {
+            showWorldToast('Máy này không tự xoay được. Bạn hãy xoay ngang điện thoại.');
         }
     });
 

@@ -532,3 +532,7 @@ php artisan optimize
   - Migration `2026_12_24_000001` sửa ngày âm mẫu sai trong `invitation_templates.default_config`.
   - Câu từ/SEO: bỏ số mẫu, điểm đánh giá, số liệu quảng cáo ghi cứng; thời hạn thiệp theo `PlanAccessService::PLAN_RULES`.
   - *Kiểm thử*: toàn bộ 2153 test, 172 lỗi trùng hệt bản gốc HEAD (0 lỗi mới). Lưu ý `tests/*` đang bị `.gitignore`.
+- **2026-12-24 — Giảm Tải Đám Cưới Online 3D Trên Điện Thoại**:
+  - Bản `.glb.gz` cho sảnh, nhân vật, đạo cụ ([`compress_venue_glb.py`](Blender/scripts/compress_venue_glb.py)). **Thay `.glb` thì phải chạy lại script** (`MetaverseCompressedAssetsTest` kiểm tra). Trình xem tự quay về `.glb` nếu không dùng được bản nén.
+  - Điện thoại: 30/60 khung/giây theo thao tác, texture tối đa 512px, tắt bloom, bắt buộc màn ngang.
+  - Đo giả lập Chrome: tải 31,2 → 13,3 MB. Chưa đo trên máy thật (nhiệt, RAM). Realtime vẫn là polling qua PHP, chưa đáp ứng tải cực lớn.

@@ -146,6 +146,11 @@
         Header set Cache-Control "public, max-age=31536000, immutable"
     </FilesMatch>
 
+    # Mô hình 3D: URL luôn kèm ?v=thời-điểm-sửa nên cache dài hạn an toàn.
+    <FilesMatch "\.(glb|glb\.gz)$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+
 </IfModule>
 
 # php -- BEGIN cPanel-generated handler, do not edit

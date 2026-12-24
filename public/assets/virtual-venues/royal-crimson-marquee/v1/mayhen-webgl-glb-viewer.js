@@ -1410,7 +1410,15 @@ export class MayHenVirtualVenueViewer {
         this.liveTitle = '';
         this.ledShoutout = null;
 
-        const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
+        // Điện thoại: ưu tiên mát máy và tiết kiệm pin, bộ nhớ.
+        this.isHandheld = window.matchMedia('(pointer: coarse)').matches && Math.min(window.screen.width, window.screen.height) < 900;
+        this.lastInputMs = 0;
+        if (this.isHandheld) {
+            ['pointerdown', 'pointermove', 'touchmove', 'keydown'].forEach((type) => {
+                window.addEventListener(type, () => { this.lastInputMs = performance.now(); }, { passive: true });
+            });
+        }
+        const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: this.isHandheld ? 'default' : 'high-performance' });
         if (!gl) {
             throw new Error('WEBGL2_NOT_SUPPORTED');
         }
@@ -3532,21 +3540,43 @@ export class MayHenVirtualVenueViewer {
         }
     }
 
+    /**
+     * Ưu tiên bản .glb.gz (nhẹ hơn khoảng 2,5 lần); thiếu hoặc lỗi thì tải .glb gốc.
+     */
+    async _fetchGlbBuffer(url) {
+        if (typeof DecompressionStream === 'function') {
+            try {
+                const resp = await fetch(url.replace(/\.glb(?=\?|$)/, '.glb.gz'));
+                if (resp.ok) {
+                    const raw = await resp.arrayBuffer();
+                    const head = new Uint8Array(raw, 0, 2);
+                    // Một số máy chủ tự gắn Content-Encoding nên dữ liệu đã được giải nén sẵn.
+                    if (head[0] !== 0x1f || head[1] !== 0x8b) return raw;
+                    const stream = new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'));
+                    return await new Response(stream).arrayBuffer();
+                }
+            } catch (err) {
+                console.warn('[mayhen] Không dùng được bản nén, chuyển sang .glb gốc.', err);
+            }
+        }
+        const resp = await fetch(url);
+        if (!resp.ok) {
+            throw new Error(`HTTP_${resp.status}`);
+        }
+        return resp.arrayBuffer();
+    }
+
     async loadGLB() {
         const t0 = performance.now();
         this.onStatus('Đang tải Thành phố Trung tâm & Không gian Tiệc cưới 3D (.glb)...');
-        const [glbResp, colResp] = await Promise.all([
-            fetch(this.glbUrl),
+        const [buffer, colResp] = await Promise.all([
+            this._fetchGlbBuffer(this.glbUrl),
             fetch(this.colliderUrl).catch(() => null),
         ]);
-        if (!glbResp.ok) {
-            throw new Error(`HTTP_${glbResp.status}`);
-        }
         if (colResp && colResp.ok) {
             this.colliders = await colResp.json();
         }
 
-        const buffer = await glbResp.arrayBuffer();
         this.metrics.glbSizeBytes = buffer.byteLength;
 
         const dv = new DataView(buffer);
@@ -3579,6 +3609,21 @@ export class MayHenVirtualVenueViewer {
         this.startLoop();
     }
 
+    /**
+     * Thu nhỏ texture trên điện thoại: cạnh giảm một nửa thì bộ nhớ GPU còn một phần tư.
+     */
+    async _shrinkBitmap(bitmap, maxSide) {
+        const scale = maxSide / Math.max(bitmap.width, bitmap.height);
+        if (scale >= 1) return bitmap;
+        const resized = await createImageBitmap(bitmap, {
+            resizeWidth: Math.max(1, Math.round(bitmap.width * scale)),
+            resizeHeight: Math.max(1, Math.round(bitmap.height * scale)),
+            resizeQuality: 'high',
+        });
+        bitmap.close();
+        return resized;
+    }
+
     async _buildTextures(gltf, binBuffer) {
         const gl = this.gl;
         const images = gltf.images || [];
@@ -3592,7 +3637,8 @@ export class MayHenVirtualVenueViewer {
                 const bv = bufferViews[imgDef.bufferView];
                 const slice = new Uint8Array(binBuffer, bv.byteOffset || 0, bv.byteLength);
                 const blob = new Blob([slice], { type: imgDef.mimeType || 'image/png' });
-                return await createImageBitmap(blob, { imageOrientation: 'none' });
+                const bitmap = await createImageBitmap(blob, { imageOrientation: 'none' });
+                return this.isHandheld ? this._shrinkBitmap(bitmap, 512) : bitmap;
             }
             return null;
         }));
@@ -4692,11 +4738,7 @@ export class MayHenVirtualVenueViewer {
             return this.dslrCameraAsset.status === 'ready' ? this.dslrCameraAsset : null;
         }
         this.dslrCameraAsset = { status: 'loading' };
-        fetch(`${this.avatarBaseUrl}/props/pro_dslr_camera.glb?v=2`)
-            .then((r) => {
-                if (!r.ok) throw new Error(`PROP_HTTP_${r.status}`);
-                return r.arrayBuffer();
-            })
+        this._fetchGlbBuffer(`${this.avatarBaseUrl}/props/pro_dslr_camera.glb?v=2`)
             .then((buf) => this._parseAvatarGlb(buf))
             .then((asset) => {
                 this.dslrCameraAsset = { status: 'ready', ...asset };
@@ -4712,11 +4754,7 @@ export class MayHenVirtualVenueViewer {
             return this.wirelessMicAsset.status === 'ready' ? this.wirelessMicAsset : null;
         }
         this.wirelessMicAsset = { status: 'loading' };
-        fetch(`${this.avatarBaseUrl}/props/wireless_mic.glb?v=1`)
-            .then((r) => {
-                if (!r.ok) throw new Error(`PROP_HTTP_${r.status}`);
-                return r.arrayBuffer();
-            })
+        this._fetchGlbBuffer(`${this.avatarBaseUrl}/props/wireless_mic.glb?v=1`)
             .then((buf) => this._parseAvatarGlb(buf))
             .then((asset) => {
                 this.wirelessMicAsset = { status: 'ready', ...asset };
@@ -4732,11 +4770,7 @@ export class MayHenVirtualVenueViewer {
             return this.djBoothAsset.status === 'ready' ? this.djBoothAsset : null;
         }
         this.djBoothAsset = { status: 'loading' };
-        fetch(`${this.avatarBaseUrl}/props/dj_booth.glb?v=1`)
-            .then((r) => {
-                if (!r.ok) throw new Error(`PROP_HTTP_${r.status}`);
-                return r.arrayBuffer();
-            })
+        this._fetchGlbBuffer(`${this.avatarBaseUrl}/props/dj_booth.glb?v=1`)
             .then((buf) => this._parseAvatarGlb(buf))
             .then((asset) => {
                 this.djBoothAsset = { status: 'ready', ...asset };
@@ -4752,11 +4786,7 @@ export class MayHenVirtualVenueViewer {
             return this.servingTrayAsset.status === 'ready' ? this.servingTrayAsset : null;
         }
         this.servingTrayAsset = { status: 'loading' };
-        fetch(`${this.avatarBaseUrl}/props/serving_tray.glb?v=1`)
-            .then((r) => {
-                if (!r.ok) throw new Error(`PROP_HTTP_${r.status}`);
-                return r.arrayBuffer();
-            })
+        this._fetchGlbBuffer(`${this.avatarBaseUrl}/props/serving_tray.glb?v=1`)
             .then((buf) => this._parseAvatarGlb(buf))
             .then((asset) => {
                 this.servingTrayAsset = { status: 'ready', ...asset };
@@ -4772,11 +4802,7 @@ export class MayHenVirtualVenueViewer {
             return this.champagneFluteAsset.status === 'ready' ? this.champagneFluteAsset : null;
         }
         this.champagneFluteAsset = { status: 'loading' };
-        fetch(`${this.avatarBaseUrl}/props/champagne_flute.glb?v=2`)
-            .then((r) => {
-                if (!r.ok) throw new Error(`PROP_HTTP_${r.status}`);
-                return r.arrayBuffer();
-            })
+        this._fetchGlbBuffer(`${this.avatarBaseUrl}/props/champagne_flute.glb?v=2`)
             .then((buf) => this._parseAvatarGlb(buf))
             .then((asset) => {
                 this.champagneFluteAsset = { status: 'ready', ...asset };
@@ -4794,11 +4820,7 @@ export class MayHenVirtualVenueViewer {
 
         const entry = { status: 'loading', id };
         this.avatarAssetCache.set(id, entry);
-        fetch(`${this.avatarBaseUrl}/${id}.glb?v=7`)
-            .then((r) => {
-                if (!r.ok) throw new Error(`AVATAR_HTTP_${r.status}`);
-                return r.arrayBuffer();
-            })
+        this._fetchGlbBuffer(`${this.avatarBaseUrl}/${id}.glb?v=7`)
             .then((buf) => this._parseAvatarGlb(buf))
             .then((asset) => {
                 this.avatarAssetCache.set(id, { status: 'ready', id, ...asset });
@@ -4817,11 +4839,7 @@ export class MayHenVirtualVenueViewer {
         if (existing) return existing.status === 'ready' ? existing : null;
 
         this.avatarAnimCache.set(key, { status: 'loading', key });
-        fetch(`${this.avatarBaseUrl}/anims/${key}.glb?v=9`)
-            .then((r) => {
-                if (!r.ok) throw new Error(`ANIM_HTTP_${r.status}`);
-                return r.arrayBuffer();
-            })
+        this._fetchGlbBuffer(`${this.avatarBaseUrl}/anims/${key}.glb?v=9`)
             .then((buf) => this._parseAnimGlb(buf))
             .then((parsed) => {
                 this.avatarAnimCache.set(key, { status: 'ready', key, ...parsed });
@@ -8795,6 +8813,20 @@ export class MayHenVirtualVenueViewer {
                 requestAnimationFrame(renderFrame);
                 return;
             }
+            if (this.isHandheld && !this._pendingPhotoCapture) {
+                // Màn dọc đang bị lớp "xoay ngang" che kín nên không cần vẽ.
+                if (window.innerHeight > window.innerWidth) {
+                    lastTime = now;
+                    requestAnimationFrame(renderFrame);
+                    return;
+                }
+                // 60 khung/giây khi đang thao tác, 30 khi đứng ngắm để máy không nóng.
+                const busy = now - this.lastInputMs < 1500 || this.playerSpeed > 0.05 || this.cinematicTourActive;
+                if (now - lastTime < (busy ? 1000 / 60 : 1000 / 30) - 3) {
+                    requestAnimationFrame(renderFrame);
+                    return;
+                }
+            }
             const dt = Math.min(0.1, (now - lastTime) / 1000);
             const frameMs = now - lastTime;
             lastTime = now;
@@ -8824,7 +8856,7 @@ export class MayHenVirtualVenueViewer {
             const isMediumTier = qLower === 'medium' || qLower === 'balanced';
             const isUltraTier = qLower === 'ultra';
             const useShadows = this.shadowSupported && !isLowTier;
-            const useBloom = this.bloomSupported && !isLowTier;
+            const useBloom = this.bloomSupported && !isLowTier && !this.isHandheld;
             const useRefl = this.reflSupported && (isUltraTier || qLower === 'high') && this.camera.pos[1] < 8.5 && this.camera.pos[2] < 19.5 && this.camera.pitch < 0.42;
             const isDjActive = Boolean(this.choreoState?.dj_mode);
             const targetDjMix = isDjActive ? 1.0 : 0.0;

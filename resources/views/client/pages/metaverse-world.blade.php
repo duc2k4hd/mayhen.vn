@@ -178,6 +178,14 @@
     <section class="mayhen_mv_stage" data-mv-stage hidden>
         <canvas class="mayhen_mv_canvas" data-mv-canvas></canvas>
 
+        {{-- Điện thoại cầm dọc: yêu cầu xoay ngang (CSS tự ẩn khi đã ngang) --}}
+        <div class="mayhen_mv_rotate" role="alertdialog" aria-labelledby="mayhen_mv_rotate_title">
+            <div class="mayhen_mv_rotate_icon" aria-hidden="true"></div>
+            <h2 id="mayhen_mv_rotate_title">Xoay ngang điện thoại</h2>
+            <p>Đám cưới online chỉ hiển thị ở màn hình ngang. Nếu máy không tự xoay, hãy tắt khóa xoay màn hình.</p>
+            <button type="button" class="mayhen_mv_btn mayhen_mv_btn--gold" data-mv-force-landscape>Vào toàn màn hình ngang</button>
+        </div>
+
         {{-- 3D Perspective-Locked Right Stage LED Screen Layer (YouTube / MP4 Auto-Loop; Hidden Automatically During Livestream!) --}}
         <div class="mayhen_mv_right_led_layer" data-mv-right-led-layer hidden aria-hidden="true">
             <div class="mayhen_mv_right_led_quad" data-mv-right-led-quad></div>

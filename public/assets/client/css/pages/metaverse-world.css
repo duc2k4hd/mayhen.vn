@@ -2830,3 +2830,56 @@
 @media (pointer: coarse), (max-width: 820px) {
     .mayhen_mv_mobile_controls { display: flex; }
 }
+
+/* Bắt buộc xoay ngang trên điện thoại */
+.mayhen_mv_rotate {
+    display: none;
+}
+
+@media (orientation: portrait) and (pointer: coarse) and (max-width: 899px) {
+    .mayhen_mv_rotate {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483000;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        padding: 32px;
+        text-align: center;
+        color: #f8efe0;
+        background: #0d080a;
+    }
+
+    .mayhen_mv_rotate h2 {
+        margin: 0;
+        font-size: 1.35rem;
+    }
+
+    .mayhen_mv_rotate p {
+        margin: 0;
+        max-width: 300px;
+        line-height: 1.6;
+        opacity: 0.8;
+    }
+
+    .mayhen_mv_rotate_icon {
+        width: 46px;
+        height: 80px;
+        border: 3px solid #d4af37;
+        border-radius: 10px;
+        animation: mayhen_mv_rotate_hint 2.4s ease-in-out infinite;
+    }
+}
+
+@keyframes mayhen_mv_rotate_hint {
+    0%, 20% { transform: rotate(0deg); }
+    60%, 100% { transform: rotate(-90deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mayhen_mv_rotate_icon {
+        animation: none;
+    }
+}
