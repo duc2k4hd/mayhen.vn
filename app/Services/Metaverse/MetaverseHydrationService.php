@@ -12,6 +12,7 @@ use App\Models\MetaverseVenue;
 use App\Models\User;
 use App\Models\Wedding;
 use App\Models\WeddingTable;
+use App\Services\FeatureAccess;
 use App\Services\PlanAccessService;
 use App\Services\WeddingSlideshowService;
 use Carbon\Carbon;
@@ -47,7 +48,7 @@ class MetaverseHydrationService
             abort(403, 'Bạn không có quyền tạo đám cưới online cho thiệp cưới này.');
         }
 
-        if (! $this->planAccess->hasPlanAtLeast($user, 'pro', $invitation)) {
+        if (! app(FeatureAccess::class)->allows($user, 'metaverse', $invitation)) {
             abort(403, 'Chỉ tài khoản sở hữu gói PRO hợp lệ mới được phép tạo Đám cưới 3D Online.');
         }
 

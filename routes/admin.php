@@ -408,6 +408,7 @@ Route::middleware('admin.auth')->group(function () {
     // Quản lý Gói Cước & Đăng Ký (Wave 06 - ADM-A10)
     Route::prefix('plans')->name('plans.')->group(function () {
         Route::get('/', [AdminPlanController::class, 'index'])->name('index');
+        Route::put('/tinh-nang', [AdminPlanController::class, 'updateFeatures'])->middleware('admin.super')->name('features');
         Route::get('/{plan}/edit', [AdminPlanController::class, 'edit'])->name('edit');
         Route::put('/{plan}', [AdminPlanController::class, 'update'])->middleware('admin.super')->name('update');
         Route::post('/{plan}/toggle-active', [AdminPlanController::class, 'toggleActive'])->middleware('admin.super')->name('toggle_active');

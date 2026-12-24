@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
 use App\Models\Plan;
+use App\Services\FeatureAccess;
 use App\Services\PremiumValuePreviewService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -19,8 +20,15 @@ class PremiumPreviewController extends Controller
 
         $meta = $service->getFeatureMeta($feature);
         $sandboxData = $service->getSandboxData($feature);
-        // Gói tối thiểu khớp với khóa trong config/plan_features.php.
-        $tier = in_array($feature, ['seating', 'memory-vault'], true) ? 'plus' : 'pro';
+        $key = match ($feature) {
+            'live-wall' => 'live_wall',
+            'memory-vault' => 'memory_vault',
+            'welcome-kiosk' => 'kiosk',
+            'signature-mosaic' => 'signature_mosaic',
+            default => $feature,
+        };
+        // Admin có thể mở tính năng cho gói miễn phí; khi đó vẫn mời nâng cấp Plus (gói trả phí thấp nhất).
+        $tier = app(FeatureAccess::class)->minTier($key) === 'pro' ? 'pro' : 'plus';
         $requiredPlan = Plan::where('slug', $tier)->where('is_active', true)->first();
 
         return view('client.pages.premium-preview', [

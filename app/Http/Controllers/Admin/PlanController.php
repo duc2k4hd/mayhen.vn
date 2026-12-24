@@ -7,6 +7,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Plan;
 use App\Services\AuditLogger;
+use App\Services\FeatureAccess;
+use App\Services\PlanAccessService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -71,7 +73,52 @@ class PlanController extends Controller
             'advertised_count' => count($requiredSlugs),
         ];
 
-        return view('admin.pages.plans.index', compact('plans', 'stats', 'promiseAudit'));
+        $featureTiers = app(FeatureAccess::class)->tiers();
+
+        return view('admin.pages.plans.index', compact('plans', 'stats', 'promiseAudit', 'featureTiers'));
+    }
+
+    /**
+     * Lưu bảng tích "tính năng nào mở cho gói nào". Gói tối thiểu = ô thấp nhất được tích.
+     */
+    public function updateFeatures(Request $request, FeatureAccess $features): RedirectResponse
+    {
+        $validated = $request->validate([
+            'reset' => 'nullable|boolean',
+            'grants' => 'required_without:reset|array',
+            'grants.*' => 'array',
+            'grants.*.*' => 'in:free,premium,plus,pro',
+        ]);
+
+        $before = $features->tiers();
+        $wanted = [];
+        if ($request->boolean('reset')) {
+            foreach (config('plan_features.features') as $key => $feature) {
+                $wanted[$key] = $feature['tier'];
+            }
+        } else {
+            foreach ($validated['grants'] as $key => $ticked) {
+                // Không tích gì thì chỉ còn Pro (gói cao nhất luôn có mọi tính năng).
+                $wanted[$key] = collect($ticked)->sortBy(fn (string $t) => PlanAccessService::TIER_RANK[$t])->first() ?? 'pro';
+            }
+        }
+
+        $features->save($wanted, $request->user()?->id);
+        PageController::clearPricingMemoization();
+
+        $changed = array_diff_assoc($features->tiers(), $before);
+        if ($changed !== []) {
+            AuditLogger::log(
+                'plan_features_updated',
+                'PlatformSetting',
+                0,
+                'Cập nhật bảng tính năng theo gói ('.count($changed).' thay đổi)',
+                ['before' => array_intersect_key($before, $changed), 'after' => $changed]
+            );
+        }
+
+        return redirect()->route('admin.plans.index')
+            ->with('success', $changed === [] ? 'Không có thay đổi nào.' : 'Đã lưu quyền tính năng: '.count($changed).' thay đổi.');
     }
 
     /**

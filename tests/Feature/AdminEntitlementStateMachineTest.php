@@ -139,7 +139,8 @@ test('entitlement catalog strictly controls feature access by active plan', func
         'paid_at' => now(),
     ]);
 
-    expect(EntitlementStateMachineService::canAccessFeature($invitation, 'live_guest_photo_drop'))->toBeTrue();
+    // Photo Drop theo bảng tính năng (mặc định Pro), không còn theo danh mục cứng cũ.
+    expect(EntitlementStateMachineService::canAccessFeature($invitation, 'live_guest_photo_drop'))->toBeFalse();
     expect(EntitlementStateMachineService::canAccessFeature($invitation, 'background_music'))->toBeTrue();
     expect(EntitlementStateMachineService::canAccessFeature($invitation, 'remove_branding'))->toBeFalse();
     expect(EntitlementStateMachineService::canAccessFeature($invitation, 'custom_domain'))->toBeFalse();

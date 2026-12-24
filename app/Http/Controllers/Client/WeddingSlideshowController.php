@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Client;
 use App\Http\Controllers\Controller;
 use App\Models\Invitation;
 use App\Models\User;
+use App\Services\FeatureAccess;
 use App\Services\PlanAccessService;
 use App\Services\WeddingSlideshowService;
 use Illuminate\Contracts\View\View;
@@ -299,13 +300,7 @@ class WeddingSlideshowController extends Controller
         if (! $user) {
             return false;
         }
-        if ($user->isAdmin()) {
-            return true;
-        }
 
-        $effectiveSlug = $this->planAccess->getEffectivePlanSlug($user, $invitation);
-        $rank = PlanAccessService::TIER_RANK[$effectiveSlug] ?? 0;
-
-        return $rank >= PlanAccessService::TIER_RANK['plus'];
+        return app(FeatureAccess::class)->allows($user, 'slideshow', $invitation);
     }
 }

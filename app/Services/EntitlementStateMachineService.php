@@ -154,6 +154,13 @@ class EntitlementStateMachineService
             return false;
         }
 
+        // Quyền nào có trong bảng tính năng thì theo đúng bảng đó, không theo danh sách gói cứng bên dưới.
+        foreach (config('plan_features.features') as $key => $feature) {
+            if (($feature['override'] ?? null) === $featureKey) {
+                return app(FeatureAccess::class)->allows($invitation->wedding?->user, $key, $invitation);
+            }
+        }
+
         $activePlan = self::getActivePlan($invitation);
         $planSlug = $activePlan->slug;
 
@@ -192,7 +199,7 @@ class EntitlementStateMachineService
             $result[$key] = [
                 'label' => PlatformSetting::replaceBrandName($meta['label']),
                 'description' => $meta['description'],
-                'plans' => $meta['plans'],
+                'plans' => self::plansForEntitlement($key),
                 'is_granted' => self::canAccessFeature($invitation, $key),
                 'is_overridden' => $isOverridden,
                 'override_reason' => $metaData['reason'] ?? null,
@@ -201,6 +208,27 @@ class EntitlementStateMachineService
         }
 
         return $result;
+    }
+
+    /**
+     * Các gói có quyền lợi này: quyền nằm trong bảng tính năng thì theo bảng, còn lại theo danh mục cứng.
+     *
+     * @return list<string>
+     */
+    private static function plansForEntitlement(string $featureKey): array
+    {
+        foreach (config('plan_features.features') as $key => $feature) {
+            if (($feature['override'] ?? null) === $featureKey) {
+                $access = app(FeatureAccess::class);
+
+                return array_values(array_filter(
+                    array_keys(PlanAccessService::TIER_RANK),
+                    fn (string $tier): bool => $access->tierAllows($key, $tier),
+                ));
+            }
+        }
+
+        return self::ENTITLEMENT_CATALOG[$featureKey]['plans'];
     }
 
     /**

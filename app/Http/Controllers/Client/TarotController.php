@@ -10,6 +10,7 @@ use App\Models\TarotReadingFollowup;
 use App\Models\TarotReadingJournal;
 use App\Models\User;
 use App\Services\AiQuotaConfigService;
+use App\Services\FeatureAccess;
 use App\Services\PlanAccessService;
 use App\Services\Tarot\TarotAiInterpreterService;
 use App\Services\Tarot\TarotDeckRegistry;
@@ -235,7 +236,7 @@ class TarotController extends Controller
                 'daily_limit' => (int) ($merged['daily_limit'] ?? 0),
                 'cooldown_label' => (string) ($merged['cooldown_label'] ?? ''),
                 'max_card_count' => (int) ($merged['max_card_count'] ?? 3),
-                'allow_manual_physical' => (bool) ($merged['allow_manual_physical'] ?? false),
+                'allow_manual_physical' => app(FeatureAccess::class)->tierAllows('tarot_manual', (string) $slug),
                 'max_followups' => (int) ($merged['max_followups'] ?? 0),
                 'quota_text' => $quotaCfg->formatTierSummary($slug, 'tarot'),
             ];
@@ -1128,6 +1129,7 @@ class TarotController extends Controller
             $basePolicy,
             app(AiQuotaConfigService::class)->getPolicy('tarot', $planSlug)
         );
+        $policy['allow_manual_physical'] = app(FeatureAccess::class)->allows($user, 'tarot_manual');
 
         if (! $user) {
             return [

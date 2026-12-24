@@ -382,10 +382,10 @@
                         ['name' => 'Kho mẫu thiệp cưới & Xem thử tương tác', 'url' => route('templates.index'), 'free' => 'Mẫu Free', 'premium' => 'Free + Premium', 'plus' => 'Free + Premium', 'pro' => 'Toàn bộ, gồm mẫu Pro'],
                         ['name' => 'Studio tạo thiệp (chỉnh sửa trực tiếp, tải ảnh, tự động lưu)', 'url' => route('invitation.create'), 'free' => true, 'premium' => true, 'plus' => true, 'pro' => true],
                         ['name' => 'Căn tiêu điểm ảnh thông minh (Smart Focal Point) & Soi đa thiết bị', 'url' => $accountInvUrl, 'free' => false, 'premium' => true, 'plus' => true, 'pro' => true],
-                        ['name' => 'Tạo Thiệp Tự Động bằng AI (tự viết lời ngỏ, tự phối bố cục và phối lại)', 'url' => route('curated.create'), 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
+                        ['feature' => 'ai_studio', 'name' => 'Tạo Thiệp Tự Động bằng AI (tự viết lời ngỏ, tự phối bố cục và phối lại)', 'url' => route('curated.create'), 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
                         ['name' => 'AI Copywriting Suite (viết chuyện tình yêu, lời mời, cảm ơn, dịch thuật)', 'url' => route('invitation.create'), 'free' => false, 'premium' => true, 'plus' => true, 'pro' => true],
-                        ['name' => 'Quét & bóc tách thiệp cưới giấy sang thiệp online bằng AI', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
-                        ['name' => 'Nhân bản thiệp & Tách lễ tiệc riêng (Nhà Trai / Nhà Gái / Báo Hỷ)', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
+                        ['feature' => 'paper_scan', 'name' => 'Quét & bóc tách thiệp cưới giấy sang thiệp online bằng AI', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
+                        ['feature' => 'ceremony_fork', 'name' => 'Nhân bản thiệp & Tách lễ tiệc riêng (Nhà Trai / Nhà Gái / Báo Hỷ)', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
                     ],
                 ],
                 [
@@ -398,12 +398,13 @@
                         ['name' => 'Đủ 10 phần: Bìa, Gia đình, Đếm ngược, Bản đồ, Album, VietQR, Ký tên, RSVP', 'url' => route('templates.index'), 'free' => true, 'premium' => true, 'plus' => true, 'pro' => true],
                         ['name' => 'Quản lý Hành trình yêu, Album ảnh, Dresscode, Lịch trình (.ics), Bản đồ & Thời tiết', 'url' => $accountInvUrl, 'free' => false, 'premium' => true, 'plus' => true, 'pro' => true],
                         ['name' => 'Hộp mừng cưới VietQR (0% phí) & Danh sách quà tân hôn (Gift Registry)', 'url' => $accountInvUrl, 'free' => 'Cơ bản', 'premium' => true, 'plus' => true, 'pro' => true],
-                        ['name' => 'Nhạc nền cưới lãng mạn (kho nhạc sẵn & tự tải file MP3 riêng)', 'url' => $accountInvUrl, 'free' => 'Kho nhạc sẵn', 'premium' => 'Kho nhạc sẵn', 'plus' => 'Tải MP3 riêng', 'pro' => 'Tải MP3 riêng'],
+                        ['name' => 'Kho nhạc nền cưới lãng mạn có sẵn', 'url' => $accountInvUrl, 'free' => true, 'premium' => true, 'plus' => true, 'pro' => true],
+                        ['feature' => 'music_upload', 'name' => 'Tự tải nhạc nền MP3 riêng', 'url' => $accountInvUrl],
                         ['name' => 'Mật khẩu bảo vệ thiệp & Trung tâm minh bạch quyền riêng tư', 'url' => $accountInvUrl, 'free' => false, 'premium' => true, 'plus' => true, 'pro' => true],
-                        ['name' => 'Tem sáp hoàng gia (Wax Seal) tùy chỉnh màu & monogram', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
-                        ['name' => 'Quản lý Đa sự kiện (Dạm ngõ, Ăn hỏi, Thành hôn, Báo hỷ trong 1 thiệp)', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
-                        ['name' => 'Cá nhân hóa lời ngỏ & nội dung riêng theo nhóm khách (Persona / Smart Groups)', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
-                        ['name' => 'Thiệp cưới Đa ngôn ngữ quốc tế (Việt – Anh – Nhật – Hàn...)', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => false, 'pro' => true],
+                        ['feature' => 'wax_seal', 'name' => 'Tem sáp hoàng gia (Wax Seal) tùy chỉnh màu & monogram', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
+                        ['feature' => 'multi_event', 'name' => 'Quản lý Đa sự kiện (Dạm ngõ, Ăn hỏi, Thành hôn, Báo hỷ trong 1 thiệp)', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
+                        ['feature' => 'smart_groups', 'name' => 'Cá nhân hóa lời ngỏ & nội dung riêng theo nhóm khách (Persona / Smart Groups)', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
+                        ['feature' => 'multilingual', 'name' => 'Thiệp cưới Đa ngôn ngữ quốc tế (Việt – Anh – Nhật – Hàn...)', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => false, 'pro' => true],
                     ],
                 ],
                 [
@@ -416,11 +417,11 @@
                         ['name' => 'Quản lý danh sách khách mời, Nhập/Xuất CSV, In sổ & Link cá nhân hóa từng khách', 'url' => $accountInvUrl, 'free' => true, 'premium' => true, 'plus' => true, 'pro' => true],
                         ['name' => 'Sổ lưu bút, Kiểm duyệt lời chúc & Sổ mừng cưới (theo dõi tiền mừng, đánh dấu cảm ơn)', 'url' => $accountInvUrl, 'free' => false, 'premium' => true, 'plus' => true, 'pro' => true],
                         ['name' => 'Bộ công cụ chia sẻ Zalo, Thẻ chia sẻ SVG & Phân phối thiệp hàng loạt', 'url' => $accountInvUrl, 'free' => false, 'premium' => true, 'plus' => true, 'pro' => true],
-                        ['name' => 'Nhắc hẹn tinh tế (Gentle Reminder) cho khách chưa xác nhận RSVP', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
-                        ['name' => 'Hạn chót RSVP, Khảo sát suất ăn chay/dị ứng & Xe đưa đón (Xuất file Bếp/Xe)', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
-                        ['name' => 'Lọc trùng khách mời, Gộp bản ghi thông minh & Sổ kiểm toán lịch sử RSVP', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
-                        ['name' => 'Cổng Gia Đình Hai Bên (Phụ huynh tự nhập khách bằng mã PIN)','url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
-                        ['name' => 'Thông báo khẩn cấp trên thiệp & Dời lịch cưới kèm tái xác nhận RSVP', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
+                        ['feature' => 'gentle_reminder', 'name' => 'Nhắc hẹn tinh tế (Gentle Reminder) cho khách chưa xác nhận RSVP', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
+                        ['feature' => 'rsvp_survey', 'name' => 'Hạn chót RSVP, Khảo sát suất ăn chay/dị ứng & Xe đưa đón (Xuất file Bếp/Xe)', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
+                        ['feature' => 'duplicate_guest', 'name' => 'Lọc trùng khách mời, Gộp bản ghi thông minh & Sổ kiểm toán lịch sử RSVP', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
+                        ['feature' => 'family_portal', 'name' => 'Cổng Gia Đình Hai Bên (Phụ huynh tự nhập khách bằng mã PIN)','url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
+                        ['feature' => 'broadcast', 'name' => 'Thông báo khẩn cấp trên thiệp & Dời lịch cưới kèm tái xác nhận RSVP', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
                     ],
                 ],
                 [
@@ -430,18 +431,21 @@
                     'docs_url' => route('docs.show', ['category' => '06-checkin-livewall', 'slug' => 'CLI-CKIN-001']),
                     'docs_label' => 'Hướng dẫn Vận hành',
                     'rows' => [
-                        ['name' => 'Slide Trình Chiếu Tiệc Cưới 16:9 (Màn LED — 3 mẫu điện ảnh, chỉnh sửa kiểu Canva)', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
-                        ['name' => 'Xuất video trình chiếu tiệc cưới', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => 'Full HD 1080p', 'pro' => '1080p & 4K'],
-                        ['name' => 'Đám Cưới Online 3D (khách ở xa vào dự tiệc trực tuyến)', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => false, 'pro' => true],
-                        ['name' => 'Sơ đồ xếp bàn tiệc trực quan 2D & In bản đồ chỗ ngồi cho nhà hàng', 'url' => route('premium.preview', 'seating'), 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
-                        ['name' => 'Khách tự tra cứu vị trí bàn tiệc & Thẻ Concierge cá nhân', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
-                        ['name' => 'Bảng điều phối ngày cưới trực tiếp & Radar sẵn sàng Tuần lễ cưới', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => false, 'pro' => true],
-                        ['name' => 'Cổng lễ tân quét QR Check-in, xử lý khách phát sinh & Bàn giao ca trực', 'url' => route('premium.preview', 'checkin'), 'free' => false, 'premium' => false, 'plus' => false, 'pro' => true],
-                        ['name' => 'Màn hình Kiosk chào mừng sảnh cưới (Welcome Kiosk)', 'url' => route('premium.preview', 'welcome-kiosk'), 'free' => false, 'premium' => false, 'plus' => false, 'pro' => true],
-                        ['name' => 'Bức tường chiếu trực tiếp (Live Wall) & Album ảnh khách chụp tại tiệc (Photo Drop QR)', 'url' => route('premium.preview', 'live-wall'), 'free' => false, 'premium' => false, 'plus' => false, 'pro' => true],
-                        ['name' => 'Bức tranh Ký Tên Vàng trình chiếu toàn màn hình (Signature Mosaic Wall)', 'url' => route('premium.preview', 'signature-mosaic'), 'free' => false, 'premium' => false, 'plus' => false, 'pro' => true],
-                        ['name' => 'Tablet điều phối chỗ ngồi cơ động (Usher Tablet) & Nhật ký phát sinh giờ chót', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => false, 'pro' => true],
-                        ['name' => 'Gói dự phòng mất mạng ngày cưới (Offline Pack HTML/JSON) & Vendor Brief', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => false, 'pro' => true],
+                        ['feature' => 'slideshow', 'name' => 'Slide Trình Chiếu Tiệc Cưới 16:9 (Màn LED — 3 mẫu điện ảnh, chỉnh sửa kiểu Canva)', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
+                        ['feature' => 'video_1080p', 'name' => 'Xuất video trình chiếu Full HD 1080p', 'url' => $accountInvUrl],
+                        ['feature' => 'video_4k', 'name' => 'Xuất video trình chiếu 4K', 'url' => $accountInvUrl],
+                        ['feature' => 'metaverse', 'name' => 'Đám Cưới Online 3D (khách ở xa vào dự tiệc trực tuyến)', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => false, 'pro' => true],
+                        ['feature' => 'seating', 'name' => 'Sơ đồ xếp bàn tiệc trực quan 2D & In bản đồ chỗ ngồi cho nhà hàng', 'url' => route('premium.preview', 'seating'), 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
+                        ['feature' => 'table_finder', 'name' => 'Khách tự tra cứu vị trí bàn tiệc', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
+                        ['feature' => 'live_coordination', 'name' => 'Bảng điều phối ngày cưới trực tiếp & Radar sẵn sàng Tuần lễ cưới', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => false, 'pro' => true],
+                        ['feature' => 'checkin', 'name' => 'Cổng lễ tân quét QR Check-in, xử lý khách phát sinh & Bàn giao ca trực', 'url' => route('premium.preview', 'checkin'), 'free' => false, 'premium' => false, 'plus' => false, 'pro' => true],
+                        ['feature' => 'kiosk', 'name' => 'Màn hình Kiosk chào mừng sảnh cưới (Welcome Kiosk)', 'url' => route('premium.preview', 'welcome-kiosk'), 'free' => false, 'premium' => false, 'plus' => false, 'pro' => true],
+                        ['feature' => 'live_wall', 'name' => 'Bức tường chiếu trực tiếp (Live Wall)', 'url' => route('premium.preview', 'live-wall')],
+                        ['feature' => 'photo_drop', 'name' => 'Album ảnh khách chụp tại tiệc (Photo Drop QR)', 'url' => $accountInvUrl],
+                        ['feature' => 'signature_mosaic', 'name' => 'Bức tranh Ký Tên Vàng trình chiếu toàn màn hình (Signature Mosaic Wall)', 'url' => route('premium.preview', 'signature-mosaic'), 'free' => false, 'premium' => false, 'plus' => false, 'pro' => true],
+                        ['feature' => 'usher_tablet', 'name' => 'Tablet điều phối chỗ ngồi cơ động (Usher Tablet)', 'url' => $accountInvUrl],
+                        ['feature' => 'last_minute_log', 'name' => 'Nhật ký phát sinh giờ chót', 'url' => $accountInvUrl],
+                        ['feature' => 'offline_pack', 'name' => 'Gói dự phòng mất mạng ngày cưới (Offline Pack HTML/JSON) & Vendor Brief', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => false, 'pro' => true],
                     ],
                 ],
                 [
@@ -453,9 +457,10 @@
                     'rows' => [
                         ['name' => 'Xem ngày cưới hỏi đẹp & Cẩm nang Nghi lễ 3 miền', 'url' => route('wedding.dates.index'), 'free' => true, 'premium' => true, 'plus' => true, 'pro' => true],
                         ['name' => 'Lập kế hoạch cưới, Checklist 3 miền, Ngân sách VND & Quản lý nhà cung cấp', 'url' => route('wedding.planner.index'), 'free' => 'Tính nhanh', 'premium' => '2 hồ sơ · 5 AI/ngày', 'plus' => '5 hồ sơ · 15 AI/ngày', 'pro' => '20 hồ sơ · 50 AI/ngày'],
-                        ['name' => 'Bộ ấn phẩm đồng bộ & Thẻ kẹp thiệp giấy / QR để bàn in ấn (SVG/PDF)', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
-                        ['name' => 'Két kỷ niệm số (Memory Vault) & Sách kỷ yếu in ấn lưu giữ lời chúc', 'url' => route('premium.preview', 'memory-vault'), 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
-                        ['name' => 'Hộp Thời Gian Kỷ Niệm Tương Lai (Time Capsule) & Nhắc hẹn kỷ niệm 1 năm', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => false, 'pro' => true],
+                        ['feature' => 'stationery', 'name' => 'Bộ ấn phẩm đồng bộ & Thẻ kẹp thiệp giấy / QR để bàn in ấn (SVG/PDF)', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
+                        ['feature' => 'memory_vault', 'name' => 'Két kỷ niệm số (Memory Vault) & Sách kỷ yếu in ấn lưu giữ lời chúc', 'url' => route('premium.preview', 'memory-vault'), 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
+                        ['feature' => 'time_capsule', 'name' => 'Hộp Thời Gian Kỷ Niệm Tương Lai (Time Capsule)', 'url' => $accountInvUrl],
+                        ['feature' => 'anniversary', 'name' => 'Nhắc hẹn kỷ niệm ngày cưới', 'url' => $accountInvUrl],
                     ],
                 ],
                 [
@@ -466,9 +471,9 @@
                     'docs_label' => 'Hướng dẫn Kỹ thuật',
                     'rows' => [
                         ['name' => 'Bác Sĩ Chất Lượng Thiệp & Kho tệp Media quản lý dung lượng', 'url' => $accountInvUrl, 'free' => false, 'premium' => true, 'plus' => true, 'pro' => true],
-                        ['name' => 'So sánh bản nháp vs bản xuất bản & Khôi phục phiên bản cũ (Rollback)', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
-                        ['name' => 'Báo cáo thống kê lượt xem, tương tác chi tiết & Xuất CSV', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
-                        ['name' => 'Tên miền riêng (Custom Domain) & Subdomain đẹp (tenban.mayhen.vn)', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => false, 'pro' => true],
+                        ['feature' => 'publish_diff', 'name' => 'So sánh bản nháp vs bản xuất bản & Khôi phục phiên bản cũ (Rollback)', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
+                        ['feature' => 'analytics', 'name' => 'Báo cáo thống kê lượt xem, tương tác chi tiết & Xuất CSV', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
+                        ['feature' => 'custom_domain', 'name' => 'Tên miền riêng (Custom Domain) & Subdomain đẹp (tenban.mayhen.vn)', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => false, 'pro' => true],
                         ['name' => 'Tải trọn gói dữ liệu thiệp của bạn (.ZIP)', 'url' => $accountInvUrl, 'free' => false, 'premium' => true, 'plus' => true, 'pro' => true],
                     ],
                 ],
@@ -483,12 +488,27 @@
                         ['name' => 'Gia Phả Online 2D/3D (kéo thả, 4 mẫu di sản, khóa mật khẩu)', 'url' => route('family_tree.index'), 'free' => 'Tạo thử', 'premium' => 'Tối đa 3 cây', 'plus' => 'Tối đa 10 cây', 'pro' => 'Tối đa 30 cây'],
                         ['name' => 'Vạn Niên Lịch & Lịch Gia Đình Âm Lịch (đổi ngày, 24 tiết khí, ngày giỗ, xuất .ics)', 'url' => route('calendar.index'), 'free' => 'Tra cứu', 'premium' => 'Lưu & Xuất .ics', 'plus' => true, 'pro' => true],
                         ['name' => 'Tử Vi Đẩu Số, Bát Tự (Tứ Trụ), Thần Số Học, Tarot, Kinh Dịch, Xem Tuổi Vợ Chồng, Xem Chỉ Tay, MBTI & Big Five', 'url' => route('tuvi.index'), 'free' => app(\App\Services\AiQuotaConfigService::class)->formatTierSummary('free'), 'premium' => app(\App\Services\AiQuotaConfigService::class)->formatTierSummary('premium'), 'plus' => app(\App\Services\AiQuotaConfigService::class)->formatTierSummary('plus'), 'pro' => app(\App\Services\AiQuotaConfigService::class)->formatTierSummary('pro')],
+                        ['feature' => 'bazi_advanced', 'name' => 'Bát Tự nâng cao (giờ mặt trời, so sánh trường phái, tra ngược)', 'url' => route('bazi.reverse')],
+                        ['feature' => 'tarot_manual', 'name' => 'Tarot tự nhập lá bài đã rút', 'url' => route('tuvi.index')],
+                        ['feature' => 'palm_export', 'name' => 'Xuất kết quả Xem Chỉ Tay', 'url' => route('tuvi.index')],
                         ['name' => 'Tạo video Reels kỷ niệm (mỗi tháng)', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => '10 video', 'pro' => '30 video'],
                         ['name' => 'Đăng bài cộng đồng có gắn liên kết (mỗi tháng)', 'url' => route('community.index'), 'free' => false, 'premium' => false, 'plus' => '5 bài', 'pro' => '20 bài'],
                         ['name' => 'Trung tâm Hướng dẫn (/docs), Cẩm nang cưới, FAQ & Hỗ trợ kỹ thuật Ticket', 'url' => route('docs.index'), 'free' => 'Docs & FAQ', 'premium' => 'Ticket Hỗ trợ', 'plus' => 'Ticket Hỗ trợ', 'pro' => 'Ticket Hỗ trợ'],
                     ],
                 ],
             ];
+
+            // Dòng có 'feature' lấy đúng bảng tích trong Admin → Gói Cước, cùng nguồn với phần khóa trong code.
+            $featureAccess = app(\App\Services\FeatureAccess::class);
+            foreach ($featureMatrixGroups as $gi => $group) {
+                foreach ($group['rows'] as $ri => $row) {
+                    if (isset($row['feature'])) {
+                        foreach (['free', 'premium', 'plus', 'pro'] as $colKey) {
+                            $featureMatrixGroups[$gi]['rows'][$ri][$colKey] = $featureAccess->tierAllows($row['feature'], $colKey);
+                        }
+                    }
+                }
+            }
         @endphp
 
         <section class="mayhen_pricing_section mayhen_pricing_matrix_section" id="chi-tiet-tinh-nang-theo-goi" aria-labelledby="matrix-heading">

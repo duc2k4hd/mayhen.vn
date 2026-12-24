@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Http\Controllers\Client\PageController;
 use App\Services\AiQuotaConfigService;
+use App\Services\FeatureAccess;
 use App\Services\PlanAccessService;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -160,7 +161,15 @@ class Plan extends Model
                     $tokens['{luot_ai}'] = app(AiQuotaConfigService::class)->formatTierSummary((string) $this->slug);
                 }
 
-                return array_values(array_map(fn ($line) => strtr((string) $line, $tokens), $features));
+                $lines = array_values(array_map(fn ($line) => strtr((string) $line, $tokens), $features));
+
+                // Tính năng admin tích mở thêm cho gói này (so với mặc định) tự hiện trên thẻ giá.
+                $extra = app(FeatureAccess::class)->extraLabelsFor((string) $this->slug);
+                if ($extra !== []) {
+                    $lines[] = 'Mở thêm: '.implode(', ', $extra);
+                }
+
+                return $lines;
             },
         );
     }

@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Models\Invitation;
 use App\Models\MetaverseEvent;
 use App\Models\User;
+use App\Services\FeatureAccess;
 use App\Services\PlanAccessService;
 
 class MetaverseEventPolicy
@@ -17,7 +18,7 @@ class MetaverseEventPolicy
             return false;
         }
 
-        return $this->planAccess->hasPlanAtLeast($user, 'pro', $invitation);
+        return app(FeatureAccess::class)->allows($user, 'metaverse', $invitation);
     }
 
     public function manage(User $user, MetaverseEvent $event): bool

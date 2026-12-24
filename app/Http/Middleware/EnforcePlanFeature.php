@@ -3,24 +3,24 @@
 namespace App\Http\Middleware;
 
 use App\Models\Invitation;
-use App\Services\PlanAccessService;
+use App\Services\FeatureAccess;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Chặn tính năng Plus / Pro theo bản đồ trong config/plan_features.php.
+ * Chặn tính năng theo gói. Danh mục ở config/plan_features.php, gói tối thiểu do FeatureAccess quyết định.
  * Quyền tính theo chủ thiệp (kể cả khi người truy cập là khách mời hoặc lễ tân).
  * Không tìm được thiệp (trang demo) hoặc người lạ vào trang tài khoản thì nhường controller xử lý như cũ.
  */
 class EnforcePlanFeature
 {
-    public function __construct(private readonly PlanAccessService $planAccess) {}
+    public function __construct(private readonly FeatureAccess $features) {}
 
     public function handle(Request $request, Closure $next): Response
     {
-        $rule = $this->ruleFor($request);
-        $invitation = $rule ? $this->invitationFor($request) : null;
+        $key = $this->featureFor($request);
+        $invitation = $key ? $this->invitationFor($request) : null;
         if ($invitation === null) {
             return $next($request);
         }
@@ -36,13 +36,13 @@ class EnforcePlanFeature
             return $next($request);
         }
 
-        $override = $invitation->custom_config['entitlement_overrides'][$rule['override'] ?? ''] ?? null;
-        if ($override === true || $user?->isAdmin() || $this->planAccess->hasPlanAtLeast($owner, $rule['tier'], $invitation)) {
+        if ($user?->isAdmin() || $this->features->allows($owner, $key, $invitation)) {
             return $next($request);
         }
 
-        $planName = $rule['tier'] === 'pro' ? 'Pro' : 'Plus';
-        $message = "{$rule['label']} thuộc gói {$planName}. Vui lòng nâng cấp để sử dụng.";
+        $label = config("plan_features.features.{$key}.label");
+        $planName = ucfirst($this->features->minTier($key));
+        $message = "{$label} thuộc gói {$planName}. Vui lòng nâng cấp để sử dụng.";
 
         if ($request->expectsJson() || $request->is('api/*', 'tai-khoan/api/*')) {
             return response()->json(['success' => false, 'message' => $message, 'upgrade_url' => route('pricing')], 403);
@@ -52,13 +52,10 @@ class EnforcePlanFeature
             return redirect()->route('pricing')->with('plan_lock', $message);
         }
 
-        abort(403, "{$rule['label']} chưa được kích hoạt cho thiệp này.");
+        abort(403, "{$label} chưa được kích hoạt cho thiệp này.");
     }
 
-    /**
-     * @return array{tier: string, label: string, override?: string}|null
-     */
-    private function ruleFor(Request $request): ?array
+    private function featureFor(Request $request): ?string
     {
         if (! config('plan_features.enforce')) {
             return null;
@@ -69,14 +66,7 @@ class EnforcePlanFeature
             return null;
         }
 
-        $rule = config("plan_features.features.{$match[1]}");
-        if (! $rule
-            || (isset($rule['only']) && ! in_array($match[2], $rule['only'], true))
-            || in_array($match[2], $rule['except'] ?? [], true)) {
-            return null;
-        }
-
-        return $rule;
+        return $this->features->featureForAction($match[1], $match[2]);
     }
 
     private function invitationFor(Request $request): ?Invitation

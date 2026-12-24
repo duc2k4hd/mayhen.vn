@@ -10,6 +10,7 @@ use App\Models\PalmistryQuotaReservation;
 use App\Models\PalmistryRequest;
 use App\Models\User;
 use App\Services\AiQuotaConfigService;
+use App\Services\FeatureAccess;
 use App\Services\PlanAccessService;
 use Carbon\Carbon;
 
@@ -198,7 +199,7 @@ class PalmistryAccessService
             'active_request_uuid' => $activeRequest?->uuid,
             'active_request_status' => $activeRequest?->status,
             'timezone' => $tz,
-            'can_export' => in_array($planSlug, ['plus', 'pro'], true),
+            'can_export' => app(FeatureAccess::class)->allows($user, 'palm_export'),
         ];
     }
 

@@ -16,6 +16,7 @@ use App\Services\Bazi\BaziRelationshipEngine;
 use App\Services\Bazi\BaziReverseLookupService;
 use App\Services\Bazi\BaziSafetyGuardService;
 use App\Services\Calendar\VietnameseCalendarEngine;
+use App\Services\FeatureAccess;
 use App\Services\PlanAccessService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -665,6 +666,9 @@ class BaziController extends Controller
             self::TIER_LIMITS[$tierKey],
             app(AiQuotaConfigService::class)->getPolicy('bazi', $tierKey)
         );
+
+        $advanced = app(FeatureAccess::class)->allows($user, 'bazi_advanced');
+        $cfg['allow_solar_time'] = $cfg['allow_compare_methods'] = $cfg['allow_reverse_lookup'] = $advanced;
 
         $todayStart = now('Asia/Ho_Chi_Minh')->startOfDay()->setTimezone(config('app.timezone', 'UTC'));
         $resetCutoff = app(AiQuotaConfigService::class)->getUsageResetCutoff('bazi', $user->id);

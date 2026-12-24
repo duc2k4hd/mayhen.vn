@@ -16,6 +16,7 @@ use App\Models\MetaverseTimelineItem;
 use App\Models\MetaverseVenue;
 use App\Models\User;
 use App\Models\WeddingTable;
+use App\Services\FeatureAccess;
 use App\Services\Metaverse\MetaverseAccessCodeService;
 use App\Services\Metaverse\MetaverseAuditService;
 use App\Services\Metaverse\MetaverseCacheResolver;
@@ -60,7 +61,7 @@ class MetaverseStudioController extends Controller
 
         $user = $request->user();
         $effectivePlan = $this->planAccess->getEffectivePlanSlug($user, $invitation);
-        $hasProAccess = $this->planAccess->hasPlanAtLeast($user, 'pro', $invitation);
+        $hasProAccess = app(FeatureAccess::class)->allows($user, 'metaverse', $invitation);
         $event = $invitation->metaverseEvent;
 
         if ($event) {
@@ -139,7 +140,7 @@ class MetaverseStudioController extends Controller
             abort(403, 'Bạn không có quyền thao tác với thiệp cưới này.');
         }
 
-        if (! $this->planAccess->hasPlanAtLeast($user, 'pro', $invitation)) {
+        if (! app(FeatureAccess::class)->allows($user, 'metaverse', $invitation)) {
             if ($request->expectsJson()) {
                 return response()->json([
                     'success' => false,

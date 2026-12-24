@@ -287,8 +287,8 @@ class MemoryVaultController extends Controller
 
         $config['memory_vault'] = [
             'enabled' => $request->boolean('enabled'),
-            'thank_you_letter' => $validated['thank_you_letter'] ? strip_tags(trim($validated['thank_you_letter'])) : null,
-            'cover_image' => $validated['cover_image'] ? trim($validated['cover_image']) : null,
+            'thank_you_letter' => ! empty($validated['thank_you_letter']) ? strip_tags(trim($validated['thank_you_letter'])) : null,
+            'cover_image' => ! empty($validated['cover_image']) ? trim($validated['cover_image']) : null,
             'allow_guest_wishes' => $request->boolean('allow_guest_wishes'),
             'updated_at' => now()->toIso8601String(),
         ];

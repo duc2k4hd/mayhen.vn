@@ -1044,7 +1044,7 @@ class PlanAccessService
             return false;
         }
 
-        return $this->hasPlanAtLeast($user, 'plus');
+        return app(FeatureAccess::class)->allows($user, 'ai_studio');
     }
 
     /**

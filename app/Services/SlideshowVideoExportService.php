@@ -28,13 +28,11 @@ class SlideshowVideoExportService
      */
     public function allowedQualities(User $user, Invitation $invitation): array
     {
-        $rank = $user->isAdmin()
-            ? PlanAccessService::TIER_RANK['pro']
-            : (PlanAccessService::TIER_RANK[$this->planAccess->getEffectivePlanSlug($user, $invitation)] ?? 0);
+        $features = app(FeatureAccess::class);
 
-        return array_keys(array_filter(
-            self::QUALITIES,
-            fn (array $q): bool => $rank >= PlanAccessService::TIER_RANK[$q['min_tier']],
+        return array_values(array_filter(
+            array_keys(self::QUALITIES),
+            fn (string $quality): bool => $features->allows($user, "video_{$quality}", $invitation),
         ));
     }
 
