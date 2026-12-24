@@ -77,7 +77,7 @@ class MayHenInitialSeeder extends Seeder
                     'Thiệp cưới Đa ngôn ngữ quốc tế (Việt – Anh – Nhật – Hàn...)',
                     'Cổng QR Check-in Lễ Tân, Điều phối Realtime, Usher Tablet & Kiosk Sảnh Cưới',
                     'Màn hình Live Wall, Photo Drop QR & Tranh Ký Tên Vàng toàn màn hình',
-                    'Hộp Thời Gian (Time Capsule), Gói dự phòng mất mạng & Xuất .ZIP trọn đời',
+                    'Hộp Thời Gian (Time Capsule), Gói dự phòng mất mạng & Tải gói .ZIP lưu ngoại tuyến',
                     'Xuất bản link thật Thiệp Sự Kiện (/thiep-su-kien), 30 gia phả · 30 lượt AI/ngày',
                 ],
                 'is_active' => true,

@@ -786,7 +786,8 @@ function bootstrapMayhenInvitation() {
 
   const initialDate = root.getAttribute('data-wedding-date') || '2026-08-02';
   window.renderMayhenWeddingCalendar(initialDate);
-  window.updateMayhenCountdown(initialDate);
+  // Đếm ngược theo đúng giờ server cấu hình (data-countdown có kèm +07:00)
+  window.updateMayhenCountdown(root.querySelector('[data-countdown]')?.getAttribute('data-countdown') || initialDate);
 
   initOpeningAndMusic(root);
   initGalleryAndLightbox(root);

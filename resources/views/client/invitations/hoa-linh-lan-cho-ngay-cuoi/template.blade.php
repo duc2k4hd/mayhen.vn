@@ -115,12 +115,12 @@
         6 => 'Thứ Bảy',
     ];
     $weddingWeekday = $weekdayMap[(int) $weddingDate->dayOfWeek] ?? 'Chủ Nhật';
-    $weddingLunarDate = trim((string) ($extraData['wedding_lunar_date'] ?? 'Nhằm ngày 12 tháng 11 năm Bính Ngọ')) ?: 'Nhằm ngày 12 tháng 11 năm Bính Ngọ';
+    $weddingLunarDate = trim((string) ($extraData['wedding_lunar_date'] ?? '')) ?: \App\Support\VietnameseLunarLabel::fromSolarDate($weddingDate);
     $slogan = trim((string) ($extraData['slogan'] ?? 'Giữa mùa hoa linh lan tinh khôi, chúng mình hẹn nhau ngày chung đôi')) ?: 'Giữa mùa hoa linh lan tinh khôi, chúng mình hẹn nhau ngày chung đôi';
 
     // Story
     $storyTitle = trim((string) ($extraData['story_title'] ?? 'Love Story')) ?: 'Love Story';
-    $storySubtitle = trim((string) ($extraData['story_subtitle'] ?? 'Đôi Lời Ngõ Gửi Người Thương')) ?: 'Đôi Lời Ngõ Gửi Người Thương';
+    $storySubtitle = trim((string) ($extraData['story_subtitle'] ?? 'Đôi Lời Ngỏ Gửi Người Thương')) ?: 'Đôi Lời Ngỏ Gửi Người Thương';
     $coupleQuote = trim((string) ($extraData['couple_quote'] ?? 'Hạnh phúc không phải là điểm đến, mà là hành trình bình yên khi có nhau kề bên.')) ?: 'Hạnh phúc không phải là điểm đến, mà là hành trình bình yên khi có nhau kề bên.';
     $storyContent = trim((string) ($extraData['story_content'] ?? 'Từ những ngày đầu gặp gỡ dịu dàng cho đến khoảnh khắc nắm tay bước vào lễ đường, từng kỷ niệm nhỏ bé đã dệt nên câu chuyện tình yêu trọn vẹn của chúng mình. Cảm ơn gia đình và những người bạn thân thương đã luôn dõi theo và chúc phúc.')) ?: 'Từ những ngày đầu gặp gỡ dịu dàng cho đến khoảnh khắc nắm tay bước vào lễ đường, từng kỷ niệm nhỏ bé đã dệt nên câu chuyện tình yêu trọn vẹn của chúng mình. Cảm ơn gia đình và những người bạn thân thương đã luôn dõi theo và chúc phúc.';
 
@@ -137,9 +137,10 @@
     // Events & Countdown
     $partyTime = trim((string) ($extraData['party_time'] ?? '11:00')) ?: '11:00';
     $countdownTime = trim((string) ($extraData['event_target_time'] ?? $partyTime)) ?: $partyTime;
-    if (! preg_match('/^\d{2}:\d{2}$/', $countdownTime)) {
+    if (! preg_match('/^\d{1,2}:\d{2}$/', $countdownTime)) {
         $countdownTime = '10:00';
     }
+    $countdownTime = str_pad($countdownTime, 5, '0', STR_PAD_LEFT);
 
     $partyVenue = trim((string) ($extraData['party_venue'] ?? 'Trung Tâm Tiệc Cưới Hoàng Gia Palace')) ?: 'Trung Tâm Tiệc Cưới Hoàng Gia Palace';
     $partyAddress = trim((string) ($extraData['event_party_address'] ?? 'Số 88 Đường Láng Hạ, Quận Đống Đa, TP. Hà Nội')) ?: 'Số 88 Đường Láng Hạ, Quận Đống Đa, TP. Hà Nội';
@@ -633,7 +634,7 @@
         @if(! $isCuratedSeven)
             <section class="mayhen_invitation_dresscode_section mayhen_invitation_reveal" data-mayhen-section="dresscode">
                 <div class="mayhen_invitation_bronze_card">
-                    <h2 class="mayhen_invitation_note_heading">Đôi Lời Ngõ</h2>
+                    <h2 class="mayhen_invitation_note_heading">Đôi Lời Ngỏ</h2>
                     <div class="mayhen_invitation_note_avatar">
                         <img src="{{ $saveDatePhotoUrl }}" alt="Khoảnh khắc đôi uyên ương" loading="lazy">
                     </div>

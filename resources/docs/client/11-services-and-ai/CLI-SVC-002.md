@@ -2,8 +2,8 @@
 id: CLI-SVC-002
 title: "Hệ sinh thái Thiệp Sự Kiện Gia Đình & Mùa Lễ Hội (10 Danh mục & Studio 6 Tab)"
 category: "Dịch vụ Mở rộng & Trợ lý AI"
-summary: "Hướng dẫn sử dụng kho 138 mẫu Thiệp Sự Kiện 1 trang chuẩn Paperless Post (Tết, Trung Thu, Giáng Sinh, Đầy Tháng/Thôi Nôi, Sinh Nhật, Tân Gia, Tất Niên, Tốt Nghiệp, Lễ Kỷ Niệm), Studio 6 Tab độc lập và xuất bản đặc quyền Gói Pro VIP."
-reader: "PER-CLI-01 (Gia đình & Thành viên Gói Pro VIP)"
+summary: "Hướng dẫn sử dụng kho 138 mẫu Thiệp Sự Kiện 1 trang chuẩn Paperless Post (Tết, Trung Thu, Giáng Sinh, Đầy Tháng/Thôi Nôi, Sinh Nhật, Tân Gia, Tất Niên, Tốt Nghiệp, Lễ Kỷ Niệm), Studio 6 Tab độc lập và xuất bản theo hạn mức gói."
+reader: "PER-CLI-01 (Gia đình & Thành viên)"
 order: 2
 updated_at: "2026-11-28"
 tags: [mayhen, thiep-su-kien, studio-su-kien, day-thang, thoi-noi, tan-gia, sinh-nhat, tet, giang-sinh, pro-vip]
@@ -64,12 +64,12 @@ Trên thanh Topbar, bạn có thể bấm **▷ Rút Thiệp** để xem lại h
 
 ---
 
-## 3. Dùng thử miễn phí & Quyền Xuất bản Gói Pro VIP
+## 3. Dùng thử miễn phí & Quyền Xuất bản theo gói
 
 - **Mọi khách truy cập** đều được tự thiết kế, xem trước và bấm **Lưu Nháp** hoàn toàn miễn phí.
-- Khi bấm **Xuất Bản**, hệ thống kiểm tra quyền **Gói Pro VIP (199.000đ/năm)**:
-  - Nếu tài khoản đã có Gói Pro VIP: thiệp được xuất bản ngay ra đường dẫn `/loi-moi/{slug}` sẵn sàng chia sẻ qua Zalo/Facebook.
-  - Nếu chưa nâng cấp Pro: bản thiết kế vẫn được lưu nháp an toàn và hiện gợi ý nâng cấp Gói Pro VIP mà không mất dữ liệu đã soạn.
+- Khi bấm **Xuất Bản**, hệ thống yêu cầu đăng nhập và kiểm tra hạn mức của gói:
+  - Premium: 1 thiệp; Plus: 10 thiệp; Pro VIP: không giới hạn tổng trong thời hạn gói (tối đa 5 thiệp mới mỗi ngày).
+  - Còn hạn mức thì thiệp được xuất bản ra đường dẫn `/loi-moi/{slug}` để chia sẻ qua Zalo/Facebook; hết hạn mức thì bản nháp vẫn được giữ và hệ thống gợi ý nâng cấp.
 
 ---
 

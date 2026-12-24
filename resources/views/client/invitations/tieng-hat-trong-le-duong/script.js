@@ -765,7 +765,8 @@
     window.addEventListener('message', (event) => {
         const data = event.data;
         if (!data || data.type !== 'MAYHEN_SYNC_INPUT') return;
-        const field = String(data.field || '');
+        // Studio gửi tên trường trong `key`
+        const field = String(data.key || data.field || '').replace(/^wedding\./, '').replace(/^extra_data\./, '');
         const value = data.value;
 
         if (field === 'dresscode_colors' && typeof value === 'string') {

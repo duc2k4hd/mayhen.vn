@@ -934,6 +934,23 @@ function initStudioLiveSyncHooks(root) {
         });
     };
 
+    // Giữ mẫu tiêu đề/mô tả do server dựng, chỉ thay tên, ngày, giờ, địa điểm khi Studio gửi dữ liệu mới.
+    const gcalNames = { groom_name: root.dataset.groomName || '', bride_name: root.dataset.brideName || '' };
+    const gcalPatterns = {};
+    let gcalTime = (root.getAttribute('data-target-iso') || '').slice(11, 16);
+    if (gcalBtn) {
+        const params = new URL(gcalBtn.href).searchParams;
+        ['text', 'details'].forEach((name) => {
+            let pattern = params.get(name);
+            if (!pattern) return;
+            Object.entries(gcalNames).forEach(([field, value]) => {
+                if (value) pattern = pattern.split(value).join(`{${field}}`);
+            });
+            gcalPatterns[name] = pattern;
+        });
+    }
+    const gcalStamp = (ms) => new Date(ms).toISOString().replace(/[-:]|\.\d{3}/g, '');
+
     const refreshMapAndGcal = () => {
         const venue = root.querySelector('[data-sync-target="party_venue"]')?.textContent?.trim() || '';
         const addr = root.querySelector('[data-sync-target="event_party_address"]')?.textContent?.trim() || '';
@@ -942,12 +959,16 @@ function initStudioLiveSyncHooks(root) {
             mapIframe.src = `https://maps.google.com/maps?q=${query}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
         }
         if (gcalBtn) {
-            const couple = root.querySelector('[data-sync-target="couple_names"]')?.textContent?.trim() || 'Đôi Uyên Ương';
-            const dateStr = root.getAttribute('data-wedding-date') || '2026-05-03';
-            const compact = dateStr.replace(/-/g, '');
-            if (/^\d{8}$/.test(compact)) {
-                gcalBtn.href = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('Lễ Cưới ' + couple)}&dates=${compact}T110000Z/${compact}T140000Z&location=${query}`;
+            const url = new URL(gcalBtn.href);
+            Object.entries(gcalPatterns).forEach(([name, pattern]) => {
+                url.searchParams.set(name, pattern.replace(/\{(groom_name|bride_name)\}/g, (match, field) => gcalNames[field]));
+            });
+            const start = Date.parse(`${root.getAttribute('data-wedding-date')}T${gcalTime.padStart(5, '0')}:00+07:00`);
+            if (!Number.isNaN(start)) {
+                url.searchParams.set('dates', `${gcalStamp(start)}/${gcalStamp(start + 3 * 3600 * 1000)}`);
             }
+            if (query) url.searchParams.set('location', [venue, addr].filter(Boolean).join(', '));
+            gcalBtn.href = url.toString();
         }
     };
 
@@ -986,7 +1007,14 @@ function initStudioLiveSyncHooks(root) {
             }
         } else if (key === 'event_party_address' || key === 'party_address' || key === 'party_venue') {
             setTimeout(refreshMapAndGcal, 40);
+        } else if ((key === 'event_target_time' || key === 'party_time') && /^\d{1,2}:\d{2}$/.test(val)) {
+            gcalTime = val;
+            refreshMapAndGcal();
         } else if (key === 'groom_name' || key === 'bride_name') {
+            if (String(val || '').trim()) {
+                gcalNames[key] = String(val).trim();
+                refreshMapAndGcal();
+            }
             const parts = String(val || '').trim().split(/\s+/).filter(Boolean);
             const initial = parts.length ? parts[parts.length - 1].charAt(0).toUpperCase() : '';
             const role = key === 'groom_name' ? 'groom' : 'bride';

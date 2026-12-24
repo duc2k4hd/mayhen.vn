@@ -1,6 +1,6 @@
 ---
 id: CLI-TIME-003
-title: "Cấp Chứng nhận Ngày cưới số hóa (Digital Keepsake Certificate) lưu giữ trọn đời"
+title: "Cấp Chứng nhận Ngày cưới số hóa (Digital Keepsake Certificate)"
 category: "Hộp thời gian & Kỷ niệm Ngày cưới"
 summary: "Hướng dẫn kích hoạt Trang Lưu Giữ Kỷ Niệm Hậu Sự Kiện (Wedding Keepsake Hub): Chuyển đổi thiệp cưới thành Bảo tàng Ký ức số, ẩn form RSVP và mã QR mừng cưới, nhúng video phóng sự cưới (Highlight Film), gửi tâm thư cảm tạ và cấp Chứng nhận Ngày cưới số hóa (Digital Certificate)."
 reader: "PER-CLI-02 / PER-CLI-03"
@@ -13,7 +13,7 @@ risk_level: "MEDIUM"
 required_role: "customer"
 ---
 
-# Cấp Chứng nhận Ngày cưới số hóa (Digital Keepsake Certificate) lưu giữ trọn đời
+# Cấp Chứng nhận Ngày cưới số hóa (Digital Keepsake Certificate)
 
 > **Dành cho:** Cô dâu & Chú rể chuyển đổi thiệp cưới thành Không gian Kỷ niệm sau ngày cưới  
 > **Thời gian thiết lập:** Khoảng 5 phút sau khi có video phóng sự cưới  
@@ -22,10 +22,10 @@ required_role: "customer"
 
 Khi đám cưới đã khép lại, những chức năng như "Xác nhận tham dự (RSVP)" hay "Sơ đồ bàn tiệc" không còn cần thiết nữa. Nếu giữ nguyên, thiệp cưới sẽ trở nên lỗi thời.
 
-Thay vì đóng lại đường link, Mây Hẹn cung cấp tính năng **Chuyển Đổi Thành Bảo Tàng Kỷ Niệm Hôn Lễ (Wedding Keepsake Mode)**: Tự động ẩn các nút tương tác cũ, biến thiệp cưới thành một trang lưu niệm lãng mạn nơi phát video phóng sự cưới (Wedding Highlight Film), hiển thị tâm thư cảm tạ và cấp **Chứng Nhận Hôn Lễ Số Hóa (Digital Keepsake Certificate)** lưu giữ vĩnh viễn trên đám mây.
+Thay vì đóng lại đường link, Mây Hẹn cung cấp tính năng **Chuyển Đổi Thành Bảo Tàng Kỷ Niệm Hôn Lễ (Wedding Keepsake Mode)**: Tự động ẩn các nút tương tác cũ, biến thiệp cưới thành một trang lưu niệm lãng mạn nơi phát video phóng sự cưới (Wedding Highlight Film), hiển thị tâm thư cảm tạ và cấp **Chứng Nhận Hôn Lễ Số Hóa (Digital Keepsake Certificate)** lưu cùng trang kỷ niệm trong thời hạn của thiệp.
 
 ![Chứng nhận ngày cưới số hóa Digital Keepsake Certificate](/assets/client/docs/images/client/09-time-capsule/cli-time-003-step-1.png)
-*Chứng Nhận Hôn Lễ Số Hóa: Khắc ghi dấu mốc ngày cưới trang trọng và bảo tồn kỷ niệm vĩnh cửu.*
+*Chứng Nhận Hôn Lễ Số Hóa: Khắc ghi dấu mốc ngày cưới trang trọng và kỷ niệm của hai bạn.*
 
 ---
 

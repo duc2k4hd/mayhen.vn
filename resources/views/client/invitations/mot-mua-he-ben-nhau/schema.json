@@ -83,8 +83,8 @@
           "label": "Ngày âm lịch hôn lễ",
           "type": "text",
           "required": false,
-          "default": "(TỨC NGÀY 24 THÁNG 3 NĂM ĐINH MÙI)",
-          "placeholder": "Ví dụ: (TỨC NGÀY 24 THÁNG 3 NĂM ĐINH MÙI)",
+          "default": "(TỨC NGÀY 05 THÁNG 04 NĂM ĐINH MÙI)",
+          "placeholder": "Ví dụ: (TỨC NGÀY 05 THÁNG 04 NĂM ĐINH MÙI)",
           "max": 120
         },
         {

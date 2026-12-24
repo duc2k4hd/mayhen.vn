@@ -134,7 +134,7 @@
         6 => 'Thứ Bảy',
     ];
     $weddingWeekday   = $weekdayMap[$weddingDate->dayOfWeek] ?? 'Chủ Nhật';
-    $weddingLunarDate = trim((string) ($extraData['wedding_lunar_date'] ?? '(Tức ngày 24 tháng 10 năm Đinh Mùi)'));
+    $weddingLunarDate = trim((string) ($extraData['wedding_lunar_date'] ?? '')) ?: '(' . \App\Support\VietnameseLunarLabel::fromSolarDate($weddingDate, 'Tức ') . ')';
 
     $partyTime     = trim((string) ($extraData['party_time'] ?? '11:00')) ?: '11:00';
     $countdownTime = trim((string) ($extraData['event_target_time'] ?? $partyTime)) ?: '11:00';

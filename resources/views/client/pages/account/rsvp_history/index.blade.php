@@ -140,7 +140,7 @@
                 Nhật Ký Lịch Sử Chi Tiết ({{ $logs->count() }} lượt ghi nhận)
             </h3>
             <span style="font-size: 12px; color: #8C827A;">
-                Tự động lưu vết vĩnh viễn theo chuẩn kiểm toán
+                Tự động lưu vết theo chuẩn kiểm toán
             </span>
         </div>
 

@@ -1,7 +1,10 @@
 @extends('client.layouts.master')
 
 @php
-    $aboutBrandName = \App\Models\PlatformSetting::getBrandName();
+    $aboutBrandName = \App\Models\PlatformSetting::getBrandShortName();
+    $aboutContact = \App\Models\PlatformSetting::getPublicContactProfile();
+    $aboutTemplateCount = \App\Services\InvitationTemplateCatalog::allActive()->count();
+    $aboutEventTemplateCount = count(app(\App\Services\EventInvitationService::class)->getTemplates());
     $aboutBrandNameUpper = \App\Models\PlatformSetting::getBrandNameUpper();
     $aboutBrandNameLower = mb_strtolower($aboutBrandName, 'UTF-8');
 @endphp
@@ -64,18 +67,20 @@
                     'caption' => $aboutBrandName . ' — Nơi Những Lời Hẹn Trở Thành Ngày Chung Đôi',
                 ],
                 'slogan' => 'Nơi những lời hẹn trở thành ngày chung đôi',
-                'description' => 'Nền tảng sáng tạo thiệp cưới online và giải pháp cưới kỹ thuật số cao cấp hàng đầu Việt Nam theo phong cách Quiet Luxury.',
+                'description' => 'Nền tảng sáng tạo thiệp cưới online và giải pháp cưới kỹ thuật số theo phong cách Quiet Luxury.',
                 'address' => [
                     '@type' => 'PostalAddress',
-                    'addressLocality' => 'Hà Nội',
+                    'streetAddress' => $aboutContact['business_address'],
                     'addressCountry' => 'VN'
                 ],
-                'contactPoint' => [
-                    '@type' => 'ContactPoint',
-                    'telephone' => '+84-988-888-888',
-                    'contactType' => 'customer service',
-                    'availableLanguage' => ['vi', 'en']
-                ]
+                ...($aboutContact['telephone_e164'] ? [
+                    'contactPoint' => [
+                        '@type' => 'ContactPoint',
+                        'telephone' => $aboutContact['telephone_e164'],
+                        'contactType' => 'customer service',
+                        'availableLanguage' => ['vi', 'en'],
+                    ],
+                ] : []),
             ],
         ],
     ],
@@ -281,9 +286,9 @@
                     <div class="mayhen_about_manifesto_item_icon">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                     </div>
-                    <h3 class="mayhen_about_manifesto_item_title">Lưu Giữ Trọn Đời</h3>
+                    <h3 class="mayhen_about_manifesto_item_title">Lưu Giữ Kỷ Niệm</h3>
                     <p class="mayhen_about_manifesto_item_desc">
-                        Không bao giờ bị thất lạc hay phai mờ theo thời gian. Mọi kỷ vật thiệp cưới, lưu bút và lời chúc của khách quý đều được lưu giữ vẹn nguyên cùng năm tháng.
+                        Thiệp cưới, lưu bút và lời chúc của khách quý được tập hợp ở một nơi; bạn có thể tải gói lưu trữ (.ZIP) về máy để giữ lại lâu dài.
                     </p>
                 </div>
             </div>
@@ -293,20 +298,20 @@
         <section class="mayhen_about_stats_wrapper" aria-label="Những con số ấn tượng về {{ $aboutBrandName }}" style="margin-bottom: 80px;">
             <div class="mayhen_about_stats_grid">
                 <div class="mayhen_about_stat_item">
-                    <div class="mayhen_about_stat_number">50.000+</div>
-                    <div class="mayhen_about_stat_label">Cặp đôi tin tưởng trao gửi ngày chung đôi</div>
+                    <div class="mayhen_about_stat_number">{{ $aboutTemplateCount }}</div>
+                    <div class="mayhen_about_stat_label">Mẫu thiệp cưới đang mở</div>
                 </div>
                 <div class="mayhen_about_stat_item">
-                    <div class="mayhen_about_stat_number">99.8%</div>
-                    <div class="mayhen_about_stat_label">Phản hồi xúc động và yêu thích từ khách mời</div>
+                    <div class="mayhen_about_stat_number">{{ $aboutEventTemplateCount }}</div>
+                    <div class="mayhen_about_stat_label">Mẫu thiệp sự kiện &amp; lễ hội</div>
                 </div>
                 <div class="mayhen_about_stat_item">
-                    <div class="mayhen_about_stat_number">1.000.000+</div>
-                    <div class="mayhen_about_stat_label">Lượt thiệp gửi qua Zalo, Messenger &amp; Web</div>
+                    <div class="mayhen_about_stat_number">0đ</div>
+                    <div class="mayhen_about_stat_label">Phí tạo thử và xem trước thiệp</div>
                 </div>
                 <div class="mayhen_about_stat_item">
-                    <div class="mayhen_about_stat_number">90%</div>
-                    <div class="mayhen_about_stat_label">Tiết kiệm thời gian chuẩn bị &amp; chi phí in ấn</div>
+                    <div class="mayhen_about_stat_number">0%</div>
+                    <div class="mayhen_about_stat_label">Phí trung gian trên tiền mừng cưới qua VietQR</div>
                 </div>
             </div>
         </section>
@@ -336,9 +341,9 @@
                     <div class="mayhen_about_value_icon_box">
                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>
                     </div>
-                    <h3 class="mayhen_about_value_title">2. Hoàn Hảo Tuyệt Đối Trên Di Động (Mobile-First)</h3>
+                    <h3 class="mayhen_about_value_title">2. Ưu Tiên Màn Hình Di Động</h3>
                     <p class="mayhen_about_value_desc">
-                        Hơn 95% khách mời mở thiệp qua điện thoại (Zalo, Messenger, SMS). Mọi mẫu thiệp {{ $aboutBrandName }} đều được tối ưu tải trang dưới 1 giây, cuộn lướt êm ái 60fps, tự động căn chỉnh hoàn hảo trên mọi dòng máy iPhone và Android mà không bị tràn màn hình.
+                        Khách mời thường mở thiệp trên điện thoại (Zalo, Messenger, SMS). Các mẫu thiệp {{ $aboutBrandName }} được thiết kế ưu tiên màn hình di động, tự căn chỉnh theo kích thước máy iPhone và Android.
                     </p>
                 </div>
 
@@ -358,7 +363,7 @@
                     </div>
                     <h3 class="mayhen_about_value_title">4. Hôn Lễ Xanh &amp; Bền Vững (Green Wedding)</h3>
                     <p class="mayhen_about_value_desc">
-                        Mỗi tấm thiệp cưới online gửi đi là một hành động thiết thực bảo vệ môi trường, giảm thiểu lượng lớn giấy phế thải sau lễ cưới. Cùng với việc tiết kiệm đến 90% chi phí in ấn, {{ $aboutBrandName }} tự hào đồng hành cùng các cặp đôi xây dựng phong cách cưới văn minh và hiện đại.
+                        Mỗi tấm thiệp cưới online gửi đi là một hành động thiết thực bảo vệ môi trường, giảm thiểu lượng lớn giấy phế thải sau lễ cưới. Cùng với việc giảm chi phí in ấn,{{ $aboutBrandName }} tự hào đồng hành cùng các cặp đôi xây dựng phong cách cưới văn minh và hiện đại.
                     </p>
                 </div>
             </div>

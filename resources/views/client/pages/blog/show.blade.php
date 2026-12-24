@@ -342,7 +342,7 @@
                     <div class="mayhen_blog_sidebar_promo">
                         <span class="mayhen_blog_promo_tag">Dành Cho Cặp Đôi</span>
                         <h3 class="mayhen_blog_promo_title">Tạo Thiệp Cưới Online Phong Cách Quiet Luxury</h3>
-                        <p class="mayhen_blog_promo_desc">Miễn phí trải nghiệm hơn 99+ mẫu thiệp lãng mạn, tinh tế.</p>
+                        <p class="mayhen_blog_promo_desc">Tạo thử và xem trước miễn phí các mẫu thiệp lãng mạn, tinh tế.</p>
                         <a href="{{ route('templates.index') }}" class="mayhen_blog_promo_btn">
                             Xem Mẫu Thiệp Ngay
                         </a>

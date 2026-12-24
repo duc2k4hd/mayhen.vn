@@ -157,7 +157,7 @@ class TuViController extends Controller
             ],
             [
                 'title' => 'Thiệp Cưới Online Mây Hẹn',
-                'badge' => 'Kho 31 Mẫu',
+                'badge' => 'Kho Mẫu Thiệp',
                 'desc' => 'Tự thiết kế thiệp cưới điện tử hiện đại, quản lý RSVP và lời chúc trực tuyến.',
                 'url' => route('templates.index'),
             ],

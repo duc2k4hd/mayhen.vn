@@ -1,6 +1,6 @@
 ---
 id: CLI-TIME-004
-title: "Xuất gói lưu trữ đám cưới trọn đời (Portable Wedding Archive) tải về máy tính"
+title: "Xuất gói lưu trữ đám cưới (Portable Wedding Archive) tải về máy tính"
 category: "Hộp thời gian & Kỷ niệm Ngày cưới"
 summary: "Hướng dẫn xuất trọn gói lưu trữ đám cưới độc lập (Portable Wedding Archive): Tải file ZIP chứa trang thiệp tĩnh ngoại tuyến (index.html), toàn bộ danh bạ khách mời, sổ mừng cưới, lưu bút và ảnh kỷ niệm, tuân thủ quyền mang theo dữ liệu (Data Portability theo Luật 91/2025/QH15) có mã băm toàn vẹn SHA-256."
 reader: "PER-CLI-02 / PER-CLI-03"
@@ -13,19 +13,19 @@ risk_level: "MEDIUM"
 required_role: "customer"
 ---
 
-# Xuất gói lưu trữ đám cưới trọn đời (Portable Wedding Archive) tải về máy tính
+# Xuất gói lưu trữ đám cưới (Portable Wedding Archive) tải về máy tính
 
-> **Dành cho:** Cô dâu & Chú rể muốn sao lưu và sở hữu vĩnh viễn 100% dữ liệu đám cưới trên máy tính cá nhân  
+> **Dành cho:** Cô dâu & Chú rể muốn sao lưu dữ liệu đám cưới về máy tính cá nhân  
 > **Thời gian tải về:** Khoảng 1 - 2 phút tùy theo dung lượng ảnh  
 > **Vị trí trong ứng dụng:** Trang Quản lý Thiệp -> Chọn thiệp -> **Tải Dữ Liệu Lưu Trữ (Download Archive)** (Route: `account.invitations.download_archive`)  
 > **Dịch vụ trích xuất:** `App\Services\PortableWeddingArchiveService`
 
 Nhiều cặp đôi lo lắng: *"Sau 10 năm hay 20 năm nữa, nếu nền tảng thay đổi hoặc đường link thiệp cưới hết hạn, liệu những hình ảnh, lời chúc và chữ ký kỷ niệm ngày cưới của mình có bị mất đi không?"*.
 
-Tại Mây Hẹn, chúng tôi tôn trọng quyền làm chủ dữ liệu của khách hàng. Tuân thủ nghiêm ngặt **Quyền mang theo dữ liệu cá nhân (Right to Data Portability theo Luật 91/2025/QH15)**, Mây Hẹn cung cấp tính năng **Gói Lưu Trữ Đám Cưới Độc Lập (Portable Wedding Archive)**: Cho phép bạn tải về một file ZIP duy nhất chứa toàn bộ dữ liệu, có thể mở xem trực tiếp trên máy tính mà không cần Internet, lưu trữ an toàn vào ổ cứng gia đình suốt đời.
+Tại Mây Hẹn, chúng tôi tôn trọng quyền làm chủ dữ liệu của khách hàng. Tuân thủ nghiêm ngặt **Quyền mang theo dữ liệu cá nhân (Right to Data Portability theo Luật 91/2025/QH15)**, Mây Hẹn cung cấp tính năng **Gói Lưu Trữ Đám Cưới Độc Lập (Portable Wedding Archive)**: Cho phép bạn tải về một file ZIP duy nhất chứa toàn bộ dữ liệu, có thể mở xem trực tiếp trên máy tính mà không cần Internet, lưu vào ổ cứng của gia đình. Hãy tải trước khi thiệp hết hạn.
 
 ![Gói lưu trữ đám cưới độc lập Portable Wedding Archive](/assets/client/docs/images/client/09-time-capsule/cli-time-004-step-1.png)
-*Tải Gói Lưu Trữ Độc Lập: Đóng gói toàn bộ thiệp cưới, ảnh gốc, lời chúc và chữ ký vào 1 tệp ZIP lưu giữ trọn đời.*
+*Tải Gói Lưu Trữ Độc Lập: Đóng gói toàn bộ thiệp cưới, ảnh gốc, lời chúc và chữ ký vào 1 tệp ZIP lưu trên máy của bạn.*
 
 ---
 

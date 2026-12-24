@@ -694,7 +694,7 @@ class ChatbotKnowledgeService
 
         $eventInvitationText = "[HỆ SINH THÁI THIỆP SỰ KIỆN GIA ĐÌNH & MÙA LỄ HỘI (/thiep-su-kien)]\n"
             ."- Phong cách Digital Stationery Paperless Post phiên bản Việt: 10 danh mục (Thôi nôi, Đầy tháng bé, Tân gia nhà mới, Sinh nhật, Mừng thọ, Tất niên YEP, Giáng sinh & Tết, v.v.).\n"
-            ."- Tạo thử, xem trước và lưu nháp 100% MIỄN PHÍ. Xuất bản đường dẫn chính thức /loi-moi/{slug} là ĐẶC QUYỀN TRỌN ĐỜI CỦA GÓI PRO VIP (199.000đ).\n"
+            ."- Tạo thử, xem trước và lưu nháp 100% MIỄN PHÍ. Xuất bản đường dẫn chính thức /loi-moi/{slug} yêu cầu đăng nhập: Premium 1 thiệp, Plus 10 thiệp, Pro VIP không giới hạn tổng trong thời hạn gói (tối đa 5 thiệp mới mỗi ngày).\n"
             ."- Studio 5 tab: Viền mỹ thuật (tải ảnh riêng của bé/gia đình), Phong bì 3D lật nắp rút thiệp (8 màu), Lót phong bì Liner (8 mẫu), Backdrop, Kho lời mời mẫu 1 chạm, Lịch trình, Bản đồ Google Maps, RSVP & Lì xì VietQR.\n";
 
         $platformHeader = "Nền tảng Mây Hẹn (mayhen.vn) — Thiệp cưới online Quiet Luxury, Dịch vụ in thiệp giấy mỹ thuật cao cấp (/dich-vu) và Hệ sinh thái Thiệp sự kiện gia đình & mùa lễ hội (/thiep-su-kien). Các trang nội bộ hợp lệ: /mau-thiep, /tao-thiep, /bang-gia, /dich-vu, /thiep-su-kien, /docs, /lien-he, /doi-tac/dang-ky.\n";

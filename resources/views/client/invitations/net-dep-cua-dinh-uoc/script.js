@@ -163,10 +163,16 @@ if (root) {
 
     window.updateMayhenCountdown = function updateMayhenCountdown(dateStr, timeStr) {
         if (!dateStr) return;
-        const cleanDate = String(dateStr).slice(0, 10);
-        const cleanTime = timeStr && /^\d{1,2}:\d{2}/.test(String(timeStr))
-            ? String(timeStr).slice(0, 5)
-            : '10:00';
+        // Studio truyền Date (thành phần là giờ Việt Nam); đổi ngày thì giữ giờ đang cấu hình
+        const two = (n) => String(n).padStart(2, '0');
+        const isDate = dateStr instanceof Date;
+        const cleanDate = isDate
+            ? `${dateStr.getFullYear()}-${two(dateStr.getMonth() + 1)}-${two(dateStr.getDate())}`
+            : String(dateStr).slice(0, 10);
+        let cleanTime = (cdRoot && (cdRoot.dataset.targetIso || '').slice(11, 16)) || '10:00';
+        if (isDate) cleanTime = `${two(dateStr.getHours())}:${two(dateStr.getMinutes())}`;
+        if (timeStr && /^\d{1,2}:\d{2}/.test(String(timeStr))) cleanTime = String(timeStr).slice(0, 5).padStart(5, '0');
+        if (cdRoot) cdRoot.dataset.targetIso = `${cleanDate}T${cleanTime}:00+07:00`;
         startCountdown(`${cleanDate}T${cleanTime}:00+07:00`);
     };
 
@@ -178,7 +184,10 @@ if (root) {
 
     window.renderMayhenWeddingCalendar = function renderMayhenWeddingCalendar(dateInput) {
         if (!calGrid || !dateInput) return;
-        const match = String(dateInput).match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+        const iso = dateInput instanceof Date
+            ? `${dateInput.getFullYear()}-${dateInput.getMonth() + 1}-${dateInput.getDate()}`
+            : String(dateInput);
+        const match = iso.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
         if (!match) return;
         const year = Number(match[1]);
         const month = Number(match[2]);

@@ -87,7 +87,6 @@
     $weddingDay = $data['wedding_day'] ?? ($extraData['wedding_day'] ?? '22');
     $weddingMonth = $data['wedding_month'] ?? ($extraData['wedding_month'] ?? '11');
     $weddingYear = $data['wedding_year'] ?? ($extraData['wedding_year'] ?? '2026');
-    $weddingLunarDate = $data['wedding_lunar_date'] ?? ($extraData['wedding_lunar_date'] ?? '(Tức ngày 14 tháng 10 năm Bính Ngọ)');
     $calendarMonthYear = $data['calendar_month_year'] ?? ($extraData['calendar_month_year'] ?? "Tháng {$weddingMonth}/{$weddingYear}");
     if (isset($wedding->wedding_date)) {
         $weddingDate = \Carbon\Carbon::parse($wedding->wedding_date);
@@ -98,14 +97,27 @@
         $calendarMonthYear = "Tháng {$weddingMonth}/{$weddingYear}";
     }
 
+    $solarWeddingDate = checkdate((int) $weddingMonth, (int) $weddingDay, (int) $weddingYear)
+        ? \Carbon\Carbon::create((int) $weddingYear, (int) $weddingMonth, (int) $weddingDay)
+        : null;
+    $weddingLunarDate = trim((string) ($data['wedding_lunar_date'] ?? ($extraData['wedding_lunar_date'] ?? '')))
+        ?: ($solarWeddingDate ? '(' . \App\Support\VietnameseLunarLabel::fromSolarDate($solarWeddingDate, 'Tức ') . ')' : '');
+
     // 4. Lễ Ăn Hỏi & Lễ Thành Hôn
     $engagementTime = $data['engagement_time'] ?? ($extraData['engagement_time'] ?? '08:00');
-    $engagementDay = $data['engagement_day'] ?? ($extraData['engagement_day'] ?? '21');
-    $engagementLunar = $data['engagement_lunar_date'] ?? ($extraData['engagement_lunar_date'] ?? '(Tức ngày 13 tháng 10 năm Bính Ngọ)');
+    // Ngày ăn hỏi: ngày đã lưu (trong tháng cưới), nếu không thì trước ngày cưới 1 ngày.
+    $storedEngagementDay = $data['engagement_day'] ?? ($extraData['engagement_day'] ?? null);
+    $engagementDate = $solarWeddingDate?->copy()->subDay();
+    if (checkdate((int) $weddingMonth, (int) $storedEngagementDay, (int) $weddingYear)) {
+        $engagementDate = \Carbon\Carbon::create((int) $weddingYear, (int) $weddingMonth, (int) $storedEngagementDay);
+    }
+    $engagementDay = $storedEngagementDay ?? $engagementDate?->format('d');
+    $engagementLunar = trim((string) ($data['engagement_lunar_date'] ?? ($extraData['engagement_lunar_date'] ?? '')))
+        ?: ($engagementDate ? '(' . \App\Support\VietnameseLunarLabel::fromSolarDate($engagementDate, 'Tức ') . ')' : '');
     $engagementVenue = $data['engagement_venue'] ?? ($extraData['engagement_venue'] ?? 'Tư Gia Nhà Gái');
 
     $ceremonyTime = $data['ceremony_time'] ?? ($extraData['ceremony_time'] ?? '13:00');
-    $ceremonyLunar = $data['ceremony_lunar_date'] ?? ($extraData['ceremony_lunar_date'] ?? '(Tức ngày 14 tháng 10 năm Bính Ngọ)');
+    $ceremonyLunar = trim((string) ($data['ceremony_lunar_date'] ?? ($extraData['ceremony_lunar_date'] ?? ''))) ?: $weddingLunarDate;
     $ceremonyVenue = $data['ceremony_venue'] ?? ($extraData['ceremony_venue'] ?? 'Tư Gia Nhà Trai');
 
     // 5. Tiệc Cưới Hai Bên & Địa Điểm
@@ -119,6 +131,13 @@
     $eventPartyAddress = $data['event_party_address'] ?? ($extraData['event_party_address'] ?? 'TDP Nhân Sơn, Phường Yên Nghĩa, TP. Hà Nội');
     $partyMapUrl = $data['party_map_url'] ?? ($extraData['party_map_url'] ?? 'https://maps.google.com/?q=' . urlencode($partyVenue . ' ' . $eventPartyAddress));
     $partyMapEmbedUrl = 'https://maps.google.com/maps?q=' . urlencode($partyVenue . ', ' . $eventPartyAddress) . '&t=&z=15&ie=UTF8&iwloc=&output=embed';
+    // Liên kết người dùng nhập được ưu tiên; giá trị neo mẫu (#...) thì dựng từ địa điểm hiện tại
+    if ($partyMapUrl === '' || str_starts_with((string) $partyMapUrl, '#')) {
+        $partyMapUrl = 'https://maps.google.com/?q=' . urlencode($partyVenue . ', ' . $eventPartyAddress);
+    }
+    if ($bridePartyMapUrl === '' || str_starts_with((string) $bridePartyMapUrl, '#')) {
+        $bridePartyMapUrl = 'https://maps.google.com/?q=' . urlencode($bridePartyVenue . ', ' . $bridePartyAddress);
+    }
 
     // 6. Lời Ngỏ, Câu Chuyện & Bio
     $loveQuote = $data['couple_quote'] ?? ($extraData['couple_quote'] ?? ($data['love_quote'] ?? ($extraData['love_quote'] ?? '“Hôn nhân là chuyện cả đời, Yêu người vừa ý, cưới người mình thương”')));
@@ -424,7 +443,7 @@
         </div>
 
         <div class="mayhen_invitation_countdown mayhen_invitation_reveal"
-             data-wedding-target="{{ $weddingYear }}-{{ str_pad($weddingMonth, 2, '0', STR_PAD_LEFT) }}-{{ str_pad($weddingDay, 2, '0', STR_PAD_LEFT) }}T13:00:00">
+             data-wedding-target="{{ $weddingYear }}-{{ str_pad($weddingMonth, 2, '0', STR_PAD_LEFT) }}-{{ str_pad($weddingDay, 2, '0', STR_PAD_LEFT) }}T{{ preg_match('/^\d{1,2}:\d{2}$/', (string) ($extraData['event_target_time'] ?? $ceremonyTime)) ? str_pad((string) ($extraData['event_target_time'] ?? $ceremonyTime), 5, '0', STR_PAD_LEFT) : '13:00' }}:00+07:00">
             <div class="mayhen_invitation_countdown_box">
                 <span class="mayhen_invitation_countdown_num" data-countdown-unit="days">00</span>
                 <span class="mayhen_invitation_countdown_label">Ngày</span>

@@ -75,7 +75,7 @@
     $weddingYear       = $weddingDate->format('Y');
     $weddingDateDigits = $weddingDate->format('d.m.Y');
     $weddingWeekday    = mb_strtoupper($weddingDate->locale('vi')->isoFormat('dddd'));
-    $weddingLunarDate  = $extraData['wedding_lunar_date'] ?? '(Tức ngày 14 tháng 10 năm Bính Ngọ)';
+    $weddingLunarDate  = trim((string) ($extraData['wedding_lunar_date'] ?? '')) ?: '(' . \App\Support\VietnameseLunarLabel::fromSolarDate($weddingDate, 'Tức ') . ')';
 
     // Giờ đếm ngược
     $countdownTime = $extraData['event_target_time'] ?? ($extraData['countdown_time'] ?? '13:00');
@@ -115,11 +115,16 @@
     $engagementTime    = $extraData['engagement_time']     ?? '08:00';
     $engagementVenue   = $extraData['engagement_venue']    ?? 'TƯ GIA NHÀ GÁI';
 
-    $weddingDayDefault = $weddingDate->copy()->subDay();
-    $engagementDay     = $extraData['engagement_day']        ?? $weddingDayDefault->format('d');
-    $engagementWeekday = $extraData['engagement_weekday']    ?? mb_strtoupper($weddingDayDefault->locale('vi')->isoFormat('dddd'));
-    $engagementMonthYear = $extraData['engagement_month_year'] ?? ($weddingMonth . ' - ' . $weddingYear);
-    $engagementLunarDate = $extraData['engagement_lunar_date'] ?? '(Tức ngày 13 tháng 10 năm Bính Ngọ)';
+    // Ngày ăn hỏi: ngày đã lưu (trong tháng cưới), nếu không thì trước ngày cưới 1 ngày.
+    $engagementDate    = $weddingDate->copy()->subDay();
+    $storedEngagementDay = (int) ($extraData['engagement_day'] ?? 0);
+    if (checkdate((int) $weddingMonth, $storedEngagementDay, (int) $weddingYear)) {
+        $engagementDate = $weddingDate->copy()->day($storedEngagementDay);
+    }
+    $engagementDay     = $extraData['engagement_day']        ?? $engagementDate->format('d');
+    $engagementWeekday = $extraData['engagement_weekday']    ?? mb_strtoupper($engagementDate->locale('vi')->isoFormat('dddd'));
+    $engagementMonthYear = $extraData['engagement_month_year'] ?? $engagementDate->format('m - Y');
+    $engagementLunarDate = trim((string) ($extraData['engagement_lunar_date'] ?? '')) ?: '(' . \App\Support\VietnameseLunarLabel::fromSolarDate($engagementDate, 'Tức ') . ')';
 
     $ceremonyTime    = $extraData['ceremony_time']  ?? '13:00';
     $ceremonyVenue   = $extraData['ceremony_venue'] ?? 'TƯ GIA NHÀ TRAI';
@@ -133,6 +138,13 @@
     $partyVenue        = $extraData['party_venue']        ?? 'NHÀ VĂN HÓA TỔ 6 NHÂN ĐẠO';
     $eventPartyAddress = $extraData['event_party_address'] ?? 'TDP Nhân Sơn, P. Yên Nghĩa, TP. Hà Nội';
     $partyMapUrl       = $extraData['party_map_url']       ?? '#map-nha-trai';
+    // Liên kết người dùng nhập được ưu tiên; giá trị neo mẫu (#...) thì dựng từ địa điểm hiện tại
+    if ($partyMapUrl === '' || str_starts_with((string) $partyMapUrl, '#')) {
+        $partyMapUrl = 'https://maps.google.com/?q=' . urlencode($partyVenue . ', ' . $eventPartyAddress);
+    }
+    if ($bridePartyMapUrl === '' || str_starts_with((string) $bridePartyMapUrl, '#')) {
+        $bridePartyMapUrl = 'https://maps.google.com/?q=' . urlencode($bridePartyVenue . ', ' . $bridePartyAddress);
+    }
 
     // --- 7. SECTION 6: TIMELINE ---
     $timelineDefault = [

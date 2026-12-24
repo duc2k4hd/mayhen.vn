@@ -870,5 +870,10 @@ if (root) {
         } else if (cleanKey === 'event_party_address' && typeof val === 'string') {
             root.dataset.partyAddress = val.trim();
         }
+
+        // Tên/địa điểm đổi: dựng lại link Google Calendar theo dữ liệu vừa cập nhật
+        if (['groom_name', 'bride_name', 'party_venue', 'event_party_address'].includes(cleanKey) && root.dataset.weddingDate) {
+            window.updateMayhenCountdown(root.dataset.weddingDate);
+        }
     });
 }

@@ -7,6 +7,7 @@ use App\Models\GuestResponse;
 use App\Models\Invitation;
 use App\Models\PlatformSetting;
 use App\Models\Wedding;
+use App\Support\IcsText;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -90,22 +91,31 @@ class ReceptionDeskService
         $title = "Hôn Lễ: {$wedding->groom_name} & {$wedding->bride_name}";
         $venue = trim((string) ($wedding->venue_name ?? ($extra['party_venue'] ?? ($extra['event_party_venue'] ?? 'Sảnh Tiệc Cưới'))));
         $address = trim((string) ($wedding->venue_address ?? ($extra['event_party_address'] ?? '')));
-        $location = $venue.($address !== '' ? ', '.$address : '');
-        $description = "Trân trọng kính mời {$guest->salutation} {$guest->name} tới chung vui cùng đôi uyên ương tại {$venue}.";
+        $location = implode(', ', array_filter([$venue, $address]));
+        $description = "Trân trọng kính mời {$guest->salutation} {$guest->name} tới chung vui cùng đôi uyên ương".($venue !== '' ? " tại {$venue}" : '').'.';
 
         return "BEGIN:VCALENDAR\r\n"
             ."VERSION:2.0\r\n"
             .'PRODID:-//'.Str::ascii(PlatformSetting::getBrandName())."//Wedding Concierge//VI\r\n"
             ."CALSCALE:GREGORIAN\r\n"
             ."METHOD:PUBLISH\r\n"
+            ."BEGIN:VTIMEZONE\r\n"
+            ."TZID:Asia/Ho_Chi_Minh\r\n"
+            ."BEGIN:STANDARD\r\n"
+            ."DTSTART:19700101T000000\r\n"
+            ."TZOFFSETFROM:+0700\r\n"
+            ."TZOFFSETTO:+0700\r\n"
+            ."TZNAME:+07\r\n"
+            ."END:STANDARD\r\n"
+            ."END:VTIMEZONE\r\n"
             ."BEGIN:VEVENT\r\n"
             .'UID:'.md5($guest->id.$wedding->id)."@mayhen.vn\r\n"
             .'DTSTAMP:'.gmdate('Ymd\THis\Z')."\r\n"
             .'DTSTART;TZID=Asia/Ho_Chi_Minh:'.$window['start']."\r\n"
             .'DTEND;TZID=Asia/Ho_Chi_Minh:'.$window['end']."\r\n"
-            .'SUMMARY:'.$title."\r\n"
-            .'DESCRIPTION:'.$description."\r\n"
-            .'LOCATION:'.$location."\r\n"
+            .'SUMMARY:'.IcsText::escape($title)."\r\n"
+            .'DESCRIPTION:'.IcsText::escape($description)."\r\n"
+            .'LOCATION:'.IcsText::escape($location)."\r\n"
             ."STATUS:CONFIRMED\r\n"
             ."END:VEVENT\r\n"
             ."END:VCALENDAR\r\n";
@@ -118,16 +128,21 @@ class ReceptionDeskService
      */
     public static function buildGoogleCalendarUrl(Wedding $wedding, array $extra, Guest $guest): string
     {
+        if (! $wedding->wedding_date) {
+            return '';
+        }
+
         $window = self::buildEventWindow($wedding, $extra, 3);
         $title = "Hôn Lễ: {$wedding->groom_name} & {$wedding->bride_name}";
         $venue = trim((string) ($wedding->venue_name ?? ($extra['party_venue'] ?? ($extra['event_party_venue'] ?? 'Sảnh Tiệc Cưới'))));
         $address = trim((string) ($wedding->venue_address ?? ($extra['event_party_address'] ?? '')));
-        $location = $venue.($address !== '' ? ', '.$address : '');
-        $details = "Trân trọng kính mời {$guest->salutation} {$guest->name} tới chung vui cùng đôi uyên ương {$wedding->groom_name} & {$wedding->bride_name} tại {$venue}.";
+        $location = implode(', ', array_filter([$venue, $address]));
+        $details = "Trân trọng kính mời {$guest->salutation} {$guest->name} tới chung vui cùng đôi uyên ương {$wedding->groom_name} & {$wedding->bride_name}".($venue !== '' ? " tại {$venue}" : '').'.';
 
         return 'https://calendar.google.com/calendar/render?action=TEMPLATE'
             .'&text='.urlencode($title)
             .'&dates='.$window['start'].'/'.$window['end']
+            .'&ctz=Asia/Ho_Chi_Minh'
             .'&details='.urlencode($details)
             .'&location='.urlencode($location);
     }

@@ -23,7 +23,6 @@
             <a href="{{ route('templates.index') }}" class="mayhen_client_header_nav_link {{ request()->routeIs('templates.*') ? 'mayhen_client_header_nav_link_active' : '' }}">Mẫu Thiệp Cưới</a>
             <a href="{{ route('event_invitations.index') }}" class="mayhen_client_header_nav_link {{ request()->routeIs('event_invitations.*') ? 'mayhen_client_header_nav_link_active' : '' }}">
                 <span>Thiệp Sự Kiện</span>
-                <span class="mayhen_client_header_pro_tag">PRO</span>
             </a>
             <a href="{{ route('curated.create') }}" class="mayhen_client_header_nav_link {{ request()->routeIs('curated.*') ? 'mayhen_client_header_nav_link_active' : '' }}">Tạo Thiệp AI</a>
             <a href="{{ route('community.index') }}" class="mayhen_client_header_nav_link {{ request()->routeIs('community.*', 'reels.*') ? 'mayhen_client_header_nav_link_active' : '' }}">Cộng Đồng</a>
@@ -435,7 +434,7 @@
             <div class="mayhen_client_drawer_guest_card">
                 <div class="mayhen_client_drawer_guest_head">
                     <span class="mayhen_client_drawer_guest_title">Chào mừng đến với {{ $headerBrandName }}</span>
-                    <span class="mayhen_client_drawer_guest_sub">Lưu thiệp &amp; quản lý khách mời trọn đời</span>
+                    <span class="mayhen_client_drawer_guest_sub">Lưu thiệp &amp; quản lý khách mời trong tài khoản</span>
                 </div>
                 <div class="mayhen_client_drawer_guest_buttons">
                     <a href="{{ request()->is('dang-nhap*', 'dang-ky*') ? route('login') : route('login', ['redirect' => request()->fullUrl()]) }}" class="mayhen_client_drawer_guest_btn mayhen_client_drawer_guest_btn_login">Đăng Nhập</a>
@@ -484,9 +483,9 @@
                 </span>
                 <div class="mayhen_client_drawer_row_text">
                     <span class="mayhen_client_drawer_row_title">Kho Mẫu Thiệp Cưới</span>
-                    <span class="mayhen_client_drawer_row_sub">Hơn 50+ mẫu thiết kế độc bản</span>
+                    <span class="mayhen_client_drawer_row_sub">Mẫu thiết kế nhiều phong cách</span>
                 </div>
-                <span class="mayhen_client_drawer_tag">50+ Mẫu</span>
+                <span class="mayhen_client_drawer_tag">Xem Mẫu</span>
                 <svg class="mayhen_client_drawer_card_chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m9 18 6-6-6-6"/></svg>
             </a>
 

@@ -19,7 +19,7 @@ required_role: "customer"
 > **Thời gian thực hiện:** Khoảng 2 - 3 phút  
 > **Vị trí trong ứng dụng:** Đường dẫn xem thử `/xem-thu/{slug}` hoặc nút **Xem Thiệp** trong Studio V2  
 
-Hơn 85% khách mời ngày nay mở thiệp cưới trực tiếp trên điện thoại thông minh (iPhone, Android). Do đó, việc kiểm tra xem thiệp hiển thị như thế nào trên cả hai thiết bị di động và máy tính là bước tối quan trọng. Chế độ **Live Preview (Xem Thử Thời Gian Thực)** của Mây Hẹn mô phỏng chính xác 100% môi trường thực tế của người nhận, giúp bạn hoàn toàn an tâm rằng thiệp sẽ hiển thị lộng lẫy và mượt mà trên mọi thiết bị.
+Phần lớn khách mời ngày nay mở thiệp cưới trực tiếp trên điện thoại thông minh (iPhone, Android). Do đó, việc kiểm tra xem thiệp hiển thị như thế nào trên cả hai thiết bị di động và máy tính là bước tối quan trọng. Chế độ **Live Preview (Xem Thử Thời Gian Thực)** của Mây Hẹn mô phỏng màn hình của người nhận để bạn kiểm tra trước; bạn cũng nên mở thử link trên điện thoại thật trước khi gửi.
 
 ![Màn hình Live Preview thiệp cưới tương tác](/assets/client/docs/images/client/01-getting-started/cli-start-004-step-1.png)
 *Màn hình Live Preview thiệp cưới: Trải nghiệm mở phong bì hoàng gia và lướt xem các section.*

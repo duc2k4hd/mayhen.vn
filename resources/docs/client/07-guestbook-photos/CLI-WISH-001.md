@@ -83,7 +83,7 @@ Nằm ở Section 10 của mọi mẫu thiệp Mây Hẹn, khung ký tên đư�
 
 ### Bước 4: Nhấp nút [Đóng Dấu Sáp & Gửi Lời Chúc]
 - Một hoạt ảnh đóng dấu sáp đỏ với con dấu dập nổi Monogram tên viết tắt của cặp đôi sẽ hiện lên kèm âm thanh đóng dấu trang trọng.
-- Chữ ký được đóng gói dưới dạng ảnh vector trong suốt (Transparent PNG/SVG) và lưu trữ vĩnh viễn trên hệ thống.
+- Chữ ký được đóng gói dưới dạng ảnh vector trong suốt (Transparent PNG/SVG) và lưu trữ trên hệ thống trong thời hạn của thiệp.
 
 ---
 

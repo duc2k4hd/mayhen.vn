@@ -98,7 +98,7 @@
     $weddingWeekday = $weekdaysVi[$weddingDate->dayOfWeek] ?? 'Thứ Bảy';
     $weddingDigits = $weddingDate->format('d.m.Y');
     $lunarRaw = trim((string) ($extraData['wedding_lunar_date'] ?? ''), " ()\t\n\r\0\x0B");
-    $weddingLunar = '(' . ($lunarRaw !== '' ? $lunarRaw : 'Tức ngày 4 tháng 11 năm Bính Ngọ') . ')';
+    $weddingLunar = '(' . ($lunarRaw !== '' ? $lunarRaw : \App\Support\VietnameseLunarLabel::fromSolarDate($weddingDate, 'Tức ')) . ')';
 
     $ceremonyType = $text($extraData['ceremony_type'] ?? null, 'Hỷ Sự');
     $slogan = trim((string) ($extraData['slogan'] ?? ''));

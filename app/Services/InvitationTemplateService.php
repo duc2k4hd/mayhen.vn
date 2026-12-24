@@ -630,8 +630,8 @@ class InvitationTemplateService
                         'label' => 'Ngày âm lịch Nhà Trai',
                         'type' => 'text',
                         'required' => false,
-                        'default' => 'Ngày 29 tháng 01 năm Đinh Mùi',
-                        'placeholder' => 'Ví dụ: Ngày 29 tháng 01 năm Đinh Mùi',
+                        'default' => 'Ngày 30 tháng 01 năm Đinh Mùi',
+                        'placeholder' => 'Ví dụ: Ngày 30 tháng 01 năm Đinh Mùi',
                         'max' => 100,
                     ],
                     [
@@ -692,8 +692,8 @@ class InvitationTemplateService
                         'label' => 'Ngày âm lịch Nhà Gái',
                         'type' => 'text',
                         'required' => false,
-                        'default' => 'Ngày 29 tháng 01 năm Đinh Mùi',
-                        'placeholder' => 'Ví dụ: Ngày 29 tháng 01 năm Đinh Mùi',
+                        'default' => 'Ngày 30 tháng 01 năm Đinh Mùi',
+                        'placeholder' => 'Ví dụ: Ngày 30 tháng 01 năm Đinh Mùi',
                         'max' => 100,
                     ],
                     [

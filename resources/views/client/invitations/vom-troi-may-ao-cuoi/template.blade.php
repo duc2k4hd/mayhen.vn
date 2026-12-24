@@ -58,10 +58,14 @@
 
     // 2. Date & Lunar Breakdown (Vietnam Timezone Asia/Ho_Chi_Minh)
     $rawWeddingDate = trim((string) ($wedding?->wedding_date?->format('Y-m-d') ?? ($wedding?->wedding_date ?? ($extraData['wedding_date'] ?? '2026-12-26'))));
-    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $rawWeddingDate)) {
+    if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $rawWeddingDate, $dateParts) || !checkdate((int) $dateParts[2], (int) $dateParts[3], (int) $dateParts[1])) {
         $rawWeddingDate = '2026-12-26';
     }
-    $dateTs = strtotime($rawWeddingDate . ' 17:00:00') ?: strtotime('2026-12-26 17:00:00');
+    $targetTime = trim((string) ($extraData['event_target_time'] ?? ($extraData['party_time'] ?? '17:00')));
+    if (!preg_match('/^\d{1,2}:\d{2}$/', $targetTime)) {
+        $targetTime = '17:00';
+    }
+    $dateTs = strtotime($rawWeddingDate . ' ' . $targetTime . ':00 +0700');
     $wDay = date('d', $dateTs);
     $wMonth = date('m', $dateTs);
     $wYear = date('Y', $dateTs);
@@ -71,14 +75,10 @@
     $weddingDateDot = $wDay . ' . ' . $wMonth . ' . ' . $wYear;
     $weddingDateFull = $wWeekday . ', ngày ' . $wDay . ' tháng ' . $wMonth . ' năm ' . $wYear;
 
-    $targetTime = trim((string) ($extraData['event_target_time'] ?? ($extraData['party_time'] ?? '17:00')));
-    if (!preg_match('/^\d{1,2}:\d{2}$/', $targetTime)) {
-        $targetTime = '17:00';
-    }
     $targetIso = $rawWeddingDate . 'T' . $targetTime . ':00+07:00';
     $targetTimeDisplay = str_replace(':', ' giờ ', $targetTime);
 
-    $lunarDate = trim((string) ($extraData['wedding_lunar_date'] ?? '(Tức ngày 18 tháng 11 năm Bính Ngọ)'));
+    $lunarDate = trim((string) ($extraData['wedding_lunar_date'] ?? '')) ?: '(' . \App\Support\VietnameseLunarLabel::fromSolarDate($rawWeddingDate, 'Tức ') . ')';
 
     // 3. Portraits & Decorative Photos (100% Local Assets Fallbacks)
     $heroPhoto = $resolveAsset(
@@ -247,6 +247,8 @@
      data-target-iso="{{ $targetIso }}"
      data-wedding-date="{{ $rawWeddingDate }}"
      data-couple-names="{{ $coupleNames }}"
+     data-groom-name="{{ $groomName }}"
+     data-bride-name="{{ $brideName }}"
      data-party-venue="{{ $partyVenue }}"
      data-party-address="{{ $eventPartyAddress }}"
      data-rsvp-endpoint="{{ $rsvpEndpoint }}"

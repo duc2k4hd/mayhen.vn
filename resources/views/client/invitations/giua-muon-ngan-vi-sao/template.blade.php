@@ -40,10 +40,14 @@
     $weddingMonth = $weddingDate->format('m');
     $weddingYear = $weddingDate->format('Y');
     $weddingDayOfWeek = $weddingDate->locale('vi')->isoFormat('dddd');
-    $weddingLunar = $extraData['wedding_lunar_date'] ?? 'Nhằm ngày 12 tháng 11 năm Bính Ngọ';
+    $weddingLunar = trim((string) ($extraData['wedding_lunar_date'] ?? '')) ?: \App\Support\VietnameseLunarLabel::fromSolarDate($weddingDate);
 
     // Tiệc cưới chính
     $partyTime = $extraData['party_time'] ?? '18:00';
+    // Đếm ngược và lịch Google dùng đúng giờ cấu hình (mặc định giờ tiệc), múi giờ Việt Nam
+    $targetTime = trim((string) ($extraData['event_target_time'] ?? $partyTime));
+    $targetTime = preg_match('/^\d{1,2}:\d{2}$/', $targetTime) ? $targetTime : '18:00';
+    $weddingDate = $weddingDate->copy()->shiftTimezone('Asia/Ho_Chi_Minh')->setTimeFromTimeString($targetTime);
     $partyVenue = $extraData['party_venue'] ?? 'Trung tâm Tiệc cưới Ngân Hà';
     $partyAddress = $extraData['event_party_address'] ?? ($extraData['party_address'] ?? 'Số 88 Trần Duy Hưng, Cầu Giấy, Hà Nội');
     $partyMapLink = 'https://maps.google.com/maps?q=' . urlencode($partyVenue . ', ' . $partyAddress) . '&t=&z=16&ie=UTF8&iwloc=&output=embed';
@@ -590,7 +594,7 @@
                     </div>
                 </div>
             </div>
-            <a class="mayhen_invitation_sr_nut mayhen_invitation_add_calendar_btn mayhen_invitation_sr_hien" data-hieu-ung="len" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/u/0/r/eventedit?text={{ urlencode('Lễ cưới ' . $groomName . ' & ' . $brideName) }}&dates={{ $weddingDate->format('Ymd\THis\Z') }}/{{ $weddingDate->copy()->addHours(4)->format('Ymd\THis\Z') }}&details={{ urlencode('Trân trọng kính mời tham dự lễ cưới của chúng tôi.') }}&location={{ urlencode($partyVenue . ', ' . $partyAddress) }}">
+            <a class="mayhen_invitation_sr_nut mayhen_invitation_add_calendar_btn mayhen_invitation_sr_hien" data-hieu-ung="len" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/u/0/r/eventedit?text={{ urlencode('Lễ cưới ' . $groomName . ' & ' . $brideName) }}&dates={{ $weddingDate->copy()->utc()->format('Ymd\THis\Z') }}/{{ $weddingDate->copy()->utc()->addHours(4)->format('Ymd\THis\Z') }}&details={{ urlencode('Trân trọng kính mời tham dự lễ cưới của chúng tôi.') }}&location={{ urlencode($partyVenue . ', ' . $partyAddress) }}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <rect x="3" y="5" width="18" height="16" rx="2"></rect>
                     <path d="M16 3v4M8 3v4M3 10h18M12 14v4M10 16h4"></path>

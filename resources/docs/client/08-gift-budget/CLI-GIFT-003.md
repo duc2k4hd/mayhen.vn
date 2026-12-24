@@ -101,5 +101,5 @@ Sau khi nhập xong, nếu cần ngồi họp gia đình với bố mẹ hai bê
 ## 5. Mẹo giữ an toàn dữ liệu sau ngày cưới
 
 > [!TIP]
-> **Dữ liệu được lưu trữ vĩnh viễn:**  
-> Dù bạn không dùng thiệp cưới online nữa, toàn bộ dữ liệu trong Sổ Mừng Cưới vẫn được bảo lưu an toàn trọn đời trong tài khoản Mây Hẹn của bạn. Sau 1 - 2 năm khi nhận được thiệp cưới của bạn bè, bạn chỉ cần mở lại Sổ Mừng Cưới gõ tên bạn mình để xem trước đây họ đi mừng mình bao nhiêu để đi mừng lại tương xứng, vô cùng tiện lợi!
+> **Hãy giữ một bản sao của Sổ Mừng Cưới:**  
+> Sau lễ cưới, hãy xuất dữ liệu Sổ Mừng Cưới ra tệp và lưu trên máy của bạn. Sau này khi nhận được thiệp cưới của bạn bè, bạn chỉ cần mở tệp, tìm tên bạn mình để xem trước đây họ mừng bao nhiêu và đi mừng lại tương xứng.

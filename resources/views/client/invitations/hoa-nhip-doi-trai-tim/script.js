@@ -794,6 +794,9 @@ if (!root) {
       root.dataset.targetTime = String(value || '11:00');
       window.updateMayhenCountdown(root.dataset.weddingDate);
       updateGoogleCalendarLink(root.dataset.weddingDate, value);
+    } else if (/(groom_name|bride_name|party_venue|event_party_address)$/.test(field)) {
+      // Chờ bridge cập nhật chữ trên thiệp rồi dựng lại link Google Calendar
+      setTimeout(() => updateGoogleCalendarLink(root.dataset.weddingDate, root.dataset.targetTime), 40);
     } else if (field.endsWith('event_party_map_link') && /^https?:\/\//i.test(String(value || ''))) {
       root.querySelectorAll('[data-sync-target="event_party_map_link"]').forEach((a) => {
         a.setAttribute('href', String(value));

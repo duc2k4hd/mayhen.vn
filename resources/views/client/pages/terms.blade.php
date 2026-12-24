@@ -241,7 +241,7 @@
                                     <td><strong>Gói Miễn Phí</strong></td>
                                     <td>Khởi tạo tức thì</td>
                                     <td>0 giây</td>
-                                    <td>Miễn phí trọn đời</td>
+                                    <td>Không phát sinh phí</td>
                                 </tr>
                                 <tr>
                                     <td><strong>Gói Plus</strong></td>
@@ -308,7 +308,7 @@
                         Sau khi hôn lễ kết thúc, {{ $termsBrandName }} duy trì lưu giữ trang thiệp cưới và sổ lời chúc cho hai bạn theo thời hạn cam kết của từng gói dịch vụ. Bạn có toàn quyền:
                     </p>
                     <ul>
-                        <li>Tải về toàn bộ danh sách khách mời, số tiền mừng cưới và lời chúc dưới dạng tệp Excel/PDF bất cứ lúc nào.</li>
+                        <li>Tải về toàn bộ danh sách khách mời, số tiền mừng cưới và lời chúc dưới dạng tệp Excel/PDF trong thời hạn lưu trữ.</li>
                         <li>Bật chế độ khóa riêng tư để chỉ hai bạn mở xem lại kỷ niệm.</li>
                         <li>Yêu cầu xóa vĩnh viễn toàn bộ dữ liệu thiệp cưới khỏi hệ thống theo chính sách Quyền được lãng quên (Right to be Forgotten).</li>
                     </ul>

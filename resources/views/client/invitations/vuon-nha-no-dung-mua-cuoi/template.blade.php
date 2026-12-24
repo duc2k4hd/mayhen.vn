@@ -109,7 +109,7 @@
         6 => 'Thứ Bảy',
     ];
     $weddingWeekday = $weekdayMap[(int) $weddingDate->dayOfWeek] ?? 'Chủ Nhật';
-    $weddingLunarDate = trim((string) ($extraData['wedding_lunar_date'] ?? 'Nhằm ngày 12 tháng 11 năm Bính Ngọ')) ?: 'Nhằm ngày 12 tháng 11 năm Bính Ngọ';
+    $weddingLunarDate = trim((string) ($extraData['wedding_lunar_date'] ?? '')) ?: \App\Support\VietnameseLunarLabel::fromSolarDate($weddingDate);
     $slogan = trim((string) ($extraData['slogan'] ?? 'Trong khu vườn nắng ấm, chúng mình gặp nhau đúng mùa hoa nở')) ?: 'Trong khu vườn nắng ấm, chúng mình gặp nhau đúng mùa hoa nở';
 
     // Story
@@ -131,9 +131,10 @@
     // Events & Countdown
     $partyTime = trim((string) ($extraData['party_time'] ?? '18:00')) ?: '18:00';
     $countdownTime = trim((string) ($extraData['event_target_time'] ?? $partyTime)) ?: $partyTime;
-    if (! preg_match('/^\d{2}:\d{2}$/', $countdownTime)) {
+    if (! preg_match('/^\d{1,2}:\d{2}$/', $countdownTime)) {
         $countdownTime = '18:00';
     }
+    $countdownTime = str_pad($countdownTime, 5, '0', STR_PAD_LEFT);
     $targetIso = $weddingDate->format('Y-m-d').'T'.$countdownTime.':00+07:00';
 
     $partyVenue = trim((string) ($extraData['party_venue'] ?? 'Trung Tâm Hội Nghị White Palace')) ?: 'Trung Tâm Hội Nghị White Palace';

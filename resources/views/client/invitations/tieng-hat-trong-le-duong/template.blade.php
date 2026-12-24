@@ -30,7 +30,6 @@
     $brideName = trim((string) ($wedding->bride_name ?? '')) ?: 'Bảo Ngọc';
     $ceremonyType = trim((string) ($extra['ceremony_type'] ?? '')) ?: 'Lễ Thành Hôn';
     $slogan = trim((string) ($extra['slogan'] ?? '')) ?: 'Save the date';
-    $weddingLunar = trim((string) ($extra['wedding_lunar_date'] ?? '')) ?: 'Nhằm ngày 11 tháng 11 năm Bính Ngọ';
 
     $rawDate = trim((string) ($wedding->wedding_date ?? '')) ?: '2026-12-20';
     try {
@@ -38,6 +37,7 @@
     } catch (\Throwable $e) {
         $carbonDate = \Illuminate\Support\Carbon::parse('2026-12-20', 'Asia/Ho_Chi_Minh');
     }
+    $weddingLunar = trim((string) ($extra['wedding_lunar_date'] ?? '')) ?: \App\Support\VietnameseLunarLabel::fromSolarDate($carbonDate);
     $weddingDateIso = $carbonDate->format('Y-m-d');
     $dayNum = $carbonDate->format('d');
     $monthNum = $carbonDate->format('m');

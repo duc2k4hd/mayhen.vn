@@ -64,7 +64,7 @@
 
     // 2. Date & Time (Asia/Ho_Chi_Minh)
     $rawWeddingDate = trim((string) ($wedding?->wedding_date?->format('Y-m-d') ?? ($wedding?->wedding_date ?? ($extraData['wedding_date'] ?? '2027-10-10'))));
-    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $rawWeddingDate)) {
+    if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $rawWeddingDate, $dateParts) || !checkdate((int) $dateParts[2], (int) $dateParts[3], (int) $dateParts[1])) {
         $rawWeddingDate = '2027-10-10';
     }
     $ceremonyTime = trim((string) ($extraData['ceremony_time'] ?? '18:00'));
@@ -97,7 +97,7 @@
     $openingDateText = $wDayNoZero . ' tháng ' . $wMonthNoZero . ', ' . $wYear;
     $targetIso = $rawWeddingDate . 'T' . $targetTime . ':00+07:00';
 
-    $lunarDate = trim((string) ($extraData['wedding_lunar_date'] ?? '(Tức ngày 11 tháng 9 năm Đinh Mùi)'));
+    $lunarDate = trim((string) ($extraData['wedding_lunar_date'] ?? '')) ?: '(' . \App\Support\VietnameseLunarLabel::fromSolarDate($rawWeddingDate, 'Tức ') . ')';
     $ceremonyType = trim((string) ($extraData['ceremony_type'] ?? 'Kính mời quý vị đến dự bữa tiệc mừng ngày chúng tôi nên duyên'));
     $slogan = trim((string) ($extraData['slogan'] ?? 'THE WEDDING OF'));
 

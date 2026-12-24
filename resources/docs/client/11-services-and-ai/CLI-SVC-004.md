@@ -62,10 +62,10 @@ Ngay trên trang **[Bảng Giá](/bang-gia#sandbox-preview-heading)**, bạn có
 ![Sân khấu xem thử Tranh Ký Tên Vàng Signature Mosaic](/assets/client/docs/images/client/11-services-and-ai/cli-svc-004-step-6.png)
 *Sandbox Signature Mosaic (`/xem-thu-tinh-nang/signature-mosaic`): Trình chiếu bức tranh chữ ký vàng của quan khách.*
 
-6. **Két Kỷ Niệm & Photo Drop** ([`/xem-thu-tinh-nang/memory-vault`](/xem-thu-tinh-nang/memory-vault)): Xem cách lưu giữ trọn đời lời chúc, sổ ký tên, sách kỷ yếu và Hộp Thời Gian sau ngày cưới.
+6. **Két Kỷ Niệm & Photo Drop** ([`/xem-thu-tinh-nang/memory-vault`](/xem-thu-tinh-nang/memory-vault)): Xem cách lưu giữ lời chúc, sổ ký tên, sách kỷ yếu và Hộp Thời Gian sau ngày cưới.
 
 ![Sân khấu xem thử Két Kỷ Niệm Số Memory Vault](/assets/client/docs/images/client/11-services-and-ai/cli-svc-004-step-7.png)
-*Sandbox Memory Vault (`/xem-thu-tinh-nang/memory-vault`): Không gian lưu giữ trọn đời kỷ niệm ngày cưới.*
+*Sandbox Memory Vault (`/xem-thu-tinh-nang/memory-vault`): Không gian lưu giữ kỷ niệm ngày cưới.*
 
 ---
 

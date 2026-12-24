@@ -27,7 +27,7 @@ required_role: "partner"
 Khi Studio bàn giao thiệp cưới cho cặp đôi (hoặc khách hàng đăng ký thiệp sử dụng **Mã đối tác - Partner Code** của bạn), tài khoản thiệp đó sẽ được gắn vĩnh viễn với mã đối tác của Studio. 
 
 Mọi giao dịch thanh toán phát sinh sau đó từ cặp đôi đều tự động kích hoạt hoa hồng cho Studio:
-- **Nâng cấp gói dịch vụ:** Cặp đôi mua thêm gói Thời gian lưu trữ vĩnh viễn (Everlasting Vault), gói Tên miền riêng độc bản, hoặc gói Két Kỷ Niệm dung lượng 50GB.
+- **Nâng cấp gói dịch vụ:** Cặp đôi mua hoặc gia hạn gói Plus, Pro VIP.
 - **Mua gói tương tác:** Tăng số lượng tin nhắn gửi thiệp Zalo ZNS hoặc mua thêm lượt tải ảnh Photo Drop tốc độ cao.
 - **Tỷ lệ chiết khấu cố định:** Tính theo cấp bậc hiện tại của Studio (**15%** đối với Hạng Bạc, **20%** đối với Hạng Vàng, và **25% - 30%** đối với Hạng Bạch Kim).
 

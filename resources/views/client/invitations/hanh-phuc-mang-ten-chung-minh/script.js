@@ -45,13 +45,12 @@
             var raw = targetDate.trim();
             // Support DD.MM.YYYY or DD/MM/YYYY or YYYY-MM-DD
             var dmyMatch = raw.match(/^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})$/);
+            var configured = container ? container.getAttribute("data-wedding-target") || "" : "";
+            var timePart = configured.split("T")[1] || "13:00:00+07:00";
             if (dmyMatch) {
-                parsedTime = new Date(
-                    parseInt(dmyMatch[3], 10),
-                    parseInt(dmyMatch[2], 10) - 1,
-                    parseInt(dmyMatch[1], 10),
-                    13, 0, 0
-                ).getTime();
+                parsedTime = new Date(dmyMatch[3] + "-" + pad2(dmyMatch[2]) + "-" + pad2(dmyMatch[1]) + "T" + timePart).getTime();
+            } else if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+                parsedTime = new Date(raw + "T" + timePart).getTime();
             } else {
                 parsedTime = new Date(raw).getTime();
             }

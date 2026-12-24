@@ -1,8 +1,8 @@
 ---
 id: CLI-CKIN-002
-title: "Quét mã QR trên thiệp khách để điểm danh trong 1 giây và xem số bàn tiệc"
+title: "Quét mã QR trên thiệp khách để điểm danh và xem số bàn tiệc"
 category: "Điểm danh Lễ tân & Màn chiếu"
-summary: "Hướng dẫn thao tác quét mã QR đón khách thần tốc: Tối ưu camera điện thoại, nhận diện khách mời trong 1 giây, tra cứu số bàn tức thời, âm thanh xác nhận chào mừng và cách xử lý khi khách quét lại lần 2 (tránh trùng lặp)."
+summary: "Hướng dẫn thao tác quét mã QR đón khách thần tốc: Tối ưu camera điện thoại, nhận diện khách mời, tra cứu số bàn tức thời, âm thanh xác nhận chào mừng và cách xử lý khi khách quét lại lần 2 (tránh trùng lặp)."
 reader: "PER-CLI-02 (Đội lễ tân & MC)"
 order: 12
 updated_at: "2026-11-15"
@@ -13,19 +13,18 @@ risk_level: "CRITICAL"
 required_role: "customer"
 ---
 
-# Quét mã QR trên thiệp khách để điểm danh trong 1 giây và xem số bàn tiệc
+# Quét mã QR trên thiệp khách để điểm danh và xem số bàn tiệc
 
 > **Dành cho:** Đội ngũ tiếp tân đón khách tại cửa đại sảnh hôn lễ  
-> **Tốc độ xử lý:** Dưới `1.0 giây` / mỗi lượt khách  
 > **Vị trí trong ứng dụng:** Cổng điểm danh `mayhen.vn/diem-danh-tiec/{slug}` -> Tab **[Quét Mã QR]**  
 > **API Xử lý:** `checkin.scan` (`POST /api/diem-danh-tiec/{slug}/quet`)
 
 Trong các đám cưới quy mô từ 300 đến 800 khách, khung giờ cao điểm đón khách (thường là 30 phút trước giờ khai tiệc) là thời điểm lễ tân chịu áp lực lớn nhất. Khách đến dồn dập thành từng tốp đông đúc, nếu phải lật giở từng trang danh sách in giấy để tra tên và tìm bàn, sảnh tiệc chắc chắn sẽ bị ùn tắc.
 
-Tính năng **Quét QR Điểm Danh Thần Tốc** của Mây Hẹn sử dụng thuật toán nhận diện camera độ phân giải cao kết hợp Web Worker, cho phép giải mã mã QR trên màn hình điện thoại hoặc thiệp in của khách chỉ trong **chưa đầy 1 giây**, hiển thị ngay số bàn tiệc to rõ và phát âm thanh chào mừng sinh động.
+Tính năng **Quét QR Điểm Danh Thần Tốc** của Mây Hẹn sử dụng thuật toán nhận diện camera độ phân giải cao kết hợp Web Worker, cho phép giải mã mã QR trên màn hình điện thoại hoặc thiệp in của khách và hiển thị ngay số bàn tiệc to rõ và phát âm thanh chào mừng sinh động.
 
 ![Quét mã QR điểm danh và tra số bàn tiệc thần tốc](/assets/client/docs/images/client/06-checkin-livewall/cli-ckin-002-step-1.png)
-*Giao diện Quét QR: Tốc độ xử lý dưới 1 giây, định vị số bàn và phát âm thanh thông báo đón tiếp.*
+*Giao diện Quét QR: Nhận diện mã, định vị số bàn và phát âm thanh thông báo đón tiếp.*
 
 ---
 

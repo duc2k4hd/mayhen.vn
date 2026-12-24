@@ -84,7 +84,7 @@
     $weddingYear       = $weddingDate->format('Y');
     $weddingDateDigits = $weddingDate->format('d . m . Y');
     $weddingWeekday    = mb_strtoupper($weddingDate->locale('vi')->isoFormat('dddd'));
-    $weddingLunarDate  = $extraData['wedding_lunar_date'] ?? '(Tức ngày 20 tháng 06 năm Bính Ngọ)';
+    $weddingLunarDate  = trim((string) ($extraData['wedding_lunar_date'] ?? '')) ?: '(' . \App\Support\VietnameseLunarLabel::fromSolarDate($weddingDate, 'Tức ') . ')';
     $calendarMonthYear = 'Tháng ' . $weddingMonth . ' / ' . $weddingYear;
 
     // Giờ đếm ngược

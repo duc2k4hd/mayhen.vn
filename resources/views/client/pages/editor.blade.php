@@ -396,7 +396,9 @@
                                             }
                                         }
 
-                                        $defaultVal = $hasEditingValue ? $editingVal : ($field['default'] ?? '');
+                                        // Không điền sẵn bản đồ của địa điểm mẫu: để trống thì mẫu tự dựng bản đồ theo địa chỉ khách nhập.
+                                        $isDemoMapLink = preg_match('/map_(link|url)$/', $fieldKey) === 1;
+                                        $defaultVal = $hasEditingValue ? $editingVal : ($isDemoMapLink ? '' : ($field['default'] ?? ''));
                                         $val = old($oldKey, $defaultVal);
                                         $type = $field['type'] ?? 'text';
                                         if ($type === 'date' && $val instanceof \DateTimeInterface) {

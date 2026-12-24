@@ -18,7 +18,7 @@ import { ThemeController } from '../editor/theme-controller.js';
 import { applyWeddingDraft, mirrorWeddingInput } from '../editor/draft-recovery.js';
 import { initStudioProductTour } from '../editor/product-tour.js';
 import { initAiCopyModal } from '../editor/ai-copy-modal.js';
-import { calcVietnameseLunar, isImageKey } from '../editor/lunar-calendar.js';
+import { calcVietnameseLunar, isImageKey } from '../editor/lunar-calendar.js?v=20261224';
 import {
     buildFieldLookupCandidates,
     createStudioPreviewBridge,

@@ -40,7 +40,7 @@ class NewsSeeder extends Seeder
                 'title' => 'Giới Thiệu Nền Tảng Thiệp Cưới Online Mây Hẹn — Chuẩn Mực Quiet Luxury Cho Ngày Trọng Đại',
                 'slug' => 'gioi-thieu-nen-tang-thiep-cuoi-online-may-hen',
                 'category_label' => 'Cập Nhật Hệ Thống',
-                'summary' => 'Tìm hiểu toàn diện nền tảng thiệp cưới online Mây Hẹn (mayhen.vn): thẩm mỹ Quiet Luxury tinh tế, 23+ mẫu thiệp cưới 10 phần chuẩn mực, Studio Tạo Thiệp V2 đồng bộ thời gian thực, AI tạo thiệp tự động, quản lý khách mời RSVP, mừng cưới VietQR 0% phí và dịch vụ in thiệp giấy cao cấp.',
+                'summary' => 'Tìm hiểu toàn diện nền tảng thiệp cưới online Mây Hẹn (mayhen.vn): thẩm mỹ Quiet Luxury tinh tế, kho mẫu thiệp cưới 10 phần chuẩn mực, Studio Tạo Thiệp V2 đồng bộ thời gian thực, AI tạo thiệp tự động, quản lý khách mời RSVP, mừng cưới VietQR 0% phí và dịch vụ in thiệp giấy cao cấp.',
                 'content' => '<p>Trong xu hướng tổ chức đám cưới hiện đại tại Việt Nam, <strong>thiệp cưới online</strong> đã vượt xa vai trò một đường dẫn thông báo ngày giờ đơn thuần. Cô dâu chú rể ngày nay tìm kiếm một tấm thiệp vừa <strong>sang trọng, có gu thẩm mỹ riêng</strong>, vừa tích hợp đủ công cụ thông minh để gửi mời qua Zalo, thống kê bàn tiệc chính xác và lưu giữ lời chúc mãi về sau. Đó chính là lý do <strong>Mây Hẹn (<a href="/">mayhen.vn</a>)</strong> được xây dựng theo triết lý <em>Quiet Luxury</em> — tinh giản, ấm áp, lãng mạn và chỉn chu đến từng điểm chạm.</p>'
                     .$figure('platform-home-hero.webp', 'Giao diện trang chủ nền tảng thiệp cưới online Mây Hẹn phong cách Quiet Luxury', 'Trang chủ Mây Hẹn với bảng màu kem lụa, vàng champagne và bố cục tinh giản chuẩn Quiet Luxury.')
                     .'<h2>1. Mây Hẹn là gì? Vì sao các cặp đôi Việt lựa chọn Mây Hẹn?</h2>'
@@ -48,14 +48,14 @@ class NewsSeeder extends Seeder
                     .'<table style="'.$tableStyle.'">'
                     .'<thead><tr><th style="'.$thStyle.'">Hạng mục cốt lõi</th><th style="'.$thStyle.'">Giải pháp tại Mây Hẹn (mayhen.vn)</th></tr></thead>'
                     .'<tbody>'
-                    .'<tr><td style="'.$tdStyle.'"><strong>Kho mẫu thiệp cưới</strong></td><td style="'.$tdStyle.'">23+ thiết kế độc bản từ Cổ phục Việt, Đỏ Son Song Hỷ, Sài Gòn Xưa, Xứ Huế đến Minimalist Hàn Quốc &amp; Luxury Châu Âu.</td></tr>'
+                    .'<tr><td style="'.$tdStyle.'"><strong>Kho mẫu thiệp cưới</strong></td><td style="'.$tdStyle.'">Nhiều thiết kế độc bản từ Cổ phục Việt, Đỏ Son Song Hỷ, Sài Gòn Xưa, Xứ Huế đến Minimalist Hàn Quốc &amp; Luxury Châu Âu.</td></tr>'
                     .'<tr><td style="'.$tdStyle.'"><strong>Cấu trúc nội dung</strong></td><td style="'.$tdStyle.'">Chuẩn hóa 10 phần đầy đủ: Màn mở thiệp 3D, Hero, Chuyện tình yêu, Hai bên gia đình, Đếm ngược &amp; Lịch tháng, Bản đồ 2 nhà, Lịch trình, Dresscode, Album 10 ảnh, Ký tên – RSVP – VietQR.</td></tr>'
                     .'<tr><td style="'.$tdStyle.'"><strong>Công cụ thiết kế</strong></td><td style="'.$tdStyle.'">Studio Tạo Thiệp V2 đồng bộ thời gian thực 2 chiều + Công cụ Tạo Thiệp Tự Động AI dựng bố cục theo gu riêng.</td></tr>'
                     .'<tr><td style="'.$tdStyle.'"><strong>Quản lý khách mời</strong></td><td style="'.$tdStyle.'">Tạo link cá nhân hóa tên từng khách, gom nhóm hộ gia đình, ghi nhận khẩu vị chay/mặn, sơ đồ bàn tiệc &amp; xuất Excel.</td></tr>'
                     .'<tr><td style="'.$tdStyle.'"><strong>Tiền mừng cưới VietQR</strong></td><td style="'.$tdStyle.'">Chuyển thẳng 100% vào tài khoản chính chủ của cô dâu chú rể — Mây Hẹn không giữ tiền và thu 0% phí giao dịch.</td></tr>'
                     .'<tr><td style="'.$tdStyle.'"><strong>Hệ sinh thái mở rộng</strong></td><td style="'.$tdStyle.'">Tích hợp thêm Dịch vụ In Thiệp Cưới Giấy Cao Cấp (/dich-vu) và 138 mẫu Thiệp Sự Kiện &amp; Lễ Hội (/thiep-su-kien).</td></tr>'
                     .'</tbody></table>'
-                    .'<h2>2. Kho 23+ mẫu thiệp cưới nghệ thuật được thiết kế riêng cho đám cưới Việt</h2>'
+                    .'<h2>2. Kho mẫu thiệp cưới nghệ thuật được thiết kế riêng cho đám cưới Việt</h2>'
                     .'<p>Tại <a href="/mau-thiep">Kho Mẫu Thiệp Cưới Mây Hẹn (/mau-thiep)</a>, mỗi mẫu thiệp không chỉ khác nhau về màu sắc mà còn sở hữu <strong>ngôn ngữ đồ họa và hiệu ứng tương tác riêng biệt</strong>: từ màn mở 12 dải lụa rút sợi thủ công, tờ Nhật Báo Sài Gòn Xưa kèm xe Vespa cổ, Bản đồ cửa tre 2 cánh xứ Huế cho tới Máy đĩa than Vinyl xoay 360° đồng bộ nhạc cưới.</p>'
                     .$figure('platform-home-templates.webp', 'Bộ sưu tập mẫu thiệp cưới nổi bật trên trang chủ Mây Hẹn', 'Các thiết kế thiệp cưới được sắp xếp khoa học từ phân hạng Hoàng Gia Pro đến Miễn Phí để cặp đôi dễ so sánh.')
                     .$figure('platform-templates-catalog.webp', 'Trang Kho Mẫu Thiệp Cưới Online với bộ lọc phong cách và phân hạng', 'Người dùng có thể xem thử bản demo hoàn chỉnh của từng mẫu trên cả máy tính và điện thoại trước khi tạo.')
@@ -88,7 +88,7 @@ class NewsSeeder extends Seeder
                 'is_featured' => true,
                 'send_email_on_publish' => false,
                 'meta_title' => 'Giới Thiệu Nền Tảng Thiệp Cưới Online Mây Hẹn Chuẩn Quiet Luxury',
-                'meta_description' => 'Tìm hiểu toàn diện nền tảng thiệp cưới online Mây Hẹn (mayhen.vn): 23+ mẫu thiệp nghệ thuật, Studio V2, AI tạo thiệp, RSVP, VietQR 0% phí và in thiệp giấy cao cấp.',
+                'meta_description' => 'Tìm hiểu toàn diện nền tảng thiệp cưới online Mây Hẹn (mayhen.vn): kho mẫu thiệp nghệ thuật, Studio tạo thiệp, AI tạo thiệp, RSVP, VietQR 0% phí và in thiệp giấy cao cấp.',
             ],
 
             // =========================================================================
@@ -107,13 +107,13 @@ class NewsSeeder extends Seeder
                     .'<table style="'.$tableStyle.'">'
                     .'<thead><tr><th style="'.$thStyle.'">Tên gói</th><th style="'.$thStyle.'">Chi phí trọn gói</th><th style="'.$thStyle.'">Thời hạn lưu trữ</th><th style="'.$thStyle.'">Số thiệp</th><th style="'.$thStyle.'">Quyền lợi nổi bật</th></tr></thead>'
                     .'<tbody>'
-                    .'<tr><td style="'.$tdStyle.'"><strong>Trải Nghiệm (Free)</strong></td><td style="'.$tdStyle.'"><strong>0đ</strong></td><td style="'.$tdStyle.'">7 ngày</td><td style="'.$tdStyle.'">1 thiệp</td><td style="'.$tdStyle.'">Tạo và xem thử ngay không cần đăng nhập, chia sẻ link không giới hạn lượt xem.</td></tr>'
-                    .'<tr><td style="'.$tdStyle.'"><strong>Thành Viên (Premium)</strong></td><td style="'.$tdStyle.'"><strong>0đ</strong></td><td style="'.$tdStyle.'">30 ngày</td><td style="'.$tdStyle.'">1 thiệp</td><td style="'.$tdStyle.'">Mở khóa toàn bộ mẫu nhóm Thành Viên (Sài Gòn Xưa, Xứ Huế, Đĩa Than Vinyl, Túi Gấm...), lưu nháp trên tài khoản.</td></tr>'
-                    .'<tr><td style="'.$tdStyle.'"><strong>Hạnh Phúc (Plus)</strong></td><td style="'.$tdStyle.'"><strong>99.000đ</strong></td><td style="'.$tdStyle.'">180 ngày (6 tháng)</td><td style="'.$tdStyle.'">1 thiệp</td><td style="'.$tdStyle.'">Mở khóa kho nhạc nền cưới, cá nhân hóa tên khách mời hàng loạt, quản lý RSVP &amp; sơ đồ bàn tiệc.</td></tr>'
-                    .'<tr><td style="'.$tdStyle.'"><strong>Trọn Vẹn (Wedding Pro VIP)</strong></td><td style="'.$tdStyle.'"><strong>199.000đ</strong></td><td style="'.$tdStyle.'">730 ngày (2 năm)</td><td style="'.$tdStyle.'">Tối đa 3 thiệp</td><td style="'.$tdStyle.'">Tách riêng 2 link Nhà Trai (Lễ Thành Hôn) &amp; Nhà Gái (Lễ Vu Quy), mở khóa mẫu Hoàng Gia Pro, AI Tạo Thiệp Tự Động &amp; <strong>xuất bản trọn bộ 138 mẫu Thiệp Sự Kiện &amp; Lễ Hội</strong>.</td></tr>'
+                    .'<tr><td style="'.$tdStyle.'"><strong>Trải Nghiệm (Free)</strong></td><td style="'.$tdStyle.'"><strong>0đ</strong></td><td style="'.$tdStyle.'">90 ngày (3 tháng)</td><td style="'.$tdStyle.'">1 thiệp</td><td style="'.$tdStyle.'">Tạo và xem thử ngay không cần đăng nhập, chia sẻ link không giới hạn lượt xem.</td></tr>'
+                    .'<tr><td style="'.$tdStyle.'"><strong>Thành Viên (Premium)</strong></td><td style="'.$tdStyle.'"><strong>0đ</strong></td><td style="'.$tdStyle.'">90 ngày (3 tháng)</td><td style="'.$tdStyle.'">3 thiệp</td><td style="'.$tdStyle.'">Mở khóa toàn bộ mẫu nhóm Thành Viên (Sài Gòn Xưa, Xứ Huế, Đĩa Than Vinyl, Túi Gấm...), lưu nháp trên tài khoản.</td></tr>'
+                    .'<tr><td style="'.$tdStyle.'"><strong>Hạnh Phúc (Plus)</strong></td><td style="'.$tdStyle.'"><strong>99.000đ</strong></td><td style="'.$tdStyle.'">180 ngày (6 tháng)</td><td style="'.$tdStyle.'">10 thiệp</td><td style="'.$tdStyle.'">Mở khóa kho nhạc nền cưới, cá nhân hóa tên khách mời hàng loạt, quản lý RSVP &amp; sơ đồ bàn tiệc.</td></tr>'
+                    .'<tr><td style="'.$tdStyle.'"><strong>Trọn Vẹn (Wedding Pro VIP)</strong></td><td style="'.$tdStyle.'"><strong>199.000đ</strong></td><td style="'.$tdStyle.'">365 ngày (1 năm)</td><td style="'.$tdStyle.'">Tối đa 30 thiệp</td><td style="'.$tdStyle.'">Tách riêng 2 link Nhà Trai (Lễ Thành Hôn) &amp; Nhà Gái (Lễ Vu Quy), mở khóa mẫu Hoàng Gia Pro, AI Tạo Thiệp Tự Động &amp; <strong>xuất bản trọn bộ 138 mẫu Thiệp Sự Kiện &amp; Lễ Hội</strong>.</td></tr>'
                     .'</tbody></table>'
                     .$figure('pricing-compare-table.webp', 'Bảng so sánh quyền lợi chi tiết giữa 4 gói thiệp cưới online Mây Hẹn', 'Từng tính năng từ album ảnh, nhạc nền, tách thiệp 2 nhà đến quyền lợi thiệp sự kiện đều được liệt kê rõ ràng.')
-                    .'<p>Với mức giá <strong>199.000đ cho Gói Pro VIP</strong>, hai bạn không chỉ có trọn vẹn bộ thiệp cưới cao cấp nhất dùng trong 2 năm mà còn được tặng kèm đặc quyền xuất bản toàn bộ kho <a href="/thiep-su-kien">Thiệp Sự Kiện Gia Đình &amp; Mùa Lễ Hội</a> (chúc Tết, Trung Thu, Tân Gia, Đầy Tháng, Thôi Nôi, Sinh Nhật...).</p>'
+                    .'<p>Với mức giá <strong>199.000đ cho Gói Pro VIP</strong>, hai bạn không chỉ có trọn vẹn bộ thiệp cưới cao cấp nhất dùng trong 1 năm mà còn được tặng kèm đặc quyền xuất bản toàn bộ kho <a href="/thiep-su-kien">Thiệp Sự Kiện Gia Đình &amp; Mùa Lễ Hội</a> (chúc Tết, Trung Thu, Tân Gia, Đầy Tháng, Thôi Nôi, Sinh Nhật...).</p>'
                     .$figure('pricing-faq.webp', 'Phần giải đáp câu hỏi thường gặp về bảng giá và chính sách thanh toán Mây Hẹn', 'Thanh toán nhanh qua chuyển khoản VietQR tự động kích hoạt gói chỉ trong vài giây.')
                     .'<h2>2. Bảng dịch vụ In Thiệp Cưới Thật Cao Cấp (/dich-vu)</h2>'
                     .'<p>Nhiều cặp đôi vẫn muốn chuẩn bị từ 50 đến 150 bộ thiệp giấy thật thật đẹp để trực tiếp trao tay ông bà, cô bác lớn tuổi, thông gia và khách quý quan trọng. <a href="/dich-vu">Dịch Vụ In Thiệp Cưới Cao Cấp Mây Hẹn</a> cung cấp 3 phân khúc gia công chuẩn mực:</p>'
@@ -284,7 +284,7 @@ class NewsSeeder extends Seeder
                 .'<p>Điểm tạo nên sức hút riêng biệt cho <strong>'.$tpl->name.'</strong> nằm ở cách bố trí nhịp nhàng từng phần nội dung — mọi chi tiết trang trí đều phục vụ câu chuyện của cô dâu chú rể thay vì gây rối mắt:</p>'
                 .$partsHtml
                 .'<h2>3. Trải nghiệm hiển thị trên điện thoại khi gửi qua Zalo</h2>'
-                .'<p>Với hơn 85% khách mời tại Việt Nam mở thiệp cưới trực tiếp trên điện thoại thông qua Zalo, <strong>'.$tpl->name.'</strong> được thiết kế theo nguyên tắc <em>Mobile-First Flow Layout</em>: tự co giãn hoàn hảo trên mọi kích thước màn hình từ 360px đến 430px, phông chữ tiếng Việt có dấu rõ ràng dễ đọc với cả ông bà lớn tuổi, 100% ảnh và font tải cục bộ giúp mở trang gần như tức thì.</p>'
+                .'<p>Với phần lớn khách mời tại Việt Nam mở thiệp cưới trực tiếp trên điện thoại thông qua Zalo, <strong>'.$tpl->name.'</strong> được thiết kế theo nguyên tắc <em>Mobile-First Flow Layout</em>: tự co giãn hoàn hảo trên mọi kích thước màn hình từ 360px đến 430px, phông chữ tiếng Việt có dấu rõ ràng dễ đọc với cả ông bà lớn tuổi, 100% ảnh và font tải cục bộ giúp mở trang gần như tức thì.</p>'
                 .$figure('tpl-'.$tpl->slug.'-mobile.webp', 'Giao diện điện thoại thực tế của mẫu thiệp cưới '.$tpl->name.' khi mở qua Zalo', 'Ảnh chụp thực tế hiển thị di động (430px) của mẫu thiệp cưới '.$tpl->name.' — sắc nét, cân đối và không vỡ khung.', true)
                 .'<h2>4. Mẫu thiệp '.$tpl->name.' phù hợp nhất với cặp đôi nào?</h2>'
                 .'<p>'.e($spec['best_for']).'</p>'

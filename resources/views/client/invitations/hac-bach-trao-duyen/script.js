@@ -165,7 +165,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
   window.updateMayhenCountdown = function (dateStr) {
     if (!dateStr) return;
-    const iso = String(dateStr).includes('T') ? String(dateStr) : `${String(dateStr).trim()}T10:00:00+07:00`;
+    // Đổi ngày thì giữ nguyên giờ đang cấu hình
+    const currentIso = countdownEl ? countdownEl.getAttribute('data-wedding-date') || '' : '';
+    const timePart = currentIso.split('T')[1] || '10:00:00+07:00';
+    const iso = dateStr instanceof Date
+      ? dateStr.toISOString()
+      : String(dateStr).includes('T') ? String(dateStr) : `${String(dateStr).trim()}T${timePart}`;
     const parsed = new Date(iso).getTime();
     if (!isNaN(parsed)) {
       weddingTimestamp = parsed;

@@ -1,7 +1,7 @@
 @extends('client.layouts.master')
 
 @php
-    $serviceBrandName = \App\Models\PlatformSetting::getBrandName();
+    $serviceBrandName = \App\Models\PlatformSetting::getBrandShortName();
 @endphp
 
 @section('title', 'Dịch Vụ In Thiệp Cưới Cao Cấp ' . date('Y') . ' — In Thiệp Cưới Đẹp, Tinh Tế')

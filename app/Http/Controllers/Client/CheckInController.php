@@ -551,6 +551,8 @@ class CheckInController extends Controller
             }
         }
 
+        abort_unless($wedding->wedding_date, 404, 'Thiệp cưới chưa có ngày tổ chức.');
+
         $extra = is_array($wedding->extra_data) ? $wedding->extra_data : (json_decode((string) $wedding->extra_data, true) ?? []);
         $icsContent = ReceptionDeskService::buildIcsContent($wedding, $extra, $guest);
         $filename = 'thiep-cuoi-'.Str::slug($wedding->groom_name.'-'.$wedding->bride_name).'.ics';

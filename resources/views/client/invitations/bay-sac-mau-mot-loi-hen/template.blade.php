@@ -53,7 +53,7 @@
     $weddingDateDot = $weddingDateObj->format('d.m.Y');
     $weddingDayMonth = $weddingDay . '.' . $weddingMonth;
 
-    $lunarDate = $extraData['lunar_date'] ?? '( 4 tháng Mười Một năm Bính Ngọ )';
+    $lunarDate = trim((string) ($extraData['lunar_date'] ?? $extraData['wedding_lunar_date'] ?? '')) ?: '( ' . \App\Support\VietnameseLunarLabel::fromSolarDate($weddingDateObj, '') . ' )';
     $heroSubtitle = $extraData['hero_subtitle'] ?? 'Song hỷ lâm môn';
     $heroPhoto = $resolveAsset($extraData['hero_photo'] ?? '', 'images/hero-couple.webp');
     $musicUrl = $resolveAsset($extraData['music_url'] ?? '', 'wedding-song.mp3');
@@ -80,16 +80,16 @@
     $countdownTitle = $extraData['countdown_title'] ?? 'Đếm ngược ngày chung đôi';
     $calendarNote = $extraData['calendar_note'] ?? 'Ngày lành tháng tốt — Song Hỷ Lâm Môn';
 
-    $venueName = $extraData['venue_name'] ?? 'Trung Tâm Tiệc Cưới Hoàng Gia';
-    $venueAddress = $extraData['venue_address'] ?? 'Hà Nội';
-    $receptionMapUrl = trim((string) ($extraData['reception_map_url'] ?? '')) ?: 'https://maps.google.com/?q=Ha+Noi';
+    $venueName = $extraData['venue_name'] ?? ($wedding->venue_name ?? 'Trung Tâm Tiệc Cưới Hoàng Gia');
+    $venueAddress = $extraData['venue_address'] ?? ($wedding->venue_address ?? 'Hà Nội');
+    $receptionMapUrl = trim((string) ($extraData['reception_map_url'] ?? '')) ?: 'https://maps.google.com/?q=' . urlencode($venueName . ', ' . $venueAddress);
 
     $vuquyTime = $extraData['vuquy_time'] ?? '08:00';
     $vuquyVenue = $extraData['vuquy_venue'] ?? 'Tư gia nhà gái · Cầu Giấy, Hà Nội';
     $ceremonyTitle = $extraData['ceremony_title'] ?? 'Lễ Thành Hôn';
     $ceremonyTime = $extraData['ceremony_time'] ?? '10:00';
     $ceremonyVenue = $extraData['ceremony_venue'] ?? 'Tư gia nhà trai · Ba Đình, Hà Nội';
-    $ceremonyMapUrl = trim((string) ($extraData['ceremony_map_url'] ?? '')) ?: 'https://maps.google.com/?q=Ba+Dinh+Ha+Noi';
+    $ceremonyMapUrl = trim((string) ($extraData['ceremony_map_url'] ?? '')) ?: 'https://maps.google.com/?q=' . urlencode($ceremonyVenue);
 
     $timelineItems = [
         [

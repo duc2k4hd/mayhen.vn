@@ -139,6 +139,10 @@ function initScrollReveal(root, isEmbed) {
 }
 
 function parseDateParts(dateStr) {
+    // Studio truyền đối tượng Date (thành phần là ngày người dùng chọn)
+    if (dateStr instanceof Date && !Number.isNaN(dateStr.getTime())) {
+        return { year: dateStr.getFullYear(), month: dateStr.getMonth() + 1, day: dateStr.getDate() };
+    }
     const match = String(dateStr || '').trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
     if (match) {
         return {
@@ -680,7 +684,9 @@ function initLiveSyncListener(root) {
         const data = event.data;
         if (!data || data.type !== 'MAYHEN_SYNC_INPUT') return;
 
-        const { field, value } = data;
+        // Studio gửi tên trường trong `key`
+        const field = String(data.key || data.field || '').replace(/^wedding\./, '').replace(/^extra_data\./, '');
+        const { value } = data;
         if (field === 'wedding_date' && typeof value === 'string') {
             if (typeof window.updateMayhenCountdown === 'function') {
                 window.updateMayhenCountdown(value);

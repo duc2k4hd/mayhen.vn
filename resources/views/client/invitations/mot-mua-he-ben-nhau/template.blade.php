@@ -66,7 +66,7 @@
 
     // 2. Date & Time (Asia/Ho_Chi_Minh)
     $rawWeddingDate = trim((string) ($wedding?->wedding_date?->format('Y-m-d') ?? ($wedding?->wedding_date ?? ($extraData['wedding_date'] ?? '2027-05-10'))));
-    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $rawWeddingDate)) {
+    if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $rawWeddingDate, $dateParts) || !checkdate((int) $dateParts[2], (int) $dateParts[3], (int) $dateParts[1])) {
         $rawWeddingDate = '2027-05-10';
     }
     $ceremonyTime = trim((string) ($extraData['ceremony_time'] ?? '09:00'));
@@ -99,7 +99,7 @@
     $openingDateText = $wDayNoZero . ' tháng ' . $wMonthNoZero . ', ' . $wYear;
     $targetIso = $rawWeddingDate . 'T' . $targetTime . ':00+07:00';
 
-    $lunarDate = trim((string) ($extraData['wedding_lunar_date'] ?? '(TỨC NGÀY 24 THÁNG 3 NĂM ĐINH MÙI)'));
+    $lunarDate = trim((string) ($extraData['wedding_lunar_date'] ?? '')) ?: mb_strtoupper('(' . \App\Support\VietnameseLunarLabel::fromSolarDate($rawWeddingDate, 'Tức ') . ')', 'UTF-8');
     $ceremonyType = trim((string) ($extraData['ceremony_type'] ?? 'LỄ THÀNH HÔN CỦA CON CHÚNG TÔI'));
 
     // 3. Photos & Media (100% Local Assets)

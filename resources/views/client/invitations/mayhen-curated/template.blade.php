@@ -41,10 +41,15 @@
     $weddingMonth = $displayDate->format('m');
     $weddingYear = $displayDate->format('Y');
     $weddingDayOfWeek = $displayDate->locale('vi')->isoFormat('dddd');
-    $weddingLunar = $extraData['wedding_lunar_date'] ?? 'Nhằm ngày 12 tháng 11 năm Bính Ngọ';
+    $weddingLunar = trim((string) ($extraData['wedding_lunar_date'] ?? '')) ?: \App\Support\VietnameseLunarLabel::fromSolarDate($displayDate);
 
     // Tiệc cưới chính
     $partyTime = $extraData['party_time'] ?? '18:00';
+    // Đồng hồ đếm ngược dùng đúng giờ cấu hình, không lấy 00:00 của ngày cưới
+    $targetTime = trim((string) ($extraData['event_target_time'] ?? $partyTime));
+    if ($weddingDate && preg_match('/^\d{1,2}:\d{2}$/', $targetTime)) {
+        $weddingDate = $weddingDate->copy()->setTimeFromTimeString($targetTime);
+    }
     $rawVenue = $wedding->venue_name ?? ($extraData['party_venue'] ?? null);
     $rawAddress = $wedding->venue_address ?? ($extraData['event_party_address'] ?? ($extraData['party_address'] ?? null));
     $hasVenueInfo = array_key_exists('has_venue_info', $extraData)

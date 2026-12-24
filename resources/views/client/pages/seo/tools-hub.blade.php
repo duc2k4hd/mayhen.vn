@@ -380,7 +380,7 @@
                     <div class="mayhen_seo_hub_cta_kicker">✦ {{ mb_strtoupper($brandName, 'UTF-8') }} STUDIO</div>
                     <h2 class="mayhen_seo_hub_cta_title">Sẵn Sàng Khởi Tạo Tấm Thiệp Cưới Đẹp Trong 5 Phút?</h2>
                     <p class="mayhen_seo_hub_cta_desc">
-                        Trải nghiệm Studio {{ $brandName }} miễn phí 0đ với 99+ mẫu thiệp Quiet Luxury, bản đồ Google Maps, RSVP và hộp mừng cưới VietQR.
+                        Trải nghiệm Studio {{ $brandName }} miễn phí 0đ với kho mẫu thiệp Quiet Luxury, bản đồ Google Maps, RSVP và hộp mừng cưới VietQR.
                     </p>
                 </div>
                 <div class="mayhen_seo_hub_cta_actions">

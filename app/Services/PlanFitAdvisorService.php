@@ -31,7 +31,7 @@ class PlanFitAdvisorService
         $plusPlan = $plans->get('plus') ?? $plans->get('premium') ?? $plans->first();
 
         // Thuật toán chấm điểm nhu cầu:
-        // Cần gói Pro nếu: Quy mô tiệc lớn (>300 khách) HOẶC cần 2-3 thiệp riêng (Nhà Trai & Nhà Gái) HOẶC cần vận hành check-in/phân bàn HOẶC cần lưu trữ 2 năm.
+        // Cần gói Pro nếu: Quy mô tiệc lớn (>300 khách) HOẶC cần 2-3 thiệp riêng (Nhà Trai & Nhà Gái) HOẶC cần vận hành check-in/phân bàn HOẶC cần lưu trữ 1 năm.
         $needsPro = ($guestScale === 'large')
             || ($eventsCount === 'dual' || $eventsCount === 'multi')
             || ($operationsNeed === 'advanced')
@@ -42,7 +42,7 @@ class PlanFitAdvisorService
 
         if ($eventsCount === 'dual' || $eventsCount === 'multi') {
             $fitReasons[] = 'Hai bạn tổ chức tiệc riêng biệt cho Nhà Trai và Nhà Gái, cần nhân bản thiệp để phân tách sảnh tiệc và gia tiên.';
-            $matchedFeatures[] = 'Nhân bản thiệp Nhà Trai / Nhà Gái độc lập không giới hạn';
+            $matchedFeatures[] = 'Nhân bản thiệp riêng cho Nhà Trai / Nhà Gái (tính trong hạn mức thiệp của gói)';
         }
 
         if ($operationsNeed === 'advanced') {

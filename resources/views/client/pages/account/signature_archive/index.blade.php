@@ -42,7 +42,7 @@
         </div>
         <h1 class="mayhen_sig_title">Lưu Giữ Bút Tích Chữ Ký Tay Quan Khách</h1>
         <p class="mayhen_sig_subtitle">
-            Bảo tồn trọn đời từng nét bút ký tay thiêng liêng của bạn bè và người thân khi mở thiệp cưới. Tổng hợp thành tác phẩm "Tranh Ký Tên Vàng" nghệ thuật trang trọng để trình chiếu tại sảnh cưới và lưu giữ hạnh phúc gia đình.
+            Lưu giữ từng nét bút ký tay thiêng liêng của bạn bè và người thân khi mở thiệp cưới. Tổng hợp thành tác phẩm "Tranh Ký Tên Vàng" nghệ thuật trang trọng để trình chiếu tại sảnh cưới và lưu giữ hạnh phúc gia đình.
         </p>
     </header>
 

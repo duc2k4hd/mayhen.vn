@@ -7,6 +7,7 @@ use App\Models\GuestResponse;
 use App\Models\Invitation;
 use App\Models\Wedding;
 use App\Models\WeddingRescheduleLog;
+use App\Support\VietnameseLunarLabel;
 use Carbon\Carbon;
 
 class WeddingRescheduleService
@@ -53,11 +54,24 @@ class WeddingRescheduleService
         $affectedCount = $wedding->guests()->count();
 
         // 1. Cập nhật ngày và địa điểm trên đám cưới
-        $wedding->update([
+        $attributes = [
             'wedding_date' => $newDate,
             'venue_name' => $newVenue,
             'venue_address' => $newAddress,
-        ]);
+        ];
+
+        // Tính lại ngày âm do hệ thống tự điền; giữ nguyên nội dung người dùng tự viết.
+        $extraData = is_array($wedding->extra_data) ? $wedding->extra_data : [];
+        $storedLunar = trim((string) ($extraData['wedding_lunar_date'] ?? ''));
+        if (preg_match('/^\(?(Nhằm |Tức )?[Nn]gày \d{1,2} tháng \d{1,2}( nhuận)? năm \p{Lu}\p{Ll}+ \p{Lu}\p{Ll}+\)?$/u', $storedLunar, $matches)) {
+            $lunar = VietnameseLunarLabel::fromSolarDate($newDate, $matches[1] ?? '');
+            if ($lunar !== '') {
+                $extraData['wedding_lunar_date'] = str_starts_with($storedLunar, '(') ? "({$lunar})" : $lunar;
+                $attributes['extra_data'] = $extraData;
+            }
+        }
+
+        $wedding->update($attributes);
 
         // 2. Đồng bộ ngày trên các sự kiện cưới (Wedding Events) nếu có
         $primaryEvents = $wedding->events()->whereIn('event_type', ['banquet', 'ceremony_groom', 'ceremony_bride'])->get();

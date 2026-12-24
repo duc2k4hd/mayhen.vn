@@ -126,7 +126,7 @@
 
     // 2. Date & Time (Asia/Ho_Chi_Minh)
     $rawDate = trim((string) ($wedding?->wedding_date?->format('Y-m-d') ?? ($wedding?->wedding_date ?? ($extraData['wedding_date'] ?? '2026-11-20'))));
-    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $rawDate)) {
+    if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $rawDate, $dateParts) || !checkdate((int) $dateParts[2], (int) $dateParts[3], (int) $dateParts[1])) {
         $rawDate = '2026-11-20';
     }
     $weddingDate = Carbon::createFromFormat('Y-m-d', $rawDate, 'Asia/Ho_Chi_Minh') ?: Carbon::create(2026, 11, 20, 0, 0, 0, 'Asia/Ho_Chi_Minh');
@@ -148,7 +148,7 @@
     $weddingDateDigits = "{$wDay}.{$wMonth}.{$wYear}";
     $weekdaysVi = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
     $wWeekday = $weekdaysVi[$weddingDate->dayOfWeek] ?? 'Thứ Sáu';
-    $lunarDate = trim((string) ($extraData['wedding_lunar_date'] ?? '(Tức ngày 12 tháng 10 năm Bính Ngọ)'));
+    $lunarDate = trim((string) ($extraData['wedding_lunar_date'] ?? '')) ?: '(' . \App\Support\VietnameseLunarLabel::fromSolarDate($weddingDate, 'Tức ') . ')';
 
     [$tHour, $tMin] = array_pad(explode(':', $countdownTime), 2, '00');
     $targetCarbon = $weddingDate->copy()->setTime((int) $tHour, (int) $tMin, 0);

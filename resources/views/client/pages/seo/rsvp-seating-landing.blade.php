@@ -139,7 +139,7 @@
                 <div>
                     <h2 class="mayhen_seo_cta_title">Tiết Kiệm Hàng Chục Giờ Chốt Bàn Tiệc Trước Ngày Cưới</h2>
                     <p class="mayhen_seo_cta_desc">
-                        Khởi tạo thiệp cưới {{ $brandName }} miễn phí ngay hôm nay và dùng thử trọn bộ công cụ quản lý khách mời hiện đại.
+                        Khởi tạo thiệp cưới {{ \App\Models\PlatformSetting::getBrandShortName() }} miễn phí ngay hôm nay và dùng thử trọn bộ công cụ quản lý khách mời hiện đại.
                     </p>
                 </div>
                 <div class="mayhen_seo_actions">

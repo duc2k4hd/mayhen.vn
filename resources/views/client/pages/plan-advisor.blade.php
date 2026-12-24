@@ -92,8 +92,8 @@
                             <span class="advisor_opt_desc">Đủ để khách xem lại ảnh cưới và gửi lời chúc</span>
                         </button>
                         <button type="button" class="advisor_opt_btn is-active" data-group="memory_retention" data-val="long">
-                            <span class="advisor_opt_title">2 Năm &amp; Xuất Ngoại Tuyến</span>
-                            <span class="advisor_opt_desc">Lưu trữ 2 năm + Gói ZIP ngoại tuyến mở xem trọn đời</span>
+                            <span class="advisor_opt_title">1 Năm &amp; Xuất Ngoại Tuyến</span>
+                            <span class="advisor_opt_desc">Thiệp Pro tồn tại 1 năm + gói ZIP tải về lưu ngoại tuyến</span>
                         </button>
                     </div>
                 </div>

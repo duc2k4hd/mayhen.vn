@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Models\Invitation;
 use App\Models\PlatformSetting;
+use App\Models\Wedding;
+use App\Support\IcsText;
 use Carbon\Carbon;
 use Illuminate\Support\Str;
 
@@ -413,21 +415,19 @@ class WeddingTimelineService
     public static function generateCalendarLinks(Invitation $invitation, ?array $event = null): array
     {
         $wedding = $invitation->wedding;
+
+        // Không tự suy ra ngày khi thiệp chưa nhập ngày cưới.
+        if (! $wedding?->wedding_date) {
+            return [];
+        }
+
         $coupleName = ($wedding->groom_name ?? 'Chú rể').' & '.($wedding->bride_name ?? 'Cô dâu');
-        $weddingDate = $wedding?->wedding_date ? Carbon::parse($wedding->wedding_date) : Carbon::now()->addDays(7);
 
         $eventTitle = ! empty($event['title'])
             ? "Lễ Cưới {$coupleName} — {$event['title']}"
             : "Lễ Cưới Trọng Đại: {$coupleName}";
 
-        // Phân tích giờ bắt đầu
-        $timeStr = ! empty($event['time']) ? $event['time'] : '17:30';
-        $timeParts = explode(':', str_replace(['h', 'H'], ':', $timeStr));
-        $hour = isset($timeParts[0]) ? (int) $timeParts[0] : 17;
-        $minute = isset($timeParts[1]) ? (int) $timeParts[1] : 30;
-
-        $startDateTime = $weddingDate->copy()->setTime($hour, $minute, 0);
-        $endDateTime = $startDateTime->copy()->addHours(4);
+        [$startDateTime, $endDateTime] = self::resolveCalendarWindow($wedding, $event['time'] ?? null);
 
         $location = trim(($wedding->venue_name ? $wedding->venue_name.' — ' : '').($wedding->venue_address ?: 'Việt Nam'));
         $description = "Trân trọng kính mời quý khách tham dự hôn lễ của đôi uyên ương {$coupleName}.\n"
@@ -482,16 +482,36 @@ class WeddingTimelineService
     }
 
     /**
+     * Khung giờ sự kiện theo giờ Việt Nam, dùng chung quy tắc với lịch của khách mời
+     * (giờ khai tiệc đã lưu, kéo dài 3 giờ).
+     *
+     * @return array{0: Carbon, 1: Carbon}
+     */
+    private static function resolveCalendarWindow(Wedding $wedding, ?string $eventTime = null): array
+    {
+        $extra = is_array($wedding->extra_data) ? $wedding->extra_data : [];
+        if (! empty($eventTime)) {
+            $extra['party_time'] = str_replace(['h', 'H'], ':', $eventTime);
+        }
+
+        $window = ReceptionDeskService::buildEventWindow($wedding, $extra);
+
+        return [
+            Carbon::createFromFormat('Ymd\THis', $window['start'], 'Asia/Ho_Chi_Minh'),
+            Carbon::createFromFormat('Ymd\THis', $window['end'], 'Asia/Ho_Chi_Minh'),
+        ];
+    }
+
+    /**
      * Xuất tệp iCalendar chuẩn RFC 5545 (.ics) cho thiết bị Apple và lịch cá nhân.
      */
     public static function generateIcsContent(Invitation $invitation): string
     {
         $wedding = $invitation->wedding;
-        $coupleName = ($wedding->groom_name ?? 'Chú rể').' & '.($wedding->bride_name ?? 'Cô dâu');
-        $weddingDate = $wedding?->wedding_date ? Carbon::parse($wedding->wedding_date) : Carbon::now()->addDays(7);
+        abort_unless($wedding?->wedding_date, 404, 'Thiệp cưới chưa có ngày tổ chức.');
 
-        $startDateTime = $weddingDate->copy()->setTime(17, 30, 0);
-        $endDateTime = $startDateTime->copy()->addHours(4);
+        $coupleName = ($wedding->groom_name ?? 'Chú rể').' & '.($wedding->bride_name ?? 'Cô dâu');
+        [$startDateTime, $endDateTime] = self::resolveCalendarWindow($wedding);
 
         $utcStart = $startDateTime->copy()->setTimezone('UTC')->format('Ymd\THis\Z');
         $utcEnd = $endDateTime->copy()->setTimezone('UTC')->format('Ymd\THis\Z');
@@ -513,22 +533,22 @@ class WeddingTimelineService
             'DTSTAMP:'.$utcStamp,
             'DTSTART:'.$utcStart,
             'DTEND:'.$utcEnd,
-            'SUMMARY:'.addcslashes($summary, ',;'),
-            'LOCATION:'.addcslashes($location, ',;'),
-            'DESCRIPTION:'.addcslashes($description, ',;'),
+            'SUMMARY:'.IcsText::escape($summary),
+            'LOCATION:'.IcsText::escape($location),
+            'DESCRIPTION:'.IcsText::escape($description),
             'URL:'.url('/thiep/'.$invitation->slug),
             'STATUS:CONFIRMED',
             // Báo thức nhắc nhở trước 1 ngày (1440 phút)
             'BEGIN:VALARM',
             'TRIGGER:-P1D',
             'ACTION:DISPLAY',
-            'DESCRIPTION:Nhắc nhở ngày mai tham dự lễ cưới '.$coupleName,
+            'DESCRIPTION:'.IcsText::escape('Nhắc nhở ngày mai tham dự lễ cưới '.$coupleName),
             'END:VALARM',
             // Báo thức nhắc nhở trước 2 giờ
             'BEGIN:VALARM',
             'TRIGGER:-PT2H',
             'ACTION:DISPLAY',
-            'DESCRIPTION:Chuẩn bị trang phục tham dự lễ cưới '.$coupleName,
+            'DESCRIPTION:'.IcsText::escape('Chuẩn bị trang phục tham dự lễ cưới '.$coupleName),
             'END:VALARM',
             'END:VEVENT',
             'END:VCALENDAR',

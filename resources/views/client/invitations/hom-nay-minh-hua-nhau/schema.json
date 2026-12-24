@@ -65,8 +65,8 @@
           "label": "Ngày âm lịch hôn lễ",
           "type": "text",
           "required": false,
-          "default": "(Tức ngày 17 tháng 11 năm Bính Ngọ)",
-          "placeholder": "Ví dụ: (Tức ngày 17 tháng 11 năm Bính Ngọ)",
+          "default": "(Tức ngày 07 tháng 11 năm Bính Ngọ)",
+          "placeholder": "Ví dụ: (Tức ngày 07 tháng 11 năm Bính Ngọ)",
           "max": 100
         },
         {

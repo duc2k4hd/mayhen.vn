@@ -62,8 +62,8 @@ Studio V2 cho phép bạn chỉnh sửa trực tiếp mọi thông tin trên thi
 - Hệ thống tự động sinh đường dẫn cá nhân hóa khắc tên riêng từng khách mời (ví dụ: *Kính mời Anh Hoàng & Bạn gái*).
 - Khách mời mở thiệp bấm xác nhận tham dự (**RSVP**) trực tiếp, chọn số lượng người đi cùng và đăng ký khẩu phần ăn kiêng.
 
-### Bước 5: Điều phối ngày cưới & Lưu giữ kỷ niệm trọn đời
-- **Trong ngày cưới:** Đội lễ tân sử dụng **Cổng Điểm Danh Lễ Tân** quét mã QR trên thiệp khách chỉ trong 1 giây để thông báo số bàn tiệc và đồng bộ lên **Màn Chiếu Trực Tiếp (Live Wall)**.
+### Bước 5: Điều phối ngày cưới & Lưu giữ kỷ niệm
+- **Trong ngày cưới:** Đội lễ tân sử dụng **Cổng Điểm Danh Lễ Tân** quét mã QR trên thiệp khách để thông báo số bàn tiệc và đồng bộ lên **Màn Chiếu Trực Tiếp (Live Wall)**.
 - **Sau ngày cưới:** Thiệp cưới tự động chuyển hóa thành **Két Lưu Trữ Kỷ Niệm Số (Digital Memory Vault)** và **Hộp Thời Gian (Time Capsule)**, niêm phong lời chúc phúc để tự động gửi lại cho hai bạn vào các dịp kỷ niệm 1 năm, 3 năm và 5 năm ngày cưới.
 
 ---

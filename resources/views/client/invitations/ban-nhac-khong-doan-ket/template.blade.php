@@ -116,7 +116,7 @@
         3 => 'Thứ Tư', 4 => 'Thứ Năm', 5 => 'Thứ Sáu', 6 => 'Thứ Bảy',
     ];
     $weekdayLabel = $weekdayMap[(int) $weddingDate->dayOfWeek] ?? 'Thứ Bảy';
-    $lunarDate = trim((string) ($extraData['wedding_lunar_date'] ?? '(Tức ngày 09 tháng 12 năm Bính Ngọ)'));
+    $lunarDate = trim((string) ($extraData['wedding_lunar_date'] ?? '')) ?: '(' . \App\Support\VietnameseLunarLabel::fromSolarDate($weddingDate, 'Tức ') . ')';
 
     // 2. Parents & Couple
     $groomFather = trim((string) ($extraData['groom_father'] ?? 'Ông: Lê Văn Bình'));

@@ -1,7 +1,7 @@
 @extends('client.layouts.master')
 
 @php
-    $homeBrandName = \App\Models\PlatformSetting::getBrandName();
+    $homeBrandName = \App\Models\PlatformSetting::getBrandShortName();
     $homeBrandNameUpper = \App\Models\PlatformSetting::getBrandNameUpper();
     $heroBanner = $heroBannerUrl ?? \App\Models\PlatformSetting::getValue(\App\Models\PlatformSetting::GROUP_BRAND_SEO, 'home_hero_banner', '/storage/images/client/banners/banner-home.webp');
     $heroBannerMobile = $heroBannerMobileUrl ?? \App\Models\PlatformSetting::getValue(\App\Models\PlatformSetting::GROUP_BRAND_SEO, 'home_hero_banner_mobile', '/storage/images/client/banners/banner-home-mobile.webp');
@@ -40,11 +40,10 @@
             'url' => asset('storage/images/client/business/mayhen-favicon.png'),
             'caption' => $homeBrandName . ' — Thiệp Cưới Online Cao Cấp',
         ],
-        'description' => 'Thương hiệu thiệp cưới online và thiệp cưới điện tử cao cấp dẫn đầu xu hướng thẩm mỹ tinh tế tại Việt Nam.',
+        'description' => 'Thương hiệu thiệp cưới online và thiệp cưới điện tử theo phong cách thẩm mỹ tinh tế.',
         'address' => [
             '@type' => 'PostalAddress',
-            'streetAddress' => $homeContactProfile['business_address'] ?: 'Hà Nội, Việt Nam',
-            'addressLocality' => 'Hà Nội',
+            'streetAddress' => $homeContactProfile['business_address'],
             'addressCountry' => 'VN',
         ],
     ];
@@ -101,12 +100,6 @@
                 'availability' => 'https://schema.org/InStock',
                 'description' => 'Trải nghiệm tạo và xem thử thiệp cưới online hoàn toàn miễn phí',
             ],
-            'aggregateRating' => [
-                '@type' => 'AggregateRating',
-                'ratingValue' => '4.9',
-                'bestRating' => '5',
-                'ratingCount' => '1280',
-            ],
         ],
         [
             '@type' => 'FAQPage',
@@ -133,7 +126,7 @@
                     'name' => 'Tôi có thể xem thử thiệp cưới trên điện thoại trước khi thanh toán không?',
                     'acceptedAnswer' => [
                         '@type' => 'Answer',
-                        'text' => 'Có. Bạn được tự do chọn mẫu, nhập đầy đủ thông tin, tải ảnh và trải nghiệm xem thử thực tế trên điện thoại hoàn toàn miễn phí. Bạn có thể kiểm tra hiệu ứng mở phong thư, nghe thử nhạc nền, kiểm tra bản đồ chỉ đường và duyệt lại từng chi tiết. Khi nào bạn thực sự ưng ý với tác phẩm của mình và muốn nhận đường link chính thức để gửi cho khách mời thì mới tiến hành thanh toán kích hoạt.',
+                        'text' => 'Có. Bạn được tự do chọn mẫu, nhập đầy đủ thông tin, tải ảnh và trải nghiệm xem thử thực tế trên điện thoại hoàn toàn miễn phí. Bạn có thể kiểm tra hiệu ứng mở phong thư, nghe thử nhạc nền, kiểm tra bản đồ chỉ đường và duyệt lại từng chi tiết. Mẫu Free và Premium (khi đăng nhập) xuất bản đường link không mất phí; bạn chỉ cần thanh toán khi chọn mẫu hạng Plus, Pro VIP hoặc dùng tính năng của các gói này.',
                     ],
                 ],
                 [
@@ -173,7 +166,7 @@
                     'name' => 'Thiệp cưới online của tôi sẽ duy trì hoạt động trong bao lâu sau ngày cưới?',
                     'acceptedAnswer' => [
                         '@type' => 'Answer',
-                        'text' => 'Sau khi kích hoạt, thiệp của bạn sẽ duy trì hoạt động liên tục trong suốt thời gian chuẩn bị đám cưới và tiếp tục lưu trữ tối thiểu 6 tháng sau ngày cưới. Bạn và bạn bè, người thân vẫn có thể mở lại đường link bất cứ lúc nào để xem lại những khung hình kỷ niệm và những lời chúc thân thương được gửi gắm trong ngày cưới.',
+                        'text' => 'Thời hạn sử dụng của mỗi thiệp tính từ ngày tạo theo gói tại thời điểm đó: Free và Premium 3 tháng, Plus 6 tháng, Pro VIP 1 năm. Khi hết hạn, đường link công khai ngừng hiển thị và ảnh, nhạc của thiệp được dọn khỏi máy chủ. Hãy gia hạn hoặc tải gói lưu trữ (.ZIP) về máy trước ngày hết hạn để giữ lại kỷ niệm.',
                     ],
                 ],
             ],
@@ -218,7 +211,7 @@
                     <div class="mayhen_home_hero_trust">
                         <div class="mayhen_home_hero_trust_item">
                             <span class="mayhen_home_hero_trust_number">Dễ gửi Zalo</span>
-                            <span class="mayhen_home_hero_trust_label">Khách mở xem mượt trên mọi máy</span>
+                            <span class="mayhen_home_hero_trust_label">Khách mở xem ngay trên điện thoại</span>
                         </div>
                         <div class="mayhen_home_hero_trust_item">
                             <span class="mayhen_home_hero_trust_number">Có bản đồ</span>
@@ -884,10 +877,6 @@
                                 <span class="mayhen_home_template_card_category">{{ $tpl->category_label }}</span>
                                 <h2 class="mayhen_home_template_card_name">{{ $tpl->name }}</h2>
                                 <p class="mayhen_home_template_card_desc">{{ $tpl->description }}</p>
-                                <div class="mayhen_home_template_card_stats">
-                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                                    <span>{{ number_format($tpl->usage_count) }} cặp đôi</span>
-                                </div>
                                 <div class="mayhen_home_template_card_footer">
                                     <button type="button"
                                             class="mayhen_client_button_base mayhen_client_button_ghost mayhen_client_button_sm"
@@ -1138,7 +1127,7 @@
                 <div class="mayhen_home_features_bottom_content">
                     <span class="mayhen_home_features_bottom_icon" aria-hidden="true">✨</span>
                     <p class="mayhen_home_features_bottom_text">
-                        Mọi tính năng đều được tối ưu tải trang dưới 1 giây trên điện thoại, không chèn quảng cáo và cho phép bạn xem thử miễn phí trước khi quyết định.
+                        Thiệp được tối ưu cho điện thoại, không chèn quảng cáo và cho phép bạn xem thử miễn phí trước khi quyết định.
                     </p>
                 </div>
                 <div class="mayhen_home_features_bottom_actions">
@@ -1634,7 +1623,7 @@
 
                     <h3 class="mayhen_home_steps_card_title">Nhận Link Riêng & Thanh Toán VietQR Tự Động</h3>
                     <p class="mayhen_home_steps_card_desc">
-                        Khi đã ưng ý hoàn toàn với bản thiệp của mình, bạn kích hoạt gói lưu trữ (Gói Premium hoặc Pro) bằng cách quét mã VietQR tự động qua app ngân hàng. Kích hoạt trong vài giây, thanh toán 1 lần trọn gói, tuyệt đối không phí ẩn và không giữ tiền mừng cưới.
+                        Khi đã ưng ý, bạn xuất bản thiệp để nhận đường link. Mẫu Free và Premium không mất phí; với mẫu hạng Plus hoặc Pro VIP, bạn thanh toán 1 lần bằng mã VietQR để kích hoạt gói, không phí ẩn và không giữ tiền mừng cưới.
                     </p>
 
                     <!-- Mini Visual Mockup 03: VietQR Payment -->
@@ -1908,7 +1897,7 @@
                              aria-labelledby="mayhen-faq-trigger-3">
                             <div class="mayhen_home_faq_answer_inner">
                                 <p class="mayhen_home_faq_answer_text">
-                                    Có. Bạn được tự do chọn mẫu, nhập đầy đủ thông tin, tải ảnh và trải nghiệm xem thử thực tế trên điện thoại hoàn toàn miễn phí. Bạn có thể kiểm tra hiệu ứng mở phong thư, nghe thử nhạc nền, kiểm tra bản đồ chỉ đường và duyệt lại từng chi tiết. Khi nào bạn thực sự ưng ý với tác phẩm của mình và muốn nhận đường link chính thức để gửi cho khách mời thì mới tiến hành thanh toán kích hoạt.
+                                    Có. Bạn được tự do chọn mẫu, nhập đầy đủ thông tin, tải ảnh và trải nghiệm xem thử thực tế trên điện thoại hoàn toàn miễn phí. Bạn có thể kiểm tra hiệu ứng mở phong thư, nghe thử nhạc nền, kiểm tra bản đồ chỉ đường và duyệt lại từng chi tiết. Mẫu Free và Premium (khi đăng nhập) xuất bản đường link không mất phí; bạn chỉ cần thanh toán khi chọn mẫu hạng Plus, Pro VIP hoặc dùng tính năng của các gói này.
                                 </p>
                             </div>
                         </div>
@@ -2048,7 +2037,7 @@
                              aria-labelledby="mayhen-faq-trigger-8">
                             <div class="mayhen_home_faq_answer_inner">
                                 <p class="mayhen_home_faq_answer_text">
-                                    Sau khi kích hoạt, thiệp của bạn sẽ duy trì hoạt động liên tục trong suốt thời gian chuẩn bị đám cưới và tiếp tục lưu trữ tối thiểu 6 tháng sau ngày cưới. Bạn và bạn bè, người thân vẫn có thể mở lại đường link bất cứ lúc nào để xem lại những khung hình kỷ niệm và những lời chúc thân thương được gửi gắm trong ngày cưới.
+                                    Thời hạn sử dụng của mỗi thiệp tính từ ngày tạo theo gói tại thời điểm đó: Free và Premium 3 tháng, Plus 6 tháng, Pro VIP 1 năm. Khi hết hạn, đường link công khai ngừng hiển thị và ảnh, nhạc của thiệp được dọn khỏi máy chủ. Hãy gia hạn hoặc tải gói lưu trữ (.ZIP) về máy trước ngày hết hạn để giữ lại kỷ niệm.
                                 </p>
                             </div>
                         </div>
@@ -2114,7 +2103,7 @@
                             Vì sao thiệp cưới online {{ $homeBrandName }} luôn mang lại cảm xúc trang nhã khác biệt?
                         </h3>
                         <p class="mayhen_home_guide_card_text">
-                            {{ $homeBrandName }} kiên định theo đuổi triết lý Quiet Luxury: tuyệt đối không chèn quảng cáo phiền toái, chăm chút chuyển động mở nắp phong thư dấu sáp hoàng gia mượt mà và tối ưu tốc độ tải trang dưới 1 giây trên mọi smartphone. Tấm thiệp cưới của bạn trở thành một tác phẩm nghệ thuật lưu giữ trọn vẹn kỷ niệm ngày hạnh phúc trăm năm.
+                            {{ $homeBrandName }} kiên định theo đuổi triết lý Quiet Luxury: tuyệt đối không chèn quảng cáo phiền toái, chăm chút chuyển động mở nắp phong thư dấu sáp hoàng gia mượt mà và tối ưu cho màn hình điện thoại. Tấm thiệp cưới của bạn trở thành một tác phẩm nghệ thuật ghi lại kỷ niệm ngày hạnh phúc.
                         </p>
                         <div class="mayhen_home_guide_footer">
                             <span class="mayhen_home_guide_author">Triết lý thiết kế</span>
@@ -2132,7 +2121,7 @@
             <div class="mayhen_home_cta_banner">
                 <h2 class="mayhen_home_cta_title">Tự Tạo Thiệp Cưới Online Sang Trọng & Miễn Phí Ngay Hôm Nay</h2>
                 <p class="mayhen_home_cta_desc">
-                    Trải nghiệm tạo và xem thử mẫu thiệp cưới online thực tế trên điện thoại hoàn toàn miễn phí. Chỉ thanh toán kích hoạt khi bạn đã hoàn toàn ưng ý với tác phẩm của mình.
+                    Trải nghiệm tạo và xem thử mẫu thiệp cưới online thực tế trên điện thoại hoàn toàn miễn phí. Chỉ cần thanh toán khi bạn chọn mẫu hoặc tính năng của gói Plus, Pro VIP.
                 </p>
                 <a href="{{ route('templates.index') }}" class="mayhen_client_button_base mayhen_client_button_primary mayhen_client_button_lg">
                     Bắt Đầu Tạo Thiệp Miễn Phí

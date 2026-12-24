@@ -41,7 +41,7 @@ Mây Hẹn áp dụng chính sách giá minh bạch gồm **4 bậc gói rõ rà
 | **Cổng QR Lễ Tân, Welcome Kiosk & Live Wall** | Không | Không | Không | **Mở khóa 100%** |
 | **Két Kỷ Niệm Số & Hộp Thời Gian** | Không | Không | Két Kỷ Niệm | **Đầy đủ + Time Capsule 1 năm** |
 | **Tên miền riêng, Webhooks & Offline ZIP** | Không | Không | Không | **Mở khóa 100%** |
-| **Xuất bản Thiệp Sự Kiện Gia Đình & Lễ Hội** | Dùng thử | Dùng thử | Dùng thử | **Xuất bản link thật** |
+| **Xuất bản Thiệp Sự Kiện Gia Đình & Lễ Hội** | Dùng thử | **1 thiệp** | **10 thiệp** | **Không giới hạn tổng (5 thiệp mới/ngày)** |
 
 > [!NOTE]
 > **Bảo toàn thời hạn thiệp cưới đã tạo:** Khi gói Plus hoặc Pro trên tài khoản hết hạn, tài khoản tự động trở về bậc **Thành Viên (Premium)** — nhưng **mọi thiệp cưới đã tạo trước đó vẫn giữ trọn vẹn thời hạn lưu trữ riêng (đủ 6 tháng hoặc 1 năm tính từ ngày tạo)** và không bị xóa hay khóa giữa chừng.
@@ -107,5 +107,5 @@ Xem tiếp bài viết:
 - [Quản lý Tài khoản, Danh sách Thiệp, Đơn hàng & Hỗ trợ](/docs/getting-started/CLI-START-006)
 - [Slide Trình Chiếu Tiệc Cưới 16:9 Màn LED & Studio Biên Tập](/docs/checkin-livewall/CLI-CKIN-007)
 - [Tạo thiệp cưới tự động bằng AI](/docs/services-and-ai/CLI-SVC-001)
-- [Hệ sinh thái Thiệp Sự Kiện Gia Đình & Mùa Lễ Hội (Đặc quyền Pro)](/docs/services-and-ai/CLI-SVC-002)
+- [Hệ sinh thái Thiệp Sự Kiện Gia Đình & Mùa Lễ Hội](/docs/services-and-ai/CLI-SVC-002)
 - [Tư vấn chọn gói cưới 30 giây & Xem thử 6 Sân khấu Pro Sandbox](/docs/services-and-ai/CLI-SVC-004)

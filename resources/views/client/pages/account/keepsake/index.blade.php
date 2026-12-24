@@ -209,7 +209,7 @@
                     </h3>
                 </div>
                 <p style="font-size: 0.85rem; color: #7A726A; line-height: 1.6; margin-bottom: 16px;">
-                    Tổng hợp toàn bộ lời chúc phúc ấm áp, tâm thư cảm ơn của hai bạn và danh sách quan khách vào cuốn Sổ Lưu Niệm định dạng trang nhã sẵn sàng in ấn khổ A4 hoặc lưu trữ PDF kỷ niệm trọn đời.
+                    Tổng hợp toàn bộ lời chúc phúc ấm áp, tâm thư cảm ơn của hai bạn và danh sách quan khách vào cuốn Sổ Lưu Niệm định dạng trang nhã sẵn sàng in ấn khổ A4 hoặc lưu bản PDF kỷ niệm trên máy của bạn.
                 </p>
                 <a href="{{ route('account.keepsake.export', $invitation->id) }}" target="_blank" class="mayhen_account_btn mayhen_account_btn_gold" style="width: 100%; justify-content: center; box-sizing: border-box;">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

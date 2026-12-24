@@ -54,7 +54,7 @@
             [
                 '@type' => 'Organization',
                 '@id' => $siteUrl . '/#organization',
-                'name' => 'Thiệp cưới ' . $brandName,
+                'name' => 'Thiệp cưới ' . \App\Models\PlatformSetting::getBrandShortName(),
                 'alternateName' => $brandName,
                 'url' => $siteUrl,
                 'logo' => [

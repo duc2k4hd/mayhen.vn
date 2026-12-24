@@ -49,8 +49,13 @@
     $weddingMonth = $weddingDate->format('m');
     $weddingYear = $weddingDate->format('Y');
     $weddingDayOfWeek = $weddingDate->locale('vi')->isoFormat('dddd');
-    $weddingLunar = $extraData['wedding_lunar_date'] ?? 'Nhằm ngày 12 tháng 11 năm Bính Ngọ';
-    $weddingIso = $weddingDate->toIso8601String();
+    $weddingLunar = trim((string) ($extraData['wedding_lunar_date'] ?? '')) ?: \App\Support\VietnameseLunarLabel::fromSolarDate($weddingDate);
+    // Mốc đếm ngược và lịch Google: đúng giờ cấu hình (mặc định giờ tiệc), múi giờ Việt Nam
+    $countdownTime = trim((string) ($extraData['event_target_time'] ?? $extraData['party_time'] ?? '10:00'));
+    if (!preg_match('/^\d{1,2}:\d{2}$/', $countdownTime)) {
+        $countdownTime = '10:00';
+    }
+    $weddingIso = $weddingDate->format('Y-m-d') . 'T' . str_pad($countdownTime, 5, '0', STR_PAD_LEFT) . ':00+07:00';
     $firstDayOfMonth = $weddingDate->copy()->startOfMonth();
     $leadingBlankDays = $firstDayOfMonth->dayOfWeek;
     $daysInWeddingMonth = $weddingDate->daysInMonth;

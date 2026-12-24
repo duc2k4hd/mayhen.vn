@@ -149,7 +149,7 @@
     ];
     $weddingWeekday    = $weekdayMap[$weddingDate->dayOfWeek] ?? 'Chủ Nhật';
     $weddingMonthLabel = $monthNameMap[$weddingMonthInt] ?? "Tháng {$weddingMonth}";
-    $weddingLunarDate  = trim((string) ($extraData['wedding_lunar_date'] ?? '(Tức Ngày 25 Tháng 09 Năm Đinh Mùi)'));
+    $weddingLunarDate  = trim((string) ($extraData['wedding_lunar_date'] ?? '')) ?: '(' . mb_convert_case(\App\Support\VietnameseLunarLabel::fromSolarDate($weddingDate, 'Tức '), MB_CASE_TITLE, 'UTF-8') . ')';
 
     $partyTime     = trim((string) ($extraData['party_time'] ?? '10:00')) ?: '10:00';
     $countdownTime = trim((string) ($extraData['event_target_time'] ?? $partyTime)) ?: '10:00';

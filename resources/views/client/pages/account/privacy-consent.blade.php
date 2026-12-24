@@ -168,7 +168,7 @@
                         </label>
                         <label class="privacy_radio_label">
                             <input type="radio" name="phone_retention_days" value="0" {{ (int)$settings['phone_retention_days'] === 0 ? 'checked' : '' }}>
-                            <span><strong>Lưu trữ vĩnh viễn trong Két Kỷ Niệm (Memory Vault)</strong> &mdash; Không tự động xóa danh bạ.</span>
+                            <span><strong>Giữ trong Két Kỷ Niệm (Memory Vault)</strong> &mdash; Không tự động xóa danh bạ.</span>
                         </label>
                     </div>
                 </div>

@@ -179,7 +179,7 @@
             <div>
                 <h3 class="plan_cta_title">Trải Nghiệm Đầy Đủ Với Gói Trọn Vẹn (Wedding Pro)</h3>
                 <p class="plan_cta_desc">
-                    Mở khóa không giới hạn Sơ đồ xếp bàn tiệc, QR Check-in cổng đón tiếp, Két Kỷ Niệm 2 năm và tên miền riêng.
+                    Mở khóa Sơ đồ xếp bàn tiệc, QR Check-in cổng đón tiếp, Két Kỷ Niệm và tên miền riêng.
                 </p>
             </div>
             <div class="plan_cta_actions">

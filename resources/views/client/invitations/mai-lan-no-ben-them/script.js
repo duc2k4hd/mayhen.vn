@@ -186,6 +186,19 @@
     tickCountdown();
     window.setInterval(tickCountdown, 1000);
 
+    // Studio gọi trực tiếp hai hàm này khi đổi ngày/giờ; thành phần của Date là giờ Việt Nam.
+    function toVnIso(value) {
+        var two = function (n) { return String(n).padStart(2, '0'); };
+        if (!(value instanceof Date)) { return String(value || ''); }
+        return value.getFullYear() + '-' + two(value.getMonth() + 1) + '-' + two(value.getDate())
+            + 'T' + two(value.getHours()) + ':' + two(value.getMinutes()) + ':00+07:00';
+    }
+    window.renderMayhenWeddingCalendar = function (value) { renderCalendar(toVnIso(value).slice(0, 10)); };
+    window.updateMayhenCountdown = function (value) {
+        var parsed = Date.parse(toVnIso(value));
+        if (!isNaN(parsed)) { targetMs = parsed; tickCountdown(); }
+    };
+
     /* ---- 6. 10-PHOTO LIGHTBOX ---- */
     var albumItems = Array.prototype.slice.call(root.querySelectorAll('.mayhen_invitation_album_item'));
     var lightbox = document.getElementById('mayhen_lightbox');

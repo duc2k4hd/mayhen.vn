@@ -182,6 +182,19 @@
     renderCalendar(root.dataset.weddingDate || '2027-10-10');
     startCountdown(root.dataset.targetIso || '2027-10-10T18:00:00+07:00');
 
+    // Studio gọi trực tiếp hai hàm này khi đổi ngày/giờ; thành phần của Date là giờ Việt Nam.
+    function toVnIso(value) {
+        var two = function (n) { return String(n).padStart(2, '0'); };
+        if (!(value instanceof Date)) { return String(value || ''); }
+        return value.getFullYear() + '-' + two(value.getMonth() + 1) + '-' + two(value.getDate())
+            + 'T' + two(value.getHours()) + ':' + two(value.getMinutes()) + ':00+07:00';
+    }
+    window.renderMayhenWeddingCalendar = function (value) { renderCalendar(toVnIso(value).slice(0, 10)); };
+    window.updateMayhenCountdown = function (value) {
+        var iso = toVnIso(value);
+        if (iso.indexOf('T') > 0) { startCountdown(iso); }
+    };
+
     /* ---- 5. SMOOTH SCROLL TO RSVP ---- */
     var jumpRsvpBtn = document.getElementById('mayhen_jump_rsvp');
     var rsvpSection = document.getElementById('mayhen_rsvp_box');

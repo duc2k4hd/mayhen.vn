@@ -65,8 +65,8 @@
           "label": "Ngày âm lịch hôn lễ",
           "type": "text",
           "required": false,
-          "default": "(TỨC NGÀY 30 THÁNG 06 NĂM ĐINH MÙI)",
-          "placeholder": "Ví dụ: (TỨC NGÀY 30 THÁNG 06 NĂM ĐINH MÙI)",
+          "default": "(TỨC NGÀY 01 THÁNG 07 NĂM ĐINH MÙI)",
+          "placeholder": "Ví dụ: (TỨC NGÀY 01 THÁNG 07 NĂM ĐINH MÙI)",
           "max": 120
         },
         {

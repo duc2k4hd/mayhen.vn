@@ -53,7 +53,7 @@
     $weddingDateDot = $weddingDateObj->format('d.m.Y');
     $weddingDateSpaced = $weddingDay . ' · ' . $weddingMonth . ' · ' . $weddingYear;
 
-    $lunarDate = $extraData['lunar_date'] ?? '(Tức ngày 04 tháng 11 năm Bính Ngọ)';
+    $lunarDate = trim((string) ($extraData['lunar_date'] ?? $extraData['wedding_lunar_date'] ?? '')) ?: '(' . \App\Support\VietnameseLunarLabel::fromSolarDate($weddingDateObj, 'Tức ') . ')';
     $heroSubtitle = $extraData['hero_subtitle'] ?? 'Thiệp Mời Cưới';
     $heroPhoto = $resolveAsset($extraData['hero_photo'] ?? '', 'images/hero-couple.webp');
     $musicUrl = $resolveAsset($extraData['music_url'] ?? '', 'wedding-song.mp3');
@@ -84,12 +84,12 @@
     $ceremonyTime = $extraData['ceremony_time'] ?? '10:00';
     $ceremonyVenue = $extraData['ceremony_venue'] ?? 'Tư Gia Nhà Trai';
     $ceremonyAddress = $extraData['ceremony_address'] ?? 'Số 18 Hoàng Diệu, Ba Đình, Hà Nội';
-    $ceremonyMapUrl = trim((string) ($extraData['ceremony_map_url'] ?? '')) ?: 'https://maps.google.com/?q=Ba+Dinh+Ha+Noi';
+    $ceremonyMapUrl = trim((string) ($extraData['ceremony_map_url'] ?? '')) ?: 'https://maps.google.com/?q=' . urlencode($ceremonyVenue . ', ' . $ceremonyAddress);
 
-    $venueName = $extraData['venue_name'] ?? 'Trung Tâm Tiệc Cưới Mộc Thư Garden';
-    $venueAddress = $extraData['venue_address'] ?? 'Số 68 Láng Hạ, Đống Đa, Hà Nội';
+    $venueName = $extraData['venue_name'] ?? ($wedding->venue_name ?? 'Trung Tâm Tiệc Cưới Mộc Thư Garden');
+    $venueAddress = $extraData['venue_address'] ?? ($wedding->venue_address ?? 'Số 68 Láng Hạ, Đống Đa, Hà Nội');
     $receptionTime = $extraData['reception_time'] ?? $weddingTime;
-    $receptionMapUrl = trim((string) ($extraData['reception_map_url'] ?? '')) ?: 'https://maps.google.com/?q=Lang+Ha+Dong+Da+Ha+Noi';
+    $receptionMapUrl = trim((string) ($extraData['reception_map_url'] ?? '')) ?: 'https://maps.google.com/?q=' . urlencode($venueName . ', ' . $venueAddress);
 
     $timelineItems = [
         [
@@ -167,8 +167,11 @@
     $thankYouTitle = $extraData['thank_you_title'] ?? 'Cảm ơn';
     $thankYouMessage = $extraData['thank_you_message'] ?? 'Sự hiện diện của bạn là niềm vinh hạnh của gia đình chúng tôi.';
 
-    $calStart = $weddingDateObj->format('Ymd') . 'T100000Z';
-    $calEnd = $weddingDateObj->format('Ymd') . 'T150000Z';
+    // Bắt đầu đúng giờ cưới hiển thị (giờ Việt Nam), kéo dài 5 tiếng
+    $calTime = preg_match('/^\d{1,2}:\d{2}$/', (string) $weddingTime) ? $weddingTime : '18:00';
+    $calStartAt = \Carbon\Carbon::parse($weddingDateObj->format('Y-m-d') . ' ' . $calTime, 'Asia/Ho_Chi_Minh')->utc();
+    $calStart = $calStartAt->format('Ymd\THis\Z');
+    $calEnd = $calStartAt->copy()->addHours(5)->format('Ymd\THis\Z');
     $googleCalendarUrl = 'https://calendar.google.com/calendar/render?action=TEMPLATE'
         . '&text=' . urlencode('Tiệc Cưới ' . $groomName . ' & ' . $brideName)
         . '&dates=' . $calStart . '/' . $calEnd

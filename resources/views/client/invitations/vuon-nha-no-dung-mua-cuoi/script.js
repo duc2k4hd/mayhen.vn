@@ -604,6 +604,9 @@ if (root) {
         } else if (key === 'party_time' || key === 'event_target_time') {
             currentTimeStr = String(val || currentTimeStr);
             window.updateMayhenCountdown(currentDateStr);
+        } else if (/(groom_name|bride_name|party_venue|event_party_address|ceremony_type)$/.test(key)) {
+            // Chờ bridge cập nhật chữ trên thiệp rồi dựng lại link Google Calendar
+            setTimeout(() => window.updateMayhenCountdown(), 40);
         } else if (key === 'dresscode_colors') {
             const swatchWrap = root.querySelector('[data-sync-target="dresscode_colors"]');
             if (swatchWrap && typeof val === 'string') {

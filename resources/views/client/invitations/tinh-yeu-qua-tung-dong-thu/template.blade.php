@@ -108,7 +108,7 @@
     $yearTitleLabel = 'Năm ' . $yearNum;
     $dateDotLabel = "{$weekdayLabel} · {$dayNum}.{$monthNum}.{$yearNum}";
     $weddingDateFormatted = (string) $val('wedding_date_formatted', $dateDotLabel);
-    $lunarDate = (string) $val('wedding_date_lunar', (string) $val('wedding_lunar_date', 'Nhằm ngày 19 tháng 11 năm Bính Ngọ'));
+    $lunarDate = trim((string) $val('wedding_date_lunar', (string) $val('wedding_lunar_date', ''))) ?: \App\Support\VietnameseLunarLabel::fromSolarDate($carbonDate);
     $weddingTimeFormatted = (string) $val('wedding_time_formatted', '18 giờ 00');
 
     // 3. Parents & Couple

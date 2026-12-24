@@ -30,11 +30,15 @@ function getNewMoonDay(k, tz) {
         + 0.0004 * Math.sin(dr * (2 * F + M)) - 0.0004 * Math.sin(dr * (2 * F - M))
         - 0.0006 * Math.sin(dr * (2 * F + Mprime)) + 0.001 * Math.sin(dr * (2 * F - Mprime))
         + 0.0005 * Math.sin(dr * (M + 2 * Mprime));
-    return INT(Jd1 + C1 + 0.5 + tz / 24);
+    const sunAnomaly = 0.00033 * Math.sin((166.56 + 132.87 * T - 0.009173 * T2) * dr);
+    const deltaT = T < -11
+        ? 0.001 + 0.000839 * T + 0.0002261 * T2 - 0.00000845 * T3 - 0.000000081 * T * T3
+        : -0.000278 + 0.000265 * T + 0.000262 * T2;
+    return INT(Jd1 + sunAnomaly + C1 - deltaT + 0.5 + tz / 24);
 }
 
 function getSunLongitude(jdn, tz) {
-    const T = (jdn - 2451545.0 + 0.5 - tz / 24) / 36525;
+    const T = (jdn - 2451545.5 - tz / 24) / 36525;
     const dr = Math.PI / 180;
     const M = 357.5291 + 35999.0503 * T - 0.0001559 * T * T - 0.00000048 * T * T * T;
     const L0 = 280.46645 + 36000.76983 * T + 0.0003032 * T * T;

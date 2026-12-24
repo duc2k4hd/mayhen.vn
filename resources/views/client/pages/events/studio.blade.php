@@ -547,7 +547,7 @@ Quý Đối Tác & Khách Hàng VIP</textarea>
 <div class="mayhen_event_modal_overlay" id="mayhenEventTemplateSwitcherModal" role="dialog" aria-modal="true" aria-label="Đổi mẫu thiệp sự kiện nhanh">
     <div class="mayhen_event_modal_dialog" style="max-width: 780px; text-align: left; max-height: 86vh; overflow-y: auto;">
         <button type="button" class="mayhen_event_modal_close" data-close-event-popup>&times;</button>
-        <span class="mayhen_event_badge_kicker">30+ Mẫu Thiệp Sự Kiện &amp; Lễ Hội Việt Nam</span>
+        <span class="mayhen_event_badge_kicker">{{ count($allTemplates) }} Mẫu Thiệp Sự Kiện &amp; Lễ Hội Việt Nam</span>
         <h2 class="mayhen_event_venue_title" style="margin-bottom: 10px;">Chuyển Nhanh Sang Mẫu Thiệp Khác</h2>
         <div class="mayhen_event_switcher_search_wrap">
             <input type="search" id="evtSwitcherSearchInput" class="mayhen_event_input" placeholder="Tìm nhanh mẫu Tết, Sinh nhật, Tân gia, Trung thu..." aria-label="Tìm nhanh mẫu thiệp sự kiện">

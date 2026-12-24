@@ -101,7 +101,7 @@
     $weekdayLabel = $weekdayMap[(int) $carbonDate->dayOfWeek] ?? 'Thứ Bảy';
     $monthTextLabel = $monthTextMap[(int) $carbonDate->month] ?? ('Tháng ' . $monthNum);
     $fullVietnameseDate = "{$weekdayLabel}, ngày {$dayNum} tháng {$monthNum} năm {$yearNum}";
-    $lunarDate = (string) $val('wedding_lunar_date', '(Tức ngày 09 tháng 12 năm Bính Ngọ)');
+    $lunarDate = trim((string) $val('wedding_lunar_date', '')) ?: '(' . \App\Support\VietnameseLunarLabel::fromSolarDate($carbonDate, 'Tức ') . ')';
 
     $groomFather = (string) $val('groom_father', 'Ông: Lê Văn Bình');
     $groomMother = (string) $val('groom_mother', 'Bà: Phạm Thị Mai');
@@ -266,6 +266,8 @@
     data-wedding-date="{{ $isoDate }}"
     data-target-iso="{{ $targetIso }}"
     data-couple-names="{{ $coupleNames }}"
+    data-groom-name="{{ $groomName }}"
+    data-bride-name="{{ $brideName }}"
     data-rsvp-endpoint="{{ $rsvpEndpoint }}"
     data-wish-endpoint="{{ $wishEndpoint }}"
     data-signature-endpoint="{{ $signatureEndpoint }}"

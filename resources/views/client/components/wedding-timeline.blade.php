@@ -63,6 +63,7 @@
         </div>
 
         {{-- Khối Hành Động: Thêm Vào Lịch Một Chạm (Add to Calendar) --}}
+        @if($calendarLinks !== [])
         <div class="mayhen_invitation_timeline__calendar_action">
             <div class="mayhen_invitation_timeline__cal_dropdown_wrapper">
                 <button type="button" class="mayhen_invitation_timeline__cal_btn" onclick="toggleCalendarDropdown(this)">
@@ -91,9 +92,10 @@
                 </div>
             </div>
             <p class="mayhen_invitation_timeline__cal_hint">
-                Tự động nhắc nhở bạn trước 1 ngày và trước 2 giờ để bạn thong thả chuẩn bị trang phục.
+                Tệp .ics có sẵn lời nhắc trước 1 ngày và trước 2 giờ để bạn thong thả chuẩn bị trang phục.
             </p>
         </div>
+        @endif
     </div>
 </section>
 

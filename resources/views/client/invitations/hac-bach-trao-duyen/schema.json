@@ -56,8 +56,8 @@
           "label": "Ngày âm lịch",
           "type": "text",
           "required": false,
-          "default": "Nhằm ngày 16 tháng 08 năm Ất Tỵ",
-          "placeholder": "Ví dụ: Nhằm ngày 16 tháng 08 năm Ất Tỵ",
+          "default": "Nhằm ngày 01 tháng 11 năm Ất Tỵ",
+          "placeholder": "Ví dụ: Nhằm ngày 01 tháng 11 năm Ất Tỵ",
           "max": 100
         },
         {

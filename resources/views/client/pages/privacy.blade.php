@@ -1,7 +1,8 @@
 @extends('client.layouts.master')
 
 @php
-    $privacyBrandName = \App\Models\PlatformSetting::getBrandName();
+    $privacyBrandName = \App\Models\PlatformSetting::getBrandShortName();
+    $privacyBusinessAddress = \App\Models\PlatformSetting::getPublicContactProfile()['business_address'];
     $privacyBrandNameUpper = \App\Models\PlatformSetting::getBrandNameUpper();
     $privacyBrandNameLower = mb_strtolower($privacyBrandName, 'UTF-8');
 @endphp
@@ -241,7 +242,7 @@
                     </p>
                     <ul>
                         <li><strong>Quyền được biết:</strong> Được thông báo minh bạch về loại dữ liệu đang được thu thập và mục đích xử lý.</li>
-                        <li><strong>Quyền truy cập &amp; trích xuất:</strong> Bạn có quyền tải về toàn bộ dữ liệu thiệp cưới, ảnh kỷ niệm và danh sách khách mời bất cứ lúc nào dưới dạng tệp tin tiêu chuẩn.</li>
+                        <li><strong>Quyền truy cập &amp; trích xuất:</strong> Bạn có quyền tải về toàn bộ dữ liệu thiệp cưới, ảnh kỷ niệm và danh sách khách mời trong thời hạn lưu trữ dưới dạng tệp tin tiêu chuẩn.</li>
                         <li><strong>Quyền chỉnh sửa:</strong> Bạn có quyền sửa đổi thông tin ngày giờ tiệc cưới, thông tin gia đình hoặc danh sách khách mời trong suốt quá trình chuẩn bị hôn lễ.</li>
                         <li><strong>Quyền được lãng quên (Right to be Forgotten):</strong> Sau khi hôn lễ hoàn tất, bạn có toàn quyền yêu cầu xóa vĩnh viễn toàn bộ dữ liệu thiệp cưới, sổ lưu bút và ảnh cưới khỏi hệ thống máy chủ {{ $privacyBrandName }}.</li>
                     </ul>
@@ -313,7 +314,7 @@
                     <ul>
                         <li><strong>Đơn vị chủ quản:</strong> Công ty TNHH Công Nghệ &amp; Sự Kiện {{ $privacyBrandName }} (mayhen.vn)</li>
                         <li><strong>Bộ phận chuyên trách:</strong> Ban An Toàn Thông Tin &amp; Bảo Vệ Dữ Liệu Cá Nhân</li>
-                        <li><strong>Địa chỉ tiếp nhận:</strong> Tòa nhà {{ $privacyBrandName }}, Quận Tây Hồ, Thành phố Hà Nội</li>
+                        <li><strong>Địa chỉ tiếp nhận:</strong> {{ $privacyBusinessAddress }}</li>
                         <li><strong>Email chuyên trách bảo mật:</strong> <a href="mailto:privacy@mayhen.vn">privacy@mayhen.vn</a> hoặc <a href="mailto:support@mayhen.vn">support@mayhen.vn</a></li>
                         <li><strong>Hotline / Zalo tư vấn 24/7:</strong> 0968 988 636</li>
                     </ul>

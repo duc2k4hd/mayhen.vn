@@ -8,6 +8,7 @@ use App\Models\PlatformSetting;
 use App\Models\User;
 use App\Models\Wedding;
 use App\Services\Intelligence\UpstreamAiErrorDetector;
+use App\Support\VietnameseLunarLabel;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -1110,7 +1111,7 @@ class CuratedInvitationService
             'has_venue_info' => $hasVenueInfo,
             'ceremony_time' => '08:00',
             'ceremony_groom_time' => '10:00',
-            'wedding_lunar_date' => 'Nhằm ngày lành tháng tốt năm Bính Ngọ',
+            'wedding_lunar_date' => VietnameseLunarLabel::fromSolarDate($weddingDate),
             'timeline' => [
                 ['time' => '17:30', 'title' => 'Đón tiếp quan khách'],
                 ['time' => $partyTime, 'title' => 'Cử hành hôn lễ'],

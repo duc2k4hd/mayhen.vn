@@ -113,7 +113,7 @@ class SeoService
      */
     public static function runHealthAudit(): array
     {
-        $brandName = PlatformSetting::getBrandName();
+        $brandName = PlatformSetting::getBrandShortName();
 
         $pagesToAudit = [
             [
@@ -128,7 +128,7 @@ class SeoService
             [
                 'name' => 'Kho Mẫu Thiệp',
                 'url' => route('templates.index'),
-                'title' => '99+ Mẫu Thiệp Cưới Đẹp, Mẫu Thiệp Cưới Online Xu Hướng '.date('Y')." | {$brandName}",
+                'title' => 'Mẫu Thiệp Cưới Đẹp, Mẫu Thiệp Cưới Online Xu Hướng '.date('Y')." | {$brandName}",
                 'description' => 'Bộ sưu tập mẫu thiệp cưới online phong cách Quiet Luxury, thiệp cưới hoa cỏ Flora, thiệp tạp chí Editorial và phong bì tem sáp hoàng gia.',
                 'canonical' => route('templates.index'),
                 'og_image' => asset('assets/client/images/home/hero-wedding-card.webp'),
@@ -138,7 +138,7 @@ class SeoService
                 'name' => 'Bảng Giá & Gói Cưới',
                 'url' => route('pricing'),
                 'title' => 'Bảng Giá Thiệp Cưới Online Chi Tiết '.date('Y')." | {$brandName}",
-                'description' => "Bảng giá dịch vụ tạo thiệp cưới online {$brandName}: Miễn phí trọn đời (Free), Nâng cấp cao cấp (Plus, Pro) không giới hạn tính năng.",
+                'description' => "Bảng giá tạo thiệp cưới online tại {$brandName}: gói Free, Premium 0đ và gói trả phí Plus, Pro VIP thanh toán 1 lần, thời hạn từ 3 tháng đến 1 năm.",
                 'canonical' => route('pricing'),
                 'og_image' => asset('assets/client/images/home/hero-wedding-card.webp'),
                 'robots' => 'index, follow',

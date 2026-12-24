@@ -16,9 +16,8 @@
     $categoryLabel = $template->category_label ?? 'Thiệp cưới tinh tế';
     $primaryColor = $template->accent_color ?? '#B76E79';
     $fontFamily = $template->font_serif ?? 'Playfair Display / Cinzel';
-    $tplDetailBrandName = \App\Models\PlatformSetting::getBrandName();
+    $tplDetailBrandName = \App\Models\PlatformSetting::getBrandShortName();
     $features = $template->features ?? [];
-    $usageCount = $template->usage_count ?? 120;
 @endphp
 
 @section('title', 'Mẫu Thiệp Cưới "' . ($template->name ?? '') . '" Đẹp & Tinh Tế')
@@ -50,11 +49,6 @@
         "priceCurrency": "VND",
         "availability": "https://schema.org/InStock",
         "url": "{{ url()->current() }}"
-    },
-    "aggregateRating": {
-        "@type": "AggregateRating",
-        "ratingValue": "4.9",
-        "reviewCount": "{{ $usageCount }}"
     }
 }
 </script>
@@ -201,10 +195,6 @@
                     <div class="mayhen_template_detail_kicker_row">
                         <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                             <span class="mayhen_template_detail_category_badge">{{ $categoryLabel }}</span>
-                            <span style="font-size: 0.75rem; color: var(--mayhen-color-text-muted); display: inline-flex; align-items: center; gap: 4px;">
-                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                                <strong>{{ number_format($usageCount) }}+</strong> cặp đôi đã chọn
-                            </span>
                         </div>
                         
                         <div class="mayhen_template_detail_tier_badge {{ $tierClass }}">
@@ -375,10 +365,10 @@
                     
                     <h3>1. Tối ưu hoàn hảo cho thời đại số & Thiết bị di động</h3>
                     <p>
-                        100% khách mời hiện nay tiếp nhận lời mời cưới qua điện thoại thông minh (Zalo, Facebook, Tin nhắn). Mẫu <strong>{{ $template->name }}</strong> được kiến tạo với công nghệ hiển thị responsive vượt trội, tải trang thần tốc dưới 0.8 giây, đảm bảo màu sắc ảnh cưới luôn rực rỡ và nắp phong bì chuyển động mượt mà mà không làm tiêu tốn dung lượng của khách mời.
+                        Phần lớn khách mời nhận lời mời cưới qua điện thoại (Zalo, Facebook, Tin nhắn). Mẫu <strong>{{ $template->name }}</strong> được thiết kế để tự căn chỉnh theo màn hình di động, giữ màu ảnh cưới và chuyển động mở nắp phong bì trên trình duyệt.
                     </p>
 
-                    <h3>2. Tiết kiệm 80% chi phí in ấn và gửi thiệp xa</h3>
+                    <h3>2. Giảm chi phí in ấn và gửi thiệp xa</h3>
                     <p>
                         Thay vì phải in hàng trăm bộ thiệp đắt đỏ và lo lắng việc chuyển phát xa bị trễ lịch trình, bạn chỉ cần tạo thiệp một lần, lấy liên kết và gửi ngay tới bạn bè ở xa, ở nước ngoài trong vòng một nốt nhạc. Mọi lời chúc và phản hồi dự tiệc (RSVP) đều được lưu trữ trực quan trong tài khoản quản trị của bạn.
                     </p>
@@ -402,12 +392,12 @@
             <div class="mayhen_template_detail_faq_list">
                 <div class="mayhen_template_detail_faq_item">
                     <h3 class="mayhen_template_detail_faq_q">1. Mẫu thiệp cưới {{ $template->name }} có hiển thị đẹp trên điện thoại không?</h3>
-                    <p class="mayhen_template_detail_faq_a">Hoàn toàn có. Mọi chi tiết từ bìa thiệp, phong bì gập mở đến album ảnh và bản đồ đều được tối ưu hóa chuẩn xác cho cả iPhone và tất cả dòng máy Android, đảm bảo trải nghiệm mở thiệp sắc nét tuyệt đối.</p>
+                    <p class="mayhen_template_detail_faq_a">Hoàn toàn có. Mọi chi tiết từ bìa thiệp, phong bì gập mở đến album ảnh và bản đồ đều được tối ưu hóa chuẩn xác cho cả iPhone và tất cả dòng máy Android, bạn nên bấm xem thử trên điện thoại của mình trước khi gửi.</p>
                 </div>
 
                 <div class="mayhen_template_detail_faq_item">
                     <h3 class="mayhen_template_detail_faq_q">2. Tôi có thể thay đổi ảnh cưới, bài hát và thông tin sau khi tạo không?</h3>
-                    <p class="mayhen_template_detail_faq_a">Có. Bạn có thể tự do thay đổi ảnh cưới, ngày giờ, địa chỉ tiệc cưới, nhạc nền và tài khoản ngân hàng mừng cưới bất cứ lúc nào trong tài khoản mà không làm thay đổi đường link gửi thiệp.</p>
+                    <p class="mayhen_template_detail_faq_a">Có. Bạn có thể tự do thay đổi ảnh cưới, ngày giờ, địa chỉ tiệc cưới, nhạc nền và tài khoản ngân hàng mừng cưới trong tài khoản khi thiệp còn thời hạn, không làm thay đổi đường link gửi thiệp.</p>
                 </div>
 
                 <div class="mayhen_template_detail_faq_item">
@@ -465,7 +455,7 @@
             <div class="mayhen_template_detail_bottom_banner_content">
                 <div class="mayhen_template_detail_bottom_banner_txt">
                     <h3 class="mayhen_template_detail_bottom_banner_title">Sẵn sàng khởi tạo thiệp cưới độc bản của hai bạn?</h3>
-                    <p class="mayhen_template_detail_bottom_banner_desc">Thao tác chỉnh sửa trực quan chỉ mất 3 phút, lưu lại ngay trong tài khoản và chia sẻ bất cứ lúc nào.</p>
+                    <p class="mayhen_template_detail_bottom_banner_desc">Thao tác chỉnh sửa trực quan chỉ mất 3 phút, lưu lại ngay trong tài khoản và chia sẻ khi bạn sẵn sàng.</p>
                 </div>
                 <div class="mayhen_template_detail_bottom_banner_btn">
                     <a href="{{ route('invitation.create', ['template' => $template->slug]) }}" class="mayhen_template_detail_btn_primary">

@@ -58,8 +58,11 @@
                 var y = parseInt(ymd[1], 10);
                 var m = parseInt(ymd[2], 10);
                 var d = parseInt(ymd[3], 10);
-                var hh = ymd[4] || "13";
-                var min = ymd[5] || "00";
+                // Chỉ đổi ngày: giữ giờ đếm ngược đang cấu hình
+                var cdGrid = document.querySelector(".mayhen_invitation_countdown_grid");
+                var configured = ((cdGrid && cdGrid.getAttribute("data-countdown-target")) || "").match(/T(\d{2}):(\d{2})/);
+                var hh = ymd[4] || (configured ? configured[1] : "13");
+                var min = ymd[5] || (configured ? configured[2] : "00");
                 var ss = ymd[6] || "00";
                 var isoYmd = y + "-" + pad2(m) + "-" + pad2(d) + "T" + hh + ":" + min + ":" + ss + "+07:00";
                 return {

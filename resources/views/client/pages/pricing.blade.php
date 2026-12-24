@@ -1,7 +1,7 @@
 @extends('client.layouts.master')
 
 @php
-    $pricingBrandName = \App\Models\PlatformSetting::getBrandName();
+    $pricingBrandName = \App\Models\PlatformSetting::getBrandShortName();
     $pricingBrandNameUpper = \App\Models\PlatformSetting::getBrandNameUpper();
 
     // Nguồn giá duy nhất từ Admin (bảng plans) — mọi khối trên trang /bang-gia đọc đồng bộ từ đây
@@ -106,7 +106,7 @@
                     'name' => 'Chi phí làm thiệp cưới online so với giá in thiệp cưới giấy chênh lệch thế nào?',
                     'acceptedAnswer' => [
                         '@type' => 'Answer',
-                        'text' => 'Một đám cưới trung bình từ 300 - 500 khách in thiệp giấy thường tốn từ 3.000.000đ đến 6.000.000đ, chưa kể thời gian đi phát tận tay. Với giá thiệp cưới online chỉ từ ' . $freePriceFormatted . ' đến ' . $plusPriceFormatted . ' - ' . $proPriceFormatted . ', bạn có thể gửi link cho hàng ngàn khách mời qua Zalo và mạng xã hội, tiết kiệm tới 90% chi phí.',
+                        'text' => 'Với giả định một đám cưới 300 - 500 khách in thiệp giấy tốn khoảng 3.000.000đ đến 6.000.000đ, chưa kể thời gian đi phát tận tay, thì giá thiệp cưới online chỉ từ ' . $freePriceFormatted . ' đến ' . $proPriceFormatted . ' và bạn gửi cùng một link cho khách mời qua Zalo, mạng xã hội. Mức tiết kiệm thực tế tùy số lượng và chất liệu thiệp giấy bạn chọn.',
                     ],
                 ],
                 [
@@ -114,7 +114,7 @@
                     'name' => 'Gói thiệp cưới miễn phí (0đ) có bị giới hạn khách mời hay bị xóa sau đám cưới không?',
                     'acceptedAnswer' => [
                         '@type' => 'Answer',
-                        'text' => 'Gói miễn phí tại ' . $pricingBrandName . ' cho phép bạn tạo 1 thiệp cưới tối giản, xem trước và chia sẻ không giới hạn số lượng khách truy cập. Thiệp không bị chèn quảng cáo khó chịu của bên thứ ba.',
+                        'text' => 'Gói miễn phí tại ' . $pricingBrandName . ' cho phép bạn tạo 1 thiệp cưới, xem trước và chia sẻ link mà không giới hạn lượt khách xem, không chèn quảng cáo của bên thứ ba. Thiệp tồn tại 3 tháng kể từ ngày tạo; hết hạn thì link ngừng hiển thị và ảnh, nhạc được dọn khỏi máy chủ.',
                     ],
                 ],
                 [
@@ -122,7 +122,7 @@
                     'name' => 'Đám cưới có 2 lễ ở 2 quê (Nhà Trai và Nhà Gái) thì tính giá thiệp cưới thế nào?',
                     'acceptedAnswer' => [
                         '@type' => 'Answer',
-                        'text' => 'Với Gói Trọn Vẹn (Pro), hệ thống tự động nhân bản cho bạn 2 đường dẫn thiệp riêng biệt: 1 link Lễ Thành Hôn dành cho Nhà Trai và 1 link Lễ Vu Quy dành cho Nhà Gái. Khách nhà nào sẽ nhận đúng ngày giờ và địa chỉ của nhà đó, không cần mua thêm gói thứ hai.',
+                        'text' => 'Trong trang Thiệp của tôi, bạn dùng chức năng Nhân bản Vu Quy / Tân Hôn để tạo thêm link riêng cho Nhà Trai (Lễ Thành Hôn) hoặc Nhà Gái (Lễ Vu Quy), rồi chỉnh ngày giờ, địa chỉ của từng bên. Mỗi bản nhân ra được tính vào hạn mức số thiệp của gói.',
                     ],
                 ],
                 [
@@ -138,7 +138,7 @@
                     'name' => 'Mất bao lâu để hoàn thiện một mẫu thiệp cưới sau khi chọn gói?',
                     'acceptedAnswer' => [
                         '@type' => 'Answer',
-                        'text' => 'Bạn chỉ mất khoảng 2 phút với mẫu thiệp tối giản (nhập tên và địa điểm tiệc cưới) hoặc 5 đến 10 phút với mẫu thiệp hoa lá, phong thư tem sáp đầy đủ album ảnh và nhạc nền. Bạn có thể tự tạo và xem thử hoàn toàn miễn phí trước khi quyết định thanh toán.',
+                        'text' => 'Bạn chỉ mất khoảng 2 phút với mẫu thiệp tối giản (nhập tên và địa điểm tiệc cưới) hoặc 5 đến 10 phút với mẫu thiệp hoa lá, phong thư tem sáp đầy đủ album ảnh và nhạc nền. Bạn có thể tự tạo và xem thử hoàn toàn miễn phí; chỉ cần thanh toán khi chọn mẫu hoặc tính năng của gói Plus, Pro VIP.',
                     ],
                 ],
             ],
@@ -184,7 +184,7 @@
                 <span class="mayhen_pricing_title_accent">Minh Bạch 1 Lần, Không Phí Ẩn</span>
             </h1>
             <p class="mayhen_pricing_desc">
-                So với giá in thiệp cưới giấy truyền thống từ 3 - 6 triệu đồng, thiệp cưới online {{ $pricingBrandName }} giúp bạn tiết kiệm đến 90% chi phí. Dùng thử miễn phí, chỉ trả tiền khi bạn hoàn toàn hài lòng với thiệp mời của mình.
+                So với giá in thiệp cưới giấy truyền thống từ 3 - 6 triệu đồng, thiệp cưới online {{ $pricingBrandName }} giúp bạn giảm đáng kể chi phí in ấn. Tạo thử và xem trước miễn phí; chỉ trả tiền khi chọn mẫu hoặc tính năng của gói Plus, Pro VIP.
             </p>
 
             <div class="mayhen_pricing_trust_strip">
@@ -261,7 +261,7 @@
                     $tierEyebrow = match ($plan->slug) {
                         'free' => 'Khởi đầu nhanh',
                         'premium' => 'Tài khoản thành viên',
-                        'plus' => 'Phổ biến nhất · 85% chọn',
+                        'plus' => 'Gói nổi bật',
                         'pro' => 'Trọn gói cao cấp',
                         default => 'Gói dịch vụ',
                     };
@@ -300,7 +300,7 @@
                         ],
                         'plus' => [
                             'Bao gồm toàn bộ gói Premium + tạo tối đa 10 thiệp, lưu 6 tháng',
-                            'Tạo Thiệp Tự Động AI Curated & Quét thiệp giấy sang thiệp online',
+                            'Tạo Thiệp Tự Động bằng AI & Quét thiệp giấy sang thiệp online',
                             'Slide Trình Chiếu 16:9 (Màn LED) — 3 mẫu điện ảnh, chỉnh kiểu Canva',
                             'Sơ đồ xếp bàn tiệc 2D, Khách tra cứu bàn & Cổng Gia Đình 2 bên',
                             'Tách lễ tiệc Nhà Trai/Nhà Gái, Đa sự kiện & Lời ngỏ theo nhóm khách',
@@ -311,9 +311,9 @@
                             'Bao gồm toàn bộ gói Plus + tạo tối đa 30 thiệp, lưu 1 năm',
                             'Mở khóa toàn bộ mẫu Hoàng Gia Pro & Tên miền riêng (Custom Domain)',
                             'Thiệp cưới Đa ngôn ngữ quốc tế (Việt – Anh – Nhật – Hàn...)',
-                            'Cổng QR Check-in Lễ Tân, Điều phối Realtime, Usher Tablet & Kiosk Sảnh',
+                            'Cổng QR Check-in Lễ Tân, Điều phối trực tiếp, Usher Tablet & Kiosk Sảnh',
                             'Màn hình Live Wall, Photo Drop QR & Tranh Ký Tên Vàng toàn màn hình',
-                            'Hộp Thời Gian (Time Capsule), Gói dự phòng mất mạng & Xuất .ZIP trọn đời',
+                            'Hộp Thời Gian (Time Capsule), Gói dự phòng mất mạng & Tải gói .ZIP lưu ngoại tuyến',
                             'Xuất bản link thật Thiệp Sự Kiện, 30 gia phả · ' . app(\App\Services\AiQuotaConfigService::class)->formatTierSummary('pro'),
                         ],
                         default => ($plan->features ?? []),
@@ -415,13 +415,13 @@
                     'label' => '1. Tạo Thiệp & AI',
                     'title' => '1. Tạo & Thiết Kế Thiệp Cưới (Studio & AI)',
                     'docs_url' => route('docs.show', ['category' => '02-studio-editor', 'slug' => 'CLI-EDIT-001']),
-                    'docs_label' => 'Hướng dẫn Studio V2',
+                    'docs_label' => 'Hướng dẫn Studio',
                     'rows' => [
                         ['name' => 'Hạn mức số lượng thiệp & Thời hạn lưu trữ link', 'url' => route('invitation.create'), 'free' => '1 thiệp · 3 tháng', 'premium' => '3 thiệp · 3 tháng', 'plus' => '10 thiệp · 6 tháng', 'pro' => '30 thiệp · 1 năm'],
                         ['name' => 'Kho mẫu thiệp cưới & Xem thử tương tác', 'url' => route('templates.index'), 'free' => 'Mẫu Free', 'premium' => 'Free + Premium', 'plus' => 'Đến hạng Plus', 'pro' => 'Toàn bộ mẫu VIP'],
-                        ['name' => 'Studio Tạo Thiệp V2 (kéo sửa realtime, upload ảnh, tự động lưu)', 'url' => route('invitation.create'), 'free' => true, 'premium' => true, 'plus' => true, 'pro' => true],
+                        ['name' => 'Studio tạo thiệp (chỉnh sửa trực tiếp, tải ảnh, tự động lưu)', 'url' => route('invitation.create'), 'free' => true, 'premium' => true, 'plus' => true, 'pro' => true],
                         ['name' => 'Căn tiêu điểm ảnh thông minh (Smart Focal Point) & Soi đa thiết bị', 'url' => $accountInvUrl, 'free' => false, 'premium' => true, 'plus' => true, 'pro' => true],
-                        ['name' => 'Tạo Thiệp Tự Động AI Curated (tự viết lời ngỏ + tự phối 7/10 mục + Remix)', 'url' => route('curated.create'), 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
+                        ['name' => 'Tạo Thiệp Tự Động bằng AI (tự viết lời ngỏ, tự phối bố cục và phối lại)', 'url' => route('curated.create'), 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
                         ['name' => 'AI Copywriting Suite (viết chuyện tình yêu, lời mời, cảm ơn, dịch thuật)', 'url' => route('invitation.create'), 'free' => false, 'premium' => 'Giới hạn', 'plus' => true, 'pro' => 'Ưu tiên cao'],
                         ['name' => 'Quét & bóc tách thiệp cưới giấy sang thiệp online bằng AI', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
                         ['name' => 'Nhân bản thiệp & Tách lễ tiệc riêng (Nhà Trai / Nhà Gái / Báo Hỷ)', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
@@ -434,7 +434,7 @@
                     'docs_url' => route('docs.show', ['category' => '03-public-invitation', 'slug' => 'CLI-INVT-001']),
                     'docs_label' => 'Hướng dẫn Tùy biến',
                     'rows' => [
-                        ['name' => 'Đủ 10 Section chuẩn: Bìa, Gia đình, Đếm ngược, Bản đồ, Album, VietQR, Ký tên, RSVP', 'url' => route('templates.index'), 'free' => true, 'premium' => true, 'plus' => true, 'pro' => true],
+                        ['name' => 'Đủ 10 phần: Bìa, Gia đình, Đếm ngược, Bản đồ, Album, VietQR, Ký tên, RSVP', 'url' => route('templates.index'), 'free' => true, 'premium' => true, 'plus' => true, 'pro' => true],
                         ['name' => 'Quản lý Hành trình yêu, Album ảnh, Dresscode, Lịch trình (.ics), Bản đồ & Thời tiết', 'url' => $accountInvUrl, 'free' => false, 'premium' => true, 'plus' => true, 'pro' => true],
                         ['name' => 'Hộp mừng cưới VietQR (0% phí) & Danh sách quà tân hôn (Gift Registry)', 'url' => $accountInvUrl, 'free' => 'Cơ bản', 'premium' => true, 'plus' => true, 'pro' => true],
                         ['name' => 'Nhạc nền cưới lãng mạn (kho nhạc sẵn & tự tải file MP3 riêng)', 'url' => $accountInvUrl, 'free' => 'Kho nhạc sẵn', 'premium' => 'Kho nhạc sẵn', 'plus' => 'Tải MP3 riêng', 'pro' => 'Tải MP3 riêng'],
@@ -472,7 +472,7 @@
                         ['name' => 'Slide Trình Chiếu Tiệc Cưới 16:9 (Màn LED — 3 mẫu điện ảnh, chỉnh sửa kiểu Canva)', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
                         ['name' => 'Sơ đồ xếp bàn tiệc trực quan 2D & In bản đồ chỗ ngồi cho nhà hàng', 'url' => route('premium.preview', 'seating'), 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
                         ['name' => 'Khách tự tra cứu vị trí bàn tiệc & Thẻ Concierge cá nhân', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
-                        ['name' => 'Bảng điều phối ngày cưới Realtime & Radar sẵn sàng Tuần lễ cưới', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => false, 'pro' => true],
+                        ['name' => 'Bảng điều phối ngày cưới trực tiếp & Radar sẵn sàng Tuần lễ cưới', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => false, 'pro' => true],
                         ['name' => 'Cổng lễ tân quét QR Check-in, xử lý khách phát sinh & Bàn giao ca trực', 'url' => route('premium.preview', 'checkin'), 'free' => false, 'premium' => false, 'plus' => false, 'pro' => true],
                         ['name' => 'Màn hình Kiosk chào mừng sảnh cưới (Welcome Kiosk)', 'url' => route('premium.preview', 'welcome-kiosk'), 'free' => false, 'premium' => false, 'plus' => false, 'pro' => true],
                         ['name' => 'Bức tường chiếu trực tiếp (Live Wall) & Album ảnh khách chụp tại tiệc (Photo Drop QR)', 'url' => route('premium.preview', 'live-wall'), 'free' => false, 'premium' => false, 'plus' => false, 'pro' => true],
@@ -621,7 +621,7 @@
                     Xem Thử Các Tính Năng Cao Cấp Trong Gói Pro
                 </h2>
                 <p class="mayhen_pricing_sandbox_desc">
-                    {{ $pricingBrandName }} tin vào sự minh bạch tuyệt đối. Hãy trực tiếp trải nghiệm thử 4 tính năng vận hành sảnh tiệc trong môi trường mô phỏng (Sandbox) trước khi quyết định nâng cấp.
+                    {{ $pricingBrandName }} tin vào sự minh bạch tuyệt đối. Hãy trực tiếp trải nghiệm thử 4 tính năng vận hành sảnh tiệc trong môi trường mô phỏng trước khi quyết định nâng cấp.
                 </p>
             </div>
 
@@ -696,7 +696,7 @@
                         <div class="mayhen_pricing_sandbox_icon">✍️</div>
                         <h3 class="mayhen_pricing_sandbox_name">Tranh Ký Tên Vàng</h3>
                         <p class="mayhen_pricing_sandbox_card_text">
-                            Bảo tồn trọn đời nét ký tay độc bản của quan khách thành ảnh vector trong suốt và ghép thành bức tranh hoàng kim trình chiếu toàn màn hình.
+                            Lưu lại nét ký tay độc bản của quan khách thành ảnh vector trong suốt và ghép thành bức tranh hoàng kim trình chiếu toàn màn hình.
                         </p>
                     </div>
                     <div class="mayhen_pricing_sandbox_btn">
@@ -760,7 +760,7 @@
                             </td>
                             <td>
                                 <span class="mayhen_pricing_badge_good">Sửa miễn phí trong 10 giây</span>
-                                <div>Đăng nhập chỉnh sửa bất kỳ lúc nào, link thiệp tự động cập nhật ngay tức thì.</div>
+                                <div>Đăng nhập chỉnh sửa trong thời hạn thiệp, link giữ nguyên và cập nhật ngay.</div>
                             </td>
                         </tr>
                         <tr>
@@ -944,7 +944,7 @@
                     <div>
                         <h3 class="mayhen_pricing_diff_title">4. Tách Biệt 2 Link Cho Nhà Trai & Nhà Gái</h3>
                         <p class="mayhen_pricing_diff_text">
-                            Với Gói Pro, bạn chỉ cần nhập thông tin 1 lần, hệ thống tự động tách làm 2 link riêng (Lễ Vu Quy & Lễ Thành Hôn). Khách bên nào nhận đúng thông tin địa điểm và giờ tiệc bên đó, không lo khách đi nhầm nơi.
+                            Bạn nhân bản thiệp đã nhập để có link riêng cho Lễ Vu Quy và Lễ Thành Hôn, rồi chỉnh địa điểm và giờ tiệc của từng bên. Khách bên nào nhận đúng thông tin bên đó. Mỗi bản tính vào hạn mức thiệp của gói.
                         </p>
                     </div>
                 </div>
@@ -970,7 +970,7 @@
                     <div class="mayhen_pricing_step_num">01</div>
                     <h3 class="mayhen_pricing_step_title">Chọn Mẫu Thiệp Ưng Ý</h3>
                     <p class="mayhen_pricing_step_desc">
-                        Lựa chọn phong cách phù hợp với đám cưới của bạn trong kho 50 mẫu: tối giản, hoa lá, truyền thống Song Hỷ, phong thư hoàng gia tem sáp 3D hay bìa tạp chí thời trang.
+                        Lựa chọn phong cách phù hợp với đám cưới của bạn trong kho mẫu thiệp: tối giản, hoa lá, truyền thống Song Hỷ, phong thư hoàng gia tem sáp 3D hay bìa tạp chí thời trang.
                     </p>
                 </div>
 
@@ -986,7 +986,7 @@
                     <div class="mayhen_pricing_step_num">03</div>
                     <h3 class="mayhen_pricing_step_title">Xem Thử & Gửi Khách Mời</h3>
                     <p class="mayhen_pricing_step_desc">
-                        Mở xem thử trực tiếp trên điện thoại của bạn hoàn toàn miễn phí. Khi thấy thiệp đã đẹp và chuẩn xác 100%, bạn mới cần chọn gói để nhận link chính thức gửi cho bạn bè.
+                        Mở xem thử trực tiếp trên điện thoại của bạn hoàn toàn miễn phí. Khi thấy thiệp đã đẹp và chính xác, bạn xuất bản để gửi link cho bạn bè; mẫu hạng Plus, Pro VIP cần kích hoạt gói tương ứng.
                     </p>
                 </div>
             </div>
@@ -1023,7 +1023,7 @@
                         Tôi có thể tự làm thiệp cưới và xem thử trước khi trả tiền không?
                     </h3>
                     <p class="mayhen_pricing_faq_a">
-                        Chắc chắn có. Bạn hoàn toàn có thể tự chọn mẫu, điền thông tin và bấm xem trước (Live Demo) ngay trên điện thoại miễn phí 100%. Khi nào bạn thấy giao diện thiệp thực sự ưng ý thì mới cần thanh toán để xuất bản link chính thức.
+                        Chắc chắn có. Bạn hoàn toàn có thể tự chọn mẫu, điền thông tin và bấm xem trước (Live Demo) ngay trên điện thoại miễn phí 100%. Mẫu Free và Premium (khi đăng nhập) xuất bản link không mất phí; bạn chỉ cần thanh toán khi chọn mẫu hạng Plus, Pro VIP hoặc dùng tính năng của các gói này.
                     </p>
                 </article>
 
@@ -1033,7 +1033,7 @@
                         Đám cưới có 2 lễ (Nhà Trai và Nhà Gái ở 2 quê) thì nên chọn gói nào?
                     </h3>
                     <p class="mayhen_pricing_faq_a">
-                        Bạn nên chọn <strong>Gói Trọn Vẹn (Pro {{ $proPriceFormatted }})</strong>. Gói này hỗ trợ tạo 1 lần nhưng sinh ra 2 link riêng biệt: 1 link Lễ Thành Hôn cho Nhà Trai và 1 link Lễ Vu Quy cho Nhà Gái với thời gian, sơ đồ bàn tiệc và số tài khoản nhận mừng cưới tách riêng, giúp khách hai bên không bị nhầm lẫn.
+                        Trong trang Thiệp của tôi, bạn dùng chức năng <strong>Nhân bản Vu Quy / Tân Hôn</strong> để tạo link riêng cho Nhà Trai (Lễ Thành Hôn) và Nhà Gái (Lễ Vu Quy), rồi chỉnh thời gian, địa điểm và số tài khoản mừng cưới của từng bên. Mỗi bản tính vào hạn mức thiệp của gói, nên hãy chọn gói đủ số thiệp và có các tính năng bạn cần.
                     </p>
                 </article>
 
@@ -1053,7 +1053,7 @@
                         Sau khi đám cưới diễn ra thì link thiệp có bị xóa mất không?
                     </h3>
                     <p class="mayhen_pricing_faq_a">
-                        Không. Link thiệp cưới của bạn được lưu giữ như một kỷ niệm đẹp của hai bạn. Bạn bè, người thân vẫn có thể mở lại xem album ảnh và những lời chúc phúc bất cứ lúc nào.
+                        Link tồn tại theo thời hạn của gói tính từ ngày tạo thiệp: Free và Premium 3 tháng, Plus 6 tháng, Pro VIP 1 năm. Khi hết hạn, link công khai ngừng hiển thị và ảnh, nhạc được dọn khỏi máy chủ. Hãy gia hạn hoặc tải gói lưu trữ (.ZIP) trước ngày hết hạn để giữ kỷ niệm.
                     </p>
                 </article>
 
@@ -1076,11 +1076,11 @@
             <span class="mayhen_pricing_cta_kicker">Bắt Đầu Thật Dễ Dàng</span>
             <h2 class="mayhen_pricing_cta_title">Tự Tạo Thiệp Cưới Online Của Riêng Bạn</h2>
             <p class="mayhen_pricing_cta_desc">
-                Chọn phong cách bạn yêu thích trong kho 50 mẫu thiệp cưới thật, điền thông tin và xem trước trực tiếp trên điện thoại hoàn toàn miễn phí.
+                Chọn phong cách bạn yêu thích trong kho mẫu thiệp cưới, điền thông tin và xem trước trực tiếp trên điện thoại hoàn toàn miễn phí.
             </p>
             <div class="mayhen_pricing_cta_actions">
                 <a href="{{ route('templates.index') }}" class="mayhen_client_button_base mayhen_client_button_primary mayhen_client_button_lg">
-                    Khám Phá 50 Mẫu Thiệp Cưới
+                    Khám Phá Kho Mẫu Thiệp Cưới
                 </a>
                 <a href="{{ route('templates.index', ['tier' => 'free']) }}" class="mayhen_client_button_base mayhen_client_button_ghost mayhen_client_button_lg" style="color: #FFFFFF; border-color: rgba(255, 255, 255, 0.3);">
                     Tạo Thiệp Miễn Phí (0đ)

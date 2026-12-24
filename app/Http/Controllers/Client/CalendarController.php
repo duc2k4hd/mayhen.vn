@@ -11,6 +11,7 @@ use App\Services\Calendar\CalendarAstronomyEngine;
 use App\Services\Calendar\TraditionalAlmanacEngine;
 use App\Services\Calendar\VietnameseCalendarEngine;
 use App\Services\Calendar\VietnameseHolidayEngine;
+use App\Support\IcsText;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -339,6 +340,8 @@ class CalendarController extends Controller
             'X-WR-CALNAME:Lich Gia Dinh May Hen',
         ];
 
+        $dtStamp = gmdate('Ymd\THis\Z');
+
         foreach ($events as $ev) {
             if ($ev->calendar_type === 'lunar') {
                 $occ = $this->holidays->calculateLunarAnniversary(
@@ -353,9 +356,10 @@ class CalendarController extends Controller
                     $dtStart = str_replace('-', '', $row['solar_iso']);
                     $dtEnd = Carbon::parse($row['solar_iso'])->addDay()->format('Ymd');
                     $uid = "mayhen-ev-{$ev->id}-{$row['lunar_year']}@mayhen.vn";
-                    $summary = str_replace(["\r", "\n", ','], ' ', $ev->title.' ('.$row['lunar_label'].')');
+                    $summary = IcsText::escape($ev->title.' ('.$row['lunar_label'].')');
                     $lines[] = 'BEGIN:VEVENT';
                     $lines[] = "UID:{$uid}";
+                    $lines[] = "DTSTAMP:{$dtStamp}";
                     $lines[] = "DTSTART;VALUE=DATE:{$dtStart}";
                     $lines[] = "DTEND;VALUE=DATE:{$dtEnd}";
                     $lines[] = "SUMMARY:{$summary}";
@@ -367,9 +371,10 @@ class CalendarController extends Controller
                     $dtStart = sprintf('%04d%02d%02d', $y, $ev->event_month, $d);
                     $dtEnd = Carbon::create($y, $ev->event_month, $d)->addDay()->format('Ymd');
                     $uid = "mayhen-ev-{$ev->id}-{$y}@mayhen.vn";
-                    $summary = str_replace(["\r", "\n", ','], ' ', $ev->title);
+                    $summary = IcsText::escape($ev->title);
                     $lines[] = 'BEGIN:VEVENT';
                     $lines[] = "UID:{$uid}";
+                    $lines[] = "DTSTAMP:{$dtStamp}";
                     $lines[] = "DTSTART;VALUE=DATE:{$dtStart}";
                     $lines[] = "DTEND;VALUE=DATE:{$dtEnd}";
                     $lines[] = "SUMMARY:{$summary}";

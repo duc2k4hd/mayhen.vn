@@ -1,7 +1,10 @@
 @extends('client.layouts.master')
 
 @php
-    $faqBrandName = \App\Models\PlatformSetting::getBrandName();
+    $faqBrandName = \App\Models\PlatformSetting::getBrandShortName();
+    $faqPlans = \App\Http\Controllers\Client\PageController::getCachedPlans()->keyBy('slug');
+    $faqPlusPrice = $faqPlans->get('plus')?->formatted_price ?? '99.000đ';
+    $faqProPrice = $faqPlans->get('pro')?->formatted_price ?? '199.000đ';
     $faqBrandNameLower = mb_strtolower($faqBrandName, 'UTF-8');
 @endphp
 
@@ -27,14 +30,14 @@
             'category' => 'create',
             'category_name' => 'Khởi Tạo & Đổi Mẫu',
             'question' => 'Tạo thử thiệp cưới trên ' . $faqBrandName . ' có thực sự miễn phí 100% không?',
-            'answer' => 'Hoàn toàn miễn phí 100%! Bạn có thể tự do chọn mẫu, nhập tên cô dâu chú rể, ngày cưới, địa điểm, tải ảnh cưới và nghe thử âm nhạc trực tiếp trên điện thoại. Bạn chỉ thanh toán khi đã hoàn toàn hài lòng và sẵn sàng xuất bản đường link chính thức để gửi tới quan khách.',
+            'answer' => 'Tạo thử và xem trước hoàn toàn miễn phí: bạn tự do chọn mẫu, nhập tên cô dâu chú rể, ngày cưới, địa điểm, tải ảnh cưới và nghe thử nhạc trên điện thoại. Mẫu Free và Premium (khi đăng nhập) xuất bản link không mất phí; bạn chỉ cần thanh toán khi chọn mẫu hạng Plus, Pro VIP hoặc dùng tính năng của các gói này.',
         ],
         [
             'id' => 'faq-thoi-gian-tao-thiep',
             'category' => 'create',
             'category_name' => 'Khởi Tạo & Đổi Mẫu',
             'question' => 'Thời gian để hoàn thành một tấm thiệp cưới online là bao lâu?',
-            'answer' => 'Chỉ mất khoảng 3 đến 5 phút với Studio Tạo Thiệp V2 trực quan. Giao diện được tối ưu với 10 bước rõ ràng: từ Trang bìa, Lời ngỏ, Chuyện tình yêu, Sự kiện & Bản đồ đến Album ảnh và Mừng cưới. Mọi thao tác đều có gợi ý sẵn để bạn hoàn thiện nhanh nhất.',
+            'answer' => 'Chỉ mất khoảng 3 đến 5 phút với Studio tạo thiệp trực quan. Giao diện được sắp xếp thành 10 bước rõ ràng: từ Trang bìa, Lời ngỏ, Chuyện tình yêu, Sự kiện & Bản đồ đến Album ảnh và Mừng cưới. Mọi thao tác đều có gợi ý sẵn để bạn hoàn thiện nhanh nhất.',
         ],
         [
             'id' => 'faq-doi-mau-thiep',
@@ -133,14 +136,14 @@
             'category' => 'pricing',
             'category_name' => 'Gói Cước & Chi Phí',
             'question' => 'Chi phí các gói thiệp cưới tại ' . $faqBrandName . ' là bao nhiêu?',
-            'answer' => $faqBrandName . ' cung cấp 3 gói dịch vụ minh bạch: Gói Miễn Phí (Setup nhanh 2 phút, đầy đủ tính năng cốt lõi), Gói Plus (Hoa lá & Album 10 ảnh nghệ thuật) và Gói Pro VIP (Phong cách Tem sáp hoàng gia, Tạp chí Editorial, Quản lý khách mời toàn diện). Bạn có thể xem chi tiết tại trang Bảng Giá.',
+            'answer' => $faqBrandName . ' có 4 gói: Free 0đ (không cần đăng nhập, 1 thiệp, lưu 3 tháng), Premium 0đ (đăng nhập, 3 thiệp, lưu 3 tháng), Plus ' . $faqPlusPrice . ' (10 thiệp, lưu 6 tháng) và Pro VIP ' . $faqProPrice . ' (30 thiệp, lưu 1 năm). Bạn có thể xem chi tiết tại trang Bảng Giá.',
         ],
         [
             'id' => 'faq-thoi-gian-luu-tru-thiep',
             'category' => 'pricing',
             'category_name' => 'Gói Cước & Chi Phí',
             'question' => 'Sau ngày cưới, trang thiệp cưới của tôi sẽ tồn tại trong bao lâu?',
-            'answer' => 'Các gói Plus và Pro VIP lưu giữ thiệp cưới lâu dài sau ngày cưới để hai bạn luôn có thể mở lại ngắm nhìn như một kỷ vật tình yêu số trọn đời. Bạn cũng có thể tải về toàn bộ danh sách lời chúc và sổ ký tên bất cứ lúc nào.',
+            'answer' => 'Thời hạn tính từ ngày tạo thiệp theo gói tại thời điểm đó: Free và Premium 3 tháng, Plus 6 tháng, Pro VIP 1 năm. Khi hết hạn, link công khai ngừng hiển thị và ảnh, nhạc của thiệp được dọn khỏi máy chủ. Trước ngày hết hạn, hãy gia hạn hoặc tải gói lưu trữ (.ZIP) gồm sổ lưu bút, danh sách khách mời và trang lưu niệm ngoại tuyến, đồng thời giữ lại ảnh cưới gốc của bạn.',
         ],
         [
             'id' => 'faq-thanh-toan-va-kich-hoat',
@@ -170,7 +173,7 @@
             'category' => 'privacy',
             'category_name' => 'Bảo Mật & Riêng Tư',
             'question' => 'Tôi có thể ẩn hoặc xóa thiệp sau khi hôn lễ kết thúc không?',
-            'answer' => 'Bất kỳ lúc nào! Bạn có toàn quyền bật/tắt chế độ xuất bản, chặn các công cụ tìm kiếm index nội dung hoặc xóa vĩnh viễn dữ liệu thiệp cưới ngay trong trang Quản lý tài khoản cá nhân.',
+            'answer' => 'Được! Bạn có toàn quyền bật/tắt chế độ xuất bản, chặn các công cụ tìm kiếm index nội dung hoặc xóa vĩnh viễn dữ liệu thiệp cưới ngay trong trang Quản lý tài khoản cá nhân.',
         ],
     ];
 

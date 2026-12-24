@@ -265,7 +265,11 @@
         groom_father: "{{ addslashes($groomFather ?? '') }}",
         groom_mother: "{{ addslashes($groomMother ?? '') }}",
         bride_father: "{{ addslashes($brideFather ?? '') }}",
-        bride_mother: "{{ addslashes($brideMother ?? '') }}"
+        bride_mother: "{{ addslashes($brideMother ?? '') }}",
+        wedding_date: @json(($wedding ?? null)?->wedding_date?->format('Y-m-d') ?? ''),
+        party_time: @json(($wedding ?? null)?->extra_data['party_time'] ?? ''),
+        party_venue: @json(($wedding ?? null)?->extra_data['party_venue'] ?? (($wedding ?? null)?->venue_name ?? '')),
+        event_party_address: @json(($wedding ?? null)?->extra_data['event_party_address'] ?? (($wedding ?? null)?->venue_address ?? ''))
     };
 
     var assetBase = "{{ isset($template) ? ('/mau-thiep/' . $template->slug . '/assets') : '' }}";
@@ -315,10 +319,14 @@
                    + 0.0004 * Math.sin(dr * (2 * F + M)) - 0.0004 * Math.sin(dr * (2 * F - M))
                    - 0.0006 * Math.sin(dr * (2 * F + Mprime)) + 0.001 * Math.sin(dr * (2 * F - Mprime))
                    + 0.0005 * Math.sin(dr * (M + 2 * Mprime));
-            return INT(Jd1 + C1 + 0.5 + tz / 24);
+            var sunAnomaly = 0.00033 * Math.sin((166.56 + 132.87 * T - 0.009173 * T2) * dr);
+            var deltaT = T < -11
+                ? 0.001 + 0.000839 * T + 0.0002261 * T2 - 0.00000845 * T3 - 0.000000081 * T * T3
+                : -0.000278 + 0.000265 * T + 0.000262 * T2;
+            return INT(Jd1 + sunAnomaly + C1 - deltaT + 0.5 + tz / 24);
         }
         function getSunLongitude(jdn, tz) {
-            var T = (jdn - 2451545.0 + 0.5 - tz / 24) / 36525;
+            var T = (jdn - 2451545.5 - tz / 24) / 36525;
             var dr = Math.PI / 180;
             var M = 357.5291 + 35999.0503 * T - 0.0001559 * T * T - 0.00000048 * T * T * T;
             var L0 = 280.46645 + 36000.76983 * T + 0.0003032 * T * T;
@@ -359,9 +367,9 @@
         var b11 = a11;
         var lunarYear = yy;
         if (a11 >= monthStart) {
-            lunarYear = yy - 1;
             a11 = getLunarMonth11(yy - 1, tz);
         } else {
+            lunarYear = yy + 1;
             b11 = getLunarMonth11(yy + 1, tz);
         }
         var lunarDay = dayNumber - monthStart + 1;
@@ -381,9 +389,8 @@
         var canList = ['Giáp', 'Ất', 'Bính', 'Đinh', 'Mậu', 'Kỷ', 'Canh', 'Tân', 'Nhâm', 'Quý'];
         var chiList = ['Tý', 'Sửu', 'Dần', 'Mão', 'Thìn', 'Tỵ', 'Ngọ', 'Mùi', 'Thân', 'Dậu', 'Tuất', 'Hợi'];
 
-        var canChiYearNum = (lunarMonth >= 11) ? (lunarYear + 1) : lunarYear;
-        var canYear = canList[(canChiYearNum + 6) % 10];
-        var chiYear = chiList[(canChiYearNum + 8) % 12];
+        var canYear = canList[(lunarYear + 6) % 10];
+        var chiYear = chiList[(lunarYear + 8) % 12];
         var leapText = lunarLeap === 1 ? ' nhuận' : '';
 
         var dStr = lunarDay < 10 ? '0' + lunarDay : '' + lunarDay;
@@ -808,13 +815,93 @@
     window.__mayhenFindFieldTarget = findFieldTarget;
     window.__mayhenFindSectionTarget = findSectionTarget;
 
+    // Cập nhật liên kết Google Calendar có sẵn trên mẫu theo dữ liệu đang nhập.
+    // Chỉ thay phần đang khớp giá trị cũ, nên liên kết của sự kiện khác không bị ghi đè.
+    function syncCalendarLinks(key, previousVal, nextVal) {
+        var previous = (previousVal || '').toString().trim();
+        var next = (nextVal || '').toString().trim();
+        if (!previous || !next || previous === next) return;
+
+        var textKeys = ['groom_name', 'bride_name'];
+        var placeKeys = ['party_venue', 'event_party_venue', 'event_party_address', 'party_address'];
+        var isDate = key === 'wedding_date' || key === 'event_party_date';
+        var isTime = key === 'party_time' || key === 'event_party_time' || key === 'event_target_time';
+        var pad2 = function(n) { return String(n).padStart(2, '0'); };
+
+        document.querySelectorAll('a[href*="calendar.google.com"]').forEach(function(link) {
+            var url = new URL(link.href);
+            var replaceIn = function(param) {
+                var current = url.searchParams.get(param);
+                if (current) url.searchParams.set(param, current.split(previous).join(next));
+            };
+
+            if (textKeys.indexOf(key) !== -1) {
+                replaceIn('text');
+                replaceIn('details');
+            } else if (placeKeys.indexOf(key) !== -1) {
+                replaceIn('location');
+                replaceIn('details');
+            } else if (isDate || isTime) {
+                var range = (url.searchParams.get('dates') || '').split('/');
+                var parse = function(stamp) {
+                    var m = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(Z?)$/.exec(stamp || '');
+                    if (!m) return null;
+                    var ms = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
+                    // Đưa về "giờ Việt Nam" biểu diễn bằng trường UTC
+                    return { local: m[7] ? ms + 7 * 3600000 : ms, zulu: m[7] === 'Z' };
+                };
+                var start = parse(range[0]);
+                var end = parse(range[1]);
+                if (!start || !end) return;
+
+                var iso = new Date(start.local).toISOString();
+                var date = iso.slice(0, 10);
+                var time = iso.slice(11, 16);
+                if (isDate) {
+                    if (date !== previous || !/^\d{4}-\d{2}-\d{2}$/.test(next)) return;
+                    date = next;
+                } else {
+                    if (time !== previous || !/^\d{2}:\d{2}$/.test(next)) return;
+                    time = next;
+                }
+
+                var newStart = Date.parse(date + 'T' + time + ':00Z');
+                if (isNaN(newStart)) return;
+                var format = function(localMs, zulu) {
+                    var d = new Date(zulu ? localMs - 7 * 3600000 : localMs);
+                    return d.getUTCFullYear() + pad2(d.getUTCMonth() + 1) + pad2(d.getUTCDate())
+                        + 'T' + pad2(d.getUTCHours()) + pad2(d.getUTCMinutes()) + '00' + (zulu ? 'Z' : '');
+                };
+                url.searchParams.set('dates', format(newStart, start.zulu) + '/' + format(newStart + (end.local - start.local), end.zulu));
+            } else {
+                return;
+            }
+
+            link.href = url.toString();
+        });
+    }
+
     function handleSyncInput(key, val) {
         if (key === undefined || key === null) return;
         val = val !== undefined && val !== null ? val : '';
 
             // Chuẩn hóa key: loại bỏ wedding. hoặc extra_data.
             var cleanKey = key.replace(/^wedding\./, '').replace(/^extra_data\./, '');
+            var previousVal = window.__MAYHEN_LOCAL_STATE[cleanKey];
             window.__MAYHEN_LOCAL_STATE[cleanKey] = val;
+            try {
+                syncCalendarLinks(cleanKey, previousVal, val);
+            } catch (e) {}
+
+            if (cleanKey === 'engagement_date') {
+                var engagementLunar = calcVietnameseLunar(val);
+                if (engagementLunar) {
+                    document.querySelectorAll('[data-sync-target="engagement_lunar_date"]').forEach(function(el) {
+                        var wrapped = (el.textContent || '').trim().startsWith('(');
+                        el.textContent = wrapped ? '(' + engagementLunar + ')' : engagementLunar;
+                    });
+                }
+            }
 
             // Xây dựng danh sách selector bao gồm cả alias tương thích giữa các mẫu
             var aliasList = [key, cleanKey, 'wedding.' + cleanKey, 'extra_data.' + cleanKey];
@@ -1026,7 +1113,7 @@
                         var calculatedLunar = calcVietnameseLunar(val);
                         if (calculatedLunar) {
                             window.__MAYHEN_LOCAL_STATE['wedding_lunar_date'] = calculatedLunar;
-                            document.querySelectorAll('[data-sync-target="wedding_lunar_date"], [data-sync-target="event_party_lunar"]').forEach(function(el) {
+                            document.querySelectorAll('[data-sync-target="wedding_lunar_date"], [data-sync-target="event_party_lunar"], [data-sync-target="lunar_date"], [data-sync-target="wedding_date_lunar"]').forEach(function(el) {
                                 var curText = el.textContent || '';
                                 if (curText.trim().startsWith('(') && curText.trim().endsWith(')')) {
                                     el.textContent = '(' + calculatedLunar + ')';
@@ -1043,10 +1130,22 @@
             if (isDateKey || isTimeKey) {
                 try {
                     var curDateVal = window.__MAYHEN_LOCAL_STATE['wedding_date'] || window.__MAYHEN_LOCAL_STATE['event_party_date'];
-                    var curTimeVal = window.__MAYHEN_LOCAL_STATE['event_target_time'] || window.__MAYHEN_LOCAL_STATE['party_time'] || window.__MAYHEN_LOCAL_STATE['event_party_time'] || '18:00';
+                    var curTimeVal = window.__MAYHEN_LOCAL_STATE['event_target_time'] || window.__MAYHEN_LOCAL_STATE['party_time'] || window.__MAYHEN_LOCAL_STATE['event_party_time'];
 
                     var cdEl = document.querySelector('[data-countdown]');
                     var baseTargetIso = cdEl ? cdEl.getAttribute('data-countdown') : null;
+
+                    // Giá trị sẵn có trên mẫu, quy về giờ Việt Nam (không phụ thuộc múi giờ máy người xem)
+                    var baseVnIso = '';
+                    if (baseTargetIso) {
+                        var baseMs = new Date(baseTargetIso).getTime();
+                        if (!isNaN(baseMs)) {
+                            baseVnIso = new Date(baseMs + 7 * 3600000).toISOString();
+                        }
+                    }
+                    if (!curTimeVal) {
+                        curTimeVal = baseVnIso ? baseVnIso.slice(11, 16) : '18:00';
+                    }
 
                     var targetY, targetM, targetD, targetH = 18, targetMin = 0;
                     if (curTimeVal && typeof curTimeVal === 'string' && curTimeVal.indexOf(':') !== -1) {
@@ -1067,20 +1166,19 @@
                             targetM = parseInt(dP[1], 10);
                             targetY = parseInt(dP[2], 10);
                         }
-                    } else if (baseTargetIso) {
-                        var baseDate = new Date(baseTargetIso);
-                        if (!isNaN(baseDate.getTime())) {
-                            targetY = baseDate.getFullYear();
-                            targetM = baseDate.getMonth() + 1;
-                            targetD = baseDate.getDate();
-                        }
+                    } else if (baseVnIso) {
+                        targetY = parseInt(baseVnIso.slice(0, 4), 10);
+                        targetM = parseInt(baseVnIso.slice(5, 7), 10);
+                        targetD = parseInt(baseVnIso.slice(8, 10), 10);
                     }
 
                     if (targetY && targetM && targetD) {
-                        var cdTargetDate = new Date(targetY, targetM - 1, targetD, targetH, targetMin, 0);
+                        var pad2 = function(n) { return String(n).padStart(2, '0'); };
+                        var cdIso = targetY + '-' + pad2(targetM) + '-' + pad2(targetD) + 'T' + pad2(targetH) + ':' + pad2(targetMin) + ':00+07:00';
+                        var cdTargetDate = new Date(cdIso);
                         if (!isNaN(cdTargetDate.getTime())) {
                             if (cdEl) {
-                                cdEl.setAttribute('data-countdown', cdTargetDate.toISOString());
+                                cdEl.setAttribute('data-countdown', cdIso);
                             }
                             if (typeof window.updateMayhenCountdown === 'function') {
                                 window.updateMayhenCountdown(cdTargetDate);

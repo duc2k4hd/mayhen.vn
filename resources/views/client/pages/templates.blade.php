@@ -1,12 +1,14 @@
 @extends('client.layouts.master')
 
 @php
-    $templatesBrandName = \App\Models\PlatformSetting::getBrandName();
+    $templatesBrandName = \App\Models\PlatformSetting::getBrandShortName();
+    $templatesTotal = \App\Services\InvitationTemplateCatalog::allActive()->count();
+    $templatesCountLabel = $templatesTotal > 0 ? $templatesTotal . ' ' : '';
     $templatesBrandNameUpper = \App\Models\PlatformSetting::getBrandNameUpper();
 @endphp
 
-@section('title', '99+ Mẫu Thiệp Cưới Đẹp, Mẫu Thiệp Cưới Online Xu Hướng ' . date('Y'))
-@section('meta_description', 'Khám phá 99+ mẫu thiệp cưới đẹp, mẫu thiệp cưới online mới nhất ' . date('Y') . ' tại ' . $templatesBrandName . '. Thiết kế đa dạng: tối giản Minimalist, sang trọng tem sáp, hoa lá lãng mạn, tạp chí Editorial. Tự tạo & xem thử miễn phí trên điện thoại trong 2 phút.')
+@section('title', 'Mẫu Thiệp Cưới Đẹp, Mẫu Thiệp Cưới Online Xu Hướng ' . date('Y'))
+@section('meta_description', 'Khám phá ' . $templatesCountLabel . 'mẫu thiệp cưới đẹp, mẫu thiệp cưới online mới nhất ' . date('Y') . ' tại ' . $templatesBrandName . '. Thiết kế đa dạng: tối giản Minimalist, sang trọng tem sáp, hoa lá lãng mạn, tạp chí Editorial. Tự tạo & xem thử miễn phí trên điện thoại trong 2 phút.')
 @section('meta_keywords', 'mẫu thiệp cưới, mẫu thiệp cưới đẹp, mẫu thiệp cưới online, mẫu thiệp cưới điện tử, kho mẫu thiệp cưới, thiết kế mẫu thiệp cưới, mẫu thiệp cưới sang trọng, mẫu thiệp cưới đơn giản, ' . mb_strtolower($templatesBrandName, 'UTF-8'))
 
 @push('styles')
@@ -50,7 +52,7 @@
                 [
                     '@type' => 'ListItem',
                     'position' => 3,
-                    'name' => '99+ Mẫu thiệp cưới đẹp & Mẫu thiệp cưới online',
+                    'name' => 'Mẫu thiệp cưới đẹp & Mẫu thiệp cưới online',
                     'item' => url('/mau-thiep'),
                 ],
             ],
@@ -59,7 +61,7 @@
             '@type' => 'CollectionPage',
             '@id' => url('/mau-thiep') . '/#collection',
             'url' => url('/mau-thiep'),
-            'name' => '99+ Mẫu Thiệp Cưới Đẹp, Mẫu Thiệp Cưới Online — ' . $templatesBrandName,
+            'name' => 'Mẫu Thiệp Cưới Đẹp, Mẫu Thiệp Cưới Online — ' . $templatesBrandName,
             'description' => 'Kho sưu tập các mẫu thiệp cưới đẹp, mẫu thiệp cưới online đa phong cách từ tối giản đến hoàng gia sang trọng. Tích hợp mã QR mừng cưới và sơ đồ chỉ đường.',
             'isPartOf' => [
                 '@type' => 'WebSite',
@@ -90,7 +92,7 @@
                     'name' => 'Một mẫu thiệp cưới online có thể dùng chung cho cả Nhà Trai và Nhà Gái không?',
                     'acceptedAnswer' => [
                         '@type' => 'Answer',
-                        'text' => 'Được. Hệ thống của ' . $templatesBrandName . ' hỗ trợ tính năng nhân bản thông minh: Bạn chỉ cần thiết lập thông tin một lần, sau đó có thể tạo ra 2 đường link riêng biệt (1 link Thành Hôn cho Nhà Trai và 1 link Vu Quy cho Nhà Gái) với ngày giờ và sảnh tiệc riêng để gửi đúng cho khách mời từng bên.',
+                        'text' => 'Được. ' . $templatesBrandName . ' có chức năng nhân bản thiệp: bạn nhập thông tin một lần, rồi nhân bản để có link Thành Hôn cho Nhà Trai và link Vu Quy cho Nhà Gái với ngày giờ, sảnh tiệc riêng. Mỗi bản tính vào hạn mức thiệp của gói.',
                     ],
                 ],
                 [
@@ -98,7 +100,7 @@
                     'name' => 'Mẫu thiệp cưới online hiển thị trên điện thoại iPhone và Android có mượt không?',
                     'acceptedAnswer' => [
                         '@type' => 'Answer',
-                        'text' => '100% mẫu thiệp tại ' . $templatesBrandName . ' được thiết kế theo triết lý Mobile-First, tối ưu hóa dung lượng hình ảnh và code siêu nhẹ giúp trang tải dưới 1 giây trên mọi dòng điện thoại (iPhone, Samsung, Xiaomi...) mà không lo bị tràn viền hay lỗi font.',
+                        'text' => 'Các mẫu thiệp tại ' . $templatesBrandName . ' được thiết kế ưu tiên màn hình di động, tối ưu dung lượng hình ảnh để mở trên trình duyệt iPhone, Android. Bạn nên bấm xem thử trên chính điện thoại của mình trước khi gửi.',
                     ],
                 ],
                 [
@@ -432,11 +434,6 @@
                         <h2 class="mayhen_home_template_card_name">{{ $tpl->name }}</h2>
                         <p class="mayhen_home_template_card_desc">{{ $tpl->description }}</p>
 
-                        <div class="mayhen_home_template_card_stats">
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                            <span>{{ number_format($tpl->usage_count) }} cặp đôi</span>
-                        </div>
-
                         <div class="mayhen_home_template_card_footer">
                             <button type="button"
                                     class="mayhen_client_button_base mayhen_client_button_ghost mayhen_client_button_sm"
@@ -483,7 +480,7 @@
                         </p>
                         <ul class="mayhen_templates_style_features">
                             <li>Thiết kế thoáng đãng, tập trung vào thông điệp</li>
-                            <li>Tốc độ tải trang siêu nhanh dưới 1 giây</li>
+                            <li>Bố cục nhẹ, ít chi tiết trang trí</li>
                             <li>Thời gian nhập liệu chỉ mất 2 phút</li>
                         </ul>
                     </div>
@@ -578,7 +575,7 @@
                             <tr>
                                 <td><strong>Chi phí thực hiện</strong></td>
                                 <td>
-                                    <span class="mayhen_templates_compare_badge_best">Tiết kiệm 85%</span><br>
+                                    <span class="mayhen_templates_compare_badge_best">Tiết kiệm chi phí in</span><br>
                                     Chỉ từ 0đ đến vài trăm nghìn đồng cho số lượng khách không giới hạn.
                                 </td>
                                 <td>Tốn từ 5.000đ – 45.000đ/thiệp. Tổng chi phí từ 3 – 15 triệu đồng tùy loại giấy.</td>
@@ -672,7 +669,7 @@
                         <div class="mayhen_templates_step_num">01</div>
                         <h3 class="mayhen_templates_step_title">Chọn Mẫu Thiệp Ưng Ý</h3>
                         <p class="mayhen_templates_step_desc">
-                            Lướt bộ sưu tập hơn 99+ mẫu thiệp cưới bên trên, bấm <em>"Xem Live"</em> để xem trước hiệu ứng thực tế trên điện thoại rồi nhấn <em>"Dùng Mẫu"</em>.
+                            Lướt bộ sưu tập mẫu thiệp cưới bên trên, bấm <em>"Xem Live"</em> để xem trước hiệu ứng thực tế trên điện thoại rồi nhấn <em>"Dùng Mẫu"</em>.
                         </p>
                     </div>
 
@@ -715,14 +712,14 @@
                     <div class="mayhen_templates_faq_card">
                         <h3 class="mayhen_templates_faq_q">2. Một mẫu thiệp cưới online có thể dùng chung cho cả Nhà Trai và Nhà Gái không?</h3>
                         <p class="mayhen_templates_faq_a">
-                            Được. Hệ thống của chúng tôi hỗ trợ tính năng nhân bản thông minh: Bạn chỉ cần thiết lập thông tin một lần, sau đó có thể tạo ra 2 đường link riêng biệt (1 link Thành Hôn cho Nhà Trai và 1 link Vu Quy cho Nhà Gái) với ngày giờ và sảnh tiệc riêng để gửi đúng cho khách mời từng bên mà không bị nhầm lẫn.
+                            Được. {{ $templatesBrandName }} có chức năng nhân bản thiệp: bạn nhập thông tin một lần, rồi nhân bản để có link Thành Hôn cho Nhà Trai và link Vu Quy cho Nhà Gái với ngày giờ, sảnh tiệc riêng. Mỗi bản tính vào hạn mức thiệp của gói.
                         </p>
                     </div>
 
                     <div class="mayhen_templates_faq_card">
                         <h3 class="mayhen_templates_faq_q">3. Mẫu thiệp cưới online hiển thị trên điện thoại iPhone và Android có mượt không?</h3>
                         <p class="mayhen_templates_faq_a">
-                            100% mẫu thiệp tại {{ $templatesBrandName }} được thiết kế theo triết lý Mobile-First, tối ưu hóa dung lượng hình ảnh và code siêu nhẹ giúp trang tải dưới 1 giây trên mọi dòng điện thoại (iPhone, Samsung, Xiaomi...) mà không lo bị tràn viền hay lỗi font.
+                            Các mẫu thiệp tại {{ $templatesBrandName }} được thiết kế ưu tiên màn hình di động, tối ưu dung lượng hình ảnh để mở trên trình duyệt iPhone, Android. Bạn nên bấm xem thử trên chính điện thoại của mình trước khi gửi.
                         </p>
                     </div>
 

@@ -113,7 +113,7 @@
                     1. Tên Miền Phụ {{ \App\Models\PlatformSetting::getBrandName() }} (Vanity Subdomain)
                 </h3>
                 <p style="font-size: 13px; color: #7A726A; margin: 0;">
-                    Kích hoạt tức thì, miễn phí trọn đời, định dạng ngắn gọn <code>[tên-cặp-đôi].mayhen.vn</code> dễ nhớ khi gửi khách mời.
+                    Kích hoạt tức thì, định dạng ngắn gọn <code>[tên-cặp-đôi].mayhen.vn</code> dễ nhớ khi gửi khách mời.
                 </p>
             </div>
             @if($domain->subdomain)

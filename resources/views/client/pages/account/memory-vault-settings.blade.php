@@ -165,7 +165,7 @@
                     Xuất Trọn Bộ Dữ Liệu & Quyền Được Lãng Quên (Privacy Retention)
                 </h2>
                 <p style="font-size: 13px; color: #7A726A; margin: 0;">
-                    Tải về toàn bộ kỷ niệm hôn lễ để lưu trữ độc lập trọn đời hoặc làm sạch dữ liệu cá nhân theo Luật Bảo Vệ Dữ Liệu 91/2025/QH15.
+                    Tải về toàn bộ kỷ niệm hôn lễ để lưu trữ độc lập trên thiết bị của bạn hoặc làm sạch dữ liệu cá nhân theo Luật Bảo Vệ Dữ Liệu 91/2025/QH15.
                 </p>
             </div>
 

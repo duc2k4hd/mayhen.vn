@@ -1,11 +1,12 @@
 @extends('client.layouts.master')
 
 @php
-    $brandName = \App\Models\PlatformSetting::getBrandName();
+    $brandName = \App\Models\PlatformSetting::getBrandShortName();
+    $eventTemplateTotal = count(app(\App\Services\EventInvitationService::class)->getTemplates());
 @endphp
 
 @section('title', 'Thiệp Sự Kiện & Lễ Hội Việt Nam: Tết, Trung Thu, Giáng Sinh, Đầy Tháng, Sinh Nhật, Tân Gia')
-@section('meta_description', 'Khám phá 30+ mẫu thiệp mời & thiệp chúc mừng chuẩn văn hóa Việt trên ' . $brandName . ': Thiệp Chúc Tết Nguyên Đán, Trung Thu, Giáng Sinh, Đầy Tháng, Thôi Nôi, Sinh Nhật Trẻ Em & Người Lớn, Tân Gia, Tất Niên Công Ty, Tốt Nghiệp, 8/3, 20/10, 20/11. Phong bì 3D lót hoa văn sang trọng.')
+@section('meta_description', 'Khám phá ' . $eventTemplateTotal . ' mẫu thiệp mời & thiệp chúc mừng chuẩn văn hóa Việt trên ' . $brandName . ': Thiệp Chúc Tết Nguyên Đán, Trung Thu, Giáng Sinh, Đầy Tháng, Thôi Nôi, Sinh Nhật Trẻ Em & Người Lớn, Tân Gia, Tất Niên Công Ty, Tốt Nghiệp, 8/3, 20/10, 20/11. Phong bì 3D lót hoa văn sang trọng.')
 @section('meta_keywords', 'thiệp chúc tết online, thiệp trung thu online, thiệp mời tiệc giáng sinh, thiệp mời đầy tháng thôi nôi, thiệp mời sinh nhật cho bé, thiệp mời tân gia, thiệp mời tất niên công ty, thiệp mời lễ tốt nghiệp, ' . mb_strtolower($brandName, 'UTF-8'))
 @section('canonical', route('event_invitations.index'))
 
@@ -41,7 +42,7 @@
             '@id' => route('event_invitations.index') . '#collection',
             'url' => route('event_invitations.index'),
             'name' => 'Thiệp Sự Kiện Gia Đình, Mùa Lễ Hội & Thiệp Chúc Mừng — ' . $brandName,
-            'description' => 'Bộ sưu tập 30+ mẫu thiệp phong bì 3D lót hoa văn dành cho Tết Nguyên Đán, Trung Thu, Giáng Sinh, Đầy Tháng, Thôi Nôi, Sinh Nhật, Tân Gia, Tất Niên, Khai Trương, Tốt Nghiệp, 8/3, 20/10, 20/11.',
+            'description' => 'Bộ sưu tập ' . $eventTemplateTotal . ' mẫu thiệp phong bì 3D lót hoa văn dành cho Tết Nguyên Đán, Trung Thu, Giáng Sinh, Đầy Tháng, Thôi Nôi, Sinh Nhật, Tân Gia, Tất Niên, Khai Trương, Tốt Nghiệp, 8/3, 20/10, 20/11.',
             'inLanguage' => 'vi-VN',
         ],
     ],
@@ -60,7 +61,7 @@
                 <div class="mayhen_event_hero_content">
                     <div class="mayhen_event_hero_eyebrow">
                         <span class="mayhen_event_live_dot" aria-hidden="true"></span>
-                        <span>{{ count($templates) }}+ Thiết Kế Phong Bì 3D • Đặc Quyền Pro VIP</span>
+                        <span>{{ count($templates) }} Thiết Kế Phong Bì 3D • Tạo Thử Miễn Phí</span>
                     </div>
 
                     <h1 class="mayhen_event_hero_title">
@@ -73,7 +74,7 @@
 
                     <div class="mayhen_event_hero_metrics" aria-label="Thông số nổi bật">
                         <div class="mayhen_event_hero_metric">
-                            <strong>{{ count($templates) }}+</strong>
+                            <strong>{{ count($templates) }}</strong>
                             <span>Mẫu 3D thủ công</span>
                         </div>
                         <div class="mayhen_event_hero_metric">
@@ -297,7 +298,7 @@
                         <li>
                             <a href="{{ route('event_invitations.index') }}" class="mayhen_event_filter_link {{ empty($filters['mode']) && empty($selectedCategorySlug) ? 'is-active' : '' }}">
                                 <span>Tất cả mẫu thiệp</span>
-                                <span class="mayhen_event_filter_count">30</span>
+                                <span class="mayhen_event_filter_count">{{ $eventTemplateTotal }}</span>
                             </a>
                         </li>
                         <li>
@@ -437,7 +438,7 @@
                     @empty
                         <div style="grid-column: 1 / -1; text-align: center; padding: 48px 20px; background: #FFFFFF; border-radius: 18px; border: 1px solid #E6DDD0;">
                             <p style="font-size: 15px; color: #6A635B; margin: 0 0 14px;">Không tìm thấy mẫu thiệp nào khớp bộ lọc hiện tại.</p>
-                            <a href="{{ route('event_invitations.index') }}" class="mayhen_event_btn_primary">Xem Toàn Bộ 30 Mẫu Thiệp</a>
+                            <a href="{{ route('event_invitations.index') }}" class="mayhen_event_btn_primary">Xem Toàn Bộ {{ $eventTemplateTotal }} Mẫu Thiệp</a>
                         </div>
                     @endforelse
                 </div>
@@ -458,7 +459,7 @@
                     @endif
                 </h2>
                 <p class="mayhen_event_pro_banner_desc">
-                    Mọi khách truy cập đều có thể tạo thử 30+ mẫu thiệp sự kiện trong Studio. Khi đăng nhập: tài khoản <strong>Premium</strong> được xuất bản <strong>1 thiệp</strong>, <strong>Gói Plus</strong> được <strong>10 thiệp</strong>, và <strong>Gói Pro VIP</strong> được xuất bản <strong>không giới hạn tổng số thiệp</strong> trong suốt thời hạn gói (tối đa 5 thiệp mới mỗi ngày).
+                    Mọi khách truy cập đều có thể tạo thử {{ $eventTemplateTotal }} mẫu thiệp sự kiện trong Studio. Khi đăng nhập: tài khoản <strong>Premium</strong> được xuất bản <strong>1 thiệp</strong>, <strong>Gói Plus</strong> được <strong>10 thiệp</strong>, và <strong>Gói Pro VIP</strong> được xuất bản <strong>không giới hạn tổng số thiệp</strong> trong suốt thời hạn gói (tối đa 5 thiệp mới mỗi ngày).
                 </p>
             </div>
             @if(!$hasProPlan)

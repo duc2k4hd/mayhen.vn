@@ -306,9 +306,13 @@ const initTinhYeuQuaTungDongThu = () => {
     let currentTargetIso = root.dataset.targetIso || `${root.dataset.weddingDate || '2026-12-27'}T18:00:00`;
 
     const updateMayhenCountdown = (overrideDateStr) => {
-        if (overrideDateStr) {
+        if (overrideDateStr instanceof Date) {
+            currentTargetIso = overrideDateStr.toISOString();
+        } else if (overrideDateStr) {
             const clean = String(overrideDateStr).trim();
-            currentTargetIso = clean.includes('T') ? clean : `${clean}T18:00:00`;
+            // Chỉ đổi ngày: giữ giờ và múi giờ Việt Nam đang cấu hình
+            const timePart = currentTargetIso.split('T')[1] || '18:00:00+07:00';
+            currentTargetIso = /^\d{4}-\d{2}-\d{2}$/.test(clean) ? `${clean}T${timePart}` : clean;
         }
         const targetMs = new Date(currentTargetIso).getTime();
         const nowMs = Date.now();

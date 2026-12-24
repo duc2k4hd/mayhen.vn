@@ -207,6 +207,18 @@ class PlatformSetting extends Model
     }
 
     /**
+     * Tên thương hiệu dùng trong câu văn: bỏ tiền tố "Thiệp cưới (online)" để không lặp thành
+     * "thiệp cưới online Thiệp cưới Mây Hẹn".
+     */
+    public static function getBrandShortName(): string
+    {
+        $brand = static::getBrandName();
+        $short = trim((string) preg_replace('/^thiệp\s+cưới(\s+online)?\s+/iu', '', $brand));
+
+        return $short !== '' ? $short : $brand;
+    }
+
+    /**
      * Lấy tên thương hiệu dạng chữ in hoa UTF-8 đã memoize trong RAM.
      */
     public static function getBrandNameUpper(): string
