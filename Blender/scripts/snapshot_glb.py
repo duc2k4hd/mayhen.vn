@@ -1,6 +1,6 @@
 """Chụp nhanh một GLB để xem, tốn ít RAM (đo được đỉnh ~400 MB với role_bride_royal.glb).
 
-  blender -b --factory-startup -t 2 --python Blender/scripts/snapshot_glb.py -- <file.glb> <anh.png>
+  blender -b --factory-startup -t 1 --python Blender/scripts/snapshot_glb.py -- <file.glb> <anh.png>
 """
 
 import sys
