@@ -120,6 +120,7 @@ test('chunked ZIP upload imports library tracks across batches without touching 
     $testArtistDir = $musicService->getMusicBasePath().DIRECTORY_SEPARATOR.$testArtist;
     $tmpZipPath = storage_path('app/private/tmp-music-zips/test_chunk_lib_'.Str::random(8).'.zip');
     File::ensureDirectoryExists(dirname($tmpZipPath));
+    File::ensureDirectoryExists(dirname($tmpZipPath));
 
     // Tạo gói ZIP gồm 15 bài hát (> PROCESS_BATCH_SIZE = 12 để test chạy nhiều lô) + 1 mục templates/* phải bị bỏ qua + 1 file PHP độc hại
     $zip = new ZipArchive;
@@ -229,6 +230,7 @@ test('chunked ZIP upload for template_music restores built-in audio and applies 
     ]);
 
     $tmpZipPath = storage_path('app/private/tmp-music-zips/test_chunk_tpl_'.Str::random(8).'.zip');
+    File::ensureDirectoryExists(dirname($tmpZipPath));
     File::ensureDirectoryExists(dirname($tmpZipPath));
 
     $zip = new ZipArchive;

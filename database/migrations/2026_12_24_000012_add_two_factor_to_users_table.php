@@ -8,6 +8,11 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // Chạy lại an toàn nếu lần migrate trước dừng giữa chừng.
+        if (Schema::hasColumn('users', 'two_factor_secret')) {
+            return;
+        }
+
         Schema::table('users', function (Blueprint $table) {
             $table->text('two_factor_secret')->nullable();
             $table->text('two_factor_recovery_codes')->nullable();

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Guest;
 use App\Models\Invitation;
 use App\Models\Wedding;
+use App\Support\AccessPin;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 
@@ -82,9 +83,31 @@ class VenueWelcomeKioskService
             'show_table_name' => (bool) ($kioskConfig['show_table_name'] ?? true),
             'show_countdown' => (bool) ($kioskConfig['show_countdown'] ?? true),
             'welcome_quote' => (string) ($kioskConfig['welcome_quote'] ?? 'Sự hiện diện của Quý Khách là niềm vinh hạnh và hạnh phúc lớn lao của gia đình chúng em!'),
-            'access_pin' => (string) ($kioskConfig['access_pin'] ?? '1234'),
+            'access_pin' => $this->resolveAccessPin($invitation, $customConfig, $kioskConfig),
             'photos' => ! empty($kioskConfig['photos']) && is_array($kioskConfig['photos']) ? $kioskConfig['photos'] : $defaultPhotos,
         ];
+    }
+
+    /**
+     * PIN riêng của từng thiệp; thiếu hoặc còn là mã mặc định cũ thì sinh mới và lưu lại.
+     * Người đã xóa hẳn PIN (chuỗi rỗng) thì tôn trọng lựa chọn đó.
+     *
+     * @param  array<string, mixed>  $customConfig
+     * @param  array<string, mixed>  $kioskConfig
+     */
+    private function resolveAccessPin(Invitation $invitation, array $customConfig, array $kioskConfig): string
+    {
+        $stored = $kioskConfig['access_pin'] ?? null;
+        if ($stored === '' || AccessPin::isUsable($stored)) {
+            return (string) $stored;
+        }
+
+        $pin = AccessPin::generate();
+        $customConfig['welcome_kiosk'] = ['access_pin' => $pin] + $kioskConfig;
+        $invitation->custom_config = $customConfig;
+        $invitation->saveQuietly();
+
+        return $pin;
     }
 
     /**

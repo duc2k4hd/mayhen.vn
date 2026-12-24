@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\SafeMigrationHelper;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -9,7 +10,12 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (! SafeMigrationHelper::shouldCreateTable('invitation_expiry_notices')) {
+            return;
+        }
+
         Schema::create('invitation_expiry_notices', function (Blueprint $table) {
+            SafeMigrationHelper::useInnoDb($table);
             $table->id();
             $table->unsignedBigInteger('invitation_id');
             $table->string('stage', 20);

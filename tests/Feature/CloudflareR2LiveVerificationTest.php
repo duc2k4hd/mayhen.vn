@@ -93,7 +93,9 @@ test('kiểm tra thực tế (LIVE) upload ảnh lên Cloudflare R2 và xem đư
 
     $r2 = new CloudflareR2StorageService;
 
-    expect($r2->isConfigured())->toBeTrue('Chưa cấu hình đầy đủ thông tin Cloudflare R2 trong file .env');
+    if (! $r2->isConfigured()) {
+        $this->markTestSkipped('Kiểm tra LIVE: chỉ chạy khi .env có khóa Cloudflare R2 thật.');
+    }
 
     // Ảnh PNG 1x1 pixel hợp lệ
     $pngBytes = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');

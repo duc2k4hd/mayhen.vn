@@ -6,10 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Models\Invitation;
 use App\Services\AuditLogger;
 use App\Services\FamilyCoHostPortalService;
+use App\Support\AccessPin;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class FamilyPortalController extends Controller
@@ -72,15 +75,18 @@ class FamilyPortalController extends Controller
             'groom' => ['nullable', 'array'],
             'groom.enabled' => ['nullable', 'boolean'],
             'groom.manager_name' => ['nullable', 'string', 'max:100'],
-            'groom.pin' => ['nullable', 'string', 'min:4', 'max:10'],
+            'groom.pin' => ['nullable', 'string', 'min:4', 'max:10', Rule::notIn(AccessPin::WEAK)],
             'groom.default_group' => ['nullable', 'string', 'max:50'],
             'groom.allowed_groups' => ['nullable', 'array'],
             'bride' => ['nullable', 'array'],
             'bride.enabled' => ['nullable', 'boolean'],
             'bride.manager_name' => ['nullable', 'string', 'max:100'],
-            'bride.pin' => ['nullable', 'string', 'min:4', 'max:10'],
+            'bride.pin' => ['nullable', 'string', 'min:4', 'max:10', Rule::notIn(AccessPin::WEAK)],
             'bride.default_group' => ['nullable', 'string', 'max:50'],
             'bride.allowed_groups' => ['nullable', 'array'],
+        ], [
+            'groom.pin.not_in' => 'Mã PIN nhà trai quá dễ đoán, vui lòng chọn mã khác.',
+            'bride.pin.not_in' => 'Mã PIN nhà gái quá dễ đoán, vui lòng chọn mã khác.',
         ]);
 
         $this->portalService->updateConfig($invitation, $validated);
@@ -192,7 +198,15 @@ class FamilyPortalController extends Controller
 
         $pin = trim((string) $request->input('pin'));
 
+        // Giới hạn theo thiệp, không theo IP: đổi IP cũng không dò tiếp được.
+        $attemptsKey = "family-pin:{$invitation->id}:{$side}";
+        if (RateLimiter::tooManyAttempts($attemptsKey, 10)) {
+            return back()->with('error', 'Đã nhập sai quá nhiều lần. Vui lòng thử lại sau '.(int) ceil(RateLimiter::availableIn($attemptsKey) / 60).' phút.');
+        }
+
         if (! $this->portalService->authenticate($invitation, $side, null, $pin)) {
+            RateLimiter::hit($attemptsKey, 900);
+
             return back()->with('error', 'Mã PIN không chính xác. Quý phụ huynh vui lòng hỏi lại cô dâu chú rể.');
         }
 

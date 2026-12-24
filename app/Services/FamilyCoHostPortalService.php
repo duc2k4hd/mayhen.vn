@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Guest;
 use App\Models\Invitation;
 use App\Models\Wedding;
+use App\Support\AccessPin;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -59,7 +60,7 @@ class FamilyCoHostPortalService
             'groom' => [
                 'enabled' => (bool) ($portalConfig['groom']['enabled'] ?? true),
                 'manager_name' => (string) ($portalConfig['groom']['manager_name'] ?? 'Đại Diện Họ Nhà Trai'),
-                'pin' => (string) ($portalConfig['groom']['pin'] ?? '2468'),
+                'pin' => AccessPin::isUsable($portalConfig['groom']['pin'] ?? null) ? (string) $portalConfig['groom']['pin'] : AccessPin::generate(),
                 'token' => (string) ($portalConfig['groom']['token'] ?? Str::random(32)),
                 'allowed_groups' => (array) ($portalConfig['groom']['allowed_groups'] ?? $defaultGroomGroups),
                 'default_group' => (string) ($portalConfig['groom']['default_group'] ?? 'Nhà Trai'),
@@ -67,15 +68,16 @@ class FamilyCoHostPortalService
             'bride' => [
                 'enabled' => (bool) ($portalConfig['bride']['enabled'] ?? true),
                 'manager_name' => (string) ($portalConfig['bride']['manager_name'] ?? 'Đại Diện Họ Nhà Gái'),
-                'pin' => (string) ($portalConfig['bride']['pin'] ?? '1357'),
+                'pin' => AccessPin::isUsable($portalConfig['bride']['pin'] ?? null) ? (string) $portalConfig['bride']['pin'] : AccessPin::generate(),
                 'token' => (string) ($portalConfig['bride']['token'] ?? Str::random(32)),
                 'allowed_groups' => (array) ($portalConfig['bride']['allowed_groups'] ?? $defaultBrideGroups),
                 'default_group' => (string) ($portalConfig['bride']['default_group'] ?? 'Nhà Gái'),
             ],
         ];
 
-        // Nếu trong DB chưa có token, lưu lại để bảo toàn phiên truy cập 1-chạm
-        if (empty($portalConfig['groom']['token']) || empty($portalConfig['bride']['token'])) {
+        // Lưu token và PIN vừa sinh (kể cả khi thay PIN mặc định cũ) để lần sau không đổi nữa
+        if (empty($portalConfig['groom']['token']) || empty($portalConfig['bride']['token'])
+            || ! AccessPin::isUsable($portalConfig['groom']['pin'] ?? null) || ! AccessPin::isUsable($portalConfig['bride']['pin'] ?? null)) {
             $customConfig['family_portal'] = $resolved;
             $invitation->custom_config = $customConfig;
             $invitation->saveQuietly();

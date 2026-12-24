@@ -158,6 +158,13 @@ php artisan optimize
 
 > *Các phiên AI tiếp theo chỉ cần bổ sung ngắn gọn từng hạng mục mới ngay dưới đây (ngày, file chính, route/thay đổi chính, kết quả test).*
 
+### 2026-12-24 — Bảo mật PIN, vận hành và đưa bộ test về đạt
+- **PIN công khai:** `App\Support\AccessPin`; Cổng Gia Đình và màn hình sảnh cưới dùng PIN 6 số riêng, thay cả mặc định cũ (2468/1357/1234) đã lưu; khóa dò theo thiệp.
+- **Trang thiệp công khai:** chỉ in 5 khóa giao diện của `custom_config` (trước đó lộ PIN điểm danh).
+- **Vận hành:** sao lưu `mayhen:backup-database` (02:30), email nhắc hết hạn `mayhen:send-expiry-reminders` (09:00), email cảnh báo lỗi, 2FA admin (`ADMIN_2FA_REQUIRED`), 2 migration `2026_12_24_000011/12`.
+- **Khác:** gợi ý hạng đối tác (`config/partner.php`), tách `TinoPayGatewayService` thành trait `Services/Payments/Concerns`, bỏ `graphify-out` và `*.blend` khỏi git, nén ảnh tài liệu và nhạc nền.
+- **CI/Test:** `.github/workflows/tests.yml`; 2254/2254 đạt trên máy, chưa chạy CI thật trên Linux.
+
 - **2026-12-21 — Sửa mobile trang Đếm Ngày Yêu**: Rút gọn nội dung mở đầu và mô tả tính năng trong `resources/views/client/pages/love-counter/index.blade.php`; sửa cột hero bị tràn, tối ưu ô nhập và trình bày bảng cột mốc trên mobile trong `public/assets/client/css/pages/love-counter-landing.css`. Kiểm tra trình duyệt tại 320, 390 và 1280 px; nhập ngày, đổi quy ước Ngày 1 và lọc 11 cột mốc số ngày hoạt động. Pint dirty đạt.
 
 - **2026-12-06 — Khởi tạo bản Context tinh gọn**: Lưu trữ bản cũ `3.285` dòng (`760 KB`) sang [`docs/archive/context.gemini.archive-2026-12-06.md`](docs/archive/context.gemini.archive-2026-12-06.md) và chuẩn hóa lại `context.gemini.md` ngắn gọn (~160 dòng) phản ánh đầy đủ toàn bộ kiến trúc tính đến bản tối ưu PageSpeed Trang chủ & `SafeMigrationHelper`.

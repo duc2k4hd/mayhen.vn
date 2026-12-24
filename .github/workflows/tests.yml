@@ -39,7 +39,7 @@ jobs:
       # Thư mục storage không nằm trong git nên phải tạo trước.
       - run: mkdir -p storage/app/public storage/logs storage/framework/{cache/data,sessions,testing,views} bootstrap/cache
       - run: composer install --no-interaction --prefer-dist --no-progress
-      - run: cp .env.example .env && php artisan key:generate
+      - run: cp .env.example .env && php artisan key:generate && php artisan storage:link
       - name: Chạy 1/4 bộ test
         run: |
           mapfile -t files < <(find tests -name '*Test.php' | sort | awk -v s=${{ matrix.shard }} 'NR % 4 == s')
