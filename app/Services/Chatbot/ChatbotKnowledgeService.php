@@ -1792,12 +1792,12 @@ class ChatbotKnowledgeService
                     $ver = (int) ($item['version'] ?? 1);
                     $urlPart = ! empty($item['doc_url']) ? " | url={$item['doc_url']}" : '';
                     $tplPart = ! empty($item['template_slug']) ? " | template={$item['template_slug']}" : '';
-                    $lines[] = "- [source_id=knowledge:#{$item['id']}@v{$ver}{$urlPart}{$tplPart}] Hỏi: {$safeTitle}\n  Đáp chuẩn: {$safeAnswer}";
+                    $lines[] = "- [source_id=knowledge:#{$item['id']}@v{$ver}{$urlPart}{$tplPart}] Hỏi: {$safeTitle}\n  Ghi chú (diễn đạt lại, đừng chép): {$safeAnswer}";
                 }
             }
 
             if ($researchItems !== []) {
-                $lines[] = '[TRI THỨC NGHIÊN CỨU NGÀNH CƯỚI & VĂN HÓA VIỆT NAM — trust=research]';
+                $lines[] = '[TRI THỨC NGHIÊN CỨU NGÀNH CƯỚI & VĂN HÓA VIỆT NAM — trust=research, có thể sai, kiểm tra trước khi dùng]';
                 foreach (array_slice($researchItems, 0, 2) as $item) {
                     $ctxTag = ! empty($item['cultural_context']) ? " [{$item['cultural_context']}]" : '';
                     $safeTitle = $sanitize((string) $item['title']);

@@ -551,5 +551,6 @@ php artisan optimize
   - Cột khai báo ở [`KnowledgeExcelService`](app/Services/Chatbot/KnowledgeExcelService.php) (xuất/mẫu/nhập dùng chung); có ID thì cập nhật (lưu version), trống ID thì thêm mới.
 - **2026-12-24 — Chatbot: ít token, chịu được kho lớn**:
   - Chỉ mục BM25 giữ tối đa `chat_index_limit` (3000) mục, phần còn lại tìm bằng FULLTEXT (migration `2026_12_24_000002`).
-  - Chào/cảm ơn và câu trùng tiêu đề đã duyệt trả lời 0 token (`chat_direct_answer`); cache câu trả lời 24h theo hash ngữ cảnh.
+  - Chào/cảm ơn (`chat_small_talk`) và câu mở đầu lạc đề trả lời 0 token; in nguyên câu trong kho (`chat_direct_answer`) mặc định tắt. Cache câu trả lời 24h theo hash ngữ cảnh.
+  - AI diễn giải: kiến thức cưới trong kho chỉ để tham khảo, được dùng hiểu biết chung và sửa ghi chú sai (cả Critic); giá/tính năng/link chỉ lấy từ dữ liệu hệ thống.
   - Prompt, lịch sử (3 lượt), ngữ cảnh (≤2800 ký tự) và `maxTokens` 700 đã thu gọn. Excel: ô trống giữ nguyên, thêm mới chèn gộp, câu trả lời giữ xuống dòng.

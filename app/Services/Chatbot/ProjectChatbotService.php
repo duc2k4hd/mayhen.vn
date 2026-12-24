@@ -233,7 +233,7 @@ class ProjectChatbotService
             && ! $policy['kill_switch']
             && ! app()->runningUnitTests();
         $publicCacheKey = $isPublicCacheableFaq
-            ? 'mayhen_ai_public_reply_v3_'.md5($this->knowledgeService->normalizeText($cleanMessage).'|'.$intent.'|'.$policy['draft_model'].'|'.$verifiedContextText)
+            ? 'mayhen_ai_public_reply_v4_'.md5($this->knowledgeService->normalizeText($cleanMessage).'|'.$intent.'|'.$policy['draft_model'].'|'.$verifiedContextText)
             : null;
 
         if ($publicCacheKey !== null) {
@@ -297,12 +297,29 @@ class ProjectChatbotService
             ? $this->matchDirectAnswer($cleanMessage, $intent, $knowledge, $verifiedContextText)
             : null;
 
+        // Câu mở đầu hoàn toàn lạc đề (không khớp dữ liệu, không có từ nào về cưới hỏi/Mây Hẹn): từ chối, 0 token.
+        if (
+            $direct === null
+            && config('ai_brain.chat_off_topic_gate', true)
+            && $recentHistory === []
+            && ! in_array($intent, ['greeting', 'thanks'], true)
+            && ! $this->policyGate->hasDomainAnchor($cleanMessage)
+            && ! $this->isCoveredByKnowledge($cleanMessage, $knowledge)
+        ) {
+            $direct = ['reply' => $this->buildOutOfScopeRefusal(), 'review_status' => 'direct_off_topic', 'template_slugs' => [], 'doc_urls' => []];
+            $intent = 'out_of_scope';
+            $isOutOfScope = true;
+        }
+
         // Kiểm tra Governance Kill Switch & Daily Token Budget
         if ($direct !== null) {
             $reply = $direct['reply'];
             $providerStatus = 'direct_answer';
             $reviewStatus = $direct['review_status'];
-            $mode = AiChatbotLog::MODE_FALLBACK_GROUNDED;
+            $mode = $isOutOfScope ? AiChatbotLog::MODE_OUT_OF_SCOPE : AiChatbotLog::MODE_FALLBACK_GROUNDED;
+            if ($isOutOfScope) {
+                $plans = [];
+            }
             $isStructuredDecision = true;
             $aiSelectedTemplateSlugs = $direct['template_slugs'];
             $aiSelectedDocUrls = $direct['doc_urls'];
@@ -670,12 +687,8 @@ class ProjectChatbotService
      */
     protected function matchDirectAnswer(string $message, string $intent, array $knowledge, string $verifiedContext): ?array
     {
-        if (! config('ai_brain.chat_direct_answer', true)) {
-            return null;
-        }
-
         $plain = $this->knowledgeService->normalizeText($message);
-        if (preg_match('/^(xin )?(chao|hello|hi|alo|cam on|thank|thanks)( (ban|may|shop|ad|a|ạ|nhe|nha|nhieu|you))*$/', $plain)) {
+        if (config('ai_brain.chat_small_talk', true) && preg_match('/^(xin )?(chao|hello|hi|alo|cam on|thank|thanks)( (ban|may|shop|ad|a|ạ|nhe|nha|nhieu|you))*$/', $plain)) {
             $isThanks = preg_match('/cam on|thank/', $plain) === 1;
 
             return [
@@ -687,7 +700,7 @@ class ProjectChatbotService
         }
 
         // Giá luôn lấy từ bảng gói hiện hành qua AI, không lấy câu trả lời soạn sẵn có thể đã cũ.
-        if ($intent === 'pricing') {
+        if ($intent === 'pricing' || ! config('ai_brain.chat_direct_answer', false)) {
             return null;
         }
 
@@ -720,6 +733,24 @@ class ProjectChatbotService
         }
 
         return null;
+    }
+
+    /**
+     * Có mục kiến thức nào chứa phần lớn từ trong câu hỏi không (tìm kiếm thường khớp lỏng cả câu lạc đề).
+     *
+     * @param  array<int, array<string, mixed>>  $knowledge
+     */
+    protected function isCoveredByKnowledge(string $message, array $knowledge): bool
+    {
+        $asked = $this->significantWords($message);
+        foreach ($knowledge as $entry) {
+            $known = $this->significantWords(($entry['title'] ?? '').' '.($entry['keywords'] ?? ''));
+            if ($asked !== [] && count(array_intersect($asked, $known)) >= count($asked) * 0.6) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

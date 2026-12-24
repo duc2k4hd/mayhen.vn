@@ -15,8 +15,15 @@ return [
     // Chatbot khách: số mục kiến thức tối đa giữ sẵn trong bộ nhớ; kho lớn hơn thì phần còn lại được tìm trong database.
     'chat_index_limit' => max(100, (int) env('AI_CHAT_INDEX_LIMIT', 3000)),
 
-    // Câu hỏi trùng khớp câu đã được Admin duyệt thì trả lời thẳng từ kho, không gọi AI (0 token).
-    'chat_direct_answer' => filter_var(env('AI_CHAT_DIRECT_ANSWER', true), FILTER_VALIDATE_BOOL),
+    // Câu chỉ chào hoặc cảm ơn được đáp sẵn, không gọi AI.
+    'chat_small_talk' => true,
+
+    // Câu mở đầu không dính gì tới cưới hỏi/Mây Hẹn thì từ chối ngay, không gọi AI.
+    'chat_off_topic_gate' => true,
+
+    // Bật: câu hỏi trùng câu đã duyệt thì in nguyên câu trong kho, không gọi AI. Mặc định tắt để AI diễn giải
+    // và đối chiếu lại (câu lặp lại vẫn 0 token nhờ cache câu trả lời 24 giờ).
+    'chat_direct_answer' => filter_var(env('AI_CHAT_DIRECT_ANSWER', false), FILTER_VALIDATE_BOOL),
 
     'learning_enabled' => filter_var(env('AI_LEARNING_ENABLED', false), FILTER_VALIDATE_BOOL),
 
