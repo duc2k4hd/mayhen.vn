@@ -733,6 +733,12 @@
                                         $thumbImg = ! empty($tpl['image']) ? $tpl['image'] : $fullPageImg;
                                         $renderSrc = $isInitiallyVisibleCard ? $fullPageImg : $thumbImg;
                                         $needsFullUpgrade = ! $isInitiallyVisibleCard && ! empty($fullPageImg) && $fullPageImg !== $thumbImg;
+                                        // Có bản cắt phần đầu thì hiển thị trước, ảnh đầy đủ tải khi khung mẫu vào màn hình.
+                                        $posterImg = preview_poster_url($fullPageImg);
+                                        if ($posterImg !== (string) $fullPageImg) {
+                                            $renderSrc = $isInitiallyVisibleCard ? $posterImg : $thumbImg;
+                                            $needsFullUpgrade = true;
+                                        }
                                         $initialPanY = ($tpl['slug'] === 'luu-but-ngay-chung-doi') ? '-9370px' : '-400px';
                                         $initialPanDur = ($tpl['slug'] === 'luu-but-ngay-chung-doi') ? '55s' : '18s';
                                     @endphp
@@ -855,7 +861,9 @@
                                 <div class="mayhen_home_showcase_pan_wrap hover-pan"
                                      data-mayhen-pan-wrap
                                      style="--pan-y: {{ $initialPanY }}; --pan-dur: {{ $initialPanDur }};">
-                                    <img src="{{ $fullPageImg }}"
+                                    @php $posterImg = preview_poster_url($fullPageImg); @endphp
+                                    <img src="{{ $posterImg }}"
+                                         @if($posterImg !== (string) $fullPageImg) data-full-src="{{ $fullPageImg }}" data-keep-pan @endif
                                          alt="Mẫu thiệp cưới đẹp {{ $tpl->name }}"
                                          class="mayhen_home_showcase_pan_img"
                                          width="334"

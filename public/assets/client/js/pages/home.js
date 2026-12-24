@@ -709,7 +709,8 @@ function initCardImageHoverScroll() {
                 img.style.setProperty('--pan-dur', panDur);
             }
 
-            if (img.complete && img.naturalHeight > 0 && imgHeight > wrapHeight + 10) {
+            // Đang là bản cắt phần đầu (còn data-full-src) thì chưa tự lướt, tránh giật khi ảnh đầy đủ về.
+            if (!img.hasAttribute('data-full-src') && img.complete && img.naturalHeight > 0 && imgHeight > wrapHeight + 10) {
                 card.classList.add('is-pan-ready');
             }
         });
@@ -973,11 +974,27 @@ function initGridPeekButtons() {
         const wrap = card.querySelector('[data-mayhen-pan-wrap]') || card.querySelector('.mayhen_home_showcase_pan_wrap');
         const fullSrc = img.getAttribute('data-full-src');
         if (fullSrc && img.getAttribute('src') !== fullSrc) {
-            img.addEventListener('load', () => requestAnimationFrame(() => applyGridPanMetrics(card, wrap, img)), { once: true });
+            // data-keep-pan: chỉ là bản cắt của chính ảnh đó, giữ nguyên quãng lướt đặt sẵn trong Blade.
+            if (!img.hasAttribute('data-keep-pan')) {
+                img.addEventListener('load', () => requestAnimationFrame(() => applyGridPanMetrics(card, wrap, img)), { once: true });
+            }
             img.setAttribute('src', fullSrc);
             img.removeAttribute('data-full-src');
         }
     };
+
+    // Máy có chuột: thẻ vào màn hình thì tải sẵn ảnh đầy đủ để rê vào là lướt được ngay.
+    // Điện thoại chỉ tải khi khách chạm vào thẻ (xem các sự kiện bên dưới).
+    if ('IntersectionObserver' in window && window.matchMedia('(hover: hover)').matches) {
+        const fullPreviewObserver = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+                if (!entry.isIntersecting) return;
+                fullPreviewObserver.unobserve(entry.target);
+                upgradeFullPagePreview(entry.target);
+            });
+        });
+        subgrid.querySelectorAll('.mayhen_home_template_card').forEach((card) => fullPreviewObserver.observe(card));
+    }
 
     subgrid.addEventListener('pointerenter', (e) => upgradeFullPagePreview(e.target), true);
     subgrid.addEventListener('focusin', (e) => upgradeFullPagePreview(e.target));

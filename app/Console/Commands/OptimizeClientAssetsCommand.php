@@ -369,19 +369,61 @@ class OptimizeClientAssetsCommand extends Command
 
             // 2. Nén lại các file WebP full-page quá rộng (> 360px) hoặc quá nặng (> 150KB)
             foreach (File::glob($previewDir.'/*.webp') as $webpFile) {
-                $size = @getimagesize($webpFile);
-                $width = (int) ($size[0] ?? 0);
-                if (filesize($webpFile) <= 150 * 1024 && $width <= 360) {
+                if (str_ends_with($webpFile, '-poster.webp')) {
                     continue;
                 }
 
-                if ($this->resizeAndCompressWebp($webpFile, $webpFile, 340, 72)) {
+                $size = @getimagesize($webpFile);
+                $width = (int) ($size[0] ?? 0);
+                if (filesize($webpFile) > 150 * 1024 || $width > 360) {
+                    if ($this->resizeAndCompressWebp($webpFile, $webpFile, 340, 72)) {
+                        $count++;
+                    }
+                }
+
+                if ($this->createPreviewPoster($webpFile)) {
                     $count++;
                 }
             }
         }
 
         return $count;
+    }
+
+    /**
+     * Cắt phần đầu (cao gấp 3 lần rộng) của ảnh xem trước toàn trang để trang chủ hiển thị ngay;
+     * ảnh đầy đủ chỉ tải khi khung mẫu vào màn hình.
+     */
+    private function createPreviewPoster(string $previewFile): bool
+    {
+        $posterFile = substr($previewFile, 0, -5).'-poster.webp';
+        if (is_file($posterFile) && filemtime($posterFile) >= filemtime($previewFile)) {
+            return false;
+        }
+
+        $size = @getimagesize($previewFile);
+        $width = (int) ($size[0] ?? 0);
+        $height = (int) ($size[1] ?? 0);
+        // Ảnh vốn đã ngắn thì không cần bản cắt.
+        if ($width <= 0 || $height <= $width * 4) {
+            return false;
+        }
+
+        $image = @imagecreatefromwebp($previewFile);
+        if (! $image) {
+            return false;
+        }
+
+        $poster = imagecrop($image, ['x' => 0, 'y' => 0, 'width' => $width, 'height' => $width * 3]);
+        imagedestroy($image);
+        if (! $poster) {
+            return false;
+        }
+
+        $saved = imagewebp($poster, $posterFile, 72);
+        imagedestroy($poster);
+
+        return $saved;
     }
 
     private function convertImageToWebp(string $srcPath, string $dstPath, int $maxWidth, int $quality): bool

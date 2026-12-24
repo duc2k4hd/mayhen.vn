@@ -72,6 +72,35 @@ if (! function_exists('asset_versioned')) {
     }
 }
 
+if (! function_exists('preview_poster_url')) {
+    /**
+     * Bản cắt phần đầu (nhẹ) của ảnh xem trước toàn trang, do `mayhen:optimize-assets` sinh ra
+     * cạnh ảnh gốc với hậu tố `-poster`. Chưa có thì trả về đúng URL đã truyền vào.
+     */
+    function preview_poster_url(?string $url): string
+    {
+        static $cache = [];
+
+        $url = (string) $url;
+        if (isset($cache[$url])) {
+            return $cache[$url];
+        }
+
+        $path = (string) parse_url($url, PHP_URL_PATH);
+        $host = parse_url($url, PHP_URL_HOST);
+        $isLocal = $host === null || $host === parse_url((string) config('app.url'), PHP_URL_HOST) || $host === request()->getHost();
+
+        if (! $isLocal || ! preg_match('#^/storage/templates/.+(?<!-poster)\.webp$#', $path)) {
+            return $cache[$url] = $url;
+        }
+
+        $posterPath = substr($path, 0, -5).'-poster.webp';
+        $posterFile = storage_path('app/public/'.substr($posterPath, strlen('/storage/')));
+
+        return $cache[$url] = is_file($posterFile) ? str_replace($path, $posterPath, $url) : $url;
+    }
+}
+
 if (! function_exists('inline_core_css')) {
     /**
      * Đọc, nối và rút gọn các tệp CSS cốt lõi (tokens, base, layout, buttons, header)
