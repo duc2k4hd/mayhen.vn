@@ -540,3 +540,6 @@ php artisan optimize
   - [`mayhen-wedding-actions.js`](public/assets/virtual-venues/royal-crimson-marquee/v1/mayhen-wedding-actions.js): IK bàn tay, nhẫn, chai và dòng rượu dựng bằng mã; cô dâu chú rể đứng đúng sau bánh/tháp ly, đi quay mặt theo hướng đi và dắt tay.
   - [`fix_avatar_brows.cjs`](Blender/scripts/fix_avatar_brows.cjs) sửa hai lớp lông mày ở cả 25 nhân vật (sửa GLB xong phải chạy lại `compress_venue_glb.py`).
   - Kiểm tra bằng ảnh chụp Chrome giả lập qua `triggerCoupleAct`; chưa thử máy thật. Chưa có chớp mắt/khẩu hình (GLB không có morph target), chưa có dao cắt bánh.
+- **2026-12-24 — Đám Cưới Online 3D: NPC Sống Động, Chớp Mắt, Nắm Tay**:
+  - [`mayhen-npc-behaviour.js`](public/assets/virtual-venues/royal-crimson-marquee/v1/mayhen-npc-behaviour.js): việc ngẫu nhiên đúng vai, tất định theo đồng hồ chung; phục vụ ở mỗi bàn ~26s, đi 0,72 m/s theo lối giữa (không random bằng `Math.random`).
+  - Chớp mắt (ảnh mí tạo lúc tải), ngón tay cong/nắm theo việc, chuyển động tác 0,4-0,55s. Chưa có khẩu hình miệng.

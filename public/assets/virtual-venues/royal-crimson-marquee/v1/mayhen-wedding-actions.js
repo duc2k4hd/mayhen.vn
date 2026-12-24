@@ -51,15 +51,19 @@ function rotationOf(m) {
     return [(z[0] + x[2]) / s, (z[1] + y[2]) / s, s / 4, (x[1] - y[0]) / s];
 }
 
+function parentOfNode(asset, node) {
+    if (!asset.parentOf) {
+        asset.parentOf = new Map();
+        asset.nodes.forEach((parent) => parent.children.forEach((child) => asset.parentOf.set(asset.nodes[child], parent)));
+    }
+    return asset.parentOf.get(node);
+}
+
 /**
  * Sau khi đã tính tư thế, kéo tay trái/phải tới điểm yêu cầu.
  * reach = { Left: { at: [x, y, z], weight }, Right: ... }
  */
 export function reachHands(asset, reach, update) {
-    if (!asset.parentOf) {
-        asset.parentOf = new Map();
-        asset.nodes.forEach((node) => node.children.forEach((child) => asset.parentOf.set(asset.nodes[child], node)));
-    }
     for (const side of ['Left', 'Right']) {
         const goal = reach[side];
         const upper = asset.nodeByName.get(`${side}Arm`);
@@ -68,7 +72,7 @@ export function reachHands(asset, reach, update) {
         if (!goal || goal.weight <= 0.001 || !upper || !fore || !hand) continue;
 
         const rotate = (node, worldRotation) => {
-            const parent = asset.parentOf.get(node);
+            const parent = parentOfNode(asset, node);
             const frame = rotationOf(parent.worldMat);
             const local = quatMul(quatMul(quatMul(conjugate(frame), worldRotation), frame), Array.from(node.rotation));
             node.rotation.set(local);
@@ -103,6 +107,84 @@ export function reachHands(asset, reach, update) {
     }
 }
 
+/** Độ co ngón tay theo việc đang làm: [tay trái, tay phải]. */
+const GRIP_BY_ACTION = {
+    cheers: [0.2, 0.75],
+    toast: [0.2, 0.75],
+    mc_host: [0.25, 0.9],
+    camera_shoot: [0.6, 0.6],
+    wipe_table: [0.3, 0.55],
+    cake_cut: [0.5, 0.7],
+    handshake: [0.25, 0.65],
+    clap: [0.05, 0.05],
+    wave: [0.2, 0],
+};
+
+/**
+ * Ngón tay không duỗi thẳng đơ: hơi cong khi nghỉ, nắm lại khi cầm đồ hoặc bắt tay.
+ */
+export function curlFingers(asset, st, update) {
+    const base = GRIP_BY_ACTION[st.actionWeight > 0.5 ? st.activeAction : null] || [0.22, 0.22];
+    ['Left', 'Right'].forEach((side, index) => {
+        const amount = st.reach?.[side]?.grip ?? base[index];
+        const hand = asset.nodeByName.get(`${side}Hand`);
+        if (!hand || amount <= 0) return;
+        for (const finger of ['Index', 'Middle', 'Ring', 'Pinky']) {
+            for (let joint = 1; joint <= 3; joint++) {
+                const node = asset.nodeByName.get(`${side}Hand${finger}${joint}`);
+                if (!node) continue;
+                const bend = axisAngle([1, 0, 0], amount * (joint === 1 ? 0.75 : 0.95));
+                node.rotation.set(quatMul(Array.from(node.rotation), bend));
+            }
+        }
+        update(hand, parentOfNode(asset, hand).worldMat);
+    });
+}
+
+/** Chớp mắt 0,13 giây, khoảng cách ngẫu nhiên theo từng người, thỉnh thoảng chớp đôi. */
+export function isBlinking(seed, time) {
+    const slot = 3.6;
+    const clock = time + seed * 1.37;
+    const index = Math.floor(clock / slot);
+    const noise = Math.abs(Math.sin(index * 12.9898 + seed * 78.233) * 43758.5453) % 1;
+    const since = clock - index * slot - noise * (slot - 0.6);
+    return (since >= 0 && since < 0.13) || (noise > 0.82 && since >= 0.3 && since < 0.42);
+}
+
+/**
+ * Ảnh "mắt nhắm" 64x64: màu da cạnh mắt của chính nhân vật và một đường mi cong.
+ * Con ngươi nằm giữa ảnh mắt nên đường mi đặt ở giữa.
+ */
+export function closedEyeTexture(gl, gltf, bitmaps) {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 64;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    context.fillStyle = 'rgb(178, 128, 104)';
+    context.fillRect(0, 0, 64, 64);
+    const skin = (gltf.materials || []).find((m) => /skin/i.test(m.name || '') && m.pbrMetallicRoughness?.baseColorTexture);
+    if (skin) {
+        const texture = gltf.textures[skin.pbrMetallicRoughness.baseColorTexture.index];
+        const bitmap = bitmaps[texture.source ?? texture.extensions?.EXT_texture_webp?.source];
+        if (bitmap) {
+            // Lấy ở sống mũi giữa hai mắt (toạ độ trên ảnh 600x600 là 300, 195).
+            context.drawImage(bitmap, bitmap.width * 0.495, bitmap.height * 0.32, bitmap.width * 0.01, bitmap.height * 0.01, 0, 0, 64, 64);
+        }
+    }
+    context.strokeStyle = 'rgba(48, 26, 18, 0.9)';
+    context.lineWidth = 3.5;
+    context.lineCap = 'round';
+    context.beginPath();
+    context.moveTo(10, 31);
+    context.quadraticCurveTo(32, 44, 54, 31);
+    context.stroke();
+
+    const closed = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, closed);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    return closed;
+}
+
 /** Trục "phải" của nhân vật đang quay theo yaw của trình xem (yaw 0 nhìn về -Z). */
 const rightOf = (yaw) => [Math.cos(yaw), 0, -Math.sin(yaw)];
 const forwardOf = (yaw) => [-Math.sin(yaw), 0, -Math.cos(yaw)];
@@ -113,7 +195,7 @@ export function holdHands(bride, groom) {
     const centre = [(bride.x + groom.x) / 2, (bride.y + groom.y) / 2 + 0.84, (bride.z + groom.z) / 2];
     for (const [actor, other] of [[bride, groom], [groom, bride]]) {
         const towardOwn = scale(sub([actor.x, 0, actor.z], [other.x, 0, other.z]), 0.07);
-        actor.reach = { [innerSide(actor, other)]: { at: add(centre, towardOwn), weight: 1 } };
+        actor.reach = { [innerSide(actor, other)]: { at: add(centre, towardOwn), weight: 1, grip: 0.5 } };
     }
 }
 
@@ -155,7 +237,7 @@ export function holdBottle(bride, groom, seconds) {
     for (const [actor, other, along] of [[bride, groom, 0.2], [groom, bride, 0.05]]) {
         const grip = add(BOTTLE_BASE, scale(BOTTLE_AXIS, along));
         const wrist = add(grip, scale(forwardOf(actor.yaw), -0.055));
-        actor.reach = { [innerSide(actor, other)]: { at: add(wrist, [0, -0.02, 0]), weight } };
+        actor.reach = { [innerSide(actor, other)]: { at: add(wrist, [0, -0.02, 0]), weight, grip: 0.8 } };
     }
     return { visible: weight > 0.35, pouring: seconds > 1.0 && seconds < 4.0 };
 }

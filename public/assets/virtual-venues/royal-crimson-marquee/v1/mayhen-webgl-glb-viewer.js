@@ -13,7 +13,8 @@
  *   - Live Interactive Minimap Renderer with Player FOV Cone & Contextual Zone Detection
  */
 
-import { drawCeremonyProps, exchangeRings, holdBottle, holdHands, position, reachHands } from './mayhen-wedding-actions.js?v=20261224';
+import { curlFingers, drawCeremonyProps, exchangeRings, holdBottle, holdHands, isBlinking, position, reachHands, closedEyeTexture } from './mayhen-wedding-actions.js?v=20261224c';
+import { activity, gaze, waiterRoutine } from './mayhen-npc-behaviour.js?v=20261224';
 
 // ==================== 1. PROCEDURAL 360° ATMOSPHERIC SKY DOME SHADER ====================
 const SKY_VERT_SRC = `#version 300 es
@@ -4901,6 +4902,9 @@ export class MayHenVirtualVenueViewer {
             return tex;
         });
 
+        // Ảnh mắt nhắm dùng khi chớp.
+        const closedEye = closedEyeTexture(gl, gltf, decodedImages);
+
         for (const bmp of decodedImages) {
             try { bmp?.close?.(); } catch (_) {}
         }
@@ -5044,7 +5048,7 @@ export class MayHenVirtualVenueViewer {
             };
         });
 
-        return { textures, materials, meshes, nodes, rootNodeIndices, nodeByName, skins };
+        return { textures, materials, meshes, nodes, rootNodeIndices, nodeByName, skins, closedEye };
     }
 
     _parseAnimGlb(buffer) {
@@ -5199,14 +5203,14 @@ export class MayHenVirtualVenueViewer {
             const stillWanted = normAction === st.activeAction;
 
             if (isOneShot) {
-                // Blend in rapidly (0.14s), play full authentic mocap performance, then ease out cleanly over final 0.25s
-                const fadeOutStart = Math.max(0.18, clipDur - 0.25);
-                if (st.actionTime < 0.14) {
-                    st.actionWeight = Math.min(1, st.actionWeight + clampedDt / 0.14);
-                } else if (st.actionTime >= fadeOutStart || (!stillWanted && !isJump)) {
-                    st.actionWeight = Math.max(0, st.actionWeight - clampedDt / 0.22);
+                // Nhảy phản hồi nhanh; cử chỉ (chào, cúi, bắt tay...) vào và ra từ tốn hơn.
+                const fadeIn = isJump ? 0.14 : 0.4;
+                const fadeOut = isJump ? 0.22 : 0.45;
+                const fadeOutStart = Math.max(0.18, clipDur - fadeOut);
+                if (st.actionTime >= fadeOutStart || (!stillWanted && !isJump)) {
+                    st.actionWeight = Math.max(0, st.actionWeight - clampedDt / fadeOut);
                 } else {
-                    st.actionWeight = Math.min(1, st.actionWeight + clampedDt / 0.14);
+                    st.actionWeight = Math.min(1, st.actionWeight + clampedDt / fadeIn);
                 }
                 if (st.actionTime >= clipDur || (st.actionWeight <= 0.001 && !stillWanted)) {
                     st.activeAction = null;
@@ -5593,6 +5597,7 @@ export class MayHenVirtualVenueViewer {
             for (const childIdx of node.children) visit(childIdx, node.worldMat);
         };
         for (const rIdx of asset.rootNodeIndices) visit(rIdx, rm);
+        curlFingers(asset, st, (node, parentWorld) => visit(asset.nodes.indexOf(node), parentWorld));
         if (st.reach) {
             reachHands(asset, st.reach, (node, parentWorld) => visit(asset.nodes.indexOf(node), parentWorld));
         }
@@ -5747,8 +5752,9 @@ export class MayHenVirtualVenueViewer {
             const t = Math.max(0, Number(cfg.actionTime || 0));
             const dur = Math.max(0.4, Number(cfg.actionDur || 4.0));
             const isLoop = !AVATAR_ONESHOT_CLIPS.has(cfg.action);
-            const fadeIn = Math.min(1, t / 0.22);
-            const fadeOut = cfg.noFadeOut ? 1 : Math.min(1, Math.max(0, (dur - t) / 0.24));
+            // Vào và ra động tác từ tốn như người thật (0,45-0,55 giây).
+            const fadeIn = Math.min(1, t / 0.45);
+            const fadeOut = cfg.noFadeOut ? 1 : Math.min(1, Math.max(0, (dur - t) / 0.55));
             st.activeAction = cfg.action;
             st.actionTime = isLoop ? t : Math.min(dur, t);
             st.actionWeight = Math.max(0, Math.min(1, Number.isFinite(cfg.actionWeight) ? cfg.actionWeight : (fadeIn * fadeOut)));
@@ -6342,15 +6348,9 @@ export class MayHenVirtualVenueViewer {
                 // Proudly look inward toward Couple at center!
                 cfg.headYaw = parent.side === 'bride' ? 0.32 : -0.32;
             } else {
-                // Deterministic natural periodic gestures staggered per parent (identical across all accounts!)
-                const cycleT = ((worldSec + i * 3.7) % 14.0 + 14.0) % 14.0;
-                if (cycleT < 4.2) {
-                    const gestures = parent.parentKind === 'mother' ? ['wave', 'bow', 'clap'] : ['bow', 'wave', 'clap'];
-                    const h = this._hashUint32(this.worldSeed ^ (Math.floor((worldSec + i * 3.7) / 14.0) * 193) ^ (i * 7919));
-                    cfg.action = gestures[h % gestures.length];
-                    cfg.actionTime = cycleT;
-                    cfg.actionDur = 4.2;
-                }
+                // Phụ huynh đứng tiếp khách: chủ yếu đứng, thỉnh thoảng trò chuyện, chào.
+                Object.assign(cfg, activity(i + 20, worldSec, 11.0, [[null, 5, 4], ['talk', 3, 4.0], ['bow', 2, 3.6], ['wave', 1, 3.2]]));
+                cfg.headYaw = gaze(i + 20, worldSec);
             }
 
             parent.activeEmote = cfg.action;
@@ -6381,7 +6381,6 @@ export class MayHenVirtualVenueViewer {
         // 2. 4 Living 67-Bone 5-Star Banquet Waiters patrolling clean cross-aisles around all 16 tables!
         if (!this.staffWaiterNpcs) return;
         const isServing = waiterMode === 'serving_dishes' || waiterMode === 'serving_drinks';
-        const isCleaning = waiterMode === 'cleaning' || waiterMode === 'setting_tables' || waiterMode === 'clearing';
         const isWelcoming = waiterMode === 'welcoming';
 
         for (let i = 0; i < this.staffWaiterNpcs.length; i++) {
@@ -6390,7 +6389,7 @@ export class MayHenVirtualVenueViewer {
             w.holdingTray = false;
 
             if (isWelcoming) {
-                // Polite hospitality stance flanking the Red Carpet Entrance during Guest Arrival!
+                // Đón khách hai bên thảm đỏ: phần lớn đứng chờ, thỉnh thoảng cúi chào hoặc mời vào.
                 const spots = [
                     [-2.25, 13.8, Math.PI - 0.55],
                     [2.25, 13.8, Math.PI + 0.55],
@@ -6399,91 +6398,26 @@ export class MayHenVirtualVenueViewer {
                 ];
                 const [sx, sz, syaw] = spots[i];
                 w.x = sx; w.z = sz; w.y = 0.01; w.yaw = syaw;
-                const cyc = (worldSec + i * 2.5) % 10.0;
                 this._applyDeterministicAnim(w.animState, w.gender, worldSec, {
                     speed: 0,
-                    action: cyc < 4.0 ? 'bow' : null,
-                    actionTime: cyc,
-                    actionDur: 4.0,
+                    headYaw: gaze(i + 40, worldSec),
+                    ...activity(i + 40, worldSec, 9.0, [[null, 4, 4], ['bow', 4, 3.6], ['wave', 2, 3.2]]),
                 });
                 continue;
             }
 
-            if (waiterMode === 'standby' && !isServing && !isCleaning) {
-                // Quietly stationed at banquet hall side aisles during solemn ceremony vows (not distracting!)
-                const sideSpots = [
-                    [-8.45, -1.30, -Math.PI * 0.5],
-                    [8.45, -1.30, Math.PI * 0.5],
-                    [-8.45, 6.50, -Math.PI * 0.5],
-                    [8.45, 6.50, Math.PI * 0.5],
-                ];
-                const [sx, sz, syaw] = sideSpots[i];
-                w.x = sx; w.z = sz; w.y = 0.01; w.yaw = syaw;
-                this._applyDeterministicAnim(w.animState, w.gender, worldSec, { speed: 0, action: null });
-                continue;
-            }
-
-            // Active Meal Serving (carrying 3D Silver Banquet Tray) OR Table Setup/Cleanup (wiping & arranging tables)!
-            const stops = w.stops;
-            const segCount = stops.length - 1;
-            const speedMps = isServing ? 1.12 : 0.98;
-            const pauseDur = isCleaning ? 4.8 : 3.2;
-
-            // Compute exact deterministic periodic cycle across all quadrant stops
-            let cycleDur = 0;
-            const segDurs = [];
-            for (let s = 0; s < segCount; s++) {
-                const len = Math.hypot(stops[s + 1].x - stops[s].x, stops[s + 1].z - stops[s].z);
-                const walkT = Math.max(0.4, len / speedMps);
-                segDurs.push({ walkT, len });
-                cycleDur += walkT + pauseDur;
-            }
-            const tInCycle = ((worldSec + w.phaseOffset) % cycleDur + cycleDur) % cycleDur;
-            let accT = 0;
-            let accDist = 0;
-            for (let s = 0; s < segCount; s++) {
-                const { walkT, len } = segDurs[s];
-                const a = stops[s], b = stops[s + 1];
-                if (tInCycle < accT + walkT) {
-                    const wt = tInCycle - accT;
-                    const u = wt / walkT;
-                    w.x = a.x + (b.x - a.x) * u;
-                    w.z = a.z + (b.z - a.z) * u;
-                    w.y = 0.01;
-                    w.yaw = Math.atan2(-(b.x - a.x), -(b.z - a.z));
-                    w.holdingTray = isServing;
-                    this._applyDeterministicAnim(w.animState, w.gender, worldSec, {
-                        speed: speedMps,
-                        strideMeters: accDist + len * u,
-                        overlay: isServing ? 'carry_tray' : null,
-                        overlayTime: worldSec % 2.0,
-                        overlayWeight: isServing ? 1.0 : 0,
-                    });
-                    break;
-                }
-                accT += walkT;
-                accDist += len;
-                if (tInCycle < accT + pauseDur || s === segCount - 1) {
-                    const pt = tInCycle - accT;
-                    w.x = b.x;
-                    w.z = b.z;
-                    w.y = 0.01;
-                    w.yaw = Math.atan2(-(b.faceX - b.x), -(b.faceZ - b.z));
-                    w.holdingTray = isServing;
-                    this._applyDeterministicAnim(w.animState, w.gender, worldSec, {
-                        speed: 0,
-                        action: isCleaning ? 'wipe_table' : 'bow',
-                        actionTime: isCleaning ? (pt % 3.0) : Math.min(3.2, pt),
-                        actionDur: isCleaning ? 999 : pauseDur,
-                        noFadeOut: isCleaning,
-                        overlay: isServing ? 'carry_tray' : null,
-                        overlayTime: worldSec % 2.0,
-                        overlayWeight: isServing ? 0.85 : 0,
-                    });
-                    break;
-                }
-                accT += pauseDur;
-            }
+            const routine = waiterRoutine(w, i, worldSec, waiterMode);
+            w.x = routine.x;
+            w.z = routine.z;
+            w.y = 0.01;
+            w.yaw = routine.yaw;
+            w.holdingTray = routine.tray;
+            this._applyDeterministicAnim(w.animState, w.gender, worldSec, {
+                ...routine.cfg,
+                overlay: isServing ? 'carry_tray' : null,
+                overlayTime: 1.0 + (worldSec % 2.0),
+                overlayWeight: isServing ? 1.0 : 0,
+            });
         }
 
         // 3. 4 Living 67-Bone Venue Service NPCs (Photographer + Receptionist + Gate Usher + Ceremony MC)
@@ -6499,74 +6433,45 @@ export class MayHenVirtualVenueViewer {
             const npc = this.venueServiceNpcs[i];
             if (npc.kind === 'photographer') {
                 npc.visible = true;
-                // Deterministic 4.8s pro DSLR shooting cycle (raises camera to eye, kneels slightly to frame, checks shot & smiles!)
-                const loopT = ((worldSec % 4.79) + 4.79) % 4.79;
+                // Thợ ảnh chụp một lượt rồi hạ máy nghỉ, thời điểm chụp không lặp đều.
+                const shot = activity(61, worldSec, 8.5, [['camera_shoot', 7, 4.79], [null, 3, 4]]);
                 this._applyDeterministicAnim(npc.animState, 'm', worldSec, {
                     speed: 0,
                     action: 'camera_shoot',
-                    actionTime: loopT,
+                    actionTime: shot.action ? shot.actionTime : 0,
                     actionDur: 999,
                     actionWeight: 1.0,
                     noFadeOut: true,
+                    headYaw: shot.action ? 0 : gaze(61, worldSec),
                 });
             } else if (npc.kind === 'receptionist') {
                 npc.visible = true;
-                const cyc = ((worldSec + 1.4) % 13.0 + 13.0) % 13.0;
-                let act = null;
-                let actT = 0;
-                let actDur = 4.0;
-                if (cyc < 3.6) {
-                    act = 'wave';
-                    actT = cyc;
-                    actDur = 3.6;
-                } else if (cyc >= 5.5 && cyc < 9.5) {
-                    act = 'talk';
-                    actT = cyc - 5.5;
-                    actDur = 4.0;
-                } else if (cyc >= 10.2 && cyc < 13.0) {
-                    act = 'bow';
-                    actT = cyc - 10.2;
-                    actDur = 2.8;
-                }
                 this._applyDeterministicAnim(npc.animState, 'f', worldSec, {
                     speed: 0,
-                    action: act,
-                    actionTime: actT,
-                    actionDur: actDur,
+                    headYaw: gaze(62, worldSec),
+                    ...activity(62, worldSec, 7.0, [[null, 4, 3], ['talk', 3, 4.0], ['bow', 2, 3.2], ['wave', 1, 3.2]]),
                 });
             } else if (npc.kind === 'usher') {
                 npc.visible = true;
-                const cyc = ((worldSec + 4.8) % 12.0 + 12.0) % 12.0;
-                let act = null;
-                let actT = 0;
-                let actDur = 3.6;
-                if (cyc < 3.8) {
-                    act = 'bow';
-                    actT = cyc;
-                    actDur = 3.8;
-                } else if (cyc >= 6.0 && cyc < 9.6) {
-                    act = 'wave';
-                    actT = cyc - 6.0;
-                    actDur = 3.6;
-                }
                 this._applyDeterministicAnim(npc.animState, 'f', worldSec, {
                     speed: 0,
-                    action: act,
-                    actionTime: actT,
-                    actionDur: actDur,
+                    headYaw: gaze(63, worldSec, 0.4),
+                    ...activity(63, worldSec, 8.0, [[null, 4, 3], ['bow', 4, 3.8], ['wave', 2, 3.6], ['talk', 1, 4.0]]),
                 });
             } else if (npc.kind === 'mc') {
                 // Ceremony MC hosts on stage during Ceremony/Banquet/Gala (steps aside during Dawn Prep or DJ Night Takeover)
                 npc.visible = !isPrep && !isDjMode && cs.couple_visible !== false;
                 if (npc.visible) {
-                    const loopT = ((worldSec % 4.50) + 4.50) % 4.50;
+                    // MC dẫn từng đoạn, ngừng nghe và nhìn khách giữa các đoạn.
+                    const speech = activity(64, worldSec, 7.0, [['mc_host', 7, 4.5], [null, 3, 3]]);
                     this._applyDeterministicAnim(npc.animState, 'm', worldSec, {
                         speed: 0,
                         action: 'mc_host',
-                        actionTime: loopT,
+                        actionTime: speech.action ? speech.actionTime : 0,
                         actionDur: 999,
                         actionWeight: 1.0,
                         noFadeOut: true,
+                        headYaw: gaze(64, worldSec),
                     });
                 }
             }
@@ -7278,8 +7183,9 @@ export class MayHenVirtualVenueViewer {
         let draws = 0;
         const blendPrims = [];
         const useNormalMap = this.qualityTier !== 'Lite' && this.qualityTier !== 'low';
+        const blinking = isBlinking(animState._uid, performance.now() / 1000);
 
-        const drawAvPrim = (node, skin, prim, mat) => {
+        const drawAvPrim =(node, skin, prim, mat) => {
             if (skin && prim.hasSkinAttrs) {
                 gl.uniform1i(this.uniforms.u_isSkinned, 1);
                 gl.uniformMatrix4fv(this.uniforms.u_jointMats, false, skin.jointMatrices);
@@ -7329,6 +7235,22 @@ export class MayHenVirtualVenueViewer {
                 gl.uniform1i(this.uniforms.u_hasMrTex, 1);
             } else {
                 gl.uniform1i(this.uniforms.u_hasMrTex, 0);
+            }
+
+            // Chớp mắt: trong khoảnh khắc nhắm, nhãn cầu mang ảnh mí mắt.
+            if (blinking && (node.name === 'EyeLeft' || node.name === 'EyeRight')) {
+                gl.activeTexture(gl.TEXTURE0);
+                gl.bindTexture(gl.TEXTURE_2D, asset.closedEye);
+                gl.uniform1i(this.uniforms.u_hasBaseTex, 1);
+                gl.uniform1i(this.uniforms.u_hasMrTex, 0);
+                gl.uniform1i(this.uniforms.u_hasNormalTex, 0);
+                // Nhãn cầu có thể tự phát sáng cho long lanh; mí mắt thì không.
+                gl.uniform1i(this.uniforms.u_hasEmissiveTex, 0);
+                gl.uniform3f(this.uniforms.u_emissiveFactor, 0, 0, 0);
+                // Nhãn cầu lồi đón sáng nhiều hơn da quanh hốc mắt nên hạ tông cho khớp.
+                gl.uniform4f(this.uniforms.u_baseColorFactor, 0.55, 0.45, 0.42, 1);
+                gl.uniform1f(this.uniforms.u_metallic, 0);
+                gl.uniform1f(this.uniforms.u_roughness, 0.95);
             }
 
             gl.bindVertexArray(prim.vao);
