@@ -33,7 +33,7 @@ class AdminCustomerDelightFeedbackTest extends TestCase
         $this->staff = User::factory()->create([
             'name' => 'Staff CSKH',
             'email' => 'staff_cskh@mayhen.vn',
-            'role' => 'staff',
+            'role' => 'manager',
         ]);
 
         $this->customer = User::factory()->create([

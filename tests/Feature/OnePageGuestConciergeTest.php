@@ -21,7 +21,7 @@ beforeEach(function () {
         'user_id' => $this->user->id,
         'groom_name' => 'Hoàng Nam',
         'bride_name' => 'Bích Phương',
-        'wedding_date' => '2026-12-25',
+        'wedding_date' => now()->addMonths(2)->toDateString(),
         'venue_name' => 'GEM Center TP.HCM',
         'venue_address' => 'Số 8 Nguyễn Bỉnh Khiêm, Đa Kao, Quận 1',
         'extra_data' => [

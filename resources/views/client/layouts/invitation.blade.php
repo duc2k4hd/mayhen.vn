@@ -24,7 +24,14 @@
         $invConfig['visual_editor'] = \App\Services\VisualEditorSanitizerService::sanitize($invConfig['visual_editor']);
     }
 
+    // Trang công khai: chỉ xuất đúng các khóa giao diện mà invitation-config.js đọc.
+    // custom_config còn chứa mật khẩu thiệp, PIN điểm danh… tuyệt đối không in ra HTML.
+    $clientConfig = array_intersect_key($invConfig, array_flip(['theme', 'wax_seal', 'sections_hidden', 'sections_order', 'visual_editor']));
     $brandName = \App\Models\PlatformSetting::getBrandName();
+    // INV-39: xem thử mẫu (chưa gắn thiệp thật) phải ghi rõ là xem thử, không mang tên cô dâu chú rể giả.
+    $showcaseTitle = request()->routeIs('templates.preview') && empty($invitation) && isset($template)
+        ? 'Xem thử: "'.$template->name.'" | '.$brandName
+        : null;
     $colorTheme = $invConfig['color_theme'] ?? ($invConfig['curated_layout']['palette'] ?? request()->query('palette', ''));
     $isFullCrafting = request()->boolean('crafting');
     $craftingMode = (string) request()->query('crafting_mode', '');
@@ -42,7 +49,11 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="application-name" content="{{ $brandName }}">
     <meta name="referrer" content="strict-origin-when-cross-origin">
-    <title>@yield('title', $pageTitle ?? $brandName)</title>
+    @if($showcaseTitle)
+        <title>{{ $showcaseTitle }}</title>
+    @else
+        <title>@yield('title', $pageTitle ?? $brandName)</title>
+    @endif
     <meta name="robots" content="noindex, nofollow">
     @hasSection('meta_description')
         <meta name="description" content="@yield('meta_description')">
@@ -56,7 +67,7 @@
     @endphp
     <meta property="og:site_name" content="{{ $brandName }} (mayhen.vn)">
     <meta property="og:type" content="article">
-    <meta property="og:title" content="{{ $ogTitle ?? ($pageTitle ?? $brandName) }}">
+    <meta property="og:title" content="{{ $showcaseTitle ?? $ogTitle ?? $pageTitle ?? $brandName }}">
     <meta property="og:description" content="{{ $ogDescription ?? ($metaDescription ?? 'Thiệp cưới online tinh tế và trang trọng từ ' . $brandName . '.') }}">
     @if(!empty($resolvedOgImage))
         <meta property="og:image" content="{{ $resolvedOgImage }}">
@@ -68,7 +79,7 @@
 
     {{-- Twitter Cards --}}
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="{{ $ogTitle ?? ($pageTitle ?? $brandName) }}">
+    <meta name="twitter:title" content="{{ $showcaseTitle ?? $ogTitle ?? $pageTitle ?? $brandName }}">
     <meta name="twitter:description" content="{{ $ogDescription ?? ($metaDescription ?? 'Thiệp cưới online tinh tế và trang trọng từ ' . $brandName . '.') }}">
     @if(!empty($resolvedOgImage))
         <meta name="twitter:image" content="{{ $resolvedOgImage }}">
@@ -570,7 +581,7 @@
     {{-- Favicon --}}
     @include('client.components.favicon')
 </head>
-<body class="@yield('body_class') {{ $isEmbed ? 'mayhen_embed_mode mayhen_template_auto_opened' : '' }} {{ $isStudioEditorMode ? 'mayhen_studio_v3_editor' : '' }} {{ $isAnyCrafting ? 'mayhen_is_crafting' : '' }} {{ !empty($colorTheme) ? 'mayhen_palette_' . $colorTheme : '' }}" data-mayhen-invitation-config="{{ json_encode($invConfig ?: new stdClass(), JSON_UNESCAPED_UNICODE) }}" data-palette="{{ $colorTheme }}" @yield('body_attributes')>
+<body class="@yield('body_class') {{ $isEmbed ? 'mayhen_embed_mode mayhen_template_auto_opened' : '' }} {{ $isStudioEditorMode ? 'mayhen_studio_v3_editor' : '' }} {{ $isAnyCrafting ? 'mayhen_is_crafting' : '' }} {{ !empty($colorTheme) ? 'mayhen_palette_' . $colorTheme : '' }}" data-mayhen-invitation-config="{{ json_encode($clientConfig ?: new stdClass(), JSON_UNESCAPED_UNICODE) }}" data-palette="{{ $colorTheme }}" @yield('body_attributes')>
     @if($isFullCrafting && !request()->filled('recraft_section'))
         {{-- MÀN KHỞI ĐỘNG AI NEURAL ATELIER (ZERO-FLASH INITIAL CURTAIN) --}}
         <div id="mayhenCraftingCurtain" aria-hidden="true">

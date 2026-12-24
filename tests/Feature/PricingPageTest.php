@@ -93,7 +93,7 @@ class PricingPageTest extends TestCase
         $this->assertTrue($response->headers->has('ETag'));
         $this->assertTrue($response->headers->has('Last-Modified'));
         $this->assertStringContainsString('public', (string) $response->headers->get('Cache-Control'));
-        $this->assertStringContainsString('max-age=3600', (string) $response->headers->get('Cache-Control'));
+        $this->assertStringContainsString('s-maxage=3600', (string) $response->headers->get('Cache-Control'));
     }
 
     public function test_pricing_page_returns_304_not_modified_when_if_none_match_matches(): void

@@ -1,0 +1,46 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+      - run: composer audit --locked
+      - run: npm audit --package-lock-only
+
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    env:
+      TEST_TOKEN: shard${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: gd, intl, mbstring, pdo_sqlite, zip
+      - uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache
+          key: composer-${{ hashFiles('composer.lock') }}
+      # Thư mục storage không nằm trong git nên phải tạo trước.
+      - run: mkdir -p storage/app/public storage/logs storage/framework/{cache/data,sessions,testing,views} bootstrap/cache
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: cp .env.example .env && php artisan key:generate
+      - name: Chạy 1/4 bộ test
+        run: |
+          mapfile -t files < <(find tests -name '*Test.php' | sort | awk -v s=${{ matrix.shard }} 'NR % 4 == s')
+          php artisan test --compact "${files[@]}"

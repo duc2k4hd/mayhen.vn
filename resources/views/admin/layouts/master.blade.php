@@ -1124,6 +1124,13 @@
                                 </svg>
                                 <span>Xem Trang Khách &nearr;</span>
                             </a>
+                            <a href="{{ route('two_factor.setup') }}" class="mayhen_admin_user_dropdown_item">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+                                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                                </svg>
+                                <span>Xác Thực 2 Lớp {{ Auth::user()?->two_factor_confirmed_at ? '(Đang bật)' : '(Chưa bật)' }}</span>
+                            </a>
 
                             <div class="mayhen_admin_user_dropdown_divider"></div>
                             <form action="{{ route('admin.logout') }}" method="POST" style="margin: 0;">

@@ -40,7 +40,7 @@ class AdminOperationsReplayTest extends TestCase
         $this->staff = User::factory()->create([
             'name' => 'Staff Replay Ops',
             'email' => 'staff_replay@mayhen.vn',
-            'role' => 'staff',
+            'role' => 'manager',
         ]);
 
         $this->customer = User::factory()->create([

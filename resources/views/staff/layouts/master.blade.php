@@ -131,6 +131,7 @@
                                 <span style="color: {{ $staffRoleMeta['badge_color'] }}; font-weight: 600;">{{ $staffUser->role_label }}</span>
                             </div>
                             <a href="{{ route('staff.profile') }}" class="mayhen_staff_user_dropdown_item">Hồ Sơ &amp; Quyền Của Tôi</a>
+                            <a href="{{ route('two_factor.setup') }}" class="mayhen_staff_user_dropdown_item">Xác Thực 2 Lớp</a>
                             <a href="{{ route('staff.sop') }}" class="mayhen_staff_user_dropdown_item">Sổ Tay Quy Trình (SOP)</a>
                             @if ($staffUser->canAccessAdminPanel())
                                 <a href="{{ route('admin.dashboard') }}" class="mayhen_staff_user_dropdown_item">Phòng Quản Trị (/admin) &nearr;</a>

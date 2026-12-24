@@ -63,9 +63,9 @@ class HomeController extends Controller
      */
     public function index(Request $request): Response|View
     {
-        // Fast-path siêu tốc cho khách vãng lai ở môi trường production/staging (tắt ở local/testing để tránh lệch port 8000/8003):
+        // Fast-path siêu tốc cho khách vãng lai ở môi trường production/staging (tắt ở local để tránh lệch port 8000/8003):
         // Bỏ qua các query tracking (fbclid, gclid, utm_*, zarsource...) để khách từ QC/Zalo vẫn trúng Full-Page Cache (< 10ms, 0 DB query).
-        $isCacheableGuest = ! app()->environment(['local', 'testing'])
+        $isCacheableGuest = ! app()->environment('local')
             && ! auth()->check()
             && ! $request->session()->has('errors')
             && ! $request->session()->has('status')
@@ -75,7 +75,7 @@ class HomeController extends Controller
             && ! $this->hasNonTrackingQueryParams($request);
 
         $guestCacheKey = self::guestCacheKeyForRequest($request);
-        $edgeCacheControl = app()->environment(['local', 'testing'])
+        $edgeCacheControl = app()->environment('local')
             ? 'no-cache, private'
             : 'public, max-age=300, s-maxage=86400, stale-while-revalidate=604800';
 
@@ -158,8 +158,8 @@ class HomeController extends Controller
             return view('client.pages.home', $viewData);
         }
 
-        // 6. Tối ưu cho khách vãng lai: ETag & HTTP 304 Not Modified + Full-Page HTML Cache (chỉ áp dụng ngoài local/testing)
-        $isLocalOrTesting = app()->environment(['local', 'testing']);
+        // 6. Tối ưu cho khách vãng lai: ETag & HTTP 304 Not Modified + Full-Page HTML Cache (chỉ áp dụng ngoài local)
+        $isLocal = app()->environment('local');
 
         $etag = '"mayhen_home_v4_'.md5(
             $request->getSchemeAndHttpHost().'_'.
@@ -172,7 +172,7 @@ class HomeController extends Controller
             client_chrome_etag_salt()
         ).'"';
 
-        if (! $isLocalOrTesting && $request->header('If-None-Match') === $etag) {
+        if (! $isLocal && $request->header('If-None-Match') === $etag) {
             return response('', 304)
                 ->header('ETag', $etag)
                 ->header('Cache-Control', $edgeCacheControl);
@@ -206,7 +206,7 @@ class HomeController extends Controller
             ->header('Content-Type', 'text/html; charset=UTF-8')
             ->header('Cache-Control', $edgeCacheControl);
 
-        if (! $isLocalOrTesting) {
+        if (! $isLocal) {
             $response->header('ETag', $etag);
         }
 

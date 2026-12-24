@@ -167,7 +167,7 @@ class InvitationEditorController extends Controller
             'v3Catalog' => $v3Catalog,
         ];
 
-        if (auth()->check() || $editingInvitation !== null || app()->environment(['local', 'testing'])) {
+        if (auth()->check() || $editingInvitation !== null || app()->environment('local')) {
             return response()
                 ->view('client.pages.editor', $viewData)
                 ->header('Cache-Control', 'no-cache, private');

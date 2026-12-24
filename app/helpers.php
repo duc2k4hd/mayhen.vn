@@ -239,3 +239,33 @@ if (! function_exists('client_chrome_etag_salt')) {
         return $cachedMtime = $max;
     }
 }
+
+if (! function_exists('safe_data_image')) {
+    /**
+     * Chỉ nhận ảnh nhúng `data:` thật sự là ảnh (đúng định dạng), hoặc SVG không chứa script/liên kết.
+     * Mọi thứ khác (data:text/html, ảnh giả...) trả về null để mẫu lùi về ảnh mặc định.
+     */
+    function safe_data_image(string $value): ?string
+    {
+        if (preg_match('#^data:image/(png|jpeg|webp|gif);base64,([A-Za-z0-9+/=]+)$#D', $value, $matches)) {
+            $decoded = base64_decode($matches[2], true);
+            $image = $decoded === false ? false : @getimagesizefromstring($decoded);
+
+            return $image !== false && ($image['mime'] ?? '') === 'image/'.$matches[1] ? $value : null;
+        }
+
+        if (! preg_match('#^data:image/svg\+xml;(base64|utf8),(.+)$#Ds', $value, $matches)) {
+            return null;
+        }
+
+        $svg = $matches[1] === 'base64' ? base64_decode($matches[2], true) : rawurldecode($matches[2]);
+        $document = new DOMDocument;
+        if (! is_string($svg) || str_contains(strtoupper($svg), '<!DOCTYPE') || ! @$document->loadXML($svg, LIBXML_NONET)) {
+            return null;
+        }
+
+        $unsafe = (new DOMXPath($document))->query('//*[not(local-name()="svg" or local-name()="g" or local-name()="rect" or local-name()="path" or local-name()="circle" or local-name()="text" or local-name()="tspan" or local-name()="defs" or local-name()="clipPath" or local-name()="polygon" or local-name()="polyline" or local-name()="line" or local-name()="ellipse")] | //@*[starts-with(translate(local-name(), "ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz"), "on") or local-name()="href" or local-name()="style"]');
+
+        return $document->documentElement?->localName === 'svg' && $unsafe->length === 0 ? $value : null;
+    }
+}

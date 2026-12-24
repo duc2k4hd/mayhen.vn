@@ -4,6 +4,8 @@ use App\Models\Invitation;
 use App\Models\InvitationTemplate;
 use App\Models\User;
 use App\Models\Wedding;
+use Illuminate\Support\Facades\File;
+use Tests\TestCase;
 
 function galleryRenderInvitation(string $templateSlug, array $extraData): Invitation
 {
@@ -13,8 +15,10 @@ function galleryRenderInvitation(string $templateSlug, array $extraData): Invita
         'thumbnail_url' => '/test-thumbnail.webp',
         'default_config' => ['tier' => 'free'],
     ]);
+    $owner = User::factory()->create();
+    TestCase::grantProPlan($owner->id);
     $wedding = Wedding::create([
-        'user_id' => User::factory()->create()->id,
+        'user_id' => $owner->id,
         'groom_name' => 'Minh',
         'bride_name' => 'An',
         'wedding_date' => '2027-01-01',
@@ -28,6 +32,23 @@ function galleryRenderInvitation(string $templateSlug, array $extraData): Invita
         'is_published' => true,
     ]);
 }
+
+// Mẫu chỉ hiện ảnh upload khi tệp có thật, nếu không sẽ lùi về ảnh mặc định.
+const GALLERY_FIXTURES = ['storage/weddings/album.webp', 'uploads/weddings/album.webp'];
+
+beforeEach(function (): void {
+    $this->createdFixtures = [];
+    foreach (GALLERY_FIXTURES as $relative) {
+        $file = public_path($relative);
+        if (! is_file($file)) {
+            File::ensureDirectoryExists(dirname($file));
+            File::put($file, 'x');
+            $this->createdFixtures[] = $file;
+        }
+    }
+});
+
+afterEach(fn () => File::delete($this->createdFixtures));
 
 test('public invitations preserve uploaded album image URLs', function (string $templateSlug, string $imageUrl) {
     $invitation = galleryRenderInvitation($templateSlug, ['gallery' => [$imageUrl]]);

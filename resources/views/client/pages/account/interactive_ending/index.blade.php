@@ -82,6 +82,7 @@
                         <p class="mayhen_ending_card_desc">Chọn kiểu dáng khép lại thiệp cưới và soạn lời tri ân chân thành gửi tới toàn thể quan khách.</p>
                     </div>
                     <label class="mayhen_ending_switch">
+                        <input type="hidden" name="enabled" value="0">
                         <input type="checkbox" name="enabled" value="1" {{ !empty($config['enabled']) ? 'checked' : '' }}>
                         <span class="mayhen_ending_slider"></span>
                         <span class="mayhen_ending_switch_text">Kích hoạt Section 10</span>
@@ -159,6 +160,7 @@
                         <p class="mayhen_ending_card_desc">Cho phép khách mời dùng tay hoặc chuột ký tên, vẽ lời chúc trực tiếp lên canvas nghệ thuật.</p>
                     </div>
                     <label class="mayhen_ending_switch">
+                        <input type="hidden" name="signature_enabled" value="0">
                         <input type="checkbox" name="signature_enabled" value="1" {{ !empty($config['signature_enabled']) ? 'checked' : '' }}>
                         <span class="mayhen_ending_slider"></span>
                         <span class="mayhen_ending_switch_text">Bật Sổ Ký Tên</span>
@@ -206,6 +208,7 @@
                         <p class="mayhen_ending_card_desc">Khách mời gửi lời chúc, tùy chọn hiển thị công khai hoặc gửi riêng tư cho cặp đôi.</p>
                     </div>
                     <label class="mayhen_ending_switch">
+                        <input type="hidden" name="wishes_enabled" value="0">
                         <input type="checkbox" name="wishes_enabled" value="1" {{ !empty($config['wishes_enabled']) ? 'checked' : '' }}>
                         <span class="mayhen_ending_slider"></span>
                         <span class="mayhen_ending_switch_text">Bật Sổ Lưu Bút</span>
@@ -228,12 +231,14 @@
                 <div class="mayhen_ending_row" style="margin-top: 1rem;">
                     <div class="mayhen_ending_col">
                         <label class="mayhen_ending_checkbox_label">
+                            <input type="hidden" name="require_approval" value="0">
                             <input type="checkbox" name="require_approval" value="1" {{ !empty($config['require_approval']) ? 'checked' : '' }}>
                             <span><strong>Kiểm duyệt trước khi đăng:</strong> Lời chúc của khách chỉ xuất hiện trên thiệp sau khi được bạn bấm Duyệt.</span>
                         </label>
                     </div>
                     <div class="mayhen_ending_col">
                         <label class="mayhen_ending_checkbox_label">
+                            <input type="hidden" name="allow_private_wishes" value="0">
                             <input type="checkbox" name="allow_private_wishes" value="1" {{ !empty($config['allow_private_wishes']) ? 'checked' : '' }}>
                             <span><strong>Cho phép gửi kín đáo:</strong> Khách mời có thể chọn gửi lời chúc chỉ cặp đôi đọc được.</span>
                         </label>

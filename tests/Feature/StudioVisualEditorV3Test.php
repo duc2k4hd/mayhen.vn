@@ -2,6 +2,8 @@
 
 use App\Models\Invitation;
 use App\Models\InvitationTemplate;
+use App\Models\Order;
+use App\Models\Plan;
 use App\Models\User;
 use App\Models\Wedding;
 use App\Services\InvitationFontRegistryService;
@@ -424,15 +426,17 @@ test('all 7 active templates render Studio V3 preview and public invitation clea
         expect($previewResp->getContent())
             ->toContain('invitation-fonts-v3.css')
             ->toContain('invitation-v3-runtime.css')
-            ->toContain('MayhenV3Philosopher')
+            ->toContain('MayhenV3Philosopher', $tpl->slug)
             ->not->toContain('fonts.googleapis.com');
 
+        $plan = Plan::firstOrCreate(['slug' => 'pro'], ['name' => 'Gói Pro', 'price' => 299000, 'duration_days' => 730, 'max_invitations' => 10, 'features' => [], 'is_active' => true]);
+        Order::create(['order_code' => 'MH'.uniqid(), 'user_id' => $user->id, 'plan_id' => $plan->id, 'amount' => $plan->price, 'status' => 'paid', 'payment_method' => 'vietqr', 'paid_at' => now()]);
         // Public guest view
         auth()->logout();
         $pubResp = $this->get(route('invitation.show', $inv->slug));
         $pubResp->assertOk();
         expect($pubResp->getContent())
-            ->toContain('MayhenV3Philosopher')
+            ->toContain('MayhenV3Philosopher', $tpl->slug)
             ->not->toContain('fonts.googleapis.com')
             ->not->toContain('iframe-canvas-agent.js');
     }

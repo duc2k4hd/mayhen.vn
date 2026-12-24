@@ -9,7 +9,7 @@ beforeEach(function () {
     ]);
 
     $this->staff = User::factory()->create([
-        'role' => 'staff',
+        'role' => 'manager',
     ]);
 });
 

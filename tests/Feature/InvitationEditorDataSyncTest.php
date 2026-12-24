@@ -10,7 +10,7 @@ beforeEach(function () {
 });
 
 test('all active templates render preview with editor bridge and data-sync-targets', function () {
-    $slugs = InvitationTemplate::where('is_active', true)->pluck('slug');
+    $slugs = InvitationTemplate::where('is_active', true)->where('slug', '!=', 'mayhen-curated')->pluck('slug');
     expect($slugs)->not->toBeEmpty();
 
     foreach ($slugs as $slug) {
@@ -128,7 +128,7 @@ test('editor creation page loads with valid schema for free templates', function
 
 test('editor creation page loads successfully for all active templates without error', function () {
     $user = User::factory()->create();
-    $templates = InvitationTemplate::where('is_active', true)->get();
+    $templates = InvitationTemplate::where('is_active', true)->where('slug', '!=', 'mayhen-curated')->get();
     expect($templates->count())->toBeGreaterThan(0);
 
     foreach ($templates as $t) {

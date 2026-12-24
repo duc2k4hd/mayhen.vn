@@ -50,23 +50,14 @@ test('staff role can access dashboard and read-only views but is denied manager 
         'is_published' => true,
     ]);
 
-    // 1. Allowed to view dashboard, invitations, templates, users, wishes
-    $this->actingAs($staff)->get(route('admin.dashboard'))->assertStatus(200);
-    $this->actingAs($staff)->get(route('admin.invitations.index'))->assertStatus(200);
-    $this->actingAs($staff)->get(route('admin.templates.index'))->assertStatus(200);
-    $this->actingAs($staff)->get(route('admin.users.index'))->assertStatus(200);
-    $this->actingAs($staff)->get(route('admin.wishes.index'))->assertStatus(200);
+    // Staff làm việc ở cổng /staff; mọi đường vào /admin đều bị đẩy về đó.
+    foreach (['dashboard', 'invitations.index', 'templates.index', 'users.index', 'wishes.index', 'settings.banking'] as $route) {
+        $this->actingAs($staff)->get(route('admin.'.$route))->assertRedirect(route('staff.dashboard'));
+    }
 
-    // 2. Denied manager action: locking invitation (JSON 403 or redirect with error)
-    $resLock = $this->actingAs($staff)->postJson(route('admin.invitations.lock', $invitation->id), [
+    $this->actingAs($staff)->postJson(route('admin.invitations.lock', $invitation->id), [
         'reason' => 'Staff trying to lock',
-    ]);
-    $resLock->assertStatus(403);
-
-    // 3. Denied super action: settings banking
-    $resBanking = $this->actingAs($staff)->get(route('admin.settings.banking'));
-    $resBanking->assertRedirect(route('admin.dashboard'))
-        ->assertSessionHas('error');
+    ])->assertForbidden();
 });
 
 test('manager role can lock unlock invitations and approve orders but is denied super admin settings', function () {

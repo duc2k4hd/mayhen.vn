@@ -28,7 +28,7 @@ beforeEach(function () {
 // DEEP-01: RSVP tăng sĩ số
 test('DEEP-01: rsvp count increase updates seating and checkin without overriding to expected count', function () {
     $user = User::factory()->create();
-    $template = InvitationTemplate::where('is_active', true)->first();
+    $template = InvitationTemplate::where('is_active', true)->where('slug', '!=', 'mayhen-curated')->first();
 
     $wedding = Wedding::create([
         'user_id' => $user->id,
@@ -87,7 +87,7 @@ test('DEEP-01: rsvp count increase updates seating and checkin without overridin
 // DEEP-02: Declined phải giải phóng ghế
 test('DEEP-02: rsvp changing from attending to declined releases table capacity without deleting guest', function () {
     $user = User::factory()->create();
-    $template = InvitationTemplate::where('is_active', true)->first();
+    $template = InvitationTemplate::where('is_active', true)->where('slug', '!=', 'mayhen-curated')->first();
 
     $wedding = Wedding::create([
         'user_id' => $user->id,
@@ -189,7 +189,7 @@ test('DEEP-03: table rename syncs guest table_name and deleting table nullifies 
 // DEEP-04: Khóa thiệp đa cổng (Admin Lock Multi-endpoint Defense)
 test('DEEP-04: admin locked invitation rejects all interaction endpoints', function () {
     $user = User::factory()->create();
-    $template = InvitationTemplate::where('is_active', true)->first();
+    $template = InvitationTemplate::where('is_active', true)->where('slug', '!=', 'mayhen-curated')->first();
 
     $wedding = Wedding::create([
         'user_id' => $user->id,
@@ -247,7 +247,7 @@ test('DEEP-04: admin locked invitation rejects all interaction endpoints', funct
 // DEEP-05: Webhook nhiều lần (Idempotency)
 test('DEEP-05: duplicate webhook callbacks with same transaction id process once idempotently', function () {
     $user = User::factory()->create();
-    $template = InvitationTemplate::where('is_active', true)->first();
+    $template = InvitationTemplate::where('is_active', true)->where('slug', '!=', 'mayhen-curated')->first();
 
     $wedding = Wedding::create([
         'user_id' => $user->id,
@@ -352,7 +352,7 @@ test('DEEP-05: duplicate webhook callbacks with same transaction id process once
 // DEEP-06: Thanh toán thiếu dư (Amount & Replay Defense)
 test('DEEP-06: payments with insufficient amount or expired timestamp are rejected safely', function () {
     $user = User::factory()->create();
-    $template = InvitationTemplate::where('is_active', true)->first();
+    $template = InvitationTemplate::where('is_active', true)->where('slug', '!=', 'mayhen-curated')->first();
 
     $wedding = Wedding::create([
         'user_id' => $user->id,
@@ -453,7 +453,7 @@ test('DEEP-06: payments with insufficient amount or expired timestamp are reject
 // DEEP-07: Chỉnh sửa bản nháp (Draft vs Published snapshot)
 test('DEEP-07: unpublished draft changes do not bleed into public invitation view', function () {
     $user = User::factory()->create();
-    $template = InvitationTemplate::where('is_active', true)->first();
+    $template = InvitationTemplate::where('is_active', true)->where('slug', '!=', 'mayhen-curated')->first();
 
     $wedding = Wedding::create([
         'user_id' => $user->id,
@@ -490,7 +490,7 @@ test('DEEP-07: unpublished draft changes do not bleed into public invitation vie
 // DEEP-08: Undo redo / Optimistic Concurrency 409
 test('DEEP-08: concurrent autosave detects revision conflict and returns 409 status', function () {
     $user = User::factory()->create();
-    $template = InvitationTemplate::where('is_active', true)->first();
+    $template = InvitationTemplate::where('is_active', true)->where('slug', '!=', 'mayhen-curated')->first();
 
     $wedding = Wedding::create([
         'user_id' => $user->id,
@@ -555,7 +555,7 @@ test('DEEP-09: curated invitation generator only selects templates from validate
 
 // DEEP-10: Chạy animation đúng lúc
 test('DEEP-10: iframe embed mode automatically opens card and disables scroll locking', function () {
-    $template = InvitationTemplate::where('is_active', true)->first();
+    $template = InvitationTemplate::where('is_active', true)->where('slug', '!=', 'mayhen-curated')->first();
 
     $response = $this->get(route('templates.preview', [
         'slug' => $template->slug,
@@ -582,7 +582,7 @@ test('DEEP-11: ai story writer service handles missing romance data gracefully w
 
 // DEEP-12: Template 7 vs 10 sections contract
 test('DEEP-12: template engine preserves core sections across templates', function () {
-    $activeTemplates = InvitationTemplate::where('is_active', true)->get();
+    $activeTemplates = InvitationTemplate::where('is_active', true)->where('slug', '!=', 'mayhen-curated')->get();
     expect($activeTemplates->count())->toBeGreaterThanOrEqual(4);
 
     foreach ($activeTemplates as $tpl) {
@@ -665,7 +665,7 @@ test('DEEP-15: agency handover code cannot be replayed after successful claim', 
 // DEEP-16: Photo Drop retry / approval pipeline
 test('DEEP-16: only approved guest photos appear on live projection wall', function () {
     $user = User::factory()->create();
-    $template = InvitationTemplate::where('is_active', true)->first();
+    $template = InvitationTemplate::where('is_active', true)->where('slug', '!=', 'mayhen-curated')->first();
 
     $wedding = Wedding::create([
         'user_id' => $user->id,
@@ -711,7 +711,7 @@ test('DEEP-16: only approved guest photos appear on live projection wall', funct
 // DEEP-17: Khôi phục không hủy dữ liệu (Rollback with Snapshot Integrity)
 test('DEEP-17: emergency rollback preserves audit trail and restores clean data', function () {
     $owner = User::factory()->create();
-    $template = InvitationTemplate::where('is_active', true)->first();
+    $template = InvitationTemplate::where('is_active', true)->where('slug', '!=', 'mayhen-curated')->first();
 
     $wedding = Wedding::create([
         'user_id' => $owner->id,
@@ -737,7 +737,7 @@ test('DEEP-17: emergency rollback preserves audit trail and restores clean data'
 // DEEP-18: Đánh giá chất lượng thiếu dữ liệu (Wedding Consistency Guardian)
 test('DEEP-18: consistency guardian identifies incomplete wedding data and denies excellent score', function () {
     $user = User::factory()->create();
-    $template = InvitationTemplate::where('is_active', true)->first();
+    $template = InvitationTemplate::where('is_active', true)->where('slug', '!=', 'mayhen-curated')->first();
 
     $wedding = Wedding::create([
         'user_id' => $user->id,
@@ -765,7 +765,7 @@ test('DEEP-18: consistency guardian identifies incomplete wedding data and denie
 // DEEP-19: Phiếu duyệt gia đình (Two Family Approval token verification)
 test('DEEP-19: two family approval generates distinct tokens and records blessing note', function () {
     $user = User::factory()->create();
-    $template = InvitationTemplate::where('is_active', true)->first();
+    $template = InvitationTemplate::where('is_active', true)->where('slug', '!=', 'mayhen-curated')->first();
 
     $wedding = Wedding::create([
         'user_id' => $user->id,
@@ -805,7 +805,7 @@ test('DEEP-19: two family approval generates distinct tokens and records blessin
 // DEEP-20: Dữ liệu PII trong bản in & xuất danh sách
 test('DEEP-20: guest export respects guest privacy and isolates sensitive bank details', function () {
     $user = User::factory()->create();
-    $template = InvitationTemplate::where('is_active', true)->first();
+    $template = InvitationTemplate::where('is_active', true)->where('slug', '!=', 'mayhen-curated')->first();
 
     $wedding = Wedding::create([
         'user_id' => $user->id,

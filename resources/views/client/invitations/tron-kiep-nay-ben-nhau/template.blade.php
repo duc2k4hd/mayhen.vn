@@ -25,7 +25,7 @@
         }
         if (!empty($override)) {
             if (str_starts_with($override, 'data:')) {
-                return $override;
+                return safe_data_image($override) ?? $fallbackUrl;
             }
             if (preg_match('#/(storage|uploads)/(.+)$#', $override, $storageMatch)) {
                 $storageRelative = $storageMatch[1] . '/' . $storageMatch[2];

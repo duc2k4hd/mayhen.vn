@@ -4,6 +4,7 @@ use App\Models\InvitationTemplate;
 use App\Models\User;
 use App\Services\InvitationTemplateService;
 use Database\Seeders\InvitationTemplateSeeder;
+use Tests\TestCase;
 
 beforeEach(function () {
     $this->seed(InvitationTemplateSeeder::class);
@@ -93,6 +94,7 @@ it('serves template static assets (styles.css, script.js, thumbnail.webp, weddin
 
 it('creates a public wedding invitation and handles rsvp, wishes, and signature APIs', function () {
     $user = User::factory()->create();
+    TestCase::grantProPlan($user->id);
     $template = InvitationTemplate::where('slug', 'ban-sonata-mau-hanh-phuc')->firstOrFail();
 
     $invitation = app(InvitationTemplateService::class)->saveInvitation($user, $template->id, [

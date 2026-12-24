@@ -8,6 +8,7 @@ use App\Models\Contact;
 use App\Models\Plan;
 use App\Models\PlatformSetting;
 use App\Services\AuditLogger;
+use App\Services\FeatureAccess;
 use App\Services\PlanAccessService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
@@ -131,7 +132,7 @@ class PageController extends Controller
             $mtime = max($pageMtime, client_chrome_etag_salt());
             $plans = self::getCachedPlans();
             // Đổi bất kỳ trường nào của gói (giá, quyền lợi, thời hạn...) cũng phải làm mới bản cache trên trình duyệt.
-            $plansSignature = md5((string) json_encode($plans->map->getAttributes()->all()));
+            $plansSignature = md5((string) json_encode([$plans->map->getAttributes()->all(), app(FeatureAccess::class)->tiers()]));
             $mtime = max($mtime, (int) $plans->max(fn ($p) => $p->updated_at?->getTimestamp() ?? 0));
 
             self::$pricingEtagBase = md5(config('app.version', '1.0.0').'_'.$mtime.'_'.$plansSignature.'_'.PlatformSetting::getBrandName());
@@ -169,14 +170,14 @@ class PageController extends Controller
 
     /**
      * Helper thống nhất trả response cho trang tĩnh khách vãng lai:
-     * - Tắt ETag/304 & max-age trên local/testing để sửa Blade thấy ngay.
+     * - Tắt ETag/304 & max-age trên local để sửa Blade thấy ngay.
      * - Production: kết hợp scheme + host + ETag + Last-Modified chuẩn Edge CDN.
      *
      * @param  array<string, mixed>  $data
      */
     protected function respondCachedPage(Request $request, string $view, array $data, string $etag, int $mtime): Response
     {
-        if (app()->environment(['local', 'testing'])) {
+        if (app()->environment('local')) {
             return response()
                 ->view($view, $data)
                 ->header('Cache-Control', 'no-cache, private');

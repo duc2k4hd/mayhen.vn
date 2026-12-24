@@ -60,6 +60,16 @@ Schedule::command('mayhen:verify-custom-domains --limit=50')
     ->everyFiveMinutes()
     ->withoutOverlapping();
 
+// Sao lưu database hằng ngày lúc vắng khách, giữ 14 bản gần nhất
+Schedule::command('mayhen:backup-database')
+    ->dailyAt('02:30')
+    ->withoutOverlapping();
+
+// Nhắc chủ thiệp trước hạn 14 ngày, 3 ngày và khi vừa hết hạn (trước khi dữ liệu bị dọn)
+Schedule::command('mayhen:send-expiry-reminders')
+    ->dailyAt('09:00')
+    ->withoutOverlapping();
+
 // Tự động quét và đưa các thiệp hết hạn (3 tháng / 6 tháng / 1 năm) hoặc khách đã xóa vào hàng đợi xóa media vĩnh viễn & lưu hồ sơ trọn đời cho Admin
 Schedule::command('mayhen:purge-expired-invitations --limit=100')
     ->hourly()

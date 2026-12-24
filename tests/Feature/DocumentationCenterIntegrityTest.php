@@ -47,7 +47,7 @@ test('các bài vận hành mới yêu cầu quyền quản trị phù hợp', f
     foreach (['ADM-SOP-001', 'ADM-SOP-002', 'ADM-SOP-003', 'ADM-SOP-004', 'ADM-SOP-005'] as $articleId) {
         $url = route('admin.docs.show', ['category' => 'sop-onboarding', 'slug' => $articleId]);
         $this->get($url)->assertRedirect(route('admin.login'));
-        $this->actingAs($staff)->get($url)->assertForbidden();
+        $this->actingAs($staff)->get($url)->assertRedirect(route('staff.dashboard'));
         $this->actingAs($admin)->get($url)->assertOk();
         auth()->logout();
     }
@@ -135,7 +135,7 @@ test('nhân viên vai trò staff không có quyền truy cập quy trình SOP ma
         'slug' => 'ADM-ORDR-003',
     ]));
 
-    $response->assertForbidden();
+    $response->assertRedirect(route('staff.dashboard'));
 });
 
 test('nội dung markdown trong tài liệu được lọc sạch thẻ nguy hiểm chống XSS', function () {

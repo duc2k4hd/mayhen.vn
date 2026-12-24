@@ -92,25 +92,7 @@
         }
 
         if (str_starts_with($val, 'data:')) {
-            if (preg_match('#^data:image/(png|jpeg|webp|gif);base64,([A-Za-z0-9+/=]+)$#D', $val, $matches)) {
-                $decoded = base64_decode($matches[2], true);
-                $image = $decoded === false ? false : @getimagesizefromstring($decoded);
-                if ($image !== false && ($image['mime'] ?? '') === 'image/' . $matches[1]) {
-                    return $val;
-                }
-            }
-            if (preg_match('#^data:image/svg\+xml;(base64|utf8),(.+)$#Ds', $val, $matches)) {
-                $svg = $matches[1] === 'base64' ? base64_decode($matches[2], true) : rawurldecode($matches[2]);
-                $document = new \DOMDocument();
-                if (is_string($svg) && !str_contains(strtoupper($svg), '<!DOCTYPE') && @$document->loadXML($svg, LIBXML_NONET)) {
-                    $xpath = new \DOMXPath($document);
-                    $unsafe = $xpath->query('//*[not(local-name()="svg" or local-name()="g" or local-name()="rect" or local-name()="path" or local-name()="circle" or local-name()="text" or local-name()="tspan" or local-name()="defs" or local-name()="clipPath" or local-name()="polygon" or local-name()="polyline" or local-name()="line" or local-name()="ellipse")] | //@*[starts-with(translate(local-name(), "ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz"), "on") or local-name()="href" or local-name()="style"]');
-                    if ($document->documentElement?->localName === 'svg' && $unsafe->length === 0) {
-                        return $val;
-                    }
-                }
-            }
-            return $getFallbackUrl($fallback);
+            return safe_data_image($val) ?? $getFallbackUrl($fallback);
         }
 
         // Trích xuất path nếu là link Storage hoặc Uploads (kể cả full URL chứa http/127.0.0.1/domain)

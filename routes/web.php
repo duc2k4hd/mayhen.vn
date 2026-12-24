@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\SupportImpersonationController;
+use App\Http\Controllers\Admin\TwoFactorController;
 use App\Http\Controllers\Api\V1\DeveloperApiController;
 use App\Http\Controllers\Client\AccountController;
 use App\Http\Controllers\Client\AiChatbotController;
@@ -1680,5 +1681,14 @@ Route::get('/robots.txt', function () {
 })->name('robots.txt');
 
 // Admin Management Panel
+// Xác thực 2 lớp dùng chung cho admin và nhân viên; nằm ngoài nhóm bị chặn để còn vào nhập mã được.
+Route::prefix('xac-thuc-2-lop')->name('two_factor.')->middleware(['auth', 'throttle:30,1'])->group(function () {
+    Route::get('/', [TwoFactorController::class, 'challenge'])->name('challenge');
+    Route::post('/', [TwoFactorController::class, 'verify'])->name('verify');
+    Route::get('/thiet-lap', [TwoFactorController::class, 'setup'])->name('setup');
+    Route::post('/bat', [TwoFactorController::class, 'enable'])->name('enable');
+    Route::post('/tat', [TwoFactorController::class, 'disable'])->name('disable');
+});
+
 Route::prefix('admin')->name('admin.')->group(base_path('routes/admin.php'));
 Route::prefix('staff')->name('staff.')->group(base_path('routes/staff.php'));

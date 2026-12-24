@@ -9,6 +9,7 @@ use Exception;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use PDO;
+use Pdo\Mysql;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class SystemBackupService
@@ -93,29 +94,7 @@ class SystemBackupService
             $destPath = $dir.DIRECTORY_SEPARATOR.$filename;
             $relPath = 'backups/'.$filename;
 
-            $tables = DB::select('SHOW TABLES');
-            $tablesCount = count($tables);
-            $sqlContent = '-- '.PlatformSetting::getBrandName()." Database Backup\n-- Created: ".date('Y-m-d H:i:s')."\n\n";
-
-            foreach ($tables as $tableObj) {
-                $tableArr = (array) $tableObj;
-                $tableName = reset($tableArr);
-                $createTable = DB::select("SHOW CREATE TABLE `{$tableName}`");
-                $createTableArr = (array) $createTable[0];
-                $sqlContent .= $createTableArr['Create Table'].";\n\n";
-
-                $rows = DB::table($tableName)->get();
-                $recordsCount += $rows->count();
-                foreach ($rows as $r) {
-                    $rowArr = (array) $r;
-                    $cols = implode('`, `', array_keys($rowArr));
-                    $vals = implode(', ', array_map(fn ($v) => $v === null ? 'NULL' : "'".addslashes((string) $v)."'", array_values($rowArr)));
-                    $sqlContent .= "INSERT INTO `{$tableName}` (`{$cols}`) VALUES ({$vals});\n";
-                }
-                $sqlContent .= "\n";
-            }
-
-            File::put($destPath, $sqlContent);
+            [$tablesCount, $recordsCount] = $this->dumpMysqlTo($destPath);
         }
 
         $fileSize = File::exists($destPath) ? File::size($destPath) : 0;
@@ -144,6 +123,110 @@ class SystemBackupService
         );
 
         return $backup;
+    }
+
+    private const DUMP_END_MARKER = '-- MAYHEN BACKUP COMPLETE';
+
+    /**
+     * Ghi thẳng ra tệp từng dòng (không gom vào RAM), trong một ảnh chụp nhất quán của InnoDB.
+     *
+     * @return array{0: int, 1: int} số bảng, số dòng
+     */
+    private function dumpMysqlTo(string $destPath): array
+    {
+        $pdo = DB::connection()->getPdo();
+        $file = fopen($destPath, 'wb') ?: throw new Exception("Không ghi được tệp sao lưu {$destPath}");
+        $tables = array_map(
+            fn (object $t): string => (string) array_values((array) $t)[0],
+            DB::select("SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'")
+        );
+        $records = 0;
+
+        fwrite($file, '-- '.PlatformSetting::getBrandName().' Database Backup '.date('Y-m-d H:i:s')
+            ."\nSET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS=0;\nSET SQL_MODE='NO_AUTO_VALUE_ON_ZERO';\n\n");
+
+        $pdo->exec('SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+        $pdo->exec('START TRANSACTION WITH CONSISTENT SNAPSHOT');
+        $pdo->setAttribute(Mysql::ATTR_USE_BUFFERED_QUERY, false);
+
+        try {
+            foreach ($tables as $table) {
+                $name = '`'.str_replace('`', '``', $table).'`';
+                $create = $pdo->query("SHOW CREATE TABLE {$name}");
+                $ddl = $create->fetch(PDO::FETCH_NUM)[1];
+                $create->closeCursor();
+                fwrite($file, "DROP TABLE IF EXISTS {$name};\n{$ddl};\n");
+
+                $rows = $pdo->query("SELECT * FROM {$name}");
+                while ($row = $rows->fetch(PDO::FETCH_ASSOC)) {
+                    $columns = implode(', ', array_map(fn ($c): string => '`'.str_replace('`', '``', $c).'`', array_keys($row)));
+                    $values = implode(', ', array_map(fn ($v): string => $v === null ? 'NULL' : $pdo->quote((string) $v), $row));
+                    if (fwrite($file, "INSERT INTO {$name} ({$columns}) VALUES ({$values});\n") === false) {
+                        throw new Exception('Ghi tệp sao lưu thất bại (có thể hết dung lượng đĩa).');
+                    }
+                    $records++;
+                }
+                $rows->closeCursor();
+                fwrite($file, "\n");
+            }
+            fwrite($file, "SET FOREIGN_KEY_CHECKS=1;\n".self::DUMP_END_MARKER.' tables='.count($tables)." rows={$records}\n");
+        } catch (\Throwable $e) {
+            $rows = $create = null; // nhả truy vấn đang mở dở để COMMIT bên dưới chạy được
+            fclose($file);
+            File::delete($destPath);
+
+            throw $e;
+        } finally {
+            $pdo->setAttribute(Mysql::ATTR_USE_BUFFERED_QUERY, true);
+            $pdo->exec('COMMIT');
+        }
+        fclose($file);
+
+        return [count($tables), $records];
+    }
+
+    /**
+     * Đọc cả tệp để chắc chắn dump đã ghi xong và đủ số bảng.
+     *
+     * @return list<string>
+     */
+    private function verifyMysqlDump(string $path, SystemBackup $backup): array
+    {
+        $tables = [];
+        $last = '';
+        $file = fopen($path, 'rb') ?: throw new Exception('Không đọc được tệp sao lưu.');
+        while (($line = fgets($file)) !== false) {
+            if (preg_match('/^CREATE TABLE `([^`]+)`/', $line, $m)) {
+                $tables[$m[1]] = true;
+            }
+            if (trim($line) !== '') {
+                $last = trim($line);
+            }
+        }
+        fclose($file);
+
+        if (! str_starts_with($last, self::DUMP_END_MARKER)) {
+            throw new Exception('Tệp SQL thiếu dấu kết thúc: bản sao lưu bị ngắt giữa chừng hoặc tạo bằng phiên bản cũ.');
+        }
+        $missing = array_diff(['users', 'invitations', 'weddings', 'orders', 'platform_settings'], array_keys($tables));
+        if ($missing !== [] || count($tables) !== (int) $backup->tables_count
+            || ! str_ends_with($last, 'rows='.(int) $backup->records_count)) {
+            throw new Exception('Tệp SQL không khớp số bảng/số dòng đã ghi nhận'.($missing ? ' (thiếu: '.implode(', ', $missing).')' : '').'.');
+        }
+
+        return ['Tệp SQL có đủ '.count($tables).' bảng, '.number_format((int) $backup->records_count).' dòng và dấu kết thúc.'];
+    }
+
+    /** Xóa bản sao lưu database cũ, luôn giữ lại $keep bản mới nhất. */
+    public function pruneDatabaseBackups(int $keep): int
+    {
+        $old = SystemBackup::where('type', 'database')->where('status', 'completed')->latest('id')->get()->slice(max(1, $keep));
+        foreach ($old as $backup) {
+            File::delete(storage_path('app/'.$backup->file_path));
+            $backup->delete();
+        }
+
+        return $old->count();
     }
 
     /**
@@ -212,10 +295,10 @@ class SystemBackupService
                 $foundCore = array_intersect($coreTables, $tables);
                 $logEntries[] = 'Xác minh bảng dữ liệu cốt lõi: '.implode(', ', $foundCore);
             } else {
-                $logEntries[] = 'Xác minh cấu trúc DDL & cú pháp tệp SQL dump: Hợp lệ.';
+                array_push($logEntries, ...$this->verifyMysqlDump($fullPath, $backup));
             }
 
-            $logEntries[] = '['.date('Y-m-d H:i:s').'] KẾT QUẢ: KIỂM THỬ KHÔI PHỤC THÀNH CÔNG 100%. TỆP SẴN SÀNG PHỤC VỤ SỰ CỐ.';
+            $logEntries[] = '['.date('Y-m-d H:i:s').'] KẾT QUẢ: ĐẠT. Tệp đầy đủ và nguyên vẹn (chưa nạp thử vào một database khác).';
             $fullLog = implode("\n", $logEntries);
 
             $backup->update([

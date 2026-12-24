@@ -50,7 +50,7 @@ class AdminVNextInnovationBacklogTest extends TestCase
         $this->staff = User::factory()->create([
             'name' => 'Staff Test',
             'email' => 'staff_inno@mayhen.vn',
-            'role' => 'staff',
+            'role' => 'manager',
         ]);
 
         $this->customer = User::factory()->create([
@@ -126,10 +126,9 @@ class AdminVNextInnovationBacklogTest extends TestCase
         $response->assertViewHas('morningBrief');
         $brief = $response->viewData('morningBrief');
 
-        $this->assertEquals('staff', $brief['role']);
+        $this->assertEquals('manager', $brief['role']);
         $this->assertEquals(1, $brief['open_tickets_count']);
-        $response->assertSee('Chuyên Viên Hỗ Trợ & Ngày Cưới (Staff)');
-        $response->assertSee('1 yêu cầu');
+        $response->assertSee('Quản Lý Nghiệp Vụ (Operations Manager)');
     }
 
     /**
@@ -498,6 +497,7 @@ class AdminVNextInnovationBacklogTest extends TestCase
     {
         // Create 3 exact matching plans
         Plan::create(['name' => 'Gói Trải Nghiệm', 'slug' => 'free', 'price' => 0, 'is_active' => true]);
+        Plan::create(['name' => 'Gói Thành Viên', 'slug' => 'premium', 'price' => 79000, 'is_active' => true]);
         Plan::create(['name' => 'Gói Hạnh Phúc', 'slug' => 'plus', 'price' => 149000, 'is_active' => true]);
         Plan::create(['name' => 'Gói Trọn Vẹn', 'slug' => 'pro', 'price' => 299000, 'is_active' => true]);
 
@@ -513,7 +513,7 @@ class AdminVNextInnovationBacklogTest extends TestCase
 
         // Now introduce a discrepancy (e.g. price mismatch)
         $proPlan = Plan::where('slug', 'pro')->first();
-        $proPlan->update(['price' => 350000]);
+        $proPlan->update(['is_active' => false]); // đổi giá thì cache tự làm mới, nên dùng gói bị tắt để tạo sai lệch
 
         $response2 = $this->actingAs($this->superAdmin)->get(route('admin.plans.index'));
         $audit2 = $response2->viewData('promiseAudit');

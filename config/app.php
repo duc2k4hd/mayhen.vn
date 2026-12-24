@@ -41,6 +41,12 @@ return [
 
     'debug' => (bool) env('APP_DEBUG', false),
 
+    // Gửi email cho admin khi có lỗi 500 (mặc định chỉ bật trên server thật).
+    'error_alerts' => (bool) env('ERROR_ALERTS', env('APP_ENV') === 'production'),
+
+    // Bắt buộc mọi tài khoản admin/nhân viên bật xác thực 2 lớp. Mặc định là tự nguyện.
+    'two_factor_required' => (bool) env('ADMIN_2FA_REQUIRED', false),
+
     /*
     |--------------------------------------------------------------------------
     | Application URL

@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Jobs\PurgeExpiredInvitationJob;
 use App\Models\Invitation;
+use App\Services\InvitationLifecycleService;
 use Illuminate\Console\Command;
 
 class QueueExpiredInvitationsPurgeCommand extends Command
@@ -29,8 +30,9 @@ class QueueExpiredInvitationsPurgeCommand extends Command
             })
             ->where(function ($q) use ($now) {
                 $q->where(function ($expiredQ) use ($now) {
+                    // Hết hạn thì link ẩn ngay, nhưng dữ liệu được giữ đủ thời gian ân hạn để khách còn gia hạn.
                     $expiredQ->whereNotNull('expires_at')
-                        ->where('expires_at', '<=', $now);
+                        ->where('expires_at', '<=', $now->copy()->subDays(InvitationLifecycleService::GRACE_PERIOD_DAYS));
                 })->orWhereNotNull('deleted_by_user_at');
             })
             ->orderBy('id')

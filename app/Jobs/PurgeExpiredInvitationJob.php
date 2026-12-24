@@ -6,6 +6,7 @@ use App\Models\Invitation;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\CloudflareR2StorageService;
+use App\Services\InvitationLifecycleService;
 use App\Services\UploadLedger;
 use App\Services\VisualEditorSanitizerService;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -43,7 +44,8 @@ class PurgeExpiredInvitationJob implements ShouldQueue
 
         // Phòng vệ an toàn: Nếu khách vừa gia hạn thiệp kịp lúc trước khi job chạy -> hủy dọn dẹp!
         if ($this->reason === 'expired' && $invitation->deleted_by_user_at === null) {
-            if ($invitation->expires_at === null || $invitation->expires_at->isFuture()) {
+            if ($invitation->expires_at === null
+                || $invitation->expires_at->copy()->addDays(InvitationLifecycleService::GRACE_PERIOD_DAYS)->isFuture()) {
                 $invitation->forceFill(['purge_queued_at' => null])->saveQuietly();
 
                 return;

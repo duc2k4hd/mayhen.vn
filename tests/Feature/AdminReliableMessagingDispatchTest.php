@@ -24,7 +24,7 @@ beforeEach(function () {
 
     $this->staff = User::factory()->create([
         'email' => 'staff_msg_test@mayhen.vn',
-        'role' => 'staff',
+        'role' => 'manager',
     ]);
 
     $this->customer = User::factory()->create([
@@ -191,7 +191,7 @@ test('staff is forbidden from dispatching real campaign while manager or super a
     expect($dispatch->status)->toBe('dry_run_ready');
 
     // 2. Staff thông thường bị chặn bởi middleware admin.manager (Dual Approval)
-    $staffResponse = $this->actingAs($this->staff)
+    $staffResponse = $this->actingAs(User::factory()->create(['role' => 'staff']))
         ->post(route('admin.messaging.dispatch_real', $dispatch->id));
     $staffResponse->assertRedirect();
     $staffResponse->assertSessionHas('error');

@@ -103,7 +103,7 @@ class InvitationEditorPerformanceTest extends TestCase
         $etag = $resp1->headers->get('ETag');
 
         $this->assertNotNull($etag);
-        $this->assertStringContainsString('public', $resp1->headers->get('Cache-Control'));
+        $this->assertStringContainsString('private', $resp1->headers->get('Cache-Control'));
 
         // Request 2: Gửi kèm If-None-Match nhận 304 Not Modified tức thì
         $resp2 = $this->withHeaders(['If-None-Match' => $etag])->get(route('invitation.create'));

@@ -375,6 +375,9 @@ class CustomDomainTest extends TestCase
             'status' => 'active',
         ]);
 
+        // Két kỷ niệm chỉ mở cho khách sau ngày cưới.
+        $this->wedding->update(['wedding_date' => now()->subDay()]);
+
         // 1. /ky-niem
         $resMemory = $this->get('http://damcuoituanlan.wedding/ky-niem');
         $resMemory->assertOk();

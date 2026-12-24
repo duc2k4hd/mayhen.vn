@@ -49,7 +49,7 @@ class AdminNxtIntegrityAndAccessControlTest extends TestCase
         $this->staff = User::factory()->create([
             'name' => 'Reception Staff',
             'email' => 'staff_nxt@mayhen.vn',
-            'role' => 'staff',
+            'role' => 'manager',
         ]);
 
         $this->customer = User::factory()->create([
@@ -356,17 +356,18 @@ class AdminNxtIntegrityAndAccessControlTest extends TestCase
     public function test_staff_and_manager_cannot_export_personal_data(): void
     {
         // 1. Staff bị chặn (403 khi gọi Json, redirect kèm error khi gọi thông thường)
-        $responseStaffJson = $this->actingAs($this->staff)->getJson(route('admin.users.export_personal_data', [
+        $receptionist = User::factory()->create(['role' => 'staff']);
+        $responseStaffJson = $this->actingAs($receptionist)->getJson(route('admin.users.export_personal_data', [
             'id' => $this->customer->id,
             'dsar_reason' => 'Yêu cầu trích xuất hồ sơ kiểm toán hợp lệ',
         ]));
         $responseStaffJson->assertStatus(403);
 
-        $responseStaff = $this->actingAs($this->staff)->get(route('admin.users.export_personal_data', [
+        $responseStaff = $this->actingAs($receptionist)->get(route('admin.users.export_personal_data', [
             'id' => $this->customer->id,
             'dsar_reason' => 'Yêu cầu trích xuất hồ sơ kiểm toán hợp lệ',
         ]));
-        $responseStaff->assertRedirect(route('admin.dashboard'));
+        $responseStaff->assertRedirect(route('staff.dashboard'));
         $responseStaff->assertSessionHas('error');
 
         // 2. Manager cũng bị chặn (chỉ Super Admin mới được xuất DSAR PII)

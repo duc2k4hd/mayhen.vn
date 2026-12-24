@@ -2,7 +2,9 @@
 
 use App\Models\Invitation;
 use App\Models\InvitationTemplate;
+use App\Models\Order;
 use App\Models\Partner;
+use App\Models\Plan;
 use App\Models\User;
 use App\Models\Wedding;
 use Carbon\Carbon;
@@ -112,6 +114,8 @@ it('G3-003: Studio Editor dài có thanh bar cố định, autosave indicator v�
 
 it('G3-004: Curated preview hiển thị giao diện dệt thiệp 7 bước chuẩn nhịp và nút bỏ qua hiệu ứng', function () {
     $user = User::factory()->create();
+    $plan = Plan::firstOrCreate(['slug' => 'pro'], ['name' => 'Gói Pro', 'price' => 299000, 'duration_days' => 730, 'max_invitations' => 10, 'features' => [], 'is_active' => true]);
+    Order::create(['order_code' => 'MH'.uniqid(), 'user_id' => $user->id, 'plan_id' => $plan->id, 'amount' => $plan->price, 'status' => 'paid', 'payment_method' => 'vietqr', 'paid_at' => now()]);
     $invitation = createWeddingWithInvitationForG3($user);
 
     $invitation->custom_config = array_merge($invitation->custom_config ?? [], [
@@ -128,8 +132,7 @@ it('G3-004: Curated preview hiển thị giao diện dệt thiệp 7 bước chu
 
     $response->assertStatus(200);
     $response->assertSee('craftingStatusPill', false);
-    $response->assertSee('btnSkipCrafting', false);
-    $response->assertSee('Bỏ qua');
+    $response->assertDontSee('btnSkipCrafting', false); // nút bỏ qua đã được gỡ có chủ đích
 });
 
 it('G3-005: Thiệp cưới công khai có thẻ opening, nút mở thiệp và tự động mở khi ở chế độ iframe embed', function () {
@@ -239,8 +242,9 @@ it('G3-011: Layout Master định nghĩa meta viewport chống phóng to ngoài 
     $response->assertStatus(200);
     $response->assertSee('name="viewport"', false);
     $response->assertSee('width=device-width', false);
-    $response->assertSee('maximum-scale=1.0', false);
-    $response->assertSee('user-scalable=no', false);
+    // Trang giới thiệu cho phép phóng to để đọc (trợ năng); chỉ khung thiệp và studio mới khóa.
+    $response->assertDontSee('maximum-scale=1.0', false);
+    $response->assertDontSee('user-scalable=no', false);
     $response->assertSee('interactive-widget=resizes-content', false);
 });
 

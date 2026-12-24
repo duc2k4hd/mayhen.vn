@@ -68,7 +68,7 @@ class TemplateController extends Controller
             'totalCount' => $totalCount,
         ];
 
-        if (app()->environment(['local', 'testing'])) {
+        if (app()->environment('local')) {
             return response()
                 ->view('client.pages.templates', $viewData)
                 ->header('Cache-Control', 'no-cache, private');
@@ -114,8 +114,8 @@ class TemplateController extends Controller
 
         $similarTemplates = InvitationTemplateCatalog::similar($template, 3);
 
-        // Nếu user đã đăng nhập hoặc môi trường local/testing: trả về view động không cache
-        if (auth()->check() || app()->environment(['local', 'testing'])) {
+        // Nếu user đã đăng nhập hoặc môi trường local: trả về view động không cache
+        if (auth()->check() || app()->environment('local')) {
             return response()
                 ->view('client.pages.template-detail', [
                     'template' => $template,

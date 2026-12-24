@@ -14,7 +14,7 @@ beforeEach(function () {
         'user_id' => $this->user->id,
         'groom_name' => 'Tuấn Khải',
         'bride_name' => 'Minh Thư',
-        'wedding_date' => '2026-12-30',
+        'wedding_date' => now()->addMonths(2)->toDateString(),
         'venue_name' => 'GEM Center',
     ]);
 
@@ -194,7 +194,7 @@ test('owner can configure allow_rsvp_update in account settings', function () {
         'slug' => $this->invitation->slug,
         'allow_rsvp' => 1,
         'allow_rsvp_update' => 1, // Bật quyền cập nhật
-        'rsvp_deadline' => '2026-12-25',
+        'rsvp_deadline' => now()->addMonth()->toDateString(),
     ]);
 
     $response->assertRedirect();

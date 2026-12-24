@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Client\PageController;
+use App\Models\PlatformSetting;
 use App\Models\User;
 use App\Services\SeoService;
 use App\Services\SiteAnnouncementService;
@@ -18,14 +19,14 @@ test('khách vãng lai truy cập trang liên hệ thành công với HTTP 200 v
 
     $response->assertOk();
     $response->assertSee('Tư Vấn 1:1');
-    $response->assertSee('Tầng 3, Tòa nhà Mây Hẹn, Quận Đống Đa');
-    $response->assertSee('hotro@mayhen.vn');
+    $response->assertSee(PlatformSetting::getPublicContactProfile()['business_address']);
+    $response->assertSee(PlatformSetting::getPublicContactProfile()['support_email']);
 
     // Kiểm tra các headers CDN & Browser caching
     expect($response->headers->has('ETag'))->toBeTrue()
         ->and($response->headers->has('Last-Modified'))->toBeTrue()
         ->and($response->headers->get('Cache-Control'))->toContain('public')
-        ->and($response->headers->get('Cache-Control'))->toContain('max-age=3600');
+        ->and($response->headers->get('Cache-Control'))->toContain('s-maxage=3600');
 });
 
 test('triệt tiêu tuyệt đối câu truy vấn database (Zero DB Bottleneck) khi phục vụ hàng triệu user vãng lai', function () {

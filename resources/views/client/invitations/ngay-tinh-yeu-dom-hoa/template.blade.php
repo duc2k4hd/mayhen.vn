@@ -25,7 +25,7 @@
         }
         if (!empty($override)) {
             if (str_starts_with($override, 'data:')) {
-                return $override;
+                return safe_data_image($override) ?? $fallbackUrl;
             }
             // Trích xuất path nếu là link Storage hoặc Uploads (kể cả full URL chứa http/127.0.0.1/domain)
             if (preg_match('#/(storage|uploads)/(.+)$#', $override, $storageMatch)) {

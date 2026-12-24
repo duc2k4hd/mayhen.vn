@@ -163,7 +163,7 @@ class WeddingInteractiveEndingController extends Controller
             return response()->json(['success' => false, 'message' => $error['message']], $error['status']);
         }
 
-        $endingConfig = $this->endingService->getConfig($invitation);
+        $endingConfig = WeddingInteractiveEndingService::resolveInteractiveEndingConfig($invitation);
         if (! ($endingConfig['signature_enabled'] ?? true)) {
             return response()->json(['success' => false, 'message' => 'Tính năng sổ ký tên đang tạm đóng trên thiệp này.'], 403);
         }

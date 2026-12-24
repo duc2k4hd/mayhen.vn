@@ -906,6 +906,33 @@ class TuViAiInterpreterService
     }
 
     /**
+     * Tạo bản tóm tắt ẩn danh cho trường hợp chưa biết giờ sinh (chỉ dùng dữ liệu năm/tháng/ngày, KHÔNG bịa 12 cung).
+     *
+     * @param  array<string, mixed>  $chart
+     */
+    protected function buildAnonymousPartialBrief(array $chart, string $focusTopic): string
+    {
+        $birth = $chart['birth'] ?? [];
+        $pillars = $birth['pillars'] ?? [];
+        $napAm = $birth['nap_am'] ?? [];
+        $zodiac = $chart['zodiac_overview'] ?? [];
+        $genderLabel = ($chart['gender_yin_yang'] ?? 'female') === 'male' ? 'Nam mệnh' : 'Nữ mệnh';
+
+        return implode("\n", [
+            '<verified_partial_tuvi_profile>',
+            'Trạng thái: Thiếu giờ sinh (tuyệt đối không an 12 cung, không gán giờ giả).',
+            'Chủ đề trọng tâm người dùng chọn: '.$focusTopic,
+            'Giới tính: '.$genderLabel,
+            'Ngày Dương lịch: '.($birth['solar']['label'] ?? '').' | Âm lịch: '.($birth['lunar']['label'] ?? ''),
+            'Can Chi: Năm '.($pillars['year']['label'] ?? '').' • Tháng '.($pillars['month']['label'] ?? '').' • Ngày '.($pillars['day']['label'] ?? ''),
+            'Bản Mệnh Nạp Âm: '.($napAm['name'] ?? '').' (Hành '.($napAm['element'] ?? '').')',
+            'Địa Chi Con Giáp: '.($zodiac['name'] ?? '').' ('.($zodiac['animal'] ?? '').') — Khí chất: '.($zodiac['temperament'] ?? ''),
+            'Năm đang xem vận trình: '.($chart['viewed_year'] ?? now('Asia/Ho_Chi_Minh')->year),
+            '</verified_partial_tuvi_profile>',
+        ]);
+    }
+
+    /**
      * Tạo bản tóm tắt đầy đủ thông số ẩn danh cho 12 cung + Tam Phương Tứ Chính + Đại Hạn để LLM luận siêu chi tiết.
      *
      * @param  array<string, mixed>  $chart

@@ -17,7 +17,7 @@ beforeEach(function () {
 
     $this->staff = User::factory()->create([
         'email' => 'staff_runner_test@mayhen.vn',
-        'role' => 'staff',
+        'role' => 'manager',
     ]);
 
     $this->customer = User::factory()->create([

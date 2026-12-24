@@ -47,6 +47,8 @@ class TemplateRenderAndMediaSecurityDeepTest extends TestCase
             'is_featured' => true,
         ]);
 
+        self::grantProPlan($this->owner->id);
+
         $this->wedding = Wedding::create([
             'user_id' => $this->owner->id,
             'groom_name' => 'Hoàng Nam',

@@ -26,7 +26,7 @@ test('khách vãng lai truy cập trang dịch vụ in thiệp thành công vớ
     expect($response->headers->has('ETag'))->toBeTrue()
         ->and($response->headers->has('Last-Modified'))->toBeTrue()
         ->and($response->headers->get('Cache-Control'))->toContain('public')
-        ->and($response->headers->get('Cache-Control'))->toContain('max-age=3600');
+        ->and($response->headers->get('Cache-Control'))->toContain('s-maxage=3600');
 });
 
 test('triệt tiêu tuyệt đối câu truy vấn database (Zero DB Bottleneck) khi phục vụ hàng triệu user vãng lai', function () {

@@ -23,7 +23,7 @@ beforeEach(function () {
 
     $this->staff = User::factory()->create([
         'email' => 'staff_privacy@mayhen.vn',
-        'role' => 'staff',
+        'role' => 'manager',
     ]);
 
     $this->customer = User::factory()->create([
@@ -48,8 +48,10 @@ test('staff role can view privacy desk but cannot execute batch retention or app
     $response->assertOk();
     $response->assertSee('Quản Trị Quyền Riêng Tư');
 
+    $receptionist = User::factory()->create(['role' => 'staff']);
+
     // Thao tác dọn dẹp hàng loạt bị chặn khi là Staff
-    $postBatch = $this->actingAs($this->staff)->post(route('admin.privacy.batch_retention'), [
+    $postBatch = $this->actingAs($receptionist)->post(route('admin.privacy.batch_retention'), [
         'wedding_ids' => [1],
     ]);
     $postBatch->assertRedirect();
@@ -66,7 +68,7 @@ test('staff role can view privacy desk but cannot execute batch retention or app
         'status' => 'pending',
     ]);
 
-    $postApprove = $this->actingAs($this->staff)->post(route('admin.privacy.approve_erasure', $req->id));
+    $postApprove = $this->actingAs($receptionist)->post(route('admin.privacy.approve_erasure', $req->id));
     $postApprove->assertRedirect();
     $postApprove->assertSessionHas('error');
 });

@@ -106,7 +106,7 @@ it('creates a public wedding invitation and handles rsvp, wishes, and signature 
         'wedding' => [
             'groom_name' => 'Thành Đạt',
             'bride_name' => 'Ngọc Hân',
-            'wedding_date' => '2026-12-27',
+            'wedding_date' => now()->addMonths(2)->toDateString(),
             'extra_data' => [
                 'groom_bank_name' => 'Vietcombank',
                 'groom_bank_account' => '1029384756',

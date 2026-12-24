@@ -92,7 +92,7 @@ Route::post('/login', [AdminAuthController::class, 'login'])->middleware(['throt
 Route::post('/logout', [AdminAuthController::class, 'logout'])->name('logout');
 
 // 2. Không gian Quản trị được bảo vệ bởi middleware admin.auth
-Route::middleware('admin.auth')->group(function () {
+Route::middleware(['admin.auth', 'two.factor'])->group(function () {
     // Bảng điều khiển KPI & Hoạt động
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
 

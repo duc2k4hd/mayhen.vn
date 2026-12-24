@@ -12,6 +12,7 @@ use App\Http\Middleware\EnsureStaffPermission;
 use App\Http\Middleware\EnsureSuperAdmin;
 use App\Http\Middleware\EnsureUserIsPartner;
 use App\Http\Middleware\ForgetHandedOverInvitations;
+use App\Http\Middleware\RequireTwoFactor;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SeoRedirectMiddleware;
 use App\Http\Middleware\SerializeQuotaRequests;
@@ -19,6 +20,7 @@ use App\Http\Middleware\StaffAuthenticate;
 use App\Http\Middleware\SupportImpersonationMiddleware;
 use App\Http\Middleware\TrackToolUserActivity;
 use App\Http\Middleware\VerifyTurnstile;
+use App\Services\ErrorAlertService;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -53,6 +55,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin.manager' => EnsureAdminOrManager::class,
             'admin.super' => EnsureSuperAdmin::class,
             'staff.auth' => StaffAuthenticate::class,
+            'two.factor' => RequireTwoFactor::class,
             'staff.permission' => EnsureStaffPermission::class,
             'partner' => EnsureUserIsPartner::class,
             'partner.center' => EnsurePartnerCenterAccess::class,
@@ -68,6 +71,8 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->report(fn (Throwable $e) => ErrorAlertService::notify($e));
+
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

@@ -25,7 +25,7 @@ Route::post('/login', [StaffAuthController::class, 'login'])
     ->middleware(['throttle:auth_attempts', 'turnstile'])
     ->name('login.submit');
 
-Route::middleware('staff.auth')->group(function () {
+Route::middleware(['staff.auth', 'two.factor'])->group(function () {
     Route::post('/logout', [StaffAuthController::class, 'logout'])->name('logout');
 
     // =========================================================================

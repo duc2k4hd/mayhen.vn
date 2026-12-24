@@ -106,6 +106,19 @@ class SitemapGeneratorService
         PlatformSetting::clearRuntimeCache();
     }
 
+    /** Khi chạy test thì ghi vào thư mục tạm, không đè sitemap thật trong /public. */
+    public static function outputPath(string $filename): string
+    {
+        if (! app()->runningUnitTests()) {
+            return public_path($filename);
+        }
+
+        $dir = storage_path('framework/testing/sitemaps-'.($_SERVER['TEST_TOKEN'] ?? 'main'));
+        File::ensureDirectoryExists($dir);
+
+        return $dir.DIRECTORY_SEPARATOR.$filename;
+    }
+
     /**
      * Xuất toàn bộ các tệp XML Sitemap tĩnh trực tiếp vào thư mục /public để web server phục vụ tức thì.
      *
@@ -128,7 +141,7 @@ class SitemapGeneratorService
         ];
 
         foreach ($subConfigs as $key => $cfg) {
-            $absPath = public_path($cfg['filename']);
+            $absPath = self::outputPath($cfg['filename']);
             if (! $settings[$key]) {
                 if (File::exists($absPath)) {
                     File::delete($absPath);
@@ -150,7 +163,7 @@ class SitemapGeneratorService
         }
 
         $indexXml = $this->buildIndexXml($settings);
-        $this->atomicWrite(public_path('sitemap.xml'), $indexXml);
+        $this->atomicWrite(self::outputPath('sitemap.xml'), $indexXml);
         $files['index'] = [
             'filename' => 'sitemap.xml',
             'url' => url('/sitemap.xml'),
@@ -184,7 +197,7 @@ class SitemapGeneratorService
 
         $result = [];
         foreach ($list as $key => $info) {
-            $path = public_path($info['filename']);
+            $path = self::outputPath($info['filename']);
             $exists = File::exists($path);
             $result[$key] = [
                 'label' => $info['label'],

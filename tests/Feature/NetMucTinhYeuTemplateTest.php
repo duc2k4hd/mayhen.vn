@@ -8,6 +8,7 @@ use App\Models\WeddingWish;
 use Database\Seeders\InvitationTemplateSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
 
 test('active template can be seeded, viewed, and previewed', function () {
     $this->seed(InvitationTemplateSeeder::class);
@@ -36,6 +37,7 @@ test('editor studio renders schema-driven form and exact template iframe preview
     $this->seed(InvitationTemplateSeeder::class);
 
     $user = User::factory()->create();
+    TestCase::grantProPlan($user->id);
 
     // Truy cập trang editor với mẫu đang hoạt động
     $response = $this->actingAs($user)->get('/tao-thiep?template=hanh-phuc-mang-ten-chung-minh');
@@ -62,6 +64,7 @@ test('invitation created with an active template renders dynamic user data', fun
 
     $template = InvitationTemplate::where('slug', 'hanh-phuc-mang-ten-chung-minh')->firstOrFail();
     $user = User::factory()->create();
+    TestCase::grantProPlan($user->id);
 
     $wedding = Wedding::create([
         'user_id' => $user->id,
@@ -69,7 +72,7 @@ test('invitation created with an active template renders dynamic user data', fun
         'bride_name' => 'Trần Ngọc Mai',
         'groom_parents' => 'Ông Nguyễn Văn An & Bà Lê Thị Bình',
         'bride_parents' => 'Ông Trần Văn Cường & Bà Phạm Thị Dung',
-        'wedding_date' => '2026-12-25 11:00:00',
+        'wedding_date' => now()->addMonths(2)->toDateString(),
         'story' => 'Hai trái tim một nhịp đập, bắt đầu hành trình trọn đời.',
         'cover_photo_url' => '/test-cover.jpg',
         'music_url' => '/test-music.mp3',
@@ -104,6 +107,7 @@ test('user can upload an image to wedding storage', function () {
     Storage::fake('public');
 
     $user = User::factory()->create();
+    TestCase::grantProPlan($user->id);
     $file = UploadedFile::fake()->image('my_wedding_photo.jpg', 800, 600);
 
     $response = $this->actingAs($user)->postJson('/tao-thiep/upload-asset', [
@@ -128,6 +132,7 @@ test('each wedding has its own independent guestbook database with wish submissi
 
     $template = InvitationTemplate::where('slug', 'hanh-phuc-mang-ten-chung-minh')->firstOrFail();
     $user = User::factory()->create();
+    TestCase::grantProPlan($user->id);
 
     // 1. Tạo đám cưới A (Đức & Phượng)
     $weddingA = Wedding::create([
@@ -207,10 +212,8 @@ test('each wedding has its own independent guestbook database with wish submissi
         'name' => 'Người xem thử',
         'message' => 'Lời chúc kiểm thử trên giao diện demo',
     ]);
-    $responseDemo->assertStatus(201);
-    $responseDemo->assertJson([
-        'success' => true,
-    ]);
+    $responseDemo->assertStatus(403); // trang xem thử cố ý không nhận dữ liệu
+    $responseDemo->assertJson(['is_preview_disabled' => true]);
 });
 
 test('each wedding has independent rsvp responses for attending and declining', function () {
@@ -218,6 +221,7 @@ test('each wedding has independent rsvp responses for attending and declining', 
 
     $template = InvitationTemplate::where('slug', 'hanh-phuc-mang-ten-chung-minh')->firstOrFail();
     $user = User::factory()->create();
+    TestCase::grantProPlan($user->id);
 
     // 1. Tạo 2 đám cưới khác nhau
     $weddingA = Wedding::create([
@@ -294,8 +298,8 @@ test('each wedding has independent rsvp responses for attending and declining', 
         'attending_status' => 'attending',
         'adults_count' => 1,
     ]);
-    $responseDemo->assertStatus(200);
-    $responseDemo->assertJson(['success' => true]);
+    $responseDemo->assertStatus(403); // trang xem thử cố ý không nhận dữ liệu
+    $responseDemo->assertJson(['is_preview_disabled' => true]);
 });
 
 test('user cannot rsvp more than once from the same ip for the same wedding', function () {
@@ -303,6 +307,7 @@ test('user cannot rsvp more than once from the same ip for the same wedding', fu
 
     $template = InvitationTemplate::where('slug', 'hanh-phuc-mang-ten-chung-minh')->firstOrFail();
     $user = User::factory()->create();
+    TestCase::grantProPlan($user->id);
 
     $wedding = Wedding::create([
         'user_id' => $user->id,
@@ -370,6 +375,7 @@ test('wishes from the same ip are stored as separate submissions', function () {
 
     $template = InvitationTemplate::where('slug', 'hanh-phuc-mang-ten-chung-minh')->firstOrFail();
     $user = User::factory()->create();
+    TestCase::grantProPlan($user->id);
 
     $wedding = Wedding::create([
         'user_id' => $user->id,
@@ -568,6 +574,7 @@ it('blocks profanity, insults and wedding curses in guestbook wishes', function 
     $this->seed(InvitationTemplateSeeder::class);
     $template = InvitationTemplate::where('slug', 'hanh-phuc-mang-ten-chung-minh')->firstOrFail();
     $user = User::factory()->create();
+    TestCase::grantProPlan($user->id);
     $wedding = Wedding::create([
         'user_id' => $user->id,
         'groom_name' => 'Bảo Nam',
@@ -626,6 +633,7 @@ it('blocks profanity and malicious text in rsvp submissions', function () {
     $this->seed(InvitationTemplateSeeder::class);
     $template = InvitationTemplate::where('slug', 'hanh-phuc-mang-ten-chung-minh')->firstOrFail();
     $user = User::factory()->create();
+    TestCase::grantProPlan($user->id);
     $wedding = Wedding::create([
         'user_id' => $user->id,
         'groom_name' => 'Văn Đức',
@@ -672,6 +680,7 @@ it('blocks profanity in owner replies', function () {
     $this->seed(InvitationTemplateSeeder::class);
     $template = InvitationTemplate::where('slug', 'hanh-phuc-mang-ten-chung-minh')->firstOrFail();
     $user = User::factory()->create();
+    TestCase::grantProPlan($user->id);
     $wedding = Wedding::create([
         'user_id' => $user->id,
         'groom_name' => 'Tuấn Anh',

@@ -612,7 +612,7 @@ class MetaversePublicController extends Controller
             $user = $request->user();
             $isOwnerOrAdmin = $user && ($user->isAdmin() || ($event->wedding && (int) $event->wedding->user_id === (int) $user->id));
             if (! $isOwnerOrAdmin) {
-                $this->requireParticipant($request, $event);
+                $this->requireAuthenticatedParticipant($request, $event);
             }
         }
         $sync = $this->lifecycle->syncEventState($event);
