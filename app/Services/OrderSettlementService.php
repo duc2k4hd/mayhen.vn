@@ -45,7 +45,10 @@ class OrderSettlementService
         $order->loadMissing(['invitation', 'plan']);
 
         // 1. Kích hoạt / gia hạn gói tài khoản (Plus: 6 tháng / 10 thiệp; Pro: 1 năm / 30 thiệp)
-        app(PlanAccessService::class)->activateUserPlanFromOrder($order);
+        // Đơn nâng cấp không còn hợp lệ: chỉ ghi nhận tiền, không cấp quyền.
+        if (! app(PlanAccessService::class)->activateUserPlanFromOrder($order)) {
+            return;
+        }
 
         if (! $order->invitation) {
             return;

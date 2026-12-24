@@ -17,6 +17,7 @@ use App\Services\OrderSettlementService;
 use App\Services\PartnerShop\PartnerShopBillingService;
 use App\Services\Payments\TinoPayGatewayService;
 use App\Services\PlanAccessService;
+use App\Services\PlanUpgradeService;
 use App\Services\PostPaymentOnboardingService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -127,6 +128,7 @@ class CheckoutController extends Controller
             'accountPlanLabel' => $this->planAccess->getTierLabel($accountPlanSlug),
             'accountPlanExpiry' => $accountPlanExpiry,
             'isUpgradeFromPlus' => $eligibility['is_upgrade'],
+            'upgradeQuote' => $normalizedPlanSlug === 'pro' && $eligibility['allowed'] ? app(PlanUpgradeService::class)->quote($user) : null,
             'canManualVerify' => $this->tinoPayGateway->canQueryApi(),
             'activeGateway' => $activeGateway,
             'activeGatewayLabel' => $activeGatewayLabel,
@@ -184,8 +186,9 @@ class CheckoutController extends Controller
         $isSessionMaintenance = ! $isSessionPaid && $isSessionActivePending && $paymentAvailability['maintenance'];
         $sessionPayload = null;
         if ($isSessionActivePending && $paymentAvailability['available']) {
-            $discount = max(0, (int) $plan->price - (int) $order->amount);
-            $sessionPayload = $this->formatCheckoutResponse($order, (int) $plan->price, $discount, null, $cfg, $isOwnerOrAdmin);
+            $originalAmount = $order->upgrade_from_order_id ? (int) $order->amount : (int) $plan->price;
+            $discount = max(0, $originalAmount - (int) $order->amount);
+            $sessionPayload = $this->formatCheckoutResponse($order, $originalAmount, $discount, null, $cfg, $isOwnerOrAdmin);
         }
 
         $beneficiaryEmail = $beneficiary?->email ?? '';
@@ -287,8 +290,17 @@ class CheckoutController extends Controller
         $couponCode = strtoupper(trim((string) $request->input('coupon_code', '')));
         $appliedCouponCode = null;
         $discountAmount = 0;
+        $isUpgrade = $request->validated('purchase_type') === 'upgrade';
+
+        if ($isUpgrade && ($normalizedPlanSlug !== 'pro' || $couponCode !== '')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Đơn nâng cấp bù chênh lệch chỉ áp dụng cho Plus lên Pro và không dùng kèm mã ưu đãi.',
+            ], 422);
+        }
 
         $creationOutcome = DB::transaction(function () use (
+            $isUpgrade,
             $user,
             $plan,
             $couponCode,
@@ -328,6 +340,22 @@ class CheckoutController extends Controller
 
             $orderAmount = (int) $plan->price;
             $appliedCouponId = null;
+            $upgradeSourceId = null;
+
+            // Số tiền bù luôn do server tính lại trong transaction đã khóa tài khoản.
+            if ($isUpgrade) {
+                $quote = app(PlanUpgradeService::class)->quote($lockedUser);
+                if ($quote === null) {
+                    return [
+                        'blocked' => true,
+                        'http_status' => 422,
+                        'payload' => ['success' => false, 'code' => 'UPGRADE_NOT_AVAILABLE', 'message' => 'Tài khoản không còn đủ điều kiện nâng cấp bù chênh lệch. Vui lòng tải lại trang.'],
+                    ];
+                }
+                $orderAmount = $quote['amount'];
+                $upgradeSourceId = $quote['source']->id;
+                $invitationId = null; // Nâng cấp tự chuyển mọi thiệp Plus lên Pro.
+            }
 
             if ($couponCode !== '') {
                 $coupon = Coupon::where('code', $couponCode)->lockForUpdate()->first();
@@ -348,6 +376,7 @@ class CheckoutController extends Controller
                 'user_id' => $lockedUser->id,
                 'plan_id' => $plan->id,
                 'invitation_id' => $invitationId,
+                'upgrade_from_order_id' => $upgradeSourceId,
                 'coupon_id' => $appliedCouponId,
                 'coupon_code' => $appliedCouponCode,
                 'amount' => $orderAmount,
@@ -376,7 +405,9 @@ class CheckoutController extends Controller
         /** @var Order $order */
         $order = $creationOutcome['order'];
 
-        return response()->json($this->formatCheckoutResponse($order, (int) $plan->price, $discountAmount, $appliedCouponCode, $cfg, true));
+        $originalAmount = $order->upgrade_from_order_id ? (int) $order->amount : (int) $plan->price;
+
+        return response()->json($this->formatCheckoutResponse($order, $originalAmount, $discountAmount, $appliedCouponCode, $cfg, true));
     }
 
     /**

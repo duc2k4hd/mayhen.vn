@@ -91,6 +91,8 @@ class OrderRefundService
                 throw new \InvalidArgumentException('Chỉ có thể yêu cầu hoàn tiền cho đơn hàng đã thanh toán thành công.');
             }
 
+            $lockedOrder->assertNotBackingAnUpgrade();
+
             $existingPending = OrderReconciliation::where('order_id', $lockedOrder->id)
                 ->whereIn('action_type', ['refund_request', 'refund_payout'])
                 ->where('status', 'pending')
@@ -445,6 +447,8 @@ class OrderRefundService
                 ]);
             }
         }
+
+        app(PlanUpgradeService::class)->revert($order);
 
         // Thiệp tạo nhờ gói vừa hoàn tiền phải trở về quyền và thời hạn của gói Thành Viên.
         $premiumMonths = PlanAccessService::PLAN_RULES['premium']['duration_months'];

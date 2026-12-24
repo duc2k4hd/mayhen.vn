@@ -15,7 +15,14 @@
                 : ($planRule['duration_days'] ?? $plan->duration_days) . ' ngày');
     $isSessionPaid = $isSessionMode && $sessionOrder && $sessionOrder->isPaid();
     $displayAmount = $isSessionMode && $sessionOrder ? (int) $sessionOrder->amount : (int) $plan->price;
-    $sessionDiscount = $isSessionMode && $sessionOrder ? max(0, (int) $plan->price - (int) $sessionOrder->amount) : 0;
+    $sessionIsUpgrade = $isSessionMode && $sessionOrder?->upgrade_from_order_id;
+    $sessionDiscount = $isSessionMode && $sessionOrder && ! $sessionIsUpgrade ? max(0, (int) $plan->price - (int) $sessionOrder->amount) : 0;
+    $upgradeQuote = $upgradeQuote ?? null;
+    // Có thể nâng cấp thì chọn sẵn phương án rẻ hơn.
+    $subtotalAmount = $upgradeQuote ? $upgradeQuote['amount'] : ($sessionIsUpgrade ? (int) $sessionOrder->amount : (int) $plan->price);
+    if ($upgradeQuote) {
+        $displayAmount = $upgradeQuote['amount'];
+    }
 @endphp
 
 @section('title', 'Thanh Toán Gói ' . $plan->name)
@@ -183,6 +190,28 @@
                                 <input type="hidden" name="payment_method" value="vietqr">
                                 <input type="hidden" name="coupon_code" id="checkout-applied-coupon" value="">
 
+                                @if ($upgradeQuote)
+                                    <fieldset id="checkout-purchase-type" style="border: 1px solid #C5A880; border-radius: 14px; padding: 14px 16px; margin: 0 0 18px; background: #FBF8F3;">
+                                        <legend class="mayhen_client_form_label" style="padding: 0 6px;">Chọn cách lên gói Pro</legend>
+                                        <label style="display: flex; gap: 10px; align-items: flex-start; cursor: pointer; margin-bottom: 12px;">
+                                            <input type="radio" name="purchase_type" value="upgrade" data-amount="{{ $upgradeQuote['amount'] }}" checked style="margin-top: 4px;">
+                                            <span>
+                                                <strong>Nâng cấp bù chênh lệch — {{ number_format($upgradeQuote['amount'], 0, ',', '.') }}đ</strong><br>
+                                                <small>Đã trừ {{ number_format($upgradeQuote['credit'], 0, ',', '.') }}đ bạn trả cho gói Plus. Pro dùng đến
+                                                    <strong>{{ $upgradeQuote['expires_at']->format('d/m/Y') }}</strong> (1 năm tính từ ngày mua Plus),
+                                                    tổng 30 thiệp gồm cả thiệp đã tạo bằng Plus.</small>
+                                            </span>
+                                        </label>
+                                        <label style="display: flex; gap: 10px; align-items: flex-start; cursor: pointer;">
+                                            <input type="radio" name="purchase_type" value="new" data-amount="{{ (int) $plan->price }}" style="margin-top: 4px;">
+                                            <span>
+                                                <strong>Mua gói Pro mới — {{ number_format((int) $plan->price, 0, ',', '.') }}đ</strong><br>
+                                                <small>Đủ 1 năm tính từ hôm nay (đến {{ now()->addMonths(12)->format('d/m/Y') }}) với 30 thiệp mới. Không trừ tiền gói Plus.</small>
+                                            </span>
+                                        </label>
+                                    </fieldset>
+                                @endif
+
                                 @if ($invitation)
                                     <input type="hidden" name="invitation_id" value="{{ $invitation->id }}">
                                     <div class="mayhen_checkout_invitation_target">
@@ -224,7 +253,7 @@
                                 </div>
 
                                 <!-- Coupon Section -->
-                                <div class="mayhen_checkout_coupon_box">
+                                <div class="mayhen_checkout_coupon_box" @if ($upgradeQuote) hidden @endif>
                                     <label class="mayhen_client_form_label" for="coupon_input">Mã ưu đãi (nếu có)</label>
                                     <div class="mayhen_checkout_coupon_row">
                                         <input type="text" id="coupon_input" class="mayhen_client_form_input"
@@ -404,7 +433,7 @@
                     </div>
                     <div class="mayhen_checkout_summary_row">
                         <span>Hình thức:</span>
-                        <strong>{{ ($isUpgradeFromPlus ?? false) ? 'Nâng cấp từ Plus lên Pro' : 'Nâng cấp gói tài khoản' }}</strong>
+                        <strong>{{ $sessionIsUpgrade ? 'Nâng cấp bù chênh lệch Plus → Pro' : (($isUpgradeFromPlus ?? false) ? 'Nâng cấp từ Plus lên Pro' : 'Nâng cấp gói tài khoản') }}</strong>
                     </div>
                     <div class="mayhen_checkout_summary_row">
                         <span>Thời hạn sử dụng:</span>
@@ -416,7 +445,7 @@
                     </div>
                     <div class="mayhen_checkout_summary_row">
                         <span>Tạm tính:</span>
-                        <span id="checkout-summary-subtotal">{{ number_format((int) $plan->price, 0, ',', '.') }}đ</span>
+                        <span id="checkout-summary-subtotal">{{ number_format($subtotalAmount, 0, ',', '.') }}đ</span>
                     </div>
                     <div class="mayhen_checkout_summary_row mayhen_checkout_summary_discount"
                         id="checkout-summary-discount-row" @if ($sessionDiscount <= 0) hidden @endif>

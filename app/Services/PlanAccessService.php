@@ -786,17 +786,21 @@ class PlanAccessService
      * - Gói Pro: luôn đăng ký / gia hạn đúng 1 năm (12 tháng / 365 ngày) mỗi lần.
      * - Nếu gia hạn khi cùng gói vẫn đang còn hạn: cộng dồn nối tiếp vào plan_expires_at.
      */
-    public function activateUserPlanFromOrder(Order $order): void
+    public function activateUserPlanFromOrder(Order $order): bool
     {
         $order->loadMissing(['plan']);
         $plan = $order->plan;
         if (! $plan) {
-            return;
+            return true;
         }
 
         $planSlug = $this->normalizeTier($plan->slug);
         if (! in_array($planSlug, ['plus', 'pro'], true)) {
-            return;
+            return true;
+        }
+
+        if ($order->upgrade_from_order_id) {
+            return app(PlanUpgradeService::class)->activate($order);
         }
 
         $rule = self::PLAN_RULES[$planSlug];
@@ -804,7 +808,7 @@ class PlanAccessService
 
         $user = User::whereKey($order->user_id)->lockForUpdate()->first();
         if (! $user || $this->isGuestUser($user)) {
-            return;
+            return true;
         }
 
         $now = now();
@@ -844,6 +848,8 @@ class PlanAccessService
                 'active_plan_order_id' => $order->id,
             ])->save();
         }
+
+        return true;
     }
 
     /**

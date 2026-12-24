@@ -27,6 +27,7 @@ class CreateOrderRequest extends FormRequest
             'customer_phone' => ['required', 'string', 'min:8', 'max:20'],
             'payment_method' => ['required', 'in:vietqr,tinopay,sepay,bank_transfer'],
             'coupon_code' => ['nullable', 'string', 'max:50'],
+            'purchase_type' => ['nullable', 'in:new,upgrade'],
         ];
     }
 

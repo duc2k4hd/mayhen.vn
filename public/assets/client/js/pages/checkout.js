@@ -57,6 +57,29 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const formatVnd = (amount) => `${Number(amount || 0).toLocaleString('vi-VN')}đ`;
 
+    // Plus lên Pro: đổi giữa "bù chênh lệch" và "mua mới" thì cập nhật tổng tiền, mã ưu đãi chỉ dành cho mua mới.
+    checkoutForm?.addEventListener('change', (event) => {
+        const choice = event.target;
+        if (choice.name !== 'purchase_type') return;
+        const isUpgrade = choice.value === 'upgrade';
+        const couponBox = $('.mayhen_checkout_coupon_box');
+
+        if (appliedCouponHidden) appliedCouponHidden.value = '';
+        if (couponInput) {
+            couponInput.value = '';
+            couponInput.disabled = false;
+        }
+        if (applyCouponBtn) applyCouponBtn.hidden = false;
+        if (removeCouponBtn) removeCouponBtn.hidden = true;
+        if (couponFeedback) couponFeedback.hidden = true;
+        if (couponBox) couponBox.hidden = isUpgrade;
+        if (summaryDiscountRow) summaryDiscountRow.hidden = true;
+
+        const subtotal = $('#checkout-summary-subtotal');
+        if (subtotal) subtotal.textContent = formatVnd(choice.dataset.amount);
+        if (summaryTotal) summaryTotal.textContent = formatVnd(choice.dataset.amount);
+    });
+
     const escapeHtml = (value) => String(value ?? '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
@@ -539,6 +562,10 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             const formData = new FormData(checkoutForm);
+            // Đơn nâng cấp bù chênh lệch không dùng kèm mã ưu đãi.
+            if (formData.get('purchase_type') === 'upgrade') {
+                formData.delete('coupon_code');
+            }
 
             try {
                 const response = await fetch(processUrl, {

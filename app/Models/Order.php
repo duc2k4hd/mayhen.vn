@@ -13,6 +13,9 @@ class Order extends Model
 {
     use HasFactory;
 
+    /** Đơn nâng cấp đã nhận tiền nhưng không được cấp quyền, chờ admin xử lý. */
+    public const RECONCILIATION_UPGRADE_HOLD = 'upgrade_hold';
+
     protected $fillable = [
         'order_code',
         'checkout_token',
@@ -37,6 +40,7 @@ class Order extends Model
         'is_renewal',
         'refunded_at',
         'refund_amount',
+        'upgrade_from_order_id',
     ];
 
     protected function casts(): array
@@ -64,6 +68,13 @@ class Order extends Model
             }
             if (empty($order->checkout_token)) {
                 $order->checkout_token = bin2hex(random_bytes(32));
+            }
+        });
+
+        // Chặn ở model để mọi đường hoàn tiền đều phải tuân: hoàn đơn nâng cấp trước, rồi mới tới đơn Plus.
+        static::updating(function (Order $order) {
+            if ($order->isDirty('status') && $order->status === 'refunded') {
+                $order->assertNotBackingAnUpgrade();
             }
         });
     }
@@ -121,6 +132,18 @@ class Order extends Model
     public function isRefunded(): bool
     {
         return $this->status === 'refunded';
+    }
+
+    public function assertNotBackingAnUpgrade(): void
+    {
+        $upgrade = static::where('upgrade_from_order_id', $this->id)
+            ->where('status', 'paid')
+            ->where('reconciliation_status', '!=', self::RECONCILIATION_UPGRADE_HOLD)
+            ->value('order_code');
+
+        if ($upgrade) {
+            throw new \InvalidArgumentException("Đơn này đã được trừ vào đơn nâng cấp #{$upgrade}. Vui lòng hoàn tiền đơn nâng cấp trước.");
+        }
     }
 
     public function isRefundPending(): bool
