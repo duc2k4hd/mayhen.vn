@@ -94,6 +94,7 @@ class KnowledgeExcelService
         DB::transaction(function () use ($rows, $adminId, $entries, $maxVersions, $slugs, $hasSpace, &$result): void {
             // Tắt sự kiện model để không xóa cache sau từng dòng; xóa một lần ở cuối lô.
             AiKnowledgeEntry::withoutEvents(function () use ($rows, $adminId, $entries, $maxVersions, $slugs, $hasSpace, &$result): void {
+                $pending = [];
                 foreach ($rows as $row) {
                     $line = (int) ($row['row'] ?? 0);
                     $id = (int) ($row['id'] ?? 0);
@@ -113,7 +114,7 @@ class KnowledgeExcelService
                     }
 
                     if ($entry === null) {
-                        $this->create($attributes, $adminId, $hasSpace);
+                        $pending[] = $this->newRow($attributes, $adminId, $hasSpace);
                         $result['created']++;
 
                         continue;
@@ -140,6 +141,11 @@ class KnowledgeExcelService
                     $entry->save();
                     $entry->recordVersion($adminId, "Cập nhật bằng Excel lên v{$entry->version}");
                     $result['updated']++;
+                }
+
+                // Thêm mới gộp một câu INSERT cho cả lô; bản gốc được chụp ở lần sửa đầu tiên.
+                if ($pending !== []) {
+                    AiKnowledgeEntry::query()->insert($pending);
                 }
             });
         });
@@ -210,7 +216,9 @@ class KnowledgeExcelService
             if (! $has($key)) {
                 continue;
             }
-            $value = $this->securityGuard->sanitizePlainText($text($key), $max + 1);
+            $value = $key === 'answer'
+                ? $this->securityGuard->sanitizeMultilineText($text($key), $max + 1)
+                : $this->securityGuard->sanitizePlainText($text($key), $max + 1);
             $length = mb_strlen($value);
             if ($length < $min || $length > $max) {
                 return [[], "{$label} phải dài từ {$min} đến {$max} ký tự."];
@@ -265,9 +273,12 @@ class KnowledgeExcelService
     }
 
     /**
+     * Một dòng đầy đủ cột để chèn hàng loạt (mọi dòng trong lô phải cùng bộ cột).
+     *
      * @param  array<string, mixed>  $attributes
+     * @return array<string, mixed>
      */
-    private function create(array $attributes, ?int $adminId, bool $hasSpace): void
+    private function newRow(array $attributes, ?int $adminId, bool $hasSpace): array
     {
         $evidence = ['admin_verified'];
         if (! empty($attributes['template_slug'])) {
@@ -288,7 +299,14 @@ class KnowledgeExcelService
             'is_outdated' => false,
             'version' => 1,
             'trust_score' => 100,
-            'evidence_refs' => $evidence,
+            'evidence_refs' => json_encode($evidence, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            'keywords' => null,
+            'template_slug' => null,
+            'doc_url' => null,
+            'effective_from' => null,
+            'effective_until' => null,
+            'created_at' => now(),
+            'updated_at' => now(),
             'approved_by_user_id' => $adminId,
             'approved_at' => now(),
             'content_hash' => AiKnowledgeEntry::computeContentHash($attributes['category'], $attributes['title'], $attributes['answer']),
@@ -298,8 +316,8 @@ class KnowledgeExcelService
             $attributes['ontology_domain'] = 'mayhen_product';
         }
 
-        $entry = new AiKnowledgeEntry;
-        $entry->forceFill($attributes)->save();
-        $entry->recordVersion($adminId, 'Thêm mới bằng Excel v1');
+        ksort($attributes);
+
+        return $attributes;
     }
 }

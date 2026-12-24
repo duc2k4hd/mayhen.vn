@@ -213,16 +213,27 @@ class ProjectChatbotService
         $riskLevel = $riskCheck['risk_level'];
         $securityTier = (string) ($riskCheck['security_tier'] ?? SecurityPolicyGate::TIER_SAFE);
 
-        // Response Cache an toàn cho các câu hỏi FAQ công khai 1 lượt (0 LLM token, < 20ms, KHÔNG cache dữ liệu riêng tư)
+        // Ngữ cảnh xác thực truyền cho AI (chỉ thêm tóm tắt cốt lõi khi chào hỏi hoặc không tìm thấy gì, đỡ tốn token)
+        $verifiedContextText = $retrieval['verified_context_text'];
+        if ($verifiedContextText === '' || in_array($intent, ['greeting', 'thanks'], true)) {
+            $coreSummary = $this->knowledgeService->buildCoreCatalogSummary();
+            $verifiedContextText = $verifiedContextText !== ''
+                ? $verifiedContextText."\n\n".$coreSummary
+                : $coreSummary;
+        }
+
+        // Response Cache cho câu hỏi công khai 1 lượt (0 token, KHÔNG cache dữ liệu riêng tư).
+        // Khóa gồm cả ngữ cảnh: sửa giá, mẫu, kiến thức hay đổi model là tự sang khóa mới, nên giữ được 24 giờ.
         $isPublicCacheableFaq = $recentHistory === []
             && $scopedMemory === []
             && $securityTier === SecurityPolicyGate::TIER_SAFE
             && $riskLevel !== AiChatbotLog::RISK_HIGH
             && $hasDirectContext
-            && in_array($intent, ['docs', 'templates', 'general'], true)
+            && in_array($intent, ['docs', 'templates', 'general', 'pricing'], true)
+            && ! $policy['kill_switch']
             && ! app()->runningUnitTests();
         $publicCacheKey = $isPublicCacheableFaq
-            ? 'mayhen_ai_public_reply_v2_may_'.md5($this->knowledgeService->normalizeText($cleanMessage).'|'.$intent.'|'.implode(',', array_slice($evidenceRefs, 0, 5)))
+            ? 'mayhen_ai_public_reply_v3_'.md5($this->knowledgeService->normalizeText($cleanMessage).'|'.$intent.'|'.$policy['draft_model'].'|'.$verifiedContextText)
             : null;
 
         if ($publicCacheKey !== null) {
@@ -265,15 +276,6 @@ class ProjectChatbotService
             }
         }
 
-        // Ngữ cảnh xác thực truyền cho AI (nếu câu chào hỏi/hỏi mở thì nạp thêm tóm tắt cốt lõi đã xác thực)
-        $verifiedContextText = $retrieval['verified_context_text'];
-        if ($verifiedContextText === '' || in_array($intent, ['greeting', 'thanks', 'general'], true)) {
-            $coreSummary = $this->knowledgeService->buildCoreCatalogSummary();
-            $verifiedContextText = $verifiedContextText !== ''
-                ? $verifiedContextText."\n\n".$coreSummary
-                : $coreSummary;
-        }
-
         $reply = '';
         $isOutOfScope = false;
         $isStructuredDecision = false;
@@ -290,8 +292,22 @@ class ProjectChatbotService
         $reviewScore = null;
         $policyDecisions = [];
 
+        // Đường tắt 0 token: chào/cảm ơn đơn thuần, hoặc câu hỏi trùng đúng câu đã được Admin duyệt.
+        $direct = $securityTier === SecurityPolicyGate::TIER_SAFE && $riskLevel !== AiChatbotLog::RISK_HIGH
+            ? $this->matchDirectAnswer($cleanMessage, $intent, $knowledge, $verifiedContextText)
+            : null;
+
         // Kiểm tra Governance Kill Switch & Daily Token Budget
-        if ($policy['kill_switch']) {
+        if ($direct !== null) {
+            $reply = $direct['reply'];
+            $providerStatus = 'direct_answer';
+            $reviewStatus = $direct['review_status'];
+            $mode = AiChatbotLog::MODE_FALLBACK_GROUNDED;
+            $isStructuredDecision = true;
+            $aiSelectedTemplateSlugs = $direct['template_slugs'];
+            $aiSelectedDocUrls = $direct['doc_urls'];
+            $draftModelUsed = '';
+        } elseif ($policy['kill_switch']) {
             $providerStatus = 'kill_switch_active';
             $policyDecisions[] = 'kill_switch_enforced';
             $reviewStatus = 'kill_switch_fallback';
@@ -628,7 +644,7 @@ class ProjectChatbotService
                 'templates' => $safeTemplates,
                 'docs' => $safeDocs,
                 'plans' => $plans,
-            ], 300);
+            ], 86400);
         }
 
         // Tuyệt đối KHÔNG trả trace_metadata / suy luận nội bộ ra ngoài trình duyệt khách hàng
@@ -644,6 +660,80 @@ class ProjectChatbotService
             'can_train' => false,
             'allow_feedback' => ! $isOutOfScope,
         ];
+    }
+
+    /**
+     * Câu trả lời không cần gọi AI. Chỉ nhận trường hợp chắc chắn, còn lại trả null để AI xử lý.
+     *
+     * @param  array<int, array<string, mixed>>  $knowledge
+     * @return array{reply: string, review_status: string, template_slugs: list<string>, doc_urls: list<string>}|null
+     */
+    protected function matchDirectAnswer(string $message, string $intent, array $knowledge, string $verifiedContext): ?array
+    {
+        if (! config('ai_brain.chat_direct_answer', true)) {
+            return null;
+        }
+
+        $plain = $this->knowledgeService->normalizeText($message);
+        if (preg_match('/^(xin )?(chao|hello|hi|alo|cam on|thank|thanks)( (ban|may|shop|ad|a|ạ|nhe|nha|nhieu|you))*$/', $plain)) {
+            $isThanks = preg_match('/cam on|thank/', $plain) === 1;
+
+            return [
+                'reply' => $this->buildConciseSalesFallback([], [], [], [], $isThanks ? 'thanks' : 'greeting', false),
+                'review_status' => 'direct_small_talk',
+                'template_slugs' => [],
+                'doc_urls' => [],
+            ];
+        }
+
+        // Giá luôn lấy từ bảng gói hiện hành qua AI, không lấy câu trả lời soạn sẵn có thể đã cũ.
+        if ($intent === 'pricing') {
+            return null;
+        }
+
+        $asked = $this->significantWords($message);
+        if (count($asked) < 3) {
+            return null;
+        }
+
+        foreach ($knowledge as $entry) {
+            $answer = trim((string) ($entry['answer'] ?? ''));
+            if (
+                ($entry['knowledge_layer'] ?? '') !== AiKnowledgeEntry::LAYER_OFFICIAL_MAYHEN
+                || mb_strlen($answer) > 600
+                || $this->significantWords((string) $entry['title']) !== $asked
+            ) {
+                continue;
+            }
+
+            $check = $this->policyGate->inspectFinalOutput($answer, $verifiedContext, $knowledge);
+            if (! $check['safe']) {
+                return null;
+            }
+
+            return [
+                'reply' => $check['clean_text'],
+                'review_status' => 'direct_knowledge_answer',
+                'template_slugs' => array_values(array_filter([(string) ($entry['template_slug'] ?? '')])),
+                'doc_urls' => array_values(array_filter([(string) ($entry['doc_url'] ?? '')])),
+            ];
+        }
+
+        return null;
+    }
+
+    /**
+     * Tập từ có nghĩa (giữ dấu và giữ từ phủ định), bỏ từ đệm xã giao; dùng để so hai câu hỏi có trùng nhau không.
+     *
+     * @return list<string>
+     */
+    protected function significantWords(string $text): array
+    {
+        $words = preg_split('/[^\p{L}\p{N}]+/u', mb_strtolower($text, 'UTF-8'), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $words = array_values(array_unique(array_diff($words, ['ạ', 'ơi', 'nhé', 'nha', 'vậy', 'thế', 'à', 'shop', 'ad', 'mây', 'bạn', 'mình', 'cho', 'hỏi'])));
+        sort($words);
+
+        return $words;
     }
 
     /**
@@ -828,7 +918,7 @@ class ProjectChatbotService
             'total_tokens' => $promptTokens + $completionTokens,
             'cost_vnd' => $costVnd,
             'latency_ms' => $latencyMs,
-            'status' => in_array($mode, [AiChatbotLog::MODE_LLM_GROUNDED, AiChatbotLog::MODE_LLM_REVIEWED], true) ? 'success' : 'fallback_applied',
+            'status' => $providerStatus === 'direct_answer' || in_array($mode, [AiChatbotLog::MODE_LLM_GROUNDED, AiChatbotLog::MODE_LLM_REVIEWED], true) ? 'success' : 'fallback_applied',
             'safety_rating' => 'verified_zero_trust',
             'prompt_preview' => mb_substr($this->policyGate->maskPiiForStorage($promptPreview), 0, 180, 'UTF-8'),
             'output_preview' => mb_substr($this->policyGate->maskPiiForStorage($outputPreview), 0, 180, 'UTF-8'),

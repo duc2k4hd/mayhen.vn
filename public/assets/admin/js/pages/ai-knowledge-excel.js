@@ -188,6 +188,7 @@ const init = () => {
         if (!file) return;
         resetAnalysis();
         const keys = new Set(chosen(importBoxes).map((c) => c.key));
+        const clearEmpty = $('[data-excel-clear-empty]').checked;
         const result = { rows: [], errors: [], total: 0, created: 0, updated: 0, unchanged: 0 };
         const seen = new Set();
         let batch = [];
@@ -204,6 +205,7 @@ const init = () => {
                 }
                 const changes = {};
                 for (const [key, value] of Object.entries(item.values)) {
+                    if (value === '' && !clearEmpty) continue;
                     const position = columns.findIndex((c) => c.key === key);
                     if (value !== normalizeValue(before[position], columns[position])) changes[key] = value;
                 }
@@ -331,6 +333,7 @@ const init = () => {
     $('[data-excel-template]').addEventListener('click', () => exportFile(false));
     applyButton.addEventListener('click', apply);
     importBoxes.addEventListener('change', () => analyze());
+    $('[data-excel-clear-empty]').addEventListener('change', () => analyze());
 
     fileInput.addEventListener('change', async () => {
         resetAnalysis();

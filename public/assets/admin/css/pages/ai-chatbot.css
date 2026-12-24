@@ -1493,6 +1493,13 @@
     padding-left: 18px;
 }
 
+.mayhen_admin_ai_excel_option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.875rem;
+}
+
 .mayhen_admin_ai_excel [hidden] {
     display: none !important;
 }

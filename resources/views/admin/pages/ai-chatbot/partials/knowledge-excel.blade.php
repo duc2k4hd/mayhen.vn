@@ -26,6 +26,10 @@
         <p>Dòng có ID: cập nhật đúng những ô đã đổi. Dòng để trống ID: thêm mới. Cột được nhận theo tên, không cần đúng thứ tự.</p>
         <input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" aria-label="Chọn file Excel .xlsx">
         <div class="mayhen_admin_ai_excel_columns" data-excel-import-columns></div>
+        <label class="mayhen_admin_ai_excel_option">
+            <input type="checkbox" data-excel-clear-empty>
+            Xóa giá trị đang có khi ô trong file để trống (mặc định: giữ nguyên)
+        </label>
         <div class="mayhen_admin_ai_excel_actions">
             <button type="button" class="mayhen_admin_ai_btn mayhen_admin_ai_btn_primary" data-excel-apply hidden></button>
         </div>

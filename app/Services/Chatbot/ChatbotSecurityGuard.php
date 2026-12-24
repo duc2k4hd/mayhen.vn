@@ -62,6 +62,19 @@ class ChatbotSecurityGuard
     }
 
     /**
+     * Như sanitizePlainText nhưng giữ ngắt dòng, dùng cho câu trả lời do Admin soạn.
+     */
+    public function sanitizeMultilineText(string $input, int $maxLength = 2000): string
+    {
+        $lines = preg_split('/\R/u', $input) ?: [$input];
+        $lines = array_map(fn (string $line): string => $this->sanitizePlainText($line, $maxLength), $lines);
+        // Gộp nhiều dòng trống liền nhau thành một.
+        $cleaned = trim(preg_replace("/\n{3,}/", "\n\n", implode("\n", $lines)) ?? '');
+
+        return mb_substr($cleaned, 0, $maxLength, 'UTF-8');
+    }
+
+    /**
      * Kiểm tra đầu vào của khách hàng theo nguyên tắc Zero-Trust (không bao giờ tin prompt khách hàng).
      *
      * @return array{blocked: bool, clean_text: string, flags: array<int, string>}

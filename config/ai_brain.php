@@ -12,6 +12,12 @@ return [
     | sách bằng 0 (chặn chi tiêu cho đến khi Admin cấu hình rõ ràng).
     */
 
+    // Chatbot khách: số mục kiến thức tối đa giữ sẵn trong bộ nhớ; kho lớn hơn thì phần còn lại được tìm trong database.
+    'chat_index_limit' => max(100, (int) env('AI_CHAT_INDEX_LIMIT', 3000)),
+
+    // Câu hỏi trùng khớp câu đã được Admin duyệt thì trả lời thẳng từ kho, không gọi AI (0 token).
+    'chat_direct_answer' => filter_var(env('AI_CHAT_DIRECT_ANSWER', true), FILTER_VALIDATE_BOOL),
+
     'learning_enabled' => filter_var(env('AI_LEARNING_ENABLED', false), FILTER_VALIDATE_BOOL),
 
     // Các chế độ vận hành: conservative | balanced | performance | paused

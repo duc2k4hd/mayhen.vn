@@ -549,4 +549,7 @@ php artisan optimize
 - **2026-12-24 — Admin Chatbot AI: Nhập / Xuất Excel kho kiến thức đang chạy**:
   - [`xlsx-lite.js`](public/assets/admin/js/lib/xlsx-lite.js) đọc/ghi `.xlsx` theo luồng ngay trên trình duyệt (không thư viện); [`ai-knowledge-excel.js`](public/assets/admin/js/pages/ai-knowledge-excel.js) chỉ gửi dòng mới và ô đã đổi.
   - Cột khai báo ở [`KnowledgeExcelService`](app/Services/Chatbot/KnowledgeExcelService.php) (xuất/mẫu/nhập dùng chung); có ID thì cập nhật (lưu version), trống ID thì thêm mới.
-  - Chỉ mục BM25 của chatbot đang nạp toàn bộ kiến thức vào RAM: cần giới hạn trước khi nhập số lượng rất lớn.
+- **2026-12-24 — Chatbot: ít token, chịu được kho lớn**:
+  - Chỉ mục BM25 giữ tối đa `chat_index_limit` (3000) mục, phần còn lại tìm bằng FULLTEXT (migration `2026_12_24_000002`).
+  - Chào/cảm ơn và câu trùng tiêu đề đã duyệt trả lời 0 token (`chat_direct_answer`); cache câu trả lời 24h theo hash ngữ cảnh.
+  - Prompt, lịch sử (3 lượt), ngữ cảnh (≤2800 ký tự) và `maxTokens` 700 đã thu gọn. Excel: ô trống giữ nguyên, thêm mới chèn gộp, câu trả lời giữ xuống dòng.
