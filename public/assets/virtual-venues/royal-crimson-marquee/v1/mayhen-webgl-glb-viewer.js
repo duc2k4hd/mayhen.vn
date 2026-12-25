@@ -15,6 +15,9 @@
 
 import { curlFingers, drawCeremonyProps, exchangeRings, holdBottle, holdHands, isBlinking, mouthOpening, position, reachHands, closedEyeTexture } from './mayhen-wedding-actions.js?v=20261224d';
 import { activity, gaze, waiterRoutine } from './mayhen-npc-behaviour.js?v=20261224';
+import { OcclusionCuller } from './mayhen-occlusion.js?v=20261225';
+import { LoadQueue } from './mayhen-load-queue.js?v=20261225';
+import { BatchDrawer, fetchDetailLevels, mergeIndices } from './mayhen-detail-levels.js?v=20261225';
 
 // ==================== 1. PROCEDURAL 360° ATMOSPHERIC SKY DOME SHADER ====================
 const SKY_VERT_SRC = `#version 300 es
@@ -1028,8 +1031,57 @@ function mat3FromMat4(out, m) {
     return out;
 }
 
+/** Hộp bao trong thế giới của một hộp cục bộ sau khi đặt bằng ma trận `m`. */
+function worldBox(bounds, m) {
+    const min = [m[12], m[13], m[14]];
+    const max = [m[12], m[13], m[14]];
+    for (let axis = 0; axis < 3; axis++) {
+        for (let col = 0; col < 3; col++) {
+            const a = m[col * 4 + axis] * bounds.min[col];
+            const b = m[col * 4 + axis] * bounds.max[col];
+            min[axis] += Math.min(a, b);
+            max[axis] += Math.max(a, b);
+        }
+    }
+    return { min, max };
+}
+
 // ==================== MAIN WEBGL2 VIEWER ENGINE ====================
+/** Tệp GLB tải sẵn từ sảnh chờ, theo URL; dùng một lần rồi bỏ để trả lại bộ nhớ. */
+const prefetchedGlb = new Map();
+
+async function fetchGlbBuffer(url) {
+    if (typeof DecompressionStream === 'function') {
+        try {
+            const resp = await fetch(url.replace(/\.glb(?=\?|$)/, '.glb.gz'));
+            if (resp.ok) {
+                const raw = await resp.arrayBuffer();
+                const head = new Uint8Array(raw, 0, 2);
+                // Một số máy chủ tự gắn Content-Encoding nên dữ liệu đã được giải nén sẵn.
+                if (head[0] !== 0x1f || head[1] !== 0x8b) return raw;
+                const stream = new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'));
+                return await new Response(stream).arrayBuffer();
+            }
+        } catch (err) {
+            console.warn('[mayhen] Không dùng được bản nén, chuyển sang .glb gốc.', err);
+        }
+    }
+    const resp = await fetch(url);
+    if (!resp.ok) {
+        throw new Error(`HTTP_${resp.status}`);
+    }
+    return resp.arrayBuffer();
+}
+
 export class MayHenVirtualVenueViewer {
+    /** Tải trước mô hình sảnh khi khách còn ở phòng chờ. Gọi nhiều lần chỉ tải một lần. */
+    static prefetch(url) {
+        if (!url || prefetchedGlb.has(url)) return;
+        const task = fetchGlbBuffer(url);
+        task.catch(() => prefetchedGlb.delete(url));
+        prefetchedGlb.set(url, task);
+    }
+
     constructor(canvas, options = {}) {
         this.canvas = canvas;
         this.glbUrl = options.glbUrl || './mayhen_royal_crimson_marquee_v1.glb';
@@ -1456,12 +1508,16 @@ export class MayHenVirtualVenueViewer {
         this.dprCap = 1.15;
         // Cạnh ô gộp lô tĩnh (mét). Nhỏ hơn thì bỏ qua được nhiều tam giác hơn nhưng thêm lệnh vẽ.
         this.batchCell = 6;
+        this.cityCell = 24;
+        this.occluderRadius = 9;
         this.timePreset = 'NIGHT_20H';
         this.liveStreamActive = false;
         this.cinematicTourActive = false;
         this.tourTimeSec = 0;
         this.bloomSupported = false;
         this.reflSupported = false;
+        // Thảm chỉ phản chiếu bầu trời và đèn. Bật lên thì soi cả sảnh như gương, nặng thêm khoảng một lượt vẽ.
+        this.reflectScene = false;
         this.celebrationUntilMs = 0;
         this.seatedMode = false;
         this.lastInvViewProj = mat4Identity();
@@ -1528,7 +1584,14 @@ export class MayHenVirtualVenueViewer {
             zoneLabel: 'Quảng Trường Đám Cưới',
         };
 
+        // Tải mô hình ngay, chạy song song với việc biên dịch shader bên dưới.
+        MayHenVirtualVenueViewer.prefetch(this.glbUrl);
+        this.loadQueue = new LoadQueue();
+        this.batchDrawer = new BatchDrawer(gl);
+        // Từng món tự bỏ được khi ngoài khung hình thì gộp ô to hơn để bớt lệnh vẽ.
+        if (this.batchDrawer.multiDraw) this.batchCell = 12;
         this._initShaders();
+        this.occlusion = new OcclusionCuller(gl, (vs, fs) => this._compileProgram(vs, fs));
         this._initShadowMap();
         this._initPostBloomTargets();
         this._initAtmosphericParticles();
@@ -1537,29 +1600,45 @@ export class MayHenVirtualVenueViewer {
         this._bindInputs();
     }
 
+    /** Giao shader cho trình điều khiển biên dịch mà không chờ kết quả. */
+    _startProgram(vsSrc, fsSrc) {
+        const gl = this.gl;
+        const shaders = [[gl.VERTEX_SHADER, vsSrc], [gl.FRAGMENT_SHADER, fsSrc]].map(([type, src]) => {
+            const shader = gl.createShader(type);
+            gl.shaderSource(shader, src);
+            gl.compileShader(shader);
+            return shader;
+        });
+        const prog = gl.createProgram();
+        shaders.forEach((shader) => gl.attachShader(prog, shader));
+        gl.linkProgram(prog);
+        return { prog, shaders, vsSrc, fsSrc };
+    }
+
     _compileProgram(vsSrc, fsSrc) {
         const gl = this.gl;
-        const compile = (type, src) => {
-            const s = gl.createShader(type);
-            gl.shaderSource(s, src);
-            gl.compileShader(s);
-            if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
-                throw new Error(gl.getShaderInfoLog(s));
-            }
-            return s;
-        };
-        const prog = gl.createProgram();
-        gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSrc));
-        gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSrc));
-        gl.linkProgram(prog);
+        const started = this._startedPrograms || [];
+        const index = started.findIndex((item) => item.vsSrc === vsSrc && item.fsSrc === fsSrc);
+        const { prog, shaders } = index >= 0 ? started.splice(index, 1)[0] : this._startProgram(vsSrc, fsSrc);
         if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-            throw new Error(gl.getProgramInfoLog(prog));
+            throw new Error(shaders.map((shader) => gl.getShaderInfoLog(shader)).join('') || gl.getProgramInfoLog(prog));
         }
+        shaders.forEach((shader) => gl.deleteShader(shader));
         return prog;
     }
 
     _initShaders() {
         const gl = this.gl;
+        // Giao hết cùng lúc để trình điều khiển biên dịch song song, rồi mới lấy từng kết quả.
+        this._startedPrograms = [
+            [PBR_VERT_SRC, PBR_FRAG_SRC],
+            [SKY_VERT_SRC, SKY_FRAG_SRC],
+            [SHADOW_VERT_SRC, SHADOW_FRAG_SRC],
+            [PARTICLE_VERT_SRC, PARTICLE_FRAG_SRC],
+            [DJ_CLUB_VERT_SRC, DJ_CLUB_FRAG_SRC],
+            [SKY_VERT_SRC, BLOOM_BLUR_FRAG_SRC],
+            [SKY_VERT_SRC, BLOOM_COMP_FRAG_SRC],
+        ].map(([vsSrc, fsSrc]) => this._startProgram(vsSrc, fsSrc));
         this.skyProg = this._compileProgram(SKY_VERT_SRC, SKY_FRAG_SRC);
         this.skyUniforms = {
             u_invViewProj: gl.getUniformLocation(this.skyProg, 'u_invViewProj'),
@@ -1777,7 +1856,22 @@ export class MayHenVirtualVenueViewer {
         const bh = Math.max(128, Math.floor(h * 0.5));
         this._bloomW = bw;
         this._bloomH = bh;
+        // Điện thoại không chạy hiệu ứng lóa sáng nên không cấp bộ nhớ cho các khung trung gian của nó.
+        if (!this.isHandheld) this._resizeBloomTargets(w, h, bw, bh);
 
+        gl.bindTexture(gl.TEXTURE_2D, this.reflTex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, bw, bh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        gl.bindRenderbuffer(gl.RENDERBUFFER, this.reflDepthRbo);
+        gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, bw, bh);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, this.reflFbo);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.reflTex, 0);
+        gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.reflDepthRbo);
+        this.reflSupported = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
+
+    _resizeBloomTargets(w, h, bw, bh) {
+        const gl = this.gl;
         gl.bindTexture(gl.TEXTURE_2D, this.sceneColorTex);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
         gl.bindTexture(gl.TEXTURE_2D, this.sceneBrightTex);
@@ -1803,19 +1897,7 @@ export class MayHenVirtualVenueViewer {
         gl.bindFramebuffer(gl.FRAMEBUFFER, this.bloomFboB);
         gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.bloomTexB, 0);
         const okB = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
-
-        gl.bindTexture(gl.TEXTURE_2D, this.reflTex);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, bw, bh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-        gl.bindRenderbuffer(gl.RENDERBUFFER, this.reflDepthRbo);
-        gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, bw, bh);
-        gl.bindFramebuffer(gl.FRAMEBUFFER, this.reflFbo);
-        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.reflTex, 0);
-        gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.reflDepthRbo);
-        const okRefl = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
-
-        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         this.bloomSupported = okScene && okA && okB;
-        this.reflSupported = okRefl;
     }
 
     _initAtmosphericParticles() {
@@ -3579,36 +3661,22 @@ export class MayHenVirtualVenueViewer {
     /**
      * Ưu tiên bản .glb.gz (nhẹ hơn khoảng 2,5 lần); thiếu hoặc lỗi thì tải .glb gốc.
      */
-    async _fetchGlbBuffer(url) {
-        if (typeof DecompressionStream === 'function') {
-            try {
-                const resp = await fetch(url.replace(/\.glb(?=\?|$)/, '.glb.gz'));
-                if (resp.ok) {
-                    const raw = await resp.arrayBuffer();
-                    const head = new Uint8Array(raw, 0, 2);
-                    // Một số máy chủ tự gắn Content-Encoding nên dữ liệu đã được giải nén sẵn.
-                    if (head[0] !== 0x1f || head[1] !== 0x8b) return raw;
-                    const stream = new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'));
-                    return await new Response(stream).arrayBuffer();
-                }
-            } catch (err) {
-                console.warn('[mayhen] Không dùng được bản nén, chuyển sang .glb gốc.', err);
-            }
-        }
-        const resp = await fetch(url);
-        if (!resp.ok) {
-            throw new Error(`HTTP_${resp.status}`);
-        }
-        return resp.arrayBuffer();
+    _fetchGlbBuffer(url) {
+        const ready = prefetchedGlb.get(url);
+        if (!ready) return fetchGlbBuffer(url);
+        prefetchedGlb.delete(url);
+        return ready.catch(() => fetchGlbBuffer(url));
     }
 
     async loadGLB() {
         const t0 = performance.now();
         this.onStatus('Đang tải Thành phố Trung tâm & Không gian Tiệc cưới 3D (.glb)...');
-        const [buffer, colResp] = await Promise.all([
+        const [buffer, colResp, detailLevels] = await Promise.all([
             this._fetchGlbBuffer(this.glbUrl),
             fetch(this.colliderUrl).catch(() => null),
+            fetchDetailLevels(this.glbUrl),
         ]);
+        this._detailLevels = detailLevels;
         if (colResp && colResp.ok) {
             this.colliders = await colResp.json();
         }
@@ -3622,8 +3690,8 @@ export class MayHenVirtualVenueViewer {
         const jsonChunkLen = dv.getUint32(12, true);
         const gltf = JSON.parse(new TextDecoder('utf-8').decode(new Uint8Array(buffer, 20, jsonChunkLen)));
         const binChunkOffset = 20 + jsonChunkLen + 8;
-        const binChunkLen = dv.getUint32(20 + jsonChunkLen, true);
-        const binBuffer = buffer.slice(binChunkOffset, binChunkOffset + binChunkLen);
+        // Đọc thẳng trên tệp đã tải, không sao chép thêm một bản (~17 MB).
+        const binBuffer = { buffer, offset: binChunkOffset };
 
         this.onStatus('Đang giải mã PBR Normal/Emissive, khung xương 65-bone & bản đồ va chạm...');
         await this._buildTextures(gltf, binBuffer);
@@ -3671,7 +3739,7 @@ export class MayHenVirtualVenueViewer {
         const decodedImages = await Promise.all(images.map(async (imgDef) => {
             if (imgDef.bufferView !== undefined) {
                 const bv = bufferViews[imgDef.bufferView];
-                const slice = new Uint8Array(binBuffer, bv.byteOffset || 0, bv.byteLength);
+                const slice = new Uint8Array(binBuffer.buffer, binBuffer.offset + (bv.byteOffset || 0), bv.byteLength);
                 const blob = new Blob([slice], { type: imgDef.mimeType || 'image/png' });
                 const bitmap = await createImageBitmap(blob, { imageOrientation: 'none' });
                 return this.isHandheld ? this._shrinkBitmap(bitmap, 512) : bitmap;
@@ -3790,61 +3858,85 @@ export class MayHenVirtualVenueViewer {
     _getAccessorData(gltf, binBuffer, accessorIdx) {
         const acc = gltf.accessors[accessorIdx];
         const bv = gltf.bufferViews[acc.bufferView];
-        const byteOffset = (bv.byteOffset || 0) + (acc.byteOffset || 0);
+        const byteOffset = binBuffer.offset + (bv.byteOffset || 0) + (acc.byteOffset || 0);
         const numComps = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 }[acc.type] || 1;
         const count = acc.count * numComps;
         let TypedArr = Float32Array;
         if (acc.componentType === 5123) TypedArr = Uint16Array;
         else if (acc.componentType === 5125) TypedArr = Uint32Array;
         else if (acc.componentType === 5121) TypedArr = Uint8Array;
-        return { array: new TypedArr(binBuffer, byteOffset, count), count: acc.count, componentType: acc.componentType };
+        return { array: new TypedArr(binBuffer.buffer, byteOffset, count), count: acc.count, componentType: acc.componentType };
+    }
+
+    /**
+     * Đưa một lưới lên GPU: vị trí để riêng (lượt bóng chỉ đọc phần này), pháp tuyến và UV xếp chung.
+     * Pháp tuyến nén 10 bit mỗi trục, mịn hơn mức làm tròn 1/128 sẵn có trong tệp GLB.
+     */
+    _createStaticVao(pos, norm, uv, idx) {
+        const gl = this.gl;
+        const count = pos.length / 3;
+        const packed = new ArrayBuffer(count * 12);
+        const packedNormals = new Int32Array(packed);
+        const packedUvs = new Float32Array(packed);
+        for (let i = 0; i < count; i++) {
+            const nx = norm ? Math.round(norm[i * 3] * 511) : 0;
+            const ny = norm ? Math.round(norm[i * 3 + 1] * 511) : 511;
+            const nz = norm ? Math.round(norm[i * 3 + 2] * 511) : 0;
+            packedNormals[i * 3] = (nx & 1023) | ((ny & 1023) << 10) | ((nz & 1023) << 20);
+            packedUvs[i * 3 + 1] = uv ? uv[i * 2] : 0;
+            packedUvs[i * 3 + 2] = uv ? uv[i * 2 + 1] : 0;
+        }
+
+        const vao = gl.createVertexArray();
+        gl.bindVertexArray(vao);
+        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+        gl.bufferData(gl.ARRAY_BUFFER, pos, gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(0);
+        gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+        gl.bufferData(gl.ARRAY_BUFFER, packed, gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(1);
+        gl.vertexAttribPointer(1, 4, gl.INT_2_10_10_10_REV, true, 12, 0);
+        gl.enableVertexAttribArray(2);
+        gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 12, 4);
+        if (idx) {
+            gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+            gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
+        }
+        gl.bindVertexArray(null);
+        return vao;
+    }
+
+    /** Đưa lên GPU một lưới tĩnh không được gộp lô (chỉ làm một lần cho mỗi lưới). */
+    _ensurePrimVao(prim) {
+        if (!prim.vao && prim._raw) {
+            const { pos, norm, uv, idx } = prim._raw;
+            prim.vao = this._createStaticVao(pos, norm, uv, idx);
+        }
+        return prim;
     }
 
     _buildMeshes(gltf, binBuffer) {
         const gl = this.gl;
         let totalVerts = 0, totalTris = 0;
 
-        this.meshes = (gltf.meshes || []).map((meshDef) => {
-            const prims = (meshDef.primitives || []).map((prim) => {
-                const vao = gl.createVertexArray();
-                gl.bindVertexArray(vao);
-
+        this.meshes = (gltf.meshes || []).map((meshDef, meshIndex) => {
+            const prims = (meshDef.primitives || []).map((prim, primIndex) => {
                 const posAcc = this._getAccessorData(gltf, binBuffer, prim.attributes.POSITION);
                 totalVerts += posAcc.count;
-                const posBuf = gl.createBuffer();
-                gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
-                gl.bufferData(gl.ARRAY_BUFFER, posAcc.array, gl.STATIC_DRAW);
-                gl.enableVertexAttribArray(0);
-                gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+                const normAcc = prim.attributes.NORMAL !== undefined ? this._getAccessorData(gltf, binBuffer, prim.attributes.NORMAL) : null;
+                const uvAcc = prim.attributes.TEXCOORD_0 !== undefined ? this._getAccessorData(gltf, binBuffer, prim.attributes.TEXCOORD_0) : null;
+                const idxAcc = prim.indices !== undefined ? this._getAccessorData(gltf, binBuffer, prim.indices) : null;
+                const indexCount = idxAcc ? idxAcc.count : posAcc.count;
+                const indexType = idxAcc ? idxAcc.componentType : gl.UNSIGNED_SHORT;
+                totalTris += Math.floor(indexCount / 3);
 
-                let normAcc = null;
-                if (prim.attributes.NORMAL !== undefined) {
-                    normAcc = this._getAccessorData(gltf, binBuffer, prim.attributes.NORMAL);
-                    const normBuf = gl.createBuffer();
-                    gl.bindBuffer(gl.ARRAY_BUFFER, normBuf);
-                    gl.bufferData(gl.ARRAY_BUFFER, normAcc.array, gl.STATIC_DRAW);
-                    gl.enableVertexAttribArray(1);
-                    gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
-                } else {
-                    gl.disableVertexAttribArray(1);
-                    gl.vertexAttrib3f(1, 0, 1, 0);
-                }
-
-                let uvAcc = null;
-                if (prim.attributes.TEXCOORD_0 !== undefined) {
-                    uvAcc = this._getAccessorData(gltf, binBuffer, prim.attributes.TEXCOORD_0);
-                    const uvBuf = gl.createBuffer();
-                    gl.bindBuffer(gl.ARRAY_BUFFER, uvBuf);
-                    gl.bufferData(gl.ARRAY_BUFFER, uvAcc.array, gl.STATIC_DRAW);
-                    gl.enableVertexAttribArray(2);
-                    gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 0, 0);
-                } else {
-                    gl.disableVertexAttribArray(2);
-                    gl.vertexAttrib2f(2, 0, 0);
-                }
-
+                // Lưới tĩnh chưa đưa lên GPU ở đây: phần lớn sẽ được gộp lô, đưa lên hai lần chỉ tốn bộ nhớ.
+                let vao = null;
                 const hasSkinAttrs = (prim.attributes.JOINTS_0 !== undefined && prim.attributes.WEIGHTS_0 !== undefined);
                 if (hasSkinAttrs) {
+                    vao = this._createStaticVao(posAcc.array, normAcc?.array, uvAcc?.array, idxAcc?.array);
+                    gl.bindVertexArray(vao);
                     const jAcc = this._getAccessorData(gltf, binBuffer, prim.attributes.JOINTS_0);
                     const jBuf = gl.createBuffer();
                     gl.bindBuffer(gl.ARRAY_BUFFER, jBuf);
@@ -3859,27 +3951,8 @@ export class MayHenVirtualVenueViewer {
                     gl.bufferData(gl.ARRAY_BUFFER, wFloat, gl.STATIC_DRAW);
                     gl.enableVertexAttribArray(4);
                     gl.vertexAttribPointer(4, 4, gl.FLOAT, false, 0, 0);
-                } else {
-                    gl.disableVertexAttribArray(3);
-                    gl.disableVertexAttribArray(4);
+                    gl.bindVertexArray(null);
                 }
-
-                let indexCount = 0, indexType = gl.UNSIGNED_SHORT;
-                let idxAcc = null;
-                if (prim.indices !== undefined) {
-                    idxAcc = this._getAccessorData(gltf, binBuffer, prim.indices);
-                    const idxBuf = gl.createBuffer();
-                    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
-                    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idxAcc.array, gl.STATIC_DRAW);
-                    indexCount = idxAcc.count;
-                    indexType = idxAcc.componentType;
-                    totalTris += Math.floor(indexCount / 3);
-                } else {
-                    indexCount = posAcc.count;
-                    totalTris += Math.floor(indexCount / 3);
-                }
-
-                gl.bindVertexArray(null);
                 // Compute exact local bounding sphere from glTF accessor min/max for zero-overhead frustum culling!
                 const accDef = gltf.accessors?.[prim.attributes.POSITION];
                 let minX = Infinity, minY = Infinity, minZ = Infinity;
@@ -3905,12 +3978,13 @@ export class MayHenVirtualVenueViewer {
                     hasIndices: prim.indices !== undefined,
                     hasSkinAttrs,
                     materialIdx: prim.material !== undefined ? prim.material : -1,
-                    bounds: { cx: bcx, cy: bcy, cz: bcz, r: br },
+                    bounds: { cx: bcx, cy: bcy, cz: bcz, r: br, min: [minX, minY, minZ], max: [maxX, maxY, maxZ] },
                     _raw: !hasSkinAttrs ? {
                         pos: posAcc.array,
                         norm: normAcc ? normAcc.array : null,
                         uv: uvAcc ? uvAcc.array : null,
                         idx: idxAcc ? idxAcc.array : null,
+                        levels: this._detailLevels?.find(meshIndex, primIndex, posAcc.count, indexCount) || null,
                         vertCount: posAcc.count,
                     } : null,
                 };
@@ -4078,9 +4152,10 @@ export class MayHenVirtualVenueViewer {
                 else if (wz >= 13.5) spatialZone = 'foyer';
                 else spatialZone = wx < 0 ? 'hall_l' : 'hall_r';
                 // Khu tiệc đông đồ: chia ô nhỏ để phần sau lưng và ngoài khung hình không bị vẽ.
-                if (!spatialZone.startsWith('city') && this.batchCell > 0) {
-                    spatialZone += `:${Math.floor(wx / this.batchCell)}:${Math.floor(wz / this.batchCell)}`;
-                }
+                const cell = spatialZone.startsWith('city') ? this.cityCell : this.batchCell;
+                spatialZone += `:${Math.floor(wx / cell)}:${Math.floor(wz / cell)}`;
+                // Tường, sàn, mái phủ rộng là thứ che các cụm khác: gộp riêng và luôn vẽ, để không kéo giãn hộp bao của ô.
+                if (node.worldSphere[3] > this.occluderRadius) spatialZone = `big:${spatialZone}`;
             }
 
             const nodeBatchable = !node.hidden
@@ -4101,6 +4176,7 @@ export class MayHenVirtualVenueViewer {
                             matIdx: prim.materialIdx,
                             castsShadow: node.castsShadow && inShadowBox,
                             allowRefl: !skipReflNode && !mat.isMirrorFloor,
+                            zone: spatialZone,
                             entries: [],
                         };
                         batchBuckets.set(key, bucket);
@@ -4109,10 +4185,11 @@ export class MayHenVirtualVenueViewer {
                     continue;
                 }
 
+                if (node.hidden) continue;
                 const item = {
                     node,
                     skin,
-                    prim,
+                    prim: this._ensurePrimVao(prim),
                     mat,
                     matIdx: prim.materialIdx,
                     isAnyLedMat,
@@ -4135,14 +4212,28 @@ export class MayHenVirtualVenueViewer {
         // Bake multi-instance static opaque buckets into single world-space VAOs (slashes WebGL2 draw calls ~15x with 100% identical visuals!)
         let mergedBucketCount = 0;
         let mergedSourcePrims = 0;
+        // Mỗi ô là một cụm để hỏi "có bị che không"; hộp bao ôm mọi lô thuộc ô đó.
+        const occlusionBoxes = new Map();
+        const occlusionGroup = (zone, min, max) => {
+            if (zone.startsWith('big:')) return null;
+            const box = occlusionBoxes.get(zone) || { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] };
+            for (let axis = 0; axis < 3; axis++) {
+                box.min[axis] = Math.min(box.min[axis], min[axis]);
+                box.max[axis] = Math.max(box.max[axis], max[axis]);
+            }
+            occlusionBoxes.set(zone, box);
+            return box;
+        };
         for (const bucket of batchBuckets.values()) {
             const entries = bucket.entries;
             if (entries.length === 1) {
                 const { node, prim } = entries[0];
+                const { min, max } = worldBox(prim.bounds, node.worldMat);
                 const singleItem = {
                     node,
                     skin: null,
-                    prim,
+                    prim: this._ensurePrimVao(prim),
+                    group: occlusionGroup(bucket.zone, min, max),
                     mat: bucket.mat,
                     matIdx: bucket.matIdx,
                     isAnyLedMat: false,
@@ -4166,13 +4257,18 @@ export class MayHenVirtualVenueViewer {
             const outPos = new Float32Array(totalVerts * 3);
             const outNorm = new Float32Array(totalVerts * 3);
             const outUv = new Float32Array(totalVerts * 2);
-            const useUint32 = totalVerts > 65535;
-            const outIdx = useUint32 ? new Uint32Array(totalIndices) : new Uint16Array(totalIndices);
+            const merged = mergeIndices(entries.map(({ node, prim }) => {
+                const m = node.worldMat;
+                return {
+                    ...prim._raw,
+                    scale: Math.max(Math.hypot(m[0], m[1], m[2]), Math.hypot(m[4], m[5], m[6]), Math.hypot(m[8], m[9], m[10])),
+                    box: worldBox(prim.bounds, m),
+                };
+            }), this._detailLevels?.errors);
 
             let minX = Infinity, minY = Infinity, minZ = Infinity;
             let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
             let baseVert = 0;
-            let idxCursor = 0;
 
             for (let ei = 0; ei < entries.length; ei++) {
                 const { node, prim } = entries[ei];
@@ -4228,47 +4324,10 @@ export class MayHenVirtualVenueViewer {
                     }
                 }
 
-                if (raw.idx) {
-                    const srcIdx = raw.idx;
-                    for (let k = 0; k < srcIdx.length; k++) {
-                        outIdx[idxCursor++] = srcIdx[k] + baseVert;
-                    }
-                } else {
-                    for (let k = 0; k < vc; k++) {
-                        outIdx[idxCursor++] = k + baseVert;
-                    }
-                }
                 baseVert += vc;
             }
 
-            const vao = gl.createVertexArray();
-            gl.bindVertexArray(vao);
-
-            const posBuf = gl.createBuffer();
-            gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
-            gl.bufferData(gl.ARRAY_BUFFER, outPos, gl.STATIC_DRAW);
-            gl.enableVertexAttribArray(0);
-            gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
-
-            const normBuf = gl.createBuffer();
-            gl.bindBuffer(gl.ARRAY_BUFFER, normBuf);
-            gl.bufferData(gl.ARRAY_BUFFER, outNorm, gl.STATIC_DRAW);
-            gl.enableVertexAttribArray(1);
-            gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
-
-            const uvBuf = gl.createBuffer();
-            gl.bindBuffer(gl.ARRAY_BUFFER, uvBuf);
-            gl.bufferData(gl.ARRAY_BUFFER, outUv, gl.STATIC_DRAW);
-            gl.enableVertexAttribArray(2);
-            gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 0, 0);
-
-            gl.disableVertexAttribArray(3);
-            gl.disableVertexAttribArray(4);
-
-            const idxBuf = gl.createBuffer();
-            gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
-            gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, outIdx, gl.STATIC_DRAW);
-            gl.bindVertexArray(null);
+            const vao = this._createStaticVao(outPos, outNorm, outUv, merged.array);
 
             const bcx = (minX + maxX) * 0.5;
             const bcy = (minY + maxY) * 0.5;
@@ -4285,8 +4344,11 @@ export class MayHenVirtualVenueViewer {
             };
             const batchPrim = {
                 vao,
-                indexCount: totalIndices,
-                indexType: useUint32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT,
+                indexCount: merged.count,
+                indexType: merged.array instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT,
+                levels: merged.levels,
+                parts: merged.parts,
+                box: { min: [minX, minY, minZ], max: [maxX, maxY, maxZ] },
                 hasIndices: true,
                 hasSkinAttrs: false,
                 materialIdx: bucket.matIdx,
@@ -4295,6 +4357,7 @@ export class MayHenVirtualVenueViewer {
                 node: batchNode,
                 skin: null,
                 prim: batchPrim,
+                group: occlusionGroup(bucket.zone, [minX, minY, minZ], [maxX, maxY, maxZ]),
                 mat: bucket.mat,
                 matIdx: bucket.matIdx,
                 isAnyLedMat: false,
@@ -4307,6 +4370,7 @@ export class MayHenVirtualVenueViewer {
             mergedSourcePrims += entries.length;
         }
 
+        this._detailLevels = null;
         // Release all temporary CPU raw attribute views immediately so the GLB ArrayBuffer can be garbage-collected!
         for (const mesh of this.meshes) {
             for (const prim of mesh.primitives) {
@@ -4324,6 +4388,7 @@ export class MayHenVirtualVenueViewer {
         this._blendDrawItems = blend;
         this._shadowDrawItems = shadow;
         this._reflDrawItems = refl;
+        this.occlusion.setGroups(occlusionBoxes);
         this.metrics.batchedDrawGroups = mergedBucketCount;
         this.metrics.batchedSourcePrims = mergedSourcePrims;
     }
@@ -4357,6 +4422,36 @@ export class MayHenVirtualVenueViewer {
         if (p[16] * x + p[17] * y + p[18] * z + p[19] < r) return false;
         if (p[20] * x + p[21] * y + p[22] * z + p[23] < r) return false;
         return true;
+    }
+
+    /** Hộp (đã nới thêm `margin` mét) có chạm vào khung hình không. */
+    _isBoxInFrustum(min, max, margin) {
+        const p = this._frustumPlanes;
+        for (let i = 0; i < 24; i += 4) {
+            // Chỉ cần thử góc nằm xa nhất về phía trong của từng mặt phẳng.
+            const x = p[i] > 0 ? max[0] : min[0];
+            const y = p[i + 1] > 0 ? max[1] : min[1];
+            const z = p[i + 2] > 0 ? max[2] : min[2];
+            if (p[i] * x + p[i + 1] * y + p[i + 2] * z + p[i + 3] < -margin) return false;
+        }
+        return true;
+    }
+
+    /** Cả hộp nằm gọn trong khung hình. */
+    _isBoxInsideFrustum(min, max) {
+        const p = this._frustumPlanes;
+        for (let i = 0; i < 24; i += 4) {
+            const x = p[i] > 0 ? min[0] : max[0];
+            const y = p[i + 1] > 0 ? min[1] : max[1];
+            const z = p[i + 2] > 0 ? min[2] : max[2];
+            if (p[i] * x + p[i + 1] * y + p[i + 2] * z + p[i + 3] < 0) return false;
+        }
+        return true;
+    }
+
+    /** Nhân vật đứng tại (x, y, z) có thể lọt vào khung hình không. */
+    _isActorInView(actor, radius = 2.2) {
+        return this._isPointInFrustum(actor.x, actor.y + 0.95, actor.z, radius);
     }
 
     _isPointInFrustum(x, y, z, radius) {
@@ -4778,8 +4873,8 @@ export class MayHenVirtualVenueViewer {
             return this.dslrCameraAsset.status === 'ready' ? this.dslrCameraAsset : null;
         }
         this.dslrCameraAsset = { status: 'loading' };
-        this._fetchGlbBuffer(`${this.avatarBaseUrl}/props/pro_dslr_camera.glb?v=2`)
-            .then((buf) => this._parseAvatarGlb(buf))
+        this.loadQueue.add('pro_dslr_camera', () => this._fetchGlbBuffer(`${this.avatarBaseUrl}/props/pro_dslr_camera.glb?v=2`)
+            .then((buf) => this._parseAvatarGlb(buf)))
             .then((asset) => {
                 this.dslrCameraAsset = { status: 'ready', ...asset };
             })
@@ -4794,8 +4889,8 @@ export class MayHenVirtualVenueViewer {
             return this.wirelessMicAsset.status === 'ready' ? this.wirelessMicAsset : null;
         }
         this.wirelessMicAsset = { status: 'loading' };
-        this._fetchGlbBuffer(`${this.avatarBaseUrl}/props/wireless_mic.glb?v=1`)
-            .then((buf) => this._parseAvatarGlb(buf))
+        this.loadQueue.add('wireless_mic', () => this._fetchGlbBuffer(`${this.avatarBaseUrl}/props/wireless_mic.glb?v=1`)
+            .then((buf) => this._parseAvatarGlb(buf)))
             .then((asset) => {
                 this.wirelessMicAsset = { status: 'ready', ...asset };
             })
@@ -4810,8 +4905,8 @@ export class MayHenVirtualVenueViewer {
             return this.djBoothAsset.status === 'ready' ? this.djBoothAsset : null;
         }
         this.djBoothAsset = { status: 'loading' };
-        this._fetchGlbBuffer(`${this.avatarBaseUrl}/props/dj_booth.glb?v=1`)
-            .then((buf) => this._parseAvatarGlb(buf))
+        this.loadQueue.add('dj_booth', () => this._fetchGlbBuffer(`${this.avatarBaseUrl}/props/dj_booth.glb?v=1`)
+            .then((buf) => this._parseAvatarGlb(buf)))
             .then((asset) => {
                 this.djBoothAsset = { status: 'ready', ...asset };
             })
@@ -4826,8 +4921,8 @@ export class MayHenVirtualVenueViewer {
             return this.servingTrayAsset.status === 'ready' ? this.servingTrayAsset : null;
         }
         this.servingTrayAsset = { status: 'loading' };
-        this._fetchGlbBuffer(`${this.avatarBaseUrl}/props/serving_tray.glb?v=1`)
-            .then((buf) => this._parseAvatarGlb(buf))
+        this.loadQueue.add('serving_tray', () => this._fetchGlbBuffer(`${this.avatarBaseUrl}/props/serving_tray.glb?v=1`)
+            .then((buf) => this._parseAvatarGlb(buf)))
             .then((asset) => {
                 this.servingTrayAsset = { status: 'ready', ...asset };
             })
@@ -4842,8 +4937,8 @@ export class MayHenVirtualVenueViewer {
             return this.champagneFluteAsset.status === 'ready' ? this.champagneFluteAsset : null;
         }
         this.champagneFluteAsset = { status: 'loading' };
-        this._fetchGlbBuffer(`${this.avatarBaseUrl}/props/champagne_flute.glb?v=2`)
-            .then((buf) => this._parseAvatarGlb(buf))
+        this.loadQueue.add('champagne_flute', () => this._fetchGlbBuffer(`${this.avatarBaseUrl}/props/champagne_flute.glb?v=2`)
+            .then((buf) => this._parseAvatarGlb(buf)))
             .then((asset) => {
                 this.champagneFluteAsset = { status: 'ready', ...asset };
             })
@@ -4856,12 +4951,15 @@ export class MayHenVirtualVenueViewer {
     _ensureAvatarAsset(rawId) {
         const id = this._resolveAvatarId(rawId);
         const existing = this.avatarAssetCache.get(id);
-        if (existing) return existing.status === 'ready' ? existing : null;
+        if (existing) {
+            if (existing.status === 'loading') this.loadQueue.promote(id);
+            return existing.status === 'ready' ? existing : null;
+        }
 
         const entry = { status: 'loading', id };
         this.avatarAssetCache.set(id, entry);
-        this._fetchGlbBuffer(`${this.avatarBaseUrl}/${id}.glb?v=9`)
-            .then((buf) => this._parseAvatarGlb(buf))
+        this.loadQueue.add(id, () => this._fetchGlbBuffer(`${this.avatarBaseUrl}/${id}.glb?v=9`)
+            .then((buf) => this._parseAvatarGlb(buf)))
             .then((asset) => {
                 this.avatarAssetCache.set(id, { status: 'ready', id, ...asset });
             })
@@ -4876,11 +4974,14 @@ export class MayHenVirtualVenueViewer {
         const clip = AVATAR_VALID_CLIPS.has(clipName) ? clipName : 'idle';
         const key = `${g}_${clip}`;
         const existing = this.avatarAnimCache.get(key);
-        if (existing) return existing.status === 'ready' ? existing : null;
+        if (existing) {
+            if (existing.status === 'loading') this.loadQueue.promote(key);
+            return existing.status === 'ready' ? existing : null;
+        }
 
         this.avatarAnimCache.set(key, { status: 'loading', key });
-        this._fetchGlbBuffer(`${this.avatarBaseUrl}/anims/${key}.glb?v=9`)
-            .then((buf) => this._parseAnimGlb(buf))
+        this.loadQueue.add(key, () => this._fetchGlbBuffer(`${this.avatarBaseUrl}/anims/${key}.glb?v=9`)
+            .then((buf) => this._parseAnimGlb(buf)))
             .then((parsed) => {
                 this.avatarAnimCache.set(key, { status: 'ready', key, ...parsed });
             })
@@ -4897,8 +4998,7 @@ export class MayHenVirtualVenueViewer {
         const jsonLen = dv.getUint32(12, true);
         const gltf = JSON.parse(new TextDecoder('utf-8').decode(new Uint8Array(buffer, 20, jsonLen)));
         const binOff = 20 + jsonLen + 8;
-        const binLen = dv.getUint32(20 + jsonLen, true);
-        const binBuffer = buffer.slice(binOff, binOff + binLen);
+        const binBuffer = { buffer, offset: binOff };
 
         // 1. Decode embedded WebP/PNG PBR textures
         const images = gltf.images || [];
@@ -4906,18 +5006,22 @@ export class MayHenVirtualVenueViewer {
         const decodedImages = await Promise.all(images.map(async (imgDef) => {
             if (imgDef.bufferView === undefined) return null;
             const bv = bufferViews[imgDef.bufferView];
-            const slice = new Uint8Array(binBuffer, bv.byteOffset || 0, bv.byteLength);
+            const slice = new Uint8Array(binBuffer.buffer, binBuffer.offset + (bv.byteOffset || 0), bv.byteLength);
             const blob = new Blob([slice], { type: imgDef.mimeType || 'image/webp' });
             return await createImageBitmap(blob, { imageOrientation: 'none' });
         }));
 
         const texBySrc = new Map();
         const fallbackPixel = new Uint8Array([255, 255, 255, 255]);
-        const textures = (gltf.textures || []).map((texDef) => {
+        const textures = [];
+        for (const texDef of gltf.textures || []) {
             const srcIdx = texDef.source ?? texDef.extensions?.EXT_texture_webp?.source;
             if (srcIdx !== undefined && texBySrc.has(srcIdx)) {
-                return texBySrc.get(srcIdx);
+                textures.push(texBySrc.get(srcIdx));
+                continue;
             }
+            // Mỗi khung hình chỉ đưa một texture lên GPU để người chơi không thấy khựng khi có nhân vật mới.
+            await this.loadQueue.uploadSlot();
             const bmp = srcIdx !== undefined ? decodedImages[srcIdx] : null;
             const tex = gl.createTexture();
             gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -4936,8 +5040,9 @@ export class MayHenVirtualVenueViewer {
             if (srcIdx !== undefined) {
                 texBySrc.set(srcIdx, tex);
             }
-            return tex;
-        });
+            textures.push(tex);
+        }
+        await this.loadQueue.uploadSlot();
 
         // Ảnh mắt nhắm dùng khi chớp.
         const closedEye = closedEyeTexture(gl, gltf, decodedImages);
@@ -5086,7 +5191,7 @@ export class MayHenVirtualVenueViewer {
         const skins = (gltf.skins || []).map((skinDef) => {
             const joints = (skinDef.joints || []).slice(0, 72);
             const ibmAcc = skinDef.inverseBindMatrices !== undefined
-                ? this._getAccessorData(gltf, binBuffer, skinDef.inverseBindMatrices).array
+                ? this._getAccessorData(gltf, binBuffer, skinDef.inverseBindMatrices).array.slice()
                 : null;
             return {
                 joints,
@@ -5104,8 +5209,7 @@ export class MayHenVirtualVenueViewer {
         const jsonLen = dv.getUint32(12, true);
         const gltf = JSON.parse(new TextDecoder('utf-8').decode(new Uint8Array(buffer, 20, jsonLen)));
         const binOff = 20 + jsonLen + 8;
-        const binLen = dv.getUint32(20 + jsonLen, true);
-        const binBuffer = buffer.slice(binOff, binOff + binLen);
+        const binBuffer = { buffer, offset: binOff };
 
         const nodes = gltf.nodes || [];
         const anim = (gltf.animations || [])[0];
@@ -7239,10 +7343,12 @@ export class MayHenVirtualVenueViewer {
         );
         gl.uniform1f(this.uniforms.u_mouth, speech * mouthOpening(animState._uid, performance.now() / 1000));
 
-        const drawAvPrim =(node, skin, prim, mat) => {
+        let sentSkin = null; // cả bộ quần áo dùng chung một bộ xương nên chỉ gửi ma trận một lần
+        const drawAvPrim = (node, skin, prim, mat) => {
             if (skin && prim.hasSkinAttrs) {
                 gl.uniform1i(this.uniforms.u_isSkinned, 1);
-                gl.uniformMatrix4fv(this.uniforms.u_jointMats, false, skin.jointMatrices);
+                if (sentSkin !== skin) gl.uniformMatrix4fv(this.uniforms.u_jointMats, false, skin.jointMatrices);
+                sentSkin = skin;
             } else {
                 gl.uniform1i(this.uniforms.u_isSkinned, 0);
                 gl.uniformMatrix4fv(this.uniforms.u_model, false, node.worldMat);
@@ -7347,12 +7453,16 @@ export class MayHenVirtualVenueViewer {
     _renderAvatarsShadowPass(forceShowLocalAvatar = false) {
         const gl = this.gl;
         const drawShadowFor = (rawAvatarId, animState, x, y, z, yaw) => {
+            // Bóng ngả xa nhất khoảng 5,5 m: đứng ngoài khung hình hơn 7 m thì bóng cũng không lọt vào.
+            // Ảnh photobooth nhìn từ máy ảnh khác nên không áp dụng.
+            if (!forceShowLocalAvatar && !this._isActorInView({ x, y, z }, 7)) return;
             const resolvedId = this._resolveAvatarId(rawAvatarId);
             const asset = this.avatarAssetCache.get(resolvedId);
             if (!asset || asset.status !== 'ready') return;
             const gender = this._getAvatarGender(resolvedId);
 
             this._evaluateAvatarPoseBlended(asset, gender, animState, x, y, z, yaw);
+            let sentSkin = null;
             for (const node of asset.nodes) {
                 if (node.meshIdx < 0) continue;
                 const mesh = asset.meshes[node.meshIdx];
@@ -7360,7 +7470,8 @@ export class MayHenVirtualVenueViewer {
                 const skin = node.skinIdx >= 0 ? asset.skins[node.skinIdx] : null;
                 if (skin) {
                     gl.uniform1i(this.shadowUniforms.u_isSkinned, 1);
-                    gl.uniformMatrix4fv(this.shadowUniforms.u_jointMats, false, skin.jointMatrices);
+                    if (sentSkin !== skin) gl.uniformMatrix4fv(this.shadowUniforms.u_jointMats, false, skin.jointMatrices);
+                    sentSkin = skin;
                 } else {
                     gl.uniform1i(this.shadowUniforms.u_isSkinned, 0);
                     gl.uniformMatrix4fv(this.shadowUniforms.u_model, false, node.worldMat);
@@ -7434,6 +7545,8 @@ export class MayHenVirtualVenueViewer {
         const chRect = this._canvasClientH || this.canvas.clientHeight || 720;
         const projected = [];
         let extraDraws = 0;
+        // Khuất sau tường thì không vẽ người, nhưng bảng tên vẫn hiện như trước.
+        const isHidden = (actor) => !isPhotoCapture && this.occlusion.hides(actor);
 
         const projectHead = (wx, wy, wz) => {
             const cx = viewProjMat[0] * wx + viewProjMat[4] * wy + viewProjMat[8] * wz + viewProjMat[12];
@@ -7473,17 +7586,22 @@ export class MayHenVirtualVenueViewer {
             const prof = this.weddingProfile || {};
             const brideTitle = `👰 Cô Dâu ${String(prof.bride_name || 'Cô Dâu').trim()}`;
             const groomTitle = `🤵 Chú Rể ${String(prof.groom_name || 'Chú Rể').trim()}`;
-            for (const npc of this.royalCoupleNpcs) {
+            // Nhẫn, rượu cần vị trí tay của cả hai nên hai người luôn được vẽ hoặc bỏ qua cùng nhau.
+            const coupleInView = this.royalCoupleNpcs.some((npc) => npc.visible !== false && this._isActorInView(npc, 3));
+            const coupleHidden = this.royalCoupleNpcs.every(isHidden);
+            for (const npc of coupleInView ? this.royalCoupleNpcs : []) {
                 if (npc.visible === false) continue;
-                extraDraws += this._drawSkinnedHumanAvatar(
-                    npc.avatarId, npc.animState, npc.x, npc.y, npc.z, npc.yaw
-                );
-                if (npc.holdingFlute || npc.animState.activeAction === 'cheers') {
-                    extraDraws += this._drawHeldChampagneFlute(npc.avatarId, npc.animState, npc.yaw);
-                }
-                // Vẽ sau người thứ hai để đã có vị trí ngón tay của cả hai.
-                if (npc === this.royalCoupleNpcs[1]) {
-                    extraDraws += drawCeremonyProps(this);
+                if (!coupleHidden) {
+                    extraDraws += this._drawSkinnedHumanAvatar(
+                        npc.avatarId, npc.animState, npc.x, npc.y, npc.z, npc.yaw
+                    );
+                    if (npc.holdingFlute || npc.animState.activeAction === 'cheers') {
+                        extraDraws += this._drawHeldChampagneFlute(npc.avatarId, npc.animState, npc.yaw);
+                    }
+                    // Vẽ sau người thứ hai để đã có vị trí ngón tay của cả hai.
+                    if (npc === this.royalCoupleNpcs[1]) {
+                        extraDraws += drawCeremonyProps(this);
+                    }
                 }
                 if (!isPhotoCapture) {
                     const dist = Math.hypot(this.camera.pos[0] - npc.x, this.camera.pos[2] - npc.z);
@@ -7525,12 +7643,14 @@ export class MayHenVirtualVenueViewer {
                 parent_groom_mother: `💐 Mẹ Chú Rể${groomFam.mother !== 'Mẹ Chú Rể' ? ' • ' + groomFam.mother : ''}`,
             };
             for (const parent of this.weddingParentNpcs) {
-                if (parent.visible === false) continue;
-                extraDraws += this._drawSkinnedHumanAvatar(
-                    parent.avatarId, parent.animState, parent.x, parent.y, parent.z, parent.yaw
-                );
-                if (parent.holdingFlute || parent.animState.activeAction === 'cheers') {
-                    extraDraws += this._drawHeldChampagneFlute(parent.avatarId, parent.animState, parent.yaw);
+                if (parent.visible === false || !this._isActorInView(parent)) continue;
+                if (!isHidden(parent)) {
+                    extraDraws += this._drawSkinnedHumanAvatar(
+                        parent.avatarId, parent.animState, parent.x, parent.y, parent.z, parent.yaw
+                    );
+                    if (parent.holdingFlute || parent.animState.activeAction === 'cheers') {
+                        extraDraws += this._drawHeldChampagneFlute(parent.avatarId, parent.animState, parent.yaw);
+                    }
                 }
                 if (!isPhotoCapture) {
                     const dist = Math.hypot(this.camera.pos[0] - parent.x, this.camera.pos[2] - parent.z);
@@ -7560,7 +7680,7 @@ export class MayHenVirtualVenueViewer {
         }
 
         // 3. Live 67-Bone Evening DJ Performer + Glowing 3D Neon DJ Booth
-        if (this.djArtistNpc && this.djArtistNpc.visible) {
+        if (this.djArtistNpc && this.djArtistNpc.visible && this._isActorInView(this.djArtistNpc, 3.5)) {
             const dj = this.djArtistNpc;
             extraDraws += this._drawSkinnedHumanAvatar(dj.avatarId, dj.animState, dj.x, dj.y, dj.z, dj.yaw);
             const booth = this._ensureDjBoothAsset();
@@ -7598,10 +7718,12 @@ export class MayHenVirtualVenueViewer {
         // 4. 4 Living 67-Bone 5-Star Banquet Waiters patrolling clean aisles (only project nameplate when close!)
         if (this.staffWaiterNpcs) {
             for (const w of this.staffWaiterNpcs) {
-                if (w.visible === false) continue;
-                extraDraws += this._drawSkinnedHumanAvatar(w.avatarId, w.animState, w.x, w.y, w.z, w.yaw);
-                if (w.holdingTray) {
-                    extraDraws += this._drawHeldServingTray(w.avatarId, w.yaw);
+                if (w.visible === false || !this._isActorInView(w)) continue;
+                if (!isHidden(w)) {
+                    extraDraws += this._drawSkinnedHumanAvatar(w.avatarId, w.animState, w.x, w.y, w.z, w.yaw);
+                    if (w.holdingTray) {
+                        extraDraws += this._drawHeldServingTray(w.avatarId, w.yaw);
+                    }
                 }
                 if (!isPhotoCapture) {
                     const dist = Math.hypot(this.camera.pos[0] - w.x, this.camera.pos[2] - w.z);
@@ -7634,15 +7756,17 @@ export class MayHenVirtualVenueViewer {
         if (this.venueServiceNpcs) {
             const flashActive = performance.now() < this._photographerFlashUntilMs;
             for (const svc of this.venueServiceNpcs) {
-                if (svc.visible === false) continue;
+                if (svc.visible === false || !this._isActorInView(svc)) continue;
                 // Hide the Photographer himself ONLY on the single frame captured FROM his DSLR lens!
                 if (isPhotoCapture && svc.kind === 'photographer') continue;
 
-                extraDraws += this._drawSkinnedHumanAvatar(svc.avatarId, svc.animState, svc.x, svc.y, svc.z, svc.yaw);
-                if (svc.kind === 'photographer') {
-                    extraDraws += this._drawHeldDslrCamera(svc.avatarId, svc.yaw, flashActive ? 6.5 : 1.0);
-                } else if (svc.kind === 'mc') {
-                    extraDraws += this._drawHeldWirelessMic(svc.avatarId, svc.yaw);
+                if (!isHidden(svc)) {
+                    extraDraws += this._drawSkinnedHumanAvatar(svc.avatarId, svc.animState, svc.x, svc.y, svc.z, svc.yaw);
+                    if (svc.kind === 'photographer') {
+                        extraDraws += this._drawHeldDslrCamera(svc.avatarId, svc.yaw, flashActive ? 6.5 : 1.0);
+                    } else if (svc.kind === 'mc') {
+                        extraDraws += this._drawHeldWirelessMic(svc.avatarId, svc.yaw);
+                    }
                 }
 
                 if (!isPhotoCapture) {
@@ -7716,9 +7840,11 @@ export class MayHenVirtualVenueViewer {
             const pdx = p.rx - this.camera.pos[0];
             const pdz = p.rz - this.camera.pos[2];
             const throttleBone = !isPhotoCapture && (pdx * pdx + pdz * pdz) > distThrottleThreshSq;
-            extraDraws += this._drawSkinnedHumanAvatar(
-                avId, p.animState, p.rx, p.ry, p.rz, p.ryaw, throttleBone
-            );
+            if (!isHidden({ x: p.rx, y: p.ry, z: p.rz })) {
+                extraDraws += this._drawSkinnedHumanAvatar(
+                    avId, p.animState, p.rx, p.ry, p.rz, p.ryaw, throttleBone
+                );
+            }
             if (!isPhotoCapture) {
                 const scr = projectHead(p.rx, p.ry + 1.92, p.rz);
                 if (scr) {
@@ -8015,7 +8141,7 @@ export class MayHenVirtualVenueViewer {
         this.skins = (gltf.skins || []).map((skinDef) => {
             const joints = skinDef.joints || [];
             const ibmAcc = skinDef.inverseBindMatrices !== undefined
-                ? this._getAccessorData(gltf, binBuffer, skinDef.inverseBindMatrices).array
+                ? this._getAccessorData(gltf, binBuffer, skinDef.inverseBindMatrices).array.slice()
                 : null;
             return {
                 joints: joints.slice(0, Math.min(joints.length, 72)),
@@ -9010,6 +9136,9 @@ export class MayHenVirtualVenueViewer {
                 glLastVao = null;
             };
 
+            // Góc nhìn của một điểm ảnh, để biết ở khoảng cách nào thì chi tiết nhỏ không còn thấy được.
+            const pixelAngle = 2 * Math.tan((activeFovDeg * Math.PI) / 360) / Math.max(1, this.canvas.height);
+            const touchesView = (min, max) => this._isBoxInFrustum(min, max, 0);
             const drawItem = (it, isReflPass = false) => {
                 const { node, skin, prim, mat, isAnyLedMat, isRightLedNode } = it;
                 if (skin) {
@@ -9120,7 +9249,9 @@ export class MayHenVirtualVenueViewer {
                     gl.bindVertexArray(prim.vao);
                     glLastVao = prim.vao;
                 }
-                if (prim.hasIndices) gl.drawElements(gl.TRIANGLES, prim.indexCount, prim.indexType, 0);
+                // Ảnh phản chiếu chỉ cao bằng nửa khung chính nên một điểm ảnh của nó rộng gấp đôi.
+                if (prim.parts) this.batchDrawer.draw(prim, renderCamPos, isReflPass ? pixelAngle * 2 : pixelAngle, touchesView);
+                else if (prim.hasIndices) gl.drawElements(gl.TRIANGLES, prim.indexCount, prim.indexType, 0);
                 else gl.drawArrays(gl.TRIANGLES, 0, prim.indexCount);
                 drawCalls++;
             };
@@ -9139,6 +9270,9 @@ export class MayHenVirtualVenueViewer {
                     mat4Invert(reflInvViewProjMat, reflViewProjMat);
                     this._extractFrustumPlanes(reflViewProjMat);
 
+                    // Đang ghi vào reflTex thì không được để nó còn gắn ở ô đọc, nếu không GPU từ chối mọi lệnh vẽ.
+                    gl.activeTexture(gl.TEXTURE5);
+                    gl.bindTexture(gl.TEXTURE_2D, null);
                     gl.bindFramebuffer(gl.FRAMEBUFFER, this.reflFbo);
                     gl.drawBuffers([gl.COLOR_ATTACHMENT0]);
                     gl.viewport(0, 0, this._bloomW, this._bloomH);
@@ -9181,45 +9315,47 @@ export class MayHenVirtualVenueViewer {
                     gl.uniform1f(this.uniforms.u_djMode, this.djLightMix);
                     gl.uniform1f(this.uniforms.u_time, serverSec);
 
-                    resetGlStateCache();
-                    for (let i = 0; i < this._reflDrawItems.length; i++) {
-                        const it = this._reflDrawItems[i];
-                        if (it.node.hidden || it.node.phaseHidden) continue;
-                        if (!this._isSphereInFrustum(it.node.worldSphere)) continue;
-                        drawItem(it, true);
-                    }
-                    // Reflect the live 67-bone Royal Couple + Song Thân 2 Họ + DJ + Waiters in the glossy mirror runway!
-                    if (this.royalCoupleNpcs) {
-                        for (const npc of this.royalCoupleNpcs) {
-                            if (npc.visible === false || !this._isPointInFrustum(npc.x, npc.y + 0.95, npc.z, 1.5)) continue;
-                            this._drawSkinnedHumanAvatar(npc.avatarId, npc.animState, npc.x, npc.y, npc.z, npc.yaw);
-                            if (npc.holdingFlute || npc.animState.activeAction === 'cheers') {
-                                this._drawHeldChampagneFlute(npc.avatarId, npc.animState, npc.yaw);
+                    if (this.reflectScene) {
+                        resetGlStateCache();
+                        for (let i = 0; i < this._reflDrawItems.length; i++) {
+                            const it = this._reflDrawItems[i];
+                            if (it.node.hidden || it.node.phaseHidden) continue;
+                            if (!this._isSphereInFrustum(it.node.worldSphere)) continue;
+                            drawItem(it, true);
+                        }
+                        // Reflect the live 67-bone Royal Couple + Song Thân 2 Họ + DJ + Waiters in the glossy mirror runway!
+                        if (this.royalCoupleNpcs) {
+                            for (const npc of this.royalCoupleNpcs) {
+                                if (npc.visible === false || !this._isPointInFrustum(npc.x, npc.y + 0.95, npc.z, 1.5)) continue;
+                                this._drawSkinnedHumanAvatar(npc.avatarId, npc.animState, npc.x, npc.y, npc.z, npc.yaw);
+                                if (npc.holdingFlute || npc.animState.activeAction === 'cheers') {
+                                    this._drawHeldChampagneFlute(npc.avatarId, npc.animState, npc.yaw);
+                                }
                             }
                         }
-                    }
-                    if (this.weddingParentNpcs) {
-                        for (const parent of this.weddingParentNpcs) {
-                            if (parent.visible === false || !this._isPointInFrustum(parent.x, parent.y + 0.95, parent.z, 1.5)) continue;
-                            this._drawSkinnedHumanAvatar(parent.avatarId, parent.animState, parent.x, parent.y, parent.z, parent.yaw);
+                        if (this.weddingParentNpcs) {
+                            for (const parent of this.weddingParentNpcs) {
+                                if (parent.visible === false || !this._isPointInFrustum(parent.x, parent.y + 0.95, parent.z, 1.5)) continue;
+                                this._drawSkinnedHumanAvatar(parent.avatarId, parent.animState, parent.x, parent.y, parent.z, parent.yaw);
+                            }
                         }
-                    }
-                    if (this.djArtistNpc && this.djArtistNpc.visible && this._isPointInFrustum(this.djArtistNpc.x, this.djArtistNpc.y + 0.95, this.djArtistNpc.z, 2.0)) {
-                        const dj = this.djArtistNpc;
-                        this._drawSkinnedHumanAvatar(dj.avatarId, dj.animState, dj.x, dj.y, dj.z, dj.yaw);
-                        const booth = this._ensureDjBoothAsset();
-                        if (booth) this._drawStaticWorldProp(booth, 0.0, 0.65, -9.88, Math.PI, 1.0);
-                    }
-                    if (this.staffWaiterNpcs) {
-                        for (const w of this.staffWaiterNpcs) {
-                            if (w.visible === false || !this._isPointInFrustum(w.x, w.y + 0.95, w.z, 1.5)) continue;
-                            this._drawSkinnedHumanAvatar(w.avatarId, w.animState, w.x, w.y, w.z, w.yaw);
+                        if (this.djArtistNpc && this.djArtistNpc.visible && this._isPointInFrustum(this.djArtistNpc.x, this.djArtistNpc.y + 0.95, this.djArtistNpc.z, 2.0)) {
+                            const dj = this.djArtistNpc;
+                            this._drawSkinnedHumanAvatar(dj.avatarId, dj.animState, dj.x, dj.y, dj.z, dj.yaw);
+                            const booth = this._ensureDjBoothAsset();
+                            if (booth) this._drawStaticWorldProp(booth, 0.0, 0.65, -9.88, Math.PI, 1.0);
                         }
-                    }
-                    if (this.venueServiceNpcs) {
-                        for (const svc of this.venueServiceNpcs) {
-                            if (svc.visible === false || !this._isPointInFrustum(svc.x, svc.y + 0.95, svc.z, 1.5)) continue;
-                            this._drawSkinnedHumanAvatar(svc.avatarId, svc.animState, svc.x, svc.y, svc.z, svc.yaw);
+                        if (this.staffWaiterNpcs) {
+                            for (const w of this.staffWaiterNpcs) {
+                                if (w.visible === false || !this._isPointInFrustum(w.x, w.y + 0.95, w.z, 1.5)) continue;
+                                this._drawSkinnedHumanAvatar(w.avatarId, w.animState, w.x, w.y, w.z, w.yaw);
+                            }
+                        }
+                        if (this.venueServiceNpcs) {
+                            for (const svc of this.venueServiceNpcs) {
+                                if (svc.visible === false || !this._isPointInFrustum(svc.x, svc.y + 0.95, svc.z, 1.5)) continue;
+                                this._drawSkinnedHumanAvatar(svc.avatarId, svc.animState, svc.x, svc.y, svc.z, svc.yaw);
+                            }
                         }
                     }
                     if (this.djLightMix > 0.01) {
@@ -9298,11 +9434,25 @@ export class MayHenVirtualVenueViewer {
 
             gl.disable(gl.BLEND);
             resetGlStateCache();
+            // Khung chụp ảnh nhìn từ máy ảnh khác nên vẽ đủ, không dùng kết quả che khuất của camera chính.
+            const useOcclusion = !isPhotoCapture;
+            if (useOcclusion) {
+                this.occlusion.begin({
+                    eye: renderCamPos,
+                    direction: [-viewMat[2], -viewMat[6], -viewMat[10]],
+                    touchesView: (min, max, margin) => this._isBoxInFrustum(min, max, margin),
+                    insideView: (min, max) => this._isBoxInsideFrustum(min, max),
+                });
+            }
             for (let i = 0; i < this._opaqueDrawItems.length; i++) {
                 const it = this._opaqueDrawItems[i];
                 if (it.node.hidden || it.node.phaseHidden) continue;
+                if (useOcclusion && it.group && !it.group.visible) continue;
                 if (!this._isSphereInFrustum(it.node.worldSphere)) continue;
                 drawItem(it, false);
+            }
+            if (useOcclusion && this.occlusion.test(viewProjMat, renderCamPos)) {
+                gl.useProgram(this.program);
             }
 
             // Render 3D Photorealistic 67-Bone Remote Avatars (+ Local Avatar in TPV/Photobooth) & project nameplates/actions

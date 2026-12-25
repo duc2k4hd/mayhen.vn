@@ -597,3 +597,10 @@ php artisan optimize
 - **2026-12-24 — Đám Cưới 3D: chia ô khi gộp lô tĩnh (không giảm đồ họa)**:
   - `batchCell = 6` m. Giả lập điện thoại trong sảnh: lượt chính 1,41–1,50 triệu → 0,99–1,07 triệu tam giác, lệnh vẽ 360–410 → 510–600; hình không đổi. Nhìn từ cổng không đổi (1,65 triệu). Chưa đo máy thật.
   - Yêu cầu người dùng: KHÔNG giảm đồ họa; tối ưu bằng cách chỉ vẽ/tải thứ cần thấy.
+- **2026-12-25 — Đám Cưới 3D: chỉ vẽ và tải thứ cần thấy (không giảm đồ họa)**:
+  - `mayhen-detail-levels.js`: `WEBGL_multi_draw` cho từng ghế/bàn/hoa tự chọn mức chi tiết (chỉ khi sai lệch < ¼ điểm ảnh) và tự bị bỏ khi ngoài khung hình; có thì ô gộp 12 m, không có thì 6 m. Dữ liệu ở `*_core_v2.lod.bin.gz`.
+  - `mayhen-occlusion.js`: hỏi GPU cụm nào bị tường che; chủ yếu có lợi khi đứng ngoài cổng, di chuyển thì tự vẽ đủ để đồ không nháy. `mayhen-load-queue.js`: tải 3 tệp nhân vật một lúc, mỗi khung đưa một texture lên GPU.
+  - NPC ngoài khung hình không còn được vẽ/tính xương; lưới gốc không bị đưa lên GPU hai lần; sảnh được tải trước từ phòng chờ (bỏ qua khi bật tiết kiệm dữ liệu).
+  - Gỡ nhân vật `NPC_*` luôn ẩn khỏi `core_v2.glb`. **Xuất lại GLB từ Blender thì chạy lần lượt** `strip_hidden_npcs.cjs` → `compress_venue_glb.py` → `build_venue_lod.mjs`.
+  - Đo giả lập điện thoại: 1,35–1,84 triệu → 0,76–1,14 triệu tam giác; 800–1.040 → 530–760 lệnh vẽ; tải sảnh 6,9 → 5,4 MB. So từng điểm ảnh ở 8 góc: lệch rõ ≤ 0,4%. Chưa đo máy thật.
+  - `reflectScene = false`: mức High/Ultra trước đây bị WebGL từ chối lệnh vẽ phản chiếu; giữ nguyên hình cũ, bật lên thì thảm soi như gương.

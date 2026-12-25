@@ -1,4 +1,4 @@
-import { MayHenVirtualVenueViewer } from '/assets/virtual-venues/royal-crimson-marquee/v1/mayhen-webgl-glb-viewer.js?v=20261224-life6';
+import { MayHenVirtualVenueViewer } from '/assets/virtual-venues/royal-crimson-marquee/v1/mayhen-webgl-glb-viewer.js?v=20261225-light1';
 import { MayhenSpatialVoiceEngine } from '/assets/client/js/pages/metaverse-spatial-audio.js';
 
 const root = document.querySelector('[data-mv-world]');
@@ -3512,6 +3512,16 @@ if (root && bootstrapEl) {
     const joinErrEl = root.querySelector('[data-mv-join-error]');
     const joinBtnEl = root.querySelector('[data-mv-join-btn]');
     if (joinForm) {
+        // Khách còn đang điền tên và chọn nhân vật thì tải sẵn sảnh cưới, bấm vào là gần như có ngay.
+        const prefetchVenue = () => {
+            const quality = joinForm.querySelector('[name="preferred_quality"]')?.value;
+            if (quality !== 'viewer' && !navigator.connection?.saveData) {
+                MayHenVirtualVenueViewer.prefetch(config.venue?.glb_url);
+            }
+        };
+        if (window.requestIdleCallback) window.requestIdleCallback(prefetchVenue, { timeout: 3000 });
+        else setTimeout(prefetchVenue, 1500);
+
         joinForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             if (joinBtnEl?.disabled) return;

@@ -147,7 +147,7 @@
     </FilesMatch>
 
     # Mô hình 3D: URL luôn kèm ?v=thời-điểm-sửa nên cache dài hạn an toàn.
-    <FilesMatch "\.(glb|glb\.gz)$">
+    <FilesMatch "\.(glb|glb\.gz|lod\.bin\.gz)$">
         Header set Cache-Control "public, max-age=31536000, immutable"
     </FilesMatch>
 
