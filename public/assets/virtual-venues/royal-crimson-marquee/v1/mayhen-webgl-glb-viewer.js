@@ -16,8 +16,10 @@
 import { curlFingers, drawCeremonyProps, exchangeRings, holdBottle, holdHands, isBlinking, mouthOpening, position, reachHands, closedEyeTexture } from './mayhen-wedding-actions.js?v=20261224d';
 import { activity, gaze, waiterRoutine } from './mayhen-npc-behaviour.js?v=20261224';
 import { OcclusionCuller } from './mayhen-occlusion.js?v=20261225';
-import { LoadQueue } from './mayhen-load-queue.js?v=20261225';
-import { BatchDrawer, fetchDetailLevels, mergeIndices } from './mayhen-detail-levels.js?v=20261225';
+import { LoadQueue } from './mayhen-load-queue.js?v=20261225b';
+import { BatchDrawer, fetchDetailLevels, mergeIndices } from './mayhen-detail-levels.js?v=20261225b';
+import { InstancedMesh } from './mayhen-instances.js?v=20261225b';
+import { TextureStream } from './mayhen-texture-stream.js?v=20261225b';
 
 // ==================== 1. PROCEDURAL 360° ATMOSPHERIC SKY DOME SHADER ====================
 const SKY_VERT_SRC = `#version 300 es
@@ -362,10 +364,13 @@ precision highp float;
 layout(location = 0) in vec3 a_position;
 layout(location = 3) in vec4 a_joints;
 layout(location = 4) in vec4 a_weights;
+layout(location = 6) in vec4 a_instanceRow0;
+layout(location = 7) in vec4 a_instanceRow1;
+layout(location = 8) in vec4 a_instanceRow2;
 
 uniform mat4 u_lightViewProj;
 uniform mat4 u_model;
-uniform int u_isSkinned;
+uniform int u_isSkinned; // 0: lưới thường, 1: có xương, 2: nhiều bản giống nhau
 uniform mat4 u_jointMats[72];
 
 void main() {
@@ -377,6 +382,9 @@ void main() {
             a_weights.z * u_jointMats[int(a_joints.z)] +
             a_weights.w * u_jointMats[int(a_joints.w)];
         wp = skinMat * vec4(a_position, 1.0);
+    } else if (u_isSkinned == 2) {
+        vec4 local = vec4(a_position, 1.0);
+        wp = vec4(dot(a_instanceRow0, local), dot(a_instanceRow1, local), dot(a_instanceRow2, local), 1.0);
     } else {
         wp = u_model * vec4(a_position, 1.0);
     }
@@ -399,13 +407,16 @@ layout(location = 2) in vec2 a_uv;
 layout(location = 3) in vec4 a_joints;
 layout(location = 4) in vec4 a_weights;
 layout(location = 5) in vec3 a_mouthOpen; // bằng 0 với lưới không có morph
+layout(location = 6) in vec4 a_instanceRow0; // ba hàng ma trận vị trí của từng bản
+layout(location = 7) in vec4 a_instanceRow1;
+layout(location = 8) in vec4 a_instanceRow2;
 
 uniform float u_mouth;
 uniform mat4 u_viewProj;
 uniform mat4 u_lightViewProj;
 uniform mat4 u_model;
 uniform mat3 u_normalMat;
-uniform int u_isSkinned;
+uniform int u_isSkinned; // 0: lưới thường, 1: có xương, 2: nhiều bản giống nhau
 uniform mat4 u_jointMats[72];
 
 out vec3 v_worldPos;
@@ -424,6 +435,10 @@ void main() {
             a_weights.w * u_jointMats[int(a_joints.w)];
         worldPos = skinMat * vec4(position, 1.0);
         v_normal = normalize(mat3(skinMat) * a_normal);
+    } else if (u_isSkinned == 2) {
+        vec4 local = vec4(position, 1.0);
+        worldPos = vec4(dot(a_instanceRow0, local), dot(a_instanceRow1, local), dot(a_instanceRow2, local), 1.0);
+        v_normal = normalize(vec3(dot(a_instanceRow0.xyz, a_normal), dot(a_instanceRow1.xyz, a_normal), dot(a_instanceRow2.xyz, a_normal)));
     } else {
         worldPos = u_model * vec4(position, 1.0);
         v_normal = normalize(u_normalMat * a_normal);
@@ -957,6 +972,8 @@ const AVATAR_DANCE_STYLE_IDS = [
     'dance_06', 'dance_07', 'dance_08', 'dance_09', 'dance_10',
     'dance_11', 'dance_12', 'dance_13', 'dance_14', 'dance_15',
 ];
+// Hai điệu nhào lộn trông rất kỳ với váy cưới và áo dài nên cô dâu chú rể, bố mẹ không nhảy.
+const FORMAL_DANCE_IDS = AVATAR_DANCE_STYLE_IDS.filter((id) => id !== 'dance_02' && id !== 'dance_05');
 const AVATAR_ONESHOT_CLIPS = new Set(['jump', 'run_jump', 'wave', 'handshake', 'bow', 'heart', 'toast', 'photo', 'hug', 'kiss', 'ring_exchange', 'cheers', 'cake_cut', 'bouquet_toss']);
 const AVATAR_EMOTE_CLIPS = new Set(['wave', 'clap', 'handshake', 'dance', ...AVATAR_DANCE_STYLE_IDS, 'bow', 'heart', 'toast', 'photo', 'talk', 'hug', 'kiss', 'ring_exchange', 'cheers', 'hold_wave', 'dj_mix', 'dj_party', 'carry_tray', 'wipe_table', 'cake_cut', 'bouquet_toss', 'camera_shoot', 'mc_host']);
 const AVATAR_VALID_CLIPS = new Set(['idle', 'walk', 'jog', 'run', 'jump', 'run_jump', 'sit', 'talk', 'wave', 'clap', 'handshake', 'dance', ...AVATAR_DANCE_STYLE_IDS, 'bow', 'heart', 'toast', 'photo', 'hug', 'kiss', 'ring_exchange', 'cheers', 'hold_wave', 'dj_mix', 'dj_party', 'carry_tray', 'wipe_table', 'cake_cut', 'bouquet_toss', 'camera_shoot', 'mc_host']);
@@ -1047,6 +1064,8 @@ function worldBox(bounds, m) {
 }
 
 // ==================== MAIN WEBGL2 VIEWER ENGINE ====================
+const MIN_INSTANCES = 4;
+
 /** Tệp GLB tải sẵn từ sảnh chờ, theo URL; dùng một lần rồi bỏ để trả lại bộ nhớ. */
 const prefetchedGlb = new Map();
 
@@ -1588,6 +1607,11 @@ export class MayHenVirtualVenueViewer {
         MayHenVirtualVenueViewer.prefetch(this.glbUrl);
         this.loadQueue = new LoadQueue();
         this.batchDrawer = new BatchDrawer(gl);
+        this.instancedMeshes = [];
+        this.textureStream = new TextureStream(gl, async (blob) => {
+            const bitmap = await createImageBitmap(blob, { imageOrientation: 'none' });
+            return this.isHandheld ? this._shrinkBitmap(bitmap, 512) : bitmap;
+        });
         // Từng món tự bỏ được khi ngoài khung hình thì gộp ô to hơn để bớt lệnh vẽ.
         if (this.batchDrawer.multiDraw) this.batchCell = 12;
         this._initShaders();
@@ -1802,6 +1826,11 @@ export class MayHenVirtualVenueViewer {
             if (!it.node.isBatchIdentity) continue;
             gl.bindVertexArray(it.prim.vao);
             gl.drawElements(gl.TRIANGLES, it.prim.indexCount, it.prim.indexType, 0);
+        }
+        gl.uniform1i(this.shadowUniforms.u_isSkinned, 2);
+        for (const mesh of this.instancedMeshes) {
+            mesh.selectShadowCasters();
+            mesh.primitives.forEach((primitive) => mesh.draw(primitive));
         }
         // Chưa có lô nào (cảnh đang nạp) thì chưa ghi nhớ, lần sau vẽ lại.
         this._staticShadowKey = this._shadowDrawItems.length ? key : null;
@@ -3708,9 +3737,22 @@ export class MayHenVirtualVenueViewer {
 
         this.metrics.loadTimeMs = Math.round(performance.now() - t0);
         this.onStatus('Sẵn sàng — Di chuyển bằng W/A/S/D trong khuôn viên tiệc cưới (đã bật giới hạn & va chạm)');
-        this._preloadCoreAvatarAssets();
         this.resize();
         this.startLoop();
+        await this._waitForFirstView();
+        this._preloadLocalAvatar();
+    }
+
+    /** Giữ màn chờ tới khi ảnh của những vật đang thấy đã về, nhiều nhất 4 giây. */
+    async _waitForFirstView() {
+        const deadline = performance.now() + 4000;
+        const probedAt = this._renderFrameId + 20; // đủ số khung để GPU trả lời vật nào lộ ra
+        const isBlocked = () => document.hidden || (this.isHandheld && window.innerHeight > window.innerWidth);
+        let settled = 0;
+        while (performance.now() < deadline && !isBlocked() && settled < 3) {
+            await new Promise((resolve) => setTimeout(resolve, 50));
+            settled = this._renderFrameId > probedAt && this.textureStream.pending === 0 ? settled + 1 : 0;
+        }
     }
 
     /**
@@ -3726,6 +3768,14 @@ export class MayHenVirtualVenueViewer {
         });
         bitmap.close();
         return resized;
+    }
+
+    /** Địa chỉ tệp đi kèm GLB, giữ nguyên ?v= để được lưu đệm lâu dài. */
+    _assetUrl(uri) {
+        const base = new URL(this.glbUrl, window.location.href);
+        const url = new URL(uri, base);
+        url.search = base.search;
+        return url.href;
     }
 
     async _buildTextures(gltf, binBuffer) {
@@ -3753,6 +3803,11 @@ export class MayHenVirtualVenueViewer {
             const srcIdx = texDef.source ?? texDef.extensions?.EXT_texture_webp?.source;
             if (srcIdx !== undefined && texBySrc.has(srcIdx)) {
                 return texBySrc.get(srcIdx);
+            }
+            if (images[srcIdx]?.uri) {
+                const tex = this.textureStream.create(this._assetUrl(images[srcIdx].uri), images[srcIdx].extras?.placeholder);
+                texBySrc.set(srcIdx, tex);
+                return tex;
             }
             const bmp = srcIdx !== undefined ? decodedImages[srcIdx] : null;
             const tex = gl.createTexture();
@@ -4004,7 +4059,8 @@ export class MayHenVirtualVenueViewer {
             const mcy = Number.isFinite(mMinY) ? (mMinY + mMaxY) * 0.5 : 0;
             const mcz = Number.isFinite(mMinZ) ? (mMinZ + mMaxZ) * 0.5 : 0;
             const mr = Number.isFinite(mMinX) ? Math.max(0.1, Math.hypot(mMaxX - mcx, mMaxY - mcy, mMaxZ - mcz)) : 10;
-            return { name: meshDef.name || '', primitives: prims, bounds: { cx: mcx, cy: mcy, cz: mcz, r: mr } };
+            const edge = (side, pick) => [0, 1, 2].map((axis) => pick(...prims.map((p) => p.bounds[side][axis])));
+            return { name: meshDef.name || '', primitives: prims, bounds: { cx: mcx, cy: mcy, cz: mcz, r: mr, min: edge('min', Math.min), max: edge('max', Math.max) } };
         });
 
         this.metrics.vertices = totalVerts;
@@ -4056,6 +4112,14 @@ export class MayHenVirtualVenueViewer {
         this._updateWorldMatrices(true);
     }
 
+    /** Vật đứng yên, đục, không phải màn hình LED thì có thể dùng chung một lưới với các bản giống nó. */
+    _isInstanceable(node) {
+        if (node.meshIdx < 0 || node.skinIdx >= 0 || node.hidden || node.isDynamic) return false;
+        return this.meshes[node.meshIdx].primitives.every((prim) => prim._raw
+            && (this.materials[prim.materialIdx] || this.defaultMaterial).alphaMode !== 2
+            && !this.ledMaterialSet.has(prim.materialIdx));
+    }
+
     _indexStaticAndDynamicScene() {
         // Identify the tiny dynamic subset of venue nodes (traffic cars, moving beams, animated nodes, skins)
         // so 99% static venue architecture NEVER recalculates worldMat/normalMat every frame!
@@ -4105,6 +4169,25 @@ export class MayHenVirtualVenueViewer {
             || name.startsWith('LED_Screen_')
             || name === 'Stage_Monogram_NT'
             || name === 'Foyer_Photobooth_NT';
+
+        // Mỗi ô là một cụm để hỏi "có bị che không"; hộp bao ôm mọi thứ thuộc ô đó.
+        const occlusionBoxes = new Map();
+        const occlusionGroup = (zone, min, max) => {
+            if (zone.startsWith('big:')) return null;
+            const box = occlusionBoxes.get(zone) || { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] };
+            for (let axis = 0; axis < 3; axis++) {
+                box.min[axis] = Math.min(box.min[axis], min[axis]);
+                box.max[axis] = Math.max(box.max[axis], max[axis]);
+            }
+            occlusionBoxes.set(zone, box);
+            return box;
+        };
+
+        const placementsByMesh = new Map(); // lưới lặp lại nhiều -> các vị trí của nó
+        const repeats = new Map();
+        for (const node of this.nodes) {
+            if (this._isInstanceable(node) && !isPhaseOrSpecialNode(node.name)) repeats.set(node.meshIdx, (repeats.get(node.meshIdx) || 0) + 1);
+        }
 
         for (const node of this.nodes) {
             if (node.meshIdx < 0) continue;
@@ -4163,6 +4246,19 @@ export class MayHenVirtualVenueViewer {
                 && !skin
                 && !isPhaseOrSpecialNode(node.name);
 
+            if (nodeBatchable && this._isInstanceable(node) && repeats.get(node.meshIdx) >= MIN_INSTANCES) {
+                const box = worldBox(mesh.bounds, m);
+                if (!placementsByMesh.has(mesh)) placementsByMesh.set(mesh, []);
+                placementsByMesh.get(mesh).push({
+                    matrix: m,
+                    box,
+                    group: occlusionGroup(spatialZone, box.min, box.max),
+                    castsShadow: node.castsShadow && inShadowBox,
+                    scale: Math.max(Math.hypot(m[0], m[1], m[2]), Math.hypot(m[4], m[5], m[6]), Math.hypot(m[8], m[9], m[10])),
+                });
+                continue;
+            }
+
             for (const prim of mesh.primitives) {
                 const mat = this.materials[prim.materialIdx] || this.defaultMaterial;
                 const isAnyLedMat = this.ledMaterialSet.has(prim.materialIdx);
@@ -4209,21 +4305,32 @@ export class MayHenVirtualVenueViewer {
             }
         }
 
+        // Vật lặp lại nhiều: một lưới trên GPU, vẽ mọi bản bằng một lệnh cho mỗi chất liệu và mức chi tiết.
+        const instanceNode = { hidden: false, phaseHidden: false, isInstanced: true, worldSphere: null };
+        this.instancedMeshes = [...placementsByMesh].map(([mesh, placements]) => {
+            const instances = new InstancedMesh(gl, placements);
+            instances.primitives = mesh.primitives.map((prim) => {
+                const { pos, norm, uv } = prim._raw;
+                const part = instances.addPrimitive(prim._raw, this._detailLevels?.errors, (indices) => this._createStaticVao(pos, norm, uv, indices));
+                const item = {
+                    node: instanceNode,
+                    skin: null,
+                    prim: Object.assign(part, { instances }),
+                    mat: this.materials[prim.materialIdx] || this.defaultMaterial,
+                    matIdx: prim.materialIdx,
+                    isAnyLedMat: false,
+                    isRightLedNode: false,
+                };
+                opaque.push(item);
+                refl.push(item);
+                return part;
+            });
+            return instances;
+        });
+
         // Bake multi-instance static opaque buckets into single world-space VAOs (slashes WebGL2 draw calls ~15x with 100% identical visuals!)
         let mergedBucketCount = 0;
         let mergedSourcePrims = 0;
-        // Mỗi ô là một cụm để hỏi "có bị che không"; hộp bao ôm mọi lô thuộc ô đó.
-        const occlusionBoxes = new Map();
-        const occlusionGroup = (zone, min, max) => {
-            if (zone.startsWith('big:')) return null;
-            const box = occlusionBoxes.get(zone) || { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] };
-            for (let axis = 0; axis < 3; axis++) {
-                box.min[axis] = Math.min(box.min[axis], min[axis]);
-                box.max[axis] = Math.max(box.max[axis], max[axis]);
-            }
-            occlusionBoxes.set(zone, box);
-            return box;
-        };
         for (const bucket of batchBuckets.values()) {
             const entries = bucket.entries;
             if (entries.length === 1) {
@@ -4682,15 +4789,6 @@ export class MayHenVirtualVenueViewer {
                     updatedAt: now,
                 });
             }
-            const peerAvId = p.avatar_id || p.avatar_config?.avatar_id || 'gentleman_vest_navy';
-            const peerGender = this._getAvatarGender(peerAvId);
-            this._ensureAvatarAsset(peerAvId);
-            this._ensureAvatarAnim(peerGender, 'walk');
-            this._ensureAvatarAnim(peerGender, 'jog');
-            this._ensureAvatarAnim(peerGender, 'run');
-            if (p.emote) {
-                this._ensureAvatarAnim(peerGender, p.emote);
-            }
         }
         for (const id of Array.from(this.peerLerpMap.keys())) {
             if (!aliveIds.has(id)) this.peerLerpMap.delete(id);
@@ -4730,14 +4828,7 @@ export class MayHenVirtualVenueViewer {
         this.localAvatarMeta = Object.assign({}, this.localAvatarMeta, meta || {});
         if (this.localAvatarMeta.avatar_id) {
             const resolved = this._resolveAvatarId(this.localAvatarMeta.avatar_id);
-            this._ensureAvatarAsset(resolved);
             const g = this._getAvatarGender(resolved);
-            this._ensureAvatarAnim(g, 'idle');
-            this._ensureAvatarAnim(g, 'walk');
-            this._ensureAvatarAnim(g, 'jog');
-            this._ensureAvatarAnim(g, 'run');
-            this._ensureAvatarAnim(g, 'jump');
-            this._ensureAvatarAnim(g, 'sit');
             if (this.localAvatarMeta.emote) {
                 this._ensureAvatarAnim(g, this.localAvatarMeta.emote);
                 if (this.localAvatarMeta.emote !== prevEmote) {
@@ -4821,51 +4912,15 @@ export class MayHenVirtualVenueViewer {
             || id === 'role_usher_hostess') ? 'f' : 'm';
     }
 
-    _preloadCoreAvatarAssets() {
-        // Wave 0 (Immediate — minimal burst so entry stays instant & silky 60 FPS even with 1,000+ simultaneous guests!):
-        if (this.localAvatarMeta?.avatar_id) {
-            this._ensureAvatarAsset(this.localAvatarMeta.avatar_id);
-        }
-        for (const g of ['f', 'm']) {
-            this._ensureAvatarAnim(g, 'idle');
-            this._ensureAvatarAnim(g, 'walk');
-            this._ensureAvatarAnim(g, 'sit');
-        }
-        this._ensureAvatarAsset('role_bride_royal');
-        this._ensureAvatarAsset('role_groom_royal');
-        this._ensureAvatarAsset('role_photographer_pro');
-        this._ensureAvatarAsset('role_receptionist_aodai');
-        this._ensureAvatarAsset('role_usher_hostess');
-
-        // Wave 1 (+280ms): Remaining venue ceremony/banquet NPCs & 3D Props
-        setTimeout(() => {
-            this._ensureAvatarAsset('parent_bride_mother');
-            this._ensureAvatarAsset('parent_bride_father');
-            this._ensureAvatarAsset('parent_groom_mother');
-            this._ensureAvatarAsset('parent_groom_father');
-            this._ensureAvatarAsset('role_dj_artist');
-            this._ensureAvatarAsset('staff_waiter_male');
-            this._ensureAvatarAsset('staff_waiter_female');
-            this._ensureAvatarAsset('role_mc_host');
-            this._ensureDslrCameraAsset();
-            this._ensureServingTrayAsset();
-            this._ensureDjBoothAsset();
-            this._ensureChampagneFluteAsset();
-            this._ensureWirelessMicAsset();
-        }, 280);
-
-        // Wave 2 (+750ms): Common secondary locomotion & service clips (all rare emotes/dances/ceremonies load lazily on demand!)
-        setTimeout(() => {
-            this._ensureAvatarAnim('f', 'run');
-            this._ensureAvatarAnim('m', 'run');
-            this._ensureAvatarAnim('m', 'camera_shoot');
-            this._ensureAvatarAnim('m', 'mc_host');
-            this._ensureAvatarAnim('m', 'dj_mix');
-            this._ensureAvatarAnim('f', 'carry_tray');
-            this._ensureAvatarAnim('m', 'carry_tray');
-            this._ensureAvatarAnim('f', 'talk');
-            this._ensureAvatarAnim('m', 'talk');
-        }, 750);
+    /**
+     * Nhân vật khác chỉ được tải khi lọt vào khung hình (xem _drawSkinnedHumanAvatar). Riêng nhân vật
+     * của khách thì tải sẵn, để đổi sang góc nhìn thứ ba hoặc chụp ảnh là có ngay.
+     */
+    _preloadLocalAvatar() {
+        const id = this.localAvatarMeta?.avatar_id;
+        if (!id) return;
+        this._ensureAvatarAsset(id);
+        ['idle', 'walk'].forEach((clip) => this._ensureAvatarAnim(this._getAvatarGender(this._resolveAvatarId(id)), clip));
     }
 
     _ensureDslrCameraAsset() {
@@ -4952,7 +5007,6 @@ export class MayHenVirtualVenueViewer {
         const id = this._resolveAvatarId(rawId);
         const existing = this.avatarAssetCache.get(id);
         if (existing) {
-            if (existing.status === 'loading') this.loadQueue.promote(id);
             return existing.status === 'ready' ? existing : null;
         }
 
@@ -4975,12 +5029,11 @@ export class MayHenVirtualVenueViewer {
         const key = `${g}_${clip}`;
         const existing = this.avatarAnimCache.get(key);
         if (existing) {
-            if (existing.status === 'loading') this.loadQueue.promote(key);
             return existing.status === 'ready' ? existing : null;
         }
 
         this.avatarAnimCache.set(key, { status: 'loading', key });
-        this.loadQueue.add(key, () => this._fetchGlbBuffer(`${this.avatarBaseUrl}/anims/${key}.glb?v=9`)
+        this.loadQueue.add(key, () => this._fetchGlbBuffer(`${this.avatarBaseUrl}/anims/${key}.glb?v=10`)
             .then((buf) => this._parseAnimGlb(buf)))
             .then((parsed) => {
                 this.avatarAnimCache.set(key, { status: 'ready', key, ...parsed });
@@ -5339,7 +5392,6 @@ export class MayHenVirtualVenueViewer {
             st.actionTime = 0;
             st.actionWeight = 0.001;
             st.forceRestartAction = false;
-            this._ensureAvatarAnim(gender, normAction);
         }
 
         // Advance active action & smoothly blend in/out
@@ -5398,7 +5450,6 @@ export class MayHenVirtualVenueViewer {
             if (st.upperBodyOverlay !== normOverlay) {
                 st.upperBodyOverlay = normOverlay;
                 st.upperBodyTime = 0;
-                this._ensureAvatarAnim(gender, normOverlay);
             }
             st.upperBodyTime += clampedDt;
             st.upperBodyWeight = Math.min(1, st.upperBodyWeight + clampedDt / 0.24);
@@ -5899,7 +5950,6 @@ export class MayHenVirtualVenueViewer {
         st.prevActionTime = 0;
 
         if (cfg.action && AVATAR_VALID_CLIPS.has(cfg.action)) {
-            this._ensureAvatarAnim(gender, cfg.action);
             const t = Math.max(0, Number(cfg.actionTime || 0));
             const dur = Math.max(0.4, Number(cfg.actionDur || 4.0));
             const isLoop = !AVATAR_ONESHOT_CLIPS.has(cfg.action);
@@ -5916,7 +5966,6 @@ export class MayHenVirtualVenueViewer {
         }
 
         if (cfg.overlay && AVATAR_VALID_CLIPS.has(cfg.overlay)) {
-            this._ensureAvatarAnim(gender, cfg.overlay);
             const ot = Math.max(0, Number(cfg.overlayTime || 0));
             const oDur = Math.max(0.5, Number(cfg.overlayDur || 999));
             const oFade = Math.min(1, ot / 0.22) * Math.min(1, Math.max(0, (oDur - ot) / 0.22));
@@ -6384,8 +6433,8 @@ export class MayHenVirtualVenueViewer {
                 bride.x = baseX - 0.56; bride.z = baseZ + (isDj ? 0.55 : 0.18); bride.y = Math.max(0.01, this._getGroundElevation(bride.x, bride.z)); bride.yaw = Math.PI - 0.18;
                 groom.x = baseX + 0.56; groom.z = baseZ + (isDj ? 0.55 : 0.18); groom.y = Math.max(0.01, this._getGroundElevation(groom.x, groom.z)); groom.yaw = Math.PI + 0.18;
                 if (isDj) {
-                    const bClip = AVATAR_DANCE_STYLE_IDS[(slotHash * 3 + 1) % AVATAR_DANCE_STYLE_IDS.length];
-                    const gClip = AVATAR_DANCE_STYLE_IDS[(slotHash * 5 + 7) % AVATAR_DANCE_STYLE_IDS.length];
+                    const bClip = FORMAL_DANCE_IDS[(slotHash * 3 + 1) % FORMAL_DANCE_IDS.length];
+                    const gClip = FORMAL_DANCE_IDS[(slotHash * 5 + 7) % FORMAL_DANCE_IDS.length];
                     bCfg.action = bClip; bCfg.actionTime = localT; bCfg.actionDur = slotDur; bCfg.noFadeOut = false;
                     gCfg.action = gClip; gCfg.actionTime = localT; gCfg.actionDur = slotDur; gCfg.noFadeOut = false;
                 } else {
@@ -6486,7 +6535,7 @@ export class MayHenVirtualVenueViewer {
                 parent.holdingFlute = true;
             } else if (isDjMode && coupleAct === 'DJ_PARTY') {
                 const pSlot = Math.floor(worldSec / 14.0);
-                const pDance = AVATAR_DANCE_STYLE_IDS[(pSlot * 3 + i * 4 + 2) % AVATAR_DANCE_STYLE_IDS.length];
+                const pDance = FORMAL_DANCE_IDS[(pSlot * 3 + i * 4 + 2) % FORMAL_DANCE_IDS.length];
                 cfg.action = (i % 2 === 0 && (pSlot % 3 === 0)) ? 'clap' : pDance;
                 cfg.actionTime = (worldSec + i * 0.7) % 14.0;
                 cfg.actionDur = 999;
@@ -6862,7 +6911,13 @@ export class MayHenVirtualVenueViewer {
         return { x: safe.x, z: safe.z, yaw: poseYaw };
     }
 
-    capturePhotoboothPhoto(options = {}) {
+    async capturePhotoboothPhoto(options = {}) {
+        // Nhân vật có thể chưa tải xong nếu khách bấm chụp ngay khi vừa vào.
+        const deadline = performance.now() + 5000;
+        this._preloadLocalAvatar();
+        while (this.avatarAssetCache.get(this._resolveAvatarId(this.localAvatarMeta?.avatar_id))?.status === 'loading' && performance.now() < deadline) {
+            await new Promise((resolve) => setTimeout(resolve, 100));
+        }
         const photoNpc = this.venueServiceNpcs?.find((n) => n.kind === 'photographer');
         const camX = photoNpc ? photoNpc.x : 5.20;
         const camZ = photoNpc ? photoNpc.z : 19.75;
@@ -7323,11 +7378,15 @@ export class MayHenVirtualVenueViewer {
 
         let asset = this._ensureAvatarAsset(resolvedId);
         if (!asset) {
+            // Người đứng gần được tải trước người ở xa.
+            if (Math.hypot(x - this.camera.pos[0], z - this.camera.pos[2]) < 12) this.loadQueue.promote(resolvedId);
             const fallbackId = gender === 'f' ? 'lady_tweed_cream_maxi' : 'male_polo_black_cream';
             const fb = this.avatarAssetCache.get(fallbackId);
             if (fb && fb.status === 'ready') asset = fb;
             else return 0;
         }
+        // Chưa có động tác đứng thì khoan hiện, nếu không sẽ thấy người dang tay hình chữ T.
+        if (!this._ensureAvatarAnim(gender, 'idle')) return 0;
 
         this._evaluateAvatarPoseBlended(asset, gender, animState, x, y, z, yaw, throttleDistant);
 
@@ -7458,8 +7517,8 @@ export class MayHenVirtualVenueViewer {
             if (!forceShowLocalAvatar && !this._isActorInView({ x, y, z }, 7)) return;
             const resolvedId = this._resolveAvatarId(rawAvatarId);
             const asset = this.avatarAssetCache.get(resolvedId);
-            if (!asset || asset.status !== 'ready') return;
             const gender = this._getAvatarGender(resolvedId);
+            if (asset?.status !== 'ready' || this.avatarAnimCache.get(`${gender}_idle`)?.status !== 'ready') return;
 
             this._evaluateAvatarPoseBlended(asset, gender, animState, x, y, z, yaw);
             let sentSkin = null;
@@ -7546,7 +7605,13 @@ export class MayHenVirtualVenueViewer {
         const projected = [];
         let extraDraws = 0;
         // Khuất sau tường thì không vẽ người, nhưng bảng tên vẫn hiện như trước.
-        const isHidden = (actor) => !isPhotoCapture && this.occlusion.hides(actor);
+        // Nhân vật chưa tải thì chỉ tải khi GPU xác nhận chỗ người đó đứng có lộ ra trong khung hình.
+        const isHidden = (actor) => {
+            if (isPhotoCapture) return false;
+            if (this.occlusion.hides(actor)) return true;
+            const id = this._resolveAvatarId(actor.avatarId);
+            return !this.avatarAssetCache.has(id) && !this.occlusion.hasSeen(id, actor);
+        };
 
         const projectHead = (wx, wy, wz) => {
             const cx = viewProjMat[0] * wx + viewProjMat[4] * wy + viewProjMat[8] * wz + viewProjMat[12];
@@ -7840,7 +7905,7 @@ export class MayHenVirtualVenueViewer {
             const pdx = p.rx - this.camera.pos[0];
             const pdz = p.rz - this.camera.pos[2];
             const throttleBone = !isPhotoCapture && (pdx * pdx + pdz * pdz) > distThrottleThreshSq;
-            if (!isHidden({ x: p.rx, y: p.ry, z: p.rz })) {
+            if (!isHidden({ avatarId: avId, x: p.rx, y: p.ry, z: p.rz })) {
                 extraDraws += this._drawSkinnedHumanAvatar(
                     avId, p.animState, p.rx, p.ry, p.rz, p.ryaw, throttleBone
                 );
@@ -9141,7 +9206,10 @@ export class MayHenVirtualVenueViewer {
             const touchesView = (min, max) => this._isBoxInFrustum(min, max, 0);
             const drawItem = (it, isReflPass = false) => {
                 const { node, skin, prim, mat, isAnyLedMat, isRightLedNode } = it;
-                if (skin) {
+                if (!this.textureStream.needsProbe(mat)) this.textureStream.request(mat);
+                if (prim.instances) {
+                    if (glLastSkinned !== 2) { gl.uniform1i(this.uniforms.u_isSkinned, 2); glLastSkinned = 2; }
+                } else if (skin) {
                     if (glLastSkinned !== 1) { gl.uniform1i(this.uniforms.u_isSkinned, 1); glLastSkinned = 1; }
                     gl.uniformMatrix4fv(this.uniforms.u_jointMats, false, skin.jointMatrices);
                     glLastIdentityModel = false;
@@ -9245,6 +9313,12 @@ export class MayHenVirtualVenueViewer {
                     }
                 }
 
+                if (prim.instances) {
+                    prim.instances.draw(prim);
+                    glLastVao = prim.vao;
+                    drawCalls++;
+                    return;
+                }
                 if (glLastVao !== prim.vao) {
                     gl.bindVertexArray(prim.vao);
                     glLastVao = prim.vao;
@@ -9317,6 +9391,7 @@ export class MayHenVirtualVenueViewer {
 
                     if (this.reflectScene) {
                         resetGlStateCache();
+                        for (const mesh of this.instancedMeshes) mesh.update({ eye: renderCamPos, pixelAngle: pixelAngle * 2, touchesView, useOcclusion: false });
                         for (let i = 0; i < this._reflDrawItems.length; i++) {
                             const it = this._reflDrawItems[i];
                             if (it.node.hidden || it.node.phaseHidden) continue;
@@ -9444,13 +9519,17 @@ export class MayHenVirtualVenueViewer {
                     insideView: (min, max) => this._isBoxInsideFrustum(min, max),
                 });
             }
+            const untextured = [];
+            for (const mesh of this.instancedMeshes) mesh.update({ eye: renderCamPos, pixelAngle, touchesView, useOcclusion });
             for (let i = 0; i < this._opaqueDrawItems.length; i++) {
                 const it = this._opaqueDrawItems[i];
-                if (it.node.hidden || it.node.phaseHidden) continue;
+                if (it.node.hidden || it.node.phaseHidden || it.prim.instances?.visible === 0) continue;
                 if (useOcclusion && it.group && !it.group.visible) continue;
                 if (!this._isSphereInFrustum(it.node.worldSphere)) continue;
                 drawItem(it, false);
+                if (this.textureStream.needsProbe(it.mat)) untextured.push(it);
             }
+            if (useOcclusion) this.textureStream.probe(untextured, (it) => drawItem(it, false));
             if (useOcclusion && this.occlusion.test(viewProjMat, renderCamPos)) {
                 gl.useProgram(this.program);
             }

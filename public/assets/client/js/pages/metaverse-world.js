@@ -1,4 +1,4 @@
-import { MayHenVirtualVenueViewer } from '/assets/virtual-venues/royal-crimson-marquee/v1/mayhen-webgl-glb-viewer.js?v=20261225-light1';
+import { MayHenVirtualVenueViewer } from '/assets/virtual-venues/royal-crimson-marquee/v1/mayhen-webgl-glb-viewer.js?v=20261225-light2';
 import { MayhenSpatialVoiceEngine } from '/assets/client/js/pages/metaverse-spatial-audio.js';
 
 const root = document.querySelector('[data-mv-world]');
@@ -2655,6 +2655,8 @@ if (root && bootstrapEl) {
     };
 
     let consecutiveAuthFails = 0;
+    let overloadStreak = 0;
+    let quietTicks = 0;
 
     const persistTabSession = (nextSession) => {
         if (!nextSession) return;
@@ -2746,8 +2748,14 @@ if (root && bootstrapEl) {
                     showWorldToast(errData.message || 'Sự kiện đám cưới online đã kết thúc.');
                     return;
                 }
+            } else if (res.status === 429 || res.status >= 500) {
+                // Máy chủ đang quá tải: giãn nhịp gấp đôi sau mỗi lần để nó kịp hồi, thay vì cùng nhau hỏi dồn.
+                overloadStreak = Math.min(overloadStreak + 1, 4);
+                const retryAfterMs = (Number(res.headers.get('Retry-After')) || 0) * 1000;
+                nextDelay = Math.min(20000, Math.max(retryAfterMs, 1500 * 2 ** overloadStreak)) * (0.7 + Math.random() * 0.6);
             } else if (res.ok) {
                 consecutiveAuthFails = 0;
+                overloadStreak = 0;
                 const data = await res.json();
 
                 // Authoritative Server Reconciliation (anti-cheat / wall / restricted stage)
@@ -2844,17 +2852,23 @@ if (root && bootstrapEl) {
                 syncMcQueueState(data.mc_queue || null);
                 syncFxEvents(data.fx_events || []);
 
-                const highActivity = st.anim !== 'idle'
+                const isStill = (anim) => anim === 'idle' || anim === 'sit';
+                const isQuiet = isStill(st.anim) && peers.every((peer) => isStill(peer.anim) && !peer.emote);
+                quietTicks = isQuiet ? quietTicks + 1 : 0;
+                const highActivity = !isStill(st.anim)
                     || Boolean(activeVoiceGroup)
                     || Boolean(activeTextGroup)
                     || Boolean(activeConsentReq)
-                    || data.livestream?.status === 'live'
+                    || (data.livestream?.status === 'live' && data.livestream.mode !== 'external_url') // chỉ camera trực tiếp mới lấy khung hình theo nhịp này
                     || (data.social?.outgoing_requests?.length || 0) > 0;
                 // Adaptive polling + randomized jitter prevents thundering-herd spikes across 1,000-5,000+ concurrent guests!
                 if (document.hidden) {
                     nextDelay = 5200 + Math.floor(Math.random() * 600);
                 } else if (highActivity) {
                     nextDelay = 850 + Math.floor(Math.random() * 180);
+                } else if (quietTicks >= 3) {
+                    // Mình đứng yên và không ai quanh đây di chuyển: không có gì mới để hỏi dồn.
+                    nextDelay = 3000 + Math.floor(Math.random() * 600);
                 } else if (onlineCount > 1) {
                     nextDelay = 1400 + Math.floor(Math.random() * 250);
                 } else {

@@ -24,6 +24,11 @@ class MetaverseSpatialService
 
     public const AOI_FAR_M = 32.0;
 
+    /** Phòng ít người thì đọc trực tiếp để thấy nhau tức thì. */
+    public const SMALL_ROOM = 20;
+
+    public const ROOM_SNAPSHOT_MS = 800;
+
     /** @var array<int, string> */
     public const ALLOWED_EMOTES = [
         'wave',
@@ -62,30 +67,49 @@ class MetaverseSpatialService
 
     /**
      * Phân bổ Instance thông minh:
-     * - Host/VIP/Staff và khách có bàn chỉ định luôn ưu tiên vào Instance chính `main-0`.
-     * - Khi `main-0` vượt trần max_instance_capacity, khách tự do được đưa sang `overflow-N` (không nhân bản ghế VIP).
+     * - Host/Staff luôn vào Instance chính `main-0`.
+     * - VIP và khách có link mời được ưu tiên thêm một lượt sức chứa ở `main-0`, quá nữa thì cũng sang phòng khác.
+     * - Khách tự do sang `overflow-N` khi `main-0` đầy (không nhân bản ghế VIP).
      */
     public function allocateInstance(MetaverseEvent $event, MetaverseParticipant $participant): string
     {
-        if ($participant->isStaffOrHost() || $participant->is_vip || $participant->guest_id !== null) {
+        if ($participant->isStaffOrHost()) {
             return 'main-0';
         }
 
         $cap = max(50, (int) ($event->venue?->max_instance_capacity ?: config('metaverse.max_instance_capacity', 300)));
-        $mainCount = count($this->getActiveEntities($event, 'main-0'));
-
-        if ($mainCount < $cap) {
+        $isPriority = $participant->is_vip || $participant->guest_id !== null;
+        if ($this->countOccupants($event, 'main-0') < ($isPriority ? $cap * 2 : $cap)) {
             return 'main-0';
         }
 
-        for ($i = 1; $i <= 50; $i++) {
-            $candidate = 'overflow-'.$i;
-            if (count($this->getActiveEntities($event, $candidate)) < $cap) {
-                return $candidate;
+        // Nhớ phòng đang nhận khách để mỗi lượt vào không phải dò lại từ phòng đầu tiên.
+        $store = $this->cache->store();
+        $hintKey = "mv:evt:{$event->id}:open_room";
+        $first = max(1, (int) $store->get($hintKey, 1));
+        for ($i = $first; $i < $first + 1000; $i++) {
+            if ($this->countOccupants($event, 'overflow-'.$i) < $cap) {
+                if ($i !== $first || $first === 1) {
+                    $store->put($hintKey, $i, 60);
+                }
+
+                return 'overflow-'.$i;
             }
         }
 
-        return 'overflow-1';
+        return 'overflow-'.$first;
+    }
+
+    /** Số người đã ghi danh trong phòng, chỉ tốn một lần đọc dù phòng đông bao nhiêu. */
+    protected function countOccupants(MetaverseEvent $event, string $instanceId): int
+    {
+        if ($this->isRedisBacked()) {
+            return (int) $this->redisConnection()->hlen($this->redisHashKey($event->id, $instanceId));
+        }
+
+        $index = $this->cache->store()->get($this->uuidIndexKey($event->id, $instanceId), []);
+
+        return is_array($index) ? count($index) : 0;
     }
 
     /**
@@ -190,7 +214,7 @@ class MetaverseSpatialService
         // - Trên Redis: ghi nguyên tử từng nhân vật bằng HSET.
         // - Trên File/Database Cache: lưu MỖI nhân vật một cache key độc lập (`entity:{uuid}`) để
         //   2 người cùng vào tuyệt đối KHÔNG BAO GIỜ ghi đè mất nhau (0 lost-update race condition!).
-        $this->upsertSingleEntity($event, $instanceId, $participant->participant_uuid, $entityState, $entities);
+        $this->upsertSingleEntity($event, $instanceId, $participant->participant_uuid, $entityState);
 
         // 3. Lọc Interest Management (AOI 4 vòng + giới hạn theo chất lượng đồ họa)
         $maxPeers = match ($participant->preferred_quality) {
@@ -231,7 +255,7 @@ class MetaverseSpatialService
     public function registerInitialSpawn(MetaverseEvent $event, MetaverseParticipant $participant): array
     {
         $instanceId = $participant->last_instance_id ?: 'main-0';
-        $active = $this->getActiveEntities($event, $instanceId);
+        $active = $this->getRoomView($event, $instanceId, $participant->participant_uuid);
 
         // 10 vị trí đón khách trải đều trên Quảng trường thảm đỏ (tránh hoàn toàn 4 Trụ Hoa ±2.15 và Khung Ảnh ±6.8):
         // Người #2 đứng chếch phía trước-phải người #1 (2.8m, góc ~14.9°) để cả mobile dọc lẫn desktop nhìn thấy nhau ngay!
@@ -289,9 +313,8 @@ class MetaverseSpatialService
     public function isParticipantCurrentlyOnline(MetaverseEvent $event, MetaverseParticipant $participant): bool
     {
         $instanceId = $participant->last_instance_id ?: 'main-0';
-        $active = $this->getActiveEntities($event, $instanceId);
 
-        return isset($active[$participant->participant_uuid]);
+        return $this->getEntity($event, $instanceId, $participant->participant_uuid) !== null;
     }
 
     /**
@@ -313,23 +336,17 @@ class MetaverseSpatialService
         $store->put($rlKey, 1, 1);
 
         $instanceId = $participant->last_instance_id ?: 'main-0';
-        $entities = $this->getActiveEntities($event, $instanceId);
+        $self = $this->getEntity($event, $instanceId, $participant->participant_uuid);
         $nowMs = (int) round(microtime(true) * 1000);
         $isStopDance = $emote === 'stop_dance';
         $isDance = $emote === 'dance' || str_starts_with($emote, 'dance_');
         $expiresAt = $isStopDance ? 0 : ($nowMs + ($isDance ? 90000 : 4000));
 
-        if (isset($entities[$participant->participant_uuid])) {
-            $entities[$participant->participant_uuid]['emote'] = $isStopDance ? null : $emote;
-            $entities[$participant->participant_uuid]['emote_until_ms'] = $expiresAt;
-            $entities[$participant->participant_uuid]['ts_ms'] = $nowMs;
-            $this->upsertSingleEntity(
-                $event,
-                $instanceId,
-                $participant->participant_uuid,
-                $entities[$participant->participant_uuid],
-                $entities
-            );
+        if ($self !== null) {
+            $self['emote'] = $isStopDance ? null : $emote;
+            $self['emote_until_ms'] = $expiresAt;
+            $self['ts_ms'] = $nowMs;
+            $this->upsertSingleEntity($event, $instanceId, $participant->participant_uuid, $self);
         }
 
         return [
@@ -338,6 +355,56 @@ class MetaverseSpatialService
             'emote' => $isStopDance ? null : $emote,
             'expires_at_ms' => $expiresAt,
         ];
+    }
+
+    /**
+     * Như getActiveEntities() nhưng cả phòng dùng chung một bản chụp tối đa ROOM_SNAPSHOT_MS tuổi.
+     * Phòng đông mà ai cũng tự đọc từng người thì chi phí tăng theo bình phương số khách.
+     * Trạng thái của chính người gọi luôn được đọc mới.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public function getRoomView(MetaverseEvent $event, string $instanceId, string $selfUuid): array
+    {
+        if ($this->isRedisBacked() || $this->countOccupants($event, $instanceId) <= self::SMALL_ROOM) {
+            return $this->getActiveEntities($event, $instanceId);
+        }
+
+        $store = $this->cache->store();
+        $key = "mv:evt:{$event->id}:inst:{$instanceId}:room";
+        $snapshot = $store->get($key);
+        $ageMs = is_array($snapshot) ? (int) round(microtime(true) * 1000) - $snapshot['at'] : PHP_INT_MAX;
+
+        // Chỉ một người dựng lại bản chụp; những người khác dùng tạm bản vừa hết hạn.
+        if ($ageMs > self::ROOM_SNAPSHOT_MS && ($ageMs > self::ROOM_SNAPSHOT_MS * 4 || $store->add($key.':building', 1, 2))) {
+            $snapshot = ['at' => (int) round(microtime(true) * 1000), 'entities' => $this->getActiveEntities($event, $instanceId)];
+            $store->put($key, $snapshot, 30);
+            $store->forget($key.':building');
+        }
+
+        $entities = $snapshot['entities'];
+        $self = $this->getEntity($event, $instanceId, $selfUuid);
+        if ($self !== null) {
+            $entities[$selfUuid] = $self;
+        }
+
+        return $entities;
+    }
+
+    /** @return array<string, mixed>|null */
+    protected function getEntity(MetaverseEvent $event, string $instanceId, string $uuid): ?array
+    {
+        if ($this->isRedisBacked()) {
+            $encoded = $this->redisConnection()->hget($this->redisHashKey($event->id, $instanceId), $uuid);
+            $state = is_string($encoded) ? json_decode($encoded, true) : null;
+        } else {
+            $state = $this->cache->store()->get($this->singleEntityKey($event->id, $instanceId, $uuid));
+        }
+
+        $ttlMs = max(6000, (int) config('metaverse.presence_ttl_seconds', 25) * 1000);
+        $isAlive = is_array($state) && (int) round(microtime(true) * 1000) - (int) ($state['ts_ms'] ?? 0) <= $ttlMs;
+
+        return $isAlive ? $state : null;
     }
 
     /**
@@ -428,13 +495,11 @@ class MetaverseSpatialService
         string $uuidB,
         string $instanceId = 'main-0'
     ): ?float {
-        $entities = $this->getActiveEntities($event, $instanceId);
-        if (! isset($entities[$uuidA], $entities[$uuidB])) {
+        $a = $this->getEntity($event, $instanceId, $uuidA);
+        $b = $this->getEntity($event, $instanceId, $uuidB);
+        if ($a === null || $b === null) {
             return null;
         }
-
-        $a = $entities[$uuidA];
-        $b = $entities[$uuidB];
 
         return round(hypot((float) $a['x'] - (float) $b['x'], (float) $a['z'] - (float) $b['z']), 3);
     }
@@ -524,14 +589,12 @@ class MetaverseSpatialService
 
     /**
      * @param  array<string, mixed>  $entityState
-     * @param  array<string, array<string, mixed>>  $entities
      */
     protected function upsertSingleEntity(
         MetaverseEvent $event,
         string $instanceId,
         string $uuid,
-        array $entityState,
-        array $entities
+        array $entityState
     ): void {
         if ($this->isRedisBacked()) {
             $hashKey = $this->redisHashKey($event->id, $instanceId);

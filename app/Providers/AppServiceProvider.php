@@ -158,7 +158,8 @@ class AppServiceProvider extends ServiceProvider
 
             return [
                 Limit::perMinute(180)->by($key),
-                Limit::perMinute(1200)->by('mv_sync_ip:'.$request->ip()),
+                // Cả nhà hàng hoặc một trạm di động thường chung một IP nên trần này phải đủ cho vài trăm khách.
+                Limit::perMinute((int) config('metaverse.sync_per_ip_per_minute', 12000))->by('mv_sync_ip:'.$request->ip()),
             ];
         });
 

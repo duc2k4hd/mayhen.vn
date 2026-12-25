@@ -78,7 +78,7 @@ class MetaverseRealtimeController extends Controller
         $fxEvents = $this->commerce->getActiveFxEvents($event);
         $occupiedSeats = $this->seatLocks->getOccupiedSeats($event, $instanceId);
         // Đọc danh sách nhân vật 1 lần duy nhất cho cả seatedTables & syncMovementAndGetAoi (giảm 50% đọc Cache!)
-        $activeEntities = $this->spatial->getActiveEntities($event, $instanceId);
+        $activeEntities = $this->spatial->getRoomView($event, $instanceId, $participant->participant_uuid);
         $seatedTables = $this->spatial->extractAuthoritativeSeatedTables($event, $instanceId, $occupiedSeats, $activeEntities);
         $choreo = $this->choreography->buildSnapshot(
             $event,

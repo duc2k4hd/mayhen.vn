@@ -28,3 +28,13 @@ it('bản nén của mô hình 3D khớp cấu trúc với bản gốc', functio
         expect($shape(gzdecode(file_get_contents($file.'.gz'))))->toBe($shape(file_get_contents($file)));
     }
 });
+
+it('mọi ảnh bề mặt mà mô hình 3D trỏ tới đều có trên đĩa', function () {
+    foreach (glob(public_path('assets/virtual-venues/royal-crimson-marquee/v1/*.glb')) as $file) {
+        $glb = file_get_contents($file);
+        $json = json_decode(substr($glb, 20, unpack('V', substr($glb, 12, 4))[1]), true, flags: JSON_THROW_ON_ERROR);
+        foreach (array_filter(array_column($json['images'] ?? [], 'uri')) as $uri) {
+            expect(is_file(dirname($file).'/'.$uri))->toBeTrue("Thiếu ảnh {$uri}");
+        }
+    }
+});

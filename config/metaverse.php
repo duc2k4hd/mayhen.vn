@@ -26,6 +26,7 @@ return [
     'seat_grace_seconds' => (int) env('METAVERSE_SEAT_GRACE_SECONDS', 120),
     'presence_ttl_seconds' => (int) env('METAVERSE_PRESENCE_TTL_SECONDS', 25),
     'max_instance_capacity' => (int) env('METAVERSE_MAX_INSTANCE_CAPACITY', 300),
+    'sync_per_ip_per_minute' => (int) env('METAVERSE_SYNC_PER_IP_PER_MINUTE', 12000),
 
     /*
     |--------------------------------------------------------------------------

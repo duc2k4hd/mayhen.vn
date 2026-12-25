@@ -7,7 +7,7 @@
  *   npm i --no-save meshoptimizer
  *   node Blender/scripts/build_venue_lod.mjs <sảnh.glb>
  *
- * Phải chạy lại mỗi khi thay GLB. Trình xem tự bỏ qua lưới có số đỉnh hoặc số chỉ số không khớp.
+ * Phải chạy lại mỗi khi thay GLB (xem thứ tự ở prepare_venue_glb.cjs). Trình xem tự bỏ qua lưới có số đỉnh hoặc số chỉ số không khớp.
  *
  * Định dạng sau khi giải nén: uint32 độ dài JSON | JSON | các mảng uint16 nối tiếp.
  */

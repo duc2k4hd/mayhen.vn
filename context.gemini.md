@@ -601,6 +601,13 @@ php artisan optimize
   - `mayhen-detail-levels.js`: `WEBGL_multi_draw` cho từng ghế/bàn/hoa tự chọn mức chi tiết (chỉ khi sai lệch < ¼ điểm ảnh) và tự bị bỏ khi ngoài khung hình; có thì ô gộp 12 m, không có thì 6 m. Dữ liệu ở `*_core_v2.lod.bin.gz`.
   - `mayhen-occlusion.js`: hỏi GPU cụm nào bị tường che; chủ yếu có lợi khi đứng ngoài cổng, di chuyển thì tự vẽ đủ để đồ không nháy. `mayhen-load-queue.js`: tải 3 tệp nhân vật một lúc, mỗi khung đưa một texture lên GPU.
   - NPC ngoài khung hình không còn được vẽ/tính xương; lưới gốc không bị đưa lên GPU hai lần; sảnh được tải trước từ phòng chờ (bỏ qua khi bật tiết kiệm dữ liệu).
-  - Gỡ nhân vật `NPC_*` luôn ẩn khỏi `core_v2.glb`. **Xuất lại GLB từ Blender thì chạy lần lượt** `strip_hidden_npcs.cjs` → `compress_venue_glb.py` → `build_venue_lod.mjs`.
+  - Gỡ nhân vật `NPC_*` luôn ẩn khỏi `core_v2.glb`. **Xuất lại GLB từ Blender thì chạy lần lượt** `prepare_venue_glb.cjs` → `compress_venue_glb.py` → `build_venue_lod.mjs`.
   - Đo giả lập điện thoại: 1,35–1,84 triệu → 0,76–1,14 triệu tam giác; 800–1.040 → 530–760 lệnh vẽ; tải sảnh 6,9 → 5,4 MB. So từng điểm ảnh ở 8 góc: lệch rõ ≤ 0,4%. Chưa đo máy thật.
   - `reflectScene = false`: mức High/Ultra trước đây bị WebGL từ chối lệnh vẽ phản chiếu; giữ nguyên hình cũ, bật lên thì thảm soi như gương.
+- **2026-12-25 (đợt 2) — Đám Cưới 3D: tải theo tầm nhìn, dùng chung lưới, chịu tải đông khách**:
+  - `mayhen-instances.js`: 10 mẫu lặp lại (ghế, hoa, bàn, đèn, cây, xe...) dùng GPU instancing; bộ nhớ lưới 52,8 → 16 MB.
+  - `mayhen-texture-stream.js`: ảnh bề mặt tách khỏi GLB (`*_core_v2.textures/`), chỉ tải khi GPU xác nhận vật có điểm ảnh lộ ra. Nhân vật và động tác cũng chỉ tải khi thấy. Đổi tệp hoạt ảnh thì phải tăng `?v=` trong `_ensureAvatarAnim`.
+  - Tải mỗi khách sau 5 giây: 11,3 → 7,7 MB (nhìn cổng), 4,1 MB (nhìn phố).
+  - Máy chủ: `getRoomView()` dùng chung bản chụp phòng 0,8 giây, `/sync` phòng 300 người 35 → 7 ms; phòng phụ không còn trần 50; VIP và khách mời tràn sang phòng khác khi phòng chính quá 2 lần sức chứa.
+  - Khách giãn nhịp khi đứng yên hoặc máy chủ báo 429/5xx. Trần theo IP: `METAVERSE_SYNC_PER_IP_PER_MINUTE`.
+  - Cô dâu chú rể, bố mẹ không nhảy `dance_02`, `dance_05` (nhào lộn).

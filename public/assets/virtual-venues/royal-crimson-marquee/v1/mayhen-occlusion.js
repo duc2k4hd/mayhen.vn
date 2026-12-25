@@ -47,6 +47,7 @@ export class OcclusionCuller {
         this.frame = 0;
         this.lastEye = null;
         this.moved = 0;
+        this.probes = new Map();
     }
 
     /** @param {Map<string, {min: number[], max: number[]}>} boxes hộp bao theo tên cụm */
@@ -72,6 +73,12 @@ export class OcclusionCuller {
         this.lastEye = [eye[0], eye[1], eye[2]];
         this.direction = direction;
 
+        for (const probe of this.probes.values()) {
+            if (!probe.pending || !gl.getQueryParameter(probe.query, gl.QUERY_RESULT_AVAILABLE)) continue;
+            probe.pending = false;
+            probe.seen = Boolean(gl.getQueryParameter(probe.query, gl.QUERY_RESULT));
+            if (probe.seen) gl.deleteQuery(probe.query);
+        }
         for (const group of this.groups) {
             if (group.pending && gl.getQueryParameter(group.query, gl.QUERY_RESULT_AVAILABLE)) {
                 group.pending = false;
@@ -96,7 +103,8 @@ export class OcclusionCuller {
         const gl = this.gl;
         const due = this.groups.filter((group) => group.inView && !group.pending && !this._contains(group, eye, BASE_MARGIN)
             && (group.covered || !group.testedEye || (this.frame + group.index) % VISIBLE_RECHECK === 0));
-        if (!due.length) return 0;
+        const probes = [...this.probes.values()].filter((probe) => probe.asked && !probe.pending && !probe.seen);
+        if (!due.length && !probes.length) return 0;
 
         gl.useProgram(this.program);
         gl.uniformMatrix4fv(this.uniforms.viewProj, false, viewProjMat);
@@ -120,10 +128,31 @@ export class OcclusionCuller {
             gl.endQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE);
             group.pending = true;
         }
+        for (const probe of probes) {
+            probe.asked = false;
+            probe.pending = true;
+            probe.query ??= gl.createQuery();
+            gl.uniform3fv(this.uniforms.min, probe.min);
+            gl.uniform3fv(this.uniforms.max, probe.max);
+            gl.beginQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE, probe.query);
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 14);
+            gl.endQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE);
+        }
         gl.colorMask(true, true, true, true);
         gl.depthMask(true);
         gl.bindVertexArray(null);
-        return due.length;
+        return due.length + probes.length;
+    }
+
+    /** Đã có lúc nào thấy được người này chưa? Dùng để quyết định có cần tải nhân vật đó không. */
+    hasSeen(key, { x, y, z }) {
+        const probe = this.probes.get(key) || { seen: false, pending: false };
+        this.probes.set(key, probe);
+        if (this.lastEye && Math.hypot(x - this.lastEye[0], z - this.lastEye[2]) < 2.5) probe.seen = true;
+        probe.asked = true;
+        probe.min = [x - 0.5, y, z - 0.5];
+        probe.max = [x + 0.5, y + 1.9, z + 0.5];
+        return probe.seen;
     }
 
     /** Người đứng tại (x, y, z) nằm gọn trong một cụm đang bị che kín thì cũng không thể thấy. */

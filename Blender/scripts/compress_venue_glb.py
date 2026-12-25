@@ -18,8 +18,22 @@ STEPS = {
     "TEXCOORD_0": 1 / 4096,
     "WEIGHTS_0": 1 / 1024,
 }
+ROTATION_STEP = 1 / 8192  # góc xoay của hoạt ảnh, khoảng 0,014 độ
 COMPONENTS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
 FLOAT = 5126
+
+
+def snap(path: str, gltf: dict, binary: bytearray, accessor: dict, step: float) -> None:
+    view = gltf["bufferViews"][accessor["bufferView"]]
+    if view.get("byteStride"):
+        raise SystemExit(f"{path}: chưa hỗ trợ bufferView có byteStride")
+    start = view.get("byteOffset", 0) + accessor.get("byteOffset", 0)
+    end = start + accessor["count"] * COMPONENTS[accessor["type"]] * 4
+    values = array.array("f", bytes(binary[start:end]))
+    binary[start:end] = array.array("f", [round(v / step) * step for v in values]).tobytes()
+    for bound in ("min", "max"):
+        if bound in accessor:
+            accessor[bound] = [round(v / step) * step for v in accessor[bound]]
 
 
 def compress(path: str) -> None:
@@ -34,20 +48,16 @@ def compress(path: str) -> None:
         for primitive in mesh["primitives"]:
             for name, index in primitive["attributes"].items():
                 accessor = gltf["accessors"][index]
-                if name not in STEPS or index in done or accessor["componentType"] != FLOAT:
-                    continue
+                if name in STEPS and index not in done and accessor["componentType"] == FLOAT:
+                    done.add(index)
+                    snap(path, gltf, binary, accessor, STEPS[name])
+    for animation in gltf.get("animations", []):
+        for channel in animation["channels"]:
+            index = animation["samplers"][channel["sampler"]]["output"]
+            accessor = gltf["accessors"][index]
+            if channel["target"]["path"] == "rotation" and index not in done and accessor["componentType"] == FLOAT:
                 done.add(index)
-                view = gltf["bufferViews"][accessor["bufferView"]]
-                if view.get("byteStride"):
-                    raise SystemExit(f"{path}: chưa hỗ trợ bufferView có byteStride")
-                start = view.get("byteOffset", 0) + accessor.get("byteOffset", 0)
-                end = start + accessor["count"] * COMPONENTS[accessor["type"]] * 4
-                values = array.array("f", bytes(binary[start:end]))
-                step = STEPS[name]
-                binary[start:end] = array.array("f", [round(v / step) * step for v in values]).tobytes()
-                for bound in ("min", "max"):
-                    if bound in accessor:
-                        accessor[bound] = [round(v / step) * step for v in accessor[bound]]
+                snap(path, gltf, binary, accessor, ROTATION_STEP)
 
     text = json.dumps(gltf, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
     text += b" " * (-len(text) % 4)
