@@ -36,6 +36,7 @@ Toàn bộ mẫu thiệp sau khi code xong phải được tổ chức đúng c�
 ├── styles.css              # 100% CSS thuần scoped với tiền tố mayhen_invitation_*
 ├── script.js               # 100% Native JS điều khiển animation, countdown, calendar, rsvp, signature
 ├── schema.json             # Cấu hình trường nhập liệu cho Studio Tạo Thiệp (/tao-thiep)
+├── lang/en.json            # Tiếng Anh tự soạn cho mọi câu cứng riêng của mẫu (quy tắc: mayhen-invitation-standards, mục 1.7)
 └── assets/                 # Thư mục chứa 100% tài nguyên nội bộ
     ├── music.mp3           # Nhạc nền hôn lễ lãng mạn
     ├── seal_stamp.svg      # Tem niêm phong sáp / Huy hiệu hoa văn

@@ -28,6 +28,27 @@ description: Bộ quy chuẩn kỹ thuật toàn diện về 10 Section tiêu ch
    - **Bắt buộc có mặt trong 100% mẫu thiệp**: Sổ Ký Tên Điện Tử (`Signature`) và Xác Nhận Tham Dự (`RSVP`) là 2 tính năng tương tác trọng tâm, mẫu nào cũng bắt buộc phải có.
    - **TUYỆT ĐỐI CẤM DÙNG ẢNH NGƯỜI / ẢNH CẶP ĐÔI**: Không bao giờ được đặt ảnh chụp cặp đôi hay ảnh stock người trong 2 phần này (cả ảnh nền canvas ký tên và ảnh minh họa RSVP). Việc để ảnh ở 2 phần này khiến khách hàng không sửa được trên Studio và làm thiệp gửi cho khách mời xuất hiện ảnh của người khác.
    - **CHỈ ĐƯỢC DÙNG HIỆU ỨNG, STICKER, TEM SEAL HOẶC HOA VĂN ĐỒ HỌA**: Dùng background canvas giấy mỹ thuật / galaxy / stardust, tem niêm phong sáp (wax seal), sticker SVG, đường viền hoa văn hoàng gia để làm đẹp thiệp.
+7. **Bản Tiếng Anh Bắt Buộc (`lang/en.json`)**:
+   - Khách bấm nút EN thì cả thiệp phải là tiếng Anh. Mẫu chỉ viết **một bản tiếng Việt**; `App\Services\InvitationTranslator` tự dịch trang đã dựng xong bằng từ điển. KHÔNG tạo template tiếng Anh thứ hai, KHÔNG dùng `__()`/`@lang`, KHÔNG gọi AI để dịch chữ cứng.
+   - Mọi câu cứng (Blade, `placeholder`/`alt`/`title`/`aria-label`, giá trị mặc định sau `??`, thông báo trong `script.js`) phải có bản tiếng Anh. Câu dùng chung đã có ở `resources/i18n/invitation/en.json`: **tra ở đó trước và dùng lại đúng câu chữ có sẵn**. Câu riêng của mẫu thì ghi vào `resources/views/client/invitations/{slug}/lang/en.json`:
+     ```json
+     {
+       "text": {
+         "Lời Hứa Bằng Nụ Cười": "A Promise with a Smile",
+         "Ảnh cưới {groom} & {bride} #": "Wedding photo # of {groom} & {bride}",
+         "# trẻ em": "# child|# children"
+       },
+       "runtime": {
+         "Đang lưu chữ ký": "Saving your signature",
+         "Cảm ơn {x} đã xác nhận tham dự": "Thank you {x} for your RSVP"
+       }
+     }
+     ```
+   - `text` là chữ trên trang; `runtime` là chữ JavaScript hiện ra sau. Số viết là `#`; tên và nơi tổ chức viết là `{groom}` `{bride}` `{venue}` `{address}` `{guest}`; phần JavaScript điền vào (`${...}`) viết là `{x}`; số ít và số nhiều cách nhau bằng `|`. Không ghi dấu câu ở đầu và cuối câu, không phân biệt hoa thường.
+   - Ngày tháng, thứ, âm lịch, "Ông/Bà + tên" được dịch tự động, không cần ghi. Tên người, tên đường, địa chỉ **giữ nguyên tiếng Việt có dấu** để khách đưa cho tài xế.
+   - Văn phong: tiếng Anh tự nhiên, trang trọng, ấm áp như thiệp cưới thật (chính tả Anh–Anh), không dịch từng chữ. Thuật ngữ cố định: Lễ Thành Hôn = Wedding Ceremony, Lễ Vu Quy = Bride's Farewell Ceremony, Lễ Gia Tiên = Ancestral Ceremony, Lễ Ăn Hỏi = Engagement Ceremony, Nhà Trai / Nhà Gái = Groom's / Bride's Family, Mừng cưới = Wedding Gift.
+   - Tránh cắt một câu thành nhiều thẻ, vì mỗi thẻ được dịch riêng. Tránh chữ trong CSS `content` và trong ảnh; nếu buộc phải có chữ trong `content` thì thêm luật `html[lang="en"] ...` ở `styles.css`. Chữ Việt không dấu ("TIN VUI") test không nhận ra được, nên phải tự thêm vào `text`.
+   - Kiểm tra: `php artisan test --compact tests/Feature/InvitationEnglishTest.php` phải đạt (test tự quét mọi mẫu và in ra câu còn thiếu), rồi mở `/xem-thu/{slug}?lang=en` ở khung 390px xem chữ tiếng Anh có tràn hay vỡ dòng không.
 
 ---
 

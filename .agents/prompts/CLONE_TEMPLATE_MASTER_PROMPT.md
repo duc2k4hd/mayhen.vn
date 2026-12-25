@@ -543,6 +543,11 @@ Tệp `schema.json` phải phản ánh đúng các field trong [`InvitationTempl
    - `is_local_assets_only === true` (`external_violations === []`)
    - `curated_compatible === true`
    - `is_ready_for_release === true` và `blockers === []`
+3. Kiểm tra bản tiếng Anh (test in ra từng câu còn thiếu của mẫu):
+   ```bash
+   php artisan test --compact tests/Feature/InvitationEnglishTest.php
+   ```
+   Tự soạn tiếng Anh cho mọi câu cứng trong `{slug}/lang/en.json` theo mục 1.7 của `.agents/skills/mayhen-invitation-standards/SKILL.md`. Tra `resources/i18n/invitation/en.json` trước để dùng lại câu có sẵn; không gọi AI để dịch chữ cứng.
 
 ### I2. Kiểm thử Chức năng End-to-End bằng Chromium Headless / Playwright
 
@@ -581,6 +586,7 @@ resources/views/client/invitations/{slug}/
 ├── styles.css
 ├── script.js
 ├── schema.json
+├── lang/en.json        (bản tiếng Anh của câu riêng trong mẫu)
 └── assets/
     ├── thumbnail.webp
     ├── wedding-song.mp3
@@ -597,6 +603,7 @@ resources/views/client/invitations/{slug}/
     ├── styles.css
     ├── script.js
     ├── schema.json
+    ├── lang/en.json
     ├── assets-manifest.json
     ├── reference-audit.md
     ├── visual-audit.md
@@ -634,6 +641,7 @@ resources/views/client/invitations/{slug}/
 - [ ] Đếm ngược (`window.updateMayhenCountdown`) và Lịch tháng (`window.renderMayhenWeddingCalendar`) cập nhật live đúng múi giờ `Asia/Ho_Chi_Minh`, Google Calendar động theo ngày cưới.
 - [ ] Đủ **Signature Canvas** + **RSVP** + **Wishes** + **VietQR (`VietQrService::resolveQrImage`)** hoạt động thật với API Laravel; **tuyệt đối KHÔNG có ảnh cặp đôi/ảnh người trong vùng Signature & RSVP**.
 - [ ] `node --check`, `inspectTemplateIntegrity()`, `runPreflightAudit()` đạt sạch (`blockers = []`); Browser test **0px overflow, 0 ảnh vỡ, 0 HTTP 404, 0 lỗi JS**.
+- [ ] Bản tiếng Anh đầy đủ và tự nhiên: `InvitationEnglishTest` đạt, đã mở `/xem-thu/{slug}?lang=en` ở khung 390px, không tràn chữ, không còn câu tiếng Việt nào ngoài tên người và địa chỉ.
 - [ ] Không bịa đặt đường dẫn, ảnh QA hay kết quả test; mọi hạn chế/ngoại lệ được ghi rõ trong `visual-audit.md` / báo cáo cuối.
 
 > **NHẮC LẠI TỐI QUAN TRỌNG:** Người dùng cần một mẫu thiệp **giống hệt trang tham chiếu từ giao diện đến animation đẹp mượt**, đồng thời **chạy chuẩn xác 100% logic code Mây Hẹn (`editor-bridge`, Studio `/tao-thiep`, `schema.json`, RSVP, Wishes, Signature, VietQR, Preflight Audit) không một sai sót nhỏ**. Mọi thay đổi trực quan ngoài thiết kế gốc chỉ được phép thực hiện cho phần bắt buộc tích hợp Mây Hẹn và phải giữ nguyên hồn thẩm mỹ của mẫu gốc.

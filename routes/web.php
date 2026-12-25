@@ -126,6 +126,7 @@ use App\Http\Controllers\PartnerCenter\PartnerOperationsController;
 use App\Http\Controllers\Seller\SellerShopController;
 use App\Http\Middleware\DetectCustomDomain;
 use App\Http\Middleware\SupportImpersonationMiddleware;
+use App\Http\Middleware\TranslateInvitation;
 use App\Models\PlatformSetting;
 use App\Models\Wedding;
 use App\Services\CustomerDelightService;
@@ -525,7 +526,7 @@ Route::prefix('mau-thiep')->middleware('throttle:public_search')->name('template
     Route::get('/{slug}', [TemplateController::class, 'show'])->name('show');
 });
 
-Route::get('/xem-thu/{slug}', [TemplateController::class, 'preview'])->middleware('throttle:public_browse')->name('templates.preview');
+Route::get('/xem-thu/{slug}', [TemplateController::class, 'preview'])->middleware(['throttle:public_browse', TranslateInvitation::class])->name('templates.preview');
 Route::get('/xem-thu-tinh-nang/{feature}', [PremiumPreviewController::class, 'preview'])->name('premium.preview');
 $statelessAssetExcludedMiddleware = [
     EncryptCookies::class,
@@ -590,7 +591,8 @@ Route::get('/api/vietqr/{bank}/{account}', [VietQrController::class, 'generate']
     ->name('api.vietqr.generate');
 Route::get('/thiep/{slug}/share-card.svg', [ZaloShareController::class, 'shareCardSvg'])->name('invitation.share_card');
 Route::get('/thiep/{slug}/slide-trinh-chieu', [WeddingSlideshowController::class, 'play'])->name('invitation.slideshow.play');
-Route::get('/thiep/{slug}', [InvitationEditorController::class, 'show'])->name('invitation.show');
+Route::get('/thiep/{slug}', [InvitationEditorController::class, 'show'])->middleware(TranslateInvitation::class)->name('invitation.show');
+Route::post('/thiep/{slug}/dich-tieng-anh', [MultilingualInvitationController::class, 'autoTranslate'])->middleware('throttle:10,1')->name('invitation.translate');
 Route::post('/thiep/{slug}/mo-khoa', [InvitationEditorController::class, 'unlockPassword'])->middleware('throttle:20,1')->name('invitation.unlock');
 Route::post('/thiep/{slug}/rsvp', [GuestController::class, 'submitRsvp'])->middleware('throttle:guest_interactions')->name('rsvp.submit');
 Route::get('/thiep/{slug}/rsvp/responses', [GuestController::class, 'getRsvpResponses'])->name('invitation.rsvp.responses');

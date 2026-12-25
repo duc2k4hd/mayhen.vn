@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\Invitation;
+use App\Models\InvitationTranslation;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\CloudflareR2StorageService;
@@ -103,6 +104,7 @@ class PurgeExpiredInvitationJob implements ShouldQueue
         // 3. Dọn bảng lịch sử phiên bản & bản nháp nặng để tiết kiệm dung lượng CSDL
         try {
             $invitation->revisions()->delete();
+            InvitationTranslation::where('invitation_id', $invitation->id)->delete();
         } catch (\Throwable $e) {
             Log::warning("Không thể dọn revisions khi purge thiệp #{$invitation->id}: ".$e->getMessage());
         }

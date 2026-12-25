@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\TranslateInvitation;
 use App\Models\Invitation;
 use App\Services\AuditLogger;
+use App\Services\InvitationAutoTranslationService;
 use App\Services\MultilingualInvitationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -126,6 +128,17 @@ class MultilingualInvitationController extends Controller
 
         return redirect()->route('account.multilingual.index', $invitation->id)
             ->with('success', 'Đã lưu cấu hình đa ngôn ngữ thiệp cưới thành công!');
+    }
+
+    /**
+     * Dịch bằng AI những câu trang thiệp vừa mở chưa dịch được. Danh sách câu lấy từ phiên của khách, do TranslateInvitation ghi.
+     */
+    public function autoTranslate(Request $request, string $slug, InvitationAutoTranslationService $service): JsonResponse
+    {
+        $invitation = Invitation::where('slug', $slug)->firstOrFail();
+        $texts = $request->session()->pull(TranslateInvitation::SESSION_KEY.$invitation->id, []);
+
+        return response()->json(['translations' => (object) ($texts === [] ? [] : $service->translate($invitation, 'en', $texts))]);
     }
 
     /**

@@ -2612,3 +2612,9 @@ body.is-embed-editor .sg-hien,
     opacity: 1;
     transform: translateX(-50%) translateY(0);
 }
+
+/* Bản tiếng Anh: chữ nằm trong CSS */
+html[lang="en"] .sg-phan::before { content: "Page " counter(sg-trang); }
+html[lang="en"] .sg-buu-thiep .nen-bt::before { content: "POSTCARD · CARTE POSTALE"; }
+html[lang="en"] .MessageBox-item-name::before { content: "A letter from "; }
+html[lang="en"] body #wb-popup-box::before { content: "★ SPECIAL · HAPPY DAY EDITION ★"; }

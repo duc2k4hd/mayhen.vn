@@ -500,6 +500,25 @@ class MultilingualInvitationService
     }
 
     /**
+     * Lời dịch chủ thiệp tự sửa trong Studio Đa Ngôn Ngữ, dạng câu tiếng Việt gốc => bản dịch.
+     *
+     * @return array<string, string>
+     */
+    public static function ownWording(string $locale, Invitation $invitation): array
+    {
+        $config = is_array($invitation->custom_config) ? $invitation->custom_config : [];
+        $wording = [];
+        foreach ($config['i18n']['overrides'][$locale] ?? [] as $key => $translation) {
+            $source = self::$lexicons['vi'][$key] ?? null;
+            if ($source !== null && is_string($translation) && trim($translation) !== '') {
+                $wording[$source] = trim($translation);
+            }
+        }
+
+        return $wording;
+    }
+
+    /**
      * Dịch một chuỗi văn bản theo locale và key.
      *
      * @param  array<string, string>  $replace

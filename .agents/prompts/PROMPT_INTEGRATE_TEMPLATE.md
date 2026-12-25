@@ -169,12 +169,13 @@ Mọi mẫu thiệp cưới bắt buộc phải có đầy đủ 10 Section theo
 Mỗi template thiệp cưới độc lập nằm tại:
 `resources/views/client/invitations/{template-slug}/`
 
-Gồm đúng 4 file và 1 thư mục con:
+Gồm 4 file chính, bản tiếng Anh và thư mục tài nguyên:
 1. `template.blade.php`: File giao diện Blade kế thừa `@extends('client.layouts.invitation')`.
 2. `styles.css`: CSS thuần sử dụng class tiền tố `mayhen_invitation_*`.
 3. `script.js`: Native ES module JS xử lý toàn bộ logic tương tác (đếm ngược, mở rèm, lightbox, sổ lưu bút, RSVP, popup, nhạc).
 4. `schema.json`: Schema cấu hình toàn bộ trường dữ liệu 10 Section cho Studio Editor.
 5. `assets/`: Thư mục chứa 100% tài nguyên nội bộ của mẫu (ảnh demo, font chữ, audio MP3, icon SVG).
+6. `lang/en.json`: Bản tiếng Anh do bạn tự soạn cho mọi câu tiếng Việt cứng của mẫu (chữ trong Blade, giá trị mặc định, `placeholder`/`alt`, thông báo trong `script.js`) mà `resources/i18n/invitation/en.json` chưa có. Viết tự nhiên, trang trọng như thiệp cưới thật; tên người và địa chỉ giữ tiếng Việt. Định dạng và thuật ngữ: mục 1.7 của `.agents/skills/mayhen-invitation-standards/SKILL.md`.
 
 ---
 
@@ -187,6 +188,7 @@ Gồm đúng 4 file và 1 thư mục con:
 3. **Format & Kiểm thử**:
    - Format mã nguồn: `vendor/bin/pint --dirty --format agent`.
    - Chạy Feature Tests: `vendor/bin/pest tests/Feature`.
+   - `tests/Feature/InvitationEnglishTest.php` phải đạt (không còn câu nào thiếu tiếng Anh), rồi xem thử `/xem-thu/{slug}?lang=en` trên khung 390px.
    - Xóa cache: `php artisan optimize:clear`.
 4. **Cập nhật tài liệu**:
    - Ghi nhận chi tiết vào `context.gemini.md`.

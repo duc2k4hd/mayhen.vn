@@ -55,7 +55,7 @@
 
 ---
 
-## 4. 8 NGUYÊN TẮC BẤT BIẾN CHO MẪU THIỆP CƯỚI (`resources/views/client/invitations/`)
+## 4. 9 NGUYÊN TẮC BẤT BIẾN CHO MẪU THIỆP CƯỚI (`resources/views/client/invitations/`)
 
 1. Đủ **10 Section tiêu chuẩn** theo đúng thứ tự (`Opening → Hero → Love Story → Family & Couple → Countdown & Calendar → Events & Maps → Timeline → Dresscode → Album 10 Photos → Gift, Signature/RSVP & Ending`) — chi tiết tại `.agents/skills/mayhen-invitation-standards/SKILL.md`.
 2. 100% dùng class BEM toàn cục `mayhen_invitation_*` (tùy biến qua modifier).
@@ -65,6 +65,7 @@
 6. 100% tài nguyên ảnh/font/icon/audio cục bộ trong `assets/` của mẫu + fallback ảnh thật.
 7. Kế thừa `@extends('client.layouts.invitation')` để tự gắn `editor-bridge.blade.php` (`MAYHEN_BRIDGE_READY`).
 8. Bắt buộc có **Sổ ký tên & RSVP**; **CẤM TUYỆT ĐỐI** đặt ảnh chụp cặp đôi/người thật vào 2 phần này (chỉ dùng hoa văn/SVG/tem sáp/canvas thuần).
+9. Bắt buộc có **bản tiếng Anh** tự soạn cho mọi câu cứng (`{slug}/lang/en.json` + từ điển chung `resources/i18n/invitation/en.json`); `InvitationEnglishTest` phải đạt.
 
 ---
 
@@ -623,3 +624,9 @@ php artisan optimize
   - Quyền `remove_branding` nằm trong `config/plan_features.php`, mặc định từ gói Plus (trước đây danh mục cứng ghi Pro). Admin đổi ở `/admin/plans`, hoặc cấp riêng từng thiệp.
   - Đo lượt giới thiệu bằng UTM: `utm_source=thiep_cuoi|thiep_su_kien`, `utm_medium=logo|nut_tao_thiep`, `utm_campaign=gioi_thieu_tu_thiep`, `utm_content={mẫu}`.
   - Sửa lỗi cũ: CSS thanh nhạc chung giới hạn vào `#mayhenMusicDock`; trước đó nó kéo giãn nút nhạc riêng của 3 mẫu (Vườn Nhà Nở Đúng Mùa Cưới, Hòa Nhịp Đôi Trái Tim, Curated), che gần kín thiệp.
+- **2026-12-25 — Thiệp cưới xem được bằng tiếng Anh**:
+  - Trước đây nút đổi ngôn ngữ hiện trên mọi thiệp nhưng không mẫu nào dùng bản dịch. Nay middleware `TranslateInvitation` (gắn ở `/thiep/{slug}` và `/xem-thu/{slug}`) dịch HTML đã dựng xong khi `?lang=en` hoặc thiệp đặt mặc định tiếng Anh; khung nhúng Studio luôn giữ tiếng Việt.
+  - `InvitationTranslator`: từ điển `resources/i18n/invitation/en.json` (khoảng 1.750 câu tự soạn) + `{mẫu}/lang/en.json`; ngày tháng, thứ, âm lịch, Ông/Bà theo luật; tên riêng và địa chỉ giữ nguyên. Chữ do JavaScript hiện ra: `invitation-english.js`.
+  - Chữ chủ thiệp tự nhập: `InvitationAutoTranslationService` gọi AI một lần, lưu bảng `invitation_translations`. Tối đa 8 lượt gọi mỗi thiệp mỗi ngày; danh sách câu lấy từ phiên nên không ai gửi được nội dung tùy ý; lời chúc và tên khách không gửi cho AI. AI tắt hoặc lỗi thì phần đó giữ tiếng Việt.
+  - Lời dịch sửa trong Studio Đa Ngôn Ngữ (Pro) nay có tác dụng khi câu gốc trên mẫu trùng với từ điển Studio. Tiếng Hàn, tiếng Trung và thiệp sự kiện chưa được dịch.
+  - Deploy: `php artisan migrate --force` rồi `php artisan optimize:clear && php artisan optimize`.
