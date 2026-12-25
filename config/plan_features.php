@@ -33,6 +33,8 @@ return [
         'smart_groups' => ['group' => 'design', 'tier' => 'plus', 'label' => 'Lời ngỏ theo nhóm khách', 'controllers' => ['SmartGroupInvitation' => [], 'InvitationPersonaStudio' => []]],
         'wax_seal' => ['group' => 'design', 'tier' => 'plus', 'label' => 'Tem sáp hoàng gia', 'controllers' => ['WeddingWaxSeal' => []]],
         'music_upload' => ['group' => 'design', 'tier' => 'plus', 'label' => 'Tải nhạc MP3 riêng', 'override' => 'background_music', 'controllers' => ['WeddingMusic' => ['only' => ['upload']]]],
+        // Thiệp dưới gói này hiện logo và lời giới thiệu Mây Hẹn ở cuối (components/brand-credit).
+        'remove_branding' => ['group' => 'design', 'tier' => 'plus', 'label' => 'Bỏ logo Mây Hẹn trên thiệp', 'override' => 'remove_branding', 'controllers' => []],
         'multilingual' => ['group' => 'design', 'tier' => 'pro', 'label' => 'Thiệp đa ngôn ngữ', 'controllers' => ['MultilingualStudio' => [], 'MultilingualInvitation' => []]],
 
         // ── Khách mời & RSVP ──

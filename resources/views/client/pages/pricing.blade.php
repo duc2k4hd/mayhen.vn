@@ -114,7 +114,7 @@
                     'name' => 'Gói thiệp cưới miễn phí (0đ) có bị giới hạn khách mời hay bị xóa sau đám cưới không?',
                     'acceptedAnswer' => [
                         '@type' => 'Answer',
-                        'text' => 'Gói miễn phí tại ' . $pricingBrandName . ' cho phép bạn tạo 1 thiệp cưới, xem trước và chia sẻ link mà không giới hạn lượt khách xem, không chèn quảng cáo của bên thứ ba. Thiệp tồn tại 3 tháng kể từ ngày tạo; hết hạn thì link ngừng hiển thị và ảnh, nhạc được dọn khỏi máy chủ.',
+                        'text' => 'Gói miễn phí tại ' . $pricingBrandName . ' cho phép bạn tạo 1 thiệp cưới, xem trước và chia sẻ link mà không giới hạn lượt khách xem, không chèn quảng cáo của bên thứ ba. Cuối thiệp miễn phí có logo ' . $pricingBrandName . '. Thiệp tồn tại 3 tháng kể từ ngày tạo; hết hạn thì link ngừng hiển thị và ảnh, nhạc được dọn khỏi máy chủ.',
                     ],
                 ],
                 [
@@ -404,6 +404,7 @@
                         ['feature' => 'wax_seal', 'name' => 'Tem sáp hoàng gia (Wax Seal) tùy chỉnh màu & monogram', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
                         ['feature' => 'multi_event', 'name' => 'Quản lý Đa sự kiện (Dạm ngõ, Ăn hỏi, Thành hôn, Báo hỷ trong 1 thiệp)', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
                         ['feature' => 'smart_groups', 'name' => 'Cá nhân hóa lời ngỏ & nội dung riêng theo nhóm khách (Persona / Smart Groups)', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
+                        ['feature' => 'remove_branding', 'name' => 'Bỏ logo và lời giới thiệu ' . $pricingBrandName . ' ở cuối thiệp', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => true, 'pro' => true],
                         ['feature' => 'multilingual', 'name' => 'Thiệp cưới Đa ngôn ngữ quốc tế (Việt – Anh – Nhật – Hàn...)', 'url' => $accountInvUrl, 'free' => false, 'premium' => false, 'plus' => false, 'pro' => true],
                     ],
                 ],
@@ -893,7 +894,7 @@
                     <div>
                         <h3 class="mayhen_pricing_diff_title">1. Tuyệt Đối Không Chèn Quảng Cáo Rác</h3>
                         <p class="mayhen_pricing_diff_text">
-                            Nhiều website làm thiệp cưới miễn phí thường chèn banner quảng cáo game, vay tiền, thực phẩm chức năng nhấp nháy làm mất đi sự trang nghiêm của ngày cưới. {{ $pricingBrandName }} cam kết giao diện 100% sạch sẽ, thanh lịch theo chuẩn Quiet Luxury.
+                            Nhiều website làm thiệp cưới miễn phí thường chèn banner quảng cáo game, vay tiền, thực phẩm chức năng nhấp nháy làm mất đi sự trang nghiêm của ngày cưới. {{ $pricingBrandName }} không chèn quảng cáo của bên thứ ba vào thiệp. Thiệp miễn phí chỉ có logo {{ $pricingBrandName }} nhỏ ở cuối trang.
                         </p>
                     </div>
                 </div>

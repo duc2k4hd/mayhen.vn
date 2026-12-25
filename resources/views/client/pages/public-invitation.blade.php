@@ -215,6 +215,17 @@
         </article>
     </div>
 
+    @if(!empty($isPublicInvitationRoute) && isset($invitation) && ! $wedding->partner?->isActive())
+        @include('client.components.brand-credit', [
+            'creditOwner' => $wedding->user,
+            'creditInvitation' => $invitation,
+            'creditCreateUrl' => route('invitation.create', [], false),
+            'creditSource' => 'thiep_cuoi',
+            'creditTemplate' => $template->slug ?? null,
+            'creditForOwner' => !empty($isOwner),
+        ])
+    @endif
+
     {{-- Thẻ Tham Dự & Vị Trí Bàn Tiệc Khách Mời --}}
     @include('client.components.guest-table-badge')
 

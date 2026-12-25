@@ -353,7 +353,7 @@
 .mayhen_invitation_music_dock {
     position: fixed;
     right: 16px;
-    bottom: 20px;
+    bottom: 76px; /* phía trên nút chọn ngôn ngữ */
     z-index: 1002;
 }
 

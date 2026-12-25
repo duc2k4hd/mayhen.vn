@@ -328,6 +328,16 @@
 
 </div>
 
+@if(empty($isDemoPreview) && empty($isEmbed))
+    @include('client.components.brand-credit', [
+        'creditOwner' => $inv->user,
+        'creditCreateUrl' => route('event_invitations.studio', $template['slug'], false),
+        'creditSource' => 'thiep_su_kien',
+        'creditTemplate' => $template['slug'],
+        'creditForOwner' => auth()->check() && auth()->id() === $inv->user_id,
+    ])
+@endif
+
 <script src="{{ asset_v('assets/client/js/pages/event-invitations.js') }}"></script>
 </body>
 </html>

@@ -106,7 +106,7 @@ test('default split between plus and pro is exactly what was agreed', function (
     $byTier = collect(config('plan_features.features'))->groupBy('tier', true)->map(fn ($group) => $group->keys()->sort()->values()->all());
 
     $pro = ['anniversary', 'checkin', 'custom_domain', 'kiosk', 'last_minute_log', 'live_coordination', 'live_wall', 'metaverse', 'multilingual', 'offline_pack', 'photo_drop', 'signature_mosaic', 'time_capsule', 'usher_tablet', 'video_4k'];
-    $plus = ['ai_studio', 'analytics', 'bazi_advanced', 'broadcast', 'ceremony_fork', 'duplicate_guest', 'family_portal', 'gentle_reminder', 'memory_vault', 'multi_event', 'music_upload', 'palm_export', 'paper_scan', 'publish_diff', 'rsvp_survey', 'seating', 'slideshow', 'smart_groups', 'stationery', 'table_finder', 'tarot_manual', 'video_1080p', 'wax_seal'];
+    $plus = ['ai_studio', 'analytics', 'bazi_advanced', 'broadcast', 'ceremony_fork', 'duplicate_guest', 'family_portal', 'gentle_reminder', 'memory_vault', 'multi_event', 'music_upload', 'palm_export', 'paper_scan', 'publish_diff', 'remove_branding', 'rsvp_survey', 'seating', 'slideshow', 'smart_groups', 'stationery', 'table_finder', 'tarot_manual', 'video_1080p', 'wax_seal'];
 
     expect($byTier['pro'])->toBe($pro)->and($byTier['plus'])->toBe($plus)->and($byTier->keys()->sort()->values()->all())->toBe(['plus', 'pro']);
 });

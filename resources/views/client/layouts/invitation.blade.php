@@ -638,6 +638,16 @@
                 <span>{{ $footerText }}</span>
             </div>
         @endif
+    @elseif(!empty($isPublicInvitationRoute) && !$isEmbed && isset($invitation) && $invitation)
+        {{-- Thiệp gói miễn phí mang logo và lời giới thiệu Mây Hẹn. Thiệp do Studio đối tác làm thì chỉ mang tên Studio. --}}
+        @include('client.components.brand-credit', [
+            'creditOwner' => $invitation->wedding?->user,
+            'creditInvitation' => $invitation,
+            'creditCreateUrl' => route('invitation.create', array_filter(['template' => $template->slug ?? null]), false),
+            'creditSource' => 'thiep_cuoi',
+            'creditTemplate' => $template->slug ?? null,
+            'creditForOwner' => !empty($isOwner),
+        ])
     @endif
 
     {{-- Thanh điều hướng chân trang (chỉ nạp khi xem thử ở tab độc lập /xem-thu/{slug}) --}}

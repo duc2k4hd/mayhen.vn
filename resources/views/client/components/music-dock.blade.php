@@ -33,7 +33,7 @@
    QUIET LUXURY FLOATING VINYL MUSIC DOCK (ĐỀ ÁN 129 — MÂY HẸN)
    100% Pure Vanilla CSS — BEM Prefix mayhen_invitation_*
    ========================================================================== */
-.mayhen_invitation_music_dock {
+#mayhenMusicDock {
     position: fixed;
     top: 20px;
     left: 20px;
@@ -54,7 +54,7 @@
     transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease, background 0.3s ease;
 }
 
-.mayhen_invitation_music_dock:hover {
+#mayhenMusicDock:hover {
     transform: scale(1.04);
     box-shadow: 0 6px 24px rgba(31, 29, 26, 0.12);
     background: rgba(255, 255, 255, 0.95);
@@ -111,11 +111,11 @@
     to { transform: rotate(360deg); }
 }
 
-.mayhen_invitation_music_dock.is-playing .mayhen_invitation_vinyl_disc {
+#mayhenMusicDock.is-playing .mayhen_invitation_vinyl_disc {
     animation: mayhenVinylSpin 2.4s linear infinite;
 }
 
-.mayhen_invitation_music_dock.is-paused .mayhen_invitation_vinyl_disc {
+#mayhenMusicDock.is-paused .mayhen_invitation_vinyl_disc {
     animation-play-state: paused;
     filter: grayscale(0.4);
     opacity: 0.85;
@@ -146,17 +146,17 @@
     50% { height: 14px; }
 }
 
-.mayhen_invitation_music_dock.is-playing .bar_1 {
+#mayhenMusicDock.is-playing .bar_1 {
     animation: mayhenSoundPulse 0.8s ease-in-out infinite alternate;
 }
-.mayhen_invitation_music_dock.is-playing .bar_2 {
+#mayhenMusicDock.is-playing .bar_2 {
     animation: mayhenSoundPulse 0.6s ease-in-out 0.2s infinite alternate;
 }
-.mayhen_invitation_music_dock.is-playing .bar_3 {
+#mayhenMusicDock.is-playing .bar_3 {
     animation: mayhenSoundPulse 0.7s ease-in-out 0.4s infinite alternate;
 }
 
-.mayhen_invitation_music_dock.is-paused .mayhen_wave_bar {
+#mayhenMusicDock.is-paused .mayhen_wave_bar {
     height: 3px !important;
     animation: none !important;
     background: #9E9992;
@@ -188,7 +188,7 @@
 }
 
 @media (max-width: 640px) {
-    .mayhen_invitation_music_dock {
+    #mayhenMusicDock {
         top: 14px;
         left: 14px;
         padding: 5px 8px 5px 5px;

@@ -618,3 +618,8 @@ php artisan optimize
   - Chất lượng "Tự động" (`mayhen-adaptive-resolution.js`): chỉ hạ độ phân giải khung 3D (thấp nhất 70%) khi đo thấy GPU không kịp; hạ mà không nhanh hơn thì trả lại. Khách tự chọn mức thì giữ đúng mức đó.
   - Mất ngữ cảnh WebGL: trang tự dựng trình xem mới (`destroy`, `adoptState`), giữ vị trí, ghế, âm thanh.
   - Điện thoại bỏ `backdrop-filter` ở HUD. Đo giả lập trên máy tính: GPU 5,0–12,1 → 3,6–8,1 ms. Chưa đo máy thật.
+- **2026-12-25 — Logo giới thiệu Mây Hẹn trên thiệp miễn phí**:
+  - `components/brand-credit.blade.php`: logo + nút "Tạo thiệp của bạn" ở cuối thiệp cưới (mọi mẫu) và thiệp sự kiện của gói Free/Premium 0đ. Không hiện khi nhúng/xem thử, và khi thiệp do Studio đối tác làm.
+  - Quyền `remove_branding` nằm trong `config/plan_features.php`, mặc định từ gói Plus (trước đây danh mục cứng ghi Pro). Admin đổi ở `/admin/plans`, hoặc cấp riêng từng thiệp.
+  - Đo lượt giới thiệu bằng UTM: `utm_source=thiep_cuoi|thiep_su_kien`, `utm_medium=logo|nut_tao_thiep`, `utm_campaign=gioi_thieu_tu_thiep`, `utm_content={mẫu}`.
+  - Sửa lỗi cũ: CSS thanh nhạc chung giới hạn vào `#mayhenMusicDock`; trước đó nó kéo giãn nút nhạc riêng của 3 mẫu (Vườn Nhà Nở Đúng Mùa Cưới, Hòa Nhịp Đôi Trái Tim, Curated), che gần kín thiệp.
