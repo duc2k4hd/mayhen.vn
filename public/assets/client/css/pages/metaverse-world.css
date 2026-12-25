@@ -2883,3 +2883,10 @@
         animation: none;
     }
 }
+
+/* Điện thoại: mờ nền phải tính lại mỗi khung hình vì cảnh 3D phía sau luôn chuyển động.
+   Các khung này vốn gần đục nên bỏ đi hầu như không thấy khác. */
+@media (pointer: coarse) {
+    [class*="mayhen_mv_"] { backdrop-filter: none; }
+    .mayhen_mv_mob_btn { background: rgba(20, 12, 16, 0.7); }
+}

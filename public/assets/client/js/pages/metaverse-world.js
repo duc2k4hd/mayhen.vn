@@ -1,4 +1,4 @@
-import { MayHenVirtualVenueViewer } from '/assets/virtual-venues/royal-crimson-marquee/v1/mayhen-webgl-glb-viewer.js?v=20261225-light2';
+import { MayHenVirtualVenueViewer } from '/assets/virtual-venues/royal-crimson-marquee/v1/mayhen-webgl-glb-viewer.js?v=20261225-light3';
 import { MayhenSpatialVoiceEngine } from '/assets/client/js/pages/metaverse-spatial-audio.js';
 
 const root = document.querySelector('[data-mv-world]');
@@ -1598,6 +1598,7 @@ if (root && bootstrapEl) {
 
     let session = null;
     let viewer = null;
+    let latestChoreography = config.initial_choreography || null;
     let syncTimer = null;
     let syncInFlight = false;
     let syncStopped = false;
@@ -2835,6 +2836,7 @@ if (root && bootstrapEl) {
                     const wasDj = djAudioState.isDjPartyActive;
                     djAudioState.isDjPartyActive = Boolean(data.choreography.dj_mode);
                     syncDjModeVisibility(wasDj);
+                    latestChoreography = data.choreography;
                     if (viewer) {
                         viewer.applyChoreographyState(data.choreography);
                     }
@@ -2902,7 +2904,7 @@ if (root && bootstrapEl) {
         syncStopped = false;
         runSyncTick();
 
-        const quality = resolveEffectiveQuality(session.preferred_quality);
+        const quality = session.preferred_quality || 'auto';
         const qSelect = root.querySelector('[data-mv-quality-select]');
         if (qSelect) qSelect.value = quality;
 
@@ -3412,16 +3414,33 @@ if (root && bootstrapEl) {
         }
     });
 
-    const init3DViewer = async (quality, assignedSeat = null) => {
+    const applyQuality = (choice) => {
+        viewer.setQualityTier(resolveEffectiveQuality(choice));
+        viewer.setAdaptiveResolution(choice === 'auto');
+    };
+
+    /** Điện thoại thiếu bộ nhớ có thể lấy lại GPU của trang. Dựng lại sảnh ngay tại chỗ khách đang đứng. */
+    const rebuildViewer = () => {
+        const lost = viewer;
+        lost.destroy();
+        viewer = null;
+        const choice = root.querySelector('[data-mv-quality-select]')?.value;
+        init3DViewer(choice && choice !== 'viewer' ? choice : 'auto', null, lost).then(() => {
+            if (choice === 'viewer' && viewer2dEl) viewer2dEl.hidden = false;
+        });
+    };
+
+    const init3DViewer = async (quality, assignedSeat = null, lostViewer = null) => {
         if (viewer2dEl) viewer2dEl.hidden = true;
         if (viewer) {
-            viewer.setQualityTier(quality);
+            applyQuality(quality);
             return;
         }
         if (loaderEl) loaderEl.hidden = false;
 
+        let current = null;
         try {
-            viewer = new MayHenVirtualVenueViewer(canvasEl, {
+            current = viewer = new MayHenVirtualVenueViewer(canvasEl, {
                 glbUrl: config.venue?.glb_url,
                 colliderUrl: config.venue?.colliders_url,
                 audioUrl: config.venue?.bgm_url,
@@ -3436,6 +3455,11 @@ if (root && bootstrapEl) {
                 onStatus: (msg) => {
                     if (loaderTextEl) loaderTextEl.textContent = msg;
                 },
+                onContextLost: () => {
+                    if (loaderTextEl) loaderTextEl.textContent = 'Máy vừa tạm ngắt đồ họa 3D — đang mở lại...';
+                    if (loaderEl) loaderEl.hidden = false;
+                },
+                onContextRestored: rebuildViewer,
                 onZoneChange: (z) => {
                     const zoneEl = root.querySelector('[data-mv-hud-zone]');
                     if (zoneEl) zoneEl.textContent = z.label;
@@ -3480,8 +3504,10 @@ if (root && bootstrapEl) {
                 },
             });
 
-            viewer.setQualityTier(quality);
-            if (session) {
+            applyQuality(quality);
+            if (lostViewer) {
+                viewer.adoptState(lostViewer);
+            } else if (session) {
                 viewer.setLocalAvatarMeta({
                     display_name: session.display_name,
                     avatar_id: session.avatar_id || 'lady_tweed_cream_maxi',
@@ -3490,15 +3516,21 @@ if (root && bootstrapEl) {
                     emote: null,
                 });
             }
-            await viewer.loadGLB();
+            await current.loadGLB();
+            if (viewer !== current) return; // đã có lượt dựng lại thay thế
             const initCam = viewer.getCameraTransform();
             updateStageDistanceAudio(initCam.x, initCam.z, true);
             initRightLedMediaPlayer();
-            if (config.initial_choreography) {
-                djAudioState.isDjPartyActive = Boolean(config.initial_choreography.dj_mode);
-                viewer.applyChoreographyState(config.initial_choreography);
+            if (latestChoreography) {
+                djAudioState.isDjPartyActive = Boolean(latestChoreography.dj_mode);
+                viewer.applyChoreographyState(latestChoreography);
             } else if (config.active_timeline?.lighting_preset) {
                 viewer.applyTimelineLighting(config.active_timeline.lighting_preset);
+            }
+            if (lostViewer) {
+                viewer.setRemotePeers(Array.from(activePeersMap.values()));
+                if (loaderEl) loaderEl.hidden = true;
+                return;
             }
             syncDjModeVisibility(null);
             if (config.initial_livestream) {
@@ -3515,6 +3547,10 @@ if (root && bootstrapEl) {
             }
             if (loaderEl) loaderEl.hidden = true;
         } catch {
+            // Mất đồ họa giữa lúc đang dựng: giữ màn chờ, sự kiện khôi phục sẽ dựng lại.
+            if (current && (viewer !== current || current.contextLost)) return;
+            viewer?.destroy();
+            viewer = null;
             if (loaderEl) loaderEl.hidden = true;
             if (viewer2dEl) viewer2dEl.hidden = false;
             showWorldToast('Thiết bị không hỗ trợ WebGL2 — đã tự động chuyển sang Chế độ Xem 2D mượt mà.');
@@ -3601,7 +3637,7 @@ if (root && bootstrapEl) {
             showWorldToast('Đã chuyển sang Chế độ Xem 2D siêu nhẹ (giữ nguyên phiên kết nối).');
         } else {
             await init3DViewer(val);
-            showWorldToast(`Đã đổi chất lượng đồ họa sang ${val.toUpperCase()} không cần tải lại trang.`);
+            showWorldToast(`Đã đổi chất lượng đồ họa sang ${val === 'auto' ? 'TỰ ĐỘNG' : val.toUpperCase()} không cần tải lại trang.`);
         }
     });
 
@@ -3617,8 +3653,8 @@ if (root && bootstrapEl) {
 
     root.querySelector('[data-mv-switch-3d]')?.addEventListener('click', async () => {
         const qSelect = root.querySelector('[data-mv-quality-select]');
-        if (qSelect) qSelect.value = 'medium';
-        await init3DViewer('medium');
+        if (qSelect) qSelect.value = 'auto';
+        await init3DViewer('auto');
     });
 
     const sprintBtn = root.querySelector('[data-mv-toggle-sprint]');

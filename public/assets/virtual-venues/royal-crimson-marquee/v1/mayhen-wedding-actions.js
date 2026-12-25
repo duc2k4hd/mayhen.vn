@@ -122,23 +122,37 @@ const GRIP_BY_ACTION = {
 
 /**
  * Ngón tay không duỗi thẳng đơ: hơi cong khi nghỉ, nắm lại khi cầm đồ hoặc bắt tay.
+ * Chỉ đổi góc xoay cục bộ nên phải gọi trước khi tính ma trận xương.
  */
-export function curlFingers(asset, st, update) {
+export function curlFingers(asset, st) {
     const base = GRIP_BY_ACTION[st.actionWeight > 0.5 ? st.activeAction : null] || [0.22, 0.22];
     ['Left', 'Right'].forEach((side, index) => {
         const amount = st.reach?.[side]?.grip ?? base[index];
-        const hand = asset.nodeByName.get(`${side}Hand`);
-        if (!hand || amount <= 0) return;
-        for (const finger of ['Index', 'Middle', 'Ring', 'Pinky']) {
-            for (let joint = 1; joint <= 3; joint++) {
-                const node = asset.nodeByName.get(`${side}Hand${finger}${joint}`);
-                if (!node) continue;
-                const bend = axisAngle([1, 0, 0], amount * (joint === 1 ? 0.75 : 0.95));
-                node.rotation.set(quatMul(Array.from(node.rotation), bend));
-            }
+        if (amount <= 0) return;
+        for (const { node, joint } of fingersOf(asset)[side]) {
+            // Nhân với phép xoay quanh trục x, viết thẳng ra để không tạo mảng tạm ở mỗi khung hình.
+            const half = (amount * (joint === 1 ? 0.75 : 0.95)) / 2;
+            const s = Math.sin(half);
+            const c = Math.cos(half);
+            const q = node.rotation;
+            const [x, y, z, w] = q;
+            q[0] = x * c + w * s;
+            q[1] = y * c + z * s;
+            q[2] = z * c - y * s;
+            q[3] = w * c - x * s;
         }
-        update(hand, parentOfNode(asset, hand).worldMat);
     });
+}
+
+function fingersOf(asset) {
+    asset.fingers ??= Object.fromEntries(['Left', 'Right'].map((side) => [
+        side,
+        ['Index', 'Middle', 'Ring', 'Pinky'].flatMap((finger) => [1, 2, 3].map((joint) => ({
+            joint,
+            node: asset.nodeByName.get(`${side}Hand${finger}${joint}`),
+        }))).filter(({ node }) => node),
+    ]));
+    return asset.fingers;
 }
 
 /** Chớp mắt 0,13 giây, khoảng cách ngẫu nhiên theo từng người, thỉnh thoảng chớp đôi. */

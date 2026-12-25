@@ -4,7 +4,7 @@
  *
  * Mỗi khung hình, từng bản tự bị bỏ nếu ngoài tầm nhìn hoặc bị che, và tự chọn mức chi tiết.
  */
-import { mergeIndices, pickLevel } from './mayhen-detail-levels.js?v=20261225b';
+import { mergeIndices, pickLevel } from './mayhen-detail-levels.js?v=20261225c';
 
 /** Vị trí thuộc tính trong shader: 3 hàng của ma trận 3x4. */
 export const INSTANCE_ATTRIBUTE = 6;

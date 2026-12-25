@@ -235,9 +235,10 @@
                 <span class="mayhen_mv_chip" data-mv-hud-online>1 đang online</span>
                 <span class="mayhen_mv_chip" data-mv-hud-fps>-- FPS</span>
                 <select class="mayhen_mv_quality_select" data-mv-quality-select aria-label="Chất lượng đồ họa">
+                    <option value="auto" selected>Tự động</option>
                     <option value="ultra">Ultra</option>
                     <option value="high">High</option>
-                    <option value="medium" selected>Medium</option>
+                    <option value="medium">Medium</option>
                     <option value="low">Low</option>
                     <option value="viewer">2D Viewer</option>
                 </select>

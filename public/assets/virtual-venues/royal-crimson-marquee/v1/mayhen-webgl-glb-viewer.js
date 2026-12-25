@@ -13,12 +13,13 @@
  *   - Live Interactive Minimap Renderer with Player FOV Cone & Contextual Zone Detection
  */
 
-import { curlFingers, drawCeremonyProps, exchangeRings, holdBottle, holdHands, isBlinking, mouthOpening, position, reachHands, closedEyeTexture } from './mayhen-wedding-actions.js?v=20261224d';
+import { curlFingers, drawCeremonyProps, exchangeRings, holdBottle, holdHands, isBlinking, mouthOpening, position, reachHands, closedEyeTexture } from './mayhen-wedding-actions.js?v=20261225';
 import { activity, gaze, waiterRoutine } from './mayhen-npc-behaviour.js?v=20261224';
 import { OcclusionCuller } from './mayhen-occlusion.js?v=20261225';
 import { LoadQueue } from './mayhen-load-queue.js?v=20261225b';
-import { BatchDrawer, fetchDetailLevels, mergeIndices } from './mayhen-detail-levels.js?v=20261225b';
-import { InstancedMesh } from './mayhen-instances.js?v=20261225b';
+import { BatchDrawer, fetchDetailLevels, levelWithin, mergeIndices, visibleError } from './mayhen-detail-levels.js?v=20261225c';
+import { AdaptiveResolution } from './mayhen-adaptive-resolution.js?v=20261225c';
+import { InstancedMesh } from './mayhen-instances.js?v=20261225c';
 import { TextureStream } from './mayhen-texture-stream.js?v=20261225b';
 
 // ==================== 1. PROCEDURAL 360° ATMOSPHERIC SKY DOME SHADER ====================
@@ -424,6 +425,9 @@ out vec3 v_normal;
 out vec2 v_uv;
 out vec4 v_lightSpacePos;
 
+// Hai bản shader dùng chung phần đỉnh phải ra đúng cùng một độ sâu.
+invariant gl_Position;
+
 void main() {
     vec4 worldPos;
     vec3 position = a_position + a_mouthOpen * u_mouth;
@@ -450,7 +454,13 @@ void main() {
 }
 `;
 
-const PBR_FRAG_SRC = `#version 300 es
+/**
+ * Hai bản từ cùng một mã nguồn, cho ra cùng màu:
+ * - FULL: đủ mọi trường hợp (cắt nền, cửa sổ video, đèn DJ, thảm phản chiếu).
+ * - Bản gọn cho vật đục: không có `discard` nên GPU điện thoại tự bỏ được phần bị vật khác che.
+ */
+const pbrFragment = (full) => `#version 300 es
+${full ? '#define FULL' : ''}
 precision highp float;
 
 in vec3 v_worldPos;
@@ -520,39 +530,65 @@ vec3 perturbNormal(vec3 N, vec3 pos, vec2 uv) {
     return normalize(TBN * mapN);
 }
 
-float distributionGGX(vec3 N, vec3 H, float rough) {
-    float a = rough * rough;
-    float a2 = a * a;
-    float ndh = max(dot(N, H), 0.0);
-    float d = ndh * ndh * (a2 - 1.0) + 1.0;
-    return a2 / (PI * d * d + 1e-6);
-}
-
-float geometrySchlickGGX(float ndv, float rough) {
-    float r = rough + 1.0;
-    float k = (r * r) / 8.0;
-    return ndv / (ndv * (1.0 - k) + k + 1e-6);
-}
-
-float geometrySmith(vec3 N, vec3 V, vec3 L, float rough) {
-    return geometrySchlickGGX(max(dot(N, V), 0.0), rough) * geometrySchlickGGX(max(dot(N, L), 0.0), rough);
-}
-
 vec3 fresnelSchlick(float cosTheta, vec3 F0) {
-    return F0 + (1.0 - F0) * pow(clamp(1.0 - cosTheta, 0.0, 1.0), 5.0);
+    float x = clamp(1.0 - cosTheta, 0.0, 1.0);
+    float x2 = x * x;
+    return F0 + (1.0 - F0) * (x2 * x2 * x);
 }
 
-vec3 evalPBR(vec3 N, vec3 V, vec3 L, vec3 radiance, vec3 albedo, float metallic, float rough, vec3 F0) {
-    float ndl = max(dot(N, L), 0.0);
-    if (ndl <= 0.0) return vec3(0.0);
-    vec3 H = normalize(V + L);
-    float D = distributionGGX(N, H, rough);
-    float G = geometrySmith(N, V, L, rough);
-    vec3 F = fresnelSchlick(max(dot(H, V), 0.0), F0);
-    vec3 spec = (D * G * F) / (4.0 * max(dot(N, V), 0.0) * ndl + 1e-4);
-    vec3 kD = (vec3(1.0) - F) * (1.0 - metallic);
-    return (kD * albedo / PI + spec) * radiance * ndl;
+// Các đại lượng chỉ phụ thuộc bề mặt, tính một lần rồi dùng cho mọi nguồn sáng.
+struct Surface {
+    vec3 N;
+    vec3 V;
+    vec3 F0;
+    vec3 diffuse; // albedo * (1 - metallic) / PI
+    float ndv;
+    float a2;
+    float k;
+    float gv;
+};
+
+Surface makeSurface(vec3 N, vec3 V, vec3 albedo, float metallic, float rough, vec3 F0) {
+    Surface s;
+    s.N = N;
+    s.V = V;
+    s.F0 = F0;
+    s.diffuse = albedo * ((1.0 - metallic) / PI);
+    s.ndv = max(dot(N, V), 0.0);
+    float a = rough * rough;
+    s.a2 = a * a;
+    float r = rough + 1.0;
+    s.k = (r * r) / 8.0;
+    s.gv = s.ndv / (s.ndv * (1.0 - s.k) + s.k + 1e-6);
+    return s;
 }
+
+// Cook-Torrance GGX + Smith + Schlick
+vec3 evalPBR(Surface s, vec3 L, vec3 radiance) {
+    float ndl = max(dot(s.N, L), 0.0);
+    if (ndl <= 0.0) return vec3(0.0);
+    vec3 H = normalize(s.V + L);
+    float ndh = max(dot(s.N, H), 0.0);
+    float d = ndh * ndh * (s.a2 - 1.0) + 1.0;
+    float D = s.a2 / (PI * d * d + 1e-6);
+    float G = s.gv * (ndl / (ndl * (1.0 - s.k) + s.k + 1e-6));
+    vec3 F = fresnelSchlick(max(dot(H, s.V), 0.0), s.F0);
+    vec3 spec = F * (D * G / (4.0 * s.ndv * ndl + 1e-4));
+    return ((vec3(1.0) - F) * s.diffuse + spec) * radiance * ndl;
+}
+
+const vec3 POINT_LIGHTS[10] = vec3[10](
+    vec3(0.0, 4.10, 9.2),    // South Hall Chandelier
+    vec3(0.0, 4.05, -0.4),   // Center Lotus Dome Chandelier
+    vec3(0.0, 3.35, -6.8),   // Stage Front-3/4 Royal Couple Hero Spotlight (Rembrandt portrait angle!)
+    vec3(0.0, 3.80, 16.5),   // Dragon-Phoenix Gate Front Illumination
+    vec3(-5.4, 3.85, 17.5),  // Sheltered Foyer QR Reception
+    vec3(5.4, 3.85, 17.5),   // Sheltered Foyer Photobooth
+    vec3(0.0, 5.20, 26.5),   // Central Wedding Plaza Gate & Bridal Car Wash
+    vec3(-6.2, 3.85, 3.2),   // West Banquet Wing & Cream Wall Sconce Fill
+    vec3(6.2, 3.85, 3.2),    // East Banquet Wing & Cream Wall Sconce Fill
+    vec3(0.0, 4.15, -9.8)    // Stage Back Wings & Marble Platform Warm Wash
+);
 
 float computeShadow(vec4 lightPos, float ndl) {
     if (u_hasShadowMap == 0) return 1.0;
@@ -586,6 +622,7 @@ vec3 sampleEnvIBL(vec3 R, float rough) {
 }
 
 void main() {
+#ifdef FULL
     if (u_clipPlaneY > -50.0 && v_worldPos.y < u_clipPlaneY) {
         discard;
     }
@@ -595,18 +632,21 @@ void main() {
         outBright = vec4(0.0, 0.0, 0.0, 0.0);
         return;
     }
+#endif
     vec4 baseSample = (u_hasBaseTex == 1) ? texture(u_baseTex, v_uv) : vec4(1.0);
     // Proper sRGB -> Linear conversion for accurate rich royal crimson & realistic tones!
     vec3 texLin = pow(max(baseSample.rgb, vec3(0.0)), vec3(2.2));
     vec3 albedo = texLin * u_baseColorFactor.rgb;
     float alpha = baseSample.a * u_baseColorFactor.a;
 
+#ifdef FULL
     if (u_alphaMode == 1 && alpha < u_alphaCutoff) {
         discard;
     }
     if (u_alphaMode == 2 && alpha < 0.01) {
         discard;
     }
+#endif
 
     float metallic = u_metallic;
     float rough = clamp(u_roughness, 0.06, 0.98);
@@ -624,47 +664,48 @@ void main() {
     vec3 F0 = mix(vec3(0.04), albedo, metallic);
 
     // For the Mirror Runway, dampen point-light hot-spot oval glare and let Real-Time Planar Reflection shine!
+#ifdef FULL
     float roughEff = (u_isMirrorFloor == 1) ? max(rough, 0.52) : rough;
+#else
+    float roughEff = rough;
+#endif
+    Surface surface = makeSurface(N, V, albedo, metallic, roughEff, F0);
 
     // Smooth indoor Grand Ballroom mask (separates luminous 5-star Cream-Gold Wedding Hall from outdoor night sky!)
     float inHall = smoothstep(14.5, 11.8, v_worldPos.z)
         * smoothstep(10.6, 9.1, abs(v_worldPos.x));
+#ifdef FULL
     float djInHall = u_djMode * inHall;
+#else
+    const float djInHall = 0.0;
+#endif
     // Keep the wedding hall luminous, warm-champagne & colorful even during DJ Party (never crush walls to black, yet let bar lights pop!)
     float houseDim = mix(1.0, 0.42, djInHall);
 
     // 1. Directional Sun / Moon Light with PCF Soft Shadows
     vec3 L_sun = normalize(u_sunDir);
     float ndlSun = max(dot(N, L_sun), 0.0);
-    float shadow = computeShadow(v_lightSpacePos, ndlSun);
-    vec3 Lo = evalPBR(N, V, L_sun, u_sunColor * 2.10 * shadow * mix(1.0, 0.45, djInHall), albedo, metallic, roughEff, F0);
+    vec3 Lo = vec3(0.0);
+    if (ndlSun > 0.0) {
+        float shadow = computeShadow(v_lightSpacePos, ndlSun);
+        Lo = evalPBR(surface, L_sun, u_sunColor * (2.10 * shadow * mix(1.0, 0.45, djInHall)));
+    }
 
     // 2. 10 Warm Wedding Chandelier, Wall-Sconce, Dragon-Phoenix Gate, Foyer & Plaza Point Lights (glTF Y-up: X, Y=up, Z=-blenderY)
-    vec3 ptPos[10];
-    ptPos[0] = vec3(0.0, 4.10, 9.2);     // South Hall Chandelier
-    ptPos[1] = vec3(0.0, 4.05, -0.4);    // Center Lotus Dome Chandelier
-    ptPos[2] = vec3(0.0, 3.35, -6.8);    // Stage Front-3/4 Royal Couple Hero Spotlight (Rembrandt portrait angle!)
-    ptPos[3] = vec3(0.0, 3.80, 16.5);    // Dragon-Phoenix Gate Front Illumination
-    ptPos[4] = vec3(-5.4, 3.85, 17.5);   // Sheltered Foyer QR Reception
-    ptPos[5] = vec3(5.4, 3.85, 17.5);    // Sheltered Foyer Photobooth
-    ptPos[6] = vec3(0.0, 5.20, 26.5);    // Central Wedding Plaza Gate & Bridal Car Wash
-    ptPos[7] = vec3(-6.2, 3.85, 3.2);    // West Banquet Wing & Cream Wall Sconce Fill
-    ptPos[8] = vec3(6.2, 3.85, 3.2);     // East Banquet Wing & Cream Wall Sconce Fill
-    ptPos[9] = vec3(0.0, 4.15, -9.8);    // Stage Back Wings & Marble Platform Warm Wash
-
     vec3 warmCol = vec3(1.0, 0.87, 0.66);
     for (int i = 0; i < 10; i++) {
-        vec3 toL = ptPos[i] - v_worldPos;
+        vec3 toL = POINT_LIGHTS[i] - v_worldPos;
         float dist = length(toL);
         if (dist > 34.0) continue;
         vec3 pL = toL / max(dist, 0.001);
         float atten = 1.0 / (1.0 + 0.062 * dist + 0.0135 * dist * dist);
         float boost = (i == 3 || i == 6) ? (u_chandelierBoost * 1.40) : (u_chandelierBoost * 1.06 * houseDim);
-        Lo += evalPBR(N, V, pL, warmCol * (2.65 * boost * atten), albedo, metallic, roughEff, F0);
+        Lo += evalPBR(surface, pL, warmCol * (2.65 * boost * atten));
     }
 
     // 2B. VIP NIGHTCLUB / BAR DJ LIGHTING (124 BPM Beat-Synced Moving Spotlights, Neon Wall Wash & Mirror Disco Ball!)
     vec3 discoSparkleEmissive = vec3(0.0);
+#ifdef FULL
     if (djInHall > 0.01) {
         float beatPhase = u_time * 12.985; // 124 BPM rhythmic pulse
         float beatKick = pow(0.5 + 0.5 * sin(beatPhase), 4.0);
@@ -700,7 +741,7 @@ void main() {
             if (cone > 0.005) {
                 float sAtten = 1.0 / (1.0 + 0.036 * sDist + 0.0065 * sDist * sDist);
                 float spPulse = 1.0 + 0.38 * beatKick;
-                Lo += evalPBR(N, V, Lsp, spotCol[s] * (6.2 * cone * sAtten * spPulse * djInHall), albedo, metallic, roughEff, F0);
+                Lo += evalPBR(surface, Lsp, spotCol[s] * (6.2 * cone * sAtten * spPulse * djInHall));
             }
         }
 
@@ -714,7 +755,7 @@ void main() {
             vec3 djCol = mix(vec3(0.05, 0.92, 1.0), vec3(1.0, 0.14, 0.74), 0.5 + 0.5 * sin(u_time * 1.8));
             float barDrop = smoothstep(0.955, 1.0, sin(u_time * 1.623)) * 0.95;
             vec3 djRad = (djCol * (4.6 + 3.2 * beatKick) + vec3(0.85, 0.95, 1.0) * (barDrop * 5.2)) * djAtten * djInHall;
-            Lo += evalPBR(N, V, lDj, djRad, albedo, metallic, roughEff, F0);
+            Lo += evalPBR(surface, lDj, djRad);
         }
 
         // Vivid Left & Right Side-Wall Neon Uplight Wash (lights up the dark marquee side walls like a real luxury bar!)
@@ -754,6 +795,7 @@ void main() {
             discoSparkleEmissive = dotCol * (spot * activeDot * bAtten * (0.44 + 0.32 * beatKick) * djInHall);
         }
     }
+#endif
 
     // 3. Hemisphere Diffuse IBL + Specular Environment Reflection (Balanced Champagne-Gold Ballroom Bounce — zero overexposure!)
     float hemi = 0.5 + 0.5 * N.y;
@@ -762,7 +804,7 @@ void main() {
     vec3 clubAmbientTint = mix(baseIndoorAmbient, vec3(0.24, 0.16, 0.30), djInHall * 0.52);
     // Warm ceiling bounce lifts downward-facing cream silk canopy while keeping crisp shadows on tables & chairs!
     vec3 diffuseEnv = mix(clubAmbientTint * 0.82, clubAmbientTint * 1.06, hemi);
-    vec3 F_ibl = fresnelSchlick(max(dot(N, V), 0.0), F0);
+    vec3 F_ibl = fresnelSchlick(surface.ndv, F0);
     vec3 kD_ibl = (vec3(1.0) - F_ibl) * (1.0 - metallic);
     vec3 R = reflect(-V, N);
     vec3 envSpec = mix(sampleEnvIBL(R, roughEff), vec3(0.95, 0.82, 0.62) * (0.36 + 0.22 * hemi), inHall * 0.46) * F_ibl * mix(1.05, 0.20, roughEff);
@@ -771,6 +813,7 @@ void main() {
     vec3 color = ambient + Lo + discoSparkleEmissive;
 
     // 3B. Real-Time Planar Mirror Reflection on the Glossy Royal Runway (White Palace 5-Star Mirror Floor!)
+#ifdef FULL
     if (u_isMirrorFloor == 1 && u_hasReflTex == 1) {
         vec4 rClip = u_reflViewProj * vec4(v_worldPos, 1.0);
         if (rClip.w > 0.01) {
@@ -787,6 +830,7 @@ void main() {
             }
         }
     }
+#endif
 
     // 4. Emissive Contribution (LED Screens, City Skyscraper Windows, Street Lamps, Chandelier Flames, Starlight, Sparks)
     vec3 emSample = (u_hasEmissiveTex == 1) ? pow(max(texture(u_emissiveTex, v_uv).rgb, vec3(0.0)), vec3(2.2)) : vec3(1.0);
@@ -809,11 +853,17 @@ void main() {
     color = clamp(a / b, 0.0, 1.0);
     color = pow(color, vec3(1.0 / 2.2));
 
+#ifdef FULL
     float outA = (u_alphaMode == 2) ? alpha : 1.0;
+#else
+    const float outA = 1.0;
+#endif
     outColor = vec4(color, outA);
     outBright = vec4(bloomOut * outA, outA);
 }
 `;
+const PBR_FULL_FRAG_SRC = pbrFragment(true);
+const PBR_OPAQUE_FRAG_SRC = pbrFragment(false);
 
 // ==================== MATRIX MATH HELPERS (Column-Major Float32Array) ====================
 function mat4Identity() {
@@ -1064,7 +1114,43 @@ function worldBox(bounds, m) {
 }
 
 // ==================== MAIN WEBGL2 VIEWER ENGINE ====================
+const AVATAR_ALIASES = {
+    lady_gown_champagne: 'lady_tweed_cream_maxi',
+    female_aodai_crimson: 'lady_silk_ivory_black_skirt',
+    male_aodai_emerald: 'male_polo_black_cream',
+    elder_formal_silk: 'male_shirt_white_black',
+    youth_modern_pastel: 'lady_offshoulder_pink_skirt',
+    role_photographer: 'role_photographer_pro',
+};
+const AVATAR_IDS = new Set([
+    'lady_tweed_cream_maxi',
+    'lady_silk_ivory_black_skirt',
+    'lady_halter_ivory_maxi',
+    'lady_black_peterpan_dress',
+    'lady_lace_blouse_black_pants',
+    'lady_offshoulder_pink_skirt',
+    'lady_tweed_black_chanel',
+    'lady_lace_cream_midi',
+    'role_bride_royal',
+    'male_polo_black_cream',
+    'male_shirt_white_black',
+    'male_polo_cream_indigo',
+    'gentleman_vest_navy',
+    'role_mc_host',
+    'role_groom_royal',
+    'parent_groom_father',
+    'parent_bride_father',
+    'parent_groom_mother',
+    'parent_bride_mother',
+    'role_dj_artist',
+    'staff_waiter_male',
+    'staff_waiter_female',
+    'role_photographer_pro',
+    'role_receptionist_aodai',
+    'role_usher_hostess',
+]);
 const MIN_INSTANCES = 4;
+const SHADOW_SPAN = 72; // bản đồ bóng phủ một ô vuông cạnh 72 m
 
 /** Tệp GLB tải sẵn từ sảnh chờ, theo URL; dùng một lần rồi bỏ để trả lại bộ nhớ. */
 const prefetchedGlb = new Map();
@@ -1487,12 +1573,18 @@ export class MayHenVirtualVenueViewer {
         this.liveTitle = '';
         this.ledShoutout = null;
 
+        this._listeners = new AbortController();
+        this.destroyed = false;
+        this.contextLost = false;
+        this.onContextLost = options.onContextLost || (() => {});
+        this.onContextRestored = options.onContextRestored || (() => {});
+
         // Điện thoại: ưu tiên mát máy và tiết kiệm pin, bộ nhớ.
         this.isHandheld = window.matchMedia('(pointer: coarse)').matches && Math.min(window.screen.width, window.screen.height) < 900;
         this.lastInputMs = 0;
         if (this.isHandheld) {
             ['pointerdown', 'pointermove', 'touchmove', 'keydown'].forEach((type) => {
-                window.addEventListener(type, () => { this.lastInputMs = performance.now(); }, { passive: true });
+                window.addEventListener(type, () => { this.lastInputMs = performance.now(); }, { passive: true, signal: this._listeners.signal });
             });
         }
         const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: this.isHandheld ? 'default' : 'high-performance' });
@@ -1503,8 +1595,11 @@ export class MayHenVirtualVenueViewer {
         this.djLightMix = 0.0;
         canvas.addEventListener('webglcontextlost', (e) => {
             e.preventDefault();
-            this.onStatus('Trình duyệt tạm giải phóng ngữ cảnh WebGL — đang khôi phục mượt mà...');
-        });
+            this.contextLost = true;
+            this.onContextLost();
+        }, { signal: this._listeners.signal });
+        // Mọi thứ trên GPU đã mất, nên nơi dùng phải tạo trình xem mới rồi gọi `adoptState`.
+        canvas.addEventListener('webglcontextrestored', () => this.onContextRestored(), { signal: this._listeners.signal });
 
         // Default arrival camera on Central Wedding Plaza looking straight at Sheltered Foyer & Dragon-Phoenix Gate!
         // Respect server-allocated staggered spawn_position so concurrent guests stand side-by-side and immediately see each other.
@@ -1525,6 +1620,8 @@ export class MayHenVirtualVenueViewer {
         this.moveInput = { forward: 0, right: 0 };
         this.qualityTier = 'medium';
         this.dprCap = 1.15;
+        this.adaptive = null;
+        this._frameCpuMs = 0;
         // Cạnh ô gộp lô tĩnh (mét). Nhỏ hơn thì bỏ qua được nhiều tam giác hơn nhưng thêm lệnh vẽ.
         this.batchCell = 6;
         this.cityCell = 24;
@@ -1655,7 +1752,8 @@ export class MayHenVirtualVenueViewer {
         const gl = this.gl;
         // Giao hết cùng lúc để trình điều khiển biên dịch song song, rồi mới lấy từng kết quả.
         this._startedPrograms = [
-            [PBR_VERT_SRC, PBR_FRAG_SRC],
+            [PBR_VERT_SRC, PBR_FULL_FRAG_SRC],
+            [PBR_VERT_SRC, PBR_OPAQUE_FRAG_SRC],
             [SKY_VERT_SRC, SKY_FRAG_SRC],
             [SHADOW_VERT_SRC, SHADOW_FRAG_SRC],
             [PARTICLE_VERT_SRC, PARTICLE_FRAG_SRC],
@@ -1721,60 +1819,62 @@ export class MayHenVirtualVenueViewer {
             u_bloomStrength: gl.getUniformLocation(this.compProg, 'u_bloomStrength'),
         };
 
-        this.program = this._compileProgram(PBR_VERT_SRC, PBR_FRAG_SRC);
-        const u = (name) => gl.getUniformLocation(this.program, name);
-        this.uniforms = {
-            u_viewProj: u('u_viewProj'),
-            u_lightViewProj: u('u_lightViewProj'),
-            u_model: u('u_model'),
-            u_normalMat: u('u_normalMat'),
-            u_isSkinned: u('u_isSkinned'),
-            u_jointMats: u('u_jointMats[0]'),
-            u_baseColorFactor: u('u_baseColorFactor'),
-            u_emissiveFactor: u('u_emissiveFactor'),
-            u_metallic: u('u_metallic'),
-            u_roughness: u('u_roughness'),
-            u_normalScale: u('u_normalScale'),
-            u_alphaCutoff: u('u_alphaCutoff'),
-            u_alphaMode: u('u_alphaMode'),
-            u_hasBaseTex: u('u_hasBaseTex'),
-            u_hasEmissiveTex: u('u_hasEmissiveTex'),
-            u_hasNormalTex: u('u_hasNormalTex'),
-            u_hasMrTex: u('u_hasMrTex'),
-            u_hasShadowMap: u('u_hasShadowMap'),
-            u_isMirrorFloor: u('u_isMirrorFloor'),
-            u_mouth: u('u_mouth'),
-            u_hasReflTex: u('u_hasReflTex'),
-            u_clipPlaneY: u('u_clipPlaneY'),
-            u_reflViewProj: u('u_reflViewProj'),
-            u_baseTex: u('u_baseTex'),
-            u_emissiveTex: u('u_emissiveTex'),
-            u_normalTex: u('u_normalTex'),
-            u_mrTex: u('u_mrTex'),
-            u_shadowMap: u('u_shadowMap'),
-            u_reflTex: u('u_reflTex'),
-            u_cameraPos: u('u_cameraPos'),
-            u_ambientColor: u('u_ambientColor'),
-            u_skyZenith: u('u_skyZenith'),
-            u_skyHorizon: u('u_skyHorizon'),
-            u_fogColor: u('u_fogColor'),
-            u_fogDensity: u('u_fogDensity'),
-            u_sunDir: u('u_sunDir'),
-            u_sunColor: u('u_sunColor'),
-            u_chandelierBoost: u('u_chandelierBoost'),
-            u_emissiveScale: u('u_emissiveScale'),
-            u_punchHole: u('u_punchHole'),
-            u_djMode: u('u_djMode'),
-            u_time: u('u_time'),
+        const pbrUniforms = (program) => {
+            const u = (name) => gl.getUniformLocation(program, name);
+            return {
+                u_viewProj: u('u_viewProj'),
+                u_lightViewProj: u('u_lightViewProj'),
+                u_model: u('u_model'),
+                u_normalMat: u('u_normalMat'),
+                u_isSkinned: u('u_isSkinned'),
+                u_jointMats: u('u_jointMats[0]'),
+                u_baseColorFactor: u('u_baseColorFactor'),
+                u_emissiveFactor: u('u_emissiveFactor'),
+                u_metallic: u('u_metallic'),
+                u_roughness: u('u_roughness'),
+                u_normalScale: u('u_normalScale'),
+                u_alphaCutoff: u('u_alphaCutoff'),
+                u_alphaMode: u('u_alphaMode'),
+                u_hasBaseTex: u('u_hasBaseTex'),
+                u_hasEmissiveTex: u('u_hasEmissiveTex'),
+                u_hasNormalTex: u('u_hasNormalTex'),
+                u_hasMrTex: u('u_hasMrTex'),
+                u_hasShadowMap: u('u_hasShadowMap'),
+                u_isMirrorFloor: u('u_isMirrorFloor'),
+                u_mouth: u('u_mouth'),
+                u_hasReflTex: u('u_hasReflTex'),
+                u_clipPlaneY: u('u_clipPlaneY'),
+                u_reflViewProj: u('u_reflViewProj'),
+                u_baseTex: u('u_baseTex'),
+                u_emissiveTex: u('u_emissiveTex'),
+                u_normalTex: u('u_normalTex'),
+                u_mrTex: u('u_mrTex'),
+                u_shadowMap: u('u_shadowMap'),
+                u_reflTex: u('u_reflTex'),
+                u_cameraPos: u('u_cameraPos'),
+                u_ambientColor: u('u_ambientColor'),
+                u_skyZenith: u('u_skyZenith'),
+                u_skyHorizon: u('u_skyHorizon'),
+                u_fogColor: u('u_fogColor'),
+                u_fogDensity: u('u_fogDensity'),
+                u_sunDir: u('u_sunDir'),
+                u_sunColor: u('u_sunColor'),
+                u_chandelierBoost: u('u_chandelierBoost'),
+                u_emissiveScale: u('u_emissiveScale'),
+                u_punchHole: u('u_punchHole'),
+                u_djMode: u('u_djMode'),
+                u_time: u('u_time'),
+            };
         };
+        this.program = this._compileProgram(PBR_VERT_SRC, PBR_FULL_FRAG_SRC);
+        this.uniforms = pbrUniforms(this.program);
+        this.opaqueProgram = this._compileProgram(PBR_VERT_SRC, PBR_OPAQUE_FRAG_SRC);
+        this.opaqueUniforms = pbrUniforms(this.opaqueProgram);
         // Pre-bind constant sampler texture units ONCE at startup (saves thousands of redundant uniform1i calls/sec)
-        gl.useProgram(this.program);
-        gl.uniform1i(this.uniforms.u_baseTex, 0);
-        gl.uniform1i(this.uniforms.u_emissiveTex, 1);
-        gl.uniform1i(this.uniforms.u_normalTex, 2);
-        gl.uniform1i(this.uniforms.u_mrTex, 3);
-        gl.uniform1i(this.uniforms.u_shadowMap, 4);
-        gl.uniform1i(this.uniforms.u_reflTex, 5);
+        for (const [program, uniforms] of [[this.program, this.uniforms], [this.opaqueProgram, this.opaqueUniforms]]) {
+            gl.useProgram(program);
+            ['u_baseTex', 'u_emissiveTex', 'u_normalTex', 'u_mrTex', 'u_shadowMap', 'u_reflTex'].forEach((name, unit) => gl.uniform1i(uniforms[name], unit));
+        }
         gl.useProgram(this.blurProg);
         gl.uniform1i(this.blurUniforms.u_tex, 0);
         gl.useProgram(this.compProg);
@@ -4487,6 +4587,7 @@ export class MayHenVirtualVenueViewer {
 
         // Sort opaque / reflection / shadow items by materialIdx so consecutive draws reuse bound textures & uniforms!
         const byMat = (a, b) => a.matIdx - b.matIdx;
+        for (const it of opaque) it.isSimple = it.mat.alphaMode === 0 && !it.mat.isMirrorFloor && !it.isAnyLedMat;
         opaque.sort(byMat);
         refl.sort(byMat);
         shadow.sort((a, b) => (a.skin ? 1 : 0) - (b.skin ? 1 : 0));
@@ -4861,44 +4962,9 @@ export class MayHenVirtualVenueViewer {
     // ==================== 67-BONE PHOTOREALISTIC HUMAN AVATAR & MOCAP SYSTEM ====================
 
     _resolveAvatarId(rawId) {
-        const aliases = {
-            lady_gown_champagne: 'lady_tweed_cream_maxi',
-            female_aodai_crimson: 'lady_silk_ivory_black_skirt',
-            male_aodai_emerald: 'male_polo_black_cream',
-            elder_formal_silk: 'male_shirt_white_black',
-            youth_modern_pastel: 'lady_offshoulder_pink_skirt',
-            role_photographer: 'role_photographer_pro',
-        };
-        const valid = new Set([
-            'lady_tweed_cream_maxi',
-            'lady_silk_ivory_black_skirt',
-            'lady_halter_ivory_maxi',
-            'lady_black_peterpan_dress',
-            'lady_lace_blouse_black_pants',
-            'lady_offshoulder_pink_skirt',
-            'lady_tweed_black_chanel',
-            'lady_lace_cream_midi',
-            'role_bride_royal',
-            'male_polo_black_cream',
-            'male_shirt_white_black',
-            'male_polo_cream_indigo',
-            'gentleman_vest_navy',
-            'role_mc_host',
-            'role_groom_royal',
-            'parent_groom_father',
-            'parent_bride_father',
-            'parent_groom_mother',
-            'parent_bride_mother',
-            'role_dj_artist',
-            'staff_waiter_male',
-            'staff_waiter_female',
-            'role_photographer_pro',
-            'role_receptionist_aodai',
-            'role_usher_hostess',
-        ]);
         const key = String(rawId || '').trim();
-        if (valid.has(key)) return key;
-        if (aliases[key]) return aliases[key];
+        if (AVATAR_IDS.has(key)) return key;
+        if (AVATAR_ALIASES[key]) return AVATAR_ALIASES[key];
         return 'lady_tweed_cream_maxi';
     }
 
@@ -5012,8 +5078,9 @@ export class MayHenVirtualVenueViewer {
 
         const entry = { status: 'loading', id };
         this.avatarAssetCache.set(id, entry);
-        this.loadQueue.add(id, () => this._fetchGlbBuffer(`${this.avatarBaseUrl}/${id}.glb?v=9`)
-            .then((buf) => this._parseAvatarGlb(buf)))
+        const url = `${this.avatarBaseUrl}/${id}.glb?v=9`;
+        this.loadQueue.add(id, () => Promise.all([this._fetchGlbBuffer(url), fetchDetailLevels(url)])
+            .then(([buf, detailLevels]) => this._parseAvatarGlb(buf, detailLevels)))
             .then((asset) => {
                 this.avatarAssetCache.set(id, { status: 'ready', id, ...asset });
             })
@@ -5044,7 +5111,7 @@ export class MayHenVirtualVenueViewer {
         return null;
     }
 
-    async _parseAvatarGlb(buffer) {
+    async _parseAvatarGlb(buffer, detailLevels = null) {
         const gl = this.gl;
         const dv = new DataView(buffer);
         if (dv.getUint32(0, true) !== 0x46546C67) throw new Error('INVALID_AVATAR_GLB');
@@ -5125,8 +5192,8 @@ export class MayHenVirtualVenueViewer {
         });
 
         // 3. Build skinned WebGL2 VAOs
-        const meshes = (gltf.meshes || []).map((meshDef) => {
-            const primitives = (meshDef.primitives || []).map((prim) => {
+        const meshes = (gltf.meshes || []).map((meshDef, meshIndex) => {
+            const primitives = (meshDef.primitives || []).map((prim, primIndex) => {
                 const vao = gl.createVertexArray();
                 gl.bindVertexArray(vao);
 
@@ -5183,13 +5250,20 @@ export class MayHenVirtualVenueViewer {
                 }
 
                 let indexCount = posAcc.count, indexType = gl.UNSIGNED_SHORT;
+                let levels = null;
                 if (prim.indices !== undefined) {
                     const idxAcc = this._getAccessorData(gltf, binBuffer, prim.indices);
-                    const idxBuf = gl.createBuffer();
-                    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
-                    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idxAcc.array, gl.STATIC_DRAW);
-                    indexCount = idxAcc.count;
-                    indexType = idxAcc.componentType;
+                    const merged = mergeIndices([{
+                        idx: idxAcc.array,
+                        levels: detailLevels?.find(meshIndex, primIndex, posAcc.count, idxAcc.count) || null,
+                        vertCount: posAcc.count,
+                        scale: 1,
+                    }], detailLevels?.errors);
+                    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+                    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, merged.array, gl.STATIC_DRAW);
+                    indexCount = merged.count;
+                    indexType = merged.array.BYTES_PER_ELEMENT === 4 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT;
+                    levels = merged.levels;
                 }
                 // Há miệng: độ dời đỉnh của morph mouthOpen (chỉ đầu và răng nhân vật có).
                 const mouthIdx = meshDef.extras?.targetNames?.indexOf('mouthOpen') ?? -1;
@@ -5203,7 +5277,7 @@ export class MayHenVirtualVenueViewer {
 
                 gl.bindVertexArray(null);
                 return {
-                    vao, indexCount, indexType,
+                    vao, indexCount, indexType, levels,
                     hasIndices: prim.indices !== undefined,
                     hasSkinAttrs,
                     materialIdx: prim.material !== undefined ? prim.material : -1,
@@ -5798,8 +5872,8 @@ export class MayHenVirtualVenueViewer {
             }
             for (const childIdx of node.children) visit(childIdx, node.worldMat);
         };
+        curlFingers(asset, st);
         for (const rIdx of asset.rootNodeIndices) visit(rIdx, rm);
-        curlFingers(asset, st, (node, parentWorld) => visit(asset.nodes.indexOf(node), parentWorld));
         if (st.reach) {
             reachHands(asset, st.reach, (node, parentWorld) => visit(asset.nodes.indexOf(node), parentWorld));
         }
@@ -7390,6 +7464,9 @@ export class MayHenVirtualVenueViewer {
 
         this._evaluateAvatarPoseBlended(asset, gender, animState, x, y, z, yaw, throttleDistant);
 
+        // Tay dang rộng nhất khoảng 0,9 m quanh người.
+        const box = { min: [x - 0.9, y, z - 0.9], max: [x + 0.9, y + 2.2, z + 0.9] };
+        const allowedError = visibleError(box, this._viewEye, this._viewPixelAngle);
         let draws = 0;
         const blendPrims = [];
         const useNormalMap = this.qualityTier !== 'Lite' && this.qualityTier !== 'low';
@@ -7473,8 +7550,10 @@ export class MayHenVirtualVenueViewer {
             }
 
             gl.bindVertexArray(prim.vao);
-            if (prim.hasIndices) gl.drawElements(gl.TRIANGLES, prim.indexCount, prim.indexType, 0);
-            else gl.drawArrays(gl.TRIANGLES, 0, prim.indexCount);
+            if (prim.levels) {
+                const level = levelWithin(prim.levels, allowedError);
+                gl.drawElements(gl.TRIANGLES, level.count, prim.indexType, level.offset);
+            } else gl.drawArrays(gl.TRIANGLES, 0, prim.indexCount);
             draws++;
         };
 
@@ -7511,6 +7590,8 @@ export class MayHenVirtualVenueViewer {
 
     _renderAvatarsShadowPass(forceShowLocalAvatar = false) {
         const gl = this.gl;
+        // Chi tiết nhỏ hơn một phần tư ô của bản đồ bóng thì không để lại dấu vết trên bóng.
+        const allowedError = SHADOW_SPAN / this.shadowSize / 4;
         const drawShadowFor = (rawAvatarId, animState, x, y, z, yaw) => {
             // Bóng ngả xa nhất khoảng 5,5 m: đứng ngoài khung hình hơn 7 m thì bóng cũng không lọt vào.
             // Ảnh photobooth nhìn từ máy ảnh khác nên không áp dụng.
@@ -7539,8 +7620,10 @@ export class MayHenVirtualVenueViewer {
                     const mat = asset.materials[prim.materialIdx] || this.defaultMaterial;
                     if (mat.alphaMode === 2) continue;
                     gl.bindVertexArray(prim.vao);
-                    if (prim.hasIndices) gl.drawElements(gl.TRIANGLES, prim.indexCount, prim.indexType, 0);
-                    else gl.drawArrays(gl.TRIANGLES, 0, prim.indexCount);
+                    if (prim.levels) {
+                        const level = levelWithin(prim.levels, allowedError);
+                        gl.drawElements(gl.TRIANGLES, level.count, prim.indexType, level.offset);
+                    } else gl.drawArrays(gl.TRIANGLES, 0, prim.indexCount);
                 }
             }
         };
@@ -8328,6 +8411,12 @@ export class MayHenVirtualVenueViewer {
         this.resize();
     }
 
+    /** Cho phép tự hạ độ phân giải khung 3D khi GPU không kịp. Khách tự chọn mức thì giữ đúng mức đó. */
+    setAdaptiveResolution(enabled) {
+        this.adaptive = enabled ? new AdaptiveResolution() : null;
+        this.resize();
+    }
+
     setTimePreset(preset) {
         this.timePreset = preset;
         this.metrics.timePreset = preset;
@@ -8412,8 +8501,9 @@ export class MayHenVirtualVenueViewer {
         const rect = this.canvas.getBoundingClientRect();
         this._canvasClientW = rect.width;
         this._canvasClientH = rect.height;
-        const w = Math.max(300, Math.round(rect.width * this.dprCap));
-        const h = Math.max(200, Math.round(rect.height * this.dprCap));
+        const density = this.dprCap * (this.adaptive?.scale ?? 1);
+        const w = Math.max(300, Math.round(rect.width * density));
+        const h = Math.max(200, Math.round(rect.height * density));
         if (this.canvas.width !== w || this.canvas.height !== h) {
             this.canvas.width = w;
             this.canvas.height = h;
@@ -8424,7 +8514,8 @@ export class MayHenVirtualVenueViewer {
     }
 
     _bindInputs() {
-        window.addEventListener('resize', () => this.resize());
+        const { signal } = this._listeners;
+        window.addEventListener('resize', () => this.resize(), { signal });
         window.addEventListener('keydown', (e) => {
             if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
             if (!e.repeat && (e.code === 'KeyW' || e.code === 'ArrowUp')) {
@@ -8435,13 +8526,13 @@ export class MayHenVirtualVenueViewer {
                 this.lastForwardTapMs = nowMs;
             }
             this.keys.add(e.code);
-        });
+        }, { signal });
         window.addEventListener('keyup', (e) => {
             this.keys.delete(e.code);
             if ((e.code === 'KeyW' || e.code === 'ArrowUp') && !this.keys.has('KeyW') && !this.keys.has('ArrowUp')) {
                 this.doubleTapSprintActive = false;
             }
-        });
+        }, { signal });
 
         let dragging = false, downX = 0, downY = 0, lastX = 0, lastY = 0;
         this.canvas.addEventListener('pointerdown', (e) => {
@@ -8450,7 +8541,7 @@ export class MayHenVirtualVenueViewer {
             downX = lastX = e.clientX;
             downY = lastY = e.clientY;
             this.canvas.setPointerCapture?.(e.pointerId);
-        });
+        }, { signal });
         this.canvas.addEventListener('pointermove', (e) => {
             if (!dragging) {
                 const hovered = this._pickInteractiveObject(e.clientX, e.clientY);
@@ -8464,7 +8555,7 @@ export class MayHenVirtualVenueViewer {
             lastY = e.clientY;
             this.camera.yaw -= dx * 0.0042;
             this.camera.pitch = Math.max(-0.72, Math.min(0.68, this.camera.pitch - dy * 0.0035));
-        });
+        }, { signal });
         this.canvas.addEventListener('pointerup', (e) => {
             const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
             dragging = false;
@@ -8472,8 +8563,25 @@ export class MayHenVirtualVenueViewer {
                 const picked = this._pickInteractiveObject(e.clientX, e.clientY);
                 if (picked) this.onSelectHotspot(picked);
             }
-        });
-        this.canvas.addEventListener('pointercancel', () => { dragging = false; });
+        }, { signal });
+        this.canvas.addEventListener('pointercancel', () => { dragging = false; }, { signal });
+    }
+
+    /** Dừng vòng lặp và gỡ mọi sự kiện để trình xem khác dùng lại được khung vẽ này. */
+    destroy() {
+        this.destroyed = true;
+        this._listeners.abort();
+    }
+
+    /** Tiếp tục đúng chỗ khách đang đứng, đang ngồi, đang nghe từ trình xem cũ. */
+    adoptState(previous) {
+        for (const key of [
+            'camera', 'cameraMode', 'localAvatarYaw', 'localAvatarMeta', 'seatedMode', 'seatedBodyYaw',
+            'audioCtx', 'audioEl', 'audioGain', 'audioFilter', 'audioEnabled', 'externalAudioActive',
+            'liveStreamActive', 'liveVideoEl', 'liveFrameImage', 'liveTitle',
+        ]) {
+            this[key] = previous[key];
+        }
     }
 
     // ==================== EXACT 2D SPATIAL COLLISION & BOUNDARY ENFORCEMENT ====================
@@ -9013,12 +9121,14 @@ export class MayHenVirtualVenueViewer {
         let fpsAccum = 0;
 
         const renderFrame = (now) => {
+            if (this.destroyed || this.contextLost) return;
             // Save 100% GPU/battery when user switches browser tabs!
             if (document.hidden && !this._pendingPhotoCapture) {
                 lastTime = now;
                 requestAnimationFrame(renderFrame);
                 return;
             }
+            let atFullRate = true;
             if (this.isHandheld && !this._pendingPhotoCapture) {
                 // Màn dọc đang bị lớp "xoay ngang" che kín nên không cần vẽ.
                 if (window.innerHeight > window.innerWidth) {
@@ -9027,8 +9137,8 @@ export class MayHenVirtualVenueViewer {
                     return;
                 }
                 // 60 khung/giây khi đang thao tác, 30 khi đứng ngắm để máy không nóng.
-                const busy = now - this.lastInputMs < 1500 || this.playerSpeed > 0.05 || this.cinematicTourActive;
-                if (now - lastTime < (busy ? 1000 / 60 : 1000 / 30) - 3) {
+                atFullRate = now - this.lastInputMs < 1500 || this.playerSpeed > 0.05 || this.cinematicTourActive;
+                if (now - lastTime < (atFullRate ? 1000 / 60 : 1000 / 30) - 3) {
                     requestAnimationFrame(renderFrame);
                     return;
                 }
@@ -9036,6 +9146,10 @@ export class MayHenVirtualVenueViewer {
             const dt = Math.min(0.1, (now - lastTime) / 1000);
             const frameMs = now - lastTime;
             lastTime = now;
+            const cpuStart = performance.now();
+            // Lúc chủ động giữ 30 khung/giây thì nhịp chậm không phải do máy yếu.
+            if (!atFullRate) this.adaptive?.reset();
+            else if (this.adaptive?.sample(now, frameMs, this._frameCpuMs)) this.resize();
             this._renderFrameId++;
             frameCounter++;
             fpsAccum += dt;
@@ -9091,7 +9205,7 @@ export class MayHenVirtualVenueViewer {
                     const sx = (lp.sunDir[0] / sLen) * 52.0;
                     const sy = Math.max(18.0, (lp.sunDir[1] / sLen) * 52.0);
                     const sz = (lp.sunDir[2] / sLen) * 52.0;
-                    mat4Ortho(lightProjMat, -36.0, 36.0, -36.0, 36.0, 4.0, 125.0);
+                    mat4Ortho(lightProjMat, -SHADOW_SPAN / 2, SHADOW_SPAN / 2, -SHADOW_SPAN / 2, SHADOW_SPAN / 2, 4.0, 125.0);
                     mat4LookAt(lightViewMat, [sx, sy, 6.0 + sz], [0.0, 1.5, 6.0], [0, 1, 0]);
                     mat4Multiply(lightViewProjMat, lightProjMat, lightViewMat);
 
@@ -9203,21 +9317,24 @@ export class MayHenVirtualVenueViewer {
 
             // Góc nhìn của một điểm ảnh, để biết ở khoảng cách nào thì chi tiết nhỏ không còn thấy được.
             const pixelAngle = 2 * Math.tan((activeFovDeg * Math.PI) / 360) / Math.max(1, this.canvas.height);
+            this._viewEye = renderCamPos;
+            this._viewPixelAngle = pixelAngle;
             const touchesView = (min, max) => this._isBoxInFrustum(min, max, 0);
+            let activeUniforms = this.uniforms;
             const drawItem = (it, isReflPass = false) => {
                 const { node, skin, prim, mat, isAnyLedMat, isRightLedNode } = it;
                 if (!this.textureStream.needsProbe(mat)) this.textureStream.request(mat);
                 if (prim.instances) {
-                    if (glLastSkinned !== 2) { gl.uniform1i(this.uniforms.u_isSkinned, 2); glLastSkinned = 2; }
+                    if (glLastSkinned !== 2) { gl.uniform1i(activeUniforms.u_isSkinned, 2); glLastSkinned = 2; }
                 } else if (skin) {
-                    if (glLastSkinned !== 1) { gl.uniform1i(this.uniforms.u_isSkinned, 1); glLastSkinned = 1; }
-                    gl.uniformMatrix4fv(this.uniforms.u_jointMats, false, skin.jointMatrices);
+                    if (glLastSkinned !== 1) { gl.uniform1i(activeUniforms.u_isSkinned, 1); glLastSkinned = 1; }
+                    gl.uniformMatrix4fv(activeUniforms.u_jointMats, false, skin.jointMatrices);
                     glLastIdentityModel = false;
                 } else {
-                    if (glLastSkinned !== 0) { gl.uniform1i(this.uniforms.u_isSkinned, 0); glLastSkinned = 0; }
+                    if (glLastSkinned !== 0) { gl.uniform1i(activeUniforms.u_isSkinned, 0); glLastSkinned = 0; }
                     if (!node.isBatchIdentity || !glLastIdentityModel) {
-                        gl.uniformMatrix4fv(this.uniforms.u_model, false, node.worldMat);
-                        gl.uniformMatrix3fv(this.uniforms.u_normalMat, false, node.normalMat);
+                        gl.uniformMatrix4fv(activeUniforms.u_model, false, node.worldMat);
+                        gl.uniformMatrix3fv(activeUniforms.u_normalMat, false, node.normalMat);
                         glLastIdentityModel = Boolean(node.isBatchIdentity);
                     }
                 }
@@ -9225,11 +9342,11 @@ export class MayHenVirtualVenueViewer {
                 const isLiveLed = (this.liveStreamActive || shoutoutLiveNow) && isAnyLedMat;
                 const useRightPunchHole = !isReflPass && !isLiveLed && isRightLedNode && punchRightLedHole;
                 if (useRightPunchHole) {
-                    gl.uniform1i(this.uniforms.u_punchHole, 1);
+                    gl.uniform1i(activeUniforms.u_punchHole, 1);
                     if (glLastVao !== prim.vao) { gl.bindVertexArray(prim.vao); glLastVao = prim.vao; }
                     if (prim.hasIndices) gl.drawElements(gl.TRIANGLES, prim.indexCount, prim.indexType, 0);
                     else gl.drawArrays(gl.TRIANGLES, 0, prim.indexCount);
-                    gl.uniform1i(this.uniforms.u_punchHole, 0);
+                    gl.uniform1i(activeUniforms.u_punchHole, 0);
                     drawCalls++;
                     return;
                 }
@@ -9244,21 +9361,21 @@ export class MayHenVirtualVenueViewer {
                 if (matKey !== glLastMatKey) {
                     glLastMatKey = matKey;
                     if (isAnyLedMat) {
-                        gl.uniform4fv(this.uniforms.u_baseColorFactor, this._ledBaseColor);
-                        gl.uniform3fv(this.uniforms.u_emissiveFactor, isLiveLed ? this._ledEmLive : (useRightMp4Tex ? this._ledEmMp4 : this._ledEmDefault));
-                        gl.uniform1f(this.uniforms.u_metallic, 0.0);
-                        gl.uniform1f(this.uniforms.u_roughness, 0.88);
+                        gl.uniform4fv(activeUniforms.u_baseColorFactor, this._ledBaseColor);
+                        gl.uniform3fv(activeUniforms.u_emissiveFactor, isLiveLed ? this._ledEmLive : (useRightMp4Tex ? this._ledEmMp4 : this._ledEmDefault));
+                        gl.uniform1f(activeUniforms.u_metallic, 0.0);
+                        gl.uniform1f(activeUniforms.u_roughness, 0.88);
                     } else {
-                        gl.uniform4fv(this.uniforms.u_baseColorFactor, mat.baseColorFactor);
-                        gl.uniform3fv(this.uniforms.u_emissiveFactor, mat.emissiveFactor);
-                        gl.uniform1f(this.uniforms.u_metallic, mat.metallic);
-                        gl.uniform1f(this.uniforms.u_roughness, mat.roughness);
+                        gl.uniform4fv(activeUniforms.u_baseColorFactor, mat.baseColorFactor);
+                        gl.uniform3fv(activeUniforms.u_emissiveFactor, mat.emissiveFactor);
+                        gl.uniform1f(activeUniforms.u_metallic, mat.metallic);
+                        gl.uniform1f(activeUniforms.u_roughness, mat.roughness);
                     }
-                    gl.uniform1f(this.uniforms.u_normalScale, mat.normalScale);
-                    gl.uniform1f(this.uniforms.u_alphaCutoff, mat.alphaCutoff);
-                    gl.uniform1i(this.uniforms.u_alphaMode, mat.alphaMode);
-                    gl.uniform1f(this.uniforms.u_emissiveScale, mat.isCityNightMat ? lp.cityNightScale : 1.0);
-                    gl.uniform1i(this.uniforms.u_isMirrorFloor, (!isReflPass && mat.isMirrorFloor) ? 1 : 0);
+                    gl.uniform1f(activeUniforms.u_normalScale, mat.normalScale);
+                    gl.uniform1f(activeUniforms.u_alphaCutoff, mat.alphaCutoff);
+                    gl.uniform1i(activeUniforms.u_alphaMode, mat.alphaMode);
+                    gl.uniform1f(activeUniforms.u_emissiveScale, mat.isCityNightMat ? lp.cityNightScale : 1.0);
+                    gl.uniform1i(activeUniforms.u_isMirrorFloor, (!isReflPass && mat.isMirrorFloor) ? 1 : 0);
 
                     const activeBase = isLiveLed
                         ? this.liveTex
@@ -9268,9 +9385,9 @@ export class MayHenVirtualVenueViewer {
                         if (activeBase) {
                             gl.activeTexture(gl.TEXTURE0);
                             gl.bindTexture(gl.TEXTURE_2D, activeBase);
-                            gl.uniform1i(this.uniforms.u_hasBaseTex, 1);
+                            gl.uniform1i(activeUniforms.u_hasBaseTex, 1);
                         } else {
-                            gl.uniform1i(this.uniforms.u_hasBaseTex, 0);
+                            gl.uniform1i(activeUniforms.u_hasBaseTex, 0);
                         }
                     }
 
@@ -9282,9 +9399,9 @@ export class MayHenVirtualVenueViewer {
                         if (activeEm) {
                             gl.activeTexture(gl.TEXTURE1);
                             gl.bindTexture(gl.TEXTURE_2D, activeEm);
-                            gl.uniform1i(this.uniforms.u_hasEmissiveTex, 1);
+                            gl.uniform1i(activeUniforms.u_hasEmissiveTex, 1);
                         } else {
-                            gl.uniform1i(this.uniforms.u_hasEmissiveTex, 0);
+                            gl.uniform1i(activeUniforms.u_hasEmissiveTex, 0);
                         }
                     }
 
@@ -9294,9 +9411,9 @@ export class MayHenVirtualVenueViewer {
                         if (activeNorm) {
                             gl.activeTexture(gl.TEXTURE2);
                             gl.bindTexture(gl.TEXTURE_2D, activeNorm);
-                            gl.uniform1i(this.uniforms.u_hasNormalTex, 1);
+                            gl.uniform1i(activeUniforms.u_hasNormalTex, 1);
                         } else {
-                            gl.uniform1i(this.uniforms.u_hasNormalTex, 0);
+                            gl.uniform1i(activeUniforms.u_hasNormalTex, 0);
                         }
                     }
 
@@ -9306,9 +9423,9 @@ export class MayHenVirtualVenueViewer {
                         if (activeMr) {
                             gl.activeTexture(gl.TEXTURE3);
                             gl.bindTexture(gl.TEXTURE_2D, activeMr);
-                            gl.uniform1i(this.uniforms.u_hasMrTex, 1);
+                            gl.uniform1i(activeUniforms.u_hasMrTex, 1);
                         } else {
-                            gl.uniform1i(this.uniforms.u_hasMrTex, 0);
+                            gl.uniform1i(activeUniforms.u_hasMrTex, 0);
                         }
                     }
                 }
@@ -9473,39 +9590,44 @@ export class MayHenVirtualVenueViewer {
             gl.enable(gl.DEPTH_TEST);
             gl.depthMask(true);
             gl.disable(gl.CULL_FACE);
-            gl.useProgram(this.program);
-            gl.uniformMatrix4fv(this.uniforms.u_viewProj, false, viewProjMat);
-            gl.uniformMatrix4fv(this.uniforms.u_lightViewProj, false, lightViewProjMat);
-            gl.uniformMatrix4fv(this.uniforms.u_reflViewProj, false, reflViewProjMat);
-            gl.uniform3fv(this.uniforms.u_cameraPos, renderCamPos);
-            gl.uniform3fv(this.uniforms.u_ambientColor, lp.ambient);
-            gl.uniform3fv(this.uniforms.u_skyZenith, lp.skyZenith);
-            gl.uniform3fv(this.uniforms.u_skyHorizon, lp.skyHorizon);
-            gl.uniform3fv(this.uniforms.u_fogColor, lp.fogColor);
-            gl.uniform1f(this.uniforms.u_fogDensity, lp.fogDensity);
-            gl.uniform3fv(this.uniforms.u_sunDir, lp.sunDir);
-            gl.uniform3fv(this.uniforms.u_sunColor, lp.sunColor);
-            gl.uniform1f(this.uniforms.u_chandelierBoost, lp.chandelierBoost);
-            gl.uniform1f(this.uniforms.u_clipPlaneY, -100.0);
-            gl.uniform1i(this.uniforms.u_punchHole, 0);
-            gl.uniform1f(this.uniforms.u_djMode, this.djLightMix);
-            gl.uniform1f(this.uniforms.u_time, serverSec);
+            const setFrameUniforms = (program, uniforms) => {
+                gl.useProgram(program);
+                gl.uniformMatrix4fv(uniforms.u_viewProj, false, viewProjMat);
+                gl.uniformMatrix4fv(uniforms.u_lightViewProj, false, lightViewProjMat);
+                gl.uniformMatrix4fv(uniforms.u_reflViewProj, false, reflViewProjMat);
+                gl.uniform3fv(uniforms.u_cameraPos, renderCamPos);
+                gl.uniform3fv(uniforms.u_ambientColor, lp.ambient);
+                gl.uniform3fv(uniforms.u_skyZenith, lp.skyZenith);
+                gl.uniform3fv(uniforms.u_skyHorizon, lp.skyHorizon);
+                gl.uniform3fv(uniforms.u_fogColor, lp.fogColor);
+                gl.uniform1f(uniforms.u_fogDensity, lp.fogDensity);
+                gl.uniform3fv(uniforms.u_sunDir, lp.sunDir);
+                gl.uniform3fv(uniforms.u_sunColor, lp.sunColor);
+                gl.uniform1f(uniforms.u_chandelierBoost, lp.chandelierBoost);
+                gl.uniform1f(uniforms.u_clipPlaneY, -100.0);
+                gl.uniform1i(uniforms.u_punchHole, 0);
+                gl.uniform1f(uniforms.u_djMode, this.djLightMix);
+                gl.uniform1f(uniforms.u_time, serverSec);
 
-            if (useShadows) {
-                gl.activeTexture(gl.TEXTURE4);
-                gl.bindTexture(gl.TEXTURE_2D, this.shadowTex);
-                gl.uniform1i(this.uniforms.u_hasShadowMap, 1);
-            } else {
-                gl.uniform1i(this.uniforms.u_hasShadowMap, 0);
-            }
+                if (useShadows) {
+                    gl.activeTexture(gl.TEXTURE4);
+                    gl.bindTexture(gl.TEXTURE_2D, this.shadowTex);
+                    gl.uniform1i(uniforms.u_hasShadowMap, 1);
+                } else {
+                    gl.uniform1i(uniforms.u_hasShadowMap, 0);
+                }
 
-            if (useRefl) {
-                gl.activeTexture(gl.TEXTURE5);
-                gl.bindTexture(gl.TEXTURE_2D, this.reflTex);
-                gl.uniform1i(this.uniforms.u_hasReflTex, 1);
-            } else {
-                gl.uniform1i(this.uniforms.u_hasReflTex, 0);
-            }
+                if (useRefl) {
+                    gl.activeTexture(gl.TEXTURE5);
+                    gl.bindTexture(gl.TEXTURE_2D, this.reflTex);
+                    gl.uniform1i(uniforms.u_hasReflTex, 1);
+                } else {
+                    gl.uniform1i(uniforms.u_hasReflTex, 0);
+                }
+            };
+            // Đèn DJ chỉ có trong bản đủ; ngoài giờ DJ thì vật đục dùng bản gọn.
+            const useOpaqueProgram = this.djLightMix <= 0.001;
+            if (useOpaqueProgram) setFrameUniforms(this.opaqueProgram, this.opaqueUniforms);
 
             gl.disable(gl.BLEND);
             resetGlStateCache();
@@ -9521,14 +9643,24 @@ export class MayHenVirtualVenueViewer {
             }
             const untextured = [];
             for (const mesh of this.instancedMeshes) mesh.update({ eye: renderCamPos, pixelAngle, touchesView, useOcclusion });
-            for (let i = 0; i < this._opaqueDrawItems.length; i++) {
-                const it = this._opaqueDrawItems[i];
-                if (it.node.hidden || it.node.phaseHidden || it.prim.instances?.visible === 0) continue;
-                if (useOcclusion && it.group && !it.group.visible) continue;
-                if (!this._isSphereInFrustum(it.node.worldSphere)) continue;
-                drawItem(it, false);
-                if (this.textureStream.needsProbe(it.mat)) untextured.push(it);
+            const drawOpaque = (isSimplePass) => {
+                for (const it of this._opaqueDrawItems) {
+                    if ((useOpaqueProgram && it.isSimple) !== isSimplePass) continue;
+                    if (it.node.hidden || it.node.phaseHidden || it.prim.instances?.visible === 0) continue;
+                    if (useOcclusion && it.group && !it.group.visible) continue;
+                    if (!this._isSphereInFrustum(it.node.worldSphere)) continue;
+                    drawItem(it, false);
+                    if (this.textureStream.needsProbe(it.mat)) untextured.push(it);
+                }
+            };
+            if (useOpaqueProgram) {
+                activeUniforms = this.opaqueUniforms;
+                drawOpaque(true);
+                activeUniforms = this.uniforms;
+                resetGlStateCache();
             }
+            setFrameUniforms(this.program, this.uniforms);
+            drawOpaque(false);
             if (useOcclusion) this.textureStream.probe(untextured, (it) => drawItem(it, false));
             if (useOcclusion && this.occlusion.test(viewProjMat, renderCamPos)) {
                 gl.useProgram(this.program);
@@ -9640,6 +9772,7 @@ export class MayHenVirtualVenueViewer {
                 window.__MAYHEN_3D_METRICS__ = { ...this.metrics };
                 this.onMetrics(this.metrics);
             }
+            this._frameCpuMs = performance.now() - cpuStart;
             requestAnimationFrame(renderFrame);
         };
 

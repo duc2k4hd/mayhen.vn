@@ -611,3 +611,10 @@ php artisan optimize
   - Máy chủ: `getRoomView()` dùng chung bản chụp phòng 0,8 giây, `/sync` phòng 300 người 35 → 7 ms; phòng phụ không còn trần 50; VIP và khách mời tràn sang phòng khác khi phòng chính quá 2 lần sức chứa.
   - Khách giãn nhịp khi đứng yên hoặc máy chủ báo 429/5xx. Trần theo IP: `METAVERSE_SYNC_PER_IP_PER_MINUTE`.
   - Cô dâu chú rể, bố mẹ không nhảy `dance_02`, `dance_05` (nhào lộn).
+- **2026-12-25 (đợt 3) — Đám Cưới 3D: shader gọn, nhân vật nhiều mức chi tiết, tự thích ứng**:
+  - Shader PBR sinh hai bản từ một mã nguồn (`pbrFragment(full)`): bản gọn không có `discard` cho vật đục, bản đủ cho thảm, màn LED, đèn DJ, nhân vật. Phép tính lặp được đưa ra ngoài vòng đèn. So điểm ảnh 6 góc: trùng khít (giờ DJ lệch dưới 0,01%).
+  - Nhân vật có `avatars/*.lod.bin.gz` (13,5k → 2,9k → 1k tam giác). **Dựng lại nhân vật thì chạy lại** `node Blender/scripts/build_venue_lod.mjs public/assets/virtual-venues/avatars/*.glb`; `MetaverseRenderQualityTest` sẽ báo nếu quên.
+  - Ngón tay chỉ tính ma trận một lần mỗi khung (`curlFingers` phải gọi trước khi duyệt xương).
+  - Chất lượng "Tự động" (`mayhen-adaptive-resolution.js`): chỉ hạ độ phân giải khung 3D (thấp nhất 70%) khi đo thấy GPU không kịp; hạ mà không nhanh hơn thì trả lại. Khách tự chọn mức thì giữ đúng mức đó.
+  - Mất ngữ cảnh WebGL: trang tự dựng trình xem mới (`destroy`, `adoptState`), giữ vị trí, ghế, âm thanh.
+  - Điện thoại bỏ `backdrop-filter` ở HUD. Đo giả lập trên máy tính: GPU 5,0–12,1 → 3,6–8,1 ms. Chưa đo máy thật.

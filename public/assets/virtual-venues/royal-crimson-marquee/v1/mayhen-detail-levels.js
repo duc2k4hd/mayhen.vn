@@ -1,5 +1,5 @@
 /**
- * Mức chi tiết cho bàn, ghế, hoa ở xa. Hình ảnh không đổi: một mức chỉ được dùng khi sai lệch
+ * Mức chi tiết cho bàn, ghế, hoa và nhân vật ở xa. Hình ảnh không đổi: một mức chỉ được dùng khi sai lệch
  * hình khối của nó, nhìn từ khoảng cách hiện tại, nhỏ hơn một phần tư điểm ảnh.
  *
  * Dữ liệu do Blender/scripts/build_venue_lod.mjs tạo ra. Thiếu tệp thì mọi thứ vẽ đủ như bình thường.
@@ -75,15 +75,23 @@ export function mergeIndices(parts, errors) {
     return { array, count: ranges[0].count, levels: ranges, parts: partRanges };
 }
 
-/** Chọn mức gọn nhất mà mắt không phân biệt được. Mức đầu tiên luôn là lưới gốc. */
-export function pickLevel(levels, { min, max }, eye, pixelAngle) {
+/** Sai lệch lớn nhất (mét) mà mắt chưa phân biệt được khi nhìn hộp này từ `eye`. */
+export function visibleError({ min, max }, eye, pixelAngle) {
     const dx = Math.max(min[0] - eye[0], 0, eye[0] - max[0]);
     const dy = Math.max(min[1] - eye[1], 0, eye[1] - max[1]);
     const dz = Math.max(min[2] - eye[2], 0, eye[2] - max[2]);
-    const allowed = Math.hypot(dx, dy, dz) * pixelAngle * MAX_PIXEL_ERROR;
+    return Math.hypot(dx, dy, dz) * pixelAngle * MAX_PIXEL_ERROR;
+}
+
+/** Mức gọn nhất có sai lệch không quá `allowed`. Mức đầu tiên luôn là lưới gốc. */
+export function levelWithin(levels, allowed) {
     let i = levels.length - 1;
     while (i > 0 && levels[i].error > allowed) i--;
     return levels[i];
+}
+
+export function pickLevel(levels, box, eye, pixelAngle) {
+    return levelWithin(levels, visibleError(box, eye, pixelAngle));
 }
 
 /**
